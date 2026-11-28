@@ -448,6 +448,17 @@ they are.
   A session checks that a background batch is progressing a few minutes after starting it, and again at
   each of its notifications. A batch with no notification for much longer than its usual time is looked
   at, not waited for.
+
+  **What the rule is for, and what it becomes** (owner, 2026-11-28): "The `launcher-re`'s rule was very
+  specifically to prevent wasting time when Claude submits a long command line of chained processes. A
+  typo in the middle of the line can destroy the previous work's results, for example. So that rule gets
+  changed to: if you need to run things one after another, just write a jobfile, not play with fancy
+  command line pipe chains." A job file is what Drover runs: the shared runner being designed in
+  `O:\wc\test-resources` (`topics/design-runner.md`, sections 4 and 4a). It lists the processes to run
+  and their order, is checked whole before anything starts, keeps each step's result as it ends, and can
+  take a failed run up where it stopped. Drover does not exist yet (design drafts, not approved, as of
+  2026-11-28). Until it can be used here, the rule stands as written above: things that run one after
+  another run from a committed, tested script, and never from a chained command line.
 - Don't push or force-push without explicit user request.
 - **Use `gh` read-only.** Viewing, listing and searching are fine: `gh issue view`, `gh pr view`,
   `gh run list`, `gh search`, `gh api` with GET. Anything that writes to GitHub is the owner's
