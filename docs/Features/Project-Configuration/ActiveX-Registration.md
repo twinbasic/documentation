@@ -28,7 +28,7 @@ Registration at build time is optional. The *Register DLL after build* setting i
 
 In addition to the automatic registration/unregistration process that twinBASIC creates, you are able to define custom code to run. To do this, your project can include its own `DllRegisterServer()` and/or `DllUnregisterServer()` methods in a Standard Module. These will run *in addition* to the standard implementations of those functions the compiler inserts into a built ActiveX project. They should not be marked as DLL exports. A typical use for this would be for shell extensions, where additional registry entries are typically placed in a .reg file; you could use this feature instead so the .reg file is not needed. Example:
 
-```vb
+```tb check_build
 Module Registration
     Public Function DllRegisterServer() As Boolean
     'Apply custom registrations
