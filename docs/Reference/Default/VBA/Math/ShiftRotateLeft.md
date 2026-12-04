@@ -12,12 +12,12 @@ index_also: TB5023
 Syntax: **ShiftRotateLeft(** *number*, *shiftamount* **)**
 
 *number*
-: *required* An expression of an integral type: **Byte**, **Integer**, **Long**, **LongLong**, **LongPtr**, **Currency** or **Boolean**. Any other type, a **Variant** included, is compile error **TB5023**, *first argument must be a simple integral type*.
+: *required* An expression of an integral type: **Byte**, **Integer**, **Long**, **LongLong**, **LongPtr**, **Currency**, **Boolean** or an **Enum**. An **Enum** value is taken as the **Long** that holds it. Any other type, a **Variant** included, is compile error **TB5023**, *first argument must be a simple integral type*.
 
 *shiftamount*
 : *required* A numeric expression giving the number of bit positions to rotate. It is converted to a **Long**.
 
-The result has the type of *number*. The rotation works on all the bits of that type: 8 for a **Byte**, 16 for an **Integer** or a **Boolean**, 32 for a **Long**, 64 for a **LongLong** or a **Currency**, and 32 or 64 for a **LongPtr**, as the build is 32-bit or 64-bit. A **Currency** is rotated as the 64-bit integer that stores it, which is its value multiplied by 10,000.
+The result has the type of *number*, and is a **Long** for an **Enum**. The rotation works on all the bits of that type: 8 for a **Byte**, 16 for an **Integer** or a **Boolean**, 32 for a **Long** or an **Enum**, 64 for a **LongLong** or a **Currency**, and 32 or 64 for a **LongPtr**, as the build is 32-bit or 64-bit. A **Currency** is rotated as the 64-bit integer that stores it, which is its value multiplied by 10,000.
 
 The rotation count is taken modulo the number of bits, so rotating a **Long** by 32 gives the value unchanged, and by 33 the same as by 1. A negative *shiftamount* rotates right: rotating a **Long** left by -1 is the same as rotating it left by 31. No **Long** value of *shiftamount* raises an error.
 
@@ -51,6 +51,10 @@ Debug.Print Hex(Value << 4)                     ' 23456780
 
 Dim Flags As Byte = &H81
 Debug.Print Hex(ShiftRotateLeft(Flags, 1))      ' 3
+
+Dim Style As VbMsgBoxStyle = vbCritical         ' &H10
+Debug.Print TypeName(ShiftRotateLeft(Style, 1)) ' Long
+Debug.Print Hex(ShiftRotateLeft(Style, 1))      ' 20
 ```
 
 ### See Also

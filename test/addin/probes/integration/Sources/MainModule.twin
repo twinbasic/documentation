@@ -39,6 +39,8 @@ Private Class IntegrationProbeAddin
     Private WithEvents OneOnButton As Button
     Private Pane As ToolWindow
     Private WithEvents ToolImageButton As Button
+    Private WithEvents TwiceButton As Button
+    Private WithEvents CancelOnlyButton As Button
     Private LensCalls As Long
     Private ToolAnswer As String
     Private ToolMime As String
@@ -85,6 +87,8 @@ Private Class IntegrationProbeAddin
             Set OneOffButton = .AddButton("IntegOneOff", "one off")
             Set OneOnButton = .AddButton("IntegOneOn", "one on")
             Set ToolImageButton = .AddButton("IntegToolImage", "AI: tool image")
+            Set TwiceButton = .AddButton("IntegTwice", "AI: ask twice")
+            Set CancelOnlyButton = .AddButton("IntegCancelOnly", "AI: cancel only")
         End With
         Say "loaded " & Host.CompilerVersion
         Exit Sub
@@ -104,7 +108,7 @@ Private Class IntegrationProbeAddin
         If LineNumber = 3 Then
             ResultResolver.Resolve ""
         Else
-            ResultResolver.Resolve "**ProbeHover1** L" & LineNumber & " C" & CharOffset & " [Run probe](command:" & Cmd.CommandID & "?%5B%22hover%22%2C3%5D)"
+            ResultResolver.Resolve "**ProbeHover1** L" & LineNumber & " C" & CharOffset & " [Run probe](command:" & Cmd.CommandID & "?%5B%22hover%22%2C3%5D) [No args](command:" & Cmd.CommandID & ")"
         End If
     End Sub
 
@@ -390,6 +394,23 @@ Private Class IntegrationProbeAddin
         Else
             ResultResolver.Resolve ToolAnswer
         End If
+    End Sub
+
+    ' A second Ask while the first one's streamed reply is still coming.
+    Private Sub TwiceButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(0) Then Exit Sub
+        Conv.Ask "slow please", True
+        Conv.Ask "hello", False
+        Say "asked twice state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "twice error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub CancelOnlyButton_OnClick()
+        Conv.Cancel
+        Say "cancel only"
     End Sub
 
     ' The tool answers with an image, given with its MIME type.

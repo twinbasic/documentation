@@ -12,12 +12,12 @@ index_also: TB5023
 Syntax: **ShiftUnsignedRight(** *number*, *shiftamount* **)**
 
 *number*
-: *required* An expression of an integral type: **Byte**, **Integer**, **Long**, **LongLong**, **LongPtr**, **Currency** or **Boolean**. Any other type, a **Variant** included, is compile error **TB5023**, *first argument must be a simple integral type*.
+: *required* An expression of an integral type: **Byte**, **Integer**, **Long**, **LongLong**, **LongPtr**, **Currency**, **Boolean** or an **Enum**. An **Enum** value is taken as the **Long** that holds it. Any other type, a **Variant** included, is compile error **TB5023**, *first argument must be a simple integral type*.
 
 *shiftamount*
 : *required* A numeric expression giving the number of bit positions to shift. It is converted to a **Long**.
 
-The result has the type of *number*. **ShiftUnsignedRight** treats *number* as unsigned: the vacated high-order bits are always zero, so a negative value becomes a positive one. This is a *logical* shift. The [**\>>**](../../Core/RightShift) operator makes an *arithmetic* shift instead, copying the sign bit into the vacated bits, so for a negative **Integer**, **Long**, **LongLong** or **LongPtr** the two differ: a **Long** holding `&H80000001`, shifted right by 1, is `&HC0000000` with **\>>** and `&H40000000` with **ShiftUnsignedRight**. For a value that is not negative, and for a **Byte**, they give the same result.
+The result has the type of *number*, and is a **Long** for an **Enum**. **ShiftUnsignedRight** treats *number* as unsigned: the vacated high-order bits are always zero, so a negative value becomes a positive one. This is a *logical* shift. The [**\>>**](../../Core/RightShift) operator makes an *arithmetic* shift instead, copying the sign bit into the vacated bits, so for a negative **Integer**, **Long**, **LongLong** or **LongPtr** the two differ: a **Long** holding `&H80000001`, shifted right by 1, is `&HC0000000` with **\>>** and `&H40000000` with **ShiftUnsignedRight**. For a value that is not negative, and for a **Byte**, they give the same result.
 
 A **Currency** is shifted as the 64-bit integer that stores it, which is its value multiplied by 10,000. A **LongPtr** has 32 or 64 bits, as the build is 32-bit or 64-bit.
 

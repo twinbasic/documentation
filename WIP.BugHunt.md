@@ -200,6 +200,20 @@ None of them run yet.
 - **The Hex Editor's grid tooltip** says Ctrl+C "uses that column", but Ctrl+C always copies hex.
   **Page affected**: HexEditor.md says what the code does.
 
+BETA 1052: met in its update, running `test/addin/integration.test.mjs`.
+
+- **Turning a command, two hover providers and a CodeLens provider back on together can end the
+  IDE's page.** Twice in five runs, the DevTools connection closed while the add-in set the four
+  `Enabled = True` in one handler and the test then rested the mouse on code; the lane's close found
+  no alert and no compiler crash. One at a time (`integration-toggle.test.mjs`, three cycles each)
+  never did. The lane now does it last, and only off. Not narrowed: which of the four, the order,
+  and whether a hover or a lens request pending at the moment is what matters. **Page affected**:
+  none says the three may be turned on together.
+- **A command run through Monaco that does not exist ends the page**: the rejected promise of
+  `editor._commandService.executeCommand` is unhandled, and the IDE reports it as *IDE startup
+  failure*, then the page goes. A user meets it by clicking a lens or a hover's link whose command
+  the add-in removed (`SourceCommand.Enabled = False`). Not yet tried from a real click.
+
 ### VBFLXGRD18
 
 - **Without an explicit `Load Form1`**, `Form1.VBFlexGrid1` through the implicit instance

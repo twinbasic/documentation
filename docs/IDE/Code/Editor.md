@@ -14,7 +14,7 @@ The editor panel holds one tab for each open file, three combo boxes that move y
 
 The editor's fonts, the minimap, the indent guides, the line numbers and the other settings of how it looks are in [IDE Options](../Customising/IDE-Options). The **...** button in the header of the panel opens a menu of the same settings.
 
-![The EDITOR 1 pane with its two header buttons boxed and labelled Options and Tabs List. The Options menu is open, and the lists of its four dropdowns are drawn open beside it, each with an arrow from its dropdown: Show Code Folding set to when hovering, Render Whitespace to none, Font Size to 13px and Show Navigation Bar to above. Below the dropdowns sit the toggles, of which Show Indent Guides, Show Line Numbers, Show MiniMap, Auto Prettify Code and Show CodeLens Run Procedure are ticked.](../Images/Editor.png){:width="760" height="440"}
+![The EDITOR 1 pane with its two header buttons boxed and labelled Options and Tabs List. The Options menu is open, and the lists of its four dropdowns are drawn open beside it, each with an arrow from its dropdown: Show Code Folding set to when hovering, Render Whitespace to none, Font Size to 13px and Show Navigation Bar to above. Below the dropdowns sit the toggles, of which Show Indent Guides, Show Line Numbers, Show MiniMap, Auto Prettify Code, Show CodeLens Run Procedure and Drag And Drop Selection are ticked.](../Images/Editor.png){:width="760" height="440"}
 
 ## Tabs
 
@@ -318,7 +318,7 @@ A right-click in the editor moves the caret to the point, unless you click insid
 5. **Quick Find...** (<kbd>Alt</kbd>+<kbd>F</kbd>) and **Quick Replace...** (<kbd>Alt</kbd>+<kbd>H</kbd>)
 6. **Monaco Command Palette** and **Code Editor Options**
 
-**Code Editor Options** is a submenu with the items of the **...** menu in the header: **Show Code Folding**, **Render Whitespace**, **Font Size**, **Show Navigation Bar**, **Show Indent Guides**, **Show Line Numbers**, **Code Hints Always Visible**, **Sticky Scroll**, **Show MiniMap**, **Show Advanced Info On Hover**, **Show Single Row Of Tabs**, **Auto Prettify Code** and **Show CodeLens Run Procedure**. [IDE Options](../Customising/IDE-Options#the-code-editors-menu) describes them.
+**Code Editor Options** is a submenu with the items of the **...** menu in the header: **Show Code Folding**, **Render Whitespace**, **Font Size**, **Show Navigation Bar**, **Show Indent Guides**, **Show Line Numbers**, **Code Hints Always Visible**, **Sticky Scroll**, **Show MiniMap**, **Show Advanced Info On Hover**, **Show Single Row Of Tabs**, **Auto Prettify Code**, **Show CodeLens Run Procedure** and **Drag And Drop Selection**. [IDE Options](../Customising/IDE-Options#the-code-editors-menu) describes them.
 
 ![The editor's right-click menu open over the code, in six groups separated by lines: Go To Definition; Last Position and the bookmark commands; Rename Symbol and Change All Occurrences; Cut, Copy, Paste and Paste As Comment; Quick Find and Quick Replace; and Monaco Command Palette and Code Editor Options. The submenu of Code Editor Options is open beside it, with the four dropdowns Show Code Folding, Render Whitespace, Font Size and Show Navigation Bar above the toggles.](Images/Context_Menu.png){:width="672" height="772"}
 

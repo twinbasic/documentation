@@ -14583,3 +14583,191 @@ What does not reproduce it: the literal `""` as the key with `vbBinaryCompare`, 
 
 <!-- Reproducer: bugs/collection-binary-nullstring-key/ (mode test: `tbrun --tests`; expect lists the two PASS and three FAIL lines); run on BETA 1045, 32-bit and 64-bit, with `bug_repro.mjs run`, and `verify` says it reproduces. Found 2026-11-23 moving the VBA_JSON section to 2.3.2.1, whose test case ParseJsonTests.EmptyKey_IsAKey started to fail; narrowed by copying the package's Dictionary and JsonConverter into a probe, then to a Collection alone. docs/Reference/Contributed/VBA_JSON/JsonConverter/ParseJson.md and JsonConverter/index.md carry a NOTE labelled BETA 1045 naming this reproducer; when a fixed build is released, the NOTE goes, and the case passes again (its expect.json entry goes with `package-tests.bat VBA_JSON --update`). -->
 
+---
+
+## ToolWindow.GetComputedStyleOfChild opens an alert for every property read
+
+**Describe the bug**
+`ToolWindow.GetComputedStyleOfChild(ChildId, PsuedoElement)` returns the computed style of an element of the tool window. Each read of a property of the result, such as `.Item("color").Value`, opens a JavaScript `alert` in the IDE that holds the whole computed style as JSON, several hundred properties, and the read returns only once the box is closed. The handler, `toolWindowElementGetEventInfo`, calls `alert(JSON.stringify(t))` on the style before it answers: a debugging line left in. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. An add-in whose tool window has a child added with `ChildDomElements.Add("probeChild", "div")`, shown.
+2. Read `Pane.GetComputedStyleOfChild("probeChild").Item("color").Value`.
+3. A message box opens, starting `{"0":"accent-color","1":"align-content",...`. The value comes back once it is closed with OK.
+
+**Expected behavior**
+The value comes back with no box.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+The method arrived in BETA 1046. The same handler answers the reads of an event's properties, which open no box: only the branch for a computed style (`eventInfoId === -1`) has the `alert`.
+
+Severity: medium. The method is unusable in a loop or a timer, and every read stops the IDE until the user answers.
+
+<!-- Reproducer: bugs/getcomputedstyle-alert/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "ToolWindow: each property read on GetComputedStyleOfChild's result opens an alert with the whole style as JSON (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration. docs/Reference/Built-In/tbIDE/ToolWindow.md carries a NOTE (BETA 1052) for it under "GetComputedStyleOfChild"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## SourceCommand.Enabled always reads True, and setting it to True does not add the command again
+
+**Describe the bug**
+`SourceCommand.Enabled = False` removes the command from Monaco: a lens or a hover's link that names its `CommandID` then gets *command '...' not found*. But `Enabled` still reads `True`, and `Enabled = True` does not register the command again: it stays removed, three times out of three, until the compiler restarts and the add-in adds a new one. It looks as if the Property Get answers a value the Let never stores, and the Let of `True` compares with it and does nothing. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. An add-in that adds a command with `Host.Integration.AddSourceCommand("probeCmd")`.
+2. Set its `Enabled` to `False`, and read it: `True`. Monaco no longer has the command.
+3. Set `Enabled` to `True`, and run the command from a lens or a hover's link: Monaco reports `command 'tbaddin.probeCmd.1' not found`, and `Execute` does not fire.
+
+**Expected behavior**
+`Enabled` reads what was set, and `Enabled = True` registers the command again under its `CommandID`, as it does for a `SourceHoverProvider` and a `SourceCodeLensProvider`.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+The page keeps one entry for the command in `g_CustomCommandDisposables` throughout; no second `SourceCommandCreate` reaches it. `Enabled` of a hover provider and of a CodeLens provider, turned off and on in the same way, reads back and works.
+
+Severity: medium. An add-in that turns a command off loses it for good, and cannot tell from `Enabled`.
+
+<!-- Reproducer: bugs/sourcecommand-enabled-reads-true/ (mode lane: asserted by `addin-test.bat --only integration-toggle` (test/addin/integration-toggle.test.mjs), the test "SourceCommand: once Enabled = False has removed the command, Enabled = True does not add it again, and Enabled reads True throughout (an IDE defect)", which passes on BETA 1052; test/addin/integration.test.mjs asserts the read-back as well). No project and no zip: the lane's probe add-in is test/addin/probes/integration. docs/Reference/Built-In/tbIDE/SourceCommand.md carries a WARNING (BETA 1052) for it under "Enabled"; when a fixed build is released, the WARNING goes and the lanes' tests assert the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## HostAIProviders.Item with a name returns the first provider, whatever the name
+
+**Describe the bug**
+`HostAIProviders.Item(IndexOrName)` takes a `Variant`. With a number it returns the provider at that place. With a `String` it returns provider 0 whatever the string is: the provider's `FriendlyName`, its model's name, or a name that no provider has. It raises no error for a name that matches nothing. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install, the models set in the page's options.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. In IDE Options, AI: Models, two enabled models, First (the default) and Second.
+2. In an add-in, read `Host.AI.Providers("Second").FriendlyName`: `First`.
+3. `Host.AI.Providers("probe-second")`, by the model's name, and `Host.AI.Providers("No such provider")` give `First` too.
+
+**Expected behavior**
+The provider whose `FriendlyName` is the string, and an error when none has it.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+The page's `getAIModelsInfo` sends the compiler the enabled models' names; the look-up by name is the compiler's. With no models, a string raises error -2147467259, as an index does.
+
+Severity: medium. An add-in that picks a model by name silently talks to another one.
+
+<!-- Reproducer: bugs/ai-provider-by-name-first/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "Providers(name) returns the first provider whatever the name (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/Reference/Built-In/tbIDE/HostAIProviders.md carries a WARNING (BETA 1052) for it under "Item"; when a fixed build is released, the WARNING goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## HostAIProvider.StartConversation uses the model at the provider's index among all the models, enabled or not
+
+**Describe the bug**
+`Host.AI.Providers` lists only the models whose **Enabled** box is ticked in IDE Options. `StartConversation` on provider *n* starts the conversation on model *n* of the whole list, enabled or not. With a model that is not enabled above an enabled one, the conversation goes to the wrong model: the request carries the other model's endpoint, model name and API key. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install, the models set in the page's options, and a fake chat-completions service on 127.0.0.1 recording the requests.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. In IDE Options, AI: Models, a model that is not enabled first in the list (Disabled), then an enabled one (First).
+2. In an add-in, `Host.AI.Providers(0).FriendlyName` is `First`. Call `Host.AI.Providers(0).StartConversation().Ask "hello", False`.
+3. The request goes to Disabled's endpoint, with Disabled's model name and key.
+
+**Expected behavior**
+The conversation uses the model the provider stands for, First.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+In the page, `getAIModelsInfo` filters the models by `isEnabled`, while `AIConversationManager.create(providerId)` indexes `tips_decodeAiModels(liveIDEOptions["aiModels"])`, the whole list. Provider 1 likewise gets model 1 of the whole list. With every enabled model above the others, the two agree.
+
+Severity: high. The user's messages, and the API key of a model the user turned off, go to a service the user did not choose for them.
+
+<!-- Reproducer: bugs/ai-provider-index-counts-disabled/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "StartConversation on provider 0 starts it on the first model of the options' list, disabled or not (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/Reference/Built-In/tbIDE/HostAIProvider.md carries a WARNING (BETA 1052) for it under "StartConversation"; when a fixed build is released, the WARNING goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## AIConversation.State never reads Busy
+
+**Describe the bug**
+`AIConversation.State` is declared to be `Idle`, `Busy` or `Closed`. While a question is being answered it reads `Idle` (0): straight after `Ask`, and in the `Started`, `Chunk` and `ToolCall` events of the question, streamed or not. It reads `Closed` (2) after `Close`. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install, against a fake chat-completions service on 127.0.0.1.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. In an add-in, start a conversation with an AI model and call `Ask "hello", False`.
+2. Read `State` straight after the call, and in the `Started` and `Chunk` events: 0, Idle, each time.
+
+**Expected behavior**
+`Busy` from `Ask` until `Completed`, `Failed` or `Cancelled`.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+The page's `AIConversationRuntime` does keep a state of `"busy"`, and refuses a second `Ask` in it; the compiler's `State` does not reflect it. A second `Ask` during a reply does nothing, with no error and no event, so an add-in that trusts `State` loses the question.
+
+Severity: medium. An add-in cannot tell whether its question will be taken.
+
+<!-- Reproducer: bugs/ai-conversation-state-never-busy/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "State reads Idle while the conversation is busy (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/Reference/Built-In/tbIDE/AIConversation.md carries a WARNING (BETA 1052) for it under "State"; when a fixed build is released, the WARNING goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## The Endpoint URL example in IDE Options ends with /chat/completions, which the IDE then adds again
+
+**Describe the bug**
+In IDE Options, AI: Models, the **Endpoint URL** box's placeholder is `https://api.example.com/v1/chat/completions`. The IDE adds `/chat/completions` to the endpoint for each request (`OpenAIClient.complete`), so a model whose endpoint is written as the example shows gets every request at `.../v1/chat/completions/chat/completions`, and the service answers with an error. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install, against a fake chat-completions service on 127.0.0.1.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. In IDE Options, AI: Models, add a model and write its Endpoint URL as the box's example does, ending `/v1/chat/completions`.
+2. In an add-in, start a conversation with it and ask a question.
+3. The request goes to `.../v1/chat/completions/chat/completions`, and `Failed` fires with the service's error.
+
+**Expected behavior**
+The example shows the address to write, `https://api.example.com/v1`; or the IDE takes either form.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+For an endpoint at `api.openai.com` the IDE adds `/responses` instead, and the example misleads the same way.
+
+Severity: low. The error names the HTTP status, and the docs say what to write.
+
+<!-- Reproducer: bugs/ai-endpoint-example-doubled-path/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "an endpoint written as the dialog's example shows it, ending /chat/completions: the request goes to .../chat/completions/chat/completions, and Failed has the service's answer (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/IDE/Customising/IDE-Options.md carries a NOTE (BETA 1052) for it under "AI models"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## The code editor menu's Drag And Drop Selection item stays ticked when the option is off
+
+**Describe the bug**
+The code editor's menu (the **...** icon in the EDITOR panel's header) ends with **Drag And Drop Selection**, new in BETA 1048. Clicking it turns the IDE option `monaco.dragAndDrop` off and on, and the code editor's `dragAndDrop` follows. Its tick does not: it is shown whether the option is on or off. It was observed in an IDE started with an `APPDATA` of its own, on a copy of the install.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open a project and a code file. Open the code editor's menu: Drag And Drop Selection is ticked.
+2. Click it. The option is now off: `liveIDEOptions["monaco.dragAndDrop"]` is `false`, and so is the code editor's `dragAndDrop` option.
+3. Open the menu again: the item is still ticked.
+
+**Expected behavior**
+The item is unticked while the option is off.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+In `showCodeEditorOptionsContextMenu`, the item's `iconClass` reads `g_CachedProjectSettings["monaco.dragAndDrop"]`, a project setting the project does not have, while its action, `tbEditor_ToggleDragDropSelection`, sets `liveIDEOptions["monaco.dragAndDrop"]`. The item above it, Show CodeLens Run Procedure, is a project setting, which is likely where the line came from.
+
+Severity: low. The option works; the menu misreports it.
+
+<!-- Reproducer: bugs/drag-drop-menu-tick-stays/ (mode lane: asserted by `ide-test.bat --only drag-drop-option` (test/ide/drag-drop-option.test.mjs), the test "the item stays ticked while the option is off (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane opens test/addin/host. docs/IDE/Customising/IDE-Options.md carries a NOTE (BETA 1052) for it under "The code editor's menu"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+

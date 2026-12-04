@@ -1,0 +1,8 @@
+{
+  "mode": "lane",
+  "lane": "addin:integration",
+  "tests": [
+    "ToolWindow: each property read on GetComputedStyleOfChild's result opens an alert with the whole style as JSON (an IDE defect)"
+  ],
+  "steps": "1. An add-in whose tool window has a child added with `ChildDomElements.Add(\"probeChild\", \"div\")`, shown.\n2. Read `Pane.GetComputedStyleOfChild(\"probeChild\").Item(\"color\").Value`.\n3. The IDE opens a message box holding the element's whole computed style as JSON; the read returns only once it is closed."
+}

@@ -71,9 +71,11 @@ scenario("tbIDE Integration objects turned off and on again (BETA 1052)", (lane)
             await restMouse(c, 4, 18);
             seen.push((await waitLine(m2, /^hover1 /)) ? "hover1" : "no hover1");
             await mouseAway(c);
+          } else if (await waitLine(m2, /^lens \//, 5000)) {
+            seen.push("lens");
           } else {
             await click(c, "addinButton-IntegRefresh");
-            seen.push((await waitLine(m2, /^lens \//)) ? "lens" : "no lens");
+            seen.push((await waitLine(m2, /^lens \//)) ? "lens after Refresh" : "no lens");
           }
         }
       }
@@ -103,9 +105,9 @@ scenario("tbIDE Integration objects turned off and on again (BETA 1052)", (lane)
     assert.deepEqual(seen, Array(CYCLES).fill("hover1"));
   });
 
-  test("SourceCodeLensProvider: Enabled off and on again, three times; each time on, GetResults is called again", async (t) => {
+  test("SourceCodeLensProvider: Enabled off and on again, three times; each time on, GetResults is not called until Refresh, and then is", async (t) => {
     const seen = await cycle("lens");
     t.diagnostic(J(seen));
-    assert.deepEqual(seen, Array(CYCLES).fill("lens"));
+    assert.deepEqual(seen, Array(CYCLES).fill("lens after Refresh"));
   });
 });

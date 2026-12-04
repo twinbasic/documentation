@@ -189,6 +189,7 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1052)", (lane) => {
   const DISABLED = model("Disabled", "/disabled/v1", "probe-disabled", false, false, 0);
   const FIRST = model("First", "/v1", "probe-model", true, true, 1);
   const SECOND = model("Second", "/v1/chat/completions", "probe-second", false, true, 6);
+  const NONAME = model("", "/v1", "probe-noname", false, true, 0);
   // Set the models and restart the compiler, which reloads the add-in.
   async function setModels(list) {
     await c.evaluate(`liveIDEOptions.aiModels = tips_encodeAiModels(${J(list.map((m) => m()))})`);
@@ -288,6 +289,28 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1052)", (lane) => {
     assert.equal(l, `execute <["hover",3]>`);
   });
 
+  test("a link to command:<CommandID> with no arguments runs the command with an empty array", async (t) => {
+    await restMouse(c, 4, 18);
+    assert.ok(await waitFor(c, async () => /No args/.test((await hoverText(c)) ?? ""), { timeout: 8000 }));
+    const link = await hoverLink(c, "No args");
+    assert.ok(link?.top, J(link));
+    const mark = await consoleMark(c);
+    await clickAt(c, link.x, link.y);
+    const l = await waitLine(mark, /^execute /);
+    t.diagnostic(l);
+    assert.equal(l, "execute <[]>");
+    await mouseAway(c);
+  });
+
+  test("an edit to the file asks for its lenses again", async (t) => {
+    const mark = await consoleMark(c);
+    await c.evaluate(`editor.getModel().applyEdits([{ range: new monaco.Range(7, 11, 7, 11), text: " " }])`);
+    const l = await waitLine(mark, /^lens \//);
+    t.diagnostic(l);
+    await c.evaluate(`editor.getModel().applyEdits([{ range: new monaco.Range(7, 11, 7, 12), text: "" }])`);
+    assert.match(l, /^lens \/AddinHost\/Sources\/Main\.twin \d+$/);
+  });
+
   test('Resolve "" adds nothing to the hover', async (t) => {
     const mark = await consoleMark(c);
     await restMouse(c, 3, 14);
@@ -341,15 +364,16 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1052)", (lane) => {
     ]);
   });
 
-  test("AI models set in the options, the compiler restarted: Providers lists the enabled ones from 0, with their names, default and permissions", async (t) => {
-    await setModels([DISABLED, FIRST, SECOND]);
+  test("AI models set in the options, the compiler restarted: Providers lists the enabled ones from 0, with their names, default and permissions; one with no friendly name has its model's name", async (t) => {
+    await setModels([DISABLED, FIRST, SECOND, NONAME]);
     const out = noLens(await press("IntegProviders", /^providers (done|error)/));
     providersOut = out;
     t.diagnostic(J(out));
-    assert.equal(out[0], "providers 2");
+    assert.equal(out[0], "providers 3");
     assert.equal(out[1], "item 0 <First> default True read True write False execute False");
     assert.equal(out[2], "item 1 <Second> default False read False write True execute True");
-    assert.equal(out[3], "item 2 error -2147467259 <Automation error>");
+    assert.equal(out[3], "item 2 <probe-noname> default False read False write False execute False");
+    assert.equal(out[4], "item 3 error -2147467259 <Automation error>");
     assert.ok(out.includes("default First"), J(out));
   });
 
@@ -518,6 +542,24 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1052)", (lane) => {
     assert.ok(!out.some((l) => /^ev (completed|failed)/.test(l)), J(out));
   });
 
+  test("after Cancel the conversation can be asked again", async (t) => {
+    const { out } = await run("IntegAgain", /^ev (completed|failed)|again error/);
+    t.diagnostic(J(out));
+    assert.equal(out.at(-1), "ev completed <Again from fake.> state 0");
+  });
+
+  test("an Ask while the conversation answers another does nothing: no error, no event, no request", async (t) => {
+    const { out, reqs } = await run("IntegTwice", /^asked twice|twice error/);
+    await sleep(2000);
+    const after = noLens(await lines(null)).slice(-4);
+    t.diagnostic(J({ out, reqs: reqs.map((r) => r.body.messages.at(-1).content), after }));
+    assert.ok(out.includes("asked twice state 0"), J(out));
+    assert.equal(reqs.length, 1);
+    assert.equal(service.requests.slice(-1)[0].body.messages.at(-1).content, "slow please");
+    assert.ok(!after.some((l) => /^ev (completed|failed)/.test(l)), J(after));
+    await press("IntegCancelOnly", /^ev cancelled/);
+  });
+
   test("Close: State is 2, Closed; an Ask after it raises no error, and Failed says the conversation is unknown", async (t) => {
     const mark = await consoleMark(c);
     await click(c, "addinButton-IntegClose");
@@ -529,7 +571,9 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1052)", (lane) => {
     assert.match(out[2], /^ev failed <Unknown conversation: \d+> state 2$/);
   });
 
-  test("an endpoint written as the dialog's example shows it, ending /chat/completions: the request goes to .../chat/completions/chat/completions, and Failed has the service's answer", async (t) => {
+  test("an endpoint written as the dialog's example shows it, ending /chat/completions: the request goes to .../chat/completions/chat/completions, and Failed has the service's answer (an IDE defect)", async (t) => {
+    // ai-endpoint-example-doubled-path: the Endpoint URL box's example is the whole request address,
+    // and the IDE adds /chat/completions to the endpoint
     const { out, reqs } = await run("IntegSecond", /^ev (completed|failed)|second error|start error/);
     t.diagnostic(J({ out, reqs: reqs.map((r) => r.url) }));
     assert.deepEqual(

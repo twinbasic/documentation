@@ -2,7 +2,7 @@
 
 See [WIP.md](WIP.md) for the cross-package maintenance guide.
 
-The **addin SDK** — a type-only compiler package. Every public symbol is an interface or a CoClass; the actual implementations live in the IDE binary, and an addin DLL binds against the type declarations and lets the IDE marshal calls into its implementations at run time. Its public symbols are CoClasses, two concrete classes (`AddinTimer`, and since BETA 1045 `UnsupportedHostAddin`) and interface-only declarations such as `IAsyncResultResolver`; no `Private` plumbing.
+The **addin SDK** — a type-only compiler package. Every public symbol is an interface or a CoClass; the actual implementations live in the IDE binary, and an addin DLL binds against the type declarations and lets the IDE marshal calls into its implementations at run time. Its public symbols are CoClasses, two concrete classes (`AddinTimer`, and since BETA 1045 `UnsupportedHostAddin`) and interface-only declarations such as `IAsyncResultResolverV1`; no `Private` plumbing.
 
 The package's own `CHANGELOG.md` is a leftover copy-paste from a different package ("twinBASIC WinNativeForms") and is **not** about tbIDE.
 
@@ -39,7 +39,9 @@ Public symbols, by file:
 | File                         | Public symbols                                                        | Role                                                                                                              |
 |------------------------------|-----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
 | `Addin.twin`                 | `IAddInV1` + `AddIn` CoClass + `Class UnsupportedHostAddin`           | The contract every addin's main class implements. One member: `Property Get Name() As String`. `UnsupportedHostAddin` (BETA 1045) is an `AddIn` with an empty name, for an addin to return when the IDE is too old for it. |
-| `Host.twin`                  | `IHostV1` + `IHostV2 Extends IHostV1` + `ItbHostEventsV1/V2/V3` + `Host` CoClass | Root of the API — passed to `tbCreateCompilerAddin`. V2 (BETA 1045) adds `Menus`, `Designers` and `ProjectExplorer`. Versioned events (see "Versioned event interfaces" below).   |
+| `Host.twin`                  | `IHostV1` + `IHostV2 Extends IHostV1` + `IHostV3 Extends IHostV2` + `ItbHostEventsV1/V2/V3` + `Host` CoClass | Root of the API — passed to `tbCreateCompilerAddin`. V2 (BETA 1045) adds `Menus`, `Designers` and `ProjectExplorer`; V3 (BETA 1046) adds `AI` and `Integration`. Versioned events (see "Versioned event interfaces" below).   |
+| `AI.twin`                    | `IAIConversationV1/V2` (+ `IAIConversationEventsV1`), `IHostAIV1`, `IHostAIProvidersV1`, `IHostAIProviderV1`, `IHostAIProviderPermissionsV1`, a CoClass each | BETA 1046: conversations with the AI models of IDE Options. Nested `AIConversationState` enum, on AIConversation.md. |
+| `Integration.twin`           | `IIntegrationV1`, `ISourceCommandV1`, `ISourceHoverProviderV1`, `ISourceCodeLensProviderV1` (+ events), a CoClass each | BETA 1046: Monaco commands, hover providers and CodeLens providers. |
 | `Designers.twin`             | `IDesignersV1`, `IDesignerFactoryV1`, `IDesignerV1`, `IDesignerHostV1`, `IDesignerToolboxV1`, `IDesignerToolboxItemV1` (+ events), a CoClass each | BETA 1045: an editor of the addin's own for a kind of file. The addin implements `Designer` and `DesignerFactory`; the IDE supplies the rest. |
 | `Menus.twin`                 | `IMenusV1`, `IMenuV1`, `IMenuEntryV1` (+ `IMenuEntryEventsV1`), a CoClass each | BETA 1045: the IDE's menus as properties of `Menus`, `AddCustom`, and the entries an addin adds. |
 | `ProjectExplorer.twin`       | `IProjectExplorerV1` + `ProjectExplorer` CoClass                      | BETA 1045: `SelectedItemPath` and `AddFileUI`.                                                                    |
@@ -57,7 +59,7 @@ Public symbols, by file:
 | `HtmlElementProperties.twin` | `IHtmlElementPropertiesV1` (`[COMExtensible(True)]`) + CoClass         | The dynamic property bag on a DOM element. `Item(DomPropertyName)` is the default member; the `[COMExtensible(True)]` attribute is what makes `.style.display = "flex"` resolve through `Item("style").Item("display")` at run time. |
 | `HtmlElementProperty.twin`   | `IHtmlElementPropertyV1` (`[COMExtensible(True)]`) + CoClass           | One value in the bag. `Value` (Get/Let, default member), plus nested `Properties` for chained access (`.style.color = "white"`). |
 | `HtmlElements.twin`          | `IHtmlElementsV1` + `HtmlElements` CoClass                            | The `ChildDomElements` collection. `Item(ID)` default, `Add(ElementID, TagName)` returns the new child. Note `TagName` accepts both standard HTML tags AND the IDE's custom widget tags `chartjs` / `monaco` / `listview` / `virtuallistview`, and since BETA 1045 `monacoDiff` and `datasheet`. |
-| `IHtmlEventProperties.twin`  | `IHtmlEventPropertiesV1` (`[COMExtensible(True)]`) + `IHtmlEventPropertiesV2` + `IAsyncResultResolver` + `HtmlEventProperties` CoClass | The event-payload bag. Like `HtmlElementProperties` but read-only and used inside event handler callbacks. V2 (BETA 1045) adds `AsyncResultResolver`, whose `Resolve` answers the datasheet's requests; both are documented on the HtmlEventProperties page. |
+| `IHtmlEventProperties.twin`  | `IHtmlEventPropertiesV1` (`[COMExtensible(True)]`) + `IHtmlEventPropertiesV2` + `IAsyncResultResolverV1/V2/V3` + `AsyncResultResolver` CoClass + `HtmlEventProperties` CoClass | The event-payload bag. Like `HtmlElementProperties` but read-only and used inside event handler callbacks. V2 (BETA 1045) adds `AsyncResultResolver`, whose `Resolve` answers the datasheet's requests. BETA 1046 makes the resolver a CoClass with a page of its own (V2 `SetPriority`, V3 `Resolve` with a MIME type), and keeps the old name as `Alias IAsyncResultResolver As AsyncResultResolver`, which the pages do not mention (current name only). |
 | `IHtmlEventProperty.twin`    | `IHtmlEventPropertyV1` (`[COMExtensible(True)]`) + `HtmlEventProperty` CoClass | One value in the event bag.                                                                                  |
 | `KeyboardShortcuts.twin`     | `IKeyboardShortcutsV1` + `KeyboardShortcuts` CoClass                  | Single member: `Add(keyString, Callback As LongPtr)`. `keyString` is a literal key like `"{CTRL}{SHIFT}d"` (prefixes `{CTRL}` / `{SHIFT}` / `{ALT}`). |
 | `Project.twin`               | `IProjectV1` + `Project` CoClass                                      | The currently-loaded project. Lifecycle (`Save`, `Close`, `Build`, `Clean`), introspection (`Path`, `Name`, `BaseFolderPath`, `ProjectID`, version + architecture + build-output info), `Evaluate(ExprString)` (debug-console-style expression evaluation), `RootFolder` (entry into the virtual FS), and `LoadMetaData`/`SaveMetaData` (persistent per-addin key/value storage inside the `.twinproj`). Nested `VbBuildType` enum. |
@@ -258,6 +260,30 @@ Decisions the pages rest on:
 
 The defects these lanes found are entries of BUGS-TO-REPORT.md, each with a callout labelled
 `BETA 1045` on the page it affects.
+
+## The BETA 1052 surface
+
+BETA 1046 added the AI conversations, the code editor's Integration (commands, hovers, CodeLens),
+`ToolWindow.GetChildElementById` and `GetComputedStyleOfChild`, and the resolver's CoClass; no
+sample uses any of them ("sample to follow", says the release note). Every answer the pages give
+that the sources do not is from these lanes:
+
+| Lane (`addin-test.bat --only`) | Probe add-in and host | What it settles |
+|---|---|---|
+| `integration` | `test/addin/probes/integration`, `test/addin/host` | the URIs, lines and columns the providers get, the CodeLens JSON, a command's arguments from a lens and a link, hover order by priority and its markdown, `Enabled`, the two ToolWindow methods, and every AI behaviour against a fake chat-completions service the file serves on 127.0.0.1 |
+| `integration-toggle` | the same | each of the command, a hover provider and the CodeLens provider turned off and on, one IDE each |
+
+The AI models are put in the page's `liveIDEOptions.aiModels` (as `tips_encodeAiModels` writes them)
+and the compiler restarted; the API key is a made-up value, and no request leaves the machine.
+
+Decisions the pages rest on:
+
+- **A behaviour read only from `main.js` is stated where the lane cannot reach it**: the two-minute
+  tool timeout, `/responses` for `api.openai.com`, the image limits of an attachment. Everything else
+  on the AI and Integration pages is asserted by a lane test.
+- **The resolver has a page of its own**, AsyncResultResolver.md, linked from HtmlEventProperties.
+- **`Ask` is documented with *AttachmentsJson* optional**: `Conv.Ask "x", False` compiles on the
+  CoClass (V1's two-argument `Ask`), checked with `tbbuild`.
 
 ## Sample-by-sample idioms to surface
 

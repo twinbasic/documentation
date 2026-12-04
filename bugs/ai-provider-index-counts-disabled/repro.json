@@ -1,0 +1,8 @@
+{
+  "mode": "lane",
+  "lane": "addin:integration",
+  "tests": [
+    "StartConversation on provider 0 starts it on the first model of the options' list, disabled or not (an IDE defect)"
+  ],
+  "steps": "1. In IDE Options, AI: Models, a model that is not enabled first in the list (Disabled), then an enabled one (First).\n2. In an add-in, `Host.AI.Providers(0).FriendlyName` is `First`. Call `Host.AI.Providers(0).StartConversation().Ask \"hello\", False`.\n3. The request goes to Disabled's endpoint, with Disabled's model name and key."
+}

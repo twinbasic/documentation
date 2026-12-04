@@ -2,7 +2,7 @@
   "format": 4,
   "package": "WebView2Package",
   "project": "WebView2Package",
-  "version": "beta-x-1045",
+  "version": "beta-x-1052",
   "types": [
     {
       "name": "ControlAlt",

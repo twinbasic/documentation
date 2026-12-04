@@ -2,8 +2,18 @@
   "format": 4,
   "package": "tbIDE",
   "project": "tbIDE",
-  "version": "beta-x-1045",
+  "version": "beta-x-1052",
   "types": [
+    {
+      "name": "AIConversation",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "CoClass AIConversation",
+      "interfaces": [{"name":"IAIConversationV2","default":true},{"name":"IAIConversationEventsV1","default":true,"source":true}],
+      "attrs": [{"name":"CoClassId","args":"\"756650BA-8774-4954-9367-D379045B3230\""}],
+      "members": []
+    },
     {
       "name": "AddIn",
       "kind": "coclass",
@@ -32,6 +42,16 @@
         {"name":"TimerCallback","kind":"sub","vis":"private","signature":"Private Sub TimerCallback(ByVal hWnd As LongPtr, ByVal uMsg As Long, ByVal TimerID As Long, ByVal Tick As Long)"},
         {"name":"TimerHandle","kind":"field","vis":"private","signature":"Private TimerHandle As LongPtr"}
       ]
+    },
+    {
+      "name": "AsyncResultResolver",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "IHtmlEventProperties.twin",
+      "signature": "CoClass AsyncResultResolver",
+      "interfaces": [{"name":"IAsyncResultResolverV3","default":true}],
+      "attrs": [{"name":"CoClassId","args":"\"010C0F4C-F9DE-4F34-ABB8-61010416C7FB\""}],
+      "members": []
     },
     {
       "name": "Button",
@@ -189,8 +209,48 @@
       "vis": "public",
       "file": "Host.twin",
       "signature": "Public CoClass Host",
-      "interfaces": [{"name":"IHostV2","default":true},{"name":"ItbHostEventsV3","default":true,"source":true}],
+      "interfaces": [{"name":"IHostV3","default":true},{"name":"ItbHostEventsV3","default":true,"source":true}],
       "attrs": [{"name":"CoClassId","args":"\"1C616DB9-06D0-4367-8E5F-5B4E86789463\""}],
+      "members": []
+    },
+    {
+      "name": "HostAI",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "CoClass HostAI",
+      "interfaces": [{"name":"IHostAIV1","default":true}],
+      "attrs": [{"name":"CoClassId","args":"\"7B110E2A-0B66-4B43-A39B-DC3D4C4CE434\""}],
+      "members": []
+    },
+    {
+      "name": "HostAIProvider",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "CoClass HostAIProvider",
+      "interfaces": [{"name":"IHostAIProviderV1","default":true}],
+      "attrs": [{"name":"CoClassId","args":"\"D630B2C3-B467-486B-93C4-35B5CDB65B03\""}],
+      "members": []
+    },
+    {
+      "name": "HostAIProviderPermissions",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "CoClass HostAIProviderPermissions",
+      "interfaces": [{"name":"IHostAIProviderPermissionsV1","default":true}],
+      "attrs": [{"name":"CoClassId","args":"\"1705935A-B7E4-41A1-A64C-BAF18CA43E72\""}],
+      "members": []
+    },
+    {
+      "name": "HostAIProviders",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "CoClass HostAIProviders",
+      "interfaces": [{"name":"IHostAIProvidersV1","default":true}],
+      "attrs": [{"name":"CoClassId","args":"\"999BC10D-B843-48C5-A15F-082BAD0CFAE4\""}],
       "members": []
     },
     {
@@ -254,6 +314,67 @@
       "members": []
     },
     {
+      "name": "IAIConversationEventsV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "Interface IAIConversationEventsV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"1FD3B5E5-537A-46A2-A45B-73CBD068B6AD\""}],
+      "members": [
+        {"name":"Cancelled","kind":"sub","vis":"public","signature":"Sub Cancelled()"},
+        {"name":"Chunk","kind":"sub","vis":"public","signature":"Sub Chunk(ByVal Text As String)"},
+        {"name":"Completed","kind":"sub","vis":"public","signature":"Sub Completed(ByVal Response As String)"},
+        {"name":"Failed","kind":"sub","vis":"public","signature":"Sub Failed(ByVal ErrorMessage As String)"},
+        {"name":"Started","kind":"sub","vis":"public","signature":"Sub Started()"},
+        {"name":"ThinkingChunk","kind":"sub","vis":"public","signature":"Sub ThinkingChunk(ByVal Text As String)"},
+        {"name":"ToolCall","kind":"sub","vis":"public","signature":"Sub ToolCall(ByVal ToolRequestJson As String, ByVal ResultResolver As AsyncResultResolver)"}
+      ]
+    },
+    {
+      "name": "IAIConversationV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "Interface IAIConversationV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"A75D5F85-2133-4CBC-B5D1-F882433050D6\""}],
+      "members": [
+        {"name":"Ask","kind":"sub","vis":"public","signature":"Sub Ask(ByVal Prompt As String, ByVal Stream As Boolean)"},
+        {"name":"Cancel","kind":"sub","vis":"public","signature":"Sub Cancel()"},
+        {"name":"Close","kind":"sub","vis":"public","signature":"Sub Close()"},
+        {"name":"RegisterTool","kind":"sub","vis":"public","signature":"Sub RegisterTool(ByVal Name As String, ByVal Description As String, ByVal ParametersJson As String)"},
+        {"name":"State","kind":"property","vis":"public","signature":"Property Get State() As AIConversationState","returnType":"AIConversationState","accessor":"Get"},
+        {"name":"SystemPrompt","kind":"property","vis":"public","signature":"Property Get SystemPrompt() As String","returnType":"String","accessor":"Get"},
+        {"name":"SystemPrompt","kind":"property","vis":"public","signature":"Property Let SystemPrompt(ByVal Value As String)","accessor":"Let"}
+      ]
+    },
+    {
+      "name": "AIConversationState",
+      "kind": "enum",
+      "in": "IAIConversationV1",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "Enum AIConversationState",
+      "values": [
+        {"name":"Idle","value":"0"},
+        {"name":"Busy","value":"1"},
+        {"name":"Closed","value":"2"}
+      ]
+    },
+    {
+      "name": "IAIConversationV2",
+      "kind": "interface",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "Interface IAIConversationV2 Extends IAIConversationV1",
+      "extends": "IAIConversationV1",
+      "attrs": [{"name":"InterfaceId","args":"\"495794D0-3034-4F87-82EF-3F6D264FED5F\""}],
+      "members": [
+        {"name":"Ask","kind":"sub","vis":"public","signature":"Sub Ask(ByVal Prompt As String, ByVal Stream As Boolean, ByVal AttachmentsJson As String)"}
+      ]
+    },
+    {
       "name": "IAddInV1",
       "kind": "interface",
       "vis": "public",
@@ -266,15 +387,39 @@
       ]
     },
     {
-      "name": "IAsyncResultResolver",
+      "name": "IAsyncResultResolverV1",
       "kind": "interface",
       "vis": "public",
       "file": "IHtmlEventProperties.twin",
-      "signature": "Public Interface IAsyncResultResolver Extends stdole.IUnknown",
+      "signature": "Public Interface IAsyncResultResolverV1 Extends stdole.IUnknown",
       "extends": "stdole.IUnknown",
       "attrs": [{"name":"InterfaceId","args":"\"3A78C0F0-9163-41D3-A123-81EE0D7D37E9\""},{"name":"COMExtensible","args":"True"}],
       "members": [
         {"name":"Resolve","kind":"sub","vis":"public","signature":"Sub Resolve(retval As Variant)"}
+      ]
+    },
+    {
+      "name": "IAsyncResultResolverV2",
+      "kind": "interface",
+      "vis": "public",
+      "file": "IHtmlEventProperties.twin",
+      "signature": "Public Interface IAsyncResultResolverV2 Extends IAsyncResultResolverV1",
+      "extends": "IAsyncResultResolverV1",
+      "attrs": [{"name":"InterfaceId","args":"\"ADCC3A80-89A4-406E-A942-DAA17DC53677\""},{"name":"COMExtensible","args":"True"}],
+      "members": [
+        {"name":"SetPriority","kind":"sub","vis":"public","signature":"Sub SetPriority(ByVal Priority As Long)","description":"must be called BEFORE Resolve() is called.  Only applicable in some contexts, such as Hover providers"}
+      ]
+    },
+    {
+      "name": "IAsyncResultResolverV3",
+      "kind": "interface",
+      "vis": "public",
+      "file": "IHtmlEventProperties.twin",
+      "signature": "Public Interface IAsyncResultResolverV3 Extends IAsyncResultResolverV2",
+      "extends": "IAsyncResultResolverV2",
+      "attrs": [{"name":"InterfaceId","args":"\"115A3ABB-DA24-4605-9AEF-0F3232BFC35D\""},{"name":"COMExtensible","args":"True"}],
+      "members": [
+        {"name":"Resolve","kind":"sub","vis":"public","signature":"Sub Resolve(retval As Variant, ByVal MimeType As String)","description":"When MimeType is set, this will return a multimodal message to the caller, if supported"}
       ]
     },
     {
@@ -616,6 +761,61 @@
       ]
     },
     {
+      "name": "IHostAIProviderPermissionsV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "Interface IHostAIProviderPermissionsV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"D9D22E09-3513-4FD2-B299-E2843E4DE5DD\""}],
+      "members": [
+        {"name":"AllowExecute","kind":"property","vis":"public","signature":"Property Get AllowExecute() As Boolean","returnType":"Boolean","accessor":"Get"},
+        {"name":"AllowRead","kind":"property","vis":"public","signature":"Property Get AllowRead() As Boolean","returnType":"Boolean","accessor":"Get"},
+        {"name":"AllowWrite","kind":"property","vis":"public","signature":"Property Get AllowWrite() As Boolean","returnType":"Boolean","accessor":"Get"}
+      ]
+    },
+    {
+      "name": "IHostAIProviderV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "Interface IHostAIProviderV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"13FD4122-B827-4122-AAAA-D3E8A437224F\""}],
+      "members": [
+        {"name":"FriendlyName","kind":"property","vis":"public","signature":"Property Get FriendlyName() As String","returnType":"String","accessor":"Get"},
+        {"name":"IsDefault","kind":"property","vis":"public","signature":"Property Get IsDefault() As Boolean","returnType":"Boolean","accessor":"Get"},
+        {"name":"Permissions","kind":"property","vis":"public","signature":"Property Get Permissions() As HostAIProviderPermissions","returnType":"HostAIProviderPermissions","accessor":"Get"},
+        {"name":"StartConversation","kind":"function","vis":"public","signature":"Function StartConversation() As AIConversation","returnType":"AIConversation"}
+      ]
+    },
+    {
+      "name": "IHostAIProvidersV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "Interface IHostAIProvidersV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"062E20B6-B42D-4F5C-ADB2-6F56581FC54A\""}],
+      "members": [
+        {"name":"Count","kind":"property","vis":"public","signature":"Property Get Count() As Long","returnType":"Long","accessor":"Get"},
+        {"name":"DefaultProvider","kind":"property","vis":"public","signature":"Property Get DefaultProvider() As HostAIProvider","returnType":"HostAIProvider","accessor":"Get"},
+        {"name":"Item","kind":"property","vis":"public","signature":"Property Get Item(ByVal IndexOrName As Variant) As HostAIProvider","returnType":"HostAIProvider","accessor":"Get","attrs":[{"name":"DefaultMember"}]}
+      ]
+    },
+    {
+      "name": "IHostAIV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "AI.twin",
+      "signature": "Interface IHostAIV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"F3AF34DB-995B-40BF-A101-402EEC37D57E\""}],
+      "members": [
+        {"name":"Providers","kind":"property","vis":"public","signature":"Property Get Providers() As HostAIProviders","returnType":"HostAIProviders","accessor":"Get"}
+      ]
+    },
+    {
       "name": "IHostV1",
       "kind": "interface",
       "vis": "public",
@@ -662,6 +862,19 @@
         {"name":"Designers","kind":"property","vis":"public","signature":"Property Get Designers() As Designers","returnType":"Designers","accessor":"Get"},
         {"name":"Menus","kind":"property","vis":"public","signature":"Property Get Menus() As Menus","returnType":"Menus","accessor":"Get","description":"Provides methods for registering and unregistering custom menu entries inside the IDE"},
         {"name":"ProjectExplorer","kind":"property","vis":"public","signature":"Property Get ProjectExplorer() As ProjectExplorer","returnType":"ProjectExplorer","accessor":"Get","description":"Provides access to PROJECT EXPLORER panel features"}
+      ]
+    },
+    {
+      "name": "IHostV3",
+      "kind": "interface",
+      "vis": "public",
+      "file": "Host.twin",
+      "signature": "Public Interface IHostV3 Extends IHostV2",
+      "extends": "IHostV2",
+      "attrs": [{"name":"InterfaceId","args":"\"F7DB14C1-95A3-48F0-8DC8-97B6C78C8724\""}],
+      "members": [
+        {"name":"AI","kind":"property","vis":"public","signature":"Property Get AI() As HostAI","returnType":"HostAI","accessor":"Get","description":"Provides access to AI features exposed by the host"},
+        {"name":"Integration","kind":"property","vis":"public","signature":"Property Get Integration() As Integration","returnType":"Integration","accessor":"Get","description":"Provides access to integration features exposed by the host"}
       ]
     },
     {
@@ -738,7 +951,7 @@
       "extends": "IHtmlEventPropertiesV1",
       "attrs": [{"name":"InterfaceId","args":"\"4579C2C7-5913-48B3-B37F-08C2862144C8\""},{"name":"COMExtensible","args":"True"}],
       "members": [
-        {"name":"AsyncResultResolver","kind":"property","vis":"public","signature":"Property Get AsyncResultResolver() As IAsyncResultResolver","returnType":"IAsyncResultResolver","accessor":"Get"}
+        {"name":"AsyncResultResolver","kind":"property","vis":"public","signature":"Property Get AsyncResultResolver() As IAsyncResultResolverV3","returnType":"IAsyncResultResolverV3","accessor":"Get"}
       ]
     },
     {
@@ -751,6 +964,20 @@
       "members": [
         {"name":"Properties","kind":"property","vis":"public","signature":"Property Get Properties() As HtmlEventProperties","returnType":"HtmlEventProperties","accessor":"Get"},
         {"name":"Value","kind":"property","vis":"public","signature":"Property Get Value() As Variant","returnType":"Variant","accessor":"Get","attrs":[{"name":"DefaultMember"}]}
+      ]
+    },
+    {
+      "name": "IIntegrationV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "Interface IIntegrationV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"B141A765-B5AC-40EB-B28F-1F0D6D375A80\""}],
+      "members": [
+        {"name":"AddSourceCodeLensProvider","kind":"function","vis":"public","signature":"Function AddSourceCodeLensProvider(ByVal Name As String, ByVal LanguageId As String) As SourceCodeLensProvider","returnType":"SourceCodeLensProvider","description":"Adds a CodeLens provider to the IDE.  Once added, listen for the GetResults event."},
+        {"name":"AddSourceCommand","kind":"function","vis":"public","signature":"Function AddSourceCommand(ByVal Name As String) As SourceCommand","returnType":"SourceCommand","description":"Adds an available command for use by providers such as SourceHoverProvider or SourceCodeLensProvider.  Once added, listen for the Execute event."},
+        {"name":"AddSourceHoverProvider","kind":"function","vis":"public","signature":"Function AddSourceHoverProvider(ByVal Name As String) As SourceHoverProvider","returnType":"SourceHoverProvider","description":"Adds a hover provider to the IDE.  Once added, listen for the Hover event."}
       ]
     },
     {
@@ -935,6 +1162,87 @@
       ]
     },
     {
+      "name": "ISourceCodeLensProviderEventsV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "Interface ISourceCodeLensProviderEventsV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"A2B00D61-84C4-48F2-BCD9-8FB85E1D2237\""}],
+      "members": [
+        {"name":"GetResults","kind":"sub","vis":"public","signature":"Sub GetResults(ByVal Uri As String, ByVal ResultResolver As AsyncResultResolver)","description":"This event fires when the Monaco editor wants a full list of CodeLens elements that are needing to be rendered in the IDE.  Results must be provided through ResultResolver.Resolve() as a JSON string"}
+      ]
+    },
+    {
+      "name": "ISourceCodeLensProviderV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "Interface ISourceCodeLensProviderV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"38DEC309-9DA4-42F7-80AE-C5A316EA16AF\""}],
+      "members": [
+        {"name":"Enabled","kind":"property","vis":"public","signature":"Property Get Enabled() As Boolean","returnType":"Boolean","accessor":"Get","description":"Returns true if this CodeLens provider is enabled.  True by default"},
+        {"name":"Enabled","kind":"property","vis":"public","signature":"Property Let Enabled(ByVal Value As Boolean)","accessor":"Let","description":"Changes the enabled state of this CodeLens provider"},
+        {"name":"LanguageId","kind":"property","vis":"public","signature":"Property Get LanguageId() As String","returnType":"String","accessor":"Get","description":"The language identifier, such as 'twinbasic', 'javascript', 'json', etc"},
+        {"name":"Name","kind":"property","vis":"public","signature":"Property Get Name() As String","returnType":"String","accessor":"Get","description":"The internal name used to refer to this CodeLens provider.  Not currently exposed elsewhere"},
+        {"name":"Refresh","kind":"sub","vis":"public","signature":"Sub Refresh()","description":"Causes the codelens GetResults event to be retriggered if necessary"}
+      ]
+    },
+    {
+      "name": "ISourceCommandEventsV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "Interface ISourceCommandEventsV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"39A16001-C45D-402E-8F33-E9506EA1F857\""}],
+      "members": [
+        {"name":"Execute","kind":"sub","vis":"public","signature":"Sub Execute(ByVal JsonArgs As String)","description":"This event fires when the command is executed (when enabled)"}
+      ]
+    },
+    {
+      "name": "ISourceCommandV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "Interface ISourceCommandV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"487A6EBE-4179-4E53-8D7E-4C2980897116\""}],
+      "members": [
+        {"name":"CommandID","kind":"property","vis":"public","signature":"Property Get CommandID() As String","returnType":"String","accessor":"Get","description":"The system assigned identifier that you must use in providers for refering to this Command"},
+        {"name":"Enabled","kind":"property","vis":"public","signature":"Property Get Enabled() As Boolean","returnType":"Boolean","accessor":"Get","description":"Returns true if this Command is enabled.  True by default"},
+        {"name":"Enabled","kind":"property","vis":"public","signature":"Property Let Enabled(ByVal Value As Boolean)","accessor":"Let","description":"Changes the enabled state of this Command"},
+        {"name":"Name","kind":"property","vis":"public","signature":"Property Get Name() As String","returnType":"String","accessor":"Get","description":"The internal name used to refer to this command.  Not currently exposed elsewhere"}
+      ]
+    },
+    {
+      "name": "ISourceHoverProviderEventsV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "Interface ISourceHoverProviderEventsV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"42CDA4AC-7FCC-4253-A46F-6C86D252B185\""}],
+      "members": [
+        {"name":"Hover","kind":"sub","vis":"public","signature":"Sub Hover(ByVal Uri As String, ByVal LineNumber As Long, ByVal CharOffset As Long, ByVal IsDebugging As Boolean, ByVal ResultResolver As AsyncResultResolver)","description":"This event fires when the mouse cursor hovers over text in the Monaco editor inside the IDE when the provider is enabled.  Results must be provided through ResultResolver.Resolve() as a MARKDOWN string.  ResultResolver.Resolve(\") means no result.  You can include links using the format: '[Link Text](command:COMMANDID)', where COMMANDID comes from SourceCommand.CommandID"}
+      ]
+    },
+    {
+      "name": "ISourceHoverProviderV1",
+      "kind": "interface",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "Interface ISourceHoverProviderV1 Extends stdole.IUnknown",
+      "extends": "stdole.IUnknown",
+      "attrs": [{"name":"InterfaceId","args":"\"B9BFB45A-FDEE-431A-BDEE-CEEBF8F4C343\""}],
+      "members": [
+        {"name":"Enabled","kind":"property","vis":"public","signature":"Property Get Enabled() As Boolean","returnType":"Boolean","accessor":"Get","description":"Returns true if this CodeLens provider is enabled.  True by default"},
+        {"name":"Enabled","kind":"property","vis":"public","signature":"Property Let Enabled(ByVal Value As Boolean)","accessor":"Let","description":"Changes the enabled state of this CodeLens provider"},
+        {"name":"Name","kind":"property","vis":"public","signature":"Property Get Name() As String","returnType":"String","accessor":"Get","description":"The internal name used to refer to this hover provider.  Not currently exposed elsewhere"}
+      ]
+    },
+    {
       "name": "IThemesV1",
       "kind": "interface",
       "vis": "public",
@@ -981,6 +1289,19 @@
       ]
     },
     {
+      "name": "IToolWindowV2",
+      "kind": "interface",
+      "vis": "public",
+      "file": "ToolWindow.twin",
+      "signature": "Public Interface IToolWindowV2 Extends IToolWindowV1",
+      "extends": "IToolWindowV1",
+      "attrs": [{"name":"InterfaceId","args":"\"CEC50F5F-7CE3-47C4-8282-FF2C1E099951\""}],
+      "members": [
+        {"name":"GetChildElementById","kind":"function","vis":"public","signature":"Function GetChildElementById(ByVal ChildId As String) As HtmlElement","returnType":"HtmlElement"},
+        {"name":"GetComputedStyleOfChild","kind":"function","vis":"public","signature":"Function GetComputedStyleOfChild(ByVal ChildId As String, Optional ByVal PsuedoElement As String) As HtmlEventProperties","returnType":"HtmlEventProperties"}
+      ]
+    },
+    {
       "name": "IToolWindowsV1",
       "kind": "interface",
       "vis": "public",
@@ -1017,6 +1338,16 @@
         {"name":"Count","kind":"property","vis":"public","signature":"Property Get Count() As Long","returnType":"Long","accessor":"Get","description":"Count of available toolbars"},
         {"name":"Item","kind":"property","vis":"public","signature":"Property Get Item(ByVal Index As Variant) As Toolbar","returnType":"Toolbar","accessor":"Get","attrs":[{"name":"DefaultMember"}],"description":"There is currently only ONE toolbar, accessible via the Toolbars(0) syntax"}
       ]
+    },
+    {
+      "name": "Integration",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "CoClass Integration",
+      "interfaces": [{"name":"IIntegrationV1","default":true}],
+      "attrs": [{"name":"CoClassId","args":"\"17CD9709-C953-49AE-BBFC-6FCF828F3C2C\""}],
+      "members": []
     },
     {
       "name": "ItbHostEventsV1",
@@ -1115,6 +1446,36 @@
       "members": []
     },
     {
+      "name": "SourceCodeLensProvider",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "CoClass SourceCodeLensProvider",
+      "interfaces": [{"name":"ISourceCodeLensProviderV1","default":true},{"name":"ISourceCodeLensProviderEventsV1","default":true,"source":true}],
+      "attrs": [{"name":"CoClassId","args":"\"A99722BB-26F8-44DF-B8BB-7C29E8F2A5CC\""}],
+      "members": []
+    },
+    {
+      "name": "SourceCommand",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "CoClass SourceCommand",
+      "interfaces": [{"name":"ISourceCommandV1","default":true},{"name":"ISourceCommandEventsV1","default":true,"source":true}],
+      "attrs": [{"name":"CoClassId","args":"\"0C70C5E0-8D74-4D62-9DB9-470CCB084630\""}],
+      "members": []
+    },
+    {
+      "name": "SourceHoverProvider",
+      "kind": "coclass",
+      "vis": "public",
+      "file": "Integration.twin",
+      "signature": "CoClass SourceHoverProvider",
+      "interfaces": [{"name":"ISourceHoverProviderV1","default":true},{"name":"ISourceHoverProviderEventsV1","default":true,"source":true}],
+      "attrs": [{"name":"CoClassId","args":"\"B9039A12-3324-4E2E-8139-EA8C2608DBB9\""}],
+      "members": []
+    },
+    {
       "name": "Themes",
       "kind": "coclass",
       "vis": "public",
@@ -1130,7 +1491,7 @@
       "vis": "public",
       "file": "ToolWindow.twin",
       "signature": "CoClass ToolWindow",
-      "interfaces": [{"name":"IToolWindowV1","default":true},{"name":"IToolWindowEventsV1","default":true,"source":true}],
+      "interfaces": [{"name":"IToolWindowV2","default":true},{"name":"IToolWindowEventsV1","default":true,"source":true}],
       "attrs": [{"name":"CoClassId","args":"\"08EE2542-E136-4531-9D25-860A0F8A17F5\""}],
       "members": []
     },
@@ -1177,6 +1538,8 @@
       ]
     }
   ],
-  "aliases": [],
+  "aliases": [
+    {"name":"IAsyncResultResolver","target":"AsyncResultResolver","vis":"public","file":"IHtmlEventProperties.twin","signature":"Alias IAsyncResultResolver As AsyncResultResolver"}
+  ],
   "problems": []
 }

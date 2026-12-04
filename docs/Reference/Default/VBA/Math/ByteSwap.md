@@ -12,7 +12,7 @@ index: TB5023
 Syntax: **ByteSwap(** *number* **)**
 
 *number*
-: *required* An expression of an integral type of two bytes or more: **Integer**, **Long**, **LongLong**, **LongPtr**, **Currency** or **Boolean**. A **Byte** is compile error **TB5023**, *argument must be of a size >= 2 bytes*, and any other type, a **Variant** included, is **TB5023**, *argument must be a simple integral type*.
+: *required* An expression of an integral type of two bytes or more: **Integer**, **Long**, **LongLong**, **LongPtr**, **Currency**, **Boolean** or an **Enum**. An **Enum** value is taken as the **Long** that holds it, and the result is a **Long**. A **Byte** is compile error **TB5023**, *argument must be of a size >= 2 bytes*, and any other type, a **Variant** included, is **TB5023**, *argument must be a simple integral type*.
 
 The result has the type of *number*, with its first byte last and its last byte first: **ByteSwap** of the **Long** `&H12345678` is `&H78563412`. It converts a value between little-endian order, which Windows uses, and big-endian order, which many file formats and network protocols use. Applying it twice gives the original value.
 

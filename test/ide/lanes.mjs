@@ -21,6 +21,8 @@
 
 export default [
   { file: "export.test.mjs" },
+  // The Drag And Drop Selection option and its item in the code editor's menu. Saves nothing.
+  { file: "drag-drop-option.test.mjs" },
   { file: "debugger.test.mjs" },
   { file: "assert.test.mjs" },
   { file: "packages.test.mjs" },

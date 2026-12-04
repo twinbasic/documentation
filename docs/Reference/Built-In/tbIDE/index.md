@@ -4,7 +4,7 @@ parent: Built-In Packages
 nav_order: 11
 permalink: /tB/Packages/tbIDE/
 has_toc: false
-indexed_from: beta-x-1045
+indexed_from: beta-x-1052
 ---
 
 # tbIDE Package
@@ -101,7 +101,7 @@ The package's `.twin` files declare interface-and-CoClass pairs, and two concret
 ### Entry point and root API
 
 - [**AddIn**](AddIn) -- the contract every addin's main class implements. One read-only [**Name**](AddIn#name) property.
-- [**Host**](Host) -- the root API object passed to `tbCreateCompilerAddin`. Exposes the [**CurrentProject**](Host#currentproject), the [**ActiveEditors**](Host#activeeditors), the [**Toolbars**](Host#toolbars), the [**ToolWindows**](Host#toolwindows), the [**DebugConsole**](Host#debugconsole), the [**FileSystem**](Host#filesystem), the [**KeyboardShortcuts**](Host#keyboardshortcuts), the [**Themes**](Host#themes), and a small set of dialog helpers ([**ShowMessageBox**](Host#showmessagebox), [**ShowNotification**](Host#shownotification)).
+- [**Host**](Host) -- the root API object passed to `tbCreateCompilerAddin`. Exposes the [**CurrentProject**](Host#currentproject), the [**ActiveEditors**](Host#activeeditors), the [**Toolbars**](Host#toolbars), the [**ToolWindows**](Host#toolwindows), the [**DebugConsole**](Host#debugconsole), the [**FileSystem**](Host#filesystem), the [**KeyboardShortcuts**](Host#keyboardshortcuts), the [**Themes**](Host#themes), the code editor's [**Integration**](Host#integration), the [**AI**](Host#ai) models, and a small set of dialog helpers ([**ShowMessageBox**](Host#showmessagebox), [**ShowNotification**](Host#shownotification)).
 - [**UnsupportedHostAddin**](UnsupportedHostAddin) -- an **AddIn** with no name, for an addin to return from `tbCreateCompilerAddin` when the IDE is too old for it.
 - [**AddinTimer**](AddinTimer) -- a class the addin creates itself. `New AddinTimer`; set [**Interval**](AddinTimer#interval) and [**Enabled**](AddinTimer#enabled); receives a [**Timer**](AddinTimer#timer) event.
 
@@ -121,7 +121,7 @@ The package's `.twin` files declare interface-and-CoClass pairs, and two concret
 - [**Toolbar**](Toolbar) -- the IDE toolbar. [**AddSplitter**](Toolbar#addsplitter), [**AddButton**](Toolbar#addbutton).
 - [**Toolbars**](Toolbars) -- the toolbar collection. Currently a single toolbar, addressable as `Toolbars(0)`.
 - [**Button**](Button) -- a toolbar button created by [**AddButton**](Toolbar#addbutton). Exposes [**OnClick**](Button#onclick).
-- [**ToolWindow**](ToolWindow) -- a dockable / floating HTML-rendered tool window. [**Title**](ToolWindow#title), [**Visible**](ToolWindow#visible), [**Resizable**](ToolWindow#resizable), [**RootDomElement**](ToolWindow#rootdomelement), [**ApplyCss**](ToolWindow#applycss), [**OnClose**](ToolWindow#onclose).
+- [**ToolWindow**](ToolWindow) -- a dockable / floating HTML-rendered tool window. [**Title**](ToolWindow#title), [**Visible**](ToolWindow#visible), [**Resizable**](ToolWindow#resizable), [**RootDomElement**](ToolWindow#rootdomelement), [**ApplyCss**](ToolWindow#applycss), [**GetChildElementById**](ToolWindow#getchildelementbyid), [**GetComputedStyleOfChild**](ToolWindow#getcomputedstyleofchild), [**OnClose**](ToolWindow#onclose).
 - [**ToolWindows**](ToolWindows) -- the tool-window factory: [**Add**](ToolWindows#add) creates a new one.
 - [**Menus**](Menus) -- the IDE's menus, each a [**Menu**](Menu): [**AddEntry**](Menu#addentry) adds a command, a [**MenuEntry**](MenuEntry) with a [**Click**](MenuEntry#click) event. [**AddCustom**](Menus#addcustom) adds a menu of the addin's own.
 - [**ProjectExplorer**](ProjectExplorer) -- the **Project Explorer**: the [**SelectedItemPath**](ProjectExplorer#selecteditempath), and [**AddFileUI**](ProjectExplorer#addfileui) to make a new file.
@@ -135,6 +135,22 @@ A designer is an editor of the addin's own for a kind of file, shown in a tab li
 - [**Designer**](Designer) -- implemented by the addin: the IDE calls it as the tab opens, gets the file's bytes, becomes active and closes.
 - [**DesignerHost**](DesignerHost) -- the tab, passed to the designer: its DOM, its caption, and [**SetFileData**](DesignerHost#setfiledata), which gives the IDE the file's new bytes.
 - [**DesignerToolbox**](DesignerToolbox) and [**DesignerToolboxItem**](DesignerToolboxItem) -- the tools the designer shows in the IDE's TOOLBOX.
+
+### Code editor extensions
+
+What an addin adds to the code editor. [**Integration**](Integration) makes each of them.
+
+- [**SourceCommand**](SourceCommand) -- an action of the addin's that a hover's link or a lens runs, with an [**Execute**](SourceCommand#execute) event.
+- [**SourceHoverProvider**](SourceHoverProvider) -- adds text to the box that shows when the mouse rests on code, in its [**Hover**](SourceHoverProvider#hover) event.
+- [**SourceCodeLensProvider**](SourceCodeLensProvider) -- adds CodeLens lines above the code, in its [**GetResults**](SourceCodeLensProvider#getresults) event.
+- [**AsyncResultResolver**](AsyncResultResolver) -- takes the answer to a request that the IDE waits for: a hover's text, a file's lenses, a datasheet's rows, a tool's result.
+
+### AI
+
+Conversations with the AI models that the user lists in [IDE Options](../../IDE/Customising/IDE-Options#ai-models). [**HostAI**](HostAI) holds them.
+
+- [**HostAIProviders**](HostAIProviders) and [**HostAIProvider**](HostAIProvider) -- the models, each with its name, whether it is the default, and its [**Permissions**](HostAIProviderPermissions).
+- [**AIConversation**](AIConversation) -- one conversation: [**Ask**](AIConversation#ask) sends a question, and the reply comes in events; [**RegisterTool**](AIConversation#registertool) gives the model a function of the addin's to call.
 
 ### Tool-window DOM and events
 

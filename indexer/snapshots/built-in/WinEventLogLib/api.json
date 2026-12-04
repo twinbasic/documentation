@@ -2,7 +2,7 @@
   "format": 4,
   "package": "WinEventLogLib",
   "project": "WinEventLogLib",
-  "version": "beta-x-1045",
+  "version": "beta-x-1052",
   "types": [
     {
       "name": "EventLog",
