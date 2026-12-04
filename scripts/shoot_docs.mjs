@@ -2450,16 +2450,18 @@ async function atSize(c, width, height, fn) {
 }
 
 // The status bar's last region names the command under the mouse and keeps it after
-// the mouse has left. Hovering File > Close Project (greyed out with no project, and
-// named all the same) puts tbProject_Close there, as the pictures have always shown;
-// the mouse then rests on the editor, which has no command of its own.
-async function nameCloseProject(c) {
+// the menu has closed under it. Hovering File > Open Project puts tbProject_Open there;
+// the mouse then rests on the editor, which has no command of its own. (Until BETA 1045
+// the pictures named tbProject_Close, greyed out with no project; since BETA 1052 a
+// greyed-out item names nothing.)
+const NAMED_COMMAND = "tbProject_Open";
+async function nameHoveredCommand(c) {
   await openMenu(c, "File");
-  const item = (await menuItems(c)).find((i) => i.text.startsWith("Close Project"));
-  if (!item) throw new Error("the File menu has no Close Project");
+  const item = (await menuItems(c)).find((i) => i.text.startsWith("Open Project"));
+  if (!item) throw new Error("the File menu has no Open Project");
   await mouseMove(c, item.x + 8, item.y + item.height / 2);
   const hovered = () => c.evaluate(`document.getElementById("statusHoveringCommand").innerText`);
-  await waitFor(c, async () => (await hovered()) === "tbProject_Close", { timeout: 2000, interval: 50 });
+  await waitFor(c, async () => (await hovered()) === NAMED_COMMAND, { timeout: 2000, interval: 50 });
   await pressKey(c, "Escape");
   // a closed menu leaves its box in the page, 2 by 8 pixels and empty
   if (!(await waitFor(c, async () => (await menuItems(c)).length === 0, { timeout: 2000, interval: 50 }))) {
@@ -2469,7 +2471,7 @@ async function nameCloseProject(c) {
   await mouseMove(c, w / 2, h / 2);
   await frames(c);
   const named = await hovered();
-  if (named !== "tbProject_Close") throw new Error(`the status bar names "${named}", not tbProject_Close`);
+  if (named !== NAMED_COMMAND) throw new Error(`the status bar names "${named}", not ${NAMED_COMMAND}`);
 }
 
 // The IDE's whole window at the size of a full-HD screen, as it opens with no project. The
@@ -2483,7 +2485,7 @@ const ideWindowShot = {
       await resetUi(c);
       await command(c, "tbPanels_SetActiveLayoutDefault");
       await frames(c);
-      await nameCloseProject(c);
+      await nameHoveredCommand(c);
       return capture(c, "IDE", snapOut({ x: 0, y: 0, width: 1920, height: 1032 }, 1920, 1032));
     }),
 };
@@ -2561,7 +2563,7 @@ const statusBarShot = {
   setup: "no-project",
   take: ({ c }) =>
     atSize(c, 661, IDE_SIZE.height, async () => {
-      await nameCloseProject(c);
+      await nameHoveredCommand(c);
       const bar = await rectOf(c, "#rootStatusBar");
       return capture(c, "StatusBar", snapOut(bar, 661, IDE_SIZE.height));
     }),
@@ -6941,7 +6943,14 @@ const projectsShots = [
 })()`),
             { timeout: 10000, interval: 100 },
           );
-          if (!shown) throw new Error("the double-click opened no preview of AppIcon.ico");
+          if (!shown) {
+            const what = await c.evaluate(`({
+  tabs: [...document.querySelectorAll(".tabItem")].map((t) => t.innerText.trim()),
+  embeds: [...document.querySelectorAll("embed")].map((x) => x.getBoundingClientRect().width + "x" + x.getBoundingClientRect().height),
+  imgs: [...document.querySelectorAll("img")].filter((x) => x.getBoundingClientRect().width > 40).map((x) => (x.src || "").slice(0, 60)),
+})`);
+            throw new Error(`the double-click opened no preview of AppIcon.ico: ${JSON.stringify(what)}`);
+          }
           await sleep(1000);
           await parkMouse(c);
           const editor = await dockedRect(c, "EDITOR 1");

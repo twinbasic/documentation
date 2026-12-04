@@ -213,6 +213,13 @@ BETA 1052: met in its update, running `test/addin/integration.test.mjs`.
   `editor._commandService.executeCommand` is unhandled, and the IDE reports it as *IDE startup
   failure*, then the page goes. A user meets it by clicking a lens or a hover's link whose command
   the add-in removed (`SourceCommand.Enabled = False`). Not yet tried from a real click.
+- **A double-clicked `Resources/ICON/AppIcon.ico` opens a tab with no preview** (BETA 1052,
+  `shoot_docs.mjs`'s `projects` setup, both themes, twice): the tab `AppIcon.ico` is there, and no
+  `<embed>` and no `<img>` is in the page, where BETA 1045 showed the icon in an `<embed>`.
+  `fileHandler_preview` and the choice of handler are the same as BETA 1045's, so the likely
+  cause is that the tab is never activated: `bufferToBase64Async`'s callback, which activates it,
+  not called. Not narrowed; not tried by hand. **Page affected**: Projects/Adding-Files.md's
+  picture Resource_Preview, which keeps its BETA 1045 version, and the text beside it.
 - **The Global Search add-in (BETA 1049 on) loses the first key typed after Ctrl+A in its box**:
   Ctrl+A, then `Button1` at 150 ms a key, gave `utton1`, in both themes, every time
   (`shoot_docs.mjs`'s `gsSearch`, which now empties the box first). Keys sent with no delay lost
