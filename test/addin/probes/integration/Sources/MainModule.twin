@@ -1,0 +1,429 @@
+' The Integration, AI and ToolWindow features of tbIDE new in BETA 1046, for
+' integration.test.mjs. As the project loads it adds a source command, two
+' hover providers (Hover first, Hover2 second, with priorities 2 and 1) and a
+' CodeLens provider for "twinbasic" whose lens runs the command. Its toolbar
+' buttons turn the three off and on, refresh the CodeLens provider, open a tool
+' window for GetChildElementById and GetComputedStyleOfChild, and run AI
+' conversations against whatever models the IDE's options list. Every line it
+' prints starts "[IntegProbe]". It saves nothing.
+Module MainModule
+    [DllExport]
+    Public Function tbCreateCompilerAddin(ByVal Host As Host) As AddIn
+        Return New IntegrationProbeAddin(Host)
+    End Function
+End Module
+
+Private Class IntegrationProbeAddin
+    Implements AddIn
+    Private WithEvents Host As Host
+    Private WithEvents Cmd As SourceCommand
+    Private WithEvents Hover As SourceHoverProvider
+    Private WithEvents Hover2 As SourceHoverProvider
+    Private WithEvents Lens As SourceCodeLensProvider
+    Private WithEvents Conv As AIConversation
+    Private WithEvents ToggleButton As Button
+    Private WithEvents RefreshButton As Button
+    Private WithEvents PaneButton As Button
+    Private WithEvents StyleButton As Button
+    Private WithEvents ProvidersButton As Button
+    Private WithEvents AskButton As Button
+    Private WithEvents AgainButton As Button
+    Private WithEvents StreamButton As Button
+    Private WithEvents ToolButton As Button
+    Private WithEvents ImageButton As Button
+    Private WithEvents BadImageButton As Button
+    Private WithEvents CancelButton As Button
+    Private WithEvents CloseButton As Button
+    Private WithEvents SecondButton As Button
+    Private WithEvents OneOffButton As Button
+    Private WithEvents OneOnButton As Button
+    Private Pane As ToolWindow
+    Private WithEvents ToolImageButton As Button
+    Private WithEvents TwiceButton As Button
+    Private WithEvents CancelOnlyButton As Button
+    Private LensCalls As Long
+    Private ToolAnswer As String
+    Private ToolMime As String
+
+    ' A PNG of one pixel, as base64.
+    Private Const PNG As String = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
+
+    Public Sub New(ByVal Host As Host)
+        Set Me.Host = Host
+    End Sub
+
+    Private Property Get AddIn_Name() As String
+        Return "IntegrationProbe AddIn"
+    End Property
+
+    Public Sub Say(ByVal Text As String)
+        Host.DebugConsole.PrintText "[IntegProbe] " & Text
+    End Sub
+
+    Private Sub Host_OnProjectLoaded()
+        On Error GoTo Failed
+        Set Cmd = Host.Integration.AddSourceCommand("probeCmd")
+        Say "command " & Cmd.Name & " " & Cmd.CommandID & " enabled " & Cmd.Enabled
+        Set Hover = Host.Integration.AddSourceHoverProvider("probeHover")
+        Say "hover " & Hover.Name & " enabled " & Hover.Enabled
+        Set Hover2 = Host.Integration.AddSourceHoverProvider("probeHover2")
+        Set Lens = Host.Integration.AddSourceCodeLensProvider("probeLens", "twinbasic")
+        Say "lens " & Lens.Name & " " & Lens.LanguageId & " enabled " & Lens.Enabled
+        With Host.Toolbars(0)
+            Set ToggleButton = .AddButton("IntegToggle", "Integration: toggle")
+            Set RefreshButton = .AddButton("IntegRefresh", "Integration: refresh")
+            Set PaneButton = .AddButton("IntegPane", "Integration: pane")
+            Set StyleButton = .AddButton("IntegStyle", "Integration: style")
+            Set ProvidersButton = .AddButton("IntegProviders", "AI: providers")
+            Set AskButton = .AddButton("IntegAsk", "AI: ask")
+            Set AgainButton = .AddButton("IntegAgain", "AI: ask again")
+            Set StreamButton = .AddButton("IntegStream", "AI: stream")
+            Set ToolButton = .AddButton("IntegTool", "AI: tool")
+            Set ImageButton = .AddButton("IntegImage", "AI: image")
+            Set BadImageButton = .AddButton("IntegBadImage", "AI: bad image")
+            Set CancelButton = .AddButton("IntegCancel", "AI: cancel")
+            Set CloseButton = .AddButton("IntegClose", "AI: close")
+            Set SecondButton = .AddButton("IntegSecond", "AI: second model")
+            Set OneOffButton = .AddButton("IntegOneOff", "one off")
+            Set OneOnButton = .AddButton("IntegOneOn", "one on")
+            Set ToolImageButton = .AddButton("IntegToolImage", "AI: tool image")
+            Set TwiceButton = .AddButton("IntegTwice", "AI: ask twice")
+            Set CancelOnlyButton = .AddButton("IntegCancelOnly", "AI: cancel only")
+        End With
+        Say "loaded " & Host.CompilerVersion
+        Exit Sub
+    Failed:
+        Say "load error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    ' ------------------------------------------------------------ Integration
+
+    Private Sub Cmd_Execute(ByVal JsonArgs As String)
+        Say "execute <" & JsonArgs & ">"
+    End Sub
+
+    Private Sub Hover_Hover(ByVal Uri As String, ByVal LineNumber As Long, ByVal CharOffset As Long, ByVal IsDebugging As Boolean, ByVal ResultResolver As AsyncResultResolver)
+        Say "hover1 " & Uri & " " & LineNumber & " " & CharOffset & " " & IsDebugging
+        ResultResolver.SetPriority 2
+        If LineNumber = 3 Then
+            ResultResolver.Resolve ""
+        Else
+            ResultResolver.Resolve "**ProbeHover1** L" & LineNumber & " C" & CharOffset & " [Run probe](command:" & Cmd.CommandID & "?%5B%22hover%22%2C3%5D) [No args](command:" & Cmd.CommandID & ")"
+        End If
+    End Sub
+
+    Private Sub Hover2_Hover(ByVal Uri As String, ByVal LineNumber As Long, ByVal CharOffset As Long, ByVal IsDebugging As Boolean, ByVal ResultResolver As AsyncResultResolver)
+        Say "hover2 " & LineNumber
+        ResultResolver.SetPriority 1
+        ResultResolver.Resolve "ProbeHover2 <b>html</b>"
+    End Sub
+
+    Private Sub Lens_GetResults(ByVal Uri As String, ByVal ResultResolver As AsyncResultResolver)
+        LensCalls = LensCalls + 1
+        Say "lens " & Uri & " " & LensCalls
+        ResultResolver.Resolve "{""lenses"":[{""range"":{""startLineNumber"":2,""startColumn"":1,""endLineNumber"":2,""endColumn"":1},""command"":{""id"":""" & Cmd.CommandID & """,""title"":""ProbeLens " & LensCalls & """,""arguments"":[""lens"",7,{""a"":true}]}}]}"
+    End Sub
+
+    ' Turns the three off when the hover provider is on, and on when it is off. Each is set to a
+    ' value, never to Not itself, and read back.
+    Private Sub ToggleButton_OnClick()
+        On Error GoTo Failed
+        Dim v As Boolean = Not Hover.Enabled
+        Hover.Enabled = v
+        Hover2.Enabled = v
+        Lens.Enabled = v
+        Cmd.Enabled = v
+        Say "toggled to " & v & ": hover " & Hover.Enabled & " lens " & Lens.Enabled & " command " & Cmd.Enabled
+        Exit Sub
+    Failed:
+        Say "toggle error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    ' One of the three turned off or on, named by the environment variable INTEG_ONE: "cmd",
+    ' "lens" or "hover". For narrowing down what ends the IDE's page.
+    Private Sub OneOffButton_OnClick()
+        SetOne False
+    End Sub
+
+    Private Sub OneOnButton_OnClick()
+        SetOne True
+    End Sub
+
+    Private Sub SetOne(ByVal v As Boolean)
+        On Error GoTo Failed
+        Select Case Environ$("INTEG_ONE")
+            Case "cmd": Cmd.Enabled = v
+            Case "lens": Lens.Enabled = v
+            Case "hover": Hover.Enabled = v
+        End Select
+        Say "one " & Environ$("INTEG_ONE") & " " & v & " " & Cmd.CommandID & " " & Cmd.Enabled
+        Exit Sub
+    Failed:
+        Say "one error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub RefreshButton_OnClick()
+        Lens.Refresh
+        Say "refreshed"
+    End Sub
+
+    ' ------------------------------------------------------------ ToolWindow V2
+
+    Private Sub PaneButton_OnClick()
+        On Error GoTo Failed
+        Set Pane = Host.ToolWindows.Add("Integration probe", "IntegProbePane")
+        Pane.Title = "INTEGRATION PROBE"
+        With Pane.RootDomElement
+            .Properties.suggestedWidth = "400px"
+            .Properties.suggestedHeight = "300px"
+            With .ChildDomElements.Add("probeChild", "div")
+                .Properties.innerText = "child"
+                .Properties.style.color = "rgb(1, 2, 3)"
+            End With
+        End With
+        Pane.ApplyCss "#probeChild::before { content: ""B""; color: rgb(4, 5, 6); }"
+        Pane.Visible = True
+        Say "pane shown"
+        Dim el As HtmlElement = Pane.GetChildElementById("probeChild")
+        Say "child " & (el Is Nothing) & " <" & el.Properties.innerText & ">"
+        Dim none As HtmlElement = Pane.GetChildElementById("noSuchChild")
+        Say "missing " & (none Is Nothing)
+        Exit Sub
+    Failed:
+        Say "pane error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub StyleButton_OnClick()
+        Say "style " & StyleOf("probeChild", "", "color")
+        Say "style before " & StyleOf("probeChild", "before", "color")
+        Say "style colon " & StyleOf("probeChild", ":before", "color")
+        Say "style colons " & StyleOf("probeChild", "::before", "color")
+        Say "style missing " & StyleOf("noSuchChild", "", "color")
+        Say "style done"
+    End Sub
+
+    Private Function StyleOf(ByVal Id As String, ByVal Pseudo As String, ByVal Name As String) As String
+        On Error GoTo Failed
+        Dim s As HtmlEventProperties
+        If Len(Pseudo) Then
+            Set s = Pane.GetComputedStyleOfChild(Id, Pseudo)
+        Else
+            Set s = Pane.GetComputedStyleOfChild(Id)
+        End If
+        Return "<" & CStr(s.Item(Name).Value) & ">"
+    Failed:
+        Return "error " & Err.Number & " <" & Err.Description & ">"
+    End Function
+
+    ' ------------------------------------------------------------ AI
+
+    Private Sub ProvidersButton_OnClick()
+        On Error GoTo Failed
+        Dim ps As HostAIProviders = Host.AI.Providers
+        Say "providers " & ps.Count
+        Dim i As Long
+        For i = 0 To ps.Count
+            Say "item " & i & " " & Describe(i)
+        Next
+        Say "item byname " & Describe("Second")
+        Say "item bymodel " & Describe("probe-second")
+        Say "item unknown " & Describe("No such provider")
+        Dim d As HostAIProvider = ps.DefaultProvider
+        If d Is Nothing Then
+            Say "default nothing"
+        Else
+            Say "default " & d.FriendlyName
+        End If
+        Say "providers done"
+        Exit Sub
+    Failed:
+        Say "providers error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Function Describe(ByVal IndexOrName As Variant) As String
+        On Error GoTo Failed
+        Dim p As HostAIProvider = Host.AI.Providers(IndexOrName)
+        If p Is Nothing Then Return "nothing"
+        With p.Permissions
+            Return "<" & p.FriendlyName & "> default " & p.IsDefault & " read " & .AllowRead & " write " & .AllowWrite & " execute " & .AllowExecute
+        End With
+    Failed:
+        Return "error " & Err.Number & " <" & Err.Description & ">"
+    End Function
+
+    Private Function Start(ByVal IndexOrName As Variant) As Boolean
+        On Error GoTo Failed
+        Set Conv = Host.AI.Providers(IndexOrName).StartConversation()
+        Say "started state " & Conv.State
+        Return True
+    Failed:
+        Say "start error " & Err.Number & " <" & Err.Description & ">"
+    End Function
+
+    Private Sub AskButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(0) Then Exit Sub
+        Conv.SystemPrompt = "You are a probe."
+        Say "prompt <" & Conv.SystemPrompt & ">"
+        Dim v1 As IAIConversationV1 = Conv
+        v1.Ask "hello", False
+        Say "asked state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "ask error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub AgainButton_OnClick()
+        On Error GoTo Failed
+        Conv.SystemPrompt = "Changed after the first Ask."
+        Conv.RegisterTool "late_tool", "Registered after the first Ask", "{""type"":""object"",""properties"":{}}"
+        Say "prompt <" & Conv.SystemPrompt & ">"
+        Conv.Ask "again", False, ""
+        Say "asked state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "again error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub StreamButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(0) Then Exit Sub
+        Conv.Ask "stream please", True, ""
+        Say "asked state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "stream error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub ToolButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(0) Then Exit Sub
+        Conv.RegisterTool "get_number", "Returns a number for the probe", "{""type"":""object"",""properties"":{""which"":{""type"":""string""}},""required"":[""which""]}"
+        Conv.RegisterTool "bad name", "A name the IDE refuses", "{""type"":""object"",""properties"":{}}"
+        Conv.RegisterTool "no_schema", "Parameters that are not an object schema", "[]"
+        ToolAnswer = "{""number"":42}"
+        ToolMime = ""
+        Conv.Ask "use the tool", False, ""
+        Say "asked state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "tool error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub ImageButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(0) Then Exit Sub
+        Conv.Ask "what is this", False, "[{""mimeType"":""image/png"",""base64"":""" & PNG & """}]"
+        Say "asked state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "image error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub BadImageButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(0) Then Exit Sub
+        Conv.Ask "what is this", False, "[{""mimeType"":""image/bmp"",""base64"":""Qk0=""}]"
+        Say "asked state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "badimage error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub CancelButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(0) Then Exit Sub
+        Conv.Ask "slow please", True, ""
+        Say "asked state " & Conv.State
+        Conv.Cancel
+        Say "cancel called state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "cancel error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub CloseButton_OnClick()
+        On Error GoTo Failed
+        Conv.Close
+        Say "closed state " & Conv.State
+        Conv.Ask "after close", False, ""
+        Say "asked state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "close error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub SecondButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(1) Then Exit Sub
+        Conv.Ask "hello", False, ""
+        Say "asked state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "second error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub Conv_Started()
+        Say "ev started state " & Conv.State
+    End Sub
+
+    Private Sub Conv_Chunk(ByVal Text As String)
+        Say "ev chunk <" & Text & "> state " & Conv.State
+    End Sub
+
+    Private Sub Conv_ThinkingChunk(ByVal Text As String)
+        Say "ev thinking <" & Text & ">"
+    End Sub
+
+    Private Sub Conv_Completed(ByVal Response As String)
+        Say "ev completed <" & Response & "> state " & Conv.State
+    End Sub
+
+    Private Sub Conv_Failed(ByVal ErrorMessage As String)
+        Say "ev failed <" & ErrorMessage & "> state " & Conv.State
+    End Sub
+
+    Private Sub Conv_Cancelled()
+        Say "ev cancelled state " & Conv.State
+    End Sub
+
+    Private Sub Conv_ToolCall(ByVal ToolRequestJson As String, ByVal ResultResolver As AsyncResultResolver)
+        Say "ev toolcall <" & ToolRequestJson & "> state " & Conv.State
+        If Len(ToolMime) Then
+            ResultResolver.Resolve ToolAnswer, ToolMime
+        Else
+            ResultResolver.Resolve ToolAnswer
+        End If
+    End Sub
+
+    ' A second Ask while the first one's streamed reply is still coming.
+    Private Sub TwiceButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(0) Then Exit Sub
+        Conv.Ask "slow please", True
+        Conv.Ask "hello", False
+        Say "asked twice state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "twice error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub CancelOnlyButton_OnClick()
+        Conv.Cancel
+        Say "cancel only"
+    End Sub
+
+    ' The tool answers with an image, given with its MIME type.
+    Private Sub ToolImageButton_OnClick()
+        On Error GoTo Failed
+        If Not Start(0) Then Exit Sub
+        Conv.RegisterTool "get_number", "Returns a number for the probe", "{""type"":""object"",""properties"":{""which"":{""type"":""string""}},""required"":[""which""]}"
+        ToolAnswer = PNG
+        ToolMime = "image/png"
+        Conv.Ask "use the tool", False
+        Say "asked state " & Conv.State
+        Exit Sub
+    Failed:
+        Say "toolimage error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+End Class

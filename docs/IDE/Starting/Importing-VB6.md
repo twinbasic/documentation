@@ -25,7 +25,7 @@ The IDE turns a VB6 project file, a `.vbp`, into a new twinBASIC project. The co
 | A `.vbp` on the command line | The same as **Recent (VB6)**. |
 | **Project → Add → Import...** with a `.vbp` | Is not a new project. It copies files of the VB6 project into the open project. See [Single files and the Import tree](#single-files-and-the-import-tree). |
 
-![The New / Open Project dialog on its New section, with a red arrow pointing at the Import from VBP card.](../../Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png){:width="970" height="728"}
+![The New / Open Project dialog on its New section, with a red arrow pointing at the Import from VBP card.](../../Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png){:width="1002" height="728"}
 
 The card **Import from folder...** is not a route for a VB6 project. It opens the folder of a twinBASIC project. See [New Project](New-Project#import-from-folder).
 
@@ -83,7 +83,7 @@ How the `Attribute` lines are kept, and which of them have an effect in a built 
 A `.res` file named by `ResFile32=` is imported as the project's resources, and the log says *imported resource file*. Its manifest becomes `Resources\MANIFEST\#1.xml`. A string table becomes `Resources\STRING\Strings.json`. A resource of a numeric type keeps its type and its id: `RT_RCDATA` with id 201 is `Resources\RCDATA\#201`, and a name stays a name. The [FAQ](../../../FAQ#resources) lists the resource folders.
 
 <!-- test: bug res-string-type-empty-name -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > A resource whose type is a name, such as `CUSTOM` or `MYDATA`, is imported with an empty name. The folder `Resources\<type>` holds one blank row, however many resources of that type the `.res` file holds, and the log still reports `0 ERRORS/WARNINGS`. A saved project keeps the bytes of each resource under an empty name, and the IDE shows the row as empty. A build then ends with `NATIVE EXCEPTION: ACCESS_VIOLATION` and makes no executable. Resources whose type is a number are right, `RT_RCDATA` included. Take the resources of a named type out of the `.res` file before the import, and add them to the project afterwards, as [Resources](../Projects/Adding-Files#resources) describes.
 
 ## What the importer leaves

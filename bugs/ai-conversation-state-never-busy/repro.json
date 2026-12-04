@@ -1,0 +1,8 @@
+{
+  "mode": "lane",
+  "lane": "addin:integration",
+  "tests": [
+    "State reads Idle while the conversation is busy (an IDE defect)"
+  ],
+  "steps": "1. In an add-in, start a conversation with an AI model and call `Ask \"hello\", False`.\n2. Read `State` straight after the call, and in the `Started` and `Chunk` events: 0, Idle, each time, though the conversation is answering."
+}

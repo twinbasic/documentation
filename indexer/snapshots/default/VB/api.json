@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VB",
   "project": "VB",
-  "version": "beta-x-1045",
+  "version": "beta-x-1052",
   "types": [
     {
       "name": "ActiveXControlExtender",
@@ -4553,7 +4553,7 @@
         {"name":"GetColumn","kind":"property","vis":"protected","signature":"Protected Property Get GetColumn() As Long Implements IVBPrint.Column","returnType":"Long","accessor":"Get"},
         {"name":"GetFont","kind":"sub","vis":"protected","cond":"FEATURE_DRAWING","signature":"Protected Sub GetFont(ByRef fontHandle As LongPtr) Implements IWindowElementEventsGraphics.GetFont"},
         {"name":"GetFontMetrics","kind":"function","vis":"protected","cond":"FEATURE_DRAWING","signature":"Protected Function GetFontMetrics() As TEXTMETRICW","returnType":"TEXTMETRICW"},
-        {"name":"GetSafeOwner","kind":"function","vis":"protected","signature":"Protected Function GetSafeOwner() As Object","returnType":"Object"},
+        {"name":"GetOwnerIsEnabled","kind":"function","vis":"protected","signature":"Protected Function GetOwnerIsEnabled() As Boolean","returnType":"Boolean"},
         {"name":"HandleAutoRedrawInvalidation","kind":"sub","vis":"protected","signature":"Protected Sub HandleAutoRedrawInvalidation()"},
         {"name":"HandleColors","kind":"sub","vis":"protected","signature":"Protected Sub HandleColors(ByVal hdc As HDC, ByRef BackBrushOut As LongPtr, ByVal ControlType As ControlTypeConstants) Implements IWindowElementEventsGraphics.GetColors"},
         {"name":"HandleDPIChange","kind":"sub","vis":"protected","signature":"Protected Sub HandleDPIChange() Implements IWindowElementEventsGraphics.DPIChange"},

@@ -244,8 +244,7 @@ export async function leaseSlot({ tag = "", port = false } = {}) {
  *                            scaling
  * @param {string[]} [o.flags]  the IDE's own command-line flags (default IDE_FLAGS).
  *                            Only a test of the very thing a flag guards leaves
- *                            one out, and it puts back what it writes: the recent
- *                            list's test (test/ide/recent-projects-copies.test.mjs)
+ *                            one out, and it puts back what it writes; none does now
  * @param {boolean} [o.userSettings]  the IDE keeps the user's own settings (default false:
  *                            the IDE is answered "no saved value" for its options, panel
  *                            layouts and keyboard groups, in the page only, so it runs with

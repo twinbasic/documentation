@@ -134,6 +134,47 @@ Closes the pane. The matching [**OnClose**](#onclose) event fires before the cal
 
 Syntax: *toolWindow*.**Close**
 
+### GetChildElementById
+{: .no_toc }
+
+Returns the element of the pane whose `id` is given: one that the addin added with [**HtmlElements.Add**](HtmlElements#add), whose first argument is that `id`.
+
+Syntax: *toolWindow*.**GetChildElementById**( *ChildId* ) **As** [**HtmlElement**](HtmlElement)
+
+*ChildId*
+: *required* The element's `id`, with no `#` in front of it. **String**.
+
+```tb check_build
+myToolWindow.GetChildElementById("status").Properties.innerText = "Ready"
+```
+
+The addin does not need to keep a reference to each element it adds. For an `id` that no element has, **GetChildElementById** returns an object all the same, never **Nothing**.
+
+### GetComputedStyleOfChild
+{: .no_toc }
+
+Returns the style that the browser computed for an element of the pane, or for one of its pseudo-elements: the values that its CSS, the pane's [**ApplyCss**](#applycss) and the IDE's theme give it in the end.
+
+Syntax: *toolWindow*.**GetComputedStyleOfChild**( *ChildId* [, *PsuedoElement* ] ) **As** [**HtmlEventProperties**](HtmlEventProperties)
+
+*ChildId*
+: *required* The element's `id`, as for [**GetChildElementById**](#getchildelementbyid). **String**.
+
+*PsuedoElement*
+: *optional* A pseudo-element of the element, `"::before"` or `"before"`; a single colon, `":before"`, raises an error. **String**. Left out, the element's own style.
+
+Read a property of the style by its CSS name, as JavaScript names it: `color`, `backgroundColor`. Each value is a **String** as the browser gives it, such as `"rgb(1, 2, 3)"`.
+
+```tb check_build
+Dim colour As String = myToolWindow.GetComputedStyleOfChild("status").Item("color").Value
+```
+
+Reading a property for an `id` that no element has raises error -2147467259, *Unspecified error*.
+
+<!-- test: bug getcomputedstyle-alert -->
+> [!NOTE] BETA 1052
+> Each read of a property of the returned style opens a message box in the IDE, holding the whole style as JSON, which has to be closed with **OK** before the read returns. Read the values that the addin needs once, rather than in a loop or a timer.
+
 ## Events
 
 ### OnClose

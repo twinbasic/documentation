@@ -18,7 +18,7 @@ The Help menu holds the commands that show the IDE's version and licence agreeme
 
 Opens a box that gives the version of the IDE, the copyright, the VIP Gold supporters, the third-party libraries that the IDE uses, and the edition your licence has. Each library is listed with its licence file, in the `ide\licences\` folder of the install. Click a supporter's logo to open that supporter's website in your default browser; for a supporter who has given no website, a floating message says so. **Close**, <kbd>Enter</kbd> and <kbd>Esc</kbd> close the box. It works with no project, and has no key.
 
-![The About twinBASIC box, with the twinBASIC logo at the top, a band of supporters' logos in the middle, a list of libraries below it, and a green band above the Close button.](Images/Menu_Help_About.png){:width="501" height="880"}
+![The About twinBASIC box, with the twinBASIC logo at the top, a band of supporters' logos in the middle, a list of libraries below it, and a green band above the Close button.](Images/Menu_Help_About.png){:width="524" height="880"}
 
 ## Licence Agreement...
 

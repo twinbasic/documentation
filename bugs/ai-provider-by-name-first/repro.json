@@ -1,0 +1,8 @@
+{
+  "mode": "lane",
+  "lane": "addin:integration",
+  "tests": [
+    "Providers(name) returns the first provider whatever the name (an IDE defect)"
+  ],
+  "steps": "1. In IDE Options, AI: Models, two enabled models, First (the default) and Second.\n2. In an add-in, read `Host.AI.Providers(\"Second\").FriendlyName`: `First`.\n3. `Host.AI.Providers(\"probe-second\")`, by the model's name, and `Host.AI.Providers(\"No such provider\")` give `First` too."
+}

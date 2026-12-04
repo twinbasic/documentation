@@ -34,6 +34,7 @@ import {
   writeVerdict,
 } from "../scripts/lib/shot-stage.mjs";
 import { hashOf, openManifest } from "../scripts/lib/shot-manifest.mjs";
+import { fileHolders, holderText } from "../scripts/lib/file-holders.mjs";
 import { changeMap, strengthOf, strengthPicture } from "../scripts/lib/shot-change.mjs";
 import {
   acquireLock,
@@ -61,6 +62,7 @@ import {
   groupOf,
   hasSvg,
   neighbours,
+  pinnedList,
   noSvgReason,
   reviewPictures,
   runFacts,
@@ -681,6 +683,31 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     assert.match(commitMessage(plan), /1 kept from outside the runs/);
   });
 
+  test("a Needs a look chip names an earlier decision about other bytes in words, and other reasons by their key", () => {
+    const earlier = { why: "earlier", text: "a review kept the new picture of other bytes" };
+    const p = {
+      out: A,
+      png: { state: "updated", by: "rule", look: earlier },
+      svg: { state: "updated", by: "rule", look: { why: "earlier", text: "a review accepted an SVG of other bytes" } },
+    };
+    const chips = chipsOf(p);
+    assert.match(
+      chips,
+      /<span class="chip look" title="a review kept the new picture of other bytes">PNG: decided before, other bytes<\/span>/,
+    );
+    assert.match(
+      chips,
+      /<span class="chip look" title="a review accepted an SVG of other bytes">SVG: decided before, other bytes<\/span>/,
+    );
+    assert.doesNotMatch(chips, /: earlier</);
+    const noise = chipsOf({
+      out: A,
+      png: { state: "updated", by: "rule", look: { why: "noise", text: "x" } },
+      svg: null,
+    });
+    assert.match(noise, />PNG: noise<\/span>/);
+  });
+
   test("a picture's allowances are chips, with the rule each makes as their tooltip", () => {
     const p = { out: A, png: { state: "unchanged", by: "rule" }, svg: null };
     assert.doesNotMatch(chipsOf(p), /allowance/);
@@ -740,6 +767,88 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     const { index, prev, next } = neighbours(pictures, B);
     assert.deepEqual([index, prev.out, next.out], [1, A, C]);
     assert.deepEqual(neighbours(pictures, "x.png"), { index: -1, prev: null, next: null });
+  });
+
+  test("an error writing a picture names the processes that hold it, when its code says one may", () => {
+    const err = (code, message) => Object.assign(new Error(message), { code, path: "D:\\docs\\A.png" });
+    const busy = err("UNKNOWN", "UNKNOWN: unknown error, open 'D:\\docs\\A.png'");
+    const asked = [];
+    const held = (file) => {
+      asked.push(file);
+      return [
+        { pid: 12, app: "Windows PowerShell", name: "powershell" },
+        { pid: 34, app: "Some App", name: null },
+      ];
+    };
+    assert.equal(
+      holderText(busy, { holders: held }),
+      "UNKNOWN: unknown error, open 'D:\\docs\\A.png'; held by powershell.exe (pid 12), Some App (pid 34)",
+    );
+    assert.deepEqual(asked, ["D:\\docs\\A.png"]);
+    assert.match(
+      holderText(err("EBUSY", "EBUSY: busy"), { holders: () => [] }),
+      /^EBUSY: busy; no process holds it now$/,
+    );
+    assert.match(
+      holderText(err("EPERM", "EPERM: no"), {
+        holders: () => {
+          throw new Error("RmStartSession: 5\nmore");
+        },
+      }),
+      /^EPERM: no; who holds it could not be asked: RmStartSession: 5$/,
+    );
+    // any other error, and one with no path, as it is, and nobody asked
+    assert.equal(holderText(err("ENOENT", "ENOENT: gone"), { holders: held }), "ENOENT: gone");
+    assert.equal(holderText(new Error("plain"), { holders: held }), "plain");
+    assert.equal(asked.length, 1);
+    // the PowerShell's answer read: a BOM dropped, an error thrown
+    const run = (answer) => () => answer;
+    assert.deepEqual(
+      fileHolders("D:\\docs\\A.png", { run: run('\u{FEFF}{"result":[{"pid":1,"app":"a","name":"b"}]}') }),
+      [{ pid: 1, app: "a", name: "b" }],
+    );
+    assert.deepEqual(fileHolders("D:\\docs\\A.png", { run: run('{"result":null}') }), []);
+    assert.throws(() => fileHolders("D:\\docs\\A.png", { run: run('{"error":"RmGetList: 5"}') }), /RmGetList: 5/);
+  });
+
+  test("a picture page keeps the list it was opened from: the picture back in its group, by path, or in Changed by measure", () => {
+    const pic = (out, group, measure = 0) => ({ out, group, measure });
+    const list = [
+      pic("a.png", "look"),
+      pic("c.png", "look"),
+      pic("x.png", "changed", 9),
+      pic("y.png", "changed", 1),
+      pic("b.png", "noise"),
+      pic("d.png", "noise"),
+    ];
+    const outs = (l) => l.map((p) => `${p.out}:${p.group}`);
+    // b, decided out of Needs a look into Only noise, goes back between a and c
+    assert.deepEqual(outs(pinnedList(list, list[4], "look")), [
+      "a.png:look",
+      "b.png:look",
+      "c.png:look",
+      "x.png:changed",
+      "y.png:changed",
+      "d.png:noise",
+    ]);
+    // the filtered list of Needs a look, which no longer holds it
+    assert.deepEqual(outs(pinnedList(list.slice(0, 2), list[4], "look")), ["a.png:look", "b.png:look", "c.png:look"]);
+    // in Changed by measure, most first
+    assert.deepEqual(outs(pinnedList(list, pic("m.png", "noise", 5), "changed")).slice(2, 5), [
+      "x.png:changed",
+      "m.png:changed",
+      "y.png:changed",
+    ]);
+    // a group the list has none of comes where GROUPS puts it: Not taken yet, before Changed
+    assert.deepEqual(outs(pinnedList(list, list[5], "untaken")).slice(2, 4), ["d.png:untaken", "x.png:changed"]);
+    // and after every group of the list
+    assert.equal(outs(pinnedList(list, list[0], "failed")).at(-1), "a.png:failed");
+    // a picture in its group already: the list itself
+    assert.equal(pinnedList(list, list[1], "look"), list);
+    // a picture page's address: its filter, or with none, the group it was opened in
+    assert.equal(hrefs.picture(A, "all", "look"), `/picture/${A}?group=look`);
+    assert.equal(hrefs.picture(A, "look", "noise"), `/picture/${A}?filter=look`);
+    assert.equal(hrefs.picture(A), `/picture/${A}`);
   });
 
   test("a picture of program windows is a group of its own, PNG only, unless its PNG changed", () => {
@@ -2540,6 +2649,20 @@ onStop(process.stdin, () => {
       assert.deepEqual([pic(A).png.state, pic(A).png.by, pic(A).group], ["restored", "decision", "noise"]);
       assert.deepEqual(openManifest(manifestFile).entry(A).png.decision, { keep: "old", capture: hashOf(capture) });
       assert.match((await get(`/picture/${A}`)).text, /aria-pressed="true">Keep the old picture/);
+      // a page opened in another group keeps its pager there after the decision moved A to Only
+      // noise: from Needs a look, by its filter or the overview's group, and from any other group
+      const where = async (q) => /<span class="where">([^<]*)<\/span>/.exec((await get(`/picture/${A}${q}`)).text)[1];
+      assert.match(await where(""), / · Only noise$/);
+      assert.match(await where("?filter=look"), / · Needs a look$/);
+      assert.match(await where("?group=look"), / · Needs a look$/);
+      assert.match(await where("?group=changed"), / · Changed, most changed first$/);
+      // a group that is no group is the picture's own
+      assert.equal(await where("?group=nonsense"), await where(""));
+      // its neighbours' links keep the group each is in
+      assert.match(
+        (await get(`/picture/${A}?group=look`)).text,
+        /rel="(?:prev|next)" href="\/picture\/[^"?]+\?group=[a-z]+"/,
+      );
 
       // moved to HEAD: the verdict judged against the old baseline's picture needs a look,
       // and judged again it is against the new one's, which is the capture

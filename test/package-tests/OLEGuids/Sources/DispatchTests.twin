@@ -213,8 +213,7 @@ Module DispatchTests
     [TestCase]
     Public Sub StdoleIDispatch_CallIsLateBoundAndDoesNotReachTheMethods()
         Expect.Begin
-        ' A twinBASIC class: a Collection here ends the run with an access violation on BETA 1042, a
-        ' twinBASIC defect apart from the package (bugs/stdole-idispatch-collection-crash).
+        ' An object of a twinBASIC class: the case is about the declaration, not the object.
         Dim c As New Calculator
         Dim d As IDispatch = c
         Dim count As Long = -1

@@ -95,7 +95,7 @@ The parser is lenient: it does not check for commas between items, and it ignore
 <!-- /test -->
 
 <!-- test: ParseJsonTests.EmptyKey_IsAKey, bug collection-binary-nullstring-key -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > An entry whose key is the empty string, as in `{"":1}`, is lost: the **Dictionary** that **ParseJson** returns does not list the key in **Keys**, and reading it raises run-time error 5. The cause is a defect of twinBASIC's **Collection**, which the **Dictionary** keeps its entries in.
 
 ### ConvertToJson

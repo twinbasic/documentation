@@ -432,6 +432,33 @@ they are.
   file is read when the filtered lines turn out not to be enough. A filter that keeps the
   wrong lines otherwise costs the whole run again. A tool that writes its report to a file of its own (`--out`, `--dump-results`) is
   given one as well.
+- **A batch of work runs from a committed, tested script, never an ad-hoc chain** (owner, 2026-11-23:
+  "This is a recurring issue."). A batch is several steps started as one long or background command:
+  checks, builds and tests in a row, a run left going while the session waits. Its script is committed
+  in the repository the work belongs to, and it has run once before a batch relies on it. It is never
+  written for the occasion and then started at once. A one-off step that will not be reused is not
+  chained: it goes in tool calls of its own, split by judgement, so that each result is read before the
+  next step starts. Every script, and every step it starts, follows these rules:
+  - It takes no input from stdin: start each child with `< /dev/null`.
+  - It exports no environment variable that changes how a later step is parsed. Set such a variable on
+    the one command that needs it: an exported `MSYS_NO_PATHCONV=1` turns Git Bash's `cmd //c` into a
+    prompt that waits for ever, and cost two runs of 7 and 3 hours.
+  - It writes each step's output to a file as it goes.
+
+  A session checks that a background batch is progressing a few minutes after starting it, and again at
+  each of its notifications. A batch with no notification for much longer than its usual time is looked
+  at, not waited for.
+
+  **What the rule is for, and what it becomes** (owner, 2026-11-28): "The `launcher-re`'s rule was very
+  specifically to prevent wasting time when Claude submits a long command line of chained processes. A
+  typo in the middle of the line can destroy the previous work's results, for example. So that rule gets
+  changed to: if you need to run things one after another, just write a jobfile, not play with fancy
+  command line pipe chains." A job file is what Drover runs: the shared runner being designed in
+  `O:\wc\test-resources` (`topics/design-runner.md`, sections 4 and 4a). It lists the processes to run
+  and their order, is checked whole before anything starts, keeps each step's result as it ends, and can
+  take a failed run up where it stopped. Drover does not exist yet (design drafts, not approved, as of
+  2026-11-28). Until it can be used here, the rule stands as written above: things that run one after
+  another run from a committed, tested script, and never from a chained command line.
 - Don't push or force-push without explicit user request.
 - **Use `gh` read-only.** Viewing, listing and searching are fine: `gh issue view`, `gh pr view`,
   `gh run list`, `gh search`, `gh api` with GET. Anything that writes to GitHub is the owner's

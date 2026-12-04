@@ -14,6 +14,10 @@ index:
 
 A grid of rows and columns that an addin can show in a [designer](Designers) or a [tool window](ToolWindow). The grid holds no data of its own: it asks the addin for the names and types of the columns and the number of rows, and then for each block of rows as it comes into view. So it shows a table of any length, and the addin reads only what is seen. It is read-only: the user scrolls, selects rows and resizes columns, and changes no value. The [Data Explorer](../../IDE/AddIns/DataExplorer) that ships with the IDE, Sample 27, is built on it.
 
+<!-- test: bug copyevent-no-target-typeerror -->
+> [!NOTE] BETA 1052
+> No datasheet loads: the IDE fails each request of the grid, [**onGetInfo**](#ongetinfo) first, before it reaches the addin, and the load fails with the error *Cannot read properties of undefined (reading 'id')*, which [**getLastError**](#the-controller) returns. The addin's handler is never called. This page describes the datasheet as it works without that defect, as in BETA 1045.
+
 The datasheet is an element of the tool window's DOM, made with the tag `"datasheet"`. It has no class in the package: the addin reaches it through the [dynamic properties](.#dynamic-dom-property-resolution) of its parent element, as it reaches the other [custom-widget tags](.#tool-window-dom-tags).
 
 ```tb check_build
@@ -60,11 +64,7 @@ Three steps make a datasheet, all of them on its **parent** element, not on the 
 
 Then set what the controller is to show, such as `setZoom` or `setColumnWidths`, and call `controller.loadData()`. The datasheet then asks for the columns through **onGetInfo**, and for the rows on screen through **onGetRows**. Until the columns have come, it shows nothing.
 
-A parent holds one datasheet. Its colours are the theme's [colours for addins](Themes#colours-for-addins), as its parent has them, and in a designer's tab they follow a change of the IDE's theme. Its text is Tahoma, 12 pixels high at 100 percent.
-
-<!-- test: bug toolwindow-addin-colours-stale, lane addin:datasheet -->
-> [!NOTE] BETA 1045
-> A datasheet in a [tool window](ToolWindow) keeps the colours of the theme the window was made in, because the window keeps that theme's colours for addins. After a change from Dark to Light it is still drawn in Dark's colours. A tool window made after the change, with an id no window has had, has the new theme's colours.
+A parent holds one datasheet. Its colours are the theme's [colours for addins](Themes#colours-for-addins), as its parent has them, and in a designer's tab or a [tool window](ToolWindow) they follow a change of the IDE's theme. Its text is Tahoma, 12 pixels high at 100 percent.
 
 ## Events
 
@@ -121,7 +121,7 @@ The answer is a list with one list for each row, from *start* up to *end*, and i
 A value is a JSON number, string, `true`, `false` or `null`, drawn as its text, with no formatting: `1234567.891` is drawn so. An object is drawn as `[object Object]`. A `null` is drawn as nothing, or as *null* in italics when `showNulls(True)` was called. In a tick-box column, only `true` is ticked, any other value is an empty box, and `null` is a dash, whatever `showNulls` says.
 
 <!-- test: bug datasheet-zero-drawn-blank, lane addin:datasheet -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > A `0` is drawn as nothing, as a `null` is, in a column of any type but a tick box. A table of numbers shows its zeros as blank cells. With `showNulls(True)` a null reads *null*, so the two can be told apart.
 
 A row not yet given is drawn as grey bars.
@@ -199,7 +199,7 @@ Before `loadData()`, a method that sets how the grid looks keeps the value for w
 The bar at the bottom moves to the first, previous, next and last row, or to the row whose number is typed into its box, and says how many rows there are. <kbd>Up</kbd> and <kbd>Down</kbd> move the current row, and so does <kbd>Enter</kbd>, down. <kbd>Page Down</kbd> and <kbd>Page Up</kbd> scroll, and leave the current row where it was. After a click on a cell, <kbd>Right</kbd>, <kbd>Left</kbd> and <kbd>Tab</kbd> move to the next or previous cell, and <kbd>Shift</kbd>+<kbd>Down</kbd> moves the current row down. The mouse wheel scrolls, with <kbd>Ctrl</kbd> held too: it does not zoom.
 
 <!-- test: bug datasheet-keys-throw, lane addin:datasheet -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > <kbd>Home</kbd> and <kbd>End</kbd>, with or without <kbd>Ctrl</kbd>, move nothing in a datasheet, and each raises an error in the IDE's page. Once <kbd>Up</kbd> or <kbd>Down</kbd> has moved the current row, <kbd>Right</kbd>, <kbd>Left</kbd>, <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Down</kbd> do the same, until the next click on a cell. Click a cell first, or scroll sideways with the scroll bar.
 
 No cell can be edited: a double-click, or a key typed on a cell, opens no editor.

@@ -70,12 +70,7 @@ The interface's **DefaultMember** is [**Item**](#item) --- so `eventInfo("target
 ### AsyncResultResolver
 {: .no_toc }
 
-The answer to an event that the IDE waits for: the requests of a [datasheet](Datasheet). **As** **IAsyncResultResolver**, read-only. Its one method, **Resolve**, gives the answer:
-
-Syntax: *eventInfo*.**AsyncResultResolver.Resolve** *retval*
-
-*retval*
-: *required* The answer. **Variant**; a datasheet takes a **String** of JSON.
+The answer to an event that the IDE waits for: the requests of a [datasheet](Datasheet). **As** [**AsyncResultResolver**](AsyncResultResolver), read-only. Its [**Resolve**](AsyncResultResolver#resolve) gives the answer, which for a datasheet is a **String** of JSON.
 
 The handler may call **Resolve** before it returns, or keep the resolver and call it later, from another thread or a timer. The handler of a datasheet's `onGetRows` in Sample 27 gives the resolver to a worker thread, which reads the rows from the database and resolves with them:
 

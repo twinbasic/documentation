@@ -1,0 +1,8 @@
+{
+  "mode": "lane",
+  "lane": "addin:integration",
+  "tests": [
+    "an endpoint written as the dialog's example shows it, ending /chat/completions: the request goes to .../chat/completions/chat/completions, and Failed has the service's answer (an IDE defect)"
+  ],
+  "steps": "1. In IDE Options, AI: Models, add a model and write its Endpoint URL as the box's example does, ending `/v1/chat/completions`.\n2. In an add-in, start a conversation with it and ask a question.\n3. The request goes to `.../v1/chat/completions/chat/completions`, and the service answers with an error."
+}

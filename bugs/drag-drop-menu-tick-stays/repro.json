@@ -1,0 +1,8 @@
+{
+  "mode": "lane",
+  "lane": "ide:drag-drop-option",
+  "tests": [
+    "the item stays ticked while the option is off (an IDE defect)"
+  ],
+  "steps": "1. Open a project and a code file. Open the code editor's menu, the ... icon in the EDITOR panel's header: Drag And Drop Selection is ticked.\n2. Click it. The option is now off: `liveIDEOptions[\"monaco.dragAndDrop\"]` is `false`, and so is the code editor's `dragAndDrop` option.\n3. Open the menu again: the item is still ticked."
+}

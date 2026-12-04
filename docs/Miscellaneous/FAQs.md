@@ -278,7 +278,7 @@ Please direct all negative emotions to your overactive anti-virus vendor :)
 
 tB does not require a full installation process, you need only extract the ZIP file. Download the latest version from the [Releases page](https://github.com/twinbasic/twinbasic/releases), named `twinBASIC_IDE_BETA_xxx.zip` (where xxx is a version number; click on 'Assets' to expand the file list if it's not already visible).
 
-![The expanded Assets list of a GitHub release: the release's twinBASIC_IDE_BETA zip file with the start of its SHA-256, its size and its age, above the two automatic source code archives.](Images/ac019c1a-dcef-4964-a730-bc5b86c644ba.png){:width="876" height="183"}
+![The expanded Assets list of a GitHub release: the release's twinBASIC_IDE_BETA zip file with the start of its SHA-256, its size and its age, above the two automatic source code archives.](Images/ac019c1a-dcef-4964-a730-bc5b86c644ba.png){:width="876" height="204"}
 
 Download the zip and extract it to an **empty** folder. Do not simply overwrite a previous version; either delete everything in the folder or use a different one. Odd errors have been known to occur otherwise.  It will run from this folder; some settings will be placed in AppData.
 
@@ -334,11 +334,11 @@ Every executable and DLL of the IDE is signed with TWINBASIC LTD's code-signing 
 
 The easiest way is through the import wizard. When the twinBASIC IDE starts with no project, it shows the New / Open Project dialog after its splash --- its **New** section has an **Import from VBP...** card. **File → Open Project...** on the `.vbp` file imports it the same way, and a `.vbp` from the dialog's **Recent (VB6)** section is imported as well, without the options box:
 
-![The New / Open Project dialog on its New section, showing a grid of project template cards from Standard EXE to Import from folder, with a red arrow pointing up at the icon of the Import from VBP card.](Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png){:width="970" height="728"}
+![The New / Open Project dialog on its New section, showing a grid of project template cards from Standard EXE to Import from folder, with a red arrow pointing up at the icon of the Import from VBP card.](Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png){:width="1002" height="728"}
 
 You can import individual files, from VB projects of any type, through the **Import...** item of the Add menu, under Project or by right clicking the desired folder in the Project Explorer pane:
 
-![The Project Explorer context menu opened on a project's Sources folder, with the Add submenu expanded beside it. A red arrow points at Add, and a second arrow points at Import, which is ringed among the Add Folder, Add Windows Form and Add Resource entries.](Images/2b32ab8c-fabc-4f42-9e6b-06e85574eaf4.png){:width="754" height="626"}
+![The Project Explorer context menu opened on a project's Sources folder, with the Add submenu expanded beside it. A red arrow points at Add, and a second arrow points at Import, which is ringed among the Add Folder, Add Windows Form and Add Resource entries.](Images/2b32ab8c-fabc-4f42-9e6b-06e85574eaf4.png){:width="757" height="630"}
 
 You can select `.bas` and `.cls` files individually, but to import forms, user controls, property pages and resource files you must select the `.vbp` file they belong to. The IDE then lists the files it can import, with their new twinBASIC extensions, and you tick both files of a form, `Form1.frm.tbform` and `Form1.frm.twin`.
 
@@ -368,7 +368,7 @@ In a built ActiveX DLL, these lines have the same effect as the twinBASIC attrib
 <!-- Checked on BETA 1034 by test/ide/vb6-import.test.mjs (ide-test.bat --only vb6-import): it imports test/ide/probes/vb6-import with Import from VBP..., checks the converted files, then builds the project with project.dllRegisterAfterBuild false and reads the DLL's type library. The twinBASIC-attribute column: a class written with those attributes built into the same DLL gave the same help strings, dispatch IDs and flags (scratch probe, 2026-10-14). The WARNING below is the BUGS-TO-REPORT entry "Some VB6 attribute lines have no effect in a built type library". -->
 
 <!-- test: bug vb6-attribute-lines-no-effect, lane ide:vb6-import -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > Some `Attribute` lines have no effect, and nothing says so. `VB_HelpID` and `VB_VarHelpID` give no help context ID. `VB_VarMemberFlags` leaves a public field neither hidden nor nonbrowsable. `VB_MemberFlags = "200"` (the user-interface default) and `"14"` (the data-binding flags `bindable` and `displaybind`) set no flag. A component moved from VB6 loses these when it is built again. In a `.twin` file, `[Hidden]` on a public field does hide it.
 </details>
 
@@ -446,7 +446,7 @@ A program built with these controls needs them registered on every computer it r
 
 Addins for VB6 and VBA are not supported by the twinBASIC IDE. However, tB has its own addin infrastructure based on modern web technologies. See Samples 10 through 16, the cards named *twinBASIC IDE Addin*, alone or with a variant in brackets, in the **Samples** section of the New Project dialog:
 
-![The New / Open Project dialog on its Samples section, scrolled to its end: twinBASIC IDE Addin (Sample 10) followed by its Chart, Monaco, ListView, VirtualListView, GlobalSearch and TODO Widgets demo variants, then the remaining samples down to OOP Inheritance Example (Animals).](Images/0e24eb5c-c9af-49a9-a908-03968b211554.png){:width="970" height="728"} 
+![The New / Open Project dialog on its Samples section, scrolled to its end: twinBASIC IDE Addin (Sample 10) followed by its Chart, Monaco, ListView, VirtualListView, GlobalSearch and TODO Widgets demo variants, then the remaining samples down to OOP Inheritance Example (Animals).](Images/0e24eb5c-c9af-49a9-a908-03968b211554.png){:width="1002" height="728"} 
 
 twinBASIC supports **creating** addins for VBA. It's currently the only tool that supports creating these addins for 64bit Office using a language with 100% compatible syntax. See Sample 4 and Sample 5.
 

@@ -251,10 +251,13 @@ scenario("tbIDE Menus, ProjectExplorer and theme colours (BETA 1045)", (lane) =>
   // menu on a file, after the IDE's own items.
   const tail = (all) => all.slice(all.indexOf("P unknown command"));
 
-  test("both add-ins load, and Host.CompilerVersion is 0.15.1045", async () => {
+  test("both add-ins load, and Host.CompilerVersion is 0.15 and the BETA's number", async () => {
     const names = (await loadedAddins(c)).map((a) => a.name);
     assert.deepEqual(names.slice().sort(), ["", "MenusProbe AddIn"]);
-    assert.ok((await lines(null)).includes("version <0.15.1045>"), J(await lines(null)));
+    // the BETA's number, from the folder of the install the lane copies (twinBASIC_IDE_BETA_<n>)
+    const beta = /BETA_(\d+)/i.exec(lane.ide)?.[1];
+    assert.ok(beta, `no BETA number in ${lane.ide}`);
+    assert.ok((await lines(null)).includes(`version <0.15.${beta}>`), J(await lines(null)));
   });
 
   test("UnsupportedHostAddin: listed with an empty name, drawn as a separator in the Add-Ins menu, and nothing in the console", async () => {
@@ -593,14 +596,15 @@ scenario("tbIDE Menus, ProjectExplorer and theme colours (BETA 1045)", (lane) =>
     await chooseTheme("Dark");
   });
 
-  // An IDE defect, toolwindow-addin-colours-stale.
-  test("--themeAddin*: a tool window keeps the values of the theme it was made in", () => {
+  // Since BETA 1052: BETA 1045 kept the values of the theme the window was made in.
+  test("--themeAddin*: a tool window takes the values of the new theme", (t) => {
     assert.ok(seen.lightOld && seen.hcNew, "the test before this one did not switch the themes");
+    t.diagnostic(JSON.stringify(seen));
     // Made in Dark, after the switch to Light.
     const s = seen.lightOld;
-    assert.deepEqual([s.inline, s.computed, s.box], [DARK, DARK, "rgb(43, 43, 43)"]);
-    // Made in Light, after the switch to High Contrast Dark.
-    assert.deepEqual(seen.hcNew.inline, LIGHT);
+    assert.deepEqual([s.inline, s.computed], [LIGHT, LIGHT]);
+    // Made in Light, after the switch to High Contrast Dark, which has Dark's values.
+    assert.deepEqual(seen.hcNew.inline, DARK);
   });
 
   // An IDE defect, menus-removealladdedentries-noop.

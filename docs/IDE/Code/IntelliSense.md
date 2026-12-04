@@ -40,7 +40,7 @@ The list holds the names that **start with** the word you have typed. The match 
 A row can show `...` for a moment in place of a type. The compiler sends the types a little after the names.
 
 <!-- test: bug completion-row-zero-no-type -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > One row of a list never gets its type: a variable shows `variable` with nothing after it, and a function shows no text. Which row depends on the compile, and opening the list again does not change it. The row can be out of sight, or a kind of name that has no type, so a list often looks complete.
 
 ### Choose an entry
@@ -63,7 +63,7 @@ What an accepted entry adds:
 <kbd>Esc</kbd>, <kbd>Left</kbd>, <kbd>Right</kbd> and <kbd>Backspace</kbd> close the list. <kbd>Left</kbd> also moves the caret, and <kbd>Backspace</kbd> also deletes. Scrolling the editor with the mouse wheel closes the list too.
 
 <!-- test: lane ide:code-editor -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > Typing `(` to accept a function from the list doubles the bracket: `Area` becomes `Area(()`. Accept the function with <kbd>Tab</kbd> or <kbd>Enter</kbd> instead. It gives `Area()` with the caret between the brackets, so type the arguments without the opening bracket.
 
 The Debug Console has the same list in its entry box. See [Debug Console](../Debugging/Debug-Console).
@@ -98,7 +98,7 @@ Rest the pointer on a word for a second and a popup shows what the compiler know
 - For a class, it shows the instance size, the members, the fields, the implemented interfaces and the events.
 - For a keyword, a string and the functions of the VBA library, it shows nothing.
 
-![The hover popup over Total in the line cost = stock.Total(0.2). It shows the declaration Function Total(ByVal taxRate As Double) As Double, then Total in FeatureTour._Inventory, the class that holds it, and the suggestion to add a Description attribute above the procedure.](Images/Hover.png){:width="818" height="166"}
+![The hover popup over Total in the line cost = stock.Total(0.2). It shows the declaration Function Total(ByVal taxRate As Double) As Double, then Total in FeatureTour._Inventory, the class that holds it, and the suggestion to add a Description attribute above the procedure.](Images/Hover.png){:width="818" height="148"}
 
 **Show Advanced Info On Hover** adds the offset of each member in the class's virtual table. [IDE Options](../Customising/IDE-Options) describes it, and [Modern IDE Features](../../../Features/Compiler-IDE/IDE-Features) lists the rest of what the popup shows.
 

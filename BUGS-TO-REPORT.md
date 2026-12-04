@@ -199,45 +199,6 @@ filed when the owner decides.
 
 ---
 
-## The recent-projects list fills its empty slots with copies of its last entry
-
-*DEFERRED until after v1*
-
-**Describe the bug**
-When the recent-projects list holds fewer entries than it has slots and a project is opened, the IDE writes a copy of the list's last entry into every empty slot, so the same project is repeated down the Recent tab. The list is 21 values, `"0"` to `"20"`, under `HKCU\Software\VB and VBA Program Settings\twinBASIC_IDE\RecentlyOpened`. A new installation has empty slots, so this is where it shows first.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Unzip `recent-projects-copies.zip` (it holds `recent-projects-copies.twinproj`, an ordinary project; any three projects will do) and copy the project to `A.twinproj`, `B.twinproj` and `C.twinproj` in one folder.
-2. Export the key with `reg export` first if the list matters to you. Under `RecentlyOpened`, set `"0"` to the full path of `A.twinproj` and `"1"` to that of `B.twinproj`. Delete `"2"` to `"20"`, or set them to empty strings; both reproduce it.
-3. Open `C.twinproj`: `twinBASIC.exe C:\path\C.twinproj` is enough.
-4. Read the values of the key, with the IDE still running or after it has closed.
-5. See `"0"` = `C`, `"1"` = `A`, and `"2"` to `"20"` all = `B`: nineteen copies of `B`.
-
-**Expected behavior**
-The slots that held nothing stay empty, as they do when the key does not exist at all: `"0"` = `C`, `"1"` = `A`, `"2"` = `B`, and the rest empty. The Recent tab then shows three projects.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1010
-
-**Additional context**
-Severity: cosmetic, but it shows on a new installation, which is exactly when the list has empty slots.
-
-What does not reproduce it:
-
-| starting list | result |
-|---|---|
-| no `RecentlyOpened` key at all | `C` and 20 empty strings, which is correct |
-| 21 distinct entries | 21 distinct entries, the oldest dropped, which is correct; read at the end of 41 successive opens |
-| `C` already at the top | unchanged: the opened project itself is never duplicated |
-
-So it takes at least one existing entry and at least one slot with nothing in it, which looks like each slot being read with the previous slot's value as its default. Once a duplicate is there, the next opened project keeps it: 18 copies of one project became 20 after one more open, with the new project on top.
-
-<!-- Lane mode in bugs/recent-projects-copies/repro.json: asserted by `ide-test.bat --only recent-projects-copies` (test/ide/recent-projects-copies.test.mjs), which passes on BETA 1005; the test records the user's own list value by value and puts it back afterwards. Stated in WIP.Harness.md (the note on the IDE's bug with the recent list); when fixed, that note can go. The harness trips it because every IDE a run starts opens a project: a run that began on a list of one entry once ended with seventeen copies of it. -->
-
----
-
 ## Clicking the greyed-out Undo or Redo button with no file open prints an IDE internal error
 
 **Describe the bug**
@@ -537,7 +498,7 @@ Severity: low in practice, since the keys must be almost together. The result is
 
 Tested on a copy of BETA 1034 with this change (1 edit in `main.js`, every other byte the same): the entry's two tests fail because the restart shows the right list, and the lane's other 10 tests pass. With F9 and the save in one task the saved list was right in 10 of 10 tries, five each way. F9, F9 and Ctrl+S with no wait brought the breakpoint back in 0 of 10 tries, where the install brought it back in 7 of 10.
 
-<!-- Reproducer: bugs/save-overtakes-breakpoint-change/ (mode lane: asserted by `ide-test.bat --only breakpoints` (test/ide/breakpoints.test.mjs), the two tests named in repro.json, which pass on BETA 1034; the control "control: a breakpoint cleared once the compiler has answered it, and then saved, stays cleared across a restart" passes too). No project and no zip. The tests do not race the timer: they run tbDebug_ToggleBreakpoint and tbProject_SaveAllChanges, the commands F9 and Ctrl+S run, in one task of the page, where a timer cannot fire between them, so the save always goes first. docs/IDE/Debugging/Breakpoints-and-Stepping.md carries the WARNING under *Where breakpoints are kept*; when this is fixed, the callout goes. The table's tries are from trials on BETA 1034 (.claude/scratch/ide-docs/try-f9/), not the lane; test/ide/breakpoints.test.mjs noted the same thing on BETA 1005 as "now and then". Fix: bugs/save-overtakes-breakpoint-change/fix.js; the Fix shape is `node scripts/ide_js.mjs shape bugs/save-overtakes-breakpoint-change/fix.js` on BETA 1034, and `patch ... --copy-to <dir under %TEMP%>` then `ide-test.bat --ide <copy>\twinBASIC.exe --only breakpoints` tests it (the entry's two tests then fail, which is the fix working). -->
+<!-- Reproducer: bugs/save-overtakes-breakpoint-change/ (mode lane: asserted by `ide-test.bat --only breakpoints` (test/ide/breakpoints.test.mjs), the two tests named in repro.json, which pass on BETA 1034; the control "control: a breakpoint cleared once the compiler has answered it, and then saved, stays cleared across a restart" passes too). No project and no zip. The tests do not race the timer: they run tbDebug_ToggleBreakpoint and tbProject_SaveAllChanges, the commands F9 and Ctrl+S run, in one task of the page, where a timer cannot fire between them, so the save always goes first. On BETA 1052 the test that clears the breakpoint passes on a quiet machine (six runs of six, 2026-12-04) and fails now and then on a loaded one (two lanes at once, or another session's runs), the breakpoint then staying cleared after the restart: the compiler sometimes applies the clear before it saves. main.js's part is the same as in 1045. A verify on a loaded machine can therefore report "no longer reproduces"; run the lane alone before believing it. docs/IDE/Debugging/Breakpoints-and-Stepping.md carries the WARNING under *Where breakpoints are kept*; when this is fixed, the callout goes. The table's tries are from trials on BETA 1034 (.claude/scratch/ide-docs/try-f9/), not the lane; test/ide/breakpoints.test.mjs noted the same thing on BETA 1005 as "now and then". Fix: bugs/save-overtakes-breakpoint-change/fix.js; the Fix shape is `node scripts/ide_js.mjs shape bugs/save-overtakes-breakpoint-change/fix.js` on BETA 1034, and `patch ... --copy-to <dir under %TEMP%>` then `ide-test.bat --ide <copy>\twinBASIC.exe --only breakpoints` tests it (the entry's two tests then fail, which is the fix working). -->
 
 ---
 
@@ -13410,97 +13371,6 @@ On a patched copy of the BETA 1042 install, the lane's test of the second emptyi
 
 ---
 
-## A call of a `stdole.IDispatch` method on a Collection ends the program with an access violation
-
-**Describe the bug**
-A call of one of the four `IDispatch` methods through a variable declared `As stdole.IDispatch` is a late-bound call by name (the entry *Calling a method of `stdole.IDispatch` is a late-bound call by name and fails with error 438* above). For an object of a twinBASIC class it raises error 438. When the object is a `Collection`, BETA 1042 ends the program with an access violation instead, and `On Error Resume Next` does not catch it. BETA 1034 raised 438 for both.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Open `stdole-idispatch-collection-crash.twinproj` (attached as `stdole-idispatch-collection-crash.zip`). Its `RegressionTests.twin` holds the regression tests below, one `[TestCase]` per behaviour, each asserting the correct result.
-2. Or run:
-
-   ```vb
-   Dim c As New Collection
-   Dim d As stdole.IDispatch = c
-   Dim count As Long = -1
-   On Error Resume Next
-   d.GetTypeInfoCount count
-   Debug.Print Err.Number
-   ```
-3. See the program end with an access violation, where `438` is expected.
-
-The regression tests (the first fails on BETA 1042, the two controls pass):
-
-```vb
-Class Widget
-    Public Hits As Long
-    Public Sub Hello()
-        Hits += 1
-    End Sub
-End Class
-
-[TestFixture]
-Module StdoleDispatchTests
-
-    [TestCase]
-    Public Sub Collection_GetTypeInfoCount_RaisesAnErrorAndDoesNotCrash()
-        Dim c As New Collection
-        Dim d As stdole.IDispatch = c
-        Dim count As Long = -1
-        On Error Resume Next
-        d.GetTypeInfoCount count
-        Dim n As Long = Err.Number
-        On Error GoTo 0
-        Assert.Strict.AreEqual 438, n
-    End Sub
-
-    [TestCase]
-    Public Sub Control_TwinBasicClass_GetTypeInfoCount_Raises438()
-        Dim w As New Widget
-        Dim d As stdole.IDispatch = w
-        Dim count As Long = -1
-        On Error Resume Next
-        d.GetTypeInfoCount count
-        Dim n As Long = Err.Number
-        On Error GoTo 0
-        Assert.Strict.AreEqual 438, n
-    End Sub
-
-    [TestCase]
-    Public Sub Control_Collection_ThroughObject_CountWorks()
-        Dim c As New Collection
-        c.Add 1
-        Dim o As Object = c
-        Assert.Strict.AreEqual 1, CLng(o.Count)
-    End Sub
-
-End Module
-```
-
-What decides it:
-- The object: a `Collection` crashes, an object of a twinBASIC class raises 438.
-- Not the run: a run in the IDE, the test mode and a built exe each crash, in a 32-bit and a 64-bit build.
-- Not the late-bound call itself: through an `As Object` variable, the same `Collection` answers `Count`.
-
-**Expected behavior**
-Error 438, which `On Error` can handle, as for an object of a twinBASIC class and as BETA 1034 gave. Better, the call goes through the interface, as the entry above asks, and returns what the `Collection`'s own `IDispatch` answers.
-
-VB6 does not accept a variable declared `As IDispatch` (the entry above).
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1042
-
-**Additional context**
-Severity: high. An access violation that `On Error` cannot catch ends the program and loses its unsaved data, where the program asked for an error it could handle.
-
-Checked on BETA 1034, which raises 438 for the `Collection` too, so the crash is new in a build after 1034.
-
-<!-- Reproducer: bugs/stdole-idispatch-collection-crash/ (mode test: the first case fails with an access violation, the two controls pass, on BETA 1042). Found 2026-11-09 by the BETA 1042 recheck, when the OLEGuids test case StdoleIDispatch_CallIsLateBoundAndDoesNotReachTheMethods, which used a Collection, crashed; that case now uses the project's Calculator class. The exe was checked in a scratch copy, not kept. Pages with a callout that goes when this is fixed: docs/Reference/COM-Interfaces/IDispatch.md (a WARNING in "The stdole declaration"). When the entry above is fixed as well, that section changes as its comment says. -->
-
----
-
 ## Applying a panel layout loses an add-in's tool window that floats shown or is docked: it leaves the page, and the add-in's OnClose never runs
 
 **Describe the bug**
@@ -13679,118 +13549,6 @@ None of the keys Monaco's find widget has of its own works in Quick Find on BETA
 Severity: low. The box shows a second line, but nothing says that the replacement now ends with a line break, and **Replace All** then breaks every line it changes.
 
 <!-- Reproducer: bugs/quick-find-enter-in-replace-box/ (mode lane: asserted by `ide-test.bat --only quick-find-keys` (test/ide/quick-find-keys.test.mjs), the test named in repro.json, which passes on BETA 1042 (2026-11-13)). No project and no zip: the steps give the code. docs/IDE/Code/Finding.md carries a NOTE for it under "Quick Find"; when a fixed build is released, that NOTE goes. Found 2026-11-13 with find-panel-keys-outside-panel, pressing each key in Quick Find. -->
-
----
-
-## `UserControl.PropertyChanged` leaves `Err.Number` set in the caller, 438 with a name and 13 without, though no error is raised
-
-**Describe the bug**
-`PropertyChanged` in a UserControl raises no error, but after it returns, the code that called the control's member reads `Err.Number` 438 (*Object doesn't support this property or method*) when `PropertyChanged` was given a property name, and 13 (*Type mismatch*) when it was called with none. Every property of a VB6-style control ends its `Property Let` with `PropertyChanged "<Name>"`, so after an ordinary assignment such as `MyControl1.Caption = "x"` the caller sees error 438 that did not happen. It does so with or without an `On Error` statement in the caller; an `On Error GoTo` handler is not entered.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Open `usercontrol-propertychanged-leaves-err.twinproj` (attached as `usercontrol-propertychanged-leaves-err.zip`): a form with one UserControl of the project on it, and `RegressionTests.twin`, one `[TestCase]` per behaviour, each asserting the correct result.
-2. Or, with a UserControl `ProbeControl` on `Form1` whose property is
-
-   ```vb
-   Public Property Let WithChanged(ByVal Value As Long)
-       m_A = Value
-       UserControl.PropertyChanged "WithChanged"
-   End Property
-   ```
-
-   run:
-
-   ```vb
-   Load Form1
-   Err.Clear
-   Form1.ProbeControl1.WithChanged = 1
-   Debug.Print Err.Number
-   ```
-3. See `438`, where `0` is expected.
-
-The regression tests (the first three fail on BETA 1042, the two controls pass):
-
-```vb
-[TestFixture]
-Module RegressionTests
-
-    [TestCase]
-    Public Sub PropertyLet_CallingPropertyChanged_LeavesErrZero()
-        Load Form1
-        On Error Resume Next
-        Err.Clear
-        Form1.ProbeControl1.WithChanged = 1
-        Dim n As Long = Err.Number
-        On Error GoTo 0
-        Unload Form1
-        Assert.Strict.AreEqual 0, n
-    End Sub
-
-    [TestCase]
-    Public Sub PropertyChangedWithNoName_LeavesErrZero()
-        Load Form1
-        On Error Resume Next
-        Err.Clear
-        Form1.ProbeControl1.CallsChangedNoName
-        Dim n As Long = Err.Number
-        On Error GoTo 0
-        Unload Form1
-        Assert.Strict.AreEqual 0, n
-    End Sub
-
-    [TestCase]
-    Public Sub PropertyLet_CallingPropertyChanged_LeavesErrZero_WithNoHandler()
-        Load Form1
-        Err.Clear
-        Form1.ProbeControl1.WithChanged = 2
-        Dim n As Long = Err.Number
-        Unload Form1
-        Assert.Strict.AreEqual 0, n
-    End Sub
-
-    [TestCase]
-    Public Sub PropertyLet_CallingPropertyChanged_StoresTheValue()
-        Load Form1
-        Form1.ProbeControl1.WithChanged = 3
-        Dim v As Long = Form1.ProbeControl1.WithChanged
-        Unload Form1
-        Assert.Strict.AreEqual 3, v
-    End Sub
-
-    [TestCase]
-    Public Sub Control_PropertyLet_WithoutPropertyChanged_LeavesErrZero()
-        Load Form1
-        On Error Resume Next
-        Err.Clear
-        Form1.ProbeControl1.WithoutChanged = 1
-        Dim n As Long = Err.Number
-        On Error GoTo 0
-        Unload Form1
-        Assert.Strict.AreEqual 0, n
-    End Sub
-
-End Module
-```
-
-What decides it:
-- `PropertyChanged`: the same `Property Let` without it leaves `Err.Number` at 0.
-- Its argument: 438 with a property name, 13 without one.
-- Not the form being shown: the same with `Form1.Show` and `DoEvents` first.
-- Not the build: a 32-bit and a 64-bit run in the IDE, and the test mode, each give the same.
-- Not the control: the same in Krool's VBFlexGrid (TWINSERV package VBFLXGRD18 1.8.69.0), where every property assignment leaves 438.
-
-**Expected behavior**
-`Err.Number` stays 0, as `PropertyChanged` raised nothing and the assignment worked. VB6 leaves it at 0 in all four cases (the `vb6/` project of the reproducer).
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1042
-
-**Additional context**
-Severity: medium. Nothing fails, but a program that checks `Err.Number` after setting a property of a control (a common VB6 pattern under `On Error Resume Next`) takes the assignment for a failure, silently.
-
-<!-- Reproducer: bugs/usercontrol-propertychanged-leaves-err/ (mode test: the first three cases fail, the two controls pass, win32 and win64, on BETA 1042; vb6/ prints Err 0 for all four, 2026-11-13). Found 2026-11-13 while documenting VBFLXGRD18, whose every property assignment left Err.Number 438. docs/Reference/Default/VB/UserControl/index.md carries a WARNING for it under PropertyChanged; when a fixed build is released, that WARNING goes. -->
 
 ---
 
@@ -14262,35 +14020,6 @@ Severity: low.
 
 ---
 
-## An add-in's tool window keeps the --themeAddin colours of the theme it was made in
-
-**Describe the bug**
-BETA 1045 gives add-ins eight theme colours as CSS variables, `--themeAddinBackColor` and the rest. A tool window that an add-in made under one theme keeps that theme's values after the user chooses another: its CSS goes on drawing the old colours until the add-in makes the window again. A designer's tab follows the change, and so does a tool window made after it. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/menus`) loaded into a copy of the install.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Under the Dark theme, an add-in makes a tool window whose CSS is `body { background: var(--themeAddinBackColor) }`. The background is `#2b2b2b`.
-2. Choose **Window → Theme → Light**. The tool window's background stays `#2b2b2b`; the IDE's own panels turn light.
-3. Control: a tool window made now has Light's `#FFFFFF`.
-
-**Expected behavior**
-The variables in an open tool window change with the theme, as they do in a designer.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1045
-
-**Additional context**
-`createToolWindowById` in `ide/main.js` copies the eight values onto the tool window's body as inline styles when it makes the window, and nothing copies them again; `resyncTheme`, which `notifyChangedTheme` calls, does it for designers only. The inline values hide the page's own, which do change.
-
-A `datasheet` in such a tool window keeps the old theme too: it reads the variables from its root, which computes the window's stale values, so after a switch from Dark to Light it goes on painting Dark's colours.
-
-Severity: low. An add-in can set its own elements' colours in `OnChangedTheme`, but not a datasheet's, which reads only the variables.
-
-<!-- Reproducer: bugs/toolwindow-addin-colours-stale/ (mode lane: asserted by `addin-test.bat --only menus` (test/addin/menus.test.mjs), the test "--themeAddin*: a tool window keeps the values of the theme it was made in", which passes on BETA 1045; the datasheet's part by the datasheet lane's test "a theme change: a grid in a tool window keeps the colours of the theme the window was made in"). No project and no zip: the lane's probe add-in is test/addin/probes/menus. docs/Reference/Built-In/tbIDE/Themes.md carries a NOTE (BETA 1045) for it under "Colours for addins"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-11-22 in the update of the docs to BETA 1045. -->
-
----
-
 ## A datasheet draws a 0 as an empty cell
 
 **Describe the bug**
@@ -14582,4 +14311,220 @@ A 64-bit build gives the same results. VB6 and VBA cannot be compared: their `Co
 What does not reproduce it: the literal `""` as the key with `vbBinaryCompare`, and `vbNullString` as the key with `vbTextCompare` or with the compare mode left at its default.
 
 <!-- Reproducer: bugs/collection-binary-nullstring-key/ (mode test: `tbrun --tests`; expect lists the two PASS and three FAIL lines); run on BETA 1045, 32-bit and 64-bit, with `bug_repro.mjs run`, and `verify` says it reproduces. Found 2026-11-23 moving the VBA_JSON section to 2.3.2.1, whose test case ParseJsonTests.EmptyKey_IsAKey started to fail; narrowed by copying the package's Dictionary and JsonConverter into a probe, then to a Collection alone. docs/Reference/Contributed/VBA_JSON/JsonConverter/ParseJson.md and JsonConverter/index.md carry a NOTE labelled BETA 1045 naming this reproducer; when a fixed build is released, the NOTE goes, and the case passes again (its expect.json entry goes with `package-tests.bat VBA_JSON --update`). -->
+
+---
+
+## ToolWindow.GetComputedStyleOfChild opens an alert for every property read
+
+**Describe the bug**
+`ToolWindow.GetComputedStyleOfChild(ChildId, PsuedoElement)` returns the computed style of an element of the tool window. Each read of a property of the result, such as `.Item("color").Value`, opens a JavaScript `alert` in the IDE that holds the whole computed style as JSON, several hundred properties, and the read returns only once the box is closed. The handler, `toolWindowElementGetEventInfo`, calls `alert(JSON.stringify(t))` on the style before it answers: a debugging line left in. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. An add-in whose tool window has a child added with `ChildDomElements.Add("probeChild", "div")`, shown.
+2. Read `Pane.GetComputedStyleOfChild("probeChild").Item("color").Value`.
+3. A message box opens, starting `{"0":"accent-color","1":"align-content",...`. The value comes back once it is closed with OK.
+
+**Expected behavior**
+The value comes back with no box.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+The method arrived in BETA 1046. The same handler answers the reads of an event's properties, which open no box: only the branch for a computed style (`eventInfoId === -1`) has the `alert`.
+
+Severity: medium. The method is unusable in a loop or a timer, and every read stops the IDE until the user answers.
+
+<!-- Reproducer: bugs/getcomputedstyle-alert/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "ToolWindow: each property read on GetComputedStyleOfChild's result opens an alert with the whole style as JSON (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration. docs/Reference/Built-In/tbIDE/ToolWindow.md carries a NOTE (BETA 1052) for it under "GetComputedStyleOfChild"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## SourceCommand.Enabled always reads True, and setting it to True does not add the command again
+
+**Describe the bug**
+`SourceCommand.Enabled = False` removes the command from Monaco: a lens or a hover's link that names its `CommandID` then gets *command '...' not found*. But `Enabled` still reads `True`, and `Enabled = True` does not register the command again: it stays removed, three times out of three, until the compiler restarts and the add-in adds a new one. It looks as if the Property Get answers a value the Let never stores, and the Let of `True` compares with it and does nothing. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. An add-in that adds a command with `Host.Integration.AddSourceCommand("probeCmd")`.
+2. Set its `Enabled` to `False`, and read it: `True`. Monaco no longer has the command.
+3. Set `Enabled` to `True`, and run the command from a lens or a hover's link: Monaco reports `command 'tbaddin.probeCmd.1' not found`, and `Execute` does not fire.
+
+**Expected behavior**
+`Enabled` reads what was set, and `Enabled = True` registers the command again under its `CommandID`, as it does for a `SourceHoverProvider` and a `SourceCodeLensProvider`.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+The page keeps one entry for the command in `g_CustomCommandDisposables` throughout; no second `SourceCommandCreate` reaches it. `Enabled` of a hover provider and of a CodeLens provider, turned off and on in the same way, reads back and works.
+
+Severity: medium. An add-in that turns a command off loses it for good, and cannot tell from `Enabled`.
+
+<!-- Reproducer: bugs/sourcecommand-enabled-reads-true/ (mode lane: asserted by `addin-test.bat --only integration-toggle` (test/addin/integration-toggle.test.mjs), the test "SourceCommand: once Enabled = False has removed the command, Enabled = True does not add it again, and Enabled reads True throughout (an IDE defect)", which passes on BETA 1052; test/addin/integration.test.mjs asserts the read-back as well). No project and no zip: the lane's probe add-in is test/addin/probes/integration. docs/Reference/Built-In/tbIDE/SourceCommand.md carries a WARNING (BETA 1052) for it under "Enabled"; when a fixed build is released, the WARNING goes and the lanes' tests assert the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## HostAIProviders.Item with a name returns the first provider, whatever the name
+
+**Describe the bug**
+`HostAIProviders.Item(IndexOrName)` takes a `Variant`. With a number it returns the provider at that place. With a `String` it returns provider 0 whatever the string is: the provider's `FriendlyName`, its model's name, or a name that no provider has. It raises no error for a name that matches nothing. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install, the models set in the page's options.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. In IDE Options, AI: Models, two enabled models, First (the default) and Second.
+2. In an add-in, read `Host.AI.Providers("Second").FriendlyName`: `First`.
+3. `Host.AI.Providers("probe-second")`, by the model's name, and `Host.AI.Providers("No such provider")` give `First` too.
+
+**Expected behavior**
+The provider whose `FriendlyName` is the string, and an error when none has it.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+The page's `getAIModelsInfo` sends the compiler the enabled models' names; the look-up by name is the compiler's. With no models, a string raises error -2147467259, as an index does.
+
+Severity: medium. An add-in that picks a model by name silently talks to another one.
+
+<!-- Reproducer: bugs/ai-provider-by-name-first/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "Providers(name) returns the first provider whatever the name (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/Reference/Built-In/tbIDE/HostAIProviders.md carries a WARNING (BETA 1052) for it under "Item"; when a fixed build is released, the WARNING goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## HostAIProvider.StartConversation uses the model at the provider's index among all the models, enabled or not
+
+**Describe the bug**
+`Host.AI.Providers` lists only the models whose **Enabled** box is ticked in IDE Options. `StartConversation` on provider *n* starts the conversation on model *n* of the whole list, enabled or not. With a model that is not enabled above an enabled one, the conversation goes to the wrong model: the request carries the other model's endpoint, model name and API key. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install, the models set in the page's options, and a fake chat-completions service on 127.0.0.1 recording the requests.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. In IDE Options, AI: Models, a model that is not enabled first in the list (Disabled), then an enabled one (First).
+2. In an add-in, `Host.AI.Providers(0).FriendlyName` is `First`. Call `Host.AI.Providers(0).StartConversation().Ask "hello", False`.
+3. The request goes to Disabled's endpoint, with Disabled's model name and key.
+
+**Expected behavior**
+The conversation uses the model the provider stands for, First.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+In the page, `getAIModelsInfo` filters the models by `isEnabled`, while `AIConversationManager.create(providerId)` indexes `tips_decodeAiModels(liveIDEOptions["aiModels"])`, the whole list. Provider 1 likewise gets model 1 of the whole list. With every enabled model above the others, the two agree.
+
+Severity: high. The user's messages, and the API key of a model the user turned off, go to a service the user did not choose for them.
+
+<!-- Reproducer: bugs/ai-provider-index-counts-disabled/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "StartConversation on provider 0 starts it on the first model of the options' list, disabled or not (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/Reference/Built-In/tbIDE/HostAIProvider.md carries a WARNING (BETA 1052) for it under "StartConversation"; when a fixed build is released, the WARNING goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## AIConversation.State never reads Busy
+
+**Describe the bug**
+`AIConversation.State` is declared to be `Idle`, `Busy` or `Closed`. While a question is being answered it reads `Idle` (0): straight after `Ask`, and in the `Started`, `Chunk` and `ToolCall` events of the question, streamed or not. It reads `Closed` (2) after `Close`. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install, against a fake chat-completions service on 127.0.0.1.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. In an add-in, start a conversation with an AI model and call `Ask "hello", False`.
+2. Read `State` straight after the call, and in the `Started` and `Chunk` events: 0, Idle, each time.
+
+**Expected behavior**
+`Busy` from `Ask` until `Completed`, `Failed` or `Cancelled`.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+The page's `AIConversationRuntime` does keep a state of `"busy"`, and refuses a second `Ask` in it; the compiler's `State` does not reflect it. A second `Ask` during a reply does nothing, with no error and no event, so an add-in that trusts `State` loses the question.
+
+Severity: medium. An add-in cannot tell whether its question will be taken.
+
+<!-- Reproducer: bugs/ai-conversation-state-never-busy/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "State reads Idle while the conversation is busy (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/Reference/Built-In/tbIDE/AIConversation.md carries a WARNING (BETA 1052) for it under "State"; when a fixed build is released, the WARNING goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## The Endpoint URL example in IDE Options ends with /chat/completions, which the IDE then adds again
+
+**Describe the bug**
+In IDE Options, AI: Models, the **Endpoint URL** box's placeholder is `https://api.example.com/v1/chat/completions`. The IDE adds `/chat/completions` to the endpoint for each request (`OpenAIClient.complete`), so a model whose endpoint is written as the example shows gets every request at `.../v1/chat/completions/chat/completions`, and the service answers with an error. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install, against a fake chat-completions service on 127.0.0.1.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. In IDE Options, AI: Models, add a model and write its Endpoint URL as the box's example does, ending `/v1/chat/completions`.
+2. In an add-in, start a conversation with it and ask a question.
+3. The request goes to `.../v1/chat/completions/chat/completions`, and `Failed` fires with the service's error.
+
+**Expected behavior**
+The example shows the address to write, `https://api.example.com/v1`; or the IDE takes either form.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+For an endpoint at `api.openai.com` the IDE adds `/responses` instead, and the example misleads the same way.
+
+Severity: low. The error names the HTTP status, and the docs say what to write.
+
+<!-- Reproducer: bugs/ai-endpoint-example-doubled-path/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "an endpoint written as the dialog's example shows it, ending /chat/completions: the request goes to .../chat/completions/chat/completions, and Failed has the service's answer (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/IDE/Customising/IDE-Options.md carries a NOTE (BETA 1052) for it under "AI models"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## copyEvent reads the event's target before testing it, so every datasheet request fails and the Data Explorer loads nothing
+
+**Describe the bug**
+In BETA 1052 `copyEvent` in `ide/main.js` starts `if (e.target.id === "") e.target.id = "uniqueId" + uniqueId++;`, and only on the next line tests `if (e.target)`. BETA 1045's tested the target first. An add-in event registered as a property callback (`toolWindowElementSetPropertyCallback`) passes its own argument to `copyEvent`, and a datasheet's requests, `onGetInfo` and `onGetRows`, pass an object with no `target`. So each throws *Cannot read properties of undefined (reading 'id')* in the page, the datasheet's load fails with that message, and the add-in's handler is never called. The Data Explorer that ships with the IDE (Sample 27) opens a `.tbdata` file with its toolbar and no rows. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/datasheet`) loaded into a copy of the install, and with the shipped Data Explorer.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. An add-in whose tool window holds a `datasheet` element, with `onGetInfo` and `onGetRows` handlers added to its parent with `AddEventListener`.
+2. Call the parent's `Ready()` and then the controller's `loadData()`.
+3. The load fails at once: `getLastError()` is "Cannot read properties of undefined (reading 'id')", and the add-in's `onGetInfo` is never called.
+4. Open a `.tbdata` file in the Data Explorer: it shows its toolbar and no rows.
+
+**Expected behavior**
+The request reaches the add-in, as in BETA 1045.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+The fix is the order of the two tests: `if (e.target && e.target.id === "")`. With that one change in the page, `copyEvent` recompiled in place, every test of the datasheet lane passes again, as on BETA 1045 (`bugs/copyevent-no-target-typeerror/fix.js`; the harness applies it to every IDE it starts, as `IDE_FIXES` in `scripts/lib/tb-defaults.mjs`). The line that assigns an id to a target with none came with the `tagName` and `href` fields of BETA 1046.
+
+Severity: high. The Data Explorer, an add-in that ships with the IDE, shows no data, and so does any add-in's datasheet.
+
+<!-- Reproducer: bugs/copyevent-no-target-typeerror/ (mode lane: asserted by `addin-test.bat --only datasheet-copyevent` (test/addin/datasheet-copyevent.test.mjs), the test "Ready and a load: the load fails with a TypeError reading 'id', and onGetInfo never reaches the add-in", which passes on BETA 1052 in an IDE started with this fix left out). No project and no zip: the lane's probe add-in is test/addin/probes/datasheet. docs/Reference/Built-In/tbIDE/Datasheet.md and docs/IDE/AddIns/DataExplorer.md carry a NOTE (BETA 1052) for it; when a fixed build is released, the NOTEs go, the fix leaves IDE_FIXES and the lane file goes. Found 2026-12-04 in the update of the docs to BETA 1052. -->
+
+---
+
+## The code editor menu's Drag And Drop Selection item stays ticked when the option is off
+
+**Describe the bug**
+The code editor's menu (the **...** icon in the EDITOR panel's header) ends with **Drag And Drop Selection**, new in BETA 1048. Clicking it turns the IDE option `monaco.dragAndDrop` off and on, and the code editor's `dragAndDrop` follows. Its tick does not: it is shown whether the option is on or off. It was observed in an IDE started with an `APPDATA` of its own, on a copy of the install.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open a project and a code file. Open the code editor's menu: Drag And Drop Selection is ticked.
+2. Click it. The option is now off: `liveIDEOptions["monaco.dragAndDrop"]` is `false`, and so is the code editor's `dragAndDrop` option.
+3. Open the menu again: the item is still ticked.
+
+**Expected behavior**
+The item is unticked while the option is off.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1052
+
+**Additional context**
+In `showCodeEditorOptionsContextMenu`, the item's `iconClass` reads `g_CachedProjectSettings["monaco.dragAndDrop"]`, a project setting the project does not have, while its action, `tbEditor_ToggleDragDropSelection`, sets `liveIDEOptions["monaco.dragAndDrop"]`. The item above it, Show CodeLens Run Procedure, is a project setting, which is likely where the line came from.
+
+Severity: low. The option works; the menu misreports it.
+
+<!-- Reproducer: bugs/drag-drop-menu-tick-stays/ (mode lane: asserted by `ide-test.bat --only drag-drop-option` (test/ide/drag-drop-option.test.mjs), the test "the item stays ticked while the option is off (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane opens test/addin/host. docs/IDE/Customising/IDE-Options.md carries a NOTE (BETA 1052) for it under "The code editor's menu"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
 

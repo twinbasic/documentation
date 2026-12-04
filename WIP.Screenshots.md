@@ -266,6 +266,17 @@ every theme, would say `tone: "light"`.
 each part is captured as its own clip; the tool then lays the parts out in a full-window layer
 in the same page (`<img>` of each part on a plain background, with a gap), maps each part's
 anchors through its placement, draws the overlay across, and captures the layer.
+**Torn menus** (`scripts/lib/shot-tear.mjs`; Menu_View_PackagePublishing): a long menu shown with the rows between two items left out and a zig-zag tear in
+their place, and cut off below a third item by another. The owner's choices: each tooth 4 CSS px
+deep from peak to peak and 10 wide, the tear 6 wide, and **each tear cut through a row of
+text**, 3 px from its middle away from what is kept, never through the space between rows: the
+drop-downs are near white in every theme, and a tear there reads as a gap in the border only.
+Cut at the middle, the two half-lines of text run together; 3 px off, each still reads. The
+same in both themes. The tear is a CSS mask on the body, which the IDE sizes to the window, not
+on the menu: a mask shows nothing outside its own element's border box, and the menu's 1 px
+outline lies outside the menu's; svgshot draws the mask (`bench/torn-menu.html`, 0.001% off).
+The rows are hidden and the row below the tear moved up in the page only, and put back after.
+
 **Native `<select>` lists** (Editor.png's four, a FAQ picture, one tutorial) open in an OS
 window no CDP capture holds: the tool draws a replica list from the select's options, styled
 as the IDE's own pop-up list, beside the select.
@@ -1048,8 +1059,8 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 
 ## The tbIDE package's pictures
 
-- **Setup `tbide`**: `test/shots/tbide`, MyAddInDemo, an add-in built into the lane's copy as
-  `global-search` builds Sample 15, with `test/shots/sample` open: the tbIDE section's pictures
+- **Setup `tbide`**: `test/shots/tbide`, MyAddInDemo, an add-in built into the lane's copy with
+  `lane.addAddin`, with `test/shots/sample` open: the tbIDE section's pictures
   of what an add-in makes. Each part of it is the sample of the page its picture goes on, so the
   picture shows that code at work: Toolbar.md's splitter and two buttons (`Toolbar`, also on
   Button.md), ToolWindow.md's window, which Action 1 adds (`ToolWindow`, and
@@ -1086,8 +1097,15 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 
 ## The shipped add-ins' pictures
 
-- **Setup `addins`**: the five DLLs of the install's `addins\win32` (Samples 15 and 24 to 27,
-  never built here) put into the lane's copy, as an install has them; a lane's copy otherwise
+- **Setup `global-search`** takes the install's own `tbGlobalSearchAddIn1.dll`, copied into the
+  lane's copy, with Sample 15's project open. Until BETA 1045 it built Sample 15; BETA 1049 ships
+  a redesigned add-in whose source Sample 15 is not, and the pictures are of what ships. Its
+  search box loses the key typed straight after its own Ctrl+A, and a key typed faster than its
+  key-up handler answers, so `gsSearch` empties the box first and types at 150 ms a key. The status
+  bar's time is unsteady in pixels and allowed in words (`GS_TOOK`, a pattern for
+  `themeTextDifference`).
+- **Setup `addins`**: the five DLLs of the install's `addins\win32` (Sample 15's add-in, newer
+  than the sample since BETA 1049, and Samples 24 to 27, never built here) put into the lane's copy, as an install has them; a lane's copy otherwise
   has no add-ins, which is why `Menu_Add-Ins` shows *no addins loaded*. The project is
   `test/shots/sample` with `test/shots/addins` staged onto it (two modules of prices, for Diff
   Compare), and the setup writes the binary files: `Header.bin`, a made-up header of 176 bytes,

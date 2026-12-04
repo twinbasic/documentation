@@ -179,6 +179,7 @@
   "tbEditor_ToggleCodeFoldingVisibility": "Shows or hides the code folding arrows.",
   "tbEditor_ToggleCodeHintsAlwaysVisible": "Turns the Code Hints Always Visible option on or off.",
   "tbEditor_ToggleCodeLensShowProc": "Turns the project's Show CodeLens Run Procedure option on or off.",
+  "tbEditor_ToggleDragDropSelection": "Turns the Drag And Drop Selection option on or off.",
   "tbEditor_ToggleLineComment": "Comments the selected lines, or uncomments them if they are all comments already.",
   "tbEditor_ToggleMiniMapVisibility": "Shows or hides the minimap.",
   "tbEditor_ToggleShowCodeHints": "Shows or hides the inline code hints.",

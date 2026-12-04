@@ -15,7 +15,7 @@ index:
 
 # IDE Options
 
-The **IDE Options** dialog sets the IDE's theme and fonts, the behaviour of the code editor, IntelliSense and the Project Explorer, and a few settings for the compiler.
+The **IDE Options** dialog sets the IDE's theme and fonts, the behaviour of the code editor, IntelliSense and the Project Explorer, a few settings for the compiler, and the AI models that addins may use.
 
 Every option is kept per user, in the registry, never in a project. [Where the IDE keeps its settings](.#where-the-ide-keeps-its-settings) gives the details.
 
@@ -23,16 +23,17 @@ Every option is kept per user, in the registry, never in a project. [Where the I
 
 Choose **Tools → IDE Options...**. The command has no default key.
 
-![The IDE Options dialog at its default settings, on All, at the top of its list. The rail at the left holds a Filter box and the groups Appearance, Code Editor, Compiler, Project Explorer, Intellisense/Hover, Designer/Toolbox and General, each with its number of options. The Appearance group holds Colour Theme set to Dark, IDE Font Size 13px, IDE Font Segoe UI, and Show real OS titlebar and Single row of code panel tabs, both No. The Code Editor group follows with TAB Spaces Amount 4, Code Editor Font Size 13px, an empty Code Editor Font, Use Font Ligatures No and Show Code Editor Combo Selectors above. Each row has a grey description under its name, except Colour Theme. Change Licence sits at the bottom left, with a greyed-out Save Changes and a Close button at the right.](../Menu/Images/Menu_Tools_IDEOptions.png){:width="1002" height="838"}
+![The IDE Options dialog at its default settings, on All, at the top of its list. The rail at the left holds a Filter box and the groups Appearance, Code Editor, Compiler, Project Explorer, Intellisense/Hover, Designer/Toolbox, General and AI, each with its number of options. The Appearance group holds Colour Theme set to Dark, IDE Font Size 13px, IDE Font Segoe UI, and Show real OS titlebar and Single row of code panel tabs, both No. The Code Editor group follows with TAB Spaces Amount 4, Code Editor Font Size 13px, an empty Code Editor Font, Use Font Ligatures No and Show Code Editor Combo Selectors above. Each row has a grey description under its name, except Colour Theme. Change Licence sits at the bottom left, with a greyed-out Save Changes and a Close button at the right.](../Menu/Images/Menu_Tools_IDEOptions.png){:width="1002" height="838"}
 
-The dialog is titled **twinBASIC IDE Options**, and it works as the [Project Settings](../Project-Settings) dialog does. The rail at its left lists seven groups, each with its number of options: **Appearance**, **Code Editor**, **Compiler**, **Project Explorer**, **Intellisense/Hover**, **Designer/Toolbox** and **General**, 33 options in all. **All**, at the top of the rail, shows every group under its title, in one list that scrolls, and clicking a group shows only its options. Typing in the **(Filter)** box above them shows only the options that contain every word typed, in their name, their description or their values: `llvm` leaves the three options of **Compiler**. <kbd>Esc</kbd> in the filter box closes the dialog. The sections below group the options by what they change, and name each option as the dialog does.
+The dialog is titled **twinBASIC IDE Options**, and it works as the [Project Settings](../Project-Settings) dialog does. The rail at its left lists the groups, each with its number of options: **Appearance**, **Code Editor**, **Compiler**, **Project Explorer**, **Intellisense/Hover**, **Designer/Toolbox**, **General** and **AI**. **All**, at the top of the rail, shows every group under its title, in one list that scrolls, and clicking a group shows only its options. Typing in the **(Filter)** box above them shows only the options that contain every word typed, in their name, their description or their values: `llvm` leaves the three options of **Compiler**. <kbd>Esc</kbd> in the filter box closes the dialog. The sections below group the options by what they change, and name each option as the dialog does.
 
-Each row has the option's name at the left, with a description under it for every option but **Colour Theme**, and its control at the right. Rows are one of four kinds:
+Each row has the option's name at the left, with a description under it for every option but **Colour Theme**, and its control at the right. Rows are one of these kinds:
 
 - two buttons, **No** and **Yes**, the one chosen filled blue;
 - a drop-down list;
 - a number box, with no spin buttons;
-- a font list, which holds the fonts installed on the PC, in the order of their character codes.
+- a font list, which holds the fonts installed on the PC, in the order of their character codes;
+- the list of AI models, under the row's name; see [AI models](#ai-models).
 
 The labels are in English whatever language the IDE uses. The rows have no tooltips.
 
@@ -56,14 +57,15 @@ When the IDE starts for the first time and has no saved options, it opens this d
 
 **Save Changes** applies every change at once. No restart is needed, with two exceptions.
 
-**Eight options restart the compiler.** The compiler is the same one that **Tools → Restart the compiler** restarts. These options take effect when it starts again:
+**Some options restart the compiler.** The compiler is the same one that **Tools → Restart the compiler** restarts. These options take effect when it starts again:
 
 - **Show Advanced Info On Hover**
 - **Show Hidden Members**
 - **Use new Handles/Implements syntax**
 - **Show memory and resource usage**
 - **Auto refresh Explorer icon cache after build**
-- the three **LLVM -** options of the **Compiler** group
+- the **LLVM -** options of the **Compiler** group
+- **AI: Models**, in the **AI** group
 
 No question is asked. About two seconds after **Save Changes**, the **tB Services** field of the status bar goes from **OPERATIONAL** to **UNAVAILABLE**, then **LIMITED**, then **OPERATIONAL** again. A **Please wait...** box with a percentage shows for a moment, and the DEBUG CONSOLE prints `restarting from MEMORY` and the path of the project. The restart starts from the project in memory, so unsaved edits are kept. A change to an **LLVM -** option also ends the LLVM cache process first.
 
@@ -105,6 +107,9 @@ No question is asked. About two seconds after **Save Changes**, the **tB Service
 
 **Always show IDE Inline Code Hints**
 : Default off. The hints the editor draws inside the code, such as the annotation at the end of a block. With this option off, the hints show only while you hold <kbd>Ctrl</kbd>. With it on, they always show. The **Code Hints Always Visible** item of the editor's [menu](#the-code-editors-menu) sets the same option.
+
+**Drag And Drop Selection**
+: Default on. Lets you move selected text in the code editor by dragging it with the mouse. The **Drag And Drop Selection** item of the editor's [menu](#the-code-editors-menu) sets the same option.
 
 **Single row of code panel tabs**
 : Default off. Keeps the editor's tabs on one row. The **Tabs List** button and the commands that scroll the tabs reach the tabs that do not fit. The **Show Single Row Of Tabs** item of the editor's [menu](#the-code-editors-menu) sets the same option.
@@ -196,6 +201,42 @@ No option hides the status bar. See [Status Bar](../Reference/StatusBar).
 **Show real OS titlebar**
 : Default off. Gives the IDE window the title bar of Windows, in place of the IDE's own title text and its minimise, maximise and close buttons. **Save Changes** does not change the window at once. The new title bar appears the next time the IDE starts, and the IDE's own buttons stay until then. Choosing the option off again also takes a restart. The choice is also saved in the registry value `Window\RealTitlebar`, under the IDE's key, and **Save Changes** keeps the two in step.
 
+## AI models
+{: index="AI models; API key" }
+
+The **AI** group has one row, **AI: Models**: the AI services that addins may hold conversations with, through [**Host.AI**](../../Packages/tbIDE/HostAI) of the addin SDK. The IDE does not use them itself. A change restarts the compiler, so that every addin is loaded again with the new list.
+
+**+ Add Model**, under the list, adds a model. Each model is a box with these fields:
+
+**Friendly Name**
+: The name an addin shows for the model. Left empty, an addin gets the **Model Name**.
+
+**Endpoint URL**
+: The address of the service's API, to which the IDE adds `/chat/completions` for each request: `https://api.example.com/v1`. For an address at `api.openai.com`, it adds `/responses` instead, and uses OpenAI's Responses API. Any other service must answer as OpenAI's Chat Completions API does, which many services and local model servers do.
+
+**API Key**
+: The key the service gave you, sent with each request as a bearer token. The box shows dots in its place. An addin never sees the key, nor the address.
+
+**Model Name**
+: The model's name as the service knows it, sent with each request.
+
+**Default**
+: The model an addin uses when it does not choose one. One model is the default; when the list has none, the first is.
+
+**Enabled**
+: Whether addins see the model. A model that is not enabled stays in the list.
+
+**Remove**
+: Takes the model out of the list.
+
+Three boxes under each model, **Allow AI to read source files**, **Allow AI to write source files** and **Allow AI to execute code**, say what the user allows the model to do. The IDE does not enforce them; an addin reads them, and should give the model no tool that does what is not allowed, as the dialog says under them: *Permissions are enforced by each individual Add-In. Only install and run Add-Ins from sources you trust.*
+
+A model whose four fields are all empty is not saved. The key is saved with the other options, in the registry, where any program run as you can read it.
+
+<!-- test: bug ai-endpoint-example-doubled-path -->
+> [!NOTE] BETA 1052
+> The **Endpoint URL** box's example, `https://api.example.com/v1/chat/completions`, is the whole address of a request, which the IDE then adds `/chat/completions` to again: every request of a model whose endpoint is written that way goes to `.../chat/completions/chat/completions`, and the service answers with an error, such as *HTTP 404*. Leave `/chat/completions` out.
+
 ## Settings with no row in the dialog
 
 Some IDE settings are saved with the options but have their own commands.
@@ -243,7 +284,14 @@ The **...** icon in the header of the editor panel opens a menu of options. The 
 **Show Single Row Of Tabs**
 : The same option as **Single row of code panel tabs**.
 
-Two more items, **Auto Prettify Code** and **Show CodeLens Run Procedure**, are not IDE options. They are Project Settings, so they belong to the project, not to you. Both are on unless the project turns them off.
+The next two items, **Auto Prettify Code** and **Show CodeLens Run Procedure**, are not IDE options. They are Project Settings, so they belong to the project, not to you. Both are on unless the project turns them off.
+
+**Drag And Drop Selection**
+: The last item, the same option as **Drag And Drop Selection** in the dialog.
+
+<!-- test: bug drag-drop-menu-tick-stays -->
+> [!NOTE] BETA 1052
+> The **Drag And Drop Selection** item is ticked whether the option is on or off. Clicking it does turn the option off and on; the dialog shows which it is.
 
 ## See Also
 

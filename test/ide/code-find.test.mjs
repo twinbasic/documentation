@@ -235,9 +235,19 @@ scenario("the Find / Replace panel", (lane) => {
     assert.fail(`${what}: ${JSON.stringify(await quick())}`);
   }
 
-  // Clicks a part of the Quick Find widget, once nothing covers it.
+  // Clicks a part of the Quick Find widget, once the widget's transitions have finished and
+  // nothing covers the part. The widget slides down into view when it opens; a click aimed while
+  // it moves lands in the code above the part (BETA 1052, where typing into the box no longer
+  // outlasts the slide). An animation that repeats for ever is not waited for, and one cancelled
+  // counts as finished.
   async function clickWidget(selector, what) {
     const part = `${WIDGET}.querySelector(${JSON.stringify(selector)})`;
+    await c.evaluate(
+      `Promise.all(${WIDGET}.getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => null))).then(() => true)`,
+      { awaitPromise: true },
+    );
     const at = await c.evaluate(centreOf(part));
     assert.ok(at, `${what} of Quick Find is not on screen`);
     assert.ok(

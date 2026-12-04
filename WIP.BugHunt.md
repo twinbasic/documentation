@@ -72,20 +72,23 @@ the control opens the database, moves through it, and the bound TextBox shows ea
 Seen on BETA 1042 with VBCCR18 1.8.136.0's controls on a form. None checked in VB6, and none
 narrowed to a UserControl of our own.
 
-- **`Err.Number` is 438 after a property assignment that succeeded.** Under `On Error Resume
-  Next`, `ProgressBar1.MarqueeSpeed = 5` leaves `Err.Number` 438 (*Object doesn't support this
-  property or method*), though the value is set and nothing is raised: the same statement with
-  no handler runs on. Every setter that ends with `UserControl.PropertyChanged "<Name>"` does it
-  (FontQuality, MousePointer, Max); `Value`, whose setter runs an `On Error Resume Next` block
-  after that call, leaves 0. So the suspect is `PropertyChanged`, failing inside and leaving
-  `Err` set.
 - **A form does not make option buttons that are UserControls exclusive.** OptionButtonW's
   `Value` is `OLE_OPTEXCLUSIVE`, and the control calls `UserControl.PropertyChanged "Value"`
   when it becomes True, on which a VB6 form clears the other such controls of the container.
   Two OptionButtonW on one form stay True together, set by code or clicked (`BM_CLICK`), the
   form loaded or shown, win32 and win64. The OptionButtonW page has a WARNING and a probe
-  sample (`optionbuttonw-group`). Probably one defect with the 438 above: `PropertyChanged`
-  failing inside.
+  sample (`optionbuttonw-group`). Not the `Err.Number` 438 that `PropertyChanged` left in the
+  caller: BETA 1052 fixed that, and the sample still shows two buttons True.
+- **A UserControl buddy's default member is not reached through `As Control`.** VBCCR18's
+  `UpDown.SyncBuddy = True` with a TextBoxW buddy and no BuddyProperty raises 380: its Let calls
+  `CallByName BuddyControl, "", vbGet` on `Dim BuddyControl As Control` (UpDown.ctl.twin 834-860)
+  and tests `Err.Number`. Since BETA 1052 a named property of the buddy's own class (`Text`) is
+  reached that way; the default member is not. One run of the package's cases on 1052 (the
+  recheck's) passed the case on win32 and win64, and the two after it (win64; win32 and win64)
+  failed it, so something
+  that varies between runs decides. NOTE and failing case on UpDown.md
+  (`UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy`). Not narrowed to a UserControl
+  of our own; VB6 not checked.
 - **A process stops returning after about ten thousand loads of a VBCCR18 control.** A form with
   one control (ToolBar, LabelW), made with `New`, loaded, unloaded and set to Nothing in a loop
   inside one `[TestCase]`, runs at a steady speed (about 3 to 5 ms a load) and does not return
@@ -118,12 +121,6 @@ narrowed to a UserControl of our own.
   keeps of itself are different objects to `Is`. Whose doing (twinBASIC's extender, its `Is`,
   or the package's `Shadow...` reference) is not known; VB6 not checked. The pages say nothing
   of 35700 until this is settled.
-- **A UserControl's own property is not reached through `As Control`.** VBCCR18's
-  `UpDown.BuddyProperty = "Text"` with a TextBoxW buddy raises 380: its Let checks the name
-  through `Dim BuddyControl As Control` (UpDown.ctl.twin 786-829), and only the extender's
-  members (Tag, ToolTipText, Width) pass. NOTE and failing case on UpDown.md
-  (`UpDownTests.BuddyProperty_Text_ShowsTheValue`). Not narrowed to a UserControl of our own;
-  VB6 not checked.
 - **MCIWnd's string getters give Windows twice the buffer's length**: `LenB(Buffer)` (512) for a
   256-character buffer, where the MCIWnd messages take a count of characters
   (MCIWnd.ctl.twin 1288, 1303, 1339, 1375, 1439, 1464). A value over 255 characters would be
@@ -199,6 +196,32 @@ None of them run yet.
   JSON view and a `.md` file's preview cannot be reached from the menu.
 - **The Hex Editor's grid tooltip** says Ctrl+C "uses that column", but Ctrl+C always copies hex.
   **Page affected**: HexEditor.md says what the code does.
+
+BETA 1052: met in its update, running `test/addin/integration.test.mjs`.
+
+- **Turning a command, two hover providers and a CodeLens provider back on together can end the
+  IDE's page.** Twice in five runs, the DevTools connection closed while the add-in set the four
+  `Enabled = True` in one handler and the test then rested the mouse on code; the lane's close found
+  no alert and no compiler crash. One at a time (`integration-toggle.test.mjs`, three cycles each)
+  never did. The lane now does it last, and only off. Not narrowed: which of the four, the order,
+  and whether a hover or a lens request pending at the moment is what matters. **Page affected**:
+  none says the three may be turned on together.
+- **A command run through Monaco that does not exist ends the page**: the rejected promise of
+  `editor._commandService.executeCommand` is unhandled, and the IDE reports it as *IDE startup
+  failure*, then the page goes. A user meets it by clicking a lens or a hover's link whose command
+  the add-in removed (`SourceCommand.Enabled = False`). Not yet tried from a real click.
+- **A double-clicked `Resources/ICON/AppIcon.ico` opens a tab with no preview** (BETA 1052,
+  `shoot_docs.mjs`'s `projects` setup, both themes, twice): the tab `AppIcon.ico` is there, and no
+  `<embed>` and no `<img>` is in the page, where BETA 1045 showed the icon in an `<embed>`.
+  `fileHandler_preview` and the choice of handler are the same as BETA 1045's, so the likely
+  cause is that the tab is never activated: `bufferToBase64Async`'s callback, which activates it,
+  not called. Not narrowed; not tried by hand. **Page affected**: Projects/Adding-Files.md's
+  picture Resource_Preview, which keeps its BETA 1045 version, and the text beside it.
+- **The Global Search add-in (BETA 1049 on) loses the first key typed after Ctrl+A in its box**:
+  Ctrl+A, then `Button1` at 150 ms a key, gave `utton1`, in both themes, every time
+  (`shoot_docs.mjs`'s `gsSearch`, which now empties the box first). Keys sent with no delay lost
+  more of the start. Its `HandleSearchSelectAll` is the likely place. Not yet tried by hand.
+  **Page affected**: GlobalSearch.md says nothing of Ctrl+A.
 
 ### VBFLXGRD18
 

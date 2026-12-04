@@ -3926,6 +3926,15 @@ describe("what a picture's two themes say (themeTextDifference)", () => {
     assert.deepEqual(differ(["Sub Sub"], ["Sub"]), { dark: ["Sub"], light: [] });
   });
 
+  test("a RegExp allows every word it matches whole, on its own side, and no other", () => {
+    const took = { dark: [/\d+ms/], light: [/\d+ms/] };
+    assert.equal(differ(["2 matches · took 114ms"], ["2 matches · took 79ms"], took), null);
+    // whole words only: a word the pattern matches part of still counts
+    assert.deepEqual(differ(["took 114ms!"], ["took 79ms!"], took), { dark: ["114ms!"], light: ["79ms!"] });
+    // a side's patterns allow that side's words only
+    assert.deepEqual(differ(["took 114ms"], ["took 79ms"], { dark: [/\d+ms/] }), { dark: [], light: ["79ms"] });
+  });
+
   test("a line an edge cuts in one theme answers for the same line whole in the other", () => {
     assert.equal(themeTextDifference(read(["24", "25"]), read(["24"], ["25"])), null);
     assert.equal(themeTextDifference(read(["24"], ["25"]), read(["24", "25"])), null);

@@ -92,7 +92,7 @@ The IDE keeps the bytes as the tab's contents, and the tab is marked as changed.
 Call it at each change, as Samples 24, 25 and 27 do, so that a save writes what the user sees and a restart of the compiler gives the designer its unsaved bytes back.
 
 <!-- test: bug designer-dirty-dot-stays, lane addin:designers -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > When **SetFileData** gives back the bytes the file was saved with, the IDE takes the tab as unchanged, and closing it asks nothing, but the tab's changed mark stays until the next save.
 
 ## See Also

@@ -32,7 +32,7 @@ To remove a default key, override the command in a group of your own with no key
 
 Point at **Window → Keyboard Shortcuts**. The submenu lists the built-in group, which is always ticked, then your groups as **Custom** *n*. *name*, then **Manage Keyboard Shortcuts...**.
 
-![The Window menu with Keyboard Shortcuts highlighted and its submenu open to the right: a ticked Default Built-in Keyboard Shortcuts above Manage Keyboard Shortcuts.](../Menu/Images/Menu_Window_KeyboardShortcuts.png){:width="405" height="159"}
+![The Window menu with Keyboard Shortcuts highlighted and its submenu open to the right: a ticked Default Built-in Keyboard Shortcuts above Manage Keyboard Shortcuts.](../Menu/Images/Menu_Window_KeyboardShortcuts.png){:width="408" height="159"}
 
 A tick means the group is on. Click a group to switch it on or off. The change applies at once: menu items show their new keys. The IDE keeps the set of groups that are on.
 

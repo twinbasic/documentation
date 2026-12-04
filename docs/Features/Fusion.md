@@ -84,7 +84,7 @@ A project-level setting allows you to control where the Fusion host EXE is gener
 
 Typing `Output Path` in the filter box of [Project Settings](../tB/IDE/Project-Settings) lists every setting whose text holds both words: the two output path settings of the **Build** group, and **Trace Output** in the **Tracing** group. The Fusion host's setting is the second **Build** row:
 
-![The Project Settings dialog with Output Path typed in the filter box, so that the rail lists only Build and Tracing. The Build group shows the Build Output Path row, which holds the standard build path, above the ActiveX Fusion Host EXE - Output Path row, whose empty text box, name and description are outlined in red.](Images/569150839-9ffc87ac-250d-40a4-bb47-669b607ad76f.png){:width="1202" height="488"}
+![The Project Settings dialog with Output Path typed in the filter box, so that the rail lists only Build and Tracing. The Build group shows the Build Output Path row, which holds the standard build path, above the ActiveX Fusion Host EXE - Output Path row, whose empty text box, name and description are outlined in red.](Images/569150839-9ffc87ac-250d-40a4-bb47-669b607ad76f.png){:width="1202" height="504"}
 
 If left blank (default), the standard build path set in the project settings is used.  Unless overriden, the standard build path is:
 `${SourcePath}\Build\${ProjectName}_${Architecture}.${FileExtension}`

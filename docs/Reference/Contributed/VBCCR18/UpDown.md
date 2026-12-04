@@ -14,7 +14,7 @@ symbols:
 
 An **UpDown** is a pair of arrow buttons that raise and lower a number in a range. It draws no number of its own: the program shows the number in another control, or joins the **UpDown** to a control that does, its buddy.
 
-![A vertical up-down control, a pair of arrow buttons one above the other, beside a text box that shows 5](Images/UpDown.png){:width="90" height="36"}
+![A vertical up-down control, a pair of arrow buttons one above the other, beside a text box that shows 5](Images/UpDown.png){:width="89" height="36"}
 
 ```tb check_build check_run arch=win32,win64
 UpDown1.Min = 0
@@ -83,14 +83,18 @@ The buddy is on the same form as the **UpDown**. A control on another form, and 
 A **BuddyProperty**, or a **SyncBuddy** of **True**, with no buddy raises run-time error 35754, *BuddyControl property must be set first*. A property that the buddy does not have raises 380. An empty **BuddyProperty** ends the synchronization. A hexadecimal value is written as `0x` and four digits, or eight when it needs more.
 <!-- /test -->
 
-<!-- test: UpDownTests.BuddyProperty_Text_ShowsTheValue, UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy -->
-> [!NOTE] 1.8.142.0, BETA 1045
-> **BuddyProperty** accepts only the properties that every control has on its form, such as **Tag**, **ToolTipText** and **Width**. A property of the buddy's own class, such as **Text** of a **TextBoxW**, raises run-time error 380, and so does **SyncBuddy** set to **True** without a **BuddyProperty**, which should take the buddy's default property. A program that wants the value in a text box assigns it in the **Change** event of the **UpDown**, or uses a [**SpinBox**](SpinBox).
+<!-- test: UpDownTests.BuddyProperty_Text_ShowsTheValue -->
+**BuddyProperty** can name a property of the buddy's own class, such as **Text** of a **TextBoxW**, as well as one that every control has on its form, such as **Tag**.
+<!-- /test -->
+
+<!-- test: UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy -->
+> [!NOTE] 1.8.142.0, BETA 1052
+> **SyncBuddy** set to **True** without a **BuddyProperty** raises run-time error 380, where it should take the buddy's default property. Set **BuddyProperty** to the name of the property instead, such as `"Text"`.
 
 ```tb check_build
 Set UpDown1.BuddyControl = TextBoxW1      ' TextBoxW1 must be on the form of UpDown1
-UpDown1.BuddyProperty = "Tag"
-UpDown1.Value = 5                         ' TextBoxW1.Tag is now "5"
+UpDown1.BuddyProperty = "Text"
+UpDown1.Value = 5                         ' TextBoxW1.Text is now "5"
 ```
 
 Properties
@@ -104,7 +108,7 @@ The control that shows the number of the **UpDown**. A control, or the name of o
 ### BuddyProperty
 {: .no_toc }
 
-The property of the buddy that is written with [**Value**](#value) and read by [**SyncFromBuddy**](#syncfrombuddy). **String**. Default: empty, with which the buddy is not synchronized. The name `_Default` stands for the buddy's default property. See [A buddy](#a-buddy) and its note.
+The property of the buddy that is written with [**Value**](#value) and read by [**SyncFromBuddy**](#syncfrombuddy). **String**. Default: empty, with which the buddy is not synchronized. The name `_Default` stands for the buddy's default property. See [A buddy](#a-buddy).
 
 ### HotTracking
 {: .no_toc }

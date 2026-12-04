@@ -88,7 +88,7 @@ Syntax: *menus*.**AddCustom**( *Caption* [, *IsVisible* ] [, *RelativeToCommand*
 : *optional* Accepted, and not used: the menu goes on the menu bar after **Help**, and after the custom menus added before it.
 
 <!-- test: bug addcustom-first-menu-dead, lane addin:menus -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > When **AddCustom** is the first call by which the addin adds to a menu, the menu it makes shows on the menu bar but does not open, and its [**Caption**](Menu#caption) and [**Visible**](Menu#visible) do not change it. A restart of the compiler leaves it there, beside the one the addin makes again. Add the addin's other entries first, or add one entry to an IDE menu before calling **AddCustom**.
 
 ### RemoveAllAddedEntries
@@ -99,7 +99,7 @@ Is meant to remove every entry this addin has added, from every menu.
 Syntax: *menus*.**RemoveAllAddedEntries**
 
 <!-- test: bug menus-removealladdedentries-noop, lane addin:menus -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > **RemoveAllAddedEntries** removes nothing. Call [**Menu.RemoveAllAddedEntries**](Menu#removealladdedentries) on each menu the addin added to, or [**MenuEntry.Remove**](MenuEntry#remove) on each entry.
 
 ## See Also

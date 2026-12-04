@@ -31,7 +31,7 @@ Point at **Window → Panel Layouts**. The submenu lists, in this order:
 4. One item for each layout you saved, labelled **Custom** *n*. *name*, in the order you created them.
 5. **Save Current Panel Layout As...** and **Manage Panel Layouts...**.
 
-![The Window menu with Panel Layouts highlighted and its submenu open to the right: a ticked Default Built-in Layout with CTRL+#, Full Screen Editor Layout, then Save Current Panel Layout As and Manage Panel Layouts.](../Menu/Images/Menu_Window_PanelLayouts.png){:width="390" height="159"}
+![The Window menu with Panel Layouts highlighted and its submenu open to the right: a ticked Default Built-in Layout with CTRL+#, Full Screen Editor Layout, then Save Current Panel Layout As and Manage Panel Layouts.](../Menu/Images/Menu_Window_PanelLayouts.png){:width="393" height="159"}
 
 A tick marks the layout in use. Choosing a layout applies it at once: the IDE closes every floating panel, builds the docked arrangement again and opens the floating panels the layout holds.
 
@@ -289,7 +289,7 @@ A panel that you show, and that is in no layout in use, comes up floating at 100
 
 Five switches under **Window → Panel Features** control what you can do to panels. A tick means the action is allowed, and all five are ticked at first.
 
-![The Window menu with Panel Features highlighted and its submenu open to the right, holding five options that are all ticked: resizing, rearrangement and tear-out of docked panels, then resizing and movement of floating panels.](../Menu/Images/Menu_Window_PanelFeatures.png){:width="421" height="186"}
+![The Window menu with Panel Features highlighted and its submenu open to the right, holding five options that are all ticked: resizing, rearrangement and tear-out of docked panels, then resizing and movement of floating panels.](../Menu/Images/Menu_Window_PanelFeatures.png){:width="424" height="186"}
 
 **Allow resizing of docked panels**
 : Clear it, and the splitters between docked panels disappear.

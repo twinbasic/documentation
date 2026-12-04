@@ -8,7 +8,7 @@ has_toc: false
 # Host class
 {: .no_toc }
 
-The root API the IDE passes to every addin. The DLL receives a **Host** as the argument to its [`tbCreateCompilerAddin`](.#building-and-loading-an-addin) factory; the addin retains that reference for its lifetime and reaches every other capability through it --- the currently-loaded [**CurrentProject**](#currentproject), the [**ActiveEditors**](#activeeditors), the [**Toolbars**](#toolbars) for adding buttons, the [**Menus**](#menus) for adding commands, the [**Designers**](#designers) for adding an editor for a kind of file, the [**ProjectExplorer**](#projectexplorer), the [**ToolWindows**](#toolwindows) for adding HTML-rendered panels, the [**DebugConsole**](#debugconsole) for log output, the virtual [**FileSystem**](#filesystem), the [**KeyboardShortcuts**](#keyboardshortcuts) registry, the [**Themes**](#themes) state, plus the dialog helpers [**ShowMessageBox**](#showmessagebox) / [**ShowNotification**](#shownotification).
+The root API the IDE passes to every addin. The DLL receives a **Host** as the argument to its [`tbCreateCompilerAddin`](.#building-and-loading-an-addin) factory; the addin retains that reference for its lifetime and reaches every other capability through it --- the currently-loaded [**CurrentProject**](#currentproject), the [**ActiveEditors**](#activeeditors), the [**Toolbars**](#toolbars) for adding buttons, the [**Menus**](#menus) for adding commands, the [**Designers**](#designers) for adding an editor for a kind of file, the [**ProjectExplorer**](#projectexplorer), the [**ToolWindows**](#toolwindows) for adding HTML-rendered panels, the [**DebugConsole**](#debugconsole) for log output, the virtual [**FileSystem**](#filesystem), the [**KeyboardShortcuts**](#keyboardshortcuts) registry, the [**Themes**](#themes) state, the code editor's [**Integration**](#integration) for commands, hovers and CodeLens, the [**AI**](#ai) models for conversations, plus the dialog helpers [**ShowMessageBox**](#showmessagebox) / [**ShowNotification**](#shownotification).
 
 Typically held via `WithEvents` so the addin can subscribe to lifecycle events:
 
@@ -39,10 +39,15 @@ Almost every meaningful addin builds its toolbar buttons and tool windows inside
 
 The collection of editors currently open in the IDE. `Host.ActiveEditors(0)` returns the active one --- at present the IDE exposes exactly one active editor at a time and `Host.ActiveEditors.Count` is **1** when an editor is open, **0** when none is. **As** [**Editors**](Editors). Read-only.
 
+### AI
+{: .no_toc }
+
+The AI models that the IDE's options list, for conversations with them. **As** [**HostAI**](HostAI). Read-only.
+
 ### CompilerVersion
 {: .no_toc }
 
-The full compiler-version string of the running IDE, such as `"0.15.1045"`. **String**, read-only. Its third number is the number of the BETA, so an addin can refuse an IDE that is too old for it; see [**UnsupportedHostAddin**](UnsupportedHostAddin).
+The full compiler-version string of the running IDE, such as `"0.15.1052"`. **String**, read-only. Its third number is the number of the BETA, so an addin can refuse an IDE that is too old for it; see [**UnsupportedHostAddin**](UnsupportedHostAddin).
 
 ### CurrentProject
 {: .no_toc }
@@ -73,6 +78,11 @@ The OS process ID of the running IDE process. **Long**, read-only. Useful for in
 {: .no_toc }
 
 The Win32 `HWND` of the IDE's main window. **LongPtr**, read-only. Pass to Win32 APIs that need a window owner, or use as the parent handle when displaying owned modal dialogs from the addin.
+
+### Integration
+{: .no_toc }
+
+The code editor's extensions: commands, text for the box that shows when the mouse rests on code, and CodeLens lines. **As** [**Integration**](Integration). Read-only.
 
 ### KeyboardShortcuts
 {: .no_toc }

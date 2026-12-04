@@ -14,7 +14,7 @@ The editor panel holds one tab for each open file, three combo boxes that move y
 
 The editor's fonts, the minimap, the indent guides, the line numbers and the other settings of how it looks are in [IDE Options](../Customising/IDE-Options). The **...** button in the header of the panel opens a menu of the same settings.
 
-![The EDITOR 1 pane with its two header buttons boxed and labelled Options and Tabs List. The Options menu is open, and the lists of its four dropdowns are drawn open beside it, each with an arrow from its dropdown: Show Code Folding set to when hovering, Render Whitespace to none, Font Size to 13px and Show Navigation Bar to above. Below the dropdowns sit the toggles, of which Show Indent Guides, Show Line Numbers, Show MiniMap, Auto Prettify Code and Show CodeLens Run Procedure are ticked.](../Images/Editor.png){:width="760" height="440"}
+![The EDITOR 1 pane with its two header buttons boxed and labelled Options and Tabs List. The Options menu is open, and the lists of its four dropdowns are drawn open beside it, each with an arrow from its dropdown: Show Code Folding set to when hovering, Render Whitespace to none, Font Size to 13px and Show Navigation Bar to above. Below the dropdowns sit the toggles, of which Show Indent Guides, Show Line Numbers, Show MiniMap, Auto Prettify Code, Show CodeLens Run Procedure and Drag And Drop Selection are ticked.](../Images/Editor.png){:width="760" height="463"}
 
 ## Tabs
 
@@ -27,7 +27,7 @@ Each open file has a tab. The tab shows the file's icon, its name and a close bu
 - Click the middle mouse button on a tab to close it.
 
 <!-- test: bug tab-tint-opened-later, lane ide:code-editor -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > A tab is tinted only when the compiler reports its file while the tab is open. A tab opened after that report stays untinted until the compiler checks the file again, for example after the next edit to it. The Project Explorer row is tinted either way.
 
 A tab in italics is a *preview tab*. When **Single-Click Preview** is on, a single click on a file in the Project Explorer opens it in a preview tab, and the next single click replaces it. A double-click, or any edit, makes the tab permanent. The **Find / Replace** panel also opens the files it visits in a preview tab. [IDE Options](../Customising/IDE-Options) describes the option.
@@ -90,7 +90,7 @@ With no open file, the menu holds only **Recently Closed**:
 
 Its submenu lists the closed files:
 
-![The Recently Closed entry highlighted with its submenu expanded to the right, listing three closed files: Resources/MANIFEST/#1.xml, Resources/STRING/Strings.json and Resources/MESSAGETABLE/Strings.json.](../Images/Editor_TabsList_RecentlyClosed_Example.png){:width="404" height="104"}
+![The Recently Closed entry highlighted with its submenu expanded to the right, listing three closed files: Resources/MANIFEST/#1.xml, Resources/STRING/Strings.json and Resources/MESSAGETABLE/Strings.json.](../Images/Editor_TabsList_RecentlyClosed_Example.png){:width="407" height="104"}
 
 The command `tbEditor_OpenTabsDropDown` opens the Tabs List too. It has no key by default.
 
@@ -198,7 +198,7 @@ Typing, deleting and most commands act at every cursor. One <kbd>Ctrl</kbd>+<kbd
 <kbd>Ctrl</kbd>+<kbd>D</kbd> and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> match whole words in the current file, including words inside strings and comments. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> and **Select All Matches** (see [Finding](Finding#select-all-matches)) both give a cursor to each match.
 
 <!-- test: bug escape-keeps-cursors, lane ide:code-editor -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > <kbd>Esc</kbd> does not remove the extra cursors. Click in the text, or run any command that places the caret, to go back to one cursor.
 
 ### Change case
@@ -274,7 +274,7 @@ Paste on a blank line, or with the caret at the end of the indent. Pasting at th
 **Rename Symbol** is on the right-click menu, which shows the key <kbd>F2</kbd> beside it. <kbd>F2</kbd> opens the [Object Browser](Object-Browser) instead, in the editor as everywhere else.
 
 <!-- test: lane ide:object-browser, lane ide:code-find -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > Rename Symbol does nothing: choosing it from the right-click menu opens no box and changes no name. To rename a name that is used in one file, use **Change All Occurrences**. For a name used in several files, use the [Find / Replace](Finding) panel with **Whole Word Only** and **Current Project**, and replace one match at a time, because **Replace All** does not work in project scope.
 
 **Change All Occurrences**, on the right-click menu only, gives a cursor to every occurrence of the word under the caret in the file. Type the new name to replace them all. The match is on text, not on meaning: the word is also changed inside strings and comments. A longer name that contains the word, such as `totalPrice` for `total`, is not changed. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> restores all of them. Other files are not touched.
@@ -287,7 +287,7 @@ Paste on a blank line, or with the caret at the end of the indent. Pasting at th
 The formatter changes only the indent of each line. It trims the line and sets the indent to four spaces for each level, whatever **TAB Spaces Amount** is. It does not change the words, their case or the spacing inside the line. It adds a level after `Class`, `Module`, `Type`, `Enum`, `For`, `While`, `Do`, `With`, a block `If`, `#If`, `Sub`, `Function` and `Property`, and takes it away at the matching End. `ElseIf` and `Else` lines sit at the level of their `If`. A `Select Case` indents its `Case` lines one level and their bodies two. A continuation line is indented two levels deeper than its statement. The members of an interface get one level and no End.
 
 <!-- test: bug format-selection-continuation, lane ide:code-editor -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > **Format Selection** fails when the selection starts on a continuation line, which is a line after one that ends in ` _`. Nothing is formatted, and a box opens with the text *IDE startup failure*, followed by *JS Promise Rejection(1): Assignment to constant variable.* If the IDE was started by opening the project's `.twinproj` file, it then closes. With unsaved changes, it first asks whether to save them: choose **Save**, or **Cancel** to keep the IDE open. Save before you format, start the selection on the first line of the statement, or use **Format Document**.
 
 ## Auto Prettify
@@ -318,14 +318,14 @@ A right-click in the editor moves the caret to the point, unless you click insid
 5. **Quick Find...** (<kbd>Alt</kbd>+<kbd>F</kbd>) and **Quick Replace...** (<kbd>Alt</kbd>+<kbd>H</kbd>)
 6. **Monaco Command Palette** and **Code Editor Options**
 
-**Code Editor Options** is a submenu with the items of the **...** menu in the header: **Show Code Folding**, **Render Whitespace**, **Font Size**, **Show Navigation Bar**, **Show Indent Guides**, **Show Line Numbers**, **Code Hints Always Visible**, **Sticky Scroll**, **Show MiniMap**, **Show Advanced Info On Hover**, **Show Single Row Of Tabs**, **Auto Prettify Code** and **Show CodeLens Run Procedure**. [IDE Options](../Customising/IDE-Options#the-code-editors-menu) describes them.
+**Code Editor Options** is a submenu with the items of the **...** menu in the header: **Show Code Folding**, **Render Whitespace**, **Font Size**, **Show Navigation Bar**, **Show Indent Guides**, **Show Line Numbers**, **Code Hints Always Visible**, **Sticky Scroll**, **Show MiniMap**, **Show Advanced Info On Hover**, **Show Single Row Of Tabs**, **Auto Prettify Code**, **Show CodeLens Run Procedure** and **Drag And Drop Selection**. [IDE Options](../Customising/IDE-Options#the-code-editors-menu) describes them.
 
-![The editor's right-click menu open over the code, in six groups separated by lines: Go To Definition; Last Position and the bookmark commands; Rename Symbol and Change All Occurrences; Cut, Copy, Paste and Paste As Comment; Quick Find and Quick Replace; and Monaco Command Palette and Code Editor Options. The submenu of Code Editor Options is open beside it, with the four dropdowns Show Code Folding, Render Whitespace, Font Size and Show Navigation Bar above the toggles.](Images/Context_Menu.png){:width="672" height="772"}
+![The editor's right-click menu open over the code, in six groups separated by lines: Go To Definition; Last Position and the bookmark commands; Rename Symbol and Change All Occurrences; Cut, Copy, Paste and Paste As Comment; Quick Find and Quick Replace; and Monaco Command Palette and Code Editor Options. The submenu of Code Editor Options is open beside it, with the four dropdowns Show Code Folding, Render Whitespace, Font Size and Show Navigation Bar above the toggles.](Images/Context_Menu.png){:width="675" height="795"}
 
 <kbd>Shift</kbd>+<kbd>F10</kbd> opens the same menu from the keyboard.
 
 <!-- test: bug shift-f10-menu-corner, lane ide:code-editor -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > <kbd>Shift</kbd>+<kbd>F10</kbd> opens the menu at the top-left corner of the IDE window, not at the caret. Right-click in the editor to open it at the pointer.
 
 ## The command palette

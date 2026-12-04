@@ -1,0 +1,8 @@
+{
+  "mode": "lane",
+  "lane": "addin:integration-toggle",
+  "tests": [
+    "SourceCommand: once Enabled = False has removed the command, Enabled = True does not add it again, and Enabled reads True throughout (an IDE defect)"
+  ],
+  "steps": "1. An add-in that adds a command with `Host.Integration.AddSourceCommand(\"probeCmd\")`.\n2. Set its `Enabled` to `False`, and read it: `True`. Monaco no longer has the command.\n3. Set `Enabled` to `True`, and run the command from a lens or a hover's link: Monaco reports `command 'tbaddin.probeCmd.1' not found`, and `Execute` does not fire."
+}
