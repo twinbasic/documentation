@@ -50,6 +50,11 @@ export const BLANKED_KEYS = {
   OBJECT_BROWSER: "",
   NEWFRONTPAGE: "",
   ALLOWERRORREPORTINGV3: "DISAGREED_TOOLS",
+  // BETA 1052's Black Friday box, a modal one the page shows to every edition, licensed or not,
+  // until 6 December 2026, once the debugger connects, unless this key says it was seen. A tool's
+  // IDE never saves the key, so without this answer every tool's IDE would show it, over the
+  // buttons a lane clicks and in every picture. "1" is what the page saves once it was shown.
+  BF_2026_1: "1",
 };
 
 // Defects of the IDE itself that every tool's IDE has fixed in its page, each named by the slug of

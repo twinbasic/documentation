@@ -64,6 +64,11 @@ export default [
   // The custom-designer API of BETA 1045: its probe add-in registers designers for the files
   // of probes/designers-host and logs every call on them. Saves nothing.
   { file: "designers.test.mjs" },
+  // tbIDE's Integration (commands, hovers, CodeLens), AI conversations and ToolWindow V2, new in
+  // BETA 1046, against a fake chat-completions service the file starts on 127.0.0.1. Saves nothing.
+  { file: "integration.test.mjs", settings: [] },
+  // The same add-in's Integration objects turned off and on again, one IDE for each. Saves nothing.
+  { file: "integration-toggle.test.mjs", settings: [] },
   // The help add-in, add-in/ at the repository's root. It saves the page its
   // pane shows. The second lane builds it with the help archive, so its pane's
   // pages come from the add-in's own server.
