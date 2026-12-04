@@ -106,7 +106,7 @@ The **OUTLINE** panel lists the symbols of the file you are editing. It is empty
 ![The Outline pane listing the two top level items of the open file, the module MainModule and the class GlobalSearchAddIn.](../Images/Outline_1.png){:width="300" height="96"}
 
 <!-- test: bug outline-no-members -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > The Outline lists only the top-level types of a file, such as the module or the classes. The procedures, fields and properties inside them are missing, rows have no expand arrow, and the filters of the **...** menu below change nothing you can see. To go to a procedure, use the [combo boxes](Editor#the-navigation-combo-boxes).
 
 The **...** button in the header of the panel opens a menu of eleven items that you tick. The IDE keeps them for each project.

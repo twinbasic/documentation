@@ -18,7 +18,7 @@ Draws and edits Windows icon files, `.ico`, at seven sizes. The add-in ships wit
 A file whose extension is `.ico` or `.cur` opens in the ICO Designer when you double-click it in the **Project Explorer**, such as an icon in the project's `Resources\ICON` folder. It opens in a tab of its own, like a code file.
 
 <!-- test: bug ico-designer-cur-unreadable, lane addin:ico-cur -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > A cursor file, `.cur`, opens in the ICO Designer but shows nothing: the status line reads *Unsupported/corrupt ICO: click New icon to replace it.* The designer reads icons only. Do not click **New** in that tab unless you want the cursor replaced: it makes an icon, which saving writes over the cursor, without its hotspot.
 
 An icon file holds one picture for each size. The designer works with seven sizes, each a square: 16, 24, 32, 48, 64, 128 and 256 pixels. When a file opens, the designer shows its largest picture. A picture of another size in the file, such as 20 or 96 pixels, is not shown, and neither is a second picture of a size the designer already has.

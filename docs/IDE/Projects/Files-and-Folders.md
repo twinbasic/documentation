@@ -86,7 +86,7 @@ A form's designer file and its `.twin` file belong together. After you rename on
 The top row of the tree is the project. Renaming it changes the **Project Name** setting in the `Settings` file. The row, the title bar and the `.twinproj` file keep their names. A name that is not a valid project name gives **Cannot rename the project: the new name entered is invalid.**
 
 <!-- test: bug rename-project-saves -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > Renaming the project also saves it, with the unsaved edits of the open editors, and the title bar's changed mark goes.
 
 ## Move a file or folder by dragging

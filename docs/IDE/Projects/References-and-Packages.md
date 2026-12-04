@@ -115,7 +115,7 @@ The **Import from file...** button under the lists opens the Windows **Open** di
 - On **Available Packages**, it asks for a `.twinpack` file. The package is added to the **Available Packages** list. [Importing a Package from a TWINPACK File](../../../Features/Packages/Importing-TWINPACK) gives the steps.
 
 <!-- test: bug import-package-unticked -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > A package imported with **Import from file...** is listed but not ticked, so the project does not use it. Tick it yourself after the import.
 
 <!-- test: lane ide:packages -->
@@ -133,7 +133,7 @@ Choosing an **Add** item for a Windows form without the **WinNativeForms** packa
 The reference is listed under the package's own name, `WinNativeForms` or `CustomControlsPackage`, until the compiler has answered, and then under the name of the library, such as `twinBASIC - VB Compatibility Package (Forms)`.
 
 <!-- test: bug package-needed-saves -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > In a project that has a file, the button also saves the project, although the box speaks only of restarting the compiler. A project with no file yet is not saved, and restarts from memory.
 
 ## Apply Changes and closing the dialog
@@ -157,7 +157,7 @@ The `References` folder of the Project Explorer has one entry for each library t
 **Cut**, **Rename** and **Delete Permanently** are greyed out on the right-click menu for these entries.
 
 <!-- test: bug delete-reference-row -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > The <kbd>Delete</kbd> key removes a `References` entry from the tree, although its menu item is greyed out. The reference itself stays in the project. To remove a reference, untick it in the **Enabled Libraries** list.
 
 ## Where the project keeps them

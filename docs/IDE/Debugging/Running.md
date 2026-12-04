@@ -63,11 +63,11 @@ What runs first is the project's [Startup Object](../Project-Settings#startup-ob
 **Sub Main** with no procedure called `Main` in the project writes a compile error to the console, with no dialog. [Runtime Command Line Args](../Project-Settings#runtime-command-line-args) sets the text that **Command$** returns in the run.
 
 <!-- test: bug start-no-main-error-text -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > The compile error reads `(compile error: Main)`, which does not say that the project has no procedure called `Main`.
 
 <!-- test: bug dll-startup-default-runs-main -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > A project whose `Settings` file names no startup object runs `Main` whatever it builds, although [Project Settings](../Project-Settings#startup-object) shows **Default: (none)** for a DLL. The templates for a DLL and a control name none, so **Start** on a new project of those kinds ends with this compile error. Choose **(none)** in the list to have **Start** say that there is nothing to run.
 
 Every run that ends writes `(time taken: <n>s)`, followed by `[DEBUGGER] global variables have been cleared`. A run that you stop at a pause writes `aborted` in place of the time.
@@ -82,7 +82,7 @@ Start shows no dialog for a compile error, and it opens no panel. The [DIAGNOSTI
 - **In a procedure that nothing calls.** The program runs and ends as usual. The error is in the DIAGNOSTICS panel only.
 
 <!-- test: bug compile-error-reported-as-codegen -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > The panel for a syntax error in a procedure that `Main` calls gives the description `COMPILATION (CODEGEN) ERROR AT LINE #42.  PLEASE REPORT THIS ERROR TO https://git.io/JMh6S`, and the line it names is the line of the call, not the line of the error. A compile error in your code is not a defect to report. Read the real error in the DIAGNOSTICS panel and fix it.
 
 ## Run Or Preview
@@ -135,7 +135,7 @@ A `Shell` that runs from a line you type in the console makes a box too, with no
 - **Editing the code.** See the next section.
 
 <!-- test: bug llvm-end-restarts-compiler -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > An `End` statement in a procedure that LLVM compiles ends the run, and then the console shows `restarting from MEMORY [<project>]`: the IDE restarts the compiler and compiles the project again. The IDE recovers by itself. Remove the `End` statement, or compile the procedure without LLVM, to avoid the restart.
 
 ## Editing while the program runs

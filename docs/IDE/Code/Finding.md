@@ -121,7 +121,7 @@ A search that reaches the end of its scope with **Down** asks **End of search sc
 A search with **All**, a project search, and **Replace All** end with **The specified region has been searched.** After a **Replace All**, a second box says how many replacements were made: **N replacements were made.**, or **1 replacement was made.** In a project search, one box says both, and in how many files: **The specified region has been searched. N replacements were made in M files.** (see [Search the whole project](#search-the-whole-project)). With no scope ticked, the panel says **Scope not selected**.
 
 <!-- test: bug find-scope-stuck-selected-text -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > After a search of **Selected Text**, moving the caret leaves **Selected Text** ticked but greyed out, and **Current File** is no longer ticked. **Find Next** then says at once that the end of the search scope has been reached. Tick **Current File** again to search on.
 
 ## Match text
@@ -157,11 +157,11 @@ If **Find What** is not in the `/pattern/flags` form, a box says **Invalid forma
 > A regular expression that has a capital letter finds nothing unless it has the `i` flag. The search runs on the text of the file turned into small letters, and the pattern is left as written. `/End Sub/` finds nothing and reports **The specified region has been searched.**, while `/end sub/` and `/End Sub/i` find every `End Sub`. Write the pattern in small letters, or add the `i` flag.
 
 <!-- test: bug find-regex-line-break -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > A regular expression whose match spans a line break, such as `/^\s+end sub$/`, selects nothing. The selection is an empty one at the end of the line before the match, and **Find Next** stays there. Search for one line at a time, or use [Quick Find](#regular-expressions-in-quick-find), which can match across lines.
 
 <!-- test: bug find-regex-alert-reason -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > The **Invalid RegExp:** box leaves out the reason. It shows the words and nothing after them.
 
 ## Search the whole project

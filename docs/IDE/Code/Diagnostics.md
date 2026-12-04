@@ -111,7 +111,7 @@ Most errors are explained on the page of the statement, type or feature they con
 : A statement or an attribute where the language does not allow it. A line at the top level of a `.twin` file, outside a **Module** or **Class** block, is one case. An [attribute](../../Core/Attributes) written where it does not apply is another.
 
 <!-- test: bug tb5079-datatype-message-nested -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > For a type name, TB5079 reads *Unrecognized symbol 'Unrecognized datatype symbol 'NoSuchType''*: the message for a type is put inside the message for a name.
 
 ## See Also

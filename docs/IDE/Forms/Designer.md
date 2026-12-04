@@ -88,7 +88,7 @@ A file that the designer cannot use opens in one of three ways:
 > A read-only designer file still gets a tab, which is empty and selected. Close it.
 
 <!-- test: bug form-bad-json-empty-designer -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > A form file with a JSON error opens an empty designer with no controls, and PROPERTIES is empty. An edit there is refused, and <kbd>Ctrl</kbd>+<kbd>S</kbd> leaves the file as it was, so nothing is lost. Correct the JSON in a text editor outside the IDE, and open the form again.
 
 ### The two files of a form
