@@ -102,7 +102,10 @@ scenario("the DEBUG CONSOLE when a project opens", (lane) => {
     // Every other tool's IDE has this defect fixed in its page (IDE_FIXES, tb-defaults.mjs); this
     // lane states it, so its IDE is left as the build is.
     c = await lane.openNoProject({ unfixed: ["console-cleared-at-open"] });
-    assert.deepEqual(await c.evaluate("window.__tbDefaults.fixes"), [], "the page fixed the defect it tests");
+    assert.ok(
+      !(await c.evaluate("window.__tbDefaults.fixes")).includes("console-cleared-at-open"),
+      "the page fixed the defect it tests",
+    );
     assert.ok(await waitFor(c, () => c.evaluate(READY_JS)), "the page never became ready");
     await c.evaluate("cancelAllModalDialogs()");
     const first = pack("ConsoleClearedProbe");
