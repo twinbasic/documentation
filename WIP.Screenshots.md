@@ -1048,8 +1048,8 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 
 ## The tbIDE package's pictures
 
-- **Setup `tbide`**: `test/shots/tbide`, MyAddInDemo, an add-in built into the lane's copy as
-  `global-search` builds Sample 15, with `test/shots/sample` open: the tbIDE section's pictures
+- **Setup `tbide`**: `test/shots/tbide`, MyAddInDemo, an add-in built into the lane's copy with
+  `lane.addAddin`, with `test/shots/sample` open: the tbIDE section's pictures
   of what an add-in makes. Each part of it is the sample of the page its picture goes on, so the
   picture shows that code at work: Toolbar.md's splitter and two buttons (`Toolbar`, also on
   Button.md), ToolWindow.md's window, which Action 1 adds (`ToolWindow`, and
@@ -1086,8 +1086,15 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 
 ## The shipped add-ins' pictures
 
-- **Setup `addins`**: the five DLLs of the install's `addins\win32` (Samples 15 and 24 to 27,
-  never built here) put into the lane's copy, as an install has them; a lane's copy otherwise
+- **Setup `global-search`** takes the install's own `tbGlobalSearchAddIn1.dll`, copied into the
+  lane's copy, with Sample 15's project open. Until BETA 1045 it built Sample 15; BETA 1049 ships
+  a redesigned add-in whose source Sample 15 is not, and the pictures are of what ships. Its
+  search box loses the key typed straight after its own Ctrl+A, and a key typed faster than its
+  key-up handler answers, so `gsSearch` empties the box first and types at 150 ms a key. The status
+  bar's time is unsteady in pixels and allowed in words (`GS_TOOK`, a pattern for
+  `themeTextDifference`).
+- **Setup `addins`**: the five DLLs of the install's `addins\win32` (Sample 15's add-in, newer
+  than the sample since BETA 1049, and Samples 24 to 27, never built here) put into the lane's copy, as an install has them; a lane's copy otherwise
   has no add-ins, which is why `Menu_Add-Ins` shows *no addins loaded*. The project is
   `test/shots/sample` with `test/shots/addins` staged onto it (two modules of prices, for Diff
   Compare), and the setup writes the binary files: `Header.bin`, a made-up header of 176 bytes,

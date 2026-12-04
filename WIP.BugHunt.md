@@ -213,6 +213,11 @@ BETA 1052: met in its update, running `test/addin/integration.test.mjs`.
   `editor._commandService.executeCommand` is unhandled, and the IDE reports it as *IDE startup
   failure*, then the page goes. A user meets it by clicking a lens or a hover's link whose command
   the add-in removed (`SourceCommand.Enabled = False`). Not yet tried from a real click.
+- **The Global Search add-in (BETA 1049 on) loses the first key typed after Ctrl+A in its box**:
+  Ctrl+A, then `Button1` at 150 ms a key, gave `utton1`, in both themes, every time
+  (`shoot_docs.mjs`'s `gsSearch`, which now empties the box first). Keys sent with no delay lost
+  more of the start. Its `HandleSearchSelectAll` is the likely place. Not yet tried by hand.
+  **Page affected**: GlobalSearch.md says nothing of Ctrl+A.
 
 ### VBFLXGRD18
 

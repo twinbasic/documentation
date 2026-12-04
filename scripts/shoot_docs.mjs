@@ -37,9 +37,9 @@
 //               of Project Settings (-symbols, -webview2 and -fusion have the
 //               references those pictures list); glyphs is the sample itself, for
 //               the icons the pages show inline
-//   global-search  Sample 15, the Global Search add-in, built into the copy, and
-//               the sample's own project open: the add-in's pictures and the toolbar
-//               that has its button
+//   global-search  the Global Search add-in that the install ships, its DLL copied
+//               into the copy, and Sample 15's project open: the add-in's pictures and
+//               the toolbar that has its button
 //   sample6     Sample 6, the CustomControls sample, open: its package in the Project
 //               Explorer, and the package as JSON
 //   designer    the sample with the forms of test/shots/designer staged onto it and the
@@ -369,8 +369,8 @@ the menus, dialogs, bars and panels that need no project (setups no-project and 
 the splash and the status bar's COMMUNITY EDITION and LIMITED badges (setups splash and
 community),
 the panels, editor, Project Settings and icons of a sample project (setups sample,
-settings and glyphs), those of the IDE's Samples 15 and 6 (setups
-global-search and sample6), the form and report designers and the Format menu
+settings and glyphs), those of the Global Search add-in the IDE ships, with
+Sample 15 open, and of Sample 6 (setups global-search and sample6), the form and report designers and the Format menu
 (setup designer), the Toolbox and PROPERTIES with a control on a form (setups
 forms and settings-webview2), and the CustomControls tutorial's pictures of a
 custom control's code and PROPERTIES (setup customcontrols), and the editor alone:
@@ -1630,21 +1630,22 @@ async function prepareFusion(run) {
   return ctx;
 }
 
-// ---- global-search: Sample 15, the Global Search add-in, built into the copy (never into
-// the install, nor into %APPDATA%) and loaded, with the sample's own project open, as the
-// pictures have always had it. Its options are saved with SaveSetting, under GS_SETTINGS,
-// which the run records first and puts back.
+// ---- global-search: the Global Search add-in that the install ships, its DLL copied into the
+// copy's addins\win32 (never into the install, nor into %APPDATA%) and loaded, with Sample 15's
+// project open, as the pictures have always had it. Since BETA 1049 the shipped DLL is newer than
+// Sample 15, whose source is the add-in as it was, so the pictures take the DLL, not the sample.
+// Its options and its history are saved with SaveSetting, under GS_SETTINGS, which the run
+// records first and puts back.
 
-// Builds Sample 15 into the lane's copy of the install, as the help setup builds; returns
-// the sample's exported tree.
+// Puts the install's own Global Search DLL into the lane's copy of the install; returns Sample
+// 15's exported tree, the project the setup opens.
 async function buildGlobalSearch(run) {
   const { lane } = run;
   run.step = "build";
-  say(run.name, `building Sample 15, the Global Search add-in, into a copy of ${ide}`);
-  // the install is only read: the sample is exported into the work folder
-  const src = lane.exportSample("Sample 15");
-  await lane.addAddin(src, { show: false });
-  return src;
+  say(run.name, `copying the Global Search add-in of ${ide} into a copy of it`);
+  // the install is only read: its DLL is copied, and the sample exported into the work folder
+  lane.placeAddin(path.join(path.dirname(ide), "addins", "win32", "tbGlobalSearchAddIn1.dll"));
+  return lane.exportSample("Sample 15");
 }
 
 // Waits for the add-in's button on the toolbar, which says it has loaded.
@@ -4309,18 +4310,23 @@ const glyphShots = [
   }),
 ];
 
-// ---- the Global Search add-in (Sample 15), with the sample's own project open
+// ---- the Global Search add-in that the install ships, with Sample 15's project open
 
 const GS_FILE = "/tbGlobalSearchAddIn1/Sources/MainModule.twin";
 // the floating panel that holds the add-in's tool window, and the window's body
 const GS_PANEL = `toolWindowsById[${JSON.stringify(GS_WINDOW)}]?.shadowDom.host.closest(".floatingPanel")`;
 const GS_BODY = `toolWindowsById[${JSON.stringify(GS_WINDOW)}].bodyElement`;
 const GS_OPTIONS = [
-  "searchBarInsidePackages",
   "searchBarMatchCase",
   "searchBarMatchWholeWordOnly",
+  "searchBarRegex",
+  "searchBarInsidePackages",
   "searchBarExcludeComments",
 ];
+// the status bar under the results says how long the search took, which no two runs agree on:
+// its pixels, and its words in the two themes
+const GS_STATUS = { on: { css: "#searchStatus" } };
+const GS_TOOK = { dark: [/\d+ms/], light: [/\d+ms/] };
 
 const gsPanelRect = (c) =>
   c.evaluate(`(() => {
@@ -4366,30 +4372,57 @@ async function gsHide(c) {
   await parkMouse(c);
 }
 
-// The number of files the search lists, from the list view's data (it draws only the rows
-// that fit).
+// What the search found, as the status bar under the results says it, less the time it took
+// ("2 matches · 2 files"), and the number of rows the results draw.
 const gsResults = (c) =>
-  c.evaluate(
-    `(() => { const l = ${GS_BODY}.querySelector("#resultsList")?.listview; return l ? l.itemCount : null; })()`,
-  );
+  c.evaluate(`(() => {
+  const b = ${GS_BODY};
+  const status = b.querySelector("#searchStatus")?.innerText.replace(/ · took .*$/, "") ?? null;
+  return status + " / " + (b.querySelector("#gsVirtualRows")?.children.length ?? 0);
+})()`);
 
-// A search for `query` with only In packages ticked, or none, each option set with a real
-// click (which the add-in saves with SaveSetting). The add-in searches a second after the
-// last key, and adds the files it finds one at a time: done when the list has not changed
-// for two seconds.
+// A search for `query` with only Packages ticked, or none, and All files, each option set with
+// a real click or a pick (which the add-in saves with SaveSetting). The add-in searches a
+// moment after the last key: done when the status bar and the rows have not changed for two
+// seconds.
 async function gsSearch(c, query, { packages = false } = {}) {
   for (const id of GS_OPTIONS) {
     const want = packages && id === "searchBarInsidePackages";
     if ((await c.evaluate(`${GS_BODY}.querySelector("#${id}").checked`)) !== want) {
-      await click(c, { toolWindow: GS_WINDOW, css: `#${id}` });
+      await click(c, { toolWindow: GS_WINDOW, css: `#${id}Label` });
     }
+  }
+  if ((await c.evaluate(`${GS_BODY}.querySelector("#searchFileType").value`)) !== "all") {
+    await c.evaluate(`(() => {
+  const s = ${GS_BODY}.querySelector("#searchFileType");
+  s.value = "all";
+  s.dispatchEvent(new Event("change", { bubbles: true }));
+})()`);
   }
   if ((await c.evaluate(`${GS_BODY}.querySelector("#searchBarInput").value`)) !== query) {
     await click(c, { toolWindow: GS_WINDOW, css: "#searchBarInput" });
-    await pressKey(c, "a", { ctrl: true });
-    if (query) await typeText(c, query);
-    else await pressKey(c, "Backspace");
+    const focused = await waitFor(
+      c,
+      () => c.evaluate(`${GS_BODY}.getRootNode().activeElement?.id === "searchBarInput"`),
+      { timeout: 3000, interval: 50 },
+    );
+    if (!focused) throw new Error("the search box did not take the focus");
+    // Emptied first, and typed into once it is empty: the key after the add-in's own Ctrl+A
+    // is lost (the BETA 1052 add-in searched "utton1" for "Button1").
+    if (await c.evaluate(`${GS_BODY}.querySelector("#searchBarInput").value !== ""`)) {
+      await pressKey(c, "a", { ctrl: true });
+      await pressKey(c, "Backspace");
+      const empty = await waitFor(c, () => c.evaluate(`${GS_BODY}.querySelector("#searchBarInput").value === ""`), {
+        timeout: 3000,
+        interval: 50,
+      });
+      if (!empty) throw new Error("the search box did not empty");
+      await sleep(500);
+    }
+    if (query) await typeText(c, query, { delay: 150 });
   }
+  const typed = await c.evaluate(`${GS_BODY}.querySelector("#searchBarInput").value`);
+  if (typed !== query) throw new Error(`the search box holds ${JSON.stringify(typed)}, not ${JSON.stringify(query)}`);
   let last = null;
   let since = 0;
   const settled = await waitFor(
@@ -4403,54 +4436,31 @@ async function gsSearch(c, query, { packages = false } = {}) {
   );
   if (!settled) throw new Error(`the search for "${query}" never settled`);
   await c.evaluate(`${GS_BODY}.getRootNode().activeElement?.blur()`);
-  // The list keeps each row's height from when it first measured it and sets its scroll range
-  // from those: a row measured while the panel or its fonts were settling keeps a height a
-  // little too tall, and a thumb showed over two results that fit (owner: measure them again).
-  // The list's own notifyChangedItem, which the IDE calls when a row changes, drops a row's
-  // height; the list measures it again when it repaints.
-  const LIST = `${GS_BODY}.querySelector("#resultsList")?.listview`;
-  const before = await c.evaluate(`(() => {
-  const l = ${LIST};
-  if (!l || typeof l.notifyChangedItem !== "function" || l.useCachedItemHeights) return null;
-  const at = { paint: l.lastRepaintTime ?? 0, range: l.lastScrollRangeUpdateTime ?? 0 };
-  for (let i = 0; i < l.itemCount; i++) l.notifyChangedItem(i);
-  return at;
-})()`);
-  if (!before) throw new Error("the results list cannot be told to measure its rows again");
-  if (last) {
-    const measured = await waitFor(
-      c,
-      () =>
-        c.evaluate(`(() => {
-  const l = ${LIST};
-  return !l.repaintTimer && !l.scrollrangeTimer &&
-    ((l.lastRepaintTime ?? 0) > ${before.paint} || (l.lastScrollRangeUpdateTime ?? 0) > ${before.range});
-})()`),
-      { timeout: 3000, interval: 50 },
-    );
-    if (!measured) throw new Error("the results list did not repaint after its rows were measured again");
-  }
   await frames(c);
   return last;
 }
 
 // The tool window 389 pixels tall after a search for `query`; with `head`, its part above
-// the results list (the window scrolls its whole body when it is any shorter).
+// the results.
 const gsShot = (name, query, { packages = false, head = false } = {}) => ({
   out: `IDE/AddIns/Images/${name}.png`,
   setup: "global-search",
+  themeWords: head ? null : GS_TOOK,
   async take({ c }) {
     await resetUi(c);
     try {
       const panel = await gsShow(c, { width: 352, height: 389 });
-      const files = await gsSearch(c, query, { packages });
-      if (query) say(c.shot.name, `  the search for "${query}" lists ${files} files`);
+      const found = await gsSearch(c, query, { packages });
+      if (query) say(c.shot.name, `  the search for "${query}" finds ${found}`);
       let clip = panel;
       if (head) {
-        const list = await c.evaluate(`${GS_BODY}.querySelector("#resultsList").getBoundingClientRect().top`);
+        const list = await c.evaluate(`${GS_BODY}.querySelector("#gsResults").getBoundingClientRect().top`);
         clip = { ...panel, height: list - panel.y };
       }
-      return await capture(c, name, snapOut(clip), { away: () => parkMouse(c) });
+      return await capture(c, name, snapOut(clip), {
+        away: () => parkMouse(c),
+        unsteady: head ? null : [GS_STATUS],
+      });
     } finally {
       await gsHide(c);
     }

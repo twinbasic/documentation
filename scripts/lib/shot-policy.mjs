@@ -44,8 +44,10 @@ function wordsOver(a, b) {
  * @param {{whole: string[], cut: string[]}} dark   the text the dark pass read, block by block:
  *   `whole` the blocks with a line that shows in full, `cut` those an edge cuts
  * @param {{whole: string[], cut: string[]}} light  the text the light pass read
- * @param {{dark?: string[], light?: string[]} | null} [allow]  the words a shot says must differ
- *   (the name of the theme in a list that shows it), each on its own side, and no others
+ * @param {{dark?: (string|RegExp)[], light?: (string|RegExp)[]} | null} [allow]  the words a
+ *   shot says may differ, each on its own side, and no others: a string is one word (the name of
+ *   the theme in a list that shows it), a RegExp every word it matches whole (a duration the page
+ *   measured, which no two passes agree on)
  * @returns {{dark: string[], light: string[]} | null}  the words only each side shows, or null
  *   when they say the same
  */
@@ -53,8 +55,10 @@ export function themeTextDifference(dark, light, allow = null) {
   const all = (side) => [...side.whole, ...side.cut];
   if (noSpace(all(dark)) === noSpace(all(light))) return null;
   const words = (texts) => texts.join(" ").split(/\s+/).filter(Boolean);
-  const left = wordsOver(words(dark.whole), words(all(light))).filter((w) => !allow?.dark?.includes(w));
-  const right = wordsOver(words(light.whole), words(all(dark))).filter((w) => !allow?.light?.includes(w));
+  const allowed = (list, w) =>
+    !!list?.some((a) => (a instanceof RegExp ? new RegExp(`^(?:${a.source})$`, a.flags).test(w) : a === w));
+  const left = wordsOver(words(dark.whole), words(all(light))).filter((w) => !allowed(allow?.dark, w));
+  const right = wordsOver(words(light.whole), words(all(dark))).filter((w) => !allowed(allow?.light, w));
   return left.length || right.length ? { dark: left, light: right } : null;
 }
 
