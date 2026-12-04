@@ -748,6 +748,12 @@ const runButtons = (out, busy, { replay = true, bundled = null } = {}) => [
 const actionsHtml = (buttons) =>
   `<div class="actions" data-acts>${buttons.join("")}<span class="status" role="status"></span></div>`;
 
+// The words of a Needs a look chip, by its reason (shot-queue.mjs's `why`), where the key alone
+// says too little: beside "PNG: updated", "PNG: earlier" read as a second state (owner,
+// 2026-12-04). The others are their keys.
+const LOOK_LABELS = { earlier: "decided before, other bytes" };
+const lookLabel = (why) => LOOK_LABELS[why] ?? why;
+
 /**
  * The chips of a picture `p` (reviewPictures'): its state, why it needs a look, and the
  * allowances of `entry`, its entry in the manifest (or null).
@@ -780,7 +786,7 @@ export function chipsOf(p, entry = null) {
         p.png.by === "decision" ? "as a review decided" : "",
       ),
     );
-    if (p.png.look) chips.push(chipHtml(`PNG: ${p.png.look.why}`, "look", p.png.look.text));
+    if (p.png.look) chips.push(chipHtml(`PNG: ${lookLabel(p.png.look.why)}`, "look", p.png.look.text));
   }
   if (p.svg) {
     chips.push(
@@ -790,7 +796,7 @@ export function chipsOf(p, entry = null) {
         p.svg.why ?? p.svg.measures ?? "",
       ),
     );
-    if (p.svg.look) chips.push(chipHtml(`SVG: ${p.svg.look.why}`, "look", p.svg.look.text));
+    if (p.svg.look) chips.push(chipHtml(`SVG: ${lookLabel(p.svg.look.why)}`, "look", p.svg.look.text));
   }
   const allowed = allowancesOf(entry);
   if (allowed.png) chips.push(chipHtml("PNG: allowance", "review", allowed.png));

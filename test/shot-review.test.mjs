@@ -682,6 +682,31 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     assert.match(commitMessage(plan), /1 kept from outside the runs/);
   });
 
+  test("a Needs a look chip names an earlier decision about other bytes in words, and other reasons by their key", () => {
+    const earlier = { why: "earlier", text: "a review kept the new picture of other bytes" };
+    const p = {
+      out: A,
+      png: { state: "updated", by: "rule", look: earlier },
+      svg: { state: "updated", by: "rule", look: { why: "earlier", text: "a review accepted an SVG of other bytes" } },
+    };
+    const chips = chipsOf(p);
+    assert.match(
+      chips,
+      /<span class="chip look" title="a review kept the new picture of other bytes">PNG: decided before, other bytes<\/span>/,
+    );
+    assert.match(
+      chips,
+      /<span class="chip look" title="a review accepted an SVG of other bytes">SVG: decided before, other bytes<\/span>/,
+    );
+    assert.doesNotMatch(chips, /: earlier</);
+    const noise = chipsOf({
+      out: A,
+      png: { state: "updated", by: "rule", look: { why: "noise", text: "x" } },
+      svg: null,
+    });
+    assert.match(noise, />PNG: noise<\/span>/);
+  });
+
   test("a picture's allowances are chips, with the rule each makes as their tooltip", () => {
     const p = { out: A, png: { state: "unchanged", by: "rule" }, svg: null };
     assert.doesNotMatch(chipsOf(p), /allowance/);
