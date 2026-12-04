@@ -129,7 +129,7 @@ A search with **All**, a project search, and **Replace All** end with **The spec
 A plain search ignores case unless **Match Case** is ticked.
 
 <!-- test: bug find-whole-word-file-start, lane ide:code-find -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > **Whole Word Only** never finds a match that starts at the very first character of the file. For example, searching for `Module` with **Whole Word Only** skips a `Module` on line 1, column 1. A **Replace All** with **Whole Word Only** leaves that word unchanged. Search without **Whole Word Only**, and check the first line yourself.
 
 ### Pattern matching
@@ -153,7 +153,7 @@ With **Match Regular Expressions**, **Find What** is a JavaScript regular expres
 If **Find What** is not in the `/pattern/flags` form, a box says **Invalid format. Expecting /pattern/flags**. If the pattern is not a valid expression, a box says **Invalid RegExp:**.
 
 <!-- test: bug find-regex-capital-letter, lane ide:code-find -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > A regular expression that has a capital letter finds nothing unless it has the `i` flag. The search runs on the text of the file turned into small letters, and the pattern is left as written. `/End Sub/` finds nothing and reports **The specified region has been searched.**, while `/end sub/` and `/End Sub/i` find every `End Sub`. Write the pattern in small letters, or add the `i` flag.
 
 <!-- test: bug find-regex-line-break -->
