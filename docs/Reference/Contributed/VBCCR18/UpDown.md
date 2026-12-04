@@ -84,13 +84,13 @@ A **BuddyProperty**, or a **SyncBuddy** of **True**, with no buddy raises run-ti
 <!-- /test -->
 
 <!-- test: UpDownTests.BuddyProperty_Text_ShowsTheValue, UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy -->
-> [!NOTE] 1.8.142.0, BETA 1045
-> **BuddyProperty** accepts only the properties that every control has on its form, such as **Tag**, **ToolTipText** and **Width**. A property of the buddy's own class, such as **Text** of a **TextBoxW**, raises run-time error 380, and so does **SyncBuddy** set to **True** without a **BuddyProperty**, which should take the buddy's default property. A program that wants the value in a text box assigns it in the **Change** event of the **UpDown**, or uses a [**SpinBox**](SpinBox).
+**BuddyProperty** can name a property of the buddy's own class, such as **Text** of a **TextBoxW**, as well as one that every control has on its form, such as **Tag**. **SyncBuddy** set to **True** without a **BuddyProperty** takes the buddy's default property.
+<!-- /test -->
 
 ```tb check_build
 Set UpDown1.BuddyControl = TextBoxW1      ' TextBoxW1 must be on the form of UpDown1
-UpDown1.BuddyProperty = "Tag"
-UpDown1.Value = 5                         ' TextBoxW1.Tag is now "5"
+UpDown1.BuddyProperty = "Text"
+UpDown1.Value = 5                         ' TextBoxW1.Text is now "5"
 ```
 
 Properties
@@ -104,7 +104,7 @@ The control that shows the number of the **UpDown**. A control, or the name of o
 ### BuddyProperty
 {: .no_toc }
 
-The property of the buddy that is written with [**Value**](#value) and read by [**SyncFromBuddy**](#syncfrombuddy). **String**. Default: empty, with which the buddy is not synchronized. The name `_Default` stands for the buddy's default property. See [A buddy](#a-buddy) and its note.
+The property of the buddy that is written with [**Value**](#value) and read by [**SyncFromBuddy**](#syncfrombuddy). **String**. Default: empty, with which the buddy is not synchronized. The name `_Default` stands for the buddy's default property. See [A buddy](#a-buddy).
 
 ### HotTracking
 {: .no_toc }
@@ -139,7 +139,7 @@ The direction of the arrows. A member of [**UdnOrientationConstants**](#udnorien
 ### SyncBuddy
 {: .no_toc }
 
-Whether the control writes [**Value**](#value) to a property of its buddy. **Boolean**: **True** while [**BuddyProperty**](#buddyproperty) is not empty. Setting it to **False** empties **BuddyProperty**, and setting it to **True** chooses the buddy's default property when **BuddyProperty** is empty. See [A buddy](#a-buddy) and its note.
+Whether the control writes [**Value**](#value) to a property of its buddy. **Boolean**: **True** while [**BuddyProperty**](#buddyproperty) is not empty. Setting it to **False** empties **BuddyProperty**, and setting it to **True** chooses the buddy's default property when **BuddyProperty** is empty. See [A buddy](#a-buddy).
 
 ### ThousandsSeparator
 {: .no_toc }

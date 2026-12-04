@@ -72,20 +72,13 @@ the control opens the database, moves through it, and the bound TextBox shows ea
 Seen on BETA 1042 with VBCCR18 1.8.136.0's controls on a form. None checked in VB6, and none
 narrowed to a UserControl of our own.
 
-- **`Err.Number` is 438 after a property assignment that succeeded.** Under `On Error Resume
-  Next`, `ProgressBar1.MarqueeSpeed = 5` leaves `Err.Number` 438 (*Object doesn't support this
-  property or method*), though the value is set and nothing is raised: the same statement with
-  no handler runs on. Every setter that ends with `UserControl.PropertyChanged "<Name>"` does it
-  (FontQuality, MousePointer, Max); `Value`, whose setter runs an `On Error Resume Next` block
-  after that call, leaves 0. So the suspect is `PropertyChanged`, failing inside and leaving
-  `Err` set.
 - **A form does not make option buttons that are UserControls exclusive.** OptionButtonW's
   `Value` is `OLE_OPTEXCLUSIVE`, and the control calls `UserControl.PropertyChanged "Value"`
   when it becomes True, on which a VB6 form clears the other such controls of the container.
   Two OptionButtonW on one form stay True together, set by code or clicked (`BM_CLICK`), the
   form loaded or shown, win32 and win64. The OptionButtonW page has a WARNING and a probe
-  sample (`optionbuttonw-group`). Probably one defect with the 438 above: `PropertyChanged`
-  failing inside.
+  sample (`optionbuttonw-group`). Not the `Err.Number` 438 that `PropertyChanged` left in the
+  caller: BETA 1052 fixed that, and the sample still shows two buttons True.
 - **A process stops returning after about ten thousand loads of a VBCCR18 control.** A form with
   one control (ToolBar, LabelW), made with `New`, loaded, unloaded and set to Nothing in a loop
   inside one `[TestCase]`, runs at a steady speed (about 3 to 5 ms a load) and does not return
@@ -118,12 +111,6 @@ narrowed to a UserControl of our own.
   keeps of itself are different objects to `Is`. Whose doing (twinBASIC's extender, its `Is`,
   or the package's `Shadow...` reference) is not known; VB6 not checked. The pages say nothing
   of 35700 until this is settled.
-- **A UserControl's own property is not reached through `As Control`.** VBCCR18's
-  `UpDown.BuddyProperty = "Text"` with a TextBoxW buddy raises 380: its Let checks the name
-  through `Dim BuddyControl As Control` (UpDown.ctl.twin 786-829), and only the extender's
-  members (Tag, ToolTipText, Width) pass. NOTE and failing case on UpDown.md
-  (`UpDownTests.BuddyProperty_Text_ShowsTheValue`). Not narrowed to a UserControl of our own;
-  VB6 not checked.
 - **MCIWnd's string getters give Windows twice the buffer's length**: `LenB(Buffer)` (512) for a
   256-character buffer, where the MCIWnd messages take a count of characters
   (MCIWnd.ctl.twin 1288, 1303, 1339, 1375, 1439, 1464). A value over 255 characters would be
