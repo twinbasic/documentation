@@ -34,6 +34,7 @@ import {
   writeVerdict,
 } from "../scripts/lib/shot-stage.mjs";
 import { hashOf, openManifest } from "../scripts/lib/shot-manifest.mjs";
+import { fileHolders, holderText } from "../scripts/lib/file-holders.mjs";
 import { changeMap, strengthOf, strengthPicture } from "../scripts/lib/shot-change.mjs";
 import {
   acquireLock,
@@ -766,6 +767,48 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     const { index, prev, next } = neighbours(pictures, B);
     assert.deepEqual([index, prev.out, next.out], [1, A, C]);
     assert.deepEqual(neighbours(pictures, "x.png"), { index: -1, prev: null, next: null });
+  });
+
+  test("an error writing a picture names the processes that hold it, when its code says one may", () => {
+    const err = (code, message) => Object.assign(new Error(message), { code, path: "D:\\docs\\A.png" });
+    const busy = err("UNKNOWN", "UNKNOWN: unknown error, open 'D:\\docs\\A.png'");
+    const asked = [];
+    const held = (file) => {
+      asked.push(file);
+      return [
+        { pid: 12, app: "Windows PowerShell", name: "powershell" },
+        { pid: 34, app: "Some App", name: null },
+      ];
+    };
+    assert.equal(
+      holderText(busy, { holders: held }),
+      "UNKNOWN: unknown error, open 'D:\\docs\\A.png'; held by powershell.exe (pid 12), Some App (pid 34)",
+    );
+    assert.deepEqual(asked, ["D:\\docs\\A.png"]);
+    assert.match(
+      holderText(err("EBUSY", "EBUSY: busy"), { holders: () => [] }),
+      /^EBUSY: busy; no process holds it now$/,
+    );
+    assert.match(
+      holderText(err("EPERM", "EPERM: no"), {
+        holders: () => {
+          throw new Error("RmStartSession: 5\nmore");
+        },
+      }),
+      /^EPERM: no; who holds it could not be asked: RmStartSession: 5$/,
+    );
+    // any other error, and one with no path, as it is, and nobody asked
+    assert.equal(holderText(err("ENOENT", "ENOENT: gone"), { holders: held }), "ENOENT: gone");
+    assert.equal(holderText(new Error("plain"), { holders: held }), "plain");
+    assert.equal(asked.length, 1);
+    // the PowerShell's answer read: a BOM dropped, an error thrown
+    const run = (answer) => () => answer;
+    assert.deepEqual(
+      fileHolders("D:\\docs\\A.png", { run: run('\u{FEFF}{"result":[{"pid":1,"app":"a","name":"b"}]}') }),
+      [{ pid: 1, app: "a", name: "b" }],
+    );
+    assert.deepEqual(fileHolders("D:\\docs\\A.png", { run: run('{"result":null}') }), []);
+    assert.throws(() => fileHolders("D:\\docs\\A.png", { run: run('{"error":"RmGetList: 5"}') }), /RmGetList: 5/);
   });
 
   test("a picture page keeps the list it was opened from: the picture back in its group, by path, or in Changed by measure", () => {

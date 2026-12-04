@@ -32,6 +32,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { copyBundle, readBundle } from "../svgshot/bundle.mjs";
+import { holderText } from "./file-holders.mjs";
 import { staleBundle } from "../svgshot/redraw.mjs";
 import {
   applyPicture,
@@ -341,7 +342,7 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
       return true;
     } catch (e) {
       m.save();
-      errors.set(out, e.message);
+      errors.set(out, holderText(e));
       return false;
     }
   }
@@ -396,7 +397,7 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
       errors.delete(out);
     } catch (e) {
       m.save();
-      errors.set(out, e.message);
+      errors.set(out, holderText(e));
     }
   }
 
@@ -428,7 +429,7 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
       errors.delete(out);
     } catch (e) {
       m.save();
-      errors.set(out, e.message);
+      errors.set(out, holderText(e));
     }
   }
 
@@ -448,8 +449,8 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
         reapply(out, layers, m);
         errors.delete(out);
       } catch (e) {
-        failed.set(out, e.message);
-        errors.set(out, e.message);
+        failed.set(out, holderText(e));
+        errors.set(out, failed.get(out));
       }
     }
     m.save();
