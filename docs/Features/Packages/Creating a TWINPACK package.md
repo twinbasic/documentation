@@ -21,6 +21,10 @@ Once you've created the project, you should find the extra 'PACKAGE PUBLISHING' 
 
 ![The PACKAGE PUBLISHING panel, floating over the editor, with EDIT links for Namespace, Description, Licence, Visibility and Version and a SIGN IN link for Publisher, above the PUBLISH THIS PACKAGE button](Images/9eeffbcf-d73e-4a92-bce5-811ed60aba98.png){:width="348" height="378"}
 
+If the panel is not shown, choose **View → PACKAGE PUBLISHING**:
+
+![The View menu, torn below PROJECT EXPLORER and again below TOOLBAR to leave out the panels between, with a red box round PACKAGE PUBLISHING, between DIAGNOSTICS and TOOLBAR](Images/Menu_View_PackagePublishing.png){:width="225" height="332"}
+
 You should now edit the Namespace, Description, Licence, Visibility and Version properties appropriately by using the package manager 'EDIT' links, which open Project Settings with the setting's id in the filter box, so that the dialog lists only that setting (for Version, the settings of the version).   Once you've edited a value, press **Apply Changes** in order for your change to be reflected in the package manager panel. [Package Publishing](../../tB/IDE/Building/Package-Publishing) describes the panel.
 
 - **Namespace:** this is the symbol that will be used to group your components in projects that reference your package.  For example, a package that provides a series of different dialog classes might use the namespace `Dialogs`.
