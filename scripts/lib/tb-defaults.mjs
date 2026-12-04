@@ -118,8 +118,11 @@ export function pageHook(answers, fixes = []) {
       window.copyEvent = replaced;
       if (!marker.fixes.includes("copyevent-no-target-typeerror")) marker.fixes.push("copyevent-no-target-typeerror");
     };
-    document.addEventListener("DOMContentLoaded", patch);
-    window.addEventListener("load", patch);
+    // DOMContentLoaded reaches the window too; a stand-in page with no events (the unit tests) gets none
+    if (typeof window.addEventListener === "function") {
+      window.addEventListener("DOMContentLoaded", patch);
+      window.addEventListener("load", patch);
+    }
   }
   const send = window.fetch;
   window.fetch = function (resource, ...rest) {
