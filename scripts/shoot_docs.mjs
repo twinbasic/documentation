@@ -66,7 +66,8 @@
 //   code-chapter  the same project with test/shots/codechapter staged onto it: the
 //               "Writing code" chapter's pictures of the editor (tabs, combo boxes, menus,
 //               IntelliSense, finding, bookmarks, Outline, DIAGNOSTICS) and the Edit and
-//               View menus with the code focused
+//               View menus with the code focused, the View menu torn as well to show
+//               PACKAGE PUBLISHING (lib/shot-tear.mjs)
 //   debugging   the same with test/shots/debugging staged as well: the "Running and
 //               debugging" chapter's pictures of a paused program, run from the IDE
 //   assert      test/shots/assert, AssertDemo: the Testing with Assert tutorial's tests,
@@ -219,6 +220,7 @@ import { frameEval, frameOf, serveLoopback } from "../test/addin/pages.mjs";
 import { launchBrowser } from "./lib/browser.mjs";
 import { annotate as annotateOver, LAYER_ID, resolveAnchors, unannotate } from "./svgshot/annotate.mjs";
 import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
+import { tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
 import { inRects, pngsNear, withinNoise } from "./lib/shot-change.mjs";
@@ -9705,6 +9707,37 @@ const focusCode = async (c) => {
   if (!(await c.evaluate("editor.hasTextFocus()"))) throw new Error("the code editor does not have the focus");
 };
 
+// The View menu as Menu_View shows it, torn so that it shows only its first rows and PACKAGE
+// PUBLISHING, in a box, between the rows next to it: where a package's author opens the panel
+// (Creating a TWINPACK package).
+const tornViewMenuShot = {
+  out: "Features/Packages/Images/Menu_View_PackagePublishing.png",
+  setup: "code-chapter",
+  async take({ c }) {
+    await resetUi(c);
+    try {
+      await focusCode(c);
+      await openMenu(c, "View", { close: false });
+      const { bottom } = await tearMenu(c, { from: "PROJECT EXPLORER", to: "DIAGNOSTICS", end: "TOOLBAR" });
+      const { box: drawn } = await annotateOver(c, [
+        { type: "box", on: { css: "#contextMenu > .contextMenuItem", text: "PACKAGE PUBLISHING" } },
+      ]);
+      const title = await rectOf(c, `#${TOP.View}`);
+      const drop = await rectOf(c, "#contextMenu");
+      const u = union(union(title, { ...drop, height: bottom - drop.y }), drawn);
+      // the outline is outside the sides; the bar is above
+      const area = { x: u.x - OUTLINE, y: u.y, width: u.width + 2 * OUTLINE, height: u.height };
+      return await capture(c, "Menu_View_PackagePublishing", snapOut(area), {
+        keep: [`#${TOP.View}`, "#contextMenu", `#${LAYER_ID}`],
+      });
+    } finally {
+      await unannotate(c);
+      await untearMenu(c);
+      await closeMenus(c);
+    }
+  },
+};
+
 // ---- the EDITOR panel, its parts named
 
 // The EDITOR panel of the default layout on its own (a cut-out on the window's ground), Helpers
@@ -10248,6 +10281,7 @@ const codeChapterShots = [
   // the Edit and View menus are shown as they are while a person types code
   menuShot("Menu_Edit", "Edit", null, { setup: "code-chapter", before: focusCode }),
   menuShot("Menu_View", "View", null, { setup: "code-chapter", before: focusCode }),
+  tornViewMenuShot,
   codeCombosShot,
   signatureShot("SignatureHelp", { after: "Dim i As Long", nth: 2, call: "i = InStr", sigs: 2 }),
   signatureShot("SignatureHelp_Expanded", { after: "count = 0", call: "MsgBox", sigs: 1, expand: true }),

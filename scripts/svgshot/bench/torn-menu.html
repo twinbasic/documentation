@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A torn menu</title>
+<!--
+  A menu shown torn, as shoot_docs draws one: a drop-down styled as the IDE's
+  (borders of 1.5 px and a 1 px outline outside them), the rows the tear skips
+  hidden, and a CSS mask on the body, which the IDE sizes to the whole window,
+  with a zig-zag band cut across the menu through a row of text, and the menu
+  cut off by a second zig-zag through a lower row. The mask is the body's, not
+  the menu's, since a mask shows nothing outside its own element's border box
+  and the menu's outline lies outside the menu's.
+-->
+<style>
+html, body { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden;
+  font-family: "Segoe UI", sans-serif; }
+body { background: #fff; }
+#title { position: fixed; left: 20px; top: 20px; padding: 3px 8px; background: #d6d6d6; color: #333; font-size: 13px; }
+#menu { position: fixed; left: 20px; top: 44px; width: 200px; background: #f0f0f0; color: #000; font-size: 11px;
+  font-weight: 500; padding: 3px 0; border-top: 1.5px solid #cbcaca; border-left: 1.5px solid #cbcaca;
+  border-right: 1.5px solid #a4a4a4; border-bottom: 1.5px solid #a4a4a4; outline: 1px solid #747474; }
+.item { position: relative; padding: 4px 25px 4px 30px; margin: 0 2px; }
+.item::before { content: ""; position: absolute; left: 8px; top: 5px; width: 12px; height: 12px; border: 1.5px solid #222; box-sizing: border-box; }
+.sep { height: 1px; background: #bbb; margin: 4px 6px; }
+#ring { position: fixed; left: 0; top: 0; overflow: visible; }
+</style>
+<div id="title">View</div>
+<div id="menu">
+  <div class="item">Object Browser</div>
+  <div class="sep"></div>
+  <div class="item">EDITOR</div>
+  <div class="item" id="cut1">PROJECT EXPLORER</div>
+  <div class="item hide">OPEN EDITORS</div>
+  <div class="item hide">HISTORY</div>
+  <div class="item hide">OUTLINE</div>
+  <div class="item" id="cut2">DIAGNOSTICS</div>
+  <div class="item" id="mark">PACKAGE PUBLISHING</div>
+  <div class="item" id="cut3">TOOLBAR</div>
+  <div class="item">TOOLBOX</div>
+  <div class="item">PROPERTIES</div>
+</div>
+<svg id="ring" width="1" height="1"></svg>
+<script>
+  // as shoot_docs' tear: 4 px peak to peak, a tooth every 10 px, a 6 px gap, each cut 3 px
+  // from the middle of its row, away from what is kept
+  const DEPTH = 4, TOOTH = 10, GAP = 6, OFF = 3;
+  for (const e of document.querySelectorAll(".hide")) e.style.display = "none";
+  const mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+  const cut2 = document.getElementById("cut2");
+  cut2.style.marginTop = `${DEPTH + GAP - (mid(cut2) - OFF - (mid(document.getElementById("cut1")) + OFF))}px`;
+  const m = document.getElementById("menu").getBoundingClientRect();
+  const x0 = m.left - 2, x1 = m.right + 2;
+  const zig = (y, rtl) => {
+    const pts = [];
+    for (let i = 0, x = x0; ; i++, x = x0 + (i * TOOTH) / 2) {
+      pts.push([Math.min(x, x1), y + (i % 2 ? DEPTH / 2 : -DEPTH / 2)]);
+      if (x >= x1) break;
+    }
+    return rtl ? pts.reverse() : pts;
+  };
+  const y1 = mid(document.getElementById("cut1")) + OFF;
+  const y3 = mid(document.getElementById("cut3")) + OFF;
+  const ring = (pts) => `M${pts.map(([x, y]) => `${x} ${y}`).join("L")}Z`;
+  const W = innerWidth, H = innerHeight;
+  const d = `M0 0H${W}V${H}H0Z` + ring([...zig(y1), ...zig(y1 + DEPTH + GAP, true)]) + ring([...zig(y3), [x1, H], [x0, H]]);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><path fill-rule="evenodd" d="${d}"/></svg>`;
+  const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  Object.assign(document.body.style, { maskImage: url, maskSize: `${W}px ${H}px`, maskRepeat: "no-repeat" });
+  const k = document.getElementById("mark").getBoundingClientRect();
+  document.getElementById("ring").innerHTML =
+    `<rect x="${k.left - 4}" y="${k.top - 4}" width="${k.width + 8}" height="${k.height + 8}" rx="2" fill="none" stroke="#fff" stroke-width="5"/>` +
+    `<rect x="${k.left - 4}" y="${k.top - 4}" width="${k.width + 8}" height="${k.height + 8}" rx="2" fill="none" stroke="#E5252A" stroke-width="3"/>`;
+</script>
+</html>

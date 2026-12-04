@@ -266,6 +266,17 @@ every theme, would say `tone: "light"`.
 each part is captured as its own clip; the tool then lays the parts out in a full-window layer
 in the same page (`<img>` of each part on a plain background, with a gap), maps each part's
 anchors through its placement, draws the overlay across, and captures the layer.
+**Torn menus** (`scripts/lib/shot-tear.mjs`; Menu_View_PackagePublishing): a long menu shown with the rows between two items left out and a zig-zag tear in
+their place, and cut off below a third item by another. The owner's choices: each tooth 4 CSS px
+deep from peak to peak and 10 wide, the tear 6 wide, and **each tear cut through a row of
+text**, 3 px from its middle away from what is kept, never through the space between rows: the
+drop-downs are near white in every theme, and a tear there reads as a gap in the border only.
+Cut at the middle, the two half-lines of text run together; 3 px off, each still reads. The
+same in both themes. The tear is a CSS mask on the body, which the IDE sizes to the window, not
+on the menu: a mask shows nothing outside its own element's border box, and the menu's 1 px
+outline lies outside the menu's; svgshot draws the mask (`bench/torn-menu.html`, 0.001% off).
+The rows are hidden and the row below the tear moved up in the page only, and put back after.
+
 **Native `<select>` lists** (Editor.png's four, a FAQ picture, one tutorial) open in an OS
 window no CDP capture holds: the tool draws a replica list from the select's options, styled
 as the IDE's own pop-up list, beside the select.
