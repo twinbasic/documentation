@@ -68,7 +68,11 @@ export const BLANKED_KEYS = {
 //   with its useCachedItemHeights unset, and the first setUseCachedItemHeights(false) empties it. The
 //   page sets the flag false as main.js assigns the list to `debugConsoleContent`, a `var` of
 //   main.js with no initialiser, so the setter put on window here stays and sees the assignment.
-export const IDE_FIXES = ["console-cleared-at-open"];
+//   copyevent-no-target-typeerror: BETA 1052's copyEvent reads the event's target.id before it
+//   tests that there is a target, so every add-in event raised with no target, the datasheet's
+//   requests among them, throws a TypeError in the page and never reaches the add-in. The page
+//   recompiles copyEvent with the test first, once main.js has run.
+export const IDE_FIXES = ["console-cleared-at-open", "copyevent-no-target-typeerror"];
 
 // Runs in the page, in every document of the IDE's browser; only main.htm does anything.
 // `window.__tbDefaults` is the marker that it ran, its `keys` the keys it answered
@@ -97,6 +101,25 @@ export function pageHook(answers, fixes = []) {
         list = v;
       },
     });
+  }
+  if (fixes.includes("copyevent-no-target-typeerror")) {
+    // copyEvent is a function declaration of main.js, so it is replaced once main.js has run:
+    // recompiled from its own source with the test of the target first, in the global scope (its
+    // free names, shallowclone and uniqueId, are main.js's globals). A build whose copyEvent
+    // tests the target first has no `<x>.target.id===""` before it, and is left alone.
+    const patch = () => {
+      const fn = window.copyEvent;
+      if (typeof fn !== "function" || fn.__tbFixed) return;
+      const src = String(fn);
+      const fixed = src.replace(/if\(([\w$]+)\.target\.id===""\)/, 'if($1.target&&$1.target.id==="")');
+      if (fixed === src) return;
+      const replaced = (0, eval)(`(${fixed})`);
+      replaced.__tbFixed = true;
+      window.copyEvent = replaced;
+      if (!marker.fixes.includes("copyevent-no-target-typeerror")) marker.fixes.push("copyevent-no-target-typeerror");
+    };
+    document.addEventListener("DOMContentLoaded", patch);
+    window.addEventListener("load", patch);
   }
   const send = window.fetch;
   window.fetch = function (resource, ...rest) {

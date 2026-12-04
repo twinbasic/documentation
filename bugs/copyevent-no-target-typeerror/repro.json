@@ -1,0 +1,8 @@
+{
+  "mode": "lane",
+  "lane": "addin:datasheet-copyevent",
+  "tests": [
+    "Ready and a load: the load fails with a TypeError reading 'id', and onGetInfo never reaches the add-in"
+  ],
+  "steps": "1. An add-in whose tool window holds a `datasheet` element, with `onGetInfo` and `onGetRows` handlers added to its parent with `AddEventListener`.\n2. Call the parent's `Ready()` and then the controller's `loadData()`.\n3. The load fails at once: the controller's `getLastError()` is \"Cannot read properties of undefined (reading 'id')\", and the add-in's `onGetInfo` handler is never called.\n4. Open a `.tbdata` file in the Data Explorer that ships with the IDE: it shows its toolbar and no rows."
+}

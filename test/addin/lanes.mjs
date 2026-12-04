@@ -61,6 +61,8 @@ export default [
   { file: "ico-cur.test.mjs" },
   // The datasheet element of BETA 1045 in a tool window: its events, controller and replies. Its add-in saves nothing.
   { file: "datasheet.test.mjs", settings: [] },
+  // The same add-in with BETA 1052's copyEvent left unfixed: an IDE defect. Saves nothing.
+  { file: "datasheet-copyevent.test.mjs", settings: [] },
   // The custom-designer API of BETA 1045: its probe add-in registers designers for the files
   // of probes/designers-host and logs every call on them. Saves nothing.
   { file: "designers.test.mjs" },

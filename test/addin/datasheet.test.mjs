@@ -220,15 +220,15 @@ scenario("The datasheet element in a tool window", (lane) => {
     await c.evaluate(WRAP_ROWS_JS);
   });
 
-  test("Ready() stops at its debugger statement when a DevTools client has the debugger on", async () => {
+  test("Ready() does not stop when a DevTools client has the debugger on (BETA 1045's did, at a debugger statement)", async () => {
     await c.send("Debugger.enable");
     try {
-      // The scenario resumes the pause at once, so Ready() returns.
+      // A pause would be resumed at once, so Ready() returns either way.
       assert.equal(await cmd(c, "ready"), "done");
     } finally {
       await c.send("Debugger.disable");
     }
-    assert.deepEqual(paused, [{ reason: "other", fn: "n.Ready" }]);
+    assert.deepEqual(paused, []);
   });
 
   test("after Ready(): one controller on the root and on the element, state created, nothing asked", async () => {
@@ -853,9 +853,9 @@ scenario("The datasheet element in a tool window", (lane) => {
       rootBack: cs.getPropertyValue("--themeAddinBackColor").trim(),
       rootControl: cs.getPropertyValue("--themeAddinControlBackColor").trim() }; })()`;
 
-  // An IDE defect, toolwindow-addin-colours-stale: the tool window's body keeps the --themeAddin*
-  // values of the theme it was made in, so the grid, which reads them, keeps Dark's colours.
-  test("a theme change: a grid in a tool window keeps the colours of the theme the window was made in", async (t) => {
+  // Since BETA 1052 the tool window's body takes the new theme's --themeAddin* values, and the
+  // grid, which reads them, paints with them.
+  test("a theme change: a grid in a tool window takes the new theme's colours", async (t) => {
     const colours = () => c.evaluate(GRID_COLOURS_JS);
     const dark = await colours();
     assert.deepEqual(dark, {
@@ -871,7 +871,14 @@ scenario("The datasheet element in a tool window", (lane) => {
     const light = await colours();
     await chooseTheme("Dark");
     t.diagnostic(JSON.stringify(light));
-    assert.deepEqual(light, { ...dark, theme: "light" });
+    assert.deepEqual(light, {
+      theme: "light",
+      back: "#e0e4e8",
+      color: "#1a1d22",
+      header: "#f5f5f5",
+      rootBack: "#FFFFFF",
+      rootControl: "#E1E4E6",
+    });
   });
 
   test("nothing else threw in the page", () => {

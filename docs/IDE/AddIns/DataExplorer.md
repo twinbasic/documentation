@@ -14,6 +14,10 @@ index:
 
 Shows the rows of a database table, a saved query or an SQL statement in a grid, from any database that ADO can open. It only reads: nothing in it changes the database. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install. Its source is [Sample 27](../Starting/Samples#the-samples).
 
+<!-- test: bug copyevent-no-target-typeerror -->
+> [!NOTE] BETA 1052
+> The Data Explorer shows no rows: a `.tbdata` file opens with its header and an empty grid, because the IDE fails every request of the grid before the add-in sees it. The pictures on this page show it as it works with that fixed.
+
 ## A .tbdata file
 
 Each view of a database is a file of the project with the extension `.tbdata`. The file holds the connection string, what to show, and how the grid shows it. Double-click a `.tbdata` file in the **Project Explorer** to open it in a tab of its own.
