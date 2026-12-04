@@ -235,6 +235,7 @@ A command with no default key runs from a menu, a button or another command. Any
 | <code><span class="command-prefix">tbEditor_</span>ToggleCodeFoldingVisibility</code> |  | Shows or hides the code folding arrows. |
 | <code><span class="command-prefix">tbEditor_</span>ToggleCodeHintsAlwaysVisible</code> |  | Turns the Code Hints Always Visible option on or off. |
 | <code><span class="command-prefix">tbEditor_</span>ToggleCodeLensShowProc</code> |  | Turns the project's Show CodeLens Run Procedure option on or off. |
+| <code><span class="command-prefix">tbEditor_</span>ToggleDragDropSelection</code> |  | Turns the Drag And Drop Selection option on or off. |
 | <code><span class="command-prefix">tbEditor_</span>ToggleLineComment</code> | <kbd>Ctrl</kbd>+<kbd>/</kbd> | Comments the selected lines, or uncomments them if they are all comments already. |
 | <code><span class="command-prefix">tbEditor_</span>ToggleMiniMapVisibility</code> |  | Shows or hides the minimap. |
 | <code><span class="command-prefix">tbEditor_</span>ToggleShowCodeHints</code> |  | Shows or hides the inline code hints. |
