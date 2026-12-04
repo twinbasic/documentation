@@ -14,7 +14,7 @@ symbols:
 
 An **UpDown** is a pair of arrow buttons that raise and lower a number in a range. It draws no number of its own: the program shows the number in another control, or joins the **UpDown** to a control that does, its buddy.
 
-![A vertical up-down control, a pair of arrow buttons one above the other, beside a text box that shows 5](Images/UpDown.png){:width="90" height="36"}
+![A vertical up-down control, a pair of arrow buttons one above the other, beside a text box that shows 5](Images/UpDown.png){:width="89" height="36"}
 
 ```tb check_build check_run arch=win32,win64
 UpDown1.Min = 0

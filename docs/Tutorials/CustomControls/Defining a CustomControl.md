@@ -12,7 +12,7 @@ A CustomControl is simply an ordinary twinBASIC class, with a few extra attribut
 > [!TIP]
 > It is highly advisable to look at and experiment with the sample project provided with twinBASIC before trying to implement your own CustomControl.
 
-![The New / Open Project dialog on its Samples section. A red ring and the number 1 mark Samples in the list of sections at the left; a red ring and the number 2 mark the name of the CustomControls sample, Sample 6.](Images/ccSampleProject.png){:width="970" height="728"}
+![The New / Open Project dialog on its Samples section. A red ring and the number 1 mark Samples in the list of sections at the left; a red ring and the number 2 mark the name of the CustomControls sample, Sample 6.](Images/ccSampleProject.png){:width="1002" height="728"}
 
 ***
 ## CustomControl() attribute
@@ -43,7 +43,7 @@ This is an optional attribute, but it is usually advisable to set this attribute
 
 ***
 ## Must implement ICustomControl
-![The editor's hover over ICustomControl in the line Implements CustomControls.ICustomControl of the class MyGrid. It names the interface, in package CustomControls, and lists its members Initialize, Destroy and Paint.](Images/ccICustomControl.png){:width="646" height="286"}
+![The editor's hover over ICustomControl in the line Implements CustomControls.ICustomControl of the class MyGrid. It names the interface, in package CustomControls, and lists its members Initialize, Destroy and Paint.](Images/ccICustomControl.png){:width="646" height="281"}
 
 All CustomControls *must* implement [`CustomControls.ICustomControl`](../../tB/Packages/CustomControls/Framework/ICustomControl).  This interface currently has 3 methods that you must implement:
 

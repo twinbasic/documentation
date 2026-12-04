@@ -26,7 +26,7 @@ The **Add** menu opens in three ways, and the three lists are the same.
 - Choose the **Add...** button in the title bar of the panel.
 - Choose **Project → Add**.
 
-![The Project Explorer's right-click menu on the Sources folder, with the Add submenu open beside it. The submenu runs from folders and forms through modules and classes to Import and the three resources. Cut, Copy, Paste and both View As entries of the main menu are greyed out.](../Images/RightClick-Add.png){:width="511" height="492"}
+![The Project Explorer's right-click menu on the Sources folder, with the Add submenu open beside it. The submenu runs from folders and forms through modules and classes to Import and the three resources. Cut, Copy, Paste and both View As entries of the main menu are greyed out.](../Images/RightClick-Add.png){:width="513" height="452"}
 
 Choosing an item from the object view switches the panel to the file view first, because the new file appears in the tree.
 

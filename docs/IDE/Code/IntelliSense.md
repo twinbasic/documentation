@@ -98,7 +98,7 @@ Rest the pointer on a word for a second and a popup shows what the compiler know
 - For a class, it shows the instance size, the members, the fields, the implemented interfaces and the events.
 - For a keyword, a string and the functions of the VBA library, it shows nothing.
 
-![The hover popup over Total in the line cost = stock.Total(0.2). It shows the declaration Function Total(ByVal taxRate As Double) As Double, then Total in FeatureTour._Inventory, the class that holds it, and the suggestion to add a Description attribute above the procedure.](Images/Hover.png){:width="818" height="166"}
+![The hover popup over Total in the line cost = stock.Total(0.2). It shows the declaration Function Total(ByVal taxRate As Double) As Double, then Total in FeatureTour._Inventory, the class that holds it, and the suggestion to add a Description attribute above the procedure.](Images/Hover.png){:width="818" height="148"}
 
 **Show Advanced Info On Hover** adds the offset of each member in the class's virtual table. [IDE Options](../Customising/IDE-Options) describes it, and [Modern IDE Features](../../../Features/Compiler-IDE/IDE-Features) lists the rest of what the popup shows.
 

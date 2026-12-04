@@ -37,7 +37,7 @@ None of the controls is the reference. The first control you clicked has no spec
 
 ## Align
 
-![The Format menu with Align highlighted and its submenu open to the right. Left, Center (Horizontal) and Right sit above Top, Center (Vertical) and Bottom, with To Grid on its own below; the four edge commands have ALT plus arrow-key shortcuts. All are available.](../Menu/Images/Menu_Format_Align.png){:width="437" height="281"}
+![The Format menu with Align highlighted and its submenu open to the right. Left, Center (Horizontal) and Right sit above Top, Center (Vertical) and Bottom, with To Grid on its own below; the four edge commands have ALT plus arrow-key shortcuts. All are available.](../Menu/Images/Menu_Format_Align.png){:width="440" height="281"}
 
 **Left**, **Right**, **Top** and **Bottom** move every control to an edge of the selection. They compare positions in form coordinates, so they work across containers.
 
@@ -60,7 +60,7 @@ None of the controls is the reference. The first control you clicked has no spec
 
 ## Make the controls the same size
 
-![The Format menu with Make Same Size highlighted and its submenu open to the right, offering Width (Widest), Width (Narrowest), Height (Tallest) and Height (Shortest), each with a CTRL plus SHIFT plus arrow-key shortcut.](../Menu/Images/Menu_Format_MakeSameSize.png){:width="523" height="281"}
+![The Format menu with Make Same Size highlighted and its submenu open to the right, offering Width (Widest), Width (Narrowest), Height (Tallest) and Height (Shortest), each with a CTRL plus SHIFT plus arrow-key shortcut.](../Menu/Images/Menu_Format_MakeSameSize.png){:width="526" height="281"}
 
 **Make Same Size** gives every selected control the **Width** or the **Height** of one control of the selection.
 
@@ -79,7 +79,7 @@ A command changes nothing when the controls already have the same size.
 
 ## Space the controls evenly
 
-![The Format menu with Horizontal Spacing highlighted and its submenu open to the right. Make Equal, Increase, Decrease and Remove are all available.](../Menu/Images/Menu_Format_HorizontalSpacing.png){:width="346" height="281"}
+![The Format menu with Horizontal Spacing highlighted and its submenu open to the right. Make Equal, Increase, Decrease and Remove are all available.](../Menu/Images/Menu_Format_HorizontalSpacing.png){:width="349" height="281"}
 
 **Horizontal Spacing** works on the controls sorted by **Left**. **Vertical Spacing** does the same by **Top**, with the grid height and the bottom edge. In both, the first control stays where it is.
 

@@ -20,7 +20,7 @@ index_also:
 
 The **New / Open Project** dialog makes a project from a template or a sample, imports an existing one, or opens a project you used recently. **File → New Project...** (<kbd>Ctrl</kbd>+<kbd>N</kbd>) opens it, and so does the start of the IDE when no project is named. This page describes the dialog, what each template makes, the **New Project Options** box that follows, and what the new project is.
 
-![The New / Open Project dialog on its New section: a search box and a version badge across the top, the sections New, Samples and Recent down the left, each with a count, and eight project templates as cards in three rows. The Standard EXE card is selected. Browse, Open and Cancel run along the bottom.](../Images/New_Project.png){:width="970" height="728"}
+![The New / Open Project dialog on its New section: a search box and a version badge across the top, the sections New, Samples and Recent down the left, each with a count, and eight project templates as cards in three rows. The Standard EXE card is selected. Browse, Open and Cancel run along the bottom.](../Images/New_Project.png){:width="1002" height="728"}
 
 ## Opening the dialog
 
@@ -63,7 +63,7 @@ The search box looks in every section at once. A word matches an item when it is
 - With no match, the dialog reads **No results found.** and **Open** is greyed out.
 - Clearing the box brings the section back. A click on a section in the rail clears the box.
 
-![The dialog with a word typed in its search box: rows under the heading of one section, the matching text marked in each, and the path of each row on the line under its name.](Images/Search_Results.png){:width="970" height="728"}
+![The dialog with a word typed in its search box: rows under the heading of one section, the matching text marked in each, and the path of each row on the line under its name.](Images/Search_Results.png){:width="1002" height="728"}
 
 ## Keys
 
@@ -176,13 +176,13 @@ The [Hello World tutorial](../../../Tutorials/Hello-World) starts from this stat
 
 **Recent** lists the projects you opened last, the newest first. Each row shows the project's full path, and an **X** button at its right edge, titled **Remove from this list**. The **X** removes the entry at once, with no question, and the list is not read again after it.
 
-![The Recent section holding two entries, the first selected, each with a clock icon, the path of a project and a small X button at the right edge.](../Images/New_Project_Recent_2.png){:width="970" height="728"}
+![The Recent section holding two entries, the first selected, each with a clock icon, the path of a project and a small X button at the right edge.](../Images/New_Project_Recent_2.png){:width="1002" height="728"}
 
 The IDE adds a project to the list when it starts to load the project, and when you save a project under a name. A project that is opened again moves to the top and is listed once. The list holds 21 entries, and the oldest falls off the end. A project made from a template, a sample or an import is not listed until you save it. A project that cannot be opened stays on the list until you remove it; see [When a project will not open](Opening-Projects#when-a-project-will-not-open).
 
 With nothing in the list, the section reads **Nothing here yet.**, and **Open** is greyed out.
 
-![The Recent section with a count of 0: Nothing here yet. Open a project and it will appear here. The Open button is greyed out.](../Images/New_Project_Recent_1.png){:width="970" height="728"}
+![The Recent section with a count of 0: Nothing here yet. Open a project and it will appear here. The Open button is greyed out.](../Images/New_Project_Recent_1.png){:width="1002" height="728"}
 
 A path that holds a `#` is shown cut in two, as a name with a sub-text: `C:\dev\C#\app.twinproj` shows `C:\dev\C` with `\app.twinproj` under it. The row opens the full path.
 
@@ -192,7 +192,7 @@ A path that holds a `#` is shown cut in two, as a name with a sub-text: `C:\dev\
 
 **Open** on a row loads the `.vbp` by the route described under [Importing a VB6 project](Importing-VB6#the-routes), which shows no **New Project Options** box.
 
-![The Recent (VB6) section listing two .vbp files, with no X on either row, and the section's count of 2 in the rail.](Images/Recent_VB6.png){:width="970" height="728"}
+![The Recent (VB6) section listing two .vbp files, with no X on either row, and the section's count of 2 in the rail.](Images/Recent_VB6.png){:width="1002" height="728"}
 
 ## Samples
 

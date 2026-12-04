@@ -25,7 +25,7 @@ The IDE turns a VB6 project file, a `.vbp`, into a new twinBASIC project. The co
 | A `.vbp` on the command line | The same as **Recent (VB6)**. |
 | **Project → Add → Import...** with a `.vbp` | Is not a new project. It copies files of the VB6 project into the open project. See [Single files and the Import tree](#single-files-and-the-import-tree). |
 
-![The New / Open Project dialog on its New section, with a red arrow pointing at the Import from VBP card.](../../Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png){:width="970" height="728"}
+![The New / Open Project dialog on its New section, with a red arrow pointing at the Import from VBP card.](../../Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png){:width="1002" height="728"}
 
 The card **Import from folder...** is not a route for a VB6 project. It opens the folder of a twinBASIC project. See [New Project](New-Project#import-from-folder).
 
