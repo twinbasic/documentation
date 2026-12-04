@@ -1114,10 +1114,10 @@ theme and the other options are not written, so there is nothing to check).
 `ideLists` and `rememberedTargets` only read. The lane runner calls them after the put-back
 and fails the run (exit 3) when an entry names a lane's folder, because that means the flags
 did not do their work, or an IDE started without them (another session's, an older install's)
-wrote it. A repair would hide exactly that. `test/ide/recent-projects-copies.test.mjs` is the
-one test that must see the recent list change, so its IDE gets `IDE_FLAGS` less
-`--no-update-recent-files` (`flags` in `Lane.open`), and the test records and restores the key
-itself.
+wrote it. A repair would hide exactly that. No test needs the recent list to change: the one that
+did, of the slots filled with copies of the last entry, was retired at BETA 1052, whose lane IDE
+writes no recent list on open, close or exit even with neither flag (a probe the owner allowed
+once, 2026-12-04).
 
 **A build target is never saved by a harness IDE, and is still read.** A project opens in the
 target the IDE remembers for its path (`IDESettings\targetArchitectureMemory`, one JSON object
@@ -1251,8 +1251,8 @@ A new build can add a key, which is read from the user's registry until it is bl
 New / Open Project dialog's section) were. After a new BETA, list the keys the page passes
 to `GetIDESetting` (a search of the install's `ide/*.js` for the call) and compare them with `BLANKED_KEYS`, and list
 the `SaveIDESetting` calls that do not test `g_DontSaveIdeSettings`.
-The recent lists are left alone: `test/ide/recent-projects-copies.test.mjs` needs the IDE's own, and
-`shoot_docs.mjs`'s `PAGE_DEFAULTS` empties them where a picture shows them.
+The recent lists are not blanked: `shoot_docs.mjs`'s `PAGE_DEFAULTS` empties them where a picture
+shows them.
 
 A page's document can begin before the script is added (a probe of 50 launches hooked 49).
 `attachIde` therefore checks `window.__tbDefaults`, the marker the script sets (it lists the keys

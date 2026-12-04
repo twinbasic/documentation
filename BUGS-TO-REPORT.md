@@ -199,45 +199,6 @@ filed when the owner decides.
 
 ---
 
-## The recent-projects list fills its empty slots with copies of its last entry
-
-*DEFERRED until after v1*
-
-**Describe the bug**
-When the recent-projects list holds fewer entries than it has slots and a project is opened, the IDE writes a copy of the list's last entry into every empty slot, so the same project is repeated down the Recent tab. The list is 21 values, `"0"` to `"20"`, under `HKCU\Software\VB and VBA Program Settings\twinBASIC_IDE\RecentlyOpened`. A new installation has empty slots, so this is where it shows first.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Unzip `recent-projects-copies.zip` (it holds `recent-projects-copies.twinproj`, an ordinary project; any three projects will do) and copy the project to `A.twinproj`, `B.twinproj` and `C.twinproj` in one folder.
-2. Export the key with `reg export` first if the list matters to you. Under `RecentlyOpened`, set `"0"` to the full path of `A.twinproj` and `"1"` to that of `B.twinproj`. Delete `"2"` to `"20"`, or set them to empty strings; both reproduce it.
-3. Open `C.twinproj`: `twinBASIC.exe C:\path\C.twinproj` is enough.
-4. Read the values of the key, with the IDE still running or after it has closed.
-5. See `"0"` = `C`, `"1"` = `A`, and `"2"` to `"20"` all = `B`: nineteen copies of `B`.
-
-**Expected behavior**
-The slots that held nothing stay empty, as they do when the key does not exist at all: `"0"` = `C`, `"1"` = `A`, `"2"` = `B`, and the rest empty. The Recent tab then shows three projects.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1010
-
-**Additional context**
-Severity: cosmetic, but it shows on a new installation, which is exactly when the list has empty slots.
-
-What does not reproduce it:
-
-| starting list | result |
-|---|---|
-| no `RecentlyOpened` key at all | `C` and 20 empty strings, which is correct |
-| 21 distinct entries | 21 distinct entries, the oldest dropped, which is correct; read at the end of 41 successive opens |
-| `C` already at the top | unchanged: the opened project itself is never duplicated |
-
-So it takes at least one existing entry and at least one slot with nothing in it, which looks like each slot being read with the previous slot's value as its default. Once a duplicate is there, the next opened project keeps it: 18 copies of one project became 20 after one more open, with the new project on top.
-
-<!-- Lane mode in bugs/recent-projects-copies/repro.json: asserted by `ide-test.bat --only recent-projects-copies` (test/ide/recent-projects-copies.test.mjs), which passes on BETA 1005; the test records the user's own list value by value and puts it back afterwards. Stated in WIP.Harness.md (the note on the IDE's bug with the recent list); when fixed, that note can go. The harness trips it because every IDE a run starts opens a project: a run that began on a list of one entry once ended with seventeen copies of it. -->
-
----
-
 ## Clicking the greyed-out Undo or Redo button with no file open prints an IDE internal error
 
 **Describe the bug**

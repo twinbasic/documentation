@@ -32,7 +32,6 @@ export default [
   { file: "console-completion.test.mjs" },
   { file: "console-space.test.mjs" },
   { file: "build-and-exit-silent.test.mjs" },
-  { file: "recent-projects-copies.test.mjs" },
   { file: "typing-after-open.test.mjs" },
   { file: "restart-file-order.test.mjs" },
   { file: "customising.test.mjs" },
