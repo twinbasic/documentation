@@ -34,6 +34,7 @@ import {
   writeVerdict,
 } from "../scripts/lib/shot-stage.mjs";
 import { hashOf, openManifest } from "../scripts/lib/shot-manifest.mjs";
+import { retryHeld } from "../scripts/lib/shot-apply.mjs";
 import { changeMap, strengthOf, strengthPicture } from "../scripts/lib/shot-change.mjs";
 import {
   acquireLock,
@@ -766,6 +767,22 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     const { index, prev, next } = neighbours(pictures, B);
     assert.deepEqual([index, prev.out, next.out], [1, A, C]);
     assert.deepEqual(neighbours(pictures, "x.png"), { index: -1, prev: null, next: null });
+  });
+
+  test("the applier tries again while another process holds the file, and only then", () => {
+    const held = (code, times) => {
+      let n = 0;
+      return () => {
+        if (n++ < times) throw Object.assign(new Error(`${code}: held`), { code });
+        return n;
+      };
+    };
+    // held twice, the third try works: UNKNOWN is a sharing violation as libuv reports some
+    for (const code of ["UNKNOWN", "EBUSY", "EPERM", "EACCES"]) assert.equal(retryHeld(held(code, 2)), 3);
+    // any other error at once
+    assert.throws(() => retryHeld(held("ENOENT", 1)), /ENOENT/);
+    // and a file still held after 50 more tries
+    assert.throws(() => retryHeld(held("EBUSY", 60)), /EBUSY/);
   });
 
   test("a picture page keeps the list it was opened from: the picture back in its group, by path, or in Changed by measure", () => {

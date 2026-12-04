@@ -3,10 +3,39 @@
 // review tool write a picture, an SVG or a bundle from, so that each writes the same files
 // for the same verdict. Paths are under `outRoot` with forward slashes, as a shot's `out`.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync as fsRmSync,
+  writeFileSync as fsWriteFileSync,
+} from "node:fs";
 import path from "node:path";
 import { copyBundle, dropBundle } from "../svgshot/bundle.mjs";
 import { restoreFromRevision, svgFate } from "./shot-revision.mjs";
+
+// The codes a file another process holds open for a moment gives on Windows: Defender or the
+// search indexer reading a picture just written. UNKNOWN is how libuv reports some sharing
+// violations: "UNKNOWN: unknown error, open '...packLicenceFiles.light.png'", from the review
+// tool's applier writing a picture a second time a few milliseconds after the first (2026-12-04).
+const HELD = new Set(["EPERM", "EACCES", "EBUSY", "UNKNOWN"]);
+
+/** `fn` run again while the file it writes or removes is held, every 10 ms, for up to half a second. */
+export function retryHeld(fn) {
+  for (let tries = 0; ; tries++) {
+    try {
+      return fn();
+    } catch (e) {
+      if (tries >= 50 || !HELD.has(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
+
+// Every write and removal of this module goes through retryHeld.
+const writeFileSync = (file, data) => retryHeld(() => fsWriteFileSync(file, data));
+const rmSync = (file, options) => retryHeld(() => fsRmSync(file, options));
 
 /** The SVG beside the picture `out`. */
 export const svgOf = (out) => out.replace(/\.png$/i, ".svg");
