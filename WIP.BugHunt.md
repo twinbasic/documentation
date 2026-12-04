@@ -79,6 +79,16 @@ narrowed to a UserControl of our own.
   form loaded or shown, win32 and win64. The OptionButtonW page has a WARNING and a probe
   sample (`optionbuttonw-group`). Not the `Err.Number` 438 that `PropertyChanged` left in the
   caller: BETA 1052 fixed that, and the sample still shows two buttons True.
+- **A UserControl buddy's default member is not reached through `As Control`.** VBCCR18's
+  `UpDown.SyncBuddy = True` with a TextBoxW buddy and no BuddyProperty raises 380: its Let calls
+  `CallByName BuddyControl, "", vbGet` on `Dim BuddyControl As Control` (UpDown.ctl.twin 834-860)
+  and tests `Err.Number`. Since BETA 1052 a named property of the buddy's own class (`Text`) is
+  reached that way; the default member is not. One run of the package's cases on 1052 (the
+  recheck's) passed the case on win32 and win64, and the two after it (win64; win32 and win64)
+  failed it, so something
+  that varies between runs decides. NOTE and failing case on UpDown.md
+  (`UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy`). Not narrowed to a UserControl
+  of our own; VB6 not checked.
 - **A process stops returning after about ten thousand loads of a VBCCR18 control.** A form with
   one control (ToolBar, LabelW), made with `New`, loaded, unloaded and set to Nothing in a loop
   inside one `[TestCase]`, runs at a steady speed (about 3 to 5 ms a load) and does not return

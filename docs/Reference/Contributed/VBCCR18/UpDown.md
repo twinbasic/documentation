@@ -83,9 +83,13 @@ The buddy is on the same form as the **UpDown**. A control on another form, and 
 A **BuddyProperty**, or a **SyncBuddy** of **True**, with no buddy raises run-time error 35754, *BuddyControl property must be set first*. A property that the buddy does not have raises 380. An empty **BuddyProperty** ends the synchronization. A hexadecimal value is written as `0x` and four digits, or eight when it needs more.
 <!-- /test -->
 
-<!-- test: UpDownTests.BuddyProperty_Text_ShowsTheValue, UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy -->
-**BuddyProperty** can name a property of the buddy's own class, such as **Text** of a **TextBoxW**, as well as one that every control has on its form, such as **Tag**. **SyncBuddy** set to **True** without a **BuddyProperty** takes the buddy's default property.
+<!-- test: UpDownTests.BuddyProperty_Text_ShowsTheValue -->
+**BuddyProperty** can name a property of the buddy's own class, such as **Text** of a **TextBoxW**, as well as one that every control has on its form, such as **Tag**.
 <!-- /test -->
+
+<!-- test: UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy -->
+> [!NOTE] 1.8.142.0, BETA 1052
+> **SyncBuddy** set to **True** without a **BuddyProperty** raises run-time error 380, where it should take the buddy's default property. Set **BuddyProperty** to the name of the property instead, such as `"Text"`.
 
 ```tb check_build
 Set UpDown1.BuddyControl = TextBoxW1      ' TextBoxW1 must be on the form of UpDown1
@@ -139,7 +143,7 @@ The direction of the arrows. A member of [**UdnOrientationConstants**](#udnorien
 ### SyncBuddy
 {: .no_toc }
 
-Whether the control writes [**Value**](#value) to a property of its buddy. **Boolean**: **True** while [**BuddyProperty**](#buddyproperty) is not empty. Setting it to **False** empties **BuddyProperty**, and setting it to **True** chooses the buddy's default property when **BuddyProperty** is empty. See [A buddy](#a-buddy).
+Whether the control writes [**Value**](#value) to a property of its buddy. **Boolean**: **True** while [**BuddyProperty**](#buddyproperty) is not empty. Setting it to **False** empties **BuddyProperty**, and setting it to **True** chooses the buddy's default property when **BuddyProperty** is empty. See [A buddy](#a-buddy) and its note.
 
 ### ThousandsSeparator
 {: .no_toc }

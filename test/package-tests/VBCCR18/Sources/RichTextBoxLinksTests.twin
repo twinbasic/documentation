@@ -185,7 +185,8 @@ Module RichTextBoxLinksTests
             .SelStart = 1: .SelLength = 1
             Rig.ClearLog
             .SelText = "X"
-            Expect.IsTrue InStr(Rig.Events(), "ModifyProtected 1 2") > 0, "SelStart and SelEnd of SelText over the character at 1: " & Rig.Events()
+            ' The events are not in the message: in a 64-bit program SelEnd is a value that differs from run to run.
+            Expect.IsTrue InStr(Rig.Events(), "ModifyProtected 1 2") > 0, "SelStart and SelEnd of SelText over the character at 1 are 1 and 2"
         End With
         Set sink.Box = Nothing
         Unload f

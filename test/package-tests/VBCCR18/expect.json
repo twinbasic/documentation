@@ -79,7 +79,7 @@
     "RichTextBoxLinksTests.ModifyProtected_GivesTheRangeOfTheChange": {
       "win32": "pass",
       "win64": {
-        "fails": "1 of 1 checks failed: SelStart and SelEnd of SelText over the character at 1: ModifyProtected 2 32761: expected True, got False"
+        "fails": "1 of 1 checks failed: SelStart and SelEnd of SelText over the character at 1 are 1 and 2: expected True, got False"
       }
     },
     "RichTextBoxTextTests.Typing_AfterALongerTextWasAssigned_IsLimitedToMaxLength": {
@@ -111,6 +111,9 @@
     },
     "TreeViewTests.Expanded_BeforeExpandCancelled_LeavesTheNodeCollapsed": {
       "fails": "1 of 2 checks failed: Expanded after Expanded = True with BeforeExpand cancelled: expected False, got True"
+    },
+    "UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy": {
+      "fails": "2 of 2 checks failed: SyncBuddy = True: expected 0, got 380; the Text of the buddy after Value = 7: expected \"7\", got \"TextBoxW1\""
     },
     "VListBoxTests.HitTest_EmptyList_ReturnsMinus1": {
       "fails": "1 of 2 checks failed: HitTest(0, 0) of an empty list: expected -1, got 0"
