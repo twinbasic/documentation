@@ -21,7 +21,11 @@ A package that you build for your own use does not need the pane: **Build** writ
 
 ## The pane
 
-**View → PACKAGE PUBLISHING** shows the pane. It is a panel like the others, so you can dock it, float it or close it. See [Panel Layouts](../Customising/Panel-Layouts).
+**View → PACKAGE PUBLISHING** shows the pane:
+
+![The View menu, torn below PROJECT EXPLORER and again below TOOLBAR to leave out the panels between, with a red box round PACKAGE PUBLISHING, between DIAGNOSTICS and TOOLBAR](../../Features/Packages/Images/Menu_View_PackagePublishing.png){:width="225" height="332"}
+
+It is a panel like the others, so you can dock it, float it or close it. See [Panel Layouts](../Customising/Panel-Layouts).
 
 ![The Package Publishing pane for a package project.](../Images/PackagePublishing_1.png){:width="300" height="330"}
 
