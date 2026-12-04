@@ -344,6 +344,30 @@ export function filterPictures(pictures, filter, { overridden = () => false, exi
 /** Whether a manifest entry holds a decision or an allowance: anything but the build. */
 export const isOverridden = (entry) => !!(entry?.png || entry?.svg);
 
+/**
+ * `list` (pictures, in the overview's order) with the picture `p` placed in the group `group`,
+ * where reviewPictures would put a picture of that group: a picture page keeps the list it was
+ * opened from, so that a decision that moves its picture to another group (Needs a look to Only
+ * noise) leaves its neighbours as they were (owner, 2026-12-04). Within a group the place is by
+ * path, and in Changed by `measure`, most first, as reviewPictures orders them; a group the list
+ * has no picture of comes where GROUPS puts it. `p` is taken out of the list first, wherever it
+ * is; the copy put back has `group` as its group. Returns `list` itself when `p` is in it and in
+ * `group` already.
+ */
+export function pinnedList(list, p, group) {
+  if (list.some((q) => q.out === p.out && q.group === group)) return list;
+  const rank = (key) => GROUPS.findIndex(([k]) => k === key);
+  const g = rank(group);
+  const before = (q) =>
+    group === "changed"
+      ? (q.measure ?? 0) < (p.measure ?? 0) || ((q.measure ?? 0) === (p.measure ?? 0) && q.out > p.out)
+      : q.out > p.out;
+  const rest = list.filter((q) => q.out !== p.out);
+  let at = rest.findIndex((q) => rank(q.group) > g || (q.group === group && before(q)));
+  if (at < 0) at = rest.length;
+  return [...rest.slice(0, at), { ...p, group }, ...rest.slice(at)];
+}
+
 /** Where `out` is in `list` (pictures): {index, prev, next}, index -1 and no neighbours when it is not there. */
 export function neighbours(list, out) {
   const index = list.findIndex((p) => p.out === out);

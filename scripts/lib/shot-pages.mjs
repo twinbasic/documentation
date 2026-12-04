@@ -23,10 +23,16 @@ export const encodePath = (p) => p.split("/").map(encodeURIComponent).join("/");
 
 const query = (filter) => (filter && filter !== "all" ? `?filter=${encodeURIComponent(filter)}` : "");
 
+// A picture page's query: its filter, or with none, the group of the overview it was opened in,
+// which its pager keeps to whatever a decision then makes of the picture (pinnedList).
+const pictureQuery = (filter, group) =>
+  filter && filter !== "all" ? query(filter) : group ? `?group=${encodeURIComponent(group)}` : "";
+
 /** The addresses the server answers. */
 export const hrefs = {
   overview: (filter) => `/${query(filter)}`,
-  picture: (out, filter) => `/picture/${encodePath(out)}${query(filter)}`,
+  /** A picture's page, its pager in the list of `filter`, or with none, in the overview with the picture in `group`. */
+  picture: (out, filter, group) => `/picture/${encodePath(out)}${pictureQuery(filter, group)}`,
   /** A file as the session's baseline commit has it. */
   head: (out) => `/file/head/${encodePath(out)}`,
   /** A file under docs/ as it is now. */
@@ -802,7 +808,7 @@ export function thumbOf(p, exists) {
 
 const cardOf = (p, filter, exists, entry) => {
   const thumb = thumbOf(p, exists);
-  const link = hrefs.picture(p.out, filter);
+  const link = hrefs.picture(p.out, filter, p.group);
   return `<article class="card" id="${anchor(p.out)}">
 <label class="pick"><input type="checkbox" data-pick="${esc(p.out)}" aria-label="Select ${esc(p.out)} for a run"> select</label>
 ${thumb ? `<a href="${link}"><img src="${thumb}" loading="lazy" alt="${esc(p.out)}"></a>` : ""}<h3><a href="${link}">${esc(p.out)}</a></h3>
@@ -1126,14 +1132,15 @@ const rectsText = (rects) =>
 const AGAINST = { revision: "HEAD", disk: "the file", dark: "the dark picture" };
 
 // The pager of a picture's page: the overview, its neighbours in the list it was opened from,
-// and its place there.
-function pagerHtml({ p, filter, place, prev, next }) {
+// and its place there. `group` is the group the pager places the picture in, the one the page
+// was opened in (pinnedList), which a decision made on the page does not change.
+function pagerHtml({ p, filter, place, prev, next, group = p.group }) {
   const filterLabel = (FILTERS.find(([k]) => k === filter) ?? FILTERS[0])[1];
-  const groupTitle = (GROUPS.find(([k]) => k === p.group) ?? [null, p.group])[1];
+  const groupTitle = (GROUPS.find(([k]) => k === group) ?? [null, group])[1];
   return `<nav class="pager"><a href="${hrefs.overview(filter)}#${anchor(p.out)}">Overview</a><a href="${hrefs.all}#${anchor(p.out)}">All pictures</a><a href="${hrefs.runs}">Runs</a><a href="${hrefs.commitPage}">Commit</a>${
-    prev ? `<a rel="prev" href="${hrefs.picture(prev.out, filter)}">Previous (k, ←)</a>` : ""
+    prev ? `<a rel="prev" href="${hrefs.picture(prev.out, filter, prev.group)}">Previous (k, ←)</a>` : ""
   }<span class="where">${place.index + 1} of ${place.total} · ${esc(filter === "all" ? groupTitle : filterLabel)}</span>${
-    next ? `<a rel="next" href="${hrefs.picture(next.out, filter)}">Next (j, →)</a>` : ""
+    next ? `<a rel="next" href="${hrefs.picture(next.out, filter, next.group)}">Next (j, →)</a>` : ""
   }</nav>`;
 }
 
@@ -1212,7 +1219,7 @@ ${actionsHtml([
  * outsideSectionHtml takes it; `map` the difference map's address, or null; the rest as
  * detailHtml's.
  */
-export function outsideHtml({ p, filter, place, prev, next, files, map, baseline, busy = null }) {
+export function outsideHtml({ p, filter, place, prev, next, group, files, map, baseline, busy = null }) {
   const size = files.docs?.size ?? files.head?.size ?? null;
   const headLabel = `HEAD (${baseline.short})`;
   const figs = [];
@@ -1237,7 +1244,7 @@ export function outsideHtml({ p, filter, place, prev, next, files, map, baseline
             : null,
         })
       : `<div class="trio">${figs.join("\n")}</div>`;
-  const body = `${pagerHtml({ p, filter, place, prev, next })}
+  const body = `${pagerHtml({ p, filter, place, prev, next, group })}
 <p class="meta">${esc(sizeText(size))}; ${chipsOf(p)}</p>
 <p class="notice">No run of this session reported this picture. It has no verdict to override; a retake of it through this tool judges it.</p>
 ${outsideSectionHtml(p, files.svg, baseline)}
@@ -1454,7 +1461,9 @@ ${drawOn(svgPic, "svg-ignore", entry?.svg?.ignore)}
 /**
  * The detail page of one picture: `p` reviewPictures' picture; `filter` the filter it was
  * opened from, `place` {index, total, group} its place in that filter's list, `prev` and
- * `next` its neighbours there (pictures, or null); `files` {head, reference, capture, svgPng,
+ * `next` its neighbours there (pictures, or null), `group` the group the pager places it in (by
+ * default its own; pinnedList's, when a decision has moved it out of the group it was opened
+ * in); `files` {head, reference, capture, svgPng,
  * svg}, each {src, size} or null, and `maps` {png, svg}, each an address or null; `rules`
  * {png: pngRule, svg: svgRule} of its entry in the manifest, `entry` that entry (or null),
  * `build` the build the manifest records for its file, or null; `baseline` the session's;
@@ -1467,6 +1476,7 @@ export function detailHtml({
   place,
   prev,
   next,
+  group,
   files,
   maps,
   rules,
@@ -1479,7 +1489,7 @@ export function detailHtml({
   outside = null,
 }) {
   const groupTitle = (GROUPS.find(([k]) => k === p.group) ?? [null, p.group])[1];
-  const nav = pagerHtml({ p, filter, place, prev, next });
+  const nav = pagerHtml({ p, filter, place, prev, next, group });
   const act = hrefs.act(p.out);
   const png = p.png;
   const svg = p.svg;

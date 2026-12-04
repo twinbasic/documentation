@@ -152,6 +152,14 @@ from), its place ("4 of 17 · Needs a look"), and the keys j and → for the nex
 ← for the previous (j/k as in vi and most lists of the web, the arrows for left and right on the
 keyboard; owner).
 
+**The pager stays in the list the page was opened from** (owner, 2026-12-04): a decision that
+moves the picture to another group, Needs a look to Only noise, leaves its place and its neighbours
+as they were, so that a review goes on through the group it started in. Opened with a filter, the
+page keeps it (`?filter=look`); opened from the overview's groups, its address names the group it
+was in (`?group=look`), and so do its neighbours' links. `pinnedList` (`lib/shot-review.mjs`)
+puts the picture back in that group, by path, or in Changed by its measure. The line under the
+title still says the group the picture is in now.
+
 - **The comparison**: `HEAD` and the new capture side by side, a swipe, blinking, the
   difference map, and the SVG against the new PNG with its own map. Below them, a **loupe**
   for each region of change: the region cropped and enlarged, old and new, so that a small

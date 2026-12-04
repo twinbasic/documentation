@@ -54,8 +54,10 @@ import {
   commitPlan,
   FILTERS,
   filterPictures,
+  GROUPS,
   isOverridden,
   neighbours,
+  pinnedList,
   reviewPictures,
   undecidedRefusal,
 } from "./shot-review.mjs";
@@ -769,23 +771,37 @@ export function createReviewServer({
       busy: busyRun(),
     });
   }
-  function detail(out, wanted) {
+  // `wanted` the filter the page was opened from, `pinned` the group it was opened in (the
+  // overview's, with no filter): the pager stays in that list whatever a decision made on the
+  // page does to the picture (pinnedList). Needs a look is the one filter a decision takes a
+  // picture out of, and it pins the picture in its own group.
+  function detail(out, wanted, pinned = null) {
     const m = model();
     const p = m.pictures.find((q) => q.out === out);
     // a picture not taken yet has no verdict: the page of every picture's plain page shows it,
     // with Retake this picture
     if (!p || p.untaken) return null;
     let filter = wanted;
+    let group = filter === "look" ? "look" : filter === "all" ? pinned : null;
+    if (group && !GROUPS.some(([k]) => k === group)) group = null;
     let list = filterPictures(m.pictures, filter, filterOptions);
+    if (group && p.group !== group) list = pinnedList(list, p, group);
     let place = neighbours(list, out);
     if (place.index < 0) {
       filter = "all";
+      group = null;
       list = m.pictures;
       place = neighbours(list, out);
     }
     if (filter === "look") session.setPlace(out);
     const file = (src, bytes) => (bytes ? { src, size: pngSize(bytes) } : null);
-    const pager = { filter, place: { index: place.index, total: list.length }, prev: place.prev, next: place.next };
+    const pager = {
+      filter,
+      place: { index: place.index, total: list.length },
+      prev: place.prev,
+      next: place.next,
+      group: group ?? p.group,
+    };
     // the SVG as the baseline has it and as the file is, for a review of an SVG changed outside the runs
     const svgFiles = () => {
       const s = svgOf(out);
@@ -1261,7 +1277,7 @@ export function createReviewServer({
       const out = rest.join("/");
       if (!isDocsImage(out)) return notFound(res, `${out} is not a picture`);
       // a picture of the session has its page of verdicts; any other image under docs, a plain one
-      const html = detail(out, filter);
+      const html = detail(out, filter, url.searchParams.get("group"));
       if (html) return page(req, res, html);
       return plainPage(out).then((plain) =>
         plain ? page(req, res, plain) : notFound(res, `${out} is not a picture of this session or under docs`),

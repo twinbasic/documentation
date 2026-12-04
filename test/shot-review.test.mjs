@@ -61,6 +61,7 @@ import {
   groupOf,
   hasSvg,
   neighbours,
+  pinnedList,
   noSvgReason,
   reviewPictures,
   runFacts,
@@ -740,6 +741,46 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     const { index, prev, next } = neighbours(pictures, B);
     assert.deepEqual([index, prev.out, next.out], [1, A, C]);
     assert.deepEqual(neighbours(pictures, "x.png"), { index: -1, prev: null, next: null });
+  });
+
+  test("a picture page keeps the list it was opened from: the picture back in its group, by path, or in Changed by measure", () => {
+    const pic = (out, group, measure = 0) => ({ out, group, measure });
+    const list = [
+      pic("a.png", "look"),
+      pic("c.png", "look"),
+      pic("x.png", "changed", 9),
+      pic("y.png", "changed", 1),
+      pic("b.png", "noise"),
+      pic("d.png", "noise"),
+    ];
+    const outs = (l) => l.map((p) => `${p.out}:${p.group}`);
+    // b, decided out of Needs a look into Only noise, goes back between a and c
+    assert.deepEqual(outs(pinnedList(list, list[4], "look")), [
+      "a.png:look",
+      "b.png:look",
+      "c.png:look",
+      "x.png:changed",
+      "y.png:changed",
+      "d.png:noise",
+    ]);
+    // the filtered list of Needs a look, which no longer holds it
+    assert.deepEqual(outs(pinnedList(list.slice(0, 2), list[4], "look")), ["a.png:look", "b.png:look", "c.png:look"]);
+    // in Changed by measure, most first
+    assert.deepEqual(outs(pinnedList(list, pic("m.png", "noise", 5), "changed")).slice(2, 5), [
+      "x.png:changed",
+      "m.png:changed",
+      "y.png:changed",
+    ]);
+    // a group the list has none of comes where GROUPS puts it: Not taken yet, before Changed
+    assert.deepEqual(outs(pinnedList(list, list[5], "untaken")).slice(2, 4), ["d.png:untaken", "x.png:changed"]);
+    // and after every group of the list
+    assert.equal(outs(pinnedList(list, list[0], "failed")).at(-1), "a.png:failed");
+    // a picture in its group already: the list itself
+    assert.equal(pinnedList(list, list[1], "look"), list);
+    // a picture page's address: its filter, or with none, the group it was opened in
+    assert.equal(hrefs.picture(A, "all", "look"), `/picture/${A}?group=look`);
+    assert.equal(hrefs.picture(A, "look", "noise"), `/picture/${A}?filter=look`);
+    assert.equal(hrefs.picture(A), `/picture/${A}`);
   });
 
   test("a picture of program windows is a group of its own, PNG only, unless its PNG changed", () => {
@@ -2540,6 +2581,20 @@ onStop(process.stdin, () => {
       assert.deepEqual([pic(A).png.state, pic(A).png.by, pic(A).group], ["restored", "decision", "noise"]);
       assert.deepEqual(openManifest(manifestFile).entry(A).png.decision, { keep: "old", capture: hashOf(capture) });
       assert.match((await get(`/picture/${A}`)).text, /aria-pressed="true">Keep the old picture/);
+      // a page opened in another group keeps its pager there after the decision moved A to Only
+      // noise: from Needs a look, by its filter or the overview's group, and from any other group
+      const where = async (q) => /<span class="where">([^<]*)<\/span>/.exec((await get(`/picture/${A}${q}`)).text)[1];
+      assert.match(await where(""), / · Only noise$/);
+      assert.match(await where("?filter=look"), / · Needs a look$/);
+      assert.match(await where("?group=look"), / · Needs a look$/);
+      assert.match(await where("?group=changed"), / · Changed, most changed first$/);
+      // a group that is no group is the picture's own
+      assert.equal(await where("?group=nonsense"), await where(""));
+      // its neighbours' links keep the group each is in
+      assert.match(
+        (await get(`/picture/${A}?group=look`)).text,
+        /rel="(?:prev|next)" href="\/picture\/[^"?]+\?group=[a-z]+"/,
+      );
 
       // moved to HEAD: the verdict judged against the old baseline's picture needs a look,
       // and judged again it is against the new one's, which is the capture
