@@ -2771,7 +2771,10 @@ function annotatedPanelShot(
           area = grow(drawn ? union(area, drawn) : area, 8);
           return await capture(c, name, snapOut(area), {
             away: away ? () => parkMouse(c) : null,
-            keep: [sel, "#contextMenu", "#contextMenuSUB", `#${LAYER_ID}`],
+            // the menus only when they are open: a closed one leaves its box in the page, 2
+            // by 8 pixels and empty, where it last was, which a kept one draws over the panel
+            // (a sliver beside packLicenceFiles' Sources row, after 2b32ab8c's menu)
+            keep: [sel, ...(menu ? ["#contextMenu"] : []), ...(submenu ? ["#contextMenuSUB"] : []), `#${LAYER_ID}`],
             solid: ground,
           });
         } finally {
