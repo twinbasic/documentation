@@ -69,7 +69,7 @@ The new file goes into the selected folder, or into the folder of the selected f
 **Add Folder** and **Add Other File** are not moved to `Sources`: a file made with **Add Other File** while a file in `Resources/CUSTOM` is selected is made in `Resources/CUSTOM`.
 
 <!-- test: bug packages-resources-message, bug cut-paste-refused-folder, lane ide:projects -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > **Add Other File**, and **Paste**, in the `Packages` folder create nothing. The notification says *cannot create files inside the root resources folder*, which names the wrong folder. A file that was cut and then pasted there is deleted: see [Cut, copy and paste](Files-and-Folders#cut-copy-and-paste).
 
 ## What the new files hold
@@ -120,7 +120,7 @@ The tree shows the project's folders and files but not its `Packages`, `Settings
 **Import** writes each ticked file at the same path in the current project, and makes the folders for it. A file already at that path is replaced with no question. If the import fails, a box says **Import failed. Please check the DEBUG CONSOLE for details of the errors that occurred.**
 
 <!-- test: bug import-project-overwrites, lane ide:projects-loss -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > Importing a project's files replaces a file of the same path without a question, and closes the tab open on it first. Unsaved changes in that tab are lost, and so is the saved copy of the file, because the import also saves the project. Do not tick a file whose path is already in your project.
 
 This is for taking files from another project. To open a whole VB6 project as a new twinBASIC project, use **File → Open Project...** on its `.vbp`, or the **Import from VBP...** card of the [New Project](../Starting/New-Project) dialog. [Importing a VB6 project](../Starting/Importing-VB6) describes the import. The **Import from folder...** card opens the folder of a twinBASIC project, such as an export, not a VB6 one. A package is added as a package in [Project Settings](References-and-Packages#available-packages), not here.
@@ -130,7 +130,7 @@ This is for taking files from another project. To open a whole VB6 project as a 
 When every file of the command is done, the IDE saves the project, as if you had pressed <kbd>Ctrl</kbd>+<kbd>S</kbd>. For a project with no file yet, the **Save As** dialog opens instead. Cancelling it leaves the file imported and the project unsaved.
 
 <!-- test: bug import-file-saves, bug import-cancel-saves -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > An import saves the project, with the unsaved changes of every open editor, although you did not ask for a save. **Cancel** in the **Import from twinproj...** dialog does the same, and then the IDE restarts its compiler.
 ## Resources
 

@@ -203,7 +203,7 @@ The widget opens with the selected text in its box, and with the count of the ma
 With a word selected, <kbd>Ctrl</kbd>+<kbd>F3</kbd> in the code goes to its next occurrence and shows the widget.
 
 <!-- test: bug quick-find-enter-in-replace-box, lane ide:quick-find-keys -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > <kbd>Enter</kbd> in the replace box replaces nothing. It adds a line break to the replacement, and the box grows to two lines; **Replace All** then writes that line break into the code after each replacement. Take the line break out with <kbd>Backspace</kbd>, and click **Replace** or **Replace All** instead.
 
 ### Regular expressions in Quick Find
@@ -246,7 +246,7 @@ open Quick Replace with <kbd>Alt</kbd>+<kbd>H</kbd>, click **Use Regular Express
 While the focus is in the Find / Replace panel, <kbd>Alt</kbd>+<kbd>A</kbd> is **Replace All** and <kbd>Alt</kbd>+<kbd>F</kbd> goes to **Find What**. In the editor they run Select All Matches and Quick Find.
 
 <!-- test: bug find-panel-keys-outside-panel, lane ide:quick-find-keys -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > Once the panel's **Find What** holds text, as it does after any search with the panel, <kbd>Alt</kbd>+<kbd>A</kbd> and <kbd>Alt</kbd>+<kbd>R</kbd> run the panel's **Replace All** and **Replace** in the code and in Quick Find too, even with the panel closed. They use the panel's **Find What** and **Replace With**, not the text in Quick Find. <kbd>Alt</kbd>+<kbd>A</kbd> in the code then selects nothing, replaces every match of **Find What** in the file, and a box says how many; <kbd>Ctrl</kbd>+<kbd>F</kbd> empties **Replace With**, so the matches are deleted. <kbd>Alt</kbd>+<kbd>R</kbd> selects the panel's next match, and a second press replaces it with no message. To select every match, use <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> on the word, and press neither <kbd>Alt</kbd>+<kbd>A</kbd> nor <kbd>Alt</kbd>+<kbd>R</kbd> in the code or in Quick Find.
 
 ## See Also

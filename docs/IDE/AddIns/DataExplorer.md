@@ -59,7 +59,7 @@ The grid shows the rows a block at a time, fetching each as you scroll to it, so
 A column of **Yes/No** values shows a tick box. A null value is blank unless **Show Nulls** is on.
 
 <!-- test: bug datasheet-zero-drawn-blank, lane addin:datasheet -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > A number column shows a zero as a blank cell, as it shows a null with **Show Nulls** off. Turn **Show Nulls** on to tell them apart: a null then reads *null*, and a zero stays blank.
 
 Click the box at the left of a row to select it, drag over these boxes to select several rows, or click the corner above them to select all. The rows you select are what **Copy … (Selected Records)** copies.

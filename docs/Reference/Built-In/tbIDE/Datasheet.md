@@ -121,7 +121,7 @@ The answer is a list with one list for each row, from *start* up to *end*, and i
 A value is a JSON number, string, `true`, `false` or `null`, drawn as its text, with no formatting: `1234567.891` is drawn so. An object is drawn as `[object Object]`. A `null` is drawn as nothing, or as *null* in italics when `showNulls(True)` was called. In a tick-box column, only `true` is ticked, any other value is an empty box, and `null` is a dash, whatever `showNulls` says.
 
 <!-- test: bug datasheet-zero-drawn-blank, lane addin:datasheet -->
-> [!WARNING] BETA 1045
+> [!WARNING] BETA 1052
 > A `0` is drawn as nothing, as a `null` is, in a column of any type but a tick box. A table of numbers shows its zeros as blank cells. With `showNulls(True)` a null reads *null*, so the two can be told apart.
 
 A row not yet given is drawn as grey bars.
@@ -199,7 +199,7 @@ Before `loadData()`, a method that sets how the grid looks keeps the value for w
 The bar at the bottom moves to the first, previous, next and last row, or to the row whose number is typed into its box, and says how many rows there are. <kbd>Up</kbd> and <kbd>Down</kbd> move the current row, and so does <kbd>Enter</kbd>, down. <kbd>Page Down</kbd> and <kbd>Page Up</kbd> scroll, and leave the current row where it was. After a click on a cell, <kbd>Right</kbd>, <kbd>Left</kbd> and <kbd>Tab</kbd> move to the next or previous cell, and <kbd>Shift</kbd>+<kbd>Down</kbd> moves the current row down. The mouse wheel scrolls, with <kbd>Ctrl</kbd> held too: it does not zoom.
 
 <!-- test: bug datasheet-keys-throw, lane addin:datasheet -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > <kbd>Home</kbd> and <kbd>End</kbd>, with or without <kbd>Ctrl</kbd>, move nothing in a datasheet, and each raises an error in the IDE's page. Once <kbd>Up</kbd> or <kbd>Down</kbd> has moved the current row, <kbd>Right</kbd>, <kbd>Left</kbd>, <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Down</kbd> do the same, until the next click on a cell. Click a cell first, or scroll sideways with the scroll bar.
 
 No cell can be edited: a double-click, or a key typed on a cell, opens no editor.

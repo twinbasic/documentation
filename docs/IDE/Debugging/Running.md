@@ -104,7 +104,7 @@ A preview is also a debug session. A breakpoint in `Form_Load` stops it, and a c
 - With no editor active: `runCodeUnderCursor failed: no active text editor.`
 
 <!-- test: bug f6-procedure-not-found, lane ide:debugging -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > <kbd>F6</kbd> also gives `failed to identify the procedure at the cursor position.` when the caret is on the procedure's `End Sub` or `End Function` line, or on another of its lines at or past the column where that `End` line ends. A comment at the end of the `End` line moves that limit to where the comment starts. Nothing runs. Put the caret nearer the start of a line of the procedure.
 
 The CodeLens **▶ run** link above a procedure runs it by another route: [CodeLens](../Code/IntelliSense#codelens) describes it. [Testing with Assert](../../../Tutorials/Testing-with-Assert) uses both.

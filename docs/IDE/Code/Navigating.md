@@ -40,7 +40,7 @@ Where the caret lands:
 | A keyword, or text in a string | Nowhere. |
 
 <!-- test: bug definition-line-after, lane ide:code-editor -->
-> [!NOTE] BETA 1045
+> [!NOTE] BETA 1052
 > <kbd>Ctrl</kbd>+<kbd>Up</kbd> and <kbd>Ctrl</kbd>+<kbd>Down</kbd>, and Go To Definition for most names, land on the line after the declaration, not on the declaration itself. Press <kbd>Up</kbd> once to reach it.
 
 <kbd>Ctrl</kbd>+click does not follow a name, and the editor has no Peek Definition.
