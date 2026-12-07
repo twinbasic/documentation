@@ -67,6 +67,13 @@ defects in the samples' own code. **They are kept apart from defects in twinBASI
     creating the WebView2 controller", from the control's own **Error** handler: the control is
     created twice without a window, at load and in design view. The tool answers them, and the
     control works in Form view.
+  - **The picture of the hosted control** (`Tutorials/Samples/Images/Sample_9.png`, 2026-12-07) is
+    taken by `shoot_docs`'s setup `sample9-access` from the same module and fixture: Sample9.bas
+    holds the form open on a `hold.txt` until a `release.txt` appears. Hosting needs no change to
+    the sample but the one `dataPath` line, moved under `%TEMP%` in the build the picture uses.
+    Registering Sample 9 for win64 and unregistering it with `regsvr32 /u` leaves the registry's
+    `NewProject.*` and `{EAEAEAEA-...}` keys as they were, both views (0 lines differ; the
+    template's `NewProject.MyClass` key is there before and after).
   - The first run on the fixture, against the sample's own control (BETA 1052 sample, win64):
     form, `MonacoReady`, `SetMonacoData` then `GetMonacoData`, and `MonacoContentChanged`
     after each of two `SetMonacoData` calls all PASS. The event also fires for a change made
