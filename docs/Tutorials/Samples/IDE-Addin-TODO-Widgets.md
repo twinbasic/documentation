@@ -257,4 +257,4 @@ The same check belongs in `Host_OnChangedActiveEditor`, which passes any **Edito
 
 - [Sample 10](IDE-Addin) is the plainest add-in, if the pieces here came too fast.
 - The [**CodeEditor**](../../tB/Packages/tbIDE/CodeEditor), [**Project**](../../tB/Packages/tbIDE/Project) and [**Host**](../../tB/Packages/tbIDE/Host) reference pages, and the [tbIDE overview](../../tB/Packages/tbIDE/) of the rest of the package: [menus](../../tB/Packages/tbIDE/Menus), [designers](../../tB/Packages/tbIDE/Designers), and the code editor's [commands, hovers and CodeLens](../../tB/Packages/tbIDE/Integration).
-- [Add Ins](../../tB/IDE/AddIns/) lists the add-ins that ship with the IDE. Their samples, 24 to 27, are projects of the same kind.
+- [Add Ins](../../tB/IDE/AddIns/) lists the add-ins that ship with the IDE. Their samples are projects of the same kind: [Sample 24](Hex-Editor-Addin), [25](ICO-Editor-Addin), [26](Diff-Compare-Addin) and [27](Data-Explorer-Addin).

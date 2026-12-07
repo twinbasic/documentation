@@ -180,7 +180,7 @@ With monacoDivElement.Properties
 End With
 ```
 
-`"monacoDiff"` is one of the [custom-widget tags](../../tB/Packages/tbIDE/#tool-window-dom-tags) that [**HtmlElements.Add**](../../tB/Packages/tbIDE/HtmlElements#add) accepts: the side-by-side difference view of Monaco, the editor inside the IDE. Its `editor` property reaches the Monaco object, and `setOriginalValue` and `setModifiedValue` give it the two texts. The element does the rest, marking the lines and the characters that differ. Which member names the editor has is Monaco's matter, and the [Dynamic DOM property resolution](../../tB/Packages/tbIDE/#dynamic-dom-property-resolution) section says how the names are resolved as the code runs.
+`"monacoDiff"` is one of the [custom-widget tags](../../tB/Packages/tbIDE/#tool-window-dom-tags) that [**HtmlElements.Add**](../../tB/Packages/tbIDE/HtmlElements#add) accepts: the side-by-side difference view of Monaco, the editor inside the IDE. [Sample 12](IDE-Addin-Monaco) uses the same editor in a tool window. Its `editor` property reaches the Monaco object, and `setOriginalValue` and `setModifiedValue` give it the two texts. The element does the rest, marking the lines and the characters that differ. Which member names the editor has is Monaco's matter, and the [Dynamic DOM property resolution](../../tB/Packages/tbIDE/#dynamic-dom-property-resolution) section says how the names are resolved as the code runs.
 
 The layout is set through the `style` properties of the root element: it is a column, 100 percent wide and high, with a header of fixed height above the viewer. The header's colours are in a style sheet given to [**ApplyCss**](../../tB/Packages/tbIDE/DesignerHost#applycss), written with the theme's variables, so the header follows the IDE's light and dark themes:
 
@@ -277,3 +277,4 @@ Packet sizes are limited, to 16 777 216 bytes of text, which is the 8 388 608 ch
 - [**Editors.Open**](../../tB/Packages/tbIDE/Editors#open) --- opening a designer for no file.
 - [Sample 24: Hex Editor](Hex-Editor-Addin) --- how a designer is registered for a file type.
 - [Sample 27: Data Explorer](Data-Explorer-Addin) --- an entry in the **Project Explorer**'s **Add** menu that makes a file.
+- [Sample 15: GlobalSearch](IDE-Addin-GlobalSearch) --- the project of an earlier version of another add-in that ships with the IDE.

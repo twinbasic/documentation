@@ -15,7 +15,7 @@ permalink: /Tutorials/Samples/Static-Library-SQLite
 
 The sample's folder in the repository is [Sample 17. Static Library Example (SQLITE3)](https://github.com/twinbasic/samples/tree/main/Sample%2017.%20%20%20%20Static%20Library%20Example%20%28SQLITE3%29). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog.
 
-The page [Static Linking of OBJ and LIB Files](../../Features/Advanced/Static-Linking) is the reference for the statements used here. This page follows one program through them.
+The page [Static Linking of OBJ and LIB Files](../../Features/Advanced/Static-Linking) is the reference for the statements used here. This page follows one program through them. The basics of the `Declare` statement are in [Sample 2](GetIPAddresses).
 
 - TOC
 {:toc}

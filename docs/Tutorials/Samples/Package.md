@@ -124,5 +124,6 @@ MsgBox g.Greeting("Ann")
 - [Creating a TWINPACK Package](../../Features/Packages/Creating-TWINPACK) describes the two ways to finish a package: a `.twinpack` file, and publication on TWINSERV.
 - [Importing a Package from a TWINPACK File](../../Features/Packages/Importing-TWINPACK), [Importing a Package from TWINSERV](../../Features/Packages/Importing-TWINSERV) and [Updating a Package](../../Features/Packages/Updating) describe the other side.
 - [Package Publishing](../../tB/IDE/Building/Package-Publishing) describes the panel.
+- [Sample 8: FilePropertyViewer](FilePropertyViewer) embeds a package, FileProps, in a program.
 - [Linked Packages](../../Features/Packages/Linked) describes packages that several projects share.
 - [Contributed Packages](../../tB/Packages/Contributed/) lists packages made this way by other people.

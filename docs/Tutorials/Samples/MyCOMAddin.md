@@ -15,7 +15,7 @@ permalink: /Tutorials/Samples/MyCOMAddin
 
 The sample's folder in the repository is [Sample 5. MyCOMAddin](https://github.com/twinbasic/samples/tree/main/Sample%205.%20%20%20%20MyCOMAddin). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog.
 
-[Sample 4](MyVBEAddin) is the same kind of add-in for the VBA editor, and explains the life cycle and the registration at more length.
+[Sample 4](MyVBEAddin) is the same kind of add-in for the VBA editor, and explains the life cycle and the registration at more length. An add-in for the twinBASIC IDE is a different thing, and [Sample 10](IDE-Addin) is the plainest of those.
 
 - TOC
 {:toc}

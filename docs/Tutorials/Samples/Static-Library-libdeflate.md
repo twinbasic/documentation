@@ -15,7 +15,7 @@ permalink: /Tutorials/Samples/Static-Library-libdeflate
 
 The sample's folder in the repository is [Sample 18. Static Library Example (libdeflate)](https://github.com/twinbasic/samples/tree/main/Sample%2018.%20%20%20%20Static%20Library%20Example%20%28libdeflate%29). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog.
 
-[Sample 17](Static-Library-SQLite) links SQLite from `.obj` files, and explains the declarations and the Windows conversions at more length. The reference for the statements is [Static Linking of OBJ and LIB Files](../../Features/Advanced/Static-Linking).
+[Sample 17](Static-Library-SQLite) links SQLite from `.obj` files, and explains the declarations and the Windows conversions at more length. The basics of the `Declare` statement are in [Sample 2](GetIPAddresses). The reference for the statements is [Static Linking of OBJ and LIB Files](../../Features/Advanced/Static-Linking).
 
 - TOC
 {:toc}

@@ -187,7 +187,7 @@ The TOOLBOX shows a designer's items only while its tab is active, and this desi
 
 ## The page is HTML
 
-The designer's page is a tree of HTML elements, made through the host's [**RootDomElement**](../../tB/Packages/tbIDE/DesignerHost#rootdomelement), the same API that builds a tool window. The page is a *shadow root* of its own: the IDE's style sheets do not reach it, so the designer brings its own with [**ApplyCss**](../../tB/Packages/tbIDE/DesignerHost#applycss), and it builds its elements with [**ChildDomElements.Add**](../../tB/Packages/tbIDE/HtmlElements#add), which takes an id and a tag name.
+The designer's page is a tree of HTML elements, made through the host's [**RootDomElement**](../../tB/Packages/tbIDE/DesignerHost#rootdomelement), the same API that builds a tool window, as in [Sample 10](IDE-Addin). The page is a *shadow root* of its own: the IDE's style sheets do not reach it, so the designer brings its own with [**ApplyCss**](../../tB/Packages/tbIDE/DesignerHost#applycss), and it builds its elements with [**ChildDomElements.Add**](../../tB/Packages/tbIDE/HtmlElements#add), which takes an id and a tag name.
 
 ```tb
 DesignerHostSite.ApplyCss css
@@ -338,4 +338,5 @@ Two details are worth keeping:
 - [Sample 25: ICO Editor](ICO-Editor-Addin) --- a designer with tools in the TOOLBOX.
 - [Sample 26: Diff Compare](Diff-Compare-Addin) --- a designer opened by a menu command instead of a file type.
 - [Sample 27: Data Explorer](Data-Explorer-Addin) --- a designer whose page holds a datasheet grid.
+- [Sample 15: GlobalSearch](IDE-Addin-GlobalSearch) --- the project of an earlier version of another add-in that ships with the IDE.
 - [Add Ins](../../tB/IDE/AddIns/) --- how add-ins are installed and loaded.

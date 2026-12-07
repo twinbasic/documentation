@@ -191,7 +191,7 @@ If fileLength = 0 Then
 
 ## A held button repeats
 
-The zoom buttons repeat while they are held. The sample uses an [**AddinTimer**](../../tB/Packages/tbIDE/AddinTimer), which raises its `Timer` event at an interval:
+The zoom buttons repeat while they are held. The sample uses an [**AddinTimer**](../../tB/Packages/tbIDE/AddinTimer), which raises its `Timer` event at an interval, as the chart of [Sample 11](IDE-Addin-Chart) does:
 
 ```tb
 Private WithEvents mZoomTimer As AddinTimer
@@ -247,3 +247,4 @@ The count of entries and each frame's offset and size are checked against the fi
 - [**Designer**](../../tB/Packages/tbIDE/Designer), [**DesignerHost**](../../tB/Packages/tbIDE/DesignerHost) and [**AddinTimer**](../../tB/Packages/tbIDE/AddinTimer).
 - [Sample 24: Hex Editor](Hex-Editor-Addin) --- the plainest designer, and the other one that edits the bytes of a file.
 - [Sample 26: Diff Compare](Diff-Compare-Addin) --- a designer that no file type opens.
+- [Sample 15: GlobalSearch](IDE-Addin-GlobalSearch) --- the project of an earlier version of another add-in that ships with the IDE.

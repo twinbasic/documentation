@@ -147,5 +147,7 @@ Three buttons change how a control looks, with one property each.
 
 - [TreeView](../../tB/Packages/WinNativeCommonCtls/TreeView/), [ListView](../../tB/Packages/WinNativeCommonCtls/ListView/) and [ImageList](../../tB/Packages/WinNativeCommonCtls/ImageList/) -- every property, method and event, with the collections and items.
 - [WinNativeCommonCtls](../../tB/Packages/WinNativeCommonCtls/) -- the package, and its other controls: a month calendar, a slider, a progress bar and more.
+- [Sample 6: CustomControls](CustomControls) -- another set of controls, from the CustomControls package.
+- [Sample 8: FilePropertyViewer](FilePropertyViewer) -- a form that fills a grid.
 - [Forms basics](../Forms) -- placing controls and handling their events.
 - [New Project](../../tB/IDE/Starting/New-Project#new-project-options) -- the **Include Common Controls** and **Visual Styles** options of a new project.

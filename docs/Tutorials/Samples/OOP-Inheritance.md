@@ -192,6 +192,7 @@ The ages depend on the day the sample runs. The watcher's line comes before the 
 ## Where to go next
 
 - [Inheritance](../../Features/Language/Inheritance) -- **Inherits**, **Implements Via** and every rule for constructors of derived classes.
+- [Sample 7: Package](Package) -- to share classes between projects, put them in a package.
 - [Interfaces and CoClasses](../../Features/Language/Interfaces-CoClasses) -- the other way to share a shape between classes.
 - [WithEvents](../../tB/Core/WithEvents), [Event](../../tB/Core/Event) and [RaiseEvent](../../tB/Core/RaiseEvent) -- the event statements.
 - [Running a project](../../tB/IDE/Debugging/Running) -- **Start**, <kbd>F6</kbd> and what the console shows.

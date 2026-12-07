@@ -115,6 +115,7 @@ Both run the DLL's code, and both show `1234560`. If the **References** list doe
 ## Where to go next
 
 - [Sample 4: MyVBEAddin](MyVBEAddin) and [Sample 5: MyCOMAddin](MyCOMAddin) are COM DLLs that the host loads by itself, with registration code of their own.
+- [Sample 9: ActiveX Control WebView2 + Monaco](WebView2-Monaco-Control) is an ActiveX control, a COM server that a host shows in its window and not only calls.
 - [ActiveX registration](../../tB/IDE/Building/ActiveX-Registration) describes what a build writes and **Clean** removes.
 - [ActiveX Registration Options](../../Features/Project-Configuration/ActiveX-Registration) describes the two settings and the custom registration functions.
 - [Interfaces, CoClasses, and Aliases](../../Features/Language/Interfaces-CoClasses) describes how to define the interfaces a COM class implements.

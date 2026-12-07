@@ -115,7 +115,7 @@ Both the connection settings and the layout changes go through it, so the file i
 
 ## The datasheet
 
-The grid is an element with the tag `"datasheet"`. It holds no data. It asks the add-in how many rows there are and what the columns are, and then for each block of rows as it comes into view, so a table of any length shows, and only the rows seen are read. The [**Datasheet**](../../tB/Packages/tbIDE/Datasheet) page describes it in full. The designer makes it as part of its page:
+The grid is an element with the tag `"datasheet"`. It holds no data. It asks the add-in how many rows there are and what the columns are, and then for each block of rows as it comes into view, so a table of any length shows, and only the rows seen are read. The [**Datasheet**](../../tB/Packages/tbIDE/Datasheet) page describes it in full. The designer makes it as part of its page, with the same DOM calls that [Sample 10](IDE-Addin) uses for a tool window:
 
 ```tb
 Set mHypergridElement = .ChildDomElements.Add("MyDatasheet", "datasheet")
@@ -335,3 +335,5 @@ BETA 1046 made the resolver a class of the package, [**AsyncResultResolver**](..
 - [**Datasheet**](../../tB/Packages/tbIDE/Datasheet) --- the grid: its events, its controller, and the rules above in full.
 - [**AsyncResultResolver**](../../tB/Packages/tbIDE/AsyncResultResolver), [**HtmlEventProperties**](../../tB/Packages/tbIDE/HtmlEventProperties), [**ProjectExplorer**](../../tB/Packages/tbIDE/ProjectExplorer) and [**Designers**](../../tB/Packages/tbIDE/Designers).
 - [Sample 24: Hex Editor](Hex-Editor-Addin), [Sample 25: ICO Editor](ICO-Editor-Addin) and [Sample 26: Diff Compare](Diff-Compare-Addin) --- the other designer samples.
+- [Sample 15: GlobalSearch](IDE-Addin-GlobalSearch) --- the project of an earlier version of another add-in that ships with the IDE.
+- [Sample 13: ListView](IDE-Addin-ListView) and [Sample 14: VirtualListView](IDE-Addin-VirtualListView) --- lists in a tool window, built from the same elements.

@@ -15,7 +15,7 @@ permalink: /Tutorials/Samples/MyVBEAddin
 
 The sample's folder in the repository is [Sample 4. MyVBEAddin (NEW with ToolWindow)](https://github.com/twinbasic/samples/tree/main/Sample%204.%20%20%20%20MyVBEAddin%20%28NEW%20with%20ToolWindow%29). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog.
 
-This is an add-in for the VBA editor. An add-in for the twinBASIC IDE is a different thing, described under [Add Ins](../../tB/IDE/AddIns/) and used by Samples 10 to 16 and 24 to 27.
+This is an add-in for the VBA editor. An add-in for the twinBASIC IDE is a different thing, described under [Add Ins](../../tB/IDE/AddIns/) and used by Samples 10 to 16 and 24 to 27; [Sample 10](IDE-Addin) is the plainest of them.
 
 - TOC
 {:toc}
