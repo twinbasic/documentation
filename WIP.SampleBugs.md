@@ -35,6 +35,14 @@ defects in the samples' own code. **They are kept apart from defects in twinBASI
 - **A fix is checked by running it** (`tbrun`, or `tbbuild` for a library), in win32 and win64,
   and the description says how. A sample that registers anything (3, 4, 5, 9) is unregistered
   after, and the registry checked (WIP.Harness.md).
+- **An ActiveX sample is hosted in Office by hand, not by automation.** On 2026-12-07, 64-bit
+  Access refused every ActiveX control created from VBA (`CreateControl`: error 2683, "There is
+  no object in this control"), Microsoft's Web Browser control included, and Excel's
+  `OLEObjects.Add` refused them too, with the Trust Center set to enable all controls. The
+  owner then placed Sample 9's win64 build by hand through **ActiveX Controls...** on an Access
+  form, and its events and methods all worked. The cause of the refusal is unknown. So a host
+  is checked by the owner, from steps and code a session writes, as Sample 9's `VBA-Host.md`
+  was; a session never changes an Office security setting to try again.
 - **When a fix is merged upstream and ships in a BETA**, the tutorial page's note about the
   defect is updated, and the entry here removed.
 
@@ -58,7 +66,9 @@ Each names the sample, the file, what goes wrong, and the state of its pull requ
 - **Sample 8**: **Choose File** raises error 91 when the dialog is cancelled
   (`BrowseAndOpenFile` returns **Nothing**). Branch `sample8-cancel`, ready for the owner.
 - **Sample 9**: the header comment names the events `EventContentChanged` and
-  `EventMonacoReady`; they are `MonacoContentChanged` and `MonacoReady`. Branch `sample9-vba-host`, ready for the owner: the event names only, since a VBA host could not be tested.
+  `EventMonacoReady`; they are `MonacoContentChanged` and `MonacoReady`. Branch
+  `sample9-vba-host`, ready for the owner: the event names, and `VBA-Host.md` beside the
+  project, the Access host that the Sample 9 tutorial page shows too.
 - **Sample 11**: its log lines carry Sample 10's prefix, `[WaynesWorldAddin]`. Branch `sample11-log-prefix`, ready for the owner.
 - **Sample 13**: the first row ends in `<b>` instead of `</b>`; the hover rule's selector is
   `listitem`, the first rule's `listItem`. Branch `sample13-html`, ready for the owner.

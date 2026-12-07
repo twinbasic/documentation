@@ -25,7 +25,7 @@ The sample's folder is [Sample 9. ActiveX Control WebView2 + Monaco](https://git
 - The control needs the WebView2 Runtime on the machine where it runs, as the forms of [Sample 1a](WebView2-Examples) do.
 - At run time it makes the folder `tbMonacoActiveXDemo` in your local application data folder. The folder holds the Monaco files, which the control copies out of itself, and the profile of the browser. It stays after the program ends.
 
-To try the control, build it, open a host such as the VBA editor of Excel or Access, and add the control to a form with the control chooser of the host.
+To try the control, build it and place it on a form of a host. [Hosting the control in Access](#hosting-the-control-in-access) gives the steps and the code for an Access form.
 
 ## How the sample is built
 
@@ -69,20 +69,45 @@ End Function
 
 `SetMonacoData` takes the language of the text, such as `"sql"`, `"javascript"`, `"html"` or `"css"`, and the text itself. `GetMonacoData` returns the text that is in the editor. Both call a function of the page, as the forms of Sample 1a do: [**JsRunAsync**](../../tB/Packages/WebView2/WebView2/#jsrunasync) for the call that needs no answer, and [**JsRun**](../../tB/Packages/WebView2/WebView2/#jsrun) for the one that does.
 
-The host handles the events as it does those of any control. A host written in VBA would look like the sketch below: following the sample's header comment, it calls the methods through the `Object` property of the control.
+The host handles the events as it does those of any control, and calls the methods through the `Object` property of the control. [Hosting the control in Access](#hosting-the-control-in-access) shows both.
+
+The header comment of the sample's source file names the two events `EventContentChanged` and `EventMonacoReady`. Those are the names of the members of the helper interface below, not of the events that the host sees: the events are `MonacoContentChanged` and `MonacoReady`.
+
+## Hosting the control in Access
+
+An Access form holds the control as it holds any ActiveX control. Access must have the same bitness as the build: **File > Account > About Access** says whether it is 32-bit or 64-bit.
+
+1. Build the sample for that platform, which registers the control.
+2. In Access, choose **Create > Form Design**.
+3. On the **Form Design** tab, open the gallery of controls, choose **ActiveX Controls...**, and choose the sample's control. Its ProgID is `NewProject.myMonacoControl`.
+4. Make the control large enough for an editor, and set its **Name** to `myMonacoControl1` in the **Other** tab of the Property Sheet.
+5. Add a command button named `cmdRead`.
+6. Choose **View Code**, and paste the code below into the form's module.
 
 ```vb
-' VBA, in a form that holds the control, named myMonacoControl1 by the host
+Option Compare Database
+Option Explicit
+
+' Fires once the Monaco editor inside the control has loaded.
 Private Sub myMonacoControl1_MonacoReady()
     myMonacoControl1.Object.SetMonacoData "sql", "SELECT * FROM customers"
 End Sub
 
+' Fires on every change to the editor's text.
 Private Sub myMonacoControl1_MonacoContentChanged()
-    Debug.Print myMonacoControl1.Object.GetMonacoData()
+    Debug.Print "changed: "; myMonacoControl1.Object.GetMonacoData()
+End Sub
+
+Private Sub cmdRead_Click()
+    MsgBox myMonacoControl1.Object.GetMonacoData()
 End Sub
 ```
 
-The header comment of the sample's source file names the two events `EventContentChanged` and `EventMonacoReady`. Those are the names of the members of the helper interface below, not of the events that the host sees: the events are `MonacoContentChanged` and `MonacoReady`.
+Before running the form, the code window shows whether Access has read the control's events: choose `myMonacoControl1` in its left list, and the right list names `MonacoReady` and `MonacoContentChanged`.
+
+Open the form in Form view, from the **View** button or by double-clicking it in the Navigation Pane. The editor loads and shows `SELECT * FROM customers`. Each change to the text prints a line to the Immediate window (**Ctrl+G** in the VBA editor), and **cmdRead** shows the text in a message box.
+
+Call `SetMonacoData` and `GetMonacoData` only after `MonacoReady`: until then the editor does not exist, and the call fails inside the page.
 
 ## The page calls back into the control
 
