@@ -81,45 +81,44 @@ Each names the sample, the file, what goes wrong, and the state of its pull requ
 - **Sample 0 (Reports)**, `CustomReport.twin`: `ITbRecordset_EOF` returns True while the
   index is on the last entry, and the report checks `EOF` before reading each record, so the
   last record (Afghanistan, the 101st) is never shown. Settled by a probe (BETA 1052). Fix:
-  `m_index > UBound(...)`. Branch `sample0-eof`, ready for the owner.
+  `m_index > UBound(...)`. Branch `sample0-eof`, filed as twinbasic/samples#1.
 - **Samples 1a and 1b**, the browser form: **PDF** reports "PDF created" before the file
   exists; `SyncBackForwardsButtons` runs straight after `Navigate`, so it reads the old page's
   history. Forms 2 and 4 both write `index.html` into `tbVirtualHostDemo`, so the second
-  overwrites the first's. Branch `sample1a-browser-form` and `sample1b-browser-form`, ready for the owner.
+  overwrites the first's. Branch `sample1a-browser-form` and `sample1b-browser-form`, filed as twinbasic/samples#2 and #3.
 - **Sample 1b**, the Monaco form: its **Error** handler, copied from 1a, tells the user to
-  install the WebView2 runtime. Branch `sample1b-browser-form`, ready for the owner.
-- **Sample 2**: every address is followed by `";     "`, the last too. Branch `sample2-separator`, ready for the owner.
+  install the WebView2 runtime. Branch `sample1b-browser-form`, filed as twinbasic/samples#3.
+- **Sample 2**: every address is followed by `";     "`, the last too. Branch `sample2-separator`, filed as twinbasic/samples#4.
 - **Sample 6**, the anchoring form: the button captioned "Anchored top, left" is anchored top,
-  left and right, the same as its neighbour. Branch `sample6-anchor-caption`, ready for the owner.
+  left and right, the same as its neighbour. Branch `sample6-anchor-caption`, filed as twinbasic/samples#5.
 - **Sample 8**: **Choose File** raises error 91 when the dialog is cancelled
-  (`BrowseAndOpenFile` returns **Nothing**). Branch `sample8-cancel`, ready for the owner.
+  (`BrowseAndOpenFile` returns **Nothing**). Branch `sample8-cancel`, filed as twinbasic/samples#6.
 - **Sample 9**: the header comment names the events `EventContentChanged` and
-  `EventMonacoReady`; they are `MonacoContentChanged` and `MonacoReady`. Branch
-  `sample9-vba-host`, ready for the owner: the event names, and `VBA-Host.md` beside the
+  `EventMonacoReady`; they are `MonacoContentChanged` and `MonacoReady`. Branch `sample9-vba-host`, filed as twinbasic/samples#16: the event names, and `VBA-Host.md` beside the
   project, the Access host that the Sample 9 tutorial page shows too.
-- **Sample 11**: its log lines carry Sample 10's prefix, `[WaynesWorldAddin]`. Branch `sample11-log-prefix`, ready for the owner.
+- **Sample 11**: its log lines carry Sample 10's prefix, `[WaynesWorldAddin]`. Branch `sample11-log-prefix`, filed as twinbasic/samples#7.
 - **Sample 13**: the first row ends in `<b>` instead of `</b>`; the hover rule's selector is
-  `listitem`, the first rule's `listItem`. Branch `sample13-html`, ready for the owner.
+  `listitem`, the first rule's `listItem`. Branch `sample13-html`, filed as twinbasic/samples#8.
 - **Sample 16**: a note's text and path go into the list's HTML unescaped; `On Error Resume
   Next` stays on for the rest of `OnProjectLoaded`; a comment in `MainModule.twin` is garbled
   ("You mFor return an Forect..."); the project ships a stored note whose path names another
-  project, so it shows in the list and in no editor. Branch `sample16-todo`, ready for the owner.
+  project, so it shows in the list and in no editor. Branch `sample16-todo`, filed as twinbasic/samples#9.
 - **Sample 17**: `Utf8PtrToBSTR` returns a string ending in `Chr(0)` (`Len` 15 for "Hello,
   World1!"); no statement is finalized and the database is never closed; a NULL from
-  `sqlite3_column_text` is not handled. Branch `sample17-sqlite`, ready for the owner.
+  `sqlite3_column_text` is not handled. Branch `sample17-sqlite`, filed as twinbasic/samples#10.
 - **Sample 18**: `ReDim decompressed_data(expectedOutputSize)` makes one element too many;
   bytes below 16 print with one hex digit; `libdeflate_deflate_decompress`'s result is not
-  checked; `libdeflate_crc32` takes `Len As Long` for a `size_t`. Branch `sample18-fixes`, ready for the owner, checked in win64. Its win32 crash is not the sample's: a lead in WIP.BugHunt.md.
+  checked; `libdeflate_crc32` takes `Len As Long` for a `size_t`. Branch `sample18-fixes`, filed as twinbasic/samples#11, checked in win64. Its win32 crash is not the sample's: a lead in WIP.BugHunt.md.
 - **Sample 20**: `CLng(Rnd*(n-1)+1)` makes the first and last picture half as likely as the
-  others, and `Int(Rnd*255)` never gives 255. Branch `sample20-random`, ready for the owner.
+  others, and `Int(Rnd*255)` never gives 255. Branch `sample20-random`, filed as twinbasic/samples#12.
 - **Sample 22**: only `TBSERVICE001`'s event-log source is registered at install;
   `btnUninstall001` calls `RegisterEventLog("Application\TBSERVICE002")`, which registers a
-  source and removes nothing. Branch `sample22-eventlog`, ready for the owner.
+  source and removes nothing. Branch `sample22-eventlog`, filed as twinbasic/samples#13.
 - **Sample 24**: `HexEditorFactory.New` does `Set Addin = Addin`, which assigns the parameter to
   itself (a probe, BETA 1052), so the designer's field stays **Nothing**: `Trace` prints nothing,
   and the invalid-search message box fails. Fix: `Set Me.Addin = Addin`, as Samples 25 to 27
-  write it. Branch `sample24-factory`, ready for the owner.
-- **Sample 25**: `.cur` is registered as a file type, and `DecodeIco` refuses it. Branch `sample25-cur`, ready for the owner.
+  write it. Branch `sample24-factory`, filed as twinbasic/samples#14.
+- **Sample 25**: `.cur` is registered as a file type, and `DecodeIco` refuses it. Branch `sample25-cur`, filed as twinbasic/samples#15.
 
 ## Not the sample's
 
