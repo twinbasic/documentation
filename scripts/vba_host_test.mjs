@@ -120,26 +120,35 @@ function report(sample) {
 // automation security low, and writes each form's SaveAsText to --out (default: a new folder
 // under the temp folder, printed).
 async function exportForms(o) {
-  if (!o.db || !existsSync(o.db)) {
+  // probe-class makes a database of its own in the Trusted Location and tries each way of giving
+  // a control its class; export-forms opens one that exists.
+  const probe = o.cmd === "probe-class";
+  if (probe) {
+    const dir = o.dir ?? path.join(mainCheckout(), ".claude", "vba-host");
+    o.db = path.join(dir, "ClassProbeDb.accdb");
+    rmSync(o.db, { force: true });
+  } else if (!o.db || !existsSync(o.db)) {
     console.error("export-forms: give the database to open");
     process.exit(2);
   }
   const out = o.out ?? mkdtempSync(path.join(tmpdir(), "vba-forms-"));
   mkdirSync(out, { recursive: true });
   const work = mkdtempSync(path.join(tmpdir(), "vba-host-"));
-  const text = readFileSync(path.join(ROOT, "test", "vba-host", "ExportForms.bas"), "latin1");
+  const moduleName = probe ? "ClassProbe" : "ExportForms";
+  const text = readFileSync(path.join(ROOT, "test", "vba-host", `${moduleName}.bas`), "latin1");
   const session = new VbaSession();
   let res;
   try {
     res = await session.runDatabase(work, {
-      mode: "open",
+      mode: probe ? "new" : "open",
       database: o.db,
-      modules: { "ExportForms.bas": text },
-      procedure: "ExportAll",
-      save: ["ExportForms"],
-      security: o.security === 2 ? 1 : o.security,
-      visible: false,
+      modules: { [`${moduleName}.bas`]: text },
+      procedure: probe ? "ProbeClass" : "ExportAll",
+      save: [moduleName],
+      security: probe ? 2 : o.security === 2 ? 1 : o.security,
+      visible: probe,
       timeoutMs: o.timeout * 1000,
+      dismiss: /WebView2 Runtime Error/,
     });
     console.log(session.log.trim());
   } finally {
@@ -156,7 +165,7 @@ async function exportForms(o) {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  if (o.cmd === "export-forms") return exportForms(o);
+  if (o.cmd === "export-forms" || o.cmd === "probe-class") return exportForms(o);
   const sample = SAMPLES[o.sample];
   if (!sample || !["check", "run"].includes(o.cmd)) {
     console.error(

@@ -43,8 +43,14 @@ defects in the samples' own code. **They are kept apart from defects in twinBASI
   - **`CreateControl` cannot place an ActiveX control**, trusted location or not: the control
     has no object (error 2683, "There is no object in this control"). The text Access saves for
     such a form shows why: the fifth argument is the control's `ControlSource`, not its class,
-    and the block has no `OLEClass`, `Class` or `OleData`. Setting `Class` afterwards raised no
-    error and left the control without an object all the same. A form saved after the owner
+    and the block has no `OLEClass`, `Class` or `OleData`. The documented way, `CreateControl`
+    with no ControlSource and then `ctl.Class = "<ProgID>"`, was tried too (2026-12-07, win64
+    registered, form in Design view; `node scripts/vba_host_test.mjs probe-class`, which also
+    tried a saved form reopened in Design view and a pause between the calls): the assignment
+    itself raises 2683 "There is no object in this control", the property then reads back the
+    ProgID, the form is saved without `Class`, `OLEClass` or `OleData`, and the reopened control
+    has an empty `Class`. Microsoft's `Shell.Explorer.2` behaves the same, and `OLEClass` is
+    read-only (error 2167). So no fixture-less route is known. A form saved after the owner
     placed the control by hand (**ActiveX Controls...**) holds `OLEClass`, `Class` and an
     `OleData` of 3592 bytes (an OLE storage that names the control's CLSID twice), and
     `LoadFromText` of it gives a control that works.
