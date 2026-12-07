@@ -735,143 +735,152 @@
 </a>
 </g>
 </g>
-<!-- i1 -->
+<!-- e6 -->
 <g id="node75" class="node">
+<title>e6</title>
+<g id="a_node75"><a xlink:href="Tools-Samples#vba-host-test" xlink:title="Hosts an ActiveX sample control on an Access form in a Trusted Location, by automation in 64&#45;bit Access, and reads back what its events and methods did.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M493.25,-155.4C493.25,-155.4 422.75,-155.4 422.75,-155.4 419.15,-155.4 415.55,-151.8 415.55,-148.2 415.55,-148.2 415.55,-141 415.55,-141 415.55,-137.4 419.15,-133.8 422.75,-133.8 422.75,-133.8 493.25,-133.8 493.25,-133.8 496.85,-133.8 500.45,-137.4 500.45,-141 500.45,-141 500.45,-148.2 500.45,-148.2 500.45,-151.8 496.85,-155.4 493.25,-155.4"/>
+<text xml:space="preserve" text-anchor="middle" x="458" y="-141.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">vba_host_test</text>
+</a>
+</g>
+</g>
+<!-- i1 -->
+<g id="node76" class="node">
 <title>i1</title>
-<g id="a_node75"><a xlink:href="Tools-IDE#addin-test" xlink:title="Runs the add&#45;in scenarios under test/addin/, each lane in its own process with a private copy of the twinBASIC install.">
+<g id="a_node76"><a xlink:href="Tools-IDE#addin-test" xlink:title="Runs the add&#45;in scenarios under test/addin/, each lane in its own process with a private copy of the twinBASIC install.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M957.4,-216.6C957.4,-216.6 904.6,-216.6 904.6,-216.6 901,-216.6 897.4,-213 897.4,-209.4 897.4,-209.4 897.4,-202.2 897.4,-202.2 897.4,-198.6 901,-195 904.6,-195 904.6,-195 957.4,-195 957.4,-195 961,-195 964.6,-198.6 964.6,-202.2 964.6,-202.2 964.6,-209.4 964.6,-209.4 964.6,-213 961,-216.6 957.4,-216.6"/>
 <text xml:space="preserve" text-anchor="middle" x="931" y="-202.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">addin_test</text>
 </a>
 </g>
 </g>
 <!-- i2 -->
-<g id="node76" class="node">
+<g id="node77" class="node">
 <title>i2</title>
-<g id="a_node76"><a xlink:href="Tools-IDE#ide-test" xlink:title="Runs the scenarios under test/ide/ that operate the IDE itself, with the same runner as addin_test.mjs.">
+<g id="a_node77"><a xlink:href="Tools-IDE#ide-test" xlink:title="Runs the scenarios under test/ide/ that operate the IDE itself, with the same runner as addin_test.mjs.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M1075.96,-216.6C1075.96,-216.6 1036.04,-216.6 1036.04,-216.6 1032.44,-216.6 1028.84,-213 1028.84,-209.4 1028.84,-209.4 1028.84,-202.2 1028.84,-202.2 1028.84,-198.6 1032.44,-195 1036.04,-195 1036.04,-195 1075.96,-195 1075.96,-195 1079.56,-195 1083.16,-198.6 1083.16,-202.2 1083.16,-202.2 1083.16,-209.4 1083.16,-209.4 1083.16,-213 1079.56,-216.6 1075.96,-216.6"/>
 <text xml:space="preserve" text-anchor="middle" x="1056" y="-202.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide_test</text>
 </a>
 </g>
 </g>
 <!-- i3 -->
-<g id="node77" class="node">
+<g id="node78" class="node">
 <title>i3</title>
-<g id="a_node77"><a xlink:href="Tools-IDE#try-help-addin" xlink:title="Opens an IDE with the help add&#45;in built and loaded, to try it by hand, and waits until the IDE is closed.">
+<g id="a_node78"><a xlink:href="Tools-IDE#try-help-addin" xlink:title="Opens an IDE with the help add&#45;in built and loaded, to try it by hand, and waits until the IDE is closed.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M968.23,-186C968.23,-186 893.77,-186 893.77,-186 890.17,-186 886.57,-182.4 886.57,-178.8 886.57,-178.8 886.57,-171.6 886.57,-171.6 886.57,-168 890.17,-164.4 893.77,-164.4 893.77,-164.4 968.23,-164.4 968.23,-164.4 971.83,-164.4 975.43,-168 975.43,-171.6 975.43,-171.6 975.43,-178.8 975.43,-178.8 975.43,-182.4 971.83,-186 968.23,-186"/>
 <text xml:space="preserve" text-anchor="middle" x="931" y="-171.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">try_help_addin</text>
 </a>
 </g>
 </g>
 <!-- i4 -->
-<g id="node78" class="node">
+<g id="node79" class="node">
 <title>i4</title>
-<g id="a_node78"><a xlink:href="Tools-IDE#shoot-docs" xlink:title="Takes the screenshots of the IDE for the documentation, so that one run regenerates them after a new BETA.">
+<g id="a_node79"><a xlink:href="Tools-IDE#shoot-docs" xlink:title="Takes the screenshots of the IDE for the documentation, so that one run regenerates them after a new BETA.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M1085.51,-186C1085.51,-186 1026.49,-186 1026.49,-186 1022.89,-186 1019.29,-182.4 1019.29,-178.8 1019.29,-178.8 1019.29,-171.6 1019.29,-171.6 1019.29,-168 1022.89,-164.4 1026.49,-164.4 1026.49,-164.4 1085.51,-164.4 1085.51,-164.4 1089.11,-164.4 1092.71,-168 1092.71,-171.6 1092.71,-171.6 1092.71,-178.8 1092.71,-178.8 1092.71,-182.4 1089.11,-186 1085.51,-186"/>
 <text xml:space="preserve" text-anchor="middle" x="1056" y="-171.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shoot_docs</text>
 </a>
 </g>
 </g>
 <!-- i5 -->
-<g id="node79" class="node">
+<g id="node80" class="node">
 <title>i5</title>
-<g id="a_node79"><a xlink:href="Tools-IDE#imagestrip" xlink:title="A twinBASIC console program that copies a CSS or SVG file, keeping the pixels and ownership notices of embedded images and dropping editor metadata.">
+<g id="a_node80"><a xlink:href="Tools-IDE#imagestrip" xlink:title="A twinBASIC console program that copies a CSS or SVG file, keeping the pixels and ownership notices of embedded images and dropping editor metadata.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M958.04,-155.4C958.04,-155.4 903.96,-155.4 903.96,-155.4 900.36,-155.4 896.76,-151.8 896.76,-148.2 896.76,-148.2 896.76,-141 896.76,-141 896.76,-137.4 900.36,-133.8 903.96,-133.8 903.96,-133.8 958.04,-133.8 958.04,-133.8 961.64,-133.8 965.24,-137.4 965.24,-141 965.24,-141 965.24,-148.2 965.24,-148.2 965.24,-151.8 961.64,-155.4 958.04,-155.4"/>
 <text xml:space="preserve" text-anchor="middle" x="931" y="-141.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">imagestrip</text>
 </a>
 </g>
 </g>
 <!-- i8 -->
-<g id="node80" class="node">
+<g id="node81" class="node">
 <title>i8</title>
-<g id="a_node80"><a xlink:href="Tools-IDE#probe-theme-semicolon" xlink:title="Lists the properties that the IDE silently drops when it loads the theme files it ships, because a property lacks its semicolon.">
+<g id="a_node81"><a xlink:href="Tools-IDE#probe-theme-semicolon" xlink:title="Lists the properties that the IDE silently drops when it loads the theme files it ships, because a property lacks its semicolon.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M1118.67,-155.4C1118.67,-155.4 993.33,-155.4 993.33,-155.4 989.73,-155.4 986.13,-151.8 986.13,-148.2 986.13,-148.2 986.13,-141 986.13,-141 986.13,-137.4 989.73,-133.8 993.33,-133.8 993.33,-133.8 1118.67,-133.8 1118.67,-133.8 1122.27,-133.8 1125.87,-137.4 1125.87,-141 1125.87,-141 1125.87,-148.2 1125.87,-148.2 1125.87,-151.8 1122.27,-155.4 1118.67,-155.4"/>
 <text xml:space="preserve" text-anchor="middle" x="1056" y="-141.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">probe_theme_semicolon</text>
 </a>
 </g>
 </g>
 <!-- i7 -->
-<g id="node81" class="node">
+<g id="node82" class="node">
 <title>i7</title>
-<g id="a_node81"><a xlink:href="Tools-IDE#replay" xlink:title="Draws the SVG of each picture again from its saved bundle, with the converter as it is now. Starts no IDE and takes no picture.">
+<g id="a_node82"><a xlink:href="Tools-IDE#replay" xlink:title="Draws the SVG of each picture again from its saved bundle, with the converter as it is now. Starts no IDE and takes no picture.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M969.37,-113.8C969.37,-113.8 892.63,-113.8 892.63,-113.8 889.03,-113.8 885.43,-110.2 885.43,-106.6 885.43,-106.6 885.43,-99.4 885.43,-99.4 885.43,-95.8 889.03,-92.2 892.63,-92.2 892.63,-92.2 969.37,-92.2 969.37,-92.2 972.97,-92.2 976.57,-95.8 976.57,-99.4 976.57,-99.4 976.57,-106.6 976.57,-106.6 976.57,-110.2 972.97,-113.8 969.37,-113.8"/>
 <text xml:space="preserve" text-anchor="middle" x="931" y="-99.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">svgshot/replay</text>
 </a>
 </g>
 </g>
 <!-- i10 -->
-<g id="node82" class="node">
+<g id="node83" class="node">
 <title>i10</title>
-<g id="a_node82"><a xlink:href="Tools-IDE#shot-review" xlink:title="Serves a page in the browser for reviewing what the screenshot tools decided about each picture, deciding otherwise, starting runs and committing the result.">
+<g id="a_node83"><a xlink:href="Tools-IDE#shot-review" xlink:title="Serves a page in the browser for reviewing what the screenshot tools decided about each picture, deciding otherwise, starting runs and committing the result.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M1091.88,-113.8C1091.88,-113.8 1030.12,-113.8 1030.12,-113.8 1026.52,-113.8 1022.92,-110.2 1022.92,-106.6 1022.92,-106.6 1022.92,-99.4 1022.92,-99.4 1022.92,-95.8 1026.52,-92.2 1030.12,-92.2 1030.12,-92.2 1091.88,-92.2 1091.88,-92.2 1095.48,-92.2 1099.08,-95.8 1099.08,-99.4 1099.08,-99.4 1099.08,-106.6 1099.08,-106.6 1099.08,-110.2 1095.48,-113.8 1091.88,-113.8"/>
 <text xml:space="preserve" text-anchor="middle" x="1061" y="-99.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shot_review</text>
 </a>
 </g>
 </g>
 <!-- i11 -->
-<g id="node83" class="node">
+<g id="node84" class="node">
 <title>i11</title>
-<g id="a_node83"><a xlink:href="Tools-IDE#chromeshot" xlink:title="Turns what the svgshot Chrome extension saved into a picture: its PNG, its SVG and the bundle a replay draws from, refused when it shows a private word.">
+<g id="a_node84"><a xlink:href="Tools-IDE#chromeshot" xlink:title="Turns what the svgshot Chrome extension saved into a picture: its PNG, its SVG and the bundle a replay draws from, refused when it shows a private word.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M1119.15,-72.2C1119.15,-72.2 1012.85,-72.2 1012.85,-72.2 1009.25,-72.2 1005.65,-68.6 1005.65,-65 1005.65,-65 1005.65,-57.8 1005.65,-57.8 1005.65,-54.2 1009.25,-50.6 1012.85,-50.6 1012.85,-50.6 1119.15,-50.6 1119.15,-50.6 1122.75,-50.6 1126.35,-54.2 1126.35,-57.8 1126.35,-57.8 1126.35,-65 1126.35,-65 1126.35,-68.6 1122.75,-72.2 1119.15,-72.2"/>
 <text xml:space="preserve" text-anchor="middle" x="1066" y="-58.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">svgshot/chromeshot</text>
 </a>
 </g>
 </g>
 <!-- i12 -->
-<g id="node84" class="node">
+<g id="node85" class="node">
 <title>i12</title>
-<g id="a_node84"><a xlink:href="Tools-IDE#chrome-try" xlink:title="Takes a public page through the Chrome extension in a Chrome of its own, signed in to nothing, to show that the extension still works.">
+<g id="a_node85"><a xlink:href="Tools-IDE#chrome-try" xlink:title="Takes a public page through the Chrome extension in a Chrome of its own, signed in to nothing, to show that the extension still works.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M982.4,-72.2C982.4,-72.2 879.6,-72.2 879.6,-72.2 876,-72.2 872.4,-68.6 872.4,-65 872.4,-65 872.4,-57.8 872.4,-57.8 872.4,-54.2 876,-50.6 879.6,-50.6 879.6,-50.6 982.4,-50.6 982.4,-50.6 986,-50.6 989.6,-54.2 989.6,-57.8 989.6,-57.8 989.6,-65 989.6,-65 989.6,-68.6 986,-72.2 982.4,-72.2"/>
 <text xml:space="preserve" text-anchor="middle" x="931" y="-58.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">svgshot/chrome_try</text>
 </a>
 </g>
 </g>
 <!-- i13 -->
-<g id="node85" class="node">
+<g id="node86" class="node">
 <title>i13</title>
-<g id="a_node85"><a xlink:href="Tools-IDE#shot-ledger" xlink:title="Lists the screenshots a move of the staging branch would bring in that the review tool did not commit; the git hook that refuses such a move runs it.">
+<g id="a_node86"><a xlink:href="Tools-IDE#shot-ledger" xlink:title="Lists the screenshots a move of the staging branch would bring in that the review tool did not commit; the git hook that refuses such a move runs it.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M961.04,-41.6C961.04,-41.6 900.96,-41.6 900.96,-41.6 897.36,-41.6 893.76,-38 893.76,-34.4 893.76,-34.4 893.76,-27.2 893.76,-27.2 893.76,-23.6 897.36,-20 900.96,-20 900.96,-20 961.04,-20 961.04,-20 964.64,-20 968.24,-23.6 968.24,-27.2 968.24,-27.2 968.24,-34.4 968.24,-34.4 968.24,-38 964.64,-41.6 961.04,-41.6"/>
 <text xml:space="preserve" text-anchor="middle" x="931" y="-27.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shot_ledger</text>
 </a>
 </g>
 </g>
 <!-- d1 -->
-<g id="node86" class="node">
+<g id="node87" class="node">
 <title>d1</title>
-<g id="a_node86"><a xlink:href="Tools-Defects#bug-repro" xlink:title="Builds, runs and verifies the reproducer projects for the entries of BUGS&#45;TO&#45;REPORT.md, one folder for each entry.">
+<g id="a_node87"><a xlink:href="Tools-Defects#bug-repro" xlink:title="Builds, runs and verifies the reproducer projects for the entries of BUGS&#45;TO&#45;REPORT.md, one folder for each entry.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M824.27,-216.6C824.27,-216.6 771.73,-216.6 771.73,-216.6 768.13,-216.6 764.53,-213 764.53,-209.4 764.53,-209.4 764.53,-202.2 764.53,-202.2 764.53,-198.6 768.13,-195 771.73,-195 771.73,-195 824.27,-195 824.27,-195 827.87,-195 831.47,-198.6 831.47,-202.2 831.47,-202.2 831.47,-209.4 831.47,-209.4 831.47,-213 827.87,-216.6 824.27,-216.6"/>
 <text xml:space="preserve" text-anchor="middle" x="798" y="-202.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">bug_repro</text>
 </a>
 </g>
 </g>
 <!-- d2 -->
-<g id="node87" class="node">
+<g id="node88" class="node">
 <title>d2</title>
-<g id="a_node87"><a xlink:href="Tools-Defects#vb6run" xlink:title="Builds and runs VB6 code, to compare what a documented sample prints in twinBASIC with what it prints in VB6.">
+<g id="a_node88"><a xlink:href="Tools-Defects#vb6run" xlink:title="Builds and runs VB6 code, to compare what a documented sample prints in twinBASIC with what it prints in VB6.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M817.8,-186C817.8,-186 778.2,-186 778.2,-186 774.6,-186 771,-182.4 771,-178.8 771,-178.8 771,-171.6 771,-171.6 771,-168 774.6,-164.4 778.2,-164.4 778.2,-164.4 817.8,-164.4 817.8,-164.4 821.4,-164.4 825,-168 825,-171.6 825,-171.6 825,-178.8 825,-178.8 825,-182.4 821.4,-186 817.8,-186"/>
 <text xml:space="preserve" text-anchor="middle" x="798" y="-171.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">vb6run</text>
 </a>
 </g>
 </g>
 <!-- d3 -->
-<g id="node88" class="node">
+<g id="node89" class="node">
 <title>d3</title>
-<g id="a_node88"><a xlink:href="Tools-Defects#recheck-callouts" xlink:title="Checks again on a new twinBASIC build every callout labelled with an older one: runs what its marker names, moves the label of each that holds and lists the rest.">
+<g id="a_node89"><a xlink:href="Tools-Defects#recheck-callouts" xlink:title="Checks again on a new twinBASIC build every callout labelled with an older one: runs what its marker names, moves the label of each that holds and lists the rest.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M841.29,-155.4C841.29,-155.4 754.71,-155.4 754.71,-155.4 751.11,-155.4 747.51,-151.8 747.51,-148.2 747.51,-148.2 747.51,-141 747.51,-141 747.51,-137.4 751.11,-133.8 754.71,-133.8 754.71,-133.8 841.29,-133.8 841.29,-133.8 844.89,-133.8 848.49,-137.4 848.49,-141 848.49,-141 848.49,-148.2 848.49,-148.2 848.49,-151.8 844.89,-155.4 841.29,-155.4"/>
 <text xml:space="preserve" text-anchor="middle" x="798" y="-141.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">recheck_callouts</text>
 </a>
 </g>
 </g>
 <!-- d4 -->
-<g id="node89" class="node">
+<g id="node90" class="node">
 <title>d4</title>
-<g id="a_node89"><a xlink:href="Tools-Defects#ide-js" xlink:title="Reads, names and patches the minified JavaScript of the twinBASIC IDE, to test a fix for an IDE defect on a patched copy of the install and write its fix shape.">
+<g id="a_node90"><a xlink:href="Tools-Defects#ide-js" xlink:title="Reads, names and patches the minified JavaScript of the twinBASIC IDE, to test a fix for an IDE defect on a patched copy of the install and write its fix shape.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M817.8,-113.8C817.8,-113.8 778.2,-113.8 778.2,-113.8 774.6,-113.8 771,-110.2 771,-106.6 771,-106.6 771,-99.4 771,-99.4 771,-95.8 774.6,-92.2 778.2,-92.2 778.2,-92.2 817.8,-92.2 817.8,-92.2 821.4,-92.2 825,-95.8 825,-99.4 825,-99.4 825,-106.6 825,-106.6 825,-110.2 821.4,-113.8 817.8,-113.8"/>
 <text xml:space="preserve" text-anchor="middle" x="798" y="-99.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide_js</text>
 </a>
 </g>
 </g>
 <!-- cp2 -->
-<g id="node90" class="node">
+<g id="node91" class="node">
 <title>cp2</title>
 <path fill="#fef7e0" stroke="#f9ab00" d="M630.8,-584.2C630.8,-584.2 591.2,-584.2 591.2,-584.2 587.6,-584.2 584,-580.6 584,-577 584,-577 584,-569.8 584,-569.8 584,-566.2 587.6,-562.6 591.2,-562.6 591.2,-562.6 630.8,-562.6 630.8,-562.6 634.4,-562.6 638,-566.2 638,-569.8 638,-569.8 638,-577 638,-577 638,-580.6 634.4,-584.2 630.8,-584.2"/>
 <text xml:space="preserve" text-anchor="middle" x="611" y="-570.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">cp2</text>
@@ -943,6 +952,7 @@
 <!-- e1&#45;&gt;e3 -->
 <!-- e2&#45;&gt;e4 -->
 <!-- e3&#45;&gt;e5 -->
+<!-- e4&#45;&gt;e6 -->
 <!-- i1&#45;&gt;i3 -->
 <!-- i2&#45;&gt;i4 -->
 <!-- i3&#45;&gt;i5 -->

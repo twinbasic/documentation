@@ -141,6 +141,22 @@ It is outside every gate and CI: it needs Windows and a twinBASIC install. [`pac
 
 Exit codes: **0** every case did what `expect.json` says; **1** a case was fixed or changed; **2** a refused command line, a package with no test project, or the harness failed.
 
+## vba_host_test.mjs
+{: #vba-host-test }
+
+    node scripts/vba_host_test.mjs check [--sample 9]
+    node scripts/vba_host_test.mjs run [--sample 9] [--dir <folder>] [--security 1|2|3] [--timeout S]
+
+Hosts the control of an ActiveX sample on an Access form, by automation, and reads back what it did. Only Sample 9 (the Monaco control) has a module so far: `test/vba-host/Sample9.bas`.
+
+64-bit Access refuses an ActiveX control that VBA creates in a database it does not trust. The tool therefore makes its database in a **Trusted Location** that the owner has added to Access: by default `.claude/vba-host` of the main checkout, which git ignores. A Trusted Location does not include its subfolders, so the database sits directly in the folder. The tool never changes an Office setting.
+
+`check` reads the registry only, and says whether 64-bit Access and the folder exist and whether the control is registered in the 64-bit view with a file that exists. The tool registers nothing and builds nothing: the control is the one the sample's own build registered.
+
+`run` makes a fresh `Sample9Host.accdb` in the folder, imports the module and runs its `RunTest` through `scripts/lib/vba.mjs`, so Access starts on a private desktop leased from [`tbbroker`](Tools-Compiler#tbbroker). `RunTest` makes a form with the control, adds the event handlers of the [Hosting the control in Access](../../Tutorials/Samples/WebView2-Monaco-Control#hosting-the-control-in-access) code, opens it in Form view, and writes a `RESULT` line each for the form, `MonacoReady`, a `SetMonacoData` followed by `GetMonacoData`, and `MonacoContentChanged` after each of two `SetMonacoData` calls. The tool prints the driver's log, any box Access showed and those lines. `--security` is Access's `AutomationSecurity` (default 2, by the user interface).
+
+Outside every gate and CI: it needs Windows, 64-bit Access and the owner's Trusted Location. Exit codes: **0** every `RESULT` line passed; **1** one failed, or `check` found something missing; **2** a refused command line or a harness failure.
+
 ## gen_attribute_probes.mjs
 {: #gen-attribute-probes }
 
