@@ -116,7 +116,9 @@ The designer is given the add-in object so that it can reach the host: it prints
 
 ### A slip in the constructor
 
-In `New`, the parameter and the field have the same name, `Addin`. Inside the procedure the name means the parameter, so `Set Addin = Addin` assigns the parameter to itself, and the field stays **Nothing**. The designer then receives **Nothing**. The designer's own `Trace` hides the error, because it runs under `On Error Resume Next`, so the add-in works and the debug lines never appear. The other designer samples write `Set Me.Addin = Addin`, which is the correct form:
+In `New`, the parameter and the field have the same name, `Addin`. Inside the procedure the name means the parameter, so `Set Addin = Addin` assigns the parameter to itself, and the field stays **Nothing**. A probe of a class with a field and a constructor parameter of one name, run on BETA 1052, confirms it: after `Set Addin = Addin` the field is **Nothing**, and after `Set Me.Addin = Addin` it is set. The designer therefore receives **Nothing** from this factory.
+
+The designer reads its `Addin` field in two places only. `Trace` prints to the DEBUG CONSOLE through `Addin.Host`, under `On Error Resume Next`, so its debug lines never appear and nothing reports why. `InvalidSearchMessage` shows a message box through `Addin.Host.ShowMessageBox`, after it has set the status line, and that procedure has no error handler, so the message box does not appear for an invalid Find or Replace text. Opening, editing, scrolling and saving never read the field, which is why the add-in works as shipped. The other designer samples write `Set Me.Addin = Addin`, which is the correct form:
 
 ```tb
 Public Sub New(ByVal Addin As HexEditorAddin)
@@ -324,7 +326,7 @@ Two details are worth keeping:
 
 - **One class does the page.** `HexEditorDesigner.twin` holds the whole interface: the toolbar, the search panel, the scrolling and every event handler, in one file of over two thousand lines. A designer of this size is easier to keep in several classes, one for the page's parts and one for the viewport.
 - **The page is built with string concatenation.** The style sheet and the rows are long strings joined with `&`. A string kept in a resource file, or written once as a constant, is easier to read and to change.
-- **Debug output is always on.** `Trace` prints to the DEBUG CONSOLE with an error hidden by `On Error Resume Next`, and a constant `BUILD_ID` names the build. A shipped add-in prints only when a flag asks for it.
+- **Debug output is written for every call.** `Trace` is called throughout, under `On Error Resume Next`, and a constant `BUILD_ID` names the build. A shipped add-in prints only when a flag asks for it, and hides no error that way.
 - **The factory's slip,** described above.
 
 ## Where to go next

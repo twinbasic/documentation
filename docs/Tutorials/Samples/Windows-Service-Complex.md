@@ -132,7 +132,7 @@ TBSERVICE002 makes the same declaration with `CurrentComponentName` alone as the
 ### Where the sample is loose
 
 - **One event for everything.** The handlers of the pipe events, such as `NamedPipeServer_ClientConnected`, log `service_started` with a string that names the handler. The numbers and texts exist so that each event has a message of its own. Real code adds an entry to `Strings.json` for each thing it reports, such as `client_connected`, and logs that.
-- **Only one source is registered.** The form calls `RegisterEventLog("Application\TBSERVICE001")` after installing TBSERVICE001. Nothing registers the source of TBSERVICE002, so the Event Viewer has no message table to read for its entries. The handler of **Uninstall** for TBSERVICE001 calls `RegisterEventLog("Application\TBSERVICE002")`, which registers a source and removes none. A service that logs registers its source when it installs, and the installer for each service does so.
+- **Only one source is registered.** The form calls `RegisterEventLog("Application\TBSERVICE001")` after installing TBSERVICE001. Nothing registers the source of TBSERVICE002, and the registration is what points the Event Viewer at the EXE's message strings. The handler of **Uninstall** for TBSERVICE001 calls `RegisterEventLog("Application\TBSERVICE002")`, which registers a source and removes none. A service that logs registers its source when it installs, and the installer for each service does so.
 - **Nothing removes a registration.** The sample's **Uninstall** removes the service, and the event-log entries in the registry stay.
 
 ## A pipe server inside a service
@@ -187,7 +187,7 @@ End Select
 
 ### A stop request can arrive early
 
-`ChangeState` uses the `NamedPipeServer` field without looking at it. The field is set in `EntryPoint`, so a stop request that reaches the service before `EntryPoint` has set it, or after the start-up check described below failed, finds `Nothing` and raises an error. The sample works because that window is short. Real code guards the call:
+`ChangeState` uses the `NamedPipeServer` field without looking at it. The field is set in `EntryPoint`, so a stop request that reaches the service before `EntryPoint` has set it, or after the start-up check described below failed, finds `Nothing`, and a call on `Nothing` raises an error. The sample works because that window is short. Real code guards the call:
 
 ```tb
 Case vbServiceControlStop, vbServiceControlShutdown
