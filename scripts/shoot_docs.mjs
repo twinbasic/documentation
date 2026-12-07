@@ -102,6 +102,10 @@
 //   waynes     test/shots/waynes, WaynesShots: the CustomControls section's pictures of its
 //               controls on a form of the package, taken as the programs setup's are; a
 //               picture of several states or frames is several runs of the program in rows
+//   smp-<id>    the IDE's own samples that run as programs (0, 1, 1a, 1b, 6, 8, 17, 19, 20, 22), one
+//               setup each: the sample exported from the install, built in the IDE, run on a
+//               private desktop and its window taken (22 is run from the IDE: it needs
+//               administrator rights)
 //   xcalendar   test/shots/xcalendar, XCalendarShots, with the TWINSERV package xCalendar
 //               embedded as vbflexgrid's is: the xCalendar section's pictures of its control,
 //               taken as the programs setup's are
@@ -2044,6 +2048,16 @@ const SETUPS = {
     start: (run) => startPrograms(run, WAYNES_SHOTS),
     prepare: (run) => preparePrograms(run, "WaynesShots"),
   },
+  "smp-0": sampleSetup("0"),
+  "smp-1": sampleSetup("1"),
+  "smp-1a": sampleSetup("1a"),
+  "smp-1b": sampleSetup("1b"),
+  "smp-6": sampleSetup("6"),
+  "smp-8": sampleSetup("8"),
+  "smp-17": sampleSetup("17"),
+  "smp-19": sampleSetup("19"),
+  "smp-20": sampleSetup("20"),
+  "smp-22": sampleSetup("22"),
   tbide: { start: startTbIde, prepare: prepareTbIde, end: endBuilding },
   "tbide-sample10": { start: startTbIdeSample10, prepare: prepareTbIdeSample10 },
   addins: { start: startAddins, prepare: prepareAddins },
@@ -11724,7 +11738,7 @@ async function activated(desktop, hwnd, name) {
 // (a window being drawn can differ from one to the next); refused when a text of the window
 // holds the user name. With `active`, the window is made active first, and again whenever a
 // capture finds its caption drawn inactive.
-async function stableWindow(desktop, hwnd, name, file, flags = 2, { active = false } = {}) {
+async function stableWindow(desktop, hwnd, name, file, flags = 2, { active = false, once = false } = {}) {
   let last = null;
   if (active) await activated(desktop, hwnd, name);
   for (let i = 0; i < 8; i++) {
@@ -11739,7 +11753,7 @@ async function stableWindow(desktop, hwnd, name, file, flags = 2, { active = fal
       continue;
     }
     const png = readFileSync(file);
-    if (last?.equals(png)) return { info, picture: decodePng(png) };
+    if (once || last?.equals(png)) return { info, picture: decodePng(png) };
     last = png;
     await sleep(250);
   }
@@ -12395,6 +12409,279 @@ const waynesShots = [
     [0, 1, 2, 3, 4, 5].map((v) => `borderstyle:${v}`),
     3,
   ),
+];
+
+// ---- samples: running programs. The IDE's own sample projects that run as programs, each
+// taken as its author wrote it, never changed: the setup `smp-<id>` exports the sample from the
+// install, opens and builds it in the IDE as the programs setup does, starts the exe on a
+// private desktop and takes its window as the system draws it. The samples do not write the
+// signal files the other fixtures do, so each take finds the window itself and settles by what
+// it can see: the window is there, its capture is the same twice in a row (windowPicture), its
+// caption is drawn active, and after a click the picture has changed. A click is BM_CLICK posted
+// to the button's own window; a menu item is chosen as a keyboard user does (SC_KEYMENU, then
+// the arrow and Return keys posted to the form: the menu's loop reads them); a window of the
+// CustomControls package (Samples 6 and 8) draws its own buttons and reads the mouse from the
+// hardware, which a private desktop has none of, so those are taken as they open. The pictures
+// go to Tutorials/Samples/Images/Sample_<id>.png.
+
+const SAMPLE_OUT = (id) => `Tutorials/Samples/Images/Sample_${id}.png`;
+const WM_KEYDOWN = 0x100;
+const WM_CHANGEUISTATE = 0x127;
+const WM_NCACTIVATE = 0x86;
+const VK_RETURN = 0x0d;
+const VK_DOWN = 0x28;
+// UIS_SET (1) with UISF_HIDEFOCUS | UISF_HIDEACCEL (1 | 2) in the high word: the state of a
+// user of the mouse, as the vb setup's boxes are put in (no focus rectangle, no underlines)
+const MOUSE_USER_STATE = (3 << 16) | 1;
+
+function sampleSetup(id) {
+  return {
+    start: (run) => startSampleProgram(run, id),
+    prepare: id === "22" ? prepareSampleInIde : prepareSampleProgram,
+  };
+}
+
+async function startSampleProgram(run, id) {
+  run.step = "open";
+  run.signals = path.join(run.work, "signals");
+  mkdirSync(run.signals, { recursive: true });
+  say(run.name, `opening Sample ${id}`);
+  return run.lane.open(run.lane.exportSample(`Sample ${id}`));
+}
+
+async function prepareSampleProgram(run) {
+  const ctx = await preparePrograms(run, run.name);
+  // the desktop's DPI: a window of the IDE, which is per-monitor aware, says it
+  const dpis = (await desktopWindows(run.lane.desktop)).map((w) => w.dpi);
+  return { ...ctx, systemDpi: Math.max(96, ...dpis) };
+}
+
+// Sample 22's manifest asks for administrator rights, which a program started on a private desktop
+// is refused ("the requested operation requires elevation"): it is run from the IDE (F5) instead,
+// on the IDE's desktop, as the ListView picture's program is.
+async function prepareSampleInIde(run) {
+  run.step = "shoot";
+  const dpis = (await desktopWindows(run.lane.desktop)).map((w) => w.dpi);
+  return { c: run.c, ideDesktop: run.lane.desktop, signals: run.signals, systemDpi: Math.max(96, ...dpis) };
+}
+
+// Starts the sample's exe on the setup's desktop, runs `fn(program)`, and ends it.
+async function sampleProgram(ctx, fn) {
+  const program = await launchOnDesktop({
+    exe: ctx.exe.split("/").join("\\"),
+    desktop: ctx.desktop,
+    env: { ...process.env },
+  });
+  try {
+    return await fn(program);
+  } finally {
+    killTree(program.pid);
+    program.launcher.kill();
+    await Promise.race([program.exited, sleep(10000)]);
+  }
+}
+
+// The program's windows (the children of the visible ones too) once `find` finds what it looks for.
+async function sampleWait(desktop, pid, what, find, timeout = 30000) {
+  let found = null;
+  const ok = await waitFor(
+    null,
+    async () => {
+      const windows = (await desktopWindows(desktop, { children: true })).filter((w) => w.pid === pid);
+      found = find(windows);
+      return !!found;
+    },
+    { timeout, interval: 250 },
+  );
+  if (!ok) throw new Error(`${what} never appeared`);
+  return found;
+}
+
+// The program's form: a visible top-level window of a form's class that has a size.
+const formOf = (windows) =>
+  windows.find((w) => w.depth === 0 && w.visible && FORM_CLASS.test(w.class) && w.rect[2] > w.rect[0]);
+
+// The window's picture, as the page shows it: `window.picture` sized and scaled.
+const sampleShot = (p) => besideEachOther([p]);
+
+// A button of the form, by its caption, left to right when several have it.
+const buttonsOf = (windows, title) =>
+  windows
+    .filter((w) => w.depth === 1 && w.visible && w.class === "ThunderRT6CommandButton" && w.title === title)
+    .sort((a, b) => a.rect[0] - b.rect[0]);
+
+// A picture of the window that is not `before`, once it has stopped changing: what a click made.
+async function pictureAfter(ctx, w, name, file, before) {
+  let p = null;
+  const ok = await waitFor(
+    null,
+    async () => {
+      p = await sampleWindowPicture(ctx, w.hwnd, name, file);
+      return !p.picture.rgba.equals(before.picture.rgba);
+    },
+    { timeout: 20000, interval: 250 },
+  );
+  if (!ok) throw new Error(`the window of ${name} did not change after the click`);
+  return p;
+}
+
+// A message box of the sample, once its text starts as `text` says.
+const messageBoxOf = (windows, text) => {
+  const box = windows.find((w) => w.depth === 0 && w.visible && w.class === "#32770");
+  return box && windows.some((w) => w.depth === 1 && w.class === "Static" && text.test(w.title)) ? box : null;
+};
+
+// The box in the state of a user of the mouse, then its picture.
+async function boxShot(ctx, box, name, file) {
+  await postWindowMessage(ctx.desktop, box.hwnd, WM_CHANGEUISTATE, MOUSE_USER_STATE, 0);
+  return sampleShot(await sampleWindowPicture(ctx, box.hwnd, name, file));
+}
+
+// The window's picture, cropped to its visible frame, once its caption is drawn active: the
+// window is made the active one only when a capture finds it is not (activateWindow turns an
+// active window inactive now and then, so it is not called first). A window of a program that is
+// not DPI aware (a message box of Sample 1 or 17) is drawn by PrintWindow at 96 DPI in the top
+// left of a bitmap the size of the window on a display at 150%, the desktop scaling it only when
+// it shows it: the picture is that corner, the frame scaled down the same way.
+async function sampleWindowPicture(ctx, hwnd, name, file, { desktop = ctx.desktop, once = false } = {}) {
+  let last = null;
+  for (let i = 0; i < 30; i++) {
+    // the frame drawn as the active window's, as a window the user is working in has it
+    await postWindowMessage(desktop, hwnd, WM_NCACTIVATE, 1, 0);
+    // one capture at a time: the caption of a window on this desktop goes active and inactive of
+    // its own accord, so the captures that must be equal are the active ones, not necessarily in a row
+    const { info, picture } = await stableWindow(desktop, hwnd, name, file, 2, { once: true });
+    if (!info.active) {
+      await activateWindow(desktop, hwnd);
+      continue;
+    }
+    const png = readFileSync(file);
+    if (!once && !(last && png.equals(last))) {
+      last = png;
+      continue;
+    }
+    const f = Math.min(1, info.dpi / ctx.systemDpi);
+    const [l, t, r, b] = info.frame;
+    const box = [Math.floor(l * f), Math.floor(t * f), Math.ceil(r * f), Math.ceil(b * f)];
+    return { picture: crop(picture, box), dpi: info.dpi, frame: box, client: info.client };
+  }
+  throw new Error(`the window of ${name} did not stay active and unchanged`);
+}
+
+const sampleFile = (ctx, id) => {
+  const dir = path.join(ctx.signals, `sample-${id}`);
+  mkdirSync(dir, { recursive: true });
+  return path.join(dir, "window.png");
+};
+
+// Sample 1 and Sample 17: the message box the program opens first.
+const sampleBoxShot = (id, text) => ({
+  out: SAMPLE_OUT(id),
+  setup: `smp-${id}`,
+  once: true,
+  window: true,
+  take: (ctx) =>
+    sampleProgram(ctx, async (program) => {
+      const windows = await sampleWait(ctx.desktop, program.pid, `the box of Sample ${id}`, (ws) =>
+        messageBoxOf(ws, text) ? ws : null,
+      );
+      return boxShot(ctx, messageBoxOf(windows, text), `Sample ${id}`, sampleFile(ctx, id));
+    }),
+});
+
+// A sample whose first form is the picture, `actions` done to it first.
+const sampleFormShot = (id, actions = async () => {}) => ({
+  out: SAMPLE_OUT(id),
+  setup: `smp-${id}`,
+  once: true,
+  window: true,
+  take: (ctx) =>
+    sampleProgram(ctx, async (program) => {
+      const name = `Sample ${id}`;
+      const form = await sampleWait(ctx.desktop, program.pid, `the form of ${name}`, formOf);
+      const file = sampleFile(ctx, id);
+      return sampleShot(await actions(ctx, program, form, file));
+    }),
+});
+// the form as it opens
+const sampleOpened = (ctx, program, form, file) => sampleWindowPicture(ctx, form.hwnd, `Sample ${program.pid}`, file);
+
+// Sample 6's form shows the time and ticks every second, so no two captures are equal: it is taken
+// once, at whatever second the capture finds. Nothing else on it changes.
+const sampleClock = (ctx, _program, form, file) =>
+  sampleWindowPicture(ctx, form.hwnd, "Sample 6", file, { once: true });
+
+// Sample 20: both Populate buttons pressed, the tree and the list full of their data.
+async function samplePopulate(ctx, program, form, file) {
+  const name = "Sample 20";
+  const populate = async (index, before) => {
+    const windows = await sampleWait(ctx.desktop, program.pid, "the Populate buttons", (ws) =>
+      buttonsOf(ws, "Populate with data").length === 2 ? ws : null,
+    );
+    await postWindowMessage(ctx.desktop, buttonsOf(windows, "Populate with data")[index].hwnd, BM_CLICK, 0, 0);
+    return pictureAfter(ctx, form, name, file, before);
+  };
+  let p = await sampleWindowPicture(ctx, form.hwnd, name, file);
+  p = await populate(0, p);
+  return populate(1, p);
+}
+
+// Sample 19: the File menu's two items, as a keyboard user chooses them (Alt+F, Return; Alt+F,
+// Down, Return), which add a red and a blue child window.
+async function sampleMdiChildren(ctx, program, form, file) {
+  const name = "Sample 19";
+  const choose = async (down, child) => {
+    await postWindowMessage(ctx.desktop, form.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
+    if (!(await waitFor(null, () => openMenuWindow(ctx.desktop, program.pid), { timeout: 10000, interval: 100 }))) {
+      throw new Error("the File menu of Sample 19 did not open");
+    }
+    if (down) await postWindowMessage(ctx.desktop, form.hwnd, WM_KEYDOWN, VK_DOWN, 0);
+    await postWindowMessage(ctx.desktop, form.hwnd, WM_KEYDOWN, VK_RETURN, 0);
+    await sampleWait(ctx.desktop, program.pid, `the ${child} window`, (ws) =>
+      ws.find((w) => w.depth === 1 && w.visible && w.title === child),
+    );
+  };
+  await choose(false, "ChildRed");
+  await choose(true, "ChildBlue");
+  return sampleWindowPicture(ctx, form.hwnd, name, file);
+}
+
+// Sample 22: run from the IDE; its form as it opens. The form's buttons are never pressed.
+const sample22Shot = {
+  out: SAMPLE_OUT("22"),
+  setup: "smp-22",
+  once: true,
+  window: true,
+  async take(ctx) {
+    const { c } = ctx;
+    await startRun(c);
+    try {
+      const form = await waitFor(
+        null,
+        async () => (await desktopWindows(ctx.ideDesktop)).find((w) => w.visible && w.class === "ThunderFormDC"),
+        { timeout: 60000, interval: 250 },
+      );
+      if (!form) throw new Error("the form of Sample 22 never appeared");
+      return sampleShot(
+        await sampleWindowPicture(ctx, form.hwnd, "Sample 22", sampleFile(ctx, "22"), { desktop: ctx.ideDesktop }),
+      );
+    } finally {
+      await stopRun(c);
+    }
+  },
+};
+
+const sampleProgramShots = [
+  sampleFormShot("0", sampleOpened),
+  sampleBoxShot("1", /^Hello world!/),
+  sampleFormShot("1a", sampleOpened),
+  sampleFormShot("1b", sampleOpened),
+  sampleFormShot("6", sampleClock),
+  sampleFormShot("8", sampleOpened),
+  sampleBoxShot("17", /^Read record: 1,/),
+  sampleFormShot("19", sampleMdiChildren),
+  sampleFormShot("20", samplePopulate),
+  sample22Shot,
 ];
 
 // ---- xcalendar: test/shots/xcalendar, XCalendarShots, the xCalendar section's pictures of an
@@ -16780,6 +17067,7 @@ const SHOTS = [
   ...webView2Shots,
   ...cefShots,
   ...waynesShots,
+  ...sampleProgramShots,
   ...xCalendarShots,
   ...vbccrShots,
   ...comDlgShots,
@@ -16894,6 +17182,16 @@ const JOB_SECONDS = {
   webview2: 30,
   cef: 40,
   waynes: 90,
+  "smp-0": 45,
+  "smp-1": 40,
+  "smp-1a": 45,
+  "smp-1b": 45,
+  "smp-6": 45,
+  "smp-8": 45,
+  "smp-17": 40,
+  "smp-19": 50,
+  "smp-20": 50,
+  "smp-22": 50,
   xcalendar: 40,
   vbccr: 40,
   dialogs: 60,
