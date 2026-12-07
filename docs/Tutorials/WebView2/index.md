@@ -20,6 +20,6 @@ These tutorials demonstrate the most common patterns:
 - [JavaScript interop](JavaScript-Interop) -- the three bridges between BASIC and the page: host objects, messages, and scripted calls.
 - [Driving Monaco from twinBASIC](Driving-Monaco) -- a case study combining everything above: embed Microsoft's Monaco editor next to a live HTML preview pane.
 
-The complete sample code for the last four tutorials ships as *Sample 1a --- WebView2 Examples*, the card **WebView2 Examples** in the **Samples** section of the New-Project dialog.
+The complete sample code for the last four tutorials ships as *Sample 1a --- WebView2 Examples*, the card **WebView2 Examples** in the **Samples** section of the New-Project dialog. Its source is also in the [twinbasic/samples repository](https://github.com/twinbasic/samples/tree/main/Sample%201a.%20%20%20%20WebView2%20Examples).
 
 For the full set of members on the control itself, see the [**WebView2** class reference](../../tB/Packages/WebView2/WebView2/).

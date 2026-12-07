@@ -448,7 +448,7 @@ Addins for VB6 and VBA are not supported by the twinBASIC IDE. However, tB has i
 
 ![The New / Open Project dialog on its Samples section, scrolled to its end: twinBASIC IDE Addin (Sample 10) followed by its Chart, Monaco, ListView, VirtualListView, GlobalSearch and TODO Widgets demo variants, then the remaining samples down to OOP Inheritance Example (Animals).](Images/0e24eb5c-c9af-49a9-a908-03968b211554.png){:width="1002" height="728"} 
 
-twinBASIC supports **creating** addins for VBA. It's currently the only tool that supports creating these addins for 64bit Office using a language with 100% compatible syntax. See Sample 4 and Sample 5.
+twinBASIC supports **creating** addins for VBA. It's currently the only tool that supports creating these addins for 64bit Office using a language with 100% compatible syntax. See [Sample 4](https://github.com/twinbasic/samples/tree/main/Sample%204.%20%20%20%20MyVBEAddin%20%28NEW%20with%20ToolWindow%29) and [Sample 5](https://github.com/twinbasic/samples/tree/main/Sample%205.%20%20%20%20MyCOMAddin), whose sources are in the twinbasic/samples repository.
 
 There are two locations that the addins can be installed to. Each has a `win32` folder for 32-bit addins and a `win64` folder for 64-bit ones, and an addin goes in one of those: a DLL placed directly in `addins\` is not loaded.
 

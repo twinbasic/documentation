@@ -208,7 +208,7 @@ The full per-widget properties and methods are documented by each widget's home 
 
 ## Where the samples live
 
-The addin samples, 10 to 16 and 24 to 27, ship in the twinBASIC samples folder. They are the canonical reference for "how to use the package end-to-end" and are referenced throughout the per-class pages.
+The addin samples, 10 to 16 and 24 to 27, ship in the IDE's samples, and their sources are also in the [twinbasic/samples repository](https://github.com/twinbasic/samples). They are the canonical reference for "how to use the package end-to-end" and are referenced throughout the per-class pages.
 
 | Sample | Project | What it teaches |
 |--------|---------|-----------------|

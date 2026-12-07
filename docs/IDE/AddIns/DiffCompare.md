@@ -11,7 +11,7 @@ index:
 
 # Diff Compare
 
-Compares the text of two files side by side and marks what differs. The two files can be in the same project, or in projects open in two IDEs at once. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install. Its source is [Sample 26](../Starting/Samples#the-samples).
+Compares the text of two files side by side and marks what differs. The two files can be in the same project, or in projects open in two IDEs at once. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install. Its source is [Sample 26](https://github.com/twinbasic/samples/tree/main/Sample%2026.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20Diff%20Compare%29), in the twinbasic/samples repository.
 
 ## Comparing two files of one project
 
@@ -43,5 +43,5 @@ The comparison is the side-by-side difference view of the IDE's code editor. Bot
 ## See Also
 
 - [Add Ins](.) -- how add-ins are installed and loaded
-- [Samples](../Starting/Samples) -- Sample 26, the add-in's project
+- [Samples](../../../Tutorials/Samples/) -- Sample 26, the add-in's project
 - [Menus](../../Packages/tbIDE/Menus) -- the add-in API that adds commands to the IDE's menus
