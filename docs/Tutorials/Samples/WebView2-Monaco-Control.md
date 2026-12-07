@@ -11,7 +11,7 @@ permalink: /Tutorials/Samples/WebView2-Monaco-Control
 
 Sample 9 is an ActiveX control for other programs to host. Inside, it is the [**WebView2**](../../tB/Packages/WebView2/WebView2/) control showing the Monaco code editor, the editor of Visual Studio Code. Outside, it is a control with two events and two methods, which a program written in VBA, in VB6 or in another language puts on its form like a button or a text box. By the end of this page you know how a user control is made in twinBASIC, how its events and methods reach the host, how the page inside it calls back into the control's code, and how the control is built and registered.
 
-![Sample 9 in the code editor: the COMControl class with its events, WebView_Ready loading the Monaco page, and SetMonacoData and GetMonacoData.](Images/Sample_9.png){:width="818" height="586"}
+![Sample 9's control on an Access form: the Monaco editor shows the text SELECT * FROM customers, and the DevTools button is at its top right.](Images/Sample_9.png){:width="818" height="586"}
 
 The sample's folder is [Sample 9. ActiveX Control WebView2 + Monaco](https://github.com/twinbasic/samples/tree/main/Sample%209.%20%20%20%20ActiveX%20Control%20WebView2%20%2B%20Monaco) in the samples repository. To open it in the IDE, choose **New / Open Project**, then **Samples**, and double-click the card **ActiveX Control WebView2 + Monaco**; see [Samples](../../tB/IDE/Starting/Samples).
 

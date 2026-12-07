@@ -239,6 +239,16 @@ Private Function RunOnce(ByVal outFile As String) As String
     HostLog "RESULT SetMonacoData/GetMonacoData: " & IIf(okSetGet, "PASS", "FAIL (got '" & got & "')")
     okChange = PumpUntil(10, False, base)
     HostLog "RESULT MonacoContentChanged after SetMonacoData: " & IIf(okChange, "PASS", "FAIL") & " (count " & (gChanged - base) & ")"
+    ' A caller that wants a picture of the form puts hold.txt beside the output file: the form stays
+    ' as it is until release.txt appears (scripts/shoot_docs.mjs, setup sample9-access).
+    If Dir(Left$(gOut, InStrRev(gOut, "\")) & "hold.txt") <> "" Then
+        HostLog "SHOT held"
+        t = Timer
+        Do While Dir(Left$(gOut, InStrRev(gOut, "\")) & "release.txt") = "" And Timer - t < 180
+            DoEvents
+            Sleep 100
+        Loop
+    End If
     base = gChanged
     c.SetMonacoData "sql", "SELECT 2"
     okChange2 = PumpUntil(10, False, base)

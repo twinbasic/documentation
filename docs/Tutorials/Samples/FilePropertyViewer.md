@@ -11,7 +11,7 @@ permalink: /Tutorials/Samples/FilePropertyViewer
 
 Sample 8 is a small program that asks the user for a file and lists the file's properties in a grid: the size, the dates, and every other property that the Windows shell holds for it. It joins two packages. The [**FileProps**](../../tB/Packages/Contributed/FileProps/) package reads the properties. The [**WaynesGrid**](../../tB/Packages/CustomControls/WaynesGrid/) control of the CustomControls package shows them. By the end of this page you know how to put a virtual grid on a form, how to feed it with data that you do not copy into it, how a package that is embedded in a project is used, and what the code should do that the sample does not.
 
-![The FilePropertyViewer form as it opens: a Choose File button, an empty grid with the columns Property Name and Property Value, and a CLOSE button.](Images/Sample_8.png){:width="581" height="623"}
+![The FilePropertyViewer form open in the form designer: a title, a Choose File button, a grid with the columns Property Name and Property Value, and a CLOSE button.](Images/Sample_8.png){:width="581" height="623"}
 
 The sample's folder is [Sample 8. FilePropertyViewer (CustomControls)](https://github.com/twinbasic/samples/tree/main/Sample%208.%20%20%20%20FilePropertyViewer%20%28CustomControls%29) in the samples repository. To open it in the IDE, choose **New / Open Project**, then **Samples**, and double-click the card **FilePropertyViewer (CustomControls)**; see [Samples](../../tB/IDE/Starting/Samples).
 

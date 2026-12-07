@@ -212,8 +212,10 @@ async function accessBoxes(desktop, pid) {
  * but what the launcher's lease ends with it.
  */
 export class VbaSession {
-  constructor({ pollMs = 1000 } = {}) {
+  constructor({ pollMs = 1000, desktop = null } = {}) {
     this.pollMs = pollMs;
+    // a desktop the caller leased: Access goes on it, and the session leases none of its own
+    this.desktop = desktop;
     this.run = null;
     this.dir = null;
     this.jobs = 0;
@@ -235,6 +237,7 @@ export class VbaSession {
       exe: POWERSHELL,
       args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(DRIVER, "utf16le").toString("base64")],
       tag: "errors vba64",
+      desktop: this.desktop ?? undefined,
       env: { ...process.env, ERRORS_VBA_DIR: this.dir },
     });
     this.exited = false;

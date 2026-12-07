@@ -199,6 +199,7 @@
 // and what the program draws itself is the fixture's own text (see programShot).
 
 import {
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -300,6 +301,15 @@ import { QUIET_CSS } from "./svgshot/capture.mjs";
 import { useSubsetCache } from "./svgshot/fonts.mjs";
 import { holdsUserName, judgeSvg, sameSvgAs, sameWhy } from "./svgshot/keep.mjs";
 import { stageProject, unpackProject } from "./lib/tb-project.mjs";
+import {
+  buildSampleWin64,
+  registryDiff,
+  restoreRegistry,
+  sampleRegistry,
+  unregisterBuilt,
+} from "./lib/sample-host.mjs";
+import { findAccess64, VbaSession } from "./lib/vba.mjs";
+import { judge, mainCheckout } from "./vba_host_test.mjs";
 import { embeddedPackages } from "./lib/example-batches.mjs";
 import { downloadPackage } from "../indexer/lib/twinserv-client.mjs";
 import { holdLlvmCache } from "./lib/tb-llvm-cache.mjs";
@@ -1963,7 +1973,7 @@ async function clearUserFromConsole(c) {
 const SETUPS = {
   help: { port: true, start: startHelp, prepare: prepareHelp },
   "global-search": { start: startGlobalSearch, prepare: prepareGlobalSearch },
-  sample6: { start: startSample6, prepare: prepareSample },
+  sample6: { start: startSample6, prepare: prepareWithDesigners },
   designer: { start: startDesigner, prepare: prepareDesigner },
   forms: { start: (run) => startDesigner(run, { addin: false }), prepare: prepareWithDesigners },
   "forms-chapter": { start: startFormsChapter, prepare: prepareFormsChapter },
@@ -2005,6 +2015,13 @@ const SETUPS = {
   customcontrols: { start: startCustomControls, prepare: prepareWithDesigners },
   code: { start: startCode, prepare: prepareSample },
   sample9: { start: startSample9, prepare: prepareSample },
+  "sample9-access": {
+    noPage: true,
+    start: startSample9Access,
+    prepare: prepareSample9Access,
+    closing: closingSample9Access,
+  },
+  sample8: { start: startSampleN(8), prepare: prepareWithDesigners },
   sample2: { start: startSampleN(2), prepare: prepareSample },
   sample3: { start: startSampleN(3), prepare: prepareSample },
   sample4: { start: startSampleN(4), prepare: prepareSample },
@@ -2066,8 +2083,6 @@ const SETUPS = {
   "smp-1": sampleSetup("1"),
   "smp-1a": sampleSetup("1a"),
   "smp-1b": sampleSetup("1b"),
-  "smp-6": sampleSetup("6"),
-  "smp-8": sampleSetup("8"),
   "smp-17": sampleSetup("17"),
   "smp-19": sampleSetup("19"),
   "smp-20": sampleSetup("20"),
@@ -8860,7 +8875,9 @@ const SAMPLE_IDE_PROJECT = {
   3: "MyTestLibraryProject",
   4: "myToolWindowProject",
   5: "MyCOMAddin",
+  6: "CustomControlsExampleForms",
   7: "ExamplePackage",
+  8: "FilePropertyViewer",
   9: "NewProject",
   18: "tbLibDeflate",
   21: "tbServiceTest1",
@@ -9026,6 +9043,192 @@ function sampleRunShot(id, part, { run, ready, width = 1700, height = 1000, cons
   };
 }
 
+// Samples 6 and 8: the sample's first form open in the form designer, alone in the editor, which is
+// sized to hold the form. The forms are drawn by the CustomControls package, and the designer
+// draws them as they are built: no program runs, so the picture is the same every time.
+function sampleDesignerShot(id, setup, file, size) {
+  return {
+    out: SAMPLE_IDE_OUT(id),
+    setup,
+    async take({ c }) {
+      await resetUi(c);
+      await openFile(c, `/${SAMPLE_IDE_PROJECT[id]}/Sources/${file}`);
+      await designerShown(c);
+      await closeTabs(c, [file], { discard: true });
+      for (const panel of DOCKED_BESIDE_EDITOR) await undock(c, panel);
+      const { width, height } = await fitPage(c, editorPanelRect, size);
+      return atSize(c, width, height, async () => {
+        const box = await settledBox(c, editorPanelRect);
+        await designerShown(c);
+        return capture(c, `Sample_${id}`, snapOut(box, width, height), { away: () => parkMouse(c) });
+      });
+    },
+  };
+}
+
+const sampleDesignerShots = [
+  sampleDesignerShot(6, "sample6", "HelloWorld.tbform", { width: 700, height: 520 }),
+  sampleDesignerShot(8, "sample8", "FilePropertiesForm.tbform", { width: 760, height: 740 }),
+];
+
+// ---- Sample 9 hosted in Access (setup sample9-access): the control on an Access form, its editor
+// showing SELECT * FROM customers, as the page's "Hosting the control in Access" describes. It
+// reuses scripts/vba_host_test.mjs's pieces: the win64 build and its registration
+// (lib/sample-host.mjs), the form Access saved (test/vba-host/Sample9Form.txt), the module that
+// loads it, waits for the control's events and sets the text (test/vba-host/Sample9.bas, held
+// open by a hold.txt until a release.txt appears), and VbaSession, which runs Access on the
+// setup's own private desktop. The build registers the control for the current user; the setup
+// unregisters it before it ends and checks that the registry holds what it held before.
+
+const SAMPLE9_FOLDER = (run) => path.join(run.work, "sample9");
+
+async function startSample9Access(run) {
+  run.step = "open";
+  const access = findAccess64();
+  if (!access) throw new Error("no 64-bit Access: the picture of Sample 9 hosted in Access needs it");
+  const dir = path.join(mainCheckout(), ".claude", "vba-host");
+  if (!existsSync(dir)) throw new Error(`${dir}, the Trusted Location the Access test uses, does not exist`);
+  run.accessDir = dir;
+  // none of Sample 9's keys is there now (a template's NewProject.MyClass may be): the build adds them,
+  // and the unregistration must take them away again
+  run.registryBefore = sampleRegistry();
+  if (/myMonacoControl|EAEAEAEA/i.test(run.registryBefore["64"] + run.registryBefore["32"])) {
+    throw new Error("keys of Sample 9 are in HKCU before the build");
+  }
+  const tree = run.lane.exportSample("Sample 9");
+  run.dataDir = path.join(tmpdir(), `tb-sample9-data-${process.pid}-${run.slot.slot}`);
+  say(run.name, "building Sample 9 for win64 (registers it for the current user)");
+  run.built = buildSampleWin64({ tree, work: SAMPLE9_FOLDER(run), ide, dataDir: run.dataDir });
+  return { dialogs: [] };
+}
+
+async function prepareSample9Access(run) {
+  run.step = "shoot";
+  return { c: run.c, run, desktop: run.lane.desktop };
+}
+
+// Before the setup's desktop goes back: Sample 9 unregistered, anything the unregistration
+// removed that was there before put back, and the registry compared with what it was.
+async function closingSample9Access(run) {
+  let failure = null;
+  try {
+    if (run.built) {
+      const code = await unregisterBuilt(run.built, run.lane.desktop);
+      say(run.name, `regsvr32 /u exited ${code}`);
+    }
+  } catch (e) {
+    failure = e;
+  }
+  rmSync(run.dataDir ?? "", { recursive: true, force: true });
+  if (run.registryBefore) {
+    let diff = registryDiff(run.registryBefore, sampleRegistry());
+    if (diff.some((l) => l.includes(" - "))) {
+      restoreRegistry(run.registryBefore);
+      diff = registryDiff(run.registryBefore, sampleRegistry());
+    }
+    say(
+      run.name,
+      `registry keys of NewProject.* and {EAEAEAEA-...}, before against after: ${diff.length} lines differ`,
+    );
+    if (diff.length) failure ??= new Error(`the registry is not as it was: ${diff.join("; ")}`);
+  }
+  if (failure) throw failure;
+}
+
+const gitConfig = (key) => {
+  const r = spawnSync("git", ["config", key], { encoding: "utf8", windowsHide: true });
+  return r.status === 0 ? r.stdout.trim() : "";
+};
+
+// The picture of Access's form: the document area above the record bar, as wide as the control and
+// a margin of the form's ground, which holds the form
+// and nothing of the title bar, ribbon or navigation pane (the title bar can show the signed-in
+// Office account). A text of any window of Access that holds the Windows user name, git's
+// user.name or user.email refuses the picture.
+async function sample9AccessPicture(ctx) {
+  const { run, desktop } = ctx;
+  const dir = SAMPLE9_FOLDER(run);
+  const job = path.join(dir, "job");
+  rmSync(job, { recursive: true, force: true });
+  mkdirSync(job, { recursive: true });
+  copyFileSync(path.join(REPO_ROOT, "test", "vba-host", "Sample9Form.txt"), path.join(job, "form-fixture.txt"));
+  writeFileSync(path.join(job, "hold.txt"), "");
+  const database = path.join(run.accessDir, `Sample9Shot-${run.slot.slot}.accdb`);
+  rmSync(database, { force: true });
+  const module = readFileSync(path.join(REPO_ROOT, "test", "vba-host", "Sample9.bas"), "latin1");
+  const session = new VbaSession({ desktop });
+  const outFile = path.join(job, "out.txt");
+  const lines = () => (existsSync(outFile) ? readFileSync(outFile, "latin1") : "");
+  let picture;
+  let result;
+  const running = session.runDatabase(job, {
+    mode: "new",
+    database,
+    modules: { "HostTest.bas": module },
+    procedure: "RunTest",
+    save: ["HostTest"],
+    security: 2,
+    timeoutMs: 240000,
+    dismiss: /WebView2 Runtime Error/,
+  });
+  try {
+    const held = await waitFor(
+      null,
+      async () => /^SHOT held/m.test(lines()) || /^RESULT .*FAIL|^RESULT error/m.test(lines()),
+      { timeout: 200000, interval: 1000 },
+    );
+    if (!held || !/^SHOT held/m.test(lines())) throw new Error(`Access never held the form:\n${lines()}`);
+    const text = lines();
+    if (!/RESULT SetMonacoData\/GetMonacoData: PASS/.test(text)) throw new Error(`the editor was not set:\n${text}`);
+    const windows = await desktopWindows(desktop, { children: true });
+    const main = windows.find((w) => w.depth === 0 && w.visible && w.class === "OMain");
+    if (!main) throw new Error("Access has no main window on the desktop");
+    const mine = windows.filter((w) => w.pid === main.pid);
+    const box = mine.find((w) => w.depth === 0 && w.visible && w.class === "#32770");
+    if (box) throw new Error(`a box is open over the form: ${box.title}`);
+    const mdi = mine.find((w) => w.class === "MDIClient");
+    const bar = mine.find((w) => w.class === "NetUINativeHWNDHost" && w.title === "RecNavHost");
+    const form = mine.find((w) => w.class === "OForm" && w.title === "frmHostTest");
+    const control = mine.find((w) => w.class === "ThunderRT6UserControlDC");
+    if (!mdi || !bar || !form || !control) {
+      throw new Error("Access's window has no form, control, document area or record bar");
+    }
+    const name = "Sample 9 in Access";
+    const file = path.join(job, "access.png");
+    const { info, picture: whole } = await stableWindow(desktop, main.hwnd, name, file, 2);
+    const words = [gitConfig("user.name"), gitConfig("user.email")].filter(Boolean);
+    const all = [...info.texts, ...mine.map((w) => w.title)].join("\n").toLowerCase();
+    for (const word of words) {
+      if (all.includes(word.toLowerCase())) throw new Error("a window of Access holds git's user.name or user.email");
+    }
+    const [l, t] = main.rect;
+    const box2 = [mdi.rect[0] - l, mdi.rect[1] - t, Math.min(mdi.rect[2], control.rect[2] + 12) - l, bar.rect[1] - t];
+    picture = { picture: crop(whole, box2), dpi: info.dpi };
+  } finally {
+    writeFileSync(path.join(job, "release.txt"), "");
+    try {
+      result = await running;
+    } finally {
+      await session.close();
+      rmSync(database, { force: true });
+      rmSync(database.replace(/\.accdb$/, ".laccdb"), { force: true });
+    }
+  }
+  const verdict = judge(result.lines);
+  if (!verdict.passed || result.result !== "ran") {
+    throw new Error(`the Access run did not pass (${result.result}): ${result.lines.join(" | ")}`);
+  }
+  return sampleShot(picture);
+}
+
+const sample9AccessShot = {
+  out: SAMPLE_IDE_OUT(9),
+  setup: "sample9-access",
+  once: true,
+  window: true,
+  take: sample9AccessPicture,
+};
+
 const sampleIdeShots = [
   // the Declare statements, the structure they fill and the calls that fill it
   sampleCodeShot(2, { width: 1700 }, [
@@ -9049,12 +9252,6 @@ const sampleIdeShots = [
   sampleCodeShot(7, { height: 600 }, [
     { file: "HelloWorldClass.twin", first: '[ClassId("EAEAEAEA', last: "End Class" },
     { file: "HelloWorldModule.twin", first: "Module HelloWorldModule", last: "End Module" },
-  ]),
-  // an ActiveX control that hosts a WebView2: its class, how it starts the page, what it exposes
-  sampleCodeShot(9, { height: 1100 }, [
-    { file: "myMonacoControl.twin", first: "[COMControl]", last: "Public Event MonacoReady()" },
-    { file: "myMonacoControl.twin", first: "Private Sub WebView_Ready()", last: "End Sub" },
-    { file: "myMonacoControl.twin", first: "Public Sub SetMonacoData", last: "End Function" },
   ]),
   // Start: the static library's import and first declarations, and what Main prints
   sampleRunShot(
@@ -12902,11 +13099,6 @@ const sampleFormShot = (id, actions = async () => {}) => ({
 // the form as it opens
 const sampleOpened = (ctx, program, form, file) => sampleWindowPicture(ctx, form.hwnd, `Sample ${program.pid}`, file);
 
-// Sample 6's form shows the time and ticks every second, so no two captures are equal: it is taken
-// once, at whatever second the capture finds. Nothing else on it changes.
-const sampleClock = (ctx, _program, form, file) =>
-  sampleWindowPicture(ctx, form.hwnd, "Sample 6", file, { once: true });
-
 // Sample 20: both Populate buttons pressed, the tree and the list full of their data.
 async function samplePopulate(ctx, program, form, file) {
   const name = "Sample 20";
@@ -12972,8 +13164,6 @@ const sampleProgramShots = [
   sampleBoxShot("1", /^Hello world!/),
   sampleFormShot("1a", sampleOpened),
   sampleFormShot("1b", sampleOpened),
-  sampleFormShot("6", sampleClock),
-  sampleFormShot("8", sampleOpened),
   sampleBoxShot("17", /^Read record: 1,/),
   sampleFormShot("19", sampleMdiChildren),
   sampleFormShot("20", samplePopulate),
@@ -17627,6 +17817,8 @@ const SHOTS = [
   ...codeShots,
   ...sample9Shots,
   ...sampleIdeShots,
+  ...sampleDesignerShots,
+  sample9AccessShot,
   featureMapShot,
   tourShot,
   ...codeChapterShots,
@@ -17742,6 +17934,8 @@ const JOB_SECONDS = {
   "customcontrols-3": 35,
   code: 33,
   sample9: 25,
+  sample8: 25,
+  "sample9-access": 90,
   sample2: 20,
   sample3: 20,
   sample4: 20,
@@ -17773,8 +17967,6 @@ const JOB_SECONDS = {
   "smp-1": 40,
   "smp-1a": 45,
   "smp-1b": 45,
-  "smp-6": 45,
-  "smp-8": 45,
   "smp-17": 40,
   "smp-19": 50,
   "smp-20": 50,
