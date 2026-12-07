@@ -2,7 +2,7 @@
 title: JavaScript interop
 parent: CEF
 grand_parent: Tutorials
-nav_order: 6
+nav_order: 5
 permalink: /Tutorials/CEF/JavaScript-Interop
 ---
 
@@ -144,6 +144,6 @@ See the [Re-entrancy tutorial](Re-entrancy) for the full picture.
 ## Where next
 
 - [Hosting local web assets](Hosting-Local-Web-Assets) -- bundle and serve the JavaScript that talks to the host.
-- [Driving Monaco from twinBASIC](Driving-Monaco) -- a full case study using both bridges.
+- [The Monaco editor form of Sample 1b](../Samples/CEF-Examples#the-monaco-editor-form) -- a full case study using both bridges.
 - [Re-entrancy](Re-entrancy) -- the deeper story behind synchronous vs. asynchronous calls.
 - [CefBrowser reference](../../tB/Packages/CEF/CefBrowser/) -- every property, method, and event.

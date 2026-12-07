@@ -780,8 +780,8 @@ it. Run `book.bat` and look at the page.
 A diagram is a Graphviz `.dot` file. Put it in `docs/assets/images/dot/` if more than one page uses it, or in the `Images/` folder beside the page if only one does. The build renders an `.svg` next to it, inlines that into the page, and gives it the zoom and export controls. Commit both files.
 
 ```
-docs/Tutorials/CEF/Images/MonacoArchitecture.dot     <-- you write this
-docs/Tutorials/CEF/Images/MonacoArchitecture.svg     <-- the build writes this
+docs/Tutorials/Samples/Images/CEF-MonacoArchitecture.dot     <-- you write this
+docs/Tutorials/Samples/Images/CEF-MonacoArchitecture.svg     <-- the build writes this
 ```
 
 **Reference the `.svg`, never the `.dot`**, and use the markdown image form rather
@@ -790,10 +790,10 @@ than a raw `<img>` tag, as under [Images](#images) below:
 ```markdown
 ![A twinBASIC form holding two CefBrowser controls. The left one hosts the Monaco
 editor and posts the edited HTML to a handler in twinBASIC code, which passes it to
-the right control to render as a preview.](Images/MonacoArchitecture.svg)
+the right control to render as a preview.](Images/CEF-MonacoArchitecture.svg)
 ```
 
-Copy the `node`, `edge` and `graph` blocks from an existing diagram of the same kind, which name the font, and let the build measure it: `docs/Tutorials/CEF/Images/MonacoArchitecture.dot` for one belonging to a page, `docs/assets/images/dot/toolchain-overview.dot` for a shared one. They differ in node `margin` --- `0.16,0.09` against `0.12,0.06`. Nothing special is needed for Inter: `builder/dot-metrics.mjs` installs its real widths into Graphviz before layout, and `check.bat` asserts that nothing overflowed.
+Copy the `node`, `edge` and `graph` blocks from an existing diagram of the same kind, which name the font, and let the build measure it: `docs/Tutorials/Samples/Images/CEF-MonacoArchitecture.dot` for one belonging to a page, `docs/assets/images/dot/toolchain-overview.dot` for a shared one. They differ in node `margin` --- `0.16,0.09` against `0.12,0.06`. Nothing special is needed for Inter: `builder/dot-metrics.mjs` installs its real widths into Graphviz before layout, and `check.bat` asserts that nothing overflowed.
 
 Leave node text alone: it is dark against each node's light fill in both themes. Only the cluster and edge labels follow the page's text colour, because they sit on the page background. A diagram needs alt text like any other image. The whole diagram gets one accessible name, so describe what it shows, not what shapes it contains, and never `![Diagram]`. What [Images](#images) says about alt text applies here.
 

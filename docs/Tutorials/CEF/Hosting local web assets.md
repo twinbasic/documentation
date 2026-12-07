@@ -2,7 +2,7 @@
 title: Hosting local web assets
 parent: CEF
 grand_parent: Tutorials
-nav_order: 5
+nav_order: 4
 permalink: /Tutorials/CEF/Hosting-Local-Web-Assets
 ---
 
@@ -136,5 +136,5 @@ The browser keeps cached assets until a hard reload, so a navigation that hits t
 ## Where next
 
 - [JavaScript interop](JavaScript-Interop) -- how a hosted page exchanges values and method calls with the BASIC application.
-- [Driving Monaco from twinBASIC](Driving-Monaco) -- a full case study built on top of this pattern.
+- [The Monaco editor form of Sample 1b](../Samples/CEF-Examples#the-monaco-editor-form) -- a full case study built on top of this pattern.
 - [SetVirtualHostNameToFolderMapping](../../tB/Packages/CEF/CefBrowser/#setvirtualhostnametofoldermapping) -- full reference.

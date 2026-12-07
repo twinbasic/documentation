@@ -2,7 +2,7 @@
 title: Hosting local web assets
 parent: WebView2
 grand_parent: Tutorials
-nav_order: 5
+nav_order: 4
 permalink: /Tutorials/WebView2/Hosting-Local-Web-Assets
 ---
 
@@ -124,5 +124,5 @@ Once deployed, the application can launch DevTools ([**OpenDevToolsWindow**](../
 ## Where next
 
 - [JavaScript interop](JavaScript-Interop) -- how a hosted page exchanges values and method calls with the BASIC application.
-- [Driving Monaco from twinBASIC](Driving-Monaco) -- a full case study built on top of this pattern.
+- [The Monaco editor form of Sample 1a](../Samples/WebView2-Examples#the-monaco-editor-form) -- a full case study built on top of this pattern.
 - [SetVirtualHostNameToFolderMapping](../../tB/Packages/WebView2/WebView2/#setvirtualhostnametofoldermapping) -- full reference.

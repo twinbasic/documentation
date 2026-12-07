@@ -5,7 +5,7 @@
 ' differs is this one.
 '
 ' Why a template of its own, rather than one more block in the shared stage:
-' Tutorials/CEF/Building a browser shell.md and its WebView2 twin are the same
+' Tutorials/Samples/CEF-Examples.md and its WebView2 twin are the same
 ' application written against two different browser controls, and both say
 ' "Drop a control onto a Form and rename it `WebView`". One name, two types, on
 ' pages that would otherwise share a project -- so no single stage set can

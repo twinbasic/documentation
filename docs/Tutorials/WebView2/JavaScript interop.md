@@ -2,7 +2,7 @@
 title: JavaScript interop
 parent: WebView2
 grand_parent: Tutorials
-nav_order: 6
+nav_order: 5
 permalink: /Tutorials/WebView2/JavaScript-Interop
 ---
 
@@ -166,6 +166,6 @@ The full discussion lives in the [Re-entrancy tutorial](Re-entrancy); the short 
 ## Where next
 
 - [Hosting local web assets](Hosting-Local-Web-Assets) -- bundle and serve the JavaScript that talks to the host.
-- [Driving Monaco from twinBASIC](Driving-Monaco) -- a full case study using all three bridges.
+- [The Monaco editor form of Sample 1a](../Samples/WebView2-Examples#the-monaco-editor-form) -- a full case study using all three bridges.
 - [Re-entrancy](Re-entrancy) -- the deeper story behind **UseDeferredInvoke**.
 - [WebView2 reference](../../tB/Packages/WebView2/WebView2/) -- every property, method, and event.

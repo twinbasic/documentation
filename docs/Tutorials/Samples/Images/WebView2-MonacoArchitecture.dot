@@ -1,12 +1,9 @@
-// Source for MonacoArchitecture.svg, beside the page that uses it. The SVG
+// Source for WebView2-MonacoArchitecture.svg, beside the page that uses it. The SVG
 // is a build artifact: tbdocs regenerates it whenever this file is newer.
-//
-// Graphviz has no font machinery and would otherwise measure these labels
-// with Times; builder/dot-metrics.mjs installs Inter's real widths before
-// layout, and scripts/check_dot_fit.mjs asserts afterwards that no label
-// outgrew its box. See WIP.Typography.md, "Diagrams".
+// See the CEF twin's source for why Inter's metrics have to be installed
+// before layout, and WIP.Typography.md, "Diagrams", for the mechanism.
 
-digraph cef_monaco {
+digraph wv2_monaco {
     rankdir=LR
     bgcolor="transparent"
     nodesep=0.35
@@ -41,9 +38,9 @@ digraph cef_monaco {
         margin=14
         label="twinBASIC form"
 
-        WEBVIEW [label=<<B>WebView</B><BR/><I>CefBrowser hosting Monaco editor</I>>]
+        WEBVIEW [label=<<B>WebView</B><BR/><I>Monaco editor</I>>]
         HANDLER [label=<JsMessage handler<BR/><I>(twinBASIC code)</I>>]
-        PREVIEW [label=<<B>WebViewPreview</B><BR/><I>CefBrowser hosting HTML preview</I>>]
+        PREVIEW [label=<<B>WebViewPreview</B><BR/><I>HTML preview</I>>]
 
         WEBVIEW -> HANDLER [label="postMessage(html)"]
         HANDLER -> PREVIEW [label="NavigateToString(html)"]

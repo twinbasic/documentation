@@ -6,8 +6,8 @@
 //
 // Sources are found anywhere under `<srcRoot>` rather than in one fixed
 // folder, so a diagram can sit beside the page that uses it --
-// `docs/Tutorials/CEF/Images/MonacoArchitecture.dot` next to
-// `Driving Monaco.md` -- the way the rest of the tree is already
+// `docs/Tutorials/Samples/Images/CEF-MonacoArchitecture.dot` next to
+// `CEF-Examples.md` -- the way the rest of the tree is already
 // organised. `**/*.dot` in _config.yml's exclude list is depth-
 // independent, so a source is never published wherever it lives.
 //

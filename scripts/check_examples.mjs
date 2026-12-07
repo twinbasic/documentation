@@ -345,8 +345,10 @@ function defaultProject(rel) {
   // control on a form and name it `WebView` -- one a CefBrowser, one a WebView2
   // -- so the pages cannot share a project, and the split is by path because
   // the control a page means is what the page is about.
-  if (/^(Tutorials|Reference\/Built-In)\/CEF\//.test(rel)) return "cef";
-  if (/^(Tutorials|Reference\/Built-In)\/WebView2\//.test(rel)) return "webview2";
+  // The two sample tours follow the control they are about, as the tutorials do.
+  if (/^(Tutorials|Reference\/Built-In)\/CEF\//.test(rel) || rel === "Tutorials/Samples/CEF-Examples.md") return "cef";
+  if (/^(Tutorials|Reference\/Built-In)\/WebView2\//.test(rel) || rel === "Tutorials/Samples/WebView2-Examples.md")
+    return "webview2";
   if (/^Reference\/Built-In\//.test(rel)) return "packages";
   // A contributed package's page: a project referencing that package alone,
   // embedded in it (fetchEmbedded).

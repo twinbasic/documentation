@@ -89,5 +89,5 @@ If you prefer to start with a sample, Sample 1b is available in the new-project 
 ## Where next
 
 - [Customize the UserDataFolder](Customize-UserDataFolder) -- relocate the user-profile folder for Office add-ins, kiosks, or portable installs.
-- [Building a browser shell](Building-A-Browser-Shell) -- back / forward / reload / zoom / PDF.
+- [Sample 1b: Chromium Embedded Framework Examples](../Samples/CEF-Examples) -- a tour of the sample, including its browser shell (back / forward / reload / zoom / PDF).
 - [Re-entrancy](Re-entrancy) -- what the package protects you from and the one place you still have to think about.

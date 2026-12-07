@@ -51,7 +51,6 @@ Beyond the control itself, the package exposes a small set of wrapper objects th
 - [Getting started](../../../Tutorials/WebView2/Getting-Started) -- adding the package references and dropping a control onto a form
 - [Customize the UserDataFolder](../../../Tutorials/WebView2/Customize-UserDataFolder) -- relocating the runtime's working folder for hosted scenarios (Office add-ins, kiosk installs)
 - [Re-entrancy](../../../Tutorials/WebView2/Re-entrancy) -- what the control's deferred-event machinery handles automatically, and the **AddObject** synchronous-vs-deferred trade-off
-- [Building a browser shell](../../../Tutorials/WebView2/Building-A-Browser-Shell) -- address bar, back / forward / reload, zoom, PDF export
 - [Hosting local web assets](../../../Tutorials/WebView2/Hosting-Local-Web-Assets) -- serve HTML / JS / CSS from a project resource folder, without an HTTP server
 - [JavaScript interop](../../../Tutorials/WebView2/JavaScript-Interop) -- the three bridges between BASIC and the page: host objects, messages, and scripted calls
-- [Driving Monaco from twinBASIC](../../../Tutorials/WebView2/Driving-Monaco) -- case study combining everything above
+- [Sample 1a: WebView2 Examples](../../../Tutorials/Samples/WebView2-Examples) -- a tour of the sample: a browser shell (address bar, back / forward / reload, zoom, PDF export), a local web app, the Monaco editor with a live preview, and a Markdown viewer
