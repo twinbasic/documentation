@@ -142,6 +142,7 @@ for contributors.
 - **`shoot_docs.mjs` and WIP.Screenshots.md** hold the states the screenshots already set up,
   which are often the quickest way to reach a dialog. A new picture is a new shot there, taken
   in both themes; never make a picture by hand.
+- **The sample projects are published at https://github.com/twinbasic/samples**: one folder per sample, named as the install's `projects` folder names it (`Sample 6.    CustomControls`, four spaces after the dot), holding the `.twinproj` and an exported `src/` tree. On 2026-12-07 every `.twinproj` there was byte-identical to BETA 1052's. The samples' pages are the sample tutorials, `docs/Tutorials/Samples/` (a landing page with the list of the samples and each sample's folder, a page for each sample), and the IDE's side of the samples (opening, build paths, what a sample needs before it runs) is `docs/IDE/Starting/Samples.md`. The repository's own README was made from the old form of that page and can differ from it. To check the match again after a new BETA, compare `git hash-object` of each install `projectsSample**.twinproj` with the blob sha of the same file in `gh api "repos/twinbasic/samples/git/trees/main?recursive=1"`. A sample that differs changed in the build: the pages and the repository may disagree until the repository is updated, so check that sample's page against the install (`node scripts/impexp.mjs export`), not the repository.
 - The kit `.claude/scratch/ide-docs/ide-driving-survey.md` (gitignored)
   maps the debugger, Settings and Export internals.
 
