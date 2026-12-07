@@ -11,7 +11,7 @@ permalink: /Tutorials/Samples/CustomControls
 
 Sample 6 is a tour of the controls of the [CustomControls package](../../tB/Packages/CustomControls/): ten forms, each of which opens the next. Each form shows one part of what the controls can do: anchoring and docking, borders and corners, gradient fills, text rendering, a data grid, a slider and text boxes. Nearly all of the sample is design work, done in the form designer, and the code is a few lines to a form. By the end of this page you know what each of the controls offers, which properties produce each effect, and where to look in a form to see how it is set.
 
-![The first CustomControls form, "HelloWorld from twinBASIC!", running: the date and time, a greeting, and hexagonal NEXT and CLOSE buttons.](Images/Sample_6.png){:width="700" height="517"}
+![The first CustomControls form, "HelloWorld from twinBASIC!", running: the date and time, a greeting, and hexagonal NEXT and CLOSE buttons.](Images/Sample_6.png){:width="480" height="344"}
 
 The sample's folder is [Sample 6. CustomControls](https://github.com/twinbasic/samples/tree/main/Sample%206.%20%20%20%20CustomControls) in the samples repository. To open it in the IDE, choose **New / Open Project**, then **Samples**, and double-click the card **CustomControls**; see [Samples](../../tB/IDE/Starting/Samples).
 

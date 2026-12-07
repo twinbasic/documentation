@@ -4634,11 +4634,9 @@
     "Tutorials/Samples/Images/Sample_5.png": {
       "build": 1052
     },
-    "Tutorials/Samples/Images/Sample_6.light.png": {
-      "build": 1052
-    },
     "Tutorials/Samples/Images/Sample_6.png": {
-      "build": 1052
+      "build": 1052,
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_7.light.png": {
       "build": 1052
@@ -4646,11 +4644,9 @@
     "Tutorials/Samples/Images/Sample_7.png": {
       "build": 1052
     },
-    "Tutorials/Samples/Images/Sample_8.light.png": {
-      "build": 1052
-    },
     "Tutorials/Samples/Images/Sample_8.png": {
-      "build": 1052
+      "build": 1052,
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_9.png": {
       "build": 1052,
