@@ -8,6 +8,7 @@ Option Explicit
 ' runs is the one the tutorial page "Hosting the control in Access" shows, plus counters.
 
 Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal ms As Long)
+Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hWnd As LongPtr, ByVal hAfter As LongPtr, ByVal x As Long, ByVal y As Long, ByVal cx As Long, ByVal cy As Long, ByVal flags As Long) As Long
 
 Public gReady As Boolean
 Public gChanged As Long
@@ -182,6 +183,34 @@ Public Function RunTest(ByVal outFile As String) As String
     End If
 End Function
 
+' hold.txt may hold "width height" in pixels: the Access window is restored and set to that size,
+' at the top left of the desktop, so that a picture of it is the same size every run.
+Private Sub SizeAccessWindow(ByVal holdFile As String)
+    Dim f As Integer, line As String, parts() As String
+    On Error Resume Next
+    f = FreeFile
+    Open holdFile For Input As #f
+    If Not EOF(f) Then Line Input #f, line
+    Close #f
+    parts = Split(Trim$(line), " ")
+    If UBound(parts) < 1 Then Exit Sub
+    DoCmd.RunCommand acCmdAppRestore
+    SetWindowPos Application.hWndAccessApp, 0, 0, 0, CLng(parts(0)), CLng(parts(1)), &H14
+End Sub
+
+' The names the navigation pane lists: every object of the database, which is all it shows.
+Private Function NavigationNames() As String
+    Dim o As Object, r As String
+    On Error Resume Next
+    For Each o In CurrentData.AllTables: r = r & o.Name & "; ": Next
+    For Each o In CurrentData.AllQueries: r = r & o.Name & "; ": Next
+    For Each o In CurrentProject.AllForms: r = r & o.Name & "; ": Next
+    For Each o In CurrentProject.AllReports: r = r & o.Name & "; ": Next
+    For Each o In CurrentProject.AllMacros: r = r & o.Name & "; ": Next
+    For Each o In CurrentProject.AllModules: r = r & o.Name & "; ": Next
+    NavigationNames = r
+End Function
+
 Private Function RunOnce(ByVal outFile As String) As String
     Dim c As Object, base As Long, text As String, got As String, t As Double
     Dim okReady As Boolean, okSetGet As Boolean, okChange As Boolean, okChange2 As Boolean
@@ -242,6 +271,12 @@ Private Function RunOnce(ByVal outFile As String) As String
     ' A caller that wants a picture of the form puts hold.txt beside the output file: the form stays
     ' as it is until release.txt appears (scripts/shoot_docs.mjs, setup sample9-access).
     If Dir(Left$(gOut, InStrRev(gOut, "\")) & "hold.txt") <> "" Then
+        SizeAccessWindow Left$(gOut, InStrRev(gOut, "\")) & "hold.txt"
+        DoEvents
+        Sleep 500
+        DoEvents
+        HostLog "SHOT nav: " & NavigationNames()
+        HostLog "SHOT status: " & IIf(Forms(FORM_NAME).CurrentView = 1, "Form View", "view " & Forms(FORM_NAME).CurrentView)
         HostLog "SHOT held"
         t = Timer
         Do While Dir(Left$(gOut, InStrRev(gOut, "\")) & "release.txt") = "" And Timer - t < 180

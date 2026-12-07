@@ -9051,6 +9051,10 @@ function sampleRunShot(id, part, { run, ready, width = 1700, height = 1000, cons
 // setup's own private desktop. The build registers the control for the current user; the setup
 // unregisters it before it ends and checks that the registry holds what it held before.
 
+// Access's window, in pixels, set before the capture so that the picture has one size: wide enough
+// for the navigation pane and the form, high enough for the form with its Read button
+const SAMPLE9_WINDOW = [1440, 1400];
+
 const SAMPLE9_FOLDER = (run) => path.join(run.work, "sample9");
 
 async function startSample9Access(run) {
@@ -9111,11 +9115,15 @@ const gitConfig = (key) => {
   return r.status === 0 ? r.stdout.trim() : "";
 };
 
-// The picture of Access's form: the document area above the record bar, as wide as the control and
-// a margin of the form's ground, which holds the form
-// and nothing of the title bar, ribbon or navigation pane (the title bar can show the signed-in
-// Office account). A text of any window of Access that holds the Windows user name, git's
-// user.name or user.email refuses the picture.
+// The picture of Access's form in Form view, with the parts of Access around it: from the navigation
+// pane's top left, which is below the ribbon, to the status bar's bottom right. Never the title bar, the
+// ribbon, the Quick Access Toolbar or the account area, which can show the signed-in Office account's
+// initials, name and e-mail: the clip starts at the navigation pane's top, the row below the ribbon
+// whether it is collapsed or not. The window is set to a fixed size first (test/vba-host/Sample9.bas),
+// and refused if it is another, if a box is open or if the form shows a scroll bar. A text of any window
+// of Access that holds the Windows user name, git's user.name or user.email refuses the picture, and so
+// does a path in what the navigation pane lists or the status bar says (read by the module, since Access
+// draws both itself).
 async function sample9AccessPicture(ctx) {
   const { run, desktop } = ctx;
   const dir = SAMPLE9_FOLDER(run);
@@ -9123,7 +9131,7 @@ async function sample9AccessPicture(ctx) {
   rmSync(job, { recursive: true, force: true });
   mkdirSync(job, { recursive: true });
   copyFileSync(path.join(REPO_ROOT, "test", "vba-host", "Sample9Form.txt"), path.join(job, "form-fixture.txt"));
-  writeFileSync(path.join(job, "hold.txt"), "");
+  writeFileSync(path.join(job, "hold.txt"), SAMPLE9_WINDOW.join(" "));
   const database = path.join(run.accessDir, `Sample9Shot-${run.slot.slot}.accdb`);
   rmSync(database, { force: true });
   const module = readFileSync(path.join(REPO_ROOT, "test", "vba-host", "Sample9.bas"), "latin1");
@@ -9157,13 +9165,25 @@ async function sample9AccessPicture(ctx) {
     const mine = windows.filter((w) => w.pid === main.pid);
     const box = mine.find((w) => w.depth === 0 && w.visible && w.class === "#32770");
     if (box) throw new Error(`a box is open over the form: ${box.title}`);
-    const mdi = mine.find((w) => w.class === "MDIClient");
-    const bar = mine.find((w) => w.class === "NetUINativeHWNDHost" && w.title === "RecNavHost");
-    const form = mine.find((w) => w.class === "OForm" && w.title === "frmHostTest");
-    const control = mine.find((w) => w.class === "ThunderRT6UserControlDC");
-    if (!mdi || !bar || !form || !control) {
-      throw new Error("Access's window has no form, control, document area or record bar");
+    const find = (cls, title) => mine.find((w) => w.class === cls && (title === undefined || w.title === title));
+    const nav = find("NetUINativeHWNDHost", "Navigation Pane Host");
+    const tabs = find("NetUINativeHWNDHost", "ODocTabs");
+    const status = find("MsoCommandBar", "Status Bar");
+    const bar = find("NetUINativeHWNDHost", "RecNavHost");
+    const form = find("OForm", "frmHostTest");
+    const control = find("ThunderRT6UserControlDC");
+    if (!nav || !tabs || !status || !bar || !form || !control) {
+      throw new Error(
+        "Access's window lacks the navigation pane, document tab, status bar, record bar, form or control",
+      );
     }
+    const [l, t, r, b] = main.rect;
+    if (r - l !== SAMPLE9_WINDOW[0] || b - t !== SAMPLE9_WINDOW[1]) {
+      throw new Error(`Access's window is ${r - l} by ${b - t}, not ${SAMPLE9_WINDOW.join(" by ")}`);
+    }
+    // the form is whole: the document area has no scroll bar showing
+    const scrolling = mine.find((w) => w.class === "NUIScrollbar" && w.visible);
+    if (scrolling) throw new Error(`the form does not fit the document area: its ${scrolling.title} scroll bar shows`);
     const name = "Sample 9 in Access";
     const file = path.join(job, "access.png");
     const { info, picture: whole } = await stableWindow(desktop, main.hwnd, name, file, 2);
@@ -9172,8 +9192,20 @@ async function sample9AccessPicture(ctx) {
     for (const word of words) {
       if (all.includes(word.toLowerCase())) throw new Error("a window of Access holds git's user.name or user.email");
     }
-    const [l, t] = main.rect;
-    const box2 = [mdi.rect[0] - l, mdi.rect[1] - t, Math.min(mdi.rect[2], control.rect[2] + 12) - l, bar.rect[1] - t];
+    // what the navigation pane lists and the status bar says, as the module read them: a path in
+    // either refuses the picture (a drive letter, a backslash or a slash)
+    for (const key of ["nav", "status"]) {
+      const m = new RegExp(`^SHOT ${key}: (.*)$`, "m").exec(text);
+      if (!m)
+        throw new Error(`the module did not report the ${key === "nav" ? "navigation pane" : "status bar"}'s text`);
+      if (/[\\/]|[A-Za-z]:/.test(m[1])) throw new Error(`the ${key} text holds a path: ${m[1]}`);
+      for (const word of words) {
+        if (m[1].toLowerCase().includes(word.toLowerCase())) throw new Error(`the ${key} text holds ${word}`);
+      }
+    }
+    // below the ribbon (its row, collapsed or not, is the dock above the navigation pane), from the
+    // navigation pane's left edge to the window's right edge, down to the status bar's bottom
+    const box2 = [nav.rect[0] - l, nav.rect[1] - t, status.rect[2] - l, status.rect[3] - t];
     picture = { picture: crop(whole, box2), dpi: info.dpi };
   } finally {
     writeFileSync(path.join(job, "release.txt"), "");
