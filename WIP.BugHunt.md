@@ -254,6 +254,19 @@ two leads of 0.3.0.6 (RtlFailFast's fixed reason, MmCopyMemory's 4-byte *NumberO
   it is never true. Not run. By the package's convention for 16-bit values (0.3.0.8's
   ImageMachineType) it would be `&H8000`.
 
+### The shipped samples run from the IDE
+
+Seen on BETA 1052 by the `sample18` setup of `shoot_docs` (Sample 18, libdeflate, exported from
+the install and opened unchanged). Not checked in VB6; not narrowed.
+
+- **Start on Sample 18 in the default win32 configuration** ends with `NATIVE EXCEPTION:
+  ACCESS_VIOLATION` at `MainModule.DeflateData` line 50, `libdeflate_alloc_compressor(12)`,
+  after `INPUT LEN: 170` is printed; the DEBUG CONSOLE says so and TRACE-MODE switches on. With
+  the build select on win64 the same Start prints the compressed and decompressed bytes and
+  text. `tbrun` builds and links both `tbLibDeflate_win32.exe` and `tbLibDeflate_win64.exe`
+  with no error; the exes were not run. May be the statically linked `CDecl` call in the IDE's
+  win32 run only.
+
 ### User-defined types (from the GdiPlus work)
 
 Seen on BETA 1005, 32-bit, by the agents documenting GdiPlus; not seen again since. Check on

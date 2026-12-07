@@ -56,7 +56,11 @@
 //               conditional-compilation block under each build, and the inline hints of a
 //               [Flags] enumeration; customcontrols also has the tutorial's code pictures
 //               (attributes, the GUID hint, the hover, a form's JSON)
-//   sample9     Sample 9 open: its WebView_Create handler, for the WebView2 tutorial
+//   sample9     Sample 9 open: its WebView_Create handler, for the WebView2 tutorial, and the
+//               code of the Samples tutorials' picture of it
+//   sample2, sample3, sample4, sample5, sample7, sample18, sample21, sample23
+//               the sample of that number opened unchanged: the code that teaches it (18 and 23
+//               with the DEBUG CONSOLE of their run, 21 as the message box it shows)
 //   featuremap  test/shots/featuremap, FeatureTour: the whole window with twelve of the IDE's
 //               features named, in a layout and with editor options set in the page only
 //   tour        test/shots/forms, FormsDemo: the whole window as the IDE's landing page shows
@@ -2001,6 +2005,14 @@ const SETUPS = {
   customcontrols: { start: startCustomControls, prepare: prepareWithDesigners },
   code: { start: startCode, prepare: prepareSample },
   sample9: { start: startSample9, prepare: prepareSample },
+  sample2: { start: startSampleN(2), prepare: prepareSample },
+  sample3: { start: startSampleN(3), prepare: prepareSample },
+  sample4: { start: startSampleN(4), prepare: prepareSample },
+  sample5: { start: startSampleN(5), prepare: prepareSample },
+  sample7: { start: startSampleN(7), prepare: prepareSample },
+  sample18: { start: startSampleN(18), prepare: prepareSampleIde },
+  sample21: { start: startSampleN(21), prepare: prepareSampleIde },
+  sample23: { start: startSampleN(23), prepare: prepareSampleIde },
   featuremap: { start: startFeatureMap, prepare: prepareSample },
   "code-chapter": { start: startCodeChapter, prepare: prepareSample },
   debugging: { start: (run) => startCodeChapter(run, { extra: DEBUGGING }), prepare: prepareSample },
@@ -8833,6 +8845,283 @@ const sample9Shots = [
   },
 ];
 
+// ---- samples: IDE views (setups sample2 ... sample23, and sample9)
+//
+// A picture of each sample that is best shown inside the IDE, for the Samples tutorials: the
+// sample opened from the install unchanged, nothing built (a build of 3, 4, 5 and 9 registers COM
+// classes), and the lines that teach it as codeLines shows them, in one clip or several laid one
+// over another (lib/shot-composite.mjs). 18 and 23 add the DEBUG CONSOLE of their run, 21 the
+// message box it shows.
+
+const SAMPLE_IDE_OUT = (id) => `Tutorials/Samples/Images/Sample_${id}.png`;
+// each sample's project name, which is the first folder of its files' paths in the IDE
+const SAMPLE_IDE_PROJECT = {
+  2: "IPAddressesProject",
+  3: "MyTestLibraryProject",
+  4: "myToolWindowProject",
+  5: "MyCOMAddin",
+  7: "ExamplePackage",
+  9: "NewProject",
+  18: "tbLibDeflate",
+  21: "tbServiceTest1",
+  23: "InheritanceExample1",
+};
+
+function startSampleN(id) {
+  return async (run) => {
+    run.step = "open";
+    say(run.name, `opening Sample ${id}`);
+    return run.lane.open(run.lane.exportSample(`Sample ${id}`));
+  };
+}
+
+// The prepared state of prepareSample, with the IDE's desktop (where a program run from the IDE
+// shows its windows) and the run, which holds the work folder.
+async function prepareSampleIde(run) {
+  return { ...(await prepareSample(run)), run, ideDesktop: run.lane.desktop };
+}
+
+// One part of a sample's picture: the lines of `file` from the one holding `first` to the first
+// after it holding `last`, and `after` lines more. `bare` makes it the picture itself.
+async function samplePart(c, id, view, { file, first, last = first, after = 0 }, bare = false) {
+  await openFile(c, `/${SAMPLE_IDE_PROJECT[id]}/Sources/${file}`);
+  return codeLines(c, `Sample_${id}`, first, last, { after, view, bare });
+}
+
+// The parts `build(c)` makes laid one over another on the IDE's ground, 8 pixels apart, and
+// captured as one picture. The parts are not the picture: capture keeps the first two captures
+// that agree, so the reference is left out while they are made.
+async function stackedParts(c, id, build) {
+  const { reference, prefer, ignore } = c.shot;
+  Object.assign(c.shot, { reference: null, prefer: null, ignore: null });
+  let made;
+  try {
+    made = await build(c);
+  } finally {
+    Object.assign(c.shot, { reference, prefer, ignore });
+  }
+  try {
+    const { box } = await composite(c, made, [], { gap: 8, margin: 0 });
+    return await capture(c, `Sample_${id}`, snapOut(box), { away: () => parkMouse(c) });
+  } finally {
+    await uncomposite(c);
+  }
+}
+
+// A picture of code alone: one part is the clip itself, several lie one over another. `width`
+// and `height` are the page's, wide enough for the longest line and tall enough for the parts.
+function sampleCodeShot(id, { width = 1700, height = 1000 } = {}, parts) {
+  const view = { width, height };
+  return {
+    out: SAMPLE_IDE_OUT(id),
+    setup: `sample${id}`,
+    async take({ c }) {
+      await resetUi(c);
+      try {
+        return await atSize(c, width, height, async () => {
+          // the editor alone, as wide as the page: the docked panels would leave it too narrow
+          await useLayout(c, SAMPLE_EDITOR_LAYOUT);
+          if (parts.length === 1) return samplePart(c, id, view, parts[0], true);
+          return stackedParts(c, id, async () => {
+            const made = [];
+            for (const p of parts) made.push(await samplePart(c, id, view, p));
+            return made;
+          });
+        });
+      } finally {
+        await closeTabs(c, [], { discard: true });
+        await defaultLayout(c);
+      }
+    },
+  };
+}
+
+const WM_CLOSE = 0x10;
+const WM_NCACTIVATE = 0x86;
+
+// The message box a program run from the IDE waits in, closed (WM_CLOSE: a box with one button,
+// OK, takes it as OK) so that the program ends: Stop does not end a program that waits in its
+// box. A sample's box only informs; nothing is installed or started by it.
+async function closeRunBox(c, desktop) {
+  const open = (await desktopWindows(desktop)).find((w) => w.depth === 0 && w.visible && w.class === "#32770");
+  if (!open) return;
+  await postWindowMessage(desktop, open.hwnd, WM_CLOSE);
+  await waitFor(c, async () => !(await codeExecuting(c)), { timeout: 15000, interval: 200 });
+}
+
+const SAMPLE_EDITOR_LAYOUT = {
+  type: "horizontal",
+  variableSize: true,
+  size: "0%",
+  content: [
+    { id: "TOOLBAR", variableSize: false, size: "fit-content" },
+    { id: "EDITOR", variableSize: true, size: "0%" },
+  ],
+};
+
+// The toolbar's build select set to `value` as a person sets it, and the compiler's restart
+// awaited; the console is emptied after, since its restart line names the work folder. Nothing
+// happens when the select has the value already.
+async function sampleBuildConfiguration(c, value) {
+  const select = `document.getElementById("buildConfigSelector")`;
+  if ((await c.evaluate(`${select}.value`)) === value) return;
+  await c.evaluate(`(() => {
+  const e = ${select};
+  e.value = ${JSON.stringify(value)};
+  e.dispatchEvent(new Event("change", { bubbles: true }));
+})()`);
+  if (
+    !(await waitFor(c, async () => /restarting from/.test(await consoleText(c)), { timeout: 15000, interval: 100 }))
+  ) {
+    throw new Error(`the compiler did not restart for ${value}`);
+  }
+  await projectReady(c);
+  await clearConsole(c);
+}
+
+// The DEBUG CONSOLE floated, its times set in the page, as a part of a stack.
+async function sampleConsolePart(c, width, height, taken = null) {
+  const box = await floatConsole(c, height, width);
+  await fixConsoleTimes(c, taken);
+  await frames(c);
+  const clip = snapOut(box);
+  const png = await capture(c, "Sample_console", clip, { away: () => parkMouse(c) });
+  return { png, clip, anchors: {}, column: 0 };
+}
+
+// The code of `part` over the DEBUG CONSOLE once `ready(c)` says the run has printed what the
+// picture shows. `run(c)` starts it. The run is ended and the layout put back after.
+function sampleRunShot(id, part, { run, ready, width = 1700, height = 1000, console: size, taken = null }) {
+  const view = { width, height };
+  return {
+    out: SAMPLE_IDE_OUT(id),
+    setup: `sample${id}`,
+    async take({ c, ideDesktop }) {
+      await debugReset(c);
+      try {
+        return await atSize(c, width, height, async () => {
+          await useLayout(c, CODELENS_LAYOUT);
+          await openFile(c, `/${SAMPLE_IDE_PROJECT[id]}/Sources/${part.file}`);
+          await clearConsole(c);
+          try {
+            await run(c);
+          } catch (e) {
+            throw new Error(`${e.message}; the console reads ${JSON.stringify(await consoleText(c))}`);
+          }
+          if (!(await waitFor(c, async () => ready(await consoleText(c)), { timeout: 60000, interval: 200 }))) {
+            throw new Error(`the run of Sample ${id} printed ${JSON.stringify(await consoleText(c))}`);
+          }
+          return await stackedParts(c, id, async () => {
+            // the console is as wide as the code, which is the clip of the part
+            const code = await samplePart(c, id, view, part);
+            return [code, await sampleConsolePart(c, Math.ceil(code.clip.width), size.height, taken)];
+          });
+        });
+      } finally {
+        await closeRunBox(c, ideDesktop);
+        await unfloatPanel(c, "DEBUG CONSOLE");
+        await debugReset(c);
+      }
+    },
+  };
+}
+
+const sampleIdeShots = [
+  // the Declare statements, the structure they fill and the calls that fill it
+  sampleCodeShot(2, { width: 1700 }, [
+    { file: "MainModule.twin", first: "'A couple of API functions", last: "End Type" },
+    { file: "MainModule.twin", first: "Call GetIpAddrTable(ByVal 0&", last: "CopyMemory NumIPAddresses" },
+  ]),
+  // the COM class an ActiveX DLL exposes, with its comments
+  sampleCodeShot(3, {}, [{ file: "MyTestLibrary.twin", first: '[ClassId("EAEAEAEA', last: "End Class" }]),
+  // the add-in's connection to the VBA editor, and the tool window it creates
+  sampleCodeShot(4, { height: 1100 }, [
+    { file: "myAddIn.twin", first: "Implements IDTExtensibility2", last: "End Sub" },
+    { file: "myAddIn.twin", first: "Private Sub CreateToolWindow()", last: "End Sub" },
+  ]),
+  // the two interfaces the add-in implements, the ribbon XML it returns and the callback it names
+  sampleCodeShot(5, { height: 1100 }, [
+    { file: "MyCOMAddin.twin", first: "[WithDispatchForwarding]", last: "*/" },
+    { file: "MyCOMAddin.twin", first: "Private Function GetCustomUI", last: "End Function" },
+    { file: "MyCOMAddin.twin", first: "Public Sub OnHelloWorldClicked", last: "End Sub" },
+  ]),
+  // the class and the module a package exports
+  sampleCodeShot(7, { height: 600 }, [
+    { file: "HelloWorldClass.twin", first: '[ClassId("EAEAEAEA', last: "End Class" },
+    { file: "HelloWorldModule.twin", first: "Module HelloWorldModule", last: "End Module" },
+  ]),
+  // an ActiveX control that hosts a WebView2: its class, how it starts the page, what it exposes
+  sampleCodeShot(9, { height: 1100 }, [
+    { file: "myMonacoControl.twin", first: "[COMControl]", last: "Public Event MonacoReady()" },
+    { file: "myMonacoControl.twin", first: "Private Sub WebView_Ready()", last: "End Sub" },
+    { file: "myMonacoControl.twin", first: "Public Sub SetMonacoData", last: "End Function" },
+  ]),
+  // Start: the static library's import and first declarations, and what Main prints
+  sampleRunShot(
+    18,
+    { file: "MainModule.twin", first: "#If Win64 Then", last: "Declare PtrSafe Function libdeflate_alloc_compressor" },
+    {
+      // the IDE's win32 run stops with ACCESS_VIOLATION in DeflateData (WIP.BugHunt.md): win64 runs
+      run: async (c) => {
+        await sampleBuildConfiguration(c, "win64");
+        await startRun(c);
+      },
+      ready: (text) => text.includes("DECOMPRESSED TEXT"),
+      console: { height: 230 },
+    },
+  ),
+  // F6 with the caret in DemoAnimals, the module's only procedure, and what it prints
+  sampleRunShot(
+    23,
+    { file: "Main.twin", first: "Module AnimalsDemoMod", last: "End Module" },
+    {
+      run: async (c) => {
+        await caretOn(c, "Dim myDog As Dog");
+        await command(c, "tbDebug_RunOrPreview");
+      },
+      ready: (text) => /time taken: [\d.]+s/.test(text) && text.includes("Misty says"),
+      console: { height: 290 },
+      taken: "0.0021175s",
+    },
+  ),
+  // the box the service sample shows in the IDE, in place of installing anything
+  {
+    out: SAMPLE_IDE_OUT(21),
+    setup: "sample21",
+    once: true,
+    window: true,
+    async take({ c, run, ideDesktop }) {
+      await debugReset(c);
+      await startRun(c);
+      try {
+        const box = await waitFor(
+          null,
+          async () =>
+            (await desktopWindows(ideDesktop)).find((w) => w.depth === 0 && w.visible && w.class === "#32770"),
+          { timeout: 30000, interval: 200 },
+        );
+        if (!box) throw new Error("the run of Sample 21 opened no message box");
+        say("sample21", `${box.class} ${JSON.stringify(box.title)}`);
+        const dir = path.join(run.work, "sample21-box");
+        mkdirSync(dir, { recursive: true });
+        // the box is the program's, on the desktop where the IDE has the input: it is made active
+        // and told to draw its frame so (WM_NCACTIVATE), or its caption is drawn as an inactive
+        // window's, grey, with no border
+        await activated(ideDesktop, box.hwnd, "Sample_21");
+        await postWindowMessage(ideDesktop, box.hwnd, WM_NCACTIVATE, 1);
+        await sleep(300);
+        return besideEachOther([
+          await windowPicture(ideDesktop, box.hwnd, "Sample_21", path.join(dir, "box.png"), { active: false }),
+        ]);
+      } finally {
+        await closeRunBox(c, ideDesktop);
+        await stopRun(c);
+        await debugReset(c);
+      }
+    },
+  },
+];
+
 // ---- the feature map: the whole window, twelve of the IDE's features each named by a label
 // with an arrow to it (setup featuremap)
 
@@ -12435,7 +12724,6 @@ const waynesShots = [
 const SAMPLE_OUT = (id) => `Tutorials/Samples/Images/Sample_${id}.png`;
 const WM_KEYDOWN = 0x100;
 const WM_CHANGEUISTATE = 0x127;
-const WM_NCACTIVATE = 0x86;
 const VK_RETURN = 0x0d;
 const VK_DOWN = 0x28;
 // UIS_SET (1) with UISF_HIDEFOCUS | UISF_HIDEACCEL (1 | 2) in the high word: the state of a
@@ -17338,6 +17626,7 @@ const SHOTS = [
   ...customControlsCodeShots,
   ...codeShots,
   ...sample9Shots,
+  ...sampleIdeShots,
   featureMapShot,
   tourShot,
   ...codeChapterShots,
@@ -17452,7 +17741,15 @@ const JOB_SECONDS = {
   "customcontrols-2": 53,
   "customcontrols-3": 35,
   code: 33,
-  sample9: 11,
+  sample9: 25,
+  sample2: 20,
+  sample3: 20,
+  sample4: 20,
+  sample5: 20,
+  sample7: 20,
+  sample18: 30,
+  sample21: 30,
+  sample23: 30,
   featuremap: 39,
   tour: 25,
   "code-chapter": 95,

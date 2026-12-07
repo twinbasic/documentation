@@ -313,7 +313,7 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   alone), `programs`, `vbflexgrid`, `xcalendar`, `dialogs`, `webview2`, `cef`, the `smp-<id>` setups (the samples that run as programs), `codelens`, `memory`, `package` and `fusion` (pictures of a running program),
   `package-server`, `settings-linked` and `package-check`, `import`, `webpage` and `web` (a
   Chrome, not an IDE), `featuremap`, `tour`, `code-chapter`, `debugging`, `assert`, `forms-chapter`, `toolbox-icons`, `projects`, `projects-refs`,
-  `projects-start`, the `building`, `starting` and `troubleshooting` setups, `addins`, `sample-addin-11` to `sample-addin-16` (Samples 11 to 16 built into the copy, [below](#the-samples-pictures-ide-add-ins)), `customcontrols`, `code` and `sample9` (all described
+  `projects-start`, the `building`, `starting` and `troubleshooting` setups, `addins`, `sample-addin-11` to `sample-addin-16` (Samples 11 to 16 built into the copy, [below](#the-samples-pictures-ide-add-ins)), `customcontrols`, `code`, `sample9` and `sample2` ... `sample23` (all described
   below). A setup is `{name, start, prepare}`, with `closing` to read what only its page can say
   before the IDE ends, `end` to check or give back what it holds after, and `noPage` for a setup with
   no IDE page, whose `start` returns a stand-in for the connection and whose shots are `once`.
@@ -1071,6 +1071,50 @@ The IDE's sample projects that run as programs are pictured by one setup each, `
 - **Sample 20**: both "Populate with data" buttons are posted `BM_CLICK`, each waited for by the picture changing and then settling (`pictureAfter`); the button last pressed keeps the focus.
 - **Sample 22** asks for administrator rights in its manifest, and a program started on a private desktop is refused ("The requested operation requires elevation"): it is run from the IDE (F5, `startRun`) and its `ThunderFormDC` window taken on the IDE's desktop. No button of its form is pressed; the form shows "ERROR Service 'TBSERVICE001' is not installed on this system" for each service.
 - **Not done**: Sample 8's file dialog. Its grid lists the properties of the chosen file, which include the owner and the computer name, so a file chosen on this machine would show both; and the button cannot be pressed (above).
+
+## The samples' pictures: IDE views
+
+The Samples tutorials, `docs/Tutorials/Samples/Images/Sample_<id>.png`, take one picture each of
+the samples that are best shown inside the IDE: 2, 3, 4, 5, 7, 9, 18, 21 and 23. The code is
+`// ---- samples: IDE views` in `shoot_docs.mjs`. Each setup `sample<id>` opens the sample
+exported from the install (`lane.exportSample`) unchanged, with the project names of
+`SAMPLE_IDE_PROJECT` in its file paths; `sample9` is the setup of the WebView2 tutorial's picture
+as well.
+
+- **Nothing is built.** A build of 3, 4, 5 and 9 registers COM classes for the current user, so
+  the setups only open them (the open's compile is the IDE's own, which registers nothing), and
+  never press Start on an ActiveX project. Only 18, 21 and 23 run, in the IDE.
+- **Code views** are `codeLines` parts (`samplePart`): one part is the picture itself (`bare`),
+  several lie one over another in a composite (`stackedParts`, gap 8, no margin), so that the
+  lines that teach the sample stand together without the code between them. The page is made wide
+  enough for the longest line (2's `Declare` is 1700, the rest 1500) and tall enough for the
+  parts. A part starts at the first line equal to `first`, else holding it.
+- **`sampleRunShot`** (18, 23) is the code part over the DEBUG CONSOLE, floated (`floatConsole`),
+  with the console's times set in the page (`fixConsoleTimes`) and cleared before the run
+  (`clearConsole`, so that no compiler-restart line naming the work folder shows). 18 is Start
+  (`startRun`; its `Main` ends in a `MsgBox`, so the run is still going when the picture is
+  taken); 23 has no `Main`, so the caret is put inside `DemoAnimals` and F6
+  (`tbDebug_RunOrPreview`) runs it. The ages 23 prints follow today's date. The console is as
+  wide as the code part's clip, so the stack has no ground beside it.
+- **18 runs as win64.** Start in the default win32 configuration ends in an ACCESS_VIOLATION in
+  `DeflateData` (BETA 1052; a lead in [WIP.BugHunt.md](WIP.BugHunt.md)), so the take sets the
+  toolbar's build select to win64 as a person does (`sampleBuildConfiguration`: the change event,
+  the compiler's restart awaited, `projectReady`, the console emptied, since the restart line
+  names the work folder) and leaves it there for the Light pass. The code part shows the
+  `#If Win64` import both ways.
+- **A program waiting in its `MsgBox` is not ended by Stop**: with the box open `tbDebug_Stop`
+  leaves the IDE running for over 30 s. `closeRunBox` posts WM_CLOSE to the box (one button,
+  OK, takes it as OK) and the program ends; both 18 and 21 do it in their `finally`. Nothing a
+  box says is ever acted on.
+- **`Sample_21`** is the message box the run shows in the IDE (`App.IsInIDE`), taken as the
+  programs setups take a window (`windowPicture` on the IDE's desktop, `once`, `window`),
+  shown at its size at 96 DPI (506x216 pixels, shown 337x144). The box is the compiler's
+  program's, on the desktop where the IDE has the input: `activateWindow` says it is active
+  and `PrintWindow` still draws a grey caption and no border, until the box is also sent
+  WM_NCACTIVATE with wParam 1.
+- **The layouts**: a code view sets a layout of the toolbar and the editor alone (the docked
+  panels leave an editor too narrow for a 1,300-pixel `Declare`: `codeLines` refuses a line that
+  reaches the minimap), a run view the CodeLens layout; both are put back by `defaultLayout`.
 
 ## The tbIDE package's pictures
 
