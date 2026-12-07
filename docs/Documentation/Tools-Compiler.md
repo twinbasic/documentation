@@ -318,6 +318,17 @@ The Node edition is also a library. `scripts/lib/tb-project.mjs` imports its `ex
 
 Exit codes: the table in [Import/Export Tool](../../Features/Packages/Import-Export-Tool#checking-the-result) gives every code. The three editions share these codes, which differ from those of the other tools here.
 
+## patch_twinproj.mjs
+{: #patch-twinproj }
+
+    node scripts/patch_twinproj.mjs <project> <entry>=<file>... [--drop <entry>]... [--dry-run]
+
+Changes a project file in place, entry by entry, and leaves every other byte of it as it was. `<entry>` is a path inside the project as an export writes it, such as `Sources/MainModule.twin`. `<entry>=<file>` replaces the entry's content with the file's, in the entry's own line endings, and `--drop` removes an entry. No entry is added, because a new one needs the flags and categories that only a pack of a whole tree gives it.
+
+It exists for a change that has to stay small, such as a pull request against a published sample. Packing the exported tree again with `impexp import` drops the project's `.meta` (the IDE's editor state), writes the entries in another order with their revision numbers reset, and packs whatever line endings the working tree has, so a one-line fix changes the whole file. This tool reads the project with `impexp.mjs`'s parser and writes it with its serializer (`parseProject`, `serializeProject`). It refuses a project that does not come back byte for byte when read and written unchanged.
+
+Exit codes: 0 written, 1 refused (a missing entry, a folder named as a file, a project that does not round-trip), 2 a usage error.
+
 ## tbbroker
 {: #tbbroker }
 

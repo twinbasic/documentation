@@ -112,8 +112,8 @@ digraph tools_groups {
         c1 [label="tbbuild"]            c2 [label="tbrun"]
         c3 [label="impexp"] c4 [label="check_tb_registry"]
         c7 [label="tbbroker"]           c6 [label="probe_build_twice"]
-        cp2 [style=invis label=""]
-        c1 -> c3 -> c7 -> cp2
+        c8 [label="patch_twinproj"]
+        c1 -> c3 -> c7 -> c8
         c2 -> c4 -> c6
         { rank=same; c3 c4 }
         { rank=same; c7 c6 }
@@ -305,6 +305,8 @@ digraph tools_groups {
         tooltip="Builds a probe project and captures what it writes to the Debug Console of the IDE, to show what code prints rather than whether it compiles."]
     c3 [URL="Tools-Compiler#impexp"
         tooltip="Unpacks a .twinproj or .twinpack into source files and packs them back, with the same commands as the compiler's own command line. A Node edition, a Python edition and a twinBASIC edition behave the same."]
+    c8 [URL="Tools-Compiler#patch-twinproj"
+        tooltip="Changes a .twinproj in place, entry by entry, and leaves every other byte of it as it was."]
     c4 [URL="Tools-Compiler#check-tb-registry"
         tooltip="Tests the code that restores the registry entries of the IDE after a harness run, on a scratch copy of the keys."]
     c7 [URL="Tools-Compiler#tbbroker"

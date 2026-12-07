@@ -22,12 +22,14 @@ defects in the samples' own code. **They are kept apart from defects in twinBASI
   the original's `.meta` (the IDE's editor state), reorders the entries and resets their
   revision numbers, and under the clone's `core.autocrlf=true` turns the files git stores with
   LF (`Settings`, `.tbform`, `README.md`, `Resources/MANIFEST/#1.xml`, `Strings.json`) into
-  CRLF. Instead read `main`'s `.twinproj` with `readProject`, replace the content of the changed
-  entries only (each keeping its own line endings), and serialize it: read and serialized
-  unchanged, every sample tried came back byte for byte. Then export the original and the
-  result and diff them: only the change may differ. `impexp` does not export its `serialize`,
-  so this was done with a scratch copy under `%TEMP%`; giving `impexp` a public way to do it
-  touches `scripts/impexp/`, which is the tblaunch session's to change (WIP.md).
+  CRLF. Instead start from `main`'s `.twinproj` and change it in place with
+  `node scripts/patch_twinproj.mjs <project> <entry>=<file>... [--drop <entry>]`
+  ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#patch-twinproj)), which replaces the
+  named entries only, each keeping its own line endings, and refuses a project that does not
+  round-trip byte for byte. Then export the original and the result and diff them: only the
+  change may differ. Measured on 2026-12-07: from `main`'s file and the branch's sources, it
+  gives the committed project of `sample18-fixes` and of `sample16-todo` (three entries
+  replaced, two dropped) byte for byte.
 - **A fix is checked by running it** (`tbrun`, or `tbbuild` for a library), in win32 and win64,
   and the description says how. A sample that registers anything (3, 4, 5, 9) is unregistered
   after, and the registry checked (WIP.Harness.md).

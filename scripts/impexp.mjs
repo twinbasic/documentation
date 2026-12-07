@@ -201,7 +201,7 @@ function parse(buffer) {
   return readEntry();
 }
 
-export { parse as parseProject };
+export { parse as parseProject, serialize as serializeProject };
 
 // -------------------------- Serializer (tree -> binary) ----------------------
 
