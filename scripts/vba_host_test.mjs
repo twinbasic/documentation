@@ -1,10 +1,12 @@
 // Hosts an ActiveX sample's control in 64-bit Access, by automation, and reads back what it did.
 //
 //   node scripts/vba_host_test.mjs check [--sample 9]
+//   node scripts/vba_host_test.mjs export-forms <database> [--out <folder>]
 //   node scripts/vba_host_test.mjs run [--sample 9] [--dir <folder>] [--security 1|2|3] [--timeout S]
 //
-// Access refuses an ActiveX control that VBA creates in a database that it does not trust, so
-// the database goes in a Trusted Location the owner has added to Access: by default
+// A form made by CreateControl has no control object (error 2683), so `run` loads a form that
+// Access saved with the control placed by hand (test/vba-host/Sample9Form.txt). The database
+// goes in a Trusted Location the owner has added to Access: by default
 // `.claude/vba-host` of the main checkout (git ignores it, nothing cleans it). A Trusted
 // Location does not include its subfolders, so the database sits directly in it. `run` makes a
 // fresh database there each time, imports the sample's VBA module (test/vba-host/Sample<n>.bas),
@@ -13,7 +15,7 @@
 // registers nothing and builds nothing. See docs/Documentation/Tools-Samples.md.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,13 +76,27 @@ export function judge(all) {
 }
 
 function parseArgs(argv) {
-  const o = { cmd: argv[0], sample: 9, dir: null, security: 2, timeout: 240 };
+  const o = {
+    cmd: argv[0],
+    sample: 9,
+    dir: null,
+    security: 2,
+    timeout: 240,
+    out: null,
+    db: null,
+    form: null,
+    noForm: false,
+  };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--sample") o.sample = Number(argv[++i]);
     else if (a === "--dir") o.dir = path.resolve(argv[++i]);
     else if (a === "--security") o.security = Number(argv[++i]);
     else if (a === "--timeout") o.timeout = Number(argv[++i]);
+    else if (a === "--no-form") o.noForm = true;
+    else if (a === "--form") o.form = path.resolve(argv[++i]);
+    else if (a === "--out") o.out = path.resolve(argv[++i]);
+    else if (!a.startsWith("--") && !o.db) o.db = path.resolve(a);
     else throw new Error(`unknown argument ${a}`);
   }
   return o;
@@ -100,11 +116,52 @@ function report(sample) {
   return ok64;
 }
 
+// export-forms <database>: opens a database (a copy, never an original) with Access's
+// automation security low, and writes each form's SaveAsText to --out (default: a new folder
+// under the temp folder, printed).
+async function exportForms(o) {
+  if (!o.db || !existsSync(o.db)) {
+    console.error("export-forms: give the database to open");
+    process.exit(2);
+  }
+  const out = o.out ?? mkdtempSync(path.join(tmpdir(), "vba-forms-"));
+  mkdirSync(out, { recursive: true });
+  const work = mkdtempSync(path.join(tmpdir(), "vba-host-"));
+  const text = readFileSync(path.join(ROOT, "test", "vba-host", "ExportForms.bas"), "latin1");
+  const session = new VbaSession();
+  let res;
+  try {
+    res = await session.runDatabase(work, {
+      mode: "open",
+      database: o.db,
+      modules: { "ExportForms.bas": text },
+      procedure: "ExportAll",
+      save: ["ExportForms"],
+      security: o.security === 2 ? 1 : o.security,
+      visible: false,
+      timeoutMs: o.timeout * 1000,
+    });
+    console.log(session.log.trim());
+  } finally {
+    await session.close();
+  }
+  console.log(`result: ${res.result}`);
+  for (const b of res.boxes) console.log(`box: ${b.title}: ${b.text}`);
+  for (const l of res.lines) console.log(l);
+  for (const f of readdirSync(work)) if (/^form-.*.txt$/.test(f)) copyFileSync(path.join(work, f), path.join(out, f));
+  console.log(`forms written to ${out}`);
+  rmSync(work, { recursive: true, force: true });
+  process.exit(res.result === "ran" ? 0 : 1);
+}
+
 async function main() {
   const o = parseArgs(process.argv.slice(2));
+  if (o.cmd === "export-forms") return exportForms(o);
   const sample = SAMPLES[o.sample];
   if (!sample || !["check", "run"].includes(o.cmd)) {
-    console.error("usage: vba_host_test.mjs check|run [--sample 9] [--dir <folder>] [--security 1|2|3] [--timeout S]");
+    console.error(
+      "usage: vba_host_test.mjs check|run|export-forms <db> [--sample 9] [--dir <folder>] [--security 1|2|3] [--timeout S]",
+    );
     process.exit(2);
   }
   const dir = o.dir ?? path.join(mainCheckout(), ".claude", "vba-host");
@@ -121,6 +178,12 @@ async function main() {
   const database = path.join(dir, `${sample.name}.accdb`);
   const work = mkdtempSync(path.join(tmpdir(), "vba-host-"));
   const text = readFileSync(path.join(ROOT, sample.module), "latin1");
+  // A form saved by Access, if there is one, is loaded as it is instead of made by CreateControl.
+  const fixture = o.form ?? path.join(ROOT, "test", "vba-host", `Sample${o.sample}Form.txt`);
+  if (!o.noForm && existsSync(fixture)) {
+    copyFileSync(fixture, path.join(work, "form-fixture.txt"));
+    console.log("form: loaded from the fixture");
+  }
   const session = new VbaSession();
   let res;
   try {
@@ -132,12 +195,14 @@ async function main() {
       save: ["HostTest"],
       security: o.security,
       timeoutMs: o.timeout * 1000,
+      dismiss: /WebView2 Runtime Error/,
     });
     console.log("--- driver log");
     console.log(session.log.trim());
   } finally {
     await session.close();
   }
+  for (const b of session.dismissed) console.log(`box answered: ${b.title}: ${b.text}`);
   console.log(`--- driver result: ${res.result}${res.timedOut ? " (timed out)" : ""}`);
   for (const b of res.boxes) console.log(`box: ${b.title}: ${b.text}`);
   console.log("--- out.txt");

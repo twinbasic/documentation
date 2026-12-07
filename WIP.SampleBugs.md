@@ -35,14 +35,36 @@ defects in the samples' own code. **They are kept apart from defects in twinBASI
 - **A fix is checked by running it** (`tbrun`, or `tbbuild` for a library), in win32 and win64,
   and the description says how. A sample that registers anything (3, 4, 5, 9) is unregistered
   after, and the registry checked (WIP.Harness.md).
-- **An ActiveX sample is hosted in Office by hand, not by automation.** On 2026-12-07, 64-bit
-  Access refused every ActiveX control created from VBA (`CreateControl`: error 2683, "There is
-  no object in this control"), Microsoft's Web Browser control included, and Excel's
-  `OLEObjects.Add` refused them too, with the Trust Center set to enable all controls. The
-  owner then placed Sample 9's win64 build by hand through **ActiveX Controls...** on an Access
-  form, and its events and methods all worked. The cause of the refusal is unknown. So a host
-  is checked by the owner, from steps and code a session writes, as Sample 9's `VBA-Host.md`
-  was; a session never changes an Office security setting to try again.
+- **An ActiveX sample is hosted in Access by automation, from a form Access saved**
+  (2026-12-07). `node scripts/vba_host_test.mjs run` ([Tools-Samples](docs/Documentation/Tools-Samples.md#vba-host-test))
+  makes a database in `.claude/vba-host` of the main checkout, which the owner has made a
+  Trusted Location in Access (its subfolders are not included), and runs the checks there on
+  a leased private desktop. A session never changes an Office security setting.
+  - **`CreateControl` cannot place an ActiveX control**, trusted location or not: the control
+    has no object (error 2683, "There is no object in this control"). The text Access saves for
+    such a form shows why: the fifth argument is the control's `ControlSource`, not its class,
+    and the block has no `OLEClass`, `Class` or `OleData`. Setting `Class` afterwards raised no
+    error and left the control without an object all the same. A form saved after the owner
+    placed the control by hand (**ActiveX Controls...**) holds `OLEClass`, `Class` and an
+    `OleData` of 3592 bytes (an OLE storage that names the control's CLSID twice), and
+    `LoadFromText` of it gives a control that works.
+  - **So the test loads `test/vba-host/Sample9Form.txt`**: the form text the owner's form
+    exported to, with the printer blocks removed (a machine's printer, not the control), the
+    two CLSIDs inside `OleData` changed from the owner's own build's to the sample's
+    (`{EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA02}`), and its `Class` and `OLEClass` set to
+    `NewProject.myMonacoControl`. The test replaces the form's code with its own handlers. It
+    needs the sample registered for win64 (built by hand with `tbbuild --arch win64 --build`,
+    `dataPath` under `%TEMP%`, and unregistered after). A new fixture is made the same way:
+    place the control by hand, `node scripts/vba_host_test.mjs export-forms <a copy of the
+    database>`, and change the same three things.
+  - **Two boxes appear while the form loads**, "WebView2 Runtime Error 80040205 Error occurred
+    creating the WebView2 controller", from the control's own **Error** handler: the control is
+    created twice without a window, at load and in design view. The tool answers them, and the
+    control works in Form view.
+  - The first run on the fixture, against the sample's own control (BETA 1052 sample, win64):
+    form, `MonacoReady`, `SetMonacoData` then `GetMonacoData`, and `MonacoContentChanged`
+    after each of two `SetMonacoData` calls all PASS. The event also fires for a change made
+    through `SetMonacoData`, so no user edit is needed.
 - **When a fix is merged upstream and ships in a BETA**, the tutorial page's note about the
   defect is updated, and the entry here removed.
 

@@ -53,7 +53,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { desktopWindows, killTree, launchOnDesktop, sleep } from "./tb-ide.mjs";
+import { desktopWindows, killTree, launchOnDesktop, postWindowMessage, sleep } from "./tb-ide.mjs";
 import { decodeAnsi, encodeAnsi, splitLines } from "./vb6.mjs";
 
 export const NO_VBA64 =
@@ -145,12 +145,12 @@ try {
         $app.Visible = [bool]$spec.visible
         if ($spec.mode -eq 'new') {
           $app.NewCurrentDatabase([string]$spec.database)
-          foreach ($m in @($spec.modules)) { [void]$app.VBE.ActiveVBProject.VBComponents.Import((Join-Path $job $m)) }
-          # Saved now: an unsaved module makes Access ask for its name when a form with code is opened.
-          foreach ($s in @($spec.save)) { $app.DoCmd.Save(5, [string]$s) }
         } else {
           $app.OpenCurrentDatabase([string]$spec.database)
         }
+        foreach ($m in @($spec.modules)) { [void]$app.VBE.ActiveVBProject.VBComponents.Import((Join-Path $job $m)) }
+        # Saved now: an unsaved module makes Access ask for its name when a form with code is opened.
+        foreach ($s in @($spec.save)) { $app.DoCmd.Save(5, [string]$s) }
         $a = @($spec.args)
         if ($a.Count -eq 1) { $arg = [string]$a[0]; $ret = $app.Run([string]$spec.procedure, [ref]$arg) } else { $ret = $app.Run([string]$spec.procedure) }
         L "returned $ret"
@@ -201,7 +201,7 @@ async function accessBoxes(desktop, pid) {
     for (let j = i + 1; j < w.length && w[j].depth === 1; j++) {
       if (w[j].class === "Static" && w[j].title) texts.push(w[j].title);
     }
-    boxes.push({ title: w[i].title, text: texts.join(" ").replace(/\s+/g, " ").trim() });
+    boxes.push({ hwnd: w[i].hwnd, title: w[i].title, text: texts.join(" ").replace(/\s+/g, " ").trim() });
   }
   return boxes;
 }
@@ -218,6 +218,7 @@ export class VbaSession {
     this.dir = null;
     this.jobs = 0;
     this.lastLog = null;
+    this.dismissed = [];
   }
 
   get accessPid() {
@@ -302,7 +303,17 @@ export class VbaSession {
    */
   async runDatabase(
     dir,
-    { mode, database, modules = {}, procedure, save = [], security = 2, visible = true, timeoutMs = 180000 },
+    {
+      mode,
+      database,
+      modules = {},
+      procedure,
+      save = [],
+      security = 2,
+      visible = true,
+      timeoutMs = 180000,
+      dismiss = null,
+    },
   ) {
     mkdirSync(dir, { recursive: true });
     for (const [name, text] of Object.entries(modules)) writeFileSync(path.join(dir, name), encodeAnsi(text));
@@ -317,7 +328,7 @@ export class VbaSession {
       visible,
     };
     writeFileSync(path.join(dir, SPEC_FILE), JSON.stringify(spec));
-    return this.#job(dir, timeoutMs);
+    return this.#job(dir, timeoutMs, dismiss);
   }
 
   /** The text of the driver's log, for a report. */
@@ -329,7 +340,7 @@ export class VbaSession {
     }
   }
 
-  async #job(dir, timeoutMs) {
+  async #job(dir, timeoutMs, dismiss = null) {
     if (this.run && this.exited) await this.stop(false);
     if (!this.run) await this.start();
     const jobTmp = path.join(this.dir, `job-${++this.jobs}.tmp`);
@@ -337,6 +348,7 @@ export class VbaSession {
     renameSync(jobTmp, path.join(this.dir, JOB_FILE));
     const resultFile = path.join(dir, RESULT_FILE);
     const boxes = [];
+    this.dismissed = [];
     const start = Date.now();
     let timedOut = false;
     let lost = false;
@@ -359,6 +371,19 @@ export class VbaSession {
         seen = await accessBoxes(this.run.desktop, pid);
       } catch {
         // the desktop is listed again at the next poll
+      }
+      // A box whose text `dismiss` matches is a program's own message, not a stuck VBE: it is
+      // answered (closed) and recorded, and the job goes on.
+      if (dismiss) {
+        for (const b of seen.filter((x) => dismiss.test(x.text))) {
+          this.dismissed.push({ title: b.title, text: b.text });
+          try {
+            await postWindowMessage(this.run.desktop, b.hwnd, 0x10);
+          } catch {
+            // it is posted again at the next poll
+          }
+        }
+        seen = seen.filter((x) => !dismiss.test(x.text));
       }
       // Run does not return after a compile error's box is answered: the VBE stays in break
       // mode, waiting for a person. So a box ends this Access, and the next job starts one,

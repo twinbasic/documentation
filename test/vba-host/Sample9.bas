@@ -48,16 +48,41 @@ Private Sub CloseForm(ByVal nm As String, ByVal save As Long)
     Err.Clear
 End Sub
 
+Private Function FixturePath() As String
+    FixturePath = Left$(gOut, InStrRev(gOut, "\")) & "form-fixture.txt"
+End Function
+
+Private Function HasFixture() As Boolean
+    HasFixture = (Dir(FixturePath()) <> "")
+End Function
+
 ' Tries to make the form: first with CreateControl, then from a form definition.
 Private Function MakeForm() As Boolean
     Dim frm As Form, ctl As Control, nm As String, f As Integer, p As String, how As String
+    If HasFixture() Then
+        ' A form definition saved by Access (form-fixture.txt beside the output file) is loaded as it is.
+        On Error Resume Next
+        Application.LoadFromText acForm, FORM_NAME, FixturePath()
+        If Err.Number <> 0 Then
+            HostLog "LoadFromText of the fixture failed: " & Err.Number & " " & Err.Description
+            Err.Clear
+            Exit Function
+        End If
+        HostLog "form made by LoadFromText of the fixture"
+        MakeForm = True
+        Exit Function
+    End If
     On Error Resume Next
     Set frm = CreateForm()
     nm = frm.Name
-    Set ctl = CreateControl(nm, acCustomControl, acDetail, , PROGID, 100, 100, 9000, 5000)
+    Set ctl = CreateControl(nm, acCustomControl, acDetail, , , 100, 100, 9000, 5000)
     If Err.Number <> 0 Then
         HostLog "CreateControl failed: " & Err.Number & " " & Err.Description
         Err.Clear
+    ElseIf Not ctl Is Nothing Then
+        ' The class is the control's Class property; the fifth argument of CreateControl is its ControlSource.
+        ctl.Class = PROGID
+        If Err.Number <> 0 Then HostLog "Class property: " & Err.Number & " " & Err.Description: Err.Clear
     End If
     If ctl Is Nothing Or gViaText Then
         CloseForm nm, acSaveNo
@@ -113,6 +138,8 @@ Private Sub AddHandlers()
     DoCmd.OpenForm FORM_NAME, acDesign
     Set frm = Forms(FORM_NAME)
     frm.HasModule = True
+    If frm.Module.CountOfLines > 0 Then frm.Module.DeleteLines 1, frm.Module.CountOfLines
+    frm.Module.InsertText "Option Compare Database" & vbCrLf & "Option Explicit" & vbCrLf
     code = vbCrLf & _
         "Private Sub " & CTL_NAME & "_MonacoReady()" & vbCrLf & _
         "    HostTest.gReady = True" & vbCrLf & _
@@ -143,7 +170,7 @@ Public Function RunTest(ByVal outFile As String) As String
     gViaText = False
     gNoObject = False
     RunTest = RunOnce(outFile)
-    If gNoObject Then
+    If gNoObject And Not HasFixture() Then
         HostLog "retry: the form from LoadFromText"
         On Error Resume Next
         DoCmd.DeleteObject acForm, FORM_NAME
