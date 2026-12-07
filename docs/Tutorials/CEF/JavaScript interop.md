@@ -18,7 +18,7 @@ The [**CefBrowser**](../../tB/Packages/CEF/CefBrowser/) control offers two compl
 > [!NOTE]
 > [**WebView2**](../../tB/Packages/WebView2/WebView2/) also exposes a third bridge --- *host objects*, where a BASIC class is published under `chrome.webview.hostObjects.<Name>` for the page to call into. The CEF package does not yet expose an equivalent --- see the [WebView2 parity](../../tB/Packages/CEF/#webview2-parity) section of the reference.
 
-This tutorial covers both bridges, with the matching JavaScript side shown next to each BASIC side. The worked code comes from *Sample 1b --- Chromium Embedded Framework Examples* (form *Example 2*).
+This tutorial covers both bridges, with the matching JavaScript side shown next to each BASIC side. The worked code comes from *[Sample 1b --- Chromium Embedded Framework Examples](../Samples/CEF-Examples)* (form *Example 2*).
 
 ## Bridge 1 --- Messages
 

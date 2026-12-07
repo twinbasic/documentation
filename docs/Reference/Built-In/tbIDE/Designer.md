@@ -108,7 +108,7 @@ The bytes of the file, for the designer to show. The IDE calls it as the file op
 Syntax: *designer*.**OnFileDataChanged**( *byteData* )
 
 *byteData*
-: The file's bytes. **Byte()**, passed **ByRef**. A new, empty file gives an array with no elements: test it with an error handler round `UBound`, as Samples 24 and 25 do.
+: The file's bytes. **Byte()**, passed **ByRef**. A new, empty file gives an array with no elements: test it with an error handler round `UBound`, as Samples [24](../../../Tutorials/Samples/Hex-Editor-Addin) and [25](../../../Tutorials/Samples/ICO-Editor-Addin) do.
 
 ### OnSaveCompleted
 {: .no_toc }

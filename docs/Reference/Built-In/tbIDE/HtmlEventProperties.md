@@ -59,7 +59,7 @@ Private Sub OnAsyncGetItemHTML(ByVal eventInfo As HtmlEventProperties)
 End Sub
 ```
 
-This is the standard `[COMExtensible(True)]` resolution at work --- `setAsyncResult` is not declared on the interface, it is dispatched through the dynamic mechanism just like `.key` or `.target` would be. See sample 14 (`WaynesVirtualListViewAddIn`) for the full pattern, including the cache-invalidation companion call `listview.notifyChangedItem(idx)`.
+This is the standard `[COMExtensible(True)]` resolution at work --- `setAsyncResult` is not declared on the interface, it is dispatched through the dynamic mechanism just like `.key` or `.target` would be. See [sample 14](../../../Tutorials/Samples/IDE-Addin-VirtualListView) (`WaynesVirtualListViewAddIn`) for the full pattern, including the cache-invalidation companion call `listview.notifyChangedItem(idx)`.
 
 ## Default member
 
@@ -72,7 +72,7 @@ The interface's **DefaultMember** is [**Item**](#item) --- so `eventInfo("target
 
 The answer to an event that the IDE waits for: the requests of a [datasheet](Datasheet). **As** [**AsyncResultResolver**](AsyncResultResolver), read-only. Its [**Resolve**](AsyncResultResolver#resolve) gives the answer, which for a datasheet is a **String** of JSON.
 
-The handler may call **Resolve** before it returns, or keep the resolver and call it later, from another thread or a timer. The handler of a datasheet's `onGetRows` in Sample 27 gives the resolver to a worker thread, which reads the rows from the database and resolves with them:
+The handler may call **Resolve** before it returns, or keep the resolver and call it later, from another thread or a timer. The handler of a datasheet's `onGetRows` in [Sample 27](../../../Tutorials/Samples/Data-Explorer-Addin) gives the resolver to a worker thread, which reads the rows from the database and resolves with them:
 
 ```tb check_build
 Private Sub OnGetInfo(ByVal e As HtmlEventProperties)

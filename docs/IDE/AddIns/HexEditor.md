@@ -11,7 +11,7 @@ index:
 
 # Hex Editor
 
-Shows and edits the bytes of any file in the project, in hexadecimal and as text. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install. Its source is [Sample 24](https://github.com/twinbasic/samples/tree/main/Sample%2024.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20Hex%20Editor%29), in the twinbasic/samples repository.
+Shows and edits the bytes of any file in the project, in hexadecimal and as text. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install. Its source is [Sample 24](../../../Tutorials/Samples/Hex-Editor-Addin), in the [twinbasic/samples repository](https://github.com/twinbasic/samples/tree/main/Sample%2024.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20Hex%20Editor%29).
 
 ## Opening a file
 

@@ -10,7 +10,7 @@ permalink: /Tutorials/CEF/Hosting-Local-Web-Assets
 
 A [**CefBrowser**](../../tB/Packages/CEF/CefBrowser/) control can serve HTML, JavaScript, CSS, and any other assets straight from a folder on disk --- no embedded HTTP server required. Chromium's [**SetVirtualHostNameToFolderMapping**](../../tB/Packages/CEF/CefBrowser/#setvirtualhostnametofoldermapping) routes a virtual `https://` hostname to a local folder so that resources behave as if they came from a real origin: same-origin `fetch`, Content Security Policy, service workers, and so on all work as expected.
 
-This tutorial demonstrates the pattern used by *Sample 1b --- Chromium Embedded Framework Examples* (forms *Example 2*, *Example 3*, *Example 4*).
+This tutorial demonstrates the pattern used by *[Sample 1b --- Chromium Embedded Framework Examples](../Samples/CEF-Examples)* (forms *Example 2*, *Example 3*, *Example 4*).
 
 ## The three-step pattern
 

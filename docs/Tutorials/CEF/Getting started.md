@@ -84,7 +84,7 @@ For the full reference, see the [**CefBrowser** class reference](../../tB/Packag
 
 ## Samples
 
-If you prefer to start with a sample, Sample 1b is available in the new-project dialog, as the card **Chromium Embedded Framework Examples** in its **Samples** section. It mirrors Sample 1a, **WebView2 Examples**, almost feature-for-feature, with the differences called out where the CEF package doesn't yet expose a WebView2 equivalent.
+If you prefer to start with a sample, [Sample 1b](../Samples/CEF-Examples) is available in the new-project dialog, as the card **Chromium Embedded Framework Examples** in its **Samples** section. It mirrors Sample 1a, **WebView2 Examples**, almost feature-for-feature, with the differences called out where the CEF package doesn't yet expose a WebView2 equivalent.
 
 ## Where next
 

@@ -10,7 +10,7 @@ redirect_from:
 A CustomControl is simply an ordinary twinBASIC class, with a few extra attributes and requirements.
 
 > [!TIP]
-> It is highly advisable to look at and experiment with the sample project provided with twinBASIC before trying to implement your own CustomControl.
+> It is highly advisable to look at and experiment with the [sample project](../Samples/CustomControls) provided with twinBASIC before trying to implement your own CustomControl.
 
 ![The New / Open Project dialog on its Samples section. A red ring and the number 1 mark Samples in the list of sections at the left; a red ring and the number 2 mark the name of the CustomControls sample, Sample 6.](Images/ccSampleProject.png){:width="1002" height="728"}
 

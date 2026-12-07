@@ -12,7 +12,7 @@ index:
 # Datasheet
 {: .no_toc }
 
-A grid of rows and columns that an addin can show in a [designer](Designers) or a [tool window](ToolWindow). The grid holds no data of its own: it asks the addin for the names and types of the columns and the number of rows, and then for each block of rows as it comes into view. So it shows a table of any length, and the addin reads only what is seen. It is read-only: the user scrolls, selects rows and resizes columns, and changes no value. The [Data Explorer](../../IDE/AddIns/DataExplorer) that ships with the IDE, Sample 27, is built on it.
+A grid of rows and columns that an addin can show in a [designer](Designers) or a [tool window](ToolWindow). The grid holds no data of its own: it asks the addin for the names and types of the columns and the number of rows, and then for each block of rows as it comes into view. So it shows a table of any length, and the addin reads only what is seen. It is read-only: the user scrolls, selects rows and resizes columns, and changes no value. The [Data Explorer](../../IDE/AddIns/DataExplorer) that ships with the IDE, [Sample 27](../../../Tutorials/Samples/Data-Explorer-Addin), is built on it.
 
 <!-- test: bug copyevent-no-target-typeerror -->
 > [!NOTE] BETA 1052

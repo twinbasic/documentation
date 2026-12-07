@@ -40,6 +40,6 @@ For what each property does, see the [WebView2 control class](../../tB/Packages/
 
 ## Samples
 
-If you prefer to start with a sample, have a look at Sample 1a, the card named **WebView2 Examples** in the **Samples** section of the new-project dialog:
+If you prefer to start with a sample, have a look at [Sample 1a](../Samples/WebView2-Examples), the card named **WebView2 Examples** in the **Samples** section of the new-project dialog:
 
 ![The New / Open Project dialog on its Samples section, with a red arrow pointing at the name of the WebView2 Examples sample, Sample 1a](Images/tbWebView2Sample0.png){:width="1002" height="728"}

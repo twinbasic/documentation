@@ -12,7 +12,7 @@ index:
 
 # Data Explorer
 
-Shows the rows of a database table, a saved query or an SQL statement in a grid, from any database that ADO can open. It only reads: nothing in it changes the database. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install. Its source is [Sample 27](https://github.com/twinbasic/samples/tree/main/Sample%2027.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20Data%20Explorer%29), in the twinbasic/samples repository.
+Shows the rows of a database table, a saved query or an SQL statement in a grid, from any database that ADO can open. It only reads: nothing in it changes the database. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install. Its source is [Sample 27](../../../Tutorials/Samples/Data-Explorer-Addin), in the [twinbasic/samples repository](https://github.com/twinbasic/samples/tree/main/Sample%2027.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20Data%20Explorer%29).
 
 <!-- test: bug copyevent-no-target-typeerror -->
 > [!NOTE] BETA 1052
