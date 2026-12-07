@@ -37,6 +37,19 @@ developers get a few reports they can act on rather than everything a session sa
 
 ## Leads
 
+### IDE add-in samples
+
+Seen on BETA 1052 by the `sample-addin-14` setup of `shoot_docs` (Sample 14 built unchanged into
+the lane's copy). Not checked on another build, and not narrowed.
+
+- **Sample 14's virtual list draws every row as `[object Promise]`.** The 5 million items are
+  there and the wheel moves through them, and a click reaches the add-in (the console prints
+  `ClickedItem: <index>`), but each `.listitem` holds the text of a Promise, and no row shows
+  the `<div class='unselectedItem'>This is item N</div>` that the add-in's `onAsyncGetItemHTML`
+  handler answers with through `eventInfo.setAsyncResult`. May be the IDE's virtual list not
+  awaiting the answer, or the answer not arriving; not separated. **Page affected**: the
+  Sample 14 tutorial page cannot show the list at work.
+
 ### VB package
 
 Seen on BETA 1042 by the `vb` setup of `shoot_docs` (fixture `test/shots/vb`). None checked in

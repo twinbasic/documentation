@@ -119,6 +119,8 @@
 //               the tbIDE section's pictures of its toolbar buttons, its tool window floating
 //               and docked by a drag, and its DEBUG CONSOLE lines; tbide-sample10 Sample 10
 //               built and loaded, for its window of styled div elements
+//   sample-addin-11 .. sample-addin-16   Samples 11 to 16 built into the copy as add-ins, each
+//               with its tool window: the pictures at the head of the /Tutorials/Samples/ pages
 //   addins      the add-ins that ship with the IDE, the install's own DLLs, and the sample with
 //               test/shots/addins and the files the setup writes: the Add-Ins menu, the Hex
 //               Editor, the ICO Designer, Diff Compare and the Data Explorer (on a CSV file)
@@ -2060,6 +2062,12 @@ const SETUPS = {
   "smp-22": sampleSetup("22"),
   tbide: { start: startTbIde, prepare: prepareTbIde, end: endBuilding },
   "tbide-sample10": { start: startTbIdeSample10, prepare: prepareTbIdeSample10 },
+  ...Object.fromEntries(
+    [11, 12, 13, 14, 15, 16].map((n) => [
+      `sample-addin-${n}`,
+      { start: startSampleAddin(n), prepare: prepareSampleAddin(n) },
+    ]),
+  ),
   addins: { start: startAddins, prepare: prepareAddins },
   codelens: { start: startCodeLens, prepare: prepareSample },
   memory: { start: startMemory, prepare: prepareSample },
@@ -16511,6 +16519,281 @@ const tbIdeShots = [
   },
 ];
 
+// ---- samples: IDE add-ins
+// The pictures of Samples 11 to 16 (the tutorial pages under /Tutorials/Samples/), each sample
+// built into the lane's copy with lane.addSample, unchanged, and loaded: one setup each, since
+// Samples 10 to 14 all call their button ShowToolWindow. Samples 11 to 14 open the shots'
+// sample project, 15 its own (its search finds what the sample declares), and 16 the shots'
+// price modules with the TODO notes the add-in saves in a project, written as it writes them.
+
+const SA_IMAGE = (n) => `Tutorials/Samples/Images/Sample_${n}.png`;
+// each sample's tool window (the id is the second argument of ToolWindows.Add) and its button
+const SA = {
+  11: { window: "CPUMonitorWindowData", button: "addinButton-ShowToolWindow" },
+  12: { window: "WaynesCustomMonacoEditorWindowData", button: "addinButton-ShowToolWindow" },
+  13: { window: "WaynesListViewData", button: "addinButton-ShowToolWindow" },
+  14: { window: "WaynesVirtualListViewData", button: "addinButton-ShowToolWindow" },
+  15: { window: GS_WINDOW, button: GS_BUTTON },
+  16: { window: "WaynesTodoListWindowData", button: "addinButton-ShowTodoItems" },
+};
+// Sample 16's notes: the file they are in, and, as the add-in writes a record, an ID, the
+// path, the line, the date as a Double, the priority and the text. The dates are fixed, so
+// that no two runs differ by what the widget and the list print.
+const SA_TODO_FILE = "/SampleProject/Sources/Pricing/Prices2026.twin";
+const SA_TODO_ITEMS = [
+  [1, SA_TODO_FILE, 4, 46030.4, 2, "Confirm the free delivery limit with sales"],
+  [2, SA_TODO_FILE, 7, 46031.5625, 1, "Confirm these prices with the supplier"],
+  [3, "/SampleProject/Sources/Pricing/Prices2025.twin", 6, 46032.3125, 0, "Retire this module"],
+];
+
+function startSampleAddin(n) {
+  return async (run) => {
+    run.step = "build";
+    say(run.name, `building Sample ${n} into a copy of ${ide}`);
+    await run.lane.addSample(`Sample ${n}`);
+    run.step = "open";
+    if (n === 15) {
+      say(run.name, "opening Sample 15");
+      return run.lane.open(run.lane.exportSample("Sample 15"));
+    }
+    const src = stageSample(run);
+    if (n === 16) {
+      cpSync(ADDINS, src, { recursive: true });
+      const data = SA_TODO_ITEMS.map(([id, file, line, date, priority, text]) =>
+        [id, `twinbasic:${file}`, line, date, priority, text].join("\u{1F}"),
+      ).join("\u{1E}");
+      mkdirSync(path.join(src, ".addins"), { recursive: true });
+      writeFileSync(path.join(src, ".addins", "WaynesTodoItemsData"), data);
+      mkdirSync(path.join(src, ".metaAddins"), { recursive: true });
+      writeFileSync(path.join(src, ".metaAddins", "WaynesTodoItemsData"), data);
+    }
+    say(run.name, `opening ${path.relative(REPO_ROOT, SAMPLE)}`);
+    return run.lane.open(src);
+  };
+}
+
+function prepareSampleAddin(n) {
+  return async (run) => {
+    const { c } = run;
+    await addinButtonShown(c, SA[n].button, `Sample ${n}`);
+    // Sample 11 prints the project's path, under the user's profile, as it loads
+    if (n === 11) {
+      if (
+        !(await waitFor(c, async () => (await consoleText(c)).includes("[WaynesWorldAddin] ProjectName"), {
+          timeout: 10000,
+          interval: 100,
+        }))
+      ) {
+        throw new Error(`Sample 11 printed no ProjectName line: ${JSON.stringify(await consoleText(c))}`);
+      }
+      await clearConsole(c);
+    }
+    return prepareSample(run);
+  };
+}
+
+// Sample `n`'s window, shown by the add-in's own button when it is not showing, once it has
+// stopped flashing; returns its floating panel's rectangle.
+async function saShow(c, n) {
+  const id = SA[n].window;
+  if (!(await addinPanelRect(c, id))) await click(c, SA[n].button);
+  if (!(await waitFor(c, () => addinPanelRect(c, id), { timeout: 5000, interval: 50 }))) {
+    throw new Error(`Sample ${n}'s button showed no tool window`);
+  }
+  await notFlashing(c, id);
+  return addinPanelRect(c, id);
+}
+
+// A shot of sample `n`'s window; `act(c, panel)` brings it to the state the picture shows
+// and returns the clip, by default the panel. `keep`: the window is left open after the dark
+// pass, for the Light pass to take as it is (Sample 11's chart, whose data a new window would
+// draw again, further on in the add-in's random numbers).
+const sampleAddinShot = (n, act, { themeWords = null, keep = false } = {}) => ({
+  out: SA_IMAGE(n),
+  setup: `sample-addin-${n}`,
+  themeWords,
+  async take({ c }) {
+    await resetUi(c);
+    const light = c.shot.out.endsWith(".light.png");
+    try {
+      const panel = await saShow(c, n);
+      await parkMouse(c);
+      const clip = (await act?.(c, panel)) ?? (await addinPanelRect(c, SA[n].window));
+      return await capture(c, `Sample_${n}`, snapOut(clip), { away: () => parkMouse(c) });
+    } finally {
+      if (!keep || light) await closeAddinWindow(c, SA[n].window);
+    }
+  },
+});
+
+// The chart of Sample 11 settled: its timer pushes a pair of random numbers every half second
+// (Rnd, which the add-in never seeds: the same numbers each time the compiler starts). The
+// chart's update is wrapped so that the update which makes its 30 places full is the last that
+// draws; later pushes reach its data and not the canvas.
+async function saSettleChart(c) {
+  const state = () =>
+    c.evaluate(`(() => {
+  const ch = Chart.getChart(toolWindowsById.CPUMonitorWindowData.bodyElement.querySelector("canvas"));
+  if (!ch) return "none";
+  if (!ch.tbShotHooked) {
+    ch.tbShotHooked = true;
+    ch.tbShotUpdate = ch.update.bind(ch);
+    ch.update = (...a) => {
+      if (ch.tbShotFrozen) return;
+      ch.tbShotUpdate(...a);
+      if (ch.data.datasets[0].data.filter((v) => v !== null).length >= 30) {
+        ch.tbShotFrozen = true;
+        ch.tbShotSnap = ch.data.datasets.map((d) => d.data.slice());
+      }
+    };
+  }
+  return ch.tbShotFrozen ? "frozen" : "filling";
+})()`);
+  if (!(await waitFor(c, async () => (await state()) === "frozen", { timeout: 60000, interval: 100 }))) {
+    throw new Error(`the CPU chart did not fill: ${await state()}`);
+  }
+  // drawn again from the data it froze with: a switch of theme clears the canvas, and the data
+  // has gone on since
+  await c.evaluate(`(() => {
+  const ch = Chart.getChart(toolWindowsById.CPUMonitorWindowData.bodyElement.querySelector("canvas"));
+  ch.data.datasets.forEach((d, i) => { d.data = ch.tbShotSnap[i].slice(); });
+  ch.tbShotUpdate("none");
+})()`);
+  await frames(c);
+}
+
+// Sample `n`'s floating panel set to `width` by `height`, as gsShow sets Global Search's, where it is
+// (its suggested size cuts off the line Sample 12 shows); returns its rectangle.
+async function saResize(c, n, width, height) {
+  await c.evaluate(`(() => {
+  const p = toolWindowsById.${SA[n].window}.shadowDom.host.closest(".floatingPanel");
+  Object.assign(p.style, { width: "${width}px", height: "${height}px" });
+})()`);
+  await notFlashing(c, SA[n].window);
+  return addinPanelRect(c, SA[n].window);
+}
+
+// The text of sample `n`'s window once it has not changed for `ms`.
+async function saTextStill(c, n, ms = 1500) {
+  const text = () => c.evaluate(`toolWindowsById[${JSON.stringify(SA[n].window)}].bodyElement.innerText`);
+  let last = null;
+  let since = 0;
+  const ok = await waitFor(
+    c,
+    async () => {
+      const t = await text();
+      if (t !== last) [last, since] = [t, Date.now()];
+      return t.length > 0 && Date.now() - since >= ms;
+    },
+    { timeout: 30000, interval: 100 },
+  );
+  if (!ok) throw new Error(`the window of Sample ${n} never stopped changing`);
+  return last;
+}
+
+// Sample 14: scrolled with the mouse wheel far into its 5 million items, and one clicked. On
+// BETA 1052 every row reads "[object Promise]" (a lead in WIP.BugHunt.md), so the shot fails
+// there rather than keep a picture of it.
+async function saVirtualList(c, panel) {
+  const body = "toolWindowsById.WaynesVirtualListViewData.bodyElement";
+  const drawn = async () => {
+    const rows = await c.evaluate(`[...${body}.querySelectorAll(".listitem")].map((e) => e.innerText)`);
+    if (rows.some((t) => t.includes("[object Promise]"))) {
+      throw new Error("Sample 14's rows read [object Promise]: the IDE draws the async item HTML as a Promise");
+    }
+  };
+  await saTextStill(c, 14);
+  await drawn();
+  await c.send("Input.dispatchMouseEvent", {
+    type: "mouseWheel",
+    x: panel.x + panel.width / 2,
+    y: panel.y + panel.height / 2,
+    deltaX: 0,
+    deltaY: 30000,
+  });
+  await sleep(500);
+  await saTextStill(c, 14);
+  await drawn();
+  const at = await c.evaluate(`(() => {
+  const r = ${body}.querySelectorAll(".unselectedItem")[4]?.getBoundingClientRect();
+  return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+})()`);
+  if (!at) throw new Error("Sample 14 shows no item to click");
+  await clickAt(c, at.x, at.y);
+  const picked = await waitFor(c, () => c.evaluate(`!!${body}.querySelector(".selectedItem")`), {
+    timeout: 5000,
+    interval: 100,
+  });
+  if (!picked) throw new Error("Sample 14 marked no item as selected");
+  await parkMouse(c);
+  await saTextStill(c, 14);
+}
+
+// Sample 15: a search for "Click" in its own project.
+async function saSearch(c) {
+  const body = `toolWindowsById.${SA[15].window}.bodyElement`;
+  if ((await c.evaluate(`${body}.querySelector("#searchBarInput").value`)) !== "Click") {
+    await click(c, { toolWindow: SA[15].window, css: "#searchBarInput" });
+    const focused = await waitFor(c, () => c.evaluate(`${body}.getRootNode().activeElement?.id === "searchBarInput"`), {
+      timeout: 3000,
+      interval: 50,
+    });
+    if (!focused) throw new Error("the search box did not take the focus");
+    await typeText(c, "Click", { delay: 150 });
+  }
+  const typed = await c.evaluate(`${body}.querySelector("#searchBarInput").value`);
+  if (typed !== "Click") throw new Error(`the search box holds ${JSON.stringify(typed)}`);
+  await saTextStill(c, 15, 2000);
+  await c.evaluate(`${body}.getRootNode().activeElement?.blur()`);
+  await frames(c);
+  say(c.shot.name, `  the window reads ${JSON.stringify((await saTextStill(c, 15, 500)).slice(0, 200))}`);
+}
+
+// Sample 16: the notes of the project's file as widgets in the editor, and the list of every
+// note in the add-in's window, over the editor's lower right.
+async function saTodos(c) {
+  say(c.shot.name, `  the list reads ${JSON.stringify(await saTextStill(c, 16, 1000))}`);
+  await openFile(c, SA_TODO_FILE);
+  const widgets = () =>
+    c.evaluate(`(() => {
+  let n = 0;
+  const walk = (root) => {
+    n += root.querySelectorAll("#todoWidget").length;
+    for (const e of root.querySelectorAll("*")) if (e.shadowRoot) walk(e.shadowRoot);
+  };
+  walk(document);
+  return n;
+})()`);
+  const want = SA_TODO_ITEMS.filter((i) => i[1] === SA_TODO_FILE).length;
+  if (!(await waitFor(c, async () => (await widgets()) === want, { timeout: 15000, interval: 100 }))) {
+    throw new Error(`the editor shows ${await widgets()} TODO widgets, not ${want}`);
+  }
+  await saTextStill(c, 16, 1000);
+  const ed = await rectOf(c, ".monaco-editor");
+  if (!ed) throw new Error("no code editor");
+  // the clip is the editor's top left at a size of its own, since the editor is a few pixels
+  // wider in the Light theme (its scrollbar), and the window's corner is in the clip's
+  const clip = { x: Math.round(ed.x), y: Math.round(ed.y), width: 870, height: 486 };
+  const w = 520;
+  const h = 270;
+  await c.evaluate(`(() => {
+  const p = toolWindowsById.WaynesTodoListWindowData.shadowDom.host.closest(".floatingPanel");
+  Object.assign(p.style, { left: "${clip.x + clip.width - w - 24}px", top: "${clip.y + clip.height - h - 8}px", width: "${w}px", height: "${h}px" });
+})()`);
+  await notFlashing(c, SA[16].window);
+  await parkMouse(c);
+  return clip;
+}
+
+const sampleAddinShots = [
+  sampleAddinShot(11, saSettleChart, { keep: true }),
+  sampleAddinShot(12, (c) => saResize(c, 12, 640, 130)),
+  sampleAddinShot(13),
+  sampleAddinShot(14, saVirtualList),
+  sampleAddinShot(15, saSearch),
+  sampleAddinShot(16, saTodos),
+];
+
 // ---- addins: the add-ins that ship with the IDE, the install's own DLLs (Samples 15 and 24 to
 // 27, never built here) put into the lane's copy of the install, as an install has them in
 // its addins folders, with the sample open and test/shots/addins staged onto it: two modules of
@@ -17041,6 +17324,7 @@ const SHOTS = [
   ...settingsShots,
   ...glyphShots,
   ...globalSearchShots,
+  ...sampleAddinShots,
   ...sample6Shots,
   ...designerShots,
   ...formShots,
@@ -17138,6 +17422,12 @@ const JOB_SECONDS = {
   "settings-fusion": 14,
   glyphs: 45,
   "global-search": 45,
+  "sample-addin-11": 40,
+  "sample-addin-12": 40,
+  "sample-addin-13": 40,
+  "sample-addin-14": 40,
+  "sample-addin-15": 45,
+  "sample-addin-16": 45,
   sample6: 21,
   designer: 61,
   forms: 40,
@@ -17316,7 +17606,13 @@ if (!tidy) die(2, "could not record the registry, so it could not be put back af
 // The SaveSetting application names of the add-ins a setup loads. What they have saved is
 // the user's (an installed copy of the add-in reads the same key): a run starts from none,
 // and puts it back at the end.
-const ADDIN_SETTINGS = { help: SETTINGS, "global-search": GS_SETTINGS, designer: GS_SETTINGS, addins: GS_SETTINGS };
+const ADDIN_SETTINGS = {
+  help: SETTINGS,
+  "global-search": GS_SETTINGS,
+  designer: GS_SETTINGS,
+  addins: GS_SETTINGS,
+  "sample-addin-15": GS_SETTINGS,
+};
 const savedApps = [...new Set(wanted.filter((name) => ADDIN_SETTINGS[name]).map((name) => ADDIN_SETTINGS[name]))];
 const settingsBefore = savedApps.length ? snapshotKeys(savedApps.map(settingsKey)) : null;
 if (settingsBefore) deleteSettings(savedApps);

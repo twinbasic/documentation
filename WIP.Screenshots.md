@@ -313,7 +313,7 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   alone), `programs`, `vbflexgrid`, `xcalendar`, `dialogs`, `webview2`, `cef`, the `smp-<id>` setups (the samples that run as programs), `codelens`, `memory`, `package` and `fusion` (pictures of a running program),
   `package-server`, `settings-linked` and `package-check`, `import`, `webpage` and `web` (a
   Chrome, not an IDE), `featuremap`, `tour`, `code-chapter`, `debugging`, `assert`, `forms-chapter`, `toolbox-icons`, `projects`, `projects-refs`,
-  `projects-start`, the `building`, `starting` and `troubleshooting` setups, `addins`, `customcontrols`, `code` and `sample9` (all described
+  `projects-start`, the `building`, `starting` and `troubleshooting` setups, `addins`, `sample-addin-11` to `sample-addin-16` (Samples 11 to 16 built into the copy, [below](#the-samples-pictures-ide-add-ins)), `customcontrols`, `code` and `sample9` (all described
   below). A setup is `{name, start, prepare}`, with `closing` to read what only its page can say
   before the IDE ends, `end` to check or give back what it holds after, and `noPage` for a setup with
   no IDE page, whose `start` returns a stand-in for the connection and whose shots are `once`.
@@ -1109,6 +1109,49 @@ The IDE's sample projects that run as programs are pictured by one setup each, `
   user's profile, as it loads, so the setup empties the console first.
 - The console picture shows the sample's "orange" line in yellow: PrintText ignores its
   colour (BUGS-TO-REPORT, `printtext-colorrgb-ignored`, a NOTE on DebugConsole.md).
+
+## The samples' pictures: IDE add-ins
+
+Samples 11 to 16, each the picture at the head of its tutorial page under `/Tutorials/Samples/`
+(`Tutorials/Samples/Images/Sample_<n>.png`, 2x, in both themes). Setups `sample-addin-11` to
+`sample-addin-16`, in `scripts/shoot_docs.mjs` under `// ---- samples: IDE add-ins`: one each,
+because Samples 10 to 14 all name their button `ShowToolWindow`. Each setup builds its sample
+with `lane.addSample` into the lane's copy (the samples' own build path, `${IdePath}\addins\...`,
+resolves to the copy, never the install's or `%APPDATA%`'s), opens a project and waits for the
+sample's button. The window is shown by that button, as Sample10 is, and closed by its own close
+button.
+
+- **Sample 11 (chart)**: the timer pushes a pair of numbers every half second, and a new
+  window starts again. `Rnd` is never seeded, so the numbers are the same in every run (the
+  first four of CPU 0 are 70, 57, 30, 1) and continue where the last window left off. The shot
+  waits until the chart's 30 places are full, and wraps the chart object's `update` (Chart.js,
+  `Chart.getChart(canvas)`) so that the update which fills them is the last that draws; it keeps
+  a copy of the data then and draws it again on each take, since a switch of theme clears the
+  canvas and the data has gone on since. The window stays open between the two themes (`keep`),
+  so that Light draws the same 30 numbers: a window opened again would draw the next ones. The
+  setup empties the console first: the add-in prints the project's path as it loads.
+- **Sample 12 (Monaco)**: the window is set to 640 by 130 CSS px, since its suggested 400
+  cuts the line off.
+- **Sample 13 (ListView)**: the window as the add-in shows it, at its suggested 350 by 600.
+- **Sample 14 (VirtualListView)**: scrolled with the wheel, and an item clicked. On BETA 1052
+  every row reads `[object Promise]` (a lead in [WIP.BugHunt.md](WIP.BugHunt.md)), so the shot
+  throws on it and no picture of the sample is kept. The scrolling and the click do reach the
+  add-in: the console printed `ClickedItem: 218` after a wheel of 30000.
+- **Sample 15 (GlobalSearch)** is built from the sample, which is not the add-in the install
+  ships (see the next section), with its own project open and a search for `Click`, typed at
+  150 ms a key as `gsSearch` types; the picture is taken when the text of the window has not
+  changed for two seconds. Its options are saved with `SaveSetting`, so the setup is in
+  `ADDIN_SETTINGS`.
+- **Sample 16 (TODO widgets)** is a clip of the editor's top left, 870 by 486 CSS px, with the
+  add-in's list floated over its lower right. The notes are the add-in's project data: the
+  setup writes them as the add-in does, one record of ID, path, line, date as a Double, priority
+  and text, with the Chr(30) and Chr(31) delimiters, in `.addins` and `.metaAddins` of the staged
+  project (the sample ships one in `.addins`; which of the two the add-in reads was not
+  separated). The dates are fixed, so that no two runs differ; `Created` is printed in the
+  machine's date format (here en-US: `1/8/2026 9:36:00 AM`), and a machine with another locale
+  retakes the picture with its own. The clip is a fixed size, since the editor is a few pixels
+  wider in Light. The Add TODO button is not clicked: a widget it makes carries the date of the
+  day.
 
 ## The shipped add-ins' pictures
 
