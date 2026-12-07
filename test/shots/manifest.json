@@ -4532,6 +4532,46 @@
     "Tutorials/Images/Assert_Failed.png": {
       "build": 1052
     },
+    "Tutorials/Samples/Images/Sample_0.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_1.png": {
+      "build": 1052,
+      "scale": 1
+    },
+    "Tutorials/Samples/Images/Sample_17.png": {
+      "build": 1052,
+      "scale": 1
+    },
+    "Tutorials/Samples/Images/Sample_19.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_1a.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_1b.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_20.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_22.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_6.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_8.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
     "Tutorials/WebView2/Images/tbWebView2Properties.light.png": {
       "build": 1042,
       "png": {
