@@ -17,15 +17,17 @@ defects in the samples' own code. **They are kept apart from defects in twinBASI
   its title and description, 250 words at most, in `.claude/pr-<branch>.md`. `.claude/` is
   excluded from git through the clone's `.git/info/exclude`. **The owner files the pull
   requests**; no session pushes or posts (WIP.md, Don'ts).
-- **A sample's `src/` tree and its `.twinproj` change together.** Edit `src/`, repack the
-  `.twinproj` with `impexp`'s `packTree`, and compare the two exports: the repacked project
-  must differ from the original only where the source does, entry list, flags, categories and
-  `.meta` included. Two traps, both measured on the clone: it has `core.autocrlf=true`, so a
-  repack from the working tree turns the files git stores with LF (`README.md`,
-  `Resources/MANIFEST/#1.xml`, `Strings.json`) into CRLF, so stage `src/` with each file's line
-  endings as git stores it; and a plain `importProject` drops the original's `.meta`, the IDE's
-  editor state, so put the original's back before packing. The empty folders that
-  `importProject` reports adding are already in the originals.
+- **A sample's `src/` tree and its `.twinproj` change together, and the `.twinproj` changes in
+  the edited entries only.** Never repack it with `packTree`: measured on the clone, it drops
+  the original's `.meta` (the IDE's editor state), reorders the entries and resets their
+  revision numbers, and under the clone's `core.autocrlf=true` turns the files git stores with
+  LF (`Settings`, `.tbform`, `README.md`, `Resources/MANIFEST/#1.xml`, `Strings.json`) into
+  CRLF. Instead read `main`'s `.twinproj` with `readProject`, replace the content of the changed
+  entries only (each keeping its own line endings), and serialize it: read and serialized
+  unchanged, every sample tried came back byte for byte. Then export the original and the
+  result and diff them: only the change may differ. `impexp` does not export its `serialize`,
+  so this was done with a scratch copy under `%TEMP%`; giving `impexp` a public way to do it
+  touches `scripts/impexp/`, which is the tblaunch session's to change (WIP.md).
 - **A fix is checked by running it** (`tbrun`, or `tbbuild` for a library), in win32 and win64,
   and the description says how. A sample that registers anything (3, 4, 5, 9) is unregistered
   after, and the registry checked (WIP.Harness.md).
