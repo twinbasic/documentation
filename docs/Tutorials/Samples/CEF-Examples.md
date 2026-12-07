@@ -14,6 +14,8 @@ redirect_from:
 
 Sample 1b is [Sample 1a](WebView2-Examples) ported to the [**CefBrowser**](../../tB/Packages/CEF/CefBrowser/) control of the CEF package, which hosts a Chromium browser that the program ships with. It has the same four forms: a web browser with a log of the control's events, a local web page that exchanges messages with twinBASIC, the Monaco code editor with a live preview, and a Markdown viewer. The page teaches the same things as the one for Sample 1a, and in addition what is different when the browser engine is Chromium: where the runtime comes from, the checks a form must make, and the members the package does not have yet.
 
+![The Chromium Embedded Framework Examples launcher window: the twinBASIC logo, buttons for Examples 1 to 4, and Close.](Images/Sample_1b.png){:width="297" height="419"}
+
 The sample's folder is [Sample 1b. Chromium Embedded Framework Examples](https://github.com/twinbasic/samples/tree/main/Sample%201b.%20%20%20%20Chromium%20Embedded%20Framework%20Examples) in the samples repository. To open it in the IDE, choose **New / Open Project**, then **Samples**, and double-click the card **Chromium Embedded Framework Examples**; see [Samples](../../tB/IDE/Starting/Samples).
 
 - TOC

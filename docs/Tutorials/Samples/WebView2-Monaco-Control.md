@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/WebView2-Monaco-Control
 
 Sample 9 is an ActiveX control for other programs to host. Inside, it is the [**WebView2**](../../tB/Packages/WebView2/WebView2/) control showing the Monaco code editor, the editor of Visual Studio Code. Outside, it is a control with two events and two methods, which a program written in VBA, in VB6 or in another language puts on its form like a button or a text box. By the end of this page you know how a user control is made in twinBASIC, how its events and methods reach the host, how the page inside it calls back into the control's code, and how the control is built and registered.
 
+![Sample 9 in the code editor: the COMControl class with its events, WebView_Ready loading the Monaco page, and SetMonacoData and GetMonacoData.](Images/Sample_9.png){:width="818" height="586"}
+
 The sample's folder is [Sample 9. ActiveX Control WebView2 + Monaco](https://github.com/twinbasic/samples/tree/main/Sample%209.%20%20%20%20ActiveX%20Control%20WebView2%20%2B%20Monaco) in the samples repository. To open it in the IDE, choose **New / Open Project**, then **Samples**, and double-click the card **ActiveX Control WebView2 + Monaco**; see [Samples](../../tB/IDE/Starting/Samples).
 
 - TOC
@@ -67,7 +69,7 @@ End Function
 
 `SetMonacoData` takes the language of the text, such as `"sql"`, `"javascript"`, `"html"` or `"css"`, and the text itself. `GetMonacoData` returns the text that is in the editor. Both call a function of the page, as the forms of Sample 1a do: [**JsRunAsync**](../../tB/Packages/WebView2/WebView2/#jsrunasync) for the call that needs no answer, and [**JsRun**](../../tB/Packages/WebView2/WebView2/#jsrun) for the one that does.
 
-The host handles the events as it does those of any control. The sample's header comment says that in VBA the methods are called through the `Object` property of the control:
+The host handles the events as it does those of any control. A host written in VBA would look like the sketch below: following the sample's header comment, it calls the methods through the `Object` property of the control.
 
 ```vb
 ' VBA, in a form that holds the control, named myMonacoControl1 by the host

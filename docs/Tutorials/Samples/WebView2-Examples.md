@@ -14,6 +14,8 @@ redirect_from:
 
 Sample 1a shows the [**WebView2**](../../tB/Packages/WebView2/WebView2/) control at work in four forms: a small web browser with a log of the control's events, a local web page that exchanges calls with twinBASIC, the Monaco code editor with a live preview, and a Markdown viewer. By the end of this page you know how to navigate and read the state of the control, how to serve a folder of web files to it without a web server, how the page and the BASIC code call each other, and how to build a form with two controls that work together.
 
+![The WebView2 Examples launcher window: the twinBASIC logo, buttons for Examples 1 to 4, and Close.](Images/Sample_1a.png){:width="297" height="419"}
+
 The sample's folder is [Sample 1a. WebView2 Examples](https://github.com/twinbasic/samples/tree/main/Sample%201a.%20%20%20%20WebView2%20Examples) in the samples repository. To open it in the IDE, choose **New / Open Project**, then **Samples**, and double-click the card **WebView2 Examples**; see [Samples](../../tB/IDE/Starting/Samples).
 
 - TOC
