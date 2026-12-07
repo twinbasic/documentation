@@ -4574,6 +4574,12 @@
       "build": 1052,
       "scale": 1
     },
+    "Tutorials/Samples/Images/Sample_18.light.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_18.png": {
+      "build": 1052
+    },
     "Tutorials/Samples/Images/Sample_19.png": {
       "build": 1052,
       "scale": 1.5
@@ -4586,7 +4592,17 @@
       "build": 1052,
       "scale": 1.5
     },
+    "Tutorials/Samples/Images/Sample_2.light.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_2.png": {
+      "build": 1052
+    },
     "Tutorials/Samples/Images/Sample_20.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_21.png": {
       "build": 1052,
       "scale": 1.5
     },
@@ -4594,13 +4610,49 @@
       "build": 1052,
       "scale": 1.5
     },
+    "Tutorials/Samples/Images/Sample_23.light.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_23.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_3.light.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_3.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_4.light.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_4.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_5.light.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_5.png": {
+      "build": 1052
+    },
     "Tutorials/Samples/Images/Sample_6.png": {
       "build": 1052,
       "scale": 1.5
     },
+    "Tutorials/Samples/Images/Sample_7.light.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_7.png": {
+      "build": 1052
+    },
     "Tutorials/Samples/Images/Sample_8.png": {
       "build": 1052,
       "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_9.light.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_9.png": {
+      "build": 1052
     },
     "Tutorials/WebView2/Images/tbWebView2Properties.light.png": {
       "build": 1042,
