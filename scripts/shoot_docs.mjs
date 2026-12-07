@@ -1973,7 +1973,7 @@ async function clearUserFromConsole(c) {
 const SETUPS = {
   help: { port: true, start: startHelp, prepare: prepareHelp },
   "global-search": { start: startGlobalSearch, prepare: prepareGlobalSearch },
-  sample6: { start: startSample6, prepare: prepareWithDesigners },
+  sample6: { start: startSample6, prepare: prepareSample },
   designer: { start: startDesigner, prepare: prepareDesigner },
   forms: { start: (run) => startDesigner(run, { addin: false }), prepare: prepareWithDesigners },
   "forms-chapter": { start: startFormsChapter, prepare: prepareFormsChapter },
@@ -2021,7 +2021,6 @@ const SETUPS = {
     prepare: prepareSample9Access,
     closing: closingSample9Access,
   },
-  sample8: { start: startSampleN(8), prepare: prepareWithDesigners },
   sample2: { start: startSampleN(2), prepare: prepareSample },
   sample3: { start: startSampleN(3), prepare: prepareSample },
   sample4: { start: startSampleN(4), prepare: prepareSample },
@@ -2083,6 +2082,8 @@ const SETUPS = {
   "smp-1": sampleSetup("1"),
   "smp-1a": sampleSetup("1a"),
   "smp-1b": sampleSetup("1b"),
+  "smp-6": sampleSetup("6"),
+  "smp-8": sampleSetup("8"),
   "smp-17": sampleSetup("17"),
   "smp-19": sampleSetup("19"),
   "smp-20": sampleSetup("20"),
@@ -8875,9 +8876,7 @@ const SAMPLE_IDE_PROJECT = {
   3: "MyTestLibraryProject",
   4: "myToolWindowProject",
   5: "MyCOMAddin",
-  6: "CustomControlsExampleForms",
   7: "ExamplePackage",
-  8: "FilePropertyViewer",
   9: "NewProject",
   18: "tbLibDeflate",
   21: "tbServiceTest1",
@@ -9042,34 +9041,6 @@ function sampleRunShot(id, part, { run, ready, width = 1700, height = 1000, cons
     },
   };
 }
-
-// Samples 6 and 8: the sample's first form open in the form designer, alone in the editor, which is
-// sized to hold the form. The forms are drawn by the CustomControls package, and the designer
-// draws them as they are built: no program runs, so the picture is the same every time.
-function sampleDesignerShot(id, setup, file, size) {
-  return {
-    out: SAMPLE_IDE_OUT(id),
-    setup,
-    async take({ c }) {
-      await resetUi(c);
-      await openFile(c, `/${SAMPLE_IDE_PROJECT[id]}/Sources/${file}`);
-      await designerShown(c);
-      await closeTabs(c, [file], { discard: true });
-      for (const panel of DOCKED_BESIDE_EDITOR) await undock(c, panel);
-      const { width, height } = await fitPage(c, editorPanelRect, size);
-      return atSize(c, width, height, async () => {
-        const box = await settledBox(c, editorPanelRect);
-        await designerShown(c);
-        return capture(c, `Sample_${id}`, snapOut(box, width, height), { away: () => parkMouse(c) });
-      });
-    },
-  };
-}
-
-const sampleDesignerShots = [
-  sampleDesignerShot(6, "sample6", "HelloWorld.tbform", { width: 700, height: 520 }),
-  sampleDesignerShot(8, "sample8", "FilePropertiesForm.tbform", { width: 760, height: 740 }),
-];
 
 // ---- Sample 9 hosted in Access (setup sample9-access): the control on an Access form, its editor
 // showing SELECT * FROM customers, as the page's "Hosting the control in Access" describes. It
@@ -13099,6 +13070,11 @@ const sampleFormShot = (id, actions = async () => {}) => ({
 // the form as it opens
 const sampleOpened = (ctx, program, form, file) => sampleWindowPicture(ctx, form.hwnd, `Sample ${program.pid}`, file);
 
+// Sample 6's form shows the time and ticks every second, so no two captures are equal: it is taken
+// once, at whatever second the capture finds. Nothing else on it changes.
+const sampleClock = (ctx, _program, form, file) =>
+  sampleWindowPicture(ctx, form.hwnd, "Sample 6", file, { once: true });
+
 // Sample 20: both Populate buttons pressed, the tree and the list full of their data.
 async function samplePopulate(ctx, program, form, file) {
   const name = "Sample 20";
@@ -13164,6 +13140,8 @@ const sampleProgramShots = [
   sampleBoxShot("1", /^Hello world!/),
   sampleFormShot("1a", sampleOpened),
   sampleFormShot("1b", sampleOpened),
+  sampleFormShot("6", sampleClock),
+  sampleFormShot("8", sampleOpened),
   sampleBoxShot("17", /^Read record: 1,/),
   sampleFormShot("19", sampleMdiChildren),
   sampleFormShot("20", samplePopulate),
@@ -17817,7 +17795,6 @@ const SHOTS = [
   ...codeShots,
   ...sample9Shots,
   ...sampleIdeShots,
-  ...sampleDesignerShots,
   sample9AccessShot,
   featureMapShot,
   tourShot,
@@ -17934,7 +17911,6 @@ const JOB_SECONDS = {
   "customcontrols-3": 35,
   code: 33,
   sample9: 25,
-  sample8: 25,
   "sample9-access": 90,
   sample2: 20,
   sample3: 20,
@@ -17967,6 +17943,8 @@ const JOB_SECONDS = {
   "smp-1": 40,
   "smp-1a": 45,
   "smp-1b": 45,
+  "smp-6": 45,
+  "smp-8": 45,
   "smp-17": 40,
   "smp-19": 50,
   "smp-20": 50,
