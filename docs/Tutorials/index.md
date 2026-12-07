@@ -19,6 +19,10 @@ Tutorials are step-by-step guides focused on specific topics. For a categorical 
 
 - [**Arrays**](Arrays) -- fixed and dynamic arrays, `Dim` and `ReDim`, bounds, and multi-dimensional shapes. No prior twinBASIC experience assumed.
 
+**The sample projects:**
+
+- [**Samples**](Samples/) -- the sample projects that ship with the IDE, with a tutorial on each: what it teaches, and where its source is in the twinbasic/samples repository.
+
 **Control and browser embedding:**
 
 - [**CustomControls**](CustomControls/) -- building owner-drawn controls with the `Waynes…` framework: painting, event handling, the property sheet, and the DESIGNER surface.

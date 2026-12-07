@@ -184,11 +184,11 @@ function countEnumerations(pages) {
 }
 
 // The sample projects the IDE ships, counted off the table under `## The samples`
-// in IDE/Starting/Samples.md, which has a row for each: the page is the list, as
+// in Tutorials/Samples/index.md, which has a row for each: the page is the list, as
 // for countEnumerations, and has the same exposure to a change of its formatting.
-// A row starts with the sample's number in bold: `| **1a.** WebView2 Examples |`.
+// A row starts with the sample's number and name in bold: `| **1a. WebView2 Examples** |`.
 function countSamples(pages) {
-  const page = pages.find((p) => p.srcRel === "IDE/Starting/Samples.md");
+  const page = pages.find((p) => p.srcRel === "Tutorials/Samples/index.md");
   if (!page) return 0;
   const lines = proseLines(page.rawContent);
   const start = lines.findIndex((l) => l !== null && /^## The samples\s*$/.test(l));
@@ -197,7 +197,7 @@ function countSamples(pages) {
   for (const l of lines.slice(start + 1)) {
     if (l === null) continue;
     if (/^#{1,6} /.test(l)) break;
-    if (/^\| \*\*\d+[a-z]?\.\*\* /.test(l)) n++;
+    if (/^\| \*\*\d+[a-z]?\. /.test(l)) n++;
   }
   return n;
 }
