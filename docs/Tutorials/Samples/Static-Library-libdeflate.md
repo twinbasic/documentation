@@ -24,6 +24,10 @@ The sample is a Standard EXE, and the library files are in the project, so it ne
 
 [**Debug.Print**](../../tB/Modules/Debug#print) writes nothing in a built EXE, so the EXE shows only the message box.
 
+<!-- test: none -- no reproducer project yet; the crash depends on the sample's 32-bit libdeflate_32.a -->
+> [!WARNING] BETA 1052
+> Choose **win64** in the [build configuration](../../tB/IDE/Building/Build-Configuration) box before you press **Start**. In the default **win32** configuration the program ends with `NATIVE EXCEPTION: ACCESS_VIOLATION` in `DeflateData`, at the call of `libdeflate_alloc_compressor`, right after `INPUT LEN: 170`. The declarations are not the cause: the function takes one `int`, and the names in `libdeflate_32.a` are undecorated, which is `CDecl`. The crash is in the library call, in a 32-bit build only, for some compression levels, such as 1, 2 and 6, and the sample's own level, 12, among them.
+
 The library is under the MIT licence. Its text is in the project's `COPYING.md`, and the licence asks for its notice to accompany copies of the library.
 
 ## Import the library

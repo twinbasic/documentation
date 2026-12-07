@@ -254,18 +254,12 @@ two leads of 0.3.0.6 (RtlFailFast's fixed reason, MmCopyMemory's 4-byte *NumberO
   it is never true. Not run. By the package's convention for 16-bit values (0.3.0.8's
   ImageMachineType) it would be `&H8000`.
 
-### The shipped samples run from the IDE
+### Statically linked libdeflate in a win32 run
 
-Seen on BETA 1052 by the `sample18` setup of `shoot_docs` (Sample 18, libdeflate, exported from
-the install and opened unchanged). Not checked in VB6; not narrowed.
+Seen on BETA 1052 by `tbrun --arch win32` on Sample 18 (`tbLibDeflate`, exported from the install). Not checked in VB6. **Page affected**: Sample 18's tutorial page has a WARNING.
 
-- **Start on Sample 18 in the default win32 configuration** ends with `NATIVE EXCEPTION:
-  ACCESS_VIOLATION` at `MainModule.DeflateData` line 50, `libdeflate_alloc_compressor(12)`,
-  after `INPUT LEN: 170` is printed; the DEBUG CONSOLE says so and TRACE-MODE switches on. With
-  the build select on win64 the same Start prints the compressed and decompressed bytes and
-  text. `tbrun` builds and links both `tbLibDeflate_win32.exe` and `tbLibDeflate_win64.exe`
-  with no error; the exes were not run. May be the statically linked `CDecl` call in the IDE's
-  win32 run only.
+- **`libdeflate_alloc_compressor(level)`** ends with `NATIVE EXCEPTION: ACCESS_VIOLATION` (at address 0, or in ntdll) for levels 1, 2 and 6 in a win32 run; levels 0 and 12 return a pointer, 99 returns 0, and `libdeflate_alloc_decompressor` and `libdeflate_crc32` work. win64 runs everything. The 32-bit symbols are undecorated (`_libdeflate_alloc_compressor`), so `CDecl` is right and the declaration has one `Long` parameter. In the sample's own `Main` the crash is at level 12. Not narrowed to a reproducer: a guess is the alignment or size of stdlib's `malloc`, or the shipped `libdeflate_32.a`.
+- **Start in the IDE** crashes the same way: Sample 18 opened unchanged in the default win32 configuration ends with the exception at `MainModule.DeflateData` line 50, after `INPUT LEN: 170`, and TRACE-MODE switches on (the `sample18` setup of `shoot_docs`, which therefore takes its picture in win64).
 
 ### User-defined types (from the GdiPlus work)
 
