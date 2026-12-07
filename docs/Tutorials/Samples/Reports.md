@@ -161,7 +161,7 @@ End Class
 
 ### The sample's EOF stops one record early
 
-The report calls **EOF** before it reads each record. The sample's **EOF** returns **True** while `RecordIdx` is still on the last entry, so that entry is never read: the report shows 100 of the array's 101 countries, and Afghanistan, the last one, is missing. **EOF** is true only when the index has gone past the end:
+As in an ADO recordset, **EOF** means that the position is past the last record. The report stops when **EOF** returns **True**, and does not read the entry that the index is on. The sample's **EOF** returns **True** while `RecordIdx` is still on the last entry, so that entry is never read: a recordset of three entries is read at positions 0 and 1 only. The report shows 100 of the array's 101 countries, and Afghanistan, the last one, is missing. **EOF** should be true only when the index has gone past the end:
 
 ```tb check_build
 Private Class CountryList
