@@ -65,7 +65,9 @@ export function registration(progId) {
 }
 
 /** The lines of a results file, and the verdict of those that start with RESULT. */
-export function judge(lines) {
+export function judge(all) {
+  // A run that retries starts its lines again at `access`; only the last attempt counts.
+  const lines = all.slice(Math.max(0, all.map((l) => l.startsWith("access ")).lastIndexOf(true)));
   const results = lines.filter((l) => l.startsWith("RESULT"));
   const failed = results.filter((l) => /FAIL|error/.test(l));
   return { results, failed, passed: results.length > 0 && failed.length === 0 };

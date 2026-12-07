@@ -12,6 +12,8 @@ Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal ms As Long)
 Public gReady As Boolean
 Public gChanged As Long
 Public gOut As String
+Private gViaText As Boolean
+Private gNoObject As Boolean
 
 Private Const FORM_NAME As String = "frmHostTest"
 Private Const CTL_NAME As String = "myMonacoControl1"
@@ -57,7 +59,7 @@ Private Function MakeForm() As Boolean
         HostLog "CreateControl failed: " & Err.Number & " " & Err.Description
         Err.Clear
     End If
-    If ctl Is Nothing Then
+    If ctl Is Nothing Or gViaText Then
         CloseForm nm, acSaveNo
         p = Environ("TEMP") & "\vba-host-form.txt"
         f = FreeFile
@@ -127,14 +129,33 @@ Private Sub AddHandlers()
         If pr.Name Like "*Monaco*" Then HostLog "property " & pr.Name
     Next
     ctl.Properties("OnMonacoReady") = "[Event Procedure]"
+    If Err.Number <> 0 Then HostLog "property OnMonacoReady: " & Err.Number & " " & Err.Description
+    Err.Clear
     ctl.Properties("OnMonacoContentChanged") = "[Event Procedure]"
-    If Err.Number <> 0 Then HostLog "event properties: " & Err.Number & " " & Err.Description
+    If Err.Number <> 0 Then HostLog "property OnMonacoContentChanged: " & Err.Number & " " & Err.Description
     Err.Clear
     On Error GoTo 0
     DoCmd.Close acForm, FORM_NAME, acSaveYes
 End Sub
 
+' Makes the form by CreateControl; when the control has no object, again from a form definition.
 Public Function RunTest(ByVal outFile As String) As String
+    gViaText = False
+    gNoObject = False
+    RunTest = RunOnce(outFile)
+    If gNoObject Then
+        HostLog "retry: the form from LoadFromText"
+        On Error Resume Next
+        DoCmd.DeleteObject acForm, FORM_NAME
+        Err.Clear
+        On Error GoTo 0
+        gViaText = True
+        gNoObject = False
+        RunTest = RunOnce(outFile)
+    End If
+End Function
+
+Private Function RunOnce(ByVal outFile As String) As String
     Dim c As Object, base As Long, text As String, got As String, t As Double
     Dim okReady As Boolean, okSetGet As Boolean, okChange As Boolean, okChange2 As Boolean
     gOut = outFile
@@ -148,7 +169,7 @@ Public Function RunTest(ByVal outFile As String) As String
     #End If
     If Not MakeForm() Then
         HostLog "RESULT form: FAIL"
-        RunTest = "no form"
+        RunOnce = "no form"
         Exit Function
     End If
     HostLog "RESULT form: PASS"
@@ -156,8 +177,27 @@ Public Function RunTest(ByVal outFile As String) As String
     DoCmd.OpenForm FORM_NAME, acNormal
     okReady = PumpUntil(60, True, 0)
     HostLog "RESULT MonacoReady: " & IIf(okReady, "PASS", "FAIL")
-    If Not okReady Then GoTo Done
+    On Error Resume Next
     Set c = Forms(FORM_NAME).Controls(CTL_NAME).Object
+    If Err.Number <> 0 Then HostLog "control .Object: " & Err.Number & " " & Err.Description: Err.Clear
+    If Not c Is Nothing Then HostLog "control .Object is " & TypeName(c)
+    On Error GoTo Fail
+    If c Is Nothing Then gNoObject = True: GoTo Done
+    If Not okReady Then
+        ' The event did not reach the form: say whether the editor exists all the same.
+        t = Timer
+        On Error Resume Next
+        Do While Timer - t < 30
+            Err.Clear
+            c.SetMonacoData "sql", "SELECT 0"
+            If Err.Number = 0 Then Exit Do
+            DoEvents
+            Sleep 200
+        Loop
+        HostLog "editor without the event: " & IIf(Err.Number = 0, "SetMonacoData works", "SetMonacoData: " & Err.Number & " " & Err.Description)
+        Err.Clear
+        On Error GoTo Fail
+    End If
     base = gChanged
     text = "SELECT * FROM customers"
     c.SetMonacoData "sql", text
@@ -179,11 +219,11 @@ Public Function RunTest(ByVal outFile As String) As String
 Done:
     Set c = Nothing
     CloseForm FORM_NAME, acSaveNo
-    RunTest = "done"
+    RunOnce = "done"
     Exit Function
 Fail:
     HostLog "RESULT error: " & Err.Number & " " & Err.Description
     Set c = Nothing
     CloseForm FORM_NAME, acSaveNo
-    RunTest = "error"
+    RunOnce = "error"
 End Function
