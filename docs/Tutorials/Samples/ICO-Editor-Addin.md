@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/ICO-Editor-Addin
 
 Sample 25 is the project of the [ICO Designer](../../tB/IDE/AddIns/IcoEditor) that ships with the IDE: a pixel editor for `.ico` files, with its drawing tools in the IDE's TOOLBOX. It builds on the pattern of [Sample 24](Hex-Editor-Addin) and teaches what a designer adds when it edits something drawn: tools in the TOOLBOX that raise events, a picture painted from a pixel buffer, mouse input that arrives on the page's root, a timer that repeats a held button, an undo history of snapshots, and a codec that turns the file's bytes into pixels and back.
 
+![The ICO Designer tab for Badge.ico, with the TOOLBOX beside it listing the drawing tools and Pencil chosen. The designer shows the 48 by 48 picture, a blue disc with a white ring and an orange centre, zoomed to 8 times on a grid of pixels. On the right are the size buttons, 16, 32 and 48 ticked and the others marked with a circle, the previews and the palette. The status line reads 48 × 48, Original: 48×48, Zoom: 8×, Tool: Pencil, Grid: On, Undo: 0 / Redo: 0, Pencil selected.](../../IDE/AddIns/Images/IcoEditor.png){:width="1009" height="585"}
+
 The sample's folder is [Sample 25. twinBASIC IDE Addin (Designer ICO Editor)](https://github.com/twinbasic/samples/tree/main/Sample%2025.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20ICO%20Editor%29) in the samples repository. In the IDE, open it from **New / Open Project** > **Samples** ([Samples](../../tB/IDE/Starting/Samples)).
 
 - TOC

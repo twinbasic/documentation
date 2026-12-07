@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/IDE-Addin-Chart
 
 Sample 11 draws a line chart in a tool window and moves it every half second, in the manner of a CPU monitor. The numbers are random: the window's title says *simulated data*. The sample teaches two things that [Sample 10](IDE-Addin) did not need: an element with a custom tag, which the IDE turns into a chart that the add-in configures through properties, and the **AddinTimer** class, which gives an add-in a periodic event.
 
+![The tool window "Fake CPU Monitor (simulated data)": a line chart of two series, CPU 0 in blue and CPU 1 in red, across 30 points.](Images/Sample_11.png){:width="400" height="200"}
+
 The project is the folder [Sample 11. twinBASIC IDE Addin (Chart)](https://github.com/twinbasic/samples/tree/main/Sample%2011.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Chart%29) of the samples repository. In the IDE, open it from **New / Open Project**, in the **Samples** section; [Samples](../../tB/IDE/Starting/Samples) says how a sample opens.
 
 - TOC

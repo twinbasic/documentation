@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/IDE-Addin-ListView
 
 Sample 13 shows a list in a tool window. Each row is a piece of HTML that the add-in supplies, the icons come from a style sheet that is stored in the project, and the last row holds a text box and an *OK* button. A click on a row, a double-click that removes it, and a key pressed in the text box all reach twinBASIC as events. The sample teaches the `"listview"` element, a style sheet kept as a resource and applied with **ApplyCss**, the events of a list, and the `raiseEvent` helper that lets HTML inside a row send an event of its own back to the add-in.
 
+![The tool window "Listview in a ToolWindow": a list of apps, each row with its icon, under a bold tip line.](Images/Sample_13.png){:width="350" height="600"}
+
 The project is the folder [Sample 13. twinBASIC IDE Addin (ListView)](https://github.com/twinbasic/samples/tree/main/Sample%2013.%20%20%20%20twinBASIC%20IDE%20Addin%20%28ListView%29) of the samples repository. In the IDE, open it from **New / Open Project**, in the **Samples** section; [Samples](../../tB/IDE/Starting/Samples) says how a sample opens.
 
 - TOC

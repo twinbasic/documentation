@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/Reports
 
 Sample 0 is a form with two buttons, and each button opens a banded report. The first report takes its rows from an ADODB recordset that the code builds in memory. The second takes them from a class of its own that implements the **ITbRecordset** interface. The sample shows how a report is a class with a designer, how its controls are bound to data with expressions, and the two ways to supply the data.
 
+![The Reports sample's main window, with the buttons "Show Country Population Report (ADODB)" and "Show Custom Recordset Report".](Images/Sample_0.png){:width="306" height="173"}
+
 The sample is in [the samples repository](https://github.com/twinbasic/samples/tree/main/Sample%200.%20%20%20%20Reports%20%28Experimental%29). To open it in the IDE, choose **New / Open Project**, then the **Samples** section, and open the card **Reports (Experimental)**; [Samples](../../tB/IDE/Starting/Samples) describes how a sample opens.
 
 - TOC

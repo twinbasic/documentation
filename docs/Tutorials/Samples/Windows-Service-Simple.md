@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/Windows-Service-Simple
 
 Sample 21 is the smallest Windows service the IDE ships: one EXE that installs itself as a service, and a service that runs for 15 seconds and stops. It teaches the parts every service made with the **WinServicesLib** package has --- describing a service to the system, telling the EXE whether it was started as a service, the **ITbService** interface, and the two threads a service runs on.
 
+![The message box the sample shows when it runs in the IDE: "This is a service EXE. To install, compile and run as admin."](Images/Sample_21.png){:width="337" height="144"}
+
 The sample's folder is [Sample 21. Windows Service Simple Example](https://github.com/twinbasic/samples/tree/main/Sample%2021.%20%20%20%20Windows%20Service%20Simple%20Example) in the samples repository. In the IDE, open it from **New / Open Project** > **Samples** ([Samples](../../tB/IDE/Starting/Samples)).
 
 - TOC

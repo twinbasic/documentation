@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/MyCOMAddin
 
 **MyCOMAddin** is a COM add-in for Office programs, written in twinBASIC. It adds a tab to the ribbon of Excel and Access, with a button that shows a message box. The sample shows what every COM add-in has in common: the **IDTExtensibility2** interface that the host calls as the add-in loads and unloads, and the registry entries that make the host load it. It adds what makes a ribbon add-in different: the **IRibbonExtensibility** interface, the XML that describes the ribbon, and the callbacks that the XML names.
 
+![Sample 5 in the code editor: WithDispatchForwarding on Implements IRibbonExtensibility, GetCustomUI returning the ribbon XML, and the OnHelloWorldClicked callback.](Images/Sample_5.png){:width="1247" height="658"}
+
 The sample's folder in the repository is [Sample 5. MyCOMAddin](https://github.com/twinbasic/samples/tree/main/Sample%205.%20%20%20%20MyCOMAddin). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog.
 
 [Sample 4](MyVBEAddin) is the same kind of add-in for the VBA editor, and explains the life cycle and the registration at more length.

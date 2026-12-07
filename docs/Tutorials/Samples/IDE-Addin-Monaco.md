@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/IDE-Addin-Monaco
 
 Sample 12 puts a Monaco editor, the editor that the IDE itself uses for code, into a tool window of an add-in. The window starts with one line of HTML in it, and every change that the user makes prints the whole text to the DEBUG CONSOLE. The sample is short, and it teaches three things: the `"monaco"` element tag, how an add-in configures the editor and reads its text, and the one rule about events that surprises people, which is that a listener belongs on the editor and not on the element.
 
+![The tool window "Monaco Editor in a ToolWindow", holding one line of HTML, <div> Change Me and watch the DEBUG CONSOLE </div>, with syntax colouring and a line number.](Images/Sample_12.png){:width="640" height="130"}
+
 The project is the folder [Sample 12. twinBASIC IDE Addin (Monaco)](https://github.com/twinbasic/samples/tree/main/Sample%2012.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Monaco%29) of the samples repository. In the IDE, open it from **New / Open Project**, in the **Samples** section; [Samples](../../tB/IDE/Starting/Samples) says how a sample opens.
 
 - TOC

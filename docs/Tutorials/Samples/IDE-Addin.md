@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/IDE-Addin
 
 Sample 10 is the plainest of the add-in samples. It adds two buttons to the IDE's toolbar, and the second one opens a tool window that holds a column of buttons, each of which calls one member of the **Host** object: the current project, the DEBUG CONSOLE, the message boxes and the active editor. It teaches the shape that every add-in has --- the entry point, the class that implements **AddIn**, the **Host** and its events --- and how an add-in builds a user interface out of HTML elements and answers clicks.
 
+![Sample 10's tool window: the headings CURRENT PROJECT, DEBUG CONSOLE and GENERAL, each over a column of rounded blue-gradient div elements, one for each Host member the sample calls, and a text box holding 10.5 * 4.](../../Reference/Built-In/tbIDE/Images/Sample10.png){:width="350" height="600"}
+
 The project is the folder [Sample 10. twinBASIC IDE Addin](https://github.com/twinbasic/samples/tree/main/Sample%2010.%20%20%20%20twinBASIC%20IDE%20Addin) of the samples repository. In the IDE, open it from **New / Open Project**, in the **Samples** section; [Samples](../../tB/IDE/Starting/Samples) says how a sample opens.
 
 - TOC

@@ -53,7 +53,7 @@ The string key the column was added under. **String**, read/write.
 ### Left
 {: .no_toc }
 
-The column's horizontal pixel position in the listview, computed as the sum of preceding columns' widths. **Single**, read-only.
+The column's horizontal position in the listview, computed as the sum of preceding columns' widths, in the container's scale units (twips on a form whose **ScaleMode** is the default). **Single**, read-only.
 
 ### Position
 {: .no_toc }
@@ -80,7 +80,7 @@ The column header text. **String**, read/write. The default member.
 ### Width
 {: .no_toc }
 
-The column's pixel width. **Single**, read/write.
+The column's width, in the container's scale units (twips on a form whose **ScaleMode** is the default). **Single**, read/write.
 
 ## ListColumnAlignmentConstants
 {: #listcolumnalignmentconstants }

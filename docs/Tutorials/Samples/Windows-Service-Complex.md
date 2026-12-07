@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/Windows-Service-Complex
 
 Sample 22 is a Windows service EXE that hosts two services in one process, writes to the Windows event log, and answers requests over named pipes, together with a form that installs, starts, stops and queries the services and talks to them through the pipes. It shows how the three packages **WinServicesLib**, **WinEventLogLib** and **WinNamedPipesLib** fit together: a message table for the event log, a pipe server that lives inside a service, pause and continue, and a pipe client in an ordinary form.
 
+![The service test form: two services, each reported as not installed on this system, each with Install, Uninstall, Start and Stop buttons, and an empty list of discovered named pipes.](Images/Sample_22.png){:width="811" height="481"}
+
 The sample's folder is [Sample 22. Windows Service Complex Example (inc Event Logging and IPC)](https://github.com/twinbasic/samples/tree/main/Sample%2022.%20%20%20%20Windows%20Service%20Complex%20Example%20%28inc%20Event%20Logging%20and%20IPC%29) in the samples repository. In the IDE, open it from **New / Open Project** > **Samples** ([Samples](../../tB/IDE/Starting/Samples)). [Sample 21](Windows-Service-Simple) shows the service basics on their own, and this page assumes them.
 
 - TOC

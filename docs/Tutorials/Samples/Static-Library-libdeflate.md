@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/Static-Library-libdeflate
 
 **Static Library Example (libdeflate)** links the libdeflate compression library into a twinBASIC program, from precompiled `.a` files. The program compresses a string with the DEFLATE algorithm, expands it again, and prints the bytes of each. The built EXE needs no DLL. The sample shows how a C library that works on buffers is called from twinBASIC: byte arrays passed by address, sizes passed as pointer-sized numbers, and objects that the library allocates and the program must free.
 
+![Sample 18 in the code editor: the Import Library of the static libdeflate library for each platform and the first Declare statements, over the DEBUG CONSOLE showing the compressed and decompressed bytes and text.](Images/Sample_18.png){:width="933" height="560"}
+
 The sample's folder in the repository is [Sample 18. Static Library Example (libdeflate)](https://github.com/twinbasic/samples/tree/main/Sample%2018.%20%20%20%20Static%20Library%20Example%20%28libdeflate%29). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog.
 
 [Sample 17](Static-Library-SQLite) links SQLite from `.obj` files, and explains the declarations and the Windows conversions at more length. The reference for the statements is [Static Linking of OBJ and LIB Files](../../Features/Advanced/Static-Linking).

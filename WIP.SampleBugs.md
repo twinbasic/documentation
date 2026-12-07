@@ -1,0 +1,90 @@
+# Defects in the shipped samples
+
+The sample projects the IDE ships are published at https://github.com/twinbasic/samples, and
+documented as tutorials under `docs/Tutorials/Samples/`. Writing those tutorials turns up
+defects in the samples' own code. **They are kept apart from defects in twinBASIC and its IDE**
+(owner, 2026-12-07): those go to [WIP.BugHunt.md](WIP.BugHunt.md) and
+[BUGS-TO-REPORT.md](BUGS-TO-REPORT.md), these come here. A defect whose cause is not yet known
+(the sample's code or twinBASIC) stays a lead in WIP.BugHunt.md until it is narrowed.
+
+## Rules
+
+- **A bug is wrong behaviour; a shortcut is code that works but should not be copied.** A bug
+  gets a pull request to twinbasic/samples. A shortcut is flagged on the sample's tutorial page,
+  with the correct technique beside it, and gets no pull request unless the owner asks.
+- **Pull requests are prepared in the clone `D:\OCP\wc\twinBASIC-samples`** (owner), one branch
+  per pull request, each in a worktree of its own under the clone's `.claude/worktrees/`, with
+  its title and description, 250 words at most, in `.claude/pr-<branch>.md`. `.claude/` is
+  excluded from git through the clone's `.git/info/exclude`. **The owner files the pull
+  requests**; no session pushes or posts (WIP.md, Don'ts).
+- **A sample's `src/` tree and its `.twinproj` change together.** Edit `src/`, repack the
+  `.twinproj` with `impexp`'s `packTree`, and compare the two exports: the repacked project
+  must differ from the original only where the source does.
+- **A fix is checked by running it** (`tbrun`, or `tbbuild` for a library), in win32 and win64,
+  and the description says how. A sample that registers anything (3, 4, 5, 9) is unregistered
+  after, and the registry checked (WIP.Harness.md).
+- **When a fix is merged upstream and ships in a BETA**, the tutorial page's note about the
+  defect is updated, and the entry here removed.
+
+## Bugs
+
+Each names the sample, the file, what goes wrong, and the state of its pull request.
+
+- **Sample 0 (Reports)**, `CustomReport.twin`: `ITbRecordset_EOF` returns True while the
+  index is on the last entry, and the report checks `EOF` before reading each record, so the
+  last record (Afghanistan, the 101st) is never shown. Settled by a probe (BETA 1052). Fix:
+  `m_index > UBound(...)`. No branch yet.
+- **Samples 1a and 1b**, the browser form: **PDF** reports "PDF created" before the file
+  exists; `SyncBackForwardsButtons` runs straight after `Navigate`, so it reads the old page's
+  history. Forms 2 and 4 both write `index.html` into `tbVirtualHostDemo`, so the second
+  overwrites the first's. No branch yet.
+- **Sample 1b**, the Monaco form: its **Error** handler, copied from 1a, tells the user to
+  install the WebView2 runtime. No branch yet.
+- **Sample 2**: every address is followed by `";     "`, the last too. No branch yet.
+- **Sample 6**, the anchoring form: the button captioned "Anchored top, left" is anchored top,
+  left and right, the same as its neighbour. No branch yet.
+- **Sample 8**: **Choose File** raises error 91 when the dialog is cancelled
+  (`BrowseAndOpenFile` returns **Nothing**). No branch yet.
+- **Sample 9**: the header comment names the events `EventContentChanged` and
+  `EventMonacoReady`; they are `MonacoContentChanged` and `MonacoReady`. Branch
+  `sample9-vba-host` (with a working VBA host), in progress.
+- **Sample 11**: its log lines carry Sample 10's prefix, `[WaynesWorldAddin]`. No branch yet.
+- **Sample 13**: the first row ends in `<b>` instead of `</b>`; the hover rule's selector is
+  `listitem`, the first rule's `listItem`. No branch yet.
+- **Sample 16**: a note's text and path go into the list's HTML unescaped; `On Error Resume
+  Next` stays on for the rest of `OnProjectLoaded`; a comment in `MainModule.twin` is garbled
+  ("You mFor return an Forect..."); the project ships a stored note whose path names another
+  project, so it shows in the list and in no editor. No branch yet.
+- **Sample 17**: `Utf8PtrToBSTR` returns a string ending in `Chr(0)` (`Len` 15 for "Hello,
+  World1!"); no statement is finalized and the database is never closed; a NULL from
+  `sqlite3_column_text` is not handled. No branch yet.
+- **Sample 18**: `ReDim decompressed_data(expectedOutputSize)` makes one element too many;
+  bytes below 16 print with one hex digit; `libdeflate_deflate_decompress`'s result is not
+  checked; `libdeflate_crc32` takes `Len As Long` for a `size_t`. Branch `sample18-fixes`,
+  checked in win64. Its win32 crash is not the sample's: a lead in WIP.BugHunt.md.
+- **Sample 20**: `CLng(Rnd*(n-1)+1)` makes the first and last picture half as likely as the
+  others, and `Int(Rnd*255)` never gives 255. No branch yet.
+- **Sample 22**: only `TBSERVICE001`'s event-log source is registered at install;
+  `btnUninstall001` calls `RegisterEventLog("Application\TBSERVICE002")`, which registers a
+  source and removes nothing. No branch yet.
+- **Sample 24**: `HexEditorFactory.New` does `Set Addin = Addin`, which assigns the parameter to
+  itself (a probe, BETA 1052), so the designer's field stays **Nothing**: `Trace` prints nothing,
+  and the invalid-search message box fails. Fix: `Set Me.Addin = Addin`, as Samples 25 to 27
+  write it. No branch yet.
+- **Sample 25**: `.cur` is registered as a file type, and `DecodeIco` refuses it. No branch yet.
+
+## Not the sample's
+
+- **Sample 14**, every row reads `[object Promise]` on BETA 1052: the sample answers
+  `onAsyncGetItemHTML` with `setAsyncResult` as the tbIDE reference says, so the cause is
+  likely the IDE's. A lead in WIP.BugHunt.md.
+- **Sample 27**, `AddFileUI` returns an empty string on cancel instead of raising the error the
+  sample's `Canceled:` label expects: twinBASIC's (`addfileui-cancel-no-error`).
+
+## Shortcuts
+
+Flagged on the tutorial pages, no pull request: unchecked results and `MsgBox` inside library
+or registration code (Samples 2, 3, 4, 5, 7); `Rnd` without `Randomize` (11, 20); hard-coded
+white backgrounds (11, 12); handlers duplicated across forms (19); a `Sleep` loop where an event
+object belongs (21, 22); a thread per request and handlers never attached (27); a pipe timer
+that never stops (26); placeholder GUIDs (3, 7, 9). Each page says what to write instead.

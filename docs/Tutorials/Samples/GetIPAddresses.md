@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/GetIPAddresses
 
 GetIPAddresses lists the IPv4 addresses of the machine in a message box. It does this by calling the Windows API function `GetIpAddrTable`, which fills a block of memory that the program must size, read and decode itself. The sample shows the whole pattern of an API call that returns a table: the `Declare` statement, a `Type` that mirrors a C structure, the call that asks for the size, the call that gets the data, and `CopyMemory` to read it.
 
+![Sample 2 in the code editor: the Declare statements of CopyMemory and GetIpAddrTable, the IPINFO type, and the code that asks for the buffer size, allocates the buffer and reads the table.](Images/Sample_2.png){:width="1004" height="508"}
+
 The sample is in [the samples repository](https://github.com/twinbasic/samples/tree/main/Sample%202.%20%20%20%20GetIPAddresses). To open it in the IDE, choose **New / Open Project**, then the **Samples** section, and open the card **GetIPAddresses**; [Samples](../../tB/IDE/Starting/Samples) describes how a sample opens. The [Calling the Windows API](../Windows-API) tutorial covers the basics of `Declare` first, with a simpler function.
 
 - TOC

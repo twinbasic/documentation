@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/IDE-Addin-GlobalSearch
 
 Sample 15 is a search of the project's files, in a tool window of its own. The user types a word, and the add-in lists each file that contains it, with the matching lines under the file's name. A click on a match opens the file at that line and column. It is the largest of the add-in samples that Sample 10 leads to, and it joins what the others teach into one working tool: a window that is made as the project loads, settings that are remembered, a delay that waits for the typing to stop, a traversal of the project's file system, and results that are HTML with data in them.
 
+![The sample's own GLOBAL SEARCH window after a search for "Click": the search box, four options, and 20 matches in MainModule.twin, each with the match highlighted.](Images/Sample_15.png){:width="350" height="600"}
+
 > [!NOTE]
 > This is an **earlier version** of the [Global Search](../../tB/IDE/AddIns/GlobalSearch) add-in. The add-in that ships with the IDE, since BETA 1049, is a redesigned one, with regular expressions, a choice of file types and a history of searches, and the source of this project is not its source. The sample remains a good way to learn the file-system and tool-window techniques; the add-in's own page describes what the shipped one does.
 

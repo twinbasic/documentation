@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/Data-Explorer-Addin
 
 Sample 27 is the project of the [Data Explorer](../../tB/IDE/AddIns/DataExplorer) that ships with the IDE: a read-only view of a database table, a saved query or an SQL statement in a grid, kept in a `.tbdata` file of the project. It teaches how a designer uses the IDE's *datasheet*, a grid that asks the add-in for its columns and then for the rows on screen. The sample also shows how an add-in makes a new file of its own kind from the **Project Explorer**'s **Add** menu, how a designer keeps its settings in the bytes of its file, and how to answer the grid's requests from worker threads, so that a slow database does not hold up the IDE.
 
+![The Data Explorer tab for Products.tbdata. The header holds the zoom buttons, the settings button, Tools and Refresh. The grid has the columns Code, Name, Category, Price and InStock, and twelve rows of products, from 101 Widget, small to 112 Gear wheel; InStock shows a tick box, ticked for most rows. The first row is marked as the current one. The bar at the bottom shows record 1 of 12 records.](../../IDE/AddIns/Images/DataExplorer.png){:width="878" height="556"}
+
 The sample's folder is [Sample 27. twinBASIC IDE Addin (Designer Data Explorer)](https://github.com/twinbasic/samples/tree/main/Sample%2027.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20Data%20Explorer%29) in the samples repository. In the IDE, open it from **New / Open Project** > **Samples** ([Samples](../../tB/IDE/Starting/Samples)).
 
 - TOC

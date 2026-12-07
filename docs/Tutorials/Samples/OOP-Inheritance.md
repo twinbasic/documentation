@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/OOP-Inheritance
 
 This sample is a small family of classes: an `Animal`, the `Dog` and `Cat` that inherit from it, and a `GuardDog` that inherits from `Dog`. Each animal can speak, and each kind speaks differently. A fifth class, `AnimalWatcher`, listens for the event that an animal raises when it speaks. The sample shows how a class inherits from another, how a derived class replaces a procedure of its base class, and how an event that the base class declares reaches code outside the family.
 
+![Sample 23 in the code editor: the DemoAnimals procedure with its CodeLens bar, over the DEBUG CONSOLE, where Rex, Rover and Misty speak and give their ages.](Images/Sample_23.png){:width="690" height="680"}
+
 The sample is in [the samples repository](https://github.com/twinbasic/samples/tree/main/Sample%2023.%20%20%20%20OOP%20Inheritance%20Example%20%28Animals%29). To open it in the IDE, choose **New / Open Project**, then the **Samples** section, and open the card **OOP Inheritance Example (Animals)**; [Samples](../../tB/IDE/Starting/Samples) describes how a sample opens. [Inheritance](../../Features/Language/Inheritance) is the reference for the language features it uses, and has the full rules for constructors in a derived class. This page follows the sample through, and goes further on the event.
 
 - TOC

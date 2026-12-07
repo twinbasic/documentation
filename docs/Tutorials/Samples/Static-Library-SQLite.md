@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/Static-Library-SQLite
 
 **Static Library Example (SQLITE3)** links the SQLite database engine into a twinBASIC program, from the object files of its C source. The built EXE needs no SQLite DLL beside it. The sample makes a database in memory, adds three rows to a table and reads them back. It shows how to import object files, declare C functions, pass pointers and text across the boundary between twinBASIC and C, and where such code needs more care than the sample takes.
 
+![A message box titled "tbSqlLiteStaticLibTest1" that reads "Read record: 1, Hello, World1!".](Images/Sample_17.png){:width="199" height="128"}
+
 The sample's folder in the repository is [Sample 17. Static Library Example (SQLITE3)](https://github.com/twinbasic/samples/tree/main/Sample%2017.%20%20%20%20Static%20Library%20Example%20%28SQLITE3%29). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog.
 
 The page [Static Linking of OBJ and LIB Files](../../Features/Advanced/Static-Linking) is the reference for the statements used here. This page follows one program through them.

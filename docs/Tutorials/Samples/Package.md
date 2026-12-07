@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/Package
 
 **Package** is the smallest twinBASIC package: a class and a module, each with a `Show` method. A package is code that other projects reference and use, and it needs no registration. The sample shows what a package project contains, what the build makes of it, and what a project that references it sees.
 
+![Sample 7 in the code editor: the HelloWorldClass class and the HelloWorldModule module that the package exports, each with a Show procedure.](Images/Sample_7.png){:width="382" height="334"}
+
 The sample's folder in the repository is [Sample 7. Package](https://github.com/twinbasic/samples/tree/main/Sample%207.%20%20%20%20Package). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog. [Creating a TWINPACK Package](../../Features/Packages/Creating-TWINPACK) starts from this sample.
 
 - TOC

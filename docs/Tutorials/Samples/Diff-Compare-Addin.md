@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/Diff-Compare-Addin
 
 Sample 26 is the project of the [Diff Compare](../../tB/IDE/AddIns/DiffCompare) add-in that ships with the IDE: commands in the **Project Explorer**'s right-click menu that compare two files side by side, in one IDE or across two. Its designer is not tied to a file type. A menu command opens it, with the two texts already in hand. The sample teaches how an add-in adds commands to an IDE menu and changes them as the menu opens, how it opens a designer for no file, how a page shows the IDE's own difference viewer, and how two IDE processes pass a text to each other through a named pipe.
 
+![The tab Prices2025.twin ↔ Prices2026.twin. On the left, under ORIGINAL Prices2025.twin, the lines that differ are marked in red: the module's name, the delivery constant and the prices of two items. On the right, under MODIFIED Prices2026.twin, the same lines are marked in green, with the changed characters brighter, and the line Case "Spring, heavy": Return 1.6 is added, with a hatched gap opposite it on the left.](../../IDE/AddIns/Images/DiffCompare.png){:width="878" height="556"}
+
 The sample's folder is [Sample 26. twinBASIC IDE Addin (Designer Diff Compare)](https://github.com/twinbasic/samples/tree/main/Sample%2026.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20Diff%20Compare%29) in the samples repository. In the IDE, open it from **New / Open Project** > **Samples** ([Samples](../../tB/IDE/Starting/Samples)).
 
 - TOC

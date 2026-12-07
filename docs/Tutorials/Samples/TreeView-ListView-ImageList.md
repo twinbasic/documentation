@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/TreeView-ListView-ImageList
 
 This sample is one form with a **TreeView** on the left, a **ListView** on the right, two **ImageList** controls that supply their pictures, and a row of buttons for each list. The buttons fill and clear the lists, change and remove the picture of the selected entry, tick boxes in the tree, change the list's colour, and cycle the list through its four views. The sample shows how the three controls of the WinNativeCommonCtls package work together, and how code builds a tree and a list.
 
+![The TreeView + ListView + ImageList form after both "Populate with data" buttons: a tree of a product catalog on the left, and ten icons in the list.](Images/Sample_20.png){:width="723" height="567"}
+
 The sample is in [the samples repository](https://github.com/twinbasic/samples/tree/main/Sample%2020.%20%20%20%20TreeView%20%2B%20ListView%20%2B%20ImageList). To open it in the IDE, choose **New / Open Project**, then the **Samples** section, and open the card **TreeView + ListView + ImageList**; [Samples](../../tB/IDE/Starting/Samples) describes how a sample opens. The [Forms basics](../Forms) tutorial introduces the form designer first.
 
 - TOC

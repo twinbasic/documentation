@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/HelloWorld
 
 HelloWorld is the smallest program in the IDE's samples: one module with one procedure, `Main`, that shows a message box. It has no form and no control. It shows what a Standard EXE needs to run: a startup procedure, in a module, that the project's settings name.
 
+![A message box titled "HelloWorld project" that says "Hello world!", with an OK button.](Images/Sample_1.png){:width="146" height="128"}
+
 The sample is in [the samples repository](https://github.com/twinbasic/samples/tree/main/Sample%201.%20%20%20%20HelloWorld). To open it in the IDE, choose **New / Open Project**, then the **Samples** section, and open the card **HelloWorld**; [Samples](../../tB/IDE/Starting/Samples) describes how a sample opens. The [Hello World tutorial](../Hello-World) goes further: it builds a form with a button, from a new project.
 
 - TOC

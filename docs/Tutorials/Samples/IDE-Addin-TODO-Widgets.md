@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/IDE-Addin-TODO-Widgets
 
 Sample 16 adds TODO notes to the code editor. The *Add TODO* button puts a note under a line of code, as a small panel inside the editor with a priority list, a text box, the time the note was made and a button to remove it. The *Show TODOs* button opens a tool window that lists every note, and a click on a note opens its file at that line. The notes are saved in the project. The sample teaches how an add-in puts its own HTML into the code editor, how it follows the editor as the user moves between files, how it stores its own data in the project, and how a larger add-in divides into classes in several files.
 
+![The code editor on Prices2026.twin with two TODO widgets between its lines, and the add-in's window "CurrentProject TODOs" listing three notes, Urgent, High and Normal.](Images/Sample_16.png){:width="870" height="486"}
+
 The project is the folder [Sample 16. twinBASIC IDE Addin (TODO Widgets demo)](https://github.com/twinbasic/samples/tree/main/Sample%2016.%20%20%20%20twinBASIC%20IDE%20Addin%20%28TODO%20Widgets%20demo%29) of the samples repository. In the IDE, open it from **New / Open Project**, in the **Samples** section; [Samples](../../tB/IDE/Starting/Samples) says how a sample opens.
 
 - TOC

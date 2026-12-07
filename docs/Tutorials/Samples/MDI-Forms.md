@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/MDI-Forms
 
 MDI Forms is a multiple-document-interface program: one parent window that holds any number of child windows, as a word processor holds its documents. The parent has a red child form and a blue child form to open, and its menus add children, arrange them and list them. The sample shows what makes a form an MDI parent or a child, how code opens several windows of one form, and how the menus of an MDI program fit together.
 
+![The MDI form with a red and a blue child window open. The blue one is active, and adds its menu "BlueMenu" to the menu bar.](Images/Sample_19.png){:width="913" height="621"}
+
 The sample is in [the samples repository](https://github.com/twinbasic/samples/tree/main/Sample%2019.%20%20%20%20MDI%20Forms). To open it in the IDE, choose **New / Open Project**, then the **Samples** section, and open the card **MDI Forms**; [Samples](../../tB/IDE/Starting/Samples) describes how a sample opens. The [Forms basics](../Forms) tutorial introduces ordinary forms first.
 
 - TOC

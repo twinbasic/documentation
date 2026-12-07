@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/Hex-Editor-Addin
 
 Sample 24 is the project of the [Hex Editor](../../tB/IDE/AddIns/HexEditor) that ships with the IDE: an editor for the bytes of a file, in a tab of its own. It is the plainest of the add-ins that supply a *designer*, an editor of the add-in's own for a kind of file. The sample teaches how a designer is registered for file types, how the IDE hands it a file's bytes and takes the changed bytes back, how its page is built from HTML elements, and how a view of a large file can draw only the rows on screen.
 
+![The Hex Editor tab for Header.bin, marked as changed. The toolbar holds Undo, Redo, Overwrite, 16 B/row, Byte and Tools. Under the column headings 00 to 0F and ASCII are eleven rows of 16 bytes. The byte at 08 has been changed to 04 and is highlighted, and the 26 bytes from offset 10 spell Widget, small in UTF-16, selected in both columns. The footer shows the offset 0000002A and the status line: Selected 26, Size 176 B, 16 B/row, Byte, HEX / OVR, Undo 1 Redo 0, Edited byte at 00000008h.](../../IDE/AddIns/Images/HexEditor.png){:width="878" height="556"}
+
 The sample's folder is [Sample 24. twinBASIC IDE Addin (Designer Hex Editor)](https://github.com/twinbasic/samples/tree/main/Sample%2024.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20Hex%20Editor%29) in the samples repository. In the IDE, open it from **New / Open Project** > **Samples** ([Samples](../../tB/IDE/Starting/Samples)).
 
 - TOC

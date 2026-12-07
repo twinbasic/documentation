@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/MyVBEAddin
 
 **MyVBEAddin** is an add-in for the VBA editor, the editor of Excel, Access and the other Office programs, written in twinBASIC. It adds a tool window and a menu item to the editor. The sample shows how a COM add-in is built: the interface the editor calls as the add-in loads and unloads, the registration that makes the editor load it, a user control used as a window, a menu item with an event handler, and the care an add-in takes to release what the editor gave it.
 
+![Sample 4 in the code editor: the add-in class that implements IDTExtensibility2, its OnConnection handler, and CreateToolWindow, which makes the tool window in the VBA editor.](Images/Sample_4.png){:width="804" height="544"}
+
 The sample's folder in the repository is [Sample 4. MyVBEAddin (NEW with ToolWindow)](https://github.com/twinbasic/samples/tree/main/Sample%204.%20%20%20%20MyVBEAddin%20%28NEW%20with%20ToolWindow%29). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog.
 
 This is an add-in for the VBA editor. An add-in for the twinBASIC IDE is a different thing, described under [Add Ins](../../tB/IDE/AddIns/) and used by Samples 10 to 16 and 24 to 27.

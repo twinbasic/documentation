@@ -11,6 +11,8 @@ permalink: /Tutorials/Samples/MyCodeLibrary
 
 **MyCodeLibrary** is the smallest ActiveX DLL: one class with one method, built so that a COM host such as VBA in Excel or Access can create the class and call the method. It shows what makes a twinBASIC project a COM server, what the build registers, and how a host program uses the result.
 
+![Sample 3 in the code editor: the MyTestLibrary class with its ClassId attribute and the MultiplyByTen function, and the comments on registering the DLL and calling it from VBA.](Images/Sample_3.png){:width="954" height="466"}
+
 The sample's folder in the repository is [Sample 3. MyCodeLibrary](https://github.com/twinbasic/samples/tree/main/Sample%203.%20%20%20%20MyCodeLibrary). To open it in the IDE, choose it in the **Samples** section of **New / Open Project**; [Samples](../../tB/IDE/Starting/Samples) describes the dialog.
 
 - TOC
