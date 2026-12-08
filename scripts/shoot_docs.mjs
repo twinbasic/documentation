@@ -2025,24 +2025,9 @@ const SETUPS = {
   customcontrols: { start: startCustomControls, prepare: prepareWithDesigners },
   code: { start: startCode, prepare: prepareSample },
   sample9: { start: startSample9, prepare: prepareSample },
-  "sample9-access": {
-    noPage: true,
-    start: startSample9Access,
-    prepare: prepareSample9Access,
-    closing: closingSample9Access,
-  },
-  "sample5-excel": {
-    noPage: true,
-    start: startSample5Excel,
-    prepare: prepareOfficeHost,
-    closing: closingSample5Excel,
-  },
-  "sample4-access": {
-    noPage: true,
-    start: startSample4Access,
-    prepare: prepareOfficeHost,
-    closing: closingSample4Access,
-  },
+  "sample9-access": officeHostSetup(startSample9Access, prepareSample9Access, closingSample9Access),
+  "sample5-excel": officeHostSetup(startSample5Excel, prepareOfficeHost, closingSample5Excel),
+  "sample4-access": officeHostSetup(startSample4Access, prepareOfficeHost, closingSample4Access),
   sample2: { start: startSampleN(2), prepare: prepareSample },
   sample3: { start: startSampleN(3), prepare: prepareSample },
   sample4: { start: startSampleN(4), prepare: prepareSample },
@@ -9123,7 +9108,7 @@ async function closingSample9Access(run) {
   let failure = null;
   try {
     if (run.built) {
-      const code = await unregisterBuilt(run.built, run.lane.desktop);
+      const code = await unregisterBuilt(run.built, run.hostDesktop);
       say(run.name, `regsvr32 /u exited ${code}`);
     }
   } catch (e) {
@@ -9289,8 +9274,11 @@ const SAMPLE5_INPROC = "HKCU\\Software\\Classes\\CLSID\\{EAEAEAEA-EAEA-EAEA-EAEA
 const SAMPLE5_COPY = path.join(process.env.TEMP ?? tmpdir(), "tbshots", "MyCOMAddin", "Build");
 // what Office keeps about the add-in: its Addins keys and the values Excel writes as it loads it
 const SAMPLE5_TRACES = /MyCOMAddin/i;
-// the whole of HKCU\Software\Classes but its Local Settings, which Windows writes at any time
-const CLASSES_BUT_LOCAL = /^\[HKEY_CURRENT_USER\\Software\\Classes(?!\\Local Settings)/i;
+// the whole of HKCU\Software\Classes but its Local Settings, which Windows writes at any time, and
+// the .twinproj association, which an IDE of another setup can point at itself while this one
+// runs and the harness puts back (lib/tb-registry.mjs, ASSOCIATION_KEYS)
+const CLASSES_BUT_LOCAL =
+  /^\[HKEY_CURRENT_USER\\Software\\Classes(?!\\Local Settings|\\\.twinproj(?:\\|\])|\\twinBASIC\.ProjectFile(?:\\|\]))/i;
 const SAMPLE5_FOLDER = (run) => path.join(run.work, "sample5");
 
 async function startSample5Excel(run) {
@@ -9316,6 +9304,49 @@ async function startSample5Excel(run) {
   copyFileSync(run.built, run.location);
   setRegDefault(SAMPLE5_INPROC, run.location);
   return { dialogs: [] };
+}
+
+// The setups that register a sample for the current user and host it in an Office program
+// (sample9-access, sample5-excel, sample4-access) run one at a time: each checks the registry
+// against what it was before its build, and a program one starts loads whatever add-in another
+// has registered (an Access of sample4-access loaded Sample 5's COM add-in, which registers for
+// Access too, when the two ran at once). `start` waits for the turn; the turn is given back in
+// `end`, which always runs, after `closing` has put the registry back. When `start` failed after
+// its build, `closing` (which runs only once `start` has returned) has not, and `end` runs it,
+// with a desktop of its own, since the setup's has gone back by then (`run.hostDesktop`).
+let officeTurn = Promise.resolve();
+
+function officeHostSetup(start, prepare, closing) {
+  return {
+    noPage: true,
+    async start(run) {
+      const previous = officeTurn;
+      let release;
+      officeTurn = new Promise((resolve) => {
+        release = resolve;
+      });
+      run.releaseOffice = release;
+      await previous;
+      return start(run);
+    },
+    prepare,
+    async closing(run) {
+      run.hostDesktop = run.lane.desktop;
+      run.hostClosed = true;
+      await closing(run);
+    },
+    async end(run) {
+      try {
+        if (!run.hostClosed && run.built) {
+          run.hostDesktop = undefined;
+          run.hostClosed = true;
+          await closing(run);
+        }
+      } finally {
+        run.releaseOffice?.();
+      }
+    },
+  };
 }
 
 // The prepared state of the Office hosts' setups (sample5-excel, sample4-access): the program is
@@ -9536,7 +9567,7 @@ async function closingSample5Excel(run) {
     failure = e;
   }
   try {
-    if (run.built) say(run.name, `regsvr32 /u exited ${await unregisterBuilt(run.built, run.lane.desktop)}`);
+    if (run.built) say(run.name, `regsvr32 /u exited ${await unregisterBuilt(run.built, run.hostDesktop)}`);
   } catch (e) {
     failure ??= e;
   }
@@ -9763,7 +9794,7 @@ async function closingSample4Access(run) {
     failure = e;
   }
   try {
-    if (run.built) say(run.name, `regsvr32 /u exited ${await unregisterBuilt(run.built, run.lane.desktop)}`);
+    if (run.built) say(run.name, `regsvr32 /u exited ${await unregisterBuilt(run.built, run.hostDesktop)}`);
   } catch (e) {
     failure ??= e;
   }

@@ -1178,9 +1178,16 @@ of program windows at the display's 150%.
   fails if another add-in were selected (the dialog opens on MyCOMAddin). The blur is a box blur
   of three passes with a radius of the line's height, reading and writing only the rectangle:
   what is left is a grey block, its width the prefix's.
+- **One at a time**, with `sample9-access` too (`officeHostSetup`): each compares the registry
+  with what it was before its build, and an Office program one starts loads the add-ins another
+  has registered (an Access of `sample4-access` loaded Sample 5's COM add-in, which registers for
+  Access as well, when the two ran at once, and Sample 4's check then failed on Sample 5's keys).
+  `start` waits for the turn, `end` gives it back, and `end` also undoes a build whose `start`
+  failed after it, since `closing` runs only once `start` has returned.
 - **The registry**, which each setup leaves as it found it, checked at its end (the setup fails
   otherwise):
-  - `HKCU\Software\Classes`, the whole of it but Local Settings, compared before the build and
+  - `HKCU\Software\Classes`, the whole of it but Local Settings and the `.twinproj` association
+    (an IDE of another setup points it at itself, and the harness puts it back), compared before the build and
     after the unregistration (0 lines differ). Sample 4's unregistration also removes a
     `myToolWindowProject.myToolWindow` key an earlier registration of the sample left on this
     machine, which `restoreLostBlocks` writes back.
