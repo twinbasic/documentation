@@ -11,7 +11,7 @@ compiles](docs/Documentation/Authoring.md) in Authoring.md.
 ## State
 
 `examples.bat --census` gives the current figures: how many `tb` fences there are, and how many
-of them are marked `check_build`, `inert` with a recorded reason (most of those signatures, most
+of them are marked `check_build` (and of those, how many also `check_run`), `inert` with a recorded reason (most of those signatures, most
 OLEGuids' methods), still undecided, or an `excerpt`. Every marked fence compiles. The run takes
 about three minutes on four lanes.
 

@@ -1003,8 +1003,12 @@ function census(fences) {
   }
   const total = fences.length;
   const marked = fences.filter((f) => f.marked).length;
+  // built and run: marked `check_run` as well (a `check_run` fence without the marker is not built)
+  const run = fences.filter((f) => f.marked && isRunFence(f)).length;
   say(
-    `${total} tb fence(s) in ${new Set(fences.map((f) => f.rel)).size} page(s), ` + `${marked} marked \`${MARKER}\`\n`,
+    `${total} tb fence(s) in ${new Set(fences.map((f) => f.rel)).size} page(s), ` +
+      `${marked} marked \`${MARKER}\` (compiled), ` +
+      `${run} of them also marked \`${RUN_MARKER}\` (built and run)\n`,
   );
   say("  slot      count   share");
   for (const slot of [...SLOTS, "fragment"]) {
