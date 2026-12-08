@@ -1,6 +1,6 @@
 // One Office program, Excel or Access, started by automation on a private desktop and driven a
-// step at a time, for the pictures of an Office add-in: the `sample5-excel` and `sample4-access`
-// setups of scripts/shoot_docs.mjs.
+// step at a time, for the pictures of a sample hosted in Office: the `sample5-excel`,
+// `sample4-access` and `sample3-excel` setups of scripts/shoot_docs.mjs.
 //
 // ----------------------------------------------------- what had to be learned
 //

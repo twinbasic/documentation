@@ -1135,7 +1135,7 @@ exported from the install (`lane.exportSample`) unchanged, with the project name
 ## The samples' pictures: Office hosts
 
 Samples 4 and 5 are add-ins for Office (owner, 2026-12-08: show them loaded, Sample 5 in Excel,
-Sample 4 in Access's VBA editor). Setups `sample5-excel` and `sample4-access`, `// ---- Sample 5
+Sample 4 in Access's VBA editor), and Sample 3 is a library called from Excel's VBA (below). Setups `sample5-excel` and `sample4-access`, `// ---- Sample 5
 loaded in Excel` and `// ---- Sample 4 loaded in Access's VBA editor` in `shoot_docs.mjs`. Each
 exports its sample from the install unchanged, builds it for win64 with `tbbuild --build` (which
 registers it for the current user and runs its `DllRegisterServer`, writing its Office add-in
@@ -1178,6 +1178,43 @@ of program windows at the display's 150%.
   fails if another add-in were selected (the dialog opens on MyCOMAddin). The blur is a box blur
   of three passes with a radius of the line's height, reading and writing only the rectangle:
   what is left is a grey block, its width the prefix's.
+- **Sample 3 in Excel's VBA** (owner, 2026-12-08), setup `sample3-excel`, `// ---- Sample 3
+  called from Excel's VBA`: `Sample_3_References`, `Sample_3_MessageBox` and
+  `Sample_3_ObjectBrowser`. The sample is a class library, which Office does not load by itself:
+  a new workbook's VBA project is given the reference (`AddFromGuid`, from the registry, as the
+  References dialog adds one) and a module with the page's `TestMyLibrary`, and the box is
+  `Application.Run` on a thread. **Excel allows both only with "Trust access to the VBA project
+  object model" on** (`AccessVBOM`; `lib/vba.mjs` hosts in Access for that reason), and the owner
+  chose to switch it on for the run: Excel's whole `Security` key is exported before and put
+  back exactly (`restoreKey`), as `Software\Microsoft\VBA` is. The build names no type library
+  in the class's key, so the setup finds the `TypeLib\{guid}\<ver>\0\win64` key whose path is
+  the built DLL, and points it and `InprocServer32` at a copy in
+  `%TEMP%\tbshots\MyTestLibrary\Build\`.
+  - **The References dialog** opens through the editor's command bar (`command`, Tools >
+    References..., on a thread), with the reference ticked and selected (its group box carries
+    the name). The Location is a `Static` window, cut off at its right edge: its text is the
+    path, so `stableWindow`'s user-name check is told it is blurred (`blurring`), and the
+    blur's width is what GDI gives the path's start in the label's own font (`textWidths`,
+    `WM_GETFONT`); the proof is the picture's ink, starting at the label's left and running to
+    its edge (the path is wider than the label). The list shows every type library registered
+    on this machine (owner: fine).
+  - **Opening the dialog writes to the registry**: VBA registered the Windows Kits debugger's
+    type library (`{1E54A3EE-...}`) again, giving its version key a default value it had not
+    had. `restoreLostBlocks` now deletes the values a changed key gained (`"name"=-`, `@=-`),
+    since an import only adds.
+  - **The Object Browser's library box and lists are owner-drawn with no strings**: UI
+    Automation sees no item, so nothing can be picked from them. It is opened as a person opens
+    it on a word: `MultiplyByTen` selected in Module1 (`codeSelect`), then View > Definition,
+    which for a member of a referenced library shows it in the browser (`<All Libraries>`, the
+    class list as narrow as the editor keeps it). Its MDI window is maximized with
+    `SC_MAXIMIZE` (the VBA object's `WindowState` leaves it as it is), the members' list given
+    the focus (no caret blinking in the search box), and the details pane read back
+    (`Function MultiplyByTen(A As Long)`) before the editor is taken.
+- **Excel quits only once the driver holds none of its objects** (`lib/office.mjs`, 8): with a
+  `VBProject` or a command-bar control left in a driver variable, Quit left Excel running, the
+  driver ended it by force, and **Office started it again with `/restore` on the user's
+  desktop**, two seconds later. The driver releases every COM object its variables hold before
+  it waits, and `close` answers `forced`, which fails each Office setup.
 - **One at a time**, with `sample9-access` too (`officeHostSetup`): each compares the registry
   with what it was before its build, and an Office program one starts loads the add-ins another
   has registered (an Access of `sample4-access` loaded Sample 5's COM add-in, which registers for

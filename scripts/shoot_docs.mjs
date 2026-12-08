@@ -9309,7 +9309,7 @@ async function startSample5Excel(run) {
 }
 
 // The setups that register a sample for the current user and host it in an Office program
-// (sample9-access, sample5-excel, sample4-access) run one at a time: each checks the registry
+// (sample9-access, sample5-excel, sample4-access, sample3-excel) run one at a time: each checks the registry
 // against what it was before its build, and a program one starts loads whatever add-in another
 // has registered (an Access of sample4-access loaded Sample 5's COM add-in, which registers for
 // Access too, when the two ran at once). `start` waits for the turn; the turn is given back in
@@ -9351,7 +9351,7 @@ function officeHostSetup(start, prepare, closing) {
   };
 }
 
-// The prepared state of the Office hosts' setups (sample5-excel, sample4-access): the program is
+// The prepared state of the Office hosts' setups (sample5-excel, sample4-access, sample3-excel): the program is
 // started by the first shot that needs it, on the setup's desktop. Office's windows are aware of
 // the display's DPI, so no picture of them is scaled (systemDpi, sampleWindowPicture).
 async function prepareOfficeHost(run) {
