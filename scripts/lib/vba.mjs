@@ -96,7 +96,16 @@ const regDefault = (key) => {
  * as the registry gives it, when that file is an x64 program.
  */
 export function findAccess64() {
-  const clsid = regDefault("HKCR\\Access.Application\\CLSID");
+  return findOffice64("Access.Application");
+}
+
+/**
+ * The 64-bit program that automation starts for the ProgID `progId` (an Office program's, such
+ * as Excel.Application), or null: its local server as the registry gives it, when that file is
+ * an x64 program.
+ */
+export function findOffice64(progId) {
+  const clsid = regDefault(`HKCR\\${progId}\\CLSID`);
   if (!clsid) return null;
   const server = regDefault(`HKCR\\CLSID\\${clsid}\\LocalServer32`);
   // The path may be quoted, or not though it has spaces, and may be followed by switches.

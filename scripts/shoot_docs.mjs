@@ -306,12 +306,19 @@ import { stageProject, unpackProject } from "./lib/tb-project.mjs";
 import {
   buildSampleWin64,
   buildTree,
+  keySnapshot,
+  officeTraces,
   registryDiff,
+  removeNewTraces,
+  restoreKey,
+  restoreLostBlocks,
   restoreRegistry,
   sampleRegistry,
   unregisterBuilt,
 } from "./lib/sample-host.mjs";
 import { findAccess64, VbaSession } from "./lib/vba.mjs";
+import { findExcel64, OfficeSession } from "./lib/office.mjs";
+import { blurRect, userPrefix } from "./lib/shot-blur.mjs";
 import { judge, mainCheckout } from "./vba_host_test.mjs";
 import { embeddedPackages } from "./lib/example-batches.mjs";
 import { downloadPackage } from "../indexer/lib/twinserv-client.mjs";
@@ -2024,6 +2031,18 @@ const SETUPS = {
     prepare: prepareSample9Access,
     closing: closingSample9Access,
   },
+  "sample5-excel": {
+    noPage: true,
+    start: startSample5Excel,
+    prepare: prepareOfficeHost,
+    closing: closingSample5Excel,
+  },
+  "sample4-access": {
+    noPage: true,
+    start: startSample4Access,
+    prepare: prepareOfficeHost,
+    closing: closingSample4Access,
+  },
   sample2: { start: startSampleN(2), prepare: prepareSample },
   sample3: { start: startSampleN(3), prepare: prepareSample },
   sample4: { start: startSampleN(4), prepare: prepareSample },
@@ -2085,6 +2104,7 @@ const SETUPS = {
   "smp-1": sampleSetup("1"),
   "smp-1a": sampleSetup("1a"),
   "smp-1b": sampleSetup("1b"),
+  "smp-2": sampleSetup("2"),
   "smp-6": sampleSetup("6"),
   "smp-8": sampleSetup("8"),
   "smp-17": sampleSetup("17"),
@@ -4275,16 +4295,28 @@ const settingsShots = [
   settingsShot("Tutorials/WebView2/Images/tbWebView2References.png", {
     setup: "settings-webview2",
     command: LIBRARY_REFERENCES,
-    // the label, the tabs and the rows of the list
-    clipOf: async (_m, c) => {
-      const label = await shownRect(c, settingPart("project.references", "NAME"));
-      const list = await shownRect(c, ".referencesListNewOuter");
-      const bottom = await lastReferenceBottom(c);
-      const x = label.x - 12;
-      return { x, y: label.y - 12, width: list.x + list.width + 12 - x, height: bottom + 12 - (label.y - 12) };
-    },
+    clipOf: referencesListClip,
   }),
+  // the library references of Samples 4 and 5 (owner, 2026-12-08): the two type libraries of an
+  // Office add-in each, the Add-In Designer with VBA Extensibility 5.3 or the Office 16.0 Object
+  // Library, in the sample exported from the install unchanged
+  ...["4", "5"].map((id) =>
+    settingsShot(`Tutorials/Samples/Images/Sample_${id}_References.png`, {
+      setup: `sample${id}`,
+      command: LIBRARY_REFERENCES,
+      clipOf: referencesListClip,
+    }),
+  ),
 ];
+
+// The label, the tabs and the rows of the library list, as Project > References shows them.
+async function referencesListClip(_m, c) {
+  const label = await shownRect(c, settingPart("project.references", "NAME"));
+  const list = await shownRect(c, ".referencesListNewOuter");
+  const bottom = await lastReferenceBottom(c);
+  const x = label.x - 12;
+  return { x, y: label.y - 12, width: list.x + list.width + 12 - x, height: bottom + 12 - (label.y - 12) };
+}
 
 // ---- the IDE's own icons, as the pages show them inline
 
@@ -9235,6 +9267,545 @@ const sample9AccessShot = {
   take: sample9AccessPicture,
 };
 
+// ---- Sample 5 loaded in Excel (setup sample5-excel; owner, 2026-12-08): the twinBASIC Test tab
+// of the ribbon, the box its Hello World button shows, and Excel's COM Add-ins dialog listing the
+// add-in. The sample, exported from the install unchanged, is built for win64, which registers it
+// for the current user and writes its Addins keys under Excel's and Access's (its
+// DllRegisterServer). Excel is started by automation on the setup's own private desktop
+// (lib/office.mjs), loads the add-in as it starts, and is driven through UI Automation: the tab
+// selected, the button pressed. The setup unregisters the sample before it ends, deletes what
+// Excel itself wrote about the add-in (lib/sample-host.mjs, officeTraces), and fails unless
+// HKCU\Software\Classes and every Office key that names the add-in are as they were.
+//
+// Never the title bar: it holds the signed-in account's name (MeControlWidget). The ribbon's
+// picture starts at the row of tabs and ends before the first tab right of twinBASIC Test, which
+// is another add-in's. The COM Add-ins dialog shows the selected add-in's Location, the path of
+// the DLL Excel loaded (a path changed in the registry while Excel runs, or written with %TEMP%,
+// is not what it shows): the DLL is loaded from a copy under %TEMP%, and the start of its path,
+// through the Windows user name, is blurred in the picture (owner, 2026-12-08; lib/shot-blur.mjs).
+
+const SAMPLE5_PROGID = "MyCOMAddin.MyCOMAddin";
+const SAMPLE5_INPROC = "HKCU\\Software\\Classes\\CLSID\\{EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01}\\InprocServer32";
+const SAMPLE5_COPY = path.join(process.env.TEMP ?? tmpdir(), "tbshots", "MyCOMAddin", "Build");
+// what Office keeps about the add-in: its Addins keys and the values Excel writes as it loads it
+const SAMPLE5_TRACES = /MyCOMAddin/i;
+// the whole of HKCU\Software\Classes but its Local Settings, which Windows writes at any time
+const CLASSES_BUT_LOCAL = /^\[HKEY_CURRENT_USER\\Software\\Classes(?!\\Local Settings)/i;
+const SAMPLE5_FOLDER = (run) => path.join(run.work, "sample5");
+
+async function startSample5Excel(run) {
+  run.step = "open";
+  if (!findExcel64()) throw new Error("no 64-bit Excel: the pictures of Sample 5 loaded in Excel need it");
+  run.officeBefore = officeTraces(SAMPLE5_TRACES);
+  if ([...run.officeBefore].some((t) => /\\Addins\\MyCOMAddin\.MyCOMAddin$/i.test(t))) {
+    throw new Error("Sample 5 is registered as an Office add-in before the build");
+  }
+  run.classesBefore = sampleRegistry(CLASSES_BUT_LOCAL);
+  const tree = run.lane.exportSample("Sample 5");
+  say(run.name, "building Sample 5 for win64 (registers it for the current user and for Excel and Access)");
+  const work = SAMPLE5_FOLDER(run);
+  mkdirSync(work, { recursive: true });
+  run.built = await buildTree({ src: tree, work, ide, arch: "win64" });
+  // the class loaded from a copy in a folder of a fixed name, so that the Location the COM Add-ins
+  // dialog shows is the same in every run (tbbuild's own output folder is numbered)
+  run.location = path.join(SAMPLE5_COPY, path.basename(run.built));
+  if (existsSync(SAMPLE5_COPY))
+    throw new Error(`${SAMPLE5_COPY} is there already: another run's, or one not cleaned up`);
+  mkdirSync(SAMPLE5_COPY, { recursive: true });
+  run.copyDir = SAMPLE5_COPY;
+  copyFileSync(run.built, run.location);
+  setRegDefault(SAMPLE5_INPROC, run.location);
+  return { dialogs: [] };
+}
+
+// The prepared state of the Office hosts' setups (sample5-excel, sample4-access): the program is
+// started by the first shot that needs it, on the setup's desktop. Office's windows are aware of
+// the display's DPI, so no picture of them is scaled (systemDpi, sampleWindowPicture).
+async function prepareOfficeHost(run) {
+  run.step = "shoot";
+  const signals = path.join(run.work, "signals");
+  mkdirSync(signals, { recursive: true });
+  return { c: run.c, run, desktop: run.lane.desktop, signals, systemDpi: 96 };
+}
+
+const VK_ESCAPE = 0x1b;
+const WM_SYSKEYDOWN = 0x104;
+const WM_SYSKEYUP = 0x105;
+// a key's lParam: a repeat count of 1, and the context code (bit 29) that says Alt is down; a key
+// up has the previous-state and transition bits (30, 31) as well
+const ALT_DOWN = (1 << 29) | 1;
+const KEY_UP_BITS = (1 << 30) | (1 << 31);
+const main0 = (state) => state.main.hwnd;
+
+// Excel with the add-in loaded and its tab selected, started for the first shot that needs it and
+// kept for the others; the rectangles of the ribbon's parts.
+async function sample5Excel(ctx) {
+  const { run } = ctx;
+  if (!run.excel) {
+    run.excel = new OfficeSession({ desktop: ctx.desktop });
+    say(run.name, "starting Excel");
+    await run.excel.open("Excel", { addin: SAMPLE5_PROGID });
+  }
+  return run.excel.tab("twinBASIC Test", "Hello Group");
+}
+
+// Excel's main window on the setup's desktop.
+async function sample5Window(ctx) {
+  const windows = await desktopWindows(ctx.desktop);
+  const main = windows.find((w) => w.depth === 0 && w.visible && w.class === "XLMAIN" && w.pid === ctx.run.excel.pid);
+  if (!main) throw new Error("Excel has no main window on the desktop");
+  return main;
+}
+
+// A window of Excel's that `find` picks among the visible top-level ones, once there is one.
+const excelWindow = (ctx, what, find) =>
+  sampleWait(ctx.desktop, ctx.run.excel.pid, what, (ws) => find(ws.filter((w) => w.depth === 0 && w.visible)));
+
+// The ribbon with twinBASIC Test selected: from the row of tabs, below the title bar, to the
+// bottom of the lower ribbon, and from the window's left edge to the next tab's left edge.
+async function sample5RibbonPicture(ctx) {
+  const parts = await sample5Excel(ctx);
+  if (!parts.selected) throw new Error("the twinBASIC Test tab is not selected");
+  const at = parts.tabs.findIndex((t) => t.name === "twinBASIC Test");
+  const ours = parts.tabs[at];
+  const next = parts.tabs.slice(at + 1).find((t) => t.rect && t.type === "ControlType.TabItem");
+  const main = await sample5Window(ctx);
+  const p = await sampleWindowPicture(ctx, main.hwnd, "Sample 5 in Excel", sampleFile(ctx, "5-ribbon"));
+  // screen coordinates to the picture's: the window's rectangle, then its frame's
+  const [ox, oy] = [main.rect[0] + p.frame[0], main.rect[1] + p.frame[1]];
+  const top = parts.row[1];
+  if (parts.account && top < parts.account[3]) throw new Error("the row of tabs starts above the account's name ends");
+  const right = next ? next.rect[0] : ours.rect[2] + 24;
+  const box = [Math.max(0, -ox), top - oy, right - ox, parts.lower[3] - oy];
+  return sampleShot({ ...p, picture: crop(p.picture, box) });
+}
+
+// The box the Hello World button opens, closed again once it is taken.
+async function sample5BoxPicture(ctx) {
+  await sample5Excel(ctx);
+  await ctx.run.excel.invoke("Hello World");
+  const text = /^Hello world, from twinBASIC!/;
+  const windows = await sampleWait(ctx.desktop, ctx.run.excel.pid, "the box of Hello World", (ws) =>
+    messageBoxOf(ws, text) ? ws : null,
+  );
+  const box = messageBoxOf(windows, text);
+  try {
+    return await boxShot(ctx, box, "Sample 5's box", sampleFile(ctx, "5-box"));
+  } finally {
+    await postWindowMessage(ctx.desktop, box.hwnd, WM_CLOSE);
+  }
+}
+
+// A key's default value set with reg, its arguments passed as such, never through a shell.
+function setRegDefault(key, value, type = "REG_SZ") {
+  const r = spawnSync("reg", ["add", key, "/ve", "/t", type, "/d", value, "/f", "/reg:64"], {
+    windowsHide: true,
+    stdio: "ignore",
+  });
+  if (r.status !== 0) throw new Error(`reg add of ${key} failed`);
+}
+
+// The faces the Location line is measured in, at every size from 7 to 10 points: the dialog
+// draws in one of them, and which is no matter, as long as one draws the whole path as wide as
+// the picture shows it. (Segoe UI at 9 points, Windows' message font, does not: 720 pixels at 144
+// DPI where the dialog drew 627.)
+const SDM_FACES = ["Segoe UI", "Tahoma", "Microsoft Sans Serif"];
+
+// The rows and columns of the Location line in the picture of the COM Add-ins dialog: the first
+// band of rows below the list (`below`) that holds dark pixels and is `minHeight` rows or more,
+// and in it the value, the dark columns after the first gap of `gap` or more columns that
+// follows the label. The `margin` columns at each side, where the window's frame is drawn dark
+// in every row, are left out.
+function locationLine(picture, below, gap, minHeight, margin) {
+  const { width, height, rgba } = picture;
+  const [left, right] = [margin, width - margin];
+  const dark = (x, y) => {
+    const i = (y * width + x) * 4;
+    return rgba[i + 3] > 0 && rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114 < 110;
+  };
+  const rowDark = (y) => {
+    for (let x = left; x < right; x++) if (dark(x, y)) return true;
+    return false;
+  };
+  // the first band of dark rows as tall as a line of text: a border's line is thinner
+  let top = Math.max(0, Math.ceil(below));
+  let bottom = top;
+  for (;;) {
+    while (top < height && !rowDark(top)) top++;
+    bottom = top;
+    while (bottom < height && rowDark(bottom)) bottom++;
+    if (top >= height || bottom - top >= minHeight) break;
+    top = bottom;
+  }
+  if (top >= height) throw new Error("the COM Add-ins dialog shows no line below its list");
+  const colDark = (x) => {
+    for (let y = top; y < bottom; y++) if (dark(x, y)) return true;
+    return false;
+  };
+  let x = left;
+  while (x < right && !colDark(x)) x++;
+  // past the label, to the first gap that wide
+  let run = 0;
+  for (; x < right && run < gap; x++) run = colDark(x) ? 0 : run + 1;
+  while (x < right && !colDark(x)) x++;
+  const start = x;
+  let end = right - 1;
+  while (end > start && !colDark(end)) end--;
+  if (start >= right || end <= start) throw new Error("the Location line has no value after its label");
+  return { top, bottom, start, end };
+}
+
+// Excel's COM Add-ins dialog as it opens, MyCOMAddin selected, its Location the path of the copy
+// Excel loaded with the part through the user name blurred; Cancel closes it. The width GDI draws
+// the whole path at must be the width of the value in the picture (within LOCATION_SLACK pixels),
+// or the picture is refused: that is the proof that the line is the path and where it starts, so
+// that the blur covers the user name; a selected add-in other than MyCOMAddin fails it too.
+const LOCATION_SLACK = 3;
+
+async function sample5ComAddinsPicture(ctx) {
+  await sample5Excel(ctx);
+  const { run } = ctx;
+  let dialog = null;
+  try {
+    await run.excel.mso("ComAddInsDialog");
+    dialog = await excelWindow(ctx, "the COM Add-ins dialog", (ws) =>
+      ws.find((w) => w.class === "bosa_sdm_XL9" && w.title === "COM Add-ins"),
+    );
+    const p = await sampleWindowPicture(ctx, dialog.hwnd, "COM Add-ins", sampleFile(ctx, "5-comaddins"));
+    const windows = await desktopWindows(ctx.desktop, { children: true });
+    const list = childrenOf(windows, dialog.hwnd).find((w) => w.class === "ScrollBar");
+    if (!list) throw new Error("the COM Add-ins dialog has no scroll bar beside its list");
+    // the list's foot, from screen to the picture's rows: the window's top, then its frame's
+    const oy = dialog.rect[1] + p.frame[1];
+    const scale = p.dpi / 96;
+    const line = locationLine(
+      p.picture,
+      list.rect[3] - oy,
+      Math.round(10 * scale),
+      Math.round(6 * scale),
+      Math.round(4 * scale),
+    );
+    say(
+      run.name,
+      `  the Location line: rows ${line.top} to ${line.bottom}, its value from column ${line.start} to ${line.end}`,
+    );
+    const prefix = userPrefix(run.location, USER);
+    const texts = prefix ? [run.location, prefix] : [run.location];
+    // the em heights of 7 to 10 points at the dialog's DPI
+    const pixels = [];
+    for (let px = Math.floor((7 * p.dpi) / 72); px <= Math.ceil((10 * p.dpi) / 72); px++) pixels.push(px);
+    const { fonts, dpi } = await run.excel.measure(dialog.hwnd, SDM_FACES, pixels, texts);
+    if (dpi !== p.dpi) throw new Error(`the dialog's DPI is ${dpi} to GDI and ${p.dpi} to the capture`);
+    const shown = line.end - line.start + 1;
+    const fits = fonts.filter((f) => Math.abs(shown - f.widths[0]) <= LOCATION_SLACK);
+    if (!fits.length) {
+      const nearest = fonts.reduce((a, b) => (Math.abs(shown - b.widths[0]) < Math.abs(shown - a.widths[0]) ? b : a));
+      throw new Error(
+        `the Location line is ${shown} pixels wide, and no font measured draws the path that wide (nearest: ${nearest.face} at ${nearest.pixels} px, ${nearest.widths[0]}): it is not the path of the copy Excel loaded`,
+      );
+    }
+    // the fonts that fit must agree on where the user name ends
+    const ends = fits.map((f) => f.widths[1] ?? 0);
+    if (Math.max(...ends) - Math.min(...ends) > LOCATION_SLACK) {
+      throw new Error(
+        `the fonts that draw the path ${shown} pixels wide put the user name's end ${ends.join(", ")} pixels in`,
+      );
+    }
+    const font = fits.reduce((a, b) => (Math.abs(shown - b.widths[0]) < Math.abs(shown - a.widths[0]) ? b : a));
+    say(
+      run.name,
+      `  the Location line, ${shown} pixels: ${font.face} at ${font.pixels} px draws the path ${font.widths[0]}`,
+    );
+    if (!prefix) return sampleShot(p);
+    const pad = Math.round(3 * scale);
+    blurRect(p.picture, [line.start - pad, line.top - pad, line.start + Math.max(...ends) + 1, line.bottom + pad]);
+    say(run.name, `  the Location's first ${prefix.length} characters, through the user name, blurred`);
+    return { ...sampleShot(p), blurred: true };
+  } finally {
+    if (dialog) await postWindowMessage(ctx.desktop, dialog.hwnd, WM_CLOSE);
+  }
+}
+
+// Before the setup's desktop goes back: Excel quit, Sample 5 unregistered, what Excel wrote about
+// the add-in deleted, and the registry compared with what it was.
+async function closingSample5Excel(run) {
+  let failure = null;
+  try {
+    if (run.excel) await run.excel.close();
+  } catch (e) {
+    failure = e;
+  }
+  try {
+    if (run.built) say(run.name, `regsvr32 /u exited ${await unregisterBuilt(run.built, run.lane.desktop)}`);
+  } catch (e) {
+    failure ??= e;
+  }
+  if (run.copyDir) rmSync(run.copyDir, { recursive: true, force: true });
+  if (run.officeBefore) {
+    const removed = removeNewTraces(SAMPLE5_TRACES, run.officeBefore);
+    say(run.name, `Office's own entries about the add-in, deleted: ${removed.length ? removed.join("; ") : "none"}`);
+    const now = officeTraces(SAMPLE5_TRACES);
+    const lost = [...run.officeBefore].filter((t) => !now.has(t));
+    const left = [...now].filter((t) => !run.officeBefore.has(t));
+    if (lost.length || left.length) {
+      failure ??= new Error(
+        `Office's keys about the add-in are not as they were: lost ${lost.join("; ")}; left ${left.join("; ")}`,
+      );
+    }
+  }
+  if (run.classesBefore) {
+    const diff = registryDiff(run.classesBefore, sampleRegistry(CLASSES_BUT_LOCAL));
+    say(run.name, `HKCU\\Software\\Classes, before against after: ${diff.length} lines differ`);
+    if (diff.length) failure ??= new Error(`HKCU\\Software\\Classes is not as it was: ${diff.slice(0, 20).join("; ")}`);
+  }
+  if (failure) throw failure;
+}
+
+const sample5ExcelShots = [
+  ["Ribbon", sample5RibbonPicture],
+  ["MessageBox", sample5BoxPicture],
+  ["COMAddins", sample5ComAddinsPicture],
+].map(([name, take]) => ({
+  out: `Tutorials/Samples/Images/Sample_5_${name}.png`,
+  setup: "sample5-excel",
+  once: true,
+  window: true,
+  take,
+}));
+
+// ---- Sample 4 loaded in Access's VBA editor (setup sample4-access; owner, 2026-12-08): the
+// editor with the add-in's tool window docked, and its Add-Ins menu open on the item the add-in
+// adds. The sample, exported from the install unchanged, is built for win64, which registers it
+// for the current user and as an add-in of the VBA editor (Addins64, its DllRegisterServer).
+// Access is started by automation on the setup's own private desktop with a new database,
+// Database1, in the run's folder, and its editor shown, which loads the add-in (lib/office.mjs).
+//
+// What a run changes, and how each is put back:
+// - the editor's own settings, HKCU\Software\Microsoft\VBA (its window's place, and the docking
+//   of every tool window, in 7.1\Common's Dock): the key is put back as it was exported before
+//   (restoreKey), since they are the user's;
+// - the add-in's own settings, SaveSetting's VB and VBA Program Settings\myToolWindowProject, and
+//   its Addins64 key: deleted (removeNewTraces), the second by its unregistration too;
+// - HKCU\Software\Classes: the unregistration removes the sample's keys, and also a
+//   myToolWindowProject.myToolWindow key an earlier registration of the sample left (measured on
+//   this machine, 2026-12-08), which is written back (restoreLostBlocks).
+// Access's own caches (Office\16.0\Access\DocumentTemplateCache) are its own, as Excel's are.
+
+const SAMPLE4_PROGID = "myToolWindowProject.myAddIn";
+const SAMPLE4_WINDOW = "myToolWindow - twinBASIC";
+const SAMPLE4_TRACES = /myToolWindowProject/i;
+const SAMPLE4_ROOTS = [
+  "HKCU\\Software\\Microsoft\\VBA",
+  "HKCU\\Software\\VB and VBA Program Settings",
+  "HKCU\\Software\\Microsoft\\Office",
+];
+const VBA_SETTINGS = "HKCU\\Software\\Microsoft\\VBA";
+// the editor's window, in pixels at the desktop's 150%: the code area, the Project and Properties
+// windows and the docked tool window side by side
+const SAMPLE4_VBE = [1500, 1000];
+const SAMPLE4_FOLDER = (run) => path.join(run.work, "sample4");
+
+async function startSample4Access(run) {
+  run.step = "open";
+  if (!findAccess64()) throw new Error("no 64-bit Access: the pictures of Sample 4 loaded in its VBA editor need it");
+  run.officeBefore = officeTraces(SAMPLE4_TRACES, SAMPLE4_ROOTS);
+  if ([...run.officeBefore].some((t) => /\\Addins64\\myToolWindowProject\.myAddIn$/i.test(t))) {
+    throw new Error("Sample 4 is registered as a VBA editor add-in before the build");
+  }
+  run.vbaBefore = keySnapshot(VBA_SETTINGS);
+  run.classesBefore = sampleRegistry(CLASSES_BUT_LOCAL);
+  const tree = run.lane.exportSample("Sample 4");
+  say(run.name, "building Sample 4 for win64 (registers it for the current user and for the VBA editor)");
+  const work = SAMPLE4_FOLDER(run);
+  mkdirSync(work, { recursive: true });
+  run.built = await buildTree({ src: tree, work, ide, arch: "win64" });
+  return { dialogs: [] };
+}
+
+// Access with Database1 open and its editor showing the add-in's tool window, started for the
+// first shot that needs it and kept for the other.
+async function sample4Editor(ctx) {
+  const { run } = ctx;
+  if (!run.access) {
+    run.access = new OfficeSession({ desktop: ctx.desktop });
+    say(run.name, "starting Access");
+    const database = path.join(SAMPLE4_FOLDER(run), "Database1.accdb");
+    rmSync(database, { force: true });
+    await run.access.open("Access", { database });
+    const [width, height] = SAMPLE4_VBE;
+    run.editor = await run.access.vbe({ addin: SAMPLE4_PROGID, window: SAMPLE4_WINDOW, width, height, dock: true });
+    say(run.name, `  the editor: add-in connected ${run.editor.connected}, its window docked ${run.editor.docked}`);
+  }
+  return run.editor;
+}
+
+// The editor's windows on the setup's desktop: its main window, and the tool window when it floats.
+async function sample4Windows(ctx) {
+  const windows = await desktopWindows(ctx.desktop, { children: true });
+  const main = windows.find((w) => w.hwnd === ctx.run.editor.hwnd);
+  if (!main) throw new Error("the VBA editor has no window on the desktop");
+  const floating = windows.find(
+    (w) => w.depth === 0 && w.visible && w.class === "VBFloatingPalette" && w.title === SAMPLE4_WINDOW,
+  );
+  return { windows, main, floating };
+}
+
+// The editor, its tool window docked.
+async function sample4EditorPicture(ctx) {
+  const editor = await sample4Editor(ctx);
+  const { main, floating } = await sample4Windows(ctx);
+  if (!editor.docked || floating) throw new Error("the add-in's tool window is not docked in the editor");
+  return sampleShot(await sampleWindowPicture(ctx, main.hwnd, "Sample 4's editor", sampleFile(ctx, "4-editor")));
+}
+
+// Parts captured from the screen laid where they are on it, in `box` ([left, top, right, bottom]
+// on the screen), each `{picture, left, top}` drawn over the ones before it, on a transparent
+// ground.
+function onScreen(parts, box) {
+  const [l, t, r, b] = box;
+  const width = r - l;
+  const height = b - t;
+  const rgba = Buffer.alloc(width * height * 4);
+  for (const { picture: p, left, top } of parts) {
+    for (let y = 0; y < p.height; y++) {
+      const ty = top + y - t;
+      if (ty < 0 || ty >= height) continue;
+      const x0 = Math.max(0, l - left);
+      const x1 = Math.min(p.width, r - left);
+      if (x1 <= x0) continue;
+      rgba.set(p.rgba.subarray((y * p.width + x0) * 4, (y * p.width + x1) * 4), (ty * width + (left + x0 - l)) * 4);
+    }
+  }
+  return { width, height, rgba };
+}
+
+// The editor's Add-Ins menu open, over the editor, the add-in's item highlighted: from the menu
+// bar's top left to the menu's bottom right, with a margin. The menu is a window of its own
+// (MsoCommandBarPopup), so the editor and the menu are each captured (neither made active, which
+// would close the menu) and laid where they are; Escape closes the menu.
+async function sample4MenuPicture(ctx) {
+  await sample4Editor(ctx);
+  const { run } = ctx;
+  const first = await sample4Windows(ctx);
+  const before = new Set(first.windows.filter((w) => w.depth === 0).map((w) => w.hwnd));
+  const menuBar = childrenOf(first.windows, first.main.hwnd).find(
+    (w) => w.class === "MsoCommandBar" && w.title === "Menu Bar",
+  );
+  if (!menuBar) throw new Error("the VBA editor has no menu bar");
+  // the menu's window; its shadow is three windows of their own (MsoCommandBarShadow), left out
+  const opened = (ws) =>
+    ws.find(
+      (w) =>
+        w.depth === 0 &&
+        w.visible &&
+        w.class === "MsoCommandBarPopup" &&
+        w.title === "Add-Ins" &&
+        !before.has(w.hwnd) &&
+        w.rect[3] > w.rect[1],
+    );
+  // the menu bar's items are no elements UI Automation sees: the menu is opened from the keyboard,
+  // Alt and the letter of Add-Ins, as a keyboard user opens it
+  await postWindowMessage(ctx.desktop, main0(first), WM_SYSCOMMAND, SC_KEYMENU, "a".charCodeAt(0));
+  let popup = null;
+  try {
+    popup = await sampleWait(ctx.desktop, run.access.pid, "the Add-Ins menu (SC_KEYMENU)", opened, 5000);
+  } catch {
+    say(run.name, "  SC_KEYMENU opened no menu: Alt+A posted");
+    await postWindowMessage(ctx.desktop, main0(first), WM_SYSKEYDOWN, "A".charCodeAt(0), ALT_DOWN);
+    await postWindowMessage(ctx.desktop, main0(first), WM_SYSKEYUP, "A".charCodeAt(0), ALT_DOWN | KEY_UP_BITS);
+    popup = await sampleWait(ctx.desktop, run.access.pid, "the Add-Ins menu (Alt+A)", opened, 5000);
+  }
+  try {
+    const { windows, main } = await sample4Windows(ctx);
+    const bar = childrenOf(windows, main.hwnd).find((w) => w.class === "MsoCommandBar" && w.title === "Menu Bar");
+    if (!bar) throw new Error("the VBA editor has no menu bar");
+    const shot = async (w, id) => {
+      const { info, picture } = await stableWindow(ctx.desktop, w.hwnd, `Sample 4 ${id}`, sampleFile(ctx, `4-${id}`));
+      const [fl, ft, fr, fb] = info.frame;
+      return { picture: crop(picture, [fl, ft, fr, fb]), left: w.rect[0] + fl, top: w.rect[1] + ft, dpi: info.dpi };
+    };
+    const editor = await shot(main, "menu-editor");
+    // the add-in's item highlighted, the second: the keyboard's Down from the first, which the
+    // menu highlights as it opens, read by the menu's loop from the editor's queue; the capture
+    // waits for the menu to change
+    const opening = await shot(popup, "menu-opening");
+    await postWindowMessage(ctx.desktop, main.hwnd, WM_KEYDOWN, VK_DOWN, 0);
+    let menu = opening;
+    const moved = await waitFor(
+      null,
+      async () => {
+        menu = await shot(popup, "menu");
+        return !menu.picture.rgba.equals(opening.picture.rgba);
+      },
+      { timeout: 10000, interval: 250 },
+    );
+    if (!moved) throw new Error("the Add-Ins menu's highlight did not move to the add-in's item");
+    const pad = Math.round(12 * (menu.dpi / 96));
+    const box = [
+      bar.rect[0],
+      bar.rect[1],
+      Math.min(main.rect[2], menu.left + menu.picture.width + pad),
+      Math.min(main.rect[3], menu.top + menu.picture.height + pad),
+    ];
+    return sampleShot({ picture: onScreen([editor, menu], box), dpi: menu.dpi });
+  } finally {
+    await postWindowMessage(ctx.desktop, popup.hwnd, WM_KEYDOWN, VK_ESCAPE, 0);
+  }
+}
+
+// Before the setup's desktop goes back: Access quit, Sample 4 unregistered, and the registry put
+// back and compared with what it was (above).
+async function closingSample4Access(run) {
+  let failure = null;
+  try {
+    if (run.access) await run.access.close();
+  } catch (e) {
+    failure = e;
+  }
+  try {
+    if (run.built) say(run.name, `regsvr32 /u exited ${await unregisterBuilt(run.built, run.lane.desktop)}`);
+  } catch (e) {
+    failure ??= e;
+  }
+  try {
+    if (run.vbaBefore !== undefined)
+      say(run.name, `the VBA editor's settings ${restoreKey(VBA_SETTINGS, run.vbaBefore) ? "put back" : "unchanged"}`);
+  } catch (e) {
+    failure ??= e;
+  }
+  if (run.officeBefore) {
+    const removed = removeNewTraces(SAMPLE4_TRACES, run.officeBefore, SAMPLE4_ROOTS);
+    say(run.name, `the add-in's own entries, deleted: ${removed.length ? removed.join("; ") : "none"}`);
+    const now = officeTraces(SAMPLE4_TRACES, SAMPLE4_ROOTS);
+    const lost = [...run.officeBefore].filter((t) => !now.has(t));
+    const left = [...now].filter((t) => !run.officeBefore.has(t));
+    if (lost.length || left.length) {
+      failure ??= new Error(
+        `the keys that name the add-in are not as they were: lost ${lost.join("; ")}; left ${left.join("; ")}`,
+      );
+    }
+  }
+  if (run.classesBefore) {
+    const restored = restoreLostBlocks(run.classesBefore, sampleRegistry(CLASSES_BUT_LOCAL));
+    if (restored.length) say(run.name, `HKCU\\Software\\Classes, written back: ${restored.join("; ")}`);
+    const diff = registryDiff(run.classesBefore, sampleRegistry(CLASSES_BUT_LOCAL));
+    say(run.name, `HKCU\\Software\\Classes, before against after: ${diff.length} lines differ`);
+    if (diff.length) failure ??= new Error(`HKCU\\Software\\Classes is not as it was: ${diff.slice(0, 20).join("; ")}`);
+  }
+  if (failure) throw failure;
+}
+
+const sample4AccessShots = [
+  ["Editor", sample4EditorPicture],
+  ["AddInsMenu", sample4MenuPicture],
+].map(([name, take]) => ({
+  out: `Tutorials/Samples/Images/Sample_4_${name}.png`,
+  setup: "sample4-access",
+  once: true,
+  window: true,
+  take,
+}));
+
 const sampleIdeShots = [
   // the Declare statements, the structure they fill and the calls that fill it
   sampleCodeShot(2, { width: 1700 }, [
@@ -12940,26 +13511,32 @@ function sampleSetup(id) {
   };
 }
 
-// The samples whose programs look up Documents or LocalAppData through shfolder.dll and write
-// there (Samples 1a and 1b: the web files of Examples 2 to 4; 1b's CEF runtime and cache): the
-// stand-in shfolder.dll of test/shots/shfolder is put beside the exe, so that both are folders
-// of the run under %TEMP%. `cef` names the CEF runtime the program looks for under LocalAppData.
-const SHFOLDER_SRC = path.join(REPO_ROOT, "test", "shots", "shfolder");
-const SAMPLE_FOLDERS = {
-  "1a": {},
-  "1b": { cef: path.join("twinBASIC_CEF_Runtime", path.basename(CEF_RUNTIME)) },
+// The samples whose programs are given a stand-in DLL beside the exe, a project of
+// test/shots/<dll> that Windows loads before the system's library of that name (neither is one
+// of the KnownDLLs):
+// - shfolder.dll, for the samples that look up Documents or LocalAppData through it and write
+//   there (Samples 1a and 1b: the web files of Examples 2 to 4; 1b's CEF runtime and cache), so
+//   that both are folders of the run under %TEMP%. `cef` names the CEF runtime the program looks
+//   for under LocalAppData.
+// - iphlpapi.dll, for Sample 2, whose GetIpAddrTable answers with made-up addresses, so that the
+//   machine's own never reach a picture (owner, 2026-12-08).
+const SAMPLE_STANDINS = {
+  "1a": { dll: "shfolder", folders: true },
+  "1b": { dll: "shfolder", folders: true, cef: path.join("twinBASIC_CEF_Runtime", path.basename(CEF_RUNTIME)) },
+  2: { dll: "iphlpapi" },
 };
 
 async function startSampleProgram(run, id) {
   run.step = "open";
   run.signals = path.join(run.work, "signals");
   mkdirSync(run.signals, { recursive: true });
-  if (SAMPLE_FOLDERS[id]) {
+  const standin = SAMPLE_STANDINS[id];
+  if (standin) {
     // by tbbuild in a slot of its own: the lane's add-in build refuses a DLL that is no add-in
-    say(run.name, "building the stand-in shfolder.dll");
-    const work = path.join(run.work, "shfolder");
+    say(run.name, `building the stand-in ${standin.dll}.dll`);
+    const work = path.join(run.work, standin.dll);
     mkdirSync(work, { recursive: true });
-    run.shfolder = await buildTree({ src: SHFOLDER_SRC, work, ide });
+    run.standin = await buildTree({ src: path.join(REPO_ROOT, "test", "shots", standin.dll), work, ide });
   }
   say(run.name, `opening Sample ${id}`);
   return run.lane.open(run.lane.exportSample(`Sample ${id}`));
@@ -12969,23 +13546,27 @@ async function prepareSampleProgram(run) {
   const ctx = await preparePrograms(run, run.name);
   // the desktop's DPI: a window of the IDE, which is per-monitor aware, says it
   const dpis = (await desktopWindows(run.lane.desktop)).map((w) => w.dpi);
-  const id = Object.keys(SAMPLE_FOLDERS).find((k) => run.name === `smp-${k}`);
-  const folders = id && {
-    dll: run.shfolder,
-    cef: SAMPLE_FOLDERS[id].cef && { link: SAMPLE_FOLDERS[id].cef, runtime: await cefRuntime(run.name) },
+  const id = Object.keys(SAMPLE_STANDINS).find((k) => run.name === `smp-${k}`);
+  const standin = id && SAMPLE_STANDINS[id];
+  const folders = standin && {
+    dll: run.standin,
+    name: `${standin.dll}.dll`,
+    folders: !!standin.folders,
+    cef: standin.cef && { link: standin.cef, runtime: await cefRuntime(run.name) },
   };
   return { ...ctx, systemDpi: Math.max(96, ...dpis), folders, programs: 0 };
 }
 
-// The program's environment, and the folders it is given: with `ctx.folders`, the stand-in
-// shfolder.dll beside the exe and a Documents and a LocalAppData of this program's own in the
+// The program's environment, and what it is given: with `ctx.folders`, the stand-in DLL beside
+// the exe, and for shfolder.dll a Documents and a LocalAppData of this program's own in the
 // run's signals (the CEF runtime linked into the second, a junction to the downloaded one).
 function sampleEnvironment(ctx) {
   const env = { ...process.env };
   if (!ctx.folders) return { env, done: () => {} };
   // once: a program of an earlier shot can still hold the copy while it ends
-  const dll = path.join(path.dirname(ctx.exe), "shfolder.dll");
+  const dll = path.join(path.dirname(ctx.exe), ctx.folders.name);
   if (!existsSync(dll)) copyFileSync(ctx.folders.dll, dll);
+  if (!ctx.folders.folders) return { env, done: () => {} };
   const root = path.join(ctx.signals, `folders-${++ctx.programs}`);
   const documents = path.join(root, "Documents");
   const local = path.join(root, "LocalAppData");
@@ -13126,9 +13707,10 @@ const sampleFile = (ctx, id) => {
   return path.join(dir, "window.png");
 };
 
-// Sample 1 and Sample 17: the message box the program opens first.
-const sampleBoxShot = (id, text) => ({
-  out: SAMPLE_OUT(id),
+// Sample 1, Sample 2 and Sample 17: the message box the program opens first. Sample 2's page
+// already has a picture of its code as Sample_2.png, so its box is Sample_2_MessageBox.png.
+const sampleBoxShot = (id, text, out = SAMPLE_OUT(id)) => ({
+  out,
   setup: `smp-${id}`,
   once: true,
   window: true,
@@ -13359,6 +13941,7 @@ const sampleProgramShots = [
   sampleReportShot("CountryReport", "Show Country Population Report (ADODB)", "Country Populate Preview"),
   sampleReportShot("CustomReport", "Show Custom Recordset Report", "Custom Recordset Example"),
   sampleBoxShot("1", /^Hello world!/),
+  sampleBoxShot("2", /^IPV4 addresses assigned/, "Tutorials/Samples/Images/Sample_2_MessageBox.png"),
   sampleFormShot("1a", sampleOpened),
   sampleFormShot("1b", sampleOpened),
   sampleFormShot("6", sampleClock),
@@ -18017,6 +18600,8 @@ const SHOTS = [
   ...sample9Shots,
   ...sampleIdeShots,
   sample9AccessShot,
+  ...sample5ExcelShots,
+  ...sample4AccessShots,
   featureMapShot,
   tourShot,
   ...codeChapterShots,
@@ -18133,6 +18718,8 @@ const JOB_SECONDS = {
   code: 33,
   sample9: 25,
   "sample9-access": 90,
+  "sample5-excel": 90,
+  "sample4-access": 90,
   sample2: 20,
   sample3: 20,
   sample4: 20,
@@ -18164,6 +18751,7 @@ const JOB_SECONDS = {
   "smp-1": 40,
   "smp-1a": 45,
   "smp-1b": 45,
+  "smp-2": 45,
   "smp-6": 45,
   "smp-8": 45,
   "smp-17": 40,
@@ -18786,6 +19374,11 @@ async function runJob(job) {
               `the shot ${window ? "took a program's window" : "is marked window: true"} and ${window ? "is not marked window: true" : "took no program's window"} in the table`,
             );
           const png = Buffer.isBuffer(taken) ? taken : taken.png;
+          // a blur hides a part of a PNG only: an SVG holds its text as text (lib/shot-blur.mjs)
+          if (!Buffer.isBuffer(taken) && taken.blurred && state.svg)
+            throw new Error(
+              "the picture is blurred, and a blurred picture has no SVG: its SVG would hold what the blur hides",
+            );
           if (theme === "dark") {
             darks.set(shot.out, png);
             darkTexts.set(shot.out, state.text);

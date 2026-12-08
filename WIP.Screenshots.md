@@ -51,6 +51,13 @@ Each for a stated reason:
 - **Annotations are redrawn by the tool in one house style**, anchored to what they point at,
   including the ones that only repeat the prose.
 - **Composites are assembled by the tool** from element clips.
+- **A blur hides what a picture must not show and cannot leave out** (owner, 2026-12-08): the
+  start of a path, through the Windows user name, where a program shows a path it was given and
+  no virtual path can stand in for it (Sample 5's COM Add-ins dialog). **A blur is for a PNG
+  only, never an SVG**: an SVG keeps its text as text, under any blur drawn over it.
+  `scripts/lib/shot-blur.mjs` blurs; a take that blurs marks its result `blurred`, and
+  `shoot_docs.mjs` refuses an SVG of such a picture. Where the blur goes is proven, not guessed:
+  [The Office hosts' pictures](#the-samples-pictures-office-hosts).
 - **`fafaloneIDEscreenshot1.png`** (a community author's own annotated picture) and its downscaled
   copy are not used: a project-made full-IDE feature map with the same labels stands in their place.
 
@@ -1059,7 +1066,7 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 
 ## The samples' pictures: running programs
 
-The IDE's sample projects that run as programs are pictured by one setup each, `smp-0`, `smp-1`, `smp-1a`, `smp-1b`, `smp-6`, `smp-8`, `smp-17`, `smp-19`, `smp-20` and `smp-22` (section `// ---- samples: running programs` of `shoot_docs.mjs`), to `Tutorials/Samples/Images/Sample_<id>.png`. Each setup exports the sample from the install (`lane.exportSample`), opens and builds it in the IDE as `programs` does, starts the exe on a private desktop and takes its window (Sample 0 has three shots, its form and its two reports); the sample is never changed. Each picture is `once`. The samples do not write the signal files the other fixtures do, so a take finds the window itself and settles by what it can see.
+The IDE's sample projects that run as programs are pictured by one setup each, `smp-0`, `smp-1`, `smp-1a`, `smp-1b`, `smp-2`, `smp-6`, `smp-8`, `smp-17`, `smp-19`, `smp-20` and `smp-22` (section `// ---- samples: running programs` of `shoot_docs.mjs`), to `Tutorials/Samples/Images/Sample_<id>.png`. Each setup exports the sample from the install (`lane.exportSample`), opens and builds it in the IDE as `programs` does, starts the exe on a private desktop and takes its window (Sample 0 has three shots, its form and its two reports); the sample is never changed. Each picture is `once`. The samples do not write the signal files the other fixtures do, so a take finds the window itself and settles by what it can see.
 
 - **Settling.** `sampleWindowPicture` captures one at a time until two active captures are equal. The caption of a window on a private desktop goes active and inactive of its own accord (measured on Sample 8 and Sample 0: `active` flips between consecutive captures with no input), and `activateWindow` on a window that is active makes it inactive, so the window is activated only when a capture finds it inactive, and `WM_NCACTIVATE` is posted before each capture. A form of the `ThunderRT6FormDC` class draws a grey caption otherwise. Two equal captures in a row are not asked for: a window that flickers between its two caption states has no two active ones in a row.
 - **A message box of a program that is not DPI aware** (Sample 1: no `forceDpiAwarenessAtStartup`; Sample 17 says SYSTEM_DPI_AWARE and its box still behaves so): the window's rectangle is the 150% size, but `PrintWindow` draws the box at 96 DPI in the top left of that bitmap, and `info.dpi` says 96. The picture is the frame scaled by `info.dpi / systemDpi`, taken from that corner (`unaware` path of `sampleWindowPicture`); `systemDpi` is the largest DPI a window of the IDE reports, 144 here. `__COMPAT_LAYER=HIGHDPIAWARE` in the program's environment changes nothing. The box is put in a mouse user's state (`WM_CHANGEUISTATE`) as the `vb` boxes are.
@@ -1070,6 +1077,7 @@ The IDE's sample projects that run as programs are pictured by one setup each, `
   - **The folders** (owner, 2026-12-08): Examples 2 to 4 copy their web files into Documents (`tbVirtualHostDemo`, `tbMonacoDemo`), and Sample 1b's CefBrowser takes its runtime and cache from LocalAppData. The sample and the CEF package both ask `SHGetFolderPathW` of `shfolder.dll` (a `Declare`, so the DLL is loaded by name at the call), and a changed `USERPROFILE` in the environment does not move Documents (measured with .NET's `GetFolderPath`). `shfolder.dll` is not one of the KnownDLLs, so a DLL of that name beside the exe is the one loaded: `test/shots/shfolder`, a Standard DLL built by `tbbuild` (`buildTree` in `scripts/lib/sample-host.mjs`; the lane's add-in build refuses a DLL that is no add-in), answers `CSIDL_PERSONAL` and `CSIDL_LOCAL_APPDATA` with the folders `TB_SHOT_DOCUMENTS` and `TB_SHOT_LOCALAPPDATA` name and passes every other call to shell32. `sampleEnvironment` copies it beside the exe once per setup (a program of the shot before can still hold it) and gives each program a Documents and a LocalAppData of its own in the run's signals; for 1b it links the CEF runtime the `cef` setup downloads (v145, win32, the sample's package) into that LocalAppData as `twinBASIC_CEF_Runtime\145_0_7632_160_Win32`, a junction removed on its own afterwards. WebView2's user data folder is beside the exe, under the lane's work folder.
   - **Taking an example** (`sampleExampleShot`, `sampleSettled`): `BM_CLICK` on the main form's button "Example <n>: …", then the other form of the program. Examples 2 and 3 open a box once the browser is ready, saying where they put the files; it is closed with `WM_CLOSE` as it appears, never captured (its text holds the run's path). The form is taken once each of its browsers has a `Chrome_RenderWidgetHostHWND` among the form's child windows, no box is open, and the picture has not changed for 3 s. Example 4 is complete by the first capture, so a change from the first picture is not a condition. Example 3's preview animates its stars for ever, so the browser furthest right is left out of that comparison, and the picture shows the stars where they happen to be.
   - **What changes from run to run** (owner: taken as it comes): Example 1 opens a live site, google.co.uk for 1a (Google answers with its consent page, in the language of the country its IP address is in, and in dark colours on a dark Windows theme) and twinbasic.com for 1b; every example's event log shows the time of each event. On this machine Windows' app theme is dark, and CEF paints a dark background behind a page that sets none while its text stays black (1b's Examples 2 and 4; a lead in [WIP.BugHunt.md](WIP.BugHunt.md)); WebView2 draws the same pages white. The pictures show what the programs draw (owner).
+- **Sample 2** (owner, 2026-12-08): its box, `Sample_2_MessageBox` (`Sample_2` is its code), lists the machine's IPv4 addresses, which never reach a picture. A stand-in `iphlpapi.dll` beside the exe, `test/shots/iphlpapi` (a Standard DLL, built by `tbbuild` as the stand-in `shfolder.dll` is, and copied by `sampleEnvironment`; `iphlpapi.dll` is not one of the KnownDLLs either), exports `GetIpAddrTable`, the one function the sample declares from it, and answers with 127.0.0.1 and 192.168.1.20. `SAMPLE_STANDINS` names each sample's stand-in. The box shows the sample's own separator after the last address, its defect in [WIP.SampleBugs.md](WIP.SampleBugs.md).
 - **Sample 17** shows several boxes in a row; the first, "Read record: 1, Hello, World1!", is taken, found by the text of its `Static` child.
 - **Sample 20**: both "Populate with data" buttons are posted `BM_CLICK`, each waited for by the picture changing and then settling (`pictureAfter`); the button last pressed keeps the focus.
 - **Sample 22** asks for administrator rights in its manifest, and a program started on a private desktop is refused ("The requested operation requires elevation"): it is run from the IDE (F5, `startRun`) and its `ThunderFormDC` window taken on the IDE's desktop. No button of its form is pressed; the form shows "ERROR Service 'TBSERVICE001' is not installed on this system" for each service.
@@ -1117,8 +1125,75 @@ exported from the install (`lane.exportSample`) unchanged, with the project name
 - **The layouts**: a code view sets a layout of the toolbar and the editor alone (the docked
   panels leave an editor too narrow for a 1,300-pixel `Declare`: `codeLines` refuses a line that
   reaches the minimap), a run view the CodeLens layout; both are put back by `defaultLayout`.
+- **`Sample_4_References` and `Sample_5_References`** (owner, 2026-12-08): Project > References
+  of each, the two Office type libraries among the rest, clipped as `tbWebView2References` is
+  (`referencesListClip`), in setups `sample4` and `sample5`. The dialog draws in its light
+  colours in both of the IDE's themes, so no light file is kept.
 
 - **`Sample_9`** (setup `sample9-access`, `once`, a window of Access): the control hosted on an Access form, its editor showing `SELECT * FROM customers`, as the page's section "Hosting the control in Access" describes. The setup reuses `vba_host_test`'s pieces. `startSample9Access` records the registry first (`sampleRegistry` in `scripts/lib/sample-host.mjs`: the blocks of HKCUSoftwareClasses whose key names hold `NewProject` or `EAEAEAEA`, both views), refuses a start with Sample 9's keys already there, and builds Sample 9 for win64 from a copy exported under the work folder with only the `dataPath` line changed, to a folder under `%TEMP%` (`buildSampleWin64`: `tbbuild --arch win64 --build`, which registers the control for the current user). The shot runs `test/vba-host/Sample9.bas`'s `RunTest` in 64-bit Access (`VbaSession`, given the setup's own private desktop) from the Trusted Location, on the form fixture `Sample9Form.txt`; a `hold.txt` beside the module's output makes it keep the form open, after the editor is set and read back, until a `release.txt` appears. The window is taken while it is held. Access's own "WebView2 Runtime Error" boxes at load are answered as `vba_host_test` answers them, and a box open at the capture fails the picture. **The picture is Access's form in Form view with some of Access around it** (owner, 2026-12-07): the navigation pane, the form's document tab, the editor with `SELECT * FROM customers`, the DevTools and **Read** (`cmdRead`) buttons, the record bar and the status bar. **Never Access's title bar, the ribbon, the Quick Access Toolbar or the account area at the top right**, which show the signed-in Office account's initials and can show its name and e-mail: the clip starts at the top of the `Navigation Pane Host` window, the row below the ribbon whether or not it is collapsed, and ends at the bottom right of the status bar. The module sets the window to a fixed 1440 by 1400 pixels (`SizeAccessWindow`, from the size `hold.txt` holds) before it logs `SHOT held`, and the take refuses another size, a box open over the form, and a scroll bar showing on the document area (1370 high shows one: the form, whose control is 636 CSS pixels high, with its Read button needs the room). Every window text of Access (more than the clip) is searched for the Windows user name, git's `user.name` and `user.email`, and any of them refuses the picture. Access draws the navigation pane and the status bar itself, so no window text holds what they say: the module logs the names of every object of the database (what the pane lists) and the form's view (what the status bar says on its left), and a path (a slash, a backslash or `x:`) or one of those words in either refuses the picture. `closingSample9Access` unregisters the control (`regsvr32 /u` through `launchOnDesktop`), puts back anything the unregistration removed that was there before, and fails the run unless the registry's blocks are as they were (0 lines differ; a template's `NewProject.MyClass` key is there before and after, and is not Sample 9's). The picture is at Windows' 144 DPI, 1436 by 1129 pixels, shown at 957 by 753.
+
+## The samples' pictures: Office hosts
+
+Samples 4 and 5 are add-ins for Office (owner, 2026-12-08: show them loaded, Sample 5 in Excel,
+Sample 4 in Access's VBA editor). Setups `sample5-excel` and `sample4-access`, `// ---- Sample 5
+loaded in Excel` and `// ---- Sample 4 loaded in Access's VBA editor` in `shoot_docs.mjs`. Each
+exports its sample from the install unchanged, builds it for win64 with `tbbuild --build` (which
+registers it for the current user and runs its `DllRegisterServer`, writing its Office add-in
+keys), and starts the program by automation on the setup's private desktop through
+`scripts/lib/office.mjs`, a PowerShell driver taking one step at a time. Every picture is `once`,
+of program windows at the display's 150%.
+
+- **Driving Office.** The ribbon is drawn by the program, with no window for a tab or a button,
+  so the driver finds them through UI Automation: the tab selected (`SelectionItemPattern`),
+  Hello World pressed (`InvokePattern`, on a thread of its own, since the callback's `MsgBox`
+  does not return until the box is closed), the COM Add-ins dialog opened with
+  `CommandBars.ExecuteMso("ComAddInsDialog")` (on a thread too). The VBA editor's menu bar is an
+  old command bar whose items UI Automation does not see: its Add-Ins menu is opened as a
+  keyboard user opens it, `SC_KEYMENU` with `a`, and Down moves the highlight to the add-in's
+  item. The menu is a window of its own (`MsoCommandBarPopup`; its shadow is three
+  `MsoCommandBarShadow` windows, left out), laid over the editor's capture where it is on the
+  screen (`onScreen`); neither is made active, which would close the menu.
+- **Loading.** Excel started by automation loads a COM add-in whose LoadBehavior is 3 (Connect is
+  True once the workbook is open). Access loads a VBA editor add-in when its editor is first
+  shown. The editor is restored to 1500 by 1000 pixels at the desktop's top left, and the
+  add-in's tool window docked with `MainWindow.LinkedWindows.Add` (it opens floating).
+- **Never the title bar of Excel**: it holds the signed-in account's name (`MeControlWidget`).
+  `Sample_5_Ribbon` starts at the row of tabs, whose top the driver reports and the take checks
+  is below the account's bottom, and ends at the left of the first tab after twinBASIC Test
+  (here Acrobat's, another add-in's). The editor's title bar holds no account.
+- **`Sample_5_COMAddins` and the blur.** The dialog shows the selected add-in's Location: the
+  path of the DLL Excel loaded, not the registry's text (a value changed while Excel runs is not
+  shown, and a `%TEMP%` written into a REG_EXPAND_SZ is shown expanded). So the DLL is loaded
+  from a copy at a fixed path, `%TEMP%\tbshots\MyCOMAddin\Build\`, which the setup refuses to
+  start over and removes at its end, and the start of the path, through the Windows user name,
+  is blurred (owner). The dialog (`bosa_sdm_XL9`, an SDM dialog) draws its labels itself: no
+  window holds their text, so neither the user-name check nor UI Automation can read it, and the
+  blur's place is measured: the Location line is the first band of dark rows below the list
+  (the frame's dark columns left out), its value the columns after the label's gap; the driver
+  measures with GDI on the dialog the whole path and the part through the user name, in Segoe
+  UI, Tahoma and Microsoft Sans Serif at every size from 7 to 10 points; **a font must draw the
+  whole path as wide as the picture shows it (within 3 pixels), or the picture is refused**,
+  and every font that does must agree on where the user name ends. Measured on this machine:
+  627 pixels, Segoe UI at 16 pixels (8 points at 144 DPI) draws the path 629. The same check
+  fails if another add-in were selected (the dialog opens on MyCOMAddin). The blur is a box blur
+  of three passes with a radius of the line's height, reading and writing only the rectangle:
+  what is left is a grey block, its width the prefix's.
+- **The registry**, which each setup leaves as it found it, checked at its end (the setup fails
+  otherwise):
+  - `HKCU\Software\Classes`, the whole of it but Local Settings, compared before the build and
+    after the unregistration (0 lines differ). Sample 4's unregistration also removes a
+    `myToolWindowProject.myToolWindow` key an earlier registration of the sample left on this
+    machine, which `restoreLostBlocks` writes back.
+  - The keys and values that name the add-in, under `Software\Microsoft\Office`,
+    `Software\Microsoft\VBA` and `Software\VB and VBA Program Settings` (`officeTraces`): what is
+    new is deleted (`removeNewTraces`). Excel writes two values about a COM add-in it loaded,
+    in `Office\16.0\Common\CustomUIValidationCache` and `Office\16.0\Excel\AddInLoadTimes`;
+    Sample 4 saves its window's state with `SaveSetting`.
+  - The VBA editor's own settings, `Software\Microsoft\VBA` (its window's place, and every tool
+    window's docking in `7.1\Common`'s Dock), are the user's: the key is put back exactly as it
+    was exported (`restoreKey`).
+  - Office's own bookkeeping, which every start of Excel or Access writes (telemetry and roaming
+    times under `Office\16.0\Common`, Access's `DocumentTemplateCache`), is left alone.
 
 ## The tbIDE package's pictures
 
