@@ -59,15 +59,67 @@ A service has no console, and [**Debug.Print**](../../tB/Modules/Debug#print) wr
 - **A file.** The tutorial's `heartbeat.log` is the simplest. Build the path from [**App.Path**](../../tB/Packages/AppGlobalClassObject/_App/Path), the EXE's folder: the SCM starts a service in the Windows `System32` folder, so a file named without a folder goes there. The service runs as *LocalSystem*, so it can write into folders that your own account cannot.
 - **The event log.** The [**WinEventLogLib**](../../tB/Packages/WinEventLogLib/) package writes entries that Event Viewer (`eventvwr.msc`) shows under **Windows Logs → Application**, as [Sample 22](../Samples/Windows-Service-Complex#the-event-log-inside-a-service-class) does. The source has to be registered once, as administrator, or Event Viewer shows each entry without its text.
 
-<!-- SCM-EVENTS: filled in from run.mjs's s22.scm-events and error.scm-events -->
+### What the SCM writes
 
-### A message box
+The SCM writes its own entries to Event Viewer's **Windows Logs → System**, with **Service Control Manager** as the source. Two of them concern a twinBASIC service:
 
-<!-- MSGBOX: filled in from run.mjs's error.state -->
+- **7045**, *A service was installed in the system*, each time **Install** registers a service. It gives the service's name, its command line, its start type and its account.
+- **7023**, *The* name *service terminated with the following error*, when a service reports **vbServiceStatusStopped** with an exit code other than 0. For a Windows error code, the entry gives the error's text. For any other number, such as Sample 22's `&H12345678`, it gives the number as `%%305419896`.
+
+An ordinary start or stop adds no entry. Neither does a service whose work has ended without a report, as the next section shows.
 
 ## An error that nothing handles
 
-<!-- ERROR: filled in from run.mjs's error.state and error.stop -->
+An error that nothing handles in **EntryPoint** does not end the service. The service thread does not go on: no line after the error runs, and the service does not report *stopped*. Nothing reports the error either: the SCM keeps showing the state that the service last reported, such as `RUNNING`, the process keeps running, and nothing is written to the System log.
+
+**ChangeState** still runs, on the other thread, so a stop request reaches it. Whether the service then stops depends on who reports *stopped*. A **ChangeState** that reports **vbServiceStatusStopped** itself ends the service. A **ChangeState** that only asks **EntryPoint** to finish, as the tutorial's does, waits for a report that never comes, because **EntryPoint** no longer runs.
+
+So handle the errors in **EntryPoint**: write the error where you can read it, and report *stopped* with an exit code. The tutorial's **EntryPoint** with a handler:
+
+```tb hidden concat_group=entrypoint
+[COMCreatable(False)]
+Class HeartbeatService
+    Implements ITbService
+
+    Public Sub DoWork(Optional ByVal MaxBeats As Long = 0)
+    End Sub
+
+    Sub StartupFailed(ByVal ServiceManager As ServiceManager) _
+            Implements ITbService.StartupFailed
+    End Sub
+
+    Sub ChangeState(ByVal ServiceManager As ServiceManager, _
+            ByVal dwControl As ServiceControlCodeConstants, _
+            ByVal dwEventType As Long, ByVal lpEventData As LongPtr) _
+            Implements ITbService.ChangeState
+    End Sub
+
+    Private Sub WriteHeartbeat(ByVal Text As String)
+    End Sub
+
+```
+
+```tb check_build concat_group=entrypoint
+    Sub EntryPoint(ByVal ServiceManager As ServiceManager) _
+            Implements ITbService.EntryPoint
+        On Error GoTo Failed
+        ServiceManager.ReportStatus(vbServiceStatusRunning)
+        DoWork
+        ServiceManager.ReportStatus(vbServiceStatusStopped)
+        Exit Sub
+
+    Failed:
+        WriteHeartbeat "error " & Err.Number & ": " & Err.Description
+        Const ERROR_EXCEPTION_IN_SERVICE As Long = 1064
+        ServiceManager.ReportStatus(vbServiceStatusStopped, ERROR_EXCEPTION_IN_SERVICE)
+    End Sub
+```
+
+```tb hidden concat_group=entrypoint
+End Class
+```
+
+The handler writes the error to `heartbeat.log` and reports *stopped* with a Windows error code. `sc query` then shows the code as `WIN32_EXIT_CODE`, and the SCM writes entry 7023 with its text. An error in **ChangeState** needs a handler of its own, since it runs on the other thread.
 
 ## Where to go next
 

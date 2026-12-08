@@ -247,25 +247,29 @@ try {
   report.add(
     "first.uninstall-running",
     FIRST,
-    "-uninstall while the service runs: what the program says, and the service's state after it",
-    null,
+    "-uninstall while the service runs says nothing, and the service keeps running",
+    noDialog(r) && whileRunning.state === "RUNNING",
     { run: r, query: whileRunning },
   );
   r = await runExe(exes.first, "-install");
+  const qcMarked = sc("qc", "tbFirstService").out;
   report.add(
     "first.install-marked",
     FIRST,
-    "-install while the old service is marked for deletion: what the program says, and the state",
-    null,
-    { run: r, query: query("tbFirstService"), qc: sc("qc", "tbFirstService").out },
+    "-install while the service is marked for deletion says nothing; sc qc shows DISABLED",
+    noDialog(r) && /START_TYPE\s*:\s*4\s+DISABLED/.test(qcMarked),
+    { run: r, query: query("tbFirstService"), qc: qcMarked },
   );
   sc("stop", "tbFirstService");
   w = await waitFor("tbFirstService", ["STOPPED", "GONE"], 10_000);
   await sleep(1000);
-  report.add("first.marked-gone", FIRST, "after the stop, the service marked for deletion is gone", null, {
-    wait: w,
-    query: query("tbFirstService"),
-  });
+  report.add(
+    "first.marked-gone",
+    FIRST,
+    "after the stop, the service is gone: the -install before installed nothing",
+    !query("tbFirstService").exists,
+    { wait: w, query: query("tbFirstService") },
+  );
   if (query("tbFirstService").exists) await runExe(exes.first, "-uninstall");
 
   r = await runExe(exes.first, "-install");
@@ -410,30 +414,35 @@ try {
   report.add(
     "s22.ask-md5",
     S22,
-    "CALCULATE_MD5 of Hello: the MD5 of the text",
-    /8b1a9953c4611296a827abf8c47804d7/i.test(a.text),
+    "CALCULATE_MD5 of Hello: the sample's wrong digest, which the page gives (the MD5 is 8b1a9953...)",
+    /CALCULATE_MD5/.test(a.text) && /bd18c1af56d5ab9fe86c9a48114aae58/i.test(a.text),
     a,
   );
 
   // Pause and continue.
   const pause = sc("pause", "TBSERVICE002");
   w = await waitFor("TBSERVICE002", ["PAUSED"], 10_000);
-  const pipeGone = await waitForPipe("WaynesPipe_TBSERVICE002", false, 5000);
+  report.add("s22.pause", S22, "sc pause TBSERVICE002: PAUSED", w.state === "PAUSED", { pause: pause.out, wait: w });
   report.add(
-    "s22.pause",
+    "s22.paused-pipe",
     S22,
-    "sc pause TBSERVICE002: PAUSED, and its pipe disappears",
-    w.state === "PAUSED" && pipeGone,
-    { pause: pause.out, wait: w, pipeGone },
+    "while paused, is the pipe still listed? (a client had connected before: WIP.BugHunt.md)",
+    null,
+    pipeNames().includes("WaynesPipe_TBSERVICE002"),
   );
+  a = await ask("WaynesPipe_TBSERVICE002", REQUEST.WHAT_IS_YOUR_NAME, 3000);
+  report.add("s22.paused-no-answer", S22, "while paused, the service answers no request", a.why !== "reply", a);
   sc("continue", "TBSERVICE002");
   w = await waitFor("TBSERVICE002", ["RUNNING"], 10_000);
+  await waitForPipe("WaynesPipe_TBSERVICE002", true, 5000);
+  await sleep(500);
+  a = await ask("WaynesPipe_TBSERVICE002", REQUEST.WHAT_IS_YOUR_NAME);
   report.add(
     "s22.continue",
     S22,
-    "sc continue: RUNNING again, and the pipe is back",
-    w.state === "RUNNING" && (await waitForPipe("WaynesPipe_TBSERVICE002", true, 5000)),
-    w,
+    "sc continue: RUNNING again, and the service answers again",
+    w.state === "RUNNING" && /TBSERVICE002/.test(a.text),
+    { wait: w, ask: a },
   );
   const pause1 = sc("pause", "TBSERVICE001");
   report.add(
@@ -485,14 +494,18 @@ try {
     ev2.length > 0 && !/TBSERVICE002 service started/.test(ev2),
     eventBlocks(ev2).slice(0, 2).join("\n----\n"),
   );
+  const scm = eventBlocks(events("System", "Service Control Manager", since)).filter((b) =>
+    /TBSERVICE00|tbFirstService|tbErrorProbe/i.test(b),
+  );
+  const ids = scm.map((b) => /Event ID: (\d+)/.exec(b)?.[1]);
   report.add(
     "s22.scm-events",
     DEBUG,
-    "what the Service Control Manager wrote to the System log for the services of the run",
-    null,
-    eventBlocks(events("System", "Service Control Manager", since))
-      .filter((b) => /TBSERVICE00|tbFirstService|tbErrorProbe|TWINBASIC Test Service|twinBASIC/i.test(b))
-      .join("\n----\n"),
+    "the SCM wrote 7045 for each install and 7023 (%%305419896) for TBSERVICE001's refused start, nothing else",
+    ids.length > 0 &&
+      ids.every((id) => id === "7045" || id === "7023") &&
+      scm.some((b) => /Event ID: 7023/.test(b) && /TBSERVICE001/.test(b) && /%%305419896/.test(b)),
+    scm.map((b) => b.replace(/\r/g, "").split("\n").slice(0, 18).join("\n")).join("\n----\n"),
   );
 
   // Uninstall, as the form's two buttons do it.
@@ -536,8 +549,8 @@ try {
   report.add(
     "error.state",
     DEBUG,
-    "an unhandled error in EntryPoint after RUNNING: the state ten seconds later, and the process",
-    null,
+    "an unhandled error in EntryPoint after RUNNING: ten seconds later still RUNNING, the process alive, no line after the error",
+    afterError.state === "RUNNING" && pidAlive && probeLines.at(-1) === "raising",
     { install: r, first: w, after: afterError, pidAlive, log: probeLines },
   );
   report.add(
@@ -553,20 +566,21 @@ try {
   report.add(
     "error.stop",
     DEBUG,
-    "sc stop after the unhandled error: what sc says, and whether the service stops",
-    null,
+    "sc stop after the unhandled error reaches ChangeState, whose own report stops the service",
+    w.state === "STOPPED" && /control 1/.test(existsSync(probeLog) ? readFileSync(probeLog, "utf8") : ""),
     { stop: stopProbe.out, wait: w, log: existsSync(probeLog) ? readFileSync(probeLog, "utf8") : "" },
   );
   if (w.state !== "STOPPED" && afterError.pid) tool("taskkill.exe", ["/PID", String(afterError.pid), "/F"]);
   await waitFor("tbErrorProbe", ["STOPPED"], 10_000);
+  const probeEvents = eventBlocks(events("System", "Service Control Manager", since)).filter((b) =>
+    /tbErrorProbe/i.test(b),
+  );
   report.add(
     "error.scm-events",
     DEBUG,
-    "what the Service Control Manager wrote about tbErrorProbe",
-    null,
-    eventBlocks(events("System", "Service Control Manager", since))
-      .filter((b) => /tbErrorProbe/i.test(b))
-      .join("\n----\n"),
+    "about tbErrorProbe the SCM wrote only its 7045: nothing for the unhandled error",
+    probeEvents.length > 0 && probeEvents.every((b) => /Event ID: 7045/.test(b)),
+    probeEvents.map((b) => /Event ID: \d+/.exec(b)?.[0]).join(", "),
   );
   await runExe(exes.errorProbe, "-uninstall");
   rmSync(probeLog, { force: true });

@@ -284,7 +284,7 @@ Case vbServiceControlContinue
 The rules are these:
 
 - **ManualMessageLoopLeave** is the only way out of the loop, so a pause has to use it too. The flag says *why* the loop ended, and `EntryPoint` reads it after the loop and chooses between pausing and stopping.
-- A pause closes the server. `Stop` runs, the pipe disappears while the service is paused, and `Start` opens it again after *Continue*.
+- A pause stops the server. `Stop` runs, the service answers no request while it is paused, and `Start` runs again after *Continue*.
 - *Continue* sets only the flag. The inner `Do While IsPaused` loop sees it, and the outer loop reports *running* and starts the server again.
 - Stop clears `IsPaused` as well as setting `IsStopping`, so that a service that is paused ends too.
 
@@ -327,7 +327,9 @@ Three details matter.
 
 - **The first statement copies the data.** *Data* is not an ordinary array. It points into a buffer that the server reuses as soon as the event returns, so its bytes are valid only inside the handler. Assigning it to [**Contents**](../../tB/Packages/VBRUN/PropertyBag/#contents) makes a copy that stays valid. This is the reason the package recommends **PropertyBag** as a carrier: see [Working with `Data() As Byte` in events](../../tB/Packages/WinNamedPipesLib/#working-with-data-as-byte-in-events) and [Recommended payload encoding](../../tB/Packages/WinNamedPipesLib/#propertybag-carrier).
 - **A reply goes back to the connection that asked.** The *Connection* argument is the [**NamedPipeServerConnection**](../../tB/Packages/WinNamedPipesLib/NamedPipeServerConnection) of one client, and [**AsyncWrite**](../../tB/Packages/WinNamedPipesLib/NamedPipeServerConnection#asyncwrite) sends to it and returns at once. The [**ClientMessageSent**](../../tB/Packages/WinNamedPipesLib/NamedPipeServer#clientmessagesent) event reports that the write is done.
-- **The commands are the sample's own.** `WHAT_IS_YOUR_NAME`, `WHAT_TIME_IS_IT` and `CALCULATE_MD5` are strings that the sample's server and form agree on, and `CryptoMd5Text` is a routine in the sample's `MD5.twin`, not part of any package. `QUIT` lets a client end the service's message loop. Any client that connects can send it, which is fine for a demonstration and wrong for a service whose pipe is open to other programs.
+- **The commands are the sample's own.** `WHAT_IS_YOUR_NAME`, `WHAT_TIME_IS_IT` and `CALCULATE_MD5` are strings that the sample's server and form agree on, and `CryptoMd5Text` is a routine in the sample's `MD5.twin`, not part of any package. `QUIT` lets a client end the service's message loop: TBSERVICE001 then stops, and TBSERVICE002 stops too. Any client that connects can send it, which is fine for a demonstration and wrong for a service whose pipe is open to other programs.
+
+`CryptoMd5Text` does not return the MD5 of its text: for `Hello` it returns `bd18c1af56d5ab9fe86c9a48114aae58`, where the MD5 is `8b1a9953c4611296a827abf8c47804d7`. Its rotation, `(lE << lS) Or (lE >> (32 - lS))`, assumes that `>>` fills with zeros, and on a **Long** [**>>**](../../tB/Core/RightShift) copies the sign bit. [**ShiftUnsignedRight**](../../tB/Modules/Math/ShiftUnsignedRight) fills with zeros. The request and the reply are correct; only the digest is wrong.
 
 ## The control form
 

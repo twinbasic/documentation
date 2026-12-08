@@ -165,6 +165,24 @@ Seen on BETA 1042 by the `commonctls` setup (fixture `test/shots/commonctls`).
 - **`DTPicker.HandleDropDown`** tests `styles And MCS_NOTODAY = 0`, which by operator
   precedence is `styles And (MCS_NOTODAY = 0)` and never true. Seen in the source, not run.
 
+### WinServicesLib and WinNamedPipesLib (from the Windows Services tutorials)
+
+Seen on BETA 1052 by `test/services/run.mjs` (elevated) and `tbrun` probes. Not narrowed.
+
+- **`NamedPipeServer.Stop` leaves the pipe behind once a client has connected.** With no client,
+  `Stop` removes the pipe (`WaitNamedPipeW` then answers error 2). After a
+  `NamedPipeClientManager.Connect` and `AsyncClose`, `Stop` leaves a busy instance:
+  `WaitNamedPipeW` answers error 121, and the name stays listed in `\\.\pipe\`. `Start` again
+  works, and the second `Stop` of the same object, or its release, then hangs the run. In a
+  service: Sample 22's TBSERVICE002 paused after a client had asked it something keeps its pipe
+  listed. **Page affected**: `Windows-Service-Complex.md`, *Pause and continue*, no longer says the
+  pipe disappears.
+- **`ServiceManager.Install` reports nothing when the service is marked for deletion.**
+  `CreateServiceW` fails (1072), `DeleteService` on the marked service fails, and `Install` closes
+  the handle twice and returns without raising, so the service is gone once it stops. Seen in
+  the source, and in `run.mjs`'s `first.install-marked`. **Page affected**: `First-Service.md`,
+  the IMPORTANT under *Remove it*.
+
 ### CustomControls
 
 - **`Class_Initialize` and `Sub New` together in a WaynesForm class** give TB5135. BETA 1042,

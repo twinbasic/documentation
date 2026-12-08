@@ -262,7 +262,7 @@ FirstService_win32.exe -uninstall
 `sc query tbFirstService` then answers that the service does not exist (error 1060). Delete `heartbeat.log` by hand: nothing else that the tutorial made is left on the computer.
 
 > [!IMPORTANT]
-> Stop the service before you remove it. A service that is removed while it runs is only *marked for deletion*: it keeps running, and the SCM deletes it when it stops. Until then, installing a service with the same name fails.
+> Stop the service before you remove it. A service that is removed while it runs is only *marked for deletion*: it keeps running, `sc qc` shows its start type as `DISABLED`, and the SCM deletes it when it stops. Until then, `-install` says nothing but installs nothing: the service is still gone after it stops. Install it again then.
 
 ## Run it in the IDE
 

@@ -126,6 +126,12 @@ Each names the sample, the file, what goes wrong, and the state of its pull requ
 - **Sample 22**: only `TBSERVICE001`'s event-log source is registered at install;
   `btnUninstall001` calls `RegisterEventLog("Application\TBSERVICE002")`, which registers a
   source and removes nothing. Branch `sample22-eventlog`, filed as twinbasic/samples#13.
+- **Sample 22**, `MISC/MD5.twin`: `CryptoMd5Text("Hello")` is `bd18c1af56d5ab9fe86c9a48114aae58`,
+  not `8b1a9953c4611296a827abf8c47804d7`, because the twinBASIC branch rotates with
+  `(lE << lS) Or (lE >> (32 - lS))` and `>>` on a **Long** is arithmetic. With
+  `ShiftUnsignedRight(lE, 32 - lS)` in its place, `tbrun` gives the right digests of `Hello`, `""`
+  and `abc` (BETA 1052, win32). No branch yet. The page says so under *Answering requests with a
+  PropertyBag*.
 - **Sample 24**: `HexEditorFactory.New` does `Set Addin = Addin`, which assigns the parameter to
   itself (a probe, BETA 1052), so the designer's field stays **Nothing**: `Trace` prints nothing,
   and the invalid-search message box fails. Fix: `Set Me.Addin = Addin`, as Samples 25 to 27
