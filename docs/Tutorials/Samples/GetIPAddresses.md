@@ -22,6 +22,10 @@ The sample is in [the samples repository](https://github.com/twinbasic/samples/t
 
 Nothing beyond the IDE. Press **Start** (<kbd>F5</kbd>). The program runs `Main`, and a message box lists the addresses in ascending order, separated by semicolons. The loopback address, `127.0.0.1`, is one of them. The addresses depend on the machine and its network adapters. The program only reads the address table, and changes nothing.
 
+![The message box of Sample 2, titled IPAddresses project: "IPV4 addresses assigned to this machine:", then 127.0.0.1 and 192.168.1.20, each followed by a semicolon.](Images/Sample_2_MessageBox.png){:width="257" height="154"}
+
+The addresses in the picture are examples. The semicolon after the last address is one of the [shortcuts in the sample](#shortcuts-in-the-sample).
+
 The code is old: its comment says it comes from a VBA tutorial of 2005. It runs in twinBASIC as it is, in a 32-bit build and in a 64-bit build.
 
 ## Declaring the two API functions

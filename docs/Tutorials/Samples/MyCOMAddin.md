@@ -30,6 +30,10 @@ The sample is a DLL and not a program, so **Start** has nothing to run and ends 
 
 After a build, start Excel or Access. A tab named *twinBASIC Test* is in the ribbon, with a group *Hello Group* and a large button *Hello World*. The button shows a message box that names the host program.
 
+![Excel's ribbon with the twinBASIC Test tab selected, after Excel's own tabs from File to Help. The tab holds one group, Hello Group, with one large button, Hello World, whose picture is the twinBASIC icon.](Images/Sample_5_Ribbon.png){:width="773" height="129"}
+
+![The message box the button shows in Excel, titled MyCOMAddin project: "Hello world, from twinBASIC!" and, on the next line, "(via Microsoft Excel)".](Images/Sample_5_MessageBox.png){:width="191" height="165"}
+
 ## The project
 
 The project is an ActiveX DLL named `MyCOMAddin`, with two files: `MyCOMAddin.twin`, the add-in's class, and `DllRegistration.twin`, a module that registers it. Besides the usual ones it references two type libraries:
@@ -38,6 +42,8 @@ The project is an ActiveX DLL named `MyCOMAddin`, with two files: `MyCOMAddin.tw
 - **Microsoft Office 16.0 Object Library**, which defines **IRibbonExtensibility** and **IRibbonControl**, the types of the ribbon.
 
 Add a reference through [Library References](../../tB/IDE/Projects/References-and-Packages).
+
+![Project > References of Sample 5, the Enabled Libraries tab: the VBA and VBRUN packages, OLE Automation, Microsoft Add-In Designer with the library symbol AddInDesignerObjects, Microsoft Office 16.0 Object Library with the library symbol Office, and the VB package.](Images/Sample_5_References.png){:width="997" height="333"}
 
 The project's name and its class's name are both `MyCOMAddin`. Code that means the class, and not the project, writes the two names: `MyCOMAddin.MyCOMAddin`. The class's ProgID has the same form, project name first.
 
@@ -147,7 +153,11 @@ wscript.RegWrite RootRegistryFolder_EXCEL & "Description", AddinProjectName, "RE
 wscript.RegWrite RootRegistryFolder_EXCEL & "LoadBehavior", 3, "REG_DWORD"
 ```
 
-*FriendlyName* and *Description* are the texts that Office's add-in list shows, and *LoadBehavior* 3 is the value for an add-in that loads when the host starts. To support another Office program, add a key for it in the same way: the program's name is the folder before `Addins`.
+*FriendlyName* and *Description* are the texts that Office's add-in list shows, and *LoadBehavior* 3 is the value for an add-in that loads when the host starts. Excel's **COM Add-ins** dialog (**File > Options > Add-ins**, then **COM Add-ins** and **Go**) lists the add-in by its *FriendlyName*, ticked while it is loaded:
+
+![Excel's COM Add-ins dialog with MyCOMAddin ticked and selected among the other add-ins. Below the list, Location gives the path of the add-in's DLL, its start blurred, and Load Behavior reads Load at Startup.](Images/Sample_5_COMAddins.png){:width="672" height="259"}
+
+ To support another Office program, add a key for it in the same way: the program's name is the folder before `Addins`.
 
 `DllUnregisterServer`, which **Clean** runs, deletes the values and then each key. The registration code's structure, with `On Error GoTo`, `Return` and a handler after it, is the one [Sample 4](MyVBEAddin#registering-the-add-in) explains. Like Sample 4's, it opens a message box when a registry write fails. In code that a build runs, write the failure where a log can show it and return **False**.
 

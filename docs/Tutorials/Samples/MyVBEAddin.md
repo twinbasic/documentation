@@ -30,6 +30,12 @@ The sample is a DLL and not a program, so **Start** has nothing to run and ends 
 
 After a build, start the Office program and open its VBA editor. The editor loads the add-in when it starts. A tool window titled *myToolWindow - twinBASIC* opens, showing the active project's name and a button, and the editor's **Add-Ins** menu has a new item, **Toggle myToolWindow Visibility**.
 
+![The VBA editor of Access, with the Project and Properties windows of the database Database1 on the left and the Immediate window on the right. Docked along the bottom is the add-in's tool window, myToolWindow - twinBASIC, with the twinBASIC logo, the text "Active Project: Database1" and a button Hello world!](Images/Sample_4_Editor.png){:width="987" height="660"}
+
+The tool window opens as a floating window. In the picture it is docked at the bottom of the editor, as any of the editor's tool windows can be. The editor remembers where it is the next time it starts.
+
+![The VBA editor's Add-Ins menu open: Add-In Manager... and, highlighted, Toggle myToolWindow Visibility, the item the add-in adds.](Images/Sample_4_AddInsMenu.png){:width="524" height="82"}
+
 ## The project
 
 The project is an ActiveX DLL with four files:
@@ -41,6 +47,8 @@ The project is an ActiveX DLL with four files:
 | `dllRegistration.twin` | A module that registers the add-in with the editor. |
 
 The project references two type libraries besides the usual ones. **Microsoft Add-In Designer** defines [**IDTExtensibility2**](#the-interface-the-editor-calls), the interface that every add-in implements. **Microsoft Visual Basic for Applications Extensibility 5.3** defines the editor's own object model, under the name `VBIDE`: the editor itself (`VBIDE.VBE`), its windows and its menu events. Add a reference through [Library References](../../tB/IDE/Projects/References-and-Packages).
+
+![Project > References of Sample 4, the Enabled Libraries tab: the VBA and VBRUN packages, OLE Automation, Microsoft Add-In Designer with the library symbol AddInDesignerObjects, the VB package, and Microsoft Visual Basic for Applications Extensibility 5.3 with the library symbol VBIDE.](Images/Sample_4_References.png){:width="997" height="322"}
 
 The project sets [*Use Project ID for type library ID*](../../tB/IDE/Project-Settings#use-project-id-for-type-library-id) to **Yes**, so the type library keeps its ID from one build to the next. [Sample 3](MyCodeLibrary) leaves the setting at **No**, which gives each build a new ID.
 
