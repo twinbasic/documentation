@@ -91,7 +91,11 @@ This project leaves [*Use Project ID for type library ID*](../../tB/IDE/Project-
 
 ## Calling the class from VBA
 
-Open the VBA editor of the host program, choose **Tools > References**, and tick the entry for the library. The entry shows the library's description, which here is the project description, `MyTestLibrary project`. The sample's comment calls it *MyTestLibrary Project*. Then write:
+Open the VBA editor of the host program, choose **Tools > References**, and tick the entry for the library. The entry shows the library's description, which here is the project description, `MyTestLibrary project`. The sample's comment calls it *MyTestLibrary Project*. The ticked references move to the top of the list, and **Location** shows the path of the DLL that the build registered.
+
+![The References dialog of Excel's VBA editor for VBAProject. Visual Basic For Applications, Microsoft Excel 16.0 Object Library, OLE Automation, Microsoft Office 16.0 Object Library and MyTestLibrary project are ticked, and MyTestLibrary project is selected. Below the list, its Location is the path of MyTestLibraryProject_win64.dll, its start blurred, and its Language is Standard.](Images/Sample_3_References.png){:width="444" height="354"}
+
+Then write:
 
 ```vba
 Sub TestMyLibrary()
@@ -100,7 +104,11 @@ Sub TestMyLibrary()
 End Sub
 ```
 
-This is *early binding*: VBA reads the type library, offers the class's members as you type, and checks the call before it runs. A host that cannot read a type library, or code that must not depend on the reference, binds late:
+This is *early binding*: VBA reads the type library, offers the class's members as you type, and checks the call before it runs. The **Object Browser** (**View > Object Browser**, or F2) shows what VBA reads from it. Select `MultiplyByTen` in the code and choose **View > Definition** to see the class's member and its declaration:
+
+![The VBA editor of Excel with the Object Browser maximized. The members of MyTestLibrary list one member, MultiplyByTen, which is selected, and the details pane below reads Function MultiplyByTen(A As Long), Member of MyTestLibraryProject.MyTestLibrary.](Images/Sample_3_ObjectBrowser.png){:width="987" height="660"}
+
+A host that cannot read a type library, or code that must not depend on the reference, binds late:
 
 ```vba
 Sub TestMyLibraryLate()
@@ -110,7 +118,11 @@ Sub TestMyLibraryLate()
 End Sub
 ```
 
-Both run the DLL's code, and both show `1234560`. If the **References** list does not show the library, or the host reports that it cannot create the object, the DLL's bitness is the usual cause: see the second point under [What it needs](#what-it-needs-and-how-to-run-it).
+Both run the DLL's code, and both show `1234560`:
+
+![Excel's message box with the text 1234560 and an OK button.](Images/Sample_3_MessageBox.png){:width="125" height="149"}
+
+If the **References** list does not show the library, or the host reports that it cannot create the object, the DLL's bitness is the usual cause: see the second point under [What it needs](#what-it-needs-and-how-to-run-it).
 
 ## Where to go next
 
