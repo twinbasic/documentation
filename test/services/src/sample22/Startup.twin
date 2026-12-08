@@ -1,0 +1,50 @@
+' Sample 22's Startup.twin with two switches added, -install and -uninstall,
+' so that run.mjs can do what the form's Install and Uninstall buttons do
+' without the form. Each switch runs the code of the buttons' handlers in
+' MainForm.twin, the RegisterEventLog calls included: Install for TBSERVICE001
+' registers its event-log source, Install for TBSERVICE002 registers none, and
+' Uninstall for TBSERVICE001 registers TBSERVICE002's. The configuration and
+' the -startService branch are the sample's own. A failure shows its
+' description in a message box, which run.mjs records.
+Module Startup
+
+    Public Sub Main()
+        With Services.ConfigureNew
+             .Name = "TBSERVICE001"
+             .Description = "TWINBASIC Test Service 1"
+             .Type = tbServiceTypeShareProcess
+             .InstallStartMode = tbServiceStartOnDemand
+             .InstallCmdLine = """" & App.ModulePath & """ -startService"
+             .InstanceCreator = New ServiceCreator(Of TBSERVICE001)
+        End With
+
+        With Services.ConfigureNew
+            .Name = "TBSERVICE002"
+            .Description = "TWINBASIC Test Service 2"
+            .Type = tbServiceTypeShareProcess
+            .InstallStartMode = tbServiceStartOnDemand
+            .InstallCmdLine = """" & App.ModulePath & """ -startService"
+            .InstanceCreator = New ServiceCreator(Of TBSERVICE002)
+        End With
+
+        On Error GoTo Failed
+        If InStr(Command, "-startService") > 0 Then
+            Services.RunServiceDispatcher()
+        ElseIf InStr(Command, "-uninstall") > 0 Then
+            ' btnUninstall001_Click, then btnUninstall002_Click
+            Services.GetConfiguredService("TBSERVICE001").Uninstall
+            RegisterEventLog("Application\TBSERVICE002")
+            Services.GetConfiguredService("TBSERVICE002").Uninstall
+        ElseIf InStr(Command, "-install") > 0 Then
+            ' btnInstall001_Click, then btnInstall002_Click
+            Services.GetConfiguredService("TBSERVICE001").Install
+            RegisterEventLog("Application\TBSERVICE001")
+            Services.GetConfiguredService("TBSERVICE002").Install
+        End If
+        Exit Sub
+
+    Failed:
+        MsgBox "ERROR " & Err.Number & ": " & Err.Description
+    End Sub
+
+End Module

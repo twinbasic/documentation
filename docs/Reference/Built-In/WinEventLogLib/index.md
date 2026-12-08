@@ -19,6 +19,8 @@ The **WinEventLogLib** built-in package writes entries to the Windows Event Log 
 
 The package is a built-in package shipped with twinBASIC. Add it through Project → References... (**Ctrl-T**) → the **Available Packages** tab.
 
+[Sample 22: Windows Service Complex Example](../../../Tutorials/Samples/Windows-Service-Complex) uses the package in two Windows services, and its page explains the message table, the registration and the entries the services write. The [Windows Services](../../../Tutorials/Services/) tutorials cover the services themselves.
+
 * TOC
 {:toc}
 
@@ -85,7 +87,7 @@ Two things to remember:
 - The *T1* / *T2* type arguments must match between the `Implements` declaration and the constructor expression --- the compiler enforces this.
 - Using `"Application\" & CurrentComponentName` as the *LogName* makes the log path automatically track the class name at compile time; renaming the class renames the source it logs to.
 
-This is the canonical mix-in pattern for [**WinServicesLib**](../WinServicesLib/) service classes (every service class in a project that shares one set of event IDs inherits logging methods without per-class boilerplate). The same pattern works for any class that wants the [**EventLog**](EventLog) members available directly.
+This is the canonical mix-in pattern for [**WinServicesLib**](../WinServicesLib/) service classes (every service class in a project that shares one set of event IDs inherits logging methods without per-class boilerplate). The same pattern works for any class that wants the [**EventLog**](EventLog) members available directly. [The event log inside a service class](../../../Tutorials/Samples/Windows-Service-Complex#the-event-log-inside-a-service-class) shows it in Sample 22's services.
 
 A class can use `Implements ... Via` on [**EventLog**](EventLog)`(Of T1, T2)` only **once**. When several classes in the same project need to share logging, declare a single module with one event-ID enum and one category enum and `Implements ... Via` against that pair from every class. Multiple unrelated message tables are still possible --- they just have to be reached through explicitly-named [**EventLog**](EventLog) fields rather than the `Implements ... Via` shortcut.
 
@@ -142,6 +144,8 @@ Log.LogSuccess service_started, status_changed, "MyService"
 writes an event the Event Viewer renders as *"MyService service started"* --- the `%1` placeholder filled from the [**LogSuccess**](EventLog#logsuccess) *AdditionalStrings* `ParamArray`, the `status_changed` category resolved against the message table, both keyed by the numeric values the enums define.
 
 The negative event-ID values in the JSON (`-1073610751` etc.) follow the Win32 documented event-ID bit layout --- the high bits encode severity, facility, and customer-defined flags. See Microsoft's *"Event Identifiers"* reference for the encoding; pick fresh IDs for new events and don't reuse identifiers across products.
+
+[A message table for the event log](../../../Tutorials/Samples/Windows-Service-Complex#a-message-table-for-the-event-log) explains Sample 22's `Strings.json` and the module that declares its enumerations.
 
 ## Log Type
 

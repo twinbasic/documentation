@@ -1,0 +1,32 @@
+[COMCreatable(False)]
+Class ErrorProbeService
+    Implements ITbService
+
+    Sub EntryPoint(ByVal ServiceManager As ServiceManager) _
+            Implements ITbService.EntryPoint
+        ServiceManager.ReportStatus(vbServiceStatusRunning)
+        WriteProbe "curdir: " & CurDir$
+        WriteProbe "app.path: " & App.Path
+        WriteProbe "raising"
+        Err.Raise 5, , "unhandled error in EntryPoint"
+        WriteProbe "after the error"
+        ServiceManager.ReportStatus(vbServiceStatusStopped)
+    End Sub
+
+    Sub StartupFailed(ByVal ServiceManager As ServiceManager) _
+            Implements ITbService.StartupFailed
+        WriteProbe "startup failed"
+    End Sub
+
+    Sub ChangeState(ByVal ServiceManager As ServiceManager, _
+            ByVal dwControl As ServiceControlCodeConstants, _
+            ByVal dwEventType As Long, ByVal lpEventData As LongPtr) _
+            Implements ITbService.ChangeState
+        WriteProbe "control " & dwControl
+        Select Case dwControl
+            Case vbServiceControlStop, vbServiceControlShutdown
+                ServiceManager.ReportStatus(vbServiceStatusStopped)
+        End Select
+    End Sub
+
+End Class

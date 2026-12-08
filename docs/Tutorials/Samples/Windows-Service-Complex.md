@@ -35,10 +35,18 @@ Registering a service needs administrator rights, so the services install only f
 3. Choose **Start** for each service. The label beside the buttons shows the live state, which the form refreshes on a timer.
 4. A service that runs shows its pipe, `WaynesPipe_TBSERVICE001` or `WaynesPipe_TBSERVICE002`, in the list of discovered named pipes. Select a pipe to connect to it, and use the **Ask** buttons to send a request. The log under the list shows each step.
 5. **Stop** ends a service. **Uninstall** removes it.
+6. **Uninstall** leaves the event-log registrations in the registry, which point the Event Viewer at the built EXE. To remove them, run these two commands from a command prompt started as administrator:
+
+   ```batch
+   reg delete HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\TBSERVICE001 /f
+   reg delete HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\TBSERVICE002 /f
+   ```
+
+   The second key exists only after **Uninstall** for TBSERVICE001, for a reason shown [below](#where-the-sample-is-loose). A command for a key that does not exist reports an error and changes nothing. The entries that the services wrote to the Application log stay: Event Viewer's **Clear Log** removes them, with every other entry of that log.
 
 Started with **Start** in the IDE, the sample opens the same form, but **Install** refuses there with the message *Can't install from within the IDE*. The **Uninstall** buttons are not guarded. **Launch in-process named pipe server (for testing)** needs no service: it opens a second form that runs a pipe server inside the form's own process, and its pipe appears in the list too. That makes the pipe half of the sample usable without installing anything.
 
-TBSERVICE002 can also be started, stopped, paused and continued from the **Services** application (`services.msc`). TBSERVICE001 can be started only from the form, for a reason shown below.
+TBSERVICE002 can also be started, stopped, paused and continued from the **Services** application (`services.msc`) and with `sc`. TBSERVICE001 starts only when it is given a password as its start argument, which the form does: see [Refusing to start without a password](#refusing-to-start-without-a-password).
 
 ## Two services in one EXE
 
@@ -135,7 +143,7 @@ TBSERVICE002 makes the same declaration with `CurrentComponentName` alone as the
 
 - **One event for everything.** The handlers of the pipe events, such as `NamedPipeServer_ClientConnected`, log `service_started` with a string that names the handler. The numbers and texts exist so that each event has a message of its own. Real code adds an entry to `Strings.json` for each thing it reports, such as `client_connected`, and logs that.
 - **Only one source is registered.** The form calls `RegisterEventLog("Application\TBSERVICE001")` after installing TBSERVICE001. Nothing registers the source of TBSERVICE002, and the registration is what points the Event Viewer at the EXE's message strings. The handler of **Uninstall** for TBSERVICE001 calls `RegisterEventLog("Application\TBSERVICE002")`, which registers a source and removes none. A service that logs registers its source when it installs, and the installer for each service does so.
-- **Nothing removes a registration.** The sample's **Uninstall** removes the service, and the event-log entries in the registry stay.
+- **Nothing removes a registration.** The sample's **Uninstall** removes the service, and the event-log entries in the registry stay. Step 6 of [What it needs and how to run it](#what-it-needs-and-how-to-run-it) removes them by hand. An uninstaller deletes the source's key under `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\`, which the package has no method for.
 
 ## A pipe server inside a service
 
@@ -220,7 +228,7 @@ End If
 Services.LaunchService("TBSERVICE001", "MySecretPassword")
 ```
 
-The Services application passes no arguments, so a **Start** there ends at once with an error entry in the event log. The second argument of **ReportStatus**, here `&H12345678`, is the exit code that the system records for the stopped service.
+A start with no arguments, such as **Start** in the Services application or `sc start TBSERVICE001`, ends at once with an error entry in the event log. The second argument of **ReportStatus**, here `&H12345678`, is the exit code that the system records for the stopped service: `sc query TBSERVICE001` shows it as `WIN32_EXIT_CODE`. The other ways to start a service pass arguments too: `sc start TBSERVICE001 MySecretPassword` starts it, and so does the **Start parameters** box on the service's **Properties** page in the Services application.
 
 This is a demonstration of how arguments reach a service, and not a protection. The text is in the EXE, and anybody who can start the service can also pass it. Real code keeps unauthorised users from starting the service with the permissions of the service itself, or does not accept any request from the arguments at all. The sample makes the point that a service can read its arguments, and nothing more.
 
@@ -407,6 +415,7 @@ The form and the service answer the same commands in the same words, so one clie
 ## Where to go next
 
 - [Sample 21: Windows Service Simple Example](Windows-Service-Simple) --- the smallest service, and the event-object technique for waiting.
+- [A first service](../Services/First-Service) --- a service built from an empty project, and [Debugging a service](../Services/Debugging) --- what runs in the IDE, and how to examine a service that runs.
 - The packages: [**WinServicesLib**](../../tB/Packages/WinServicesLib/), [**WinEventLogLib**](../../tB/Packages/WinEventLogLib/) and [**WinNamedPipesLib**](../../tB/Packages/WinNamedPipesLib/). Each one's overview has the pattern that this sample uses: the [service-host idiom](../../tB/Packages/WinNamedPipesLib/#service-host-idiom), the [composition-delegation idiom](../../tB/Packages/WinEventLogLib/#composition-delegation-idiom) and the [two-thread split](../../tB/Packages/WinServicesLib/#two-thread-split).
 - [**EventLog**](../../tB/Packages/WinEventLogLib/EventLog), [**NamedPipeServer**](../../tB/Packages/WinNamedPipesLib/NamedPipeServer) and [**NamedPipeClientManager**](../../tB/Packages/WinNamedPipesLib/NamedPipeClientManager) for the members used above.
 - [Samples](../../tB/IDE/Starting/Samples) --- what each sample needs before it runs.
