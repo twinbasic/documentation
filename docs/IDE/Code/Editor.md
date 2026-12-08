@@ -124,7 +124,7 @@ What choosing an entry does:
 
 A skeleton is a blank line, the `Sub` line, an indented blank line with the caret on it, and `End Sub`. It goes before the `End Class` of the class. For a `WithEvents` variable `src` of a class with the event `Changed`, it is:
 
-```tb
+```tb check_build
 Private Sub src_Changed(ByVal n As Long)
 
 End Sub

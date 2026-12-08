@@ -76,7 +76,7 @@ The new file goes into the selected folder, or into the folder of the selected f
 
 A `.twin` module or class holds a few lines:
 
-```tb
+```tb check_build
 Module MyModule
 
 	' add your procedures here
@@ -84,7 +84,7 @@ Module MyModule
 End Module
 ```
 
-```tb
+```tb check_build
 Class MyClass
 
 	' add your member fields and procedures here

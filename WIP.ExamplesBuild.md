@@ -440,8 +440,8 @@ how many projects were opened in one already running.
 
 **A batch that meets its limit is a finding, not the end of the run.** Its samples are not
 judged, and it is not split: a slow template's batches meet the `compile` limit with no samples
-in them, because the time is the template's load (WinReg's did, which is why its samples are not
-marked). The run goes on, so one slow template cannot cost the
+in them, because the time is the template's load (WinReg's did on an earlier build, and its
+samples were left unmarked until BETA 1052 loaded it in time). The run goes on, so one slow template cannot cost the
 other batches their result.
 The template built with no samples (`ownRowsOf`, which tells the template's own rows from
 a batch's) is built once more when it meets the limit; met twice, the batch that asked is not
