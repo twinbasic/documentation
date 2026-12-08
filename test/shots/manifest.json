@@ -4666,6 +4666,18 @@
     "Tutorials/Samples/Images/Sample_3.png": {
       "build": 1052
     },
+    "Tutorials/Samples/Images/Sample_3_MessageBox.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_3_ObjectBrowser.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_3_References.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
     "Tutorials/Samples/Images/Sample_4.light.png": {
       "build": 1052
     },
