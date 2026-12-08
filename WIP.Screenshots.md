@@ -1179,8 +1179,9 @@ button.
   cuts the line off.
 - **Sample 13 (ListView)**: the window as the add-in shows it, at its suggested 350 by 600.
 - **Sample 14 (VirtualListView)**: scrolled with the wheel, and an item clicked. On BETA 1052
-  every row reads `[object Promise]` (a lead in [WIP.BugHunt.md](WIP.BugHunt.md)), so the shot
-  throws on it and no picture of the sample is kept. The scrolling and the click do reach the
+  every row reads `[object Promise]`, so the shot throws on it and no picture of the sample is
+  kept. The sample is broken ([WIP.SampleBugs.md](WIP.SampleBugs.md); owner, 2026-12-08): the
+  failure is expected until it is fixed, and harmless, since no page shows the picture. The scrolling and the click do reach the
   add-in: the console printed `ClickedItem: 218` after a wheel of 30000.
 - **Sample 15 (GlobalSearch)** is built from the sample, which is not the add-in the install
   ships (see the next section), with its own project open and a search for `Click`, typed at

@@ -106,6 +106,11 @@ Each names the sample, the file, what goes wrong, and the state of its pull requ
 - **Sample 11**: its log lines carry Sample 10's prefix, `[WaynesWorldAddin]`. Branch `sample11-log-prefix`, filed as twinbasic/samples#7.
 - **Sample 13**: the first row ends in `<b>` instead of `</b>`; the hover rule's selector is
   `listitem`, the first rule's `listItem`. Branch `sample13-html`, filed as twinbasic/samples#8.
+- **Sample 14**: the list draws every row as `[object Promise]` on BETA 1052 (the 5 million rows
+  are there, the wheel and a click reach the add-in; only the row text is wrong). The sample is
+  broken and needs a pull request (owner, 2026-12-08), but the fault is not found yet, there is no
+  branch, and the owner does not want it pursued now. The page keeps its WARNING and has no
+  picture; the `sample-addin-14` shot fails on the Promise text until the sample is fixed.
 - **Sample 16**: a note's text and path go into the list's HTML unescaped; `On Error Resume
   Next` stays on for the rest of `OnProjectLoaded`; a comment in `MainModule.twin` is garbled
   ("You mFor return an Forect..."); the project ships a stored note whose path names another
@@ -129,9 +134,6 @@ Each names the sample, the file, what goes wrong, and the state of its pull requ
 
 ## Not the sample's
 
-- **Sample 14**, every row reads `[object Promise]` on BETA 1052: the sample answers
-  `onAsyncGetItemHTML` with `setAsyncResult` as the tbIDE reference says, so the cause is
-  likely the IDE's. A lead in WIP.BugHunt.md.
 - **Sample 27**, `AddFileUI` returns an empty string on cancel instead of raising the error the
   sample's `Canceled:` label expects: twinBASIC's (`addfileui-cancel-no-error`).
 

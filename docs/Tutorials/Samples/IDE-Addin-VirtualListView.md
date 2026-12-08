@@ -24,7 +24,7 @@ The project is a Standard DLL that references the [tbIDE package](../../tB/Packa
 2. Restart the IDE, which loads the add-in as it starts.
 3. Open a project. A toolbar button, *Show VirtualListView*, appears at the right-hand end of the toolbar. It opens a tool window whose title says it has 5 million items. Scroll the list, and click a row.
 
-<!-- test: none -- no reproducer project yet; the cause is not known, and the lead is in WIP.BugHunt.md -->
+<!-- test: none -- the sample's own defect, not twinBASIC's (owner); recorded in WIP.SampleBugs.md -->
 > [!WARNING] BETA 1052
 > The list draws every row as the text `[object Promise]`, and no row shows the `This is item N` text that the sample's `onAsyncGetItemHTML` handler answers with through `setAsyncResult`. The 5 million rows are there, the wheel moves through them, and a click on a row reaches the add-in, which prints `ClickedItem: <index>` in the DEBUG CONSOLE. Only the text of the rows is wrong.
 
