@@ -4656,6 +4656,10 @@
     "Tutorials/Samples/Images/Sample_23.png": {
       "build": 1052
     },
+    "Tutorials/Samples/Images/Sample_2_MessageBox.png": {
+      "build": 1052,
+      "scale": 1
+    },
     "Tutorials/Samples/Images/Sample_3.light.png": {
       "build": 1052
     },
@@ -4668,11 +4672,37 @@
     "Tutorials/Samples/Images/Sample_4.png": {
       "build": 1052
     },
+    "Tutorials/Samples/Images/Sample_4_AddInsMenu.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_4_Editor.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_4_References.png": {
+      "build": 1052
+    },
     "Tutorials/Samples/Images/Sample_5.light.png": {
       "build": 1052
     },
     "Tutorials/Samples/Images/Sample_5.png": {
       "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_5_COMAddins.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_5_MessageBox.png": {
+      "build": 1052,
+      "scale": 1.5
+    },
+    "Tutorials/Samples/Images/Sample_5_References.png": {
+      "build": 1052
+    },
+    "Tutorials/Samples/Images/Sample_5_Ribbon.png": {
+      "build": 1052,
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_6.png": {
       "build": 1052,
