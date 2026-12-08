@@ -84,7 +84,7 @@ Form `Example1` turns the control into a working browser with an address bar, ba
 
 The navigation methods [**Navigate**](../../tB/Packages/WebView2/WebView2/#navigate), [**GoBack**](../../tB/Packages/WebView2/WebView2/#goback), [**GoForward**](../../tB/Packages/WebView2/WebView2/#goforward) and [**Reload**](../../tB/Packages/WebView2/WebView2/#reload) are one-liners:
 
-```tb check_build
+```tb check_build projname=sample1a
 Private Sub btnBack_Click() Handles btnBack.Click
     WebView.GoBack()
 End Sub
@@ -100,7 +100,7 @@ End Sub
 
 To make the back and forward buttons follow the real history, set them from [**CanGoBack**](../../tB/Packages/WebView2/WebView2/#cangoback) and [**CanGoForward**](../../tB/Packages/WebView2/WebView2/#cangoforward) after every navigation:
 
-```tb check_build
+```tb check_build projname=sample1a
 Private Sub WebView_NavigationComplete( _
         ByVal IsSuccess As Boolean, ByVal WebErrorStatus As Long) _
         Handles WebView.NavigationComplete
@@ -115,7 +115,7 @@ The sample also calls its `SyncBackForwardsButtons` helper right after `Navigate
 
 Pressing <kbd>Enter</kbd> in the address bar starts a navigation. The other direction, keeping the visible address in step with the page, is the [**SourceChanged**](../../tB/Packages/WebView2/WebView2/#sourcechanged) event. It fires whenever [**DocumentURL**](../../tB/Packages/WebView2/WebView2/#documenturl) changes, including a change made by the page's script with `history.pushState`:
 
-```tb check_build
+```tb check_build projname=sample1a
 Private Sub AddressBar_KeyDown(KeyCode As Integer, Shift As Integer) _
         Handles AddressBar.KeyDown
     If KeyCode = vbKeyReturn Then WebView.Navigate AddressBar.Text
@@ -133,7 +133,7 @@ End Sub
 
 [**ZoomFactor**](../../tB/Packages/WebView2/WebView2/#zoomfactor) is a **Double**: `1.0` is 100 percent and `1.5` is 150 percent. Its design-time default is `0`, which means "do not override the default of Edge". Multiplying `0` by `1.1` gives `0`, so set the value to `1` first:
 
-```tb check_build
+```tb check_build projname=sample1a
 Private Sub btnZoomIn_Click() Handles btnZoomIn.Click
     If WebView.ZoomFactor = 0 Then WebView.ZoomFactor = 1
     WebView.ZoomFactor *= 1.1
@@ -151,7 +151,7 @@ The sample puts an `On Error Resume Next` statement before the change of zoom, s
 
 [**PrintToPdf**](../../tB/Packages/WebView2/WebView2/#printtopdf) saves the current document to a file. It works in the background, and the result arrives later as the event [**PrintToPdfCompleted**](../../tB/Packages/WebView2/WebView2/#printtopdfcompleted) or [**PrintToPdfFailed**](../../tB/Packages/WebView2/WebView2/#printtopdffailed):
 
-```tb check_build
+```tb check_build projname=sample1a
 Private Sub btnPDF_Click() Handles btnPDF.Click
     Dim outputPath As String = _
         Environ$("USERPROFILE") & "\Documents\page.pdf"
@@ -169,7 +169,7 @@ This is the correct order, and the sample's `btnPDF_Click` does not follow it: i
 
 Both windows open with one call and live in their own Edge process:
 
-```tb check_build
+```tb check_build projname=sample1a
 Private Sub btnDevTools_Click() Handles btnDevTools.Click
     WebView.OpenDevToolsWindow()
 End Sub
@@ -345,7 +345,39 @@ window.chrome.webview.addEventListener('message', (event) => {
 
 The form has two controls: `WebView`, the editor, and `WebViewPreview`, the renderer. The **Ready** handler of the editor copies the files, maps the host name and navigates, as the form before did:
 
-```tb check_build
+```tb hidden projname=sample1a
+Private Sub CreateFile(ByVal Path As String, ByRef Data() As Byte)
+    On Error Resume Next
+    Kill Path
+    Dim fileNum As Integer = FreeFile
+    Open Path For Binary As fileNum
+    Put fileNum, 1, Data
+    Close fileNum
+End Sub
+
+Private Sub CreateLocalFileFromResource(ByVal OutputLocalFolderPath As String, ByVal InputResourceSubFolderName As String, ByVal ResourceName As String)
+    On Error Resume Next
+    Dim splitPath As Variant = Split(ResourceName, "~")
+    MkDir OutputLocalFolderPath
+    Dim pathPartIndex As Long
+    For pathPartIndex = 0 To UBound(splitPath) - 1
+        OutputLocalFolderPath &= "\" & splitPath(pathPartIndex)
+        MkDir OutputLocalFolderPath
+    Next
+    Dim Data() As Byte
+    Data = LoadResData(ResourceName, InputResourceSubFolderName)
+    CreateFile(OutputLocalFolderPath & "\" & splitPath(pathPartIndex), Data)
+End Sub
+
+Public Sub CopyResourcesFolderContentsToLocalPath(ByVal InputResourceSubFolderName As String, ByVal OutputLocalFolderPath As String)
+    Dim resourceId As Variant
+    For Each resourceId In LoadResIdList(InputResourceSubFolderName)
+        CreateLocalFileFromResource(OutputLocalFolderPath, InputResourceSubFolderName, resourceId)
+    Next
+End Sub
+```
+
+```tb check_build projname=sample1a
 Private localPath As String
 
 Private Sub WebView_Ready() Handles WebView.Ready
@@ -360,7 +392,7 @@ End Sub
 
 When the page has loaded, the form sends the first text to the editor. [**NavigationComplete**](../../tB/Packages/WebView2/WebView2/#navigationcomplete) is the event to wait for. The text comes from the resource `initial-editor-html.html`: [**LoadResData**](../../tB/Packages/VB/Global/#loadresdata) returns its bytes, and [**StrConv**](../../tB/Modules/Strings/StrConv) with `vbFromUTF8` makes a string from them:
 
-```tb check_build
+```tb check_build projname=sample1a
 Private Sub WebView_NavigationComplete( _
         ByVal IsSuccess As Boolean, ByVal WebErrorStatus As Long) _
         Handles WebView.NavigationComplete
@@ -379,7 +411,7 @@ End Sub
 
 Each edit makes Monaco post its text, and that arrives as [**JsMessage**](../../tB/Packages/WebView2/WebView2/#jsmessage). One line passes it on:
 
-```tb check_build
+```tb check_build projname=sample1a
 Private Sub WebView_JsMessage(ByVal Message As Variant) Handles WebView.JsMessage
     WebViewPreview.NavigateToString(Message)
 End Sub
@@ -391,7 +423,7 @@ The preview shows the new page on every key press.
 
 Some machines do not have the WebView2 Runtime. The control then raises [**Error**](../../tB/Packages/WebView2/WebView2/#error) with the Win32 code `&H80070002` (`ERROR_FILE_NOT_FOUND`). A message that names the runtime is the difference between a program that does nothing and one that tells the user what to install:
 
-```tb check_build
+```tb check_build projname=sample1a
 Private Sub WebView_Error(ByVal code As Long, ByVal msg As String) _
         Handles WebView.Error
     Const ERROR_FILE_NOT_FOUND As Long = &H80070002

@@ -52,7 +52,7 @@ In code the same connection is `Set TreeView1.ImageList = ImageList1`. While a c
 
 The **Populate with data** button of the tree adds nodes with the [**Add**](../../tB/Packages/WinNativeCommonCtls/TreeView/Nodes#add) method of the tree's **Nodes** collection:
 
-```tb
+```tb inert=designer
 With CategoriesTree.Nodes
     Dim catalogNode As Node = .Add(, , , "PRODUCT CATALOG", 1)
         Dim electonicsNode As Node = .Add(catalogNode, tvwChild, , "Electronics", 2)
@@ -75,7 +75,7 @@ Setting **Expanded** to **True** on the root opens its first level. Clearing the
 
 A **ListView** has a **ListItems** collection for the rows and a **ColumnHeaders** collection for the columns of the report view. The form's `Form_Load` adds the columns once, before the list is shown:
 
-```tb
+```tb inert=designer
 Private Sub Form_Load()
     ProductsList.ColumnHeaders.Add(, , "Col1", 3000, , 1)
     ProductsList.ColumnHeaders.Add(, , "Col2", 2000, , 2)
@@ -101,7 +101,7 @@ The arguments are the position and the key, both left out, then the row's text, 
 
 The picture of a node or a row is a property, and the buttons of the sample change it while the program runs:
 
-```tb
+```tb inert=designer
 Private Sub ChangeSelectedIconTree_Click()
     If CategoriesTree.SelectedItem IsNot Nothing Then
         CategoriesTree.SelectedItem.Image = CLng(Rnd * (ImageListSmall.ListImages.Count - 1) + 1)

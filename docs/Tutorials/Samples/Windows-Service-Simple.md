@@ -37,7 +37,7 @@ The sample has no command that removes the service. To remove it, run `sc delete
 
 A Windows service is a program that the *Service Control Manager* (SCM) starts and supervises. With twinBASIC the same EXE plays two roles: the SCM starts it as a service host, and a person starts it to install the service. `Sub Main` has to tell the two apart, and the sample does so with a command-line switch.
 
-```tb
+```tb check_build
 Public Sub Main()
     With Services.ConfigureNew
         .Name = "TBSERVICE000"
@@ -69,7 +69,7 @@ Two rules follow from this structure, and both hold for every service:
 
 [**Services.ConfigureNew**](../../tB/Packages/WinServicesLib/Services#configurenew) returns a [**ServiceManager**](../../tB/Packages/WinServicesLib/ServiceManager) that holds the description of one service. The sample fills it in a [**With**](../../tB/Core/With) block:
 
-```tb
+```tb check_build
 With Services.ConfigureNew
     .Name = "TBSERVICE000"
     .Description = "TWINBASIC Test Service 0"
@@ -94,7 +94,7 @@ Nothing in the configuration contacts the system. It describes the service in me
 
 `InstallServices` calls [**Services.InstallAll**](../../tB/Packages/WinServicesLib/Services#installall), which calls [**ServiceManager.Install**](../../tB/Packages/WinServicesLib/ServiceManager#install) for every configured service:
 
-```tb
+```tb check_build
 Public Sub InstallServices()
     Services.InstallAll()
 End Sub
@@ -106,7 +106,7 @@ End Sub
 
 The class named in **ServiceCreator(Of T)** implements [**ITbService**](../../tB/Packages/WinServicesLib/ITbService) with [**Implements**](../../tB/Core/Implements). The interface has three methods, and the sample's class supplies all of them:
 
-```tb
+```tb check_build
 [COMCreatable(False)]
 Class TBSERVICE000
     Implements ITbService
@@ -140,7 +140,7 @@ The [**COMCreatable(False)**](../../tB/Core/Attributes) attribute keeps the clas
 
 The SCM does not know what the service is doing. The service tells it with [**ServiceManager.ReportStatus**](../../tB/Packages/WinServicesLib/ServiceManager#reportstatus), and `EntryPoint` is responsible for two reports:
 
-```tb
+```tb inert=excerpt
 Sub EntryPoint(ByVal ServiceManager As ServiceManager) _
         Implements ITbService.EntryPoint
 
@@ -164,7 +164,7 @@ The loop stands for the service's real work. This one does nothing but wait: it 
 
 The most important fact about a service is that its two main methods run on different threads. `EntryPoint` runs on the *service thread*. `ChangeState` runs on the EXE's main thread, the one blocked in **RunServiceDispatcher**, because that is the thread the SCM talks to. A stop request therefore arrives while `EntryPoint` is busy, and the two methods have to communicate through something both can see. The sample uses a public field of the class:
 
-```tb
+```tb inert=excerpt
 Sub ChangeState(ByVal ServiceManager As ServiceManager, _
         ByVal dwControl As ServiceControlCodeConstants, _
         ByVal dwEventType As Long, ByVal lpEventData As LongPtr) _
@@ -193,7 +193,7 @@ The sample's own comment says what it does not show: *In a real world implementa
 
 A Windows *event object* removes both. The service thread waits on the event, and `ChangeState` signals it. The wait ends the moment the event is signalled, or after 15 seconds, whichever comes first:
 
-```tb
+```tb check_build
 Private Declare PtrSafe Function CreateEventW Lib "kernel32" ( _
     ByVal lpEventAttributes As LongPtr, ByVal bManualReset As Long, _
     ByVal bInitialState As Long, ByVal lpName As LongPtr) As LongPtr
@@ -232,7 +232,7 @@ A service that reports a long start-up passes a wait hint with [**vbServiceStatu
 
 `APIs.twin` declares the one API function the sample calls:
 
-```tb
+```tb check_build
 Public DeclareWide PtrSafe Sub Sleep Lib "kernel32.dll" (ByVal dwMilliseconds As Long)
 ```
 

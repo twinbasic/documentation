@@ -32,7 +32,7 @@ To remove the add-in, close the IDE and delete the DLL from `addins\win32` and `
 
 The entry point, the class that implements **AddIn**, and the toolbar button are as in [Sample 10](IDE-Addin), and this page does not repeat them. The class holds the list's element, and a second field that holds the list itself:
 
-```tb
+```tb check_build
 Private listviewDivElement As HtmlElement
 Private listview As Object
 ```
@@ -58,7 +58,7 @@ The sample keeps the list in a variable declared **As Object**. The compiler kno
 
 `setShowScrollbarV` and `setShowScrollbarH` turn the two scroll bars on and off, and the sample shows the vertical one always and the horizontal one never. [**addItem**](../../tB/Packages/tbIDE/#tool-window-dom-tags) adds a row. Its argument is a string of HTML:
 
-```tb
+```tb inert=excerpt
 .addItem("<b>TIP: double click an item to remove it<b>")
 .addItem("<div class='icon iconSnapchat'></div>Snapchat")
 .addItem("<div class='icon iconTiktok'></div>Tiktok")
@@ -72,7 +72,7 @@ The first row has a typing mistake, which does not stop it working: it ends with
 
 A tool window's elements can be styled one property at a time, as in Sample 10, but a list of rows needs rules for classes. The sample keeps the rules in a style sheet, `styles.css`, in the project's Resources, and applies it:
 
-```tb
+```tb inert=excerpt
 Dim myCss As String = StrConv(LoadResDataInternal("styles.css", "STYLESHEETS"), VbStrConv.vbFromUTF8)
 .ApplyCss(myCss)
 ```
@@ -91,14 +91,14 @@ The hover rule, `#myList div.listitem:hover`, writes the class in lower case whe
 
 The list raises events of its own. The sample registers two:
 
-```tb
+```tb inert=excerpt
 .AddEventListener("onClickItem", AddressOf ClickedItem)
 .AddEventListener("onDblClickItem", AddressOf DblClickedItem)
 ```
 
 The listener is registered on `listview`, the property, and not on the element. This is the rule of [Sample 12](IDE-Addin-Monaco#events-belong-to-the-editor): the events of a custom widget belong to the widget. The handlers have the usual signature, and they read the `index` of the row from the event:
 
-```tb
+```tb inert=excerpt
 Private Sub ClickedItem(ByVal eventInfo As HtmlEventProperties)
     Host.DebugConsole.PrintText("ClickedItem: " & eventInfo.index & " ['" & listview.getItem(eventInfo.index) & "']")
 End Sub
@@ -115,7 +115,7 @@ End Sub
 
 The last row has a text box and a button, which are not elements that the add-in made with `Add`. They are part of the HTML string that `addItem` was given:
 
-```tb
+```tb inert=excerpt
 .addItem("Enter something: <input id='dataEntry' onkeydown='raiseEvent(""dataEntryKeyDown"", event, true)'/><div id='buttonOK' onclick='raiseEvent(""buttonOKClicked"", event, true)'>OK</div>")
 ```
 
@@ -127,7 +127,7 @@ raiseEvent(eventName, event, stopPropagation, ...customData)
 
 The first argument is a name that the add-in chooses. The second is the DOM event, and the third says whether the event should stop travelling up the page. Any further arguments are *custom data*, which [Sample 15](IDE-Addin-GlobalSearch) and [Sample 16](IDE-Addin-TODO-Widgets) use. The add-in listens for the name, on the list:
 
-```tb
+```tb inert=excerpt
 .AddEventListener("dataEntryKeyDown", AddressOf DataEntryKeyDown)
 .AddEventListener("buttonOKClicked", AddressOf ButtonOKClicked)
 ```
@@ -139,7 +139,7 @@ The first argument is a name that the add-in chooses. The second is the DOM even
 
 When the user presses Enter in the text box, the handler wants the text that was typed. The text box has no `HtmlElement` object, so the sample asks the window:
 
-```tb
+```tb check_build
 Private Sub DataEntryKeyDown(ByVal eventInfo As HtmlEventProperties)
     Host.DebugConsole.PrintText("DataEntryKeyDown: [" & eventInfo.target.id & "] key: " & eventInfo.key)
     If eventInfo.key = "Enter" Then

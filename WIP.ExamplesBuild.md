@@ -303,7 +303,7 @@ over one of them. The table lists both, and the deltas a sample names or meets m
 | template | references | for |
 |---|---|---|
 | `console` | stdole, VB (Forms), AppGlobalClassObject | everything by default |
-| `packages` | the above plus every other shipped package | `Reference/Built-In/` and the package tutorials |
+| `packages` | the above plus every other shipped package | `Reference/Built-In/`, the package tutorials, and `Tutorials/Samples/` but for its two browser pages (a sample's code is the shipped project's, and most of those reference a package) |
 | `form` | `console`, a delta | a `check_run` sample that needs a real form: drawing, `Cls`, `Print`, `Scale`, a form property. Never inferred: a fence says `project=form` |
 | `contributed-<Package>` | `console`, a delta: one `Settings` referencing one documented TWINSERV package, embedded | `Reference/Contributed/<Package>/` |
 | `wnc-form` | `packages`, a delta: `form`'s Form1 with a ListView, `ListView1`, on it | a `check_run` sample that looks at what a WinNativeCommonCtls control draws. Never inferred |

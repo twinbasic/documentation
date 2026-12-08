@@ -28,7 +28,7 @@ To make a program of its own, use **File → Build**. The build writes an EXE na
 
 The whole source is a module:
 
-```tb
+```tb check_build
 Module ModHelloWorld
 
     Public Sub Main()

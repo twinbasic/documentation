@@ -36,7 +36,7 @@ Several of the buttons act at once on the project or the editor they find: *Clos
 
 The IDE finds an add-in through one exported function. The sample declares it in a module:
 
-```tb
+```tb inert=excerpt
 Module MainModule
     [DllExport]
     Public Function tbCreateCompilerAddin(ByVal Host As Host) As AddIn
@@ -120,7 +120,7 @@ The icon is the sample's own resource. The project's Resources folder holds `but
 
 The button then raises [**OnClick**](../../tB/Packages/tbIDE/Button#onclick). The first button's handler shows a message box:
 
-```tb
+```tb check_build
 Private Sub Button1_OnClick()
     Host.ShowMessageBox("You clicked the image button!", "OK", "News alert...")
 End Sub
@@ -128,7 +128,7 @@ End Sub
 
 [**ShowMessageBox**](../../tB/Packages/tbIDE/Host#showmessagebox) takes the text, the captions of the buttons separated by `|`, and the title. It returns the zero-based index of the button that was pressed, or `-1` when the box was closed without choosing one. The sample's *ShowMessageBox* button in the tool window shows all of it:
 
-```tb
+```tb check_build
 Select Case Host.ShowMessageBox("Hello there from WaynesWorldAddIn!", "button1|button2|button3", "Choose an option")
     Case 0
         Host.ShowMessageBox("you selected button1", "ok", "option")
@@ -147,7 +147,7 @@ End Select
 
 The second button's handler makes the tool window. A tool window is an IDE pane whose contents are HTML, and the add-in builds the HTML through objects:
 
-```tb
+```tb check_build
 Private Sub Button2_OnClick()
     Set myToolWindow = Host.ToolWindows.Add("WaynesToolWindow", "WaynesWindowData")
     With myToolWindow
@@ -166,7 +166,7 @@ End Sub
 
 Inside the window, [**RootDomElement**](../../tB/Packages/tbIDE/ToolWindow#rootdomelement) is the top [**HtmlElement**](../../tB/Packages/tbIDE/HtmlElement). Its [**ChildDomElements**](../../tB/Packages/tbIDE/HtmlElement#childdomelements) collection makes new elements with [**Add**](../../tB/Packages/tbIDE/HtmlElements#add), which takes an `id` and a tag name:
 
-```tb
+```tb inert=excerpt
 With .ChildDomElements.Add("mySeperator1", "h1")
     With .Properties
         .style.textAlign = "center"
@@ -183,7 +183,7 @@ End With
 
 The window's own root gets a layout this way:
 
-```tb
+```tb inert=excerpt
 With .Properties
     .style.display = "flex"
     .style.flexDirection = "column"
@@ -203,7 +203,7 @@ End With
 
 A `div` is not a button, so the sample styles each one to look like one --- a gradient, a border, rounded corners, a pointer cursor --- and then attaches a listener:
 
-```tb
+```tb inert=excerpt
 With .ChildDomElements.Add("myButton1", "div")
     With .Properties
         .style.backgroundImage = cssButtonBackgroundImage
@@ -220,7 +220,7 @@ End With
 
 [**AddEventListener**](../../tB/Packages/tbIDE/HtmlElement#addeventlistener) takes the name of a DOM event and the [**AddressOf**](../../tB/Core/AddressOf) a procedure. The procedure must take one parameter, an [**HtmlEventProperties**](../../tB/Packages/tbIDE/HtmlEventProperties):
 
-```tb
+```tb check_build
 Private Sub CurrentProjectNameClick(ByVal eventInfo As HtmlEventProperties)
     Host.ShowMessageBox("Host.CurrentProject.Name: " & vbCrLf & vbCrLf & Host.CurrentProject.Name, "OK", "Addin message...")
 End Sub
@@ -228,7 +228,7 @@ End Sub
 
 The `eventInfo` parameter is the add-in's view of the JavaScript event object. These handlers ignore it, but the text box in the window uses it. It is made inside a `div` next to a label, with a `keyup` listener:
 
-```tb
+```tb inert=excerpt
 With .ChildDomElements.Add("myExpressionBox", "input")
     With .Properties
         .type = "text"
@@ -238,7 +238,7 @@ With .ChildDomElements.Add("myExpressionBox", "input")
 End With
 ```
 
-```tb
+```tb check_build
 Private Sub CurrentProjectKeyUp(ByVal eventInfo As HtmlEventProperties)
     If eventInfo.key = "Enter" Then
         On Error GoTo ErrorHandler
@@ -271,7 +271,7 @@ The last group introduces one more idea.
 
 `Host.ActiveEditors(0)` is the editor that has the focus. It is an [**Editor**](../../tB/Packages/tbIDE/Editor), which has the members that every editor has. A code pane is also a [**CodeEditor**](../../tB/Packages/tbIDE/CodeEditor), which adds the selection, the text, and a direct line to the Monaco editor that the code pane is built on. The sample assigns the one to the other:
 
-```tb
+```tb check_build
 Private Sub ActiveEditorShowFindClick(ByVal eventInfo As HtmlEventProperties)
     Dim CodeEditor As CodeEditor = Host.ActiveEditors(0)
     CodeEditor.ExecuteMonacoCommand("actions.find")
@@ -286,7 +286,7 @@ A sample that shows twenty members cannot also be careful about each. Three of i
 
 **The cast is not guarded.** `Host.ActiveEditors.Count` is 0 when no editor is open, and the active editor is not always a code pane. The sample assumes both are fine. Check first, as the reference shows under [Castability](../../tB/Packages/tbIDE/Editor#castability):
 
-```tb
+```tb check_build
 Private Sub ActiveEditorShowFindClick(ByVal eventInfo As HtmlEventProperties)
     If Host.ActiveEditors.Count > 0 Then
         If TypeOf Host.ActiveEditors(0) Is CodeEditor Then
@@ -299,7 +299,7 @@ End Sub
 
 **Every button repeats the same block.** The six lines of style, and the `Add` and `AddEventListener` calls around them, appear once for each of the buttons. One procedure that takes the parent, the identifier, the caption and the handler removes all of it, and a new button becomes one line:
 
-```tb
+```tb inert=excerpt
 Private Sub AddCommandButton(ByVal Parent As HtmlElement, ByVal Id As String, _
                              ByVal Caption As String, ByVal Handler As LongPtr)
     With Parent.ChildDomElements.Add(Id, "div")
@@ -322,7 +322,7 @@ A style sheet is the better home for the look. [**ToolWindow.ApplyCss**](../../t
 
 **The toolbar identifiers are not unique.** The toolbar is shared with the IDE and with every other add-in. The reference asks for an identifier that names the add-in, such as `"MyAddIn.RefreshButton"`. This sample's `"TestImageButton"` and `"ShowToolWindow"` are not that, and the samples 11 to 14 use `"ShowToolWindow"` too, so loading more than one of them puts several buttons with one identifier in the toolbar. Prefix the identifier with the add-in's name:
 
-```tb
+```tb inert=excerpt
 Set Button2 = .AddButton("WaynesWorld.ShowToolWindow", "WaynesToolWindow")
 ```
 

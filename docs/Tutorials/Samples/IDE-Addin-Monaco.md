@@ -32,7 +32,7 @@ To remove the add-in, close the IDE and delete the DLL from `addins\win32` and `
 
 The entry point, the class that implements **AddIn**, and the toolbar button that opens the tool window are as in [Sample 10](IDE-Addin), and this page does not repeat them. The class has one field that Sample 10's does not have, a reference to the editor's element:
 
-```tb
+```tb check_build
 Private monacoDivElement As HtmlElement
 ```
 
@@ -56,7 +56,7 @@ With monacoDivElement
 
 The element has an extra property, `editor`, which is the Monaco editor. Its methods follow the names of Monaco's own API, and Monaco's documentation describes the options. As with `style`, a name is looked up when the program runs; see [Dynamic DOM property resolution](../../tB/Packages/tbIDE/#dynamic-dom-property-resolution).
 
-```tb
+```tb inert=excerpt
 .editor.setOption("language", "html")
 .editor.setOption("fontSize", "16px")
 .editor.setValue("<div> Change Me and watch the DEBUG CONSOLE </div>")
@@ -68,7 +68,7 @@ The element has an extra property, `editor`, which is the Monaco editor. Its met
 
 The sample listens for changes to the text. The comment above the call says where the listener goes:
 
-```tb
+```tb inert=excerpt
 ' note: add monaco event handlers to the editor, not the DOM element
 .editor.AddEventListener("onDidChangeModelContent", AddressOf ChangedMonacoContent)
 ```
@@ -77,7 +77,7 @@ The sample listens for changes to the text. The comment above the call says wher
 
 The listener is a procedure with the usual signature:
 
-```tb
+```tb check_build
 Private Sub ChangedMonacoContent(ByVal eventInfo As HtmlEventProperties)
     Host.DebugConsole.PrintText("ChangedMonacoContent: " & monacoDivElement.Properties.editor.getValue())
 End Sub

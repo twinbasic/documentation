@@ -43,7 +43,7 @@ To remove the add-in, close the IDE and delete the DLL from `addins\win32` and `
 
 The skeleton is that of [Sample 10](IDE-Addin), with the window, its style sheet and the list made as in Sample 13. The differences are the tag, one call, and the events:
 
-```tb
+```tb inert=excerpt
 Set listviewDivElement = .ChildDomElements.Add("myList", "virtuallistview")
 With listviewDivElement
     With .Properties
@@ -70,7 +70,7 @@ End With
 
 `onAsyncGetItemHTML` is an *asynchronous* event. The IDE does not just tell the add-in that something happened. It asks a question, and waits for the answer to come back through the event object. The question is a row number, which arrives as `eventInfo.asyncArgument`, and the answer is the HTML of that row:
 
-```tb
+```tb inert=excerpt
 Private Sub AsyncGetItemHTML(ByVal eventInfo As HtmlEventProperties)
     Dim index As Long = eventInfo.asyncArgument
     If index = SelectedIndex Then
@@ -85,7 +85,7 @@ End Sub
 
 The handler runs for each row that the list needs, so the HTML it makes is the only HTML the sample ever builds for the list. The text of a row is `This is item` and its number, which stands in for what a real list would read from its own data. The class of the row's `div` depends on the state that the sample keeps itself:
 
-```tb
+```tb check_build
 Private SelectedIndex As Long = 0
 ```
 
@@ -95,7 +95,7 @@ The list has no idea which row is selected. The add-in decides, and shows the de
 
 A click raises the list's `onClickItem` event, with the row's `index`. The handler moves the selection, and then has to make the list ask again for the two rows that now look different:
 
-```tb
+```tb inert=excerpt
 Private Sub ClickedItem(ByVal eventInfo As HtmlEventProperties)
     Host.DebugConsole.PrintText("ClickedItem: " & eventInfo.index)
 

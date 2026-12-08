@@ -43,7 +43,7 @@ Each class has a file of its own, and the file name is the class name. `Animal` 
 
 `Animal` holds what every animal has, and one hook for what differs:
 
-```tb
+```tb check_build projname=sample23-animals
 Private Class Animal
     Protected _name As String
     Protected _dob As Date  ' date of birth
@@ -82,7 +82,7 @@ The class is **Private**, like all the sample's classes. A class that is not pri
 
 `Dog` states the base class with [**Inherits**](../../Features/Language/Inheritance#inherits-for-complete-oop), calls the base constructor, and replaces the sound:
 
-```tb
+```tb check_build projname=sample23-animals
 Private Class Dog
     Inherits Animal
 
@@ -104,7 +104,7 @@ End Class
 
 The clause **Overrides** `Animal.GetSound` after the declaration says which base procedure this one replaces. The compiler checks that it exists, and that it is overridable. `Dog`'s version is also **Overridable**, so that a class can override it again, and `GuardDog` does:
 
-```tb
+```tb check_build projname=sample23-animals
 Private Class GuardDog
     Inherits Dog
 
@@ -126,13 +126,27 @@ Private Class GuardDog
 End Class
 ```
 
+```tb hidden projname=sample23-animals
+Private Class Cat
+    Inherits Animal
+
+    Public Sub New(name As String, dob As Date)
+        Animal.New(name, dob)
+    End Sub
+
+    Protected Function GetSound() As String Overrides Animal.GetSound
+        GetSound = "meow"
+    End Function
+End Class
+```
+
 A guard dog on duty shouts, and off duty it barks like any dog. The constructor of `GuardDog` calls `Dog.New`, which calls `Animal.New`. `Cat`'s `GetSound` is not marked **Overridable**, so no class can inherit from `Cat` and override it. That is deliberate: a class can close a procedure to further overriding. [Inheritance](../../Features/Language/Inheritance#example-animal-class-hierarchy) lists the error the compiler gives when a class tries.
 
 ## An event of the base class
 
 `Animal` declares the event `Spoke` with [**Event**](../../tB/Core/Event) and raises it with [**RaiseEvent**](../../tB/Core/RaiseEvent) each time an animal speaks. Because `Dog` and `Cat` inherit from `Animal`, the event is a member of both. A class outside the family can listen with [**WithEvents**](../../tB/Core/WithEvents):
 
-```tb
+```tb check_build projname=sample23-animals
 Private Class AnimalWatcher
     Public WithEvents D As Dog
     Public WithEvents C As Cat
@@ -160,7 +174,7 @@ The watcher is given a `Dog` and a `Cat`. It is not given the guard dog, so Rove
 
 `DemoAnimals` is in a [**Module**](../../tB/Core/Module), since a procedure cannot stand alone in a file. It creates the objects, with each variable declared and given its value in one statement:
 
-```tb
+```tb check_build projname=sample23-animals
 Dim myDog As Dog = New Dog("Rex", #10-Feb-2019#, "Labrador")
 Dim myGuardDog As GuardDog = New GuardDog("Rover", #01-Jun-2018#, "German Shepherd")
 Dim myCat As Cat = New Cat("Misty", #20-Nov-2022#)

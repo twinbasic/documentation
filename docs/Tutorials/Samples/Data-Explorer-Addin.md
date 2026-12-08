@@ -41,7 +41,7 @@ An add-in is not a program, so **Start** has nothing to run. A build writes the 
 
 The add-in registers a designer for one extension, and adds an entry to the **Add** menu of the **Project Explorer**:
 
-```tb
+```tb inert=excerpt
 Private Sub Host_OnProjectLoaded()
     Host.Designers.Register "Data Explorer", ".tbdata", New DataExplorerFactory(Me), IsDefault:=True, IconData:=DataIconSvg()
 
@@ -54,7 +54,7 @@ End Sub
 
 The entry makes a file, and opens it:
 
-```tb
+```tb check_build
 Private Sub AddMenu_Click()
     On Error GoTo Canceled
     Dim uri As String = Host.ProjectExplorer.AddFileUI("tbdata", "MyTable", "")
@@ -100,7 +100,7 @@ A new file is empty, a zero-length array, and the code treats empty or damaged t
 
 Every change that should persist goes back with [**DesignerHost.SetFileData**](../../tB/Packages/tbIDE/DesignerHost#setfiledata), as bytes made from the new JSON:
 
-```tb
+```tb inert=excerpt
 Dim bytes() As Byte = StrConv(DataExplorerSettingsJson(candidateFile), vbFromUnicode)
 mWritingFileData = True
 DesignerHostSite.SetFileData bytes
@@ -117,7 +117,7 @@ Both the connection settings and the layout changes go through it, so the file i
 
 The grid is an element with the tag `"datasheet"`. It holds no data. It asks the add-in how many rows there are and what the columns are, and then for each block of rows as it comes into view, so a table of any length shows, and only the rows seen are read. The [**Datasheet**](../../tB/Packages/tbIDE/Datasheet) page describes it in full. The designer makes it as part of its page, with the same DOM calls that [Sample 10](IDE-Addin) uses for a tool window:
 
-```tb
+```tb inert=excerpt
 Set mHypergridElement = .ChildDomElements.Add("MyDatasheet", "datasheet")
 .AddEventListener("onGetInfo", AddressOf OnGetInfo)
 .AddEventListener("onGetRows", AddressOf OnGetRows)
@@ -135,7 +135,7 @@ Three rules of the datasheet show in these lines:
 
 The controller's methods are called through the same dynamic properties as other elements. `DataExplorerGridAction` wraps the calls, one `Select Case` branch for each method, so that each one is spelled out, and a comment states the reason: *Keep each method explicit so the host's dynamic property bridge can invoke it with the correct number and type of arguments.*
 
-```tb
+```tb inert=excerpt
 DataExplorerGridAction "setTimeout", mTimeoutSeconds * 1000
 DataExplorerGridAction "setZoom", mGridZoom
 DataExplorerGridAction "showNulls", mShowNulls
@@ -151,7 +151,7 @@ The settings are applied before `loadData`, and the grid keeps them for when it 
 
 The first request is for the columns and the row count. The handler answers through the [**AsyncResultResolver**](../../tB/Packages/tbIDE/AsyncResultResolver) that the event carries, and the answer is a string of JSON:
 
-```tb
+```tb inert=excerpt
 Dim output As Dictionary = New Dictionary
 output.Item("recordCount") = IIf(mSqlPaged, mSqlPageRowCount, rs.RecordCount)
 output.Item("columns") = fieldsInfo
@@ -161,7 +161,7 @@ e.AsyncResultResolver.Resolve(JsonConverter.ConvertToJson(output))
 
 Each entry of `fieldsInfo` has a name and a type. The datasheet knows a few types, and the sample uses three. A tick box draws a column of booleans, and the numbers align to the right. Everything else is drawn as text:
 
-```tb
+```tb inert=excerpt
 Private Function DataExplorerHypergridType(ByVal adoType As ADODB.DataTypeEnum) As String
     Select Case adoType
         Case adBoolean
@@ -206,7 +206,7 @@ The handler returns at once, without resolving. The resolver goes to the worker,
 
 A database call can take seconds, so the sample lets the handler return at once and reads the rows on a thread of its own. `GetRowsThread` is a class with one job:
 
-```tb
+```tb inert=excerpt
 Public Sub StartThread()
     Set Me.SelfKeepAlive = Me
     Dim h As LongPtr = CreateThread(vbNullPtr, 0, AddressOf SafeThreadExecute, ByVal ObjPtr(Me.SelfKeepAlive), 0, 0)
@@ -241,7 +241,7 @@ The pieces, one by one:
 
 The result is JSON, a list of rows, made by `JsonConverter.ConvertToJson` from the values read with `GetRows`. The conversion follows the column types:
 
-```tb
+```tb inert=excerpt
 Select Case field.Type
     Case adBoolean
         values(j) = CBool(v)
@@ -270,7 +270,7 @@ The class has the comment `FIXME later we should use a thread pool`. The sample 
 
 The datasheet neither sorts nor filters: it draws the rows it is given. The add-in does both, in the ADO recordset's `Sort` and `Filter` properties, or in the SQL for a paged source, and then calls `refresh()`:
 
-```tb
+```tb inert=excerpt
 DataExplorerGridAction "refresh"
 ```
 
@@ -278,7 +278,7 @@ DataExplorerGridAction "refresh"
 
 A right-click on a column header raises `onRightClickColumnHeader`, with the column's index and the pointer's position in `e.columnIndex`, `e.clientX` and `e.clientY`. The sample shows its own small menu, an HTML element placed at that point, with the sort and filter commands. The controller then draws the marks in the header:
 
-```tb
+```tb inert=excerpt
 DataExplorerGridAction "setColumnIsSorted", columnIndex, True
 DataExplorerGridAction "setColumnIsFiltered", columnIndex, True
 ```
@@ -289,7 +289,7 @@ DataExplorerGridAction "setColumnIsFiltered", columnIndex, True
 
 When the user drags a column's edge, the datasheet raises `onChangedColumnWidths`, a quarter of a second after the dragging stops. The event carries no widths in the sample's use. The handler asks the controller, and saves the text in the file:
 
-```tb
+```tb inert=excerpt
 Private Sub OnChangedColumnWidths(ByVal e As HtmlEventProperties)
     Dim widthsJson As String = CStr(DataExplorerGridAction("getColumnWidths"))
     If Len(widthsJson) > 0 Then
@@ -311,7 +311,7 @@ The connection settings are part of the page: a panel of HTML elements, a `selec
 
 One line of the sample's code differs between the two installs. `GetRowsThread.twin` has the type of the resolver that the thread holds:
 
-```tb
+```tb inert=contrast
 ' BETA 1045:
 Public AsyncResolver As IAsyncResultResolver
 ' BETA 1052:

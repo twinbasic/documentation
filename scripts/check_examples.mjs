@@ -358,6 +358,10 @@ function defaultProject(rel) {
   // after one; Testing-with-Assert is a single file, so it is named here.
   if (/^Tutorials\/CustomControls\//.test(rel)) return "packages";
   if (/^Tutorials\/Testing-with-Assert\.md$/.test(rel)) return "packages";
+  // A Samples page shows a shipped project's own code, and most of those projects reference
+  // a package (tbIDE for the IDE add-ins, WinServicesLib and WinNamedPipesLib for the
+  // services): the reader who opens the sample has them.
+  if (/^Tutorials\/Samples\//.test(rel)) return "packages";
   // `console` stays the default, and it is the stricter environment on purpose:
   // a Core or VBA sample should compile in a project that references only what
   // every project references, which is what a reader will have.

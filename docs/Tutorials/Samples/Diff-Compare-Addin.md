@@ -36,7 +36,7 @@ To see the second half of the sample, which compares across two IDEs, start two 
 
 The IDE's menus are properties of [**Host.Menus**](../../tB/Packages/tbIDE/Menus). Each returns a [**Menu**](../../tB/Packages/tbIDE/Menu), and [**AddEntry**](../../tB/Packages/tbIDE/Menu#addentry) adds a command and returns it as a [**MenuEntry**](../../tB/Packages/tbIDE/MenuEntry). The add-in keeps each entry in a `WithEvents` variable, so that it receives the entry's events, and makes them when it is created:
 
-```tb
+```tb inert=excerpt
 Public WithEvents MenuCompareSplitter As MenuEntry
 Public WithEvents MenuSelectForCompare As MenuEntry
 Public WithEvents MenuCompareWithSelected As MenuEntry
@@ -61,7 +61,7 @@ An **AddEntry** with no caption adds a separator line, which the sample uses to 
 
 The commands are about files, not folders, and one menu serves both. The sample leaves the entries in place and switches them in [**BeforeShow**](../../tB/Packages/tbIDE/MenuEntry#beforeshow), which the entry raises each time its menu opens, once its [**BeforeShowEvents**](../../tB/Packages/tbIDE/MenuEntry#beforeshowevents) is **True**:
 
-```tb
+```tb inert=excerpt
 Private Function IsSelectionAFile() As Boolean
     On Error GoTo IsNotAFile
     Dim selected = Host.FileSystem.ResolvePath(Host.ProjectExplorer.SelectedItemPath)
@@ -81,7 +81,7 @@ End Sub
 
 *Compare with selected* has one more rule, which makes it follow state of the add-in. It shows only after a file has been chosen with *Select for compare*:
 
-```tb
+```tb inert=excerpt
 Private Sub MenuCompareWithSelected_BeforeShow()
     If Len(CompareSelectedPath) = 0 Then
         MenuCompareWithSelected.Visible = False
@@ -95,7 +95,7 @@ End Sub
 
 *Compare With* lists the files that other IDEs offer. Its entries change from one opening to the next, and the sample makes them as ten slots at the start, and shows or hides them:
 
-```tb
+```tb inert=excerpt
 Set MenuCompareWith = Host.Menus.ProjectExplorerFileViewContextMenu.AddEntry( _
     "Compare With", CompareIconSvg())
 Set CompareSlot0 = MenuCompareWith.Children.AddEntry("{none}", CompareIconSvg())
@@ -112,7 +112,7 @@ Next
 
 [**MenuEntry.Children**](../../tB/Packages/tbIDE/MenuEntry#children) is the entry's submenu, and an entry that has children becomes a submenu: it raises no **Click**. The first slot's `BeforeShow` does the work, and only the first one does:
 
-```tb
+```tb inert=excerpt
 Private Sub CompareSlot0_BeforeShow()
     RefreshRemoteSlots
 End Sub
@@ -122,7 +122,7 @@ End Sub
 
 Each slot has a handler of one line:
 
-```tb
+```tb inert=excerpt
 Private Sub CompareSlot0_Click(): ClickRemoteSlot 0: End Sub
 Private Sub CompareSlot1_Click(): ClickRemoteSlot 1: End Sub
 ```
@@ -133,7 +133,7 @@ Ten variables and ten handlers are a cost of `WithEvents`: a variable can hold o
 
 The other three samples register a designer for an extension, and the IDE makes it when a file opens. This one registers nothing. It opens a designer itself, with [**Editors.Open**](../../tB/Packages/tbIDE/Editors#open) and no path:
 
-```tb
+```tb inert=excerpt
 Host.ActiveEditors.Open("", Designer:=New DiffCompareDesigner( _
     Me, CompareSelectedPath, localPath))
 ```
@@ -152,7 +152,7 @@ It reads the two files as the constructor runs: for a file of the project, with 
 
 A designer with no file has an empty [**GetURI**](../../tB/Packages/tbIDE/DesignerHost#geturi) and a tab named *(unnamed)*, so it names the tab. The sample sets three properties of the [**DesignerHost**](../../tB/Packages/tbIDE/DesignerHost) in `OnAttached`:
 
-```tb
+```tb inert=excerpt
 DesignerHostSite.Caption = originalName & " ↔ " & modifiedName
 DesignerHostSite.Tooltip = "Compare files" & vbCrLf & _
     "Original: " & originalDetail & vbCrLf & "Modified: " & modifiedDetail
@@ -167,7 +167,7 @@ The other six methods of the **Designer** interface are empty, because a compari
 
 The page is a header and one element, which the IDE's code editor already knows how to draw:
 
-```tb
+```tb inert=excerpt
 Set monacoDivElement = .ChildDomElements.Add("DiffCompareMonaco", "monacoDiff")
 With monacoDivElement.Properties
     With .style
@@ -184,7 +184,7 @@ End With
 
 The layout is set through the `style` properties of the root element: it is a column, 100 percent wide and high, with a header of fixed height above the viewer. The header's colours are in a style sheet given to [**ApplyCss**](../../tB/Packages/tbIDE/DesignerHost#applycss), written with the theme's variables, so the header follows the IDE's light and dark themes:
 
-```tb
+```tb inert=excerpt
 DesignerHostSite.ApplyCss _
     "#DiffCompareHeader{" & _
         "background:var(--themeAddinPanelBackColor,#252f42);" & _
@@ -199,7 +199,7 @@ DesignerHostSite.ApplyCss _
 
 ### Offering a file
 
-```tb
+```tb inert=excerpt
 Dim replacement As DiffComparePipeServer = New DiffComparePipeServer
 replacement.Publish selectedPath, snapshot, Host.CurrentProject.Name
 Dim previous As DiffComparePipeServer = mServer
@@ -211,7 +211,7 @@ PipeTimer.Enabled = True
 
 The text is read first, `file.Text`, in the handler, since the comment says *On the IDE UI thread: no off-thread Host.FileSystem access*. `Publish` builds a packet from the path, the project's name and the text, and gives the pipe a name that carries the information a client needs to find it:
 
-```tb
+```tb inert=excerpt
 Return DC_PIPE_PREFIX & CStr(pid) & "_" & selectionId & "_" & _
     DCSafePipePart(projectName, 70) & "~" & _
     DCSafePipePart(DCBasename(path), 80)
@@ -239,7 +239,7 @@ The label that a slot shows, `[PROCESS 1234] project file`, is made from the nam
 
 The server side is a state machine that moves one step each time the add-in's timer fires: waiting for a client, writing the packet, waiting for the client's one-byte acknowledgement. The timer is an [**AddinTimer**](../../tB/Packages/tbIDE/AddinTimer), 50 milliseconds, and its event calls `mServer.Pump`:
 
-```tb
+```tb inert=excerpt
 Set PipeTimer = New AddinTimer
 PipeTimer.Interval = 50
 PipeTimer.Enabled = False
