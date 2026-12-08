@@ -206,6 +206,7 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmdirSync,
   rmSync,
   symlinkSync,
   unlinkSync,
@@ -9571,7 +9572,22 @@ async function closingSample5Excel(run) {
   } catch (e) {
     failure ??= e;
   }
-  if (run.copyDir) rmSync(run.copyDir, { recursive: true, force: true });
+  if (run.copyDir) {
+    rmSync(run.copyDir, { recursive: true, force: true });
+    // and the folders above it that the setup made, tbshots\MyCOMAddin, once they are empty
+    const temp = process.env.TEMP ?? tmpdir();
+    for (
+      let dir = path.dirname(run.copyDir);
+      dir.length > temp.length && dir.startsWith(temp);
+      dir = path.dirname(dir)
+    ) {
+      try {
+        rmdirSync(dir);
+      } catch {
+        break;
+      }
+    }
+  }
   if (run.officeBefore) {
     const removed = removeNewTraces(SAMPLE5_TRACES, run.officeBefore);
     say(run.name, `Office's own entries about the add-in, deleted: ${removed.length ? removed.join("; ") : "none"}`);
