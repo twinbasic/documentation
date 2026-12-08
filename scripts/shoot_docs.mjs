@@ -13167,8 +13167,30 @@ const sample22Shot = {
   },
 };
 
+// Sample 0: a report's preview window, opened by its button on the main form (BM_CLICK). The page
+// header prints the time the report was opened, so a retake always shows another time.
+const sampleReportShot = (name, button, title) => ({
+  out: `Tutorials/Samples/Images/Sample_0_${name}.png`,
+  setup: "smp-0",
+  once: true,
+  window: true,
+  take: (ctx) =>
+    sampleProgram(ctx, async (program) => {
+      const windows = await sampleWait(ctx.desktop, program.pid, `the button ${button}`, (ws) =>
+        buttonsOf(ws, button).length ? ws : null,
+      );
+      await postWindowMessage(ctx.desktop, buttonsOf(windows, button)[0].hwnd, BM_CLICK, 0, 0);
+      const report = await sampleWait(ctx.desktop, program.pid, `the report ${title}`, (ws) =>
+        ws.find((w) => w.depth === 0 && w.visible && w.title === title && w.rect[2] > w.rect[0]),
+      );
+      return sampleShot(await sampleWindowPicture(ctx, report.hwnd, `Sample 0 ${name}`, sampleFile(ctx, `0-${name}`)));
+    }),
+});
+
 const sampleProgramShots = [
   sampleFormShot("0", sampleOpened),
+  sampleReportShot("CountryReport", "Show Country Population Report (ADODB)", "Country Populate Preview"),
+  sampleReportShot("CustomReport", "Show Custom Recordset Report", "Custom Recordset Example"),
   sampleBoxShot("1", /^Hello world!/),
   sampleFormShot("1a", sampleOpened),
   sampleFormShot("1b", sampleOpened),

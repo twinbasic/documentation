@@ -72,6 +72,10 @@ The detail section of the country report holds labels, a check mark and a QR cod
 
 A name in an expression is a field of the recordset. An expression may also use the report's own values and the library's functions. The page footer holds `=Page & ' of ' & Pages`, which gives the page number, and the page header holds `="Printed: " & Now()`.
 
+![The first page of the country report in its preview window: a header "Country Population", then one row per country with its number, name, a check mark ticked for China and India, the population, the running sum and a QR code. The footer reads "Printed:" with a date and time, and "1 of 999". Below the page are buttons to go to the first, previous, next and last page, the page number, and the zoom.](Images/Sample_0_CountryReport.png){:width="468" height="697"}
+
+The footer of the first page reads `1 of 999`. [**Pages**](../../tB/Packages/VB/Report/#pages) starts at 999, and the report lowers it only once it has rendered enough pages to know the real count.
+
 The two running figures use the label's **DataFieldAggregate** property, set to `vbAggregateSum`. The report adds the expression's value to a total as it passes each record, so a label that sums `=1` counts the records. [Label](../../tB/Packages/VB/Label/#datafieldaggregate) describes the property, and [Report](../../tB/Packages/VB/Report/#recordset-binding) describes the binding. The text of a label with no **DataField** is fixed, such as `COUNTRY NAME` in the page header.
 
 ## The first data source: an ADODB recordset
@@ -160,6 +164,8 @@ End Class
 ```
 
 **GetFieldBinder** returns `Me` for every field name, so the same object answers all of them. The expression `=Country` in a label then reads the public property **Country** of the class, and `=GDP` reads **GDP**. The two properties return the entry at the current index, and **MoveNext** adds 1 to the index. The class is in the same `.twin` file as the report's class. `Sub New` of the class fills `Data` with an array of arrays, one `Array(name, value)` for each country, and `Report_Load` assigns the recordset with `Set Me.Recordset = New CustomRecordset`. The **GDP** property returns a [**Decimal**](../../tB/Core/Decimal), the exact decimal type that twinBASIC has.
+
+![The first page of the custom recordset report in its preview window: a header "Custom Recordset Report", then one row per country with its number, name, GDP in US dollars and the running sum, from the United States to Belgium.](Images/Sample_0_CustomReport.png){:width="468" height="697"}
 
 ### The sample's EOF stops one record early
 
