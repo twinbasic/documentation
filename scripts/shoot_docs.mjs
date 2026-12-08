@@ -2029,6 +2029,7 @@ const SETUPS = {
   "sample9-access": officeHostSetup(startSample9Access, prepareSample9Access, closingSample9Access),
   "sample5-excel": officeHostSetup(startSample5Excel, prepareOfficeHost, closingSample5Excel),
   "sample4-access": officeHostSetup(startSample4Access, prepareOfficeHost, closingSample4Access),
+  "sample3-excel": officeHostSetup(startSample3Excel, prepareOfficeHost, closingSample3Excel),
   sample2: { start: startSampleN(2), prepare: prepareSample },
   sample3: { start: startSampleN(3), prepare: prepareSample },
   sample4: { start: startSampleN(4), prepare: prepareSample },
@@ -9563,7 +9564,11 @@ async function sample5ComAddinsPicture(ctx) {
 async function closingSample5Excel(run) {
   let failure = null;
   try {
-    if (run.excel) await run.excel.close();
+    // a program ended by force is started again by Office on the user's desktop (lib/office.mjs, 8)
+    if (run.excel && (await run.excel.close()).forced)
+      failure = new Error(
+        "Excel did not quit and was ended by force: Office may have started it again on the user's desktop",
+      );
   } catch (e) {
     failure = e;
   }
@@ -9805,7 +9810,11 @@ async function sample4MenuPicture(ctx) {
 async function closingSample4Access(run) {
   let failure = null;
   try {
-    if (run.access) await run.access.close();
+    // a program ended by force may be started again by Office on the user's desktop (lib/office.mjs, 8)
+    if (run.access && (await run.access.close()).forced)
+      failure = new Error(
+        "Access did not quit and was ended by force: Office may have started it again on the user's desktop",
+      );
   } catch (e) {
     failure = e;
   }
@@ -9848,6 +9857,355 @@ const sample4AccessShots = [
 ].map(([name, take]) => ({
   out: `Tutorials/Samples/Images/Sample_4_${name}.png`,
   setup: "sample4-access",
+  once: true,
+  window: true,
+  take,
+}));
+
+// ---- Sample 3 called from Excel's VBA (setup sample3-excel; owner, 2026-12-08): the VBA
+// editor's References dialog with the library ticked and selected, the box TestMyLibrary shows,
+// and the Object Browser on the library's class. The sample, exported from the install unchanged,
+// is built for win64, which registers its class and its type library for the current user; the
+// DLL is then loaded from a copy at a fixed path under %TEMP% (both registrations pointed at it),
+// so that the Location the References dialog shows is the same in every run, and the start of
+// that path, through the Windows user name, is blurred (owner, as Sample 5's COM Add-ins dialog).
+//
+// Excel adds a reference or imports a module by automation only with "Trust access to the VBA
+// project object model" on (AccessVBOM; lib/vba.mjs, 2). The owner chose (2026-12-08) to switch
+// it on for the run: the whole of Excel's Security key is exported before and put back exactly as
+// it was (restoreKey), as the VBA editor's own settings are.
+
+const SAMPLE3_CLSID = "{EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01}";
+const SAMPLE3_COPY = path.join(process.env.TEMP ?? tmpdir(), "tbshots", "MyTestLibrary", "Build");
+const SAMPLE3_TRACES = /MyTestLibrary/i;
+const SC_MAXIMIZE = 0xf030;
+const SAMPLE3_FOLDER = (run) => path.join(run.work, "sample3");
+const EXCEL_SECURITY = "HKCU\\Software\\Microsoft\\Office\\16.0\\Excel\\Security";
+// the editor's window, in pixels at the desktop's 150%
+const SAMPLE3_VBE = [1500, 1000];
+// the module the page's section "Calling the class from VBA" shows, early bound
+const SAMPLE3_MODULE = [
+  'Attribute VB_Name = "Module1"',
+  "Sub TestMyLibrary()",
+  "    Dim testObject As New MyTestLibrary",
+  "    MsgBox testObject.MultiplyByTen(123456)",
+  "End Sub",
+  "",
+].join("\r\n");
+
+// Whether `key` is there, by reg, its arguments passed as such.
+const regExists = (key) =>
+  spawnSync("reg", ["query", key, "/reg:64"], { windowsHide: true, stdio: "ignore" }).status === 0;
+
+// The type library the build registered: the one TypeLib\{guid}\<version>\0\win64 key whose path
+// is the DLL `built` (the class's key names no type library). Its GUID, its version, and the key.
+function sample3TypeLib(built) {
+  const text = sampleRegistry(/^\[HKEY_CURRENT_USER\\Software\\Classes\\TypeLib\\/i)["64"];
+  const found = [];
+  for (const block of text.split(/\r?\n\r?\n/)) {
+    const [head, ...values] = block.split(/\r?\n/);
+    const key =
+      /^\[HKEY_CURRENT_USER\\Software\\Classes\\TypeLib\\(\{[^}]+\})\\([0-9a-f]+)\.([0-9a-f]+)\\0\\win64\]$/i.exec(
+        head,
+      );
+    if (!key) continue;
+    const value = values.find((v) => v.startsWith("@="));
+    if (value && JSON.parse(value.slice(2)).toLowerCase() === built.toLowerCase())
+      found.push({ guid: key[1], major: parseInt(key[2], 16), minor: parseInt(key[3], 16), win64: head.slice(1, -1) });
+  }
+  if (found.length !== 1) throw new Error(`${found.length} type libraries are registered at ${built}, not one`);
+  return found[0];
+}
+
+async function startSample3Excel(run) {
+  run.step = "open";
+  if (!findExcel64()) throw new Error("no 64-bit Excel: the pictures of Sample 3 called from Excel need it");
+  run.officeBefore = officeTraces(SAMPLE3_TRACES);
+  run.classesBefore = sampleRegistry(CLASSES_BUT_LOCAL);
+  // the class itself, not its ProgID: an earlier registration left the key
+  // MyTestLibraryProject.MyTestLibrary on this machine (2026-12-08), which restoreLostBlocks writes
+  // back if the unregistration removes it. Sample 5 has the same CLSID, and the setups take turns.
+  if (regExists(`HKCU\\Software\\Classes\\CLSID\\${SAMPLE3_CLSID}`))
+    throw new Error(`the class ${SAMPLE3_CLSID} is registered before the build`);
+  if (existsSync(SAMPLE3_COPY))
+    throw new Error(`${SAMPLE3_COPY} is there already: another run's, or one not cleaned up`);
+  run.vbaBefore = keySnapshot(VBA_SETTINGS);
+  run.securityBefore = keySnapshot(EXCEL_SECURITY);
+  const tree = run.lane.exportSample("Sample 3");
+  say(run.name, "building Sample 3 for win64 (registers its class and type library for the current user)");
+  const work = SAMPLE3_FOLDER(run);
+  mkdirSync(work, { recursive: true });
+  run.built = await buildTree({ src: tree, work, ide, arch: "win64" });
+  // the DLL loaded from a copy in a folder of a fixed name, so that the Location the References
+  // dialog shows is the same in every run (tbbuild's own output folder is numbered)
+  run.location = path.join(SAMPLE3_COPY, path.basename(run.built));
+  mkdirSync(SAMPLE3_COPY, { recursive: true });
+  run.copyDir = SAMPLE3_COPY;
+  copyFileSync(run.built, run.location);
+  run.typeLib = sample3TypeLib(run.built);
+  setRegDefault(`HKCU\\Software\\Classes\\CLSID\\${SAMPLE3_CLSID}\\InprocServer32`, run.location);
+  setRegDefault(run.typeLib.win64, run.location);
+  return { dialogs: [] };
+}
+
+// Excel with a new workbook whose VBA project references the library and holds Module1, and the
+// VBA editor shown; started for the first shot that needs it and kept for the others.
+async function sample3Excel(ctx) {
+  const { run } = ctx;
+  if (!run.excel) {
+    // AccessVBOM on, for this run only: put back in closingSample3Excel
+    const r = spawnSync(
+      "reg",
+      ["add", EXCEL_SECURITY, "/v", "AccessVBOM", "/t", "REG_DWORD", "/d", "1", "/f", "/reg:64"],
+      { windowsHide: true, stdio: "ignore" },
+    );
+    if (r.status !== 0) throw new Error("reg add of AccessVBOM failed");
+    run.excel = new OfficeSession({ desktop: ctx.desktop });
+    say(run.name, "starting Excel");
+    await run.excel.open("Excel");
+    const module = path.join(SAMPLE3_FOLDER(run), "Module1.bas");
+    writeFileSync(module, SAMPLE3_MODULE);
+    const { guid, major, minor } = run.typeLib;
+    const project = await run.excel.project({ references: [{ guid, major, minor }], modules: [module] });
+    const added = project.added[0];
+    say(
+      run.name,
+      `  the reference: ${added.name}, "${added.description}", ${added.path === run.location ? "the copy" : added.path}`,
+    );
+    if (added.path.toLowerCase() !== run.location.toLowerCase())
+      throw new Error("the reference is not to the copy of the DLL");
+    const [width, height] = SAMPLE3_VBE;
+    run.editor = await run.excel.vbe({ width, height });
+  }
+  return run.editor;
+}
+
+// The ink of a picture inside `box` ([left, top, right, bottom)): the first and last columns
+// that hold a dark pixel (text drawn black on the dialog's grey), or null.
+function inkColumns(picture, [l, t, r, b]) {
+  const { width, rgba } = picture;
+  const dark = (x) => {
+    for (let y = t; y < b; y++) {
+      const i = (y * width + x) * 4;
+      if (rgba[i + 3] > 0 && rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114 < 110) return true;
+    }
+    return false;
+  };
+  let start = l;
+  while (start < r && !dark(start)) start++;
+  if (start >= r) return null;
+  let end = r - 1;
+  while (end > start && !dark(end)) end--;
+  return { start, end };
+}
+
+// The References dialog as Tools > References opens it, the library ticked and selected, its
+// Location the path of the copy with the part through the user name blurred; Cancel closes it.
+// The Location is a Static window, so its text is the path itself and the font it draws in is its
+// own (WM_GETFONT): the blur's width is the width GDI gives the path's start in that font. That
+// the label draws the path from its left edge is proved by the picture: its ink starts at the
+// label's left (within LOCATION_SLACK pixels) and runs the path's width, or to the label's right
+// edge where the label cuts it off (it does: the path is wider than the label).
+async function sample3ReferencesPicture(ctx) {
+  await sample3Excel(ctx);
+  const { run } = ctx;
+  await run.excel.command("Tools", "References...");
+  const dialog = await sampleWait(ctx.desktop, run.excel.pid, "the References dialog", (ws) =>
+    ws.find((w) => w.depth === 0 && w.visible && w.class === "#32770" && w.title.startsWith("References")),
+  );
+  try {
+    const kids = childrenOf(await desktopWindows(ctx.desktop, { children: true }), dialog.hwnd);
+    // the group box below the list carries the name of the selected reference
+    if (!kids.some((w) => w.class === "Button" && w.title === "MyTestLibrary project"))
+      throw new Error("the References dialog does not show MyTestLibrary project selected");
+    const location = kids.find((w) => w.class === "Static" && w.title.toLowerCase() === run.location.toLowerCase());
+    if (!location) throw new Error("the References dialog's Location is not the copy of the DLL");
+    const prefix = userPrefix(location.title, USER);
+    const p = await sampleWindowPicture(ctx, dialog.hwnd, "References", sampleFile(ctx, "3-references"), {
+      blurring: prefix ? [location.title] : [],
+    });
+    if (!prefix) return sampleShot(p);
+    const { widths, dpi } = await run.excel.textWidths(location.hwnd, [location.title, prefix]);
+    if (dpi !== p.dpi) throw new Error(`the dialog's DPI is ${dpi} to GDI and ${p.dpi} to the capture`);
+    // the label in the picture's pixels: the window's place, then its frame's
+    const [ox, oy] = [dialog.rect[0] + p.frame[0], dialog.rect[1] + p.frame[1]];
+    const label = [location.rect[0] - ox, location.rect[1] - oy, location.rect[2] - ox, location.rect[3] - oy];
+    const ink = inkColumns(p.picture, label);
+    const shown = Math.min(widths[0], label[2] - label[0]);
+    if (
+      !ink ||
+      Math.abs(ink.start - label[0]) > LOCATION_SLACK ||
+      Math.abs(ink.end + 1 - (label[0] + shown)) > LOCATION_SLACK
+    )
+      throw new Error(
+        `the Location's ink ${ink ? `runs from column ${ink.start} to ${ink.end}` : "is not there"}, where the path drawn from the label's left (${label[0]}) would run ${shown} pixels`,
+      );
+    say(
+      run.name,
+      `  the Location: ink ${ink.start} to ${ink.end}, the path ${widths[0]} pixels, its start ${widths[1]}`,
+    );
+    const pad = Math.round(3 * (p.dpi / 96));
+    blurRect(p.picture, [label[0] - pad, label[1] - pad, label[0] + widths[1] + 1, label[3] + pad]);
+    say(run.name, `  the Location's first ${prefix.length} characters, through the user name, blurred`);
+    return { ...sampleShot(p), blurred: true };
+  } finally {
+    await postWindowMessage(ctx.desktop, dialog.hwnd, WM_CLOSE);
+  }
+}
+
+// The box TestMyLibrary shows, closed again once it is taken.
+async function sample3BoxPicture(ctx) {
+  await sample3Excel(ctx);
+  await ctx.run.excel.runMacro("TestMyLibrary");
+  const text = /^1234560$/;
+  const windows = await sampleWait(ctx.desktop, ctx.run.excel.pid, "the box of TestMyLibrary", (ws) =>
+    messageBoxOf(ws, text) ? ws : null,
+  );
+  const box = messageBoxOf(windows, text);
+  try {
+    return await boxShot(ctx, box, "Sample 3's box", sampleFile(ctx, "3-box"));
+  } finally {
+    await postWindowMessage(ctx.desktop, box.hwnd, WM_CLOSE);
+  }
+}
+
+// The Object Browser, maximized in the editor, on the class MyTestLibrary and its member
+// MultiplyByTen, whose declaration the details pane shows. Its library box and lists are
+// owner-drawn and keep no strings, so UI Automation sees no item in them: the browser is opened
+// as a person opens it on a word of the code, MultiplyByTen selected in Module1 and View >
+// Definition, which for a member of a referenced library shows it in the Object Browser. The
+// member's list is given the focus, so that no caret blinks in the search box.
+async function sample3BrowserPicture(ctx) {
+  await sample3Excel(ctx);
+  const { run } = ctx;
+  await run.excel.codeSelect("Module1", "MultiplyByTen");
+  await run.excel.command("View", "Definition");
+  // its MDI window, maximized as its Maximize button does (the VBA object's WindowState leaves it
+  // as it is), once the browser's area has grown to the editor's
+  const mdi = await sampleWait(ctx.desktop, run.excel.pid, "the Object Browser", (ws) =>
+    ws.find((w) => w.visible && w.class === "DockingView" && w.title === "Object Browser"),
+  );
+  const before = mdi.rect[2] - mdi.rect[0];
+  await postWindowMessage(ctx.desktop, mdi.hwnd, WM_SYSCOMMAND, SC_MAXIMIZE, 0);
+  await sampleWait(ctx.desktop, run.excel.pid, "the Object Browser maximized", (ws) =>
+    ws.find(
+      (w) => w.visible && w.class === "VbaWindow" && w.title === "Object Browser" && w.rect[2] - w.rect[0] > before,
+    ),
+  );
+  // its parts found after the maximizing, by kind and place
+  const now = (await desktopWindows(ctx.desktop, { children: true })).filter((w) => w.pid === run.excel.pid);
+  const browser = now.find((w) => w.visible && w.class === "VbaWindow" && w.title === "Object Browser");
+  if (!browser) throw new Error("the Object Browser went after it was maximized");
+  // desktopWindows lists every child of a top-level window at depth 1: the browser's own are those
+  // inside its rectangle
+  const [bl, bt, br, bb] = browser.rect;
+  const under = now.filter(
+    (w) =>
+      w.visible &&
+      w.depth > 0 &&
+      w !== browser &&
+      w.rect[0] >= bl &&
+      w.rect[1] >= bt &&
+      w.rect[2] <= br &&
+      w.rect[3] <= bb,
+  );
+  // the classes' list on the left, the members' on the right
+  const [, members] = under.filter((w) => w.class === "ListBox").sort((a, b) => a.rect[0] - b.rect[0]);
+  const details = under.find((w) => /^RichEdit/.test(w.class));
+  if (!members || !details)
+    throw new Error(`the Object Browser's parts are not all there: ${under.map((w) => w.class).join(", ")}`);
+  await run.excel.focus(members.hwnd);
+  let text = "";
+  const shown = await waitFor(
+    null,
+    async () => {
+      text = await run.excel.text(details.hwnd);
+      return /Function MultiplyByTen\(/.test(text) && /Member of MyTestLibraryProject\.MyTestLibrary/.test(text);
+    },
+    { timeout: 10000, interval: 250 },
+  );
+  if (!shown) throw new Error(`the details pane does not show MultiplyByTen: ${JSON.stringify(text)}`);
+  say(run.name, `  the details pane: ${JSON.stringify(text.replace(/\s+/g, " ").trim())}`);
+  return sampleShot(await sampleWindowPicture(ctx, run.editor.hwnd, "Object Browser", sampleFile(ctx, "3-browser")));
+}
+
+// Before the setup's desktop goes back: Excel quit, Sample 3 unregistered, the copy removed, and
+// the registry put back and compared with what it was.
+async function closingSample3Excel(run) {
+  let failure = null;
+  try {
+    // a program ended by force is started again by Office on the user's desktop (lib/office.mjs, 8)
+    if (run.excel && (await run.excel.close()).forced)
+      failure = new Error(
+        "Excel did not quit and was ended by force: Office may have started it again on the user's desktop",
+      );
+  } catch (e) {
+    failure = e;
+  }
+  try {
+    if (run.built) say(run.name, `regsvr32 /u exited ${await unregisterBuilt(run.built, run.hostDesktop)}`);
+  } catch (e) {
+    failure ??= e;
+  }
+  for (const [key, before, what] of [
+    [EXCEL_SECURITY, run.securityBefore, "Excel's Security key (AccessVBOM)"],
+    [VBA_SETTINGS, run.vbaBefore, "the VBA editor's settings"],
+  ]) {
+    try {
+      if (before !== undefined) say(run.name, `${what} ${restoreKey(key, before) ? "put back" : "unchanged"}`);
+    } catch (e) {
+      failure ??= e;
+    }
+  }
+  // the copy, and the folders above it that the setup made; a failure here (a program still holding
+  // the DLL) is reported, and the registry is put back all the same
+  try {
+    if (run.copyDir) {
+      rmSync(run.copyDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+      const temp = process.env.TEMP ?? tmpdir();
+      for (
+        let dir = path.dirname(run.copyDir);
+        dir.length > temp.length && dir.startsWith(temp);
+        dir = path.dirname(dir)
+      ) {
+        try {
+          rmdirSync(dir);
+        } catch {
+          break;
+        }
+      }
+    }
+  } catch (e) {
+    failure ??= e;
+  }
+  if (run.officeBefore) {
+    const removed = removeNewTraces(SAMPLE3_TRACES, run.officeBefore);
+    say(run.name, `Office's own entries about the library, deleted: ${removed.length ? removed.join("; ") : "none"}`);
+    const now = officeTraces(SAMPLE3_TRACES);
+    const lost = [...run.officeBefore].filter((t) => !now.has(t));
+    const left = [...now].filter((t) => !run.officeBefore.has(t));
+    if (lost.length || left.length)
+      failure ??= new Error(
+        `Office's keys about the library are not as they were: lost ${lost.join("; ")}; left ${left.join("; ")}`,
+      );
+  }
+  if (run.classesBefore) {
+    const restored = restoreLostBlocks(run.classesBefore, sampleRegistry(CLASSES_BUT_LOCAL));
+    if (restored.length) say(run.name, `HKCU\\Software\\Classes, written back: ${restored.join("; ")}`);
+    const diff = registryDiff(run.classesBefore, sampleRegistry(CLASSES_BUT_LOCAL));
+    say(run.name, `HKCU\\Software\\Classes, before against after: ${diff.length} lines differ`);
+    if (diff.length) failure ??= new Error(`HKCU\\Software\\Classes is not as it was: ${diff.slice(0, 20).join("; ")}`);
+  }
+  if (failure) throw failure;
+}
+
+const sample3ExcelShots = [
+  ["References", sample3ReferencesPicture],
+  ["MessageBox", sample3BoxPicture],
+  ["ObjectBrowser", sample3BrowserPicture],
+].map(([name, take]) => ({
+  out: `Tutorials/Samples/Images/Sample_3_${name}.png`,
+  setup: "sample3-excel",
   once: true,
   window: true,
   take,
@@ -12854,15 +13212,23 @@ async function activated(desktop, hwnd, name) {
 
 // One capture of a window, as `captureWindow` writes it to `file`, once two in a row are equal
 // (a window being drawn can differ from one to the next); refused when a text of the window
-// holds the user name. With `active`, the window is made active first, and again whenever a
-// capture finds its caption drawn inactive.
-async function stableWindow(desktop, hwnd, name, file, flags = 2, { active = false, once = false } = {}) {
+// holds the user name, but for the texts `blurring` names, which the caller blurs in the picture
+// and proves where (lib/shot-blur.mjs). With `active`, the window is made active first, and again
+// whenever a capture finds its caption drawn inactive.
+async function stableWindow(
+  desktop,
+  hwnd,
+  name,
+  file,
+  flags = 2,
+  { active = false, once = false, blurring = [] } = {},
+) {
   let last = null;
   if (active) await activated(desktop, hwnd, name);
   for (let i = 0; i < 8; i++) {
     const info = await captureWindow(desktop, hwnd, file, { flags });
     refuseRoot(info.texts.join("\n"), name, "the window");
-    const named = info.texts.find((t) => t.toLowerCase().includes(USER.toLowerCase()));
+    const named = info.texts.find((t) => t.toLowerCase().includes(USER.toLowerCase()) && !blurring.includes(t));
     if (named !== undefined)
       throw new Error(`the window of ${name} shows the Windows user name in ${JSON.stringify(named)}`);
     if (active && !info.active) {
@@ -13723,14 +14089,14 @@ async function boxShot(ctx, box, name, file) {
 // not DPI aware (a message box of Sample 1 or 17) is drawn by PrintWindow at 96 DPI in the top
 // left of a bitmap the size of the window on a display at 150%, the desktop scaling it only when
 // it shows it: the picture is that corner, the frame scaled down the same way.
-async function sampleWindowPicture(ctx, hwnd, name, file, { desktop = ctx.desktop, once = false } = {}) {
+async function sampleWindowPicture(ctx, hwnd, name, file, { desktop = ctx.desktop, once = false, blurring = [] } = {}) {
   let last = null;
   for (let i = 0; i < 30; i++) {
     // the frame drawn as the active window's, as a window the user is working in has it
     await postWindowMessage(desktop, hwnd, WM_NCACTIVATE, 1, 0);
     // one capture at a time: the caption of a window on this desktop goes active and inactive of
     // its own accord, so the captures that must be equal are the active ones, not necessarily in a row
-    const { info, picture } = await stableWindow(desktop, hwnd, name, file, 2, { once: true });
+    const { info, picture } = await stableWindow(desktop, hwnd, name, file, 2, { once: true, blurring });
     if (!info.active) {
       await activateWindow(desktop, hwnd);
       continue;
@@ -18649,6 +19015,7 @@ const SHOTS = [
   sample9AccessShot,
   ...sample5ExcelShots,
   ...sample4AccessShots,
+  ...sample3ExcelShots,
   featureMapShot,
   tourShot,
   ...codeChapterShots,
@@ -18767,6 +19134,7 @@ const JOB_SECONDS = {
   "sample9-access": 90,
   "sample5-excel": 90,
   "sample4-access": 90,
+  "sample3-excel": 90,
   sample2: 20,
   sample3: 20,
   sample4: 20,

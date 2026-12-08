@@ -83,17 +83,40 @@ export function restoreRegistry(before) {
   }
 }
 
+// The names of the values a block of a .reg export sets, as the export writes them (`@` for the
+// default value, else the quoted name); a line that carries on a value's data starts otherwise.
+const valueNames = (block) =>
+  block
+    .split(/\r?\n/)
+    .slice(1)
+    .map((l) => /^(@|"(?:[^"\\]|\\.)*")=/.exec(l)?.[1])
+    .filter(Boolean);
+
 /**
  * Writes back the blocks of `before` (a sampleRegistry() result) that `after` lacks or holds
- * otherwise, and only those: a key the unregistration removed that was there before the build.
+ * otherwise, and only those: a key the unregistration removed that was there before the build,
+ * or one a program changed. A value the key has gained is deleted (`"name"=-`, `@=-`), since an
+ * import adds values and never removes one: the VBA editor's References dialog wrote a default
+ * value into a type library's version key that had none (Sample 3 in Excel, 2026-12-08).
  * Returns their headers.
  */
 export function restoreLostBlocks(before, after) {
   const restored = [];
   const blocks = {};
   for (const view of ["64", "32"]) {
-    const now = new Set(after[view].split(/\r?\n\r?\n/));
-    blocks[view] = before[view].split(/\r?\n\r?\n/).filter((b) => b && !now.has(b));
+    const afterBlocks = after[view].split(/\r?\n\r?\n/);
+    const now = new Set(afterBlocks);
+    const byHead = new Map(afterBlocks.map((b) => [b.split(/\r?\n/)[0], b]));
+    blocks[view] = before[view]
+      .split(/\r?\n\r?\n/)
+      .filter((b) => b && !now.has(b))
+      .map((b) => {
+        const changed = byHead.get(b.split(/\r?\n/)[0]);
+        if (!changed) return b;
+        const kept = new Set(valueNames(b));
+        const gained = valueNames(changed).filter((n) => !kept.has(n));
+        return gained.length ? `${b}\r\n${gained.map((n) => `${n}=-`).join("\r\n")}` : b;
+      });
     restored.push(...blocks[view].map((b) => `${view}-bit ${b.split(/\r?\n/)[0]}`));
   }
   restoreRegistry({ 64: blocks["64"].join("\r\n\r\n"), 32: blocks["32"].join("\r\n\r\n") });
