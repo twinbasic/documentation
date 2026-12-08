@@ -132,6 +132,24 @@ Each names the sample, the file, what goes wrong, and the state of its pull requ
   write it. Branch `sample24-factory`, filed as twinbasic/samples#14.
 - **Sample 25**: `.cur` is registered as a file type, and `DecodeIco` refuses it. Branch `sample25-cur`, filed as twinbasic/samples#15.
 
+### The README
+
+The repository's `README.md` (one file, at its root) is corrected where it differs from the
+samples (owner, 2026-12-08: in the per-sample branches). Each change is one line of the README,
+committed on its own after the branch's fix:
+
+- **Samples 1a and 1b**: the folders in Documents gain `tbMarkdownDemo`, which the fix of
+  Form 4 makes. Both branches change the line identically, so they merge in either order. On
+  `sample1a-browser-form` and `sample1b-browser-form`; not pushed yet.
+- **Sample 8**: the FileProps package is the project's own embedded copy, not a reference. On
+  `sample8-cancel`; not pushed yet.
+- **Sample 9**: the entry links `VBA-Host.md`, and the WebView2 user data folder tutorial. On
+  `sample9-vba-host`; not pushed yet.
+- **Sample 15**: an earlier version of Global Search, not the source of the add-in shipped since
+  BETA 1049. Branch `sample15-readme`, not filed.
+- **Sample 27**: the project embeds Tim Hall's VBA-JSON library as the package `VBA_JSON`.
+  Branch `sample27-readme`, not filed.
+
 ## Not the sample's
 
 - **Sample 27**, `AddFileUI` returns an empty string on cancel instead of raising the error the
