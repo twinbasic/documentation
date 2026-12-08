@@ -70,7 +70,7 @@ Syntax: *editors*.**Open** *Path* [, *LineNumber* ] [, *ColumnNumber* ] [, *Opti
 *Designer*
 : *optional* A designer of the addin's own to open in a new tab, for no file. **As** [**Designer**](Designer). With it, *Path* and the other arguments are not used: the IDE opens a tab named *(unnamed)* and calls the designer's [**OnAttached**](Designer#onattached) and [**OnActivated**](Designer#onactivated), and no [**OnFileDataChanged**](Designer#onfiledatachanged). **Open** returns before **OnAttached** is called. The designer's [**DesignerHost.GetURI**](DesignerHost#geturi) is an empty string, and its [**Caption**](DesignerHost#caption) names the tab. After a restart of the compiler the tab shows *Sorry, unable to recover this document*.
 
-Sample 26 opens its comparisons this way:
+[Sample 26](../../../Tutorials/Samples/Diff-Compare-Addin) opens its comparisons this way:
 
 ```tb inert=pseudo
 Host.ActiveEditors.Open "", Designer:=New DiffCompareDesigner(Me, OriginalPath, ModifiedPath)

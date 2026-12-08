@@ -2,7 +2,7 @@
 title: Hosting local web assets
 parent: CEF
 grand_parent: Tutorials
-nav_order: 5
+nav_order: 4
 permalink: /Tutorials/CEF/Hosting-Local-Web-Assets
 ---
 
@@ -10,7 +10,7 @@ permalink: /Tutorials/CEF/Hosting-Local-Web-Assets
 
 A [**CefBrowser**](../../tB/Packages/CEF/CefBrowser/) control can serve HTML, JavaScript, CSS, and any other assets straight from a folder on disk --- no embedded HTTP server required. Chromium's [**SetVirtualHostNameToFolderMapping**](../../tB/Packages/CEF/CefBrowser/#setvirtualhostnametofoldermapping) routes a virtual `https://` hostname to a local folder so that resources behave as if they came from a real origin: same-origin `fetch`, Content Security Policy, service workers, and so on all work as expected.
 
-This tutorial demonstrates the pattern used by *Sample 1b --- Chromium Embedded Framework Examples* (forms *Example 2*, *Example 3*, *Example 4*).
+This tutorial demonstrates the pattern used by *[Sample 1b --- Chromium Embedded Framework Examples](../Samples/CEF-Examples)* (forms *Example 2*, *Example 3*, *Example 4*).
 
 ## The three-step pattern
 
@@ -136,5 +136,5 @@ The browser keeps cached assets until a hard reload, so a navigation that hits t
 ## Where next
 
 - [JavaScript interop](JavaScript-Interop) -- how a hosted page exchanges values and method calls with the BASIC application.
-- [Driving Monaco from twinBASIC](Driving-Monaco) -- a full case study built on top of this pattern.
+- [The Monaco editor form of Sample 1b](../Samples/CEF-Examples#the-monaco-editor-form) -- a full case study built on top of this pattern.
 - [SetVirtualHostNameToFolderMapping](../../tB/Packages/CEF/CefBrowser/#setvirtualhostnametofoldermapping) -- full reference.

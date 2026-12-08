@@ -63,7 +63,7 @@ Private Class HexDesigner
 End Class
 ```
 
-A `.bin` file opens in the designer when it is double-clicked in the **Project Explorer**, and every other file offers it in the **Project Explorer**'s **Open with** submenu. Samples 24, 25 and 27 are designers: the [Hex Editor](../../IDE/AddIns/HexEditor), the [ICO Designer](../../IDE/AddIns/IcoEditor) and the [Data Explorer](../../IDE/AddIns/DataExplorer).
+A `.bin` file opens in the designer when it is double-clicked in the **Project Explorer**, and every other file offers it in the **Project Explorer**'s **Open with** submenu. Samples [24](../../../Tutorials/Samples/Hex-Editor-Addin), [25](../../../Tutorials/Samples/ICO-Editor-Addin) and [27](../../../Tutorials/Samples/Data-Explorer-Addin) are designers: the [Hex Editor](../../IDE/AddIns/HexEditor), the [ICO Designer](../../IDE/AddIns/IcoEditor) and the [Data Explorer](../../IDE/AddIns/DataExplorer).
 
 * TOC
 {:toc}

@@ -206,7 +206,7 @@ parts:
     no_heading_shift: true
 
   - title: Tutorials
-    subtitle: The foundations, then worked code examples for Arrays, CEF, WebView2, and CustomControls
+    subtitle: The foundations, worked code examples for Arrays, CEF, WebView2, and CustomControls, then a tour of every sample project
     landing_page: /Tutorials/
     outline_closed: true
     # DONE
@@ -249,6 +249,12 @@ parts:
         outline_closed: true
       - title: WebView2
         page: /Tutorials/WebView2/
+        no_outline_entry: true
+        no_heading_shift: true
+        outline_closed: true
+      - title: Samples
+        subtitle: The sample projects that ship with the IDE
+        page: /Tutorials/Samples/
         no_outline_entry: true
         no_heading_shift: true
         outline_closed: true

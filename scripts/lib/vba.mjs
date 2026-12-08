@@ -53,7 +53,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { desktopWindows, killTree, launchOnDesktop, sleep } from "./tb-ide.mjs";
+import { desktopWindows, killTree, launchOnDesktop, postWindowMessage, sleep } from "./tb-ide.mjs";
 import { decodeAnsi, encodeAnsi, splitLines } from "./vb6.mjs";
 
 export const NO_VBA64 =
@@ -67,6 +67,7 @@ const LOG_FILE = "driver.log";
 const JOB_FILE = "job.txt";
 const QUIT_FILE = "quit.txt";
 const RESULT_FILE = "result.txt";
+const SPEC_FILE = "job.json";
 
 // The machine field of a PE file's header: 0x8664 for x64.
 function peMachine(file) {
@@ -95,7 +96,16 @@ const regDefault = (key) => {
  * as the registry gives it, when that file is an x64 program.
  */
 export function findAccess64() {
-  const clsid = regDefault("HKCR\\Access.Application\\CLSID");
+  return findOffice64("Access.Application");
+}
+
+/**
+ * The 64-bit program that automation starts for the ProgID `progId` (an Office program's, such
+ * as Excel.Application), or null: its local server as the registry gives it, when that file is
+ * an x64 program.
+ */
+export function findOffice64(progId) {
+  const clsid = regDefault(`HKCR\\${progId}\\CLSID`);
   if (!clsid) return null;
   const server = regDefault(`HKCR\\CLSID\\${clsid}\\LocalServer32`);
   // The path may be quoted, or not though it has spaces, and may be followed by switches.
@@ -134,11 +144,34 @@ try {
     L "job $job"
     $result = 'ran'
     $comp = $null
+    $specFile = Join-Path $job '${SPEC_FILE}'
+    $spec = $null
+    if (Test-Path -LiteralPath $specFile) { $spec = Get-Content -LiteralPath $specFile -Raw | ConvertFrom-Json }
     try {
-      $app.NewCurrentDatabase((Join-Path $job 'Probe.accdb'))
-      $comp = $app.VBE.ActiveVBProject.VBComponents.Import((Join-Path $job '${VBA_MODULE}'))
-      $app.Run('Main')
+      if ($spec) {
+        # A job of a database named by the caller (7): made, or opened as it is.
+        $app.AutomationSecurity = [int]$spec.security
+        $app.Visible = [bool]$spec.visible
+        if ($spec.mode -eq 'new') {
+          $app.NewCurrentDatabase([string]$spec.database)
+        } else {
+          $app.OpenCurrentDatabase([string]$spec.database)
+        }
+        foreach ($m in @($spec.modules)) { [void]$app.VBE.ActiveVBProject.VBComponents.Import((Join-Path $job $m)) }
+        # Saved now: an unsaved module makes Access ask for its name when a form with code is opened.
+        foreach ($s in @($spec.save)) { $app.DoCmd.Save(5, [string]$s) }
+        $a = @($spec.args)
+        if ($a.Count -eq 1) { $arg = [string]$a[0]; $ret = $app.Run([string]$spec.procedure, [ref]$arg) } else { $ret = $app.Run([string]$spec.procedure) }
+        L "returned $ret"
+      } else {
+        $app.AutomationSecurity = 1
+        $app.NewCurrentDatabase((Join-Path $job 'Probe.accdb'))
+        $comp = $app.VBE.ActiveVBProject.VBComponents.Import((Join-Path $job '${VBA_MODULE}'))
+        $app.Run('Main')
+      }
     } catch { $result = "run: $(Msg $_)" }
+    # The modules to keep are saved, even after a failure: unsaved, Access asks for their names as it closes.
+    if ($spec) { foreach ($s in @($spec.save)) { try { $app.DoCmd.Save(5, [string]$s) } catch { $result = "$result; save: $(Msg $_)" } } }
     # A module left in the database makes Access ask whether to save it as the database closes.
     try { if ($comp) { $app.VBE.ActiveVBProject.VBComponents.Remove($comp) } } catch { $result = "$result; remove: $(Msg $_)" }
     try { $app.CloseCurrentDatabase() } catch { $result = "$result; close: $(Msg $_)" }
@@ -177,7 +210,7 @@ async function accessBoxes(desktop, pid) {
     for (let j = i + 1; j < w.length && w[j].depth === 1; j++) {
       if (w[j].class === "Static" && w[j].title) texts.push(w[j].title);
     }
-    boxes.push({ title: w[i].title, text: texts.join(" ").replace(/\s+/g, " ").trim() });
+    boxes.push({ hwnd: w[i].hwnd, title: w[i].title, text: texts.join(" ").replace(/\s+/g, " ").trim() });
   }
   return boxes;
 }
@@ -188,11 +221,15 @@ async function accessBoxes(desktop, pid) {
  * but what the launcher's lease ends with it.
  */
 export class VbaSession {
-  constructor({ pollMs = 1000 } = {}) {
+  constructor({ pollMs = 1000, desktop = null } = {}) {
     this.pollMs = pollMs;
+    // a desktop the caller leased: Access goes on it, and the session leases none of its own
+    this.desktop = desktop;
     this.run = null;
     this.dir = null;
     this.jobs = 0;
+    this.lastLog = null;
+    this.dismissed = [];
   }
 
   get accessPid() {
@@ -209,6 +246,7 @@ export class VbaSession {
       exe: POWERSHELL,
       args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(DRIVER, "utf16le").toString("base64")],
       tag: "errors vba64",
+      desktop: this.desktop ?? undefined,
       env: { ...process.env, ERRORS_VBA_DIR: this.dir },
     });
     this.exited = false;
@@ -243,6 +281,7 @@ export class VbaSession {
       run.launcher.kill();
       await run.finished;
     }
+    this.lastLog = this.log;
     rmSync(this.dir, { recursive: true, force: true });
   }
 
@@ -259,15 +298,69 @@ export class VbaSession {
    *   `result` the driver's word on the job, null when Access was lost
    */
   async runModule(dir, moduleText, { timeoutMs = 120000 } = {}) {
-    if (this.run && this.exited) await this.stop(false);
-    if (!this.run) await this.start();
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, VBA_MODULE), encodeAnsi(moduleText));
+    return this.#job(dir, timeoutMs);
+  }
+
+  /**
+   * Runs a job on a database at a path the caller names (7), in folder `dir`, whose out.txt the
+   * procedure may write: `mode` "new" makes the database at `database`, imports `modules`
+   * ({fileName: text}), runs `procedure`, then saves the modules named in `save`; "open" opens
+   * the existing database as it is. `security` is Access's AutomationSecurity: 1 low (macros
+   * run), 2 by the user interface (a file is trusted or its code is disabled), 3 forced off.
+   * The procedure is given the path of `dir`'s out.txt.
+   *
+   * @returns {Promise<{lines: string[], boxes: {title: string, text: string}[], timedOut: boolean, result: string|null}>}
+   */
+  async runDatabase(
+    dir,
+    {
+      mode,
+      database,
+      modules = {},
+      procedure,
+      save = [],
+      security = 2,
+      visible = true,
+      timeoutMs = 180000,
+      dismiss = null,
+    },
+  ) {
+    mkdirSync(dir, { recursive: true });
+    for (const [name, text] of Object.entries(modules)) writeFileSync(path.join(dir, name), encodeAnsi(text));
+    const spec = {
+      mode,
+      database,
+      modules: Object.keys(modules),
+      procedure,
+      args: [path.join(dir, VBA_OUT)],
+      save,
+      security,
+      visible,
+    };
+    writeFileSync(path.join(dir, SPEC_FILE), JSON.stringify(spec));
+    return this.#job(dir, timeoutMs, dismiss);
+  }
+
+  /** The text of the driver's log, for a report. */
+  get log() {
+    try {
+      return readFileSync(path.join(this.dir, LOG_FILE), "utf8");
+    } catch {
+      return this.lastLog ?? "";
+    }
+  }
+
+  async #job(dir, timeoutMs, dismiss = null) {
+    if (this.run && this.exited) await this.stop(false);
+    if (!this.run) await this.start();
     const jobTmp = path.join(this.dir, `job-${++this.jobs}.tmp`);
     writeFileSync(jobTmp, dir);
     renameSync(jobTmp, path.join(this.dir, JOB_FILE));
     const resultFile = path.join(dir, RESULT_FILE);
     const boxes = [];
+    this.dismissed = [];
     const start = Date.now();
     let timedOut = false;
     let lost = false;
@@ -290,6 +383,19 @@ export class VbaSession {
         seen = await accessBoxes(this.run.desktop, pid);
       } catch {
         // the desktop is listed again at the next poll
+      }
+      // A box whose text `dismiss` matches is a program's own message, not a stuck VBE: it is
+      // answered (closed) and recorded, and the job goes on.
+      if (dismiss) {
+        for (const b of seen.filter((x) => dismiss.test(x.text))) {
+          this.dismissed.push({ title: b.title, text: b.text });
+          try {
+            await postWindowMessage(this.run.desktop, b.hwnd, 0x10);
+          } catch {
+            // it is posted again at the next poll
+          }
+        }
+        seen = seen.filter((x) => !dismiss.test(x.text));
       }
       // Run does not return after a compile error's box is answered: the VBE stays in break
       // mode, waiting for a person. So a box ends this Access, and the next job starts one,

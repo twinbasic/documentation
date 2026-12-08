@@ -15,7 +15,7 @@ This tutorial explains how a CustomControl draws itself, in its **ICustomControl
 This is by far the most important method of a CustomControl.  It tells the form engine exactly how you want it to render your control. See the [`ICustomControl.Paint`](../../tB/Packages/CustomControls/Framework/ICustomControl#paint) reference for the host-side contract.
 
 > [!TIP]
-> It is highly advisable to look at and experiment with the sample project provided with twinBASIC before trying to implement your own CustomControl.
+> It is highly advisable to look at and experiment with the [sample project](../Samples/CustomControls) provided with twinBASIC before trying to implement your own CustomControl.
 
 ```tb hidden concat_group=paint-a-line
 ' Context for the OnPaint sample below: the rest of a minimal control, as

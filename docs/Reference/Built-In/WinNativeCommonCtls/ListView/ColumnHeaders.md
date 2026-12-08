@@ -62,7 +62,7 @@ Syntax: *object*.**Add** ( [ *Index* ] [, *Key* ] [, *Text* ] [, *Width* ] [, *A
 : *optional* A **String** giving the column header label.
 
 *Width*
-: *optional* A **Variant** giving the column's pixel width. When omitted, defaults to 96 pixels (scaled).
+: *optional* A **Variant** giving the column's width, in the container's scale units (twips on a form whose **ScaleMode** is the default). When omitted, defaults to 96 pixels (scaled).
 
 *Alignment*
 : *optional* A member of [**ListColumnAlignmentConstants**](ColumnHeader#listcolumnalignmentconstants). Default: **lvwColumnLeft**. Attempting to add a non-left-aligned column at position `1` raises run-time error 5.

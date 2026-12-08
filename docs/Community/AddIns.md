@@ -43,4 +43,4 @@ These add-ins are published only as attachments to a thread in the **show-and-te
 
 To share an add-in, add it to this page: [Authoring](../Documentation/Development/Authoring) describes how to change a page of this documentation.
 
-To write one, start from Sample 10, the card **twinBASIC IDE Addin** in the **Samples** section of the **New / Open Project** dialog. See [Samples](../tB/IDE/Starting/Samples) and the [tbIDE package](../tB/Packages/tbIDE/).
+To write one, start from [Sample 10](../Tutorials/Samples/IDE-Addin), the card **twinBASIC IDE Addin** in the **Samples** section of the **New / Open Project** dialog. Its source is also in the [twinbasic/samples repository](https://github.com/twinbasic/samples/tree/main/Sample%2010.%20%20%20%20twinBASIC%20IDE%20Addin). See [Samples](../tB/IDE/Starting/Samples) and the [tbIDE package](../tB/Packages/tbIDE/).

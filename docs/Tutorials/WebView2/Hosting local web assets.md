@@ -2,7 +2,7 @@
 title: Hosting local web assets
 parent: WebView2
 grand_parent: Tutorials
-nav_order: 5
+nav_order: 4
 permalink: /Tutorials/WebView2/Hosting-Local-Web-Assets
 ---
 
@@ -10,7 +10,7 @@ permalink: /Tutorials/WebView2/Hosting-Local-Web-Assets
 
 A [**WebView2**](../../tB/Packages/WebView2/WebView2/) control can serve HTML, JavaScript, CSS, and any other assets straight from a folder on disk --- no embedded HTTP server required. Edge's [**SetVirtualHostNameToFolderMapping**](../../tB/Packages/WebView2/WebView2/#setvirtualhostnametofoldermapping) routes a virtual `https://` hostname to a local folder so that resources behave as if they came from a real origin: same-origin `fetch`, Content Security Policy, service workers, and so on all work as expected.
 
-This tutorial demonstrates the pattern used by *Sample 1a --- WebView2 Examples* (forms *Example 2*, *Example 3*, *Example 4*).
+This tutorial demonstrates the pattern used by *[Sample 1a --- WebView2 Examples](../Samples/WebView2-Examples)* (forms *Example 2*, *Example 3*, *Example 4*).
 
 ## The three-step pattern
 
@@ -124,5 +124,5 @@ Once deployed, the application can launch DevTools ([**OpenDevToolsWindow**](../
 ## Where next
 
 - [JavaScript interop](JavaScript-Interop) -- how a hosted page exchanges values and method calls with the BASIC application.
-- [Driving Monaco from twinBASIC](Driving-Monaco) -- a full case study built on top of this pattern.
+- [The Monaco editor form of Sample 1a](../Samples/WebView2-Examples#the-monaco-editor-form) -- a full case study built on top of this pattern.
 - [SetVirtualHostNameToFolderMapping](../../tB/Packages/WebView2/WebView2/#setvirtualhostnametofoldermapping) -- full reference.

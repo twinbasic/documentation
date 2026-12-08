@@ -1,0 +1,28 @@
+{
+	"configuration.inherits": "Defaults",
+	"project.appTitle": "shfolder",
+	"project.buildPath": "${SourcePath}\\Build\\${ProjectName}_${Architecture}.${FileExtension}",
+	"project.buildType": "Standard DLL",
+	"project.description": "A stand-in for shfolder.dll, put beside a sample's exe by shoot_docs.mjs so that the program's Documents and LocalAppData are folders of the run under %TEMP% (WIP.Screenshots.md, Samples 1a and 1b). Never put it beside any other program.",
+	"project.exportPathIsV2": true,
+	"project.id": "{7B247100-0000-4000-9000-5F01DE700001}",
+	"project.name": "shfolder",
+	"project.optionExplicit": true,
+	"project.references": [
+		{
+			"id": "{00020430-0000-0000-C000-000000000046}",
+			"lcid": 0,
+			"name": "OLE Automation",
+			"path32": "C:\\Windows\\SysWOW64\\stdole2.tlb",
+			"path64": "C:\\Windows\\System32\\stdole2.tlb",
+			"versionMajor": 2,
+			"versionMinor": 0
+		}
+	],
+	"project.settingsVersion": 1,
+	"project.warnings": {
+		"errors": [],
+		"ignored": []
+	},
+	"runtime.useUnicodeStandardLibrary": true
+}

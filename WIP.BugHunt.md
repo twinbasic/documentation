@@ -37,6 +37,19 @@ developers get a few reports they can act on rather than everything a session sa
 
 ## Leads
 
+### CEF package
+
+Seen on BETA 1052 by the `smp-1b` setup of `shoot_docs` (Sample 1b, CEF v145 win32, built
+unchanged), with Windows' app theme dark (`AppsUseLightTheme` 0). Not narrowed, not checked
+with a light theme.
+
+- **A CefBrowser paints a page that sets no background dark grey (#1E1E1E), and the page's
+  text stays black.** Sample 1b's Examples 2 ("Welcome to WaynesWorld!") and 4 (the Markdown
+  preview) are hard to read; the same pages in Sample 1a's WebView2 are white. May be the
+  package's default background colour following the Windows theme, CEF's own default, or the
+  pages' missing `color-scheme`; not separated. **Page affected**: the Sample 1b tutorial's
+  pictures of Examples 2 and 4 show it (owner: keep them as drawn).
+
 ### VB package
 
 Seen on BETA 1042 by the `vb` setup of `shoot_docs` (fixture `test/shots/vb`). None checked in
@@ -240,6 +253,13 @@ two leads of 0.3.0.6 (RtlFailFast's fixed reason, MmCopyMemory's 4-byte *NumberO
   5164-5165) are Integers, so assigning the flag to one may raise overflow, and comparing one with
   it is never true. Not run. By the package's convention for 16-bit values (0.3.0.8's
   ImageMachineType) it would be `&H8000`.
+
+### Statically linked libdeflate in a win32 run
+
+Seen on BETA 1052 by `tbrun --arch win32` on Sample 18 (`tbLibDeflate`, exported from the install). Not checked in VB6. **Page affected**: Sample 18's tutorial page has a WARNING.
+
+- **`libdeflate_alloc_compressor(level)`** ends with `NATIVE EXCEPTION: ACCESS_VIOLATION` (at address 0, or in ntdll) for levels 1, 2 and 6 in a win32 run; levels 0 and 12 return a pointer, 99 returns 0, and `libdeflate_alloc_decompressor` and `libdeflate_crc32` work. win64 runs everything. The 32-bit symbols are undecorated (`_libdeflate_alloc_compressor`), so `CDecl` is right and the declaration has one `Long` parameter. In the sample's own `Main` the crash is at level 12. Whether it crashes depends on small changes to the program (one more line, one fewer `Debug.Print`, a different input), and it was seen inside ntdll's heap code and once in `libdeflate_crc32` with real data: it looks like heap corruption in 32-bit static code. Not narrowed to a reproducer: a guess is the alignment or size of stdlib's `malloc`, or the shipped `libdeflate_32.a`.
+- **Start in the IDE** crashes the same way: Sample 18 opened unchanged in the default win32 configuration ends with the exception at `MainModule.DeflateData` line 50, after `INPUT LEN: 170`, and TRACE-MODE switches on (the `sample18` setup of `shoot_docs`, which therefore takes its picture in win64).
 
 ### User-defined types (from the GdiPlus work)
 

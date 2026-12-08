@@ -1,0 +1,51 @@
+' A stand-in for shfolder.dll. shoot_docs.mjs puts it beside a sample's exe, where Windows finds
+' it before the system's (shfolder.dll is not one of the KnownDLLs), so that the program's
+' SHGetFolderPathW answers CSIDL_PERSONAL (Documents) and CSIDL_LOCAL_APPDATA with the folders
+' the environment variables TB_SHOT_DOCUMENTS and TB_SHOT_LOCALAPPDATA name: folders of the run,
+' under %TEMP%. Every other folder, and either of the two when its variable is not set, is
+' answered by shell32's own SHGetFolderPathW. SHGetFolderPathA, the other export of the system's
+' shfolder.dll, is passed to shell32 unchanged.
+Module MainModule
+
+    Private Const CSIDL_PERSONAL As Long = &H5
+    Private Const CSIDL_LOCAL_APPDATA As Long = &H1C
+    Private Const MAX_PATH As Long = 260
+
+    Private Declare PtrSafe Function Shell32GetFolderPathW Lib "shell32" Alias "SHGetFolderPathW" ( _
+        ByVal hwnd As LongPtr, ByVal csidl As Long, ByVal hToken As LongPtr, ByVal dwFlags As Long, ByVal pszPath As LongPtr) As Long
+    Private Declare PtrSafe Function Shell32GetFolderPathA Lib "shell32" Alias "SHGetFolderPathA" ( _
+        ByVal hwnd As LongPtr, ByVal csidl As Long, ByVal hToken As LongPtr, ByVal dwFlags As Long, ByVal pszPath As LongPtr) As Long
+    Private Declare PtrSafe Function GetEnvironmentVariableW Lib "kernel32" ( _
+        ByVal lpName As LongPtr, ByVal lpBuffer As LongPtr, ByVal nSize As Long) As Long
+    Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" ( _
+        ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr)
+
+    [DllExport]
+    Public Function SHGetFolderPathW(ByVal hwnd As LongPtr, ByVal csidl As Long, ByVal hToken As LongPtr, _
+            ByVal dwFlags As Long, ByVal pszPath As LongPtr) As Long
+        Dim variable As String
+        Select Case csidl And &HFF
+            Case CSIDL_PERSONAL
+                variable = "TB_SHOT_DOCUMENTS"
+            Case CSIDL_LOCAL_APPDATA
+                variable = "TB_SHOT_LOCALAPPDATA"
+        End Select
+        If Len(variable) > 0 And pszPath <> 0 Then
+            Dim buffer As String = String$(MAX_PATH, vbNullChar)
+            Dim length As Long = GetEnvironmentVariableW(StrPtr(variable), StrPtr(buffer), MAX_PATH)
+            If length > 0 And length < MAX_PATH Then
+                ' the characters and the null after them
+                CopyMemory pszPath, StrPtr(buffer), (length + 1) * 2
+                Return 0
+            End If
+        End If
+        Return Shell32GetFolderPathW(hwnd, csidl, hToken, dwFlags, pszPath)
+    End Function
+
+    [DllExport]
+    Public Function SHGetFolderPathA(ByVal hwnd As LongPtr, ByVal csidl As Long, ByVal hToken As LongPtr, _
+            ByVal dwFlags As Long, ByVal pszPath As LongPtr) As Long
+        Return Shell32GetFolderPathA(hwnd, csidl, hToken, dwFlags, pszPath)
+    End Function
+
+End Module

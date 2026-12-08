@@ -124,7 +124,6 @@ The API will continue to grow; this list is a snapshot of the current beta, not 
 - [Getting started](../../../Tutorials/CEF/Getting-Started) -- package reference, runtime download, install path
 - [Customize the UserDataFolder](../../../Tutorials/CEF/Customize-UserDataFolder) -- relocating the runtime's working folder
 - [Re-entrancy](../../../Tutorials/CEF/Re-entrancy) -- the deferred-event model and the one place ([**JsRun**](CefBrowser/#jsrun)) that still requires attention
-- [Building a browser shell](../../../Tutorials/CEF/Building-A-Browser-Shell) -- back / forward / reload / zoom / PDF
 - [Hosting local web assets](../../../Tutorials/CEF/Hosting-Local-Web-Assets) -- virtual-host folder mappings
 - [JavaScript interop](../../../Tutorials/CEF/JavaScript-Interop) -- messages and scripted calls between BASIC and the page
-- [Driving Monaco from twinBASIC](../../../Tutorials/CEF/Driving-Monaco) -- case study combining everything above
+- [Sample 1b: Chromium Embedded Framework Examples](../../../Tutorials/Samples/CEF-Examples) -- a tour of the sample: a browser shell (back / forward / reload / zoom / PDF), a local web app, the Monaco editor with a live preview, and a Markdown viewer

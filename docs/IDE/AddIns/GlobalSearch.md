@@ -7,7 +7,7 @@ permalink: /tB/IDE/AddIns/GlobalSearch
 
 # Global Search
 
-Searches a project's files from a tool window of its own. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install.
+Searches a project's files from a tool window of its own. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install. An earlier version of the add-in ships as a sample project, [Sample 15](../../../Tutorials/Samples/IDE-Addin-GlobalSearch), whose source shows how a tool window of this kind is written.
 
 The add-in adds one button to the [toolbar](../Reference/Toolbar), which opens the window.
 

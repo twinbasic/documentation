@@ -29,7 +29,7 @@ Private Sub PencilTool_OnClick()
 End Sub
 ```
 
-Add the items once, in [**Designer.OnAttached**](Designer#onattached), as Sample 25 does: the IDE shows them each time the tab becomes active.
+Add the items once, in [**Designer.OnAttached**](Designer#onattached), as [Sample 25](../../../Tutorials/Samples/ICO-Editor-Addin) does: the IDE shows them each time the tab becomes active.
 
 * TOC
 {:toc}

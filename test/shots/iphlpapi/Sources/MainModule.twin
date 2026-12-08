@@ -1,0 +1,75 @@
+' A stand-in for iphlpapi.dll. shoot_docs.mjs puts it beside Sample 2's exe, where Windows finds
+' it before the system's (iphlpapi.dll is not one of the KnownDLLs), so that the program's
+' GetIpAddrTable answers with two made-up addresses, 127.0.0.1 and 192.168.1.20, and never with
+' the machine's own (WIP.Screenshots.md, Sample 2). GetIpAddrTable is the only function the sample
+' declares from the library, and the only one this DLL exports.
+Module MainModule
+
+    Private Const NO_ERROR As Long = 0
+    Private Const ERROR_INVALID_PARAMETER As Long = 87
+    Private Const ERROR_INSUFFICIENT_BUFFER As Long = 122
+    ' MIB_IPADDRTABLE: dwNumEntries, then one MIB_IPADDRROW of 24 bytes per address
+    Private Const ROW_SIZE As Long = 24
+    Private Const ROWS As Long = 2
+    Private Const MIB_IPADDR_PRIMARY As Integer = 1
+
+    Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" ( _
+        ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr)
+
+    ' One row: the address, its interface, mask and broadcast address, each a DWORD in network
+    ' byte order (the first byte of the address first in memory), the largest datagram it
+    ' reassembles, and its type.
+    Private Type MIB_IPADDRROW
+        dwAddr As Long
+        dwIndex As Long
+        dwMask As Long
+        dwBCastAddr As Long
+        dwReasmSize As Long
+        unused1 As Integer
+        wType As Integer
+    End Type
+
+    ' An address of four bytes in the order they are written, as a DWORD in network byte order.
+    Private Function Address(ByVal b1 As Long, ByVal b2 As Long, ByVal b3 As Long, ByVal b4 As Long) As Long
+        Dim bytes(3) As Byte
+        bytes(0) = b1
+        bytes(1) = b2
+        bytes(2) = b3
+        bytes(3) = b4
+        Dim value As Long
+        CopyMemory VarPtr(value), VarPtr(bytes(0)), 4
+        Return value
+    End Function
+
+    Private Function Row(ByVal index As Long, ByVal addr As Long, ByVal mask As Long) As MIB_IPADDRROW
+        Dim r As MIB_IPADDRROW
+        r.dwAddr = addr
+        r.dwIndex = index
+        r.dwMask = mask
+        r.dwBCastAddr = 1
+        r.dwReasmSize = 65535
+        r.wType = MIB_IPADDR_PRIMARY
+        Return r
+    End Function
+
+    [DllExport]
+    Public Function GetIpAddrTable(ByVal pIpAddrTable As LongPtr, ByVal pdwSize As LongPtr, ByVal bOrder As Long) As Long
+        If pdwSize = 0 Then Return ERROR_INVALID_PARAMETER
+        Dim needed As Long = 4 + ROWS * ROW_SIZE
+        Dim given As Long
+        CopyMemory VarPtr(given), pdwSize, 4
+        If pIpAddrTable = 0 Or given < needed Then
+            CopyMemory pdwSize, VarPtr(needed), 4
+            Return ERROR_INSUFFICIENT_BUFFER
+        End If
+        ' in ascending order of address, as bOrder asks and as either order gives them
+        Dim rowsOut(ROWS - 1) As MIB_IPADDRROW
+        rowsOut(0) = Row(1, Address(127, 0, 0, 1), Address(255, 0, 0, 0))
+        rowsOut(1) = Row(12, Address(192, 168, 1, 20), Address(255, 255, 255, 0))
+        Dim count As Long = ROWS
+        CopyMemory pIpAddrTable, VarPtr(count), 4
+        CopyMemory pIpAddrTable + 4, VarPtr(rowsOut(0)), ROWS * ROW_SIZE
+        Return NO_ERROR
+    End Function
+
+End Module

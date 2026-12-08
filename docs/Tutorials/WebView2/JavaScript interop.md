@@ -2,7 +2,7 @@
 title: JavaScript interop
 parent: WebView2
 grand_parent: Tutorials
-nav_order: 6
+nav_order: 5
 permalink: /Tutorials/WebView2/JavaScript-Interop
 ---
 
@@ -16,7 +16,7 @@ The [**WebView2**](../../tB/Packages/WebView2/WebView2/) control offers three co
 2. **Messages** --- push a value (string, number, array, …) in either direction and listen for it on the other side.
 3. **Scripted calls** --- call a named JavaScript function from BASIC and (optionally) wait for its return value.
 
-This tutorial covers all three, with the matching JavaScript side shown next to each BASIC side. The worked code comes from *Sample 1a --- WebView2 Examples* (form *Example 2*).
+This tutorial covers all three, with the matching JavaScript side shown next to each BASIC side. The worked code comes from *[Sample 1a --- WebView2 Examples](../Samples/WebView2-Examples)* (form *Example 2*).
 
 ## Bridge 1 --- Host objects
 
@@ -166,6 +166,6 @@ The full discussion lives in the [Re-entrancy tutorial](Re-entrancy); the short 
 ## Where next
 
 - [Hosting local web assets](Hosting-Local-Web-Assets) -- bundle and serve the JavaScript that talks to the host.
-- [Driving Monaco from twinBASIC](Driving-Monaco) -- a full case study using all three bridges.
+- [The Monaco editor form of Sample 1a](../Samples/WebView2-Examples#the-monaco-editor-form) -- a full case study using all three bridges.
 - [Re-entrancy](Re-entrancy) -- the deeper story behind **UseDeferredInvoke**.
 - [WebView2 reference](../../tB/Packages/WebView2/WebView2/) -- every property, method, and event.

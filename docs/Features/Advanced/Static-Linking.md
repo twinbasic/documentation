@@ -212,7 +212,7 @@ End Module
 5
 ```
 
-The New Project dialog has two larger [samples](../../tB/IDE/Starting/Samples): **Static Library Example (SQLITE3)**, which links SQLite, and **Static Library Example (libdeflate)**, which links the libdeflate compression library from `.a` files.
+The New Project dialog has two larger [samples](../../Tutorials/Samples/): [**Static Library Example (SQLITE3)**](https://github.com/twinbasic/samples/tree/main/Sample%2017.%20%20%20%20Static%20Library%20Example%20%28SQLITE3%29), which links SQLite ([Sample 17](../../Tutorials/Samples/Static-Library-SQLite)), and [**Static Library Example (libdeflate)**](https://github.com/twinbasic/samples/tree/main/Sample%2018.%20%20%20%20Static%20Library%20Example%20%28libdeflate%29), which links the libdeflate compression library from `.a` files ([Sample 18](../../Tutorials/Samples/Static-Library-libdeflate)). Their sources are in the twinbasic/samples repository.
 
 ## See Also
 

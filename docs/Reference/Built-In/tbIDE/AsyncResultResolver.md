@@ -17,7 +17,7 @@ Takes an add-in's answer to a request of the IDE's, which the IDE waits for. The
 | [**SourceCodeLensProvider.GetResults**](SourceCodeLensProvider#getresults) | the lenses of a file |
 | [**AIConversation.ToolCall**](AIConversation#toolcall) | the result of one of the add-in's tools |
 
-The handler may keep the resolver and call it from a timer or another thread. The datasheet of Sample 27 is answered that way, from worker threads that read a database.
+The handler may keep the resolver and call it from a timer or another thread. The datasheet of [Sample 27](../../../Tutorials/Samples/Data-Explorer-Addin) is answered that way, from worker threads that read a database.
 
 * TOC
 {:toc}

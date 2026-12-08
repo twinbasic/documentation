@@ -203,7 +203,7 @@ Rover says: WOOF!
 Misty says: meow
 ```
 
-The classes come from Sample 23, which also has an `AnimalWatcher` class that handles the `Spoke` event, and a longer demonstration routine. To open it, choose **File → New Project**, then the **Samples** section, and pick the card **OOP Inheritance Example (Animals)**, the last one. The [Samples](../../tB/IDE/Starting/Samples) page lists every sample.
+The classes come from [Sample 23](../../Tutorials/Samples/OOP-Inheritance), which also has an `AnimalWatcher` class that handles the `Spoke` event, and a longer demonstration routine. To open it, choose **File → New Project**, then the **Samples** section, and pick the card **OOP Inheritance Example (Animals)**, the last one. Its source is also in the [twinbasic/samples repository](https://github.com/twinbasic/samples/tree/main/Sample%2023.%20%20%20%20OOP%20Inheritance%20Example%20%28Animals%29). The [Samples](../../Tutorials/Samples/) page lists every sample.
 
 ## Constructors in Derived Classes
 {: index="TB5103" index_also="TB5073" }
