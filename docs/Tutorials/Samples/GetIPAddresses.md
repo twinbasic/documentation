@@ -32,7 +32,7 @@ The code is old: its comment says it comes from a VBA tutorial of 2005. It runs 
 
 The module starts with the two `Declare` statements:
 
-```tb
+```tb check_build
 Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (Destination As Any, Source As Any, ByVal Length As LongPtr)
 Private Declare PtrSafe Function GetIpAddrTable Lib "Iphlpapi" (pIPAdrTable As Byte, pdwSize As Long, ByVal Sort As Long) As Long
 ```
@@ -51,7 +51,7 @@ A [**Declare**](../../tB/Core/Declare) statement names a function in a DLL and g
 
 `GetIpAddrTable` returns rows of the Windows structure `MIB_IPADDRROW`. The sample declares the same layout as a [**Type**](../../tB/Core/Type), with the field names it prefers:
 
-```tb
+```tb check_build
 Type IPINFO
     dwAddr As Long          ' IP address
     dwIndex As Long         ' interface index
@@ -102,7 +102,7 @@ Row number `Count` starts at byte `4 + Count * StructSize`: 4 bytes of count, th
 
 The address field, `dwAddr`, is a **Long** that holds four bytes in network order. `IPAddressToString` copies the **Long** into an array of four bytes, and joins them with dots:
 
-```tb
+```tb inert=excerpt
 Dim IPBytes(3) As Byte
 CopyMemory IPBytes(0), EncodedAddress, 4
 

@@ -37,7 +37,7 @@ To remove the sample, close the IDE and delete its DLL from the folders. [Add In
 
 Samples 10 to 14 make their tool window when the toolbar button is pressed. This sample makes it when the project loads, and the button only shows it:
 
-```tb
+```tb inert=excerpt
 Private Sub Host_OnProjectLoaded()
     With Host.Toolbars(0)
         .AddSplitter()
@@ -57,7 +57,7 @@ The window's contents are made in `CreateToolWindow`, which runs as the project 
 
 When the user closes the window, the sample makes it again:
 
-```tb
+```tb inert=excerpt
 Private Sub myToolWindow_OnClose()
     CreateToolWindow()
 End Sub
@@ -69,7 +69,7 @@ End Sub
 
 The window's top is two bars. The first has the search box, and the second has four check boxes. They are made with `Add`, as in Sample 10, and the check boxes are `input` elements whose `type` is `"checkbox"`:
 
-```tb
+```tb inert=excerpt
 Set insidePackagesOption = .ChildDomElements.Add("searchBarInsidePackages", "input")
 With insidePackagesOption
     .Properties.type = "checkbox"
@@ -96,7 +96,7 @@ SaveSetting("GlobalSearchAddIn", "Settings", "insidePackages", If(insidePackages
 
 A search that ran on every key press would read every file in the project for each letter. The sample waits instead, until a second has passed with no key. It uses the Windows `SetTimer` and `KillTimer` functions, which it declares, together with the type of the function that Windows calls back:
 
-```tb
+```tb check_build
 Private Delegate Sub TIMERPROC (ByVal hwnd As LongPtr, ByVal uMsg As Long, ByVal idEvent As LongPtr, dwTime As Long)
 Private DeclareWide Sub KillTimer Lib "user32" (ByVal hwnd As LongPtr, ByVal uIDEvent As LongPtr)
 Private DeclareWide Function SetTimer Lib "user32" (ByVal hwnd As LongPtr, ByVal nIDEvent As LongPtr, ByVal uElapse As Long, ByVal lpTimerFunc As TIMERPROC) As LongPtr
@@ -105,7 +105,7 @@ Private PendingDwellEvent As LongPtr
 
 A [**Delegate**](../../tB/Core/Delegate) declares the type of a function pointer, and [**DeclareWide**](../../Features/Advanced/API-Declarations#declarewide) declares an API function without the conversion between ANSI and Unicode text. The handler for the search box's `keyup` event cancels the timer that is waiting, if there is one, and starts a new one:
 
-```tb
+```tb inert=excerpt
 Private Sub InputBoxKeyUp(ByVal eventInfo As HtmlEventProperties)
     If PendingDwellEvent <> vbNullPtr Then
         KillTimer(vbNullPtr, PendingDwellEvent)
@@ -122,7 +122,7 @@ End Sub
 
 Each key press that arrives before the second is up replaces the timer, so the search runs only once the typing has stopped. The tbIDE package has a class for exactly this job, and with it the whole of the Windows part goes away. [**AddinTimer**](../../tB/Packages/tbIDE/AddinTimer) is the class that [Sample 11](IDE-Addin-Chart) uses. Its **Enabled** and **Interval** properties re-arm the timer when they are assigned, so the same delay is:
 
-```tb
+```tb inert=excerpt
 Private WithEvents DwellTimer As AddinTimer
 
 ' once, in Host_OnProjectLoaded:
@@ -146,7 +146,7 @@ Nothing in the package requires the helper, and the Windows function works too. 
 
 `PopulateResults` clears the list and starts at the top of the project:
 
-```tb
+```tb inert=excerpt
 Private Sub PopulateResults()
     listview.clear()
     Dim inputValue As String = inputBox.Properties.value
@@ -156,7 +156,7 @@ End Sub
 
 [**RootFolder**](../../tB/Packages/tbIDE/Project#rootfolder) is the project's folder in the IDE's virtual file system, which is the IDE's view of the project, and not the folders on the disk. A [**Folder**](../../tB/Packages/tbIDE/Folder) holds [**FileSystemItem**](../../tB/Packages/tbIDE/FileSystemItem) objects, each a folder or a [**File**](../../tB/Packages/tbIDE/File). The sample goes through them with a recursive procedure:
 
-```tb
+```tb inert=excerpt
 Private Sub PopulateFolderResultsRecursive(Folder As Folder, SearchString As String, SearchStringLen As Long)
     If SearchStringLen = 0 Then
         Exit Sub
@@ -191,7 +191,7 @@ Four techniques are in it:
 
 `CheckAndPopulateTextFileResults` reads one file's text, and finds the matches in it:
 
-```tb
+```tb inert=excerpt
 Dim textContent As String = File.ReadText(If(excludeComments, ReadTextFlags.CommentsToWhitespace, 0))
 ```
 
@@ -199,7 +199,7 @@ Dim textContent As String = File.ReadText(If(excludeComments, ReadTextFlags.Comm
 
 The search itself is [**InStr**](../../tB/Modules/Strings/InStr) in a loop, whose compare argument is the *Match case* option:
 
-```tb
+```tb inert=excerpt
 matchPoint = InStr(matchPoint, textContent, SearchString, If(matchCase, vbBinaryCompare, vbTextCompare))
 ```
 
@@ -211,7 +211,7 @@ For each match, the sample cuts the matching line out of the text, as the part b
 
 A result is a piece of HTML. The text of the file goes into it, so the sample first makes the text safe:
 
-```tb
+```tb check_build
 Private Function HtmlEncode(Value As String) As String
     Value = Replace(Value, "&", "&amp;")
     Value = Replace(Value, "<", "&lt;")
@@ -226,7 +226,7 @@ A line of code that contains `<` or `&`, left as it is, would be read as markup.
 
 Each matching line is a `div` that raises an event when it is clicked, with the file's path and the match's position as custom data:
 
-```tb
+```tb inert=excerpt
 Dim onClickEvent As String = "raiseEvent(""onClickMatch"", event, true, """ & HtmlEncode(File.Path) & """, " & linePosition & ", " & columnPos & ")"
 ```
 
@@ -236,13 +236,13 @@ Dim onClickEvent As String = "raiseEvent(""onClickMatch"", event, true, """ & Ht
 
 The listener for `onClickMatch` is registered on the list, once, when the window is made:
 
-```tb
+```tb inert=excerpt
 .AddEventListener("onClickMatch", AddressOf ClickedMatch)
 ```
 
 and reads the custom data back:
 
-```tb
+```tb check_build
 Private Sub ClickedMatch(ByVal eventInfo As HtmlEventProperties)
     Dim matchPath As String = eventInfo.customData0
     Dim matchLinePosition As Long = eventInfo.customData1
@@ -260,7 +260,7 @@ End Sub
 
 **The line number is counted from the start of the file for every match.** The loop that works out `linePosition` begins at the first byte of the text for each match, so a file with many matches reads its beginning again and again. It needs to count only the line breaks since the last match:
 
-```tb
+```tb inert=excerpt
 ' declared once, before the loop over the matches
 Dim lineNumber As Long = 1
 Dim countedTo As Long = 1

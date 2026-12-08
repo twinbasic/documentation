@@ -11,7 +11,7 @@ compiles](docs/Documentation/Authoring.md) in Authoring.md.
 ## State
 
 `examples.bat --census` gives the current figures: how many `tb` fences there are, and how many
-of them are marked `check_build`, `inert` with a recorded reason (most of those signatures, most
+of them are marked `check_build` (and of those, how many also `check_run`), `inert` with a recorded reason (most of those signatures, most
 OLEGuids' methods), still undecided, or an `excerpt`. Every marked fence compiles. The run takes
 about three minutes on four lanes.
 
@@ -303,7 +303,7 @@ over one of them. The table lists both, and the deltas a sample names or meets m
 | template | references | for |
 |---|---|---|
 | `console` | stdole, VB (Forms), AppGlobalClassObject | everything by default |
-| `packages` | the above plus every other shipped package | `Reference/Built-In/` and the package tutorials |
+| `packages` | the above plus every other shipped package | `Reference/Built-In/`, the package tutorials, and `Tutorials/Samples/` but for its two browser pages (a sample's code is the shipped project's, and most of those reference a package) |
 | `form` | `console`, a delta | a `check_run` sample that needs a real form: drawing, `Cls`, `Print`, `Scale`, a form property. Never inferred: a fence says `project=form` |
 | `contributed-<Package>` | `console`, a delta: one `Settings` referencing one documented TWINSERV package, embedded | `Reference/Contributed/<Package>/` |
 | `wnc-form` | `packages`, a delta: `form`'s Form1 with a ListView, `ListView1`, on it | a `check_run` sample that looks at what a WinNativeCommonCtls control draws. Never inferred |
@@ -440,8 +440,8 @@ how many projects were opened in one already running.
 
 **A batch that meets its limit is a finding, not the end of the run.** Its samples are not
 judged, and it is not split: a slow template's batches meet the `compile` limit with no samples
-in them, because the time is the template's load (WinReg's did, which is why its samples are not
-marked). The run goes on, so one slow template cannot cost the
+in them, because the time is the template's load (WinReg's did on an earlier build, and its
+samples were left unmarked until BETA 1052 loaded it in time). The run goes on, so one slow template cannot cost the
 other batches their result.
 The template built with no samples (`ownRowsOf`, which tells the template's own rows from
 a batch's) is built once more when it meets the limit; met twice, the batch that asked is not

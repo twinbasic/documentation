@@ -38,7 +38,7 @@ Class Order
 End Class
 ```
 
-```tb expect-error=TB5079 slot=file
+```tb check_build expect-error=TB5079 slot=file
 Class Invoice
     Private _id As String = NewId()       ' TB5079: Unrecognized symbol 'NewId'
 

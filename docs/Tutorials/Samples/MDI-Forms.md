@@ -44,7 +44,7 @@ The parent's **AutoShowChildren** property is **True**, which is its default. A 
 
 The two menu items that add a child run the same short procedure in each form:
 
-```tb
+```tb inert=designer
 Private Sub AddChildRed_Click()
     With New ChildRed
         .Show
@@ -66,7 +66,7 @@ The `With` block ends at once, and the window stays. A form that is on screen is
 
 The **Cascade**, **Tile Horizontal** and **Tile Vertical** items call the parent's [**Arrange**](../../tB/Packages/VB/MDIForm/#arrange) method with one of the constants of [**FormArrangeConstants**](../../tB/Packages/VBRUN/Constants/FormArrangeConstants):
 
-```tb
+```tb check_build inherits=MDIForm
 Private Sub Cascade_Click()
     Me.Arrange(vbCascade)
 End Sub
@@ -78,7 +78,7 @@ End Sub
 
 The same menu is on the children. Their code cannot use `Me`, because `Me` is the child, and the parent holds the method. The child code calls the parent through its predeclared instance:
 
-```tb
+```tb inert=designer
 Private Sub Cascade_Click()
     MyMDIForm.Arrange(vbCascade)
 End Sub
@@ -96,7 +96,7 @@ The **Window** menu of the parent has the **WindowList** property set to **True*
 
 - **The same code is written three times.** `MyMDIForm`, `ChildRed` and `ChildBlue` each hold the same five handlers, and the two child forms are the same code in two files. A change to what **Cascade** does would have to be made three times. Put the work in a module, and let each handler make one call:
 
-  ```tb
+  ```tb inert=designer
   ' In a module:
   Public Sub OpenRedChild()
       With New ChildRed

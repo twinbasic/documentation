@@ -32,7 +32,7 @@ To remove the add-in, close the IDE and delete the DLL from `addins\win32` and `
 
 Entry point, class, `WithEvents` fields, [**OnProjectLoaded**](../../tB/Packages/tbIDE/Host#onprojectloaded) and a toolbar button are as in [Sample 10](IDE-Addin#the-entry-point), and this page does not repeat them. Two fields are new:
 
-```tb
+```tb check_build
 Private WithEvents Timer As AddinTimer
 Private chartElement As HtmlElement
 ```
@@ -59,7 +59,7 @@ With chartElement
 
 The element has one property that an ordinary `div` does not have, `chart`. Its sub-properties follow the names of Chart.js's configuration, so the Chart.js documentation is the reference for them. Like the `style` property, they are resolved when the program runs; see [Dynamic DOM property resolution](../../tB/Packages/tbIDE/#dynamic-dom-property-resolution).
 
-```tb
+```tb inert=excerpt
 .chart.config.type = "line"
 
 .chart.data.createDataset("CPU 0")
@@ -82,7 +82,7 @@ The sample sets the chart type to a line, makes two datasets and styles each by 
 
 A loop then gives the chart thirty empty slots, a blank label and an empty point in each dataset, before the first redraw:
 
-```tb
+```tb inert=excerpt
 Dim secondIdx As Long
 For secondIdx = 1 To 30
     .chart.data.labels.push("")
@@ -99,7 +99,7 @@ Next
 
 The last lines of the same block make the timer:
 
-```tb
+```tb inert=excerpt
 Set Timer = New AddinTimer
 Timer.Interval = 500
 Timer.Enabled = True
@@ -107,7 +107,7 @@ Timer.Enabled = True
 
 [**AddinTimer**](../../tB/Packages/tbIDE/AddinTimer) is the one class of the package that an add-in makes itself, with `New`. [**Interval**](../../tB/Packages/tbIDE/AddinTimer#interval) is in milliseconds, and the timer runs while [**Enabled**](../../tB/Packages/tbIDE/AddinTimer#enabled) is **True**. Each interval it raises its [**Timer**](../../tB/Packages/tbIDE/AddinTimer#timer) event, which the sample receives because the field is declared `WithEvents`:
 
-```tb
+```tb inert=excerpt
 Private Sub Timer_Timer()
     chartElement.Properties.chart.data.pushAndWrap(0, Int(Rnd * 100), False)      ' False to prevent update
     chartElement.Properties.chart.data.pushAndWrap(1, Int(Rnd * 25), True)        ' True to update
@@ -120,7 +120,7 @@ The handler adds one new value to each dataset: a random number from 0 to 99 for
 
 A timer that keeps running after its window has gone does work for nothing. The sample ties the timer to the window:
 
-```tb
+```tb inert=excerpt
 Private Sub myToolWindow_OnClose()
     Set Timer = Nothing
 End Sub
@@ -134,7 +134,7 @@ End Sub
 
 **The colours do not follow the theme.** The sample paints the chart's background `"white"` whatever the IDE's theme is. [**Themes.ActiveThemeNameGroup**](../../tB/Packages/tbIDE/Themes#activethemenamegroup) says whether the theme is `"dark"` or `"light"`, and the **Host**'s [**OnChangedTheme**](../../tB/Packages/tbIDE/Host#onchangedtheme) event fires when the user changes it. The pair together keep a colour right:
 
-```tb
+```tb inert=excerpt
 Private Sub ApplyChartTheme()
     chartElement.Properties.style.backgroundColor = _
         If(Host.Themes.ActiveThemeNameGroup = "dark", "#1e1e1e", "white")

@@ -37,7 +37,7 @@ When the add-in is loaded, the **Add-Ins** menu lists it as *Hex Editor*, the na
 
 Every add-in exports one function, `tbCreateCompilerAddin`, and the IDE calls it with a [**Host**](../../tB/Packages/tbIDE/Host) object, the root of the whole API. `Main.twin` is the same in all four designer samples:
 
-```tb
+```tb inert=excerpt
 Module Main
     [DllExport]
     Public Function tbCreateCompilerAddin(ByVal Host As Host) As AddIn
@@ -76,7 +76,7 @@ Class HexEditorAddin
 
 The registration waits for [**OnProjectLoaded**](../../tB/Packages/tbIDE/Host#onprojectloaded), the first moment the IDE accepts such calls:
 
-```tb
+```tb inert=excerpt
 Private Sub Host_OnProjectLoaded()
     ' NOTE: setting IsDefault:=False means that a right-click 'Open with > Hex Editor' is required to launch it
     Host.Designers.Register "Hex Editor", ".*", New HexEditorFactory(Me), IsDefault:=False, IconData:=HexFileTypeSvg()
@@ -97,7 +97,7 @@ The registration is repeated every time the compiler restarts, because the add-i
 
 The IDE does not create the designer. It asks the factory that was registered, and it asks once for each tab, so that two open files have two designers. A factory implements [**DesignerFactory**](../../tB/Packages/tbIDE/DesignerFactory), which has one method:
 
-```tb
+```tb inert=excerpt
 [COMCreatable(False)]
 Class HexEditorFactory
     Implements DesignerFactory
@@ -122,7 +122,7 @@ In `New`, the parameter and the field have the same name, `Addin`. Inside the pr
 
 The designer reads its `Addin` field in two places only. `Trace` prints to the DEBUG CONSOLE through `Addin.Host`, under `On Error Resume Next`, so its debug lines never appear and nothing reports why. `InvalidSearchMessage` shows a message box through `Addin.Host.ShowMessageBox`, after it has set the status line, and that procedure has no error handler, so the message box does not appear for an invalid Find or Replace text. Opening, editing, scrolling and saving never read the field, which is why the add-in works as shipped. The other designer samples write `Set Me.Addin = Addin`, which is the correct form:
 
-```tb
+```tb inert=excerpt
 Public Sub New(ByVal Addin As HexEditorAddin)
     Set Me.Addin = Addin
 End Sub
@@ -134,7 +134,7 @@ Give a parameter a name that differs from the field's, or qualify the field with
 
 The designer implements [**Designer**](../../tB/Packages/tbIDE/Designer). Every method is the IDE telling the designer something, and none returns a value. [Designer](../../tB/Packages/tbIDE/Designer#the-order-of-the-calls) has the order in which they come. The sample's use of each:
 
-```tb
+```tb inert=excerpt
 Private Sub Designer_OnAttached(ByVal DesignerHost As DesignerHost)
     Trace "Designer_OnAttached"
     Set DesignerHostSite = DesignerHost
@@ -146,7 +146,7 @@ End Sub
 
 [**OnFileDataChanged**](../../tB/Packages/tbIDE/Designer#onfiledatachanged) delivers the file's bytes:
 
-```tb
+```tb inert=excerpt
 Private Sub Designer_OnFileDataChanged(ByRef byteData() As Byte)
     If mPushing Then Exit Sub
     ' ...
@@ -162,7 +162,7 @@ The designer is ready for its page only at this point, so the sample keeps `mRea
 
 [**OnSaveCompleted**](../../tB/Packages/tbIDE/Designer#onsavecompleted) says that the IDE has the bytes as the file's saved contents, and the designer uses it to mark the new baseline for its change highlights, described below. [**OnClosed**](../../tB/Packages/tbIDE/Designer#onclosed) is the last call. The sample sets every `HtmlElement` variable to **Nothing** there, so the designer holds no element after its tab has gone:
 
-```tb
+```tb inert=excerpt
 Private Sub Designer_OnClosed()
     mBuilt = False
     mSelecting = False
@@ -177,7 +177,7 @@ The designer also keeps an empty `Designer_OnContentEdited(ByVal value As String
 
 The class has a `Designer_OnActivated` that clears the TOOLBOX, with a comment that the editor needs no tools of its own:
 
-```tb
+```tb inert=excerpt
 On Error Resume Next
 DesignerHostSite.Toolbox.Clear
 On Error GoTo 0
@@ -189,7 +189,7 @@ The TOOLBOX shows a designer's items only while its tab is active, and this desi
 
 The designer's page is a tree of HTML elements, made through the host's [**RootDomElement**](../../tB/Packages/tbIDE/DesignerHost#rootdomelement), the same API that builds a tool window, as in [Sample 10](IDE-Addin). The page is a *shadow root* of its own: the IDE's style sheets do not reach it, so the designer brings its own with [**ApplyCss**](../../tB/Packages/tbIDE/DesignerHost#applycss), and it builds its elements with [**ChildDomElements.Add**](../../tB/Packages/tbIDE/HtmlElements#add), which takes an id and a tag name.
 
-```tb
+```tb inert=excerpt
 DesignerHostSite.ApplyCss css
 
 With DesignerHostSite.RootDomElement
@@ -208,7 +208,7 @@ The style sheet uses the theme's colours as CSS variables, with a fallback value
 
 [**AddEventListener**](../../tB/Packages/tbIDE/HtmlElement#addeventlistener) takes the name of a DOM event and a callback, written `AddressOf` followed by a procedure that takes one [**HtmlEventProperties**](../../tB/Packages/tbIDE/HtmlEventProperties):
 
-```tb
+```tb check_build
 Private Sub RootMouseDown(ByVal e As HtmlEventProperties)
     Dim id As String
     id = ""
@@ -226,7 +226,7 @@ The event object has the members of the browser's own event, such as `key`, `shi
 
 A file of 100 000 bytes has 100 000 cells, and the sample does not attach a listener to each. It listens once, on the root, and reads which cell the pointer was over from the event's target. Each cell is a `span` with an id that carries its offset, such as `hex-byte-1234` or `ascii-byte-1234`:
 
-```tb
+```tb inert=excerpt
 Private Function TargetOffset(ByVal info As HtmlEventProperties, _
         ByRef byteOffset As Long, ByRef onAsciiSide As Boolean) As Boolean
     id = CStr(info.target.id)
@@ -249,7 +249,7 @@ An event that bubbles up from a child reaches a listener on the parent, which is
 
 A page of 100 000 bytes as HTML would be slow to build. `RenderRows` makes the HTML for the rows that can be seen, about 48 of them, as one string, and assigns it to the `innerHTML` of a container once:
 
-```tb
+```tb inert=excerpt
 html = html & "<div class='hex-row'>"
 html = html & "<span class='hex-offset'>" & HexOffset(rowNo * mBytesPerRow) & _
     "</span><span class='hex-bytes' style='width:" & CStr(HexColumnChars()) & "ch'>" & _
@@ -260,7 +260,7 @@ mRows.Properties.innerHTML = html
 
 One assignment is a single call into the IDE, where a call for each element would be thousands. The rest of the page's height is two empty *spacer* elements above and below the rows, whose heights `UpdateScrollWindow` sets so that the scroll bar is as long as the whole file would be:
 
-```tb
+```tb inert=excerpt
 mTopSpacer.Properties.style.height = CStr(Fix(beforePixels)) & "px"
 mBottomSpacer.Properties.style.height = CStr(Fix(afterPixels)) & "px"
 ```
@@ -295,7 +295,7 @@ Keeping the model in a class means that `RenderRows` can be replaced, or run on 
 
 Each edit ends in `CommitEdit`:
 
-```tb
+```tb inert=excerpt
 Private Sub CommitEdit()
     If Not mReady Then Exit Sub
     On Error GoTo Failed

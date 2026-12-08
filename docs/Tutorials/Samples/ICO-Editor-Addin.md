@@ -34,7 +34,7 @@ It is not a program, so **Start** has nothing to run. A build writes the DLL int
 
 The add-in object registers its designer for two extensions, as default for both:
 
-```tb
+```tb inert=excerpt
 Private Sub Host_OnProjectLoaded()
     Host.Designers.Register "ICO Designer", ".ico", New IcoEditorFactory(Me), IconData:=IcoFileTypeIconCss(), IsDefault:=True
     Host.Designers.Register "ICO Designer", ".cur", New IcoEditorFactory(Me), IconData:=IcoFileTypeIconCss(), IsDefault:=True
@@ -49,7 +49,7 @@ The second line is a mistake of a kind. The codec reads icons only: `DecodeIco` 
 
 The IDE's TOOLBOX holds the controls of the form designer, and a designer can fill it with tools of its own. The sample declares one `WithEvents` variable for each tool:
 
-```tb
+```tb check_build
 Private WithEvents ToolPencil As DesignerToolboxItem
 Private WithEvents ToolEraser As DesignerToolboxItem
 Private WithEvents ToolFill As DesignerToolboxItem
@@ -58,7 +58,7 @@ Private WithEvents ToolFill As DesignerToolboxItem
 
 `PopulateToolbox` fills it with [**DesignerToolbox.AddItem**](../../tB/Packages/tbIDE/DesignerToolbox#additem), which takes a caption and an icon, as the text of an SVG picture, and returns the item:
 
-```tb
+```tb inert=excerpt
 With DesignerHostSite.Toolbox
     .Clear
     Set ToolPencil = .AddItem("Pencil", IcoToolboxIconCss(TOOL_PENCIL))
@@ -71,7 +71,7 @@ mToolboxPopulated = True
 
 The variable has to be `WithEvents`, because the item is the object that raises [**OnClick**](../../tB/Packages/tbIDE/DesignerToolboxItem#onclick) when the user clicks its entry in the TOOLBOX. Each handler is one line:
 
-```tb
+```tb inert=excerpt
 Private Sub ToolPencil_OnClick(): SelectTool TOOL_PENCIL: End Sub
 Private Sub ToolEraser_OnClick(): SelectTool TOOL_ERASER: End Sub
 ```
@@ -84,7 +84,7 @@ The icons are SVG text built by `IcoToolboxIconCss`, with one `Select Case` bran
 
 The pixels are drawn by the browser, not by the designer. The model is a **Long** array, `mPixels`, with one entry for each pixel of each of seven sizes, 16 to 256 pixels square, packed as alpha, red, green and blue. A tool changes entries of the array. Showing the result is then a matter of making a bitmap file from the array, as bytes, and putting it into the page as a *data URI*:
 
-```tb
+```tb inert=excerpt
 Dim bmp() As Byte
 Dim url As String
 bmp = DisplayBmp(mPixels, mLayer)
@@ -94,7 +94,7 @@ mCanvas.Properties.style.backgroundImage = "url('" & url & "')"
 
 `mCanvas` is a `div`, and its background is the bitmap. The editor sizes the `div` to the picture's size times the zoom, and the browser scales the bitmap up with `image-rendering: pixelated`, from the style sheet, so each pixel is a square. The six previews on the right are `img` elements that take the same URL as their `src`. Changing a property of an element is one call into the IDE, so the code limits how often it is made: for a size of 128 or more, `PaintBitmap` repaints the canvas at most once in 50 milliseconds, and the previews at most once in 180:
 
-```tb
+```tb inert=excerpt
 If IconSize(mLayer) >= 128 Then
     If tick - mLastBitmapTick < 50 Then Exit Sub
 End If
@@ -106,7 +106,7 @@ The grid of lines over the pixels is an SVG picture that the code writes as a st
 
 A designer draws by the mouse, and the mouse events are the browser's:
 
-```tb
+```tb inert=excerpt
 .Properties.tabIndex = 0
 .AddEventListener("keydown", AddressOf DesignerKeyDown)
 .AddEventListener("mousemove", AddressOf DesignerMouseMove)
@@ -142,7 +142,7 @@ A stroke has three stages, in three handlers:
 
 The history holds up to 32 *frames*, each a snapshot of what a stroke started with:
 
-```tb
+```tb check_build
 Private mUndoFrames(0 To 31) As Variant
 Private mRedoFrames(0 To 31) As Variant
 Private mUndoScopes(0 To 31) As Long
@@ -154,7 +154,7 @@ A frame is a **Variant** that holds a `Long()` array, the pixels of one layer. T
 
 After a stroke, `CommitEdit` makes the file's bytes and hands them over, as in Sample 24:
 
-```tb
+```tb inert=excerpt
 restoredSavedBytes = IsAtSavedPixels()
 If restoredSavedBytes Then
     ' Critical: reconstructing the bitmap with EncodeIco would often
@@ -193,7 +193,7 @@ If fileLength = 0 Then
 
 The zoom buttons repeat while they are held. The sample uses an [**AddinTimer**](../../tB/Packages/tbIDE/AddinTimer), which raises its `Timer` event at an interval, as the chart of [Sample 11](IDE-Addin-Chart) does:
 
-```tb
+```tb inert=excerpt
 Private WithEvents mZoomTimer As AddinTimer
 
 If mZoomTimer Is Nothing Then Set mZoomTimer = New AddinTimer
@@ -221,7 +221,7 @@ A press zooms one step at once. The timer first waits 450 milliseconds, `ZOOM_DW
 
 `IcoEditorCodec.twin` is plain twinBASIC with no IDE calls in it, and it shows how to read a binary format with a **Byte** array. `DecodeIco` checks the header, then each of up to 1024 entries, and skips an entry that does not fit in the file instead of failing:
 
-```tb
+```tb inert=excerpt
 fileLen = UBound(input) + 1
 If fileLen < 6 Then Exit Function
 If U16(input, 0) <> 0 Or U16(input, 2) <> 1 Then Exit Function

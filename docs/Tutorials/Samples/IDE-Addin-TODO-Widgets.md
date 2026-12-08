@@ -50,7 +50,7 @@ The result is that each class knows one thing. The window and the buttons are in
 
 *Add TODO* needs the line that the caret is on. [**GetSelectionInfo**](../../tB/Packages/tbIDE/CodeEditor#getselectioninfo) fills four **ByRef** variables with the start and end of the selection, and the sample uses the start line:
 
-```tb
+```tb inert=excerpt
 Private Sub AddTodoItemButton_OnClick()
     Dim cEditor As CodeEditor = Host.ActiveEditors(0)
     Dim SelStartLine As Long
@@ -69,7 +69,7 @@ The note is made for the editor's [**Path**](../../tB/Packages/tbIDE/Editor#path
 
 The widget comes from [**CodeEditor.AddMonacoWidget**](../../tB/Packages/tbIDE/CodeEditor#addmonacowidget), which takes a line, a column, a string of HTML and, optionally, a string of CSS:
 
-```tb
+```tb inert=excerpt
 Set Widget = cEditor.AddMonacoWidget(Me.LineNumber, 0, _
         "<div id='todoWidget'>" & _
             "TODO " & _
@@ -107,7 +107,7 @@ With Widget
 
 The handlers copy the changed value into the note, and tell the collection:
 
-```tb
+```tb inert=excerpt
 Private Sub onTodoInputChange(ByVal eventInfo As HtmlEventProperties)
     Me.Text = Widget.ChildDomElements(eventInfo.target.id).Properties.value
     Me.Parent.OnChangedItem()
@@ -123,7 +123,7 @@ End Sub
 
 The `move` event is an event of the widget itself, which the reference does not list. The sample's comment says that it fires when the widget moves of its own accord, for example when the user adds lines above it, and the handler reads the new line from the event, `eventInfo.lineNumber`, so that the note's stored line stays right:
 
-```tb
+```tb inert=excerpt
 Private Sub onMoved(ByVal eventInfo As HtmlEventProperties)
     Me.LineNumber = eventInfo.lineNumber
     Me.Parent.OnChangedItem()
@@ -134,14 +134,14 @@ End Sub
 
 A widget is added to one editor, so a note needs a widget in the editor that shows its file. The **Host** raises [**OnChangedActiveEditor**](../../tB/Packages/tbIDE/Host#onchangedactiveeditor) when the active editor changes, with the new editor, and the sample's comment says that the handler syncs the notes with it:
 
-```tb
+```tb inert=excerpt
 Private Sub Host_OnChangedActiveEditor(ByVal EditorIdx As Long, ByVal Editor As Editor)
     If Editor Is Nothing Then Exit Sub
     TodoItems.CreateMonacoWidgets(Editor)
 End Sub
 ```
 
-```tb
+```tb inert=excerpt
 Public Sub CreateMonacoWidgets(cEditor As CodeEditor)
     Dim cEditorPath As String = cEditor.Path
     Dim Item As TodoItem
@@ -159,7 +159,7 @@ A note is bound to its file by the **Path** that it stored when it was made, and
 
 The notes have to outlive the IDE session, and they belong to one project. The tbIDE package has a store for exactly that: [**Project.SaveMetaData**](../../tB/Packages/tbIDE/Project#savemetadata) and [**LoadMetaData**](../../tB/Packages/tbIDE/Project#loadmetadata) keep a string under a key, in the project's file. [Sample 15](IDE-Addin-GlobalSearch#remembering-the-options) keeps its options in the registry instead, which follows the user and not the project; the two stores serve different data.
 
-```tb
+```tb inert=excerpt
 Public Sub LoadFromProject()
     Me.Deserialize(Me.Addin.Host.CurrentProject.LoadMetaData("WaynesTodoItemsData"))
 End Sub
@@ -171,7 +171,7 @@ End Sub
 
 The store holds one string, so the sample turns all the notes into one. Fields are separated by the character with code 31 and records by the one with code 30, which are ASCII's *unit separator* and *record separator*, control codes that a person does not type into a text box. The helper in `Serialization.twin` takes them out of the note's text and path, so that the text cannot break the format:
 
-```tb
+```tb check_build
 Public Const AsciiFieldDelimiter As String = Chr(31)
 Public Const AsciiRecordDelimiter As String = Chr(30)
 Public Function SerializeProtectString(ByVal Value As String) As String
@@ -181,7 +181,7 @@ End Function
 
 A note writes its fields in order, and reads them back with [**Split**](../../tB/Modules/Strings/Split):
 
-```tb
+```tb inert=excerpt
 Public Function Serialize() As String
     Dim Serialization As String
         Serialization &= Me.ID
@@ -211,7 +211,7 @@ End Sub
 
 Each row carries the note's identifier as the custom data of `raiseEvent`, which [Sample 13](IDE-Addin-ListView#events-from-the-html-of-a-row) explains. The listener is registered on the list. It finds the note from the identifier, and opens the file at the note's line:
 
-```tb
+```tb inert=excerpt
 Private Sub ClickedTodo(ByVal eventInfo As HtmlEventProperties)
     Dim todoID As Long = eventInfo.customData0
     With TodoItems.Item(CStr(todoID))
@@ -228,7 +228,7 @@ The source says in its own comments that it is a demonstration. Renaming a file 
 
 **The text of a note goes into HTML as it is.** The list's rows put `Me.Text` and `Me.Path` into a string of HTML. The text is whatever the user typed, so a note with `<b>` in it changes the row, and one with an inline handler runs script in the IDE's own page; [**HtmlElementProperties**](../../tB/Packages/tbIDE/HtmlElementProperties) warns of it. [Sample 15](IDE-Addin-GlobalSearch#building-the-results-as-html) escapes its text with a `HtmlEncode` function, and the same call is the fix here:
 
-```tb
+```tb inert=excerpt
 "<div class='fieldText'>" & _
     HtmlEncode(Me.Text) & _
 "</div>"
@@ -238,7 +238,7 @@ The source says in its own comments that it is a demonstration. Renaming a file 
 
 **On Error Resume Next covers the rest of the procedure.** `Host_OnProjectLoaded` turns it on to cope with there being no editor, and never turns it off, so every error after it is ignored. Check for the editor, as [Castability](../../tB/Packages/tbIDE/Editor#castability) shows, and leave error handling alone:
 
-```tb
+```tb inert=excerpt
 If Host.ActiveEditors.Count > 0 Then
     If TypeOf Host.ActiveEditors(0) Is CodeEditor Then
         Dim codeEd As CodeEditor = Host.ActiveEditors(0)

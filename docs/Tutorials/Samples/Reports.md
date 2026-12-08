@@ -49,7 +49,7 @@ Class CountryReport
 
 `[PredeclaredId]` gives the class a ready-made instance with the class's own name, the same way a form has one. That is why the form's code can show the report with no **New**:
 
-```tb
+```tb inert=designer
 Private Sub ShowCountryPopulationReport_Click()
     CountryReport.Show
 End Sub
@@ -82,7 +82,7 @@ The two running figures use the label's **DataFieldAggregate** property, set to 
 
 `GetADODBRecordset` makes the recordset that the report reads. It creates the object with **CreateObject** and declares its columns, then fills it:
 
-```tb
+```tb inert=excerpt
 Set rs = CreateObject("ADODB.Recordset")
 fields = Array("Country", "Population", "URL")
 
@@ -132,7 +132,7 @@ The second report needs no ADO. Its data is an array in a class, and the class i
 
 The class declares them with [**Implements**](../../tB/Core/Implements), and each implementation is **Private** and named with the interface's name as a prefix:
 
-```tb
+```tb check_build
 Class CustomRecordset
 
     Implements ITbRecordset

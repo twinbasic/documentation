@@ -44,7 +44,7 @@ TBSERVICE002 can also be started, stopped, paused and continued from the **Servi
 
 `Sub Main` configures two services. The configuration is the one of [Sample 21](Windows-Service-Simple#describing-the-service), repeated, with one change:
 
-```tb
+```tb inert=excerpt
 With Services.ConfigureNew
     .Name = "TBSERVICE001"
     .Description = "TWINBASIC Test Service 1"
@@ -71,7 +71,7 @@ The branch at the end of `Main` is the one of Sample 21: a command line with `-s
 
 The Windows event log stores a number for each event, and the text of the event comes from a message table in an EXE or DLL. The sample keeps the numbers and the texts in one JSON file, `Resources\MESSAGETABLE\Strings.json`:
 
-```json
+```json resource=/Resources/MESSAGETABLE/Strings.json
 {
     "events": [
         { "id": -1073610751, "name": "service_started",
@@ -87,7 +87,7 @@ The Windows event log stores a number for each event, and the text of the event 
 
 (The file has three more events: `service_ended`, `service_stopping` and `service_paused_waiting`.) `MESSAGETABLE.twin` declares two enumerations with the [**PopulateFrom**](../../tB/Core/Attributes#populatefrom) attribute, and leaves their bodies empty:
 
-```tb
+```tb check_build projname=sample22-messagetable
 [PopulateFrom("json", "/Resources/MESSAGETABLE/Strings.json", "events", "name", "id")]
 Enum EVENTS
 End Enum
@@ -101,7 +101,7 @@ The compiler fills each enumeration from the file when it compiles: after that, 
 
 The module also holds the helper that the form calls when it installs a service:
 
-```tb
+```tb check_build projname=sample22-messagetable
 Public Sub RegisterEventLog(ByVal LogPath As String)
     RegisterEventLogInternal(LogPath, GetDeclaredMaxEnumValue(Of CATEGORIES))
 End Sub
@@ -123,7 +123,7 @@ The second **Implements** line, with **Via**, is *composition delegation*. The c
 
 A write is one line, with the event, the category, and the strings for the `%1` of the text:
 
-```tb
+```tb inert=excerpt
 LogSuccess(service_started, status_changed, CurrentComponentName)
 ```
 
@@ -141,13 +141,13 @@ TBSERVICE002 makes the same declaration with `CurrentComponentName` alone as the
 
 Both services answer requests over a named pipe, so each declares a server with events:
 
-```tb
+```tb check_build
 Public WithEvents NamedPipeServer As NamedPipeServer
 ```
 
 A [**NamedPipeServer**](../../tB/Packages/WinNamedPipesLib/NamedPipeServer) fires its events from a hidden window, on the thread that runs a Windows message loop. A service thread runs none. The package therefore offers a loop to enter by hand, and TBSERVICE001's `EntryPoint` uses it:
 
-```tb
+```tb inert=excerpt
 Set NamedPipeServer = New NamedPipeServer
 NamedPipeServer.PipeName = "WaynesPipe_" & CurrentComponentName
 
@@ -174,7 +174,7 @@ The steps in order:
 
 The loop ends from the other thread. `ChangeState` runs on the dispatcher thread, and it sends the loop its end:
 
-```tb
+```tb inert=excerpt
 Select Case dwControl
     Case vbServiceControlStop, vbServiceControlShutdown
         ServiceManager.ReportStatus(vbServiceStatusStopPending)
@@ -191,7 +191,7 @@ End Select
 
 `ChangeState` uses the `NamedPipeServer` field without looking at it. The field is set in `EntryPoint`, so a stop request that reaches the service before `EntryPoint` has set it, or after the start-up check described below failed, finds `Nothing`, and a call on `Nothing` raises an error. The sample works because that window is short. Real code guards the call:
 
-```tb
+```tb inert=excerpt
 Case vbServiceControlStop, vbServiceControlShutdown
     ServiceManager.ReportStatus(vbServiceStatusStopPending)
     If NamedPipeServer IsNot Nothing Then
@@ -205,7 +205,7 @@ A stop request that arrives before the loop starts then has to be remembered by 
 
 TBSERVICE001 checks its start arguments before it does anything else:
 
-```tb
+```tb inert=excerpt
 If Join(ServiceManager.LaunchArgs) <> "MySecretPassword" Then
     LogFailure(service_startup_failed, status_changed, "Incorrect password")
     Const MyErrorCode As Long = &H12345678
@@ -216,7 +216,7 @@ End If
 
 [**LaunchArgs**](../../tB/Packages/WinServicesLib/ServiceManager#launchargs) holds the arguments that the start call passed. The form passes the password with [**Services.LaunchService**](../../tB/Packages/WinServicesLib/Services#launchservice), which takes the arguments after the service's name:
 
-```tb
+```tb check_build
 Services.LaunchService("TBSERVICE001", "MySecretPassword")
 ```
 
@@ -228,13 +228,13 @@ This is a demonstration of how arguments reach a service, and not a protection. 
 
 TBSERVICE002 supports *Pause* and *Continue*, and shows the longer form of the pattern. It sets one property at the top of `EntryPoint`:
 
-```tb
+```tb inert=excerpt
 ServiceManager.SupportsPausing = True   ' in order to receive Pause/Continue events
 ```
 
 [**SupportsPausing**](../../tB/Packages/WinServicesLib/ServiceManager#supportspausing) makes the system offer the Pause and Continue commands for the service, in the Services application and to [**Services.ControlService**](../../tB/Packages/WinServicesLib/Services#controlservice). The service class has two public flags that the threads share, and `EntryPoint` runs the message loop inside an outer loop:
 
-```tb
+```tb inert=excerpt
 Public IsPaused As Boolean
 Public IsStopping As Boolean
 
@@ -258,7 +258,7 @@ End While
 
 `ChangeState` sets the flags and wakes the loop:
 
-```tb
+```tb inert=excerpt
 Case vbServiceControlPause
     If IsPaused = False Then
         ServiceManager.ReportStatus(vbServiceStatusPausePending)
@@ -286,7 +286,7 @@ The pause loop is the sample's weak part, and it says so in a comment: *You woul
 
 A pipe carries bytes. The sample puts a request in a [**PropertyBag**](../../tB/Packages/VBRUN/PropertyBag/) and sends the bag's bytes, so that a message can hold several named values without a format of the sample's own. The server's reply to a request begins in the [**ClientMessageReceived**](../../tB/Packages/WinNamedPipesLib/NamedPipeServer#clientmessagereceived) event:
 
-```tb
+```tb inert=excerpt
 Private Sub NamedPipeServer_ClientMessageReceived(Connection As NamedPipeServerConnection, Cookie As Variant, Data() As Byte)
     Dim propertyBag As New PropertyBag
     propertyBag.Contents = Data
@@ -331,7 +331,7 @@ A timer calls [**FindNamedPipes**](../../tB/Packages/WinNamedPipesLib/NamedPipeC
 
 Choosing a pipe connects to it:
 
-```tb
+```tb inert=excerpt
 Private NamePipeClients As New NamedPipeClientManager
 Public WithEvents SelectedNamedPipe As NamedPipeClientConnection
 
@@ -342,7 +342,7 @@ Set SelectedNamedPipe = NamePipeClients.Connect(namedPipe)
 
 Each **Ask** button builds a request the same way the server reads it, and sends it:
 
-```tb
+```tb inert=excerpt
 Dim propertyBag As New PropertyBag
 propertyBag.WriteProperty("CommandID", "CALCULATE_MD5")
 propertyBag.WriteProperty("Data", "Hello")
@@ -357,7 +357,7 @@ The reply arrives in `SelectedNamedPipe_MessageReceived`, where the form copies 
 
 The form uses four calls of the **Services** object:
 
-```tb
+```tb check_build
 Services.LaunchService("TBSERVICE002")
 Services.ControlService("TBSERVICE002", vbServiceControlStop)
 Services.GetConfiguredService("TBSERVICE002").Install
@@ -368,7 +368,7 @@ Services.GetConfiguredService("TBSERVICE002").Uninstall
 
 The live state comes from [**QueryStateOfService**](../../tB/Packages/WinServicesLib/Services#querystateofservice):
 
-```tb
+```tb inert=excerpt
 With Services.QueryStateOfService(ServiceName)
     ButtonStart.Enabled = .CurrentState = vbServiceStatusStopped
     ButtonStop.Enabled = .CurrentState <> vbServiceStatusStopped
@@ -383,7 +383,7 @@ The call returns a [**ServiceState**](../../tB/Packages/WinServicesLib/ServiceSt
 
 `InProcessNamedPipeServerForm` is the same server, in an ordinary form. It starts the server when the form loads, and stops it when the form unloads:
 
-```tb
+```tb inert=excerpt
 Private Sub Form_Load()
     Randomize
     Dim pipeName As String = "WaynesPipe_INPROC_WAYNE" & Int(Rnd() * 9999)

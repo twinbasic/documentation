@@ -46,7 +46,7 @@ Form `Example1` has an address bar, back, forward and reload buttons, zoom, PDF 
 
 The navigation members have the names of the WebView2 control: [**Navigate**](../../tB/Packages/CEF/CefBrowser/#navigate), [**GoBack**](../../tB/Packages/CEF/CefBrowser/#goback), [**GoForward**](../../tB/Packages/CEF/CefBrowser/#goforward) and [**Reload**](../../tB/Packages/CEF/CefBrowser/#reload):
 
-```tb check_build
+```tb check_build projname=sample1b
 Private Sub btnBack_Click() Handles btnBack.Click
     WebView.GoBack()
 End Sub
@@ -62,7 +62,7 @@ End Sub
 
 The back and forward buttons follow the real history when they are set from [**CanGoBack**](../../tB/Packages/CEF/CefBrowser/#cangoback) and [**CanGoForward**](../../tB/Packages/CEF/CefBrowser/#cangoforward) after each navigation:
 
-```tb check_build
+```tb check_build projname=sample1b
 Private Sub WebView_NavigationComplete( _
         ByVal IsSuccess As Boolean, ByVal WebErrorStatus As Long) _
         Handles WebView.NavigationComplete
@@ -80,7 +80,7 @@ The sample also calls its `SyncBackForwardsButtons` helper right after `Navigate
 
 Pressing <kbd>Enter</kbd> in the address bar starts a navigation. The other direction is the [**SourceChanged**](../../tB/Packages/CEF/CefBrowser/#sourcechanged) event, which fires whenever [**DocumentURL**](../../tB/Packages/CEF/CefBrowser/#documenturl) changes, including a change made by the page's script with `history.pushState`:
 
-```tb check_build
+```tb check_build projname=sample1b
 Private Sub AddressBar_KeyDown(KeyCode As Integer, Shift As Integer) _
         Handles AddressBar.KeyDown
     If KeyCode = vbKeyReturn Then WebView.Navigate AddressBar.Text
@@ -98,7 +98,7 @@ End Sub
 
 [**ZoomFactor**](../../tB/Packages/CEF/CefBrowser/#zoomfactor) is a **Double**: `1.0` is 100 percent. It reads as `0` until the browser has reached [**Ready**](../../tB/Packages/CEF/CefBrowser/#ready), so a multiplication of the current value starts from zero unless the code sets `1` first:
 
-```tb check_build
+```tb check_build projname=sample1b
 Private Sub btnZoomIn_Click() Handles btnZoomIn.Click
     If WebView.ZoomFactor = 0 Then WebView.ZoomFactor = 1
     On Error Resume Next
@@ -118,7 +118,7 @@ The `On Error Resume Next` statement catches the "control not ready" error of a 
 
 [**PrintToPdf**](../../tB/Packages/CEF/CefBrowser/#printtopdf) saves the current document to a file in the background, and the result arrives as [**PrintToPdfCompleted**](../../tB/Packages/CEF/CefBrowser/#printtopdfcompleted) or [**PrintToPdfFailed**](../../tB/Packages/CEF/CefBrowser/#printtopdffailed):
 
-```tb check_build
+```tb check_build projname=sample1b
 Private Sub btnPDF_Click() Handles btnPDF.Click
     Dim outputPath As String = _
         Environ$("USERPROFILE") & "\Documents\page.pdf"
@@ -136,7 +136,7 @@ The sample's `btnPDF_Click` shows "PDF created" right after the call, before the
 
 The Chromium DevTools open in a window of their own:
 
-```tb check_build
+```tb check_build projname=sample1b
 Private Sub btnDevTools_Click() Handles btnDevTools.Click
     WebView.OpenDevToolsWindow()
 End Sub
@@ -194,7 +194,7 @@ The editor runs as a local web app under a virtual host name, and the preview is
 
 Monaco uses features of JavaScript that older Chromium versions do not have. The form checks the version at the end of its **Ready** handler and warns the user:
 
-```tb check_build
+```tb check_build projname=sample1b
 If WebView.CefMajorVersion < 109 Then
     MsgBox "Sorry, Monaco is not supported by this old version of CEF."
 End If
@@ -247,7 +247,39 @@ window.chrome.webview.addEventListener('message', (event) => {
 
 The form has `WebView`, the editor, and `WebViewPreview`, the renderer. The **Ready** event of the editor copies the files, maps the host name and navigates:
 
-```tb check_build
+```tb hidden projname=sample1b
+Private Sub CreateFile(ByVal Path As String, ByRef Data() As Byte)
+    On Error Resume Next
+    Kill Path
+    Dim fileNum As Integer = FreeFile
+    Open Path For Binary As fileNum
+    Put fileNum, 1, Data
+    Close fileNum
+End Sub
+
+Private Sub CreateLocalFileFromResource(ByVal OutputLocalFolderPath As String, ByVal InputResourceSubFolderName As String, ByVal ResourceName As String)
+    On Error Resume Next
+    Dim splitPath As Variant = Split(ResourceName, "~")
+    MkDir OutputLocalFolderPath
+    Dim pathPartIndex As Long
+    For pathPartIndex = 0 To UBound(splitPath) - 1
+        OutputLocalFolderPath &= "\" & splitPath(pathPartIndex)
+        MkDir OutputLocalFolderPath
+    Next
+    Dim Data() As Byte
+    Data = LoadResData(ResourceName, InputResourceSubFolderName)
+    CreateFile(OutputLocalFolderPath & "\" & splitPath(pathPartIndex), Data)
+End Sub
+
+Public Sub CopyResourcesFolderContentsToLocalPath(ByVal InputResourceSubFolderName As String, ByVal OutputLocalFolderPath As String)
+    Dim resourceId As Variant
+    For Each resourceId In LoadResIdList(InputResourceSubFolderName)
+        CreateLocalFileFromResource(OutputLocalFolderPath, InputResourceSubFolderName, resourceId)
+    Next
+End Sub
+```
+
+```tb check_build projname=sample1b
 Private localPath As String
 
 Private Sub WebView_Ready() Handles WebView.Ready
@@ -266,7 +298,7 @@ The two controls share one helper browser process. The first **CefBrowser** to r
 
 When the page has loaded, the form sends the first text to the editor. The text is the resource `initial-editor-html.html`: [**LoadResData**](../../tB/Packages/VB/Global/#loadresdata) returns its bytes and [**StrConv**](../../tB/Modules/Strings/StrConv) with `vbFromUTF8` makes a string from them. [**PostWebMessage**](../../tB/Packages/CEF/CefBrowser/#postwebmessage) delivers it to the page and [**NavigateToString**](../../tB/Packages/CEF/CefBrowser/#navigatetostring) shows it in the preview:
 
-```tb check_build
+```tb check_build projname=sample1b
 Private Sub WebView_NavigationComplete( _
         ByVal IsSuccess As Boolean, ByVal WebErrorStatus As Long) _
         Handles WebView.NavigationComplete
@@ -287,7 +319,7 @@ The first line is a guard that matters. [**NavigationComplete**](../../tB/Packag
 
 Each edit makes Monaco post its text, and that arrives as [**JsMessage**](../../tB/Packages/CEF/CefBrowser/#jsmessage). One line passes it on:
 
-```tb check_build
+```tb check_build projname=sample1b
 Private Sub WebView_JsMessage(ByVal Message As Variant) Handles WebView.JsMessage
     WebViewPreview.NavigateToString(Message)
 End Sub
@@ -297,7 +329,7 @@ End Sub
 
 A machine without the runtime files gives the [**Error**](../../tB/Packages/CEF/CefBrowser/#error) event, with the exact path the control searched:
 
-```tb check_build
+```tb check_build projname=sample1b
 Private Sub WebView_Error(ByVal code As Long, ByVal msg As String) _
         Handles WebView.Error
     MsgBox "Failed to initialize the CEF control." & vbCrLf & vbCrLf & _

@@ -52,7 +52,20 @@ The pane starts its first row at that address exactly, and the cell at the addre
 
 The table shows what each kind of expression gives in a 32-bit program paused after these lines:
 
-```tb
+```tb hidden
+Public Type Rec
+    A As Long
+    B As Integer
+    C As Integer
+End Type
+```
+
+```tb hidden
+Class Thing
+End Class
+```
+
+```tb check_build
 Dim n As Long, d As Double, s As String, v As Variant
 Dim arr() As Long, udt As Rec, obj As Thing, p As LongPtr
 n = 1234: d = 1.5: s = "ABCD": v = "Hi"

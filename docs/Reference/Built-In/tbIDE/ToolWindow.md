@@ -59,7 +59,7 @@ Useful for accessing a single child element by ID without holding a separate `As
 
 The IDE sets each value as the floating pane's CSS `width` or `height`, then centres the pane in its window. So any CSS length works, including `vw` and `vh`, which are relative to the IDE's window. A pane that should fit in a small IDE window can cap its size with `min()`:
 
-```tb
+```tb check_build
 With myWindow.RootDomElement
     .Properties.suggestedWidth = "min(480px, 85vw)"
     .Properties.suggestedHeight = "min(640px, 85vh)"
