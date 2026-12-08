@@ -7,7 +7,7 @@
 // %LOCALAPPDATA%; the build used here has that one line moved under the temp folder (`dataPath`
 // of myMonacoControl.twin), which is the only change.
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -77,6 +77,42 @@ export function restoreRegistry(before) {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/**
+ * Builds an exported tree with `tbbuild --build` in a slot of its own, without blocking the
+ * caller's event loop, and resolves to the built file: the stand-in shfolder.dll of
+ * test/shots/shfolder, which the lane's add-in build refuses since it is no add-in.
+ */
+export async function buildTree({ src, work, ide, arch = "win32" }) {
+  const project = path.join(work, `${path.basename(src)}.twinproj`);
+  stageProject({ src, stage: path.join(work, `${path.basename(src)}-src`), project });
+  const child = spawn(process.execPath, [TBBUILD, project, "--ide", ide, "--arch", arch, "--build", "--json"], {
+    windowsHide: true,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.on("data", (d) => {
+    stdout += d;
+  });
+  child.stderr.on("data", (d) => {
+    stderr += d;
+  });
+  const status = await new Promise((resolve, reject) => {
+    child.on("error", reject);
+    child.on("close", resolve);
+  });
+  let built = null;
+  try {
+    built = JSON.parse(stdout).built;
+  } catch {
+    // reported below
+  }
+  if (status !== 0 || !built) {
+    throw new Error(`tbbuild --build of ${src} exited ${status}: ${(stderr || stdout).slice(-800)}`);
+  }
+  return built;
 }
 
 /**

@@ -207,6 +207,8 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  symlinkSync,
+  unlinkSync,
   writeFileSync,
   writeSync,
 } from "node:fs";
@@ -303,6 +305,7 @@ import { holdsUserName, judgeSvg, sameSvgAs, sameWhy } from "./svgshot/keep.mjs"
 import { stageProject, unpackProject } from "./lib/tb-project.mjs";
 import {
   buildSampleWin64,
+  buildTree,
   registryDiff,
   restoreRegistry,
   sampleRegistry,
@@ -12937,10 +12940,27 @@ function sampleSetup(id) {
   };
 }
 
+// The samples whose programs look up Documents or LocalAppData through shfolder.dll and write
+// there (Samples 1a and 1b: the web files of Examples 2 to 4; 1b's CEF runtime and cache): the
+// stand-in shfolder.dll of test/shots/shfolder is put beside the exe, so that both are folders
+// of the run under %TEMP%. `cef` names the CEF runtime the program looks for under LocalAppData.
+const SHFOLDER_SRC = path.join(REPO_ROOT, "test", "shots", "shfolder");
+const SAMPLE_FOLDERS = {
+  "1a": {},
+  "1b": { cef: path.join("twinBASIC_CEF_Runtime", path.basename(CEF_RUNTIME)) },
+};
+
 async function startSampleProgram(run, id) {
   run.step = "open";
   run.signals = path.join(run.work, "signals");
   mkdirSync(run.signals, { recursive: true });
+  if (SAMPLE_FOLDERS[id]) {
+    // by tbbuild in a slot of its own: the lane's add-in build refuses a DLL that is no add-in
+    say(run.name, "building the stand-in shfolder.dll");
+    const work = path.join(run.work, "shfolder");
+    mkdirSync(work, { recursive: true });
+    run.shfolder = await buildTree({ src: SHFOLDER_SRC, work, ide });
+  }
   say(run.name, `opening Sample ${id}`);
   return run.lane.open(run.lane.exportSample(`Sample ${id}`));
 }
@@ -12949,7 +12969,38 @@ async function prepareSampleProgram(run) {
   const ctx = await preparePrograms(run, run.name);
   // the desktop's DPI: a window of the IDE, which is per-monitor aware, says it
   const dpis = (await desktopWindows(run.lane.desktop)).map((w) => w.dpi);
-  return { ...ctx, systemDpi: Math.max(96, ...dpis) };
+  const id = Object.keys(SAMPLE_FOLDERS).find((k) => run.name === `smp-${k}`);
+  const folders = id && {
+    dll: run.shfolder,
+    cef: SAMPLE_FOLDERS[id].cef && { link: SAMPLE_FOLDERS[id].cef, runtime: await cefRuntime(run.name) },
+  };
+  return { ...ctx, systemDpi: Math.max(96, ...dpis), folders, programs: 0 };
+}
+
+// The program's environment, and the folders it is given: with `ctx.folders`, the stand-in
+// shfolder.dll beside the exe and a Documents and a LocalAppData of this program's own in the
+// run's signals (the CEF runtime linked into the second, a junction to the downloaded one).
+function sampleEnvironment(ctx) {
+  const env = { ...process.env };
+  if (!ctx.folders) return { env, done: () => {} };
+  // once: a program of an earlier shot can still hold the copy while it ends
+  const dll = path.join(path.dirname(ctx.exe), "shfolder.dll");
+  if (!existsSync(dll)) copyFileSync(ctx.folders.dll, dll);
+  const root = path.join(ctx.signals, `folders-${++ctx.programs}`);
+  const documents = path.join(root, "Documents");
+  const local = path.join(root, "LocalAppData");
+  mkdirSync(documents, { recursive: true });
+  mkdirSync(local, { recursive: true });
+  let link = null;
+  if (ctx.folders.cef) {
+    link = path.join(local, ctx.folders.cef.link);
+    mkdirSync(path.dirname(link), { recursive: true });
+    symlinkSync(ctx.folders.cef.runtime, link, "junction");
+  }
+  env.TB_SHOT_DOCUMENTS = documents;
+  env.TB_SHOT_LOCALAPPDATA = local;
+  // the junction is removed on its own, never followed into the runtime it names
+  return { env, done: () => link && unlinkSync(link) };
 }
 
 // Sample 22's manifest asks for administrator rights, which a program started on a private desktop
@@ -12963,17 +13014,22 @@ async function prepareSampleInIde(run) {
 
 // Starts the sample's exe on the setup's desktop, runs `fn(program)`, and ends it.
 async function sampleProgram(ctx, fn) {
-  const program = await launchOnDesktop({
-    exe: ctx.exe.split("/").join("\\"),
-    desktop: ctx.desktop,
-    env: { ...process.env },
-  });
+  const { env, done } = sampleEnvironment(ctx);
   try {
-    return await fn(program);
+    const program = await launchOnDesktop({
+      exe: ctx.exe.split("/").join("\\"),
+      desktop: ctx.desktop,
+      env,
+    });
+    try {
+      return await fn(program);
+    } finally {
+      killTree(program.pid);
+      program.launcher.kill();
+      await Promise.race([program.exited, sleep(10000)]);
+    }
   } finally {
-    killTree(program.pid);
-    program.launcher.kill();
-    await Promise.race([program.exited, sleep(10000)]);
+    done();
   }
 }
 
@@ -13187,8 +13243,119 @@ const sampleReportShot = (name, button, title) => ({
     }),
 });
 
+// Samples 1a and 1b: an example form, opened by its button on the main form ("Example <n>: ...",
+// BM_CLICK). A box the example opens (Examples 2 and 3 tell, once the browser is ready, where
+// they put the web files) is closed as it appears (WM_CLOSE, as OK). The form is taken once each
+// of its browsers has a renderer window (Chrome_RenderWidgetHostHWND, a child of the form in
+// both WebView2 and CEF), no box is open, and its picture has not changed for SAMPLE_QUIET ms.
+// Example 3's preview animates a field of stars for ever, so the browser furthest right is left
+// out of that comparison (`moving`), and the picture shows the stars wherever they are. Example
+// 1 shows a live site and the times of its events, so every retake differs.
+const SAMPLE_QUIET = 3000;
+const SAMPLE_MOVING = { 3: "right" };
+
+const sampleExampleShot = (id, n) => ({
+  out: `Tutorials/Samples/Images/Sample_${id}_Example${n}.png`,
+  setup: `smp-${id}`,
+  once: true,
+  window: true,
+  take: (ctx) =>
+    sampleProgram(ctx, async (program) => {
+      const name = `Sample ${id} Example ${n}`;
+      const button = (ws) =>
+        ws.find(
+          (w) =>
+            w.depth === 1 && w.visible && w.class === "ThunderRT6CommandButton" && w.title.startsWith(`Example ${n}:`),
+        );
+      const windows = await sampleWait(ctx.desktop, program.pid, `the button of Example ${n}`, (ws) =>
+        button(ws) ? ws : null,
+      );
+      const main = formOf(windows);
+      await postWindowMessage(ctx.desktop, button(windows).hwnd, BM_CLICK, 0, 0);
+      const form = await sampleWait(ctx.desktop, program.pid, `the form of Example ${n}`, (ws) =>
+        ws.find(
+          (w) =>
+            w.depth === 0 && w.visible && FORM_CLASS.test(w.class) && w.hwnd !== main.hwnd && w.rect[2] > w.rect[0],
+        ),
+      );
+      const file = sampleFile(ctx, `${id}-${n}`);
+      return sampleShot(await sampleSettled(ctx, program, form, name, file, SAMPLE_MOVING[n]));
+    }),
+});
+
+// The child windows of the top-level window `hwnd`: desktopWindows lists each top-level window
+// followed by its children.
+function childrenOf(windows, hwnd) {
+  const at = windows.findIndex((w) => w.hwnd === hwnd);
+  const out = [];
+  for (let i = at + 1; at >= 0 && i < windows.length && windows[i].depth > 0; i++) out.push(windows[i]);
+  return out;
+}
+
+// Whether two pictures of one size are equal outside the rectangle `skip` ([l, t, r, b], or null).
+function equalOutside(a, b, skip) {
+  if (!skip) return a.rgba.equals(b.rgba);
+  if (a.width !== b.width || a.height !== b.height) return false;
+  const row = a.width * 4;
+  for (let y = 0; y < a.height; y++) {
+    const at = y * row;
+    if (y < skip[1] || y >= skip[3]) {
+      if (a.rgba.compare(b.rgba, at, at + row, at, at + row) !== 0) return false;
+      continue;
+    }
+    const l = at + Math.max(0, skip[0]) * 4;
+    const r = at + Math.min(a.width, skip[2]) * 4;
+    if (a.rgba.compare(b.rgba, at, l, at, l) !== 0) return false;
+    if (a.rgba.compare(b.rgba, r, at + row, r, at + row) !== 0) return false;
+  }
+  return true;
+}
+
+// The example form `form` once settled (above); `moving` "right" leaves the browser furthest
+// right out of the comparison.
+async function sampleSettled(ctx, program, form, name, file, moving = null, timeout = 90000) {
+  const start = Date.now();
+  let last = null;
+  let since = 0;
+  let state = "no browser of it had a renderer window";
+  while (Date.now() - start < timeout) {
+    const windows = await desktopWindows(ctx.desktop, { children: true });
+    const box = windows.find((w) => w.pid === program.pid && w.depth === 0 && w.visible && w.class === "#32770");
+    if (box) {
+      await postWindowMessage(ctx.desktop, box.hwnd, WM_CLOSE);
+      last = null;
+      await sleep(250);
+      continue;
+    }
+    const renderers = childrenOf(windows, form.hwnd).filter(
+      (w) => w.visible && w.class === "Chrome_RenderWidgetHostHWND",
+    );
+    if (renderers.length === 0) {
+      await sleep(250);
+      continue;
+    }
+    const p = await sampleWindowPicture(ctx, form.hwnd, name, file, { once: true });
+    let skip = null;
+    if (moving === "right") {
+      const r = renderers.reduce((a, b) => (b.rect[0] > a.rect[0] ? b : a));
+      const [dx, dy] = [form.rect[0] + p.frame[0], form.rect[1] + p.frame[1]];
+      skip = [r.rect[0] - dx, r.rect[1] - dy, r.rect[2] - dx, r.rect[3] - dy];
+    }
+    if (!last || !equalOutside(p.picture, last.picture, skip)) {
+      last = p;
+      since = Date.now();
+      state = "its picture kept changing";
+    } else if (Date.now() - since >= SAMPLE_QUIET) {
+      return p;
+    }
+    await sleep(250);
+  }
+  throw new Error(`the form of ${name} did not settle in ${timeout / 1000} s: ${state}`);
+}
+
 const sampleProgramShots = [
   sampleFormShot("0", sampleOpened),
+  ...["1a", "1b"].flatMap((id) => [1, 2, 3, 4].map((n) => sampleExampleShot(id, n))),
   sampleReportShot("CountryReport", "Show Country Population Report (ADODB)", "Country Populate Preview"),
   sampleReportShot("CustomReport", "Show Custom Recordset Report", "Custom Recordset Example"),
   sampleBoxShot("1", /^Hello world!/),

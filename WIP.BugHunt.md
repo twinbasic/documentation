@@ -37,6 +37,19 @@ developers get a few reports they can act on rather than everything a session sa
 
 ## Leads
 
+### CEF package
+
+Seen on BETA 1052 by the `smp-1b` setup of `shoot_docs` (Sample 1b, CEF v145 win32, built
+unchanged), with Windows' app theme dark (`AppsUseLightTheme` 0). Not narrowed, not checked
+with a light theme.
+
+- **A CefBrowser paints a page that sets no background dark grey (#1E1E1E), and the page's
+  text stays black.** Sample 1b's Examples 2 ("Welcome to WaynesWorld!") and 4 (the Markdown
+  preview) are hard to read; the same pages in Sample 1a's WebView2 are white. May be the
+  package's default background colour following the Windows theme, CEF's own default, or the
+  pages' missing `color-scheme`; not separated. **Page affected**: the Sample 1b tutorial's
+  pictures of Examples 2 and 4 show it (owner: keep them as drawn).
+
 ### VB package
 
 Seen on BETA 1042 by the `vb` setup of `shoot_docs` (fixture `test/shots/vb`). None checked in

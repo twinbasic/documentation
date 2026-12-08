@@ -78,6 +78,8 @@ End Sub
 
 Form `Example1` turns the control into a working browser with an address bar, back, forward and reload buttons, zoom, PDF export, and the DevTools and Task Manager windows of Edge. The form holds the control, named `WebView`, which the designer points at an address to show first, a text box `AddressBar`, and the buttons `btnBack`, `btnForward`, `btnRefresh`, `btnZoomIn`, `btnZoomOut`, `btnPDF`, `btnDevTools` and `btnTaskMgr`.
 
+![The browser shell form: the back, forward and reload buttons, the address bar showing https://www.google.com/, the Zoom +, Zoom -, PDF, DevTools and TaskMgr buttons, the page Google serves, and below it the event log, one line per event with its time, from WebView.Ready to WebView.NavigationComplete.](Images/Sample_1a_Example1.png){:width="801" height="581"}
+
 ### Navigating
 
 The navigation methods [**Navigate**](../../tB/Packages/WebView2/WebView2/#navigate), [**GoBack**](../../tB/Packages/WebView2/WebView2/#goback), [**GoForward**](../../tB/Packages/WebView2/WebView2/#goforward) and [**Reload**](../../tB/Packages/WebView2/WebView2/#reload) are one-liners:
@@ -220,6 +222,8 @@ The same tutorial, [Hosting local web assets](../WebView2/Hosting-Local-Web-Asse
 
 Form `Example2` shows a page that belongs to the program, and the three ways the page and the BASIC code can talk to each other.
 
+![The local web app form: the address bar showing https://waynesworld.example/index.html, the page "Welcome to WaynesWorld!" with a red Click Me! button, and beside it the buttons Expose a COM object to Javascript, ExecuteScript, JsRun, JsRun (Async), Edit index.html, Edit script.js and Edit styles.css, above the event log.](Images/Sample_1a_Example2.png){:width="801" height="581"}
+
 ### Serving a folder under a made-up name
 
 When the control is ready, the form copies its resources to disk and tells the control to answer a host name from that folder, with [**SetVirtualHostNameToFolderMapping**](../../tB/Packages/WebView2/WebView2/#setvirtualhostnametofoldermapping). No web server is involved:
@@ -289,6 +293,8 @@ Three buttons open `index.html`, `script.js` or `styles.css` from the copied fol
 ## The Monaco editor form
 
 Form `Example3` has two **WebView2** controls: the Microsoft Monaco editor on the left and a live preview of the HTML it holds on the right. As the user types, Monaco posts the text to twinBASIC, which passes it to the preview.
+
+![The Monaco editor form: on the left, labelled "WebView 1: Monaco", the editor showing the HTML of the first text; on the right, labelled "WebView 2: HTML preview", the page it makes, "Monaco says Hello World!" over a field of stars; the event log below.](Images/Sample_1a_Example3.png){:width="801" height="581"}
 
 ![A twinBASIC form holding two WebView2 controls. The left one hosts the Monaco editor and posts the edited HTML to a JsMessage handler in twinBASIC code; the handler passes it to the right control through NavigateToString, which renders the preview.](Images/WebView2-MonacoArchitecture.svg)
 
@@ -405,6 +411,8 @@ Every form should have such a handler. In the sample only this form shows a mess
 Two things in this form are worth leaving out of your own code. `NavigationComplete` runs for every navigation of the editor control, and the sample sends the first text each time. It is harmless here, because the editor makes no other navigations, but a page that does should check `WebView.DocumentURL` first. And the **Ready** handler shows a message box that explains virtual folder mapping, which belongs in a tutorial and not in a program.
 
 ## The Markdown viewer form
+
+![The Markdown viewer form: on the left, the text box holding Markdown text with headings, a quote, two links, a list, a code block and a table; on the right, the PREVIEW option chosen and the control showing the same text as HTML.](Images/Sample_1a_Example4.png){:width="785" height="601"}
 
 Form `Example4` is the shortest. It has a text box, `txtMarkdown`, for Markdown text, two option buttons, `OptionPreview` and `OptionHTML`, and a control that shows the result. The conversion is done by the JavaScript library markdown-it, which the resource folder `MARKDOWNIT_DEMO` contains, and BASIC calls it through [**JsRun**](../../tB/Packages/WebView2/WebView2/#jsrun):
 

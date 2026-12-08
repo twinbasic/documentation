@@ -40,6 +40,8 @@ What changes is the control. It is named `WebView` in the forms, as in the other
 
 Form `Example1` has an address bar, back, forward and reload buttons, zoom, PDF export and a DevTools button, around a **CefBrowser** named `WebView` that the designer points at `https://twinbasic.com`. The button that opens the Task Manager of Edge stays, and shows a message that it is not available in the CEF package.
 
+![The browser shell form: the back, forward and reload buttons, the address bar showing https://twinbasic.com/, the Zoom +, Zoom -, PDF, DevTools and TaskMgr buttons, the twinBASIC home page, and below it the event log, one line per event with its time, from WebView.Ready to WebView.NavigationComplete.](Images/Sample_1b_Example1.png){:width="801" height="581"}
+
 ### Navigating
 
 The navigation members have the names of the WebView2 control: [**Navigate**](../../tB/Packages/CEF/CefBrowser/#navigate), [**GoBack**](../../tB/Packages/CEF/CefBrowser/#goback), [**GoForward**](../../tB/Packages/CEF/CefBrowser/#goforward) and [**Reload**](../../tB/Packages/CEF/CefBrowser/#reload):
@@ -160,6 +162,8 @@ The WebView2 form logs about twenty events. The CEF form has the handlers of **A
 
 Form `Example2` serves a folder under a made-up host name and lets the page and the BASIC code exchange messages, as the form of the same name in Sample 1a does. The registration is [**SetVirtualHostNameToFolderMapping**](../../tB/Packages/CEF/CefBrowser/#setvirtualhostnametofoldermapping), with one difference: the CEF method has no third argument, and the sample's call leaves a commented-out `wv2ResourceAllow` after it, which shows where it came from.
 
+![The local web app form: the address bar showing https://waynesworld.example/index.html, the page "Welcome to WaynesWorld!" in black on a dark grey background with a red Click Me! button, and beside it the buttons Expose a COM object to Javascript, ExecuteScript, JsRun, JsRun (Async), Edit index.html, Edit script.js and Edit styles.css, above the event log.](Images/Sample_1b_Example2.png){:width="801" height="581"}
+
 ```tb inert=excerpt
 Private Sub WebView_Ready() Handles WebView.Ready
     localPath = GetSpecialFolder(KnownFolders_CSIDLs.CSIDL_MYDOCUMENTS)
@@ -179,6 +183,8 @@ The form declares a `Sleep` function of its own with [**Declare**](../../tB/Core
 ## The Monaco editor form
 
 Form `Example3` has two **CefBrowser** controls: the Microsoft Monaco editor on the left and a live preview of the HTML it holds on the right. As the user types, Monaco posts the text to twinBASIC, which passes it to the preview.
+
+![The Monaco editor form: on the left, labelled "WebView 1: Monaco", the editor showing the HTML of the first text; on the right, labelled "WebView 2: HTML preview", the page it makes, "Monaco says Hello World!" over a field of stars; the event log below.](Images/Sample_1b_Example3.png){:width="801" height="581"}
 
 ![A twinBASIC form holding two CefBrowser controls. The left one hosts the Monaco editor and posts the edited HTML to a JsMessage handler in twinBASIC code; the handler passes it to the right control through NavigateToString, which renders the preview.](Images/CEF-MonacoArchitecture.svg)
 
@@ -307,6 +313,8 @@ The form's `LogEvent` also writes each event to the DEBUG CONSOLE with `Debug.Pr
 ## The Markdown viewer form
 
 Form `Example4` has a text box for Markdown, two option buttons and a **CefBrowser** that shows the result. The markdown-it library in the resource folder `MARKDOWNIT_DEMO` converts the text, and BASIC calls it with [**JsRun**](../../tB/Packages/CEF/CefBrowser/#jsrun), then shows the result with [**JsRunAsync**](../../tB/Packages/CEF/CefBrowser/#jsrunasync), as the form of Sample 1a does. A handler of **NavigationStarting** sets *Cancel* to **True** for every address except the page itself, so that a link in the Markdown text shows its address and does not open.
+
+![The Markdown viewer form: on the left, the text box holding Markdown text with headings, a quote, two links, a list, a code block and a table; on the right, the PREVIEW option chosen and the control showing the same text as HTML, in black on a dark grey background.](Images/Sample_1b_Example4.png){:width="785" height="601"}
 
 As in Sample 1a, this form copies its files to the folder `tbVirtualHostDemo` that form 2 also uses, and both have an `index.html`: give each web app a folder of its own.
 
