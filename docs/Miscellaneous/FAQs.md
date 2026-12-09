@@ -312,9 +312,15 @@ In addition to the directory you extract the IDE to, twinBASIC stores files and 
   
   (storage of themes, language packs, linked packages, add-ins and other files that you want to keep when deleting previous installs)
   
-- and in the registry under `HKEY_CURRENT_USER\Software\VB and VBA Program Settings\twinBASIC_IDE`
+- Registry entries under:
+
+  `HKEY_CURRENT_USER\Software\VB and VBA Program Settings\twinBASIC_IDE`
 
   (current IDE configuration info; recent project list, panel layouts, license info, selected theme, keyboard shortcuts, etc. [Customising the IDE](tB/IDE/Customising/#where-the-ide-keeps-its-settings) says which value holds what)
+
+  `HKEY_CLASSES_ROOT\twinBASIC.ProjectFile` and `HKEY_CLASSES_ROOT\.twinproj`
+
+  (file type association and new file template)
 
 </details>
 
