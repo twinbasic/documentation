@@ -16,6 +16,8 @@ The **WinServicesLib** built-in package wraps the Windows Service Control Manage
 
 The package is a built-in package shipped with twinBASIC. Add it through Project → References... (**Ctrl-T**) → the **Available Packages** tab.
 
+The [Windows Services](../../../Tutorials/Services/) tutorials use the package step by step. [A first service](../../../Tutorials/Services/First-Service) builds, installs, starts and removes a service, starting from an empty project, and [Debugging a service](../../../Tutorials/Services/Debugging) says what can be tried in the IDE and how to examine an installed service. The pages on [Sample 21](../../../Tutorials/Samples/Windows-Service-Simple) and [Sample 22](../../../Tutorials/Samples/Windows-Service-Complex) explain the two service samples that ship with the IDE.
+
 * TOC
 {:toc}
 
@@ -64,6 +66,8 @@ End Module
 
 The `-startService` discriminator is the conventional way for the EXE to know which mode it is in. The `InstallCmdLine` field embeds this argument so the SCM passes it back when launching the service; the user-launched path sees no such argument and falls through to the UI branch.
 
+[A first service](../../../Tutorials/Services/First-Service#the-programs-start-startup) gives `Sub Main` two more switches, `-install` and `-uninstall`, and [One EXE, two roles](../../../Tutorials/Samples/Windows-Service-Simple#one-exe-two-roles) explains Sample 21's.
+
 ## The two-thread split
 {: #two-thread-split }
 
@@ -110,12 +114,16 @@ End Class
 
 The shared-flag pattern is the documented coordination mechanism --- there is no built-in cancellation primitive. For services that host an inherently message-loop-driven object (a [**NamedPipeServer**](../WinNamedPipesLib/NamedPipeServer), a window-message handler, …) that object's own *Stop*-signal method is usually called from [**ChangeState**](ITbService#changestate); see [the WinNamedPipesLib service-host idiom](../WinNamedPipesLib/#service-host-idiom) for a worked example.
 
+[A first service](../../../Tutorials/Services/First-Service#the-service-heartbeatservice) coordinates the two threads with a Windows event object instead of a flag, so that a stop request ends the service thread's wait at once. [Two threads](../../../Tutorials/Samples/Windows-Service-Simple#two-threads) explains Sample 21's flag, and [Pause and continue](../../../Tutorials/Samples/Windows-Service-Complex#pause-and-continue) Sample 22's `IsStopping` and `IsPaused`.
+
 ## Integration with the sister "winlibs" packages
 
 `WinServicesLib` is most often used together with [**WinEventLogLib**](../WinEventLogLib/) and [**WinNamedPipesLib**](../WinNamedPipesLib/) --- Windows services typically need a place to write diagnostic events (the Windows Event Log) and a way to communicate with non-service processes (named pipes). The three packages integrate well:
 
 - **Logging** --- every service class can mix in the [**EventLog**](../WinEventLogLib/EventLog) members through the [composition-delegation idiom](../WinEventLogLib/#composition-delegation-idiom) (`Implements EventLog(Of EVENTS, CATEGORIES) Via EventLog = New EventLog(...)`), so [**LogSuccess**](../WinEventLogLib/EventLog#logsuccess) / [**LogFailure**](../WinEventLogLib/EventLog#logfailure) read as plain method calls inside `EntryPoint` and `ChangeState`. The events fire under the service account (typically `LocalSystem`), which the Event Viewer renders against the message-table resource embedded in the EXE.
 - **IPC** --- a [**NamedPipeServer**](../WinNamedPipesLib/NamedPipeServer) hosted inside the service uses [**ManualMessageLoopEnter**](../WinNamedPipesLib/NamedPipeServer#manualmessageloopenter) as the [**EntryPoint**](ITbService#entrypoint)'s blocking primitive, and [**ManualMessageLoopLeave**](../WinNamedPipesLib/NamedPipeServer#manualmessageloopleave) from [**ChangeState**](ITbService#changestate) becomes the *Stop*-signal mechanism. See [Hosting inside a Windows service](../WinNamedPipesLib/#service-host-idiom) for the complete pattern, including pause / continue and the dispatcher-thread / service-thread interaction.
+
+[Sample 22](../../../Tutorials/Samples/Windows-Service-Complex) uses the three packages together: two services in one EXE, each writing to the event log and answering requests over a named pipe, and a form that controls them. Its page explains each part.
 
 ## Installation and elevation
 
@@ -125,7 +133,7 @@ The shared-flag pattern is the documented coordination mechanism --- there is no
 - The service-host EXE itself does not need elevation at run-time (the SCM launches it under whatever account the service is configured for).
 - The control-panel / interactive UI does not need elevation either --- it can use [**Services.LaunchService**](Services#launchservice) and [**Services.ControlService**](Services#controlservice) freely, as long as the user has the standard *Start* / *Stop* permissions on the relevant service (the default ACL grants this to **LocalSystem**, **Administrators**, and the running interactive user for *interactive* services).
 
-Calling [**Install**](ServiceManager#install) while running inside the twinBASIC IDE will fail with an SCM-access error --- the IDE is rarely elevated. Either run the compiled EXE as administrator, or wrap the call in an `If App.IsInIDE() Then Err.Raise 5, , "Run the compiled EXE as administrator."` guard.
+Calling [**Install**](ServiceManager#install) while running inside the twinBASIC IDE will fail with an SCM-access error --- the IDE is rarely elevated. Either run the compiled EXE as administrator, or wrap the call in an `If App.IsInIDE() Then Err.Raise 5, , "Run the compiled EXE as administrator."` guard. [Install and start the service](../../../Tutorials/Services/First-Service#install-and-start-the-service) gives the commands, from a command prompt started as administrator.
 
 ## Classes and interface
 

@@ -137,7 +137,7 @@ to the file are made in one commit.
   "timeouts": {
     "projectOpen": 10,
     "handshake": 10,
-    "load": 10,
+    "load": 20,
     "setup": 10,
     "compile": 10,
     "licence": 10,
@@ -406,3 +406,9 @@ On 2026-10-18 the limits' values changed within version 1, the keys unchanged: `
 `compilerRun` 60 → 10, `exeRun` 60 → 10 (owner, at tblaunch's request with its timings; tblaunch's
 built-in defaults move to the same values in its contract version 5). A reader of version 1 takes
 whatever values the file holds, so no version was raised.
+
+On 2026-12-09 `load` went 10 → 20 (owner: "Raise to 20s."), the keys and the version unchanged.
+Measured by launcher-re's Linux client, whose phase table mirrors this file: the load phase takes
+about 0.16 s on a quiet machine, and over 5.8 s on a machine loaded past its lane budget, where
+plain LoadLibrary baselines ran out of time the same way, so the time is the machine's, not the
+compiler's. Every other limit is unchanged.

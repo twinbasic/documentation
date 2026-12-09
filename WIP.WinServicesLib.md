@@ -128,3 +128,11 @@ Public enums (in `Public Module ServicesConstantsPublic`), one page each under `
 Format pages like `WebView2/Enumerations/wv2PrintOrientation.md` — single intro paragraph, a value table with `{: #vbServiceXxx }` anchors per row for deep-linking.
 
 The package's `index.md` walks the reader through: (1) what a Windows service is; (2) the lifecycle — configure (`Services.ConfigureNew`) → install (elevated) → run (`Services.RunServiceDispatcher` blocks the main thread, SCM launches the service thread on demand); (3) the two-thread split between `EntryPoint` and `ChangeState`; (4) integration cross-links to `WinEventLogLib` (composition-delegation idiom) and `WinNamedPipesLib` (the `ManualMessageLoopEnter` / `Leave` service-hosting idiom).
+
+## The tutorials, and checking a running service
+
+The tutorials are under `docs/Tutorials/Services/`: `index.md`, `First-Service.md` (a service from an empty Standard EXE; its fences marked `projname=first-service` are the whole program) and `Debugging.md`. Samples 21 and 22 have their own pages under `docs/Tutorials/Samples/`. The package overviews of the three winlibs link to all of them.
+
+What those pages say about an installed, running service is checked by `test/services/` ([README](test/services/README.md)): `build.mjs` builds the tutorial (from the page's fences), Samples 21 and 22 with install switches, and a service that raises an unhandled error, and runs what needs no rights; `run.mjs`, which only the owner can run, in a prompt started as administrator, installs, runs and removes them. A session never runs `run.mjs`: it cannot elevate, and the run changes the system's service database.
+
+Two facts the kit found: a class with the project's own name does not compile (`TB5139 [X] is a project or library, not a datatype`), so the tutorial's class is `HeartbeatService` in the project `FirstService`; and the launcher's single `arg` reaches `Command$` in quotes, so the kit passes a switch through `args`.

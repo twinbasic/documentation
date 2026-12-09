@@ -1,0 +1,46 @@
+' What "A first service" and "Debugging a service" say about the tutorial's code in the
+' IDE: build.mjs runs this module with tbrun, in a project that holds the tutorial's
+' three files as the page has them. Each line it prints is a key and a value.
+Module Probe
+
+    [RunAfterBuild]
+    Public Sub RunProbe()
+        Debug.Cls
+        Debug.Print "isinide: " & App.IsInIDE
+        Debug.Print "app.path: " & App.Path
+
+        On Error Resume Next
+        Kill App.Path & "\heartbeat.log"
+        Err.Clear
+
+        ' The work, without the SCM, as Main runs it in the IDE (with one beat, not two).
+        Dim service As New HeartbeatService
+        service.DoWork 1
+        Debug.Print "dowork.error: " & Err.Number
+        Err.Clear
+
+        Dim file As Integer = FreeFile
+        Dim text As String
+        Open App.Path & "\heartbeat.log" For Input As #file
+        Do Until EOF(file)
+            Line Input #file, text
+            Debug.Print "dowork.log: " & Mid$(text, 22)
+        Loop
+        Close #file
+        Kill App.Path & "\heartbeat.log"
+        Err.Clear
+
+        ' A ServiceManager outside a running service.
+        Dim manager As ServiceManager = Services.ConfigureNew
+        manager.Name = "tbProbe"
+        manager.ReportStatus(vbServiceStatusRunning)
+        Debug.Print "reportstatus.error: " & Err.Number & " " & Err.Description
+        Err.Clear
+
+        ' The dispatcher, in a process that the SCM did not start.
+        Services.RunServiceDispatcher()
+        Debug.Print "dispatcher.error: " & Err.Number & " " & Err.Description
+        Err.Clear
+    End Sub
+
+End Module

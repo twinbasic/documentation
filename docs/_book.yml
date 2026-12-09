@@ -252,6 +252,11 @@ parts:
         no_outline_entry: true
         no_heading_shift: true
         outline_closed: true
+      - title: Windows Services
+        page: /Tutorials/Services/
+        no_outline_entry: true
+        no_heading_shift: true
+        outline_closed: true
       - title: Samples
         subtitle: The sample projects that ship with the IDE
         page: /Tutorials/Samples/

@@ -19,6 +19,10 @@ Tutorials are step-by-step guides focused on specific topics. For a categorical 
 
 - [**Arrays**](Arrays) -- fixed and dynamic arrays, `Dim` and `ReDim`, bounds, and multi-dimensional shapes. No prior twinBASIC experience assumed.
 
+**Windows services:**
+
+- [**Windows Services**](Services/) -- building a service with the **WinServicesLib** package, from an empty project to installing, starting, stopping and removing it, and debugging it.
+
 **The sample projects:**
 
 - [**Samples**](Samples/) -- the sample projects that ship with the IDE, with a tutorial on each: what it teaches, and where its source is in the twinbasic/samples repository.

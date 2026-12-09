@@ -1,0 +1,40 @@
+' A service whose EntryPoint raises an error that nothing handles, after it has
+' reported that it runs: what the SCM then shows is what "Debugging a service"
+' says happens to an unhandled error in a service. Before the error it writes the
+' current folder and App.Path to probe.log beside the EXE, for "A first service".
+' -install and -uninstall as in the tutorial, without the message box for usage.
+Module Startup
+
+    Public Sub Main()
+        With Services.ConfigureNew
+            .Name = "tbErrorProbe"
+            .Description = "twinBASIC documentation check: a service that raises an unhandled error"
+            .Type = tbServiceTypeOwnProcess
+            .InstallStartMode = tbServiceStartOnDemand
+            .InstallCmdLine = """" & App.ModulePath & """ -service"
+            .InstanceCreator = New ServiceCreator(Of ErrorProbeService)
+        End With
+
+        On Error GoTo Failed
+        Select Case Trim$(Command$)
+            Case "-service"
+                Services.RunServiceDispatcher()
+            Case "-install"
+                Services.InstallAll()
+            Case "-uninstall"
+                Services.UninstallAll()
+        End Select
+        Exit Sub
+
+    Failed:
+        MsgBox "ERROR " & Err.Number & ": " & Err.Description
+    End Sub
+
+    Public Sub WriteProbe(ByVal Text As String)
+        Dim file As Integer = FreeFile
+        Open App.Path & "\probe.log" For Append As #file
+        Print #file, Text
+        Close #file
+    End Sub
+
+End Module

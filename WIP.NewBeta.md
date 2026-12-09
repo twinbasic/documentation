@@ -28,7 +28,7 @@ only puts them in order. None of it runs in a gate or in CI: every step needs th
 6. **Check the IDE's `main.js` map**: `node scripts/ide_js.mjs check`, `seal` the map once each
    `review` and `lost` name has been looked at, and `keymap --check`, then `keymap --update` if
    the group changed ([WIP.Harness.md, Reading and patching the IDE's main.js](WIP.Harness.md#reading-and-patching-the-ides-mainjs)).
-7. **Check the published samples**: compare `git hash-object` of each `.twinproj` in the install's `projects` folder with the blob sha of the same file in twinbasic/samples ([WIP.IDE.md, Where the facts come from](WIP.IDE.md#where-the-facts-come-from)). A sample that differs gets its page under `docs/Tutorials/Samples/` checked against the new export.
+7. **Check the published samples**: compare `git hash-object` of each `.twinproj` in the install's `projects` folder with the blob sha of the same file in twinbasic/samples ([WIP.IDE.md, Where the facts come from](WIP.IDE.md#where-the-facts-come-from)). A sample that differs gets its page under `docs/Tutorials/Samples/` checked against the new export. The service pages (Samples 21 and 22, and `docs/Tutorials/Services/`) are also checked on running services: `node test/services/build.mjs`, then `run.mjs` from a prompt started as administrator, which only the owner can run ([test/services/README.md](test/services/README.md)).
 8. **Retake the IDE screenshots** that the new build changed, through the review tool
    ([WIP.ShotReview.md](WIP.ShotReview.md), [WIP.Screenshots.md](WIP.Screenshots.md#rules)).
 

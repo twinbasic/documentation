@@ -1,0 +1,39 @@
+' Sample 21's Startup.twin with two switches added, -install and -uninstall,
+' so that run.mjs can install and remove the service without its message box.
+' The configuration and the -startService branch are the sample's own.
+' A failure shows its description in a message box, which run.mjs records.
+Module Startup
+
+    Public Sub Main()
+        With Services.ConfigureNew
+            .Name = "TBSERVICE000"
+            .Description = "TWINBASIC Test Service 0"
+            .Type = tbServiceTypeOwnProcess
+            .InstallStartMode = tbServiceStartOnDemand
+            .InstallCmdLine = """" & App.ModulePath & """ -startService"
+            .InstanceCreator = New ServiceCreator(Of TBSERVICE000)
+        End With
+
+        On Error GoTo Failed
+        If InStr(Command, "-startService") > 0 Then
+            Services.RunServiceDispatcher()
+        ElseIf InStr(Command, "-uninstall") > 0 Then
+            UninstallServices()
+        ElseIf InStr(Command, "-install") > 0 Then
+            InstallServices()
+        End If
+        Exit Sub
+
+    Failed:
+        MsgBox "ERROR " & Err.Number & ": " & Err.Description
+    End Sub
+
+    Public Sub InstallServices()
+        Services.InstallAll()
+    End Sub
+
+    Public Sub UninstallServices()
+        Services.UninstallAll()
+    End Sub
+
+End Module

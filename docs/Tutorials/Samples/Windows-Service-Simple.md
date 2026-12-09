@@ -241,5 +241,6 @@ Public DeclareWide PtrSafe Sub Sleep Lib "kernel32.dll" (ByVal dwMilliseconds As
 ## Where to go next
 
 - [Sample 22: Windows Service Complex Example](Windows-Service-Complex) --- two services in one process, event logging, and named pipes.
+- [A first service](../Services/First-Service) --- a service built from an empty project, with switches that install and remove it, and [Debugging a service](../Services/Debugging) --- what runs in the IDE, and how to examine a service that runs.
 - The [**WinServicesLib**](../../tB/Packages/WinServicesLib/) package: its overview, the lifecycle of a service, and the reference pages for [**Services**](../../tB/Packages/WinServicesLib/Services), [**ServiceManager**](../../tB/Packages/WinServicesLib/ServiceManager), [**ITbService**](../../tB/Packages/WinServicesLib/ITbService), [**ServiceState**](../../tB/Packages/WinServicesLib/ServiceState) and the [enumerations](../../tB/Packages/WinServicesLib/Enumerations/).
 - [Samples](../../tB/IDE/Starting/Samples) --- what each sample needs before it runs.

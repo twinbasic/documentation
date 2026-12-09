@@ -14,6 +14,8 @@ The **WinNamedPipesLib** built-in package exposes Windows named pipes as twinBAS
 
 The package is a built-in package shipped with twinBASIC. Add it through Project → References... (**Ctrl-T**) → the **Available Packages** tab.
 
+[Sample 22: Windows Service Complex Example](../../../Tutorials/Samples/Windows-Service-Complex) uses the package in two Windows services and in a form that talks to them, and its page explains the server, the client and the messages. The [Windows Services](../../../Tutorials/Services/) tutorials cover the services themselves.
+
 * TOC
 {:toc}
 
@@ -99,6 +101,8 @@ Three facts worth pulling out:
 - [**FreeThreadingEvents**](NamedPipeServer#freethreadingevents) = **False** (the default) is **required** for this pattern. Setting it to **True** would deliver events directly on the IOCP worker thread and bypass the manual loop entirely -- the pipe still works, but `ManualMessageLoopEnter` / `Leave` become irrelevant. Pick one mode and stay with it.
 
 The non-service equivalent --- hosting the same [**NamedPipeServer**](NamedPipeServer) inside a Form --- is simpler: the Form's regular message loop pumps the marshalling window automatically, so the Form calls [**Start**](NamedPipeServer#start) in `Form_Load`, [**Stop**](NamedPipeServer#stop) in `Form_Unload`, and never touches [**ManualMessageLoopEnter**](NamedPipeServer#manualmessageloopenter) / [**ManualMessageLoopLeave**](NamedPipeServer#manualmessageloopleave). Either pattern works; the service-host pattern is the one that needs the manual pump.
+
+Sample 22 has both: [A pipe server inside a service](../../../Tutorials/Samples/Windows-Service-Complex#a-pipe-server-inside-a-service) and [The same server in a form](../../../Tutorials/Samples/Windows-Service-Complex#the-same-server-in-a-form) explain them, and [Pause and continue](../../../Tutorials/Samples/Windows-Service-Complex#pause-and-continue) the flags that break out of the loop.
 
 ## Asynchronous reads
 
@@ -204,7 +208,7 @@ Private Sub server_ClientMessageReceived( _
 End Sub
 ```
 
-Nothing in the package mandates **PropertyBag** --- raw `Byte()` works too, and a custom wire format may be the right answer for very high-throughput scenarios. The everyday case is well served by the **PropertyBag** convention, and it solves the transient-`Data()` problem without extra effort.
+Nothing in the package mandates **PropertyBag** --- raw `Byte()` works too, and a custom wire format may be the right answer for very high-throughput scenarios. The everyday case is well served by the **PropertyBag** convention, and it solves the transient-`Data()` problem without extra effort. [Answering requests with a PropertyBag](../../../Tutorials/Samples/Windows-Service-Complex#answering-requests-with-a-propertybag) and [Finding and talking to a pipe](../../../Tutorials/Samples/Windows-Service-Complex#finding-and-talking-to-a-pipe) show both ends in Sample 22.
 
 ## Closing a client connection
 

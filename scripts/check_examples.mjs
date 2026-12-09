@@ -356,7 +356,7 @@ function defaultProject(rel) {
   if (contributed) return `contributed-${contributed[1]}`;
   // A tutorial about a package needs that package. Most are a folder named
   // after one; Testing-with-Assert is a single file, so it is named here.
-  if (/^Tutorials\/CustomControls\//.test(rel)) return "packages";
+  if (/^Tutorials\/(CustomControls|Services)\//.test(rel)) return "packages";
   if (/^Tutorials\/Testing-with-Assert\.md$/.test(rel)) return "packages";
   // A Samples page shows a shipped project's own code, and most of those projects reference
   // a package (tbIDE for the IDE add-ins, WinServicesLib and WinNamedPipesLib for the
