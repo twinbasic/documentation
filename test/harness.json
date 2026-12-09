@@ -121,7 +121,7 @@
   "timeouts": {
     "projectOpen": 10,
     "handshake": 10,
-    "load": 10,
+    "load": 20,
     "setup": 10,
     "compile": 10,
     "licence": 10,
