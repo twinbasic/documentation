@@ -37,6 +37,7 @@ The IDE sets the build configuration to **win32**, sets DEP off and large-addres
 - **Option Explicit ON**, ticked. The importer itself leaves the setting off, but the box starts ticked, so a default import ends with it on. A project that relies on undeclared variables then shows errors; see [After the import](#after-the-import).
 - **Unicode Common Control Notifications**, ticked.
 - **Visual Styles**, when the project has no manifest, and **DPI Awareness**, for a Standard EXE. The DPI choice starts at `NONE`.
+- **SVG picture support**, unticked.
 - **Register to HKEY_LOCAL_MACHINE**, ticked, for an ActiveX DLL or ActiveX Control. An IDE that is not running as administrator then shows a warning about the machine-wide registry once after **Continue**. See [ActiveX registration](../Building/ActiveX-Registration#the-warning-at-the-machine-wide-registry).
 
 There is no **Include Common Controls** row. [New Project Options](New-Project#new-project-options) describes all the rows.
