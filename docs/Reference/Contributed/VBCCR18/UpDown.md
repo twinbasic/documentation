@@ -88,7 +88,7 @@ A **BuddyProperty**, or a **SyncBuddy** of **True**, with no buddy raises run-ti
 <!-- /test -->
 
 <!-- test: UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy -->
-> [!NOTE] 1.8.145.0, BETA 1052
+> [!NOTE] 1.8.145.0, BETA 1055
 > **SyncBuddy** set to **True** without a **BuddyProperty** raises run-time error 380, where it should take the buddy's default property. Set **BuddyProperty** to the name of the property instead, such as `"Text"`.
 
 ```tb check_build
