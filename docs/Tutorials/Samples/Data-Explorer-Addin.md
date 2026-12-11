@@ -34,7 +34,7 @@ Its files:
 An add-in is not a program, so **Start** has nothing to run. A build writes the DLL into `%APPDATA%\twinBASIC\addins\win32` or `win64`, and the IDE loads it at its next start or compiler restart. The IDE already ships the Data Explorer, and [Add Ins](../../tB/IDE/AddIns/#installing-an-add-in) describes the folders.
 
 <!-- test: bug copyevent-no-target-typeerror -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > The datasheet shows no rows in this build: the IDE fails each request of the grid before it reaches the add-in, so a `.tbdata` file opens with its header and an empty grid. The page here describes the code as it works without that defect, as in BETA 1045.
 
 ## Registering the designer and the menu entry
@@ -67,7 +67,7 @@ End Sub
 [**ProjectExplorer.AddFileUI**](../../tB/Packages/tbIDE/ProjectExplorer#addfileui) shows the box in the **Project Explorer** where the user types the new file's name, and waits. It takes the extension, a suggested name and the file's starting text, an empty one here, and returns the file's path without `twinbasic:` in front. The sample puts the prefix on for [**Editors.Open**](../../tB/Packages/tbIDE/Editors#open), which opens the file, and the file's extension sends it to the registered designer.
 
 <!-- test: bug addfileui-cancel-no-error, lane addin:menus -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > The `Canceled:` label is for an error that **AddFileUI** does not raise. When the user presses <kbd>Escape</kbd>, it returns an empty string and makes no file, and the sample then calls **Open** with the path `twinbasic:`. Test the result instead: `If Len(uri) = 0 Then Exit Sub`.
 
 ## The file holds the settings
@@ -257,7 +257,7 @@ End Select
 A null stays `Null`, and a binary value is replaced by a placeholder.
 
 <!-- test: bug datasheet-zero-drawn-blank, lane addin:datasheet -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > A `0` in a column of any type but a tick box is drawn as nothing, as a `null` is. A table of numbers shows its zeros as blank cells.
 
 ### Which rows

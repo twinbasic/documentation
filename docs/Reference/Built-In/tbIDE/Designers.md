@@ -105,7 +105,7 @@ Syntax: *designers*.**Unregister** *Extension*
 : *required* The extension, as it was given to [**Register**](#register). **String**.
 
 <!-- test: bug designers-unregister-crash, lane addin:designers -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > **Unregister** ends the compiler with an access violation, whatever the extension, and an error handler does not stop it. The compiler restarts and loads the addin again, so an addin that calls **Unregister** as it loads ends every compiler that loads it. Do not call it. A restart of the compiler withdraws every designer, and the addin registers its own again as it loads.
 
 ## See Also

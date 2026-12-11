@@ -186,7 +186,7 @@ Dim colour As String = myToolWindow.GetComputedStyleOfChild("status").Item("colo
 Reading a property for an `id` that no element has raises error -2147467259, *Unspecified error*.
 
 <!-- test: bug getcomputedstyle-alert -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > Each read of a property of the returned style opens a message box in the IDE, holding the whole style as JSON, which has to be closed with **OK** before the read returns. Read the values that the addin needs once, rather than in a loop or a timer.
 
 ## Events

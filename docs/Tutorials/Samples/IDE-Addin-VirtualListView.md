@@ -25,7 +25,7 @@ The project is a Standard DLL that references the [tbIDE package](../../tB/Packa
 3. Open a project. A toolbar button, *Show VirtualListView*, appears at the right-hand end of the toolbar. It opens a tool window whose title says it has 5 million items. Scroll the list, and click a row.
 
 <!-- test: none -- the sample's own defect, not twinBASIC's (owner); recorded in WIP.SampleBugs.md -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > The list draws every row as the text `[object Promise]`, and no row shows the `This is item N` text that the sample's `onAsyncGetItemHTML` handler answers with through `setAsyncResult`. The 5 million rows are there, the wheel moves through them, and a click on a row reaches the add-in, which prints `ClickedItem: <index>` in the DEBUG CONSOLE. Only the text of the rows is wrong.
 
 To remove the add-in, close the IDE and delete the DLL from `%APPDATA%\twinBASIC\addins\win32` and `%APPDATA%\twinBASIC\addins\win64`. Building the sample again in an IDE that has loaded it fails; [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) explains how to avoid that. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins.

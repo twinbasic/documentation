@@ -15,7 +15,7 @@ index:
 Shows the rows of a database table, a saved query or an SQL statement in a grid, from any database that ADO can open. It only reads: nothing in it changes the database. The add-in ships with the IDE, in the install's `addins\win32` and `addins\win64` folders, so there is nothing to install. Its source is [Sample 27](../../../Tutorials/Samples/Data-Explorer-Addin), in the [twinbasic/samples repository](https://github.com/twinbasic/samples/tree/main/Sample%2027.%20%20%20%20twinBASIC%20IDE%20Addin%20%28Designer%20Data%20Explorer%29).
 
 <!-- test: bug copyevent-no-target-typeerror -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > The Data Explorer shows no rows: a `.tbdata` file opens with its header and an empty grid, because the IDE fails every request of the grid before the add-in sees it. The pictures on this page show it as it works with that fixed.
 
 ## A .tbdata file
@@ -59,7 +59,7 @@ The grid shows the rows a block at a time, fetching each as you scroll to it, so
 A column of **Yes/No** values shows a tick box. A null value is blank unless **Show Nulls** is on.
 
 <!-- test: bug datasheet-zero-drawn-blank, lane addin:datasheet -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > A number column shows a zero as a blank cell, as it shows a null with **Show Nulls** off. Turn **Show Nulls** on to tell them apart: a null then reads *null*, and a zero stays blank.
 
 Click the box at the left of a row to select it, drag over these boxes to select several rows, or click the corner above them to select all. The rows you select are what **Copy … (Selected Records)** copies.

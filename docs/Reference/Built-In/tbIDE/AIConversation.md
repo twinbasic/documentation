@@ -66,7 +66,7 @@ End Sub
 Whether the conversation is ready for a question. **As** [**AIConversationState**](#aiconversationstate), read-only. **Idle** when it is made, and **Closed** after [**Close**](#close).
 
 <!-- test: bug ai-conversation-state-never-busy -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > **State** never reads **Busy**: it is **Idle** straight after [**Ask**](#ask) and in every event of the question, [**Started**](#started), [**Chunk**](#chunk) and [**ToolCall**](#toolcall) included. To know whether a question is under way, keep a flag of the add-in's own, set by **Ask** and cleared in [**Completed**](#completed), [**Failed**](#failed) and [**Cancelled**](#cancelled).
 
 ### SystemPrompt
