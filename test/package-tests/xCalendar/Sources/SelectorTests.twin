@@ -153,7 +153,7 @@ Module SelectorTests
         Set f = Rig.NewForm()
         Dim h As LongPtr = Rig.CalWindow(f)
         Dim before As Long = Win.ClientWidth(h) - Win.RectIn(Rig.YearList(f), h).Right
-        Win.Resize h, f.hWnd, 500, 300
+        Rig.ResizeCal f, 500, 300
         Dim after As Long = Win.ClientWidth(h) - Win.RectIn(Rig.YearList(f), h).Right
         Expect.AreEqual 500, Win.ClientWidth(h), "the width of the control after it is resized to 500 pixels"
         Expect.AreEqual before, after, "the distance of the year list from the right edge after the control is resized"

@@ -57,12 +57,6 @@
     },
     "SelectorTests.Year_After2100_IsShownInTheYearList": {
       "fails": "1 of 1 checks failed: the year list after Year is set to 2101: expected \"2101\", got \"2026\""
-    },
-    "ValueTests.ValueIsNull_SetToTrueRaisesNoError": {
-      "fails": "1 of 1 checks failed: the error raised by setting ValueIsNull to True: expected 0, got 438"
-    },
-    "ValueTests.ValueIsNull_SetToFalseRaisesNoError": {
-      "fails": "1 of 1 checks failed: the error raised by setting ValueIsNull to False: expected 0, got 438"
     }
   }
 }

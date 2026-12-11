@@ -175,7 +175,7 @@ Module GridTests
         Dim f As HostForm
         Set f = Rig.NewForm()
         Dim h As LongPtr = Rig.CalWindow(f)
-        Win.Resize h, f.hWnd, 255, 292
+        Rig.ResizeCal f, 255, 292
         Rig.Rebase f, #6/15/2026#
         Dim hd As Long = Rig.Header(f)
         Dim w As Long = Win.ClientWidth(h)
@@ -198,7 +198,7 @@ Module GridTests
         Dim f As HostForm
         Set f = Rig.NewForm()
         Dim h As LongPtr = Rig.CalWindow(f)
-        Win.Resize h, f.hWnd, 255, 292
+        Rig.ResizeCal f, 255, 292
         Rig.Rebase f, #6/15/2026#
         Dim ht As Long = Win.ClientHeight(h)
         Dim y As Long

@@ -51,7 +51,7 @@ Debug.Print cal.Year
 ```
 
 <!-- test: compile ProjectNameIsNotAType, compile QualifiedClassNameIsAType -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > `Dim cal As xCalendar` fails with TB5139, *[xCalendar] is a project or library, not a datatype*.
 >
 > ```tb check_build expect-error=TB5139
@@ -67,7 +67,7 @@ Debug.Print d, m   ' 2 1
 ```
 
 <!-- test: compile BareShortLengthIsAmbiguous, compile BareLongLengthIsAmbiguous, compile QualifiedDayLengthMemberIsAccepted, compile QualifiedMonthLengthMemberIsAccepted -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > `ShortLength` and `LongLength` written alone fail with TB5073, *'ShortLength' is ambiguous*.
 >
 > ```tb check_build expect-error=TB5073
@@ -189,12 +189,11 @@ Setting **Value**, **Day**, **Month** or **Year**, and calling the methods that 
 > - **Year, Month and Day can disagree with Value.** See [Adding the control to a form](#adding-the-control-to-a-form).
 > - **A year outside 1900 to 2100 is not shown in the year list.** Setting **Year** or **Value** to 1899 or earlier leaves the year list blank, and to 2101 or later leaves it as it was. No error is raised, and **Value** and the title show the year.
 
-<!-- test: probe 12x, probe 12y, PartsTests.Day_SelectsThatDayOfTheShownMonth, PartsTests.Month_SelectsTheSameDayOfThatMonth, PartsTests.Year_SelectsTheSameDayAndMonthOfThatYear, PartsTests.Day_ZeroRaises13, PartsTests.Day_32Raises13, PartsTests.Day_31InAMonthOf30DaysRaises13, PartsTests.Day_FailedAssignmentChangesNothing, PartsTests.Month_13Raises13, PartsTests.Month_0Raises13, PartsTests.Month_FebruaryWithDay31Raises13, PartsTests.Month_FailedAssignmentChangesNothing, PartsTests.Year_LeapDayInAYearThatIsNotLeapRaises13, PartsTests.Year_FailedAssignmentChangesNothing, PartsTests.Refresh_AfterAMonthOf13RaisesNoError, PartsTests.FirstDay_OutOfRangeRaises5, PartsTests.FirstDay_FailedAssignmentChangesNothing, ValueTests.ValueIsNull_SetToTrueRaisesNoError, ValueTests.ValueIsNull_SetToFalseRaisesNoError, ValueTests.ValueIsNull_IsStoredAllTheSame, ValueTests.ValueIsNull_HasNoEffectOnValue, probe p10, MouseTests.MouseDown_IsRaisedByAPress, LayoutTests.Title_ThatIsWiderThanTheSpaceBesideTheLists_IsNotCutOff, LayoutTests.Title_WithoutTheLists_IsNotCutOff, probe 1, LayoutTests.ShowTitle_True_GivesTheTitleAreaItsHeightBack, LayoutTests.ShowDateSelectors_True_GivesTheTitleAreaItsHeightBack, LayoutTests.TitleMargin_Set_GivesTheTitleAreaItsHeightBack, LayoutTests.Resize_GivesTheTitleAreaItsHeightBack, LayoutTests.TitleFont_ChangeToTheObject_ChangesTheHeightOfTheTitleArea, LayoutTests.TitleFont_AssignedAgain_FitsTheTitleAreaToTheFont, LayoutTests.DayFont_Change_ChangesTheHeightOfTheRowOfDayNamesAtTheNextPaint, LayoutTests.GridFont_Change_ChangesTheDayNumbersAtTheNextPaint -->
+<!-- test: probe 12x, probe 12y, PartsTests.Day_SelectsThatDayOfTheShownMonth, PartsTests.Month_SelectsTheSameDayOfThatMonth, PartsTests.Year_SelectsTheSameDayAndMonthOfThatYear, PartsTests.Day_ZeroRaises13, PartsTests.Day_32Raises13, PartsTests.Day_31InAMonthOf30DaysRaises13, PartsTests.Day_FailedAssignmentChangesNothing, PartsTests.Month_13Raises13, PartsTests.Month_0Raises13, PartsTests.Month_FebruaryWithDay31Raises13, PartsTests.Month_FailedAssignmentChangesNothing, PartsTests.Year_LeapDayInAYearThatIsNotLeapRaises13, PartsTests.Year_FailedAssignmentChangesNothing, PartsTests.Refresh_AfterAMonthOf13RaisesNoError, PartsTests.FirstDay_OutOfRangeRaises5, PartsTests.FirstDay_FailedAssignmentChangesNothing, probe p10, MouseTests.MouseDown_IsRaisedByAPress, LayoutTests.Title_ThatIsWiderThanTheSpaceBesideTheLists_IsNotCutOff, LayoutTests.Title_WithoutTheLists_IsNotCutOff, probe 1, LayoutTests.ShowTitle_True_GivesTheTitleAreaItsHeightBack, LayoutTests.ShowDateSelectors_True_GivesTheTitleAreaItsHeightBack, LayoutTests.TitleMargin_Set_GivesTheTitleAreaItsHeightBack, LayoutTests.Resize_GivesTheTitleAreaItsHeightBack, LayoutTests.TitleFont_ChangeToTheObject_ChangesTheHeightOfTheTitleArea, LayoutTests.TitleFont_AssignedAgain_FitsTheTitleAreaToTheFont, LayoutTests.DayFont_Change_ChangesTheHeightOfTheRowOfDayNamesAtTheNextPaint, LayoutTests.GridFont_Change_ChangesTheDayNumbersAtTheNextPaint -->
 > [!NOTE] 1.0.17.0
 > The package has these other problems. Each raises an error, or concerns how the control looks or is reached.
 >
 > - **A month or a year chosen from a list can open the run-time error box.** Choosing a month in which the selected day does not exist, such as February when the selected day is the 31st, or the year 2025 when the selected date is February 29, 2024, raises run-time error 13, *Type mismatch*, in the control's own code, where the program cannot handle it: the program shows its error box, and goes on when the box is closed. The list then shows the new month or year, and **Month** or **Year** returns it, but **Value** and **Day** keep the old date, the grid is not drawn again, and **NewMonth** or **NewYear** is not raised. The same dates set from code raise run-time error 13 to the caller.
-> - **Setting ValueIsNull raises run-time error 438**, *Object doesn't support this property or method*, to **True** or to **False**. The value is stored all the same, and nothing else in the control uses it.
 > - **A day, month or year that makes an impossible date raises run-time error 13**, *Type mismatch*: **Day** 0 or 32, or 31 in a month of 30 days, **Month** 13 or 0, **Month** 2 when **Day** is 31, **Year** 2025 when the selected date is February 29, 2024. The property then returns the value assigned and **Value** keeps its old date, until the next valid assignment. After a **Month** of 13, **Refresh** raises an error until **Month** is set to a valid value.
 > - **Tab never moves the keyboard focus to the control**, so a user who does not click on it cannot reach the arrow keys. A click on the control, and a choice in either list, give it the focus.
 > - **MouseDown is never raised.**
@@ -379,7 +378,7 @@ When the new date is in a month other than the shown one, the title and the list
 **Boolean**. Default: **False**.
 
 <!-- test: ValueTests.ValueIsNull_SetToTrueRaisesNoError, ValueTests.ValueIsNull_SetToFalseRaisesNoError, ValueTests.ValueIsNull_IsStoredAllTheSame, ValueTests.ValueIsNull_HasNoEffectOnValue -->
-Setting the property raises run-time error 438, *Object doesn't support this property or method*. The value is stored all the same, and nothing else in the control uses it: it has no effect on **Value** or on how the control is drawn. See [Known problems](#known-problems-in-version-10170).
+The control stores the value, and nothing else in it uses the value: it has no effect on **Value** or on how the control is drawn.
 <!-- /test -->
 
 ### ValueStr

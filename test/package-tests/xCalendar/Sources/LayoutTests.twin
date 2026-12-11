@@ -202,7 +202,7 @@ Module LayoutTests
             f.Cal.ShowTitle = False
             f.Cal.ShowDateSelectors = False
             f.Cal.ShowTitle = True
-            Win.Resize Rig.CalWindow(f), f.hWnd, 400, 300
+            Rig.ResizeCal f, 400, 300
             Expect.IsTrue TitleH(f) > 0, "the height of the title area after the control is resized"
             Unload f
         End If

@@ -105,6 +105,18 @@ the control opens the database, moves through it, and the bound TextBox shows ea
   opened an `.accdb` is a native exception, and the run ends. The same probe passes on win32
   with Jet. Not narrowed: late-bound call, ACE or 64-bit.
 
+### UserControl (from the xCalendar work)
+
+Seen on BETA 1052 and 1055 with xCalendar 1.0.17.0's control on a form, win32 and win64; not on
+1034, and 1042 and 1045 not checked. Not narrowed to a UserControl of our own; VB6 not checked.
+
+- **A UserControl whose window is resized with `MoveWindow` does not lay itself out again.**
+  xCalendar moves its picture box and its lists in `UserControl_Resize`. After `MoveWindow` on the
+  control's window the window has the new size, and the lists stay where they were; on 1034 they
+  moved. A resize with the control's own `Move` lays it out on every build checked, so a program
+  that sizes a control by its properties is not affected. Whether `UserControl_Resize` is not
+  raised at all was not looked at. The package's cases resize with `Move` (`Rig.ResizeCal`).
+
 ### UserControl (from the VBCCR18 work)
 
 Seen on BETA 1042 with VBCCR18 1.8.136.0's controls on a form. None checked in VB6, and none
