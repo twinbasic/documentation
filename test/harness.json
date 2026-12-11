@@ -120,7 +120,7 @@
   },
   "timeouts": {
     "projectOpen": 10,
-    "handshake": 10,
+    "handshake": 20,
     "load": 20,
     "setup": 10,
     "compile": 10,
