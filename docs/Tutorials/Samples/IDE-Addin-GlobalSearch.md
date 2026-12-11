@@ -23,15 +23,15 @@ The project is the folder [Sample 15. twinBASIC IDE Addin (GlobalSearch)](https:
 
 ## What it needs and how to run it
 
-The project is a Standard DLL that references the [tbIDE package](../../tB/Packages/tbIDE/), and it needs nothing else. Its resources are a `STYLESHEETS` group with the window's `styles.css`. Its *Build Output Path* is `${IdePath}\addins\${Architecture}\${ProjectName}.${FileExtension}`, and its project name is `tbGlobalSearchAddIn1`.
+The project is a Standard DLL that references the [tbIDE package](../../tB/Packages/tbIDE/), and it needs nothing else. Its resources are a `STYLESHEETS` group with the window's `styles.css`. Its *Build Output Path* is `${AppData}\twinbasic\addins\${Architecture}\${ProjectName}.${FileExtension}`, and its project name is `tbGlobalSearchAddIn1`.
 
-**That is also the name of the shipped add-in's DLL.** The IDE's `addins\win32` and `addins\win64` folders hold a `tbGlobalSearchAddIn1.dll`, which is the shipped Global Search, so a build of this project with its own name writes to the shipped add-in's file. The IDE has loaded that file, and a build then fails, as [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) describes. To try the sample, make the project's name another one in the **Project Name** box of the **New Project Options** box when the sample opens, so that the DLL gets that name, or give the project a *Build Output Path* of another folder. Then:
+**That is also the name of the shipped add-in's DLL.** The IDE's own `addins\win32` and `addins\win64` folders hold a `tbGlobalSearchAddIn1.dll`, which is the shipped Global Search. The sample builds into your own add-ins folder, `%APPDATA%\twinBASIC\addins\win32` or `%APPDATA%\twinBASIC\addins\win64`, so its file does not replace the shipped one, and the IDE loads both. To try the sample:
 
 1. Build the sample.
-2. Restart the IDE, which loads every add-in in its folder as it starts. Both Global Search add-ins then put a *Global Search* button on the toolbar.
+2. Restart the IDE, which loads every add-in in both folders as it starts. Both Global Search add-ins then put a *Global Search* button on the toolbar.
 3. Open a project and press the sample's button. A window, *GLOBAL SEARCH*, opens. Type into the box at the top; the results appear a second after the typing stops.
 
-To remove the sample, close the IDE and delete its DLL from the folders. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins.
+To remove the sample, close the IDE and delete its DLL from the folders under `%APPDATA%\twinBASIC\addins`. Building the sample again in an IDE that has loaded it fails; [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) explains how to avoid that. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins.
 
 ## A window that is made at the start
 

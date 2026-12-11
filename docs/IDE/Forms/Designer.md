@@ -99,6 +99,10 @@ A form's designer file and its `.twin` file belong together. Renaming one in the
 
 **Open with → JSON Preview** in the Project Explorer's right-click menu shows the designer file as text. It is in the submenu for `.tbform`, `.tbcontrol`, `.tbppage` and `.tbreport` files, and it is greyed out when a designer file is selected together with other items. The text opens in a read-only tab titled `JSON: 'frmMain.tbform':`. A comment at its top gives the `URI:` of the file and the `SNAPSHOT:` time. The tab is a snapshot and does not follow later changes, but it includes the changes in the designer that you have not saved yet.
 
+### Edit a form as JSON
+
+**Open with → Monaco editor**, in the same submenu and for the same four kinds of file, opens the designer file in the code editor, as the JSON text it is stored as. The text can be edited there: a property that the designer does not show, or one to change in many controls at once, can be changed as text. Like **JSON Preview**, the item is greyed out when a designer file is selected together with other items.
+
 ## Switch between design and code
 
 Three commands open the code file from the designer:

@@ -4,7 +4,7 @@ parent: Built-In Packages
 nav_order: 11
 permalink: /tB/Packages/tbIDE/
 has_toc: false
-indexed_from: beta-x-1052
+indexed_from: beta-x-1055
 ---
 
 # tbIDE Package
@@ -22,7 +22,7 @@ The package is a built-in *compiler* package shipped with twinBASIC. The addin s
 An addin project has three distinguishing settings:
 
 - **Build type:** Standard DLL.
-- **Build path:** `${IdePath}\addins\${Architecture}\${ProjectName}.${FileExtension}`. The output drops directly into the IDE's `addins\Win32\` or `addins\Win64\` folder, where the IDE scans for addins on start-up. It also scans the same two folders under `%APPDATA%\twinBASIC\addins\`, which an IDE update leaves in place; see [Add Ins](../../IDE/AddIns/). Once the IDE has loaded the addin, this path can no longer be built to; see [Rebuilding an addin the IDE has loaded](#rebuilding-an-addin-the-ide-has-loaded). Samples 24 to 27 build into the per-user folders instead, with `${AppData}\twinBASIC\addins\${Architecture}\${ProjectName}.${FileExtension}`.
+- **Build path:** `${AppData}\twinBASIC\addins\${Architecture}\${ProjectName}.${FileExtension}`, the path the addin samples use. The output drops directly into the per-user `%APPDATA%\twinBASIC\addins\win32\` or `win64\` folder, where the IDE scans for addins on start-up, and which an IDE update leaves in place. The IDE also scans the same two folders of its own `addins` folder, which `${IdePath}\addins\${Architecture}\${ProjectName}.${FileExtension}` builds into; see [Add Ins](../../IDE/AddIns/). Once the IDE has loaded the addin, neither path can be built to; see [Rebuilding an addin the IDE has loaded](#rebuilding-an-addin-the-ide-has-loaded).
 - **Compiler-package reference** to **tbIDE** (added to the project's references with `isCompilerPackage: true`, `publisher: TWINBASIC-COMPILER`, `symbolId: tbIDE`). This is the binding between the DLL's compile-time types and the IDE's run-time implementations.
 
 The DLL must export one function --- the entry point the IDE calls when it discovers and loads the addin:
@@ -69,17 +69,17 @@ The `WithEvents Host As Host` pattern is how the addin subscribes to IDE lifecyc
 
 ## Rebuilding an addin the IDE has loaded
 
-The build path above writes the DLL into the IDE's own `addins` folder, and the IDE loads it the next time it starts. From then on the IDE's compiler keeps the file open, and building the addin again in that IDE fails. The build log reads:
+The build path above writes the DLL into the per-user `addins` folder, and the IDE loads it the next time it starts. From then on the IDE's compiler keeps the file open, and building the addin again in that IDE fails. The build log reads:
 
 ```text
 [LINKER] FAILED to create output file '...\addins\win32\MyAddIn.dll' (error code 32)
 ```
 
-and then names the process that holds the file, the IDE's own compiler, `twinBASIC_win32_noDEP.exe`. Error code 32 is Windows' *file in use*. The same happens in the per-user `addins` folder under `%APPDATA%`.
+and then names the process that holds the file, the IDE's own compiler, `twinBASIC_win32_noDEP.exe`. Error code 32 is Windows' *file in use*. The same happens in the IDE's own `addins` folder.
 
-The easiest way to build the addin again is to build it into the per-user folder, and to restart the compiler without its addins for the build:
+The easiest way to build the addin again is to restart the compiler without its addins for the build:
 
-1. Set the addin project's [Build Output Path](../../IDE/Project-Settings#build-output-path) to `${AppData}\twinBASIC\addins\${Architecture}\${ProjectName}.${FileExtension}`, the path samples 24 to 27 use. If an earlier build is in the installation's `addins` folder, delete it there while the IDE is closed.
+1. Check that the addin project's [Build Output Path](../../IDE/Project-Settings#build-output-path) is `${AppData}\twinBASIC\addins\${Architecture}\${ProjectName}.${FileExtension}`. If an earlier build is in the installation's `addins` folder, delete it there while the IDE is closed.
 2. Hold <kbd>Shift</kbd> while you [restart the compiler](../../IDE/Building/Build-Configuration#restart-the-compiler), with the toolbar button or **Tools → Restart the compiler**. The DEBUG CONSOLE says `[IDE] SHIFT KEY DETECTED: DISABLED LOADING OF ADDINS`, and the new compiler does not load the addin, so nothing holds the DLL. See [Opening projects](../../IDE/Starting/Opening-Projects#what-happens-as-a-project-loads) for what else a load with <kbd>Shift</kbd> held skips.
 3. Build. The new DLL replaces the old one.
 4. Restart the compiler again, without <kbd>Shift</kbd>. It loads the new build.
@@ -90,7 +90,7 @@ Alternatively, build the addin somewhere else and copy it in while the IDE is cl
 
 1. Set the addin project's [Build Output Path](../../IDE/Project-Settings#build-output-path) to `${SourcePath}\Build\${ProjectName}_${Architecture}.${FileExtension}`, the path the other project templates use.
 2. Build. The DLL goes into a `Build` folder beside the `.twinproj`, as `MyAddIn_win32.dll`.
-3. Close the IDE, copy the new DLL over the old one in the installation's `addins\win32` folder, keeping the old one's name, and start the IDE again. It loads the new build.
+3. Close the IDE, copy the new DLL over the old one in the `addins\win32` folder the IDE loads it from, keeping the old one's name, and start the IDE again. It loads the new build.
 
 Keep one copy of the addin in the folder: the IDE loads every DLL in it, so a second copy under another name loads as a second addin.
 
@@ -121,7 +121,7 @@ The package's `.twin` files declare interface-and-CoClass pairs, and two concret
 - [**Toolbar**](Toolbar) -- the IDE toolbar. [**AddSplitter**](Toolbar#addsplitter), [**AddButton**](Toolbar#addbutton).
 - [**Toolbars**](Toolbars) -- the toolbar collection. Currently a single toolbar, addressable as `Toolbars(0)`.
 - [**Button**](Button) -- a toolbar button created by [**AddButton**](Toolbar#addbutton). Exposes [**OnClick**](Button#onclick).
-- [**ToolWindow**](ToolWindow) -- a dockable / floating HTML-rendered tool window. [**Title**](ToolWindow#title), [**Visible**](ToolWindow#visible), [**Resizable**](ToolWindow#resizable), [**RootDomElement**](ToolWindow#rootdomelement), [**ApplyCss**](ToolWindow#applycss), [**GetChildElementById**](ToolWindow#getchildelementbyid), [**GetComputedStyleOfChild**](ToolWindow#getcomputedstyleofchild), [**OnClose**](ToolWindow#onclose).
+- [**ToolWindow**](ToolWindow) -- a dockable / floating HTML-rendered tool window. [**Title**](ToolWindow#title), [**Visible**](ToolWindow#visible), [**Resizable**](ToolWindow#resizable), [**RootDomElement**](ToolWindow#rootdomelement), [**ApplyCss**](ToolWindow#applycss), [**BringToFront**](ToolWindow#bringtofront), [**GetChildElementById**](ToolWindow#getchildelementbyid), [**GetComputedStyleOfChild**](ToolWindow#getcomputedstyleofchild), [**OnClose**](ToolWindow#onclose).
 - [**ToolWindows**](ToolWindows) -- the tool-window factory: [**Add**](ToolWindows#add) creates a new one.
 - [**Menus**](Menus) -- the IDE's menus, each a [**Menu**](Menu): [**AddEntry**](Menu#addentry) adds a command, a [**MenuEntry**](MenuEntry) with a [**Click**](MenuEntry#click) event. [**AddCustom**](Menus#addcustom) adds a menu of the addin's own.
 - [**ProjectExplorer**](ProjectExplorer) -- the **Project Explorer**: the [**SelectedItemPath**](ProjectExplorer#selecteditempath), and [**AddFileUI**](ProjectExplorer#addfileui) to make a new file.

@@ -1,4 +1,5 @@
-// The Integration, AI and ToolWindow features of tbIDE new in BETA 1046, measured rather than
+// The Integration, AI and ToolWindow features of tbIDE new in BETA 1046, and ToolWindow's
+// BringToFront of BETA 1053, measured rather than
 // read off the IDE's code. The IntegrationProbe add-in (probes/integration) adds a source command,
 // two hover providers and a CodeLens provider as the project loads; its toolbar buttons turn them
 // off and on, refresh the CodeLens provider, open a tool window for GetChildElementById and
@@ -12,7 +13,7 @@
 // key is a made-up test value. The IDE runs with --no-save-ide-settings, so the models are not
 // saved. The add-in calls no SaveSetting.
 //
-// Each test states what BETA 1052 does. If one fails after an IDE update, the IDE has changed:
+// Each test states what BETA 1055 does. If one fails after an IDE update, the IDE has changed:
 // update the tbIDE pages that rest on it (docs/Reference/Built-In/tbIDE/Integration.md,
 // SourceCommand.md, SourceHoverProvider.md, SourceCodeLensProvider.md, AsyncResultResolver.md,
 // ToolWindow.md, HostAI.md, HostAIProviders.md, HostAIProvider.md, AIConversation.md) and
@@ -146,7 +147,7 @@ const HOVER_HTML_JS = `(() => {
 
 // ------------------------------------------------------------------ the tests
 
-scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1052)", (lane) => {
+scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1055)", (lane) => {
   let c;
   const service = fakeService();
   let port;
@@ -215,7 +216,7 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1052)", (lane) => {
     assert.ok(all.includes("hover probeHover enabled True"), J(all));
     assert.ok(all.includes("lens probeLens twinbasic enabled True"), J(all));
     assert.ok(
-      all.some((l) => /^loaded 0\.15\.1052/.test(l)),
+      all.some((l) => /^loaded 0\.15\.1055/.test(l)),
       J(all),
     );
   });
@@ -349,6 +350,30 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1052)", (lane) => {
     t.diagnostic(J(styleDialogs.map((d) => d.slice(0, 60))));
     assert.equal(styleDialogs.length, 3, J(styleDialogs.map((d) => d.slice(0, 60))));
     for (const d of styleDialogs) assert.match(d, /^alert: \{"0":"accent-color",/);
+  });
+
+  test("ToolWindow: BringToFront places a floating pane in front of one shown after it, and does not move the focus into it", async (t) => {
+    // The z-index of each pane's floating panel, and whether the focus is inside the first pane.
+    const stack = () =>
+      c.evaluate(`(() => {
+        const z = (id) => {
+          const p = toolWindowsById[id] && toolWindowsById[id].closest(".floatingPanel");
+          return p ? Number(p.style.zIndex) : null;
+        };
+        const first = toolWindowsById["IntegProbePane"];
+        const p = first && first.closest(".floatingPanel");
+        return { first: z("IntegProbePane"), second: z("IntegProbePane2"), focusInFirst: !!(p && p.contains(document.activeElement)) };
+      })()`);
+    assert.deepEqual(await press("IntegPane2", /^pane2 (shown|error)/), ["pane2 shown"]);
+    const before = await stack();
+    t.diagnostic(J(before));
+    assert.ok(before.first !== null && before.second !== null, `a pane does not float: ${J(before)}`);
+    assert.ok(before.second > before.first, `the pane shown second is not in front: ${J(before)}`);
+    assert.deepEqual(await press("IntegFront", /^front (done|error)/), ["front done"]);
+    const after = await stack();
+    t.diagnostic(J(after));
+    assert.ok(after.first > after.second, `BringToFront left the first pane behind: ${J(after)}`);
+    assert.equal(after.focusInFirst, false);
   });
 
   test("AI with no models: Providers.Count is 0, and Item and DefaultProvider raise an error", async (t) => {

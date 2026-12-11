@@ -31,8 +31,8 @@ A build makes the folders of the path when they are missing, nested ones too. Th
 
 - A path that ends in a backslash fails with `[LINKER] FAILED to create output file '<path>' (error code 3)`. So does a path with forward slashes, when its `Build` folder does not exist yet; the folder is not made.
 - An unknown variable such as `${Nope}` prints `[COMPILER] build path contains unrecognized variable.` and builds nothing.
-- `${IdePath}`, which the samples that build an add-in use, is the folder the IDE is installed in.
-- `${AppData}` is the user's Roaming application data folder, `C:\Users\<name>\AppData\Roaming`, as Windows gives it. The `APPDATA` environment variable the IDE was started with does not change it. A path of `${AppData}\twinBASIC\addins\${Architecture}\${ProjectName}.${FileExtension}` builds an add-in into the folder the IDE loads a user's own add-ins from (see [Add-Ins](../AddIns/)).
+- `${IdePath}` is the folder the IDE is installed in.
+- `${AppData}` is the user's Roaming application data folder, `C:\Users\<name>\AppData\Roaming`, as Windows gives it. The `APPDATA` environment variable the IDE was started with does not change it. A path of `${AppData}\twinBASIC\addins\${Architecture}\${ProjectName}.${FileExtension}` builds an add-in into the folder the IDE loads a user's own add-ins from (see [Add-Ins](../AddIns/)); the samples that build an add-in use it.
 
 <!-- test: bug build-path-projectid-empty, lane ide:building -->
 > [!WARNING] BETA 1052

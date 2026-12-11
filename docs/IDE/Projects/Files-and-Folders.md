@@ -30,7 +30,7 @@ An item that does not apply is greyed out, not hidden, except **Open** and **Ope
 : Opens the file, as a double-click does. It is shown for a file that is not read-only.
 
 **Open with**
-: Opens a submenu of the other ways to open the file: **JSON Preview** for a form, a user control, a property page or a report, **Markdown Preview** for a `.md` file, and each editor that an add-in offers for the file, such as the [Hex Editor](../AddIns/HexEditor), which is offered for every file. Choosing one closes the file if it is open, asking first to save its changes, and opens it again that way. **Open with** is shown for a file that is not read-only, when an add-in offers an editor for it: with the add-ins that ship with the IDE, that is every such file.
+: Opens a submenu of the other ways to open the file: **JSON Preview** and **Monaco editor** for a form, a user control, a property page or a report, **Markdown Preview** for a `.md` file, and each editor that an add-in offers for the file, such as the [Hex Editor](../AddIns/HexEditor), which is offered for every file. Choosing one closes the file if it is open, asking first to save its changes, and opens it again that way. **Open with** is shown for a file that is not read-only, when an add-in offers an editor for it: with the add-ins that ship with the IDE, that is every such file.
 
 **Add**
 : Opens a submenu of the things that can be added. See [Adding files](Adding-Files).
@@ -142,6 +142,8 @@ This command exports the rows you select. **File → Export Project** exports th
 **Open with → JSON Preview** opens a file as text in a read-only tab, titled `JSON: 'frmMain.tbform':`. It is in the submenu for the four kinds of designer file, `.tbform`, `.tbcontrol`, `.tbppage` and `.tbreport`, and greyed out when other rows are selected with the file.
 
 The first lines of the tab are a comment that gives the `URI:` of the file and the `SNAPSHOT:` time. The tab is a copy as it was when you chose the command, and it does not follow later changes. It does include the changes that are open in the designer and not yet saved. A second **JSON Preview** of the same file opens a second tab of the same name.
+
+**Open with → Monaco editor** is in the submenu for the same four kinds of designer file. It opens the file in the code editor, as the JSON text it is stored as, where the text can be edited. See [Edit a form as JSON](../Forms/Designer#edit-a-form-as-json).
 
 **Open with → Markdown Preview** is in the submenu for a `.md` file. It opens the formatted text in a read-only tab titled `MD: 'Notes.md':`, which is a copy as it was when you chose the command.
 

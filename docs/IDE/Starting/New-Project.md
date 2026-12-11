@@ -121,6 +121,7 @@ Choosing a template, a sample or an imported `.vbp` opens a small box, **twinBAS
 | **Register to HKEY_LOCAL_MACHINE** *(OFF will register to HKEY_CURRENT_USER)* | an ActiveX DLL or ActiveX Control | unticked for the templates, ticked for an import | Sets [*Register DLLs to HKLM*](../Project-Settings#register-dlls-to-hklm). |
 | **Include Common Controls** *(adds a reference to WinNativeCommonCtls)* | a project that references WinNativeForms and not WinNativeCommonCtls, and is not a `.vbp` import | ticked | Adds the reference to the WinNativeCommonCtls package. |
 | **DPI Awareness** | a Standard EXE | `SYSTEM_DPI_AWARE`; `NONE` for an import | Sets [*Force Dpi Awareness At Startup*](../Project-Settings#dpi-awareness) to `NONE`, `SYSTEM_DPI_AWARE` or `PER_MONITOR_DPI_AWARE`. |
+| **SVG picture support** *(adds ~800KB to built executables)* | every project | unticked | Turns the **Runtime SVG support** [feature flag](../Project-Settings#feature-flags) on, so that the project can show SVG pictures. |
 | **Unicode Common Control Notifications** *(affects manual WM_NOTIFY handling)* | a `.vbp` import | ticked | Sets [*Unicode Control Notifications*](../Project-Settings#unicode-control-notifications). |
 
 The **Project Name** box takes letters, digits and the underscore, and ignores every other key you type. A leading underscore is removed.

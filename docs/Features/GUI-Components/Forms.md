@@ -13,6 +13,8 @@ twinBASIC provides numerous enhancements to forms and form handling.
 
 You no longer face an incredibly limited format selection for images in tB Forms and Controls; not only do the Bitmap and Icon formats support the full range of formats for those, you can additionally load PNG Images, JPEG Images, Metafiles (.emf/.wmf), and SVG Vector Graphics (.svg).
 
+SVG support has to be turned on in each project, with the **Runtime SVG support** [feature flag](../../tB/IDE/Project-Settings#feature-flags). An [Image](../../tB/Packages/VB/Image/#an-svg-picture) control then takes an SVG document as its `Picture`, and `Global.LoadPicture("<svg ...>", X:=width, Y:=height)` draws one into a bitmap of that size. The renderer draws static vector graphics: text, fonts, embedded raster images, animation, scripting and external resources are not supported.
+
 ### Improved LoadPicture
 
 Additionally, `LoadPicture` can load all image types directly from a byte array, rather than requiring a file on disk. You can use this to load images from resource files or other sources. Note that if your projects references stdole2.tlb (most do), currently you must qualify it as `Global.LoadPicture` to get tB's custom binding that supports byte arrays.
@@ -37,7 +39,8 @@ In addition to the above, forms have:
 
 - `DpiScaleX`/`DpiScaleY` properties to retrieve the current values
 - `.MinWidth`, `.MinHeight`, `.MaxWidth`, and `.MaxHeight` properties so subclassing isn't needed for this
-- `Form.TopMost` property.
+- `Form.TopMost` property, which can also be set at run time.
+- `Form.TopLevelWindow` property, which gives the form no owner window.
 - Control anchoring: control x/y/cx/cy can made relative, so they're automatically moved/resized with the Form. For example if you put a TextBox in the bottom right, then check the Right and Bottom anchors (in addition to Top and Left), the bottom right will size with the form on resize. This saves a lot of boiler-plate sizing code.
 - Control docking: Controls can be fixed along one of the sides of the Form (or container), or made to fill the whole Form/container. Multiple controls can be combined and mixed/matched in docking positions.
 

@@ -20,7 +20,7 @@ The project is the folder [Sample 16. twinBASIC IDE Addin (TODO Widgets demo)](h
 
 ## What it needs and how to run it
 
-The project is a Standard DLL that references the [tbIDE package](../../tB/Packages/tbIDE/), and it needs nothing else. Its *Build Output Path* is `${IdePath}\addins\${Architecture}\${ProjectName}.${FileExtension}`, so a build writes `WaynesWorldTodoManager.dll` into the `addins\win32` or `addins\win64` folder of the running IDE, depending on the build target. To run it:
+The project is a Standard DLL that references the [tbIDE package](../../tB/Packages/tbIDE/), and it needs nothing else. Its *Build Output Path* is `${AppData}\twinbasic\addins\${Architecture}\${ProjectName}.${FileExtension}`, so a build writes `WaynesWorldTodoManager.dll` into your own add-ins folder, `%APPDATA%\twinBASIC\addins\win32` or `%APPDATA%\twinBASIC\addins\win64`, depending on the build target. To run it:
 
 1. Open the sample and build it.
 2. Restart the IDE, which loads the add-in as it starts.
@@ -28,7 +28,7 @@ The project is a Standard DLL that references the [tbIDE package](../../tB/Packa
 
 The sample's project holds one note already, with the text `abc`, whose file is a file of a project with another name. It shows in the list from *Show TODOs*, and no editor shows it.
 
-To remove the add-in, close the IDE and delete the DLL from `addins\win32` and `addins\win64`. Building the sample again in an IDE that has loaded it fails; [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) explains how to avoid that. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins.
+To remove the add-in, close the IDE and delete the DLL from `%APPDATA%\twinBASIC\addins\win32` and `%APPDATA%\twinBASIC\addins\win64`. Building the sample again in an IDE that has loaded it fails; [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) explains how to avoid that. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins.
 
 ## Several classes in separate files
 

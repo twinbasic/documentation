@@ -127,6 +127,20 @@ Dim css As String = StrConv(LoadResDataInternal("styles.css", "STYLESHEETS"), Vb
 myToolWindow.ApplyCss css
 ```
 
+### BringToFront
+{: .no_toc }
+
+Places a floating pane in front of the IDE's other floating panes and tool windows, as a click on it does. It does not move the keyboard focus to the pane. For a docked pane it does nothing.
+
+Syntax: *toolWindow*.**BringToFront**
+
+```tb check_build
+myToolWindow.Visible = True
+myToolWindow.BringToFront
+```
+
+Call it when the pane has something new to show and another floating pane may be in front of it.
+
 ### Close
 {: .no_toc }
 

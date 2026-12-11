@@ -38,6 +38,9 @@ Private Class IntegrationProbeAddin
     Private WithEvents OneOffButton As Button
     Private WithEvents OneOnButton As Button
     Private Pane As ToolWindow
+    Private Pane2 As ToolWindow
+    Private WithEvents Pane2Button As Button
+    Private WithEvents FrontButton As Button
     Private WithEvents ToolImageButton As Button
     Private WithEvents TwiceButton As Button
     Private WithEvents CancelOnlyButton As Button
@@ -89,6 +92,8 @@ Private Class IntegrationProbeAddin
             Set ToolImageButton = .AddButton("IntegToolImage", "AI: tool image")
             Set TwiceButton = .AddButton("IntegTwice", "AI: ask twice")
             Set CancelOnlyButton = .AddButton("IntegCancelOnly", "AI: cancel only")
+            Set Pane2Button = .AddButton("IntegPane2", "Integration: second pane")
+            Set FrontButton = .AddButton("IntegFront", "Integration: first pane to front")
         End With
         Say "loaded " & Host.CompilerVersion
         Exit Sub
@@ -191,6 +196,33 @@ Private Class IntegrationProbeAddin
         Exit Sub
     Failed:
         Say "pane error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    ' ------------------------------------------------------------ ToolWindow V3
+
+    ' A second floating pane, shown after the first, so that it is in front of it.
+    Private Sub Pane2Button_OnClick()
+        On Error GoTo Failed
+        Set Pane2 = Host.ToolWindows.Add("Integration probe 2", "IntegProbePane2")
+        Pane2.Title = "INTEGRATION PROBE 2"
+        With Pane2.RootDomElement
+            .Properties.suggestedWidth = "300px"
+            .Properties.suggestedHeight = "200px"
+        End With
+        Pane2.Visible = True
+        Say "pane2 shown"
+        Exit Sub
+    Failed:
+        Say "pane2 error " & Err.Number & " <" & Err.Description & ">"
+    End Sub
+
+    Private Sub FrontButton_OnClick()
+        On Error GoTo Failed
+        Pane.BringToFront
+        Say "front done"
+        Exit Sub
+    Failed:
+        Say "front error " & Err.Number & " <" & Err.Description & ">"
     End Sub
 
     Private Sub StyleButton_OnClick()

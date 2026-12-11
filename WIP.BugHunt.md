@@ -66,6 +66,31 @@ VB6.
 - **A Report's preview** never returns from its first `DoEvents` on a private desktop. May be
   misuse, or the private desktop.
 
+Seen on BETA 1055 by `tbrun` probes of what BETA 1053 to 1055 added to the VB package (a
+project with an empty `Form1`, Runtime SVG support on; not kept). None can be checked in VB6,
+which has none of these members.
+
+- **`QRCodegenResizePicture` ends the run with an access violation.** `Set small =
+  QRCodegenResizePicture(pic, 64, 64)`, with `pic` the StdPicture `QRCodegenBarcode("HELLO
+  WORLD", ModuleSize:=10)` returns (an enhanced metafile, `Type` 4): `NATIVE EXCEPTION:
+  ACCESS_VIOLATION /QRCodeHelper.twin; QRCodeHelper.QRCodegenResizePicture LINE 000455
+  [ole32.dll+000A051B]`, win32, one run. The module became public in BETA 1053. Not known: whether
+  it is the `ByRef pPicture As IPicture` parameter given a StdPicture variable (an `IPicture`
+  variable not tried), whether a bitmap picture crashes too, whether
+  `QRCodegenConvertToData(pic, w, h)`, which calls it, crashes, and win64. A place to start:
+  it passes `IID_IPicture(0)` to `OLEAUT32.OleCreatePictureIndirect`, where
+  `QRCodegenConvertToPicture`, which works, passes `VarPtr(IID_IPicture(0))`. **Page affected**:
+  QRCodeHelper.md documents the function with no example and no word of the crash.
+- **`Form.TopLevelWindow = False` after `True` does not give the form its owner back.**
+  `GetWindow(hWnd, GW_OWNER)` is non-zero on a loaded form, zero after `TopLevelWindow = True`,
+  and still zero after `TopLevelWindow = False`. The source sets `GWL_HWNDPARENT` to
+  `InternalOrigParentHwnd`, a field nothing assigns, in Form.twin and MDIForm.twin alike. The
+  MDIForm not run. **Page affected**: the Form and MDIForm pages say only what `True` does.
+- **`PSet` on a form with `ScaleLeft` and `ScaleTop` set to 100 over a pixel scale** left no
+  blue pixel at pixel (30, 30) nor at (130, 130) after `Form1.PSet (130, 130), vbBlue`, where
+  `Point(130, 130)` in the same scale read the pixel at (30, 30). One run, an unshown form with
+  `AutoRedraw` True; where the point went is not known, and `Err` was not read after the call.
+
 Seen on BETA 1042 by a `tbrun` probe of the Data control (a form with `Data1` and `TextBox1`,
 a three-row table the probe makes with DAO; not kept). None checked in VB6. On win32 with Jet
 the control opens the database, moves through it, and the bound TextBox shows each record.

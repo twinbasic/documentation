@@ -20,13 +20,13 @@ The project is the folder [Sample 13. twinBASIC IDE Addin (ListView)](https://gi
 
 ## What it needs and how to run it
 
-The project is a Standard DLL that references the [tbIDE package](../../tB/Packages/tbIDE/), and it needs nothing else. Its resources are in the project: an `ICONS` group with the toolbar icon, and a `STYLESHEETS` group with `styles.css`. Its *Build Output Path* is `${IdePath}\addins\${Architecture}\${ProjectName}.${FileExtension}`, so a build writes `WaynesListViewAddIn.dll` into the `addins\win32` or `addins\win64` folder of the running IDE, depending on the build target. To run it:
+The project is a Standard DLL that references the [tbIDE package](../../tB/Packages/tbIDE/), and it needs nothing else. Its resources are in the project: an `ICONS` group with the toolbar icon, and a `STYLESHEETS` group with `styles.css`. Its *Build Output Path* is `${AppData}\twinbasic\addins\${Architecture}\${ProjectName}.${FileExtension}`, so a build writes `WaynesListViewAddIn.dll` into your own add-ins folder, `%APPDATA%\twinBASIC\addins\win32` or `%APPDATA%\twinBASIC\addins\win64`, depending on the build target. To run it:
 
 1. Open the sample and build it.
 2. Restart the IDE, which loads the add-in as it starts.
 3. Open a project. A toolbar button, *Show ListView*, appears at the right-hand end of the toolbar. It opens a tool window, *Listview in a ToolWindow*. Click and double-click the rows, and watch the DEBUG CONSOLE.
 
-To remove the add-in, close the IDE and delete the DLL from `addins\win32` and `addins\win64`. Building the sample again in an IDE that has loaded it fails; [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) explains how to avoid that. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins.
+To remove the add-in, close the IDE and delete the DLL from `%APPDATA%\twinBASIC\addins\win32` and `%APPDATA%\twinBASIC\addins\win64`. Building the sample again in an IDE that has loaded it fails; [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) explains how to avoid that. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins.
 
 ## The same skeleton
 

@@ -476,10 +476,31 @@ A free-form **String** the application can use to associate custom data with the
 
 The vertical position of the form's outer rectangle, in twips (or the calling code's **ScaleMode** units), measured from the top edge of the screen --- or, for an MDI child, from the top edge of the MDI parent's client area. **Double**.
 
+### TopLevelWindow
+{: .no_toc }
+
+Whether the form is a window with no owner. **Boolean**, default **False**.
+
+Syntax: *object*.**TopLevelWindow** [ = *boolean* ]
+
+A form is by default owned by the application's hidden main window. With **TopLevelWindow** set to **True** the form has no owner: Windows treats it as an independent top-level window. Set it at design time, or at run time on a loaded form.
+
 ### TopMost
 {: .no_toc }
 
-Whether the form sits in the always-on-top z-order layer. **Boolean**, read-only at run time. Set at design time.
+Whether the form sits in the always-on-top z-order layer. **Boolean**, default **False**.
+
+Syntax: *object*.**TopMost** [ = *boolean* ]
+
+Set it at design time, or at run time: setting it on a loaded form moves the form into or out of the always-on-top layer at once, without activating it.
+
+```tb check_run project=form
+Load Form1
+Debug.Print Form1.TopMost   ' False
+Form1.TopMost = True
+Debug.Print Form1.TopMost   ' True
+Unload Form1
+```
 
 ### TransparencyKey
 {: .no_toc }
@@ -537,15 +558,9 @@ The compiler turns this syntax into a call with a flags argument; see [Line, Cir
 *Aspect*
 : *optional* Ratio of vertical to horizontal radius. `1.0` is circular; values away from `1.0` produce ellipses.
 
-This example draws a filled pie slice on **Form1** and reads a pixel inside it. **Point** is not implemented in twinBASIC (see [**Point**](#point)), so the example reads the pixel with the Windows **GetPixel** function, declared in a module of its own.
+This example draws a filled pie slice on **Form1** and reads a pixel inside it with [**Point**](#point).
 
-```tb check_build projname=form-circle-pixel project=form slot=file
-Module PixelReader
-    Public Declare PtrSafe Function GetPixel Lib "gdi32" (ByVal hdc As LongPtr, ByVal x As Long, ByVal y As Long) As Long
-End Module
-```
-
-```tb check_run projname=form-circle-pixel project=form
+```tb check_run project=form
 Const Pi As Double = 3.14159265358979
 Load Form1
 Form1.ScaleMode = vbPixels
@@ -554,7 +569,7 @@ Form1.BackColor = vbWhite
 Form1.FillStyle = vbFSSolid
 Form1.FillColor = vbRed
 Form1.Circle (100, 100), 50, vbBlue, -Pi / 4, -Pi / 2
-Debug.Print GetPixel(Form1.hDC, 110, 77) = vbRed   ' True
+Debug.Print Form1.Point(110, 77) = vbRed   ' True
 Unload Form1
 ```
 
@@ -670,10 +685,24 @@ Syntax: *object*.**PopUpMenu** *Menu* [, *Flags* [, *X* [, *Y* [, *DefaultMenu* 
 ### Point
 {: .no_toc }
 
-> [!NOTE]
-> Not implemented in twinBASIC: **Point** returns 0 whatever the pixel, and the compiler gives warning TB0009 at each call. In VB6 it returns the **OLE_COLOR** of a single pixel of the drawing surface, or -1 for a point outside it. To read a pixel, call the Windows **GetPixel** function on the [**hDC**](#hdc), with the coordinates in pixels.
+Returns the colour of one pixel of the form's drawing surface, as a **Long** RGB value, or -1 for a point outside the surface.
 
 Syntax: *object*.**Point**( *X*, *Y* )
+
+*X*, *Y*
+: *required* The position of the pixel, as **Single** values in [**ScaleMode**](#scalemode) units.
+
+```tb check_run project=form
+Load Form1
+Form1.ScaleMode = vbPixels
+Form1.AutoRedraw = True
+Form1.BackColor = vbWhite
+Form1.Line (10, 10)-(50, 50), vbRed, BF
+Debug.Print Form1.Point(20, 20) = vbRed     ' True
+Debug.Print Form1.Point(100, 100) = vbWhite ' True
+Debug.Print Form1.Point(-5, -5)             ' -1
+Unload Form1
+```
 
 ### Print
 {: .no_toc }

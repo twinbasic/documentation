@@ -578,10 +578,12 @@ Syntax: *object*.**PaintPicture** *Picture*, *X1*, *Y1* [, *Width1* [, *Height1*
 ### Point
 {: .no_toc }
 
-> [!NOTE]
-> Not implemented in twinBASIC: **Point** returns 0 whatever the pixel, and the compiler gives warning TB0009 at each call. In VB6 it returns the **OLE_COLOR** of a single pixel of the drawing surface, or -1 for a point outside it. To read a pixel, call the Windows **GetPixel** function on the [**hDC**](#hdc), with the coordinates in pixels.
+Returns the colour of one pixel of the drawing surface, as a **Long** RGB value, or -1 for a point outside the surface.
 
 Syntax: *object*.**Point**( *X* **As Single**, *Y* **As Single** ) **As Long**
+
+*X*, *Y*
+: *required* The position of the pixel, in [**ScaleMode**](#scalemode) units.
 
 ### Print
 {: .no_toc }

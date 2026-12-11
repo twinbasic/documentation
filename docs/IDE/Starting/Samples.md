@@ -26,9 +26,7 @@ A card shows the sample's name without its number, and the cards are in the orde
 
 ## Where a sample builds
 
-**Samples [10](../../../Tutorials/Samples/IDE-Addin) to [16](../../../Tutorials/Samples/IDE-Addin-TODO-Widgets) build into the IDE's own folder.** Their *Build Output Path* is `${IdePath}\addins\${Architecture}\${ProjectName}.${FileExtension}`, so a build of one installs the add-in in the folder of the running IDE, as `addins\win32` or `addins\win64`. It loads at the next start of the IDE. Holding <kbd>Shift</kbd> while a project loads stops add-ins loading; see [Opening projects](Opening-Projects#what-happens-as-a-project-loads). [Add Ins](../AddIns/) describes add-ins.
-
-**Samples [24](../../../Tutorials/Samples/Hex-Editor-Addin) to [27](../../../Tutorials/Samples/Data-Explorer-Addin) build into your own add-ins folder.** Their *Build Output Path* is `${AppData}\twinBASIC\addins\${Architecture}\${ProjectName}.${FileExtension}`, so a build installs the add-in in `%APPDATA%\twinBASIC\addins\win32` or `win64`, for every IDE you start. The IDE's own `addins` folder holds a copy of each of these four already, under the same name.
+**The add-in samples, [10](../../../Tutorials/Samples/IDE-Addin) to [16](../../../Tutorials/Samples/IDE-Addin-TODO-Widgets) and [24](../../../Tutorials/Samples/Hex-Editor-Addin) to [27](../../../Tutorials/Samples/Data-Explorer-Addin), build into your own add-ins folder.** Their *Build Output Path* is `${AppData}\twinBASIC\addins\${Architecture}\${ProjectName}.${FileExtension}`, so a build installs the add-in in `%APPDATA%\twinBASIC\addins\win32` or `win64`, for every IDE you start. Samples 10 to 16 write the folder's name as `twinbasic`, which Windows takes as the same folder. It loads at the next start of the IDE. Holding <kbd>Shift</kbd> while a project loads stops add-ins loading; see [Opening projects](Opening-Projects#what-happens-as-a-project-loads). [Add Ins](../AddIns/) describes add-ins. The IDE's own `addins` folder holds a copy of each of samples 24 to 27 already, under the same name.
 
 The other samples build into a `Build` folder beside the project's file, once the project is saved.
 
