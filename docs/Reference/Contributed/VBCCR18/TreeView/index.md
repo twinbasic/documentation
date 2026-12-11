@@ -164,7 +164,11 @@ A key names a picture only while [**ImageList**](#imagelist) holds the **ImageLi
 
 ## Opening and closing branches
 
-[**Expanded**](TvwNode#expanded) is whether the branch of a node is open. The user changes it with the button beside the node and with the keyboard, and the program with the property. Each change raises [**BeforeExpand**](#beforeexpand) and [**Expand**](#expand) or [**BeforeCollapse**](#beforecollapse) and [**Collapse**](#collapse), also when it comes from the program. An assignment that does not change the state raises nothing. A handler of a **Before** event refuses the change by setting *Cancel* to **True**.
+[**Expanded**](TvwNode#expanded) is whether the branch of a node is open. The user changes it with the button beside the node and with the keyboard, and the program with the property. Each change raises [**BeforeExpand**](#beforeexpand) and [**Expand**](#expand) or [**BeforeCollapse**](#beforecollapse) and [**Collapse**](#collapse), also when it comes from the program. An assignment that does not change the state raises nothing.
+
+<!-- test: TreeViewTests.Expanded_BeforeExpandCancelled_LeavesTheNodeCollapsed -->
+A handler of a **Before** event refuses the change by setting *Cancel* to **True**. A branch whose **BeforeExpand** is refused stays closed, and its **Expanded** reads **False**.
+<!-- /test -->
 
 <!-- test: TreeViewTests.Expanded_Change_RaisesTheEvents -->
 Selecting a node that is inside a closed branch opens the branches above it, and raises their events before [**NodeSelect**](#nodeselect).
@@ -179,10 +183,6 @@ End Sub
 <!-- test: TreeViewTests.Expanded_NodeWithoutChildren_IsRememberedUntilItGetsOne -->
 A node without children can be set to **Expanded** at once. It reads **True**, raises no event, and shows its first child as soon as one is added.
 <!-- /test -->
-
-<!-- test: TreeViewTests.Expanded_BeforeExpandCancelled_LeavesTheNodeCollapsed -->
-> [!WARNING] 1.8.142.0
-> A program that sets **Expanded** to **True** on a node with children that has never been open, and whose **BeforeExpand** handler sets *Cancel*, is told the node is open. The children stay hidden and **Expanded** reads **True**. Setting **Expanded** to **False** resets it, without events. A node that was open once and was closed is not affected: its **BeforeExpand** is honoured.
 
 ## Selecting nodes
 
@@ -340,7 +340,7 @@ Properties
 The edge of the form that the control is attached to, where it takes the form's whole width or height. A member of [**AlignConstants**](../../../VBRUN/Constants/AlignConstants). Default: **vbAlignNone**.
 
 <!-- test: sample treeview-align -->
-> [!NOTE] 1.8.142.0, BETA 1052
+> [!NOTE] 1.8.145.0, BETA 1052
 > twinBASIC has not implemented **Align**: an assignment compiles with the warning TB0009 and changes nothing, and the property goes on returning **vbAlignNone**. A program places and sizes the tree itself.
 
 ```tb probe check_run arch=win32,win64 id=treeview-align
