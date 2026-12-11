@@ -1,0 +1,110 @@
+' yyjson: JsonObjectCollection, and the conversion of a document to ordinary values.
+[TestFixture]
+Module ObjectCollectionTests
+
+    [TestCase]
+    Public Sub ParseVariant_ReturnsOrdinaryValues()
+        Expect.Begin
+        Dim a As Variant = JSON.ParseVariant("[1,""x"",null,[2],{""k"":3}]")
+        Expect.AreEqual 0, LBound(a), "LBound of an array"
+        Expect.AreEqual 4, UBound(a), "UBound of an array"
+        Expect.AreEqual "x", a(1), "a string"
+        Expect.IsTrue IsNull(a(2)), "a null"
+        Expect.AreEqual 2, a(3)(0), "an inner array"
+        Expect.AreEqual "JsonObjectCollection", TypeName(a(4)), "the type of an object"
+        Expect.AreEqual 3, a(4)("k"), "a member of the object"
+        Dim none As Variant = JSON.ParseVariant("[]")
+        Expect.AreEqual -1, UBound(none), "UBound of an empty array"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ParseVariant_IsWrittenBackTheSame()
+        Expect.Begin
+        Dim text As String = "{""B"":{""x"":[1,2.5]},""b"":null,"""":[]}"
+        Dim v As Variant
+        Set v = JSON.ParseVariant(text)
+        Expect.AreEqual text, JSON.Stringify(v), "Stringify of the result of ParseVariant"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToVariant_RepeatedKey_RaisesJsonErrInvalidKey()
+        Expect.Begin
+        Dim v As Variant
+        On Error Resume Next
+        Set v = JSON.ParseVariant("{""a"":1,""a"":2}")
+        Dim n As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual CLng(JsonErrInvalidKey), n, "the error number"
+        Expect.Done
+    End Sub
+
+    Private Function ToVariantError(ByVal Levels As Long) As Long
+        Dim v As Variant
+        On Error Resume Next
+        v = JSON.ParseVariant(Helpers.Nested(Levels))
+        ToVariantError = Err.Number
+        Err.Clear
+    End Function
+
+    [TestCase]
+    Public Sub ToVariant_DeeperThan129Levels_RaisesJsonErrNestingLimit()
+        Expect.Begin
+        Expect.AreEqual 0, ToVariantError(129), "129 levels"
+        Expect.AreEqual CLng(JsonErrNestingLimit), ToVariantError(130), "130 levels"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Keys_DifferInCase()
+        Expect.Begin
+        Dim o As New JsonObjectCollection
+        o.Add 1, "a"
+        o.Add 2, "A"
+        Expect.AreEqual 1, o("a"), "a"
+        Expect.AreEqual 2, o("A"), "A"
+        Expect.AreEqual "{""a"":1,""A"":2}", JSON.Stringify(o), "Stringify"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub JsonObjectCollection_IsACollection()
+        Expect.Begin
+        Dim o As New JsonObjectCollection
+        o.Add 1, "a"
+        Dim c As Collection = o
+        c.Add 2, "b"
+        Expect.AreEqual 2, o.Count, "Count after Add through a Collection variable"
+        Expect.AreEqual "{""a"":1,""b"":2}", JSON.Stringify(o), "Stringify of the object"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Stringify_ItemWithoutAKey_RaisesJsonErrInvalidKey()
+        Expect.Begin
+        Dim o As New JsonObjectCollection
+        o.Add 1, "a"
+        o.Add 2
+        Expect.AreEqual CLng(JsonErrInvalidKey), Helpers.WriteError(o), "the error number of Stringify"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Add_NullStringKey_IsTheEmptyKey()
+        Expect.Begin
+        Dim o As New JsonObjectCollection
+        o.Add 1, ""
+        Expect.AreEqual "{"""":1}", JSON.Stringify(o), "an item added with the key """""
+        Dim p As New JsonObjectCollection
+        p.Add 1, vbNullString
+        Expect.AreEqual 0, Helpers.WriteError(p), "the error number of Stringify for an item added with the key vbNullString"
+        Dim never As String
+        Dim q As New JsonObjectCollection
+        q.Add 1, never
+        Expect.AreEqual 0, Helpers.WriteError(q), "the error number of Stringify for an item added with the key of a String variable that was never assigned"
+        Expect.Done
+    End Sub
+
+End Module

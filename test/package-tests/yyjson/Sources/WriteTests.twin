@@ -1,0 +1,109 @@
+' yyjson: the values that can be written, the options of the writer, and its limits.
+[TestFixture]
+Module WriteTests
+
+    [TestCase]
+    Public Sub Stringify_SupportedValues_AreWritten()
+        Expect.Begin
+        Expect.AreEqual "[null,null,null,true,""a\""b\\""]", JSON.Stringify(Array(Null, Empty, Nothing, True, "a""b\")), "scalars"
+        Dim longs(1 To 2) As Long
+        longs(1) = 7
+        Expect.AreEqual "[7,0]", JSON.Stringify(longs), "an array of Long with the lower bound 1"
+        Expect.AreEqual "[]", JSON.Stringify(Array()), "an empty array"
+        Expect.AreEqual "[[1],{""x"":2}]", JSON.Stringify(Array(Array(1), JSON.Parse("{""x"":2}"))), "an array and a JsonValue inside an array"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Stringify_DateAndCurrency_RaiseJsonErrUnsupportedType()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonErrUnsupportedType), Helpers.WriteError(#2026-01-02#), "a Date"
+        Expect.AreEqual CLng(JsonErrUnsupportedType), Helpers.WriteError(CCur(1.5)), "a Currency"
+        Expect.AreEqual "1.5", JSON.Stringify(CDec(CCur(1.5))), "the Currency as a Decimal"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Stringify_OtherObjectsAndTwoDimensions_RaiseJsonErrUnsupportedType()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonErrUnsupportedType), Helpers.WriteError(Err), "the Err object"
+        Dim grid(1, 1) As Long
+        Expect.AreEqual CLng(JsonErrUnsupportedType), Helpers.WriteError(grid), "an array of two dimensions"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Stringify_ArrayNotDimensioned_RaisesAnError()
+        Expect.Begin
+        Dim none() As Long
+        Expect.IsTrue Helpers.WriteError(none) <> 0, "Stringify of an array that is not dimensioned raises an error"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Stringify_CollectionWithKeys_IsAnArray()
+        Expect.Begin
+        Dim c As New Collection
+        c.Add 1, "one"
+        c.Add "two"
+        Expect.AreEqual "[1,""two""]", JSON.Stringify(c), "a Collection whose first item has a key"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Stringify_UnpairedSurrogate_RaisesJsonErrSerialization()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonErrSerialization), Helpers.WriteError(ChrW(&HD800)), "a string that holds U+D800"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToJson_Options_ChangeTheText()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""p"":""a/" & ChrW(233) & """}")
+        Expect.AreEqual "{""p"":""a/" & ChrW(233) & """}", v.ToJson(), "no option"
+        Expect.AreEqual "{""p"":""a\/\" & "u00E9""}", v.ToJson(False, JsonEscapeUnicode Or JsonEscapeSlashes), "both escapes"
+        Expect.AreEqual "{" & vbLf & "    ""p"": ""a/" & ChrW(233) & """" & vbLf & "}", v.ToJson(True), "pretty-printed"
+        Expect.AreEqual "{" & vbLf & "  ""p"": ""a/" & ChrW(233) & """" & vbLf & "}", v.ToJson(True, JsonIndentTwoSpaces), "pretty-printed with two spaces"
+        Expect.AreEqual v.ToJson(True, JsonIndentTwoSpaces), v.ToJson(False, JsonIndentTwoSpaces), "JsonIndentTwoSpaces alone also pretty-prints"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Stringify_NonFiniteNumber_NeedsAnOption()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("[NaN]", False, JsonAllowInfAndNaN)
+        Expect.AreEqual CLng(JsonErrSerialization), Helpers.WriteError(v), "no option"
+        Expect.AreEqual "[NaN]", v.ToJson(False, JsonWriteInfAndNaN), "JsonWriteInfAndNaN"
+        Expect.AreEqual "[null]", v.ToJson(False, JsonWriteInfAndNaNAsNull), "JsonWriteInfAndNaNAsNull"
+        Expect.AreEqual CLng(JsonErrInvalidOptions), Helpers.WriteError(v, JsonWriteInfAndNaN Or JsonWriteInfAndNaNAsNull), "both options"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToJson_DeeperThan512Levels_RaisesJsonErrNestingLimit()
+        Expect.Begin
+        Dim v As JsonValue = JSON.CreateArray()
+        v.Append JSON.Parse(Helpers.Nested(512))
+        Expect.AreEqual CLng(JsonErrNestingLimit), Helpers.WriteError(v), "Stringify of 513 levels"
+        Dim c As JsonValue
+        On Error Resume Next
+        Set c = v.Clone()
+        Dim n As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual CLng(JsonErrNestingLimit), n, "Clone of 513 levels"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub StringifyBytes_IsUtf8WithoutAByteOrderMark()
+        Expect.Begin
+        Dim b() As Byte = JSON.StringifyBytes(ChrW(233))
+        Expect.AreEqual 4, UBound(b) - LBound(b) + 1, "the number of bytes"
+        Expect.AreEqual &H22, CLng(b(0)), "the first byte"
+        Expect.AreEqual &HC3, CLng(b(1)), "the second byte"
+        Expect.Done
+    End Sub
+
+End Module

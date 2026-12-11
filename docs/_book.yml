@@ -664,6 +664,13 @@ parts:
         landing_is_target: true
         outline_closed: true
 
+      - title: yyjson Package
+        subtitle: JSON read, changed and written with the C library yyjson
+        landing_page: /tB/Packages/Contributed/yyjson/
+        page: /tB/Packages/Contributed/yyjson/
+        landing_is_target: true
+        outline_closed: true
+
       - title: BigNumberLib Package
         subtitle: Arbitrary-precision signed integer arithmetic, up to 4096 bits
         landing_page: /tB/Packages/Contributed/BigNumberLib/

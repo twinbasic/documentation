@@ -1,0 +1,131 @@
+' yyjson: reading text and bytes, the options of the reader, and its limits.
+[TestFixture]
+Module ParseTests
+
+    [TestCase]
+    Public Sub Parse_TextThatIsNotJson_RaisesJsonErrParse()
+        Expect.Begin
+        Dim text As Variant
+        For Each text In Array("", "{", "[1,]", "[1 /*c*/]", "'a'", "01", "1 2", "{a:1}", "[NaN]", "1e400", """\ud800""", """a" & vbTab & "b""")
+            Expect.AreEqual CLng(JsonErrParse), Helpers.ParseError(text), "the error number of JSON.Parse for <" & text & ">"
+        Next
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_ScalarRoot_IsRead()
+        Expect.Begin
+        Expect.AreEqual "x", JSON.Parse(" ""x"" ").AsString, "a document that is a string"
+        Expect.AreEqual 5, JSON.Parse("5").AsLong, "a document that is a number"
+        Expect.IsTrue JSON.Parse("null").IsNull, "a document that is null"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_Failure_NamesThePlaceInTheDescription()
+        Expect.Begin
+        Dim v As JsonValue
+        On Error Resume Next
+        Set v = JSON.Parse("[1,]")
+        Dim n As Long = Err.Number, d As String = Err.Description, s As String = Err.Source
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual CLng(JsonErrParse), n, "the error number"
+        Expect.AreEqual "JSON", s, "Err.Source"
+        Expect.IsTrue InStr(d, "at line 1, column 3") > 0, "the description names line 1, column 3: " & d
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_Options_AcceptTheirExtension()
+        Expect.Begin
+        Expect.AreEqual "[1]", JSON.Parse("[1,]", False, JsonAllowTrailingCommas).ToJson(), "a trailing comma"
+        Expect.AreEqual "[1]", JSON.Parse("[1 /*c*/] // d", False, JsonAllowComments).ToJson(), "comments"
+        Expect.AreEqual "1", JSON.Parse(ChrW(&HFEFF) & "1", False, JsonAllowBOM).ToJson(), "a byte order mark"
+        Expect.AreEqual "[NaN,-Infinity]", JSON.Parse("[NaN,-inf]", False, JsonAllowInfAndNaN).ToJson(False, JsonWriteInfAndNaN), "NaN and infinity"
+        Expect.AreEqual "[1]", JSON.Parse("[1,/*c*/]", False, JsonAllowTrailingCommas Or JsonAllowComments).ToJson(), "two options together"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_ByteOrderMark_IsAnErrorWithoutTheOption()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonErrParse), Helpers.ParseError(ChrW(&HFEFF) & "1"), "the error number for a text that starts with U+FEFF"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_UnknownOption_RaisesJsonErrInvalidOptions()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonErrInvalidOptions), Helpers.ParseError("1", 32), "the error number for the option 32"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_RepeatedKey_KeepsEveryMember()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":1,""a"":2}")
+        Expect.AreEqual 2, CLng(v.Count), "Count"
+        Expect.AreEqual 1, v("a").AsLong, "Item returns the first"
+        Expect.AreEqual "a,a", Join(v.Keys(), ","), "Keys"
+        Expect.AreEqual "{""a"":1,""a"":2}", v.ToJson(), "ToJson"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_RepeatedKey_IsAnErrorWithTheOption()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonErrParse), Helpers.ParseError("[{""a"":1,""b"":{""c"":1,""c"":2}}]", JsonRejectDuplicateKeys), "a key repeated in an inner object"
+        Expect.AreEqual 0, Helpers.ParseError("{""a"":1,""A"":2,""b"":{""a"":3}}", JsonRejectDuplicateKeys), "keys that differ in case or are in different objects"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_FiveHundredTwelveLevels_AreRead()
+        Expect.Begin
+        Expect.AreEqual 0, Helpers.ParseError(Helpers.Nested(512)), "512 arrays inside each other"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_DeeperThan512Levels_RaisesJsonErrNestingLimit()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonErrNestingLimit), Helpers.ParseError(Helpers.Nested(513)), "513 arrays inside each other"
+        Expect.IsFalse JSON.IsValid(Helpers.Nested(513)), "IsValid of the same text"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_UnpairedSurrogateInTheText_IsReadAsTheReplacementCharacter()
+        Expect.Begin
+        Expect.AreEqual ChrW(&HFFFD), JSON.Parse("""" & ChrW(&HD800) & """").AsString, "a string that holds U+D800"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TryParse_Failure_IsFalseAndNothing()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("1")
+        Expect.IsFalse JSON.TryParse("{", v), "TryParse of {"
+        Expect.IsTrue v Is Nothing, "Result is Nothing"
+        Expect.IsTrue JSON.TryParse("{}", v), "TryParse of {}"
+        Expect.IsTrue v.IsObject, "Result is the object"
+        Expect.IsFalse JSON.IsValid("{"), "IsValid of {"
+        Expect.IsTrue JSON.IsValid("{}"), "IsValid of {}"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ParseBytes_ReadsUtf8()
+        Expect.Begin
+        Dim b() As Byte = StrConv("[""Zo" & ChrW(235) & """]", vbUTF8)
+        Expect.AreEqual "Zo" & ChrW(235), JSON.ParseBytes(b)(0).AsString, "a UTF-8 text"
+        Expect.IsTrue JSON.IsValidBytes(b), "IsValidBytes of a UTF-8 text"
+        Dim utf16() As Byte = "[1]"
+        Expect.IsFalse JSON.IsValidBytes(utf16), "IsValidBytes of a UTF-16 text"
+        Dim none() As Byte
+        Expect.IsFalse JSON.IsValidBytes(none), "IsValidBytes of an array that is not dimensioned"
+        Expect.Done
+    End Sub
+
+End Module

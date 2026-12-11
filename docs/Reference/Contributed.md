@@ -31,3 +31,4 @@ Each package is versioned apart from twinBASIC, and its section says which versi
 - [**VBComDlg**](VBComDlg/) -- the **CommonDialog** class, for the Windows common dialogs
 - [**VBFLXGRD18**](VBFLXGRD18/) -- **VBFlexGrid**, a grid control with editing in cells, in place of the FlexGrid control of `MSFLXGRD.OCX`
 - [**xCalendar**](xCalendar/) -- a calendar control, in place of the Calendar control of `MSCAL.OCX`
+- [**yyjson**](yyjson/) -- JSON parsing, editing and writing with the C library yyjson, with JSON Pointer, JSON Patch and JSON Merge Patch

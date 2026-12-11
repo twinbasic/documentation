@@ -1,0 +1,53 @@
+' yyjson: what several fixtures share.
+Module Helpers
+
+    ' The number of the error that JSON.Parse raises for a text; 0 when it raises none.
+    Public Function ParseError(ByVal Text As String, Optional ByVal Options As JsonReadOptions = JsonReadDefault) As Long
+        Dim v As JsonValue
+        On Error Resume Next
+        Set v = JSON.Parse(Text, False, Options)
+        ParseError = Err.Number
+        Err.Clear
+    End Function
+
+    ' The number of the error that JSON.Stringify raises for a value; 0 when it raises none.
+    Public Function WriteError(ByVal Value As Variant, Optional ByVal Options As JsonWriteOptions = JsonWriteDefault) As Long
+        Dim s As String
+        On Error Resume Next
+        s = JSON.Stringify(Value, False, Options)
+        WriteError = Err.Number
+        Err.Clear
+    End Function
+
+    ' The number of the error that Pointer raises for a path; 0 when it raises none.
+    Public Function PointerError(ByVal Value As JsonValue, ByVal Path As String) As Long
+        Dim v As JsonValue
+        On Error Resume Next
+        Set v = Value.Pointer(Path)
+        PointerError = Err.Number
+        Err.Clear
+    End Function
+
+    ' The result of a JSON Patch as text, or "error N" when ApplyPatch raises the error N.
+    Public Function Patched(ByVal Target As String, ByVal Patch As String) As String
+        Dim v As JsonValue
+        On Error Resume Next
+        Set v = JSON.ApplyPatch(JSON.Parse(Target), JSON.Parse(Patch))
+        If Err.Number <> 0 Then
+            Patched = "error " & Err.Number
+            Err.Clear
+        Else
+            Patched = v.ToJson()
+        End If
+    End Function
+
+    Public Function Merged(ByVal Target As String, ByVal Patch As String) As String
+        Merged = JSON.MergePatch(JSON.Parse(Target), JSON.Parse(Patch)).ToJson()
+    End Function
+
+    ' Arrays inside each other, the given number of levels.
+    Public Function Nested(ByVal Levels As Long) As String
+        Nested = String$(Levels, "[") & String$(Levels, "]")
+    End Function
+
+End Module

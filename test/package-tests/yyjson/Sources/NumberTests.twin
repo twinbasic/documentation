@@ -1,0 +1,96 @@
+' yyjson: the three kinds of number, what reads each of them, and what is rounded.
+[TestFixture]
+Module NumberTests
+
+    Private Function LongError(ByVal Text As String) As Long
+        Dim n As Long
+        On Error Resume Next
+        n = JSON.Parse(Text).AsLong
+        LongError = Err.Number
+        Err.Clear
+    End Function
+
+    [TestCase]
+    Public Sub Kind_DependsOnHowTheNumberIsWritten()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonUnsigned), CLng(JSON.Parse("5").Kind), "5"
+        Expect.AreEqual CLng(JsonInteger), CLng(JSON.Parse("-5").Kind), "-5"
+        Expect.AreEqual CLng(JsonReal), CLng(JSON.Parse("5.0").Kind), "5.0"
+        Expect.AreEqual CLng(JsonReal), CLng(JSON.Parse("5e0").Kind), "5e0"
+        Expect.AreEqual CLng(JsonInteger), CLng(JSON.CreateArray(5)(0).Kind), "a Long that was stored"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_IntegerOf64Bits_KeepsEveryDigit()
+        Expect.Begin
+        Expect.AreEqual "18446744073709551615", JSON.Parse("18446744073709551615").ToJson(), "the largest unsigned 64-bit integer"
+        Expect.AreEqual "-9223372036854775808", JSON.Parse("-9223372036854775808").ToJson(), "the smallest signed 64-bit integer"
+        Expect.AreEqual "18446744073709551615", CStr(JSON.Parse("18446744073709551615").AsDecimal), "AsDecimal of the largest"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_IntegerBeyond64Bits_IsRoundedToADouble()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonReal), CLng(JSON.Parse("18446744073709551616").Kind), "the kind of 2^64"
+        Expect.AreEqual "1.2345678901234568e22", JSON.Parse("12345678901234567890123").ToJson(), "an integer of 23 digits"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parse_LongFraction_IsRoundedToADouble()
+        Expect.Begin
+        Expect.AreEqual "0.12345678901234568", JSON.Parse("0.1234567890123456789").ToJson(), "a fraction of 19 digits"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub AsLong_NumberWithFractionOrExponent_RaisesJsonErrTypeMismatch()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonErrTypeMismatch), LongError("3.0"), "AsLong of 3.0"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), LongError("1e3"), "AsLong of 1e3"
+        Expect.AreEqual 1000, JSON.Parse("1e3").AsDouble, "AsDouble of 1e3"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub AsLong_IntegerOutOfRange_RaisesOverflow()
+        Expect.Begin
+        Expect.AreEqual 6, LongError("5000000000"), "AsLong of 5000000000"
+        Expect.AreEqual 5000000000^, JSON.Parse("5000000000").AsLongLong, "AsLongLong of 5000000000"
+        Dim n As LongLong
+        On Error Resume Next
+        n = JSON.Parse("18446744073709551615").AsLongLong
+        Dim e As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual 6, e, "AsLongLong of 18446744073709551615"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub AsVariant_ReturnsTheSmallestTypeThatFits()
+        Expect.Begin
+        Expect.AreEqual "Long", TypeName(JSON.Parse("5").AsVariant), "5"
+        Expect.AreEqual "LongLong", TypeName(JSON.Parse("5000000000").AsVariant), "5000000000"
+        Expect.AreEqual "Decimal", TypeName(JSON.Parse("18446744073709551615").AsVariant), "18446744073709551615"
+        Expect.AreEqual "Double", TypeName(JSON.Parse("5.0").AsVariant), "5.0"
+        Expect.AreEqual "String", TypeName(JSON.Parse("""x""").AsVariant), "a string"
+        Expect.AreEqual "Boolean", TypeName(JSON.Parse("true").AsVariant), "true"
+        Expect.AreEqual "Null", TypeName(JSON.Parse("null").AsVariant), "null"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Stringify_Numbers_AreWrittenByType()
+        Expect.Begin
+        Expect.AreEqual "[5,5000000000,200]", JSON.Stringify(Array(5, 5000000000^, CByte(200))), "integers"
+        Expect.AreEqual "[1.0,0.1,1e300]", JSON.Stringify(Array(1#, 0.1, 1E+300)), "Double values"
+        Expect.AreEqual "0.10000000149011612", JSON.Stringify(0.1!), "the Single 0.1"
+        Expect.AreEqual "18446744073709551615", JSON.Stringify(CDec("18446744073709551615")), "a whole Decimal inside 64 bits"
+        Expect.AreEqual "1.2345678901234569e27", JSON.Stringify(CDec("1234567890123456789012345678")), "a whole Decimal beyond 64 bits"
+        Expect.Done
+    End Sub
+
+End Module

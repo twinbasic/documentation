@@ -1,0 +1,115 @@
+' yyjson: JSON Pointer (RFC 6901), JSON Patch (RFC 6902) and JSON Merge Patch (RFC 7396). The
+' expected values are the examples of the three documents and their rules.
+[TestFixture]
+Module PointerAndPatchTests
+
+    [TestCase]
+    Public Sub Pointer_FollowsRfc6901()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""foo"":[""bar"",""baz""],"""":0,""a/b"":1,""c%d"":2,""e^f"":3,""g|h"":4,""i\\j"":5,""k\""l"":6,"" "":7,""m~n"":8}")
+        Expect.AreEqual v.ToJson(), v.Pointer("").ToJson(), "the empty pointer"
+        Expect.AreEqual "[""bar"",""baz""]", v.Pointer("/foo").ToJson(), "/foo"
+        Expect.AreEqual "bar", v.Pointer("/foo/0").AsString, "/foo/0"
+        Expect.AreEqual 0, v.Pointer("/").AsLong, "/"
+        Expect.AreEqual 1, v.Pointer("/a~1b").AsLong, "/a~1b"
+        Expect.AreEqual 2, v.Pointer("/c%d").AsLong, "/c%d"
+        Expect.AreEqual 3, v.Pointer("/e^f").AsLong, "/e^f"
+        Expect.AreEqual 4, v.Pointer("/g|h").AsLong, "/g|h"
+        Expect.AreEqual 5, v.Pointer("/i\j").AsLong, "/i\j"
+        Expect.AreEqual 6, v.Pointer("/k""l").AsLong, "/k""l"
+        Expect.AreEqual 7, v.Pointer("/ ").AsLong, "/ and a space"
+        Expect.AreEqual 8, v.Pointer("/m~0n").AsLong, "/m~0n"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Pointer_StartsAtTheValue()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":[{""b"":1}]}")
+        Expect.AreEqual 1, v("a").Pointer("/0/b").AsLong, "/0/b from the member a"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Pointer_PlaceThatIsMissing_RaisesJsonErrPointer()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":[1,2]}")
+        Dim path As Variant
+        For Each path In Array("/b", "/a/2", "/a/-", "/a/01", "a", "#/a", "/a~2")
+            Expect.AreEqual CLng(JsonErrPointer), Helpers.PointerError(v, path), "the error number for " & path
+        Next
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TryPointer_Failure_IsFalseAndNothing()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":1}")
+        Dim r As JsonValue = v
+        Expect.IsFalse v.TryPointer("/b", r), "TryPointer of a missing place"
+        Expect.IsTrue r Is Nothing, "Result is Nothing"
+        Expect.IsTrue v.TryPointer("/a", r), "TryPointer of a place that exists"
+        Expect.AreEqual 1, r.AsLong, "Result"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ApplyPatch_FollowsRfc6902()
+        Expect.Begin
+        Expect.AreEqual "{""foo"":""bar"",""baz"":""qux""}", Helpers.Patched("{""foo"":""bar""}", "[{""op"":""add"",""path"":""/baz"",""value"":""qux""}]"), "add a member"
+        Expect.AreEqual "{""foo"":[""bar"",""qux"",""baz""]}", Helpers.Patched("{""foo"":[""bar"",""baz""]}", "[{""op"":""add"",""path"":""/foo/1"",""value"":""qux""}]"), "add an element"
+        Expect.AreEqual "{""foo"":""bar""}", Helpers.Patched("{""baz"":""qux"",""foo"":""bar""}", "[{""op"":""remove"",""path"":""/baz""}]"), "remove a member"
+        Expect.AreEqual "{""foo"":[""bar"",""baz""]}", Helpers.Patched("{""foo"":[""bar"",""qux"",""baz""]}", "[{""op"":""remove"",""path"":""/foo/1""}]"), "remove an element"
+        Expect.AreEqual "{""baz"":""boo""}", Helpers.Patched("{""baz"":""qux""}", "[{""op"":""replace"",""path"":""/baz"",""value"":""boo""}]"), "replace a value"
+        Expect.AreEqual "{""foo"":[""all"",""cows"",""eat"",""grass""]}", Helpers.Patched("{""foo"":[""all"",""grass"",""cows"",""eat""]}", "[{""op"":""move"",""from"":""/foo/1"",""path"":""/foo/3""}]"), "move an element"
+        Expect.AreEqual "{""a"":1,""b"":1}", Helpers.Patched("{""a"":1}", "[{""op"":""copy"",""from"":""/a"",""path"":""/b""}]"), "copy a value"
+        Expect.AreEqual "[1]", Helpers.Patched("{""a"":1}", "[{""op"":""replace"",""path"":"""",""value"":[1]}]"), "replace the root"
+        Expect.AreEqual "{""a"":[1,2]}", Helpers.Patched("{""a"":[1]}", "[{""op"":""add"",""path"":""/a/-"",""value"":2}]"), "append with -"
+        Expect.AreEqual "{""a"":{""x"":1,""y"":2}}", Helpers.Patched("{""a"":{""x"":1,""y"":2}}", "[{""op"":""test"",""path"":""/a"",""value"":{""y"":2.0,""x"":1}}]"), "test compares numbers by value and ignores the order of members"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ApplyPatch_OperationThatFails_RaisesJsonErrPatch()
+        Expect.Begin
+        Dim failed As String = "error " & CLng(JsonErrPatch)
+        Expect.AreEqual failed, Helpers.Patched("{""a"":1}", "[{""op"":""test"",""path"":""/a"",""value"":2}]"), "a test that fails"
+        Expect.AreEqual failed, Helpers.Patched("{""a"":1}", "[{""op"":""add"",""path"":""/x/y"",""value"":2}]"), "add to a parent that is missing"
+        Expect.AreEqual failed, Helpers.Patched("[1]", "[{""op"":""add"",""path"":""/5"",""value"":2}]"), "add past the end of an array"
+        Expect.AreEqual failed, Helpers.Patched("{""a"":1}", "[{""op"":""replace"",""path"":""/q"",""value"":2}]"), "replace of a missing member"
+        Expect.AreEqual failed, Helpers.Patched("{""a"":{""b"":1}}", "[{""op"":""move"",""from"":""/a"",""path"":""/a/b""}]"), "move into the value itself"
+        Expect.AreEqual failed, Helpers.Patched("{""a"":1}", "[{""op"":""zap"",""path"":""/a""}]"), "an unknown operation"
+        Expect.AreEqual failed, Helpers.Patched("{""a"":1}", "{""op"":""remove"",""path"":""/a""}"), "a patch that is not an array"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ApplyPatch_LeavesItsArgumentsUnchanged()
+        Expect.Begin
+        Dim target As JsonValue = JSON.Parse("{""a"":1}", True)
+        Dim patch As JsonValue = JSON.Parse("[{""op"":""add"",""path"":""/b"",""value"":2}]", True)
+        Dim result As JsonValue = JSON.ApplyPatch(target, patch)
+        Expect.AreEqual "{""a"":1}", target.ToJson(), "the target"
+        Expect.AreEqual "{""a"":1,""b"":2}", result.ToJson(), "the result"
+        Expect.IsFalse result.IsReadOnly, "IsReadOnly of the result of two read-only values"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub MergePatch_FollowsRfc7396()
+        Expect.Begin
+        Expect.AreEqual "{""a"":""c""}", Helpers.Merged("{""a"":""b""}", "{""a"":""c""}"), "replace a member"
+        Expect.AreEqual "{""a"":""b"",""b"":""c""}", Helpers.Merged("{""a"":""b""}", "{""b"":""c""}"), "add a member"
+        Expect.AreEqual "{}", Helpers.Merged("{""a"":""b""}", "{""a"":null}"), "remove a member"
+        Expect.AreEqual "{""a"":""c""}", Helpers.Merged("{""a"":[""b""]}", "{""a"":""c""}"), "replace an array"
+        Expect.AreEqual "{""a"":{""b"":""d""}}", Helpers.Merged("{""a"":{""b"":""c""}}", "{""a"":{""b"":""d"",""c"":null}}"), "merge an inner object"
+        Expect.AreEqual "[""c"",""d""]", Helpers.Merged("[""a"",""b""]", "[""c"",""d""]"), "a patch that is an array"
+        Expect.AreEqual "null", Helpers.Merged("{""a"":""foo""}", "null"), "a patch that is null"
+        Expect.AreEqual "{""e"":null,""a"":1}", Helpers.Merged("{""e"":null}", "{""a"":1}"), "a null of the target stays"
+        Expect.AreEqual "{""a"":""b""}", Helpers.Merged("[1,2]", "{""a"":""b"",""c"":null}"), "a target that is an array"
+        Expect.AreEqual "{""a"":{""bb"":{}}}", Helpers.Merged("{}", "{""a"":{""bb"":{""ccc"":null}}}"), "nulls of a new inner object"
+        Expect.AreEqual "{""d"":3,""a"":4}", Helpers.Merged("{""a"":1,""d"":3}", "{""a"":4}"), "a member that the patch names comes after the others"
+        Expect.Done
+    End Sub
+
+End Module
