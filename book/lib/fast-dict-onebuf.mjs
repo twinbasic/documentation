@@ -7,19 +7,20 @@
 // ever read from main, so the bufIdx field disappears from the
 // packed value -- frees up bits.
 //
-// 41-bit packed Number layout (well within Number.MAX_SAFE_INTEGER):
-//   bits  0-22: start  (23 bits, max 8.4 M slots in main; ~2.3 M used on the book)
-//   bit     23: PDFPageLeaf `normalized` flag (zero on all other dict subtypes)
-//   bit     24: PDFPageLeaf `autoNormalizeCTM` flag (zero on all other dict subtypes)
-//   bits 25-40: length (16 bits, max 65 535 slots; max observed 8 706)
-//   bits 41-52: spare (12 bits; unused, available headroom)
+// 43-bit packed Number layout (well within Number.MAX_SAFE_INTEGER):
+//   bits  0-24: start  (25 bits, max 33.5 M slots in main; the 5 047-page
+//               book of BETA 1055 needs more than 8.4 M, the 23 bits it had)
+//   bit     25: PDFPageLeaf `normalized` flag (zero on all other dict subtypes)
+//   bit     26: PDFPageLeaf `autoNormalizeCTM` flag (zero on all other dict subtypes)
+//   bits 27-42: length (16 bits, max 65 535 slots; max observed 8 706)
+//   bits 43-52: spare (10 bits; unused, available headroom)
 //
-// `d` stays a Smi iff length < 32; past that it is a HeapNumber, which
+// `d` stays a Smi iff length < 8; past that it is a HeapNumber, which
 // onebuf-range.mjs's packing handles.
 //
 // PDFPageLeaf collapses to the same single-`d` field as plain PDFDict;
 // `normalized` and `autoNormalizeCTM` are getters/setters that mask
-// in/out of `d`'s bits 23 and 24. Heap floor matches `_FastDict` (no
+// in/out of `d`'s bits 25 and 26. Heap floor matches `_FastDict` (no
 // separate boolean property slots).
 //
 // Recursion. Outer parseDict pushes entries onto temp. Calling
@@ -72,11 +73,13 @@ const PageName = PDFName.of("Page");
 
 // ---- Gap bits -------------------------------------------------------
 
-// The two bits onebuf-range.mjs leaves between a 23-bit start and the
+// The two bits onebuf-range.mjs leaves between the start and the
 // length. Every repack carries them over; they are zero on every dict
-// but a PDFPageLeaf.
-const NORM_BIT = 1 << 23; // bit 23: PDFPageLeaf `normalized`
-const AUTO_BIT = 1 << 24; // bit 24: PDFPageLeaf `autoNormalizeCTM`
+// but a PDFPageLeaf. Both stay below bit 31, so `d & BIT` reads them
+// through Int32 coercion.
+const START_BITS = 25;
+const NORM_BIT = 2 ** START_BITS; // PDFPageLeaf `normalized`
+const AUTO_BIT = 2 ** (START_BITS + 1); // PDFPageLeaf `autoNormalizeCTM`
 
 // ---- Construction ---------------------------------------------------
 //
@@ -93,11 +96,11 @@ const AUTO_BIT = 1 << 24; // bit 24: PDFPageLeaf `autoNormalizeCTM`
 //
 // One constructor per subclass so V8 sees a single fixed shape per
 // kind. PDFPageLeaf collapses to the same single-`d` shape as plain
-// PDFDict; `normalized` defaults to false (gap bit 23 clear) and
-// `autoNormalizeCTM` defaults to true (gap bit 24 set) -- the bit
+// PDFDict; `normalized` defaults to false (NORM_BIT clear) and
+// `autoNormalizeCTM` defaults to true (AUTO_BIT set) -- the bit
 // is OR'd in by the constructor below via addition (so HeapNumber'd
 // d doesn't lose high bits to Int32 coercion). Both flags become
-// prototype getters/setters that mask in/out of bits 23-24.
+// prototype getters/setters that mask in/out of the two gap bits.
 // Any unknown PDFDict subclass falls back to the original
 // Object.create path so the shim doesn't crash on downstream
 // extensions (none in our pipeline; defensive only).
@@ -117,8 +120,8 @@ function _FastPageTree(d) {
 }
 _FastPageTree.prototype = PDFPageTree.prototype;
 
-// d arrives from onebuf-range.mjs's pack(start, length), so bits 23-24
-// are zero; `+ AUTO_BIT` sets bit 24 unconditionally (autoNormalizeCTM
+// d arrives from onebuf-range.mjs's pack(start, length), so the gap bits
+// are zero; `+ AUTO_BIT` sets AUTO_BIT unconditionally (autoNormalizeCTM
 // = true default). Use addition not `|`: if length >= 32, d > 2^30 (HeapNumber)
 // and `|` would truncate to Int32 losing high bits.
 function _FastPageLeaf(d) {
@@ -147,7 +150,7 @@ function _construct(ProtoClass, d) {
 const ranges = onebufRange({
   name: "fast-dict-onebuf",
   capacity: 2400000,
-  startBits: 23,
+  startBits: START_BITS,
   gapBits: 2,
   construct: _construct,
 });
@@ -371,8 +374,8 @@ if (!PDFDict.prototype.__fastDictOnebufInstalled) {
 
   // ---- PDFPageLeaf flag accessors -----------------------------------
   //
-  // `normalized` and `autoNormalizeCTM` live in bits 23 and 24 of
-  // `d`. Reads use `& BIT` -- safe on HeapNumber'd d because both
+  // `normalized` and `autoNormalizeCTM` live in NORM_BIT and AUTO_BIT
+  // of `d`. Reads use `& BIT` -- safe on HeapNumber'd d because both
   // bits are in the low 32 (Int32 coercion reads them correctly).
   // Writes use arithmetic (`d + BIT` / `d - BIT`) gated on the
   // current bit state, so high bits of HeapNumber'd d survive.
