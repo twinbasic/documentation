@@ -95,7 +95,7 @@ VBFlexGrid1.TopRow = 0
 [**ScrollBars**](#scrollbars) chooses which bars the grid has, and it decides more than that: in a direction that has no bar, the grid does not scroll by itself, and [**CellEnsureVisible**](#cellensurevisible) does not scroll either. Assigning **TopRow** or **LeftCol** still works. A bar is shown only when it is needed, unless [**DisableNoScroll**](#disablenoscroll) is **True** and it is drawn disabled instead. With [**ScrollTrack**](#scrolltrack) the contents follow the thumb while the user drags it; without it they move when the thumb is released.
 
 <!-- test: ScrollingTests.CellEnsureVisible_NoScrollBars_ScrollsToTheRow, ScrollingTests.CellEnsureVisible_HorizontalBarOnly_ScrollsToTheRow, ScrollingTests.CellEnsureVisible_VerticalBarOnly_ScrollsToTheColumn, ScrollingTests.CellEnsureVisible_BothBars_ScrollsToTheCell, ScrollingTests.TopRow_NoScrollBars_ScrollsToTheRow -->
-> [!WARNING] 1.8.69.0
+> [!WARNING] 1.8.71.0
 > **CellEnsureVisible** does nothing in a direction where **ScrollBars** has no bar: the cell stays out of view, and no error is raised. In a grid with **ScrollBars** set to **vbSBNone**, assign **TopRow** and **LeftCol** instead.
 
 ```tb check_build check_run slot=sub id=scrolling-ensure-no-bars
