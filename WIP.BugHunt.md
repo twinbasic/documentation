@@ -316,6 +316,24 @@ Seen on BETA 1052 by `tbrun --arch win32` on Sample 18 (`tbLibDeflate`, exported
 - **`libdeflate_alloc_compressor(level)`** ends with `NATIVE EXCEPTION: ACCESS_VIOLATION` (at address 0, or in ntdll) for levels 1, 2 and 6 in a win32 run; levels 0 and 12 return a pointer, 99 returns 0, and `libdeflate_alloc_decompressor` and `libdeflate_crc32` work. win64 runs everything. The 32-bit symbols are undecorated (`_libdeflate_alloc_compressor`), so `CDecl` is right and the declaration has one `Long` parameter. In the sample's own `Main` the crash is at level 12. Whether it crashes depends on small changes to the program (one more line, one fewer `Debug.Print`, a different input), and it was seen inside ntdll's heap code and once in `libdeflate_crc32` with real data: it looks like heap corruption in 32-bit static code. Not narrowed to a reproducer: a guess is the alignment or size of stdlib's `malloc`, or the shipped `libdeflate_32.a`.
 - **Start in the IDE** crashes the same way: Sample 18 opened unchanged in the default win32 configuration ends with the exception at `MainModule.DeflateData` line 50, after `INPUT LEN: 170`, and TRACE-MODE switches on. On BETA 1055, three such starts in a lane: two ended there, and one at `MainModule.InflateData` line 63, after the `COMPRESSED DATA` line (the `sample18` setup of `shoot_docs`, which therefore takes its picture in win64).
 
+### Collection (from the yyjson work)
+
+Seen on BETA 1055, win32 and win64, in `[RunAfterBuild]` runs of `tbrun`. Not checked in VB6, where
+`Collection` has no `Items`. **Page affected**: the yyjson landing page has a WARNING, whose
+marker says no smaller program is known.
+
+- **`Items` and then `Add` on a `Collection` ends in `NATIVE EXCEPTION: ACCESS_VIOLATION`**
+  (win32 at `twinBASIC_win32.dll+0001BB99`, win64 at `twinBASIC_win64.dll+0001B4A3`). Seen twice:
+  yyjson 0.0.0.0's `JsonTests.Main`, in `CollectionRuntime_TestGrowth` (22,000 keyed items,
+  `KeyCompareMode = vbBinaryCompare`, `Items()`, then `Add`); and a plain project whose
+  `[RunAfterBuild]` Sub called one helper twice: `Dim c As New Collection`, `n` calls of
+  `c.Add i`, `a = c.Items()`, `c.Add n + 1`. With `n` = 3 it worked, and the second call, with
+  `n` = 100, crashed at that line. The same calls pass as `[TestCase]` Subs under
+  `tbrun --tests`, with 3 to 22,000 items, keyed and unkeyed, and in a `JsonObjectCollection`. Not
+  known: whether it is the run mode, the second call of the same procedure, or the size; whether
+  the built exe (`tbrun --exe`) crashes too. Do not probe it with a `For Each` that can fail under
+  `On Error Resume Next`, which loops for ever.
+
 ### User-defined types (from the GdiPlus work)
 
 Seen on BETA 1005, 32-bit, by the agents documenting GdiPlus; not seen again since. Check on
