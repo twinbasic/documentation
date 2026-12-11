@@ -17,6 +17,13 @@ Class ImplOleObject
     End Function
 End Class
 
+Class ImplInPlaceObject
+    Implements IOleInPlaceObject
+    Private Function InPlaceDeactivate() As Long Implements IOleInPlaceObject.InPlaceDeactivate ' CASE ImplementIOleInPlaceObject: TB5004
+        Return 0
+    End Function
+End Class
+
 Class ImplWindowless
     Implements IOleInPlaceObjectWindowless
     Private Function OnWindowMessage(ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr, ByRef Result As LongPtr) As Long Implements IOleInPlaceObjectWindowless.OnWindowMessage ' CASE ImplementIOleInPlaceObjectWindowless: TB5004

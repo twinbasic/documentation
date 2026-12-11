@@ -1,5 +1,5 @@
 {
-  "version": "1.0.10.0",
+  "version": "1.0.11.0",
   "cases": {
     "EnumVariantTests.Next_CallsTheSlotAfterIUnknown": {
       "fails": "1 of 1 checks failed: slot of the method table that Next uses (3 in IEnumVARIANT, after the three of IUnknown): expected 3, got 7"

@@ -10,27 +10,29 @@ has_toc: false
 
 Lets a container deactivate an OLE object that is active in place, and tell the object where it is drawn.
 
-**IOleInPlaceObject** has the interface identifier `00000113-0000-0000-C000-000000000046` and extends [**IOleWindow**](IOleWindow), so it also has that interface's **GetWindow** and **ContextSensitiveHelp** methods. It is declared `[OleAutomation(False)]`. All four methods hide the HRESULT: a failure code raises a run-time error. Microsoft Learn describes the Windows interface: [IOleInPlaceObject](https://learn.microsoft.com/en-us/windows/win32/api/oleidl/nn-oleidl-ioleinplaceobject).
+**IOleInPlaceObject** has the interface identifier `00000113-0000-0000-C000-000000000046` and extends [**IOleWindow**](IOleWindow), so it also has that interface's **GetWindow** and **ContextSensitiveHelp** methods. It is declared `[OleAutomation(False)]`. Microsoft Learn describes the Windows interface: [IOleInPlaceObject](https://learn.microsoft.com/en-us/windows/win32/api/oleidl/nn-oleidl-ioleinplaceobject).
 
-The declaration is complete: it has every method of the Windows interface.
+The declaration is complete: it has every method of the Windows interface. **InPlaceDeactivate** and **UIDeactivate** are marked `[PreserveSig]`: they return the raw HRESULT as a **Long**, and a failure raises no run-time error. A class therefore cannot implement this interface; it is for calling. **SetObjectRects** and **ReactivateAndUndo** hide the HRESULT: a failure code raises a run-time error.
 
 ## Methods
 
 ### InPlaceDeactivate
 
 ```tb inert=signature
-Sub InPlaceDeactivate()
+[PreserveSig]
+Function InPlaceDeactivate() As Long
 ```
 
-Deactivates the object, which stops being active in place, and releases the resources it took for in-place activation.
+Deactivates the object, which stops being active in place, and releases the resources it took for in-place activation. The result is the raw HRESULT, `S_OK` (0) on success.
 
 ### UIDeactivate
 
 ```tb inert=signature
-Sub UIDeactivate()
+[PreserveSig]
+Function UIDeactivate() As Long
 ```
 
-Removes the object's user interface, such as its menus and toolbars, from the container's windows. The object stays active in place.
+Removes the object's user interface, such as its menus and toolbars, from the container's windows. The object stays active in place. The result is the raw HRESULT, `S_OK` (0) on success.
 
 ### SetObjectRects
 
