@@ -159,7 +159,7 @@ Debug.Print JsonError.Code                                ' WrongType
 
 Registers a schema document in the catalogue.
 
-Syntax: *schema***.AddDocument** ( *uri*, *document* )
+Syntax: *schema*.**AddDocument** ( *uri*, *document* )
 
 *uri*
 : *required* A **String**, the key of the document. It is compared by character code. An empty string is the error `InvalidSchema`, and nothing is added.
@@ -174,7 +174,7 @@ A document that is registered under a URI that is already in the catalogue repla
 
 Checks a value against the schema.
 
-Syntax: *schema***.Validate** ( *instance* ) **As** [**JsonValidationResult**](JsonValidationResult)
+Syntax: *schema*.**Validate** ( *instance* ) **As** [**JsonValidationResult**](JsonValidationResult)
 
 *instance*
 : *required* The value to check.

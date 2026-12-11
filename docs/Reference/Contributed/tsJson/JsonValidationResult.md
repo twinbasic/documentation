@@ -40,14 +40,14 @@ Next
 
 The number of failures. A **Long**, read-only.
 
-Syntax: *n* **=** *result***.ErrorCount**
+Syntax: *n* **=** *result*.**ErrorCount**
 
 ### IsValid
 {: .no_toc }
 
 Whether the value satisfied the schema. A **Boolean**, read-only.
 
-Syntax: *flag* **=** *result***.IsValid**
+Syntax: *flag* **=** *result*.**IsValid**
 
 Returns **True** when [**ErrorCount**](#errorcount) is 0.
 
@@ -58,7 +58,7 @@ Returns **True** when [**ErrorCount**](#errorcount) is 0.
 
 Returns the failures.
 
-Syntax: *result***.Errors** ( ) **As** [**JsonValidationError**](JsonValidationError)**()**
+Syntax: *result*.**Errors** ( ) **As** [**JsonValidationError**](JsonValidationError)**()**
 
 Returns an array of [**JsonValidationError**](JsonValidationError) objects, in the order the failures were found, with a lower bound of 0. The array is unbound when the value is valid, so check [**IsValid**](#isvalid) or [**ErrorCount**](#errorcount) first.
 
@@ -77,7 +77,7 @@ Debug.Print errs(0).Message                               ' Type is not 'number'
 
 Returns the report as text.
 
-Syntax: *text* **=** *result***.ToString** ( ) **As String**
+Syntax: *text* **=** *result*.**ToString** ( ) **As String**
 
 Returns `valid` when there is no failure. Otherwise returns one line for each failure, separated by a line feed (`vbLf`), each line as [**JsonValidationError.ToString**](JsonValidationError#tostring) writes it.
 

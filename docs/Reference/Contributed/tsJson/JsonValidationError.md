@@ -32,7 +32,7 @@ Debug.Print e.ToString()                                  ' minimum /age - Numbe
 
 The place in the checked value. A **String**, read-only.
 
-Syntax: *text* **=** *error***.InstancePointer**
+Syntax: *text* **=** *error*.**InstancePointer**
 
 Returns the RFC 6901 JSON Pointer of the value that failed. The empty string is the value itself. [**Json.PointerGet**](Json#pointerget) finds the value with it.
 
@@ -41,7 +41,7 @@ Returns the RFC 6901 JSON Pointer of the value that failed. The empty string is 
 
 The keyword that failed. A **String**, read-only.
 
-Syntax: *text* **=** *error***.Keyword**
+Syntax: *text* **=** *error*.**Keyword**
 
 Returns the name of the keyword, such as `type`, `required` or `minimum`. Two failures have other names: `false`, for a schema that is **False**, and `$schema`, for a schema that is neither an object nor a Boolean. `depth` stands for evaluation that went deeper than [**MaxDepth**](JsonOptions#maxdepth).
 
@@ -50,7 +50,7 @@ Returns the name of the keyword, such as `type`, `required` or `minimum`. Two fa
 
 A description of the failure. A **String**, read-only.
 
-Syntax: *text* **=** *error***.Message**
+Syntax: *text* **=** *error*.**Message**
 
 Returns the message in English. [Messages](#messages) lists them.
 
@@ -59,7 +59,7 @@ Returns the message in English. [Messages](#messages) lists them.
 
 The place in the schema. A **String**, read-only.
 
-Syntax: *text* **=** *error***.SchemaPointer**
+Syntax: *text* **=** *error*.**SchemaPointer**
 
 Returns the path that the evaluation took to the keyword, written as a JSON Pointer, such as `/properties/age/minimum`. Where a `$ref` was followed, the path continues after `/$ref`, so it is a path of the evaluation, and not always a pointer into one document.
 
@@ -77,7 +77,7 @@ Debug.Print errs(0).SchemaPointer                         ' /$ref/maxLength
 
 Returns the failure as one line of text.
 
-Syntax: *text* **=** *error***.ToString** ( ) **As String**
+Syntax: *text* **=** *error*.**ToString** ( ) **As String**
 
 Returns the keyword, a space, the instance pointer (`/` for the value itself), a space, a hyphen, a space and the message, as in `minimum /age - Number is below minimum.`.
 

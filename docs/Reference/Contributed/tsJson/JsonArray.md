@@ -50,18 +50,18 @@ Debug.Print nulls                                         ' 2
 
 The number of elements. A **Long**, read-only.
 
-Syntax: *n* **=** *array***.Count**
+Syntax: *n* **=** *array*.**Count**
 
 ### Item
 {: .no_toc }
 
 The element at an index. A **Variant**, the default member of the class.
 
-Syntax: *value* **=** *array***.Item** ( *index* )
+Syntax: *value* **=** *array*.**Item** ( *index* )
 
-Syntax: *array***.Item** ( *index* ) **=** *value*
+Syntax: *array*.**Item** ( *index* ) **=** *value*
 
-Syntax: **Set** *array***.Item** ( *index* ) **=** *value*
+Syntax: **Set** *array*.**Item** ( *index* ) **=** *value*
 
 *index*
 : *required* A **Long**, the position of the element. The first element has index 0.
@@ -95,7 +95,7 @@ Debug.Print JsonError.Path                                ' /9
 
 Appends an element.
 
-Syntax: *array***.Add** ( *value* )
+Syntax: *array*.**Add** ( *value* )
 
 *value*
 : *required* The value to append. An object is stored by reference.
@@ -105,7 +105,7 @@ Syntax: *array***.Add** ( *value* )
 
 Returns an element that is an array.
 
-Syntax: *array***.Arr** ( *index* ) **As** [**JsonArray**](JsonArray)
+Syntax: *array*.**Arr** ( *index* ) **As** [**JsonArray**](JsonArray)
 
 *index*
 : *required* A **Long**, the position of the element.
@@ -128,7 +128,7 @@ Debug.Print JsonError.Code & ": " & JsonError.Message & " [" & JsonError.Path & 
 
 Returns an element that is a Boolean.
 
-Syntax: *array***.Bool** ( *index* [ , *default* ] ) **As Boolean**
+Syntax: *array*.**Bool** ( *index* [ , *default* ] ) **As Boolean**
 
 *index*
 : *required* A **Long**, the position of the element.
@@ -143,14 +143,14 @@ Returns the element. An element that is not a **Boolean** returns *default* and 
 
 Removes all elements.
 
-Syntax: *array***.Clear**
+Syntax: *array*.**Clear**
 
 ### Clone
 {: .no_toc }
 
 Returns a deep copy of the array.
 
-Syntax: *array***.Clone** ( ) **As** [**JsonArray**](JsonArray)
+Syntax: *array*.**Clone** ( ) **As** [**JsonArray**](JsonArray)
 
 Every object and array inside the array is copied, so the copy shares no container with the original. See [**Json.Clone**](Json#clone) for a value of any type.
 
@@ -159,7 +159,7 @@ Every object and array inside the array is copied, so the copy shares no contain
 
 Returns the array as JSON text.
 
-Syntax: *array***.Dump** ( [ *options* ] ) **As String**
+Syntax: *array*.**Dump** ( [ *options* ] ) **As String**
 
 *options*
 : *optional* A [**JsonOptions**](JsonOptions) object. **Nothing**, the default, writes pretty-printed text, as [**JsonOptions.Pretty**](JsonOptions#pretty) does.
@@ -171,7 +171,7 @@ The result is that of [**Json.Serialize**](Json#serialize), and its errors are t
 
 Inserts an element.
 
-Syntax: *array***.Insert** ( *index*, *value* )
+Syntax: *array*.**Insert** ( *index*, *value* )
 
 *index*
 : *required* A **Long**, the position the new element takes. The elements from that position on move up by one. An index equal to [**Count**](#count) appends. An index below 0 or above **Count** is the error `IndexOutOfRange`.
@@ -184,7 +184,7 @@ Syntax: *array***.Insert** ( *index*, *value* )
 
 Returns an element that is an object.
 
-Syntax: *array***.Map** ( *index* ) **As** [**JsonObject**](JsonObject)
+Syntax: *array*.**Map** ( *index* ) **As** [**JsonObject**](JsonObject)
 
 *index*
 : *required* A **Long**, the position of the element.
@@ -208,7 +208,7 @@ Debug.Print JsonError.Message                             ' Missing object.
 
 Returns an element that is a number.
 
-Syntax: *array***.Num** ( *index* [ , *default* ] ) **As Variant**
+Syntax: *array*.**Num** ( *index* [ , *default* ] ) **As Variant**
 
 *index*
 : *required* A **Long**, the position of the element.
@@ -223,7 +223,7 @@ Returns the number as a **Decimal**. An element that is not a number, a string o
 
 Removes an element.
 
-Syntax: *array***.RemoveAt** ( *index* )
+Syntax: *array*.**RemoveAt** ( *index* )
 
 *index*
 : *required* A **Long**, the position of the element. The later elements move down by one. An index outside the array is the error `IndexOutOfRange`.
@@ -233,7 +233,7 @@ Syntax: *array***.RemoveAt** ( *index* )
 
 Returns an element as a string.
 
-Syntax: *array***.Str** ( *index* [ , *default* ] ) **As String**
+Syntax: *array*.**Str** ( *index* [ , *default* ] ) **As String**
 
 *index*
 : *required* A **Long**, the position of the element.
@@ -248,7 +248,7 @@ Returns the string. An element that is a number or a **Boolean** is converted, a
 
 Returns the elements as a **Variant** array.
 
-Syntax: *array***.ToVariantArray** ( ) **As Variant()**
+Syntax: *array*.**ToVariantArray** ( ) **As Variant()**
 
 Returns a copy of the list of elements, with a lower bound of 0. Objects and arrays in it are the stored ones, not copies. The array is unbound when the array is empty.
 
@@ -265,7 +265,7 @@ Debug.Print UBound(copy) - LBound(copy) + 1               ' 2
 
 Reads an element and returns whether the index is valid.
 
-Syntax: *array***.TryGet** ( *index*, *value* ) **As Boolean**
+Syntax: *array*.**TryGet** ( *index*, *value* ) **As Boolean**
 
 *index*
 : *required* A **Long**, the position of the element.
@@ -280,7 +280,7 @@ Returns **True** when the index is inside the array, even if the element is a JS
 
 Returns the JSON type of an element.
 
-Syntax: *array***.ValueType** ( *index* ) **As** [**eJsonType**](Json#ejsontype)
+Syntax: *array*.**ValueType** ( *index* ) **As** [**eJsonType**](Json#ejsontype)
 
 *index*
 : *required* A **Long**, the position of the element.

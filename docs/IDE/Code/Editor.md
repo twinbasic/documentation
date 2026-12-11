@@ -80,7 +80,7 @@ The **Tabs List** button, at the right end of the tab strip, opens a menu under 
 
 When there are no open files and nothing recently closed, the menu holds **(empty)**.
 
-While the menu is open, type to filter the open files. Each character you type is added to a filter, which matches any part of the path without regard to case, and the matching part is drawn in red. **Backspace** removes a character and <kbd>Esc</kbd> closes the menu. When nothing matches, the menu reads **(no matches for** and the text you typed**)**. The filter does not apply to **Recently Closed**.
+While the menu is open, type to filter the open files. Each character you type is added to a filter, which matches any part of the path without regard to case, and the matching part is drawn in red. **Backspace** removes a character and <kbd>Esc</kbd> closes the menu. When nothing matches, the menu reads **(no matches for**, then the text you typed, then **)**. The filter does not apply to **Recently Closed**.
 
 ![The open Tabs List menu, holding a Recently Closed submenu entry above a separator and one open file beneath it, Sources/frmMain.tbform.](../Images/Editor_TabsList_Example.png){:width="188" height="66"}
 

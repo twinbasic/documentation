@@ -142,7 +142,7 @@ Debug.Print Json.Serialize(Json.Query(text, "$[?length(@.s) == 2].n"), JsonOptio
 
 The text of the path that was compiled. A **String**, read-only.
 
-Syntax: *text* **=** *query***.Source**
+Syntax: *text* **=** *query*.**Source**
 
 ## Methods
 
@@ -151,7 +151,7 @@ Syntax: *text* **=** *query***.Source**
 
 Returns the values that the path selects.
 
-Syntax: *query***.Query** ( *root* ) **As Variant()**
+Syntax: *query*.**Query** ( *root* ) **As Variant()**
 
 *root*
 : *required* The document.
@@ -163,7 +163,7 @@ Returns an array of the values, in document order, with a lower bound of 0. The 
 
 Returns the values that the path selects, each with its JSON Pointer.
 
-Syntax: *query***.QueryHits** ( *root* ) **As** [**JsonHit**](JsonHit)**()**
+Syntax: *query*.**QueryHits** ( *root* ) **As** [**JsonHit**](JsonHit)**()**
 
 *root*
 : *required* The document.
@@ -175,7 +175,7 @@ Returns an array of [**JsonHit**](JsonHit) objects, in document order, with a lo
 
 Returns the first value that the path selects.
 
-Syntax: *query***.QueryOne** ( *root* ) **As Variant**
+Syntax: *query*.**QueryOne** ( *root* ) **As Variant**
 
 *root*
 : *required* The document.
@@ -187,7 +187,7 @@ Returns the first value in document order, or **Empty** when nothing is selected
 
 Reads the first value that the path selects and returns whether there is one.
 
-Syntax: *query***.TryQueryOne** ( *root*, *value* ) **As Boolean**
+Syntax: *query*.**TryQueryOne** ( *root*, *value* ) **As Boolean**
 
 *root*
 : *required* The document.
