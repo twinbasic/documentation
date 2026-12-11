@@ -58,7 +58,7 @@ A few intrinsics ask questions about the surrounding type without running anythi
 
 [**GetInheritedOwner**](GetInheritedOwner) returns the inherited owner object of a control. [**GetShortcutTextByEnum**](GetShortcutTextByEnum) returns the localised display text for a built-in keyboard shortcut. [**SetThreadGlobalErrorTrap**](SetThreadGlobalErrorTrap) registers a callback that fires when an unhandled run-time error escapes the active error handler chain on the calling thread.
 
-Five members are declared **Hidden** and **Restricted**, so IntelliSense lists leave them out; twinBASIC's own packages call them. [**AddClassInstanceFlag**](AddClassInstanceFlag) and [**RemoveClassInstanceFlag**](AddClassInstanceFlag#removeclassinstanceflag) set and clear a flag on a class instance, and [**InternalGetReturnAddress**](AddClassInstanceFlag#internalgetreturnaddress) returns the return address of the calling procedure. [**GetNameFromDispID**](GetNameFromDispID) returns the name of the member that has a given dispatch ID, and [**ShowPropertyPageEditor**](GetNameFromDispID#showpropertypageeditor) shows the property page that edits one property of a control.
+Some members are declared **Hidden** and **Restricted**, so IntelliSense lists leave them out; twinBASIC's own packages call them. [**AddClassInstanceFlag**](AddClassInstanceFlag) and [**RemoveClassInstanceFlag**](AddClassInstanceFlag#removeclassinstanceflag) set and clear a flag on a class instance, and [**InternalGetReturnAddress**](AddClassInstanceFlag#internalgetreturnaddress) returns the return address of the calling procedure. [**GetNameFromDispID**](GetNameFromDispID) returns the name of the member that has a given dispatch ID, and [**ShowPropertyPageEditor**](GetNameFromDispID#showpropertypageeditor) shows the property page that edits one property of a control. [**RuntimeInstallSVGRendererCallback**](RuntimeInstallSVGRendererCallback) installs the function that draws an SVG document.
 
 ## Members
 
@@ -100,6 +100,7 @@ Five members are declared **Hidden** and **Restricted**, so IntelliSense lists l
 - [PutMemPtr](PutMemPtr) -- writes a pointer-sized value to a memory address
 - [RemoveClassInstanceFlag](AddClassInstanceFlag#removeclassinstanceflag) -- clears a flag on a class instance
 - [RuntimeCreateGetMessageHook](RuntimeCreateGetMessageHook) -- creates an [**IGetMessageHook**](./#igetmessagehook-interface) for filtering window messages
+- [RuntimeInstallSVGRendererCallback](RuntimeInstallSVGRendererCallback) -- installs the function that the runtime draws an SVG document with
 - [SetThreadGlobalErrorTrap](SetThreadGlobalErrorTrap) -- registers a global callback invoked when an unhandled error is raised on the calling thread
 - [ShowPropertyPageEditor](GetNameFromDispID#showpropertypageeditor) -- shows the property page that edits one property of a control
 - [StackArgsSize](StackArgsSize) -- returns the total size, in bytes, of the arguments on the current procedure's stack frame

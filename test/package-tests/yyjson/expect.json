@@ -1,0 +1,11 @@
+{
+  "version": "0.0.0.0",
+  "cases": {
+    "ObjectCollectionTests.Add_NullStringKey_IsTheEmptyKey": {
+      "fails": "2 of 3 checks failed: the error number of Stringify for an item added with the key vbNullString: expected 0, got -2147218800; the error number of Stringify for an item added with the key of a String variable that was never assigned: expected 0, got -2147218800"
+    },
+    "ValueTests.ForEach_Scalar_RaisesJsonErrTypeMismatch": {
+      "fails": "1 of 1 checks failed: the error number of For Each over the number 42: expected -2147218801, got -2147352567"
+    }
+  }
+}

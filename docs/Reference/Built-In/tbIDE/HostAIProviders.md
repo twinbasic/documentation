@@ -49,7 +49,7 @@ Syntax: *providers*.**Item**( *IndexOrName* )
 : *required* The model's place in the collection, counted from 0. **Variant**. An index outside the collection raises error -2147467259.
 
 <!-- test: bug ai-provider-by-name-first -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > A **String** for *IndexOrName* returns the first model, whatever the string: its **Friendly Name**, its model's name, or a name that no model has. Find a model by name with a loop that compares [**HostAIProvider.FriendlyName**](HostAIProvider#friendlyname), as in the example above.
 
 ## See Also

@@ -50,7 +50,7 @@ Whether the command can run. **Boolean**, read/write. **True** when it is added.
 Setting it to **False** removes the command from the code editor. A link or a lens that names it then runs nothing.
 
 <!-- test: bug sourcecommand-enabled-reads-true -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > **Enabled** reads **True** whatever was set, and once **False** has removed the command, setting **True** does not add it again: the command stays removed until the compiler restarts and the add-in adds it again. To stop a command for a while, have its [**Execute**](#execute) handler test a flag of the add-in's own instead.
 
 ### Name

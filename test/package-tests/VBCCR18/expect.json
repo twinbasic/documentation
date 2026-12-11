@@ -1,5 +1,5 @@
 {
-  "version": "1.8.142.0",
+  "version": "1.8.145.0",
   "cases": {
     "CommandLinkTests.GetIdealHeight_NoteThatWraps_IsHigher": {
       "fails": "1 of 2 checks failed: GetIdealHeight with a note of three lines at 300 pixels is more than with a note of one word: expected True, got False"
@@ -14,7 +14,7 @@
       "fails": "2 of 3 checks failed: the entries added to the list by RestoreRecent of two names with an unknown one between them: expected 2, got 1; the recent fonts after RestoreRecent of two names with an unknown one between them: expected \"Bahnschrift Light SemiCondensed Arial Narrow\", got \"Bahnschrift Light SemiCondensed Agency FB\""
     },
     "FontComboTests.RestoreRecent_RecentMaxZero_KeepsTheFonts": {
-      "fails": "2 of 2 checks failed: ListCount after RestoreRecent of one name with RecentMax 0: expected 252, got 251; List(0) after RestoreRecent of one name with RecentMax 0: expected \"Agency FB\", got \"Algerian\""
+      "fails": "2 of 2 checks failed: the change of ListCount by RestoreRecent of one name with RecentMax 0: expected 0, got -1; List(0) after RestoreRecent of one name with RecentMax 0 is the font it was before: expected True, got False"
     },
     "FontComboTests.SelectItem_UpdatesTheBuddy": {
       "fails": "1 of 1 checks failed: the sizes of the buddy after a font is selected with SelectItem: expected 16, got 0"
@@ -108,9 +108,6 @@
     },
     "TreeViewTests.Text_LongerThan259_IsReadBackWhole": {
       "fails": "2 of 2 checks failed: Len of Text for a node added with 300 characters: expected 300, got 259; Len of Text after 1000 characters were assigned: expected 1000, got 259"
-    },
-    "TreeViewTests.Expanded_BeforeExpandCancelled_LeavesTheNodeCollapsed": {
-      "fails": "1 of 2 checks failed: Expanded after Expanded = True with BeforeExpand cancelled: expected False, got True"
     },
     "UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy": {
       "fails": "2 of 2 checks failed: SyncBuddy = True: expected 0, got 380; the Text of the buddy after Value = 7: expected \"7\", got \"TextBoxW1\""

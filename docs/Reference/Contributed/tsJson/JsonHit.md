@@ -35,7 +35,7 @@ Debug.Print "[" & root(LBound(root)).Pointer & "]"
 
 The JSON Pointer of the hit. A **String**, read-only.
 
-Syntax: *text* **=** *hit***.Pointer**
+Syntax: *text* **=** *hit*.**Pointer**
 
 Returns the pointer, such as `/store/book/1/title`. The pointer of the document itself is the empty string. Keys are escaped, so a key that holds `/` or `~` appears as `~1` or `~0`.
 
@@ -44,7 +44,7 @@ Returns the pointer, such as `/store/book/1/title`. The pointer of the document 
 
 The value that was selected. A **Variant**, read-only.
 
-Syntax: *value* **=** *hit***.Value**
+Syntax: *value* **=** *hit*.**Value**
 
 Returns the value. A JSON null is **Null**. An object or an array is returned itself, not a copy, so it is the container inside the document.
 

@@ -97,7 +97,7 @@ End With
 ```
 
 <!-- test: SortingTests.Sort_GenericAscending_ComparesDatesAsText, SortingTests.Sort_DateAscending_ComparesDates, SortingTests.Sort_GenericAscending_NumbersAreComparedAsNumbers -->
-> [!NOTE] 1.8.69.0
+> [!NOTE] 1.8.71.0
 > **FlexSortGenericAscending** and **FlexSortGenericDescending** compare strings and numbers only. Dates are compared as text, which MSFlexGrid does not do; use **FlexSortDateAscending** or **FlexSortDateDescending** for a column of dates. A column that mixes numbers and text has no reliable order in a generic sort, since a number is compared with a number as a number and with text as text.
 
 ### Sorting by several columns
@@ -620,7 +620,7 @@ Syntax: *object*.**FindTag** ( *Value* [, *Row* [, *Col* [, *Match* [, *CaseSens
 Returns the row (or column) of the first cell whose tag matches, or -1. A string is compared as text, an object by identity, and any other type by value. **FlexFindMatchPartial**, **FlexFindMatchStartsWith** and **FlexFindMatchEndsWith** need a string for *Value* (error 5 otherwise) and look only at tags that are strings. The errors are those of **FindItem**.
 
 <!-- test: SortingTests.FindTag_StartsWith_Down, SortingTests.FindTag_StartsWith_Right, SortingTests.FindTag_StartsWith_Left, SortingTests.FindTag_StartsWith_Right_IgnoresTheTagOfTheControl, SortingTests.FindTag_Partial_Right -->
-> [!WARNING] 1.8.69.0
+> [!WARNING] 1.8.71.0
 > With **FlexFindMatchStartsWith** and a *Direction* of **FlexFindDirectionRight** or **FlexFindDirectionLeft**, **FindTag** compares the start of each tag with the **Tag** property of the control and not with *Value*. It returns -1 for a tag that does start with *Value*, and the column of a cell whose tag starts with the text of **Tag**. Search down or up, or use a *Match* other than **FlexFindMatchStartsWith**, until this is fixed.
 
 ```tb check_build check_run slot=sub

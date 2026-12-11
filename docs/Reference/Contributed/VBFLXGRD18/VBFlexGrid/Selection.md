@@ -273,7 +273,7 @@ Debug.Print VBFlexGrid1.SelectedRows & " rows"
 **Cancel** in **BeforeRowColChange** keeps **Row** and **Col** where they are. **Cancel** in **BeforeSelChange** keeps **RowSel** and **ColSel**. Each cancels only its own pair: a move that one event refuses and the other allows leaves the current cell and the opposite corner apart, and the range between them is selected. To refuse a move completely, cancel both, as the second sample below does.
 
 <!-- test: SelectionTests.BeforeRowColChange_Cancel_RowAndColStay, SelectionTests.BeforeRowColChange_Cancel_RowSelAndColSelStay, SelectionTests.BeforeRowColChange_Cancel_RaisesNoSelChange, SelectionTests.BeforeRowColChange_CancelBoth_NothingMoves, SelectionTests.BeforeRowColChange_Cancel_ClickKeepsTheSelection -->
-> [!WARNING] 1.8.69.0
+> [!WARNING] 1.8.71.0
 > Cancelling **BeforeRowColChange** does not stop the selection. The current cell stays, but **BeforeSelChange** follows and **SelChange** is raised, and **RowSel** and **ColSel** move to the cell that was refused, so the range then runs from the old cell to it. A click on a cell that the handler refuses selects the same range. Cancel **BeforeSelChange** as well, when the new cell is also refused.
 
 ```tb check_build check_run projname=selection-trace slot=sub id=selection-cancel-rowcol

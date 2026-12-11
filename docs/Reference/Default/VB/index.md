@@ -4,7 +4,7 @@ parent: Default Packages
 nav_order: 1
 permalink: /tB/Packages/VB/
 has_toc: false
-indexed_from: beta-x-1052
+indexed_from: beta-x-1055
 ---
 
 # VB Package
@@ -22,6 +22,10 @@ These classes are in the VB built-in package, which provides the standard set of
 - [Printer](Printer) -- drawing-surface wrapper around one Windows printer device, recording graphics calls into a spooled print job
 - [Printers](Printers) -- read-only collection of every printer installed on the system
 - [Screen](Screen) -- singleton wrapping the primary display's metrics, font list, active form and control, and application-wide mouse pointer
+
+### Modules
+
+- [QRCodeHelper](QRCodeHelper) -- the functions that encode a QR code and draw it as a picture, which the **QRCode** control is built on
 
 ### Controls
 

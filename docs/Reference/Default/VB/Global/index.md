@@ -133,12 +133,12 @@ Debug.Print Forms.Count           ' 1 if Form2 is the only form loaded
 ### LoadPicture
 {: .no_toc }
 
-Loads a picture from a file. Returns a **stdole.IPictureDisp**.
+Loads a picture from a file, from the bytes of a file, or from an SVG document. Returns a **stdole.IPictureDisp**.
 
 Syntax: **LoadPicture**( [ *FileName* [, *Size* [, *ColorDepth* [, *X* [, *Y* ] ] ] ] ] )
 
 *FileName*
-: *optional* A **String** giving the path to a `.bmp`, `.dib`, `.gif`, `.jpg`, `.png`, `.wmf`, `.emf`, `.ico`, or `.cur` file. When omitted, returns an empty picture --- useful for clearing an [**Image**](../Image/) or [**PictureBox**](../PictureBox/)'s **Picture** property.
+: *optional* A **String** giving the path to a `.bmp`, `.dib`, `.gif`, `.jpg`, `.png`, `.wmf`, `.emf`, `.ico`, `.cur` or `.svg` file; a **Byte()** array holding the contents of such a file; or a **String** holding an SVG document, which starts with `<`. When omitted, returns an empty picture --- useful for clearing an [**Image**](../Image/) or [**PictureBox**](../PictureBox/)'s **Picture** property.
 
 *Size*
 : *optional* A member of [**LoadPictureSizeConstants**](../../VBRUN/Constants/LoadPictureSizeConstants) --- meaningful only for icons and cursors, where it picks among the sizes stored in the file.
@@ -147,11 +147,67 @@ Syntax: **LoadPicture**( [ *FileName* [, *Size* [, *ColorDepth* [, *X* [, *Y* ] 
 : *optional* A member of [**LoadPictureColorConstants**](../../VBRUN/Constants/LoadPictureColorConstants) --- meaningful only for icons and cursors, where it picks among the colour depths stored in the file.
 
 *X*, *Y*
-: *optional* Width and height overrides used when *Size* is **vbLPCustom**, in pixels.
+: *optional* Width and height overrides used when *Size* is **vbLPCustom**, in pixels. For an SVG, the width and height of the picture to draw, in pixels, whatever *Size* is.
 
 ```tb check_build
 Set imgLogo.Picture = LoadPicture(App.Path & "\logo.png")
 Set imgLogo.Picture = LoadPicture()        ' clears the picture
+```
+
+In a project that references `stdole`, as most do, an unqualified **LoadPicture** is that library's function, which takes a file path only. Write `Global.LoadPicture` to pass a byte array, an SVG or a named *X* and *Y*.
+
+#### SVG pictures
+{: .no_toc }
+
+**LoadPicture** draws an SVG into a bitmap of *X* by *Y* pixels and returns that bitmap. The picture does not scale again afterwards, so load it at the size it is shown at. The drawing keeps its proportions inside the bitmap. The renderer draws static vector graphics only: it draws no text, no embedded raster image, no animation and no external resource, and it runs no script.
+
+> [!IMPORTANT]
+> SVG needs the project's **Runtime SVG support** [feature flag](../../../IDE/Project-Settings#feature-flags), which is off in a new project.
+
+This example needs a project with the flag on. It loads an SVG from a string, at 80 by 40 pixels, and paints it on **Form1**:
+
+```tb check_run project=form-svg
+Dim svg As String = "<svg xmlns=""http://www.w3.org/2000/svg"" viewBox=""0 0 40 20"">" & _
+                    "<rect width=""40"" height=""20"" fill=""#ff0000""/></svg>"
+Dim pic As StdPicture
+Set pic = Global.LoadPicture(svg, X:=80, Y:=40)
+Debug.Print pic.Type = vbPicTypeBitmap                           ' True
+
+Load Form1
+Form1.ScaleMode = vbPixels
+Form1.AutoRedraw = True
+Debug.Print CLng(Form1.ScaleX(pic.Width, vbHimetric, vbPixels))  ' 80
+Form1.PaintPicture pic, 0, 0
+Debug.Print Form1.Point(40, 20) = vbRed                          ' True
+Unload Form1
+```
+
+<!-- test: sample loadpicture-svg-nosize, sample loadpicture-svg-off -->
+> [!NOTE] BETA 1055
+> For an SVG, **LoadPicture** returns **Nothing** and raises no error when *X* or *Y* is left out. It raises run-time error -2147467259 (`&H80004005`) for a document that is not valid SVG, and for any SVG in a project whose **Runtime SVG support** flag is off.
+
+```tb probe check_run project=form-svg id=loadpicture-svg-nosize
+Dim svg As String = "<svg xmlns=""http://www.w3.org/2000/svg"" viewBox=""0 0 40 20""><rect width=""40"" height=""20"" fill=""#ff0000""/></svg>"
+Dim pic As StdPicture
+On Error Resume Next
+Set pic = Global.LoadPicture(svg)
+Debug.Print Err.Number                   ' 0
+Debug.Print pic Is Nothing               ' True
+Set pic = Global.LoadPicture(svg, X:=80)
+Debug.Print Err.Number                   ' 0
+Debug.Print pic Is Nothing               ' True
+Set pic = Global.LoadPicture("<svg", X:=80, Y:=40)
+Debug.Print Err.Number                   ' -2147467259
+Debug.Print pic Is Nothing               ' True
+```
+
+```tb probe check_run project=form id=loadpicture-svg-off
+Dim svg As String = "<svg xmlns=""http://www.w3.org/2000/svg"" viewBox=""0 0 40 20""><rect width=""40"" height=""20"" fill=""#ff0000""/></svg>"
+Dim pic As StdPicture
+On Error Resume Next
+Set pic = Global.LoadPicture(svg, X:=80, Y:=40)
+Debug.Print Err.Number                   ' -2147467259
+Debug.Print pic Is Nothing               ' True
 ```
 
 ### LoadResData

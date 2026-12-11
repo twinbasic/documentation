@@ -40,7 +40,7 @@ Starts a conversation with the model. The conversation holds its messages until 
 Syntax: *provider*.**StartConversation**() **As** [**AIConversation**](AIConversation)
 
 <!-- test: bug ai-provider-index-counts-disabled -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > The conversation uses the model at the provider's place in the whole list of the options, whose **Enabled** box is ticked or not, rather than in the collection, which holds only the enabled ones. With a model that is not enabled above it in the list, a provider's conversation goes to another model --- the one that is not enabled, when it is first --- and its messages and API key go to that model's endpoint. Until a fixed build is released, keep the models that are not enabled below the enabled ones in the list.
 
 ## See Also

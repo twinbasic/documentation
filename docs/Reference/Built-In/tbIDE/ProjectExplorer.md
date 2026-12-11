@@ -62,7 +62,7 @@ The file goes into the folder selected in the **Project Explorer**, or into the 
 **AddFileUI** returns the new file's path, `"/MyProject/Sources/Notes.txt"`, with no `twinbasic:` in front of it. Put `"twinbasic:"` in front of it for [**Editors.Open**](Editors#open) or [**FileSystem.ResolvePath**](FileSystem#resolvepath).
 
 <!-- test: bug addfileui-cancel-no-error, bug addfileui-sources-prefix, lane addin:menus -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > When the user presses <kbd>Escape</kbd>, or leaves the name empty, or types a name that is not valid, **AddFileUI** returns an empty string and makes no file. It raises no error, though its description in the package says that it does. Test the result, as the example above does. A folder beside `Sources` whose name starts with `Sources`, such as `SourcesExtra`, is taken as inside it, and the file goes there.
 
 ## See Also

@@ -22,6 +22,7 @@ import { removeTree, removeTreeAsync } from "./tb-ide-copy.mjs";
 import { consoleMark, keepClears, keptClears, linesSince, readConsole } from "./tb-ide-console.mjs";
 import { unsupportedIde } from "./tb-install.mjs";
 import { timing, timingProject, timingsOn } from "./tb-timings.mjs";
+import { recordFailedWait, waitRecordLines } from "./tb-wait-record.mjs";
 import { watchCompiles } from "./tb-wire.mjs";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1091,7 +1092,7 @@ const BUILD_STATE_JS = `JSON.stringify({
   })() })`;
 
 /** One sample of the status bar, the diagnostics and the crash record, as a JSON string. */
-export const readBuildState = (c) => c.evaluate(BUILD_STATE_JS);
+export const readBuildState = (c, o) => c.evaluate(BUILD_STATE_JS, o);
 
 /**
  * Whether the compiler has crashed since the DEBUG CONSOLE was last cleared:
@@ -1208,16 +1209,21 @@ export function unlistedRows(rows, src) {
  *   project reported open to the compile settled (default: test/harness.json's
  *   `compile`, or TB_COMPILE_TIMEOUT). The wait for the project to be reported
  *   open, from the call, is the file's `projectOpen`, which has no override.
+ * @param {number} [o.recordMs]       milliseconds to follow the IDE after a limit
+ *   ended the wait, for `record` (default: tb-wait-record.mjs's)
  * @returns {Promise<{loaded: boolean, crash: object | null, safe: boolean, drops: number,
  *                    last: string | null, blocked: boolean, early: boolean,
- *                    timedOut: "projectOpen" | "compile" | null, limitMs: number}>}
+ *                    timedOut: "projectOpen" | "compile" | null, limitMs: number,
+ *                    record: object | null}>}
  *   `safe` is true when the IDE had fallen into Safe Mode; `last` is the final sample, as the JSON string readBuildState returned;
  *   `blocked` is attachIde's `pageBlocked`; `early` is true when `c.wire` saw
  *   the compile end and the sample agreed with it, and false when the sample
  *   stood still for five seconds instead; `timedOut` names the phase whose
- *   limit ended the wait, and `limitMs` is that limit
+ *   limit ended the wait, and `limitMs` is that limit; `record` is then what the
+ *   IDE was doing and whether it finished afterwards (recordFailedWait in
+ *   tb-wait-record.mjs), which compileOutcome prints and which changes no verdict
  */
-export async function waitForCompile(c, { project, timeout = timeoutMs("compile") }) {
+export async function waitForCompile(c, { project, timeout = timeoutMs("compile"), recordMs }) {
   const want = normPath(path.resolve(project));
   const openLimit = timeoutMs("projectOpen");
   const t0 = Date.now();
@@ -1236,6 +1242,8 @@ export async function waitForCompile(c, { project, timeout = timeoutMs("compile"
   // For tb-timings.mjs only: when the project was reported open, and why the wait ended.
   let loadedAt = null,
     ended = "timeout";
+  // For the record of a wait that met its limit.
+  const samples = { read: 0, failed: 0, slowestMs: 0, last: null, lastAt: null };
   timingProject(c, path.resolve(project));
   // Samples come once a second, as they always have, and only those count a
   // drop of the status: a sample taken early, because the wire saw a compile
@@ -1257,6 +1265,8 @@ export async function waitForCompile(c, { project, timeout = timeoutMs("compile"
     try {
       s = await readBuildState(c);
     } catch {
+      samples.failed++;
+      samples.slowestMs = Math.max(samples.slowestMs, Date.now() - asked);
       continue;
     }
     // The sample is known only now. The evaluate can take half a second while
@@ -1265,6 +1275,10 @@ export async function waitForCompile(c, { project, timeout = timeoutMs("compile"
     // older than the quiet period the moment it was seen, and the wait ended
     // 10 ms after the compile's last publish, with no quiet at all.
     const now = Date.now();
+    samples.read++;
+    samples.slowestMs = Math.max(samples.slowestMs, now - asked);
+    samples.last = s;
+    samples.lastAt = asked;
     const v = JSON.parse(s);
     if (!loaded) {
       if (v.p && normPath(v.p) === want) {
@@ -1336,13 +1350,24 @@ export async function waitForCompile(c, { project, timeout = timeoutMs("compile"
   }
   const timedOut = ended !== "timeout" ? null : loadedAt === null ? "projectOpen" : "compile";
   const limitMs = timedOut === "projectOpen" ? openLimit : timeout;
+  const doneAt = Date.now();
+  const record = timedOut
+    ? await recordFailedWait(c, {
+        t0,
+        openedAt: loadedAt,
+        samples,
+        before,
+        read: readBuildState,
+        isProject: (p) => normPath(p) === want,
+        afterMs: recordMs,
+      })
+    : null;
   if (timingsOn) {
     // The compile as the wire saw it, and as the samples did: `settledAt` is
     // when the sample first showed the final state (for a wait that ended by
     // standing still) or when the wire and the sample first agreed (early).
     const history = wire?.compiles() ?? [];
     const w = history.at(-1) ?? null;
-    const doneAt = Date.now();
     const settledAt = ended === "early" ? agreed?.at : ended === "still" ? stableSince : null;
     let counts = null;
     try {
@@ -1374,11 +1399,12 @@ export async function waitForCompile(c, { project, timeout = timeoutMs("compile"
         // counts, its rows and the total they should come to. Null when the
         // wire never had a complete compile.
         check,
+        record,
       },
       c,
     );
   }
-  return { loaded, crash, safe, drops, last, blocked: !!c.pageBlocked, early, timedOut, limitMs };
+  return { loaded, crash, safe, drops, last, blocked: !!c.pageBlocked, early, timedOut, limitMs, record };
 }
 
 // The file a panel row names: `{ERROR} twinbasic:/P/Sources/a.twin [3,1]: ...`, the text between the label and
@@ -1427,7 +1453,11 @@ export function orderSameNamedFiles(rows) {
  *   as the array `message` prints on its `last parsing:` line, the files the
  *   compiler died parsing.
  */
-export function compileOutcome({ loaded, crash, safe, drops, last, blocked, timedOut = null, limitMs }, { name }) {
+export function compileOutcome(
+  { loaded, crash, safe, drops, last, blocked, timedOut = null, limitMs, record = null },
+  { name },
+) {
+  const recorded = record ? `\n${waitRecordLines(record).join("\n")}` : "";
   // A crash is reported by the file the compiler died parsing, because in a batch
   // of generated probes that name is the whole answer: it says which sample to
   // take out, and a caller bisecting the batch has somewhere to start.
@@ -1468,7 +1498,8 @@ export function compileOutcome({ loaded, crash, safe, drops, last, blocked, time
         (blocked
           ? "\nIts page did not answer when the harness attached. A dialog it opened before then " +
             "is the likely cause, and one cannot be answered over CDP; --show puts it on screen."
-          : ""),
+          : "") +
+        recorded,
     };
   }
   // A compile still moving at its limit is a timeout, whatever its last sample said.
@@ -1478,7 +1509,8 @@ export function compileOutcome({ loaded, crash, safe, drops, last, blocked, time
       code: 3,
       message:
         `timeout: the compile of ${name} did not settle within ${secondsText(limitMs)} of the project opening ` +
-        "(test/harness.json's compile; --compile-timeout or TB_COMPILE_TIMEOUT overrides it)",
+        "(test/harness.json's compile; --compile-timeout or TB_COMPILE_TIMEOUT overrides it)" +
+        recorded,
     };
   }
 

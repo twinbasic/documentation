@@ -375,11 +375,13 @@ For an **ActiveX DLL** or **ActiveX Control** build. When set to **Yes**, the co
 
 ## Feature Flags
 
-Project features that can be turned off, to make the built file smaller. The dialog shows them as two settings, **Feature Flags** and **Feature Flags - continued**, each a column of tick boxes with one box for each feature, and every box is ticked by default.
+Project features that can be turned off, to make the built file smaller. The dialog shows them as two settings, **Feature Flags** and **Feature Flags - continued**, each a column of tick boxes with one box for each feature, and every box but **Runtime SVG support** is ticked by default.
 
 **Feature Flags** has these: PictureBox Control, Label Control, TextBox Control, Frame Control, Multiframe Control (which needs Frame Control as well), CommandButton Control, Checkbox Control, OptionButton Control, ComboBox Control, ListBox Control, HScrollBar Control, VScrollBar Control, Timer Control, DriveListBox Control, DirListBox Control, FileListBox Control, Line Control, Shape Control, Image Control, CheckMark Control, QRCode Control, Data Control (which needs Data Bindings as well), Data Bindings (all controls), OLE Control, MDI Forms support, PropertyPages support, Reports support, Menus support, OLE Drag-Drop support, Printers support, Help CHM support for controls, and ActiveX and UserControls.
 
-**Feature Flags - continued** has these: Manual drawing on container controls, DTPicker Control, ImageList Control, ListView Control, MonthView Control, ProgressBar Control, Slider Control, TreeView Control, UpDown Control, Compress Runtime Class Dispatch Info, Compress Runtime Error Tables, Compress Misc Data, Buttons support Graphical style, and Runtime PNG support (via Global.LoadPicture).
+**Feature Flags - continued** has these: Manual drawing on container controls, DTPicker Control, ImageList Control, ListView Control, MonthView Control, ProgressBar Control, Slider Control, TreeView Control, UpDown Control, Compress Runtime Class Dispatch Info, Compress Runtime Error Tables, Compress Misc Data, Buttons support Graphical style, Runtime PNG support (via Global.LoadPicture), and Runtime SVG support (via Global.LoadPicture).
+
+**Runtime SVG support** is the one feature that a project has to turn on. With it, [**Global.LoadPicture**](../Packages/VB/Global/#loadpicture) draws an SVG, and an [**Image**](../Packages/VB/Image/#an-svg-picture) control takes one as its picture. It adds about 800 KB to the built file. The **SVG picture support** row of [New Project Options](Starting/New-Project#new-project-options) turns it on for a new project. The form designer also offers to turn it on, in a box with the buttons **ENABLE IT NOW** and **OK**, when an `.svg` file is chosen for a picture property in a project that has it off.
 
 In the `Settings` file they are `project.featureFlagsUI` and `project.featureFlagsUI2`.
 

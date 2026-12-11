@@ -1,0 +1,13 @@
+' yyjson: what the compiler refuses. Each line ends in a comment ' CASE <Name>: <code>.
+Module CompileTests
+
+    Public Sub JsonValue_HasNoValueOfItsOwn()
+        Dim v As JsonValue = JSON.Parse("{""a"":1}")
+        Dim s As String, n As Long
+        s = "" & v("a") ' CASE ConcatenateJsonValue: TB5103
+        s = v("a") ' CASE AssignJsonValueToString: TB5103
+        n = v("a") ' CASE AssignJsonValueToLong: TB5103
+        Debug.Print v("a") ' CASE PrintJsonValue: none
+    End Sub
+
+End Module

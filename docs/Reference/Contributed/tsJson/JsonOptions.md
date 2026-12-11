@@ -45,7 +45,7 @@ A property of an options object checks nothing when it is set. The value is used
 > ```
 
 <!-- test: OptionsTests.New_Object_HasTheEmptyValueOfEachProperty, OptionsTests.New_Object_WritesNoLineBreaksButASpaceAfterEachColon, OptionsTests.New_Object_HasNoLimits -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > The class declares a **Private** constructor and the attribute `[COMCreatable(False)]`, so that only its presets create options objects. twinBASIC does not enforce a **Private** constructor, and a project that references the package can still create an object with **New**. Every property of such an object has the empty value of its type: **Indent** 0, an empty **Newline**, **Syntax** **jsRfc8259**, and a limit of 0, which means no limit. The text it writes has no line breaks and no indentation, but still a space after each colon. The presets are the way to get the defaults.
 >
 > ```tb check_build check_run
@@ -141,7 +141,7 @@ The same as [**Rfc**](#rfc), which indents by 4 spaces.
 
 Returns a copy of an options object.
 
-Syntax: *options***.Clone** ( ) **As** [**JsonOptions**](JsonOptions)
+Syntax: *options*.**Clone** ( ) **As** [**JsonOptions**](JsonOptions)
 
 <!-- test: OptionsTests.Clone_IsIndependentOfTheOriginal -->
 The copy has the same values and is independent: a change to it does not change the original.
@@ -164,7 +164,7 @@ Debug.Print JsonOptions.Rfc.Indent                        ' 4
 
 Whether non-ASCII characters are written as escapes. A **Boolean**, **False** by default.
 
-Syntax: *options***.EnsuresAscii** [ **=** *flag* ]
+Syntax: *options*.**EnsuresAscii** [ **=** *flag* ]
 
 When **True**, [**Serialize**](Json#serialize) writes each UTF-16 code unit above U+007F as `\uxxxx` with lowercase hexadecimal digits, so a character outside the Basic Multilingual Plane becomes two escapes, a surrogate pair. The result contains only ASCII characters.
 
@@ -180,7 +180,7 @@ Debug.Print Json.Serialize(ChrW$(233) & "a/b", o)         ' "\u00e9a\/b"
 
 Whether the solidus is written as an escape. A **Boolean**, **False** by default.
 
-Syntax: *options***.EscapesSolidus** [ **=** *flag* ]
+Syntax: *options*.**EscapesSolidus** [ **=** *flag* ]
 
 When **True**, [**Serialize**](Json#serialize) writes `/` as `\/`. Both spellings are valid JSON for the same character.
 
@@ -189,7 +189,7 @@ When **True**, [**Serialize**](Json#serialize) writes `/` as `\/`. Both spelling
 
 The indentation of pretty-printed output. A **Long**, 4 by default.
 
-Syntax: *options***.Indent** [ **=** *spaces* ]
+Syntax: *options*.**Indent** [ **=** *spaces* ]
 
 A value of 0 or more starts every member and element on a new line, indented by that many spaces for each level of nesting, and writes a space after each colon. A value of 0 has line breaks and no indentation. A value below 0, and -1 in [**Minified**](#minified), writes the text without white space.
 
@@ -215,7 +215,7 @@ Next
 
 The text that ends a line of pretty-printed output. A **String**, `vbLf` by default.
 
-Syntax: *options***.Newline** [ **=** *text* ]
+Syntax: *options*.**Newline** [ **=** *text* ]
 
 Any string can be used, such as `vbCrLf`. It is not used when [**Indent**](#indent) is below 0.
 
@@ -224,7 +224,7 @@ Any string can be used, such as `vbCrLf`. It is not used when [**Indent**](#inde
 
 Whether the keys of an object are written in sorted order. A **Boolean**, **False** by default.
 
-Syntax: *options***.SortsKeys** [ **=** *flag* ]
+Syntax: *options*.**SortsKeys** [ **=** *flag* ]
 
 When **True**, [**Serialize**](Json#serialize) writes the members of every object in the order of their keys, compared by UTF-16 code unit. The objects themselves keep their order.
 
@@ -235,7 +235,7 @@ When **True**, [**Serialize**](Json#serialize) writes the members of every objec
 
 What a repeated key in an object means. An [**eJsonDuplicateKeys**](#ejsonduplicatekeys) member, **jdkError** by default.
 
-Syntax: *options***.DuplicateKeys** [ **=** *policy* ]
+Syntax: *options*.**DuplicateKeys** [ **=** *policy* ]
 
 With **jdkError**, a repeated key is the error `DuplicateKey`. With **jdkLastWins**, the last value is kept, in the position of the first member with that key.
 
@@ -270,7 +270,7 @@ o.Syntax = JsonOptions.eJsonSyntax.jsJsonc
 
 The encoding of bytes and files that are parsed. An [**eJsonEncodingKind**](#ejsonencodingkind) member, **jekAuto** by default.
 
-Syntax: *options***.Encoding** [ **=** *kind* ]
+Syntax: *options*.**Encoding** [ **=** *kind* ]
 
 With **jekAuto**, a byte order mark selects UTF-8, UTF-16 little endian or UTF-16 big endian, and the encoding is UTF-8 without one. With another member, the bytes are decoded in that encoding, and a byte order mark of the same encoding at the start is skipped. The property does not affect a **String**, and it is not used when text is written, which is always UTF-8.
 
@@ -279,7 +279,7 @@ With **jekAuto**, a byte order mark selects UTF-8, UTF-16 little endian or UTF-1
 
 The JSON dialect that is accepted. An [**eJsonSyntax**](#ejsonsyntax) member, **jsRfc8259** by default.
 
-Syntax: *options***.Syntax** [ **=** *dialect* ]
+Syntax: *options*.**Syntax** [ **=** *dialect* ]
 
 **jsRfc8259** accepts only the JSON of RFC 8259. **jsJsonc** also accepts comments, from `//` to the end of the line and between `/*` and `*/`, wherever white space is allowed, and one comma after the last member of an object or the last element of an array. A comment that is not closed is the error `InvalidComment`. Parsing never keeps a comment.
 
@@ -299,7 +299,7 @@ Debug.Print Json.Serialize(v, JsonOptions.Minified)       ' {"a":1,"b":[1,2]}
 
 Whether UTF-8 output starts with a byte order mark. A **Boolean**, **False** by default.
 
-Syntax: *options***.IncludesBom** [ **=** *flag* ]
+Syntax: *options*.**IncludesBom** [ **=** *flag* ]
 
 When **True**, [**SerializeToUtf8**](Json#serializetoutf8), [**WriteFile**](Json#writefile) and [**WriteLinesFile**](Json#writelinesfile) put the bytes `EF BB BF` first. [**Serialize**](Json#serialize) writes a string and is not affected.
 
@@ -314,14 +314,14 @@ A limit of 0 means that there is no limit, and so does a value below 0. A limit 
 
 The largest number of elements in an array that is parsed. A **Long**, 1000000 by default.
 
-Syntax: *options***.MaxArrayItems** [ **=** *n* ]
+Syntax: *options*.**MaxArrayItems** [ **=** *n* ]
 
 ### MaxBytes
 {: .no_toc }
 
 The largest size of the input that is parsed. A **Long**, 16777216 (16 MiB) by default.
 
-Syntax: *options***.MaxBytes** [ **=** *n* ]
+Syntax: *options*.**MaxBytes** [ **=** *n* ]
 
 For a byte array it is the number of bytes. For a file it is the size of the file. For a **String** passed to [**Parse**](Json#parse) it is the number of bytes of its UTF-8 encoding. [**ParseLines**](Json#parselines) does not check it for its text.
 
@@ -330,7 +330,7 @@ For a byte array it is the number of bytes. For a file it is the size of the fil
 
 The deepest level of nesting. A **Long**, 1000 by default.
 
-Syntax: *options***.MaxDepth** [ **=** *n* ]
+Syntax: *options*.**MaxDepth** [ **=** *n* ]
 
 The root value is at depth 0. A value inside a container is one level deeper than the container. A value deeper than **MaxDepth** is the error `DepthLimitExceeded`, for a scalar as for a container. The limit applies to parsing, to serializing, and to the evaluation of a schema, where each nested subschema and each `$ref` that is followed counts as a level.
 
@@ -347,14 +347,14 @@ Debug.Print JsonError.Code                                ' DepthLimitExceeded
 
 The largest number of members in an object that is parsed. A **Long**, 1000000 by default.
 
-Syntax: *options***.MaxObjectMembers** [ **=** *n* ]
+Syntax: *options*.**MaxObjectMembers** [ **=** *n* ]
 
 ### MaxStringLength
 {: .no_toc }
 
 The longest string that is parsed, in UTF-16 code units. A **Long**, 1048576 (1 MiB) by default.
 
-Syntax: *options***.MaxStringLength** [ **=** *n* ]
+Syntax: *options*.**MaxStringLength** [ **=** *n* ]
 
 The limit applies to the keys of objects as to the other strings. It is not applied when a value is written.
 
@@ -365,7 +365,7 @@ The limit applies to the keys of objects as to the other strings. It is not appl
 
 Whether the `format` keyword of a schema is checked. A **Boolean**, **False** by default.
 
-Syntax: *options***.IsFormatAssertion** [ **=** *flag* ]
+Syntax: *options*.**IsFormatAssertion** [ **=** *flag* ]
 
 By default `format` only annotates, as the schema specification asks: no value is rejected for its format. When **True**, a string that does not have the format named in the schema is a validation error. [**JsonSchema**](JsonSchema#formats) lists the formats that are checked.
 

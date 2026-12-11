@@ -635,7 +635,7 @@ Syntax: *object*.**InsertMark** [ ( *After* ) ] [ **=** *value* ]
 A row outside the grid raises error 30009. See the note below for columns.
 
 <!-- test: InsertMarkTests.InsertMark_ByColumn_ColumnOutOfRangeRaises, InsertMarkTests.InsertMark_ByColumn_DropHighlightByColumn_ColumnOutOfRangeRaises, InsertMarkTests.InsertMark_ByRow_RowOutOfRangeRaises -->
-> [!NOTE] 1.8.69.0
+> [!NOTE] 1.8.71.0
 > The column number is checked only when **DropHighlightMode** is **FlexDropTargetModeByColumn**: with **InsertMarkMode** set to by column and **DropHighlightMode** left at by row, any column number, 99 in a grid of six, is accepted and stored, and nothing is drawn.
 
 ### InsertMarkColor

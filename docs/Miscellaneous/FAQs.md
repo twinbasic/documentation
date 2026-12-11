@@ -374,7 +374,7 @@ In a built ActiveX DLL, these lines have the same effect as the twinBASIC attrib
 <!-- Checked on BETA 1034 by test/ide/vb6-import.test.mjs (ide-test.bat --only vb6-import): it imports test/ide/probes/vb6-import with Import from VBP..., checks the converted files, then builds the project with project.dllRegisterAfterBuild false and reads the DLL's type library. The twinBASIC-attribute column: a class written with those attributes built into the same DLL gave the same help strings, dispatch IDs and flags (scratch probe, 2026-10-14). The WARNING below is the BUGS-TO-REPORT entry "Some VB6 attribute lines have no effect in a built type library". -->
 
 <!-- test: bug vb6-attribute-lines-no-effect, lane ide:vb6-import -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > Some `Attribute` lines have no effect, and nothing says so. `VB_HelpID` and `VB_VarHelpID` give no help context ID. `VB_VarMemberFlags` leaves a public field neither hidden nor nonbrowsable. `VB_MemberFlags = "200"` (the user-interface default) and `"14"` (the data-binding flags `bindable` and `displaybind`) set no flag. A component moved from VB6 loses these when it is built again. In a `.twin` file, `[Hidden]` on a public field does hide it.
 </details>
 
@@ -385,7 +385,7 @@ In a built ActiveX DLL, these lines have the same effect as the twinBASIC attrib
 
 While use is strongly recommended and considered a best practice, twinBASIC **does not** require `Option Explicit`. If you're seeing these errors, you may have overlooked a new feature of twinBASIC: automatically enabling `Option Explicit` project-wide. When you import a VB6 project with **Import from VBP...** or **File → Open Project...**, or create a new project from a template or a sample, a small dialog pops up (see [New Project Options](tB/IDE/Starting/New-Project#new-project-options)). A `.vbp` that opens from **Recent (VB6)** shows no dialog, and its project has **Option Explicit** off.
 
-![The twinBASIC New Project Options dialog: a Project Name box above ticked boxes for Option Explicit ON at project scope, Visual Styles and Include Common Controls, and a DPI Awareness dropdown set to SYSTEM_DPI_AWARE.](Images/05306a72-4ff6-427d-8970-969ef0c582e6.png){:width="529" height="279"}
+![The twinBASIC New Project Options dialog: a Project Name box above ticked boxes for Option Explicit ON at project scope, Visual Styles and Include Common Controls, a DPI Awareness dropdown set to SYSTEM_DPI_AWARE, and an unticked box for SVG picture support.](Images/05306a72-4ff6-427d-8970-969ef0c582e6.png){:width="529" height="321"}
 
 If you leave "Option Explicit ON" checked, that means it will be enforced project-wide, regardless of whether `Option Explicit` is used in the form/module/etc itself. If you uncheck it, you won't get any errors for it, just a warning: "This variable has been auto-declared by the compiler due to Option Explicit being OFF". If you want, you can disable that warning in the **Compiler Warnings** group of Project Settings, by choosing **IGNORE** for TB0002 in its drop-down:
 

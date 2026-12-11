@@ -232,7 +232,7 @@ The four [**VbCallType**](../../tB/Modules/Constants/VbCallType) values are the 
 | **CallByName** on a value that is not an object | 424, *Object required* |
 
 <!-- test: bug latebound-call-retried -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > A call that fails inside **Invoke** can be made twice, so its side effects happen twice and nothing says so. VB6 makes the call once. A failed property assignment is followed by a second **Invoke** with *wFlags* 3. A call with more arguments than a **Sub** takes runs the **Sub**, then fails with error 13, and a late-bound statement does this twice. Code that implements **Invoke** must not change state before it can still fail.
 
 > [!NOTE]
@@ -251,7 +251,7 @@ The members it finds:
 - An **Optional** parameter can be left out, and a named argument is matched to a parameter by name.
 
 <!-- test: bug private-member-by-dispid -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > A **Private** method can still be called by its identifier. The class numbers its methods from `&H60030000` in the order they are declared, **Private** ones included, and **Invoke** or [**CallByDispId**](../../tB/Modules/Interaction/CallByDispId) with the number of a **Private** method runs it, from another project too. A **Private** method with a [**DispId**](../../tB/Core/Attributes#dispid) attribute is reached by that number. A **Private** variable and a **Protected** member are not. VB6 numbers its **Private** methods too, but its **Invoke** returns `DISP_E_MEMBERNOTFOUND` for them.
 
 A bad call to a member is reported like this:

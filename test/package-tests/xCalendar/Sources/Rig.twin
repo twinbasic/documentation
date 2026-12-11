@@ -142,6 +142,12 @@ Module Rig
         ClearLog
     End Sub
 
+    ' Gives the control the size Width x Height, in pixels, as a program does: with its own Move.
+    ' The control does not lay itself out again when MoveWindow moves its window (BETA 1052).
+    Public Sub ResizeCal(ByVal f As HostForm, ByVal Width As Long, ByVal Height As Long)
+        f.Cal.Move f.Cal.Left, f.Cal.Top, f.ScaleX(Width, vbPixels, f.ScaleMode), f.ScaleY(Height, vbPixels, f.ScaleMode)
+    End Sub
+
     ' A press of a mouse button at (x, y) of the control: the button down and the button up.
     ' Button 1 is the left button, 2 the right.
     Public Sub Click(ByVal f As HostForm, ByVal x As Long, ByVal y As Long, Optional ByVal Button As Long = 1)

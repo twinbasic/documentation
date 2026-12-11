@@ -2747,34 +2747,34 @@
       }
     },
     "IDE/Starting/Images/Options_ActiveX.light.png": {
-      "build": 1052,
+      "build": 1055,
       "png": {
         "decision": {
           "keep": "new",
-          "capture": "b7c9316edc15f899a69e03805e1b21b951d6b2f1"
+          "capture": "fe7c8a2def268ec5d7cb2c96c1941a4861fdf76d"
         }
       }
     },
     "IDE/Starting/Images/Options_ActiveX.png": {
-      "build": 1052,
+      "build": 1055,
       "png": {
         "decision": {
           "keep": "new",
-          "capture": "94bf73c75afadf3ab1351c7ac7a600333203a7b3"
+          "capture": "11d1c9f0dcf588f3ad56d8d7d84e0e8be6f92f6e"
         }
       }
     },
     "IDE/Starting/Images/Options_Sample.light.png": {
-      "build": 1052
+      "build": 1055
     },
     "IDE/Starting/Images/Options_Sample.png": {
-      "build": 1052
+      "build": 1055
     },
     "IDE/Starting/Images/Options_VBP.light.png": {
-      "build": 1052
+      "build": 1055
     },
     "IDE/Starting/Images/Options_VBP.png": {
-      "build": 1052
+      "build": 1055
     },
     "IDE/Starting/Images/Recent_VB6.light.png": {
       "build": 1052
@@ -2895,10 +2895,10 @@
       "build": 1052
     },
     "Miscellaneous/Images/05306a72-4ff6-427d-8970-969ef0c582e6.light.png": {
-      "build": 1052
+      "build": 1055
     },
     "Miscellaneous/Images/05306a72-4ff6-427d-8970-969ef0c582e6.png": {
-      "build": 1052
+      "build": 1055
     },
     "Miscellaneous/Images/0e24eb5c-c9af-49a9-a908-03968b211554.light.png": {
       "build": 1052

@@ -53,5 +53,6 @@ is known about the package beyond its pages, is in a file of its own:
 - [VBFLXGRD18](WIP.VBFLXGRD18.md)
 - [WinReg](WIP.WinReg.md)
 - [xCalendar](WIP.xCalendar.md)
+- [yyjson](WIP.yyjson.md)
 
 A package with nothing to note has no file; one is started the first time there is.

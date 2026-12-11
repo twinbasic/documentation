@@ -14,10 +14,10 @@ Like [**Image**](../Image), a QRCode has no `hWnd` and is not focusable. It is t
 
 The default property is [**Picture**](#picture) (the read-only generated image) and the default event is [**Click**](#click).
 
-```tb check_build project=vb-private
+```tb check_build
 Private Sub Form_Load()
     QRCode1.Payload = "https://www.twinbasic.com"
-    QRCode1.EccMode = VB.vbQRCodegenEccHigh    ' 30 % parity
+    QRCode1.EccMode = vbQRCodegenEccHigh       ' 30 % parity
     QRCode1.ForeColor = vbBlue
 End Sub
 
@@ -26,13 +26,7 @@ Private Sub QRCode1_Click()
 End Sub
 ```
 
-> [!IMPORTANT]
-> These members live in a **Private** part of the VB package, so a project that
-> references it the ordinary way cannot name them --- `vbQRCodegenEccHigh` on its own is
-> *TB5079 Unrecognized symbol*. Set the package's [library symbol](../../../../Features/Packages/Library-Symbols) to
-> `*VB` and qualify the member, as the sample does. The asterisk is stripped
-> from the name: the library is still written `VB` in code.
-
+The functions the control encodes and draws with are public, in the [**QRCodeHelper**](../QRCodeHelper) module: code can make a QR code picture, or read the modules of one, with no control on a form.
 
 * TOC
 {:toc}
@@ -76,7 +70,7 @@ The QR-code *version* (1 to 40) sets the matrix size: version 1 is 21 × 21 modu
 
 ## Module rendering
 
-[**ModuleSize**](#modulesize) is the pixel size of one module of the generated [**Picture**](#picture). Default `120`. The picture is rescaled down to the control's rectangle at paint time, so the choice of [**ModuleSize**](#modulesize) only matters when the picture is being saved or pulled out for use elsewhere (clipboard, drag-drop, **SavePicture**, …).
+[**ModuleSize**](#modulesize) is the size of one module of the generated [**Picture**](#picture), in twips. Default `120`. The picture is rescaled to the control's rectangle at paint time, so the choice of [**ModuleSize**](#modulesize) only matters when the picture is being saved or pulled out for use elsewhere (clipboard, drag-drop, **SavePicture**, …).
 
 [**SquareModules**](#squaremodules) chooses how each module is drawn in the picture: as a filled square (**True**, default) or as a filled circle (**False** --- a stylistic choice that most scanners still tolerate).
 
@@ -236,7 +230,7 @@ The smallest QR version the encoder is allowed to choose. **Long**, default `1`.
 ### ModuleSize
 {: .no_toc }
 
-The pixel size of one QR module in the generated [**Picture**](#picture). **Long**, default `120`. The picture is scaled to the control's rectangle at paint time, so a larger **ModuleSize** only matters when the picture is being captured or saved at its native resolution.
+The size of one QR module in the generated [**Picture**](#picture), in twips. **Long**, default `120`. The picture is scaled to the control's rectangle at paint time, so a larger **ModuleSize** only matters when the picture is being captured or saved at its native resolution.
 
 ### MouseIcon
 {: .no_toc }

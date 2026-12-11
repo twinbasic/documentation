@@ -66,6 +66,31 @@ VB6.
 - **A Report's preview** never returns from its first `DoEvents` on a private desktop. May be
   misuse, or the private desktop.
 
+Seen on BETA 1055 by `tbrun` probes of what BETA 1053 to 1055 added to the VB package (a
+project with an empty `Form1`, Runtime SVG support on; not kept). None can be checked in VB6,
+which has none of these members.
+
+- **`QRCodegenResizePicture` ends the run with an access violation.** `Set small =
+  QRCodegenResizePicture(pic, 64, 64)`, with `pic` the StdPicture `QRCodegenBarcode("HELLO
+  WORLD", ModuleSize:=10)` returns (an enhanced metafile, `Type` 4): `NATIVE EXCEPTION:
+  ACCESS_VIOLATION /QRCodeHelper.twin; QRCodeHelper.QRCodegenResizePicture LINE 000455
+  [ole32.dll+000A051B]`, win32, one run. The module became public in BETA 1053. Not known: whether
+  it is the `ByRef pPicture As IPicture` parameter given a StdPicture variable (an `IPicture`
+  variable not tried), whether a bitmap picture crashes too, whether
+  `QRCodegenConvertToData(pic, w, h)`, which calls it, crashes, and win64. A place to start:
+  it passes `IID_IPicture(0)` to `OLEAUT32.OleCreatePictureIndirect`, where
+  `QRCodegenConvertToPicture`, which works, passes `VarPtr(IID_IPicture(0))`. **Page affected**:
+  QRCodeHelper.md documents the function with no example and no word of the crash.
+- **`Form.TopLevelWindow = False` after `True` does not give the form its owner back.**
+  `GetWindow(hWnd, GW_OWNER)` is non-zero on a loaded form, zero after `TopLevelWindow = True`,
+  and still zero after `TopLevelWindow = False`. The source sets `GWL_HWNDPARENT` to
+  `InternalOrigParentHwnd`, a field nothing assigns, in Form.twin and MDIForm.twin alike. The
+  MDIForm not run. **Page affected**: the Form and MDIForm pages say only what `True` does.
+- **`PSet` on a form with `ScaleLeft` and `ScaleTop` set to 100 over a pixel scale** left no
+  blue pixel at pixel (30, 30) nor at (130, 130) after `Form1.PSet (130, 130), vbBlue`, where
+  `Point(130, 130)` in the same scale read the pixel at (30, 30). One run, an unshown form with
+  `AutoRedraw` True; where the point went is not known, and `Err` was not read after the call.
+
 Seen on BETA 1042 by a `tbrun` probe of the Data control (a form with `Data1` and `TextBox1`,
 a three-row table the probe makes with DAO; not kept). None checked in VB6. On win32 with Jet
 the control opens the database, moves through it, and the bound TextBox shows each record.
@@ -79,6 +104,18 @@ the control opens the database, moves through it, and the bound TextBox shows ea
 - **win64, `DefaultType = vbUseACE`**: `Data1.Recordset.MoveLast` after a `Refresh` that
   opened an `.accdb` is a native exception, and the run ends. The same probe passes on win32
   with Jet. Not narrowed: late-bound call, ACE or 64-bit.
+
+### UserControl (from the xCalendar work)
+
+Seen on BETA 1052 and 1055 with xCalendar 1.0.17.0's control on a form, win32 and win64; not on
+1034, and 1042 and 1045 not checked. Not narrowed to a UserControl of our own; VB6 not checked.
+
+- **A UserControl whose window is resized with `MoveWindow` does not lay itself out again.**
+  xCalendar moves its picture box and its lists in `UserControl_Resize`. After `MoveWindow` on the
+  control's window the window has the new size, and the lists stay where they were; on 1034 they
+  moved. A resize with the control's own `Move` lays it out on every build checked, so a program
+  that sizes a control by its properties is not affected. Whether `UserControl_Resize` is not
+  raised at all was not looked at. The package's cases resize with `Move` (`Rig.ResizeCal`).
 
 ### UserControl (from the VBCCR18 work)
 
@@ -277,7 +314,25 @@ two leads of 0.3.0.6 (RtlFailFast's fixed reason, MmCopyMemory's 4-byte *NumberO
 Seen on BETA 1052 by `tbrun --arch win32` on Sample 18 (`tbLibDeflate`, exported from the install). Not checked in VB6. **Page affected**: Sample 18's tutorial page has a WARNING.
 
 - **`libdeflate_alloc_compressor(level)`** ends with `NATIVE EXCEPTION: ACCESS_VIOLATION` (at address 0, or in ntdll) for levels 1, 2 and 6 in a win32 run; levels 0 and 12 return a pointer, 99 returns 0, and `libdeflate_alloc_decompressor` and `libdeflate_crc32` work. win64 runs everything. The 32-bit symbols are undecorated (`_libdeflate_alloc_compressor`), so `CDecl` is right and the declaration has one `Long` parameter. In the sample's own `Main` the crash is at level 12. Whether it crashes depends on small changes to the program (one more line, one fewer `Debug.Print`, a different input), and it was seen inside ntdll's heap code and once in `libdeflate_crc32` with real data: it looks like heap corruption in 32-bit static code. Not narrowed to a reproducer: a guess is the alignment or size of stdlib's `malloc`, or the shipped `libdeflate_32.a`.
-- **Start in the IDE** crashes the same way: Sample 18 opened unchanged in the default win32 configuration ends with the exception at `MainModule.DeflateData` line 50, after `INPUT LEN: 170`, and TRACE-MODE switches on (the `sample18` setup of `shoot_docs`, which therefore takes its picture in win64).
+- **Start in the IDE** crashes the same way: Sample 18 opened unchanged in the default win32 configuration ends with the exception at `MainModule.DeflateData` line 50, after `INPUT LEN: 170`, and TRACE-MODE switches on. On BETA 1055, three such starts in a lane: two ended there, and one at `MainModule.InflateData` line 63, after the `COMPRESSED DATA` line (the `sample18` setup of `shoot_docs`, which therefore takes its picture in win64).
+
+### Collection (from the yyjson work)
+
+Seen on BETA 1055, win32 and win64, in `[RunAfterBuild]` runs of `tbrun`. Not checked in VB6, where
+`Collection` has no `Items`. **Page affected**: the yyjson landing page has a WARNING, whose
+marker says no smaller program is known.
+
+- **`Items` and then `Add` on a `Collection` ends in `NATIVE EXCEPTION: ACCESS_VIOLATION`**
+  (win32 at `twinBASIC_win32.dll+0001BB99`, win64 at `twinBASIC_win64.dll+0001B4A3`). Seen twice:
+  yyjson 0.0.0.0's `JsonTests.Main`, in `CollectionRuntime_TestGrowth` (22,000 keyed items,
+  `KeyCompareMode = vbBinaryCompare`, `Items()`, then `Add`); and a plain project whose
+  `[RunAfterBuild]` Sub called one helper twice: `Dim c As New Collection`, `n` calls of
+  `c.Add i`, `a = c.Items()`, `c.Add n + 1`. With `n` = 3 it worked, and the second call, with
+  `n` = 100, crashed at that line. The same calls pass as `[TestCase]` Subs under
+  `tbrun --tests`, with 3 to 22,000 items, keyed and unkeyed, and in a `JsonObjectCollection`. Not
+  known: whether it is the run mode, the second call of the same procedure, or the size; whether
+  the built exe (`tbrun --exe`) crashes too. Do not probe it with a `For Each` that can fail under
+  `On Error Resume Next`, which loops for ever.
 
 ### User-defined types (from the GdiPlus work)
 

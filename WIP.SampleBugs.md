@@ -106,7 +106,7 @@ Each names the sample, the file, what goes wrong, and the state of its pull requ
 - **Sample 11**: its log lines carry Sample 10's prefix, `[WaynesWorldAddin]`. Branch `sample11-log-prefix`, filed as twinbasic/samples#7.
 - **Sample 13**: the first row ends in `<b>` instead of `</b>`; the hover rule's selector is
   `listitem`, the first rule's `listItem`. Branch `sample13-html`, filed as twinbasic/samples#8.
-- **Sample 14**: the list draws every row as `[object Promise]` on BETA 1052 (the 5 million rows
+- **Sample 14**: the list draws every row as `[object Promise]` on BETA 1055 (the 5 million rows
   are there, the wheel and a click reach the add-in; only the row text is wrong). The sample is
   broken and needs a pull request (owner, 2026-12-08), but the fault is not found yet, there is no
   branch, and the owner does not want it pursued now. The page keeps its WARNING and has no

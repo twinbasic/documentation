@@ -305,12 +305,13 @@ over one of them. The table lists both, and the deltas a sample names or meets m
 | `console` | stdole, VB (Forms), AppGlobalClassObject | everything by default |
 | `packages` | the above plus every other shipped package | `Reference/Built-In/`, the package tutorials, and `Tutorials/Samples/` but for its two browser pages (a sample's code is the shipped project's, and most of those reference a package) |
 | `form` | `console`, a delta | a `check_run` sample that needs a real form: drawing, `Cls`, `Print`, `Scale`, a form property. Never inferred: a fence says `project=form` |
+| `form-svg` | `form`, a delta: one `Settings`, console's with Runtime SVG support on (`project.featureFlagsUI2` 4294950911: bit 16384 cleared, the one feature flag that is off when its bit is set) | a `check_run` sample that loads or shows an SVG (BETA 1053). Never inferred |
 | `contributed-<Package>` | `console`, a delta: one `Settings` referencing one documented TWINSERV package, embedded | `Reference/Contributed/<Package>/` |
 | `wnc-form` | `packages`, a delta: `form`'s Form1 with a ListView, `ListView1`, on it | a `check_run` sample that looks at what a WinNativeCommonCtls control draws. Never inferred |
 | `activex-control` | `console`, a delta: an ActiveX Control project with a property page, `ProbePage`, and the designer file of a UserControl, `ProbeControl` | a sample of a UserControl: its `slot=file` fence is the class, naming that designer id, and a `projname=` of its own keeps it the only one in its project. Never inferred |
 
 (The full list of deltas --- `vb-private`, `cc-private`, `wnc-private`, `wnc-form`,
-`activex-control`, `cef-private`, `implicit`, `form`, `cef`, `webview2` and the
+`activex-control`, `cef-private`, `implicit`, `form`, `form-svg`, `cef`, `webview2` and the
 `contributed-<Package>` ones --- is `TEMPLATE_BASE` in `scripts/lib/example-batches.mjs`, which
 gets the `contributed-<Package>` ones from the directories so named.)
 
@@ -393,7 +394,8 @@ raises -2147467259), so the form has to be a file of the project. Checked on BET
 - **Fences for `form` go in a run project of their own.** Batches are grouped by template, so a
   `project=form` run fence is never packed with a `console` one. A `projname=` group whose fences
   all say `project=form` is one form project (`checkGroups` refuses a group of two templates, so
-  the `slot=file` module fence that declares `GetPixel` says `project=form` too).
+  a `slot=file` module fence of such a group says `project=form` too). Since BETA 1054, which
+  implemented `Form.Point`, the pages' form samples read pixels with it and declare nothing.
 - **The dispatcher unloads every form each sample leaves loaded.** A loaded form ends the
   run with `[DEBUGGER] Waiting for remaining forms to close...` and keeps it waiting, and the next
   sample finds the form with what the last one drew (a second sample's `GetPixel` on a form the
@@ -609,7 +611,7 @@ one that waits on a box. A `projname=` group takes the form when any of its fenc
 sample's forms before the end marker, as the twinBASIC dispatcher does, because a loaded form keeps a
 VB6 exe running after `Main` returns. `Declare PtrSafe` is not VB6: `declaresForVb6` drops `PtrSafe`
 and reads `LongPtr` as `Long` on a Declare statement's lines (and its continuations) and touches
-nothing else, which is what lets the documentation's `GetPixel` module build. Checked on BETA 1010
+nothing else, which is what lets a page's `Declare` module build. Checked on BETA 1010
 and in VB6: both form samples print what the pages say (`Graphics-Methods.md`'s three lines, and
 the Form page's `True`).
 

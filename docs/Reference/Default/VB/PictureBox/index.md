@@ -104,7 +104,7 @@ When **True**, the control resizes itself to fit the assigned [**Picture**](#pic
 The background colour of the control's drawing surface, as an **OLE_COLOR**. Defaults to the system 3-D face colour. Setting it erases everything drawn with the graphics methods and [**Print**](#print), as [**Cls**](#cls) does, even when the colour is the one already set. Unlike **Cls**, it leaves [**CurrentX**](#currentx) and [**CurrentY**](#currenty) as they are. A value that is not a colour, such as `-1`, raises error 380, *Invalid property value*, and the property keeps its colour.
 
 <!-- test: bug backcolor-resets-current-xy -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > When [**AutoRedraw**](#autoredraw) is **True**, setting a different **BackColor** also resets **CurrentX** and **CurrentY** to **0**.
 
 ### BorderStyle
@@ -372,7 +372,7 @@ A reference to the [**Form**](../Form) (or **UserControl**) that ultimately cont
 The picture displayed in the control's client area. **StdPicture**. **Default property.** Use **Set** to assign a new picture, **Nothing** to clear it. Assigning when [**AutoSize**](#autosize) is **True** resizes the control to fit.
 
 <!-- test: bug backcolor-resets-current-xy -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > When [**AutoRedraw**](#autoredraw) is **True**, setting **Picture** resets [**CurrentX**](#currentx) and [**CurrentY**](#currenty) to **0**.
 
 ### PictureDpiScaling
@@ -578,10 +578,12 @@ Syntax: *object*.**PaintPicture** *Picture*, *X1*, *Y1* [, *Width1* [, *Height1*
 ### Point
 {: .no_toc }
 
-> [!NOTE]
-> Not implemented in twinBASIC: **Point** returns 0 whatever the pixel, and the compiler gives warning TB0009 at each call. In VB6 it returns the **OLE_COLOR** of a single pixel of the drawing surface, or -1 for a point outside it. To read a pixel, call the Windows **GetPixel** function on the [**hDC**](#hdc), with the coordinates in pixels.
+Returns the colour of one pixel of the drawing surface, as a **Long** RGB value, or -1 for a point outside the surface.
 
 Syntax: *object*.**Point**( *X* **As Single**, *Y* **As Single** ) **As Long**
+
+*X*, *Y*
+: *required* The position of the pixel, in [**ScaleMode**](#scalemode) units.
 
 ### Print
 {: .no_toc }

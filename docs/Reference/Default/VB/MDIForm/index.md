@@ -343,10 +343,23 @@ A free-form **String** the application can use to associate custom data with the
 
 The vertical position of the form's outer rectangle, in twips (or the calling code's **ScaleMode** units), measured from the top edge of the screen. **Double**.
 
+### TopLevelWindow
+{: .no_toc }
+
+Whether the form is a window with no owner. **Boolean**, default **False**.
+
+Syntax: *object*.**TopLevelWindow** [ = *boolean* ]
+
+An MDIForm is by default owned by the application's hidden main window. With **TopLevelWindow** set to **True** it has no owner: Windows treats it as an independent top-level window. Set it at design time, or at run time on a loaded form.
+
 ### TopMost
 {: .no_toc }
 
-Whether the form sits in the always-on-top z-order layer. **Boolean**, read-only at run time. Set at design time.
+Whether the form sits in the always-on-top z-order layer. **Boolean**, default **False**.
+
+Syntax: *object*.**TopMost** [ = *boolean* ]
+
+Set it at design time, or at run time: setting it on a loaded form moves the form into or out of the always-on-top layer at once, without activating it.
 
 ### TransparencyKey
 {: .no_toc }

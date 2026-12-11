@@ -2,7 +2,7 @@
   "format": 4,
   "package": "tbIDE",
   "project": "tbIDE",
-  "version": "beta-x-1052",
+  "version": "beta-x-1055",
   "types": [
     {
       "name": "AIConversation",
@@ -1302,6 +1302,18 @@
       ]
     },
     {
+      "name": "IToolWindowV3",
+      "kind": "interface",
+      "vis": "public",
+      "file": "ToolWindow.twin",
+      "signature": "Public Interface IToolWindowV3 Extends IToolWindowV2",
+      "extends": "IToolWindowV2",
+      "attrs": [{"name":"InterfaceId","args":"\"F52F22B5-1122-47A2-BE06-201BE7663E93\""}],
+      "members": [
+        {"name":"BringToFront","kind":"sub","vis":"public","signature":"Sub BringToFront()"}
+      ]
+    },
+    {
       "name": "IToolWindowsV1",
       "kind": "interface",
       "vis": "public",
@@ -1491,7 +1503,7 @@
       "vis": "public",
       "file": "ToolWindow.twin",
       "signature": "CoClass ToolWindow",
-      "interfaces": [{"name":"IToolWindowV2","default":true},{"name":"IToolWindowEventsV1","default":true,"source":true}],
+      "interfaces": [{"name":"IToolWindowV3","default":true},{"name":"IToolWindowEventsV1","default":true,"source":true}],
       "attrs": [{"name":"CoClassId","args":"\"08EE2542-E136-4531-9D25-860A0F8A17F5\""}],
       "members": []
     },

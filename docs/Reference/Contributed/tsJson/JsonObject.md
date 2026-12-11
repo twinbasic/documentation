@@ -64,18 +64,18 @@ Next
 
 The number of members. A **Long**, read-only.
 
-Syntax: *n* **=** *object***.Count**
+Syntax: *n* **=** *object*.**Count**
 
 ### Item
 {: .no_toc }
 
 The value of a member. A **Variant**, the default member of the class.
 
-Syntax: *value* **=** *object***.Item** ( *key* )
+Syntax: *value* **=** *object*.**Item** ( *key* )
 
-Syntax: *object***.Item** ( *key* ) **=** *value*
+Syntax: *object*.**Item** ( *key* ) **=** *value*
 
-Syntax: **Set** *object***.Item** ( *key* ) **=** *value*
+Syntax: **Set** *object*.**Item** ( *key* ) **=** *value*
 
 *key*
 : *required* A **String**, the key of the member.
@@ -103,7 +103,7 @@ Debug.Print o.Exists("nope")                              ' False
 
 Returns a member that is an array.
 
-Syntax: *object***.Arr** ( *key* ) **As** [**JsonArray**](JsonArray)
+Syntax: *object*.**Arr** ( *key* ) **As** [**JsonArray**](JsonArray)
 
 *key*
 : *required* A **String**, the key of the member.
@@ -115,7 +115,7 @@ Returns the [**JsonArray**](JsonArray) itself, not a copy. Returns **Nothing** a
 
 Returns a member that is a Boolean.
 
-Syntax: *object***.Bool** ( *key* [ , *default* ] ) **As Boolean**
+Syntax: *object*.**Bool** ( *key* [ , *default* ] ) **As Boolean**
 
 *key*
 : *required* A **String**, the key of the member.
@@ -130,14 +130,14 @@ Returns the member. A member that is not a **Boolean** returns *default* and set
 
 Removes all members.
 
-Syntax: *object***.Clear**
+Syntax: *object*.**Clear**
 
 ### Clone
 {: .no_toc }
 
 Returns a deep copy of the object.
 
-Syntax: *object***.Clone** ( ) **As** [**JsonObject**](JsonObject)
+Syntax: *object*.**Clone** ( ) **As** [**JsonObject**](JsonObject)
 
 Every object and array inside the object is copied, so the copy shares no container with the original. See [**Json.Clone**](Json#clone) for a value of any type.
 
@@ -146,7 +146,7 @@ Every object and array inside the object is copied, so the copy shares no contai
 
 Returns the object as JSON text.
 
-Syntax: *object***.Dump** ( [ *options* ] ) **As String**
+Syntax: *object*.**Dump** ( [ *options* ] ) **As String**
 
 *options*
 : *optional* A [**JsonOptions**](JsonOptions) object. **Nothing**, the default, writes pretty-printed text, as [**JsonOptions.Pretty**](JsonOptions#pretty) does.
@@ -158,7 +158,7 @@ The result is that of [**Json.Serialize**](Json#serialize), and its errors are t
 
 Returns whether a key is present.
 
-Syntax: *object***.Exists** ( *key* ) **As Boolean**
+Syntax: *object*.**Exists** ( *key* ) **As Boolean**
 
 *key*
 : *required* A **String**, the key to look for.
@@ -170,7 +170,7 @@ Returns **True** when the object has a member with exactly that key. A member wh
 
 Returns the values of all members.
 
-Syntax: *object***.Items** ( ) **As Variant()**
+Syntax: *object*.**Items** ( ) **As Variant()**
 
 Returns an array of the values, in the order of the members, with a lower bound of 0. The array is unbound when the object is empty. Objects and arrays in the result are the stored ones, not copies.
 
@@ -179,7 +179,7 @@ Returns an array of the values, in the order of the members, with a lower bound 
 
 Returns the keys of all members.
 
-Syntax: *object***.Keys** ( ) **As String()**
+Syntax: *object*.**Keys** ( ) **As String()**
 
 Returns an array of the keys, in order, with a lower bound of 0. The array is unbound when the object is empty, and `UBound` raises run-time error 9 for it. Check [**Count**](#count) first.
 
@@ -198,7 +198,7 @@ Debug.Print Json.Map().Count                              ' 0
 
 Returns a member that is an object.
 
-Syntax: *object***.Map** ( *key* ) **As** [**JsonObject**](JsonObject)
+Syntax: *object*.**Map** ( *key* ) **As** [**JsonObject**](JsonObject)
 
 *key*
 : *required* A **String**, the key of the member.
@@ -222,7 +222,7 @@ Debug.Print JsonError.Message                             ' Missing object.
 
 Returns a new object that is this object overlaid with another.
 
-Syntax: *object***.Merge** ( *other* [ , *deep* ] ) **As** [**JsonObject**](JsonObject)
+Syntax: *object*.**Merge** ( *other* [ , *deep* ] ) **As** [**JsonObject**](JsonObject)
 
 *other*
 : *required* The [**JsonObject**](JsonObject) whose members are laid over this one. **Nothing** is the error `WrongType`, and the result is **Nothing**.
@@ -245,7 +245,7 @@ Debug.Print Json.Serialize(a, JsonOptions.Minified)                   ' {"a":1,"
 
 Returns a member that is a number.
 
-Syntax: *object***.Num** ( *key* [ , *default* ] ) **As Variant**
+Syntax: *object*.**Num** ( *key* [ , *default* ] ) **As Variant**
 
 *key*
 : *required* A **String**, the key of the member.
@@ -275,7 +275,7 @@ Debug.Print JsonError.Path                                ' /name
 
 Removes a member.
 
-Syntax: *object***.Remove** ( *key* )
+Syntax: *object*.**Remove** ( *key* )
 
 *key*
 : *required* A **String**, the key of the member.
@@ -287,7 +287,7 @@ The later members move up, so the order of the others does not change. A key tha
 
 Returns a member as a string.
 
-Syntax: *object***.Str** ( *key* [ , *default* ] ) **As String**
+Syntax: *object*.**Str** ( *key* [ , *default* ] ) **As String**
 
 *key*
 : *required* A **String**, the key of the member.
@@ -311,7 +311,7 @@ Debug.Print JsonError.Code                                ' WrongType
 
 Reads a member and returns whether it exists.
 
-Syntax: *object***.TryGet** ( *key*, *value* ) **As Boolean**
+Syntax: *object*.**TryGet** ( *key*, *value* ) **As Boolean**
 
 *key*
 : *required* A **String**, the key of the member.
@@ -326,7 +326,7 @@ Returns **True** when the member exists, even if its value is a JSON null. A mis
 
 Returns the JSON type of a member.
 
-Syntax: *object***.ValueType** ( *key* ) **As** [**eJsonType**](Json#ejsontype)
+Syntax: *object*.**ValueType** ( *key* ) **As** [**eJsonType**](Json#ejsontype)
 
 *key*
 : *required* A **String**, the key of the member.

@@ -1,5 +1,5 @@
 {
-  "version": "1.8.69.0",
+  "version": "1.8.71.0",
   "cases": {
     "ClipboardTests.Cut_ClipboardHeld_KeepsTheText": {
       "fails": "1 of 1 checks failed: the text of the cut cell after Cut with the clipboard held by another process: expected \"ab\", got \"\""

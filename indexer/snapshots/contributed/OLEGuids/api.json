@@ -2,7 +2,7 @@
   "format": 4,
   "package": "OLEGuids",
   "project": "OLEGuids",
-  "version": "1.0.10.0",
+  "version": "1.0.11.0",
   "types": [
     {
       "name": "IDataObject",
@@ -165,10 +165,10 @@
       "extends": "OLEGuids.IOleWindow",
       "attrs": [{"name":"InterfaceId","args":"\"00000113-0000-0000-C000-000000000046\""},{"name":"OleAutomation","args":"False"}],
       "members": [
-        {"name":"InPlaceDeactivate","kind":"sub","vis":"public","signature":"Sub InPlaceDeactivate()"},
+        {"name":"InPlaceDeactivate","kind":"function","vis":"public","signature":"Function InPlaceDeactivate() As Long","returnType":"Long","attrs":[{"name":"PreserveSig"}]},
         {"name":"ReactivateAndUndo","kind":"sub","vis":"public","signature":"Sub ReactivateAndUndo()"},
         {"name":"SetObjectRects","kind":"sub","vis":"public","signature":"Sub SetObjectRects(ByVal lprcPosRect As LongPtr, ByVal lprcClipRect As LongPtr)"},
-        {"name":"UIDeactivate","kind":"sub","vis":"public","signature":"Sub UIDeactivate()"}
+        {"name":"UIDeactivate","kind":"function","vis":"public","signature":"Function UIDeactivate() As Long","returnType":"Long","attrs":[{"name":"PreserveSig"}]}
       ]
     },
     {

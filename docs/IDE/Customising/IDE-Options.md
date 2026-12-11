@@ -234,7 +234,7 @@ Three boxes under each model, **Allow AI to read source files**, **Allow AI to w
 A model whose four fields are all empty is not saved. The key is saved with the other options, in the registry, where any program run as you can read it.
 
 <!-- test: bug ai-endpoint-example-doubled-path -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > The **Endpoint URL** box's example, `https://api.example.com/v1/chat/completions`, is the whole address of a request, which the IDE then adds `/chat/completions` to again: every request of a model whose endpoint is written that way goes to `.../chat/completions/chat/completions`, and the service answers with an error, such as *HTTP 404*. Leave `/chat/completions` out.
 
 ## Settings with no row in the dialog
@@ -290,7 +290,7 @@ The next two items, **Auto Prettify Code** and **Show CodeLens Run Procedure**, 
 : The last item, the same option as **Drag And Drop Selection** in the dialog.
 
 <!-- test: bug drag-drop-menu-tick-stays -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > The **Drag And Drop Selection** item is ticked whether the option is on or off. Clicking it does turn the option off and on; the dialog shows which it is.
 
 ## See Also

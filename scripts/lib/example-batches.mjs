@@ -76,6 +76,7 @@ export const TEMPLATE_BASE = {
   "cef-private": "cef",
   implicit: "console",
   form: "console",
+  "form-svg": "form",
   cef: "packages",
   webview2: "packages",
 };

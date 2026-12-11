@@ -136,7 +136,7 @@ to the file are made in one commit.
   },
   "timeouts": {
     "projectOpen": 10,
-    "handshake": 10,
+    "handshake": 20,
     "load": 20,
     "setup": 10,
     "compile": 10,
@@ -282,7 +282,8 @@ All in seconds, decimals allowed. Each runs from a start event to an end event:
 Small fixed waits are internal and outside the file (tblaunch's 2 s crash grace and 5 s for the
 compiler's exit, the documentation harness's polls).
 
-Every limit but `compilerRunQuiet` is 10 s (owner): a compiler that is not done in seconds is
+Every limit but `compilerRunQuiet`, `handshake` and `load` is 10 s (owner); those two are 20 s, for
+a loaded machine ([Version 1](#version-1-2026-10-17)). A compiler that is not done in seconds is
 wedged and does not recover, and a sample's run takes seconds too. The values rest on BETA 1010:
 a clean batch's whole trip through tblaunch (start, compile, build, the IDE run and the exe run;
 plain, exe and LLVM exe, win32 and win64, four lanes at once) takes at most 6.4 s, about 2.5 s at
@@ -412,3 +413,7 @@ Measured by launcher-re's Linux client, whose phase table mirrors this file: the
 about 0.16 s on a quiet machine, and over 5.8 s on a machine loaded past its lane budget, where
 plain LoadLibrary baselines ran out of time the same way, so the time is the machine's, not the
 compiler's. Every other limit is unchanged.
+
+On 2026-12-11 `handshake` went 10 → 20, at tblaunch's request, the keys and the version unchanged: on
+a loaded machine a healthy compiler has taken 10 s to send its handshake. tblaunch's built-in default
+moves to the same value in its contract version 31. Every other limit is unchanged.

@@ -466,6 +466,7 @@
   "tbProjectExplorer_ObjectList_RenameSelected": "Shows only a message box with its own name; renaming is not implemented.",
   "tbProjectExplorer_ObjectList_ViewSelectedCode": "In the object view of the Project Explorer, opens the code of the selected object.",
   "tbProjectExplorer_ObjectList_ViewSelectedObject": "In the object view of the Project Explorer, opens the form of the selected object.",
+  "tbProjectExplorer_OpenWithMonacoEditor": "In the Project Explorer's file view, opens the selected file in the code editor as text; for a designer file, that is its JSON.",
   "tbProjectExplorer_Search": "Opens the search box of the Project Explorer's object view, or moves the focus to it.",
   "tbProjectExplorer_SelectedItemsClipboardCopy": "In the Project Explorer's file view, copies the selected items to the clipboard.",
   "tbProjectExplorer_SelectedItemsClipboardCopyName": "In the Project Explorer's file view, copies the names of the selected items to the clipboard.",

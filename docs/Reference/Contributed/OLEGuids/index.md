@@ -2,18 +2,18 @@
 title: OLEGuids Package
 parent: Contributed Packages
 has_toc: false
-indexed_from: 1.0.10.0
+indexed_from: 1.0.11.0
 permalink: /tB/Packages/Contributed/OLEGuids/
 ---
 
 # OLEGuids Package
 {: .no_toc }
 
-**Author:** Krool. **Version:** 1.0.10.0. **On GitHub:** [Kr00l/VBCCR](https://github.com/Kr00l/VBCCR/tree/master/twinBASIC%20Package/OLEGuids), in the folder *twinBASIC Package/OLEGuids*.
+**Author:** Krool. **Version:** 1.0.11.0. **On GitHub:** [Kr00l/VBCCR](https://github.com/Kr00l/VBCCR/tree/master/twinBASIC%20Package/OLEGuids), in the folder *twinBASIC Package/OLEGuids*.
 
 A twinBASIC package that declares 25 OLE and COM interfaces and 11 structures in twinBASIC source, so that a 32-bit or 64-bit project can call or implement them without a type library.
 
-The package is a twinBASIC implementation of `OLEGuids.tlb`, the type library of OLE interface and type definitions that Krool's VBCCR and VBFLXGRD controls (`VBCCRxx.OCX` and `VBFLXGRDxx.OCX`) use. It replaces `OLEGuids.tlb` in projects that build 64-bit programs, and works in 32-bit projects as well. This section documents version 1.0.10.0, published under the MIT licence.
+The package is a twinBASIC implementation of `OLEGuids.tlb`, the type library of OLE interface and type definitions that Krool's VBCCR and VBFLXGRD controls (`VBCCRxx.OCX` and `VBFLXGRDxx.OCX`) use. It replaces `OLEGuids.tlb` in projects that build 64-bit programs, and works in 32-bit projects as well. This section documents version 1.0.11.0, published under the MIT licence.
 
 ## Using the package
 
@@ -34,7 +34,7 @@ End Function
 <!-- /test -->
 
 <!-- test: DispatchTests.StdoleIDispatch_CallIsLateBoundAndDoesNotReachTheMethods, DispatchTests.Assign_ObjectVariableToIDispatchUnrestricted, DispatchTests.Assign_StdoleIDispatchVariableToIDispatchUnrestricted, compile NoIDispatchInThePackage -->
-> [!NOTE] 1.0.10.0
+> [!NOTE] 1.0.11.0
 > The package has no declaration named **IDispatch**. In a project that references **stdole**, as every default project does, the name is **stdole**'s declaration. A call through it is late-bound by name, and its four methods are not reached (see [IDispatch](../../../../Reference/COM-Interfaces/IDispatch#the-stdole-declaration)). The package's [IDispatchUnrestricted](IDispatchUnrestricted) declares the four methods, and an object is assigned to a variable of that type like any other interface.
 
 ```tb check_build
@@ -50,9 +50,9 @@ End Function
 
 The interfaces that exist in Windows have their original interface identifiers, so an object written in another language can be called through them. The declarations differ from the C headers in these ways:
 
-<!-- test: ImplementTests.Sub_SuccessCodeRaisesNoErrorAndIsReadWithLastHresult, ImplementTests.Sub_FailureCodeRaisesAnError, ImplementTests.Function_ResultTakesThePlaceOfTheOutputParameter, ImplementTests.VBInterface_ClassCanBeCalledThroughIt, compile ImplementIUnknownUnrestricted, compile ImplementIOleObject, compile ImplementIOleInPlaceObjectWindowless, compile ImplementIOleControl, compile ImplementIOleControlSite, compile ImplementIOleInPlaceActiveObject, compile ImplementIOleInPlaceSite, compile ImplementIPerPropertyBrowsing, compile ImplementIRichEditOle -->
+<!-- test: ImplementTests.Sub_SuccessCodeRaisesNoErrorAndIsReadWithLastHresult, ImplementTests.Sub_FailureCodeRaisesAnError, ImplementTests.Function_ResultTakesThePlaceOfTheOutputParameter, ImplementTests.VBInterface_ClassCanBeCalledThroughIt, compile ImplementIUnknownUnrestricted, compile ImplementIOleObject, compile ImplementIOleInPlaceObject, compile ImplementIOleInPlaceObjectWindowless, compile ImplementIOleControl, compile ImplementIOleControlSite, compile ImplementIOleInPlaceActiveObject, compile ImplementIOleInPlaceSite, compile ImplementIPerPropertyBrowsing, compile ImplementIRichEditOle -->
 - **The HRESULT is hidden.** A **Sub**, and a **Function** that is not marked `[PreserveSig]`, returns nothing of the Windows method's HRESULT. A failure code raises a run-time error, and a success code other than `S_OK` is read with [**Err.LastHresult**](../../../Modules/ErrObject/LastHresult). Where the Windows method has an output parameter for its result, the **Function**'s result takes its place.
-- **`[PreserveSig]` members return the raw HRESULT** as a **Long**. A twinBASIC class cannot implement a member marked [**[PreserveSig]**](../../../Core/Attributes#preservesig): the compiler reports TB5004, *unable to match this implementation to its interface member*. The interfaces with such a member are for calling, not for implementing: [IUnknownUnrestricted](IUnknownUnrestricted), [IOleObject](IOleObject), [IOleInPlaceObjectWindowless](IOleInPlaceObjectWindowless), [IOleControl](IOleControl), [IOleControlSite](IOleControlSite), [IOleInPlaceActiveObject](IOleInPlaceActiveObject), [IOleInPlaceSite](IOleInPlaceSite), [IPerPropertyBrowsing](IPerPropertyBrowsing) and [IRichEditOle](IRichEditOle). A class sets [**Err.ReturnHResult**](../../../Modules/ErrObject/ReturnHResult) to return a specific HRESULT from a **Sub** it implements.
+- **`[PreserveSig]` members return the raw HRESULT** as a **Long**. A twinBASIC class cannot implement a member marked [**[PreserveSig]**](../../../Core/Attributes#preservesig): the compiler reports TB5004, *unable to match this implementation to its interface member*. The interfaces with such a member are for calling, not for implementing: [IUnknownUnrestricted](IUnknownUnrestricted), [IOleObject](IOleObject), [IOleInPlaceObject](IOleInPlaceObject), [IOleInPlaceObjectWindowless](IOleInPlaceObjectWindowless), [IOleControl](IOleControl), [IOleControlSite](IOleControlSite), [IOleInPlaceActiveObject](IOleInPlaceActiveObject), [IOleInPlaceSite](IOleInPlaceSite), [IPerPropertyBrowsing](IPerPropertyBrowsing) and [IRichEditOle](IRichEditOle). A class sets [**Err.ReturnHResult**](../../../Modules/ErrObject/ReturnHResult) to return a specific HRESULT from a **Sub** it implements.
 - **Pointers are `LongPtr`.** A parameter that is a pointer to a structure or to an interface the package does not declare (a `RECT*`, a `MSG*`, an `IMoniker*`) is a **LongPtr**. Pass the address of a variable with [**VarPtr**](../../../Modules/Information/VarPtr), or `StrPtr` for a string.
 - **Some declarations are partial.** [IOleObject](IOleObject) declares the first nine of the 21 methods of the Windows interface. The four stub interfaces --- [IOleClientSite](IOleClientSite), [IOleInPlaceFrame](IOleInPlaceFrame), [IStorage](IStorage) and [IDataObject](IDataObject) --- declare no methods; their description says to use the tbShellLib package for the full version. A stub is useful for naming the type of a parameter or a variable, not for calling.
 - **Seven declarations are variants of a Windows interface.** [IUnknownUnrestricted](IUnknownUnrestricted) has no base interface, which makes the three methods of **IUnknown** callable. [IDispatchUnrestricted](IDispatchUnrestricted) declares the four methods of **IDispatch**, which the **stdole** declaration does not reach. [IEnumVARIANTUnrestricted](IEnumVARIANTUnrestricted) declares the **IEnumVARIANT** enumerator with **Long** counts. [IOleInPlaceActiveObjectVB](IOleInPlaceActiveObjectVB), [IOleControlVB](IOleControlVB), [IPerPropertyBrowsingVB](IPerPropertyBrowsingVB) and [IOleInPlaceObjectWindowlessVB](IOleInPlaceObjectWindowlessVB) are not Windows interfaces: they have Visual Basic-style signatures that a class can implement.

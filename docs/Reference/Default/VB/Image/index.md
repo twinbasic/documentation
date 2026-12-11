@@ -8,7 +8,7 @@ has_toc: false
 # Image class
 {: .no_toc }
 
-![](../../../Images/Toolbox/Image.png){:width="24" height="24"} An **Image** is a windowless lightweight control for displaying a picture --- a bitmap, JPEG, GIF, PNG, icon, cursor, or Windows metafile. It is the small, efficient alternative to [**PictureBox**](../PictureBox): no underlying Win32 window, no drawing surface, no child controls, no focus --- just a rectangle on the parent that paints whatever is in [**Picture**](#picture). Image controls are ideal for logos, decorative artwork, custom-drawn buttons, glyph rows, and any other place where a heavy **PictureBox** would be overkill.
+![](../../../Images/Toolbox/Image.png){:width="24" height="24"} An **Image** is a windowless lightweight control for displaying a picture --- a bitmap, JPEG, GIF, PNG, icon, cursor, Windows metafile, or [SVG](#an-svg-picture). It is the small, efficient alternative to [**PictureBox**](../PictureBox): no underlying Win32 window, no drawing surface, no child controls, no focus --- just a rectangle on the parent that paints whatever is in [**Picture**](#picture). Image controls are ideal for logos, decorative artwork, custom-drawn buttons, glyph rows, and any other place where a heavy **PictureBox** would be overkill.
 
 The default property is [**Picture**](#picture) and the default event is [**Click**](#click).
 
@@ -47,6 +47,54 @@ For anything that needs those, use [**PictureBox**](../PictureBox) instead.
 Metafiles (`vbPicTypeMetafile`, `vbPicTypeEMetafile`) are vector --- they always scale to fit and the aspect ratio is preserved regardless of [**Stretch**](#stretch).
 
 [**PictureDpiScaling**](#picturedpiscaling), when **True**, multiplies the natural pixel dimensions by the current DPI scale factor before drawing --- useful for keeping a logo the same physical size on a high-DPI monitor as on a 96-DPI one.
+
+## An SVG picture
+
+In a project with the **Runtime SVG support** [feature flag](../../../IDE/Project-Settings#feature-flags) on, an **Image** shows an SVG document. Choose an `.svg` file for [**Picture**](#picture) in the form designer, or assign the document to **Picture** at run time, as a **String** or a **Byte()** array and without `Set`:
+
+```tb check_build
+imgLogo.Picture = "<svg xmlns=""http://www.w3.org/2000/svg"" viewBox=""0 0 40 20"">" & _
+                  "<rect width=""40"" height=""20"" fill=""#ff0000""/></svg>"
+```
+
+The control keeps the document and draws it at its own size in pixels, again whenever that size changes, so the picture stays sharp at every size and display scaling. The control does not take its size from an SVG, whatever [**Stretch**](#stretch) is. [**Global.LoadPicture**](../Global/#loadpicture) describes what the SVG renderer draws; a picture it returns is a bitmap, and an **Image** treats it as any other bitmap.
+
+Assigning a picture with `Set` replaces the SVG.
+
+<!-- test: sample image-svg-picture, sample image-svg-off -->
+> [!NOTE] BETA 1055
+> After an SVG is assigned, **Picture** returns **Nothing** until the control has painted, and then the bitmap it drew. A string that does not start with `<` raises run-time error 5, *Expected an SVG string*. In a project whose **Runtime SVG support** flag is off, assigning a string or a byte array raises run-time error 424 (*Object required*).
+
+```tb probe check_run project=form-svg id=image-svg-picture
+Dim svg As String = "<svg xmlns=""http://www.w3.org/2000/svg"" viewBox=""0 0 40 20""><rect width=""40"" height=""20"" fill=""#ff0000""/></svg>"
+Load Form1
+Dim img As Image
+Set img = Form1.Controls.Add("VB.Image", "imgProbe")
+Dim w As Double = img.Width
+img.Picture = svg
+Debug.Print img.Picture Is Nothing       ' True
+Debug.Print img.Width = w                ' True
+img.Visible = True
+Form1.Show
+Form1.Refresh
+DoEvents
+Debug.Print img.Picture Is Nothing       ' False
+On Error Resume Next
+img.Picture = "hello"
+Debug.Print Err.Number                   ' 5
+Debug.Print Err.Description              ' Expected an SVG string
+Unload Form1
+```
+
+```tb probe check_run project=form id=image-svg-off
+Load Form1
+Dim img As Image
+Set img = Form1.Controls.Add("VB.Image", "imgProbe")
+On Error Resume Next
+img.Picture = "<svg xmlns=""http://www.w3.org/2000/svg"" viewBox=""0 0 40 20""/>"
+Debug.Print Err.Number                   ' 424
+Unload Form1
+```
 
 ## Rotation
 
@@ -207,6 +255,10 @@ Syntax: `Set` *object*.**Picture** = *picture*
 
 Assigning **Nothing** restores an empty picture rather than removing the surface. Assigning a new picture while [**Stretch**](#stretch) is **False** auto-resizes the control to the picture's natural pixel dimensions; while [**Stretch**](#stretch) is **True** the existing rectangle is preserved and the new picture is scaled to fit.
 
+In a project with the **Runtime SVG support** [feature flag](../../../IDE/Project-Settings#feature-flags) on, the property also takes an SVG document, assigned without `Set`: a **String** that starts with `<`, or a **Byte()** array holding the document. See [An SVG picture](#an-svg-picture).
+
+Syntax: *object*.**Picture** = *svg*
+
 ### PictureDpiScaling
 {: .no_toc }
 
@@ -220,7 +272,7 @@ Whether the picture is scaled to fill the control's rectangle (**True**) or rend
 ### StretchMode
 {: .no_toc }
 
-The resampling algorithm used when [**Stretch**](#stretch) is **True** and the picture is scaled. A member of `Image.StretchModeConstants`:
+The resampling algorithm used when [**Stretch**](#stretch) is **True** and the picture is scaled. A member of **StretchModeConstants**:
 
 | Constant                  | Value | Algorithm                                                                |
 |---------------------------|-------|--------------------------------------------------------------------------|

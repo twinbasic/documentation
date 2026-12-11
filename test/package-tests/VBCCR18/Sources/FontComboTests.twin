@@ -807,8 +807,8 @@ Module FontComboTests
             before = .ListCount
             first = .List(0)
             .RestoreRecent Array(.List(10))
-            Expect.AreEqual before, .ListCount, "ListCount after RestoreRecent of one name with RecentMax 0"
-            Expect.AreEqual first, .List(0), "List(0) after RestoreRecent of one name with RecentMax 0"
+            Expect.AreEqual 0, .ListCount - before, "the change of ListCount by RestoreRecent of one name with RecentMax 0"
+            Expect.IsTrue .List(0) = first, "List(0) after RestoreRecent of one name with RecentMax 0 is the font it was before"
         End With
         Unload f
         Expect.Done

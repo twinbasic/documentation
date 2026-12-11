@@ -8,18 +8,18 @@ exclude_from_docs:
   - VTableHandle
   - VTableInterfaceConstants
   - VBFlexGridBase
-indexed_from: 1.8.69.0
+indexed_from: 1.8.71.0
 permalink: /tB/Packages/Contributed/VBFLXGRD18/
 ---
 
 # VBFLXGRD18 Package
 {: .no_toc }
 
-**Author:** Krool. **Version:** 1.8.69.0. **On GitHub:** [Kr00l/VBFLXGRD](https://github.com/Kr00l/VBFLXGRD)
+**Author:** Krool. **Version:** 1.8.71.0. **On GitHub:** [Kr00l/VBFLXGRD](https://github.com/Kr00l/VBFLXGRD)
 
 The **VBFLXGRD18** contributed package provides the **VBFlexGrid** control, a grid of rows and columns that shows text, pictures and check boxes, and lets the user select, edit, sort, resize and rearrange them.
 
-The control is Krool's replacement for the Microsoft FlexGrid control of VB6 (`MSFLXGRD.OCX`), written in VB6 and published on GitHub as an ActiveX control, `VBFLXGRD18.OCX`; this package is the same code compiled by twinBASIC, so a project needs no OCX to be registered. Most members of the Microsoft FlexGrid keep their names and meanings, and the **VBFlexGrid** adds editing in the cell, drop-down lists, buttons and calendars in cells, check boxes, sort arrows, frozen rows and columns, merged cells, an undo queue, an incremental search and binding to data sources. This section documents version 1.8.69.0, published under the MIT licence. The package describes itself as "VB FlexGrid Control 1.8 (Experimental, 32-bit and 64-bit)", and its 32-bit and 64-bit builds behave the same.
+The control is Krool's replacement for the Microsoft FlexGrid control of VB6 (`MSFLXGRD.OCX`), written in VB6 and published on GitHub as an ActiveX control, `VBFLXGRD18.OCX`; this package is the same code compiled by twinBASIC, so a project needs no OCX to be registered. Most members of the Microsoft FlexGrid keep their names and meanings, and the **VBFlexGrid** adds editing in the cell, drop-down lists, buttons and calendars in cells, check boxes, sort arrows, frozen rows and columns, merged cells, an undo queue, an incremental search and binding to data sources. This section documents version 1.8.71.0, published under the MIT licence. The package describes itself as "VB FlexGrid Control 1.8 (Experimental, 32-bit and 64-bit)", and its 32-bit and 64-bit builds behave the same.
 
 ```tb check_build check_run slot=sub arch=win32,win64
 With VBFlexGrid1

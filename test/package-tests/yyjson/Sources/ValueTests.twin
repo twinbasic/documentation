@@ -1,0 +1,251 @@
+' yyjson: JsonValue, a view of one value inside a document.
+[TestFixture]
+Module ValueTests
+
+    [TestCase]
+    Public Sub Item_MissingMemberOrElement_IsNothing()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":null,""n"":[1]}")
+        Expect.IsTrue v("b") Is Nothing, "a key that is missing"
+        Expect.IsTrue v("A") Is Nothing, "a key in another case"
+        Expect.IsTrue v("n")(1) Is Nothing, "an index past the end"
+        Expect.IsTrue v("a").IsNull, "a member that is null is a JsonValue"
+        Dim n As Long
+        On Error Resume Next
+        n = v("b").AsLong
+        Dim e As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual 91, e, "the error number of v(""b"").AsLong"
+        Expect.Done
+    End Sub
+
+    Private Function ItemError(ByVal Value As JsonValue, ByVal Key As Variant) As Long
+        Dim v As JsonValue
+        On Error Resume Next
+        Set v = Value(Key)
+        ItemError = Err.Number
+        Err.Clear
+    End Function
+
+    [TestCase]
+    Public Sub Item_KeyOfTheWrongType_RaisesAnError()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("[1]")
+        Expect.AreEqual CLng(JsonErrInvalidIndex), ItemError(v, -1), "the index -1"
+        Expect.AreEqual CLng(JsonErrInvalidIndex), ItemError(v, "0"), "the index ""0"""
+        Expect.AreEqual CLng(JsonErrInvalidIndex), ItemError(v, 0#), "the index 0#, a Double"
+        Expect.AreEqual CLng(JsonErrInvalidKey), ItemError(JSON.Parse("{}"), 0), "the key 0 of an object"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), ItemError(JSON.Parse("5"), 0), "an item of a number"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Item_Assignment_ChangesTheDocument()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":{""b"":[1,2]}}")
+        v("a")("b")(0) = 5
+        v("a")("c") = "n"
+        Expect.AreEqual "{""a"":{""b"":[5,2],""c"":""n""}}", v.ToJson(), "after two assignments"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Item_AssignmentPastTheEnd_RaisesJsonErrIndexOutOfBounds()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("[1]")
+        On Error Resume Next
+        v(1) = 2
+        Dim n As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual CLng(JsonErrIndexOutOfBounds), n, "the error number of v(1) = 2 for one element"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Put_JsonValue_IsCopied()
+        Expect.Begin
+        Dim inner As JsonValue = JSON.Parse("[1]")
+        Dim v As JsonValue = JSON.CreateObject()
+        v.Put "copy", inner
+        inner.Append 2
+        Expect.AreEqual "{""copy"":[1]}", v.ToJson(), "the document after a change of the value that was put"
+        v.Put "self", v
+        Expect.AreEqual "{""copy"":[1],""self"":{""copy"":[1]}}", v.ToJson(), "an object put into itself"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Put_RepeatedKey_LeavesOneMember()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":1,""b"":2,""a"":3}")
+        v.Put "a", 9
+        Expect.AreEqual "{""a"":9,""b"":2}", v.ToJson(), "after Put of a key that was there twice"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PutObject_ReturnsTheNewChild()
+        Expect.Begin
+        Dim v As JsonValue = JSON.CreateObject()
+        v.PutObject("o").Put "x", 1
+        Dim a As JsonValue = v.PutArray("a")
+        a.AppendObject().Put "y", 2
+        a.AppendArray().Append 3
+        Expect.AreEqual "{""o"":{""x"":1},""a"":[{""y"":2},[3]]}", v.ToJson(), "the document"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Remove_ReportsWhetherTheKeyWasThere()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":1,""b"":2,""a"":3}")
+        Expect.IsTrue v.Remove("a"), "Remove of a key"
+        Expect.AreEqual "{""b"":2}", v.ToJson(), "every member with the key is gone"
+        Expect.IsFalse v.Remove("a"), "Remove of a missing key"
+        Dim a As JsonValue = JSON.Parse("[1,2]")
+        Expect.IsTrue a.Remove(0), "Remove of an index"
+        Expect.AreEqual "[2]", a.ToJson(), "the array"
+        On Error Resume Next
+        a.Remove 1
+        Dim n As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual CLng(JsonErrIndexOutOfBounds), n, "the error number of Remove past the end"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Insert_AcceptsCountAsTheIndex()
+        Expect.Begin
+        Dim a As JsonValue = JSON.Parse("[1]")
+        a.Insert 0, 0
+        a.Insert 2, 2
+        Expect.AreEqual "[0,1,2]", a.ToJson(), "after two insertions"
+        On Error Resume Next
+        a.Insert 9, 9
+        Dim n As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual CLng(JsonErrIndexOutOfBounds), n, "the error number of Insert past Count"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Child_OutlivesTheRootAndItsPlace()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":[1],""b"":[2]}")
+        Dim a As JsonValue = v("a"), b As JsonValue = v("b")
+        v.Put "b", 5
+        Expect.AreEqual "[2]", b.ToJson(), "a child whose member was replaced"
+        Set v = Nothing
+        Expect.AreEqual "[1]", a.ToJson(), "a child whose root variable is Nothing"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ReadOnly_ChangesRaiseJsonErrReadOnly()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":[1]}", True)
+        Expect.IsTrue v("a").IsReadOnly, "IsReadOnly of a child"
+        On Error Resume Next
+        v("a").Append 2
+        Dim n As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual CLng(JsonErrReadOnly), n, "the error number of Append"
+        Dim c As JsonValue = v.Clone()
+        Expect.IsFalse c.IsReadOnly, "IsReadOnly of a clone"
+        c("a").Append 2
+        Expect.AreEqual "{""a"":[1,2]}", c.ToJson(), "the clone after Append"
+        Expect.AreEqual "{""a"":[1]}", v.ToJson(), "the original"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub New_JsonValue_RaisesJsonErrUninitialized()
+        Expect.Begin
+        Dim v As New JsonValue
+        Dim s As String
+        On Error Resume Next
+        s = v.ToJson()
+        Dim n As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual CLng(JsonErrUninitialized), n, "the error number of a member of New JsonValue"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Keys_AreInDocumentOrder()
+        Expect.Begin
+        Expect.AreEqual "b,a", Join(JSON.Parse("{""b"":1,""a"":2}").Keys(), ","), "Keys"
+        Dim none As Variant = JSON.Parse("{}").Keys()
+        Expect.AreEqual -1, UBound(none), "UBound of the keys of an empty object"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ForEach_Array_GivesJsonValues()
+        Expect.Begin
+        Dim total As Long
+        Dim el As JsonValue
+        For Each el In JSON.Parse("[{""n"":1},{""n"":2}]")
+            total += el("n").AsLong
+        Next
+        Expect.AreEqual 3, total, "the sum over a loop variable declared As JsonValue"
+        Dim x As Variant
+        total = 0
+        For Each x In JSON.Parse("[{""n"":1},{""n"":2}]")
+            total += x("n").AsLong
+        Next
+        Expect.AreEqual 3, total, "the sum over a loop variable declared As Variant"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ForEach_Object_GivesKeys()
+        Expect.Begin
+        Dim k As Variant, all As String
+        For Each k In JSON.Parse("{""b"":1,""a"":2}")
+            all &= k & ";"
+        Next
+        Expect.AreEqual "b;a;", all, "the loop variable"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ForEach_ChangeInTheLoop_DoesNotChangeTheLoop()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("[1,2]")
+        Dim el As JsonValue, passes As Long
+        For Each el In v
+            v.Append 0
+            passes += 1
+        Next
+        Expect.AreEqual 2, passes, "the number of passes"
+        Expect.AreEqual "[1,2,0,0]", v.ToJson(), "the array"
+        Expect.Done
+    End Sub
+
+    Private Sub LoopOver(ByVal Value As JsonValue)
+        Dim x As Variant
+        For Each x In Value
+            Exit For
+        Next
+    End Sub
+
+    [TestCase]
+    Public Sub ForEach_Scalar_RaisesJsonErrTypeMismatch()
+        Expect.Begin
+        On Error Resume Next
+        LoopOver JSON.Parse("42")
+        Dim n As Long = Err.Number
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual CLng(JsonErrTypeMismatch), n, "the error number of For Each over the number 42"
+        Expect.Done
+    End Sub
+
+End Module

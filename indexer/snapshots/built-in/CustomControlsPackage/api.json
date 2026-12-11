@@ -2,7 +2,7 @@
   "format": 4,
   "package": "CustomControlsPackage",
   "project": "CustomControlsPackage",
-  "version": "beta-x-1052",
+  "version": "beta-x-1055",
   "types": [
     {
       "name": "Anchors",

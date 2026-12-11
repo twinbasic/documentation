@@ -22,13 +22,13 @@ The project is the folder [Sample 10. twinBASIC IDE Addin](https://github.com/tw
 
 The project is a Standard DLL that references the [tbIDE package](../../tB/Packages/tbIDE/), which supplies every type the sample uses: **Host**, **Button**, **ToolWindow** and the rest. It needs nothing else.
 
-Its *Build Output Path* is `${IdePath}\addins\${Architecture}\${ProjectName}.${FileExtension}`, so a build writes the add-in into the folder of the running IDE, as `addins\win32\WaynesWorldAddInTest1.dll` or `addins\win64\WaynesWorldAddInTest1.dll`, depending on the project's build target. To run it:
+Its *Build Output Path* is `${AppData}\twinbasic\addins\${Architecture}\${ProjectName}.${FileExtension}`, so a build writes the add-in into your own add-ins folder, as `%APPDATA%\twinBASIC\addins\win32\WaynesWorldAddInTest1.dll` or `%APPDATA%\twinBASIC\addins\win64\WaynesWorldAddInTest1.dll`, depending on the project's build target. To run it:
 
 1. Open the sample and build it.
 2. Restart the IDE. It loads the add-in as it starts. Restarting the compiler loads the add-in again as well.
 3. Open a project. The add-in sets itself up when the project has loaded, so its two toolbar buttons appear at the right-hand end of the toolbar then.
 
-To remove the add-in, close the IDE and delete the DLL from `addins\win32` and `addins\win64`. The IDE keeps the file open once it has loaded it, so building the sample again in the same IDE fails; [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) shows how to avoid that. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins and what the DEBUG CONSOLE says when one does not load.
+To remove the add-in, close the IDE and delete the DLL from `%APPDATA%\twinBASIC\addins\win32` and `%APPDATA%\twinBASIC\addins\win64`. The IDE keeps the file open once it has loaded it, so building the sample again in the same IDE fails; [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) shows how to avoid that. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins and what the DEBUG CONSOLE says when one does not load.
 
 Several of the buttons act at once on the project or the editor they find: *Close*, *Clean*, and the two that replace text in the active editor. Try them on a project that you can afford to change.
 

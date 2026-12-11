@@ -123,11 +123,11 @@ The method must accept the whole argument list: six arguments for **Line**, eigh
 The plain call forms are not rewritten. `o.Line 99, 1, 2, 3, 4, 5` and `Call o.Line(99, 1, 2, 3, 4, 5)` pass their arguments through unchanged. A trailing comma is accepted after the second point of **Line** and after the point of **PSet**, but not after the radius of **Circle**, where it is error TB5075.
 
 <!-- test: bug graphics-method-lone-point-dropped -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > A call of **Scale** or **Line** with a single point in parentheses, such as `o.Scale (2, 3)`, `o.Scale(2, 3)` or `o.Line (2, 3)`, compiles and does nothing: the method is not called and no error is raised. VB6 reports a syntax error. Write the call with **Call**, or without parentheses: `Call o.Scale(2, 3)` or `o.Scale 2, 3`.
 
 <!-- test: sample scale-single-value -->
-> [!NOTE] BETA 1052
+> [!NOTE] BETA 1055
 > A call of **Scale** or **Line** with a single value in parentheses, such as `o.Scale(2)`, is error TB5212, because the compiler reads the graphics syntax from the method name. Write `Call o.Scale(2)` or `o.Scale 2`.
 >
 > ```tb check_build expect-error=TB5212 slot=file id=scale-single-value
@@ -170,7 +170,7 @@ The built-in surfaces read *Color* as a **Long**. When *Color* is left out they 
 The line of a **Line** and the fill of **BF** use the same rule, as does the circle of **Circle** and the point of **PSet**.
 
 <!-- test: bug system-colour-extra-bytes-black -->
-> [!WARNING] BETA 1052
+> [!WARNING] BETA 1055
 > System colours are read wrongly. VB6 takes the system colour index from the low 16 bits of the value, so that `&H80010003` draws system colour 3 and `&H80FF000F` draws system colour 15. twinBASIC draws both black, without raising an error, because it reads the value as a system colour only when it lies between `&H80000000` and `&H8000001E`. Pass a system colour as one of the `vb` constants, such as `vbButtonFace`, or as `&H800000nn` with nothing in the second and third bytes.
 
 > [!NOTE]
@@ -227,17 +227,11 @@ p.PSet Step(1, 2), 5
 
 ### Reading back what a surface drew
 
-This example draws on **Form1**, a form with no controls, and reads single pixels back to show what a negative angle does. **Point** is not implemented in twinBASIC (see [**Point**](../Packages/VB/Form/#point)), which is why the example reads pixels with the Windows **GetPixel** function, declared in a module of its own.
-
-```tb check_build projname=graphics-pixels project=form slot=file
-Module PixelReader
-    Public Declare PtrSafe Function GetPixel Lib "gdi32" (ByVal hdc As LongPtr, ByVal x As Long, ByVal y As Long) As Long
-End Module
-```
+This example draws on **Form1**, a form with no controls, and reads single pixels back with [**Point**](../Packages/VB/Form/#point) to show what a negative angle does.
 
 The pixel at (100, 75) is half-way along the radius from the centre (100, 100) to the 12 o'clock position, an angle of pi/2. It is red when *Start* and *End* are negative, because a negative angle draws the radius to that end of the arc, and it is not red when they are positive. The last call has an angle below -2 pi, which raises error 5.
 
-```tb check_run projname=graphics-pixels project=form
+```tb check_run project=form
 Const Pi As Double = 3.14159265358979
 Load Form1
 Form1.ScaleMode = vbPixels
@@ -245,15 +239,15 @@ Form1.AutoRedraw = True
 Form1.BackColor = vbWhite
 
 Form1.Circle (100, 100), 50, vbRed, Pi / 4, Pi / 2
-Debug.Print GetPixel(Form1.hDC, 100, 75) = vbRed    ' False
+Debug.Print Form1.Point(100, 75) = vbRed    ' False
 
 Form1.Cls
 Form1.Circle (100, 100), 50, vbRed, -Pi / 4, -Pi / 2
-Debug.Print GetPixel(Form1.hDC, 100, 75) = vbRed    ' True
+Debug.Print Form1.Point(100, 75) = vbRed    ' True
 
 On Error Resume Next
 Form1.Circle (100, 100), 50, vbRed, -7, 1
-Debug.Print Err.Number                              ' 5
+Debug.Print Err.Number                      ' 5
 ```
 
 ## See Also
