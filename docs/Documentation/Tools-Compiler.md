@@ -61,10 +61,11 @@ So that the built file lands in a folder the run owns and the given project is l
 
 **It leaves the IDE's own settings as it found them.** Every IDE it starts is given `--no-save-ide-settings` and `--no-update-recent-files`, so it writes none of the registry values your own IDE uses for its options, its recent-projects list or its remembered build targets. It still saves the project's state (open tabs, watch expressions, Debug Console history) under the same key. Once the IDE has exited, `tbbuild` deletes the entries the run created and gives a project of yours its old values back. The `.twinproj` file association is restored too, if the IDE changed it, and so is the size and place your own IDE opens its window at (the `Window` key), which the IDE rewrites whenever its window is resized. [`check_examples.mjs`](Tools-Samples#check-examples) and [`sweep_attributes.mjs`](Tools-Samples#sweep-attributes) do this once for all their lanes.
 
-Eight files under `scripts/lib/` belong to it and are never run directly:
+These files under `scripts/lib/` belong to it and are never run directly:
 
 - `tb-build.mjs` --- `tbbuild` without its command line. Its `compileProject` returns a project's diagnostics as an array, so `check_examples.mjs` and `sweep_attributes.mjs` build many projects in one process. It never exits the process and never restores the registry: its caller does both.
 - `tb-ide.mjs` --- what `tb-build.mjs` and `tbrun.mjs` share: taking a slot from [`tbbroker`](#tbbroker) (`leaseSlot`), starting the IDE with its two command-line flags (`IDE_FLAGS`) and reading back the DevTools port it opened, attaching to it, waiting for the compile, and reading the diagnostics.
+- `tb-wait-record.mjs` --- when the project does not open or its compile does not settle within the limit, follows the IDE for up to about ten seconds more and adds to the failure message what it was doing and whether the compile finished late. The result is a timeout either way.
 - `tb-ide-console.mjs` --- reads the IDE's DEBUG CONSOLE, where `tbrun` finds what a probe printed.
 - `tb-run.mjs` --- presses Build and reads that console until a `[RunAfterBuild]` Sub has finished, and checks what was erased for a failed build. `tbrun` and `check_examples.mjs`'s `check_run` both capture a run with it.
 - `tb-install.mjs` --- finds the install and reads its build number from `ide\build.js`, the folder name being the fallback. It passes over an install older than BETA 1007 and says why one named by hand may not run.

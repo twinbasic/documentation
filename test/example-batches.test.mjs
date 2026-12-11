@@ -29,12 +29,14 @@ import {
 } from "../scripts/lib/harness-settings.mjs";
 import {
   BUILD_FAILED,
+  compileOutcome,
   LLVM_REFUSAL,
   linkedLog,
   orderSameNamedFiles,
   unlistedRows,
   waitForCompile,
 } from "../scripts/lib/tb-ide.mjs";
+import { waitRecordLines } from "../scripts/lib/tb-wait-record.mjs";
 import { watchCompiles } from "../scripts/lib/tb-wire.mjs";
 import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
@@ -226,6 +228,72 @@ test("the early ending comes after the quiet period, timed from when the sample 
   assert.ok(lastPublish > 0);
   assert.ok(end - lastPublish >= 300, `ended ${end - lastPublish} ms after the compile's last publish`);
   assert.ok(end - lastPublish < 2000, `ended ${end - lastPublish} ms after the compile's last publish`);
+});
+
+// A wait that meets its limit (tb-wait-record.mjs): the verdict stays a timeout, and the message says whether the
+// IDE finished afterwards. The page has the project open and lists no files until the compile comes, as a starved
+// IDE's does.
+function starvedPage() {
+  const { c, frame, publish, src } = genericsPage();
+  const project = path.resolve("GenericsTests.twinproj");
+  const page = { st: "tB Services: LIMITED", e: "0", w: "0", h: "0", i: "0", p: project, src: null, rows: [] };
+  c.evaluate = async () => JSON.stringify(page);
+  const compile = () => {
+    frame({ event: "compilationStarted", body: { compileId: "1" } });
+    for (const u of src) publish(u, 0);
+    Object.assign(page, { st: "tB Services: OPERATIONAL", src });
+  };
+  return { c, project, compile };
+}
+
+test("a compile that finishes after its limit is still a timeout, recorded as slow", async () => {
+  const { c, project, compile } = starvedPage();
+  // After the limit, which runs from the first sample, 1 s in: 1.3 s.
+  setTimeout(compile, 1800);
+  const waited = await waitForCompile(c, { project, timeout: 300, recordMs: 8000 });
+  assert.equal(waited.timedOut, "compile");
+  const { record } = waited;
+  assert.equal(record.first.state.files, null);
+  assert.equal(record.finished, true);
+  assert.equal(record.later.state.files, 3);
+  assert.ok(record.later.at < 5000, "the record ends once the compile has finished");
+  assert.equal(record.compiles.length, 1);
+  assert.equal(record.compiles[0].files, 3);
+  const outcome = compileOutcome(waited, { name: "Slow" });
+  assert.equal(outcome.code, 3);
+  assert.match(outcome.message, /^timeout: the compile of Slow did not settle within 0\.3 s/);
+  assert.match(outcome.message, /its files not listed/);
+  assert.match(outcome.message, /slow, not stuck/);
+  // The message can reach a committed file, and the path can hold a user name.
+  assert.ok(!waitRecordLines(record).join().includes("GenericsTests"));
+});
+
+test("a compile that never comes, and a connection that closes, are recorded as not finished", async () => {
+  const stuck = starvedPage();
+  const gone = starvedPage();
+  setTimeout(() => {
+    gone.c.evaluate = async () => {
+      throw new Error("the DevTools connection is closed");
+    };
+  }, 1100);
+  const [waited, closed] = await Promise.all([
+    waitForCompile(stuck.c, { project: stuck.project, timeout: 300, recordMs: 1200 }),
+    waitForCompile(gone.c, { project: gone.project, timeout: 300, recordMs: 60000 }),
+  ]);
+  assert.equal(waited.record.finished, false);
+  assert.deepEqual(waited.record.compiles, []);
+  assert.match(compileOutcome(waited, { name: "Stuck" }).message, /compiles: none seen\n.*not seen to finish/);
+  assert.equal(closed.record.later, null, "a closed connection is not read again");
+  assert.match(compileOutcome(closed, { name: "Gone" }).message, /not read: the DevTools connection is closed/);
+});
+
+test("a wait that ends in time has no record", async () => {
+  const { c, project, compile } = starvedPage();
+  setTimeout(compile, 500);
+  const waited = await waitForCompile(c, { project, timeout: 10000 });
+  assert.equal(waited.timedOut, null);
+  assert.equal(waited.record, null);
+  assert.equal(compileOutcome(waited, { name: "Fine" }).ok, true);
 });
 
 test("a build that links reads on through the run's compile", () => {

@@ -919,6 +919,23 @@ compiler's start: on BETA 1042 that compile settled 8.0 to 9.7 s after the proje
 compile itself 6 ms), the add-in without it 1 to 2 s, so the 10 s limit would fail the lane now
 and then ("did not settle within 10 s").
 
+### What a wait that met its limit records
+
+**When `projectOpen` or `compile` ends `waitForCompile`, the failure message says what the IDE was
+doing and whether it finished afterwards** (`scripts/lib/tb-wait-record.mjs`): the wait's samples and
+the slowest of them, its last sample, the page's state at the limit and after it, and the compiles the
+wire saw, in seconds from the start of the wait. The limits are seconds on the clock, so an IDE
+starved of CPU meets one as a stuck IDE does; on an overloaded machine, IDEs that failed had finished
+a few seconds later. The record is what tells the two apart, and it decides nothing: the verdict and
+the exit code are those of the timeout.
+
+- **It costs time only on a failure**: the IDE is read once a second until its compile has finished,
+  for at most about 10 s.
+- **It holds no path**, because a failure message can end up in a committed file.
+- Every caller of `compileOutcome` prints it, and the `compile` line of `TB_TIMINGS` has it as
+  `record`. A project that `compileProject` opens by a switch and then builds again in a new IDE
+  (`retried`) leaves it only there.
+
 ### Timing each phase: `TB_TIMINGS`
 
 **Set `TB_TIMINGS=<file>` and every tool that goes through `tb-ide.mjs` appends one JSON line per
