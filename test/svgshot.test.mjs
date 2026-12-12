@@ -90,6 +90,7 @@ import {
 } from "../scripts/svgshot/private-words.mjs";
 import { cssUrls, rewriteCssUrls } from "../scripts/lib/shot-freeze.mjs";
 import { decodePng, encodePng, pngSize } from "../scripts/lib/png.mjs";
+import { settleCapture } from "../scripts/lib/shot-settle.mjs";
 import { onStop, parseRecord, readRecords, recordLine, sendStop, STOP_LINE } from "../scripts/lib/record-lines.mjs";
 import {
   readStrength,
@@ -3078,6 +3079,91 @@ describe("changes against a git revision", () => {
       [patch(80, 200), { rects: [{ x0: 0, y0: 10, x1: 100, y1: 11 }] }],
     ])
       assert.equal(strengthWithinNoise(strengthOf(a, b), rule), withinNoise(a, b, rule));
+  });
+
+  describe("settles on one capture of a page, as shoot_docs' capture does", () => {
+    // Captures as PNG files: a 20 x 20 grey picture, with a 6 x 6 block at (7, 7) set to `block`.
+    const shot = (block = 100) => encodePng(image(20, 20, 100, setGrey(7, 7, 13, 13, block)));
+    // settleCapture over `captures`, one taken a second apart by a fake clock; the last is
+    // taken again once they run out. Returns {how, png, taken, differ}.
+    const settle = async (captures, options = {}) => {
+      let t = 0;
+      let taken = 0;
+      let differ = 0;
+      const got = await settleCapture({
+        next: async () => {
+          t += 1000;
+          return captures[Math.min(taken++, captures.length - 1)];
+        },
+        now: () => t,
+        sleep: async () => {},
+        budgetMs: 5500,
+        gaps: [150],
+        onDiffer: () => differ++,
+        ...options,
+      });
+      return { ...got, taken, differ };
+    };
+
+    test("takes the first of two equal captures in a row, with no picture wanted", async () => {
+      const a = shot(100);
+      const got = await settle([shot(150), a, Buffer.from(a)]);
+      assert.equal(got.how, "agreed");
+      assert.ok(got.png.equals(a));
+      assert.equal(got.taken, 3);
+      assert.equal(got.differ, 1);
+    });
+
+    test("returns a picture wanted at once, as its bytes", async () => {
+      const file = shot(120);
+      const got = await settle([shot(120)], { wants: [file] });
+      assert.equal(got.how, "wanted");
+      assert.equal(got.png, file);
+      assert.equal(got.taken, 1);
+    });
+
+    test("with a picture wanted, goes on after two agree, and keeps the last two that agreed", async () => {
+      const a = shot(130);
+      // Two equal, then captures only 1 level apart to the end of the budget (six captures):
+      // the equal pair wins over the noise.
+      const got = await settle([a, a, shot(131), shot(130), shot(131), shot(130)], { wants: [shot(200)] });
+      assert.equal(got.how, "agreed");
+      assert.ok(got.png.equals(a));
+    });
+
+    test("takes the last two within noise when no two in a row are equal", async () => {
+      // The block flips by 1 level from capture to capture: never equal, always noise.
+      const flips = [shot(100), shot(101), shot(100), shot(101), shot(100), shot(101)];
+      const got = await settle(flips);
+      assert.equal(got.how, "noise");
+      assert.ok(got.png.equals(flips[5]));
+      assert.equal(got.differ, 5);
+    });
+
+    test("fails when no two in a row are equal, nor within noise", async () => {
+      // The block moves by 40 levels each time: a page that keeps changing.
+      const moving = [shot(40), shot(80), shot(120), shot(160), shot(200), shot(240)];
+      await assert.rejects(settle(moving), /no two captures in a row were equal, nor within a capture's noise/);
+    });
+
+    test("leaves the rectangles out of both comparisons", async () => {
+      const rects = [{ x0: 7, y0: 7, x1: 13, y1: 13 }];
+      const got = await settle([shot(40), shot(240)], { rects });
+      assert.equal(got.how, "agreed");
+      assert.equal(got.differ, 0);
+    });
+
+    test("takes the dark picture for a new light one while the captures are within noise of it", async () => {
+      const dark = shot(100);
+      // The first capture is 1 level off the dark one, the second equal to it.
+      const kept = await settle([shot(101), shot(100)], { prefer: dark });
+      assert.equal(kept.how, "prefer");
+      assert.equal(kept.png, dark);
+      // A first capture beyond noise of it drops the preference.
+      const own = await settle([shot(200), shot(200), shot(100)], { prefer: dark });
+      assert.equal(own.how, "agreed");
+      assert.ok(own.png.equals(shot(200)));
+    });
   });
 
   test("measures two pixels as seen over black and over white", () => {

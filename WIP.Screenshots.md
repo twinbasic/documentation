@@ -149,7 +149,12 @@ Measured:
   apart; a submenu's shadow corner; the splash's rounded corner, 4 pixels by many levels); and
   a state still on its way when the shot's own condition is met (Rename_Box's box red for a
   moment, a designer readout fading in). With no two
-  agreeing in 5.5 s it fails. So a picture is rewritten when the IDE draws something different,
+  agreeing in 5.5 s, the last two in a row within a capture's noise of each other (`withinNoise`)
+  are taken, and the run's log says so (owner, 2026-12-12): in the review sessions' runs up to
+  BETA 1055, 25 of the 32 pictures that failed as changing had only noise between their captures
+  (DataExplorer, Help_LayoutHelp, 01009879 four times). With none within noise either it fails
+  (Sample_11's running program, 2b32ab8c; a caret's one pixel at 55 levels). The settling is
+  `settleCapture` (`scripts/lib/shot-settle.mjs`). So a picture is rewritten when the IDE draws something different,
   not when the noise flips, and a changed picture costs about 5.5 s.
   Under the full parallel load a run now and then settles on the other version of one or two
   pictures (1-3 grey levels, a few pixels to a few hundred along an edge) and keeps it through
