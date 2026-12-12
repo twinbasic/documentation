@@ -13,6 +13,8 @@
 //   "Import of a file saves the project, with every unsaved editor" (bugs/import-file-saves)
 //   "Cancel in the Import from twinproj box saves the project and restarts the compiler"
 //   (bugs/import-cancel-saves)
+//   "The Import from twinproj box ends the IDE's own compiler, not the one that read the file"
+//   (twinbasic/twinbasic#2571, in bugs/filed/import-ends-own-compiler)
 //   "Renaming the project saves it, with every unsaved editor" (bugs/rename-project-saves)
 //   "Add WinNativeForms package saves the project unasked" (bugs/package-needed-saves)
 //   "Nothing stops dragging Sources into another folder" (bugs/drag-special-folder)
@@ -36,6 +38,7 @@
 // Run it with ide-test.bat, which gives it a lane; on its own it is skipped.
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { before, test } from "node:test";
@@ -338,6 +341,88 @@ scenario("Project Explorer: lost work and unasked saves", (lane) => {
     );
     assert.match(disk("Sources/Helpers/Util.twin"), /UNSAVED UTIL/);
     assert.equal(disk("Sources/NewMod.twin"), null, "NewMod.twin was imported");
+  });
+
+  // The box is served by a compiler of its own, which reads the chosen file. Both its buttons end with that
+  // connection's forceTerminate(), which ends g_CurrentCompilerProcessId: the IDE's own compiler, whose pid only a
+  // main connection records. The guard passes `taskkill /PID <n> /F` to the host and records it.
+  const ps = (script) =>
+    execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], {
+      encoding: "utf8",
+      windowsHide: true,
+    }).trim();
+  // The other compilers the IDE started: twinBASIC_win32.exe or _win64.exe processes with the same parent as `main`.
+  function otherCompilers(main) {
+    const parent = ps(`(Get-CimInstance Win32_Process -Filter "ProcessId=${main}").ParentProcessId`);
+    return ps(
+      `Get-CimInstance Win32_Process -Filter "ParentProcessId=${parent}" | ` +
+        `Where-Object { $_.Name -like 'twinBASIC_win*.exe' } | ForEach-Object { $_.ProcessId }`,
+    )
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(Number)
+      .filter((p) => p !== main);
+  }
+  const alive = (pid) => ps(`@(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").Count`) === "1";
+  async function whichCompilerEnds(t, button) {
+    await fresh();
+    await k.expand(P("Sources"));
+    const main = await c.evaluate("g_CurrentCompilerProcessId");
+    assert.ok(main > 0, `no compiler pid in the page: ${main}`);
+    // an import compiler an earlier test left running is still a child of the IDE: only the new one counts
+    const earlier = otherCompilers(main);
+    await importProject(P("Sources/Startup.twin"));
+    const others = otherCompilers(main).filter((p) => !earlier.includes(p));
+    assert.equal(
+      others.length,
+      1,
+      `new compilers besides the IDE's own (${main}): ${J(others)}; earlier: ${J(earlier)}`,
+    );
+    const reader = others[0];
+    t.diagnostic(J({ earlier }));
+    try {
+      if (button === "Import") {
+        // Import is hidden until something is ticked, and with nothing ticked it imports nothing
+        const tick = await c.evaluate(`(() => {
+          const m = [...document.querySelectorAll(".modalDialogContainer")].filter((m) => m.getBoundingClientRect().width).pop();
+          const r = [...m.querySelectorAll(".objListImportItem")].find((r) => r.querySelector(".objListText2")?.textContent.trim() === "NewMod.twin");
+          const b = r && r.querySelector("#checkMark")?.getBoundingClientRect();
+          return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
+        })()`);
+        assert.ok(tick, "the box lists no NewMod.twin");
+        await k.clickAt(tick.x, tick.y);
+        await sleep(500);
+      }
+      await k.hostCalls();
+      const m = await k.mark();
+      await k.answer(button);
+      const lines = await k.waitForLine(m, /restarting from/, { timeout: 30 * 1000 });
+      const kills = (await k.hostCalls()).filter((x) => x[0] === "Shell").map((x) => x[1][0]);
+      const next = await waitFor(
+        c,
+        async () => {
+          const p = await c.evaluate("g_CurrentCompilerProcessId");
+          return p && p !== main ? p : null;
+        },
+        { timeout: 30 * 1000, interval: 200 },
+      );
+      const state = { main, reader, next, kills, mainAlive: alive(main), readerAlive: alive(reader), lines };
+      t.diagnostic(J(state));
+      assert.deepEqual(kills, [`taskkill /PID ${main} /F`], "the page did not end the IDE's own compiler, and only it");
+      assert.equal(state.mainAlive, false, "the IDE's own compiler is still running");
+      assert.ok(next && next !== reader, "the IDE did not start a compiler of its own again");
+      assert.equal(state.readerAlive, true, "the compiler that read the file has ended");
+    } finally {
+      if (alive(reader)) process.kill(reader);
+    }
+  }
+
+  test("Import in the Import from twinproj box ends the IDE's own compiler, not the one that read the file, which keeps running", async (t) => {
+    await whichCompilerEnds(t, "Import");
+  });
+
+  test("Cancel in the Import from twinproj box ends the IDE's own compiler, not the one that read the file, which keeps running", async (t) => {
+    await whichCompilerEnds(t, "Cancel");
   });
 
   // ---------------------------------------------------------------- importing a file

@@ -5302,7 +5302,7 @@ Cancel leaving the project as it was, unsaved, and the compiler running.
  - twinBASIC compiler version: BETA 1010
 
 **Additional context**
-The box is served by a second compiler that reads the chosen project; Cancel ends it, and the IDE restarts its own. Import in the same box saves the project too (see "Importing a project's file over one with unsaved edits replaces it with no question, and the edits are lost").
+The box is served by a second compiler that reads the chosen project. Cancel ends the IDE's own compiler instead of that one, which is why the IDE restarts its compiler (#2571). Import in the same box saves the project too (see "Importing a project's file over one with unsaved edits replaces it with no question, and the edits are lost").
 
 Severity: low. Nothing is lost, but Cancel writes edits the reader may have meant to discard.
 
