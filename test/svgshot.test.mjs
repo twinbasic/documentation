@@ -146,6 +146,7 @@ import {
   regionMasks,
   shareOff,
   strengthOf,
+  strengthWithinNoise,
   withinNoise,
 } from "../scripts/lib/shot-change.mjs";
 import { allowancesOf } from "../scripts/lib/shot-views.mjs";
@@ -3026,31 +3027,57 @@ describe("changes against a git revision", () => {
 
   test("a picture's allowance widens the noise rule, as --cleanup judges two PNGs", () => {
     const before = encodePng(image(10, 10));
-    // One pixel 30 levels off: a change by the default rule.
-    const after = encodePng(image(10, 10, 100, setGrey(0, 0, 1, 1, 130)));
+    // One pixel 30 levels off, away from the edges: a change by the default rule.
+    const after = encodePng(image(10, 10, 100, setGrey(5, 5, 6, 6, 130)));
     const resets = (entry) => cleanupResets({ before, after, entry, near: pngsNear });
     assert.equal(resets(null), false);
     assert.equal(resets({ png: { noise: { levels: 32, share: 1 } } }), true);
-    assert.equal(resets({ png: { ignore: [[0, 0, 1, 1]] } }), true);
+    assert.equal(resets({ png: { ignore: [[5, 5, 6, 6]] } }), true);
   });
 
   test("applies the noise rule the screenshotter applies", () => {
     const a = image(100, 100);
     assert.equal(withinNoise(a, image(100, 100)), true);
+    // `n` pixels of row `row` from x = 10 on set to `grey`: rows 10 to 89 are away from the edges.
+    const patch = (n, grey, row = 10) =>
+      image(100, 100, 100, (rgba, x, y, i) =>
+        y === row && x >= 10 && x < 10 + n ? rgba.set([grey, grey, grey, 255], i) : 0,
+      );
     // 50 pixels (0.5%) off by 16 levels: noise; 51 pixels, or 17 levels: not.
-    const patch = (n, grey) =>
-      image(100, 100, 100, (rgba, x, y, i) => (y * 100 + x < n ? rgba.set([grey, grey, grey, 255], i) : 0));
     assert.equal(withinNoise(a, patch(50, 116)), true);
     assert.equal(withinNoise(a, patch(51, 116)), false);
     assert.equal(withinNoise(a, patch(1, 117)), false);
     // Pictures of two sizes are never the same picture.
     assert.equal(withinNoise(a, image(100, 101)), false);
-    // A rectangle left out is not looked at: row 0 holds all 80 changed pixels, a smaller one not.
-    assert.equal(withinNoise(a, patch(80, 200), { rects: [{ x0: 0, y0: 0, x1: 100, y1: 1 }] }), true);
-    assert.equal(withinNoise(a, patch(80, 200), { rects: [{ x0: 0, y0: 0, x1: 79, y1: 1 }] }), false);
+    // A rectangle left out is not looked at: row 10 holds all 80 changed pixels, a smaller one not.
+    assert.equal(withinNoise(a, patch(80, 200), { rects: [{ x0: 0, y0: 10, x1: 100, y1: 11 }] }), true);
+    assert.equal(withinNoise(a, patch(80, 200), { rects: [{ x0: 0, y0: 10, x1: 89, y1: 11 }] }), false);
     // Other limits: 17 levels within 17, 51 pixels within a share of 0.51%.
     assert.equal(withinNoise(a, patch(1, 117), { levels: 17 }), true);
     assert.equal(withinNoise(a, patch(51, 116), { share: 0.0051 }), true);
+    // A pixel 1 level apart is no difference: 80 of them are noise, however few the share allows.
+    assert.equal(withinNoise(a, patch(80, 101)), true);
+    assert.equal(withinNoise(a, patch(80, 101), { floor: 0 }), false);
+    // The band 4 pixels wide along the edges allows 48 levels: rows 0 and 3 are in it, row 4 is not.
+    assert.equal(withinNoise(a, patch(1, 148, 0)), true);
+    assert.equal(withinNoise(a, patch(1, 148, 3)), true);
+    assert.equal(withinNoise(a, patch(1, 149, 3)), false);
+    assert.equal(withinNoise(a, patch(1, 148, 4)), false);
+    assert.equal(withinNoise(a, patch(1, 148, 99)), true);
+    // The band's pixels still count towards the share.
+    assert.equal(withinNoise(a, patch(51, 130, 0)), false);
+    // The band never allows less than the rest of the picture.
+    assert.equal(withinNoise(a, patch(1, 160, 0), { levels: 64 }), true);
+    // The strength map of two pictures gives withinNoise's answer.
+    for (const [b, rule] of [
+      [patch(50, 116), {}],
+      [patch(51, 116), {}],
+      [patch(80, 101), {}],
+      [patch(1, 148, 3), {}],
+      [patch(1, 148, 4), {}],
+      [patch(80, 200), { rects: [{ x0: 0, y0: 10, x1: 100, y1: 11 }] }],
+    ])
+      assert.equal(strengthWithinNoise(strengthOf(a, b), rule), withinNoise(a, b, rule));
   });
 
   test("measures two pixels as seen over black and over white", () => {

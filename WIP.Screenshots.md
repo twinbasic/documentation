@@ -155,8 +155,9 @@ Measured:
   pictures (1-3 grey levels, a few pixels to a few hundred along an edge) and keeps it through
   every capture, so longer captures in `capture` do not help; each is unchanged when its setup
   runs alone, and which one varies from run to run. So **a picture within a capture's noise of
-  its file is left as it is** (`nearly`: one size, no channel more than 16 levels apart, at most
-  0.5% of the pixels apart), reported `unchanged but for a capture's noise`, with a `.noise`
+  its file is left as it is** (`nearly`: one size, a pixel 1 level apart no difference, no
+  channel more than 16 levels apart but 48 in the band 4 device pixels wide along the edges, at
+  most 0.5% of the pixels more than 1 level apart; `withinNoise`), reported `unchanged but for a capture's noise`, with a `.noise`
   picture under `--diffs`. The same test decides that a light picture is the dark one.
 - **A picture's two themes say the same.** A shot's passes show one state in two colours, so
   a picture whose text differs is a wrong state, not the theme, and fails as one of another size
