@@ -160,7 +160,9 @@ in the Debug Console as `A&amp;`, and `tbrun` captures what the console shows.
 `[CompilerOptions("+llvm")]` on each procedure. It sets two options in the staged copy:
 `compiler.debugOptions`, which the `[RunAfterBuild]` run is compiled with, and
 `compiler.buildOptions`, which the exe is. `--compiler-options` sets both to any other
-string, such as `"+llvm +optimize"`. A run that uses LLVM --- through either option, the
+string, such as `"+llvm +optimize"`. The compiler reads `+llvm` there in lower case only:
+`--compiler-options +LLVM` builds with the default compiler, and `tbrun` treats it as a run
+without LLVM. A run that uses LLVM --- through either option, the
 tree's own settings or a procedure's `[CompilerOptions]` --- is refused when the IDE shows a
 Community or Personal licence, which would silently test the default compiler instead. Such a
 run also holds a lease on the LLVM cache server while its IDE runs, as `tbbuild`'s does.
