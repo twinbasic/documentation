@@ -90,6 +90,7 @@ import {
 } from "../scripts/svgshot/private-words.mjs";
 import { cssUrls, rewriteCssUrls } from "../scripts/lib/shot-freeze.mjs";
 import { decodePng, encodePng, pngSize } from "../scripts/lib/png.mjs";
+import { settleCapture } from "../scripts/lib/shot-settle.mjs";
 import { onStop, parseRecord, readRecords, recordLine, sendStop, STOP_LINE } from "../scripts/lib/record-lines.mjs";
 import {
   readStrength,
@@ -146,6 +147,7 @@ import {
   regionMasks,
   shareOff,
   strengthOf,
+  strengthWithinNoise,
   withinNoise,
 } from "../scripts/lib/shot-change.mjs";
 import { allowancesOf } from "../scripts/lib/shot-views.mjs";
@@ -3026,31 +3028,142 @@ describe("changes against a git revision", () => {
 
   test("a picture's allowance widens the noise rule, as --cleanup judges two PNGs", () => {
     const before = encodePng(image(10, 10));
-    // One pixel 30 levels off: a change by the default rule.
-    const after = encodePng(image(10, 10, 100, setGrey(0, 0, 1, 1, 130)));
+    // One pixel 30 levels off, away from the edges: a change by the default rule.
+    const after = encodePng(image(10, 10, 100, setGrey(5, 5, 6, 6, 130)));
     const resets = (entry) => cleanupResets({ before, after, entry, near: pngsNear });
     assert.equal(resets(null), false);
     assert.equal(resets({ png: { noise: { levels: 32, share: 1 } } }), true);
-    assert.equal(resets({ png: { ignore: [[0, 0, 1, 1]] } }), true);
+    assert.equal(resets({ png: { ignore: [[5, 5, 6, 6]] } }), true);
   });
 
   test("applies the noise rule the screenshotter applies", () => {
     const a = image(100, 100);
     assert.equal(withinNoise(a, image(100, 100)), true);
+    // `n` pixels of row `row` from x = 10 on set to `grey`: rows 10 to 89 are away from the edges.
+    const patch = (n, grey, row = 10) =>
+      image(100, 100, 100, (rgba, x, y, i) =>
+        y === row && x >= 10 && x < 10 + n ? rgba.set([grey, grey, grey, 255], i) : 0,
+      );
     // 50 pixels (0.5%) off by 16 levels: noise; 51 pixels, or 17 levels: not.
-    const patch = (n, grey) =>
-      image(100, 100, 100, (rgba, x, y, i) => (y * 100 + x < n ? rgba.set([grey, grey, grey, 255], i) : 0));
     assert.equal(withinNoise(a, patch(50, 116)), true);
     assert.equal(withinNoise(a, patch(51, 116)), false);
     assert.equal(withinNoise(a, patch(1, 117)), false);
     // Pictures of two sizes are never the same picture.
     assert.equal(withinNoise(a, image(100, 101)), false);
-    // A rectangle left out is not looked at: row 0 holds all 80 changed pixels, a smaller one not.
-    assert.equal(withinNoise(a, patch(80, 200), { rects: [{ x0: 0, y0: 0, x1: 100, y1: 1 }] }), true);
-    assert.equal(withinNoise(a, patch(80, 200), { rects: [{ x0: 0, y0: 0, x1: 79, y1: 1 }] }), false);
+    // A rectangle left out is not looked at: row 10 holds all 80 changed pixels, a smaller one not.
+    assert.equal(withinNoise(a, patch(80, 200), { rects: [{ x0: 0, y0: 10, x1: 100, y1: 11 }] }), true);
+    assert.equal(withinNoise(a, patch(80, 200), { rects: [{ x0: 0, y0: 10, x1: 89, y1: 11 }] }), false);
     // Other limits: 17 levels within 17, 51 pixels within a share of 0.51%.
     assert.equal(withinNoise(a, patch(1, 117), { levels: 17 }), true);
     assert.equal(withinNoise(a, patch(51, 116), { share: 0.0051 }), true);
+    // A pixel 1 level apart is no difference: 80 of them are noise, however few the share allows.
+    assert.equal(withinNoise(a, patch(80, 101)), true);
+    assert.equal(withinNoise(a, patch(80, 101), { floor: 0 }), false);
+    // The band 4 pixels wide along the edges allows 48 levels: rows 0 and 3 are in it, row 4 is not.
+    assert.equal(withinNoise(a, patch(1, 148, 0)), true);
+    assert.equal(withinNoise(a, patch(1, 148, 3)), true);
+    assert.equal(withinNoise(a, patch(1, 149, 3)), false);
+    assert.equal(withinNoise(a, patch(1, 148, 4)), false);
+    assert.equal(withinNoise(a, patch(1, 148, 99)), true);
+    // The band's pixels still count towards the share.
+    assert.equal(withinNoise(a, patch(51, 130, 0)), false);
+    // The band never allows less than the rest of the picture.
+    assert.equal(withinNoise(a, patch(1, 160, 0), { levels: 64 }), true);
+    // The strength map of two pictures gives withinNoise's answer.
+    for (const [b, rule] of [
+      [patch(50, 116), {}],
+      [patch(51, 116), {}],
+      [patch(80, 101), {}],
+      [patch(1, 148, 3), {}],
+      [patch(1, 148, 4), {}],
+      [patch(80, 200), { rects: [{ x0: 0, y0: 10, x1: 100, y1: 11 }] }],
+    ])
+      assert.equal(strengthWithinNoise(strengthOf(a, b), rule), withinNoise(a, b, rule));
+  });
+
+  describe("settles on one capture of a page, as shoot_docs' capture does", () => {
+    // Captures as PNG files: a 20 x 20 grey picture, with a 6 x 6 block at (7, 7) set to `block`.
+    const shot = (block = 100) => encodePng(image(20, 20, 100, setGrey(7, 7, 13, 13, block)));
+    // settleCapture over `captures`, one taken a second apart by a fake clock; the last is
+    // taken again once they run out. Returns {how, png, taken, differ}.
+    const settle = async (captures, options = {}) => {
+      let t = 0;
+      let taken = 0;
+      let differ = 0;
+      const got = await settleCapture({
+        next: async () => {
+          t += 1000;
+          return captures[Math.min(taken++, captures.length - 1)];
+        },
+        now: () => t,
+        sleep: async () => {},
+        budgetMs: 5500,
+        gaps: [150],
+        onDiffer: () => differ++,
+        ...options,
+      });
+      return { ...got, taken, differ };
+    };
+
+    test("takes the first of two equal captures in a row, with no picture wanted", async () => {
+      const a = shot(100);
+      const got = await settle([shot(150), a, Buffer.from(a)]);
+      assert.equal(got.how, "agreed");
+      assert.ok(got.png.equals(a));
+      assert.equal(got.taken, 3);
+      assert.equal(got.differ, 1);
+    });
+
+    test("returns a picture wanted at once, as its bytes", async () => {
+      const file = shot(120);
+      const got = await settle([shot(120)], { wants: [file] });
+      assert.equal(got.how, "wanted");
+      assert.equal(got.png, file);
+      assert.equal(got.taken, 1);
+    });
+
+    test("with a picture wanted, goes on after two agree, and keeps the last two that agreed", async () => {
+      const a = shot(130);
+      // Two equal, then captures only 1 level apart to the end of the budget (six captures):
+      // the equal pair wins over the noise.
+      const got = await settle([a, a, shot(131), shot(130), shot(131), shot(130)], { wants: [shot(200)] });
+      assert.equal(got.how, "agreed");
+      assert.ok(got.png.equals(a));
+    });
+
+    test("takes the last two within noise when no two in a row are equal", async () => {
+      // The block flips by 1 level from capture to capture: never equal, always noise.
+      const flips = [shot(100), shot(101), shot(100), shot(101), shot(100), shot(101)];
+      const got = await settle(flips);
+      assert.equal(got.how, "noise");
+      assert.ok(got.png.equals(flips[5]));
+      assert.equal(got.differ, 5);
+    });
+
+    test("fails when no two in a row are equal, nor within noise", async () => {
+      // The block moves by 40 levels each time: a page that keeps changing.
+      const moving = [shot(40), shot(80), shot(120), shot(160), shot(200), shot(240)];
+      await assert.rejects(settle(moving), /no two captures in a row were equal, nor within a capture's noise/);
+    });
+
+    test("leaves the rectangles out of both comparisons", async () => {
+      const rects = [{ x0: 7, y0: 7, x1: 13, y1: 13 }];
+      const got = await settle([shot(40), shot(240)], { rects });
+      assert.equal(got.how, "agreed");
+      assert.equal(got.differ, 0);
+    });
+
+    test("takes the dark picture for a new light one while the captures are within noise of it", async () => {
+      const dark = shot(100);
+      // The first capture is 1 level off the dark one, the second equal to it.
+      const kept = await settle([shot(101), shot(100)], { prefer: dark });
+      assert.equal(kept.how, "prefer");
+      assert.equal(kept.png, dark);
+      // A first capture beyond noise of it drops the preference.
+      const own = await settle([shot(200), shot(200), shot(100)], { prefer: dark });
+      assert.equal(own.how, "agreed");
+      assert.ok(own.png.equals(shot(200)));
+    });
   });
 
   test("measures two pixels as seen over black and over white", () => {

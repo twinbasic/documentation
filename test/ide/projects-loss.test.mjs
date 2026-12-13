@@ -11,8 +11,7 @@
 //   edits are lost" (bugs/import-project-overwrites)
 //   "Delete of a file with unsaved edits does not mention them" (bugs/delete-unsaved-no-warning)
 //   "Import of a file saves the project, with every unsaved editor" (bugs/import-file-saves)
-//   "Cancel in the Import from twinproj box saves the project and restarts the compiler"
-//   (bugs/import-cancel-saves)
+//   "Cancel in the Import from twinproj box saves the project" (bugs/import-cancel-saves)
 //   "Renaming the project saves it, with every unsaved editor" (bugs/rename-project-saves)
 //   "Add WinNativeForms package saves the project unasked" (bugs/package-needed-saves)
 //   "Nothing stops dragging Sources into another folder" (bugs/drag-special-folder)
@@ -317,7 +316,9 @@ scenario("Project Explorer: lost work and unasked saves", (lane) => {
     assert.doesNotMatch(saved, /UNSAVED EDIT/);
   });
 
-  test("Cancel in the Import from twinproj box saves the project, with another file's unsaved edit, and restarts the compiler", async (t) => {
+  // Until BETA 1058 the IDE also restarted its compiler, because Cancel ended it in place of the one that read the
+  // file (twinbasic/twinbasic#2571, fixed in BETA 1058).
+  test("Cancel in the Import from twinproj box saves the project, with another file's unsaved edit", async (t) => {
     await fresh();
     await k.expand(P("Sources"));
     await k.expand(P("Sources/Helpers"));
@@ -326,15 +327,11 @@ scenario("Project Explorer: lost work and unasked saves", (lane) => {
     await importProject(P("Sources/Startup.twin"));
     const m = await k.mark();
     await k.answer("Cancel");
-    const lines = await k.waitForLine(m, /restarting from FILE/, { timeout: 30 * 1000 });
+    const lines = await k.waitForLine(m, k.SAVED, { timeout: 30 * 1000 });
     t.diagnostic(J(lines));
     assert.ok(
       lines.some((l) => k.SAVED.test(l)),
       "the project was not saved",
-    );
-    assert.ok(
-      lines.some((l) => /restarting from FILE/.test(l)),
-      "the compiler was not restarted",
     );
     assert.match(disk("Sources/Helpers/Util.twin"), /UNSAVED UTIL/);
     assert.equal(disk("Sources/NewMod.twin"), null, "NewMod.twin was imported");

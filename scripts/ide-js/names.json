@@ -968,6 +968,102 @@
           "refs": 2
         }
       }
+    },
+    "_RootConnection.onConnected": {
+      "namedOn": "BETA 1055",
+      "shape": "2d0476e7f67a0529",
+      "names": {
+        "0#0": {
+          "name": "packagesText",
+          "was": "e",
+          "def": "Variable",
+          "kind": "var",
+          "refs": 4
+        },
+        "0/0#0": {
+          "name": "packageName",
+          "was": "t",
+          "def": "Parameter",
+          "kind": "param0",
+          "refs": 3
+        },
+        "0/1#0": {
+          "name": "userPackageId",
+          "was": "t",
+          "def": "Parameter",
+          "kind": "param0",
+          "refs": 1
+        },
+        "0/2#0": {
+          "name": "preInitCode",
+          "was": "t",
+          "def": "Parameter",
+          "kind": "param0",
+          "refs": 0
+        },
+        "0/2#1": {
+          "name": "preInitReply",
+          "was": "o",
+          "def": "Parameter",
+          "kind": "param1",
+          "refs": 1
+        },
+        "0/2#2": {
+          "name": "pidView",
+          "was": "n",
+          "def": "Variable",
+          "kind": "let",
+          "refs": 2
+        },
+        "0/2/1#0": {
+          "name": "initCode",
+          "was": "e",
+          "def": "Parameter",
+          "kind": "param0",
+          "refs": 0
+        },
+        "0/2/1#1": {
+          "name": "initReply",
+          "was": "t",
+          "def": "Parameter",
+          "kind": "param1",
+          "refs": 2
+        },
+        "0/2/1#2": {
+          "name": "ports",
+          "was": "o",
+          "def": "Variable",
+          "kind": "var",
+          "refs": 6
+        },
+        "0/2/1/0/0#0": {
+          "name": "debugModeCode",
+          "was": "e",
+          "def": "Parameter",
+          "kind": "param0",
+          "refs": 0
+        },
+        "0/2/1/0/0#1": {
+          "name": "debugModeReply",
+          "was": "t",
+          "def": "Parameter",
+          "kind": "param1",
+          "refs": 0
+        }
+      }
+    },
+    "_RootConnection.forceTerminate": {
+      "namedOn": "BETA 1055",
+      "shape": "21cf79959c653eca",
+      "names": {
+        "0/0/2#0": {
+          "name": "closeError",
+          "was": "e",
+          "def": "CatchClause",
+          "kind": "",
+          "refs": 0
+        }
+      }
     }
   }
 }

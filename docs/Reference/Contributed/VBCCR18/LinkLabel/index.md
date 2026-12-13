@@ -105,7 +105,7 @@ Private Sub LinkLabel1_LinkForeColor(ByVal Link As LlbLink, RGBColor As Long)
 End Sub
 ```
 
-With [**ShowTips**](#showtips) set to **True** a link shows a tooltip while the pointer rests on it, with the text that a [**LinkGetTipText**](#linkgettiptext) handler gives.
+With [**ShowTips**](#showtips) set to **True** a link shows a tooltip while the pointer rests on it, with the text that a [**LinkGetTipText**](#linkgettiptext) handler gives. For a link that wraps onto a second line, the tooltip covers only one of its parts: see [**LlbLink**'s place and size](LlbLink#height-left-top-width).
 
 ```tb check_build
 Private Sub LinkLabel1_LinkGetTipText(ByVal Link As LlbLink, Text As String)

@@ -22,13 +22,19 @@ import { acquireLlvmCache } from "./llvm-cache/llvm-cache.mjs";
  * Whether a project asks for LLVM: `+llvm` in its compiler options (the run's or
  * the exe's), or a procedure's own `[CompilerOptions("... +llvm ...")]`.
  *
+ * `+llvm` is matched in lower case only, in the options and in an attribute: the
+ * compiler ignores `+LLVM` in both and builds with its default back end
+ * (measured on BETA 1055 with `compiler.debugOptions`, `tbrun --compiler-options`
+ * and `[CompilerOptions("+LLVM")]` on a procedure), so a `+LLVM` must take neither
+ * the lease nor the licence refusal. The attribute's name is matched in any case.
+ *
  * @param {Record<string, unknown>} settings  the project's Settings, as staged
  * @param {string} [sourceText]  the text of its .twin files
  */
 export function asksForLlvm(settings, sourceText = "") {
   return (
-    /\+llvm\b/i.test(`${settings["compiler.debugOptions"] ?? ""} ${settings["compiler.buildOptions"] ?? ""}`) ||
-    /\[\s*CompilerOptions\s*\(\s*"[^"]*\+llvm/i.test(sourceText)
+    /\+llvm\b/.test(`${settings["compiler.debugOptions"] ?? ""} ${settings["compiler.buildOptions"] ?? ""}`) ||
+    [...sourceText.matchAll(/\[\s*CompilerOptions\s*\(\s*"([^"]*)/gi)].some((m) => /\+llvm/.test(m[1]))
   );
 }
 

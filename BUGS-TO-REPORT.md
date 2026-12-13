@@ -5282,31 +5282,31 @@ Severity: low. Nothing is lost, but edits the reader may have meant to discard a
 
 ---
 
-## Cancel in the Import from twinproj box saves the project and restarts the compiler
+## Cancel in the Import from twinproj box saves the project
 
 **Describe the bug**
-Add > Import... of a `.twinproj` opens the *Import from twinproj...* box. Its Cancel imports nothing, but saves the project, unasked and with the unsaved edits of every open editor, and the IDE then restarts its compiler. It was observed in an IDE started with an `APPDATA` of its own, reading the Debug Console and the saved project file.
+Add > Import... of a `.twinproj` opens the *Import from twinproj...* box. Its Cancel imports nothing, but saves the project, unasked and with the unsaved edits of every open editor. It was observed in an IDE started with an `APPDATA` of its own, reading the Debug Console and the saved project file.
 
 **To Reproduce**
 Steps to reproduce the behavior:
 1. Open `Sources/Helpers/Util.twin` and type a line; do not save.
 2. Right-click `Sources/Startup.twin` > Add > Import..., and pick a `.twinproj`.
 3. In *Import from twinproj...*, press Cancel.
-4. The Debug Console prints `[PROJECT] twinBASIC project saving to disk [DONE]` and `restarting from FILE`. The project file holds `Util.twin` with the typed line. Nothing was imported.
+4. The Debug Console prints `[PROJECT] twinBASIC project saving to disk [DONE]`. The project file holds `Util.twin` with the typed line. Nothing was imported.
 
 **Expected behavior**
-Cancel leaving the project as it was, unsaved, and the compiler running.
+Cancel leaving the project as it was, unsaved.
 
 **Desktop:**
  - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1010
+ - twinBASIC compiler version: BETA 1060
 
 **Additional context**
-The box is served by a second compiler that reads the chosen project; Cancel ends it, and the IDE restarts its own. Import in the same box saves the project too (see "Importing a project's file over one with unsaved edits replaces it with no question, and the edits are lost").
+Also on BETA 1010. Import in the same box saves the project too (see "Importing a project's file over one with unsaved edits replaces it with no question, and the edits are lost").
 
 Severity: low. Nothing is lost, but Cancel writes edits the reader may have meant to discard.
 
-<!-- Reproducer: bugs/import-cancel-saves/ (mode lane: asserted by `ide-test.bat --only projects-loss` (test/ide/projects-loss.test.mjs), the test "Cancel in the Import from twinproj box saves the project, with another file's unsaved edit, and restarts the compiler", which passes on BETA 1010, importing test/ide/probes/projects-import packed into the lane's work folder). No project and no zip. docs/IDE/Projects/Adding-Files.md, under Import > The project is saved, carries a NOTE for it, and so does docs/IDE/Projects/Saving-and-Exporting.md, under Save Project > Other commands that save; when a fixed build is released, those NOTEs change. Found 2026-10-12 in the trials for the Projects and files pages (their fact sheet's D31, with D13, the compiler restart). -->
+<!-- Reproducer: bugs/import-cancel-saves/ (mode lane: asserted by `ide-test.bat --only projects-loss` (test/ide/projects-loss.test.mjs), the test "Cancel in the Import from twinproj box saves the project, with another file's unsaved edit", which passes on BETA 1060, importing test/ide/probes/projects-import packed into the lane's work folder). No project and no zip. docs/IDE/Projects/Adding-Files.md, under Import > The project is saved, carries a NOTE for it, and so does docs/IDE/Projects/Saving-and-Exporting.md, under Save Project > Other commands that save; when a fixed build is released, those NOTEs change. Found 2026-10-12 in the trials for the Projects and files pages (their fact sheet's D31). Until BETA 1058 Cancel also restarted the compiler: it ended the IDE's own compiler in place of the one that read the file (twinbasic/twinbasic#2571, fixed in BETA 1058). -->
 
 ---
 

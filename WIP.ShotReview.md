@@ -17,7 +17,16 @@ the one place to look at the pictures: there is no static page of them (owner, 2
 Two decisions are made by fixed thresholds, and neither threshold holds for every picture:
 
 - **Did the PNG change?** `withinNoise` (`scripts/lib/shot-change.mjs`): no channel more than
-  16 levels off, and no more than 0.5% of the pixels off at all. A channel's difference is as
+  16 levels off (48 in the band 4 device pixels wide along the picture's edges), and no more
+  than 0.5% of the pixels more than 1 level off; a pixel 1 level off is no difference at all
+  (owner, 2026-12-12: the rule for every comparison of a capture with a picture). On BETA 1055
+  the shipped IDE's Help > About, a box whose edges fall between device pixels, came out in
+  versions up to 20,628 pixels apart with the dialog unchanged: inside the picture every one
+  1 level, the raster's rounding, and up to 48 along its 1-px border, blended with what lies
+  behind it. Re-judged from the strength maps of the review sessions' runs, the rule turned 103
+  of 852 "updated" verdicts into noise and no other: none had a pixel away from the band more than
+  14 levels off, and the band's most was 38. 48 is About's own most, with no margin; a picture
+  that needs more names its own (`png.noise`). A channel's difference is as
   seen over black and over white (`pixelDiff`), so a cut-out's shadow edge, its colour at
   alpha 1 being rounding, is 1 level off, not 255 (on the BETA 1010 retake that takes
   Properties_ColourPicker's pixels beyond noise from about 3,900 to 33). A pixel more than 16
@@ -466,7 +475,7 @@ command-line tools, and reads and writes through modules they call too:
 
 | What | Where it is |
 |---|---|
-| The noise rule | `withinNoise(A, B, {levels, share, rects})`, defaulting to `NOISE_LEVELS` and `NOISE_SHARE`, `scripts/lib/shot-change.mjs`; `pngsNear(a, b, rule)` over files, `shoot_docs.mjs`'s `nearly` |
+| The noise rule | `withinNoise(A, B, {levels, share, rects, floor, rim, rimLevels})`, defaulting to `NOISE_LEVELS`, `NOISE_SHARE`, `NOISE_FLOOR`, `NOISE_RIM` and `NOISE_RIM_LEVELS`, `scripts/lib/shot-change.mjs`; `pngsNear(a, b, rule)` over files, `shoot_docs.mjs`'s `nearly`; `strengthWithinNoise(strength, rule)` the same rule from a strength map |
 | A PNG's verdict | `decidePicture({png, theme, dark, revision, disk, near, entry})` in `scripts/lib/shot-policy.mjs`, with `SIZE_SLACK`: pictureFate's states plus `too-far` and `dark` (a light picture with the dark one's pixels), and `by` ("decision" or "rule") and `earlier` (a decision about other bytes). `near(a, b, rule)` takes `pngRule(entry)`; `cleanupResets` is `--cleanup`'s verdict, with the path passed through `planCleanup` |
 | An SVG's verdict | `decideSvg(strength, {entry, svg, png})` in `shot-policy.mjs`, with `SVG_FAITHFUL` and `svgRule(entry)` (`{levels, share, rects}`): `{faithful, by, share, earlier}`, `share` counted on the strength map at the bar's levels with its rectangles left out, `earlier` a review's decision about another SVG or PNG (`earlierSvgDecision`). `judgeSvg(browser, svg, png, stats, entry)` asks it |
 | The SVG with its PNG | `svgFollowsPng({written, svgOnDisk})` in `shot-policy.mjs`, which `shoot_docs.mjs`'s `keepSvg` and the applier both ask. With `--stage`, `keepSvg` judges and stages the SVG of a picture whose PNG is not written too ("unchanged", `why` its reason, no look), and of one restored or the dark one's, so that a review that takes the capture can write the SVG as judged; the lines printed are the same |

@@ -58,11 +58,9 @@ Debug.Print TreeView1.Nodes("b").FirstSibling.Text
 '  A
 ```
 
-[**Root**](#root) is meant to return the root-level node a node hangs from, but it does not.
-
-<!-- test: TreeViewTests.Root_OfANodeInALaterBranch_IsItsTopLevelAncestor -->
-> [!WARNING] 1.8.145.0
-> **Root** returns the first node of the root level, whichever node it is asked of. For a node in the first branch that is the right node, and for a node in any later branch it is the wrong one. A program that needs the top of a branch goes up with [**Parent**](#parent) until it is **Nothing**.
+<!-- test: TreeViewTests.Root_OfAnyNode_IsTheFirstNodeOfTheRootLevel -->
+[**Root**](#root) returns the first node of the root level, whichever node it is asked of, as the TreeView of the Microsoft common controls does: both ask Windows for the tree's first item (`TVGN_ROOT`). It is not the top of the node's own branch, except for a node in the first branch. A program that needs the top of a branch goes up with [**Parent**](#parent) until it is **Nothing**.
+<!-- /test -->
 
 [**FirstVisible**](#firstvisible), [**LastVisible**](#lastvisible), [**NextVisible**](#nextvisible) and [**PreviousVisible**](#previousvisible) go through the nodes that are shown, which are all those that are not inside a closed branch, in the order of the tree.
 
@@ -280,7 +278,7 @@ The previous node that is shown, before this one in the order of the tree, or **
 ### Root
 {: .no_toc }
 
-The node of the root level above this one. A **TvwNode**, read-only. See [Moving around the tree](#moving-around-the-tree) for what it really returns.
+The first node of the root level, whichever node it is asked of. A **TvwNode**, read-only. It is not the top of this node's own branch: see [Moving around the tree](#moving-around-the-tree).
 
 ### Selected
 {: .no_toc }
@@ -337,7 +335,7 @@ A value of the program's own, which the node does not use. **Variant**. A new no
 The label of the node. **String**. It is the default member, so `Node = "New"` sets the text.
 
 <!-- test: TreeViewTests.Text_LongerThan259_IsReadBackWhole -->
-> [!WARNING] 1.8.145.0
+> [!WARNING] 1.8.146.0
 > The property returns at most 259 characters of a longer text, with no error. The same holds for the node's part of [**FullPath**](#fullpath) and for the texts the sorting compares. A program that keeps longer texts keeps them itself, for instance in [**Tag**](#tag).
 
 ### ToolTipText

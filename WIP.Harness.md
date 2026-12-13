@@ -799,6 +799,13 @@ was evaluated 0 times; with it only in `buildOptions`, 1 time, as with neither. 
 tell the variants apart. (`+llvm` alone is not `+llvm +optimize`, which took the same loop to
 20 ms.)
 
+**`+llvm` is lower case only, in the options and in an attribute.** The launcher session
+measured on BETA 1055 that `+LLVM` builds with the default compiler (`Debug.Assert`'s condition
+evaluated once, against none with `+llvm`) in each place: `compiler.debugOptions`,
+`--compiler-options` and `[CompilerOptions("+LLVM")]` on a procedure. So `asksForLlvm`
+(`scripts/lib/tb-llvm-cache.mjs`) matches `+llvm` case-sensitively in all of them, the attribute's
+name in any case, and a `+LLVM` takes neither the cache lease nor the licence refusal.
+
 **The licence is in the status bar's `compilerLicence`:** one of `COMMUNITY EDITION`,
 `PERSONAL EDITION`, `PROFESSIONAL EDITION`, `ULTIMATE EDITION`, and `tB Licence: ...`
 until the IDE knows (`ide/main.js`, BETA 1010). The licence key is in HKCU, so a lane IDE

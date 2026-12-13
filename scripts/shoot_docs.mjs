@@ -237,7 +237,8 @@ import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
-import { inRects, pngsNear, withinNoise } from "./lib/shot-change.mjs";
+import { pngsNear, withinNoise } from "./lib/shot-change.mjs";
+import { settleCapture } from "./lib/shot-settle.mjs";
 import { changedPictures, openRevision, planCleanup } from "./lib/shot-revision.mjs";
 import { syncSizes } from "./lib/shot-sizes.mjs";
 import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf } from "./lib/shot-apply.mjs";
@@ -1005,26 +1006,6 @@ function writeDiff(name, out, before, after, { suffix = "", labels } = {}) {
 // picture's entry in the manifest, pngRule).
 const nearly = pngsNear;
 
-// Whether two captures are the same picture outside `rects`: byte for byte when there are none.
-function same(a, b, rects) {
-  if (a.equals(b)) return true;
-  if (!rects.length) return false;
-  const A = decodePng(a);
-  const B = decodePng(b);
-  if (A.width !== B.width || A.height !== B.height) return false;
-  for (let i = 0; i < A.rgba.length; i += 4) {
-    if (
-      A.rgba[i] === B.rgba[i] &&
-      A.rgba[i + 1] === B.rgba[i + 1] &&
-      A.rgba[i + 2] === B.rgba[i + 2] &&
-      A.rgba[i + 3] === B.rgba[i + 3]
-    )
-      continue;
-    if (!inRects(rects, (i / 4) % A.width, Math.floor(i / 4 / A.width))) return false;
-  }
-  return true;
-}
-
 // Where in a capture of `clip` the page draws differently from frame to frame of its own accord,
 // which no comparison of captures counts: a shot's `unsteady` regions, each `{on, pad}`, an
 // annotation anchor (svgshot/annotate.mjs) and how far round its box, in CSS pixels (1 by
@@ -1110,16 +1091,15 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
     // shot's own condition is met (a rename box's colour, a designer's readout fading in). So
     // a picture two captures agree on that is not the file is not kept at once: the captures
     // go on, CAPTURE_GAPS apart, until one equals a picture wanted or CAPTURE_BUDGET_MS have gone,
-    // and the last two that agreed are kept. A picture is rewritten only when the IDE draws
-    // something else.
+    // and the last two that agreed are kept; with none equal, the last two within a capture's
+    // noise of each other. A picture is rewritten only when the IDE draws something else.
     // The pictures wanted are the revision's (--against) and the file's: a capture equal to
     // either ends the captures, and keep() decides what it means.
     // A new light picture has no file to equal, and prefers the dark picture (`prefer`) as
     // long as its first capture is within the noise of it: then one the theme does not change
     // comes out with the dark one's pixels. Else it is taken as a new picture.
     const wants = [conn.shot.reference].flat().filter(Boolean);
-    const want = wants.length > 0;
-    let prefer = want ? null : conn.shot.prefer;
+    const prefer = conn.shot.prefer;
     // With --svg, the SVG of the same clip, read while the page is still as captured
     // (the cut-out on, the menu open, the overlay drawn); a cut-out has no background.
     // Its size is the PNG's: a clip half a pixel past a whole CSS pixel (a menu 168.5
@@ -1146,35 +1126,42 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
     // Outside its unsteady regions a capture is compared byte for byte, as everywhere else;
     // one that matches the file or the dark picture there keeps that picture's bytes, so a
     // pixel that flickers does not rewrite the file on every run.
+    // With no two captures in a row equal by the end of the budget, the last two within a
+    // capture's noise of each other are taken (settleCapture, lib/shot-settle.mjs): in the
+    // review sessions' runs up to BETA 1055, 25 of the 32 pictures that failed as changing had
+    // only noise between their captures.
     const masks = [...(await unsteadyRects(conn, clip, unsteady)), ...(conn.shot.ignore ?? [])];
-    const t0 = Date.now();
-    let last = null;
-    let agreed = null;
-    let gap = 0;
-    for (let i = 0; ; i++) {
-      await showRootBoxes(conn);
-      const { data } = await conn.send("Page.captureScreenshot", params);
-      const png = Buffer.from(data, "base64");
-      const equal = wants.find((w) => same(w, png, masks));
-      if (equal) return await picked(equal);
-      if (prefer && i === 0 && !nearly(prefer, png, { rects: masks })) prefer = null;
-      if (prefer && same(prefer, png, masks)) return await picked(prefer);
-      if (last && !same(last, png, masks) && conn.shot.out) {
-        writeDiff(conn.shot.name, conn.shot.out, last, png, {
-          suffix: `.capture-${i}`,
-          labels: { before: `CAPTURE ${i - 1}`, after: `CAPTURE ${i}` },
-        });
-      }
-      if (last && same(last, png, masks)) {
-        agreed = png;
-        if (!want && !prefer) return await picked(agreed);
-      }
-      if (Date.now() - t0 >= CAPTURE_BUDGET_MS) break;
-      if (agreed) await sleep(CAPTURE_GAPS[Math.min(gap++, CAPTURE_GAPS.length - 1)]);
-      last = png;
+    let settled;
+    try {
+      settled = await settleCapture({
+        next: async () => {
+          await showRootBoxes(conn);
+          const { data } = await conn.send("Page.captureScreenshot", params);
+          return Buffer.from(data, "base64");
+        },
+        wants,
+        prefer,
+        rects: masks,
+        budgetMs: CAPTURE_BUDGET_MS,
+        gaps: CAPTURE_GAPS,
+        sleep,
+        onDiffer: (before, after, i) => {
+          if (conn.shot.out)
+            writeDiff(conn.shot.name, conn.shot.out, before, after, {
+              suffix: `.capture-${i}`,
+              labels: { before: `CAPTURE ${i - 1}`, after: `CAPTURE ${i}` },
+            });
+        },
+      });
+    } catch (e) {
+      throw new Error(`the page for ${name} kept changing: ${e.message}`);
     }
-    if (agreed) return await picked(agreed);
-    throw new Error(`the page for ${name} kept changing: no two captures in a row were equal`);
+    if (settled.how === "noise")
+      say(
+        conn.shot.name,
+        `${name}: no two captures in a row were equal; took the last two within a capture's noise of each other`,
+      );
+    return await picked(settled.png);
   } finally {
     await conn.evaluate(rootBoxesBackJs);
     if (keep) await cutoutOff(conn);

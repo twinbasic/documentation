@@ -1,5 +1,5 @@
 {
-  "version": "1.8.145.0",
+  "version": "1.8.146.0",
   "cases": {
     "CommandLinkTests.GetIdealHeight_NoteThatWraps_IsHigher": {
       "fails": "1 of 2 checks failed: GetIdealHeight with a note of three lines at 300 pixels is more than with a note of one word: expected True, got False"
@@ -19,9 +19,6 @@
     "FontComboTests.SelectItem_UpdatesTheBuddy": {
       "fails": "1 of 1 checks failed: the sizes of the buddy after a font is selected with SelectItem: expected 16, got 0"
     },
-    "IPAddressTests.MouseMove_OverTheBorder_XAndYAreInTwips": {
-      "fails": "1 of 1 checks failed: MouseMove at the pixel (10, 5) of the control's own window: expected \"MouseMove 100 50\", got \"MouseMove 10 5\""
-    },
     "ImageComboTests.Add_NegativeIndentation_AddsNothing": {
       "fails": "1 of 3 checks failed: ComboItems.Count after the refused Add: expected 0, got 1"
     },
@@ -39,6 +36,9 @@
     },
     "LabelWTests.Moved_IsDrawnAtItsNewPlace": {
       "fails": "1 of 3 checks failed: a label whose Top was set is drawn in its back color at its new place: expected True, got False"
+    },
+    "LinkLabelTests.Link_WrappedOverTwoLines_PlaceAndTipCoverTheFirstLine": {
+      "fails": "2 of 6 checks failed: Top in pixels of a link that begins on the first line: expected 0, got 21; the tip's area (0,21)-(101,42) holds (166,10): expected True, got False"
     },
     "ListBoxWTests.HitTest_EmptyList_ReturnsMinus1": {
       "fails": "1 of 2 checks failed: HitTest(0, 0) of an empty list: expected -1, got 0"
@@ -102,9 +102,6 @@
     },
     "ToolBarTests.Buttons_HeldAcrossRightToLeftChange_StillReachTheirButtons": {
       "fails": "1 of 1 checks failed: Position of the button the variable held, after RightToLeft changed: expected 1, got 0"
-    },
-    "TreeViewTests.Root_OfANodeInALaterBranch_IsItsTopLevelAncestor": {
-      "fails": "1 of 2 checks failed: Root of a node in the second branch: expected \"A\", got \"R\""
     },
     "TreeViewTests.Text_LongerThan259_IsReadBackWhole": {
       "fails": "2 of 2 checks failed: Len of Text for a node added with 300 characters: expected 300, got 259; Len of Text after 1000 characters were assigned: expected 1000, got 259"

@@ -549,7 +549,9 @@ Module TreeViewTests
     End Sub
 
     [TestCase]
-    Public Sub Root_OfANodeInALaterBranch_IsItsTopLevelAncestor()
+    Public Sub Root_OfAnyNode_IsTheFirstNodeOfTheRootLevel()
+        ' As the TreeView of the Microsoft common controls, Root is the tree's first item
+        ' (TVGN_ROOT), not the top of the node's own branch (Krool, 2026-12).
         Expect.Begin
         Dim f As HostForm
         Set f = Rig.NewForm()
@@ -561,7 +563,8 @@ Module TreeViewTests
             Set c = .Add(a, TvwNodeRelationshipChild, "c", "C")
         End With
         Expect.AreEqual "R", b.Root.Text, "Root of a node in the first branch"
-        Expect.AreEqual "A", c.Root.Text, "Root of a node in the second branch"
+        Expect.AreEqual "R", c.Root.Text, "Root of a node in the second branch"
+        Expect.AreEqual "R", a.Root.Text, "Root of the second node of the root level"
         Unload f
         Expect.Done
     End Sub

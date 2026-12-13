@@ -11,6 +11,12 @@ import { decodePng, encodePng } from "./png.mjs";
 export const NOISE_LEVELS = 16;
 /** The most pixels, as a share of all, that may differ at all, in a capture's noise. */
 export const NOISE_SHARE = 0.005;
+/** A pixel this many levels apart or fewer is no difference: the raster's rounding. */
+export const NOISE_FLOOR = 1;
+/** How many device pixels wide the band along a picture's four edges is (NOISE_RIM_LEVELS). */
+export const NOISE_RIM = 4;
+/** The most levels a pixel of the band along the edges may differ by, in a capture's noise. */
+export const NOISE_RIM_LEVELS = 48;
 
 /** Whether the pixel (x, y) is inside one of `rects`, each {x0, y0, x1, y1} (x1 and y1 not included). */
 export const inRects = (rects, x, y) => rects.some((r) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1);
@@ -32,26 +38,66 @@ export const pixelDiff = (A, i, B, j) => {
   return Math.round(d);
 };
 
-/**
- * Whether two images are the same picture but for a capture's noise: one size, no
- * channel of any pixel more than `levels` grey levels apart (NOISE_LEVELS), and no
- * more than `share` of the pixels apart at all (NOISE_SHARE; at least one pixel). The noise seen: 1 to 14
- * levels, along a shadow's or an arrow's edge, at a rounded corner, in a scaled
- * bitmap (34 pixels; 81 on About's Close button; the most, 563 along a dialog's top
- * edge, 0.13% of it). A change the IDE draws moves text or colour by far more than
- * 16 levels. The pixels inside `rects` are left out. Identical images are within it.
- */
-export function withinNoise(A, B, { levels = NOISE_LEVELS, share = NOISE_SHARE, rects = [] } = {}) {
-  if (A.width !== B.width || A.height !== B.height) return false;
-  const most = Math.max(1, Math.floor(A.width * A.height * share));
+// The noise rule over a picture `width` by `height`, `diffAt(p)` the difference of its pixel
+// p (row by row) as pixelDiff measures it.
+function noiseHolds(
+  width,
+  height,
+  diffAt,
+  {
+    levels = NOISE_LEVELS,
+    share = NOISE_SHARE,
+    rects = [],
+    floor = NOISE_FLOOR,
+    rim = NOISE_RIM,
+    rimLevels = NOISE_RIM_LEVELS,
+  },
+) {
+  const most = Math.max(1, Math.floor(width * height * share));
+  const edgeLevels = Math.max(levels, rimLevels);
   let apart = 0;
-  for (let i = 0; i < A.rgba.length; i += 4) {
-    const d = pixelDiff(A, i, B, i);
-    if (!d || inRects(rects, (i / 4) % A.width, Math.floor(i / 4 / A.width))) continue;
-    if (d > levels || ++apart > most) return false;
+  for (let p = 0; p < width * height; p++) {
+    const d = diffAt(p);
+    if (d <= floor) continue;
+    const x = p % width;
+    const y = (p - x) / width;
+    if (rects.length && inRects(rects, x, y)) continue;
+    const edge = Math.min(x, y, width - 1 - x, height - 1 - y);
+    if (d > (edge < rim ? edgeLevels : levels) || ++apart > most) return false;
   }
   return true;
 }
+
+/**
+ * Whether two images are the same picture but for a capture's noise: one size, and
+ * - a pixel `floor` levels apart or fewer (NOISE_FLOOR) is no difference at all;
+ * - in the band `rim` device pixels wide along the four edges (NOISE_RIM), no channel of
+ *   any pixel more than `rimLevels` apart (NOISE_RIM_LEVELS; never fewer than `levels`);
+ * - elsewhere no channel of any pixel more than `levels` grey levels apart (NOISE_LEVELS);
+ * - and no more than `share` of the pixels apart by more than `floor`, the band's
+ *   included (NOISE_SHARE; at least one pixel).
+ * The pixels inside `rects` are left out. Identical images are within it.
+ *
+ * The noise seen: 1 to 14 levels, along a shadow's or an arrow's edge, at a rounded corner,
+ * in a scaled bitmap (34 pixels; 81 on About's Close button; the most, 563 along a dialog's
+ * top edge, 0.13% of it). On BETA 1055 the shipped IDE's Help > About, a box whose edges
+ * fall between device pixels, comes out in versions up to 20,628 pixels apart from capture
+ * to capture with the dialog unchanged (12 captures of each theme, 4 versions): every one of
+ * those pixels inside the picture is 1 level apart, rounding in the raster, and the
+ * differences of up to 48 levels are in its 1-px border, along the edge, blending with what
+ * lies behind it. A change the IDE draws moves text or colour by far more than 16 levels.
+ */
+export function withinNoise(A, B, rule = {}) {
+  if (A.width !== B.width || A.height !== B.height) return false;
+  return noiseHolds(A.width, A.height, (p) => pixelDiff(A, p * 4, B, p * 4), rule);
+}
+
+/**
+ * withinNoise of the two images a strength map (strengthOf) was measured on, from the map
+ * alone: the same rule, the same answer.
+ */
+export const strengthWithinNoise = (strength, rule = {}) =>
+  noiseHolds(strength.width, strength.height, (p) => strength.data[p], rule);
 
 /**
  * withinNoise of two PNG files (bytes), `rule` its limits and rectangles: the `near` that
