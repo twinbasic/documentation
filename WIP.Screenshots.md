@@ -308,6 +308,21 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   `--dry-run` lists; the IDE options (`--ide`, `--jobs`, `--svg`, `--bundles`, `--diffs`,
   `--against-disk`) are refused with it. One noise rule: the capture's `nearly`, `--cleanup`
   and the review tool all call `withinNoise` (`scripts/lib/shot-change.mjs`).
+- **The journal** (owner, 2026-12-13): what a run changes on the machine is written first to
+  `tbshoot-docs-journal\<pid>.json` in the user's own temp folder (`homeTemp`, the folder
+  `HKCU\Environment` names, never the run's `TEMP`, which under Drover is the job's own and emptied
+  with it; `scripts/lib/shot-journal.mjs`), each entry dropped as the run puts it back itself.
+  A dead run's journal is put back by the next run before it records anything of its own,
+  unless another run is alive, and by `--recover`, which also starts and ends a registry tidy so
+  that the killed run's IDE entries are swept. Kinds: `settings` (the add-ins' SaveSetting keys:
+  written back only when they hold nothing or what the run last left in them, recorded after
+  each job that loads an add-in; owner: "Restore only when empty", the `left` record making
+  that work for a run whose add-in wrote settings) and `remove` (the run's own folders; refused
+  outside a checkout's `.claude\tbshots` and outside a temp folder). Why it exists: under Drover
+  a kill is an ordinary end (a unit's wall limit, a lost Warden), and the end-of-run restores do
+  not run then. Tried 2026-12-13 by killing a `global-search` run with its IDE up: `--recover`
+  put the add-in's key back, and the tidy pointed the association, which the run's IDE copy had
+  taken, back at the install.
 - **Setups**: one IDE each --- `no-project` (`Lane.openNoProject` with `includeProjects`: the
   menus, cut out with alpha, the dialogs that need no project, and the empty panels, each floated
   on its own, after the dialogs), `help` (builds the add-in as `try-help-addin.bat` does, opens

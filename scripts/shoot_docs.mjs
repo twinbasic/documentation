@@ -245,6 +245,7 @@ import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf
 import { freezePage, showFrozen } from "./lib/shot-freeze.mjs";
 import { FIRST_RUN, guardSource, SETTLED, settingsHash } from "./lib/shot-first-run.mjs";
 import { sessionRun } from "./lib/shot-front.mjs";
+import { openJournal, recoverDead } from "./lib/shot-journal.mjs";
 import {
   holdsRoot,
   rootBoxesBackJs,
@@ -394,6 +395,7 @@ const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT}`;
 const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--svg] [--against <rev> | --against-disk] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
        node scripts/shoot_docs.mjs --list [--only <regex>]
+       node scripts/shoot_docs.mjs --recover
 
 Takes the pictures of the IDE that the documentation shows, from IDEs on a
 private desktop, at 2x, each in the IDE's dark theme (X.png) and then in its Light
@@ -437,6 +439,13 @@ unchanged, and the run ends with how many of each
 theme came out each way. The IDE's registry entries and the
 saved settings of the add-ins it loads are put back afterwards. The help add-in's pane
 shows pages from docs/_site, so run build.bat first for those.
+
+What a run changes on the machine (the add-ins' saved settings, the folders it
+makes) is written down first, in a journal in the user's own temp folder
+(scripts/lib/shot-journal.mjs), so that a run that was killed is put back by the
+next: before it changes anything, a run puts back what the journals of dead runs
+say, unless another run is alive. A dead run's add-in settings go back only when
+they hold nothing, or what that run last left in them.
 
 A picture is refused, and the run fails, when the visible text of the page it
 was taken from, or a text of the program window it is of, holds the Windows user
@@ -526,6 +535,9 @@ which takes the rule's place for those bytes only (--cleanup too).
                    picture's path (its light one is X.light.png, unless \`once\`) and
                    \`window\` whether it is of a program's window, which has no SVG.
                    Takes --only, and none of the other options
+  --recover        start no IDE and take nothing: put back what the journals of
+                   runs that were killed say, as a run does before it starts, and
+                   say what was done. Takes none of the other options
   -h, --help       print this text and exit
 
 A run that would write under docs (no --stage, no --out elsewhere; --cleanup
@@ -548,7 +560,9 @@ Exit codes:
   2  the tool could not run: a refused command line, no IDE, no built site, a
      registry it could not record, no such revision (or, with --against or
      --cleanup, no git repository), or a crash
-  3  the registry or the work folder was not put back; see the lines above`;
+  3  the registry or the work folder was not put back; see the lines above
+     (with --recover: a dead run's entry could not be put back, or another run
+     is alive, so nothing was)`;
 
 const { values } = withUsageError(() =>
   parseCli(process.argv.slice(2), {
@@ -567,6 +581,7 @@ const { values } = withUsageError(() =>
       stage: { type: "string" },
       events: { type: "boolean", default: false },
       list: { type: "boolean", default: false },
+      recover: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
     stopAt: ["help"],
@@ -574,6 +589,24 @@ const { values } = withUsageError(() =>
 );
 if (values.help) printHelpAndExit(USAGE);
 withUsageError(() => {
+  if (values.recover)
+    for (const other of [
+      "only",
+      "out",
+      "diffs",
+      "bundles",
+      "jobs",
+      "ide",
+      "svg",
+      "against",
+      "against-disk",
+      "cleanup",
+      "dry-run",
+      "stage",
+      "events",
+      "list",
+    ])
+      refuseTogether(values, ["recover", other]);
   if (values.list)
     for (const other of [
       "out",
@@ -597,6 +630,42 @@ withUsageError(() => {
       refuseTogether(values, ["cleanup", other]);
 });
 if (values.dryRun && !values.cleanup) die(2, "--dry-run is for --cleanup");
+
+// What the journals of runs that were killed say (lib/shot-journal.mjs), put back and said, before
+// a run changes anything of its own; true when all of it went back.
+function recoverKilled() {
+  let r;
+  try {
+    r = recoverDead();
+  } catch (e) {
+    console.error(`what a killed run left could not be put back: ${e.message}`);
+    return false;
+  }
+  if (r.waiting.length) {
+    console.log(
+      `what a killed run left is not put back while another run of shoot_docs is alive (process ${r.waiting.join(", ")})`,
+    );
+    return false;
+  }
+  for (const { pid, lines } of r.recovered)
+    console.log(`put back what run ${pid} left when it was killed:${lines.map((l) => `\n  ${l}`).join("")}`);
+  for (const line of r.failed) console.error(`not put back: ${line}`);
+  return !r.failed.length;
+}
+
+// --recover: that, and the IDE's registry entries of a killed run, which the registry's tidy
+// sweeps as it starts with no other run alive (lib/tb-registry.mjs); this one starts and ends at once.
+if (values.recover) {
+  let done = recoverKilled();
+  const finished = finishTidy(startTidy());
+  if (finished?.deferred)
+    console.log(
+      `the IDE's registry entries of a killed run are left while other runs are alive (process ${finished.deferred.join(", ")}): the last of them puts them back`,
+    );
+  else if (!finished) done = false;
+  if (done) console.log("nothing a killed run left is waiting to be put back");
+  process.exit(done ? 0 : 3);
+}
 const only = values.only === undefined ? null : withUsageError(() => regexOption(values.only, { option: "--only" }));
 const jobCount = withUsageError(() =>
   numberOption(values.jobs ?? "6", { option: "--jobs", integer: true, min: 1, max: 16 }),
@@ -19279,6 +19348,11 @@ for (const name of existsSync(runs) ? readdirSync(runs) : []) {
 }
 const root = path.join(runs, String(process.pid));
 mkdirSync(root, { recursive: true });
+// What a killed run left is put back before this run records anything (lib/shot-journal.mjs):
+// recorded first, a killed run's add-in settings would be taken for the user's and put back at
+// this run's end, and its folders for ones that were there before this run.
+recoverKilled();
+const journal = openJournal();
 const tidy = startTidy({ prefixes: [root, PACKAGE_ROOT] });
 if (!tidy) die(2, "could not record the registry, so it could not be put back afterwards");
 // The SaveSetting application names of the add-ins a setup loads. What they have saved is
@@ -19292,24 +19366,46 @@ const ADDIN_SETTINGS = {
   "sample-addin-15": GS_SETTINGS,
 };
 const savedApps = [...new Set(wanted.filter((name) => ADDIN_SETTINGS[name]).map((name) => ADDIN_SETTINGS[name]))];
-const settingsBefore = savedApps.length ? snapshotKeys(savedApps.map(settingsKey)) : null;
+const settingsKeys = savedApps.map(settingsKey);
+const settingsBefore = savedApps.length ? snapshotKeys(settingsKeys) : null;
+// in the journal before they are emptied, and what the run has left in them after each job that
+// loads an add-in (leftSettings), so that a killed run's are put back by the next
+const settingsEntry = settingsBefore ? journal.note({ kind: "settings", snapshot: settingsBefore }) : null;
 if (settingsBefore) deleteSettings(savedApps);
+function leftSettings() {
+  if (settingsEntry === null) return;
+  try {
+    journal.update(settingsEntry, { left: snapshotKeys(settingsKeys) });
+  } catch (e) {
+    complain("journal", `what the add-ins' settings hold now could not be recorded: ${e.message}`);
+  }
+}
 
 // The build folder the package and fusion setups write into, the APPDATA of the
 // package-server setup and the VB6 project the import setup stages, removed at the end unless
 // it was there before the run; the APPDATA and the project, the tool's own, are removed either way.
-const removePackageRoot = !existsSync(PACKAGE_ROOT)
-  ? () => rmSync(PACKAGE_ROOT, { recursive: true, force: true })
-  : () => {
-      if (wanted.includes("package-server")) rmSync(PACKAGES_APPDATA, { recursive: true, force: true });
-      if (wanted.includes("import")) rmSync(VBP_ROOT, { recursive: true, force: true });
-      if (wanted.includes("addins")) rmSync(ADDINS_DATA, { recursive: true, force: true });
-    };
+// Each is in the journal first, so that a killed run's go too.
+const ownFolders = !existsSync(PACKAGE_ROOT)
+  ? [PACKAGE_ROOT]
+  : [
+      wanted.includes("package-server") && PACKAGES_APPDATA,
+      wanted.includes("import") && VBP_ROOT,
+      wanted.includes("addins") && ADDINS_DATA,
+    ].filter(Boolean);
+const folderEntries = ownFolders.map((folder) => journal.note({ kind: "remove", path: folder }));
+function removePackageRoot() {
+  ownFolders.forEach((folder, i) => {
+    rmSync(folder, { recursive: true, force: true });
+    journal.done(folderEntries[i]);
+  });
+}
 
 const running = new Set(); // the jobs with an IDE open: { lane, server }
 
 function restoreSettings() {
-  if (settingsBefore) restoreKeys(settingsBefore);
+  if (!settingsBefore) return;
+  restoreKeys(settingsBefore);
+  journal.done(settingsEntry);
 }
 
 exitOnCrash(() => {
@@ -19318,6 +19414,7 @@ exitOnCrash(() => {
   finishTidy(tidy);
   restoreSettings();
   removePackageRoot();
+  journal.close();
 });
 
 // How many pictures of each theme came out in each state, for the run's last lines.
@@ -19843,6 +19940,8 @@ async function runJob(job) {
     }
   }
   await endRun(run);
+  // what the add-in left in its settings, in the journal (leftSettings)
+  if (ADDIN_SETTINGS[job.setup]) leftSettings();
   // what a setup checks or gives back once its IDE has ended
   if (setup.end) {
     try {
@@ -19913,6 +20012,8 @@ try {
 } catch (e) {
   problems.push(`${PACKAGE_ROOT} could not be removed (${e.code})`);
 }
+// gone when everything went back; else kept, and the next run puts back what is left in it
+journal.close();
 const exitCode = problems.length ? 3 : failed;
 event("summary", {
   tally,

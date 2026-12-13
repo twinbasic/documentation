@@ -8,6 +8,8 @@
 // in a scratch repository: the pages, the actions, the runs page and the commit. The decisions
 // and writes the tool shares with the command-line tools (shot-policy.mjs, shot-apply.mjs,
 // shot-manifest.mjs, shot-queue.mjs, shot-stage.mjs) are tested in test/svgshot.test.mjs.
+// Last, lib/shot-journal.mjs: what a killed run of shoot_docs.mjs leaves, put back by the next,
+// on a registry and folders of the test's own.
 //
 // Runs with a bare `node --test test/shot-review.test.mjs`: no tree, no build; git for the
 // scratch repositories.
@@ -34,6 +36,7 @@ import {
   writeVerdict,
 } from "../scripts/lib/shot-stage.mjs";
 import { hashOf, openManifest } from "../scripts/lib/shot-manifest.mjs";
+import { openJournal, recoverDead, removable, sameSnap } from "../scripts/lib/shot-journal.mjs";
 import { fileHolders, holderText } from "../scripts/lib/file-holders.mjs";
 import { changeMap, strengthOf, strengthPicture } from "../scripts/lib/shot-change.mjs";
 import {
@@ -3404,5 +3407,138 @@ describe("the review folder every checkout shares, and the ledger that guards st
     assert.deepEqual(await recordPictures(review, { repo, paths: [A[1]], message: "A's SVG removed" }), [[A[1], null]]);
     assert.deepEqual(unrecordedPictures({ repo, from: "HEAD~1", to: "HEAD", recorded: readLedger(review) }), []);
     assert.equal(fs.readFileSync(ledgerFile(review), "utf8").trim().split("\n").length, 3);
+  });
+});
+
+describe("what a killed run of shoot_docs leaves, put back by the next (shot-journal.mjs)", () => {
+  // A registry of the test's own: key path to snap, as snapshotKeys gives it.
+  const fakeOps = (keys = {}, folders = new Set()) => ({
+    keys,
+    folders,
+    snapshotKeys: (paths) => paths.map((p) => ({ path: p, snap: keys[p] ?? null })),
+    restoreKeys: (snapshot) => {
+      for (const e of snapshot) keys[e.path] = e.snap;
+    },
+    exists: (p) => folders.has(p),
+    remove: (p) => folders.delete(p),
+    removable: (p) => p.startsWith("T:\\tool"),
+  });
+  const KEY = "Software\\VB and VBA Program Settings\\tbDocsHelp";
+  const USERS = { values: [{ name: "Theme", kind: "String", data: "mine" }], keys: [] };
+  const RUNS = { values: [{ name: "Theme", kind: "String", data: "the run's" }], keys: [] };
+  const LATER = { values: [{ name: "Theme", kind: "String", data: "written since" }], keys: [] };
+  const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "shot-journal-test-"));
+  const dead = () => false;
+
+  test("a journal holds the entries the run has not put back, and goes when it holds none", () => {
+    const dir = scratch();
+    const j = openJournal({ dir, pid: 7 });
+    const a = j.note({ kind: "remove", path: "T:\\tool\\x" });
+    const b = j.note({ kind: "settings", snapshot: [{ path: KEY, snap: USERS }] });
+    j.update(b, { left: [{ path: KEY, snap: RUNS }] });
+    const saved = JSON.parse(fs.readFileSync(j.file, "utf8"));
+    assert.deepEqual(
+      saved.entries.map((e) => [e.id, e.kind, !!e.left]),
+      [
+        [a, "remove", false],
+        [b, "settings", true],
+      ],
+    );
+    j.done(a);
+    j.close();
+    assert.ok(fs.existsSync(j.file), "a journal with an entry left stays");
+    j.done(b);
+    j.close();
+    assert.ok(!fs.existsSync(j.file), "and goes when it holds none");
+  });
+
+  test("a dead run's settings go back when the key holds nothing, or what the run left there", () => {
+    for (const [now, left, expect] of [
+      [null, null, USERS],
+      [{ values: [], keys: [] }, null, USERS],
+      [RUNS, RUNS, USERS],
+      [LATER, RUNS, LATER],
+      [RUNS, null, RUNS],
+    ]) {
+      const dir = scratch();
+      const j = openJournal({ dir, pid: 11 });
+      const id = j.note({ kind: "settings", snapshot: [{ path: KEY, snap: USERS }] });
+      if (left) j.update(id, { left: [{ path: KEY, snap: left }] });
+      const ops = fakeOps({ [KEY]: now });
+      const r = recoverDead({ dir, self: 12, isAlive: dead, ops });
+      assert.deepEqual(ops.keys[KEY], expect, JSON.stringify({ now, left }));
+      assert.equal(r.recovered.length, 1);
+      assert.ok(!fs.existsSync(j.file), "the journal goes once its entries are dealt with");
+    }
+  });
+
+  test("the same content in another order is the same", () => {
+    const a = { values: [{ name: "a" }, { name: "b" }], keys: [{ name: "k", snap: null }] };
+    const b = { values: [{ name: "b" }, { name: "a" }], keys: [] };
+    assert.ok(sameSnap(a, b));
+    assert.ok(sameSnap(null, { values: [], keys: [] }));
+    assert.ok(!sameSnap(USERS, RUNS));
+  });
+
+  test("a dead run's folders go, only those a run may remove, and a refused one is kept for later", () => {
+    const dir = scratch();
+    const j = openJournal({ dir, pid: 21 });
+    j.note({ kind: "remove", path: "T:\\tool\\made" });
+    j.note({ kind: "remove", path: "T:\\tool\\gone" });
+    j.note({ kind: "remove", path: "C:\\Users\\someone\\Documents" });
+    const ops = fakeOps({}, new Set(["T:\\tool\\made", "C:\\Users\\someone\\Documents"]));
+    const r = recoverDead({ dir, self: 22, isAlive: dead, ops });
+    assert.ok(!ops.folders.has("T:\\tool\\made"));
+    assert.ok(ops.folders.has("C:\\Users\\someone\\Documents"), "a folder outside the tool's is never removed");
+    assert.equal(r.failed.length, 1);
+    assert.match(r.failed[0], /refusing to remove/);
+    const kept = JSON.parse(fs.readFileSync(j.file, "utf8"));
+    assert.deepEqual(
+      kept.entries.map((e) => e.path),
+      ["C:\\Users\\someone\\Documents"],
+      "the refused entry is kept",
+    );
+  });
+
+  test("nothing is put back while another run is alive, and a run's own journal is never touched", () => {
+    const dir = scratch();
+    openJournal({ dir, pid: 31 }).note({ kind: "remove", path: "T:\\tool\\a" });
+    openJournal({ dir, pid: 32 }).note({ kind: "remove", path: "T:\\tool\\b" });
+    const ops = fakeOps({}, new Set(["T:\\tool\\a", "T:\\tool\\b"]));
+    const r = recoverDead({ dir, self: 33, isAlive: (pid) => pid === 32, ops });
+    assert.deepEqual(r.waiting, [32]);
+    assert.equal(ops.folders.size, 2, "nothing removed");
+    const own = recoverDead({ dir, self: 32, isAlive: (pid) => pid === 32, ops });
+    assert.deepEqual(own.waiting, []);
+    assert.ok(!ops.folders.has("T:\\tool\\a"), "the dead run's is put back");
+    assert.ok(ops.folders.has("T:\\tool\\b"), "the run's own is not");
+  });
+
+  test("a dead run may remove a checkout's tool folder or a folder in a temp folder, and nothing else", () => {
+    const temp = path.join(os.tmpdir(), "shot-journal-temp");
+    const checkout = path.join(os.tmpdir(), "elsewhere", "wt");
+    const tool = path.join(checkout, ".claude", "tbshots");
+    for (const [p, ok] of [
+      [tool, true],
+      [path.join(tool, "AppData", "Roaming"), true],
+      [`${tool}2`, false],
+      [path.join(checkout, ".claude"), false],
+      [path.join(temp, "tbshots", "MyCOMAddin"), true],
+      [temp, false],
+      [path.dirname(temp), false],
+      [path.join(path.parse(temp).root, "Users"), false],
+    ])
+      assert.equal(removable(p, [temp]), ok, p);
+  });
+
+  test("entries are put back last first", () => {
+    const dir = scratch();
+    const j = openJournal({ dir, pid: 41 });
+    j.note({ kind: "remove", path: "T:\\tool\\first" });
+    j.note({ kind: "remove", path: "T:\\tool\\second" });
+    const order = [];
+    const ops = { ...fakeOps({}, new Set(["T:\\tool\\first", "T:\\tool\\second"])), remove: (p) => order.push(p) };
+    recoverDead({ dir, self: 42, isAlive: dead, ops });
+    assert.deepEqual(order, ["T:\\tool\\second", "T:\\tool\\first"]);
   });
 });
