@@ -183,7 +183,7 @@ Unload Form1
 ```
 
 <!-- test: sample loadpicture-svg-nosize, sample loadpicture-svg-off -->
-> [!NOTE] BETA 1055
+> [!NOTE] BETA 1060
 > For an SVG, **LoadPicture** returns **Nothing** and raises no error when *X* or *Y* is left out. It raises run-time error -2147467259 (`&H80004005`) for a document that is not valid SVG, and for any SVG in a project whose **Runtime SVG support** flag is off.
 
 ```tb probe check_run project=form-svg id=loadpicture-svg-nosize

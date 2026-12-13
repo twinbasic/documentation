@@ -69,7 +69,7 @@ The new file goes into the selected folder, or into the folder of the selected f
 **Add Folder** and **Add Other File** are not moved to `Sources`: a file made with **Add Other File** while a file in `Resources/CUSTOM` is selected is made in `Resources/CUSTOM`.
 
 <!-- test: bug packages-resources-message, bug cut-paste-refused-folder, lane ide:projects -->
-> [!NOTE] BETA 1055
+> [!NOTE] BETA 1060
 > **Add Other File**, and **Paste**, in the `Packages` folder create nothing. The notification says *cannot create files inside the root resources folder*, which names the wrong folder. A file that was cut and then pasted there is deleted: see [Cut, copy and paste](Files-and-Folders#cut-copy-and-paste).
 
 ## What the new files hold
@@ -106,7 +106,7 @@ The `.twin` files are written as UTF-8 with Windows line endings. The `.bas` and
 A file with any extension but the three below is copied into the project. A `.twin`, `.bas` or `.cls` file has its line endings put right on the way in: each line feed that has no carriage return before it becomes a Windows line ending, so a file saved with Unix line endings arrives with Windows ones. A carriage return with no line feed after it stays as it is. Every other file is copied unchanged. The file goes into the selected folder, or the folder of the selected file, or `Sources` if nothing is selected. The IDE does not ask when a file of the same name is there already: the new file replaces it.
 
 <!-- test: bug import-over-open-file, lane ide:projects-import-crash -->
-> [!WARNING] BETA 1055
+> [!WARNING] BETA 1060
 > Importing a file with the name of a file already in the project crashes the compiler, whether or not the file is open. The Debug Console prints `NATIVE EXCEPTION: ACCESS_VIOLATION`, and the IDE restarts the compiler. When the file is open in a tab, the project then holds the imported text, but the tab keeps the old text. If you edit the tab and press <kbd>Ctrl</kbd>+<kbd>S</kbd>, the old text with your edit is saved over the import. Close the tab of a file before you import a file with its name.
 
 ### Projects and packages

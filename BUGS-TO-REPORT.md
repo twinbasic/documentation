@@ -498,7 +498,7 @@ Severity: low in practice, since the keys must be almost together. The result is
 
 Tested on a copy of BETA 1034 with this change (1 edit in `main.js`, every other byte the same): the entry's two tests fail because the restart shows the right list, and the lane's other 10 tests pass. With F9 and the save in one task the saved list was right in 10 of 10 tries, five each way. F9, F9 and Ctrl+S with no wait brought the breakpoint back in 0 of 10 tries, where the install brought it back in 7 of 10.
 
-<!-- Reproducer: bugs/save-overtakes-breakpoint-change/ (mode lane: asserted by `ide-test.bat --only breakpoints` (test/ide/breakpoints.test.mjs), the two tests named in repro.json, which pass on BETA 1034; the control "control: a breakpoint cleared once the compiler has answered it, and then saved, stays cleared across a restart" passes too). No project and no zip. The tests do not race the timer: they run tbDebug_ToggleBreakpoint and tbProject_SaveAllChanges, the commands F9 and Ctrl+S run, in one task of the page, where a timer cannot fire between them, so the save always goes first. On BETA 1052 the test that clears the breakpoint passes on a quiet machine (six runs of six, 2026-12-04) and fails now and then on a loaded one (two lanes at once, or another session's runs), the breakpoint then staying cleared after the restart: the compiler sometimes applies the clear before it saves. main.js's part is the same as in 1045. A verify on a loaded machine can therefore report "no longer reproduces"; run the lane alone before believing it. docs/IDE/Debugging/Breakpoints-and-Stepping.md carries the WARNING under *Where breakpoints are kept*; when this is fixed, the callout goes. The table's tries are from trials on BETA 1034 (.claude/scratch/ide-docs/try-f9/), not the lane; test/ide/breakpoints.test.mjs noted the same thing on BETA 1005 as "now and then". Fix: bugs/save-overtakes-breakpoint-change/fix.js; the Fix shape is `node scripts/ide_js.mjs shape bugs/save-overtakes-breakpoint-change/fix.js` on BETA 1034, and `patch ... --copy-to <dir under %TEMP%>` then `ide-test.bat --ide <copy>\twinBASIC.exe --only breakpoints` tests it (the entry's two tests then fail, which is the fix working). -->
+<!-- Reproducer: bugs/save-overtakes-breakpoint-change/ (mode lane: asserted by `ide-test.bat --only breakpoints` (test/ide/breakpoints.test.mjs), the two tests named in repro.json, which pass on BETA 1034; the control "control: a breakpoint cleared once the compiler has answered it, and then saved, stays cleared across a restart" passes too). No project and no zip. The tests do not race the timer: they run tbDebug_ToggleBreakpoint and tbProject_SaveAllChanges, the commands F9 and Ctrl+S run, in one task of the page, where a timer cannot fire between them, so the save always goes first. On BETA 1052 the test that clears the breakpoint passes on a quiet machine (six runs of six, 2026-12-04) and fails now and then on a loaded one (two lanes at once, or another session's runs), the breakpoint then staying cleared after the restart: the compiler sometimes applies the clear before it saves. On BETA 1060 it failed in 2 runs of 3 while another worktree's package tests ran (2026-12-13), and the test that sets the breakpoint passed in all 3. main.js's part is the same as in 1045. A verify on a loaded machine can therefore report "no longer reproduces"; run the lane alone before believing it. docs/IDE/Debugging/Breakpoints-and-Stepping.md carries the WARNING under *Where breakpoints are kept*; when this is fixed, the callout goes. The table's tries are from trials on BETA 1034 (.claude/scratch/ide-docs/try-f9/), not the lane; test/ide/breakpoints.test.mjs noted the same thing on BETA 1005 as "now and then". Fix: bugs/save-overtakes-breakpoint-change/fix.js; the Fix shape is `node scripts/ide_js.mjs shape bugs/save-overtakes-breakpoint-change/fix.js` on BETA 1034, and `patch ... --copy-to <dir under %TEMP%>` then `ide-test.bat --ide <copy>\twinBASIC.exe --only breakpoints` tests it (the entry's two tests then fail, which is the fix working). -->
 
 ---
 
@@ -14445,33 +14445,6 @@ The page's `AIConversationRuntime` does keep a state of `"busy"`, and refuses a 
 Severity: medium. An add-in cannot tell whether its question will be taken.
 
 <!-- Reproducer: bugs/ai-conversation-state-never-busy/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "State reads Idle while the conversation is busy (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/Reference/Built-In/tbIDE/AIConversation.md carries a WARNING (BETA 1052) for it under "State"; when a fixed build is released, the WARNING goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
-
----
-
-## The Endpoint URL example in IDE Options ends with /chat/completions, which the IDE then adds again
-
-**Describe the bug**
-In IDE Options, AI: Models, the **Endpoint URL** box's placeholder is `https://api.example.com/v1/chat/completions`. The IDE adds `/chat/completions` to the endpoint for each request (`OpenAIClient.complete`), so a model whose endpoint is written as the example shows gets every request at `.../v1/chat/completions/chat/completions`, and the service answers with an error. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/integration`) loaded into a copy of the install, against a fake chat-completions service on 127.0.0.1.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. In IDE Options, AI: Models, add a model and write its Endpoint URL as the box's example does, ending `/v1/chat/completions`.
-2. In an add-in, start a conversation with it and ask a question.
-3. The request goes to `.../v1/chat/completions/chat/completions`, and `Failed` fires with the service's error.
-
-**Expected behavior**
-The example shows the address to write, `https://api.example.com/v1`; or the IDE takes either form.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1052
-
-**Additional context**
-For an endpoint at `api.openai.com` the IDE adds `/responses` instead, and the example misleads the same way.
-
-Severity: low. The error names the HTTP status, and the docs say what to write.
-
-<!-- Reproducer: bugs/ai-endpoint-example-doubled-path/ (mode lane: asserted by `addin-test.bat --only integration` (test/addin/integration.test.mjs), the test "an endpoint written as the dialog's example shows it, ending /chat/completions: the request goes to .../chat/completions/chat/completions, and Failed has the service's answer (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane's probe add-in is test/addin/probes/integration, and the AI service is a fake the lane serves on 127.0.0.1. docs/IDE/Customising/IDE-Options.md carries a NOTE (BETA 1052) for it under "AI models"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
 
 ---
 
