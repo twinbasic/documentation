@@ -338,7 +338,7 @@ runner that runs a *job file* under it. A test program takes part by speaking **
 flag of its own. Its repository is `D:\OCP\wc\test-resources`, closed source; it is reached only on
 the owner's machine.
 
-- **`modules/Warden` is a plain clone at a release tag, `spec-0.19.0` now**, and git ignores it,
+- **`modules/Warden` is a plain clone at a release tag, `spec-0.19.1` now**, and git ignores it,
   since this repository is public. It is not a submodule. **Moving it to another tag is the
   owner's word**, and nothing in it is edited from here: a fault or a wish goes to the Lanes
   session (its name in `ListAgents`, "Test resource allocation" when this was written), which
@@ -357,11 +357,11 @@ the owner's machine.
   `python -m drover try -- <command>` drives one program over Droverish; `python -m drover
   status` says what Warden is doing. A run's `result.json`, `lanes.log` and process logs go beside
   its stage, never into the repository.
-- **Drover is started with `PYTHONUNBUFFERED=1`** (`scripts/lib/lanes.mjs`): in release 0.19.0
-  its output to a pipe is flushed in blocks, so its `--echo` lines arrive late and a `stop` sent on
-  one of them acts too late. The Lanes session is fixing it in Drover. **What a process prints
-  while it leaves** (after Drover closed its stdin) is not taken, in the echo or the logs, so a
-  run ended at once says nothing of its clean-up; its journal is the record.
+- **The clone must be at `spec-0.19.1` or later** for a run through Drover to be stopped: in
+  0.19.0 Drover's output to a pipe came in blocks, so its `--echo` lines arrived late and a `stop`
+  sent on one acted too late. **What a process prints while it leaves** (after Drover closed its
+  stdin) is not taken, in the echo or the logs, so a run ended at once says nothing of its
+  clean-up; its journal is the record. Keeping it is a wish the Lanes session is looking at.
 - **A routine run takes neither `--width` nor `--alone`**, and no session starts, stops or
   configures a Warden. A run that finds none starts one, and one that finds an idle older one
   replaces it: that is Drover's, and expected.

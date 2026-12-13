@@ -47,11 +47,11 @@ export function droverNodeModule() {
 export function startDroverRun({ job, logs, env = {} }) {
   const root = lanesRoot();
   if (!root) throw new Error("no Lanes clone in modules/Warden, here or in the main checkout (WIP.md, Lanes)");
-  // PYTHONUNBUFFERED: Drover's stdout to a pipe is otherwise flushed in blocks (release 0.19.0), so
-  // its lines, a unit's start among them, would arrive late, and a `stop` sent on one too late to act
+  // Drover's stdout is line-buffered since release 0.19.1, so each line arrives as it is said and
+  // a `stop` sent on one acts in time; the clone has to be at that release or later
   return spawn("python", ["-m", "drover", "run", job, "--echo", "json", "--logs", logs], {
     cwd: REPO_ROOT,
-    env: { ...process.env, PYTHONPATH: path.join(root, "python"), PYTHONUNBUFFERED: "1", ...env },
+    env: { ...process.env, PYTHONPATH: path.join(root, "python"), ...env },
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
   });

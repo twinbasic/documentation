@@ -12,8 +12,8 @@
 //     short, since Drover takes nothing a process says while it leaves. Each is reported `skipped`
 //     here, as a run that is not under Drover reports it, and the run's summary is held back until
 //     then and marked stopped; one ended at once has none of its own, and gets one saying so.
-//   * Drover's output is read unbuffered (PYTHONUNBUFFERED, lib/lanes.mjs): in release 0.19.0 it
-//     is flushed in blocks otherwise, and a `stop` sent on a line that arrived late acts too late.
+//   * Drover's output arrives line by line since its release 0.19.1; on 0.19.0 it came in blocks,
+//     and a `stop` sent on a line that arrived late acted too late.
 //
 // So the review tool, the terminal that follows a run and Ctrl+C treat a run under Drover as any
 // other. The command line goes to the inner process in SHOOT_DOCS_ARGS, not as the job's
