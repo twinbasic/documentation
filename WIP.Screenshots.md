@@ -362,9 +362,16 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   (`tbDocsHelp`, `GlobalSearchAddIn`).
 - **Jobs**: `--jobs N` (default 6) runs setups at once, each IDE in a slot of its own from
   `tbbroker` (a private desktop; the help setup's slot also carries the detached window's port)
-  with a DevTools port Windows picks, and splits the big setups into parts, longest first; a full run with `--svg` is
-  about 12 minutes in both themes on BETA 1010: the jobs add up to about 4,100 s, and the longest
-  part, `forms-chapter`, takes about 270 s on its own, so six IDEs cannot do much better.
+  with a DevTools port Windows picks, and splits the big setups into parts (`PARTS`), queued
+  longest first by `JOB_SECONDS`. A full run with `--svg` in both themes took 36.6 minutes on
+  BETA 1052 (2026-12-13, under Drover, `%TEMP%\full-run`): the jobs added up to 10,544 s, so six
+  IDEs need about 29 minutes however they are packed, and the longest, `forms-chapter`, took 470 s.
+  The rest was lanes Warden gave to other projects' jobs (launcher-re, the Lanes tests): twice the
+  run fell to between one and four IDEs, for about 15 minutes in all. The full run before it
+  (2026-12-04, outside Drover) took 63.5 minutes; the figure before both, 12 minutes, was BETA
+  1010's. `JOB_SECONDS` holds the 2026-12-13 run's times; measure again when a full run's
+  `result.json` shows a job far from its figure. A full run that should not wait on other
+  projects is started when Warden has nothing else (`python -m drover status`).
   `--jobs 1` runs one IDE per setup in table order. Per-run
   state lives on the connection (`c.shot`), never in module variables.
 - **Under Drover** (owner, 2026-12-13; [WIP.md, Lanes](WIP.md#lanes)): `jobs/shots.job.json` runs
