@@ -245,7 +245,7 @@ import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf
 import { freezePage, showFrozen } from "./lib/shot-freeze.mjs";
 import { FIRST_RUN, guardSource, SETTLED, settingsHash } from "./lib/shot-first-run.mjs";
 import { sessionRun } from "./lib/shot-front.mjs";
-import { openJournal, recoverDead } from "./lib/shot-journal.mjs";
+import { openJournal, recoverDead, regexOf } from "./lib/shot-journal.mjs";
 import {
   holdsRoot,
   rootBoxesBackJs,
@@ -310,6 +310,7 @@ import {
   buildSampleWin64,
   buildTree,
   keySnapshot,
+  OURS,
   officeTraces,
   registryDiff,
   removeNewTraces,
@@ -352,6 +353,7 @@ import {
   settingsKey,
   snapshotKeys,
   startTidy,
+  tempRoots,
 } from "./lib/tb-registry.mjs";
 
 const SETTINGS = "tbDocsHelp";
@@ -9150,6 +9152,12 @@ async function startSample9Access(run) {
   }
   const tree = run.lane.exportSample("Sample 9");
   run.dataDir = path.join(tmpdir(), `tb-sample9-data-${process.pid}-${run.slot.slot}`);
+  noteOffice(run, { kind: "remove", path: run.dataDir });
+  noteOffice(
+    run,
+    { kind: "registration", pattern: regexOf(OURS), folders: officeFolders(run, run.dataDir) },
+    run.registryBefore,
+  );
   say(run.name, "building Sample 9 for win64 (registers it for the current user)");
   run.built = buildSampleWin64({ tree, work: SAMPLE9_FOLDER(run), ide, dataDir: run.dataDir });
   return { dialogs: [] };
@@ -9346,7 +9354,13 @@ async function startSample5Excel(run) {
   if ([...run.officeBefore].some((t) => /\\Addins\\MyCOMAddin\.MyCOMAddin$/i.test(t))) {
     throw new Error("Sample 5 is registered as an Office add-in before the build");
   }
+  noteOffice(run, { kind: "traces", pattern: regexOf(SAMPLE5_TRACES), roots: null, before: [...run.officeBefore] });
   run.classesBefore = sampleRegistry(CLASSES_BUT_LOCAL);
+  noteOffice(
+    run,
+    { kind: "registration", pattern: regexOf(CLASSES_BUT_LOCAL), folders: officeFolders(run, SAMPLE5_COPY) },
+    run.classesBefore,
+  );
   const tree = run.lane.exportSample("Sample 5");
   say(run.name, "building Sample 5 for win64 (registers it for the current user and for Excel and Access)");
   const work = SAMPLE5_FOLDER(run);
@@ -9357,6 +9371,7 @@ async function startSample5Excel(run) {
   run.location = path.join(SAMPLE5_COPY, path.basename(run.built));
   if (existsSync(SAMPLE5_COPY))
     throw new Error(`${SAMPLE5_COPY} is there already: another run's, or one not cleaned up`);
+  noteOffice(run, { kind: "remove", path: SAMPLE5_COPY });
   mkdirSync(SAMPLE5_COPY, { recursive: true });
   run.copyDir = SAMPLE5_COPY;
   copyFileSync(run.built, run.location);
@@ -9373,6 +9388,19 @@ async function startSample5Excel(run) {
 // its build, `closing` (which runs only once `start` has returned) has not, and `end` runs it,
 // with a desktop of its own, since the setup's has gone back by then (`run.hostDesktop`).
 let officeTurn = Promise.resolve();
+
+// What an Office setup changes, in the run's journal before each change (lib/shot-journal.mjs),
+// so that a killed run's is put back by the next; dropped once its closing has put it all back.
+// A registration is the run's when it names a temp folder (tbbuild builds there), the setup's work
+// folder or the tool's.
+function noteOffice(run, entry, side = undefined) {
+  (run.journalIds ??= []).push(journal.note(entry, side));
+}
+const officeFolders = (run, ...more) => [...tempRoots(), run.work, TOOL_ROOT, ...more];
+function officeDone(run) {
+  for (const id of run.journalIds ?? []) journal.done(id);
+  run.journalIds = [];
+}
 
 function officeHostSetup(start, prepare, closing) {
   return {
@@ -9392,6 +9420,7 @@ function officeHostSetup(start, prepare, closing) {
       run.hostDesktop = run.lane.desktop;
       run.hostClosed = true;
       await closing(run);
+      officeDone(run);
     },
     async end(run) {
       try {
@@ -9399,6 +9428,19 @@ function officeHostSetup(start, prepare, closing) {
           run.hostDesktop = undefined;
           run.hostClosed = true;
           await closing(run);
+          officeDone(run);
+        } else if (!run.hostClosed) {
+          // no build to unregister, but a failed build may have registered before it failed: what
+          // the journal says is put back now, as the next run would
+          for (const id of (run.journalIds ?? []).toReversed()) {
+            try {
+              const line = journal.undo(id);
+              if (line) say(run.name, line);
+            } catch (e) {
+              complain(run.name, `not put back, left for the next run: ${e.message}`);
+            }
+          }
+          run.journalIds = [];
         }
       } finally {
         run.releaseOffice?.();
@@ -9720,8 +9762,20 @@ async function startSample4Access(run) {
   if ([...run.officeBefore].some((t) => /\\Addins64\\myToolWindowProject\.myAddIn$/i.test(t))) {
     throw new Error("Sample 4 is registered as a VBA editor add-in before the build");
   }
+  noteOffice(run, {
+    kind: "traces",
+    pattern: regexOf(SAMPLE4_TRACES),
+    roots: SAMPLE4_ROOTS,
+    before: [...run.officeBefore],
+  });
   run.vbaBefore = keySnapshot(VBA_SETTINGS);
+  noteOffice(run, { kind: "key", key: VBA_SETTINGS, what: "the VBA editor's settings" }, run.vbaBefore);
   run.classesBefore = sampleRegistry(CLASSES_BUT_LOCAL);
+  noteOffice(
+    run,
+    { kind: "registration", pattern: regexOf(CLASSES_BUT_LOCAL), folders: officeFolders(run) },
+    run.classesBefore,
+  );
   const tree = run.lane.exportSample("Sample 4");
   say(run.name, "building Sample 4 for win64 (registers it for the current user and for the VBA editor)");
   const work = SAMPLE4_FOLDER(run);
@@ -9977,7 +10031,13 @@ async function startSample3Excel(run) {
   run.step = "open";
   if (!findExcel64()) throw new Error("no 64-bit Excel: the pictures of Sample 3 called from Excel need it");
   run.officeBefore = officeTraces(SAMPLE3_TRACES);
+  noteOffice(run, { kind: "traces", pattern: regexOf(SAMPLE3_TRACES), roots: null, before: [...run.officeBefore] });
   run.classesBefore = sampleRegistry(CLASSES_BUT_LOCAL);
+  noteOffice(
+    run,
+    { kind: "registration", pattern: regexOf(CLASSES_BUT_LOCAL), folders: officeFolders(run, SAMPLE3_COPY) },
+    run.classesBefore,
+  );
   // the class itself, not its ProgID: an earlier registration left the key
   // MyTestLibraryProject.MyTestLibrary on this machine (2026-12-08), which restoreLostBlocks writes
   // back if the unregistration removes it. Sample 5 has the same CLSID, and the setups take turns.
@@ -9986,7 +10046,10 @@ async function startSample3Excel(run) {
   if (existsSync(SAMPLE3_COPY))
     throw new Error(`${SAMPLE3_COPY} is there already: another run's, or one not cleaned up`);
   run.vbaBefore = keySnapshot(VBA_SETTINGS);
+  noteOffice(run, { kind: "key", key: VBA_SETTINGS, what: "the VBA editor's settings" }, run.vbaBefore);
   run.securityBefore = keySnapshot(EXCEL_SECURITY);
+  noteOffice(run, { kind: "key", key: EXCEL_SECURITY, what: "Excel's Security key (AccessVBOM)" }, run.securityBefore);
+  noteOffice(run, { kind: "remove", path: SAMPLE3_COPY });
   const tree = run.lane.exportSample("Sample 3");
   say(run.name, "building Sample 3 for win64 (registers its class and type library for the current user)");
   const work = SAMPLE3_FOLDER(run);

@@ -36,7 +36,8 @@ import {
   writeVerdict,
 } from "../scripts/lib/shot-stage.mjs";
 import { hashOf, openManifest } from "../scripts/lib/shot-manifest.mjs";
-import { openJournal, recoverDead, removable, sameSnap } from "../scripts/lib/shot-journal.mjs";
+import { openJournal, recoverDead, regexOf, removable, sameSnap } from "../scripts/lib/shot-journal.mjs";
+import { registrationPlan, registrationRoot } from "../scripts/lib/sample-host.mjs";
 import { fileHolders, holderText } from "../scripts/lib/file-holders.mjs";
 import { changeMap, strengthOf, strengthPicture } from "../scripts/lib/shot-change.mjs";
 import {
@@ -3529,6 +3530,91 @@ describe("what a killed run of shoot_docs leaves, put back by the next (shot-jou
       [path.join(path.parse(temp).root, "Users"), false],
     ])
       assert.equal(removable(p, [temp]), ok, p);
+  });
+
+  // A .reg export's blocks, as sampleRegistry() gives them for one view.
+  const C = "HKEY_CURRENT_USER\\Software\\Classes\\";
+  const reg = (...blocks) => blocks.join("\r\n\r\n");
+  const block = (key, ...lines) => [`[${C}${key}]`, ...lines].join("\r\n");
+  const TEMP_DLL = '@="C:\\\\Users\\\\u\\\\AppData\\\\Local\\\\Temp\\\\tbbuild\\\\3\\\\out\\\\Sample5_win64.dll"';
+  const CLSID = "{EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01}";
+  const LIB = "{11111111-2222-3333-4444-555555555555}";
+  const FOLDERS = ["C:\\Users\\u\\AppData\\Local\\Temp"];
+
+  test("a dead run's registration: the keys it added that name its folders, and what they lead to", () => {
+    const other = block("SomeApp.Thing\\CLSID", '@="{99999999-9999-9999-9999-999999999999}"');
+    const kept = block("MyCOMAddin.MyCOMAddin", '@="was here"');
+    const before = { 64: reg(other, kept), 32: "" };
+    const now = {
+      64: reg(
+        other,
+        block("MyCOMAddin.MyCOMAddin", '@="was here"', '"Added"="by the run"'),
+        block("MyCOMAddin.MyCOMAddin\\CLSID", `@="${CLSID}"`),
+        block(`CLSID\\${CLSID}`, '@="MyCOMAddin"'),
+        block(`CLSID\\${CLSID}\\InprocServer32`, TEMP_DLL),
+        block(`CLSID\\${CLSID}\\TypeLib`, `@="${LIB}"`),
+        block(`TypeLib\\${LIB}`),
+        block(`TypeLib\\${LIB}\\1.0\\0\\win64`, TEMP_DLL),
+        block(`Interface\\{22222222-2222-2222-2222-222222222222}\\TypeLib`, `@="${LIB}"`),
+        // another program's registration, made since, naming a folder that is not the run's
+        block("CLSID\\{33333333-3333-3333-3333-333333333333}\\InprocServer32", '@="C:\\\\Program Files\\\\X\\\\x.dll"'),
+      ),
+      32: "",
+    };
+    const plan = registrationPlan(before, now, FOLDERS);
+    assert.deepEqual(plan["64"].remove.toSorted(), [
+      `HKCU\\Software\\Classes\\CLSID\\${CLSID}`,
+      "HKCU\\Software\\Classes\\Interface\\{22222222-2222-2222-2222-222222222222}",
+      "HKCU\\Software\\Classes\\MyCOMAddin.MyCOMAddin\\CLSID",
+      `HKCU\\Software\\Classes\\TypeLib\\${LIB}`,
+    ]);
+    assert.equal(
+      plan["64"].restore,
+      `${kept}\r\n"Added"=-`,
+      "a key that was there before gets its own block back, and loses the value the run added",
+    );
+    assert.deepEqual(plan["32"], { remove: [], restore: "" });
+  });
+
+  test("a registration that names no folder of the run's is not the run's", () => {
+    const now = { 64: reg(block(`CLSID\\${CLSID}\\InprocServer32`, TEMP_DLL)), 32: "" };
+    const plan = registrationPlan({ 64: "", 32: "" }, now, ["C:\\Users\\u\\AppData\\Local\\Tem"]);
+    assert.deepEqual(plan["64"].remove, [], "a folder is matched whole, not as the start of a name");
+    assert.equal(
+      registrationRoot(`${C}WOW6432Node\\CLSID\\${CLSID}\\InprocServer32`),
+      `${C}WOW6432Node\\CLSID\\${CLSID}`,
+    );
+    assert.equal(registrationRoot(`${C}MyCOMAddin.MyCOMAddin\\CLSID`), `${C}MyCOMAddin.MyCOMAddin`);
+    assert.equal(registrationRoot("HKEY_CURRENT_USER\\Software\\Microsoft\\Office"), null);
+  });
+
+  test("an Office entry waits while another run of the harness is alive, and is kept for later", () => {
+    const dir = scratch();
+    const j = openJournal({ dir, pid: 51 });
+    j.note({ kind: "key", key: "HKCU\\Software\\Microsoft\\VBA", what: "the VBA editor's settings" }, "before");
+    j.note({ kind: "traces", pattern: regexOf(/MyCOMAddin/i), roots: null, before: ["kept"] });
+    const calls = [];
+    const ops = {
+      ...fakeOps(),
+      othersAlive: () => [77],
+      restoreKey: (key, before) => calls.push(["key", key, before]),
+      removeNewTraces: (pattern, before) => {
+        calls.push(["traces", pattern.source, [...before]]);
+        return [];
+      },
+    };
+    const waiting = recoverDead({ dir, self: 52, isAlive: dead, ops });
+    assert.equal(calls.length, 0);
+    assert.equal(waiting.failed.length, 2);
+    assert.match(waiting.failed[0], /process 77/);
+    assert.ok(fs.existsSync(j.file), "the journal is kept");
+    const done = recoverDead({ dir, self: 52, isAlive: dead, ops: { ...ops, othersAlive: () => [] } });
+    assert.deepEqual(calls, [
+      ["traces", "MyCOMAddin", ["kept"]],
+      ["key", "HKCU\\Software\\Microsoft\\VBA", "before"],
+    ]);
+    assert.equal(done.failed.length, 0);
+    assert.deepEqual(fs.readdirSync(dir), [], "the journal and its side file go");
   });
 
   test("entries are put back last first", () => {

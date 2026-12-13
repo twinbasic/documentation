@@ -21,7 +21,7 @@ const TBBUILD = path.join(HERE, "..", "tbbuild.mjs");
 const REGSVR32 = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "regsvr32.exe");
 
 /** The key blocks of a sample's registration: the ProgID's, the control's CLSIDs, interfaces, type library. */
-const OURS = /NewProject|EAEAEAEA/i;
+export const OURS = /NewProject|EAEAEAEA/i;
 
 /**
  * The blocks of a .reg export of HKCU\Software\Classes whose key names match `ours` (Sample 9's
@@ -207,6 +207,134 @@ export function removeNewTraces(pattern, before, roots) {
   }
   for (const key of keys) spawnSync("reg", ["delete", key, "/f", "/reg:64"], { windowsHide: true, stdio: "ignore" });
   return now;
+}
+
+const CLASSES = "HKEY_CURRENT_USER\\Software\\Classes\\";
+// The kinds of key under Classes whose second part names one registration.
+const BY_ID = new Set(["clsid", "typelib", "interface", "appid", "record"]);
+const GUID = /\{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}/gi;
+
+/**
+ * The key a registration's key belongs to, under HKCU\Software\Classes: `CLSID\{...}`,
+ * `TypeLib\{...}`, `Interface\{...}`, `AppID\{...}`, `Record\{...}` (and the same under
+ * WOW6432Node), else its first part, a ProgID. `key` is a key's full name, as a .reg export's
+ * header has it without its brackets. Null for a key outside Classes, or Classes itself.
+ */
+export function registrationRoot(key) {
+  if (!key.toLowerCase().startsWith(CLASSES.toLowerCase())) return null;
+  const parts = key.slice(CLASSES.length).split("\\").filter(Boolean);
+  const wow = parts[0]?.toLowerCase() === "wow6432node" ? 1 : 0;
+  const [kind, id] = parts.slice(wow);
+  if (!kind) return null;
+  const take = BY_ID.has(kind.toLowerCase()) && id ? 2 : 1;
+  return CLASSES + parts.slice(0, wow + take).join("\\");
+}
+
+// A .reg export's text as its blocks, by header (the key's name, without brackets).
+const blocksOf = (text) =>
+  new Map(
+    text
+      .split(/\r?\n\r?\n/)
+      .filter((b) => /^\[/.test(b))
+      .map((b) => [b.split(/\r?\n/)[0].slice(1, -1), b]),
+  );
+
+const under = (key, root) =>
+  key.toLowerCase() === root.toLowerCase() || key.toLowerCase().startsWith(`${root.toLowerCase()}\\`);
+
+/**
+ * What a registration made since `before` that names one of `folders` is, against `now` (both
+ * sampleRegistry() results, of the same pattern): for each view, the keys to delete and the blocks
+ * of `before` to write back. A key added since `before` whose values name a path inside one of
+ * `folders` is the registration's; so is the key it belongs to (registrationRoot), and any key
+ * added or changed since `before` whose values name the GUID of one of those, and the key that
+ * one belongs to, until no more are found. A key it belongs to that was added since is deleted
+ * whole; one that was there before keeps what it had: the keys added under it are deleted, and
+ * its blocks that changed or went are written back. Nothing else is touched, so a key another
+ * program added or changed since is left as it is.
+ *
+ * @returns {{64: {remove: string[], restore: string}, 32: {remove: string[], restore: string}}}
+ */
+export function registrationPlan(before, now, folders) {
+  // a folder as a .reg export writes a path inside it in a string: backslashes doubled, and a
+  // separator after it, so that C:\Temp is not found in C:\Temp2
+  const named = folders.map((f) => `${String(f).replace(/[\\/]+$/, "")}\\`.toLowerCase().replace(/\\/g, "\\\\"));
+  const plan = {};
+  for (const view of ["64", "32"]) {
+    const was = blocksOf(before[view] ?? "");
+    const is = blocksOf(now[view] ?? "");
+    const wasKeys = new Set([...was.keys()].map((k) => k.toLowerCase()));
+    // the keys added or changed since, which alone may be the registration's
+    const moved = [...is].filter(([k, b]) => !wasKeys.has(k.toLowerCase()) || was.get(k) !== b);
+    const roots = new Set();
+    const ids = new Set();
+    const take = (key) => {
+      const root = registrationRoot(key);
+      if (!root || roots.has(root)) return false;
+      roots.add(root);
+      for (const g of root.match(GUID) ?? []) ids.add(g.toLowerCase());
+      return true;
+    };
+    for (const [k, b] of moved) {
+      const text = b.toLowerCase();
+      if (!wasKeys.has(k.toLowerCase()) && named.some((n) => text.includes(n))) take(k);
+    }
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const [k, b] of moved) {
+        const text = b.toLowerCase();
+        if ([...ids].some((g) => text.includes(g)) && take(k)) grew = true;
+      }
+    }
+    const remove = [];
+    const restore = [];
+    for (const root of roots) {
+      if (!wasKeys.has(root.toLowerCase())) {
+        remove.push(`HKCU\\Software\\Classes\\${root.slice(CLASSES.length)}`);
+        continue;
+      }
+      // there before: the topmost keys added under it go, and its blocks that differ come back
+      const added = [...is.keys()].filter((k) => under(k, root) && !wasKeys.has(k.toLowerCase()));
+      for (const k of added) {
+        const parent = k.slice(0, k.lastIndexOf("\\"));
+        if (!added.includes(parent)) remove.push(`HKCU\\Software\\Classes\\${k.slice(CLASSES.length)}`);
+      }
+      for (const [k, b] of was) {
+        if (!under(k, root) || is.get(k) === b) continue;
+        // an import adds values and never removes one: a value the key has gained is deleted
+        const kept = new Set(valueNames(b));
+        const gained = is.has(k) ? valueNames(is.get(k)).filter((n) => !kept.has(n)) : [];
+        restore.push(gained.length ? `${b}\r\n${gained.map((n) => `${n}=-`).join("\r\n")}` : b);
+      }
+    }
+    plan[view] = { remove, restore: restore.join("\r\n\r\n") };
+  }
+  return plan;
+}
+
+/**
+ * Removes from HKCU\Software\Classes, in both views, what a registration made since `before`
+ * (a sampleRegistry(pattern) result) that names a path inside one of `folders`, as
+ * registrationPlan says, for a run that was killed before it could unregister: its built file
+ * may be gone, so regsvr32 /u is no answer. Returns the keys deleted and written back.
+ */
+export function removeAddedRegistration(before, { pattern, folders }) {
+  const plan = registrationPlan(before, sampleRegistry(pattern), folders);
+  const done = [];
+  for (const view of ["64", "32"]) {
+    for (const key of plan[view].remove) {
+      spawnSync("reg", ["delete", key, "/f", `/reg:${view}`], { windowsHide: true, stdio: "ignore" });
+      done.push(`${view}-bit deleted ${key}`);
+    }
+  }
+  const restore = { 64: plan["64"].restore, 32: plan["32"].restore };
+  if (restore["64"] || restore["32"]) {
+    restoreRegistry(restore);
+    for (const view of ["64", "32"])
+      for (const b of restore[view] ? restore[view].split(/\r?\n\r?\n/) : [])
+        done.push(`${view}-bit written back ${b.split(/\r?\n/)[0]}`);
+  }
+  return done;
 }
 
 /**

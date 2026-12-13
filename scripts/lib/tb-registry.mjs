@@ -663,6 +663,27 @@ export function startTidy({
 }
 
 /**
+ * The pids of the runs of any tool whose IDEs may be writing to the registry now: those whose
+ * record (startTidy) is unfinished and whose process is alive, this process's left out. A
+ * failure to read the records counts as a run alive, -1, since then nobody can tell.
+ */
+export function othersAlive({ root = IDE_SETTINGS_KEY, keys = ASSOCIATION_KEYS } = {}) {
+  try {
+    const dir = stateDir(root, keys);
+    if (!existsSync(dir)) return [];
+    return [
+      ...new Set(
+        readRecords(dir)
+          .filter((r) => r.live && r.pid !== process.pid)
+          .map((r) => r.pid),
+      ),
+    ];
+  } catch {
+    return [-1];
+  }
+}
+
+/**
  * Put the registry back as startTidy found it, for this run and for every run
  * that ended while this one was running -- or, while another run is still
  * running, leave that to the last of them. Call it only once every IDE of the

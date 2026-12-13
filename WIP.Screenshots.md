@@ -318,7 +318,20 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   written back only when they hold nothing or what the run last left in them, recorded after
   each job that loads an add-in; owner: "Restore only when empty", the `left` record making
   that work for a run whose add-in wrote settings) and `remove` (the run's own folders; refused
-  outside a checkout's `.claude\tbshots` and outside a temp folder). Why it exists: under Drover
+  outside a checkout's `.claude\tbshots` and outside a temp folder). The Office setups add
+  `traces` (Office's own entries about the add-in, `removeNewTraces`), `key` (the VBA editor's
+  settings, and Excel's Security key, whose `AccessVBOM` the Sample 3 setup turns on) and
+  `registration`: a killed run's built DLL is gone with its folder, so `regsvr32 /u` cannot undo
+  it; `registrationPlan` (`scripts/lib/sample-host.mjs`) deletes instead the keys added since the
+  setup's snapshot whose values name a temp folder, the setup's work folder or the tool's (`tbbuild`
+  builds in a temp folder), the registration key each belongs to, and whatever added or changed
+  key names one of their GUIDs, and writes back a key that was there before. These wait while any
+  other run of the harness is alive (`othersAlive`, `tb-registry.mjs`), since one may be
+  registering a sample of its own into its temp folder. The classes snapshot (about 4.6 MB) goes
+  in a side file beside the journal. A setup whose start failed after `tbbuild` began puts its
+  entries back at once (`journal.undo`). Tried 2026-12-13 on a scratch registration (a ProgID and
+  a CLSID whose server was in TEMP): both keys went, and the export matched the one before. Not
+  tried: a killed run of an Office setup itself. Why it exists: under Drover
   a kill is an ordinary end (a unit's wall limit, a lost Warden), and the end-of-run restores do
   not run then. Tried 2026-12-13 by killing a `global-search` run with its IDE up: `--recover`
   put the add-in's key back, and the tidy pointed the association, which the run's IDE copy had

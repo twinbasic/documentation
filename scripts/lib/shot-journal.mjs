@@ -20,16 +20,29 @@
 //
 // Only a run with no other run of the tool alive puts back a dead run's journal: a live run has
 // emptied the same keys, and putting the user's settings back under it would change its pictures.
+//
+// The Office setups (the samples hosted in Excel and Access) add four kinds: Office's own entries
+// about an add-in, a key put back whole (the VBA editor's settings, Excel's AccessVBOM, which a
+// setup turns on for its run), and a sample's COM registration, which a killed run cannot undo by
+// regsvr32 /u, its built file being gone: what it added that names a temp folder or the run's own
+// folders is removed instead (registrationPlan, sample-host.mjs). Those wait while any other run
+// of the harness is alive, which may be registering a sample of its own.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { removeAddedRegistration, removeNewTraces, restoreKey } from "./sample-host.mjs";
 import { TOOL_ROOT } from "./shot-root.mjs";
-import { alive, homeTemp, restoreKeys, snapshotKeys, tempRoots } from "./tb-registry.mjs";
+import { alive, homeTemp, othersAlive, restoreKeys, snapshotKeys, tempRoots } from "./tb-registry.mjs";
 
 /** The folder the journals are in. */
 export const journalDir = () => path.join(homeTemp(), "tbshoot-docs-journal");
 
 const fileOf = (dir, pid) => path.join(dir, `${pid}.json`);
+// What an entry holds that is too large to write again with every change of the journal (the
+// whole of HKCU\Software\Classes is megabytes), in a file of its own beside it.
+const sideOf = (pid, id) => `${pid}.${id}.side.json`;
+const sidesOf = (dir, pid) =>
+  existsSync(dir) ? readdirSync(dir).filter((n) => n.startsWith(`${pid}.`) && n.endsWith(".side.json")) : [];
 
 // Written whole and renamed into place, so that a run killed while it writes leaves the journal
 // before or after, never half of it.
@@ -40,10 +53,11 @@ function save(file, journal) {
 }
 
 /**
- * Starts this run's journal, in `dir`. Returns `{file, note(entry), update(id, fields), done(id),
- * close()}`: `note` writes an entry and returns its id, `update` changes an entry's fields,
- * `done` drops an entry the run has put back itself, and `close` removes the journal when it
- * holds no entry, else leaves it for the next run.
+ * Starts this run's journal, in `dir`. Returns `{file, note(entry, side), update(id, fields),
+ * done(id), close()}`: `note` writes an entry and returns its id, with `side`, if given, written
+ * to a file of its own that the entry names (the large part of what it puts back); `update`
+ * changes an entry's fields, `done` drops an entry the run has put back itself, and `close`
+ * removes the journal when it holds no entry, else leaves it for the next run.
  */
 export function openJournal({ dir = journalDir(), pid = process.pid, started = Date.now() } = {}) {
   mkdirSync(dir, { recursive: true });
@@ -52,9 +66,14 @@ export function openJournal({ dir = journalDir(), pid = process.pid, started = D
   save(file, journal);
   return {
     file,
-    note(entry) {
+    note(entry, side = undefined) {
       const id = journal.next++;
-      journal.entries.push({ id, ...entry });
+      const record = { id, ...entry };
+      if (side !== undefined) {
+        record.side = sideOf(pid, id);
+        save(path.join(dir, record.side), side);
+      }
+      journal.entries.push(record);
       save(file, journal);
       return id;
     },
@@ -65,12 +84,26 @@ export function openJournal({ dir = journalDir(), pid = process.pid, started = D
       save(file, journal);
     },
     done(id) {
-      const before = journal.entries.length;
-      journal.entries = journal.entries.filter((e) => e.id !== id);
-      if (journal.entries.length !== before) save(file, journal);
+      const entry = journal.entries.find((e) => e.id === id);
+      if (!entry) return;
+      journal.entries = journal.entries.filter((e) => e !== entry);
+      save(file, journal);
+      if (entry.side) rmSync(path.join(dir, entry.side), { force: true });
+    },
+    // puts back what the entry says now, as the next run would (putBack), and drops it; throws,
+    // keeping it, when that fails
+    undo(id, ops = REAL) {
+      const entry = journal.entries.find((e) => e.id === id);
+      if (!entry) return null;
+      const side = entry.side ? JSON.parse(readFileSync(path.join(dir, entry.side), "utf8")) : undefined;
+      const line = putBack(entry, ops, side);
+      this.done(id);
+      return line;
     },
     close() {
-      if (!journal.entries.length) rmSync(file, { force: true });
+      if (journal.entries.length) return;
+      rmSync(file, { force: true });
+      for (const name of sidesOf(dir, pid)) rmSync(path.join(dir, name), { force: true });
     },
     get entries() {
       return journal.entries;
@@ -125,17 +158,53 @@ export const REAL = {
   exists: existsSync,
   remove: (p) => rmSync(p, { recursive: true, force: true }),
   removable: (p) => removable(p),
+  othersAlive: () => othersAlive(),
+  removeNewTraces,
+  restoreKey,
+  removeAddedRegistration,
 };
+
+/** A RegExp as an entry keeps it, and back. */
+export const regexOf = (r) => ({ source: r.source, flags: r.flags });
+const regex = (r) => new RegExp(r.source, r.flags);
+
+// The kinds that put back what an Office setup changed (shoot_docs.mjs, the samples hosted in
+// Office): only while no other run of any tool is alive, since one may be registering a sample
+// into its own temp folder, which a registration entry would take for the dead run's.
+const OFFICE = new Set(["traces", "key", "registration"]);
 
 /**
  * Puts back what one entry of a dead run's journal says, and returns a line that says what was
- * done; throws when it could not be put back.
+ * done; throws when it could not be put back. `side` is what the entry's side file holds.
  *
- *   settings  {snapshot, left}: each key of `snapshot` (snapshotKeys's) written back when it holds
- *             nothing, or what the run left (`left`, a snapshot of the same keys); else left as is
- *   remove    {path}: the folder removed, when it is one a run may remove
+ *   settings      {snapshot, left}: each key of `snapshot` (snapshotKeys's) written back when it
+ *                 holds nothing, or what the run left (`left`, a snapshot of the same keys); else
+ *                 left as is
+ *   remove        {path}: the folder removed, when it is one a run may remove
+ *   traces        {pattern, roots, before}: what officeTraces finds now and did not before, deleted
+ *   key           {key, what}, side the key's .reg export before: the key put back as it was
+ *   registration  {pattern, folders}, side a sampleRegistry(pattern) before: what a registration
+ *                 made since that names one of `folders` removed (removeAddedRegistration)
  */
-export function putBack(entry, ops = REAL) {
+export function putBack(entry, ops = REAL, side = undefined) {
+  if (OFFICE.has(entry.kind)) {
+    const busy = ops.othersAlive();
+    if (busy.length)
+      throw new Error(`left for later: other runs of the harness are alive (process ${busy.join(", ")})`);
+  }
+  if (entry.kind === "traces") {
+    const removed = ops.removeNewTraces(regex(entry.pattern), new Set(entry.before), entry.roots ?? undefined);
+    return `Office's entries naming ${entry.pattern.source}: ${removed.length ? `deleted ${removed.join("; ")}` : "none left"}`;
+  }
+  if (entry.kind === "key") {
+    if (side === undefined) throw new Error(`${entry.key}: its side file is missing`);
+    return `${entry.what ?? entry.key}: ${ops.restoreKey(entry.key, side) ? "put back" : "as it was"}`;
+  }
+  if (entry.kind === "registration") {
+    if (side === undefined) throw new Error("a registration's side file is missing");
+    const done = ops.removeAddedRegistration(side, { pattern: regex(entry.pattern), folders: entry.folders });
+    return `the sample's registration: ${done.length ? done.join("; ") : "nothing left"}`;
+  }
   if (entry.kind === "settings") {
     const said = [];
     for (const key of entry.snapshot) {
@@ -189,14 +258,19 @@ export function recoverDead({ dir = journalDir(), self = process.pid, isAlive = 
     const kept = [];
     for (const entry of [...journal.entries].reverse()) {
       try {
-        lines.push(putBack(entry, ops));
+        const side = entry.side ? JSON.parse(readFileSync(path.join(dir, entry.side), "utf8")) : undefined;
+        lines.push(putBack(entry, ops, side));
+        if (entry.side) rmSync(path.join(dir, entry.side), { force: true });
       } catch (e) {
         kept.unshift(entry);
         result.failed.push(`run ${journal.pid}: ${e.message}`);
       }
     }
     if (kept.length) save(file, { ...journal, entries: kept });
-    else rmSync(file, { force: true });
+    else {
+      rmSync(file, { force: true });
+      for (const name of sidesOf(dir, journal.pid)) rmSync(path.join(dir, name), { force: true });
+    }
     result.recovered.push({ pid: journal.pid, lines });
   }
   return result;
