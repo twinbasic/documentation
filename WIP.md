@@ -338,7 +338,7 @@ runner that runs a *job file* under it. A test program takes part by speaking **
 flag of its own. Its repository is `D:\OCP\wc\test-resources`, closed source; it is reached only on
 the owner's machine.
 
-- **`modules/Warden` is a plain clone at a release tag, `spec-0.19.1` now**, and git ignores it,
+- **`modules/Warden` is a plain clone at a release tag, `spec-0.20.0` now**, and git ignores it,
   since this repository is public. It is not a submodule. **Moving it to another tag is the
   owner's word**, and nothing in it is edited from here: a fault or a wish goes to the Lanes
   session (its name in `ListAgents`, "Test resource allocation" when this was written), which
@@ -357,11 +357,15 @@ the owner's machine.
   `python -m drover try -- <command>` drives one program over Droverish; `python -m drover
   status` says what Warden is doing. A run's `result.json`, `lanes.log` and process logs go beside
   its stage, never into the repository.
-- **The clone must be at `spec-0.19.1` or later** for a run through Drover to be stopped: in
-  0.19.0 Drover's output to a pipe came in blocks, so its `--echo` lines arrived late and a `stop`
-  sent on one acted too late. **What a process prints while it leaves** (after Drover closed its
-  stdin) is not taken, in the echo or the logs, so a run ended at once says nothing of its
-  clean-up; its journal is the record. Keeping it is a wish the Lanes session is looking at.
+- **The clone must be at `spec-0.20.0` or later.** Before 0.19.1 Drover's output to a pipe came in
+  blocks, so a `stop` sent on seeing a line acted too late; before 0.20.0 what a process printed
+  while it left (a run ended at once) reached neither the echo nor its log, so its summary and its
+  clean-up lines were lost. Since 0.20.0 they come through, tagged with the process. Tried
+  2026-12-13: a run ended at once said "the registry and the GlobalSearchAddIn settings are as
+  they were found" and sent its own summary.
+- **A run can be stopped from any terminal:** `python -m drover stop J-<n>` (graceful; `--now`, or a
+  second one, at once), with the job's number from `python -m drover status`, under a Warden of
+  0.20.0 or later. It is taken as the stand-in's `stop` is.
 - **A routine run takes neither `--width` nor `--alone`**, and no session starts, stops or
   configures a Warden. A run that finds none starts one, and one that finds an idle older one
   replaces it: that is Drover's, and expected.

@@ -8,10 +8,10 @@
 //   * each `stop` line on this one's stdin goes to Drover's: the first stops the job gracefully,
 //     the second ends it at once, each process given its `leave` (sections 10 and 6h);
 //   * a job stopped leaves pictures the inner process never reports: those of units never started,
-//     of which it knows nothing, and, when the job was ended at once, those of the units it cut
-//     short, since Drover takes nothing a process says while it leaves. Each is reported `skipped`
-//     here, as a run that is not under Drover reports it, and the run's summary is held back until
-//     then and marked stopped; one ended at once has none of its own, and gets one saying so.
+//     of which it knows nothing. Each is reported `skipped` here, as a run that is not under Drover
+//     reports it, and the run's summary is held back until then and marked stopped. Before Drover
+//     0.20.0 what a process said while it left (a job ended at once) was not taken, its summary
+//     included: then every picture with no verdict is skipped here, and a summary made that says so.
 //   * Drover's output arrives line by line since its release 0.19.1; on 0.19.0 it came in blocks,
 //     and a `stop` sent on a line that arrived late acted too late.
 //
