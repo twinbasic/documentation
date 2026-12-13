@@ -30,7 +30,7 @@ Reference values for system palette entries --- the colours the user has chosen 
 | **vbButtonFace**{: #vbButtonFace } | &H8000000F | Button face. |
 | **vb3DFace**{: #vb3DFace } | &H8000000F | Same as **vbButtonFace**. |
 | **vbButtonShadow**{: #vbButtonShadow } | &H80000010 | Button shadow (the shaded edge). |
-| **vb3Dshadow**{: #vb3Dshadow } | &H80000010 | Same as **vbButtonShadow**. |
+| **vb3DShadow**{: #vb3DShadow } | &H80000010 | Same as **vbButtonShadow**. |
 | **vbGrayText**{: #vbGrayText } | &H80000011 | Disabled (grayed) text. |
 | **vbButtonText**{: #vbButtonText } | &H80000012 | Button text. |
 | **vbInactiveCaptionText**{: #vbInactiveCaptionText } | &H80000013 | Inactive window's title-bar text. |

@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VB",
   "project": "VB",
-  "version": "beta-x-1055",
+  "version": "beta-x-1060",
   "types": [
     {
       "name": "ActiveXControlExtender",
@@ -2369,7 +2369,7 @@
         {"name":"Connect","kind":"field","vis":"public","signature":"Public Connect As String = \"Access 2000;\""},
         {"name":"ConnectRecordset","kind":"sub","vis":"protected","signature":"Protected Sub ConnectRecordset(ByVal EarlyRepositionEvent As Boolean)"},
         {"name":"DataSourceAddDataSourceListener","kind":"sub","vis":"protected","signature":"Protected Sub DataSourceAddDataSourceListener(ByVal pDSL As DataSourceListener) Implements DataSource.addDataSourceListener"},
-        {"name":"DataSourceGetDataMember","kind":"function","vis":"protected","signature":"Protected Function DataSourceGetDataMember(ByVal bstrDM As String, riid As GUID) As stdole.IUnknown Implements DataSource.getDataMember","returnType":"stdole.IUnknown"},
+        {"name":"DataSourceGetDataMember","kind":"function","vis":"protected","signature":"Protected Function DataSourceGetDataMember(ByVal bstrDM As String, riid As GUID2) As stdole.IUnknown Implements DataSource.getDataMember","returnType":"stdole.IUnknown"},
         {"name":"DataSourceGetDataMemberCount","kind":"function","vis":"protected","signature":"Protected Function DataSourceGetDataMemberCount() As Long Implements DataSource.getDataMemberCount","returnType":"Long"},
         {"name":"DataSourceGetDataMemberName","kind":"function","vis":"protected","signature":"Protected Function DataSourceGetDataMemberName(ByVal lIndex As Long) As String Implements DataSource.getDataMemberName","returnType":"String"},
         {"name":"DataSourceRemoveDataSourceListener","kind":"sub","vis":"protected","signature":"Protected Sub DataSourceRemoveDataSourceListener(ByVal pDSL As DataSourceListener) Implements DataSource.removeDataSourceListener"},
@@ -2884,7 +2884,7 @@
       "attrs": [{"name":"InterfaceId","args":"\"7C0FFAB3-CD84-11D0-949A-00A0C91110ED\""},{"name":"OleAutomation","args":"False"}],
       "members": [
         {"name":"addDataSourceListener","kind":"sub","vis":"public","signature":"Sub addDataSourceListener(ByVal pDSL As DataSourceListener)"},
-        {"name":"getDataMember","kind":"function","vis":"public","signature":"Function getDataMember(ByVal bstrDM As String, ByRef riid As GUID) As stdole.IUnknown","returnType":"stdole.IUnknown"},
+        {"name":"getDataMember","kind":"function","vis":"public","signature":"Function getDataMember(ByVal bstrDM As String, ByRef riid As GUID2) As stdole.IUnknown","returnType":"stdole.IUnknown"},
         {"name":"getDataMemberCount","kind":"function","vis":"public","signature":"Function getDataMemberCount() As Long","returnType":"Long"},
         {"name":"getDataMemberName","kind":"function","vis":"public","signature":"Function getDataMemberName(ByVal lIndex As Long) As String","returnType":"String"},
         {"name":"removeDataSourceListener","kind":"sub","vis":"public","signature":"Sub removeDataSourceListener(ByVal pDSL As DataSourceListener)"}
@@ -6501,7 +6501,7 @@
       "extends": "stdole.IUnknown",
       "attrs": [{"name":"InterfaceId","args":"\"0000010c-0000-0000-C000-000000000046\""}],
       "members": [
-        {"name":"GetClassID","kind":"sub","vis":"public","signature":"Sub GetClassID(ByRef pClassID As GUID)"}
+        {"name":"GetClassID","kind":"sub","vis":"public","signature":"Sub GetClassID(ByRef pClassID As GUID2)"}
       ]
     },
     {
@@ -6905,7 +6905,7 @@
       "members": [
         {"name":"Clone","kind":"sub","vis":"public","signature":"Sub Clone(ByRef ppstm As IStream)"},
         {"name":"Commit","kind":"sub","vis":"public","signature":"Sub Commit(ByVal grfCommitFlags As Long)"},
-        {"name":"CopyTo","kind":"sub","vis":"public","signature":"Sub CopyTo(ByVal pstm As IStream, ByVal cb As Long, ByRef pcbRead As LongLong, ByRef pcbWritten As LongLong)"},
+        {"name":"CopyTo","kind":"sub","vis":"public","signature":"Sub CopyTo(ByVal pstm As IStream, ByVal cb As LongLong, ByRef pcbRead As LongLong, ByRef pcbWritten As LongLong)"},
         {"name":"LockRegion","kind":"sub","vis":"public","signature":"Sub LockRegion(ByVal libOffset As LongLong, ByVal cb As LongLong, ByVal dwLockType As Long)"},
         {"name":"Revert","kind":"sub","vis":"public","signature":"Sub Revert()"},
         {"name":"Seek","kind":"sub","vis":"public","signature":"Sub Seek(ByVal dlibMove As LongLong, ByVal dwOrigin As Long, ByRef plibNewPosition As LongLong)"},
@@ -7311,7 +7311,7 @@
         {"name":"FontChanged","kind":"sub","vis":"public","signature":"Sub FontChanged()","attrs":[{"name":"AllowUnpopulatedVtableEntry"}]},
         {"name":"GetCaption","kind":"sub","vis":"public","signature":"Sub GetCaption(ByRef out As String)","attrs":[{"name":"AllowUnpopulatedVtableEntry"}]},
         {"name":"GetColors","kind":"sub","vis":"public","signature":"Sub GetColors(ByVal hdc As HDC, ByRef out As LongPtr, ByVal ControlType As Long)","attrs":[{"name":"AllowUnpopulatedVtableEntry"}]},
-        {"name":"GetOpaqueRegion","kind":"sub","vis":"public","signature":"Sub GetOpaqueRegion(ByRef out As LongPtr)","attrs":[{"name":"AllowUnpopulatedVtableEntry"}]},
+        {"name":"GetOpaqueRegion","kind":"sub","vis":"public","signature":"Sub GetOpaqueRegion(ByRef out As LongPtr, ByRef outNeedsTransparentRendering As Boolean)","attrs":[{"name":"AllowUnpopulatedVtableEntry"}]},
         {"name":"InvokeCancel","kind":"sub","vis":"public","signature":"Sub InvokeCancel()","attrs":[{"name":"AllowUnpopulatedVtableEntry"}]},
         {"name":"InvokeDefault","kind":"sub","vis":"public","signature":"Sub InvokeDefault(ByRef Handled As Boolean)","attrs":[{"name":"AllowUnpopulatedVtableEntry"}]},
         {"name":"InvokeMnemonic","kind":"sub","vis":"public","signature":"Sub InvokeMnemonic(ByVal IsUnique As Boolean, ByRef Handled As Boolean)","attrs":[{"name":"AllowUnpopulatedVtableEntry"}]},
@@ -7500,7 +7500,7 @@
         {"name":"HandleMouseDown","kind":"sub","vis":"protected","cond":"FEATURE_OLEDRAGDROP","signature":"Protected Sub HandleMouseDown(ByVal Button As VBRUN.MouseButtonConstants, ByVal ShiftState As VBRUN.ShiftConstants, ByVal X As Single, ByVal Y As Single) Implements IWindowElementEventsCommon.MouseDown"},
         {"name":"HandlePaint","kind":"sub","vis":"protected","signature":"Protected Sub HandlePaint(ByRef Handled As Boolean) Implements IWindowElementEventsCommon.Paint"},
         {"name":"HandleResizeWindowless","kind":"sub","vis":"protected","signature":"Protected Sub HandleResizeWindowless(ByVal oldLeft As Long, ByVal oldTop As Long, ByVal oldWidth As Long, ByVal oldHeight As Long, ByVal newLeft As Long, ByVal newTop As Long, ByVal newWidth As Long, ByVal newHeight As Long) Implements IWindowElementEventsCommon.ResizeWindowless"},
-        {"name":"HandlesGetOpaqueRegion","kind":"sub","vis":"protected","signature":"Protected Sub HandlesGetOpaqueRegion(out As LongPtr) Implements IWindowElementEventsCommon.GetOpaqueRegion"},
+        {"name":"HandlesGetOpaqueRegion","kind":"sub","vis":"protected","signature":"Protected Sub HandlesGetOpaqueRegion(out As LongPtr, ByRef outNeedsTransparentRendering As Boolean) Implements IWindowElementEventsCommon.GetOpaqueRegion"},
         {"name":"HasRendered","kind":"field","vis":"protected","signature":"Protected HasRendered As Boolean"},
         {"name":"InitOleDragDropHelper","kind":"sub","vis":"protected","cond":"FEATURE_OLEDRAGDROP","signature":"Protected Sub InitOleDragDropHelper()"},
         {"name":"InitPicture","kind":"sub","vis":"protected","signature":"Protected Sub InitPicture()"},
@@ -7738,7 +7738,7 @@
         {"name":"HandleDPIChange","kind":"sub","vis":"protected","signature":"Protected Sub HandleDPIChange(ByVal newDPI As Long) Implements IWindowElementEventsCommon.DPIChange"},
         {"name":"HandleDestroy","kind":"sub","vis":"protected","signature":"Protected Sub HandleDestroy() Implements IWindowsControl.Destroy"},
         {"name":"HandleGetCaption","kind":"sub","vis":"protected","signature":"Protected Sub HandleGetCaption(out As String) Implements IWindowElementEventsCommon.GetCaption"},
-        {"name":"HandleGetOpaqueRegion","kind":"sub","vis":"protected","signature":"Protected Sub HandleGetOpaqueRegion(out As LongPtr) Implements IWindowElementEventsCommon.GetOpaqueRegion"},
+        {"name":"HandleGetOpaqueRegion","kind":"sub","vis":"protected","signature":"Protected Sub HandleGetOpaqueRegion(out As LongPtr, ByRef outNeedsTransparentRendering As Boolean) Implements IWindowElementEventsCommon.GetOpaqueRegion"},
         {"name":"HandleInitialize","kind":"sub","vis":"protected","signature":"Protected Sub HandleInitialize(ByVal ControlContext As ControlContext) Implements IWindowsControl.Initialize"},
         {"name":"HandleInvokeMnemonic","kind":"sub","vis":"protected","signature":"Protected Sub HandleInvokeMnemonic(ByVal IsUnique As Boolean, ByRef Handled As Boolean) Implements IWindowElementEventsCommon.InvokeMnemonic"},
         {"name":"HandlePaint","kind":"sub","vis":"protected","signature":"Protected Sub HandlePaint(ByRef Handled As Boolean) Implements IWindowElementEventsCommon.Paint"},
@@ -8810,7 +8810,14 @@
         {"name":"AtomIdx_ThunderUpDown"},
         {"name":"AtomIdx_VBBubbleRT6"},
         {"name":"AtomIdx_ThunderFusion"},
-        {"name":"AtomIdx_ThunderCefBrowser"}
+        {"name":"AtomIdx_ThunderCefBrowser"},
+        {"name":"AtomIdx_ThunderCoolBar"},
+        {"name":"AtomIdx_ThunderAnimation"},
+        {"name":"AtomIdx_ThunderFlatScrollBar"},
+        {"name":"AtomIdx_ThunderImageCombo"},
+        {"name":"AtomIdx_ThunderStatusBar"},
+        {"name":"AtomIdx_ThunderTabStrip"},
+        {"name":"AtomIdx_ThunderToolbar"}
       ]
     },
     {
@@ -10350,7 +10357,7 @@
         {"name":"ForeColorChanged","kind":"sub","vis":"protected","signature":"Protected Sub ForeColorChanged(ByVal OldValue As OLE_COLOR) Handles ForeColor.OnPropertyLet"},
         {"name":"HandleCreate","kind":"sub","vis":"protected","signature":"Protected Sub HandleCreate() Implements IWindowElementEventsCommon.Create"},
         {"name":"HandleDestroy","kind":"sub","vis":"protected","signature":"Protected Sub HandleDestroy() Implements IWindowsControl.Destroy"},
-        {"name":"HandleGetOpaqueRegion","kind":"sub","vis":"protected","signature":"Protected Sub HandleGetOpaqueRegion(out As LongPtr) Implements IWindowElementEventsCommon.GetOpaqueRegion"},
+        {"name":"HandleGetOpaqueRegion","kind":"sub","vis":"protected","signature":"Protected Sub HandleGetOpaqueRegion(out As LongPtr, ByRef outNeedsTransparentRendering As Boolean) Implements IWindowElementEventsCommon.GetOpaqueRegion"},
         {"name":"HandleInitialize","kind":"sub","vis":"protected","signature":"Protected Sub HandleInitialize(ByVal ControlContext As ControlContext) Implements IWindowsControl.Initialize"},
         {"name":"HandleMouseDown","kind":"sub","vis":"protected","cond":"FEATURE_OLEDRAGDROP","signature":"Protected Sub HandleMouseDown(ByVal Button As VBRUN.MouseButtonConstants, ByVal ShiftState As VBRUN.ShiftConstants, ByVal X As Single, ByVal Y As Single) Implements IWindowElementEventsCommon.MouseDown"},
         {"name":"HandlePaint","kind":"sub","vis":"protected","signature":"Protected Sub HandlePaint(ByRef Handled As Boolean) Implements IWindowElementEventsCommon.Paint"},
@@ -11133,7 +11140,7 @@
         {"name":"RuntimeUIChangeToUserControlMode","kind":"sub","vis":"public","declare":true,"signature":"Public DeclareWide PtrSafe Sub RuntimeUIChangeToUserControlMode Lib \"<runtimeui>\" Alias \"#31\" (ByVal Me As WindowElement)","lib":"<runtimeui>","entry":"#31","wide":true,"params":["ByVal Me As WindowElement"],"attrs":[{"name":"DLLStackCheck","args":"False"},{"name":"UseGetLastError","args":"False"},{"name":"PreserveSig","args":"True"},{"name":"SimplerByVals","args":"True"}]},
         {"name":"RuntimeUIControlHasBeenDisabled","kind":"sub","vis":"public","declare":true,"signature":"Public DeclareWide PtrSafe Sub RuntimeUIControlHasBeenDisabled Lib \"<runtimeui>\" Alias \"#48\" (ByVal Me As WindowElement)","lib":"<runtimeui>","entry":"#48","wide":true,"params":["ByVal Me As WindowElement"],"attrs":[{"name":"DLLStackCheck","args":"False"},{"name":"UseGetLastError","args":"False"},{"name":"PreserveSig","args":"True"},{"name":"SimplerByVals","args":"True"}]},
         {"name":"RuntimeUICreateControlsEnumerator","kind":"function","vis":"public","declare":true,"signature":"Public DeclareWide PtrSafe Function RuntimeUICreateControlsEnumerator Lib \"<runtimeui>\" Alias \"#17\" (ByVal Me As WindowElement, ByVal dwOleContF As Long, ByVal dwWhich As Long) As stdole.IUnknown","lib":"<runtimeui>","entry":"#17","wide":true,"params":["ByVal Me As WindowElement","ByVal dwOleContF As Long","ByVal dwWhich As Long"],"returnType":"stdole.IUnknown","attrs":[{"name":"DLLStackCheck","args":"False"},{"name":"UseGetLastError","args":"False"},{"name":"PreserveSig","args":"True"},{"name":"SimplerByVals","args":"True"}]},
-        {"name":"RuntimeUICreateExcludedClipRegion","kind":"function","vis":"public","declare":true,"signature":"Public DeclareWide PtrSafe Function RuntimeUICreateExcludedClipRegion Lib \"<runtimeui>\" Alias \"#20\" (ByVal Me As WindowElement) As LongPtr","lib":"<runtimeui>","entry":"#20","wide":true,"params":["ByVal Me As WindowElement"],"returnType":"LongPtr","attrs":[{"name":"DLLStackCheck","args":"False"},{"name":"UseGetLastError","args":"False"},{"name":"PreserveSig","args":"True"},{"name":"SimplerByVals","args":"True"}]},
+        {"name":"RuntimeUICreateExcludedClipRegion","kind":"function","vis":"public","declare":true,"signature":"Public DeclareWide PtrSafe Function RuntimeUICreateExcludedClipRegion Lib \"<runtimeui>\" Alias \"#20\" (ByVal Me As WindowElement, ByRef outNeedsTransparentRendering As Boolean) As LongPtr","lib":"<runtimeui>","entry":"#20","wide":true,"params":["ByVal Me As WindowElement","ByRef outNeedsTransparentRendering As Boolean"],"returnType":"LongPtr","attrs":[{"name":"DLLStackCheck","args":"False"},{"name":"UseGetLastError","args":"False"},{"name":"PreserveSig","args":"True"},{"name":"SimplerByVals","args":"True"}]},
         {"name":"RuntimeUIDeactivateEnd","kind":"sub","vis":"public","declare":true,"signature":"Public DeclareWide PtrSafe Sub RuntimeUIDeactivateEnd Lib \"<runtimeui>\" Alias \"#37\" (ByVal Me As WindowElement)","lib":"<runtimeui>","entry":"#37","wide":true,"params":["ByVal Me As WindowElement"],"attrs":[{"name":"DLLStackCheck","args":"False"},{"name":"UseGetLastError","args":"False"},{"name":"PreserveSig","args":"True"},{"name":"SimplerByVals","args":"True"}]},
         {"name":"RuntimeUIDeactivateStart","kind":"sub","vis":"public","declare":true,"signature":"Public DeclareWide PtrSafe Sub RuntimeUIDeactivateStart Lib \"<runtimeui>\" Alias \"#36\" (ByVal Me As WindowElement)","lib":"<runtimeui>","entry":"#36","wide":true,"params":["ByVal Me As WindowElement"],"attrs":[{"name":"DLLStackCheck","args":"False"},{"name":"UseGetLastError","args":"False"},{"name":"PreserveSig","args":"True"},{"name":"SimplerByVals","args":"True"}]},
         {"name":"RuntimeUIDestroyHandle","kind":"sub","vis":"public","declare":true,"signature":"Public DeclareWide PtrSafe Sub RuntimeUIDestroyHandle Lib \"<runtimeui>\" Alias \"#34\" (ByVal Me As WindowElement)","lib":"<runtimeui>","entry":"#34","wide":true,"params":["ByVal Me As WindowElement"],"attrs":[{"name":"DLLStackCheck","args":"False"},{"name":"UseGetLastError","args":"False"},{"name":"PreserveSig","args":"True"},{"name":"SimplerByVals","args":"True"}]},
@@ -12528,7 +12535,7 @@
         {"name":"IOleObjectSetMoniker","kind":"sub","vis":"protected","signature":"Protected Sub IOleObjectSetMoniker(ByVal dwWhichMoniker As Long, ByVal pmk As VBRUN.tbInternal_IMoniker) Implements IOleObject.SetMoniker"},
         {"name":"IOleObjectUnadvise","kind":"sub","vis":"protected","signature":"Protected Sub IOleObjectUnadvise(ByVal dwConnection As Long) Implements IOleObject.Unadvise"},
         {"name":"IOleObjectUpdate","kind":"sub","vis":"protected","signature":"Protected Sub IOleObjectUpdate() Implements IOleObject.Update"},
-        {"name":"IPersistGetClassID","kind":"sub","vis":"protected","signature":"Protected Sub IPersistGetClassID(pClassID As GUID) Implements IPersist.GetClassID, IPersistStreamInit.GetClassID, IPersistStorage.GetClassID, IPersistPropertyBag.GetClassID"},
+        {"name":"IPersistGetClassID","kind":"sub","vis":"protected","signature":"Protected Sub IPersistGetClassID(pClassID As GUID2) Implements IPersist.GetClassID, IPersistStreamInit.GetClassID, IPersistStorage.GetClassID, IPersistPropertyBag.GetClassID"},
         {"name":"IPersistPropertyBagLoad","kind":"sub","vis":"protected","signature":"Protected Sub IPersistPropertyBagLoad(ByVal pPropBag As IPropertyBag, ByVal pErrorLog As stdole.IUnknown) Implements IPersistPropertyBag.Load"},
         {"name":"IPersistPropertyBagSave","kind":"sub","vis":"protected","signature":"Protected Sub IPersistPropertyBagSave(ByVal pPropBag As IPropertyBag, ByVal fClearDirty As Long, ByVal fSaveAllProperties As Long) Implements IPersistPropertyBag.Save"},
         {"name":"IPersistStorageHandsOffStorage","kind":"sub","vis":"protected","signature":"Protected Sub IPersistStorageHandsOffStorage() Implements VB.IPersistStorage.HandsOffStorage"},

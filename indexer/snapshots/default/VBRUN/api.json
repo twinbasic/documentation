@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VBRUN",
   "project": "VBRUN",
-  "version": "beta-x-1055",
+  "version": "beta-x-1060",
   "types": [
     {
       "name": "AmbientProperties",
@@ -367,7 +367,14 @@
         {"name":"vbReport","value":"34"},
         {"name":"vbCheckMark","value":"35"},
         {"name":"vbFusion","value":"36"},
-        {"name":"vbCefBrowser","value":"37"}
+        {"name":"vbCefBrowser","value":"37"},
+        {"name":"vbCoolBar","value":"38"},
+        {"name":"vbAnimation","value":"39"},
+        {"name":"vbFlatScrollBar","value":"40"},
+        {"name":"vbImageCombo","value":"41"},
+        {"name":"vbStatusBar","value":"42"},
+        {"name":"vbTabStrip","value":"43"},
+        {"name":"vbToolbar","value":"44"}
       ]
     },
     {
@@ -1748,7 +1755,7 @@
         {"name":"vb3DDKShadow","value":"&H80000015"},
         {"name":"vb3DLight","value":"&H80000016"},
         {"name":"vb3DFace","value":"&H8000000F"},
-        {"name":"vb3Dshadow","value":"&H80000010"},
+        {"name":"vb3DShadow","value":"&H80000010"},
         {"name":"vbInfoText","value":"&H80000017"},
         {"name":"vbInfoBackground","value":"&H80000018"},
         {"name":"vbHotTrackText","value":"&H8000001A"},
