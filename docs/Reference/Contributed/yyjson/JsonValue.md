@@ -75,7 +75,7 @@ Debug.Print total                               ' 6
 ```
 
 <!-- test: ValueTests.ForEach_Scalar_RaisesJsonErrTypeMismatch -->
-> [!NOTE] 0.0.0.0
+> [!NOTE] 1.0.1.0
 > **For Each** over a value that is neither an array nor an object raises run-time error -2147352567, *Exception occurred*, and not the package's own error **JsonErrTypeMismatch**. The package raises its error, and twinBASIC replaces it with this one. Check [**IsArray**](#isarray) or [**IsObject**](#isobject) before the loop.
 
 ## Properties

@@ -4,16 +4,16 @@ parent: Contributed Packages
 has_toc: false
 exclude_from_docs:
   - JsonTests
-indexed_from: 0.0.0.0
+indexed_from: 1.0.1.0
 permalink: /tB/Packages/Contributed/yyjson/
 ---
 
 # yyjson Package
 {: .no_toc }
 
-**Author:** WaynePhillipsEA. **Version:** 0.0.0.0. **On GitHub:** [ibireme/yyjson](https://github.com/ibireme/yyjson), the C library the package is made from.
+**Author:** WaynePhillipsEA. **Version:** 1.0.1.0. **On GitHub:** [ibireme/yyjson](https://github.com/ibireme/yyjson), the C library the package is made from.
 
-The **yyjson** contributed package reads, changes and writes JSON with yyjson, a JSON library written in C. The package contains version 0.13.0 of the library for 32-bit and 64-bit programs and links it into the program, so the program needs no DLL beside it. This section documents version 0.0.0.0. The package's settings name no licence; yyjson itself is published under the MIT licence.
+The **yyjson** contributed package reads, changes and writes JSON with yyjson, a JSON library written in C. The package contains version 0.13.0 of the library for 32-bit and 64-bit programs and links it into the program, so the program needs no DLL beside it. This section documents version 1.0.1.0, published under the MIT licence, as yyjson itself is.
 
 The [**JSON**](JSON) module is the entry point. [**JSON.Parse**](JSON#parse) reads a text and returns a [**JsonValue**](JsonValue), and each object, array, string or number inside the document is reached as another **JsonValue**.
 
@@ -93,7 +93,7 @@ How a number is written decides how it is stored. A number without a fraction or
 <!-- /test -->
 
 <!-- test: NumberTests.Parse_IntegerBeyond64Bits_IsRoundedToADouble, NumberTests.Parse_LongFraction_IsRoundedToADouble -->
-> [!NOTE] 0.0.0.0
+> [!NOTE] 1.0.1.0
 > A number with more digits than a **Double** holds is rounded with no error, and is written back rounded: `12345678901234567890123` becomes `1.2345678901234568e22`, and `0.1234567890123456789` becomes `0.12345678901234568`. Only integers of up to 64 bits keep every digit. The [**tsJson**](../tsJson/) package reads numbers as **Decimal**, which keeps up to 28 digits.
 
 ```tb check_build check_run
@@ -131,7 +131,7 @@ Debug.Print Err.Description                     ' JSON parse error: trailing com
 ## Limits
 
 <!-- test: ParseTests.Parse_FiveHundredTwelveLevels_AreRead, ParseTests.Parse_DeeperThan512Levels_RaisesJsonErrNestingLimit, WriteTests.ToJson_DeeperThan512Levels_RaisesJsonErrNestingLimit, ObjectCollectionTests.ToVariant_DeeperThan129Levels_RaisesJsonErrNestingLimit -->
-> [!NOTE] 0.0.0.0
+> [!NOTE] 1.0.1.0
 > Objects and arrays can be at most 512 levels deep in a document that is read, written or copied with [**Clone**](JsonValue#clone), and at most 129 levels deep in one that is converted with [**ParseVariant**](JSON#parsevariant) or [**ToVariant**](JsonValue#tovariant). A deeper document raises the error **JsonErrNestingLimit**.
 
 ## The standards
@@ -171,7 +171,7 @@ Compared with the other JSON sections of this reference: [**tsJson**](../tsJson/
 The public module **JsonTests** holds the package's own tests and has no page. **JsonTests.Main** runs its fourteen suites and prints the result of each check with **Debug.Print**.
 
 <!-- test: none -- the access violation ends the program or the compiler that runs the suite, and no smaller program that shows it is known -->
-> [!WARNING] 0.0.0.0, BETA 1055
+> [!WARNING] 1.0.1.0, BETA 1055
 > **JsonTests.Main** does not finish. Its last suite, **TestCollectionRuntime**, tests twinBASIC's **Collection** with 22,000 items, and the run ends there with an access violation. The thirteen suites before it, which test the package, pass.
 
 ## See Also

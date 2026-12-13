@@ -212,7 +212,9 @@ Returns or sets whether the last column is widened to fill the client area. **Bo
 
 Syntax: *object*.**ExtendLastCol** [ = *value* ]
 
+<!-- test: SizingTests.ExtendLastCol_FrozenLastColumn_EndsAtTheClientEdge -->
 When the columns together are narrower than the client area, the last column that is not hidden and has a width is drawn wider by the difference, so that no empty space is left on the right. The width that [**ColWidth**](#colwidth) returns for the column does not change, and the user cannot drag the divider on the right of the extended column.
+<!-- /test -->
 
 ### FixGridLineOffsets
 {: .no_toc }
