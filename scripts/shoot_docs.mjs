@@ -160,6 +160,11 @@
 //     IDE's WebView2 and the web pages' Chrome alike). Without it Chromium chose
 //     per run: one picture came out in ClearType from a run of a few setups and in
 //     grey from a full run, and so changed from run to run.
+//   * Pages are drawn in software, never by the GPU (--disable-gpu, for the IDE's
+//     WebView2, the help window's and the web pages' Chrome alike; owner, 2026-12-14).
+//     Software drawing does not depend on the graphics card or its driver. On a private
+//     desktop a capture through the GPU also waited for the compositor, a second or two
+//     each, against 20 to 80 ms in software (WIP.Screenshots.md, Software rendering).
 //   * Animations, transitions, the text caret and Monaco's cursor are turned
 //     off by a style sheet put into the document and into every shadow root
 //     (a tool window is one), in every picture. Otherwise a blink or a fade is
@@ -396,7 +401,9 @@ const SCALE = 2;
 // Every IDE lays its page out at 100% whatever the display's scaling, and draws its text in
 // grey levels, never ClearType (LCD_TEXT).
 const LCD_TEXT = "--disable-lcd-text";
-const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT}`;
+// Every page a picture is taken of is drawn in software (the header above).
+const NO_GPU = "--disable-gpu";
+const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT} ${NO_GPU}`;
 
 const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
@@ -1632,8 +1639,8 @@ async function startHelp(run) {
       TB_DOCS_HELP_WINDOW_PORT: String(slot.port),
       // The window's WebView2 at a scale of 1, as the IDE's is (Lane's browserArgs): on
       // a scaled display its DOM snapshot would otherwise be in the display's pixels,
-      // and its SVG drawn that much too large.
-      TB_DOCS_HELP_WINDOW_ARGS: "--force-device-scale-factor=1",
+      // and its SVG drawn that much too large. Drawn in software, as the IDE's page is.
+      TB_DOCS_HELP_WINDOW_ARGS: `--force-device-scale-factor=1 ${NO_GPU}`,
       TB_DOCS_HELP_REAL_TITLEBAR: "0",
     },
   });
@@ -16055,6 +16062,7 @@ async function startWeb(run) {
       "--no-default-browser-check",
       "--force-device-scale-factor=1",
       LCD_TEXT,
+      NO_GPU,
       "--window-size=1400,1000",
       // a window on a desktop nobody sees counts as hidden, and Chrome then draws no frames:
       // the captures would wait for one, or hold a blank page

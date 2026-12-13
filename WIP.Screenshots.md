@@ -58,6 +58,10 @@ Each for a stated reason:
   `scripts/lib/shot-blur.mjs` blurs; a take that blurs marks its result `blurred`, and
   `shoot_docs.mjs` refuses an SVG of such a picture. Where the blur goes is proven, not guessed:
   [The Office hosts' pictures](#the-samples-pictures-office-hosts).
+- **Pages are drawn in software** (owner, 2026-12-14): `--disable-gpu` for every IDE's WebView2,
+  the help window's and the web setups' Chrome, so that a picture does not depend on the graphics
+  card or its driver. Switching needs one full retake, since nearly every picture's edges change:
+  [Software rendering](#software-rendering).
 - **`fafaloneIDEscreenshot1.png`** (a community author's own annotated picture) and its downscaled
   copy are not used: a project-made full-IDE feature map with the same labels stands in their place.
 
@@ -119,6 +123,39 @@ Measured:
     again holds no user name either: without it, `llvmdoc1` fails the check now and then.
 
 ## Capture
+
+### Software rendering
+
+Every page a picture is taken of is drawn with `--disable-gpu` (`NO_GPU` in `shoot_docs.mjs`:
+in `BROWSER_ARGS`, in `TB_DOCS_HELP_WINDOW_ARGS` and in the web setups' Chrome). Office's
+windows are captured as Windows draws them and are not affected. Measured on BETA 1052,
+2026-12-13 and 14, on a private desktop, with probes that are not kept (a timer round each step
+of a shot, and a probe of `Page.captureScreenshot` alone):
+
+- **With the GPU, a capture waited for the compositor**: a 48x48 clip took 1.0 or 2.0 s, now and
+  then 20 to 60 ms, while two animation frames took 12 ms. The page was visible and focused.
+  Focus emulation, `Page.bringToFront`, the active lifecycle state, `optimizeForSpeed` and a
+  pixel changed before each capture all left the waits; `--disable-gpu-vsync
+  --disable-frame-rate-limit` removed about half of them. In `toolbox-icons`, whose shots do
+  little else, captures were 85% of the time (269 of 317 s, 1.3 s each).
+- **In software a capture takes 18 ms** (the whole page 66 ms), with no waits, and two
+  captures of a still page agree at once.
+- **The pictures differ**: grey levels at the edges of text, icons and resampled bitmaps, nothing
+  in layout, colour or content (CheckMark's icon: 986 of 2,304 pixels). Of `settings` and
+  `forms-chapter`'s pictures, 57 of 62 came out updated, the rest within noise. So the switch
+  needs a full retake; until the files are software's, no capture equals its file, and every
+  picture runs the whole 5.5 s of `capture`.
+- **What it saves once the files are software's**: `settings` and `forms-chapter`'s pictures
+  took 570 s with the GPU, 236 s of it in `capture` (162 captures; the 29 pictures within noise
+  of their file ran the whole 5.5 s each). Settling at the first capture leaves about 340 s.
+  What remains is the shots' own steps (about 190 s: dialogs, menus, waits) and the SVG work
+  (about 160 s: `judgeSvg` 63 s, `sameSvgAs` 52 s, the bundle 27 s).
+
+Software drawing is not the same on every machine either: Skia picks its code by the processor,
+and the WebView2 build and the installed fonts still count. It does not depend on a driver,
+which is what changed pictures from machine to machine before.
+
+### The clip and the capture
 
 - **Opaque clip**: `Page.captureScreenshot` with a clip, snapped outward to whole device pixels
   (`floor(v*2)/2`, `ceil((v+w)*2)/2`). Dialogs clip `.modalDialogContainer` (its 40 px shadow
