@@ -6,6 +6,28 @@ Module LinkLabelTests
 
     Private Declare PtrSafe Function SendMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
     Private Const WM_KEYDOWN As Long = &H100
+    Private Const WM_PAINT As Long = &HF
+    Private Const TTM_GETTOOLCOUNT As Long = &H40D
+    Private Const TTM_ENUMTOOLSW As Long = &H43A
+
+    Private Type ToolRect
+        Left As Long
+        Top As Long
+        Right As Long
+        Bottom As Long
+    End Type
+
+    Private Type ToolInfoW
+        cbSize As Long
+        uFlags As Long
+        hWnd As LongPtr
+        uId As LongPtr
+        rc As ToolRect
+        hinst As LongPtr
+        lpszText As LongPtr
+        lParam As LongPtr
+        lpReserved As LongPtr
+    End Type
 
     Private Const TwoLinks As String = "Read the <A HREF=""https://example.com/docs"" ID=""docs"">documentation</A> or <A>ask a question</A>."
 
@@ -175,6 +197,49 @@ Module LinkLabelTests
         f.LinkLabel1.Links(1).Height = 5
         Expect.AreEqual 383, Err.Number, "Height = 5 on a link"
         On Error GoTo 0
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Link_WrappedOverTwoLines_PlaceAndTipCoverTheFirstLine()
+        ' A link that starts partway along the first line and goes on at the start of the next.
+        ' Its place, and the area of its tooltip, include the part on the first line.
+        ' The host form is not shown, so the link window is sent WM_PAINT after each caption, as the
+        ' package does when it starts: the window lays out its text when it paints, and a link has no
+        ' place before that. Where the link's two parts are is asked of HitTest, which asks the
+        ' window itself.
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim wordRight As Single, lh As Long, x1 As Long, y1 As Long, x2 As Long, y2 As Long
+        With f.LinkLabel1
+            .Width = 6000
+            .Height = 3000
+            .Caption = "Read the <A>documentation</A>"
+            SendMessageW .hWnd, WM_PAINT, 0, 0
+            wordRight = .Links(1).Left + .Links(1).Width
+            lh = CLng(f.ScaleY(.Links(1).Height, vbTwips, vbPixels))
+            Expect.IsTrue lh > 0, "the height of a line, from a link on one line"
+            ' Room for "Read the documentation" and four pixels: the next word goes to the next line.
+            .Width = wordRight + f.ScaleX(4, vbPixels, vbTwips)
+            .Caption = "Read the <A>documentation of the package</A>."
+            SendMessageW .hWnd, WM_PAINT, 0, 0
+            .ShowTips = True
+            ' A point near the end of "documentation" on the first line, and one at the start of the second.
+            x1 = CLng(f.ScaleX(wordRight, vbTwips, vbPixels)) - 4
+            y1 = lh \ 2
+            x2 = 2
+            y2 = lh + lh \ 2
+            Expect.IsTrue Not .HitTest(f.ScaleX(x1, vbPixels, vbTwips), f.ScaleY(y1, vbPixels, vbTwips)) Is Nothing, "the link is at (" & x1 & ", " & y1 & "), on the first line"
+            Expect.IsTrue Not .HitTest(f.ScaleX(x2, vbPixels, vbTwips), f.ScaleY(y2, vbPixels, vbTwips)) Is Nothing, "the link is at (" & x2 & ", " & y2 & "), on the second line"
+            Expect.AreEqual 0, CLng(f.ScaleY(.Links(1).Top, vbTwips, vbPixels)), "Top in pixels of a link that begins on the first line"
+            Dim ti As ToolInfoW
+            ti.cbSize = LenB(ti)
+            Expect.AreEqual 1, CLng(SendMessageW(.hWndToolTip, TTM_GETTOOLCOUNT, 0, 0)), "the tools of the tooltip of one link"
+            SendMessageW .hWndToolTip, TTM_ENUMTOOLSW, 0, VarPtr(ti)
+            Expect.IsTrue x1 >= ti.rc.Left And x1 < ti.rc.Right And y1 >= ti.rc.Top And y1 < ti.rc.Bottom, "the tip's area (" & ti.rc.Left & "," & ti.rc.Top & ")-(" & ti.rc.Right & "," & ti.rc.Bottom & ") holds (" & x1 & "," & y1 & ")"
+        End With
         Unload f
         Expect.Done
     End Sub

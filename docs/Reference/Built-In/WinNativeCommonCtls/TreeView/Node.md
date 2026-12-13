@@ -115,7 +115,7 @@ The previous sibling of this node, or **Nothing** if this is the first sibling. 
 ### Root
 {: .no_toc }
 
-The root node of the subtree this node belongs to. **Node**, read-only.
+The first node of the root level, whichever node it is asked of, as in the TreeView of the Microsoft common controls: both ask Windows for the tree's first item (`TVGN_ROOT`). **Node**, read-only. It is not the top of this node's own branch, except for a node in the first branch; a program that needs the top of a branch goes up with [**Parent**](#parent) until it is **Nothing**.
 
 ### Selected
 {: .no_toc }

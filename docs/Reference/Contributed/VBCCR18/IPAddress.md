@@ -215,13 +215,9 @@ When the keyboard asked for the menu, *X* and *Y* are both -1.
 ### MouseDown, MouseMove, MouseUp
 {: .no_toc }
 
-<!-- test: IPAddressTests.MouseMove_OverAField_XAndYAreInTwips -->
-As the [common events](Common#mousedown-mousemove-mouseup) of these names. Over a field, *X* and *Y* are in twips, whatever the scale units of the control's container, and are measured from the top left corner of the control.
+<!-- test: IPAddressTests.MouseMove_OverAField_XAndYAreInTwips, IPAddressTests.MouseMove_OverTheBorder_XAndYAreInTwips -->
+As the [common events](Common#mousedown-mousemove-mouseup) of these names. Over a field, over the border of the control and over the dots between the fields, *X* and *Y* are in twips, whatever the scale units of the control's container, and are measured from the top left corner of the control.
 <!-- /test -->
-
-<!-- test: IPAddressTests.MouseMove_OverTheBorder_XAndYAreInTwips -->
-> [!WARNING] 1.8.145.0
-> Over the border of the control and over the dots between the fields, *X* and *Y* are in pixels, not in twips. A program that uses the position converts those values itself, or ignores the events there.
 
 ### SelChange
 {: .no_toc }

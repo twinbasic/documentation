@@ -4,9 +4,7 @@ The contributed VBCCR18 package, documented at `docs/Reference/Contributed/VBCCR
 holds what its section decided and what is known about the package beyond its pages; the rules
 for every contributed package are in [WIP.Contributed.md](WIP.Contributed.md).
 
-**The section is being written** (twinbasic/documentation#27), on the branch `vbccr18`, which
-stays unmerged until every control has its page (owner). The landing page names a control
-without a page in bold, with no link; link it when its page exists.
+The section (twinbasic/documentation#27) has a page for every control, and documents 1.8.146.0.
 
 ## What the section decided (owner, 2026-11-18)
 
@@ -31,7 +29,7 @@ without a page in bold, with no link; link it when its page exists.
 
 ## The package
 
-- 1.8.145.0 compiles on BETA 1055 for win32 and win64, embedded with its own copy of OLEGuids.
+- 1.8.146.0 compiles on BETA 1055 and 1060 for win32 and win64, embedded with its own copy of OLEGuids.
 - The controls are the classes marked `[COMControl]`. Each is a VB6 UserControl that makes a
   window of Windows' own control inside itself, so `hWnd` (that window) and `hWndUserControl`
   differ.
@@ -55,6 +53,32 @@ without a page in bold, with no link; link it when its page exists.
   303 px with a 1 px gap, and 2, 3, 4 give 2, 3, 3; without it 2, 3, 4. So the page's workaround
   reads CalendarCount back rather than always adding one. A run-time claim about a VBCCR18 control
   whose look depends on visual styles is checked both ways.
+
+## What Krool said (2026-12, through the owner)
+
+- **TreeView's `Root` is the tree's first item on purpose**: the Microsoft TreeView also asks
+  for `TVGN_ROOT`, which is the first top-level item, not the top of a node's branch. The page
+  says so in prose, and its case expects it (until 1.8.145.0 the page had a WARNING and the case
+  failed). That MSCOMCTL behaves so is his word, not checked here: `vb6run` cannot build a form
+  with MSCOMCTL's TreeView on it. WinNativeCommonCtls' `Node.Root` also sends `TVGN_ROOT`
+  (`SUPPORT/Node.twin`), and its page, which said "the root node of the subtree", now says
+  the same as VBCCR18's. He may add a `TopParent`
+  property one day: document it when it comes.
+- **LinkLabel's link rectangle is one `RECT`** (`GetLinkRect`), so a link that wraps onto a
+  second line has a place, and a tooltip area, of one of its parts. The scan takes the leftmost
+  column holding the link, then goes right along that row and down that column. Measured on BETA
+  1060, win32, 144 DPI, the control 174 px wide, by `HitTest` row by row (a probe case, not kept):
+  `Read the <A>documentation of the package</A>.` has the link at x 65--169 on line 1 and 0--100
+  on line 2, and the rectangle and tooltip are (0,21)-(101,42), line 2 alone;
+  `<A>documentation of the package</A>.` (0--148, 0--56) gets (0,0)-(149,42), both lines;
+  `Read the <A>documentation of</A> the package.` (65--169, 0--13) gets (0,21)-(14,42), the word
+  "of" alone. The NOTE on `LlbLink` and `Link_WrappedOverTwoLines_PlaceAndTipCoverTheFirstLine`.
+  **A case of the host form must send `WM_PAINT` to the link window after setting the caption**:
+  the form is never shown, and the link window lays out its text only when it paints, so before
+  that every link's rectangle is (0,0)-(0,0) (the package sends one `WM_PAINT` at start for the
+  same reason).
+- 1.8.146.0 changed only IPAddress: its MouseDown, MouseMove and MouseUp over the border and the
+  dots give twips, as over a field; the WARNING went.
 
 ## Pictures
 
