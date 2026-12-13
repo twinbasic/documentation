@@ -73,6 +73,14 @@
 // else, since its record of the association may be days old.
 // Runs read and write the folder one at a time, holding its `busy` folder.
 //
+// THE RECORD IS IN THE USER'S OWN TEMP FOLDER, whatever TEMP the run was given
+// (owner, 2026-12-13). A run under Drover (WIP.md, Lanes) has a TEMP of its job's
+// own under Warden's root, emptied when the job ends; a record kept there would be
+// shared with no other run and lost with the job. homeTemp() reads the folder from
+// HKCU\Environment, where Windows keeps it, so every run on the machine finds the
+// same one. A run's own folders may be in any temp folder (tempRoots): its own
+// TEMP, the user's, and Warden's root, where another job's IDE copy can be.
+//
 // The work is done by .NET's registry API through PowerShell, and not by
 // reg.exe. reg.exe prints value names in the console code page when its output
 // is piped, so a path with a character outside that code page -- an accented
@@ -361,6 +369,49 @@ export function subkeyNames(key) {
   return [].concat(request({ op: "subkeys", key }) ?? []);
 }
 
+let home = null;
+
+/**
+ * The user's own temp folder, as Windows sets it for the user (HKCU\Environment's TEMP,
+ * expanded), whatever TEMP this process was given: a run under Drover has a TEMP of its job's
+ * own. Read once, and handed to child processes in TB_HOME_TEMP, which is read instead when
+ * set. The process's own TEMP, with a warning, when the registry has none.
+ */
+export function homeTemp() {
+  if (home) return home;
+  const given = process.env.TB_HOME_TEMP;
+  if (given) return (home = path.resolve(given));
+  let found = null;
+  try {
+    const value = request({ op: "readValue", key: "Environment", name: "TEMP" });
+    if (value.exists && value.data && !value.data.includes("%")) found = value.data;
+  } catch (e) {
+    console.error(`warning: the user's TEMP could not be read from the registry: ${e.message}`);
+  }
+  if (!found) console.error(`warning: no TEMP in HKCU\\Environment: the registry's record is kept in ${tmpdir()}`);
+  home = path.resolve(found ?? tmpdir());
+  process.env.TB_HOME_TEMP = home;
+  return home;
+}
+
+/** Warden's root, under which a job run by Drover has its TEMP, from Lanes' settings; null when there are none. */
+export function wardenTemp() {
+  const local = process.env.LOCALAPPDATA;
+  if (!local) return null;
+  try {
+    const temp = JSON.parse(readFileSync(path.join(local, "Lanes", "warden.json"), "utf8")).temp;
+    return typeof temp === "string" && temp ? path.resolve(temp) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The temp folders a run's own folders may be in: this process's TEMP, the user's own, and Warden's root. */
+export function tempRoots() {
+  const roots = [path.resolve(tmpdir()), homeTemp(), wardenTemp()].filter(Boolean);
+  return roots.filter((r, i) => roots.findIndex((o) => norm(o) === norm(r)) === i);
+}
+
 /** Everything under these keys, values and subkeys, for restoreKeys. */
 export function snapshotKeys(keys = ASSOCIATION_KEYS) {
   for (const k of keys) deepEnough(k);
@@ -484,8 +535,10 @@ function deepEnough(key) {
 const TOOL_TAIL = path.join(path.basename(path.dirname(TOOL_ROOT)), path.basename(TOOL_ROOT)).toLowerCase();
 
 function sweepable(r) {
-  const rel = path.relative(path.resolve(tmpdir()), r);
-  if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) return true;
+  for (const root of tempRoots()) {
+    const rel = path.relative(root, r);
+    if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) return true;
+  }
   return r
     .toLowerCase()
     .replace(/[\\/]+$/, "")
@@ -494,7 +547,8 @@ function sweepable(r) {
 
 function asTempFolder(p) {
   const r = path.resolve(p);
-  if (!sweepable(r)) throw new Error(`refusing to sweep project entries outside ${path.resolve(tmpdir())}: "${r}"`);
+  if (!sweepable(r))
+    throw new Error(`refusing to sweep project entries outside the temp folders (${tempRoots().join(", ")}): "${r}"`);
   return r.endsWith(path.sep) ? r : r + path.sep;
 }
 
@@ -700,7 +754,6 @@ function putBackAll(tidy, all) {
   return done;
 }
 
-const STATE = path.join(tmpdir(), "tb-registry");
 const BASE = "base.json";
 // A put-back is a few PowerShell starts, seconds at most, so a busy folder this
 // old was left by a run that ended while it held it.
@@ -714,7 +767,7 @@ function stateDir(root, keys) {
     .update([root, ...keys].join("\0"))
     .digest("hex")
     .slice(0, 12);
-  return path.join(STATE, key);
+  return path.join(homeTemp(), "tb-registry", key);
 }
 
 // Runs fn while no other run reads or writes the shared record. Synchronous,
@@ -765,12 +818,22 @@ function writeRecord({ file, live, ...record }) {
   writeFileSync(file, JSON.stringify(record));
 }
 
-// Whether any value in a key snapshot names a path inside the temp folder.
+// Where in `d` a path into one of the temp folders `roots` (normalized, each ending in a
+// backslash) starts, or -1: the first such place.
+function tempAt(d, roots) {
+  const n = norm(d);
+  const found = roots.map((r) => n.indexOf(r)).filter((i) => i >= 0);
+  return found.length ? Math.min(...found) : -1;
+}
+
+const normRoots = () => tempRoots().map((r) => norm(r).replace(/\\+$/, "") + "\\");
+
+// Whether any value in a key snapshot names a path inside a temp folder (tempRoots).
 function namesTempFolder(snapshot) {
-  const tmp = norm(path.resolve(tmpdir())) + "\\";
+  const roots = normRoots();
   const named = (snap) =>
     !!snap &&
-    ([].concat(snap.values ?? []).some((v) => [].concat(v?.data ?? []).some((d) => norm(d).includes(tmp))) ||
+    ([].concat(snap.values ?? []).some((v) => [].concat(v?.data ?? []).some((d) => tempAt(d, roots) >= 0)) ||
       [].concat(snap.keys ?? []).some((k) => named(k?.snap)));
   return [].concat(snapshot ?? []).some((e) => named(e?.snap));
 }
@@ -784,8 +847,8 @@ function namesTempFolder(snapshot) {
 // Null when there is no install, or when it is itself in the temp folder (TB_IDE
 // naming a copy).
 export function repointAtInstall(snapshot, exe) {
-  const tmp = norm(path.resolve(tmpdir())) + "\\";
-  if (!exe || norm(path.resolve(exe)).includes(tmp)) return null;
+  const temps = normRoots();
+  if (!exe || tempAt(path.resolve(exe), temps) >= 0) return null;
   const EXE = "\\twinbasic.exe";
   const strings = (d) => (Array.isArray(d) ? d : [d]).filter((x) => typeof x === "string");
   const allData = (s) =>
@@ -793,14 +856,14 @@ export function repointAtInstall(snapshot, exe) {
   // The copies' folders, as the snapshot names them, from every path to a copy's twinBASIC.exe.
   const roots = new Set();
   for (const d of snapshot.flatMap((e) => allData(e.snap))) {
-    const at = norm(d).indexOf(tmp);
+    const at = tempAt(d, temps);
     const end = at < 0 ? -1 : d.toLowerCase().indexOf(EXE, at);
     if (end >= 0) roots.add(norm(d.slice(at, end)) + "\\");
   }
   const installRoot = path.dirname(exe) + "\\";
   const fix = (d) => {
     if (typeof d !== "string") return d;
-    const at = norm(d).indexOf(tmp);
+    const at = tempAt(d, temps);
     if (at < 0) return d;
     const end = d.toLowerCase().indexOf(EXE, at);
     if (end >= 0) return d.slice(0, at) + exe + d.slice(end + EXE.length);

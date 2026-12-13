@@ -42,6 +42,10 @@
 //     one removes both runs' entries, which an IDE wrote after the first
 //     ended; a run that died is swept by the next one to start, and one whose
 //     record names a folder the sweep refuses is dropped, not thrown on;
+//   * a run under Drover, whose TEMP is its job's own under Warden's root: its
+//     record goes beside the others, in the user's temp folder as the registry
+//     names it, and once it dies its folders are swept by a run with the
+//     user's TEMP;
 //   * the guards: a key near the root and a sweep outside the temp folder
 //     refused, and an error raised inside PowerShell arriving as a sentence;
 //   * the ownership rule: a dead owner does not block tidying, a live one makes
@@ -49,7 +53,7 @@
 
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -371,6 +375,58 @@ try {
   assert.ok(afterRefused, "a dead record naming a refused folder does not stop the tidy");
   assert.ok(!existsSync(refusedRecord), "and it goes");
   assert.ok(!R.finishTidy(afterRefused).deferred);
+
+  // ------------------------------------------------ a run under Drover
+  // Its TEMP is its job's own, under Warden's root (here a drive that is not there, named by a
+  // scratch Lanes settings file): its record still goes in the user's own temp folder, which it
+  // reads from the registry, beside every other run's; and once it dies, a run with the user's
+  // TEMP sweeps its folders, which are in Warden's root.
+  const LANES = path.join(tmpdir(), "tbharness-selftest-Łukasz", "LocalAppData");
+  const WARDEN_ROOT = "Q:\\lt-selftest";
+  const JOB_DIR = path.join(WARDEN_ROOT, "J-0001", "p1", "tbide", "9663");
+  const IN_JOB = path.join(JOB_DIR, "project.twinproj");
+  mkdirSync(path.join(LANES, "Lanes"), { recursive: true });
+  writeFileSync(path.join(LANES, "Lanes", "warden.json"), JSON.stringify({ temp: WARDEN_ROOT }));
+  const localAppData = process.env.LOCALAPPDATA;
+  try {
+    process.env.LOCALAPPDATA = LANES;
+    assert.ok(
+      R.tempRoots().some((r) => r.toLowerCase() === WARDEN_ROOT.toLowerCase()),
+      "Warden's root is a temp folder",
+    );
+    const { TB_HOME_TEMP: __, ...noHome } = noOwner;
+    const jobTemp = path.join(WARDEN_ROOT, "J-0001", "p1");
+    const before = new Set(readdirSync(runA.dir));
+    execFileSync(
+      process.execPath,
+      ["-e", `import(${JSON.stringify(lib)}).then(m => m.startTidy(JSON.parse(process.env.TIDY)))`],
+      {
+        env: {
+          ...noHome,
+          TEMP: jobTemp,
+          TMP: jobTemp,
+          LOCALAPPDATA: LANES,
+          TIDY: JSON.stringify({ root: ROOT, keys: [ASSOC], prefixes: [JOB_DIR] }),
+        },
+      },
+    );
+    assert.equal(
+      readdirSync(runA.dir).filter((f) => !before.has(f) && /^\d+-\d+\.json$/.test(f)).length,
+      1,
+      "a run with a TEMP of its own keeps its record in the user's temp folder",
+    );
+    setValues(ROOT + "\\ProjectState", { [IN_JOB]: "{}" });
+    const afterJob = R.startTidy({ root: ROOT, keys: [ASSOC] });
+    assert.ok(
+      !R.ideLists({ root: ROOT }).projectState.includes(IN_JOB),
+      "its entries, in Warden's root, are swept by the next run",
+    );
+    assert.ok(!R.finishTidy(afterJob).deferred);
+  } finally {
+    if (localAppData === undefined) delete process.env.LOCALAPPDATA;
+    else process.env.LOCALAPPDATA = localAppData;
+    rmSync(path.join(tmpdir(), "tbharness-selftest-Łukasz"), { recursive: true, force: true });
+  }
 
   // ------------------------------------------------ the guards
   assert.throws(() => R.restoreKeys([{ path: "Software", snap: null }]), /close to the root/);

@@ -1176,6 +1176,15 @@ is swept by folder when the next run starts alone, and its record of the associa
 `Window` key is dropped, since it may be days old. `check_tb_registry.mjs` plays out both. `tbbuild --keep`
 takes no part, so its IDE can still write its project state after the last run has put it back.
 
+**The record is in the user's own `TEMP`, not the run's** (owner, 2026-12-13). A run under
+Drover has a `TEMP` of its job's own under Warden's root, which is emptied when the job ends,
+so `%TEMP%` there would be a record shared with nobody and lost with the job. `homeTemp()`
+reads the folder from `HKCU\Environment` once and hands it to child processes in
+`TB_HOME_TEMP`. A run's own folders may be in any of `tempRoots()`: its own `TEMP`, the
+user's, and Warden's root from `%LOCALAPPDATA%\Lanes\warden.json`, which is read, never
+written. That root is also where an IDE copy of another job can be, which the association may
+name. `check_tb_registry.mjs` plays out a run with a job's `TEMP` that dies.
+
 **Why .NET through PowerShell and not `reg.exe`.** Node has no registry API. `reg.exe`
 prints value names in the console code page when its output is piped, so a path containing a
 character outside that code page (an accented user name in `%TEMP%` is enough) comes back
