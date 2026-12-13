@@ -295,16 +295,8 @@ BETA 1052: met in its update, running `test/addin/integration.test.mjs`.
 
 BETA 1055: met driving the IDE's page by machine, the import and export calls made with the
 page's own functions and the page's own boxes answered; the host's file and folder pickers not
-shown. The import's second compiler is filed as twinbasic/twinbasic#2571
-(`bugs/filed/import-ends-own-compiler`).
+shown.
 
-- **The test of `import-project-overwrites` fails on BETA 1055** (`ide-test.bat --only
-  projects-loss`, twice): after Import, the IDE's copy of `Sources/Startup.twin` reads as null,
-  where BETA 1010 had the imported text. The save and the `restarting from FILE` line still come.
-  On a copy patched with `import-ends-own-compiler`'s fix, which removes the compiler restart, it
-  passes, so the restart is the likely cause. Not narrowed: whether the file is gone from the tree
-  after the restart, or the test's read comes too early. **Page affected**: Adding-Files.md's
-  WARNING for that entry says the IDE holds the imported file.
 - **Export of selected items writes beside the chosen folder.** The compiler joins the folder and
   the file's name with nothing between them: exporting `Clean.twin` to `...\expfile` wrote
   `...\expfileClean.twin`; `...\expfile\` wrote `expfile\Clean.twin`. The folder picker
