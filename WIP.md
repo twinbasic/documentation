@@ -330,6 +330,40 @@ and what actually collides inside one project.
 
 Three generators sit outside that loop and produce committed artifacts rather than build output: `python scripts/build_fonts.py` and `node scripts/build_dot_metrics.mjs` ([WIP.Typography.md](WIP.Typography.md#rules)), and `node indexer/twin-index.mjs derive` ([WIP.Indexer.md](WIP.Indexer.md#rules)).
 
+## Lanes
+
+The project is being ported to **Lanes** (owner, 2026-12-13): **Warden**, a server on the owner's
+machine that shares the processors among every project's builds and tests, and **Drover**, the
+runner that runs a *job file* under it. A test program takes part by speaking **Droverish** under a
+flag of its own. Its repository is `D:\OCP\wc\test-resources`, closed source; it is reached only on
+the owner's machine.
+
+- **`modules/Warden` is a plain clone at a release tag, `spec-0.18.4` now**, and git ignores it,
+  since this repository is public. It is not a submodule. **Moving it to another tag is the
+  owner's word**, and nothing in it is edited from here: a fault or a wish goes to the Lanes
+  session (its name in `ListAgents`, "Test resource allocation" when this was written), which
+  needs the owner's word to act. A worktree has no `modules/`; the tools look in the main
+  checkout's.
+- **This session is told of Lanes releases, and asked to hold for a Warden restart.** While a
+  restart is planned, start no job, and say when none of ours is running.
+- **Every tool works without Lanes.** Its Drover mode is a flag; without the flag nothing changes.
+- **The jobs:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
+  ([WIP.Screenshots.md](WIP.Screenshots.md#rules)). A run, from the checkout, with Drover's package
+  on `PYTHONPATH` (`modules\Warden\python`, the main checkout's in a worktree):
+  `python -m drover run jobs\shots.job.json --param stage=<dir> [--param only=<regex>] [--param jobs=<n>] --logs <dir>`.
+  `--logs` keeps Drover's `result.json`, `lanes.log` and process logs out of the repository.
+  `python -m drover check` checks a job file and starts nothing; `python -m drover try -- <command>`
+  drives one program over Droverish; `python -m drover status` says what Warden is doing.
+- **A routine run takes neither `--width` nor `--alone`**, and no session starts, stops or
+  configures a Warden. A run that finds none starts one, and one that finds an idle older one
+  replaces it: that is Drover's, and expected.
+- **A Drover job may end a process at once** (a unit's wall limit, a lost Warden), so a tool run
+  under it writes down what it changes on the machine before it changes it, and the next run puts
+  it back: `shoot_docs.mjs`'s journal ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)), and the
+  registry tidy's shared record in the user's own `TEMP`, never the job's
+  ([WIP.Harness.md](WIP.Harness.md)). Under Drover `TEMP` is the job's own, under Warden's root,
+  and is emptied with the job.
+
 ## Site integrity check
 
 After a batch of changes, verify the site builds clean and all links resolve:

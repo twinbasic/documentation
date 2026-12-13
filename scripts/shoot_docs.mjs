@@ -216,6 +216,7 @@ import {
 import { spawnSync } from "node:child_process";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import puppeteer from "puppeteer";
 import { createStaticHandler } from "../builder/static-files.mjs";
 import {
@@ -352,6 +353,7 @@ import {
   restoreKeys,
   settingsKey,
   snapshotKeys,
+  homeTemp,
   startTidy,
   tempRoots,
 } from "./lib/tb-registry.mjs";
@@ -394,7 +396,7 @@ const SCALE = 2;
 const LCD_TEXT = "--disable-lcd-text";
 const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT}`;
 
-const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--svg] [--against <rev> | --against-disk] [-h, --help]
+const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
        node scripts/shoot_docs.mjs --list [--only <regex>]
        node scripts/shoot_docs.mjs --recover
@@ -537,6 +539,13 @@ which takes the rule's place for those bytes only (--cleanup too).
                    picture's path (its light one is X.light.png, unless \`once\`) and
                    \`window\` whether it is of a program's window, which has no SVG.
                    Takes --only, and none of the other options
+  --drover         run under Drover (WIP.md, Lanes): list the run's jobs as units
+                   and take each one Drover names, as the Droverish protocol says,
+                   up to --jobs at once, Warden deciding when; started by
+                   jobs/shots.job.json, never by hand. Each job is one unit, its
+                   lines its own log. Needs the Lanes checkout in modules/Warden, and
+                   writes nothing under docs: give --stage, or --out elsewhere. Not
+                   with --events. Without it the run is as it always was
   --recover        start no IDE and take nothing: put back what the journals of
                    runs that were killed say, as a run does before it starts, and
                    say what was done. Takes none of the other options
@@ -584,6 +593,7 @@ const { values } = withUsageError(() =>
       events: { type: "boolean", default: false },
       list: { type: "boolean", default: false },
       recover: { type: "boolean", default: false },
+      drover: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
     stopAt: ["help"],
@@ -607,8 +617,10 @@ withUsageError(() => {
       "stage",
       "events",
       "list",
+      "drover",
     ])
       refuseTogether(values, ["recover", other]);
+  for (const other of ["events", "list", "cleanup"]) refuseTogether(values, ["drover", other]);
   if (values.list)
     for (const other of [
       "out",
@@ -728,6 +740,21 @@ const entryOf = (out) => manifest?.entry(out) ?? null;
 // It is made once the command line has passed every check that needs no IDE started, so that a
 // mistake in it is said as before and no run is recorded for it.
 const writesDocs = !stageRoot && !values.list && !values.dryRun && outRoot === path.resolve(DEFAULT_OUT);
+// --drover: a run of a Drover job writes nothing under docs, since a run that does is the review
+// session's and talks to it on its stdin and stdout, which Droverish takes; and it needs the
+// protocol's Node module, from the Lanes checkout, which is on the owner's machine only.
+let droverServe = null;
+if (values.drover) {
+  if (writesDocs) die(2, "--drover writes nothing under docs: give --stage <dir>, or --out <dir> elsewhere");
+  if (!process.env.DROVER_SPEC)
+    die(2, "--drover is for a run that Drover started: python -m drover run jobs/shots.job.json (WIP.md, Lanes)");
+  // this checkout's, or in a worktree, which has none (git ignores it), the main checkout's
+  const module = [REPO_ROOT, mainCheckout()]
+    .map((root) => path.join(root, "modules", "Warden", "node", "drover.mjs"))
+    .find((file) => existsSync(file));
+  if (!module) die(2, "--drover needs the Lanes checkout in modules/Warden, here or in the main checkout");
+  droverServe = (await import(pathToFileURL(module).href)).serve;
+}
 if (values.cleanup && writesDocs) {
   try {
     openRevision(outRoot, AGAINST);
@@ -9337,7 +9364,12 @@ const sample9AccessShot = {
 
 const SAMPLE5_PROGID = "MyCOMAddin.MyCOMAddin";
 const SAMPLE5_INPROC = "HKCU\\Software\\Classes\\CLSID\\{EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01}\\InprocServer32";
-const SAMPLE5_COPY = path.join(process.env.TEMP ?? tmpdir(), "tbshots", "MyCOMAddin", "Build");
+// The temp folder the Office setups copy a sample's DLL into: the user's own, so that the path
+// the COM Add-ins and References dialogs show is the same in every run and its start, through the
+// user name, is blurred. Under Drover the process's TEMP is its job's own (C:\lt\J-...), which
+// changes from run to run and holds no user name, so the user's own is read (homeTemp).
+const OFFICE_TEMP = process.env.DROVER_SPEC ? homeTemp() : (process.env.TEMP ?? tmpdir());
+const SAMPLE5_COPY = path.join(OFFICE_TEMP, "tbshots", "MyCOMAddin", "Build");
 // what Office keeps about the add-in: its Addins keys and the values Excel writes as it loads it
 const SAMPLE5_TRACES = /MyCOMAddin/i;
 // the whole of HKCU\Software\Classes but its Local Settings, which Windows writes at any time, and
@@ -9678,7 +9710,7 @@ async function closingSample5Excel(run) {
   if (run.copyDir) {
     rmSync(run.copyDir, { recursive: true, force: true });
     // and the folders above it that the setup made, tbshots\MyCOMAddin, once they are empty
-    const temp = process.env.TEMP ?? tmpdir();
+    const temp = OFFICE_TEMP;
     for (
       let dir = path.dirname(run.copyDir);
       dir.length > temp.length && dir.startsWith(temp);
@@ -9986,7 +10018,7 @@ const sample4AccessShots = [
 // it was (restoreKey), as the VBA editor's own settings are.
 
 const SAMPLE3_CLSID = "{EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01}";
-const SAMPLE3_COPY = path.join(process.env.TEMP ?? tmpdir(), "tbshots", "MyTestLibrary", "Build");
+const SAMPLE3_COPY = path.join(OFFICE_TEMP, "tbshots", "MyTestLibrary", "Build");
 const SAMPLE3_TRACES = /MyTestLibrary/i;
 const SC_MAXIMIZE = 0xf030;
 const SAMPLE3_FOLDER = (run) => path.join(run.work, "sample3");
@@ -10281,7 +10313,7 @@ async function closingSample3Excel(run) {
   try {
     if (run.copyDir) {
       rmSync(run.copyDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
-      const temp = process.env.TEMP ?? tmpdir();
+      const temp = OFFICE_TEMP;
       for (
         let dir = path.dirname(run.copyDir);
         dir.length > temp.length && dir.startsWith(temp);
@@ -19846,9 +19878,15 @@ async function backToPrepared(c, ctx, was) {
 let failed = 0;
 const t0 = Date.now();
 
-async function runJob(job) {
+// Runs one job, and returns whether every picture of it came out and its setup ended cleanly.
+// `unit`, under --drover, is its Droverish unit, told how far the job is.
+async function runJob(job, unit = null) {
   const setup = SETUPS[job.setup];
   const started = Date.now();
+  let bad = false;
+  const total = passes(job).reduce((n, [, shots]) => n + shots.length, 0);
+  let shotsDone = 0;
+  unit?.progress(0, total);
   say(job.name, `starting (${job.shots.length} pictures)`);
   event("job", { job: job.name, state: "started" });
   const run = {
@@ -19972,6 +20010,7 @@ async function runJob(job) {
           complain(job.name, `${out}: FAILED: ${e.message}`);
           count(theme, "failed");
           failed = 1;
+          bad = true;
           if (stageRoot) writeVerdict(stageRoot, out, "png", { state: "failed", error: e.message });
           event("failed", { job: job.name, out, error: e.message });
         } finally {
@@ -19979,6 +20018,7 @@ async function runJob(job) {
           state.prefer = null;
           state.ignore = null;
           state.out = null;
+          unit?.progress(++shotsDone, total, out);
         }
       }
     }
@@ -19991,6 +20031,7 @@ async function runJob(job) {
       (run.step === "open" && / does not compile\n/.test(e.message)) ||
       run.step === "shoot";
     failed = Math.max(failed, own ? 1 : 2);
+    bad = true;
     event("job", { job: job.name, state: "failed", error: e.message });
   }
   // what a setup reads from its IDE before that ends
@@ -20000,6 +20041,7 @@ async function runJob(job) {
     } catch (e) {
       complain(job.name, e.message);
       failed = Math.max(failed, 1);
+      bad = true;
     }
   }
   await endRun(run);
@@ -20012,16 +20054,35 @@ async function runJob(job) {
     } catch (e) {
       complain(job.name, e.message);
       failed = Math.max(failed, 1);
+      bad = true;
     }
   }
   const seconds = (Date.now() - started) / 1000;
   say(job.name, `done in ${seconds.toFixed(1)} s`);
   event("job", { job: job.name, state: "done", seconds });
+  return !bad;
 }
 
 // --jobs IDEs at a time, each taking the next of the queue when its job ends. Once the run is
 // stopped, a job not started starts no IDE, and its pictures are not taken.
-{
+// Under --drover the jobs are Droverish units instead (modules/Warden/node/drover.mjs, `serve`
+// with `slots`): Drover names each when Warden gives it a lane, up to --jobs at once, and a unit's
+// lines are its own log. A unit expects its JOB_SECONDS until Warden has times of its own. The
+// setups that host a sample in Office ask for OFFICE_HOST, a resource of the machine's that
+// jobs/shots.job.json declares, so that Warden runs them one at a time, in this run and beside any
+// other: their in-process turn (officeTurn) would hold a lane idle while it waits.
+const OFFICE_HOST = "tbdocs-office-host";
+const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel"]);
+let droverCode = 0;
+if (droverServe) {
+  const byName = new Map(jobs.map((job) => [job.name, job]));
+  const units = jobs.map((job) => ({
+    name: job.name,
+    expect: job.weight,
+    ...(OFFICE_SETUPS.has(job.setup) ? { needs: [OFFICE_HOST] } : {}),
+  }));
+  droverCode = await droverServe(units, (name, unit) => runJob(byName.get(name), unit), { slots: jobCount });
+} else {
   const queue = [...jobs];
   const worker = async () => {
     for (let job = queue.shift(); job; job = queue.shift()) {
@@ -20093,4 +20154,6 @@ if (problems.length) {
 console.log(
   `the registry${settingsBefore ? ` and the ${savedApps.join(" and ")} settings are` : " is"} as ${settingsBefore ? "they were" : "it was"} found`,
 );
-process.exit(failed);
+// Under --drover each unit has said its own result, and the process exits as serve says, 0 once
+// every unit named is reported (droverish.md section 4); a registry not put back is 3 above.
+process.exit(droverServe ? droverCode : failed);

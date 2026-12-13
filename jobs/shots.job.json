@@ -1,0 +1,29 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "shots",
+  "version": "0.1",
+  "params": { "stage": null, "only": ".", "jobs": "6" },
+  "resources": [
+    { "name": "shoot-docs", "count": 1, "scope": "project" },
+    { "name": "tbdocs-office-host", "count": 1, "scope": "machine" }
+  ],
+  "needs": ["shoot-docs"],
+  "processes": [
+    {
+      "name": "shoot_docs",
+      "cwd": "..",
+      "run": [
+        "node",
+        "scripts/shoot_docs.mjs",
+        "--drover",
+        "--svg",
+        "--stage",
+        "{stage}",
+        "--jobs",
+        "{jobs}",
+        "--only",
+        "{only}"
+      ]
+    }
+  ]
+}

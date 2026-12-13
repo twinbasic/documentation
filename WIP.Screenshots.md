@@ -367,6 +367,26 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   part, `forms-chapter`, takes about 270 s on its own, so six IDEs cannot do much better.
   `--jobs 1` runs one IDE per setup in table order. Per-run
   state lives on the connection (`c.shot`), never in module variables.
+- **Under Drover** (owner, 2026-12-13; [WIP.md, Lanes](WIP.md#lanes)): `jobs/shots.job.json` runs
+  `shoot_docs.mjs --drover --svg --stage {stage} --jobs {jobs} --only {only}`. The run's jobs, cut
+  into parts as with `--jobs` above 1, are its Droverish units, served with `slots` = `--jobs` by
+  `modules/Warden/node/drover.mjs` (from the main checkout in a worktree), so Warden decides how
+  many IDEs run at once. A unit expects its `JOB_SECONDS`, takes one lane, reports its pictures
+  as progress, and its lines are its own log; it fails when a picture or its setup failed. The four
+  Office setups ask for `tbdocs-office-host`, a resource of the machine's, so that Warden runs
+  them one at a time rather than a unit holding a lane while it waits for `officeTurn`. The
+  header holds `shoot-docs`, a resource of the project's, so that two runs (two worktrees) never
+  overlap: they share the tool's folder and the journal. No unit has a wall limit while Drover
+  ends a process at once at one (every IDE of the run with it); the Lanes session is adding a
+  grace step first. The process exits 0 once its units are reported, and 3 when the registry is
+  not put back. Refused, until stage 3 gives the review tool another channel: `--events` (its
+  lines and its `stop` are on the stdin and stdout Droverish takes) and a run that writes under
+  `docs/` (the review session's). The Office setups' DLL copies go in the user's own `TEMP`
+  (`OFFICE_TEMP`, `homeTemp`), never the job's, so that the path the dialogs show, and its blur
+  through the user name, are what they are outside Drover. The tbbroker shared service of Lanes
+  is not declared: its holder would start the broker from Lanes' own copy of the executable, and
+  our client starts the installed one when none answers. Not measured yet: how many lanes an IDE
+  really uses.
 - **Diffs**: `--diffs <dir>` (never under `docs/`) writes, for each picture that differs from the
   file on disk, the committed picture, the new one and an amplified difference map side by side
   (`scripts/lib/shot-diff.mjs`, `composeComparison` with `amplify` in `scripts/lib/png.mjs`);
