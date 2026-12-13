@@ -170,10 +170,6 @@ Compared with the other JSON sections of this reference: [**tsJson**](../tsJson/
 
 The public module **JsonTests** holds the package's own tests and has no page. **JsonTests.Main** runs its fourteen suites and prints the result of each check with **Debug.Print**.
 
-<!-- test: none -- the access violation ends the program or the compiler that runs the suite, and no smaller program that shows it is known -->
-> [!WARNING] 1.0.1.0, BETA 1055
-> **JsonTests.Main** does not finish. Its last suite, **TestCollectionRuntime**, tests twinBASIC's **Collection** with 22,000 items, and the run ends there with an access violation. The thirteen suites before it, which test the package, pass.
-
 ## See Also
 
 - [Importing a package from TWINSERV](../../../../Features/Packages/Importing-TWINSERV) -- adding a published package to a project
