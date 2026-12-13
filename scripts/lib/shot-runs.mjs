@@ -8,7 +8,7 @@
 //
 // What a run is started with is runOf's, for the runs page and the tool's command line alike.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { numberOption, regexOption } from "../../lib/cli.mjs";
@@ -124,13 +124,14 @@ function browserRun({ only, pictures }, baseline, { captures, extension, noOpen 
  * {hash}), "replay" (svgshot/replay.mjs, its SVGs compared with the baseline's first) or "cleanup" (shoot_docs.mjs --cleanup against the
  * baseline, `dryRun` for the list of what it would put back); the pictures `only`, a pattern, or
  * `pictures`, their paths under docs/, or neither for every picture; `svg` a retake's --svg (on
- * unless false), `jobs` its or a replay's --jobs, `ide` a retake's twinBASIC.exe, and `recheck`
+ * unless false), `jobs` its or a replay's --jobs, `ide` a retake's twinBASIC.exe, `drover` a
+ * retake's --drover (through Drover, WIP.md, Lanes), and `recheck`
  * a replay's. A retake of pictures taken in a browser is "browser", whatever asked for it, since
  * the IDE cannot take them (`browser`, as browserRun has it, says where). Throws, with a message
  * for a person, on a request that is not one.
  */
 export function runOf(
-  { kind, only, pictures, svg = true, jobs, ide, recheck = false, dryRun = false },
+  { kind, only, pictures, svg = true, jobs, ide, recheck = false, dryRun = false, drover = false },
   baseline,
   browser = {},
 ) {
@@ -144,6 +145,7 @@ export function runOf(
   refuse("--svg", kind === "retake" || svg === true);
   refuse("--recheck", kind === "replay" || !recheck);
   refuse("--dry-run", kind === "cleanup" || !dryRun);
+  refuse("--drover", kind === "retake" || !drover);
   refuse("--jobs", kind !== "cleanup" || empty(jobs));
   if (!empty(only) && pictures !== undefined) throw new Error("give a pattern or the pictures, not both");
   let pattern = null;
@@ -163,7 +165,14 @@ export function runOf(
   if (kind === "retake")
     return {
       tool: "shoot_docs",
-      args: [...(svg ? ["--svg"] : []), ...onlyArgs, ...against, ...jobArgs, ...(empty(ide) ? [] : ["--ide", ide])],
+      args: [
+        ...(svg ? ["--svg"] : []),
+        ...onlyArgs,
+        ...against,
+        ...jobArgs,
+        ...(empty(ide) ? [] : ["--ide", ide]),
+        ...(drover ? ["--drover"] : []),
+      ],
     };
   if (kind === "replay")
     return { tool: "replay", args: [...onlyArgs, ...(recheck ? ["--recheck"] : []), ...against, ...jobArgs] };
@@ -281,7 +290,13 @@ export function startRun(
       stopped = true;
       sendStop(child);
     },
-    kill: () => child.kill(),
+    // A run under Drover (--drover) is this child, Drover under it and the run under Drover: its
+    // whole tree is ended, by its pid, or Drover and its job would go on without it.
+    kill: () => {
+      if (args.includes("--drover") && process.platform === "win32" && child.pid)
+        spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+      else child.kill();
+    },
     exited,
   };
 }

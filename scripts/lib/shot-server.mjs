@@ -197,7 +197,9 @@ export function kept(read, fallback, onChange) {
  * archive; `archived()` lists the archived sessions (shot-session.mjs's listArchived), which
  * the commit page names and whose verdicts the page of every picture reads; `shots()` the table
  * of shots, a promise of [{out, setup, once, window}] (shot-runs.mjs's listShots), or null for
- * no page of every picture; and `readOnly` serves an archived session: nothing may be changed.
+ * no page of every picture; `readOnly` serves an archived session: nothing may be changed; and
+ * `drover`, {available, checked}, whether a retake may go through Drover (the Lanes clone is
+ * there, lib/lanes.mjs) and whether the runs page offers that ticked.
  * Returns {server, listen(port, host), start({tool, args}), live(), committing(), close(), model(),
  * applyPending(), session()}: `listen` resolves to the port it listens on; `start` starts a run
  * (runOf's), and returns startRun's handle, or throws while another runs or a commit is under
@@ -227,6 +229,7 @@ export function createReviewServer({
   archived = () => [],
   shots = null,
   readOnly = false,
+  drover = { available: false, checked: false },
 }) {
   const newestIde = ides[0]?.build ?? null;
   // a ping every 5 s, by which a page tells a stream that runs from one that has stopped (shot-pages.mjs)
@@ -769,6 +772,7 @@ export function createReviewServer({
       baseline: session.data.baseline,
       ides: ides.map(({ build }) => build),
       busy: busyRun(),
+      drover,
     });
   }
   // `wanted` the filter the page was opened from, `pinned` the group it was opened in (the

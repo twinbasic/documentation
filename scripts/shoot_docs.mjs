@@ -246,6 +246,8 @@ import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf
 import { freezePage, showFrozen } from "./lib/shot-freeze.mjs";
 import { FIRST_RUN, guardSource, SETTLED, settingsHash } from "./lib/shot-first-run.mjs";
 import { sessionRun } from "./lib/shot-front.mjs";
+import { droverNodeModule, startDroverRun } from "./lib/lanes.mjs";
+import { ARGS_VARIABLE, relayDrover } from "./lib/shot-drover.mjs";
 import { openJournal, recoverDead, regexOf } from "./lib/shot-journal.mjs";
 import {
   holdsRoot,
@@ -575,8 +577,17 @@ Exit codes:
      (with --recover: a dead run's entry could not be put back, or another run
      is alive, so nothing was)`;
 
+// Started by Drover from jobs/shots.job.json, the process is `--drover` alone, and its command line
+// is in SHOOT_DOCS_ARGS, where the run started outside Drover put it (lib/shot-drover.mjs). A
+// process Drover started without it (drover try) has its own command line.
+const INNER = !!process.env.DROVER_SPEC;
+const ARGV =
+  INNER && process.env[ARGS_VARIABLE] !== undefined
+    ? [...JSON.parse(process.env[ARGS_VARIABLE]).filter((a) => a !== "--drover"), "--drover"]
+    : process.argv.slice(2);
+
 const { values } = withUsageError(() =>
-  parseCli(process.argv.slice(2), {
+  parseCli(ARGV, {
     options: {
       only: { type: "string" },
       out: { type: "string" },
@@ -620,7 +631,7 @@ withUsageError(() => {
       "drover",
     ])
       refuseTogether(values, ["recover", other]);
-  for (const other of ["events", "list", "cleanup"]) refuseTogether(values, ["drover", other]);
+  for (const other of ["list", "cleanup"]) refuseTogether(values, ["drover", other]);
   if (values.list)
     for (const other of [
       "out",
@@ -690,7 +701,8 @@ const outRoot = path.resolve(values.out ?? DEFAULT_OUT);
 // manifest. The review tool applies its verdicts.
 const stageRoot = values.stage === undefined ? null : path.resolve(values.stage);
 if (stageRoot) {
-  const refused = stageRefusal(stageRoot, [DEFAULT_OUT, outRoot]);
+  // under Drover a copy started afresh, after another was cut short, adds to its job's stage
+  const refused = stageRefusal(stageRoot, [DEFAULT_OUT, outRoot], { shared: INNER && values.drover });
   if (refused) die(2, `--stage: ${refused}`);
   mkdirSync(stageRoot, { recursive: true });
 }
@@ -740,20 +752,19 @@ const entryOf = (out) => manifest?.entry(out) ?? null;
 // It is made once the command line has passed every check that needs no IDE started, so that a
 // mistake in it is said as before and no run is recorded for it.
 const writesDocs = !stageRoot && !values.list && !values.dryRun && outRoot === path.resolve(DEFAULT_OUT);
-// --drover: a run of a Drover job writes nothing under docs, since a run that does is the review
-// session's and talks to it on its stdin and stdout, which Droverish takes; and it needs the
-// protocol's Node module, from the Lanes checkout, which is on the owner's machine only.
+// --drover (WIP.Screenshots.md, The tool): the run goes through Drover, which needs the Lanes clone
+// (lib/lanes.mjs), on the owner's machine only. Started outside Drover, this process stands in for
+// the run (lib/shot-drover.mjs, after the session has had its say below); started by Drover, it
+// is the run, and speaks Droverish with the protocol's Node module. That one writes nothing under
+// docs: a run that would is the review session's, which gives it a stage.
 let droverServe = null;
 if (values.drover) {
-  if (writesDocs) die(2, "--drover writes nothing under docs: give --stage <dir>, or --out <dir> elsewhere");
-  if (!process.env.DROVER_SPEC)
-    die(2, "--drover is for a run that Drover started: python -m drover run jobs/shots.job.json (WIP.md, Lanes)");
-  // this checkout's, or in a worktree, which has none (git ignores it), the main checkout's
-  const module = [REPO_ROOT, mainCheckout()]
-    .map((root) => path.join(root, "modules", "Warden", "node", "drover.mjs"))
-    .find((file) => existsSync(file));
-  if (!module) die(2, "--drover needs the Lanes checkout in modules/Warden, here or in the main checkout");
-  droverServe = (await import(pathToFileURL(module).href)).serve;
+  const module = droverNodeModule();
+  if (!module) die(2, "--drover needs the Lanes clone in modules/Warden, here or in the main checkout (WIP.md, Lanes)");
+  if (INNER) {
+    if (writesDocs) die(2, "--drover writes nothing under docs: give --stage <dir>, or --out <dir> elsewhere");
+    droverServe = (await import(pathToFileURL(module).href)).serve;
+  }
 }
 if (values.cleanup && writesDocs) {
   try {
@@ -849,6 +860,35 @@ if (!values.list && (!ide || !existsSync(ide))) {
   );
 }
 await sessionRun({ tool: "shoot_docs", writes: writesDocs });
+
+// --drover outside Drover: the run is jobs/shots.job.json's, through Drover, and this process
+// stands in for it (lib/shot-drover.mjs) with this command line. Drover's logs and result.json go
+// beside the stage, or in the temp folder. A Ctrl+C reaches Drover too, which ends the job and
+// gives its process its `leave`: this one waits for that.
+if (values.drover && !INNER) {
+  const logs = stageRoot
+    ? `${stageRoot}.drover`
+    : path.join(tmpdir(), "tbshoot-docs-drover", `${process.pid}-${Date.now()}`);
+  console.log(`under Drover: jobs/shots.job.json, its logs and result.json in ${logs}`);
+  process.on("SIGINT", () => console.error("Drover ends the job; waiting for it"));
+  let child;
+  try {
+    child = startDroverRun({
+      job: path.join(REPO_ROOT, "jobs", "shots.job.json"),
+      logs,
+      env: { [ARGS_VARIABLE]: JSON.stringify(process.argv.slice(2)) },
+    });
+  } catch (e) {
+    die(2, e.message);
+  }
+  child.on("error", (e) => die(2, `Drover could not be started: ${e.message}`));
+  const code = await relayDrover(child, {
+    print: (line) => console.log(line),
+    printErr: (line) => console.error(line),
+    stdin: process.stdin,
+  });
+  process.exit(code);
+}
 
 const USER = userInfo().username;
 const USER_PATTERN = USER.replace(/[.*+?^$|()[\]{}\\]/g, "\\$&");
@@ -19417,7 +19457,9 @@ event("run", {
 // --events: a line "stop" on stdin stops the run (lib/record-lines.mjs). No further picture
 // is taken and no further job started; each job's IDE ends as at the run's normal end.
 let stopping = false;
-if (values.events)
+// Under Drover stdin is Droverish's: Drover stops a job itself, and a unit it cuts short is told
+// by its signal (runJob).
+if (values.events && !droverServe)
   onStop(process.stdin, () => {
     stopping = true;
     console.log("stopping: no further picture is taken");
@@ -19887,6 +19929,14 @@ async function runJob(job, unit = null) {
   const total = passes(job).reduce((n, [, shots]) => n + shots.length, 0);
   let shotsDone = 0;
   unit?.progress(0, total);
+  // Drover is ending the process (a limit, a stop that ends at once, a lost Warden: job-file.md
+  // section 6h): no further picture is taken, in this job or another, and the IDEs end and the
+  // registry is put back within the job file's `leave`, as at a stopped run's end
+  unit?.signal?.addEventListener("abort", () => {
+    if (stopping) return;
+    stopping = true;
+    console.log("Drover is ending the run: no further picture is taken");
+  });
   say(job.name, `starting (${job.shots.length} pictures)`);
   event("job", { job: job.name, state: "started" });
   const run = {
@@ -20076,9 +20126,12 @@ const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-acces
 let droverCode = 0;
 if (droverServe) {
   const byName = new Map(jobs.map((job) => [job.name, job]));
+  // A unit's wall limit is generous: a run under Drover took 2.6 times JOB_SECONDS (2026-12-13,
+  // WIP.Screenshots.md), and a unit cut short costs every IDE of the process its pictures in hand.
   const units = jobs.map((job) => ({
     name: job.name,
     expect: job.weight,
+    wall: Math.max(600, 6 * job.weight),
     ...(OFFICE_SETUPS.has(job.setup) ? { needs: [OFFICE_HOST] } : {}),
   }));
   droverCode = await droverServe(units, (name, unit) => runJob(byName.get(name), unit), { slots: jobCount });

@@ -37,6 +37,9 @@ import {
 } from "../scripts/lib/shot-stage.mjs";
 import { hashOf, openManifest } from "../scripts/lib/shot-manifest.mjs";
 import { openJournal, recoverDead, regexOf, removable, sameSnap } from "../scripts/lib/shot-journal.mjs";
+import { exitOf, relayDrover } from "../scripts/lib/shot-drover.mjs";
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
 import { registrationPlan, registrationRoot } from "../scripts/lib/sample-host.mjs";
 import { fileHolders, holderText } from "../scripts/lib/file-holders.mjs";
 import { changeMap, strengthOf, strengthPicture } from "../scripts/lib/shot-change.mjs";
@@ -243,8 +246,14 @@ describe("the screenshot review's session (shot-session.mjs)", () => {
       [{ kind: "replay", dryRun: true }, /a replay takes no --dry-run/],
       [{ kind: "retake", only: "A", pictures: ["A.png"] }, /a pattern or the pictures, not both/],
       [{ kind: "retake", pictures: [] }, /no picture was given/],
+      [{ kind: "replay", drover: true }, /a replay takes no --drover/],
+      [{ kind: "cleanup", drover: true }, /a clean-up takes no --drover/],
     ])
       assert.throws(() => runOf(request, base), refusal);
+    assert.deepEqual(runOf({ kind: "retake", svg: false, drover: true }, base), {
+      tool: "shoot_docs",
+      args: ["--against", h, "--drover"],
+    });
   });
 });
 
@@ -3626,5 +3635,110 @@ describe("what a killed run of shoot_docs leaves, put back by the next (shot-jou
     const ops = { ...fakeOps({}, new Set(["T:\\tool\\first", "T:\\tool\\second"])), remove: (p) => order.push(p) };
     recoverDead({ dir, self: 42, isAlive: dead, ops });
     assert.deepEqual(order, ["T:\\tool\\second", "T:\\tool\\first"]);
+  });
+});
+
+describe("a retake through Drover, as its stand-in relays it (shot-drover.mjs)", () => {
+  // Drover as the stand-in sees it: its --echo json on stdout, its stdin for stop lines.
+  function fakeDrover() {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new PassThrough();
+    const said = [];
+    child.stdin.on("data", (d) => said.push(...String(d).split("\n").filter(Boolean)));
+    child.said = said;
+    child.echo = (o) => child.stdout.write(`${JSON.stringify(o)}\n`);
+    child.end = (code) => {
+      child.echo({ t: "end", code, result: "result.json" });
+      child.stdout.end();
+      child.stderr.end();
+      setImmediate(() => child.emit("close", code));
+    };
+    return child;
+  }
+  const event = (value) => `@@shot-event ${JSON.stringify(value)}`;
+  const RUN = {
+    type: "run",
+    jobs: [
+      { name: "help", setup: "help", pictures: ["IDE/A.png", "IDE/A.light.png"] },
+      { name: "sample", setup: "sample", pictures: ["IDE/B.png"] },
+    ],
+  };
+  const SUMMARY = { type: "summary", stopped: false, exit: 0 };
+
+  test("the inner process's lines come out as they were printed, its records among them", async () => {
+    const child = fakeDrover();
+    const lines = [];
+    const done = relayDrover(child, { print: (l) => lines.push(l), printErr: () => {}, stdin: null });
+    child.echo({ t: "say", text: "drover: under Warden as J-1" });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    child.echo({ t: "start", unit: "shoot_docs/help", try: 1 });
+    child.echo({ t: "out", unit: "shoot_docs/help", text: "[help] starting (1 pictures)" });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    child.echo({ t: "out", process: "shoot_docs", text: event(SUMMARY) });
+    child.end(0);
+    assert.equal(await done, 0);
+    assert.deepEqual(lines, [
+      "drover: under Warden as J-1",
+      event(RUN),
+      "[help] starting (1 pictures)",
+      event(SUMMARY),
+    ]);
+  });
+
+  test("a stop goes to Drover, and the pictures of the jobs it left unstarted are reported skipped", async () => {
+    const child = fakeDrover();
+    const stdin = new PassThrough();
+    const lines = [];
+    const done = relayDrover(child, { print: (l) => lines.push(l), printErr: () => {}, stdin });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    child.echo({ t: "start", unit: "shoot_docs/help", try: 1 });
+    stdin.write("stop\n");
+    await new Promise(setImmediate);
+    assert.deepEqual(child.said, ["stop"], "the stop reached Drover");
+    for (const out of ["IDE/A.png", "IDE/A.light.png"])
+      child.echo({ t: "out", unit: "shoot_docs/help", text: event({ type: "picture", job: "help", out }) });
+    child.echo({ t: "out", process: "shoot_docs", text: event(SUMMARY) });
+    child.end(5);
+    assert.equal(await done, 0, "a run stopped exits as for the pictures it took");
+    assert.deepEqual(lines.slice(3), [
+      event({ type: "skipped", job: "sample", out: "IDE/B.png" }),
+      event({ ...SUMMARY, stopped: true }),
+    ]);
+  });
+
+  test("a run ended at once: every picture with no verdict skipped, and a summary that says so", async () => {
+    const child = fakeDrover();
+    const stdin = new PassThrough();
+    const lines = [];
+    const done = relayDrover(child, { print: (l) => lines.push(l), printErr: () => {}, stdin });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    child.echo({ t: "start", unit: "shoot_docs/help", try: 1 });
+    child.echo({ t: "out", unit: "shoot_docs/help", text: event({ type: "picture", job: "help", out: "IDE/A.png" }) });
+    stdin.write("stop\nstop\n");
+    await new Promise(setImmediate);
+    assert.deepEqual(child.said, ["stop", "stop"]);
+    child.end(5);
+    assert.equal(await done, 1, "with no summary of its own, a stopped run has not taken its pictures");
+    assert.deepEqual(lines.slice(2), [
+      event({ type: "skipped", job: "help", out: "IDE/A.light.png" }),
+      event({ type: "skipped", job: "sample", out: "IDE/B.png" }),
+      event({
+        type: "summary",
+        stopped: true,
+        problems: ["the run was ended at once: its own summary was not received"],
+        exit: 1,
+      }),
+    ]);
+  });
+
+  test("the exit code: the inner process's, against Drover's", () => {
+    assert.equal(exitOf(0, 0), 0);
+    assert.equal(exitOf(0, 1), 1, "a picture failed");
+    assert.equal(exitOf(1, 0), 1, "a unit failed or was not run");
+    assert.equal(exitOf(5, null), 1, "stopped with no summary");
+    assert.equal(exitOf(3, 0), 2, "Warden lost");
+    assert.equal(exitOf(2, 3), 3, "the registry was not put back");
   });
 });

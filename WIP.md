@@ -338,7 +338,7 @@ runner that runs a *job file* under it. A test program takes part by speaking **
 flag of its own. Its repository is `D:\OCP\wc\test-resources`, closed source; it is reached only on
 the owner's machine.
 
-- **`modules/Warden` is a plain clone at a release tag, `spec-0.18.4` now**, and git ignores it,
+- **`modules/Warden` is a plain clone at a release tag, `spec-0.19.0` now**, and git ignores it,
   since this repository is public. It is not a submodule. **Moving it to another tag is the
   owner's word**, and nothing in it is edited from here: a fault or a wish goes to the Lanes
   session (its name in `ListAgents`, "Test resource allocation" when this was written), which
@@ -348,12 +348,20 @@ the owner's machine.
   restart is planned, start no job, and say when none of ours is running.
 - **Every tool works without Lanes.** Its Drover mode is a flag; without the flag nothing changes.
 - **The jobs:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
-  ([WIP.Screenshots.md](WIP.Screenshots.md#rules)). A run, from the checkout, with Drover's package
-  on `PYTHONPATH` (`modules\Warden\python`, the main checkout's in a worktree):
-  `python -m drover run jobs\shots.job.json --param stage=<dir> [--param only=<regex>] [--param jobs=<n>] --logs <dir>`.
-  `--logs` keeps Drover's `result.json`, `lanes.log` and process logs out of the repository.
-  `python -m drover check` checks a job file and starts nothing; `python -m drover try -- <command>`
-  drives one program over Droverish; `python -m drover status` says what Warden is doing.
+  ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
+  `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box
+  ticked (`shot_review.mjs --drover`), starts Drover on it and stands in for the run
+  (`scripts/lib/lanes.mjs`, `scripts/lib/shot-drover.mjs`), its command line passed in
+  `SHOOT_DOCS_ARGS`. With Drover's package on `PYTHONPATH` (`modules\Warden\python`, the main
+  checkout's in a worktree): `python -m drover check <job>` checks a job file and starts nothing;
+  `python -m drover try -- <command>` drives one program over Droverish; `python -m drover
+  status` says what Warden is doing. A run's `result.json`, `lanes.log` and process logs go beside
+  its stage, never into the repository.
+- **Drover is started with `PYTHONUNBUFFERED=1`** (`scripts/lib/lanes.mjs`): in release 0.19.0
+  its output to a pipe is flushed in blocks, so its `--echo` lines arrive late and a `stop` sent on
+  one of them acts too late. The Lanes session is fixing it in Drover. **What a process prints
+  while it leaves** (after Drover closed its stdin) is not taken, in the echo or the logs, so a
+  run ended at once says nothing of its clean-up; its journal is the record.
 - **A routine run takes neither `--width` nor `--alone`**, and no session starts, stops or
   configures a Warden. A run that finds none starts one, and one that finds an idle older one
   replaces it: that is Drover's, and expected.

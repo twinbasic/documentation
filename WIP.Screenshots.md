@@ -368,20 +368,38 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   `--jobs 1` runs one IDE per setup in table order. Per-run
   state lives on the connection (`c.shot`), never in module variables.
 - **Under Drover** (owner, 2026-12-13; [WIP.md, Lanes](WIP.md#lanes)): `jobs/shots.job.json` runs
-  `shoot_docs.mjs --drover --svg --stage {stage} --jobs {jobs} --only {only}`. The run's jobs, cut
-  into parts as with `--jobs` above 1, are its Droverish units, served with `slots` = `--jobs` by
-  `modules/Warden/node/drover.mjs` (from the main checkout in a worktree), so Warden decides how
-  many IDEs run at once. A unit expects its `JOB_SECONDS`, takes one lane, reports its pictures
-  as progress, and its lines are its own log; it fails when a picture or its setup failed. The four
+  `shoot_docs.mjs --drover`, its command line in `SHOOT_DOCS_ARGS` (Lanes' advice for what changes
+  from run to run: as the job's parameters it would key Warden's history of each unit by the
+  selection). **`--drover` has two sides.** Started outside Drover (by a person, or by the review
+  tool's retake with its Drover box ticked, `shot_review.mjs --drover`), the process takes no
+  picture: once the session has had its say (a run that writes under `docs/` is the session's, as
+  always), it runs `python -m drover run jobs/shots.job.json --echo json` (`scripts/lib/lanes.mjs`)
+  and stands in for it (`scripts/lib/shot-drover.mjs`): the inner process's lines on its stdout as
+  they were printed, `@@shot-event` records included; each `stop` on its stdin passed to
+  Drover's; when a stop left units unstarted, their pictures reported `skipped` before the summary,
+  which is marked stopped; a second `run` event from a copy Drover started afresh dropped; and an
+  exit code from the summary's and Drover's (`exitOf`). Drover's `result.json`, `lanes.log` and
+  logs go beside the stage (`<stage>.drover`). So the review tool, a terminal that follows a run and
+  Ctrl+C treat a run through Drover as any other; its Kill ends the whole tree by pid. Started by
+  Drover (`DROVER_SPEC`), the process is the run: the run's jobs, cut into parts as with `--jobs`
+  above 1, are its Droverish units, served with `slots` = `--jobs` by
+  `modules/Warden/node/drover.mjs`, so Warden decides how many IDEs run at once. A unit expects
+  its `JOB_SECONDS`, takes one lane, has a wall limit of six times that (at least 600 s), reports
+  its pictures as progress, and its lines are its own log; it fails when a picture or its setup
+  failed. When Drover ends the process (a limit, a lost Warden, a second stop), the job file's
+  `"leave": 45` gives it time: each unit's `signal` aborts, no further picture is taken, and the
+  IDEs end and the registry is put back as at a stopped run's end. A copy started afresh after
+  that adds to the job's stage (`stageRefusal`'s `shared`). The four
   Office setups ask for `tbdocs-office-host`, a resource of the machine's, so that Warden runs
   them one at a time rather than a unit holding a lane while it waits for `officeTurn`. The
   header holds `shoot-docs`, a resource of the project's, so that two runs (two worktrees) never
-  overlap: they share the tool's folder and the journal. No unit has a wall limit while Drover
-  ends a process at once at one (every IDE of the run with it); the Lanes session is adding a
-  grace step first. The process exits 0 once its units are reported, and 3 when the registry is
-  not put back. Refused, until stage 3 gives the review tool another channel: `--events` (its
-  lines and its `stop` are on the stdin and stdout Droverish takes) and a run that writes under
-  `docs/` (the review session's). The Office setups' DLL copies go in the user's own `TEMP`
+  overlap: they share the tool's folder and the journal. The process exits 0 once its units are
+  reported, and 3 when the registry is not put back. Under Drover stdin is Droverish's, so no
+  `stop` line is read there. Tried 2026-12-13, three setups through the stand-in, one at a time:
+  a stop once the first had started let it finish, left the other two not run, reported their
+  pictures skipped and exited 0; two stops ended the job at once, every picture without a
+  verdict was reported skipped with a summary saying so, exit 1, and the add-in's settings,
+  the registry and the journal were left clean within the `leave`. The Office setups' DLL copies go in the user's own `TEMP`
   (`OFFICE_TEMP`, `homeTemp`), never the job's, so that the path the dialogs show, and its blur
   through the user name, are what they are outside Drover. The tbbroker shared service of Lanes
   is not declared: its holder would start the broker from Lanes' own copy of the executable, and

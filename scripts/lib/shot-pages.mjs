@@ -1790,8 +1790,10 @@ ${awaitHtml(r)}${progressHtml(r)}${note}${buttons.length ? actionsHtml(buttons) 
  * installs a retake can use, newest first; `busy` the run that is running ({n, kind}), the commit
  * under way ({commit: true, message, at}), or null.
  * A form for each kind of run, whose pictures are a pattern or those selected on the overview.
+ * `drover`, {available, checked}: the retake's box for a run through Drover, shown only when
+ * the Lanes clone is there.
  */
-export function runsHtml({ runs, baseline, ides, busy }) {
+export function runsHtml({ runs, baseline, ides, busy, drover = { available: false, checked: false } }) {
   const disabled = busy ? ` disabled title="${esc(busyText(busy))}"` : "";
   const onlyField = `<label>Pictures (<code>--only</code>) <input type="text" name="only" size="40" placeholder="every picture" spellcheck="false"></label>`;
   const jobsField = (placeholder) =>
@@ -1821,6 +1823,11 @@ ${fields.join("\n")}
         onlyField,
         `<label><input type="checkbox" name="svg" checked> SVG too (<code>--svg</code>)</label>`,
         jobsField("6"),
+        ...(drover.available
+          ? [
+              `<label><input type="checkbox" name="drover"${drover.checked ? " checked" : ""}> Through Drover, which shares the processors with other projects' runs (<code>--drover</code>)</label>`,
+            ]
+          : []),
       ],
       "Start the retake",
       `<code>shoot_docs.mjs</code>: takes the pictures again in IDEs on private desktops, each compared with the baseline, ${esc(baseline.short)}.`,
