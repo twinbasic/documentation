@@ -8,8 +8,8 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { REPO_ROOT } from "../../lib/repo-paths.mjs";
 
-// The oldest Lanes release the tools run with (owner, 2026-12-14: the clone is pinned to the
-// release the machine's Warden runs). Raised with the clone when the owner moves it (WIP.md, Lanes).
+// The oldest Lanes release the tools run with (owner, 2026-12-14). It moves only on the owner's
+// word, not with the clone, which can be newer (WIP.md, Lanes).
 export const MIN_RELEASE = "0.20.1";
 
 // The main checkout's folder, the parent of git's common directory; null outside git.
