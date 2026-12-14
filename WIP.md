@@ -357,7 +357,12 @@ the owner's machine.
   `python -m drover try -- <command>` drives one program over Droverish; `python -m drover
   status` says what Warden is doing. A run's `result.json`, `lanes.log` and process logs go beside
   its stage, never into the repository.
-- **The clone must be at `spec-0.20.0` or later.** Before 0.19.1 Drover's output to a pipe came in
+- **The clone is pinned to the release the machine's Warden runs, `spec-0.20.1` or later**
+  (owner, 2026-12-14). `MIN_RELEASE` in `scripts/lib/lanes.mjs` says it, read against the
+  clone's `python/lanebase/__init__.py`: `shoot_docs --drover` and `shot_review --drover`
+  refuse an older clone and name its release, and the review tool offers no Drover box for one.
+  When the owner moves the clone, `MIN_RELEASE` moves with it.
+  What the earlier releases lacked: before 0.19.1 Drover's output to a pipe came in
   blocks, so a `stop` sent on seeing a line acted too late; before 0.20.0 what a process printed
   while it left (a run ended at once) reached neither the echo nor its log, so its summary and its
   clean-up lines were lost. Since 0.20.0 they come through, tagged with the process. Tried

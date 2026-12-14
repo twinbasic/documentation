@@ -251,7 +251,7 @@ import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf
 import { freezePage, showFrozen } from "./lib/shot-freeze.mjs";
 import { FIRST_RUN, guardSource, SETTLED, settingsHash } from "./lib/shot-first-run.mjs";
 import { sessionRun } from "./lib/shot-front.mjs";
-import { droverNodeModule, startDroverRun } from "./lib/lanes.mjs";
+import { droverNodeModule, lanesRefusal, startDroverRun } from "./lib/lanes.mjs";
 import { ARGS_VARIABLE, relayDrover } from "./lib/shot-drover.mjs";
 import { openJournal, recoverDead, regexOf } from "./lib/shot-journal.mjs";
 import {
@@ -766,8 +766,9 @@ const writesDocs = !stageRoot && !values.list && !values.dryRun && outRoot === p
 // docs: a run that would is the review session's, which gives it a stage.
 let droverServe = null;
 if (values.drover) {
+  const refusal = lanesRefusal();
+  if (refusal) die(2, `--drover: ${refusal}`);
   const module = droverNodeModule();
-  if (!module) die(2, "--drover needs the Lanes clone in modules/Warden, here or in the main checkout (WIP.md, Lanes)");
   if (INNER) {
     if (writesDocs) die(2, "--drover writes nothing under docs: give --stage <dir>, or --out <dir> elsewhere");
     droverServe = (await import(pathToFileURL(module).href)).serve;
