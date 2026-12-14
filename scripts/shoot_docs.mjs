@@ -555,7 +555,12 @@ which takes the rule's place for those bytes only (--cleanup too).
                    lines its own log. Needs the Lanes checkout in modules/Warden, and
                    writes nothing under docs: give --stage, or --out elsewhere. Not
                    with --events. Without it the run is as it always was
-  --recover        start no IDE and take nothing: put back what the journals of
+  --system-load    with --drover: the run is jobs/shots-load.job.json's, which holds
+                   Warden's system-load for the whole run: the machine's processors
+                   kept busy by Warden while the pictures are taken, for a fault that
+                   shows only on a busy machine. Its own job name keeps its times out
+                   of the usual run's history
+  --recover       start no IDE and take nothing: put back what the journals of
                    runs that were killed say, as a run does before it starts, and
                    say what was done. Takes none of the other options
   -h, --help       print this text and exit
@@ -612,6 +617,7 @@ const { values } = withUsageError(() =>
       list: { type: "boolean", default: false },
       recover: { type: "boolean", default: false },
       drover: { type: "boolean", default: false },
+      "system-load": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
     stopAt: ["help"],
@@ -662,6 +668,7 @@ withUsageError(() => {
       refuseTogether(values, ["cleanup", other]);
 });
 if (values.dryRun && !values.cleanup) die(2, "--dry-run is for --cleanup");
+if (values.systemLoad && !values.drover) die(2, "--system-load is for --drover");
 
 // What the journals of runs that were killed say (lib/shot-journal.mjs), put back and said, before
 // a run changes anything of its own; true when all of it went back.
@@ -870,19 +877,21 @@ if (!values.list && (!ide || !existsSync(ide))) {
 await sessionRun({ tool: "shoot_docs", writes: writesDocs });
 
 // --drover outside Drover: the run is jobs/shots.job.json's, through Drover, and this process
-// stands in for it (lib/shot-drover.mjs) with this command line. Drover's logs and result.json go
-// beside the stage, or in the temp folder. A Ctrl+C reaches Drover too, which ends the job and
-// gives its process its `leave`: this one waits for that.
+// stands in for it (lib/shot-drover.mjs) with this command line. With --system-load it is
+// jobs/shots-load.job.json's, the same job holding Warden's system-load. Drover's logs and
+// result.json go beside the stage, or in the temp folder. A Ctrl+C reaches Drover too, which
+// ends the job and gives its process its `leave`: this one waits for that.
 if (values.drover && !INNER) {
+  const jobFile = values.systemLoad ? "shots-load.job.json" : "shots.job.json";
   const logs = stageRoot
     ? `${stageRoot}.drover`
     : path.join(tmpdir(), "tbshoot-docs-drover", `${process.pid}-${Date.now()}`);
-  console.log(`under Drover: jobs/shots.job.json, its logs and result.json in ${logs}`);
+  console.log(`under Drover: jobs/${jobFile}, its logs and result.json in ${logs}`);
   process.on("SIGINT", () => console.error("Drover ends the job; waiting for it"));
   let child;
   try {
     child = startDroverRun({
-      job: path.join(REPO_ROOT, "jobs", "shots.job.json"),
+      job: path.join(REPO_ROOT, "jobs", jobFile),
       logs,
       env: { [ARGS_VARIABLE]: JSON.stringify(process.argv.slice(2)) },
     });
@@ -13708,6 +13717,50 @@ function overlaid(layers) {
   return { picture: { width, height, rgba }, dpi: layers[0].p.dpi };
 }
 
+// Fails the scene when the program's browser control shows one colour: a page not drawn yet, its
+// ground alone (CefBrowser_Page, 2026-12-14: #1F1F1F all over, in a full run beside five other
+// units, and right when taken alone). The program names where its browser is in the signal
+// "browser", as `clips` names a sheet's parts: left, top, width and height in pixels of the client
+// area at 96 DPI. A program that writes no "browser" is not checked. BROWSER_INSET pixels at 96
+// DPI are left out at each side: the control's 3D border is about 6 (at 4 the broken picture's
+// border was in the area, two colours, and it passed).
+const BROWSER_INSET = 12;
+function browserDrawn(p, dir, scene) {
+  const file = path.join(dir, "browser");
+  if (!existsSync(file)) return;
+  const box = readFileSync(file, "utf8").trim().split(/\s+/).map(Number);
+  if (box.length !== 4 || box.some((v) => !Number.isFinite(v)))
+    throw new Error(`scene ${scene}: the program's "browser" signal is not four numbers`);
+  const k = p.dpi / 96;
+  const inset = BROWSER_INSET;
+  const [x, y, bw, bh] = box;
+  const cl = p.client[0] - p.frame[0];
+  const ct = p.client[1] - p.frame[1];
+  const x0 = Math.max(0, cl + Math.ceil((x + inset) * k));
+  const y0 = Math.max(0, ct + Math.ceil((y + inset) * k));
+  const x1 = Math.min(p.picture.width, cl + Math.floor((x + bw - inset) * k));
+  const y1 = Math.min(p.picture.height, ct + Math.floor((y + bh - inset) * k));
+  if (x1 <= x0 || y1 <= y0) throw new Error(`scene ${scene}: the program's browser is outside its picture`);
+  const { rgba, width } = p.picture;
+  const first = (y0 * width + x0) * 4;
+  for (let row = y0; row < y1; row++)
+    for (let col = x0; col < x1; col++) {
+      const i = (row * width + col) * 4;
+      if (
+        rgba[i] !== rgba[first] ||
+        rgba[i + 1] !== rgba[first + 1] ||
+        rgba[i + 2] !== rgba[first + 2] ||
+        rgba[i + 3] !== rgba[first + 3]
+      )
+        return;
+    }
+  const hex = [0, 1, 2]
+    .map((c) => rgba[first + c].toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+  throw new Error(`scene ${scene}: the browser shows one colour, #${hex}, all over: its page was not drawn`);
+}
+
 // A scene of a program run as the programs setup's are, its command line `scene`: the form, active, and the visible top-level windows of the program whose class `popups` matches
 // (a drop-down list, a calendar, a menu, a suggestion list) laid over it where they are on the
 // desktop.
@@ -13719,6 +13772,7 @@ const scenePicture = (ctx, setup, scene, popups) =>
     const layers = [
       { w, p: await windowPicture(ctx.desktop, w.hwnd, scene, path.join(dir, "form.png"), { active: true }) },
     ];
+    browserDrawn(layers[0].p, dir, scene);
     // the grid's drop-down list and calendar, top-level windows of the program; not its other
     // visible ones, such as the input-language indicator Windows gives a process
     const mine = (await desktopWindows(ctx.desktop)).filter(

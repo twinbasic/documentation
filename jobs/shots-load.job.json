@@ -1,0 +1,18 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "shots-load",
+  "version": "0.19",
+  "resources": [
+    { "name": "shoot-docs", "count": 1, "scope": "project" },
+    { "name": "tbdocs-office-host", "count": 1, "scope": "machine" }
+  ],
+  "needs": ["shoot-docs", "system-load"],
+  "processes": [
+    {
+      "name": "shoot_docs",
+      "cwd": "..",
+      "run": ["node", "scripts/shoot_docs.mjs", "--drover"],
+      "leave": 45
+    }
+  ]
+}

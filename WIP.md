@@ -338,7 +338,7 @@ runner that runs a *job file* under it. A test program takes part by speaking **
 flag of its own. Its repository is `D:\OCP\wc\test-resources`, closed source; it is reached only on
 the owner's machine.
 
-- **`modules/Warden` is a plain clone at a release tag, `spec-0.20.2` now**, and git ignores it,
+- **`modules/Warden` is a plain clone at a release tag, `spec-0.20.3` now**, and git ignores it,
   since this repository is public. It is not a submodule. **Moving it to another tag is the
   owner's word**, and nothing in it is edited from here: a fault or a wish goes to the Lanes
   session (its name in `ListAgents`, "Test resource allocation" when this was written), which
@@ -356,7 +356,17 @@ the owner's machine.
   checkout's in a worktree): `python -m drover check <job>` checks a job file and starts nothing;
   `python -m drover try -- <command>` drives one program over Droverish; `python -m drover
   status` says what Warden is doing. A run's `result.json`, `lanes.log` and process logs go beside
-  its stage, never into the repository.
+  its stage, never into the repository. `spec/running.md` in the clone says what each command,
+  exit code, log and `result.json` member is.
+- **A load test holds `system-load`, never extra setups run for their load** (owner, 2026-12-14):
+  `shoot_docs --drover --system-load` runs `jobs/shots-load.job.json`, the shots job with
+  Warden's `system-load` in its `needs` and a job name of its own, `shots-load`, which keeps its
+  times out of the usual run's history. Warden then keeps the machine's processors busy while
+  the pictures are taken (job-file.md section 6d).
+- **Every run of the tools that take pictures goes under Drover** (2026-12-14, when the owner
+  asked why a session's probe runs were not), probes and measurements included, with `--stage` when it is not the review session's: a run outside
+  Drover is unknown to Warden and does not take the project's `shoot-docs`, so nothing stops it
+  overlapping another run.
 - **The clone must be at `spec-0.20.1` or later** (owner, 2026-12-14). `MIN_RELEASE` in
   `scripts/lib/lanes.mjs` says it, read against the clone's `python/lanebase/__init__.py`:
   `shoot_docs --drover` and `shot_review --drover` refuse an older clone and name its release,

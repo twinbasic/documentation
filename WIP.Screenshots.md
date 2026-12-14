@@ -1098,7 +1098,8 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 - **Setup `webview2`**: `test/shots/webview2`, WebView2Shots, the WebView2 section's one
   picture, taken by `sceneShot`: frmWeb's control `Web1` shows the page `Page` returns, passed to
   `NavigateToString` on Ready, and once NavigationComplete reports success, `Main` calls the
-  page's `setNote` with `JsRun` and waits a second before "shown"; a control's Error or a failed
+  page's `setNote` with `JsRun`, waits for the page to say it has drawn the note, and a second
+  more, before "shown" (below, "A browser that has not drawn"); a control's Error or a failed
   navigation is written to "error". The control's user data folder is set on Create to
   `wv2data` in the run's signals folder (under `%TEMP%`), not beside the exe. The WebView2
   runtime starts on a private desktop, and `PW_RENDERFULLCONTENT` captures its content, byte for
@@ -1120,6 +1121,22 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
   crashes is the exe itself, so its dump has no names: run the exe under `cdb -o` on a leased
   desktop (`launchOnDesktop`) and dump with `/ma`, then match the faulting procedure's calls
   (imports, constants) against the package's source, exported with `impexp`.
+- **A browser that has not drawn.** In the GPU-less retake (2026-12-14, BETA 1060, under Drover
+  beside five other units) `CefBrowser_Page.png` came out with the control one colour,
+  `#1F1F1F` all over: CEF's ground, the page not drawn yet a second after `JsRun` returned, and
+  the run took it as "updated". Taken alone, the same code gave the committed picture byte for
+  byte. Two answers, in both fixtures (cef and webview2):
+  - **The program waits for the page to draw.** `setNote` posts `painted`
+    (`window.chrome.webview.postMessage`) two animation frames after it sets the note; the form's
+    JsMessage sets `Painted`, and `Main` waits for it (`WaitForPaint`, the load limit) before its
+    one-second settle.
+  - **The tool fails a picture whose browser is one colour.** Before "shown" the program writes
+    the signal `browser`, the control's left, top, width and height in client pixels at 96 DPI
+    (as `clips` names a sheet's parts); `browserDrawn` in `scenePicture` checks that area,
+    `BROWSER_INSET` (12) pixels in from each side to leave the control's 3D border out, and fails
+    the picture naming the colour. At an inset of 4 the border was in the area and the broken
+    picture passed; at 12 it is one colour in the broken picture and 524 in a good one. A program
+    that writes no `browser` is not checked.
 - **Setup `waynes`**: `test/shots/waynes`, WaynesShots, the pictures of the CustomControls
   section, taken by `sceneShot`, or by `waynesRuns` for a picture of several runs in rows (the
   button's states, the six border styles). A form of the package is a window of class `tbForm`
