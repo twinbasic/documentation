@@ -14160,6 +14160,7 @@ const waynesShots = [
 
 const SAMPLE_OUT = (id) => `Tutorials/Samples/Images/Sample_${id}.png`;
 const WM_KEYDOWN = 0x100;
+const WM_KEYUP = 0x101;
 const WM_CHANGEUISTATE = 0x127;
 const VK_RETURN = 0x0d;
 const VK_DOWN = 0x28;
@@ -14513,6 +14514,15 @@ const ADDRESS_CURSOR = { x0: 181, y0: 62, x1: 189, y1: 102, rest: [184, 68] };
 const SAMPLE_CURSORS = { 1: [ADDRESS_CURSOR], 2: [ADDRESS_CURSOR], 3: [ADDRESS_CURSOR] };
 // How long a settled form is waited for to show its cursor.
 const SAMPLE_REST = 2000;
+// The examples whose page opens a box of its own over itself, closed as a visitor does, by
+// Escape (owner, 2026-12-14: "We don't want that in a documentation screenshot"): twinbasic.com,
+// Sample 1b's Example 1, shows a newsletter box 3 s after it loads, until 1 Feb 2027, once a day
+// by its cookie, and closes it on Escape. Escape is pressed in the browser before each capture
+// once the page is drawn (it stops one that is loading), so the box is closed whenever it opens. The picture of
+// such a page, a live site, has to stay unchanged for SAMPLE_QUIET_LIVE ms, since a part of it can
+// arrive late (the XYplorer logo, once).
+const SAMPLE_ESCAPE = { "1b": [1] };
+const SAMPLE_QUIET_LIVE = 3000;
 
 const sampleExampleShot = (id, n) => ({
   out: `Tutorials/Samples/Images/Sample_${id}_Example${n}.png`,
@@ -14539,7 +14549,9 @@ const sampleExampleShot = (id, n) => ({
         ),
       );
       const file = sampleFile(ctx, `${id}-${n}`);
-      return sampleShot(await sampleSettled(ctx, program, form, name, file, SAMPLE_MOVING[n], SAMPLE_CURSORS[n]));
+      const pressEscape = SAMPLE_ESCAPE[id]?.includes(n) ?? false;
+      const options = { moving: SAMPLE_MOVING[n], cursors: SAMPLE_CURSORS[n], pressEscape };
+      return sampleShot(await sampleSettled(ctx, program, form, name, file, options));
     }),
 });
 
@@ -14576,6 +14588,20 @@ function oneColour({ rgba, width, height }, r) {
   return true;
 }
 
+// Whether the page in `r`, a light one, is darkened, as a page is behind a box it opens over itself:
+// its mean level under half.
+function dimmed({ rgba, width, height }, r) {
+  let sum = 0;
+  let n = 0;
+  for (let y = Math.max(0, r.y0); y < Math.min(height, r.y1); y += 3)
+    for (let x = Math.max(0, r.x0); x < Math.min(width, r.x1); x += 3) {
+      const i = (y * width + x) * 4;
+      sum += rgba[i] + rgba[i + 1] + rgba[i + 2];
+      n += 3;
+    }
+  return sum / n < 128;
+}
+
 // `r` without `n` pixels at each side.
 const insetBy = (r, n) => ({
   x0: Math.ceil(r.x0 + n),
@@ -14584,9 +14610,20 @@ const insetBy = (r, n) => ({
   y1: Math.floor(r.y1 - n),
 });
 
+const ONE_COLOUR = "a browser of it showed one colour";
+
 // The example form `form` once settled (above); `moving` "right" says that the browser furthest
-// right is animated, and `cursors` are the rectangles of text cursors.
-async function sampleSettled(ctx, program, form, name, file, moving = null, cursors = [], timeout = 90000) {
+// right is animated, `cursors` are the rectangles of text cursors, and `pressEscape` presses Escape
+// in each browser while the page stands still (SAMPLE_ESCAPE).
+async function sampleSettled(
+  ctx,
+  program,
+  form,
+  name,
+  file,
+  { moving = null, cursors = [], pressEscape = false, timeout = 90000 } = {},
+) {
+  const quiet = pressEscape ? SAMPLE_QUIET_LIVE : SAMPLE_QUIET;
   const start = Date.now();
   let last = null;
   let since = 0;
@@ -14603,14 +14640,25 @@ async function sampleSettled(ctx, program, form, name, file, moving = null, curs
       continue;
     }
     const children = childrenOf(windows, form.hwnd).filter((w) => w.visible);
-    if (!children.some((w) => w.class === "Chrome_RenderWidgetHostHWND")) {
+    const renderers = children.filter((w) => w.class === "Chrome_RenderWidgetHostHWND");
+    if (renderers.length === 0) {
       await sleep(100);
       continue;
+    }
+    // not while the page loads, which Escape stops: once it is drawn and still for a second
+    if (pressEscape && last && state !== ONE_COLOUR && Date.now() - since >= 1000) {
+      // a key down and up, as a press: repeat count 1, the key's scan code 1. To the browser's own
+      // window, which takes its keys, given the focus first: a page without it did not answer
+      for (const w of children.filter((x) => x.class === "Chrome_WidgetWin_1")) {
+        await activateWindow(ctx.desktop, w.hwnd);
+        await postWindowMessage(ctx.desktop, w.hwnd, WM_KEYDOWN, VK_ESCAPE, 0x00010001);
+        await postWindowMessage(ctx.desktop, w.hwnd, WM_KEYUP, VK_ESCAPE, 0xc0010001);
+      }
     }
     const p = await sampleWindowPicture(ctx, form.hwnd, name, file, { once: true });
     const [dx, dy] = [form.rect[0] + p.frame[0], form.rect[1] + p.frame[1]];
     const placed = (w) => ({ x0: w.rect[0] - dx, y0: w.rect[1] - dy, x1: w.rect[2] - dx, y1: w.rect[3] - dy });
-    const browsers = children.filter((w) => w.class === "Chrome_RenderWidgetHostHWND").map(placed);
+    const browsers = renderers.map(placed);
     const animated = moving === "right" ? browsers.reduce((a, b) => (b.x0 > a.x0 ? b : a)) : null;
     const skip = [...cursors, ...(animated ? [animated] : [])];
     if (animated && last) {
@@ -14625,13 +14673,17 @@ async function sampleSettled(ctx, program, form, name, file, moving = null, curs
     if (!last || !equalOutside(p.picture, last.picture, skip)) {
       since = Date.now();
       settled = 0;
-      state = "its picture kept changing";
+      state = last
+        ? `its picture kept changing, the last two: ${JSON.stringify(pixelsDiffering(last.picture, p.picture))}`
+        : "its picture kept changing";
     } else if (browsers.some((b) => oneColour(p.picture, insetBy(b, BROWSER_INSET * (p.dpi / 96))))) {
       since = Date.now();
-      state = "a browser of it showed one colour";
+      state = ONE_COLOUR;
+    } else if (pressEscape && Date.now() - since >= quiet && browsers.some((b) => dimmed(p.picture, b))) {
+      state = "a box of the page's own stayed open over it";
     } else if (animated && moved < 3) {
       state = "its animated browser did not move";
-    } else if (Date.now() - since >= SAMPLE_QUIET) {
+    } else if (Date.now() - since >= quiet) {
       settled ||= Date.now();
       const pixel = (x, y) => [...p.picture.rgba.subarray((y * p.picture.width + x) * 4).subarray(0, 3)];
       const resting = cursors.every((c) => !c.rest || pixel(...c.rest)[0] < 128);
