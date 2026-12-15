@@ -15,6 +15,22 @@ A run is reviewed, and its decisions overridden, with `node scripts/shot_review.
 - No wrapper; outside every gate and CI, as `try-help-addin.bat` is. Run `build.bat` first. Options and exit codes: [The tool](#the-tool).
 - **The GitHub pictures of `Documentation/Building.md` are taken by the Chrome extension in `scripts/svgshot/` and by no session** (owner: only the owner signs in to GitHub; no session opens a pull request, posts anything on GitHub or uses the owner's account): [Pictures from a signed-in Chrome](#pictures-from-a-signed-in-chrome). **The folder `scripts/svgshot/` is the extension's root, and Chrome loads nothing from outside it and no Node module**: `capture.mjs`, `annotate.mjs`, `private-words.mjs`, `snapshot-svg.mjs`, `snapshot-trim.mjs`, `font-rules.mjs`, `colour-filter.mjs`, `gradient.mjs`, `util.mjs` and `chrome/` import nothing else, which `test/svgshot.test.mjs` checks by following the imports. **A capture or a bundle never goes under `docs/`**, and what is published is checked for the Windows user name, git's `user.name` and `user.email` and each `find` of `scripts/svgshot/private.json`, which git ignores: by `chromeshot.mjs` before it writes anything, and by `replay.mjs`.
 
+## Open from the full run of 2026-12-14
+
+**Delete this section when its list is empty.** Run 4 of the review session (BETA 1060) failed 23
+pictures and the setup `sample9-access`; what is not below has been put right (2026-12-15).
+
+- **Sample 1b's four Examples, "no browser of it had a renderer window"**: not seen again, under
+  load or beside other setups, and not explained. The error now says what the desktop showed.
+- **Sample 14** draws `[object Promise]` ([WIP.SampleBugs.md](WIP.SampleBugs.md)): left as it is until
+  it is fixed upstream (owner, 2026-12-15).
+- **To retake through the review tool**: Resource_Preview, ccMyFieldJson1a, Sample 1b's Examples,
+  CefBrowser_Page, Sample_19 and ShowFont.
+- **For the owner:** `RightClick-File.png` shows no **Open with** to choose, since the `projects`
+  setup loads no add-in, while a reader with the add-ins the IDE ships can use it on every file that
+  is not read-only. Whether the picture should be taken with those add-ins is not decided.
+- BETA 1061 is due the checklist of [WIP.NewBeta.md](WIP.NewBeta.md), not started.
+
 ## What there is to retake
 
 Every menu, dialog, panel and editor view of the IDE is HTML in the IDE's page, so all are
