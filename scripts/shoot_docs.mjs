@@ -243,7 +243,7 @@ import { annotate as annotateOver, LAYER_ID, resolveAnchors, unannotate } from "
 import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
-import { iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
+import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
 import { inRects, pngsNear, withinNoise } from "./lib/shot-change.mjs";
 import { settleCapture } from "./lib/shot-settle.mjs";
 import { changedPictures, openRevision, planCleanup } from "./lib/shot-revision.mjs";
@@ -2015,8 +2015,8 @@ async function prepareTour(run) {
 
 // ---- projects: test/shots/projects, MyProject, for the pictures of the "Projects and files"
 // chapter (projectsShots): a form, a .bas module, a module and a class in a Helpers folder, a
-// manifest, and Resources/ICON/AppIcon.ico, the install's template icon under another name (a
-// binary, so not in the fixture). projects-refs is the same project with two references
+// manifest, and two binaries, so not in the fixture: Resources/ICON/AppIcon.ico, the install's
+// template icon under another name, and Resources/BITMAP/Logo.bmp, the same picture as a bitmap. projects-refs is the same project with two references
 // changed, as the Settings file of a project can hold them: Microsoft Scripting Runtime with its
 // symbol overridden as SR, and a type library that is not on the machine, which makes the IDE
 // open Project Settings by itself once the project is loaded. projects-start is the IDE with no
@@ -2039,6 +2039,9 @@ function stageProjects(run, { refs = false } = {}) {
   unpackProject(path.join(path.dirname(ide), "projects", "_Standard EXE", "projectName.twinproj"), template);
   mkdirSync(path.join(src, "Resources", "ICON"), { recursive: true });
   cpSync(path.join(template, "Resources", "ICON", "twinBASIC.ico"), path.join(src, "Resources", "ICON", "AppIcon.ico"));
+  mkdirSync(path.join(src, "Resources", "BITMAP"), { recursive: true });
+  const icon = readFileSync(path.join(src, "Resources", "ICON", "AppIcon.ico"));
+  writeFileSync(path.join(src, "Resources", "BITMAP", "Logo.bmp"), bitmapOfIcon(icon));
   const file = path.join(src, "Settings");
   const settings = JSON.parse(readFileSync(file, "utf8"));
   // Export Project's folder, a folder of the tool's own (PACKAGE_ROOT), which the export makes
@@ -4840,75 +4843,6 @@ const sample6Shots = [
       ],
     },
   ),
-  // the package's context menu, the mouse on View As JSON
-  annotatedPanelShot(
-    "22660f54",
-    "PROJECT EXPLORER",
-    { width: 260, height: 250 },
-    {
-      setup: "sample6",
-      out: "Features/Images/22660f54-ff5d-4b21-93d3-39715f1f35ed.png",
-      away: false,
-      async before(c) {
-        await peOpen(c, "Sources", false);
-        await peOpen(c, "Packages", true);
-        await peOpen(c, CC_PACKAGE, false);
-      },
-      async open(c) {
-        // at the end of the name: the menu opens at the pointer, and covers what is right of it
-        await peRightClick(c, CC_PACKAGE, { atEnd: true });
-        const it = (await menuItems(c)).find((i) => i.text === "View As JSON");
-        if (!it) throw new Error("the package's context menu has no View As JSON");
-        await mouseMove(c, it.x + 8, it.y + it.height / 2);
-        await mouseMove(c, it.x + it.width / 2, it.y + it.height / 2);
-        await frames(c);
-      },
-    },
-  ),
-  {
-    // the package as JSON in the editor: from its first line of data (above it, a comment
-    // gives the time it was made), with the line numbers and without the minimap
-    out: "Features/Images/a6525b1d-ac22-4303-ae27-7984c20eba0c.png",
-    setup: "sample6",
-    async take({ c }) {
-      await resetUi(c);
-      await closeTabs(c);
-      // the Project Explorer floats for the click, and goes again before the picture
-      try {
-        await floatPanel(c, "PROJECT EXPLORER", { width: 300, height: 400 });
-        await peOpen(c, "Packages", true);
-        await peRightClick(c, CC_PACKAGE);
-        const it = (await menuItems(c)).find((i) => i.text === "View As JSON");
-        if (!it) throw new Error("the package's context menu has no View As JSON");
-        await clickAt(c, it.x + it.width / 2, it.y + it.height / 2);
-      } finally {
-        await closeMenus(c);
-        await unfloatPanel(c, "PROJECT EXPLORER");
-      }
-      const shown = await waitFor(
-        c,
-        async () =>
-          (await editorTabs(c)).some((t) => t.name.startsWith("JSON:")) &&
-          (await c.evaluate("editor.getModel()?.getLineCount() ?? 0")) > 20,
-        { timeout: 10000, interval: 100 },
-      );
-      if (!shown) throw new Error("View As JSON opened no JSON tab");
-      try {
-        await c.evaluate("editor.setScrollTop(0)");
-        await frames(c);
-        const clip = await c.evaluate(`(() => {
-  const d = editor.getDomNode().getBoundingClientRect();
-  const top = (n) => editor.getTopForLineNumber(n) - editor.getScrollTop();
-  const lay = editor.getLayoutInfo();
-  const right = lay.minimap?.minimapLeft ?? lay.minimapLeft ?? lay.width - lay.verticalScrollbarWidth;
-  return { x: d.x, y: d.y + top(7), width: right, height: top(18) - top(7) };
-})()`);
-        return await capture(c, "a6525b1d", snapOut(clip), { away: () => parkMouse(c) });
-      } finally {
-        await closeTabs(c);
-      }
-    },
-  },
 ];
 
 // ---- the designers: a form, the Format menu over a selection, and a report (setup designer)
@@ -7142,7 +7076,7 @@ const projectsShots = [
     },
   },
   {
-    // AppIcon.ico double-clicked: its preview tab beside the tree, in a smaller window with the
+    // Logo.bmp double-clicked (an icon opens in the ICO Designer add-in): its preview tab beside the tree, in a smaller window with the
     // editor and the Project Explorer alone
     out: PJ_IMAGE("Resource_Preview"),
     setup: "projects",
@@ -7151,13 +7085,13 @@ const projectsShots = [
       try {
         return await atSize(c, 900, 420, async () => {
           await useLayout(c, PREVIEW_LAYOUT);
-          await peFolders(c, { Sources: false, Resources: true, ICON: true });
-          await peDoubleClick(c, "AppIcon.ico");
+          await peFolders(c, { Sources: false, Resources: true, ICON: false, BITMAP: true });
+          await peDoubleClick(c, "Logo.bmp");
           const shown = await waitFor(
             c,
             () =>
               c.evaluate(`(() => {
-  const tab = [...document.querySelectorAll(".tabItem")].some((t) => t.innerText.trim() === "AppIcon.ico");
+  const tab = [...document.querySelectorAll(".tabItem")].some((t) => t.innerText.trim() === "Logo.bmp");
   const e = [...document.querySelectorAll("embed")].find((x) => x.getBoundingClientRect().width);
   return tab && !!e;
 })()`),
@@ -7169,7 +7103,7 @@ const projectsShots = [
   embeds: [...document.querySelectorAll("embed")].map((x) => x.getBoundingClientRect().width + "x" + x.getBoundingClientRect().height),
   imgs: [...document.querySelectorAll("img")].filter((x) => x.getBoundingClientRect().width > 40).map((x) => (x.src || "").slice(0, 60)),
 })`);
-            throw new Error(`the double-click opened no preview of AppIcon.ico: ${JSON.stringify(what)}`);
+            throw new Error(`the double-click opened no preview of Logo.bmp: ${JSON.stringify(what)}`);
           }
           await sleep(1000);
           await parkMouse(c);
@@ -8885,7 +8819,8 @@ const customControlsCodeShots = [
     },
   },
   {
-    // the JSON of a saved form, from View As JSON on its row in the Project Explorer: the lines
+    // the JSON of a saved form, what Open with > JSON Preview on its row in the Project Explorer
+    // opens (by its command: Open with is greyed out when no add-in is loaded): the lines
     // of MyGrid1's MyField and Name
     out: "Tutorials/CustomControls/Images/ccMyFieldJson1a.png",
     setup: "customcontrols",
@@ -8893,10 +8828,8 @@ const customControlsCodeShots = [
       await resetUi(c);
       try {
         await peOpen(c, "Sources", true);
-        await peRightClick(c, "frmCustomJson.tbform");
-        const it = (await menuItems(c)).find((i) => i.text === "View As JSON");
-        if (!it) throw new Error("the form's context menu has no View As JSON");
-        await clickAt(c, it.x + it.width / 2, it.y + it.height / 2);
+        await peSelect(c, "frmCustomJson.tbform");
+        await command(c, "tbProjectExplorer_SelectedItemsViewAsJSON");
       } finally {
         await closeMenus(c);
       }
@@ -8907,7 +8840,7 @@ const customControlsCodeShots = [
           (await c.evaluate(`editor.getModel()?.getValue().includes('"MyField"') ?? false`)),
         { timeout: 10000, interval: 100 },
       );
-      if (!shown) throw new Error("View As JSON opened no JSON of the form");
+      if (!shown) throw new Error("JSON Preview opened no JSON of the form");
       try {
         return await codeLines(c, "ccMyFieldJson1a", '"MyField"', '"Name": "MyGrid1"', { bare: true });
       } finally {

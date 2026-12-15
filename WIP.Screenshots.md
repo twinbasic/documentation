@@ -497,9 +497,8 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   even after a reload": `checkDefaults` fails closed, so nothing of the user's reaches a picture.
   Retry such a setup once in a fresh IDE; if the retry fails too, stop and leave it to the owner
   (owner).
-- **`Features/Images/a6525b1d...png` changes width from run to run** (1512 or 1514 px); its
-  light picture is narrower again (1498). Each comes out within the 32-pixel tolerance, so the
-  run passes, but the file can be rewritten for the width alone.
+- **The two pictures of a package as JSON are gone from the tool** (2026-12-15): BETA 1045 took a package's JSON view
+  out of the IDE, and the pages dropped them then.
 
 ## Standing rules for what a picture shows (owner)
 
@@ -667,7 +666,9 @@ whose project does not refer to the VB package.
 
 Setup `projects`: the fixture `test/shots/projects/`, MyProject (a form, `Legacy.bas`, `Startup`,
 and `Util` and `Thing` in a `Helpers` folder, `Resources/MANIFEST/#1.xml`), with
-`Resources/ICON/AppIcon.ico` staged from the install's template icon, as the sample's is. The
+`Resources/ICON/AppIcon.ico` staged from the install's template icon, as the sample's is, and the
+same picture as `Resources/BITMAP/Logo.bmp` (`bitmapOfIcon`), for `Resource_Preview`: since BETA 1045
+an `.ico` or `.cur` opens in the ICO Designer add-in, and as text in the lanes, which load none. The
 project file the lane opens is `project.twinproj`, the name the title shows. `projects-refs` is
 the same project with Microsoft Scripting Runtime's symbol overridden as `SR` and a type library
 that is not on the machine (`MISSING_LIBRARY`) put in the staged `Settings`; the IDE opens
@@ -1945,7 +1946,7 @@ this and the clip of one axis.
 **An `<embed>` of an image is drawn as an `<img>`** (`embeddedImage`): Chromium stretches the
 image to the element's box, as for an `<img>` (checked in headless Chromium: a 10 by 10 PNG in a
 100 by 60 `<embed>` filled it), and an ICO draws in an SVG `<image>`. The resource preview shows
-an `.ico` so (Resource_Preview: the tB icon, an `<embed>` of a `data:image/x-icon` URL). Only a `data:` image is taken; the
+a `.bmp` so (Resource_Preview: the tB logo, an `<embed>` of a `data:image/bmp` URL). Only a `data:` image is taken; the
 snapshot's `currentSourceURL` is an `<img>`'s alone, so the URL is the `src` attribute.
 
 **A CSS mask is an SVG `<mask>`** (`maskDef` in `snapshot-svg.mjs`, 2026-11-22). The shipped

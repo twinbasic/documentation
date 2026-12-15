@@ -138,11 +138,11 @@ A resource is a file that the build embeds in the program, such as an icon, a bi
 
 ![The right of the IDE window: the title bar, the toolbar, the editor and the Project Explorer. In the tree the Resources branch is open over an ICON folder, a MANIFEST folder and the folders MESSAGETABLE and STRING, above the Sources branch.](../../Miscellaneous/Images/71ddde83-a091-47e3-b5b8-681954b0639d.png){:width="940" height="426"}
 
-The IDE has no resource editors. An icon, a bitmap, a cursor, another image or a PDF opens in a read-only [preview tab](Project-Explorer#what-a-click-opens), and every other resource opens as text. The version information of the program is not a file: it is the **VERSION Resource** section of [Project Settings](../Project-Settings#version-resource).
+An icon opens in the [ICO Designer](../AddIns/IcoEditor), an add-in that ships with the IDE, where you can edit it. A bitmap, another image or a PDF opens in a read-only [preview tab](Project-Explorer#what-a-click-opens), and every other resource opens as text. The version information of the program is not a file: it is the **VERSION Resource** section of [Project Settings](../Project-Settings#version-resource).
 
 ![The Project Explorer's ICON folder open to two entries, MyOwnIcon.ico above twinBASIC.ico, beside the Toolbox and a form open in the designer.](../../Miscellaneous/Images/8611d12a-d7a6-48cc-9544-cb27c5299aa5.png){:width="642" height="462"}
 
-![The editor with a tab named AppIcon.ico, the twinBASIC icon drawn in the middle of it, beside the Project Explorer. In the tree, Resources is open over ICON and MANIFEST, and ICON is open over AppIcon.ico, which is selected.](Images/Resource_Preview.png){:width="898" height="302"}
+![The editor with a tab named Logo.bmp, the twinBASIC logo drawn in the middle of it, beside the Project Explorer. In the tree, Resources is open over BITMAP, ICON and MANIFEST, and BITMAP is open over Logo.bmp, which is selected.](Images/Resource_Preview.png){:width="898" height="302"}
 
 The compiler decides which folder names are resource types. The [FAQ](../../../FAQ#resources) lists them. To add a resource of another type, make a folder with its name under `Resources`: choose **Add Folder** with `Resources` selected. Then select the new folder and use **Import...**. A file that is imported over a resource of the same name replaces it.
 

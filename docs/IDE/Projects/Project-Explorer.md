@@ -121,7 +121,8 @@ What opens depends on the kind of file.
 |---|---|
 | `.twin`, `.bas`, `.cls` | The code editor. See [Writing code](../Code/). |
 | `.tbform`, `.tbcontrol`, `.tbppage`, `.tbreport` | The designer. See [Designing forms](../Forms/Designer#open-a-designer). |
-| `.ico`, `.cur`, `.png`, `.gif`, `.jpg`, `.jpeg`, `.svg`, `.bmp`, `.pdf` | A read-only preview tab that shows the file. The tab is never marked as changed. A PDF opens, but the tab shows an empty box. |
+| `.ico`, `.cur` | The [ICO Designer](../AddIns/IcoEditor), an add-in that ships with the IDE. When the add-in is not loaded, the file opens as text. |
+| `.png`, `.gif`, `.jpg`, `.jpeg`, `.svg`, `.bmp`, `.pdf` | A read-only preview tab that shows the file. The tab is never marked as changed. A PDF opens, but the tab shows an empty box. |
 | A file with no extension in `Resources/ICON`, `Resources/BITMAP` or `Resources/CURSOR` | The same preview, as an icon, a bitmap or a cursor. |
 | A Markdown file in a package | A Markdown preview. |
 | An entry under `References` | The code editor, with the declarations that the compiler generates for the library. |
