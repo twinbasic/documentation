@@ -331,7 +331,7 @@ import {
 import { findAccess64, VbaSession } from "./lib/vba.mjs";
 import { findExcel64, OfficeSession } from "./lib/office.mjs";
 import { blurRect, userPrefix } from "./lib/shot-blur.mjs";
-import { judge, mainCheckout } from "./vba_host_test.mjs";
+import { judge, trustedFolder } from "./vba_host_test.mjs";
 import { embeddedPackages } from "./lib/example-batches.mjs";
 import { downloadPackage } from "../indexer/lib/twinserv-client.mjs";
 import { holdLlvmCache } from "./lib/tb-llvm-cache.mjs";
@@ -9225,9 +9225,7 @@ async function startSample9Access(run) {
   run.step = "open";
   const access = findAccess64();
   if (!access) throw new Error("no 64-bit Access: the picture of Sample 9 hosted in Access needs it");
-  const dir = path.join(mainCheckout(), ".claude", "vba-host");
-  if (!existsSync(dir)) throw new Error(`${dir}, the Trusted Location the Access test uses, does not exist`);
-  run.accessDir = dir;
+  run.accessDir = trustedFolder();
   // none of Sample 9's keys is there now (a template's NewProject.MyClass may be): the build adds them,
   // and the unregistration must take them away again
   run.registryBefore = sampleRegistry();

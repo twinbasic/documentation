@@ -7,7 +7,8 @@
 // A form made by CreateControl has no control object (error 2683), so `run` loads a form that
 // Access saved with the control placed by hand (test/vba-host/Sample9Form.txt). The database
 // goes in a Trusted Location the owner has added to Access: by default
-// `.claude/vba-host` of the main checkout (git ignores it, nothing cleans it). A Trusted
+// `.claude/vba-host` of the main checkout (git ignores it), made when it is missing: Access
+// trusts a path, so a folder made again there is trusted as the old one was. A Trusted
 // Location does not include its subfolders, so the database sits directly in it. `run` makes a
 // fresh database there each time, imports the sample's VBA module (test/vba-host/Sample<n>.bas),
 // runs its `RunTest` on a leased private desktop through scripts/lib/vba.mjs, and prints the
@@ -35,6 +36,13 @@ export function mainCheckout(cwd = ROOT) {
     encoding: "utf8",
   }).trim();
   return path.dirname(common);
+}
+
+/** The folder the owner has made a Trusted Location in Access, under `checkout`; made when it is missing. */
+export function trustedFolder(checkout = mainCheckout()) {
+  const dir = path.join(checkout, ".claude", "vba-host");
+  mkdirSync(dir, { recursive: true });
+  return dir;
 }
 
 const regQuery = (key, view) => {
@@ -124,7 +132,7 @@ async function exportForms(o) {
   // a control its class; export-forms opens one that exists.
   const probe = o.cmd === "probe-class";
   if (probe) {
-    const dir = o.dir ?? path.join(mainCheckout(), ".claude", "vba-host");
+    const dir = o.dir ?? trustedFolder();
     o.db = path.join(dir, "ClassProbeDb.accdb");
     rmSync(o.db, { force: true });
   } else if (!o.db || !existsSync(o.db)) {
@@ -173,7 +181,7 @@ async function main() {
     );
     process.exit(2);
   }
-  const dir = o.dir ?? path.join(mainCheckout(), ".claude", "vba-host");
+  const dir = o.dir ?? trustedFolder();
   const access = findAccess64();
   console.log(`64-bit Access: ${access ?? "NOT FOUND"}`);
   console.log(`folder: ${dir} (${existsSync(dir) ? "exists" : "MISSING"})`);
