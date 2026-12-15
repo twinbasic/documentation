@@ -2225,7 +2225,7 @@ const SETUPS = {
     start: (run) => startPrograms(run, WEBVIEW2_SHOTS),
     prepare: (run) => preparePrograms(run, "WebView2Shots"),
   },
-  cef: { start: (run) => startPrograms(run, CEF_SHOTS), prepare: prepareCef },
+  cef: { start: startCef, prepare: prepareCef },
   waynes: {
     start: (run) => startPrograms(run, WAYNES_SHOTS),
     prepare: (run) => preparePrograms(run, "WaynesShots"),
@@ -13568,7 +13568,7 @@ async function withProgram(ctx, scene, fn) {
     exe: ctx.exe.split("/").join("\\"),
     arg: scene,
     desktop: ctx.desktop,
-    env: { ...process.env, TB_SHOT_SIGNALS: dir },
+    env: { ...process.env, ...ctx.env, TB_SHOT_SIGNALS: dir },
     dialogs: "close",
   });
   let result;
@@ -14062,8 +14062,8 @@ const webView2Shots = [
 // a temp folder is cleaned of what was not read lately, and Drover's job has one of its own, emptied
 // with it), and names its folder to the program in
 // TB_SHOT_CEF_RUNTIME, which the form passes to BrowserExecutableFolder; the control's cache
-// goes in the run's folder of signals. Neither goes under %LocalAppData%, the package's
-// defaults.
+// goes under the LocalAppData that the stand-in shfolder.dll beside the exe names, in the run's
+// folder of signals. The stand-in gives the browser the desktop's scale too, as it does Sample 1b's.
 
 const CEF_SHOTS = path.join(REPO_ROOT, "test", "shots", "cef");
 const CEF_RUNTIME_ZIP = "https://github.com/twinbasic/cef-runtimes/releases/download/v1.0.0/cefRuntime145_win32.zip";
@@ -14102,10 +14102,23 @@ async function cefRuntime(name) {
   return CEF_RUNTIME;
 }
 
+async function startCef(run) {
+  await buildStandin(run, "shfolder");
+  return startPrograms(run, CEF_SHOTS);
+}
+
 async function prepareCef(run) {
-  // the package joins the folder and a file name with nothing between them
-  process.env.TB_SHOT_CEF_RUNTIME = `${await cefRuntime(run.name)}\\`;
-  return preparePrograms(run, "CefShots");
+  const ctx = await preparePrograms(run, "CefShots");
+  const local = path.join(run.signals, "LocalAppData");
+  mkdirSync(local, { recursive: true });
+  copyFileSync(run.standin, path.join(path.dirname(ctx.exe), "shfolder.dll"));
+  ctx.env = {
+    // the package joins the folder and a file name with nothing between them
+    TB_SHOT_CEF_RUNTIME: `${await cefRuntime(run.name)}\\`,
+    TB_SHOT_LOCALAPPDATA: local,
+    TB_SHOT_SCALE: String((await desktopDpi(run)) / 96),
+  };
+  return ctx;
 }
 
 const cefShots = [sceneShot("Reference/Built-In/CEF/CefBrowser/Images/CefBrowser_Page.png", "cef", "page", /^$/)];
@@ -14207,30 +14220,33 @@ const SAMPLE_STANDINS = {
   2: { dll: "iphlpapi" },
 };
 
+// The stand-in DLL, the project test/shots/<dll>, built into the setup's work folder: `run.standin`.
+async function buildStandin(run, dll) {
+  // by tbbuild in a slot of its own: the lane's add-in build refuses a DLL that is no add-in
+  say(run.name, `building the stand-in ${dll}.dll`);
+  const work = path.join(run.work, dll);
+  mkdirSync(work, { recursive: true });
+  const built = await buildTree({ src: path.join(REPO_ROOT, "test", "shots", dll), work, ide });
+  // a copy of the setup's own: what tbbuild built is in its slot's folder, which the next
+  // program given that slot empties
+  run.standin = path.join(work, `${dll}.dll`);
+  copyFileSync(built, run.standin);
+}
+
+// The desktop's DPI: a window of the IDE, which is per-monitor aware, says it.
+const desktopDpi = async (run) => Math.max(96, ...(await desktopWindows(run.lane.desktop)).map((w) => w.dpi));
+
 async function startSampleProgram(run, id) {
   run.step = "open";
   run.signals = path.join(run.work, "signals");
   mkdirSync(run.signals, { recursive: true });
-  const standin = SAMPLE_STANDINS[id];
-  if (standin) {
-    // by tbbuild in a slot of its own: the lane's add-in build refuses a DLL that is no add-in
-    say(run.name, `building the stand-in ${standin.dll}.dll`);
-    const work = path.join(run.work, standin.dll);
-    mkdirSync(work, { recursive: true });
-    const built = await buildTree({ src: path.join(REPO_ROOT, "test", "shots", standin.dll), work, ide });
-    // a copy of the setup's own: what tbbuild built is in its slot's folder, which the next
-    // program given that slot empties
-    run.standin = path.join(work, `${standin.dll}.dll`);
-    copyFileSync(built, run.standin);
-  }
+  if (SAMPLE_STANDINS[id]) await buildStandin(run, SAMPLE_STANDINS[id].dll);
   say(run.name, `opening Sample ${id}`);
   return run.lane.open(run.lane.exportSample(`Sample ${id}`));
 }
 
 async function prepareSampleProgram(run) {
   const ctx = await preparePrograms(run, run.name);
-  // the desktop's DPI: a window of the IDE, which is per-monitor aware, says it
-  const dpis = (await desktopWindows(run.lane.desktop)).map((w) => w.dpi);
   const id = Object.keys(SAMPLE_STANDINS).find((k) => run.name === `smp-${k}`);
   const standin = id && SAMPLE_STANDINS[id];
   const folders = standin && {
@@ -14239,7 +14255,7 @@ async function prepareSampleProgram(run) {
     folders: !!standin.folders,
     cef: standin.cef && { link: standin.cef, runtime: await cefRuntime(run.name) },
   };
-  return { ...ctx, systemDpi: Math.max(96, ...dpis), folders, programs: 0 };
+  return { ...ctx, systemDpi: await desktopDpi(run), folders, programs: 0 };
 }
 
 // The program's environment, and what it is given: with `ctx.folders`, the stand-in DLL beside
@@ -14265,6 +14281,8 @@ function sampleEnvironment(ctx) {
   }
   env.TB_SHOT_DOCUMENTS = documents;
   env.TB_SHOT_LOCALAPPDATA = local;
+  // the scale of the pages of a CEF browser, which finds no display here (test/shots/shfolder)
+  env.TB_SHOT_SCALE = String(ctx.systemDpi / 96);
   // the junction is removed on its own, never followed into the runtime it names
   return { env, done: () => link && unlinkSync(link) };
 }
@@ -14274,8 +14292,7 @@ function sampleEnvironment(ctx) {
 // on the IDE's desktop, as the ListView picture's program is.
 async function prepareSampleInIde(run) {
   run.step = "shoot";
-  const dpis = (await desktopWindows(run.lane.desktop)).map((w) => w.dpi);
-  return { c: run.c, ideDesktop: run.lane.desktop, signals: run.signals, systemDpi: Math.max(96, ...dpis) };
+  return { c: run.c, ideDesktop: run.lane.desktop, signals: run.signals, systemDpi: await desktopDpi(run) };
 }
 
 // Starts the sample's exe on the setup's desktop, runs `fn(program)`, and ends it.
@@ -14524,13 +14541,7 @@ const SAMPLE_QUIET = 1500;
 const SAMPLE_MOVING = { 3: "right" };
 // The address bar's cursor, on Examples 1 to 3: `rest` is a pixel that is dark while it shows.
 const ADDRESS_CURSOR = { x0: 181, y0: 62, x1: 189, y1: 102, rest: [184, 68] };
-// Example 1 of 1b also has the cursor in the Name field of the form that twinbasic.com opens over
-// its page and gives the focus.
-const SAMPLE_CURSORS = {
-  1: [ADDRESS_CURSOR, { x0: 400, y0: 440, x1: 411, y1: 473 }],
-  2: [ADDRESS_CURSOR],
-  3: [ADDRESS_CURSOR],
-};
+const SAMPLE_CURSORS = { 1: [ADDRESS_CURSOR], 2: [ADDRESS_CURSOR], 3: [ADDRESS_CURSOR] };
 // How long a settled form is waited for to show its cursor.
 const SAMPLE_REST = 2000;
 

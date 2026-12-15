@@ -18,15 +18,14 @@ Class frmCef
     Sub New()
     End Sub
 
-    ' The runtime is the one the tool names in TB_SHOT_CEF_RUNTIME (a copy under %TEMP%), and
-    ' the control's user data (its cache and profile) goes in the folder of the signals, which
-    ' the tool makes for each run: neither under %LocalAppData%, the package's defaults.
+    ' The runtime is the one the tool names in TB_SHOT_CEF_RUNTIME. UserDataFolder is left as it
+    ' is: the package then looks up %LocalAppData% for the control's cache, which the tool's
+    ' shfolder.dll beside the exe answers with a folder of the run, and that lookup is where
+    ' the DLL gives the browser the display's scale (test/shots/shfolder).
     Private Sub Cef1_Create()
         Events &= " Create"
         Dim runtime As String = Environ$("TB_SHOT_CEF_RUNTIME")
         If Len(runtime) Then Cef1.EnvironmentOptions.BrowserExecutableFolder = runtime
-        Dim signals As String = Environ$("TB_SHOT_SIGNALS")
-        If Len(signals) Then Cef1.EnvironmentOptions.UserDataFolder = signals & "\cefdata"
         ' CEF's own log, when the tool names a file for it
         Dim logFile As String = Environ$("TB_SHOT_CEF_LOG")
         If Len(logFile) Then
