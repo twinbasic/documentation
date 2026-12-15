@@ -6,7 +6,7 @@
 // An exit code does not say it. A VB6 exe that dies of an access violation exits
 // with code 0 (scripts/lib/vb6.mjs, 11 at the top), and a program can choose any
 // exit code of its own. THE RECORD IS WRITTEN ONLY FOR A PROGRAM STARTED THROUGH
-// tb-launch.ps1 (launchOnDesktop): a child Node spawns directly inherits Node's
+// tb_windows.py (launchOnDesktop): a child Node spawns directly inherits Node's
 // error mode, which turns Windows Error Reporting off, and leaves no record.
 
 import { execFileSync } from "node:child_process";

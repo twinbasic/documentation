@@ -304,7 +304,9 @@ try {
 if (build) {
   // Keyed to the slot, as tbrun's is.
   work = path.join(tmpdir(), "tbbuild", String(slot.slot));
-  rmSync(work, { recursive: true, force: true });
+  // Tried again for a few seconds: a file of the slot's last build can still be open as its
+  // process ends, or be read by whoever asked for that build.
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   const out = path.join(work, "out");
   mkdirSync(out, { recursive: true });
   target = path.join(work, "tbbuild-probe.twinproj");
@@ -380,7 +382,7 @@ function removeWork(dir, built) {
 // compileProject ends its IDE before it returns, unless --keep, so the tidy comes
 // after the IDE has gone. Tidies whether or not an IDE was started, as tbrun
 // does: a failed launch has written nothing to the registry so far, since
-// tb-launch.ps1 never lets the IDE run on a path that prints no pid, but the
+// tb_windows.py never lets the IDE run on a path that prints no pid, but the
 // tidy does not rely on that.
 let r;
 try {

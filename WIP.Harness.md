@@ -10,7 +10,7 @@ of this file is why they are what they are.
 
 Read it before changing `scripts/tbbuild.mjs`, `scripts/tbrun.mjs`,
 `scripts/addin_test.mjs`, `scripts/lib/tb-ide.mjs`, `scripts/lib/tb-cdp.mjs`,
-`scripts/lib/tb-launch.ps1`, `scripts/lib/tb-registry.mjs`,
+`scripts/lib/tb_windows.py`, `scripts/lib/tb-registry.mjs`,
 `scripts/lib/tb-ide-copy.mjs`, `scripts/lib/tb-project.mjs`,
 `scripts/lib/tb-addin.mjs`, `scripts/lib/tb-click.mjs`, `scripts/lib/tb-operate.mjs`,
 `scripts/lib/tb-lane.mjs`, `scripts/ide_js.mjs`, `scripts/ide-js/lib.mjs`,
@@ -423,35 +423,26 @@ The desktop is the one piece of the harness that cannot be JavaScript, because i
 `CreateDesktop` plus `CreateProcess` with `STARTUPINFO.lpDesktop` --- and the job object
 calls ([The IDE runs inside a job](#the-ide-runs-inside-a-job)) --- and Node has no FFI
 without a native addon.
-[scripts/lib/tb-launch.ps1](scripts/lib/tb-launch.ps1) holds those calls. It is **not run
-as a file**: `tb-ide.mjs` reads the text and runs it through
-`-EncodedCommand`, so the default execution policy --- which refuses `.ps1` files on this
-machine, and which is the same policy [BOOKPLAN.md](BOOKPLAN.md) records blocking `npx.ps1`
---- never comes into it, and no `-ExecutionPolicy Bypass` has to be recommended to anyone.
-Its inputs arrive as environment variables, so there is no argument quoting to get wrong.
-**The script itself arrives in one too** (`TBBUILD_SCRIPT`), and `-EncodedCommand` carries only a
-one-line bootstrap that takes it out of the environment, so the launched program does not
-inherit it, and runs it. The script cannot go through `-EncodedCommand` whole past about
-12,000 characters: UTF-16 in base64 is 2.7 characters to each, a command line stops at 32,767,
-and every launch then fails with `spawn ENAMETOOLONG`. An environment variable stops at 32,767
-characters of its own; `launchOnDesktop` refuses a script over 30,000. The script also takes
-`TBBUILD_STDOUT` / `TBBUILD_STDERR` (files for the program's standard output and error),
-`TBBUILD_ARGS` (more of the command line, already quoted) and `TBBUILD_DIALOGS=close`, which
+[scripts/lib/tb_windows.py](scripts/lib/tb_windows.py) holds those calls, through Python's `ctypes`
+and its standard library alone (owner, 2026-12-15: rather Python than PowerShell, which it was until
+then, with a C# helper compiled at each start: a launch took 0.6 s and takes 0.14). `tb-ide.mjs` runs
+`tb_windows.py launch <JSON>`, one process for each program: the program's job is its handle's, and
+`tbbroker` is given its pid to hold the slot for, so the two end together. The JSON is what
+`launchOnDesktop` was given: the program and its arguments, `cwd`, `stdout` and `stderr` (files for
+the program's output and error), and `dialogs: "close"`, which
 polls the private desktop every 250 ms for visible `#32770` boxes belonging to the program or
 its job, prints each as `dialog <base64 of JSON {title, text}>` and presses its OK button:
-`bug_repro`'s `cli` mode uses all four for a compiler that opens a modal box on a damaged project.
-`TBBUILD_CWD` is the program's working folder (`launchOnDesktop`'s `cwd`), the program's own
-folder when it is unset; `check_impexp_parity.mjs` sets it so that the built impexp exe runs in
-the scratch folder of its commands.
+`bug_repro`'s `cli` mode uses it for a compiler that opens a modal box on a damaged project.
+The program's working folder is its own when `cwd` is left out; `check_impexp_parity.mjs` sets it so
+that the built impexp exe runs in the scratch folder of its commands.
+
+**Python is asked for its own path once** (`pythonExe`), and that program is what runs: `python` on
+the `PATH` can be a stub that starts the real one and waits for it, and ending the stub would then
+not be ending the launcher. `$PYTHON` names another.
 
 A launch that fails prints no pid, and its cause as one line on stderr, which `launchIde`
-reports. Two rules keep the cause readable. With its streams redirected, PowerShell writes
-progress records and errors to stderr as CLIXML (`#< CLIXML`, as in `tb-registry.mjs`,
-below), so the script silences progress and writes a failure itself, as plain UTF-8
-text. And a Win32 error read from PowerShell is not the call's: PowerShell makes calls of its
-own before the next statement runs, so a `CreateProcess` that set 3 reads as 203,
-"The system could not find the environment option that was entered". Each call is made, and
-its error read, in C#.
+reports. The error is read by `ctypes` as the call returns (`use_last_error`), since the interpreter
+makes calls of its own before the next line runs.
 
 Rules about the harness, each a comment in the file:
 
@@ -813,7 +804,7 @@ sees the user's. `tbrun` refuses an LLVM run on the first two, which compile no 
 with LLVM; it cannot be tested with a real Community licence here, only through a fault.
 
 **`--exe` runs the exe on a private desktop**, through `launchOnDesktop`, the part of
-`launchIde` that calls `tb-launch.ps1`, which reports the program's exit code on a
+`launchIde` that calls `tb_windows.py`, which reports the program's exit code on a
 second line (`exit <n>`) once it ends. Nothing reaches the exe's standard output: the
 launcher creates it with no inherited handles. So `TbRun.Out` writes UTF-8 to the file
 `TBRUN_OUT` names, and to standard output only when there is none. Measured on BETA 1010:
@@ -1190,7 +1181,7 @@ prints value names in the console code page when its output is piped, so a path 
 character outside that code page (an accented user name in `%TEMP%` is enough) comes back
 mangled, and a value cannot be deleted by a name that no longer matches it. The request goes
 in on stdin, because a project's state can reach 34 KB and an environment variable stops at
-32 K characters. It is passed with `-EncodedCommand`, like `tb-launch.ps1`, and it is
+32 K characters. It is passed with `-EncodedCommand`, and it is
 inline in the `.mjs` rather than a second `.ps1`, like `tbrun`'s process snapshot.
 
 **Three rules in `tb-registry.mjs`:**
@@ -1399,7 +1390,7 @@ crash-fixture run in a dozen). The same race in `tbbuild` against the real insta
 leave such a process holding the real install's files.
 
 **The fix is a job object**, the Windows primitive for "this process and everything it ever
-starts". [tb-launch.ps1](scripts/lib/tb-launch.ps1) creates one with
+starts". [tb_windows.py](scripts/lib/tb_windows.py) creates one with
 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, starts the IDE suspended, puts it in the job before it
 runs an instruction, and resumes it. Everything the IDE starts from then on is in the job,
 and when the launcher's handle to the job closes, Windows ends everything still in it, at
@@ -1643,7 +1634,7 @@ anybody watches. A caller can still set the variable otherwise, or leave it out 
 when its own environment has it (measured).
 
 **Measured (P10 in WIP.HelpAddin.md), and held by the `env` lane** (below). The path the
-variable travels: `tb-launch.ps1` calls `CreateProcess` with no environment block
+variable travels: `tb_windows.py` calls `CreateProcess` with no environment block
 of its own, so the IDE inherits the launcher's; the IDE starts the compiler,
 `twinBASIC_win32_noDEP.exe`, as a direct child; and the add-in runs inside the compiler's
 process; the compiler a restart starts gets it too. The control, `WEBVIEW2_USER_DATA_FOLDER`, arrives

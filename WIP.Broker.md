@@ -3,7 +3,7 @@
 `tbbroker` is a small twinBASIC program that hands out what the tools need to start an IDE or a
 program out of the user's sight --- a private desktop, a slot number to name things by, and a
 port when one must be chosen in advance --- and takes each back when the processes using it end.
-Every tool on the machine asks the same broker: the Node tools of every worktree, `tb-launch.ps1`
+Every tool on the machine asks the same broker: the Node tools of every worktree, `tb_windows.py`
 through them, and launcher-re's `tblaunch`. This file is the contract a client is written from,
 then the reasons.
 
@@ -17,7 +17,7 @@ took seconds; restarting DWM cured it. Measured on BETA 1007, 2026-10-16:
 
 | | DWM handles |
 |---|---|
-| 8 IDEs one after another, each from a new `tb-launch.ps1`, on **one desktop another process held** | 2082 → 2082 |
+| 8 IDEs one after another, each from a new `tb_windows.py`, on **one desktop another process held** | 2082 → 2082 |
 | releasing that desktop afterwards | +2, once |
 | 8 IDEs, each on a **desktop of its own** | +2 per launch, for good |
 
@@ -102,7 +102,7 @@ Do not start it elevated: its desktops and pipe would carry an elevated DACL.
 - **Desktop** --- slot *n* is always the desktop `<prefix>n` (`tbpool-3`), in the window station
   `WinSta0`. The broker makes it the first time a lease needs it and holds it open until it ends.
   A client starts its processes on it by name (`STARTUPINFO.lpDesktop`); `CreateDesktop` with an
-  existing name opens that desktop, so `tb-launch.ps1` works unchanged when given the name.
+  existing name opens that desktop, so `tb_windows.py` works unchanged when given the name.
 - **Lease** --- a slot (with its desktop), and a port if one was asked for. It belongs to the
   connection that took it. **It ends when that connection has closed or released it, and every
   process held for it has ended.** The broker watches held processes by handle, so a reused pid
@@ -175,7 +175,7 @@ dropped. A lease with `port` that finds no port fails `no-port` at once rather t
 3. **Before starting a program**: `lease` with a `tag` that says what it is (`"tbbuild 9333"`,
    `"lane help-2"`). Start the program on `desktop`, and name its folders and ids by `slot`.
 4. **Hand the lease to the process that lives as long as the program**: `hold` the launcher's pid
-   for a launch through `tb-launch.ps1` in a job (the launcher lives exactly as long as the job,
+   for a launch through `tb_windows.py` in a job (the launcher lives exactly as long as the job,
    and so the IDE); `hold` the program's own pid for one with no job (a `--keep` IDE), so that the
    lease outlives the tool that started it and ends when the IDE is closed.
 5. **When done**, `release` the lease, or close the connection or end the process. The
@@ -199,7 +199,7 @@ The Node client, `scripts/lib/tb-broker.mjs`:
 import { connectBroker } from "./lib/tb-broker.mjs";
 const broker = await connectBroker({ client: "tbbuild" });   // starts the broker if need be
 const { lease, slot, desktop } = await broker.lease({ tag: `tbbuild ${project}` });
-const run = await launchOnDesktop({ exe, desktop, ... });    // tb-launch.ps1 opens the desktop
+const run = await launchOnDesktop({ exe, desktop, ... });    // tb_windows.py opens the desktop
 await broker.hold(lease, run.launcher.pid);                  // the launcher lives as long as the job
 // ... and at the end, broker.release(lease), or nothing: the lease ends with the launcher and
 // this process's connection.

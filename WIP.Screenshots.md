@@ -653,8 +653,8 @@ whose project does not refer to the VB package.
   (opacity 0, 1 on hover): Report_Controls rests the pointer on PAGE WIDTH.
 - **Preview_Window** is a running program's window, taken once with `captureWindow` from the
   IDE's desktop, with its File menu open. A key pressed on a private desktop reaches no window,
-  so the menu is opened as Alt+F opens it: `postWindowMessage` (`tb-ide.mjs`, the `post` mode
-  of `tb-launch.ps1`) posts `WM_SYSCOMMAND` `SC_KEYMENU` `'f'` to the form's window. The menu is
+  so the menu is opened as Alt+F opens it: `postWindowMessage` (`tb-ide.mjs`, the `post` request
+  of `tb_windows.py`) posts `WM_SYSCOMMAND` `SC_KEYMENU` `'f'` to the form's window. The menu is
   then a top-level window of class `#32768` of the same process (`openMenuWindow`); both windows
   are captured (`windowPicture`, whose user-name check covers the menu's window texts too) and
   `withMenu` lays the menu's picture over the form's where it is on the desktop, the ground
@@ -936,22 +936,34 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
   replica does not follow the theme, so the Light pass takes the dark pixels and keeps no
   `.light.png` file.
 - **Window capture, for the running programs and the Webpage pane**: `desktopWindows(desktop, {children})` and
-  `captureWindow(desktop, hwnd, file, {flags})` in `tb-ide.mjs`, through `tb-launch.ps1`'s
-  `TBBUILD_WINDOWS` mode (a thread put on the desktop with `SetThreadDesktop`, per-monitor DPI
-  aware). On a private desktop `PrintWindow` with `PW_RENDERFULLCONTENT` (2) gives the IDE's
+  `captureWindow(desktop, hwnd, file, {flags})` in `tb-ide.mjs`, through
+  `tb_windows.py` (Python and ctypes, owner: rather than PowerShell; a thread put on the desktop with
+  `SetThreadDesktop`, per-monitor DPI aware). On a private desktop `PrintWindow` with `PW_RENDERFULLCONTENT` (2) gives the IDE's
   window as drawn, WebView2 content included, and Notepad with its Windows 10 frame; flag 0 leaves
   the WebView2 areas white and black and draws a Windows 7 style frame. The picture is the
   window's rectangle at the desktop's DPI (144 here, so 1.5x, not 2x), including the invisible
   resize borders (`DWMWA_EXTENDED_FRAME_BOUNDS` would trim them). It returns the window's and
   its children's texts for the user-name check; text a window draws itself is not among them.
-  About 0.5 s a call (a PowerShell start). The IDE's window class is `ThunderForm`; the Webpage
+  A call takes a few milliseconds, a capture as long as `PrintWindow`: one helper per process stays running,
+  since starting one for each took 0.7 s (2026-12-15). So a loop around a
+  call has a limit in time, never a count of tries, and rests between two of them. The IDE's window class is `ThunderForm`; the Webpage
   pane's second WebView2 is a `Chrome_WidgetWin_1` child (title `Google`) of zero size until the
   pane shows. The capture also returns the visible frame (`DWMWA_EXTENDED_FRAME_BOUNDS`), the
   client area, a layered window's key and alpha, and whether the caption is drawn active
   (`WS_ACTIVECAPTION`). `activateWindow(desktop, hwnd)` makes a window the active one of its
-  desktop (its thread's input attached for `BringWindowToTop`, `SetForegroundWindow`,
-  `SetActiveWindow` and `SetFocus`) and says whether its caption then is. `tb-launch.ps1` is
-  24,771 characters, its comment lines emptied, of the 30,000 its environment variable allows.
+  desktop (its thread's input attached for `BringWindowToTop`, `SetActiveWindow` and `SetFocus`) and
+  says whether its caption then is.
+- **No window of a private desktop has the foreground, and one that asks for it flashes** (2026-12-15).
+  `SetForegroundWindow` on a desktop that is not on screen is refused, and Windows flashes the window
+  instead: its caption and border are drawn active and inactive in turn, 530 ms each, some seven times.
+  Left alone for 8 s, Sample 8 stayed active, and flashed once `activateWindow`, which made that call
+  then, was called; Sample 0 flashed from its opening, and so did Chromium's own window in a CEF
+  browser. What the owner does on the desktop on screen has no part in it. So the tooling never calls
+  `SetForegroundWindow`, and `captureWindow` with `active: true` ends the flashing (`FLASHW_STOP`, the
+  window and its children with a sizing border, since it redraws another child's border differently),
+  has the frame drawn active (`WM_NCACTIVATE`) and takes the picture, in one request.
+- **Two captures that must be equal are one blink of a text cursor apart** (`STABLE_GAP`, 1060 ms): at
+  500 ms a blinking one is found on and off in turn, and no two in a row are equal.
 
 ## Pictures of a running program
 
@@ -1108,7 +1120,7 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 - **Setup `cef`**: `test/shots/cef`, CefShots, the CEF section's one picture, taken by
   `sceneShot` as webview2's is, with the same page and the same `JsRun` line. The CEF runtime is
   not part of twinBASIC: the setup downloads the release the CEF page links
-  (`cefRuntime145_win32.zip`, the exe's architecture) into `%TEMP%\tb-cef` once, and names its
+  (`cefRuntime145_win32.zip`, the exe's architecture) into `.claude/tb-cef` of the main checkout once (owner: kept across reboots; the copy in `%TEMP%` had lost the files no program had read lately, and Drover's jobs have a `%TEMP%` of their own), and names its
   folder to the program in `TB_SHOT_CEF_RUNTIME`, which the form passes to
   `BrowserExecutableFolder` with a trailing backslash (the package joins it and `libcef.dll`
   with nothing between); `UserDataFolder` is in the run's signals folder, never
@@ -1201,14 +1213,16 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 
 The IDE's sample projects that run as programs are pictured by one setup each, `smp-0`, `smp-1`, `smp-1a`, `smp-1b`, `smp-2`, `smp-6`, `smp-8`, `smp-17`, `smp-19`, `smp-20` and `smp-22` (section `// ---- samples: running programs` of `shoot_docs.mjs`), to `Tutorials/Samples/Images/Sample_<id>.png`. Each setup exports the sample from the install (`lane.exportSample`), opens and builds it in the IDE as `programs` does, starts the exe on a private desktop and takes its window (Sample 0 has three shots, its form and its two reports); the sample is never changed. Each picture is `once`. The samples do not write the signal files the other fixtures do, so a take finds the window itself and settles by what it can see.
 
-- **Settling.** `sampleWindowPicture` captures one at a time until two active captures are equal. The caption of a window on a private desktop goes active and inactive of its own accord (measured on Sample 8 and Sample 0: `active` flips between consecutive captures with no input), and `activateWindow` on a window that is active makes it inactive, so the window is activated only when a capture finds it inactive, and `WM_NCACTIVATE` is posted before each capture. A form of the `ThunderRT6FormDC` class draws a grey caption otherwise. Two equal captures in a row are not asked for: a window that flickers between its two caption states has no two active ones in a row.
+- **Settling.** `sampleWindowPicture` captures until two captures in a row are equal, each with the frame drawn active (`captureWindow`'s `active`, above). A message box is let settle once before it is told anything (`boxShot`): one still being made was pictured with its text drawn twice and its focus rectangle shown.
 - **A message box of a program that is not DPI aware** (Sample 1: no `forceDpiAwarenessAtStartup`; Sample 17 says SYSTEM_DPI_AWARE and its box still behaves so): the window's rectangle is the 150% size, but `PrintWindow` draws the box at 96 DPI in the top left of that bitmap, and `info.dpi` says 96. The picture is the frame scaled by `info.dpi / systemDpi`, taken from that corner (`unaware` path of `sampleWindowPicture`); `systemDpi` is the largest DPI a window of the IDE reports, 144 here. `__COMPAT_LAYER=HIGHDPIAWARE` in the program's environment changes nothing. The box is put in a mouse user's state (`WM_CHANGEUISTATE`) as the `vb` boxes are.
 - **Clicking.** A button of the VB package (Sample 0, 1a, 1b, 20) is a window of class `ThunderRT6CommandButton`: `BM_CLICK` posted to it works. A menu item is chosen as a keyboard user does: `SC_KEYMENU` with the item's letter, then `WM_KEYDOWN` of Down and Return posted to the form, which the menu's loop reads (Sample 19: File, Return adds ChildRed; File, Down, Return adds ChildBlue). **A control of the CustomControls package (Samples 6 and 8) cannot be clicked on a private desktop**: the form is a `tbForm` whose controls are drawn by the package and read the mouse button from the hardware (the `waynes` setup's note), and posted `WM_LBUTTONDOWN`/`UP`, `WM_KEYDOWN` of Tab, Space and Return after `activateWindow` did nothing. So Sample 8 is taken as it opens, with its grid empty, and Sample 6's first form is the picture.
 - **Sample 0**: three pictures, the main form (`Sample_0`) and each report's preview window (`Sample_0_CountryReport`, `Sample_0_CustomReport`; owner, 2026-12-08), each in a program of its own. `sampleReportShot` posts `BM_CLICK` to the report's button and takes the top-level window with the report's caption ("Country Populate Preview", "Custom Recordset Example"), a `ThunderRT6Form`. The page header prints the time the report was opened (`Now()`) in the machine's date format, so every retake shows another time, as Sample 6's does; the window does not change after it is drawn, so the capture settles. The footer reads "1 of 999": **Pages** starts at 999 and the first page is drawn before the count is known (the Report reference says so, and so does the sample's page).
 - **Sample 6** shows the time and ticks every second, so no two captures are equal: it is taken once (`once` in `sampleWindowPicture`), at whatever second the capture finds, and the picture shows that time.
 - **Sample 1a and 1b**: five pictures each, the main form (`Sample_1a`, `Sample_1b`) and each example form (`Sample_<id>_Example<n>`, owner, 2026-12-08), every example in a program of its own. Sample 1a's first button draws a dotted focus rectangle in some runs and the blue one in others (the first button holds the focus).
   - **The folders** (owner, 2026-12-08): Examples 2 to 4 copy their web files into Documents (`tbVirtualHostDemo`, `tbMonacoDemo`), and Sample 1b's CefBrowser takes its runtime and cache from LocalAppData. The sample and the CEF package both ask `SHGetFolderPathW` of `shfolder.dll` (a `Declare`, so the DLL is loaded by name at the call), and a changed `USERPROFILE` in the environment does not move Documents (measured with .NET's `GetFolderPath`). `shfolder.dll` is not one of the KnownDLLs, so a DLL of that name beside the exe is the one loaded: `test/shots/shfolder`, a Standard DLL built by `tbbuild` (`buildTree` in `scripts/lib/sample-host.mjs`; the lane's add-in build refuses a DLL that is no add-in), answers `CSIDL_PERSONAL` and `CSIDL_LOCAL_APPDATA` with the folders `TB_SHOT_DOCUMENTS` and `TB_SHOT_LOCALAPPDATA` name and passes every other call to shell32. `sampleEnvironment` copies it beside the exe once per setup (a program of the shot before can still hold it) and gives each program a Documents and a LocalAppData of its own in the run's signals; for 1b it links the CEF runtime the `cef` setup downloads (v145, win32, the sample's package) into that LocalAppData as `twinBASIC_CEF_Runtime\145_0_7632_160_Win32`, a junction removed on its own afterwards. WebView2's user data folder is beside the exe, under the lane's work folder.
-  - **Taking an example** (`sampleExampleShot`, `sampleSettled`): `BM_CLICK` on the main form's button "Example <n>: …", then the other form of the program. Examples 2 and 3 open a box once the browser is ready, saying where they put the files; it is closed with `WM_CLOSE` as it appears, never captured (its text holds the run's path). The form is taken once each of its browsers has a `Chrome_RenderWidgetHostHWND` among the form's child windows, no box is open, and the picture has not changed for 3 s. Example 4 is complete by the first capture, so a change from the first picture is not a condition. Example 3's preview animates its stars for ever, so the browser furthest right is left out of that comparison, and the picture shows the stars where they happen to be.
+  - **Taking an example** (`sampleExampleShot`, `sampleSettled`): `BM_CLICK` on the main form's button "Example <n>: …", then the other form of the program. Examples 2 and 3 open a box once the browser is ready, saying where they put the files; it is closed with `WM_CLOSE` as it appears, never captured (its text holds the run's path). The form is taken once each of its browsers has a `Chrome_RenderWidgetHostHWND` among the form's child windows and shows more than one colour, no box is open, and the picture has not changed for 1.5 s. Example 4 is complete by the first capture, so a change from the first picture is not a condition. Example 3's preview animates its stars for ever, so the browser furthest right is left out of that comparison, and the picture shows the stars where they happen to be.
+  - **Open: no renderer window** (the full run of 2026-12-14, BETA 1060): 1b's four examples each waited 90 s and no browser of theirs had a renderer window, while the main form came out right and `cef`, later in the run, ran on the same downloaded runtime. Not reproduced on 2026-12-15 (BETA 1060): Example 1 alone, all five pictures with `--system-load`, and all five beside nine setups that overlapped them. Sample 1b and the CEF package are the same in BETA 1052 and 1060, and Windows logged no crash. A take that does not settle now says what the desktop shows (`windowsShown`), boxes of the browser's own processes included, which the wait does not see.
+  - **What goes on after an example's page is there** (2026-12-15), each left out of the comparison (owner: excluded rectangles): the address bar's cursor and the one in the form twinbasic.com opens over its page, which take the focus and blink (`SAMPLE_CURSORS`); and Example 3's stars, which have to be moving instead. With those out, 1.5 s unchanged is enough (`SAMPLE_QUIET`), and the picture is one with the cursor shown, as it comes to rest. The sizing border of each CEF browser's own window flashed too, for 6 to 8 s, which a capture now ends (above). The rectangles are in the picture's pixels at 144 DPI. The four examples take 20 s, where they took 40 to 130.
   - **What changes from run to run** (owner: taken as it comes): Example 1 opens a live site, google.co.uk for 1a (Google answers with its consent page, in the language of the country its IP address is in, and in dark colours on a dark Windows theme) and twinbasic.com for 1b; every example's event log shows the time of each event. On this machine Windows' app theme is dark, and CEF paints a dark background behind a page that sets none while its text stays black (1b's Examples 2 and 4; a lead in [WIP.BugHunt.md](WIP.BugHunt.md)); WebView2 draws the same pages white. The pictures show what the programs draw (owner).
 - **Sample 2** (owner, 2026-12-08): its box, `Sample_2_MessageBox` (`Sample_2` is its code), lists the machine's IPv4 addresses, which never reach a picture. A stand-in `iphlpapi.dll` beside the exe, `test/shots/iphlpapi` (a Standard DLL, built by `tbbuild` as the stand-in `shfolder.dll` is, and copied by `sampleEnvironment`; `iphlpapi.dll` is not one of the KnownDLLs either), exports `GetIpAddrTable`, the one function the sample declares from it, and answers with 127.0.0.1 and 192.168.1.20. `SAMPLE_STANDINS` names each sample's stand-in. The box shows the sample's own separator after the last address, its defect in [WIP.SampleBugs.md](WIP.SampleBugs.md).
 - **Sample 17** shows several boxes in a row; the first, "Read record: 1, Hello, World1!", is taken, found by the text of its `Static` child.

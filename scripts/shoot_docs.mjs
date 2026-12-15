@@ -102,7 +102,7 @@
 //               control showing a page, taken as the programs setup's are
 //   cef         test/shots/cef, CefShots: the CEF section's picture of the CefBrowser control
 //               showing a page, taken as webview2's is, with the CEF runtime downloaded once
-//               into %TEMP%\tb-cef
+//               into .claude/tb-cef of the main checkout
 //   waynes     test/shots/waynes, WaynesShots: the CustomControls section's pictures of its
 //               controls on a form of the package, taken as the programs setup's are; a
 //               picture of several states or frames is several runs of the program in rows
@@ -210,6 +210,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  mkdtempSync,
   renameSync,
   rmdirSync,
   rmSync,
@@ -243,7 +244,7 @@ import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
-import { pngsNear, withinNoise } from "./lib/shot-change.mjs";
+import { inRects, pngsNear, withinNoise } from "./lib/shot-change.mjs";
 import { settleCapture } from "./lib/shot-settle.mjs";
 import { changedPictures, openRevision, planCleanup } from "./lib/shot-revision.mjs";
 import { syncSizes } from "./lib/shot-sizes.mjs";
@@ -331,7 +332,7 @@ import {
 import { findAccess64, VbaSession } from "./lib/vba.mjs";
 import { findExcel64, OfficeSession } from "./lib/office.mjs";
 import { blurRect, userPrefix } from "./lib/shot-blur.mjs";
-import { judge, trustedFolder } from "./vba_host_test.mjs";
+import { judge, mainCheckout, trustedFolder } from "./vba_host_test.mjs";
 import { embeddedPackages } from "./lib/example-batches.mjs";
 import { downloadPackage } from "../indexer/lib/twinserv-client.mjs";
 import { holdLlvmCache } from "./lib/tb-llvm-cache.mjs";
@@ -9117,7 +9118,6 @@ function sampleCodeShot(id, { width = 1700, height = 1000 } = {}, parts) {
 }
 
 const WM_CLOSE = 0x10;
-const WM_NCACTIVATE = 0x86;
 
 // The message box a program run from the IDE waits in, closed (WM_CLOSE: a box with one button,
 // OK, takes it as OK) so that the program ends: Stop does not end a program that waits in its
@@ -10489,15 +10489,11 @@ const sampleIdeShots = [
         say("sample21", `${box.class} ${JSON.stringify(box.title)}`);
         const dir = path.join(run.work, "sample21-box");
         mkdirSync(dir, { recursive: true });
-        // the box is the program's, on the desktop where the IDE has the input: it is made active
-        // and told to draw its frame so (WM_NCACTIVATE), or its caption is drawn as an inactive
-        // window's, grey, with no border
-        await activated(ideDesktop, box.hwnd, "Sample_21");
-        await postWindowMessage(ideDesktop, box.hwnd, WM_NCACTIVATE, 1);
-        await sleep(300);
-        return besideEachOther([
-          await windowPicture(ideDesktop, box.hwnd, "Sample_21", path.join(dir, "box.png"), { active: false }),
-        ]);
+        const file = path.join(dir, "box.png");
+        // once it is drawn, in the state of a user of the mouse, as boxShot's are
+        await windowPicture(ideDesktop, box.hwnd, "Sample_21", file, { active: true });
+        await postWindowMessage(ideDesktop, box.hwnd, WM_CHANGEUISTATE, MOUSE_USER_STATE, 0);
+        return besideEachOther([await windowPicture(ideDesktop, box.hwnd, "Sample_21", file, { active: true })]);
       } finally {
         await closeRunBox(c, ideDesktop);
         await stopRun(c);
@@ -13419,20 +13415,25 @@ async function activated(desktop, hwnd, name) {
 // One capture of a window, as `captureWindow` writes it to `file`, once two in a row are equal
 // (a window being drawn can differ from one to the next); refused when a text of the window
 // holds the user name, but for the texts `blurring` names, which the caller blurs in the picture
-// and proves where (lib/shot-blur.mjs). With `active`, the window is made active first, and again
-// whenever a capture finds its caption drawn inactive.
+// and proves where (lib/shot-blur.mjs). With `drawnActive` its frame is drawn as the active window's
+// in each capture (captureWindow); with `active`, the window is made active first too, and again
+// whenever a capture finds its caption drawn inactive. The captures are STABLE_GAP ms apart, one blink
+// of a text cursor (on and off, 530 ms each), so that a blinking one is found alike in two in a row, for
+// STABLE_MS at most.
+const STABLE_GAP = 1060;
+const STABLE_MS = 9000;
 async function stableWindow(
   desktop,
   hwnd,
   name,
   file,
   flags = 2,
-  { active = false, once = false, blurring = [] } = {},
+  { active = false, drawnActive = active, once = false, blurring = [] } = {},
 ) {
   let last = null;
   if (active) await activated(desktop, hwnd, name);
-  for (let i = 0; i < 8; i++) {
-    const info = await captureWindow(desktop, hwnd, file, { flags });
+  for (const end = Date.now() + STABLE_MS; Date.now() < end; ) {
+    const info = await captureWindow(desktop, hwnd, file, { flags, active: drawnActive });
     refuseRoot(info.texts.join("\n"), name, "the window");
     const named = info.texts.find((t) => t.toLowerCase().includes(USER.toLowerCase()) && !blurring.includes(t));
     if (named !== undefined)
@@ -13445,7 +13446,7 @@ async function stableWindow(
     const png = readFileSync(file);
     if (once || last?.equals(png)) return { info, picture: decodePng(png) };
     last = png;
-    await sleep(250);
+    await sleep(STABLE_GAP);
   }
   throw new Error(`the window of ${name} kept changing: no two captures in a row were equal`);
 }
@@ -14057,30 +14058,46 @@ const webView2Shots = [
 // ---- cef: test/shots/cef, CefShots, the CEF section's picture of a CefBrowser showing the same
 // kind of page as the WebView2 one, taken as sceneShot takes a scene. The CEF runtime is not part
 // of twinBASIC: the setup downloads the release the CEF page links (v145, win32, the exe's
-// architecture) into %TEMP%\tb-cef, once, and names its folder to the program in
+// architecture) into .claude/tb-cef of the main checkout, once for every run and worktree (139 MB;
+// a temp folder is cleaned of what was not read lately, and Drover's job has one of its own, emptied
+// with it), and names its folder to the program in
 // TB_SHOT_CEF_RUNTIME, which the form passes to BrowserExecutableFolder; the control's cache
 // goes in the run's folder of signals. Neither goes under %LocalAppData%, the package's
 // defaults.
 
 const CEF_SHOTS = path.join(REPO_ROOT, "test", "shots", "cef");
 const CEF_RUNTIME_ZIP = "https://github.com/twinbasic/cef-runtimes/releases/download/v1.0.0/cefRuntime145_win32.zip";
-const CEF_CACHE = path.join(tmpdir(), "tb-cef", "145_win32");
+const CEF_CACHE = path.join(mainCheckout(), ".claude", "tb-cef", "145_win32");
 const CEF_RUNTIME = path.join(CEF_CACHE, "145_0_7632_160_Win32");
 
-// The runtime's folder, downloaded and extracted (by Windows' own tar) when it is not there.
+// The runtime's folder, downloaded and extracted (by Windows' own tar) when it is not there. It is
+// extracted to a folder of this call's own and renamed into place whole, since the cef and smp-1b
+// setups, or two runs, can ask for it at once.
 async function cefRuntime(name) {
-  if (existsSync(path.join(CEF_RUNTIME, "libcef.dll"))) return CEF_RUNTIME;
+  const ready = () => existsSync(path.join(CEF_RUNTIME, "libcef.dll"));
+  if (ready()) return CEF_RUNTIME;
   say(name, `downloading the CEF runtime into ${CEF_CACHE}`);
   mkdirSync(CEF_CACHE, { recursive: true });
-  const res = await fetch(CEF_RUNTIME_ZIP, { signal: AbortSignal.timeout(600000) });
-  if (!res.ok) throw new Error(`the CEF runtime's download failed: HTTP ${res.status}`);
-  const zip = path.join(CEF_CACHE, path.basename(CEF_RUNTIME_ZIP));
-  writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
-  const tar = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
-  const r = spawnSync(tar, ["-xf", zip, "-C", CEF_CACHE], { encoding: "utf8", windowsHide: true });
-  rmSync(zip, { force: true });
-  if (r.status !== 0 || !existsSync(path.join(CEF_RUNTIME, "libcef.dll"))) {
-    throw new Error(`the CEF runtime did not extract to ${CEF_RUNTIME}: ${r.stderr || r.error?.message || r.status}`);
+  const part = mkdtempSync(path.join(CEF_CACHE, "part-"));
+  try {
+    const res = await fetch(CEF_RUNTIME_ZIP, { signal: AbortSignal.timeout(600000) });
+    if (!res.ok) throw new Error(`the CEF runtime's download failed: HTTP ${res.status}`);
+    const zip = path.join(part, path.basename(CEF_RUNTIME_ZIP));
+    writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
+    const tar = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+    const r = spawnSync(tar, ["-xf", zip, "-C", part], { encoding: "utf8", windowsHide: true });
+    const got = path.join(part, path.basename(CEF_RUNTIME));
+    if (r.status !== 0 || !existsSync(path.join(got, "libcef.dll"))) {
+      throw new Error(`the CEF runtime did not extract to ${got}: ${r.stderr || r.error?.message || r.status}`);
+    }
+    try {
+      renameSync(got, CEF_RUNTIME);
+    } catch (e) {
+      // another setup or run put its own there first
+      if (!ready()) throw e;
+    }
+  } finally {
+    rmSync(part, { recursive: true, force: true });
   }
   return CEF_RUNTIME;
 }
@@ -14200,7 +14217,11 @@ async function startSampleProgram(run, id) {
     say(run.name, `building the stand-in ${standin.dll}.dll`);
     const work = path.join(run.work, standin.dll);
     mkdirSync(work, { recursive: true });
-    run.standin = await buildTree({ src: path.join(REPO_ROOT, "test", "shots", standin.dll), work, ide });
+    const built = await buildTree({ src: path.join(REPO_ROOT, "test", "shots", standin.dll), work, ide });
+    // a copy of the setup's own: what tbbuild built is in its slot's folder, which the next
+    // program given that slot empties
+    run.standin = path.join(work, `${standin.dll}.dll`);
+    copyFileSync(built, run.standin);
   }
   say(run.name, `opening Sample ${id}`);
   return run.lane.open(run.lane.exportSample(`Sample ${id}`));
@@ -14330,31 +14351,29 @@ const messageBoxOf = (windows, text) => {
 
 // The box in the state of a user of the mouse, then its picture.
 async function boxShot(ctx, box, name, file) {
+  // once it is drawn: a box still being made takes the state, and then sets its own
+  await sampleWindowPicture(ctx, box.hwnd, name, file);
   await postWindowMessage(ctx.desktop, box.hwnd, WM_CHANGEUISTATE, MOUSE_USER_STATE, 0);
   return sampleShot(await sampleWindowPicture(ctx, box.hwnd, name, file));
 }
 
-// The window's picture, cropped to its visible frame, once its caption is drawn active: the
-// window is made the active one only when a capture finds it is not (activateWindow turns an
-// active window inactive now and then, so it is not called first). A window of a program that is
+// The window's picture, cropped to its visible frame, its frame drawn as the active window's, as a
+// window the user is working in has it: two equal captures in a row. A window of a program that is
 // not DPI aware (a message box of Sample 1 or 17) is drawn by PrintWindow at 96 DPI in the top
 // left of a bitmap the size of the window on a display at 150%, the desktop scaling it only when
 // it shows it: the picture is that corner, the frame scaled down the same way.
 async function sampleWindowPicture(ctx, hwnd, name, file, { desktop = ctx.desktop, once = false, blurring = [] } = {}) {
   let last = null;
-  for (let i = 0; i < 30; i++) {
-    // the frame drawn as the active window's, as a window the user is working in has it
-    await postWindowMessage(desktop, hwnd, WM_NCACTIVATE, 1, 0);
-    // one capture at a time: the caption of a window on this desktop goes active and inactive of
-    // its own accord, so the captures that must be equal are the active ones, not necessarily in a row
-    const { info, picture } = await stableWindow(desktop, hwnd, name, file, 2, { once: true, blurring });
-    if (!info.active) {
-      await activateWindow(desktop, hwnd);
-      continue;
-    }
+  for (const end = Date.now() + 45000; Date.now() < end; ) {
+    const { info, picture } = await stableWindow(desktop, hwnd, name, file, 2, {
+      once: true,
+      drawnActive: true,
+      blurring,
+    });
     const png = readFileSync(file);
     if (!once && !(last && png.equals(last))) {
       last = png;
+      await sleep(STABLE_GAP);
       continue;
     }
     const f = Math.min(1, info.dpi / ctx.systemDpi);
@@ -14493,12 +14512,27 @@ const sampleReportShot = (name, button, title) => ({
 // BM_CLICK). A box the example opens (Examples 2 and 3 tell, once the browser is ready, where
 // they put the web files) is closed as it appears (WM_CLOSE, as OK). The form is taken once each
 // of its browsers has a renderer window (Chrome_RenderWidgetHostHWND, a child of the form in
-// both WebView2 and CEF), no box is open, and its picture has not changed for SAMPLE_QUIET ms.
-// Example 3's preview animates a field of stars for ever, so the browser furthest right is left
-// out of that comparison (`moving`), and the picture shows the stars wherever they are. Example
-// 1 shows a live site and the times of its events, so every retake differs.
-const SAMPLE_QUIET = 3000;
+// both WebView2 and CEF) that shows more than one colour, no box is open, and its picture has not
+// changed for SAMPLE_QUIET ms. Left out of that comparison, since they go on after the page is there:
+// - Example 3's preview, the browser furthest right, animates a field of stars for ever
+//   (`SAMPLE_MOVING`): it has to be moving instead, which says that its page runs. The picture
+//   shows the stars wherever they are.
+// - A blinking text cursor (`SAMPLE_CURSORS`, rectangles in the picture's pixels).
+// The picture is one with the address bar's cursor shown, as it comes to rest. Example 1
+// shows a live site and the times of its events, so every retake differs.
+const SAMPLE_QUIET = 1500;
 const SAMPLE_MOVING = { 3: "right" };
+// The address bar's cursor, on Examples 1 to 3: `rest` is a pixel that is dark while it shows.
+const ADDRESS_CURSOR = { x0: 181, y0: 62, x1: 189, y1: 102, rest: [184, 68] };
+// Example 1 of 1b also has the cursor in the Name field of the form that twinbasic.com opens over
+// its page and gives the focus.
+const SAMPLE_CURSORS = {
+  1: [ADDRESS_CURSOR, { x0: 400, y0: 440, x1: 411, y1: 473 }],
+  2: [ADDRESS_CURSOR],
+  3: [ADDRESS_CURSOR],
+};
+// How long a settled form is waited for to show its cursor.
+const SAMPLE_REST = 2000;
 
 const sampleExampleShot = (id, n) => ({
   out: `Tutorials/Samples/Images/Sample_${id}_Example${n}.png`,
@@ -14525,7 +14559,7 @@ const sampleExampleShot = (id, n) => ({
         ),
       );
       const file = sampleFile(ctx, `${id}-${n}`);
-      return sampleShot(await sampleSettled(ctx, program, form, name, file, SAMPLE_MOVING[n]));
+      return sampleShot(await sampleSettled(ctx, program, form, name, file, SAMPLE_MOVING[n], SAMPLE_CURSORS[n]));
     }),
 });
 
@@ -14538,31 +14572,46 @@ function childrenOf(windows, hwnd) {
   return out;
 }
 
-// Whether two pictures of one size are equal outside the rectangle `skip` ([l, t, r, b], or null).
-function equalOutside(a, b, skip) {
-  if (!skip) return a.rgba.equals(b.rgba);
+// Whether two pictures are equal outside `rects`, each {x0, y0, x1, y1}.
+function equalOutside(a, b, rects) {
   if (a.width !== b.width || a.height !== b.height) return false;
   const row = a.width * 4;
   for (let y = 0; y < a.height; y++) {
     const at = y * row;
-    if (y < skip[1] || y >= skip[3]) {
-      if (a.rgba.compare(b.rgba, at, at + row, at, at + row) !== 0) return false;
-      continue;
+    if (a.rgba.compare(b.rgba, at, at + row, at, at + row) === 0) continue;
+    for (let x = 0; x < a.width; x++) {
+      const i = at + x * 4;
+      if (a.rgba.readUInt32LE(i) !== b.rgba.readUInt32LE(i) && !inRects(rects, x, y)) return false;
     }
-    const l = at + Math.max(0, skip[0]) * 4;
-    const r = at + Math.min(a.width, skip[2]) * 4;
-    if (a.rgba.compare(b.rgba, at, l, at, l) !== 0) return false;
-    if (a.rgba.compare(b.rgba, r, at + row, r, at + row) !== 0) return false;
   }
   return true;
 }
 
-// The example form `form` once settled (above); `moving` "right" leaves the browser furthest
-// right out of the comparison.
-async function sampleSettled(ctx, program, form, name, file, moving = null, timeout = 90000) {
+// Whether the picture is one colour all over `r`.
+function oneColour({ rgba, width, height }, r) {
+  const first = rgba.readUInt32LE((Math.max(0, r.y0) * width + Math.max(0, r.x0)) * 4);
+  for (let y = Math.max(0, r.y0); y < Math.min(height, r.y1); y++)
+    for (let x = Math.max(0, r.x0); x < Math.min(width, r.x1); x++)
+      if (rgba.readUInt32LE((y * width + x) * 4) !== first) return false;
+  return true;
+}
+
+// `r` without `n` pixels at each side.
+const insetBy = (r, n) => ({
+  x0: Math.ceil(r.x0 + n),
+  y0: Math.ceil(r.y0 + n),
+  x1: Math.floor(r.x1 - n),
+  y1: Math.floor(r.y1 - n),
+});
+
+// The example form `form` once settled (above); `moving` "right" says that the browser furthest
+// right is animated, and `cursors` are the rectangles of text cursors.
+async function sampleSettled(ctx, program, form, name, file, moving = null, cursors = [], timeout = 90000) {
   const start = Date.now();
   let last = null;
   let since = 0;
+  let moved = 0;
+  let settled = 0;
   let state = "no browser of it had a renderer window";
   while (Date.now() - start < timeout) {
     const windows = await desktopWindows(ctx.desktop, { children: true });
@@ -14570,33 +14619,64 @@ async function sampleSettled(ctx, program, form, name, file, moving = null, time
     if (box) {
       await postWindowMessage(ctx.desktop, box.hwnd, WM_CLOSE);
       last = null;
-      await sleep(250);
+      await sleep(100);
       continue;
     }
-    const renderers = childrenOf(windows, form.hwnd).filter(
-      (w) => w.visible && w.class === "Chrome_RenderWidgetHostHWND",
-    );
-    if (renderers.length === 0) {
-      await sleep(250);
+    const children = childrenOf(windows, form.hwnd).filter((w) => w.visible);
+    if (!children.some((w) => w.class === "Chrome_RenderWidgetHostHWND")) {
+      await sleep(100);
       continue;
     }
     const p = await sampleWindowPicture(ctx, form.hwnd, name, file, { once: true });
-    let skip = null;
-    if (moving === "right") {
-      const r = renderers.reduce((a, b) => (b.rect[0] > a.rect[0] ? b : a));
-      const [dx, dy] = [form.rect[0] + p.frame[0], form.rect[1] + p.frame[1]];
-      skip = [r.rect[0] - dx, r.rect[1] - dy, r.rect[2] - dx, r.rect[3] - dy];
+    const [dx, dy] = [form.rect[0] + p.frame[0], form.rect[1] + p.frame[1]];
+    const placed = (w) => ({ x0: w.rect[0] - dx, y0: w.rect[1] - dy, x1: w.rect[2] - dx, y1: w.rect[3] - dy });
+    const browsers = children.filter((w) => w.class === "Chrome_RenderWidgetHostHWND").map(placed);
+    const animated = moving === "right" ? browsers.reduce((a, b) => (b.x0 > a.x0 ? b : a)) : null;
+    const skip = [...cursors, ...(animated ? [animated] : [])];
+    if (animated && last) {
+      const still = equalOutside(p.picture, last.picture, [
+        { x0: 0, y0: 0, x1: animated.x0, y1: p.picture.height },
+        { x0: animated.x1, y0: 0, x1: p.picture.width, y1: p.picture.height },
+        { x0: 0, y0: 0, x1: p.picture.width, y1: animated.y0 },
+        { x0: 0, y0: animated.y1, x1: p.picture.width, y1: p.picture.height },
+      ]);
+      moved = still ? 0 : moved + 1;
     }
     if (!last || !equalOutside(p.picture, last.picture, skip)) {
-      last = p;
       since = Date.now();
+      settled = 0;
       state = "its picture kept changing";
+    } else if (browsers.some((b) => oneColour(p.picture, insetBy(b, BROWSER_INSET * (p.dpi / 96))))) {
+      since = Date.now();
+      state = "a browser of it showed one colour";
+    } else if (animated && moved < 3) {
+      state = "its animated browser did not move";
     } else if (Date.now() - since >= SAMPLE_QUIET) {
-      return p;
+      settled ||= Date.now();
+      const pixel = (x, y) => [...p.picture.rgba.subarray((y * p.picture.width + x) * 4).subarray(0, 3)];
+      const resting = cursors.every((c) => !c.rest || pixel(...c.rest)[0] < 128);
+      if (resting || Date.now() - settled >= SAMPLE_REST) return p;
     }
-    await sleep(250);
+    last = p;
+    await sleep(100);
   }
-  throw new Error(`the form of ${name} did not settle in ${timeout / 1000} s: ${state}`);
+  const shown = windowsShown(await desktopWindows(ctx.desktop, { children: true }), form.hwnd);
+  throw new Error(`the form of ${name} did not settle in ${timeout / 1000} s: ${state}; ${shown}`);
+}
+
+// What the desktop shows besides the form `hwnd`, for a failure's message: each visible top-level
+// window that has a size, with the texts of a box, and the classes of the form's own children. A
+// browser's processes are not the program's, so a box of one (CEF's "unable to load") is found
+// nowhere else.
+function windowsShown(windows, hwnd) {
+  const others = windows
+    .filter((w) => w.depth === 0 && w.visible && w.hwnd !== hwnd && w.rect[2] > w.rect[0] && w.rect[3] > w.rect[1])
+    .map((w) => {
+      const texts = childrenOf(windows, w.hwnd).filter((x) => x.class === "Static" && x.title);
+      return `${w.class} "${w.title}"${w.class === "#32770" ? ` (${texts.map((x) => x.title).join(" ")})` : ""}`;
+    });
+  const classes = [...new Set(childrenOf(windows, hwnd).map((w) => w.class))];
+  return `the form's children are ${classes.join(", ") || "none"}; also shown: ${others.join(", ") || "nothing"}`;
 }
 
 const sampleProgramShots = [

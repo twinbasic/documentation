@@ -85,7 +85,7 @@
 //     `export` prefixes \\?\ to its project path, and cannot find a folder named
 //     with forward slashes (WIP.Harness.md, "Getting at the `.twin` sources").
 //  6. EACH `cli` COMMAND RUNS ON A PRIVATE DESKTOP, in a kill-on-close job, as
-//     the IDE does (scripts/lib/tb-launch.ps1), with its output in files. The
+//     the IDE does (scripts/lib/tb_windows.py), with its output in files. The
 //     compiler opens a modal message box for a damaged project and waits on it
 //     for ever; on the user's desktop that box is theirs to close, and on a
 //     private one nobody could. The launcher reads each box (title, text) and
