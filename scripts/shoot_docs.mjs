@@ -1407,7 +1407,16 @@ async function hoverItem(c, text) {
     },
     { timeout: 4000, interval: 100 },
   );
-  if (!sub) throw new Error(`the submenu of "${text}" did not open`);
+  if (!sub) {
+    const seen = await c.evaluate(`(() => {
+  const m = document.getElementById("contextMenuSUB");
+  return {
+    submenu: m ? [...m.children].map((e) => e.className + ": " + e.innerText.trim()).slice(0, 8) : null,
+    selected: typeof fs === "undefined" ? null : (fs.tree?.selectedItem?.name ?? null),
+  };
+})()`);
+    throw new Error(`the submenu of "${text}" did not open: ${JSON.stringify(seen)}`);
+  }
   await frames(c);
   return sub;
 }

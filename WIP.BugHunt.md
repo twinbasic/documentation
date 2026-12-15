@@ -278,6 +278,15 @@ BETA 1052: met in its update, running `test/addin/integration.test.mjs`.
   `editor._commandService.executeCommand` is unhandled, and the IDE reports it as *IDE startup
   failure*, then the page goes. A user meets it by clicking a lens or a hover's link whose command
   the add-in removed (`SourceCommand.Enabled = False`). Not yet tried from a real click.
+- **With no add-in loaded, the Project Explorer cannot open a file with JSON Preview, Monaco
+  editor or Markdown Preview** (BETA 1045 to 1061, read in `main.js` and met in
+  `shoot_docs.mjs`'s `customcontrols` setup): `onRightClickItem` hides **Open with** when
+  `getAllDesignersForExtension` finds no add-in designer for the file (`s.length===0`), and the
+  three built-in entries are only in that submenu, so they go with it. The commands are still
+  there: `tbProjectExplorer_SelectedItemsViewAsJSON` opens the JSON tab. The shipped Hex Editor
+  offers itself for every file, which hides the fault in a default IDE. Not tried by hand.
+  **Page affected**: Files-and-Folders.md says Open with is shown "when an add-in offers an
+  editor for it", which is true, and does not say the built-in entries need that too.
 - **The Global Search add-in (BETA 1049 on) loses the first key typed after Ctrl+A in its box**:
   Ctrl+A, then `Button1` at 150 ms a key, gave `utton1`, in both themes, every time
   (`shoot_docs.mjs`'s `gsSearch`, which now empties the box first). Keys sent with no delay lost
