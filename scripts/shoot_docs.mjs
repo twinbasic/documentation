@@ -13373,6 +13373,8 @@ async function stableWindow(
   { active = false, drawnActive = active, once = false, blurring = [] } = {},
 ) {
   let last = null;
+  // the last two captures in a row that differed, for the failure to say where
+  let differed = null;
   if (active) await activated(desktop, hwnd, name);
   for (const end = Date.now() + STABLE_MS; Date.now() < end; ) {
     const info = await captureWindow(desktop, hwnd, file, { flags, active: drawnActive });
@@ -13387,10 +13389,35 @@ async function stableWindow(
     }
     const png = readFileSync(file);
     if (once || last?.equals(png)) return { info, picture: decodePng(png) };
+    if (last) differed = [last, png];
     last = png;
     await sleep(STABLE_GAP);
   }
-  throw new Error(`the window of ${name} kept changing: no two captures in a row were equal`);
+  if (!differed) throw new Error(`the window of ${name} stayed inactive: every capture found its caption so`);
+  throw new Error(
+    `the window of ${name} kept changing: no two captures in a row were equal; the last two: ${JSON.stringify(pixelsDiffering(...differed.map(decodePng)))}`,
+  );
+}
+
+// Where two pictures differ: the box [left, top, right, bottom] of the pixels that differ and
+// their count, or their two sizes when those differ.
+function pixelsDiffering(a, b) {
+  if (a.width !== b.width || a.height !== b.height)
+    return { sizes: [`${a.width}x${a.height}`, `${b.width}x${b.height}`] };
+  let [l, t, r, btm, n] = [a.width, a.height, -1, -1, 0];
+  for (let y = 0; y < a.height; y++) {
+    for (let x = 0; x < a.width; x++) {
+      const p = (y * a.width + x) * 4;
+      const [u, v] = [a.rgba, b.rgba];
+      if (u[p] === v[p] && u[p + 1] === v[p + 1] && u[p + 2] === v[p + 2] && u[p + 3] === v[p + 3]) continue;
+      n++;
+      l = Math.min(l, x);
+      t = Math.min(t, y);
+      r = Math.max(r, x + 1);
+      btm = Math.max(btm, y + 1);
+    }
+  }
+  return { box: [l, t, r, btm], pixels: n };
 }
 
 // A window's picture, cropped to its visible frame. A layered window (a form's Opacity and
@@ -17313,7 +17340,16 @@ async function projectReady(c) {
       if (Date.now() - since >= 1000) return;
     } else since = null;
   }
-  throw new Error("no project became ready");
+  const state =
+    await c.evaluate(`(() => { const r = {}; const of = (k, f) => { try { r[k] = f(); } catch (e) { r[k] = "?" + e.message; } };
+  of("entries", () => Object.keys(fs.tree.rootFolder.entries).length);
+  of("loaded", () => context.projectLoaded.value);
+  of("licence", () => licenceIsSet);
+  of("lockUI", () => lockUICount);
+  of("compiler", () => compilerStatusOuter.innerText.trim().slice(0, 60));
+  return r; })()`);
+  const shown = (await modals(c)).map((m) => m.title ?? m);
+  throw new Error(`no project became ready: ${JSON.stringify({ ...state, modals: shown })}`);
 }
 
 // Back to no project: Close Project, and Discard Changes if it asks. Nothing is saved.
@@ -17393,7 +17429,12 @@ function drawnPart(picture) {
 async function boxPicture(run, title, check = null) {
   const desktop = run.lane.desktop;
   const box = await waitFor(run.c, () => compilerBox(desktop, title), { timeout: 40000, interval: 200 });
-  if (!box) throw new Error(`the compiler showed no box titled ${title}`);
+  if (!box) {
+    const shown = (await desktopWindows(desktop))
+      .filter((w) => w.depth === 0 && w.visible)
+      .map((w) => `${w.class} ${JSON.stringify(w.title)}`);
+    throw new Error(`the compiler showed no box titled ${title}; the desktop's windows: ${shown.join(", ")}`);
+  }
   check?.(box);
   const file = path.join(run.work, "box.png");
   await activated(desktop, box.hwnd, title);
@@ -17571,12 +17612,19 @@ const startingShots = [
     async take({ c, run }) {
       await resetUi(c);
       await importCard(c, run, "Missing");
+      let shot;
       try {
-        return await boxPicture(run, "Error reading file.");
-      } finally {
-        await waitOptions(c);
-        await cancelOptions(c);
+        shot = await boxPicture(run, "Error reading file.");
+      } catch (e) {
+        // the clean-up's own failure would hide why the picture failed
+        await waitOptions(c)
+          .then(() => cancelOptions(c))
+          .catch(() => {});
+        throw e;
       }
+      await waitOptions(c);
+      await cancelOptions(c);
+      return shot;
     },
   },
   {
@@ -17590,6 +17638,7 @@ const startingShots = [
       await closeUnsaved(c);
       const { file, cut } = damagedProject(run);
       await setRecents(c, [file]);
+      let shot;
       try {
         await command(c, "tbProject_OpenRecent");
         if (!(await waitModal(c, "New / Open", { timeout: 10000 }))) throw new Error("Open Recent opened no dialog");
@@ -17597,11 +17646,17 @@ const startingShots = [
         const row = await recentRow(c, file);
         if (!row) throw new Error("the Recent tab does not list the project");
         await doubleClickAt(c, row);
-        return await boxPicture(run, "bad file format");
-      } finally {
-        await setRecents(c, []);
-        await leaveDamaged(c, file, cut);
+        shot = await boxPicture(run, "bad file format");
+      } catch (e) {
+        // the clean-up's own failure would hide why the picture failed
+        await setRecents(c, [])
+          .then(() => leaveDamaged(c, file, cut))
+          .catch(() => {});
+        throw e;
       }
+      await setRecents(c, []);
+      await leaveDamaged(c, file, cut);
+      return shot;
     },
   },
 ];
