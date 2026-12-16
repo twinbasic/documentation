@@ -32,6 +32,8 @@ const CASES = [
   // In the four harness tools that check, a value flag with no value, at the end or before another flag,
   // exits 2. tbbuild follows the message with its usage line.
   { tool: "scripts/tbbuild.mjs", args: ["--port"], exit: 2, stderr: /^--port needs a value\nusage: node scripts\/tbbuild\.mjs / },
+  { tool: "scripts/tbbuild.mjs", args: ["--out"], exit: 2, stderr: /^--out needs a value\nusage: node scripts\/tbbuild\.mjs / },
+  { tool: "scripts/tbbuild.mjs", args: ["x.twinproj", "--out", "made"], exit: 2, stderr: /^--out needs --build or --llvm\nusage: node scripts\/tbbuild\.mjs / },
   { tool: "scripts/tbbuild.mjs", args: ["--timeout", "--keep"], exit: 2, stderr: /^--timeout needs a value\nusage: node scripts\/tbbuild\.mjs / },
   { tool: "scripts/check_examples.mjs", args: ["--jobs"], exit: 2, stderr: "check_examples: --jobs needs a value\n" },
   { tool: "scripts/check_examples.mjs", args: ["--batch", "--json"], exit: 2, stderr: "check_examples: --batch needs a value\n" },

@@ -339,16 +339,17 @@ export function removeAddedRegistration(before, { pattern, folders }) {
 
 /**
  * Builds an exported tree with `tbbuild --build` in a slot of its own, without blocking the
- * caller's event loop, and resolves to the built file: the stand-in shfolder.dll of
- * test/shots/shfolder, which the lane's add-in build refuses since it is no add-in.
+ * caller's event loop, and resolves to the built file, in the folder `built` of `work`: the
+ * stand-in shfolder.dll of test/shots/shfolder, which the lane's add-in build refuses since it is
+ * no add-in, and the samples an Office program loads. The file is the caller's for as long as
+ * `work` is: tbbuild's own folder is its slot's, which the next build given the slot empties, or
+ * fails to empty while a program has the file loaded. `prepare` is stageProject's.
  */
-export async function buildTree({ src, work, ide, arch = "win32" }) {
+export async function buildTree({ src, work, ide, arch = "win32", prepare = undefined }) {
   const project = path.join(work, `${path.basename(src)}.twinproj`);
-  stageProject({ src, stage: path.join(work, `${path.basename(src)}-src`), project });
-  const child = spawn(process.execPath, [TBBUILD, project, "--ide", ide, "--arch", arch, "--build", "--json"], {
-    windowsHide: true,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  stageProject({ src, stage: path.join(work, `${path.basename(src)}-src`), project, prepare });
+  const args = [TBBUILD, project, "--ide", ide, "--arch", arch, "--build", "--out", path.join(work, "built"), "--json"];
+  const child = spawn(process.execPath, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
   let stdout = "";
   let stderr = "";
   child.stdout.on("data", (d) => {
@@ -375,14 +376,16 @@ export async function buildTree({ src, work, ide, arch = "win32" }) {
 
 /**
  * Builds the sample's exported tree for win64 with the profile folder moved to `dataDir`, which
- * registers it for the current user. Returns the built file.
+ * registers it for the current user. Resolves to the built file, as buildTree does.
  */
-export function buildSampleWin64({ tree, work, ide, dataDir }) {
-  const project = path.join(work, "sample.twinproj");
-  stageProject({
+export async function buildSampleWin64({ tree, work, ide, dataDir }) {
+  mkdirSync(work, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  return buildTree({
     src: tree,
-    stage: path.join(work, "stage"),
-    project,
+    work,
+    ide,
+    arch: "win64",
     prepare(stage) {
       const file = path.join(stage, "Sources", "myMonacoControl.twin");
       const text = readFileSync(file, "utf8");
@@ -391,23 +394,6 @@ export function buildSampleWin64({ tree, work, ide, dataDir }) {
       writeFileSync(file, text.replace(line, `$1dataPath = "${dataDir}"`));
     },
   });
-  mkdirSync(dataDir, { recursive: true });
-  const r = spawnSync(process.execPath, [TBBUILD, project, "--ide", ide, "--arch", "win64", "--build", "--json"], {
-    encoding: "utf8",
-    windowsHide: true,
-    stdio: ["ignore", "pipe", "pipe"],
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  let built = null;
-  try {
-    built = JSON.parse(r.stdout).built;
-  } catch {
-    // reported below
-  }
-  if (r.status !== 0 || !built) {
-    throw new Error(`tbbuild --arch win64 --build exited ${r.status}: ${(r.stderr || r.stdout).slice(-800)}`);
-  }
-  return built;
 }
 
 /** regsvr32 /u of the built file, on `desktop`; resolves to its exit code. */

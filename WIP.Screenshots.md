@@ -24,8 +24,10 @@ pictures and the setup `sample9-access`; what is not below has been put right (2
   load or beside other setups, and not explained. The error now says what the desktop showed.
 - **Sample 14** draws `[object Promise]` ([WIP.SampleBugs.md](WIP.SampleBugs.md)): left as it is until
   it is fixed upstream (owner, 2026-12-15).
-- **To retake through the review tool**: Resource_Preview, ccMyFieldJson1a, Sample 1b's Examples,
-  CefBrowser_Page, Sample_19 and ShowFont.
+- **To retake through the review tool**: Sample_1b, its four Examples and
+  Sample_2_MessageBox. Run 6 (2026-12-15) took the rest of this list, and lost these to two builds
+  that shared a `tbbuild` slot's folder, put right since with `--out`
+  ([WIP.Harness.md](WIP.Harness.md#rules)).
 - **For the owner:** `RightClick-File.png` shows no **Open with** to choose, since the `projects`
   setup loads no add-in, while a reader with the add-ins the IDE ships can use it on every file that
   is not read-only. Whether the picture should be taken with those add-ins is not decided.

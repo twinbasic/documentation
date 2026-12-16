@@ -9183,7 +9183,7 @@ async function startSample9Access(run) {
     run.registryBefore,
   );
   say(run.name, "building Sample 9 for win64 (registers it for the current user)");
-  run.built = buildSampleWin64({ tree, work: SAMPLE9_FOLDER(run), ide, dataDir: run.dataDir });
+  run.built = await buildSampleWin64({ tree, work: SAMPLE9_FOLDER(run), ide, dataDir: run.dataDir });
   return { dialogs: [] };
 }
 
@@ -9396,7 +9396,7 @@ async function startSample5Excel(run) {
   mkdirSync(work, { recursive: true });
   run.built = await buildTree({ src: tree, work, ide, arch: "win64" });
   // the class loaded from a copy in a folder of a fixed name, so that the Location the COM Add-ins
-  // dialog shows is the same in every run (tbbuild's own output folder is numbered)
+  // dialog shows is the same in every run (the setup's work folder is numbered)
   run.location = path.join(SAMPLE5_COPY, path.basename(run.built));
   if (existsSync(SAMPLE5_COPY))
     throw new Error(`${SAMPLE5_COPY} is there already: another run's, or one not cleaned up`);
@@ -9420,7 +9420,7 @@ let officeTurn = Promise.resolve();
 
 // What an Office setup changes, in the run's journal before each change (lib/shot-journal.mjs),
 // so that a killed run's is put back by the next; dropped once its closing has put it all back.
-// A registration is the run's when it names a temp folder (tbbuild builds there), the setup's work
+// A registration is the run's when it names the setup's work folder (its build goes there), a temp
 // folder or the tool's.
 function noteOffice(run, entry, side = undefined) {
   (run.journalIds ??= []).push(journal.note(entry, side));
@@ -10085,7 +10085,7 @@ async function startSample3Excel(run) {
   mkdirSync(work, { recursive: true });
   run.built = await buildTree({ src: tree, work, ide, arch: "win64" });
   // the DLL loaded from a copy in a folder of a fixed name, so that the Location the References
-  // dialog shows is the same in every run (tbbuild's own output folder is numbered)
+  // dialog shows is the same in every run (the setup's work folder is numbered)
   run.location = path.join(SAMPLE3_COPY, path.basename(run.built));
   mkdirSync(SAMPLE3_COPY, { recursive: true });
   run.copyDir = SAMPLE3_COPY;
@@ -14197,8 +14197,7 @@ async function buildStandin(run, dll) {
   const work = path.join(run.work, dll);
   mkdirSync(work, { recursive: true });
   const built = await buildTree({ src: path.join(REPO_ROOT, "test", "shots", dll), work, ide });
-  // a copy of the setup's own: what tbbuild built is in its slot's folder, which the next
-  // program given that slot empties
+  // under the name Windows looks for: the built file's has its architecture
   run.standin = path.join(work, `${dll}.dll`);
   copyFileSync(built, run.standin);
 }

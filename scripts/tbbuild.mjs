@@ -22,6 +22,11 @@
 //                         build log. The project is exported and packed again
 //                         first, with an explicit build path in a private
 //                         folder, so the given .twinproj is never changed
+//       --out <dir>       with --build or --llvm, build into this folder instead,
+//                         made when it is not there and never emptied. For a
+//                         caller that uses the built file after this process has
+//                         ended: the private folder is its slot's, which the next
+//                         build given the slot empties
 //       --llvm            build with LLVM: --build, with the project's compiler
 //                         options set to +llvm. Refused on a Community or
 //                         Personal licence, which would build with the default
@@ -74,6 +79,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } fr
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  CliError,
   choiceOption,
   die,
   exitOnCrash,
@@ -94,7 +100,7 @@ import { finishTidy, startTidy } from "./lib/tb-registry.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/tbbuild.mjs <project.twinproj> [--ide <twinBASIC.exe>] [--port N] [--arch win32|win64] [--compile-timeout S] [--build-timeout S] [--build | --llvm] [--json] [--keep] [--show|--hide] [-h, --help]
+const USAGE = `usage: node scripts/tbbuild.mjs <project.twinproj> [--ide <twinBASIC.exe>] [--port N] [--arch win32|win64] [--compile-timeout S] [--build-timeout S] [--build | --llvm] [--out <dir>] [--json] [--keep] [--show|--hide] [-h, --help]
 
 Compiles a packed .twinproj in the twinBASIC IDE and prints its diagnostics.
 With --build or --llvm it then builds the project.
@@ -118,6 +124,9 @@ With --build or --llvm it then builds the project.
   --llvm            build with LLVM, as --build with the project's compiler
                     options set to +llvm; refused on a Community or Personal
                     licence. Without it, --build is the control for an --llvm run
+  --out <dir>       with --build or --llvm, build into this folder, made when it
+                    is not there and never emptied (default: a folder of the
+                    run's slot, which the next build in that slot empties)
   --json            emit one JSON object instead of text
   --keep            leave the IDE running; its pid is printed as \`ide-pid: N\`,
                     with the taskkill command that ends it
@@ -160,6 +169,7 @@ const { values, positionals } = withUsageError(
         "build-timeout": { type: "string" },
         build: { type: "boolean", default: false },
         llvm: { type: "boolean", default: false },
+        out: { type: "string" },
         json: { type: "boolean", default: false },
         keep: { type: "boolean", default: false },
         show: { type: "boolean", default: false },
@@ -179,6 +189,9 @@ if (values.help) printHelpAndExit(USAGE);
 const { port, arch, compileSeconds, buildSeconds } = withUsageError(() => {
   refuseTogether(values, ["show", "hide"]);
   refuseTogether(values, ["compile-timeout", "timeout"]);
+  if (values.out !== undefined && !values.build && !values.llvm) {
+    throw new CliError("needs-option", "--out needs --build or --llvm");
+  }
   return {
     port:
       values.port === undefined
@@ -210,6 +223,8 @@ const keep = values.keep;
 // --llvm is a build, so the one switch the rest of the file reads is `build`.
 const llvm = values.llvm;
 const build = values.build || llvm;
+// The caller's own folder for the built file, which no other run empties.
+const outDir = values.out === undefined ? null : path.resolve(values.out);
 const show = wantShow({ show: values.show, hide: values.hide });
 
 const proj = positionals[0];
@@ -307,8 +322,14 @@ if (build) {
   // Tried again for a few seconds: a file of the slot's last build can still be open as its
   // process ends, or be read by whoever asked for that build.
   rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-  const out = path.join(work, "out");
-  mkdirSync(out, { recursive: true });
+  const out = outDir ?? path.join(work, "out");
+  try {
+    mkdirSync(work, { recursive: true });
+    mkdirSync(out, { recursive: true });
+  } catch (e) {
+    removeWork(work, null);
+    die(2, `cannot make the folder ${out}: ${e.message}`);
+  }
   target = path.join(work, "tbbuild-probe.twinproj");
   // The IDE opens a project in place, and a build writes where the project's
   // buildPath says. The packed project's is the template's, whose Save dialog a
@@ -364,10 +385,11 @@ if (!keep) tidy = startTidy(work ? { prefixes: [work] } : { paths: [target] });
 // The staged copy is of no use once the run is over, and neither is anything in
 // the work folder after a run that built nothing. A build that succeeded keeps
 // its out\ folder, which holds the exe that "built:" names; the next run in this
-// slot replaces it. One that cannot be removed is reported and left.
+// slot replaces it. Under --out the exe is in the caller's folder, and nothing is
+// kept. One that cannot be removed is reported and left.
 function removeWork(dir, built) {
   try {
-    if (!built) {
+    if (!built || outDir) {
       removeTree(dir);
       return;
     }
