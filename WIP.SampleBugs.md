@@ -109,8 +109,8 @@ Each names the sample, the file, what goes wrong, and the state of its pull requ
 - **Sample 14**: the list draws every row as `[object Promise]` on BETA 1055 (the 5 million rows
   are there, the wheel and a click reach the add-in; only the row text is wrong). The sample is
   broken and needs a pull request (owner, 2026-12-08), but the fault is not found yet, there is no
-  branch, and the owner does not want it pursued now. The page keeps its WARNING and has no
-  picture; the `sample-addin-14` shot fails on the Promise text until the sample is fixed.
+  branch, and the owner does not want it pursued now. The page keeps its WARNING, and
+  the picture shows the Promise text for now (owner, 2026-12-16; [WIP.Screenshots.md](WIP.Screenshots.md)).
 - **Sample 16**: a note's text and path go into the list's HTML unescaped; `On Error Resume
   Next` stays on for the rest of `OnProjectLoaded`; a comment in `MainModule.twin` is garbled
   ("You mFor return an Forect..."); the project ships a stored note whose path names another

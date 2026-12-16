@@ -22,10 +22,12 @@ pictures and the setup `sample9-access`; what is not below has been put right (2
 
 - **Sample 1b's four Examples, "no browser of it had a renderer window"**: not seen again, under
   load or beside other setups, and not explained. The error now says what the desktop showed.
-- **Sample 14** draws `[object Promise]` ([WIP.SampleBugs.md](WIP.SampleBugs.md)): left as it is until
-  it is fixed upstream (owner, 2026-12-15).
-- **To retake through the review tool**: Sample_1b, its four Examples and
-  Sample_2_MessageBox. Run 6 (2026-12-15) took the rest of this list, and lost these to two builds
+- **Sample 14** draws `[object Promise]` ([WIP.SampleBugs.md](WIP.SampleBugs.md)), and its picture is
+  taken so (owner, 2026-12-16). Once the review tool has committed `Sample_14`, put it on
+  `IDE-Addin-VirtualListView.md`, under the warning:
+  `![The tool window "VirtualListview in a ToolWindow (5 million items)": every row reads [object Promise].](Images/Sample_14.png){:width="350" height="200"}`
+- **To retake through the review tool**: Sample_14, Sample_1b, its four Examples and
+  Sample_2_MessageBox. Run 6 (2026-12-15) took the rest of this list, refused Sample_14, and lost the others to two builds
   that shared a `tbbuild` slot's folder, put right since with `--out`
   ([WIP.Harness.md](WIP.Harness.md#rules)).
 - **For the owner:** `RightClick-File.png` shows no **Open with** to choose, since the `projects`
@@ -344,6 +346,8 @@ same in both themes. The tear is a CSS mask on the body, which the IDE sizes to 
 on the menu: a mask shows nothing outside its own element's border box, and the menu's 1 px
 outline lies outside the menu's; svgshot draws the mask (`bench/torn-menu.html`, 0.001% off).
 The rows are hidden and the row below the tear moved up in the page only, and put back after.
+`tearBelow` cuts off any part of the window by one such tear, with nothing hidden or moved: a panel
+of many like rows (Sample_14), taken as a cut-out (`keep`).
 
 **Native `<select>` lists** (Editor.png's four, a FAQ picture, one tutorial) open in an OS
 window no CDP capture holds: the tool draws a replica list from the select's options, styled
@@ -1468,11 +1472,13 @@ button.
 - **Sample 12 (Monaco)**: the window is set to 640 by 130 CSS px, since its suggested 400
   cuts the line off.
 - **Sample 13 (ListView)**: the window as the add-in shows it, at its suggested 350 by 600.
-- **Sample 14 (VirtualListView)**: scrolled with the wheel, and an item clicked. On BETA 1052
-  every row reads `[object Promise]`, so the shot throws on it and no picture of the sample is
-  kept. The sample is broken ([WIP.SampleBugs.md](WIP.SampleBugs.md); owner, 2026-12-08): the
-  failure is expected until it is fixed, and harmless, since no page shows the picture. The scrolling and the click do reach the
-  add-in: the console printed `ClickedItem: 218` after a wheel of 30000.
+- **Sample 14 (VirtualListView)**: scrolled with the wheel, and an item clicked. Every row
+  reads `[object Promise]`, since the sample is broken ([WIP.SampleBugs.md](WIP.SampleBugs.md)), and
+  the picture shows it, as what the sample does for now (owner, 2026-12-16). Such rows carry no mark
+  of the selected one, so the shot takes the new `ClickedItem:` line in the console for the click.
+  The window is torn off through the ninth row in view (owner, 2026-12-16), by `tearBelow`.
+  The run's log says when the rows no longer read so: the page's warning and the picture's alt text
+  are then due a change.
 - **Sample 15 (GlobalSearch)** is built from the sample, which is not the add-in the install
   ships (see the next section), with its own project open and a search for `Click`, typed at
   150 ms a key as `gsSearch` types; the picture is taken when the text of the window has not

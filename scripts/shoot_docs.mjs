@@ -241,7 +241,7 @@ import { frameEval, frameOf, serveLoopback } from "../test/addin/pages.mjs";
 import { launchBrowser } from "./lib/browser.mjs";
 import { annotate as annotateOver, LAYER_ID, resolveAnchors, unannotate } from "./svgshot/annotate.mjs";
 import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
-import { tearMenu, untearMenu } from "./lib/shot-tear.mjs";
+import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
 import { inRects, pngsNear, withinNoise } from "./lib/shot-change.mjs";
@@ -18682,9 +18682,11 @@ const sampleAddinShot = (n, act, { themeWords = null, keep = false } = {}) => ({
     try {
       const panel = await saShow(c, n);
       await parkMouse(c);
+      // `act` can return the clip, and the selectors of a cut-out with it
       const clip = (await act?.(c, panel)) ?? (await addinPanelRect(c, SA[n].window));
-      return await capture(c, `Sample_${n}`, snapOut(clip), { away: () => parkMouse(c) });
+      return await capture(c, `Sample_${n}`, snapOut(clip), { away: () => parkMouse(c), keep: clip.keep });
     } finally {
+      await untearMenu(c);
       if (!keep || light) await closeAddinWindow(c, SA[n].window);
     }
   },
@@ -18755,19 +18757,14 @@ async function saTextStill(c, n, ms = 1500) {
   return last;
 }
 
-// Sample 14: scrolled with the mouse wheel far into its 5 million items, and one clicked. On
-// BETA 1052 every row reads "[object Promise]" (a lead in WIP.BugHunt.md), so the shot fails
-// there rather than keep a picture of it.
+// Sample 14: scrolled with the mouse wheel far into its 5 million items, and one clicked. Every row
+// reads "[object Promise]" for now (WIP.SampleBugs.md), and the picture shows it, as the page's
+// warning says (owner, 2026-12-16). The run's log says which text the rows have, so that the
+// take which first shows the sample's own text is noticed, and the warning taken off the page.
+// The window is torn off a few rows below the one clicked (owner, 2026-12-16): the rows are alike.
 async function saVirtualList(c, panel) {
   const body = "toolWindowsById.WaynesVirtualListViewData.bodyElement";
-  const drawn = async () => {
-    const rows = await c.evaluate(`[...${body}.querySelectorAll(".listitem")].map((e) => e.innerText)`);
-    if (rows.some((t) => t.includes("[object Promise]"))) {
-      throw new Error("Sample 14's rows read [object Promise]: the IDE draws the async item HTML as a Promise");
-    }
-  };
   await saTextStill(c, 14);
-  await drawn();
   await c.send("Input.dispatchMouseEvent", {
     type: "mouseWheel",
     x: panel.x + panel.width / 2,
@@ -18777,20 +18774,45 @@ async function saVirtualList(c, panel) {
   });
   await sleep(500);
   await saTextStill(c, 14);
-  await drawn();
-  const at = await c.evaluate(`(() => {
-  const r = ${body}.querySelectorAll(".unselectedItem")[4]?.getBoundingClientRect();
+  // the fifth row in view. The marks of a selected row are in the HTML the sample answers with, so
+  // rows that read [object Promise] have none, and the click is seen in the console instead.
+  const rowInView = (i) =>
+    c.evaluate(`(() => {
+  const v = ${body}.getBoundingClientRect();
+  const rows = [...${body}.querySelectorAll(".listitem")].map((e) => e.getBoundingClientRect())
+    .filter((r) => r.height > 0 && r.y >= v.y && r.bottom <= v.bottom).sort((p, q) => p.y - q.y);
+  const r = rows[${i}];
   return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
 })()`);
+  const at = await rowInView(4);
   if (!at) throw new Error("Sample 14 shows no item to click");
+  const clicks = () =>
+    c.evaluate(`(document.querySelector(".debugConsoleOuter")?.textContent.match(/ClickedItem: \\d+/g) ?? []).length`);
+  const before = await clicks();
   await clickAt(c, at.x, at.y);
-  const picked = await waitFor(c, () => c.evaluate(`!!${body}.querySelector(".selectedItem")`), {
-    timeout: 5000,
-    interval: 100,
-  });
-  if (!picked) throw new Error("Sample 14 marked no item as selected");
+  if (!(await waitFor(c, async () => (await clicks()) > before, { timeout: 5000, interval: 100 }))) {
+    throw new Error("Sample 14 was not told of the click: no new ClickedItem line in the console");
+  }
   await parkMouse(c);
-  await saTextStill(c, 14);
+  const text = await saTextStill(c, 14);
+  if (!text.includes("[object Promise]") && !(await c.evaluate(`!!${body}.querySelector(".selectedItem")`))) {
+    throw new Error("Sample 14 marked no item as selected");
+  }
+  say(
+    c.shot.name,
+    text.includes("[object Promise]")
+      ? "  the rows read [object Promise], as the page's warning says"
+      : `  the rows no longer read [object Promise]: take the warning off the page; they read ${JSON.stringify(text.slice(0, 200))}`,
+  );
+  const torn = await rowInView(8);
+  if (!torn) throw new Error("Sample 14 shows too few rows to tear its window");
+  const { x, y, width } = await addinPanelRect(c, SA[14].window);
+  const bottom = await tearBelow(c, { x0: x, x1: x + width, y: torn.y + 3 });
+  // the panel is marked for the cut-out, an attribute that draws nothing
+  await c.evaluate(
+    `toolWindowsById.${SA[14].window}.shadowDom.host.closest(".floatingPanel").setAttribute("${PANEL_MARK}", "")`,
+  );
+  return { x, y, width, height: bottom - y, keep: [`[${PANEL_MARK}]`] };
 }
 
 // Sample 15: a search for "Click" in its own project.
