@@ -22,7 +22,7 @@ The commands that change files change the project in memory. Nothing reaches the
 
 A right click on a row opens the menu for the rows selected. A right click on a row that is not selected selects it first. A right click on the empty space below the tree opens the menu with nothing selected, and then only **Add** and **Export...** are available.
 
-![The right-click menu of Startup.twin. Open is above a line, Add with a submenu arrow is above another, then Cut, Copy, Paste, Copy Name, Copy Path, Rename, Export... and Delete Permanently. Paste is greyed out. Cut, Copy, Paste, Rename and Delete Permanently show their keys.](Images/RightClick-File.png){:width="219" height="260"}
+![The right-click menu of Startup.twin, with the add-ins that ship with the IDE loaded. Open, and Open with with a submenu arrow, are above a line, Add with a submenu arrow is above another, then Cut, Copy, Paste, Copy Name, Copy Path, Rename, Export... and Delete Permanently, and below a third line the Diff Compare add-in's Select for compare and Compare With. Paste is greyed out. Cut, Copy, Paste, Rename and Delete Permanently show their keys.](Images/RightClick-File.png){:width="219" height="260"}
 
 An item that does not apply is greyed out, not hidden, except **Open** and **Open with**. The keys work when the tree has the focus in the file view.
 
@@ -49,6 +49,8 @@ An item that does not apply is greyed out, not hidden, except **Open** and **Ope
 
 **Delete Permanently** (<kbd>Delete</kbd>)
 : Removes the selected rows from the project. See [Delete](#delete).
+
+An add-in can add items of its own at the end of the menu, below a line: the [Diff Compare](../AddIns/DiffCompare) add-in adds **Select for compare** and **Compare With**, and **Compare with selected** once a file has been selected for compare.
 
 **Cut**, **Rename** and **Delete Permanently** are greyed out when any selected row is read-only, as the files of a package are. The menu has no item that duplicates a file, and none that opens a file's folder in Windows Explorer. **Project → Open Project Folder...** opens the folder of the `.twinproj` file.
 

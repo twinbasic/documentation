@@ -2065,10 +2065,15 @@ function stageProjects(run, { refs = false } = {}) {
   return src;
 }
 
+// With `addins`, the add-ins the IDE ships are in the lane's copy of the install first, as the addins
+// setup has them: projects-addins, for the right-click menu's Open with, which the IDE shows only when
+// an add-in offers an editor for the file (owner, 2026-12-17).
 const startProjects =
-  ({ refs = false } = {}) =>
+  ({ refs = false, addins = false } = {}) =>
   async (run) => {
     run.step = "open";
+    if (addins)
+      for (const dll of SHIPPED_ADDINS) run.lane.placeAddin(path.join(path.dirname(ide), "addins", "win32", dll));
     say(run.name, `opening ${path.relative(REPO_ROOT, PROJECTS)}${refs ? " with two references changed" : ""}`);
     return run.lane.open(stageProjects(run, { refs }));
   };
@@ -2147,6 +2152,7 @@ const SETUPS = {
   tour: { start: startFormsChapter, prepare: prepareTour },
   projects: { start: startProjects(), prepare: prepareSample },
   "projects-refs": { start: startProjects({ refs: true }), prepare: prepareProjectsRefs },
+  "projects-addins": { start: startProjects({ addins: true }), prepare: prepareAddins },
   "projects-start": { start: startNoProject, prepare: prepareNoProject },
   building: { start: (run) => startBuilding("exe", "Building")(run), prepare: prepareSample, end: endBuilding },
   "building-new": { start: startNoProject, prepare: prepareBuildingNew },
@@ -7012,9 +7018,10 @@ const projectsShots = [
     },
   },
   {
-    // the right-click menu of Startup.twin in the file view, as a cut-out
+    // the right-click menu of Startup.twin in the file view, as a cut-out, with the add-ins the IDE
+    // ships loaded, so that it has Open with
     out: PJ_IMAGE("RightClick-File"),
-    setup: "projects",
+    setup: "projects-addins",
     async take({ c }) {
       await projectsReset(c);
       try {
@@ -19725,6 +19732,7 @@ const ADDIN_SETTINGS = {
   "global-search": GS_SETTINGS,
   designer: GS_SETTINGS,
   addins: GS_SETTINGS,
+  "projects-addins": GS_SETTINGS,
   "sample-addin-15": GS_SETTINGS,
 };
 const savedApps = [...new Set(wanted.filter((name) => ADDIN_SETTINGS[name]).map((name) => ADDIN_SETTINGS[name]))];

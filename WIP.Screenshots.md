@@ -22,9 +22,8 @@ pictures and the setup `sample9-access`; what is not below has been put right (2
 
 - **Sample 1b's four Examples, "no browser of it had a renderer window"**: not seen again, under
   load or beside other setups, and not explained. The error now says what the desktop showed.
-- **For the owner:** `RightClick-File.png` shows no **Open with** to choose, since the `projects`
-  setup loads no add-in, while a reader with the add-ins the IDE ships can use it on every file that
-  is not read-only. Whether the picture should be taken with those add-ins is not decided.
+- **To retake through the review tool**: `RightClick-File`, now in `projects-addins` (owner,
+  2026-12-17). Its page's alt text already describes the new picture.
 - BETA 1061 is due the checklist of [WIP.NewBeta.md](WIP.NewBeta.md), not started.
 
 ## What there is to retake
@@ -404,7 +403,7 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   restarted on an empty licence key in the page) and `splash` (the demo, for the splash
   alone), `programs`, `vbflexgrid`, `xcalendar`, `dialogs`, `webview2`, `cef`, the `smp-<id>` setups (the samples that run as programs), `codelens`, `memory`, `package` and `fusion` (pictures of a running program),
   `package-server`, `settings-linked` and `package-check`, `import`, `webpage` and `web` (a
-  Chrome, not an IDE), `featuremap`, `tour`, `code-chapter`, `debugging`, `assert`, `forms-chapter`, `toolbox-icons`, `projects`, `projects-refs`,
+  Chrome, not an IDE), `featuremap`, `tour`, `code-chapter`, `debugging`, `assert`, `forms-chapter`, `toolbox-icons`, `projects`, `projects-refs`, `projects-addins`,
   `projects-start`, the `building`, `starting` and `troubleshooting` setups, `addins`, `sample-addin-11` to `sample-addin-16` (Samples 11 to 16 built into the copy, [below](#the-samples-pictures-ide-add-ins)), `customcontrols`, `code`, `sample9` and `sample2` ... `sample23` (all described
   below). A setup is `{name, start, prepare}`, with `closing` to read what only its page can say
   before the IDE ends, `end` to check or give back what it holds after, and `noPage` for a setup with
@@ -687,6 +686,10 @@ project file the lane opens is `project.twinproj`, the name the title shows. `pr
 the same project with Microsoft Scripting Runtime's symbol overridden as `SR` and a type library
 that is not on the machine (`MISSING_LIBRARY`) put in the staged `Settings`; the IDE opens
 Project Settings by itself a second after loading it, and the setup's prepare closes it.
+`projects-addins` is the same project with the add-ins the IDE ships in the lane's copy of the
+install, as `addins` has them, for `RightClick-File` (owner, 2026-12-17): the IDE shows **Open with**
+only when an add-in offers an editor for the file, and a reader's IDE has those add-ins. Diff
+Compare's two items come with them.
 `projects-start` is the IDE with no project. Its pictures are under `docs/IDE/Projects/Images/`;
 `Menu_File_Project` is the File menu with the project open (the Menu pages keep `Menu_File`, with
 none, which `New Project.md` also shows).
