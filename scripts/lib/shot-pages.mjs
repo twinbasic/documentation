@@ -928,7 +928,7 @@ const pickedBar = (more) =>
  * exit, done, listed}], oldest first (the server's runRow); `baseline` the session's ({hash, short, build, moved}); `headNow` HEAD's short
  * hash when it is no longer the baseline, else null, and `canMove` whether the session can be
  * moved to it; `newestIde` the newest install's build, or null; `resume` {index, total, out}
- * for the queue's place, or null; `exists(path)` whether a file is under docs/; `entry(out)` a
+ * for the queue's place, or null, and `resumeUpdated` the same for the queue of PNGs updated; `exists(path)` whether a file is under docs/; `entry(out)` a
  * picture's entry in the manifest, or null; `archived` the commit that closed the session
  * ({short, message}) when it is an archived one, else null; `committing` the commit under way
  * ({message, at}), or null.
@@ -943,6 +943,7 @@ export function overviewHtml({
   canMove = false,
   newestIde,
   resume,
+  resumeUpdated = null,
   exists,
   entry = () => null,
   archived = null,
@@ -953,9 +954,15 @@ export function overviewHtml({
     ([key, label]) =>
       `<a href="${hrefs.overview(key)}"${key === filter ? ' aria-current="page"' : ""}>${esc(label)} (${counts[key] ?? 0})</a>`,
   ).join("");
-  const resumeLink = resume
-    ? `<p><a href="${hrefs.picture(resume.out, "look")}">Resume at ${resume.index + 1} of ${resume.total}</a> in Needs a look</p>`
-    : "";
+  const resumeLink = `${
+    resume
+      ? `<p><a href="${hrefs.picture(resume.out, "look")}">Resume at ${resume.index + 1} of ${resume.total}</a> in Needs a look</p>`
+      : ""
+  }${
+    resumeUpdated
+      ? `<p><a href="${hrefs.picture(resumeUpdated.out, "updated")}">Resume at ${resumeUpdated.index + 1} of ${resumeUpdated.total}</a> in PNG updated</p>`
+      : ""
+  }`;
   const notices = [];
   if (archived) notices.push(archivedNotice(archived));
   if (committing) notices.push(`${committingNotice(committing)} <a href="${hrefs.commitPage}">The commit page</a>.`);

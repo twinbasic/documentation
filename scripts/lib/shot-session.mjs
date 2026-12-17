@@ -27,7 +27,8 @@
 // the session was moved to this baseline from another (`from` its short hash); each run {n, tool, args,
 // started, ended, exit, stopped, interrupted}, `args` its options as the command line gives
 // them, without --stage and --events, which the tool adds; `place` the picture the queue was
-// left at, or null; `closed` {hash, short, message, at}, the commit that closed it, once it is
+// left at, or null, and `updatedPlace` the one the queue of PNGs updated was left at, absent
+// until one is; `closed` {hash, short, message, at}, the commit that closed it, once it is
 // archived. A clean-up run (tool "cleanup") has only its log.
 
 import {
@@ -192,11 +193,16 @@ export function acquireLock(file, pid = process.pid, alive = isAlive) {
   };
 }
 
+// Where each queue's place is kept in session.json: Needs a look's in `place`, PNG updated's in
+// `updatedPlace`, written the first time a page of that queue is opened.
+const PLACE_KEYS = { look: "place", updated: "updatedPlace" };
+
 /**
  * The session under `root`, created when there is none with the baseline `baseline()` returns
  * ({hash, short, build}). Its runs that had not ended when the tool that started them stopped
  * are marked `interrupted`. Returns {root, paths, data, save(), run(n), addRun({tool, args}),
- * removeRun(n), endRun(n, fields), setPlace(out)}; each change is saved at once.
+ * removeRun(n), endRun(n, fields), setPlace(out, queue)}, `queue` "look" (the default) or
+ * "updated"; each change is saved at once.
  */
 export function openSession(root, baseline, now = () => new Date().toISOString()) {
   const paths = sessionPaths(root);
@@ -250,9 +256,10 @@ export function openSession(root, baseline, now = () => new Date().toISOString()
       Object.assign(run(n), { ended: now(), ...fields });
       save();
     },
-    setPlace(out) {
-      if (data.place === out) return;
-      data.place = out;
+    setPlace(out, queue = "look") {
+      const key = PLACE_KEYS[queue];
+      if (data[key] === out) return;
+      data[key] = out;
       save();
     },
     /**

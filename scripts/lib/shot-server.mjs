@@ -57,6 +57,7 @@ import {
   GROUPS,
   isOverridden,
   neighbours,
+  pinnedByPath,
   pinnedList,
   reviewPictures,
   undecidedRefusal,
@@ -723,8 +724,19 @@ export function createReviewServer({
       0,
       look.findIndex((p) => p.out === session.data.place),
     );
+    // PNG updated is one list in path order, the order its pages go through it in, whatever
+    // group each picture is in
+    const updated = filterPictures(m.pictures, "updated", filterOptions);
+    const atUpdated = Math.max(
+      0,
+      updated.findIndex((p) => p.out === session.data.updatedPlace),
+    );
+    const updatedTitle = FILTERS.find(([k]) => k === "updated")[1];
     return overviewHtml({
-      groups: m.groups.map((g) => ({ ...g, pictures: g.pictures.filter((p) => shown.has(p.out)) })),
+      groups:
+        filter === "updated"
+          ? [{ key: "updated", title: updatedTitle, pictures: updated }]
+          : m.groups.map((g) => ({ ...g, pictures: g.pictures.filter((p) => shown.has(p.out)) })),
       filter,
       counts,
       runs: [...runs.values()].map(runRow),
@@ -733,6 +745,7 @@ export function createReviewServer({
       canMove: !!revisionAt,
       newestIde,
       resume: look.length ? { index: at, total: look.length, out: look[at].out } : null,
+      resumeUpdated: updated.length ? { index: atUpdated, total: updated.length, out: updated[atUpdated].out } : null,
       exists,
       entry,
       archived: readOnly ? (session.data.closed ?? {}) : null,
@@ -810,8 +823,9 @@ export function createReviewServer({
   }
   // `wanted` the filter the page was opened from, `pinned` the group it was opened in (the
   // overview's, with no filter): the pager stays in that list whatever a decision made on the
-  // page does to the picture (pinnedList). Needs a look is the one filter a decision takes a
-  // picture out of, and it pins the picture in its own group.
+  // page does to the picture (pinnedList). Needs a look and PNG updated are the filters a
+  // decision takes a picture out of: the first pins the picture in its own group, the second in
+  // its place by path (pinnedByPath).
   function detail(out, wanted, pinned = null) {
     const m = model();
     const p = m.pictures.find((q) => q.out === out);
@@ -823,6 +837,9 @@ export function createReviewServer({
     if (group && !GROUPS.some(([k]) => k === group)) group = null;
     let list = filterPictures(m.pictures, filter, filterOptions);
     if (group && p.group !== group) list = pinnedList(list, p, group);
+    // PNG updated, in path order: a decision that takes the picture out of it ("keep old")
+    // leaves it in its place there
+    if (filter === "updated") list = pinnedByPath(list, p);
     let place = neighbours(list, out);
     if (place.index < 0) {
       filter = "all";
@@ -831,6 +848,7 @@ export function createReviewServer({
       place = neighbours(list, out);
     }
     if (filter === "look") session.setPlace(out);
+    if (filter === "updated") session.setPlace(out, "updated");
     const file = (src, bytes) => (bytes ? { src, size: pngSize(bytes) } : null);
     const pager = {
       filter,

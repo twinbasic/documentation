@@ -69,6 +69,7 @@ import {
   groupOf,
   hasSvg,
   neighbours,
+  pinnedByPath,
   pinnedList,
   noSvgReason,
   reviewPictures,
@@ -108,6 +109,8 @@ describe("the screenshot review's session (shot-session.mjs)", () => {
       assert.deepEqual([one.n, two.n], [1, 2]);
       s.endRun(1, { exit: 0, stopped: false });
       s.setPlace("IDE/Images/A.png");
+      s.setPlace("IDE/Images/B.png", "updated");
+      assert.deepEqual([s.data.place, s.data.updatedPlace], ["IDE/Images/A.png", "IDE/Images/B.png"]);
       assert.throws(() => s.addRun({ tool: "rm", args: [] }), /no such tool/);
       const again = openSession(
         root,
@@ -797,6 +800,24 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
       [A],
     );
     assert.equal(filterPictures(pictures, "nonsense").length, 4);
+    // PNG updated: the pictures whose PNG verdict is "updated", by the tool or a review, in path
+    // order whatever their group
+    const updated = [
+      { out: E, png: { state: "updated" }, group: "changed" },
+      { out: C, png: { state: "updated", by: "decision" }, group: "look" },
+      { out: B, png: { state: "restored" }, group: "noise" },
+      { out: A, png: { state: "new" }, group: "added" },
+      { out: D, png: null, svg: { state: "updated" }, group: "changed" },
+    ];
+    assert.deepEqual(
+      filterPictures(updated, "updated").map((p) => p.out),
+      [C, E],
+    );
+    assert.deepEqual(
+      updated.map((p) => p.out),
+      [E, C, B, A, D],
+      "the list it is given stays in its order",
+    );
     const { index, prev, next } = neighbours(pictures, B);
     assert.deepEqual([index, prev.out, next.out], [1, A, C]);
     assert.deepEqual(neighbours(pictures, "x.png"), { index: -1, prev: null, next: null });
@@ -878,6 +899,18 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     assert.equal(outs(pinnedList(list, list[0], "failed")).at(-1), "a.png:failed");
     // a picture in its group already: the list itself
     assert.equal(pinnedList(list, list[1], "look"), list);
+    // PNG updated keeps a picture a decision took out of it in its place by path
+    const byPath = [pic("a.png", "changed"), pic("c.png", "look"), pic("e.png", "changed")];
+    assert.deepEqual(outs(pinnedByPath(byPath, pic("d.png", "noise"))), [
+      "a.png:changed",
+      "c.png:look",
+      "d.png:noise",
+      "e.png:changed",
+    ]);
+    assert.equal(outs(pinnedByPath(byPath, pic("z.png", "noise"))).at(-1), "z.png:noise");
+    assert.equal(outs(pinnedByPath(byPath, pic("0.png", "noise")))[0], "0.png:noise");
+    assert.equal(pinnedByPath(byPath, byPath[1]), byPath);
+    assert.equal(hrefs.picture(A, "updated", "changed"), `/picture/${A}?filter=updated`);
     // a picture page's address: its filter, or with none, the group it was opened in
     assert.equal(hrefs.picture(A, "all", "look"), `/picture/${A}?group=look`);
     assert.equal(hrefs.picture(A, "look", "noise"), `/picture/${A}?filter=look`);
@@ -2803,6 +2836,27 @@ onStop(process.stdin, () => {
       );
       assert.equal(openManifest(manifestFile).entry(A).png, undefined);
 
+      // the queue of PNGs updated: A alone, its filter beside Needs a look, its own Resume, one
+      // group on the overview, and its place kept in the session apart from Needs a look's
+      assert.equal(pic(A).png.state, "updated");
+      const updatedView = (await get("/?filter=updated")).text;
+      assert.match(
+        updatedView,
+        /<a href="\/\?filter=look">Needs a look \(\d+\)<\/a><a href="\/\?filter=updated" aria-current="page">PNG updated \(1\)<\/a>/,
+      );
+      assert.match(updatedView, /<div class="cards" data-group="updated">\n<article class="card" id="[^"]+">/);
+      assert.match(
+        updatedView,
+        new RegExp(`href="/picture/${A}\\?filter=updated">Resume at 1 of 1</a> in PNG updated`),
+      );
+      assert.doesNotMatch(updatedView, /data-group="changed"/);
+      const lookPlace = app.session().data.place;
+      assert.match(
+        (await get(`/picture/${A}?filter=updated`)).text,
+        /<span class="where">1 of 1 · PNG updated<\/span>/,
+      );
+      assert.deepEqual([app.session().data.updatedPlace, app.session().data.place], [A, lookPlace]);
+
       // keep the old picture: HEAD's goes back, its SVG with it (HEAD has none)
       assert.deepEqual(await post(hrefs.act(A), { action: "png", keep: "old" }), [200, { ok: true }]);
       assert.ok(docsA().equals(head));
@@ -2817,6 +2871,10 @@ onStop(process.stdin, () => {
       assert.match(await where("?filter=look"), / · Needs a look$/);
       assert.match(await where("?group=look"), / · Needs a look$/);
       assert.match(await where("?group=changed"), / · Changed, most changed first$/);
+      // out of PNG updated, which counts none now, and still in its place there
+      assert.match(await where("?filter=updated"), /^1 of 1 · PNG updated$/);
+      assert.match((await get("/")).text, /PNG updated \(0\)/);
+      assert.doesNotMatch((await get("/")).text, /in PNG updated/);
       // a group that is no group is the picture's own
       assert.equal(await where("?group=nonsense"), await where(""));
       // its neighbours' links keep the group each is in
