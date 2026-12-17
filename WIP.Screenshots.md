@@ -22,14 +22,6 @@ pictures and the setup `sample9-access`; what is not below has been put right (2
 
 - **Sample 1b's four Examples, "no browser of it had a renderer window"**: not seen again, under
   load or beside other setups, and not explained. The error now says what the desktop showed.
-- **Sample 14** draws `[object Promise]` ([WIP.SampleBugs.md](WIP.SampleBugs.md)), and its picture is
-  taken so (owner, 2026-12-16). Once the review tool has committed `Sample_14`, put it on
-  `IDE-Addin-VirtualListView.md`, under the warning:
-  `![The tool window "VirtualListview in a ToolWindow (5 million items)": every row reads [object Promise].](Images/Sample_14.png){:width="350" height="200"}`
-- **To retake through the review tool**: Sample_14, Sample_1b, its four Examples and
-  Sample_2_MessageBox. Run 6 (2026-12-15) took the rest of this list, refused Sample_14, and lost the others to two builds
-  that shared a `tbbuild` slot's folder, put right since with `--out`
-  ([WIP.Harness.md](WIP.Harness.md#rules)).
 - **For the owner:** `RightClick-File.png` shows no **Open with** to choose, since the `projects`
   setup loads no add-in, while a reader with the add-ins the IDE ships can use it on every file that
   is not read-only. Whether the picture should be taken with those add-ins is not decided.

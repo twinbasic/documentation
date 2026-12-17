@@ -28,6 +28,8 @@ The project is a Standard DLL that references the [tbIDE package](../../tB/Packa
 > [!WARNING] BETA 1055
 > The list draws every row as the text `[object Promise]`, and no row shows the `This is item N` text that the sample's `onAsyncGetItemHTML` handler answers with through `setAsyncResult`. The 5 million rows are there, the wheel moves through them, and a click on a row reaches the add-in, which prints `ClickedItem: <index>` in the DEBUG CONSOLE. Only the text of the rows is wrong.
 
+![The tool window "VirtualListview in a ToolWindow (5 million items)": every row reads [object Promise].](Images/Sample_14.png){:width="350" height="200"}
+
 To remove the add-in, close the IDE and delete the DLL from `%APPDATA%\twinBASIC\addins\win32` and `%APPDATA%\twinBASIC\addins\win64`. Building the sample again in an IDE that has loaded it fails; [Rebuilding an addin the IDE has loaded](../../tB/Packages/tbIDE/#rebuilding-an-addin-the-ide-has-loaded) explains how to avoid that. [Add Ins](../../tB/IDE/AddIns/) says where the IDE looks for add-ins.
 
 ## Why a virtual list
