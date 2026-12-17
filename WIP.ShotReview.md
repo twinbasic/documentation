@@ -215,8 +215,8 @@ first; while a clean-up runs or a commit is under way, Remove waits. A picture t
 put back keeps the run, and Remove again tries again. A clean-up keeps no layers, so removing
 one leaves what it put back. A retake that has ended with pictures it failed on (a failure
 reported, a job that failed before reaching them, or a staged verdict that says so) has
-**Retake what failed (N)**: a new retake of exactly those pictures, with the run's `--svg`
-and its IDE (by its build among the installs found; disabled when that install is gone). A run
+**Retake what failed (N)**: a new retake of exactly those pictures, with the run's `--svg`,
+its `--drover` (owner, 2026-12-16) and its IDE (by its build among the installs found; disabled when that install is gone). A run
 that named no IDE (`shot_review.mjs --retake` without `--ide`) is retaken on the build its run
 event records, the newest install when it ran, not the newest now.
 Continuing the failed run itself is not offered (owner): its layers would come after a later
@@ -224,7 +224,10 @@ run's, and a run has one start, one end and one summary. The failed pictures hav
 of that run, so the new run's are their only ones, and they leave the Failed group. A replay
 that has ended with pictures it failed on, or that it says need a retake (their bundles cannot
 answer what the converter now asks), has **Retake what failed (N)** too (owner, 2026-11-01): a
-retake of those pictures with `--svg`, on the newest install, since a replay runs no IDE. Below, a
+retake of those pictures with `--svg`, on the newest install, since a replay runs no IDE. That one,
+and **Retake this picture**, go through Drover when the tool was started with
+`--drover` or the session's newest retake went through it, and the form's box is ticked then too: a
+box ticked once stays ticked. Below, a
 form for a new run:
 
 - **Retake**: `shoot_docs.mjs`, with the IDE chosen from the installs found (the newest

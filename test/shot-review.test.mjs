@@ -2393,6 +2393,26 @@ onStop(process.stdin, () => {
       const newer = { build: 1600, exe: "C:/tb1600/twinBASIC.exe" };
       assert.match(await retakeOn([newer, { build: 1501, exe: "C:/tb1501/twinBASIC.exe" }]), /"ide":1501/);
       assert.match(await retakeOn([newer]), /disabled title="the IDE run 1 used, BETA 1501, is no longer found"/);
+      // a run that went through Drover is retaken through it, and one that did not is not, whatever
+      // the tool was started with; where the Lanes clone is not there, nothing is said of it
+      const sessionFile = sessionPaths(root).file;
+      const through = async (drover, argsMore) => {
+        const before = fs.readFileSync(sessionFile, "utf8");
+        const data = JSON.parse(before);
+        data.runs[0].args.push(...argsMore);
+        fs.writeFileSync(sessionFile, JSON.stringify(data));
+        const probe = make({ ides: [{ build: 1501, exe: "C:/tb1501/twinBASIC.exe" }], drover });
+        try {
+          const page = await (await fetch(`http://127.0.0.1:${await probe.listen(0)}${hrefs.runs}`)).text();
+          return /<button[^>]*>Retake what failed \(1\)<\/button>/.exec(page)[0].replace(/&quot;/g, '"');
+        } finally {
+          await probe.close();
+          fs.writeFileSync(sessionFile, before);
+        }
+      };
+      assert.match(await through({ available: true, checked: false }, ["--drover"]), /"drover":true.*through Drover:/s);
+      assert.match(await through({ available: true, checked: true }, []), /"drover":false/);
+      assert.doesNotMatch(await through({ available: false, checked: false }, ["--drover"]), /drover/i);
       app2 = make();
       await app2.listen(port2);
 
@@ -2567,6 +2587,67 @@ onStop(process.stdin, () => {
       assert.match(page, /title="a new retake of the picture run 1 failed on or could not draw again:/);
     } finally {
       await app.close();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a retake that says nothing of Drover goes as the box stands: as the newest retake went, or by --drover", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-review-through-"));
+    const docs = path.join(root, "docs");
+    fs.mkdirSync(docs);
+    const script = path.join(root, "tool.mjs");
+    fs.writeFileSync(script, "process.exit(0);\n");
+    const revision = stubRevision("a", {});
+    const make = (drover) =>
+      createReviewServer({
+        session: openSession(root, () => ({ hash: revision.hash, short: revision.short, build: 1500 })),
+        revision,
+        manifest: () => openManifest(path.join(root, "manifest.json")),
+        docsRoot: docs,
+        command: { script },
+        drover,
+      });
+    const opened = async (drover, act) => {
+      const app = make(drover);
+      try {
+        const base = `http://127.0.0.1:${await app.listen(0)}`;
+        const ticked = async () =>
+          /name="drover"( checked)?/.exec(await (await fetch(base + hrefs.runs)).text())?.[1] !== undefined;
+        // starts a retake, and says whether its command line has --drover
+        const retake = async (more = {}) => {
+          const res = await fetch(base + hrefs.startRun, {
+            method: "POST",
+            headers: { origin: base, "content-type": "application/json" },
+            body: JSON.stringify({ kind: "retake", pictures: [A], ...more }),
+          });
+          assert.equal(res.status, 200);
+          await until("the run's end", () => !app.live().length);
+          const { runs } = JSON.parse(await (await fetch(`${base}/api/state`)).text());
+          return runs.at(-1).args.includes("--drover");
+        };
+        await act({ ticked, retake });
+      } finally {
+        await app.close();
+      }
+    };
+    try {
+      await opened({ available: true, checked: false }, async ({ ticked, retake }) => {
+        assert.deepEqual([await ticked(), await retake()], [false, false]);
+        assert.deepEqual([await retake({ drover: true }), await ticked(), await retake()], [true, true, true]);
+      });
+      // the choice outlives the tool, and the form's unticked box undoes it
+      await opened({ available: true, checked: false }, async ({ ticked, retake }) => {
+        assert.deepEqual([await ticked(), await retake({ drover: false })], [true, false]);
+        assert.deepEqual([await ticked(), await retake()], [false, false]);
+      });
+      await opened({ available: true, checked: true }, async ({ ticked, retake }) => {
+        assert.deepEqual([await ticked(), await retake()], [true, true]);
+      });
+      // with no Lanes clone there is no box, and no run goes through it
+      await opened({ available: false, checked: false }, async ({ ticked, retake }) => {
+        assert.deepEqual([await ticked(), await retake()], [false, false]);
+      });
+    } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });

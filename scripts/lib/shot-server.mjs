@@ -534,6 +534,14 @@ export function createReviewServer({
     followers.get(n).add(res);
     res.on("close", () => followers.get(n)?.delete(res));
   }
+  // Whether a retake goes through Drover unless it says otherwise: the tool's --drover, or the
+  // session's newest retake went through it, so that a box ticked once stays ticked. The runs page's
+  // box is drawn so, and a retake that says nothing of Drover (Retake this picture, and what a replay
+  // failed on) goes so.
+  const throughDrover = () => {
+    const newest = [...runs.values()].findLast((r) => r.record.tool === "shoot_docs");
+    return drover.available && (drover.checked || !!newest?.record.args.includes("--drover"));
+  };
   // A run the runs page asks for: its IDE named by its build, which is looked up among the installs.
   function startRequest(body) {
     let ide;
@@ -542,7 +550,8 @@ export function createReviewServer({
       if (!found) throw new Error(`no install of BETA ${body.ide} was found`);
       ide = found.exe;
     }
-    return start(runOf({ ...body, ide }, session.data.baseline, browser));
+    const through = body.drover ?? (body.kind === "retake" && throughDrover());
+    return start(runOf({ ...body, ide, drover: through }, session.data.baseline, browser));
   }
   // Stop asks a run to stop (its own stop: its IDEs end and the registry is put back); kill ends
   // its process, and is offered only once a stop has been asked for.
@@ -730,7 +739,8 @@ export function createReviewServer({
       return { pictures: outs.length, later: outs.filter((out) => later.some((o) => o.verdicts.has(out))).length };
     };
     // What "Retake what failed" retakes of a retake that has ended: the pictures it failed on
-    // (failedOf), with its --svg and its IDE, by the build it is among the installs found
+    // (failedOf), with its --svg, through Drover if it went through it (said only where the Lanes
+    // clone is there to go through), and its IDE, by the build it is among the installs found
     // (missing: no longer found). A run that named no IDE ran on the newest install then, whose
     // build its run event records: that build, not the newest install now. Of a replay that has
     // ended: the pictures it failed on and those it says need a retake, with their SVGs, on the
@@ -758,6 +768,7 @@ export function createReviewServer({
       return {
         pictures,
         svg: r.record.args.includes("--svg"),
+        ...(drover.available ? { drover: r.record.args.includes("--drover") } : {}),
         ide: found?.build ?? null,
         missing: found ? null : exe ? exe : build ? `BETA ${build}` : null,
       };
@@ -772,7 +783,7 @@ export function createReviewServer({
       baseline: session.data.baseline,
       ides: ides.map(({ build }) => build),
       busy: busyRun(),
-      drover,
+      drover: { ...drover, checked: throughDrover() },
     });
   }
   // `wanted` the filter the page was opened from, `pinned` the group it was opened in (the

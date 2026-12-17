@@ -77,9 +77,11 @@ new commit.
   --jobs N          the run's --jobs
   --ide <exe>       the retake's --ide
   --drover          retakes go through Drover (shoot_docs.mjs --drover; WIP.md,
-                    Lanes): --retake's, and the runs page's box ticked. Needs the
-                    Lanes clone in modules/Warden. Without it a retake runs as
-                    always, and the box, shown when the clone is there, unticked
+                    Lanes): --retake's, those of the pictures' own pages, and the
+                    runs page's box ticked. Needs the Lanes clone in
+                    modules/Warden. Without it the box, shown when the clone is
+                    there, and the pictures' own pages do as the session's newest
+                    retake did. Retake what failed does as the run that failed did
   --archived <id>   open an archived session instead, read-only, beside the
                     open one (give it another --port)
   -h, --help        print this text and exit
