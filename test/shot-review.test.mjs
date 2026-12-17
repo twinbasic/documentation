@@ -499,6 +499,26 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     assert.deepEqual([by.look, by.changed], [[C], [B, A]]);
   });
 
+  test("a picture the table no longer names, with no file, is left out unless it changed outside the runs", () => {
+    const runs = [
+      run(1, "shoot_docs", false, [jobs(A, B, C), { type: "failed", out: A, error: "boom" }], {
+        [B]: { png: { state: "failed" } },
+        [C]: { png: { state: "failed" } },
+      }),
+    ];
+    const gone = (out) => out !== C;
+    const outside = [{ out: B, status: "deleted" }];
+    const { pictures } = reviewPictures(runs, { gone, outside });
+    // A is gone; B is gone too, but its file was deleted outside the runs, which the commit has to know
+    assert.deepEqual(
+      pictures.map((p) => [p.out, p.group]),
+      [
+        [B, "outside"],
+        [C, "failed"],
+      ],
+    );
+  });
+
   test("a picture the table names with no file is Not taken yet until a run reports it", () => {
     const runs = [run(1, "shoot_docs", false, [jobs(A)], { [A]: { png: { state: "failed" } } })];
     const { pictures, groups } = reviewPictures(runs, { untaken: [A, B] });
@@ -2648,6 +2668,53 @@ onStop(process.stdin, () => {
         assert.deepEqual([await ticked(), await retake()], [false, false]);
       });
     } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("leaves a failed picture the table no longer names out of the overview and of Retake what failed", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-review-gone-"));
+    const docs = path.join(root, "docs");
+    fs.mkdirSync(docs);
+    const GONE = "IDE/Images/Gone.png";
+    const GONE_LIGHT = "IDE/Images/Gone.light.png";
+    const revision = stubRevision("a", {});
+    const session = openSession(root, () => ({ hash: revision.hash, short: revision.short, build: 1500 }));
+    session.addRun({ tool: "shoot_docs", args: ["--svg"] });
+    const { dir, events } = runPaths(root, 1);
+    fs.mkdirSync(dir, { recursive: true });
+    appendEvent(events, { type: "run", svg: true, jobs: [{ name: "j", pictures: [A, GONE, GONE_LIGHT] }] });
+    for (const out of [A, GONE, GONE_LIGHT]) appendEvent(events, { type: "failed", job: "j", out, error: "boom" });
+    appendEvent(events, { type: "summary", counts: {} });
+    session.endRun(1, { exit: 1, stopped: false });
+    const app = createReviewServer({
+      session,
+      revision,
+      manifest: () => openManifest(path.join(root, "manifest.json")),
+      docsRoot: docs,
+      shots: async () => [{ out: A, setup: "s", once: false, window: false }],
+    });
+    try {
+      const at = `http://127.0.0.1:${await app.listen(0)}`;
+      // before the table is read nothing is gone
+      assert.deepEqual(
+        app.model().pictures.map((p) => p.out),
+        [A, GONE_LIGHT, GONE],
+      );
+      await fetch(at + hrefs.all);
+      assert.deepEqual(
+        app.model().pictures.map((p) => [p.out, p.group]),
+        [[A, "failed"]],
+      );
+      assert.doesNotMatch(await (await fetch(`${at}/`)).text(), /Gone/);
+      const retake =
+        /<button type="button" data-url="\/api\/runs" data-act="([^"]*)"[^>]*>Retake what failed \(1\)<\/button>/.exec(
+          await (await fetch(at + hrefs.runs)).text(),
+        );
+      assert.ok(retake, "run 1 offers a retake of A alone");
+      assert.deepEqual(JSON.parse(retake[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&")).pictures, [A]);
+    } finally {
+      await app.close();
       fs.rmSync(root, { recursive: true, force: true });
     }
   });

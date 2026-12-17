@@ -362,6 +362,7 @@ export function createReviewServer({
         stale,
         outsideKept,
         untaken: untaken(),
+        gone,
       },
     );
   // Whether the picture `out` differs between the commit `hash` and the baseline: a verdict
@@ -409,16 +410,20 @@ export function createReviewServer({
   // The pictures the table names with no file under docs (their dark picture's path), for the
   // overview's Not taken yet. The model is read on every page and cannot wait for the table, so
   // it takes the table read last, and a read due starts in the background; when the list it
-  // gives is not the one before, the pages are told, so that the overview shows it.
+  // gives is not the one before, or the table names other pictures than the one the model took
+  // (which pictures are gone), the pages are told, so that the overview shows it.
   let untakenWas = null;
   const untakenOf = (value) => (value ?? []).map((s) => s.out).filter((out) => !exists(out));
+  const namesOf = (value) => (value ? value.map((s) => s.out).join("\n") : null);
   function untaken() {
     if (!shots) return [];
     if (!shotTable.loading && (!shotTable.value || Date.now() - shotTable.at >= SHOTS_FRESH)) {
+      const namedWas = namesOf(shotTable.value);
       table().then(
         (value) => {
           const now = untakenOf(value);
-          if (now.join("\n") !== untakenWas) sse.send("update", { outs: now, runs: false });
+          if (now.join("\n") !== untakenWas || namesOf(value) !== namedWas)
+            sse.send("update", { outs: now, runs: false });
         },
         () => {},
       );
@@ -426,6 +431,16 @@ export function createReviewServer({
     const now = untakenOf(shotTable.value);
     untakenWas = now.join("\n");
     return now;
+  }
+  // Whether the picture `out` (a dark or a light one) is a shot the table no longer names, with no
+  // file under docs: no run can take it again (reviewPictures). Nothing is gone before the table
+  // has been read.
+  let named = { of: null, outs: null };
+  function gone(out) {
+    const value = shotTable.value;
+    if (!value || exists(out)) return false;
+    if (named.of !== value) named = { of: value, outs: new Set(value.map((s) => s.out)) };
+    return !named.outs.has(out.replace(/\.light\.png$/, ".png"));
   }
   // The SVG verdicts any session gave each picture, newest first: this session's as its overview
   // has them, then each archived session's, the newest closed first (read once each: a closed
@@ -744,8 +759,15 @@ export function createReviewServer({
     // (missing: no longer found). A run that named no IDE ran on the newest install then, whose
     // build its run event records: that build, not the newest install now. Of a replay that has
     // ended: the pictures it failed on and those it says need a retake, with their SVGs, on the
-    // newest install, as the runs page's retake is by default: a replay runs no IDE.
+    // newest install, as the runs page's retake is by default: a replay runs no IDE. A picture the
+    // table no longer names (gone) is left out of each.
     const failedRetake = (r) => {
+      const found = retakeOf(r);
+      if (!found) return null;
+      const pictures = found.pictures.filter((out) => !gone(out));
+      return pictures.length ? { ...found, pictures } : null;
+    };
+    const retakeOf = (r) => {
       if (r.live) return null;
       if (r.record.tool === "replay") {
         const pictures = [...new Set([...failedOf(r), ...r.facts.retakes.keys()])].sort();

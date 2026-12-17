@@ -212,6 +212,10 @@ export function groupOf(p, exists) {
  * true, so that a shot written and never taken shows on the overview (owner, 2026-11-22). One a
  * run reported is in the group its verdicts give it, a failure's included.
  *
+ * `gone(out)` says that a picture the runs reported is no longer the table's and has no file under
+ * docs/: a shot removed after a run reported it (owner, 2026-12-17). It is left out, since no run
+ * can take it again, unless it changed outside the runs, which the commit has to know of.
+ *
  * Returns {pictures, groups}: each picture {out, png, svg, failed, retake, skipped, progress,
  * outside, outsideParts, outsideKept, untaken, group, measure}, `png` and `svg` with the run that gave
  * them as `run`, `failed` and
@@ -230,6 +234,7 @@ export function reviewPictures(
     stale = () => true,
     outsideKept = () => false,
     untaken = [],
+    gone = () => false,
   } = {},
 ) {
   const byOut = new Map();
@@ -295,6 +300,7 @@ export function reviewPictures(
     p.outsideKept = !!outsideKept(out, unexplained);
   }
   for (const out of untaken) if (!byOut.has(out)) at(out).untaken = true;
+  for (const [out, p] of byOut) if (!p.outside && gone(out)) byOut.delete(out);
   const pictures = [...byOut.values()].sort((a, b) => (a.out < b.out ? -1 : a.out > b.out ? 1 : 0));
   for (const p of pictures) {
     if (

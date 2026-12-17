@@ -112,6 +112,9 @@ has it). Grouped, in this order:
    due in the background, and tells the pages when the list changes (`untaken()` in
    `shot-server.mjs`). A card opens the plain page, with **Retake this picture**; a run's
    verdict takes the picture into the group it gives, a failure's included.
+   A picture a run reported that the table no longer names, with no file under docs, is left out
+   of every group and of **Retake what failed** (owner, 2026-12-17: run 4 failed on two shots removed
+   the next day, and a retake of them could only be refused). One changed outside the runs stays.
 4. **Changed**, most changed first.
 5. **Only noise**: the capture was within noise of `HEAD`'s and the file stays.
 6. **Unchanged**, collapsed.
