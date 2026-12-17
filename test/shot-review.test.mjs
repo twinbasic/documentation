@@ -59,7 +59,7 @@ import {
   STAGED_TOOLS,
   sharedRootOf,
 } from "../scripts/lib/shot-session.mjs";
-import { ledgerFile, readLedger, recordPictures, unrecordedPictures } from "../scripts/lib/shot-ledger.mjs";
+import { ledgerFile, readLedger, recordPictures, runGit, unrecordedPictures } from "../scripts/lib/shot-ledger.mjs";
 import {
   allPictures,
   appliedVerdict,
@@ -3565,6 +3565,16 @@ describe("the review folder every checkout shares, and the ledger that guards st
     assert.deepEqual(await recordPictures(review, { repo, paths: [A[1]], message: "A's SVG removed" }), [[A[1], null]]);
     assert.deepEqual(unrecordedPictures({ repo, from: "HEAD~1", to: "HEAD", recorded: readLedger(review) }), []);
     assert.equal(fs.readFileSync(ledgerFile(review), "utf8").trim().split("\n").length, 3);
+
+    // a commit of more pictures than a command line can name (on Windows, 32767 characters)
+    const many = Array.from({ length: 400 }, (_, k) => `docs/IDE/Images/${"Long-Name-".repeat(8)}${k}.png`);
+    for (const [k, f] of many.entries()) fs.writeFileSync(path.join(repo, f), `png ${k}`);
+    assert.ok(many.join(" ").length > 32767);
+    const big = await recordPictures(review, { repo, paths: many, message: "many" });
+    assert.deepEqual(
+      big.map(([f, blob]) => [f, blob === runGit(["hash-object", f], repo).stdout.trim()]),
+      many.map((f) => [f, true]),
+    );
   });
 });
 
