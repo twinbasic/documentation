@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VBRUN",
   "project": "VBRUN",
-  "version": "beta-x-1060",
+  "version": "beta-x-1063",
   "types": [
     {
       "name": "AmbientProperties",
@@ -884,7 +884,10 @@
         {"name":"vbLogToFile","value":"2"},
         {"name":"vbLogToNT","value":"3"},
         {"name":"vbLogOverwrite","value":"16"},
-        {"name":"vbLogThreadID","value":"32"}
+        {"name":"vbLogThreadID","value":"32"},
+        {"name":"vbLogInIDE","value":"&H100"},
+        {"name":"vbLogUtf8","value":"&H200"},
+        {"name":"vbLogUtf16","value":"&H400"}
       ]
     },
     {

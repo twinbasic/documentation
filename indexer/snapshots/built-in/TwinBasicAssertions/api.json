@@ -2,7 +2,7 @@
   "format": 4,
   "package": "TwinBasicAssertions",
   "project": "Assert",
-  "version": "beta-x-1060",
+  "version": "beta-x-1063",
   "types": [
     {
       "name": "Exact",

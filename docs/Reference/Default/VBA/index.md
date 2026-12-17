@@ -6,7 +6,7 @@ permalink: /tB/Packages/VBA
 redirect_from:
   - /tB/Modules
 has_toc: false
-indexed_from: beta-x-1060
+indexed_from: beta-x-1063
 ---
 
 # VBA Package

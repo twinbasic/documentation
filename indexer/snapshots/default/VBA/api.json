@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VBA",
   "project": "VBA",
-  "version": "beta-x-1060",
+  "version": "beta-x-1063",
   "types": [
     {
       "name": "Collection",

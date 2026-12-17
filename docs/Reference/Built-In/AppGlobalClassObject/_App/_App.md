@@ -105,7 +105,7 @@ See [**LegalTrademarks**](LegalTrademarks).
 The current logging mode. A member of **LogModeConstants**. Read-only.
 
 > [!NOTE]
-> Currently only **vbLogOff** and **vbLogAuto** are supported, for IDE-detection purposes.
+> Currently only **vbLogOff** and **vbLogAuto** are supported, for IDE-detection purposes. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 ### Major
 {: .no_toc }
@@ -166,7 +166,7 @@ The initial value comes from the project settings. Assigning to **Title** update
 Writes an entry to the application event log.
 
 > [!NOTE]
-> **LogEvent** is currently unimplemented. Calls are accepted but have no effect.
+> **LogEvent** is currently unimplemented. Calls are accepted but have no effect. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 Syntax: **App**.**LogEvent** *LogBuffer*, *EventType*
 
@@ -182,7 +182,7 @@ Syntax: **App**.**LogEvent** *LogBuffer*, *EventType*
 Begins logging application events to the specified target.
 
 > [!NOTE]
-> **StartLogging** is currently unimplemented. Calls are accepted but have no effect.
+> **StartLogging** is currently unimplemented. Calls are accepted but have no effect. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 Syntax: **App**.**StartLogging** *LogTarget*, *LogModes*
 

@@ -25,7 +25,7 @@ Syntax: *object*.**StartLogging** *LogTarget*, *LogModes*
 
 > [!NOTE]
 >
-> **StartLogging** is currently unimplemented in twinBASIC. The method exists on the **_App** interface for VB6 source compatibility but does not perform any action at runtime.
+> **StartLogging** is currently unimplemented in twinBASIC. The method exists on the **_App** interface for VB6 source compatibility but does not perform any action at runtime. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 ### Example
 
