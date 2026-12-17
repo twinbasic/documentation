@@ -2761,7 +2761,7 @@
       "build": 1060
     },
     "IDE/Projects/Images/RightClick-File.light.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "new",
@@ -2770,7 +2770,7 @@
       }
     },
     "IDE/Projects/Images/RightClick-File.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "new",
