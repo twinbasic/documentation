@@ -120,7 +120,7 @@ End Sub
 
 Both run the DLL's code, and both show `1234560`:
 
-![Excel's message box with the text 1234560 and an OK button.](Images/Sample_3_MessageBox.png){:width="125" height="149"}
+![Excel's message box with the text 1234560 and an OK button.](Images/Sample_3_MessageBox.png){:width="120" height="149"}
 
 If the **References** list does not show the library, or the host reports that it cannot create the object, the DLL's bitness is the usual cause: see the second point under [What it needs](#what-it-needs-and-how-to-run-it).
 
