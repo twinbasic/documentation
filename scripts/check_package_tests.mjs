@@ -68,6 +68,7 @@ import {
   projectCases,
   runAllText,
   runExeText,
+  skipReason,
 } from "./lib/package-test-cases.mjs";
 import { kindOf, markersOf, PACKAGE_KINDS, parseMarker } from "./lib/test-markers.mjs";
 
@@ -310,6 +311,18 @@ const { check, report } = createProbes("check_package_tests", "see test/package-
       text.includes('Expect.Skip "F.Hangs", "it does not return in version 1.2.3.4"') &&
       !text.includes("        F.Hangs\n"),
     text,
+  );
+  check(
+    "RunAll skips a case that ends in a crash: a native exception, an abort, or out of memory",
+    [
+      ["(runtime error -2147467259: NATIVE EXCEPTION: STACK_OVERFLOW)", "it ends in a native exception in version 1"],
+      ["aborted", "the test runner aborts it in version 1"],
+      ["(runtime error -2147024882: Automation error)", "it runs out of memory in version 1"],
+      ["1 of 1 checks failed: x: expected 1, got 2", ""],
+      ["(runtime error -21470248820: not this one)", ""],
+    ].every(([detail, why]) => skipReason({ kind: "fail", detail }, "1") === why) &&
+      skipReason({ kind: "pass", detail: "" }, "1") === "",
+    "",
   );
   check(
     "expect.json: an unnamed case passes, an entry may differ by architecture",

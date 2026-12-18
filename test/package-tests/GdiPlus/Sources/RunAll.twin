@@ -373,10 +373,7 @@ Module RunAll
         Err.Clear
         Br_PathIteratorTests.Rewind_StartsAgain
         Expect.EndCase "Br_PathIteratorTests.Rewind_StartsAgain", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Br_PathIteratorTests.NextSubpathPath_UDT_ReturnsTheFigure
-        Expect.EndCase "Br_PathIteratorTests.NextSubpathPath_UDT_ReturnsTheFigure", Err.Number, Err.Description
+        Expect.Skip "Br_PathIteratorTests.NextSubpathPath_UDT_ReturnsTheFigure", "the test runner aborts it in version 0.9.45.0"
         Expect.StartCase
         Err.Clear
         Br_PathIteratorTests.NextSubpathPath_Direct_ReturnsTheFigure
@@ -389,10 +386,7 @@ Module RunAll
         Err.Clear
         Br_PathIteratorTests.NextMarker_Direct_ListsTheSections
         Expect.EndCase "Br_PathIteratorTests.NextMarker_Direct_ListsTheSections", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Br_PathIteratorTests.NextMarkerPath_UDT_ReturnsTheSection
-        Expect.EndCase "Br_PathIteratorTests.NextMarkerPath_UDT_ReturnsTheSection", Err.Number, Err.Description
+        Expect.Skip "Br_PathIteratorTests.NextMarkerPath_UDT_ReturnsTheSection", "the test runner aborts it in version 0.9.45.0"
         Expect.Skip "Br_PathIteratorTests.NextMarkerPath_Direct_ReturnsTheCount", "it ends in a native exception in version 0.9.45.0"
         Expect.Skip "Br_PathIteratorTests.NextMarkerPath_Direct_ReturnsAUsablePath", "it ends in a native exception in version 0.9.45.0"
         Expect.StartCase
@@ -1270,8 +1264,16 @@ Module RunAll
         Err.Clear
         Im_BitmapTests.Clone_WholeBitmapWithItsRectangleKeepsPixels
         Expect.EndCase "Im_BitmapTests.Clone_WholeBitmapWithItsRectangleKeepsPixels", Err.Number, Err.Description
+#If Win64 Then
+        Expect.Skip "Im_BitmapTests.InitializePalette_FixedBW_FillsThePalette", "the test runner aborts it in version 0.9.45.0"
+#Else
         Expect.Skip "Im_BitmapTests.InitializePalette_FixedBW_FillsThePalette", "it ends in a native exception in version 0.9.45.0"
+#End If
+#If Win64 Then
+        Expect.Skip "Im_BitmapTests.InitializePalette_OptimalWithABitmap_FillsThePalette", "the test runner aborts it in version 0.9.45.0"
+#Else
         Expect.Skip "Im_BitmapTests.InitializePalette_OptimalWithABitmap_FillsThePalette", "it ends in a native exception in version 0.9.45.0"
+#End If
         Expect.StartCase
         Err.Clear
         Im_BitmapTests.ConvertFormat_FixedBWWithABlankPalette
@@ -1459,7 +1461,11 @@ Module RunAll
         Err.Clear
         Im_TypeTests.ColorMask_AlphaShiftOfTheMaskedValueIsMinusOne
         Expect.EndCase "Im_TypeTests.ColorMask_AlphaShiftOfTheMaskedValueIsMinusOne", Err.Number, Err.Description
+#If Win64 Then
         Expect.Skip "Im_ZStackTests.Palette_GetReturnsThePalette", "it ends in a native exception in version 0.9.45.0"
+#Else
+        Expect.Skip "Im_ZStackTests.Palette_GetReturnsThePalette", "it runs out of memory in version 0.9.45.0"
+#End If
         Expect.StartCase
         Err.Clear
         Ty_CColorTests.Members_HaveTheCssValues

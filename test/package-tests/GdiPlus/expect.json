@@ -484,10 +484,20 @@
       "fails": "2 of 2 checks failed: LastResult of New Bitmap(8, 6) with two Integer arguments (0 is Ok, 7 is Win32Error): expected 0, got 7; Width of New Bitmap(8, 6): expected 8, got 0"
     },
     "Im_BitmapTests.InitializePalette_FixedBW_FillsThePalette": {
-      "fails": "(runtime error -2147467259: NATIVE EXCEPTION: ACCESS_VIOLATION)"
+      "win32": {
+        "fails": "(runtime error -2147467259: NATIVE EXCEPTION: ACCESS_VIOLATION)"
+      },
+      "win64": {
+        "fails": "aborted"
+      }
     },
     "Im_BitmapTests.InitializePalette_OptimalWithABitmap_FillsThePalette": {
-      "fails": "(runtime error -2147467259: NATIVE EXCEPTION: ACCESS_VIOLATION)"
+      "win32": {
+        "fails": "(runtime error -2147467259: NATIVE EXCEPTION: ACCESS_VIOLATION)"
+      },
+      "win64": {
+        "fails": "aborted"
+      }
     },
     "Im_BitmapTests.ConvertFormat_FixedBWWithABlankPalette": {
       "fails": "1 of 3 checks failed: the white pixel after the conversion with PaletteTypeFixedBW and a blank palette: expected -1, got -16777216"
@@ -577,7 +587,12 @@
       "fails": "2 of 4 checks failed: entries(0) of ColorPalette(PaletteFlagsGrayScale, colours): expected -16777216, got 0; entries(1) of ColorPalette(PaletteFlagsGrayScale, colours): expected -1, got 0"
     },
     "Im_ZStackTests.Palette_GetReturnsThePalette": {
-      "fails": "(runtime error -2147467259: NATIVE EXCEPTION: STACK_OVERFLOW)"
+      "win32": {
+        "fails": "(runtime error -2147024882: Automation error)"
+      },
+      "win64": {
+        "fails": "(runtime error -2147467259: NATIVE EXCEPTION: STACK_OVERFLOW)"
+      }
     },
     "Ty_CColorTests.DarkSeaGreen_HasTheCssValue": {
       "fails": "1 of 1 checks failed: CColor.DarkSeaGreen: expected \"FF8FBC8F\", got \"FF8FBC8B\""
