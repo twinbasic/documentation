@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 585 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 599 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -1313,6 +1313,26 @@ Module RunAll
         Expect.EndCase "Gr_VBGraphicsTests.DrawWidth_AfterFirstDraw_CanBeChanged", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Gr_VBGraphicsTests.DrawWidth_IsInPixelsWhateverTheScale
+        Expect.EndCase "Gr_VBGraphicsTests.DrawWidth_IsInPixelsWhateverTheScale", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.DrawWidth_BelowOne_RaisesError380
+        Expect.EndCase "Gr_VBGraphicsTests.DrawWidth_BelowOne_RaisesError380", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Line_BoxFilled_CornersInAnyOrder
+        Expect.EndCase "Gr_VBGraphicsTests.Line_BoxFilled_CornersInAnyOrder", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Line_BoxFilled_UsesDrawWidth
+        Expect.EndCase "Gr_VBGraphicsTests.Line_BoxFilled_UsesDrawWidth", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Line_BoxSolid_KeepsTheWholeOutline
+        Expect.EndCase "Gr_VBGraphicsTests.Line_BoxSolid_KeepsTheWholeOutline", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Gr_VBGraphicsTests.Line_BoxFilled_FillsFromTheFirstCorner
         Expect.EndCase "Gr_VBGraphicsTests.Line_BoxFilled_FillsFromTheFirstCorner", Err.Number, Err.Description
         Expect.StartCase
@@ -1327,6 +1347,42 @@ Module RunAll
         Err.Clear
         Gr_VBGraphicsTests.Circle_Full_DrawsTheOutline
         Expect.EndCase "Gr_VBGraphicsTests.Circle_Full_DrawsTheOutline", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Circle_Arc_RunsCounterclockwise
+        Expect.EndCase "Gr_VBGraphicsTests.Circle_Arc_RunsCounterclockwise", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Circle_NegativeAngles_DrawAFilledPie
+        Expect.EndCase "Gr_VBGraphicsTests.Circle_NegativeAngles_DrawAFilledPie", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Circle_OneNegativeAngle_IsNotFilled
+        Expect.EndCase "Gr_VBGraphicsTests.Circle_OneNegativeAngle_IsNotFilled", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Circle_WholeTurn_DrawsTheCircle
+        Expect.EndCase "Gr_VBGraphicsTests.Circle_WholeTurn_DrawsTheCircle", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Circle_Ellipse_EndsWhereTheAngleOfVBDoes
+        Expect.EndCase "Gr_VBGraphicsTests.Circle_Ellipse_EndsWhereTheAngleOfVBDoes", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Circle_RefusedArguments_RaiseError5
+        Expect.EndCase "Gr_VBGraphicsTests.Circle_RefusedArguments_RaiseError5", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Circle_RadiusZeroWithAngles_RaisesNothing
+        Expect.EndCase "Gr_VBGraphicsTests.Circle_RadiusZeroWithAngles_RaisesNothing", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.PSet_AtAnyScale_SetsOnePixel
+        Expect.EndCase "Gr_VBGraphicsTests.PSet_AtAnyScale_SetsOnePixel", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.PSet_WithDrawWidth_DrawsADot
+        Expect.EndCase "Gr_VBGraphicsTests.PSet_WithDrawWidth_DrawsADot", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_VBGraphicsTests.PSet_SetsOnlyThePixel
