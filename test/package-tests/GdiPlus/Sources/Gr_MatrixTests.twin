@@ -36,6 +36,33 @@ Module Gr_MatrixTests
         Expect.Done
     End Sub
 
+    ' Whether the matrix takes a 10 by 10 rectangle at 0, 0 to the corners (5, 5), (25, 5) and (15, 35).
+    Private Function MapsToCorners(m As Matrix) As Boolean
+        Dim e() As Single = m.Elements
+        Return Gr_Near(2, e(0), 0.001) And Gr_Near(0, e(1), 0.001) And Gr_Near(1, e(2), 0.001) _
+            And Gr_Near(3, e(3), 0.001) And Gr_Near(5, e(4), 0.001) And Gr_Near(5, e(5), 0.001)
+    End Function
+
+    [TestCase]
+    Public Sub Matrix_RectAndThreePoints_MapsTheCorners()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim corners(1 To 3) As GpPointF
+        corners(1) = GpPointF(5, 5)
+        corners(2) = GpPointF(25, 5)
+        corners(3) = GpPointF(15, 35)
+        Expect.IsTrue MapsToCorners(Matrix(GpRectF(0, 0, 10, 10), corners)), "a 10 by 10 rectangle goes to three points given from index 1"
+        Dim whole(0 To 2) As GpPoint
+        whole(0) = GpPoint(5, 5)
+        whole(1) = GpPoint(25, 5)
+        whole(2) = GpPoint(15, 35)
+        Expect.IsTrue MapsToCorners(Matrix(GpRect(0, 0, 10, 10), whole)), "a GpRect goes to three GpPoint"
+        Dim two(0 To 1) As GpPointF
+        Expect.AreEqual CLng(InvalidParameter), CLng(Matrix(GpRectF(0, 0, 10, 10), two).LastResult), "status of a matrix from two points"
+        Expect.Done
+    End Sub
+
     ' ---- the offsets
 
     [TestCase]

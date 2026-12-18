@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 602 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 606 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -1177,6 +1177,14 @@ Module RunAll
         Expect.Skip "Gr_LibraryTests.SetAbort_ThenDrawingTheImage_Works", "it ends in a native exception in version 0.9.45.0"
         Expect.StartCase
         Err.Clear
+        Gr_LibraryTests.SetAbort_AnObjectThatAsksToStop_StopsTheDrawing
+        Expect.EndCase "Gr_LibraryTests.SetAbort_AnObjectThatAsksToStop_StopsTheDrawing", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_LibraryTests.SetAbort_ACopyThatOutlivesTheImage_IsDrawn
+        Expect.EndCase "Gr_LibraryTests.SetAbort_ACopyThatOutlivesTheImage_IsDrawn", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Gr_LibraryTests.IsCanonicalPixelFormat_PremultipliedFormats_AreCanonical
         Expect.EndCase "Gr_LibraryTests.IsCanonicalPixelFormat_PremultipliedFormats_AreCanonical", Err.Number, Err.Description
         Expect.StartCase
@@ -1227,6 +1235,10 @@ Module RunAll
         Err.Clear
         Gr_MatrixTests.Matrix_RectAndPoint_MovesTheRectangleToThePoint
         Expect.EndCase "Gr_MatrixTests.Matrix_RectAndPoint_MovesTheRectangleToThePoint", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_MatrixTests.Matrix_RectAndThreePoints_MapsTheCorners
+        Expect.EndCase "Gr_MatrixTests.Matrix_RectAndThreePoints_MapsTheCorners", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_MatrixTests.OffsetX_Assign_ChangesOnlyDx
@@ -1455,12 +1467,20 @@ Module RunAll
 #End If
         Expect.StartCase
         Err.Clear
-        Im_BitmapTests.ConvertFormat_FixedBWWithABlankPalette
-        Expect.EndCase "Im_BitmapTests.ConvertFormat_FixedBWWithABlankPalette", Err.Number, Err.Description
+        Im_BitmapTests.ConvertFormat_FixedBWWithoutAPalette
+        Expect.EndCase "Im_BitmapTests.ConvertFormat_FixedBWWithoutAPalette", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Im_BitmapTests.ConvertFormat_OptimalWithABlankPalette
-        Expect.EndCase "Im_BitmapTests.ConvertFormat_OptimalWithABlankPalette", Err.Number, Err.Description
+        Im_BitmapTests.ConvertFormat_OptimalWithoutAPalette
+        Expect.EndCase "Im_BitmapTests.ConvertFormat_OptimalWithoutAPalette", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_BitmapTests.ConvertFormat_WithAPaletteFromInitializePalette
+        Expect.EndCase "Im_BitmapTests.ConvertFormat_WithAPaletteFromInitializePalette", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_BitmapTests.ConvertFormat_WithoutAPalette_OtherFormats
+        Expect.EndCase "Im_BitmapTests.ConvertFormat_WithoutAPalette_OtherFormats", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Im_BitmapTests.ConvertFormat_FixedPaletteTypeWithAFilledPalette
@@ -2351,24 +2371,20 @@ Module RunAll
         Expect.EndCase "Ty_StartupTests.Function_NoArgumentsGivesVersionOne", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_StartupTests.Function_StartupParametersFormGivesVersionTwo
-        Expect.EndCase "Ty_StartupTests.Function_StartupParametersFormGivesVersionTwo", Err.Number, Err.Description
+        Ty_StartupTests.FunctionEx_GivesVersionTwo
+        Expect.EndCase "Ty_StartupTests.FunctionEx_GivesVersionTwo", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_StartupTests.Function_VersionFormGivesThatVersion
-        Expect.EndCase "Ty_StartupTests.Function_VersionFormGivesThatVersion", Err.Number, Err.Description
+        Ty_StartupTests.FunctionEx_GdiplusVersionGivesThatVersion
+        Expect.EndCase "Ty_StartupTests.FunctionEx_GdiplusVersionGivesThatVersion", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Ty_StartupTests.Output_HooksAreSetAfterStartingWithTheOutput
         Expect.EndCase "Ty_StartupTests.Output_HooksAreSetAfterStartingWithTheOutput", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_StartupTests.ModuleFunctions_HookAndUnhookWithALongPtrToken
-        Expect.EndCase "Ty_StartupTests.ModuleFunctions_HookAndUnhookWithALongPtrToken", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_StartupTests.NotificationHookProc_HooksAndUnhooksWithTheFirstElementOfAnArray
-        Expect.EndCase "Ty_StartupTests.NotificationHookProc_HooksAndUnhooksWithTheFirstElementOfAnArray", Err.Number, Err.Description
+        Ty_StartupTests.NotificationHookProc_HooksAndUnhooks
+        Expect.EndCase "Ty_StartupTests.NotificationHookProc_HooksAndUnhooks", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Ty_StartupTests.NotificationHookProc_DoesNotWriteBeyondTheToken

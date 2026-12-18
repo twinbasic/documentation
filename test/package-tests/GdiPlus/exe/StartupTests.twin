@@ -1,9 +1,31 @@
 ' GdiPlusUser in a program that has not started GDI+. The IDE's process has, so in a test case run
 ' there a GDI+ object made with no GdiPlusUser works. These cases run in a built exe, in order, in
-' one process, and GDI+ stays started until the process ends, so the two that need it stopped come
-' first, and the second of them is the one that starts it.
+' one process, and GDI+ stays started once a GdiPlusUser has started it. So the three that need it
+' stopped come first: one starts and stops it itself, and the last of them creates the user.
 [TestFixture]
 Module StartupTests
+
+    Private Declare PtrSafe Function GdiplusStartup Lib "gdiplus" (token As LongPtr, input As GdiplusStartupInput, output As GdiplusStartupOutput) As Long
+    Private Declare PtrSafe Sub GdiplusShutdown Lib "gdiplus" (ByVal token As LongPtr)
+
+    ' NotificationHook fails with GenericError once GDI+ has run with its background thread, as it has
+    ' in the IDE's process. So GDI+ is started without the thread, and stopped again for the other cases.
+    [TestCase]
+    Public Sub ModuleFunctions_HookAndUnhook()
+        Expect.Begin
+        Dim settings As GdiplusStartupInput
+        settings.GdiplusVersion = 1
+        settings.SuppressBackgroundThread = True
+        Dim output As GdiplusStartupOutput
+        Dim started As LongPtr
+        Expect.AreEqual 0, GdiplusStartup(started, settings, output), "status of GdiplusStartup without the background thread"
+        Dim token As LongPtr
+        Expect.AreEqual CLng(Ok), CLng(NotificationHook(token)), "status of NotificationHook(token)"
+        Expect.IsTrue token <> 0, "the token that NotificationHook returned"
+        NotificationUnhook token
+        GdiplusShutdown started
+        Expect.Done
+    End Sub
 
     [TestCase]
     Public Sub Bitmap_NoGdiPlusUser_FailsWithStatus18()

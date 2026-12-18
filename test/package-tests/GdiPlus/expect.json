@@ -454,12 +454,6 @@
         "fails": "aborted"
       }
     },
-    "Im_BitmapTests.ConvertFormat_FixedBWWithABlankPalette": {
-      "fails": "1 of 3 checks failed: the white pixel after the conversion with PaletteTypeFixedBW and a blank palette: expected -1, got -16777216"
-    },
-    "Im_BitmapTests.ConvertFormat_OptimalWithABlankPalette": {
-      "fails": "1 of 2 checks failed: the pixel of a bitmap of one colour after the conversion with PaletteTypeOptimal and a blank palette: expected -3644366, got 0"
-    },
     "Im_CodecTests.GetImageEncoders_ReturnsTheInstalledEncoders": {
       "hangs": true
     },
@@ -560,21 +554,6 @@
     },
     "Ty_GpSizeTests.GpSizeFrom_ReadsTheSizeStructure": {
       "fails": "1 of 1 checks failed: GpSizeFrom of a GDIP_SIZE of 9 by 10: expected \"9,10\", got \"0,0\""
-    },
-    "Ty_StartupTests.Function_StartupParametersFormGivesVersionTwo": {
-      "win32": {
-        "fails": "2 of 2 checks failed: GdiplusVersion of GdiplusStartupInput(GdiplusStartupNoSetRound): expected 2, got 1; StartupParameters of GdiplusStartupInput(GdiplusStartupNoSetRound): expected 1, got 0"
-      },
-      "win64": "pass"
-    },
-    "Ty_StartupTests.Function_VersionFormGivesThatVersion": {
-      "win32": {
-        "fails": "2 of 2 checks failed: GdiplusVersion of GdiplusStartupInput(3, GdiplusStartupDefault): expected 3, got 2; StartupParameters of GdiplusStartupInput(3, GdiplusStartupDefault): expected 0, got 3"
-      },
-      "win64": "pass"
-    },
-    "Ty_StartupTests.ModuleFunctions_HookAndUnhookWithALongPtrToken": {
-      "fails": "2 of 2 checks failed: the status of the module function NotificationHook(token) after GDI+ was started with the output: expected 0, got 1; the token that the module function NotificationHook returned: expected True, got False"
     },
     "Ty_StartupTests.NotificationHookProc_DoesNotWriteBeyondTheToken": {
       "win32": "pass",

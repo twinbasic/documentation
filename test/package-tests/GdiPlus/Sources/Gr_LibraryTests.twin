@@ -137,6 +137,41 @@ Module Gr_LibraryTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub SetAbort_AnObjectThatAsksToStop_StopsTheDrawing()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim src As Bitmap = Gr_White(4, 4)
+        Dim stopper As Gr_AbortAlways = New Gr_AbortAlways
+        src.SetAbort stopper
+        Dim dst As Bitmap = Gr_Clear(8, 8)
+        Dim g As Graphics = Graphics(dst)
+        Expect.AreEqual CLng(Aborted), CLng(g.DrawImage(src, 0, 0, 4, 4)), "status of DrawImage of an image whose abort object asks to stop"
+        Expect.IsTrue stopper.Calls > 0, "GDI+ called Abort"
+        Expect.AreEqual 0, Gr_Px(dst, 1, 1), "nothing was drawn"
+        Expect.AreEqual 0, CLng(src.SetAbort(Nothing)), "status of SetAbort Nothing"
+        Expect.AreEqual 0, CLng(g.DrawImage(src, 0, 0, 4, 4)), "status of DrawImage after SetAbort Nothing"
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(dst, 1, 1)), "pixel of the image drawn after SetAbort Nothing"
+        Expect.Done
+    End Sub
+
+    ' GDI+ gives the abort object to the copy too, which is then all that is left.
+    [TestCase]
+    Public Sub SetAbort_ACopyThatOutlivesTheImage_IsDrawn()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim src As GdiPlusImage = Gr_White(4, 4)
+        src.SetAbort New Gr_AbortAlways
+        Dim copy As GdiPlusImage = src.Clone()
+        Set src = Nothing
+        Dim dst As Bitmap = Gr_Clear(8, 8)
+        Dim g As Graphics = Graphics(dst)
+        Expect.AreEqual 0, CLng(g.DrawImage(copy, 0, 0, 4, 4)), "status of DrawImage of the copy"
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(dst, 1, 1)), "pixel of the copy"
+        Expect.Done
+    End Sub
+
     ' ---- the module functions
 
     [TestCase]
