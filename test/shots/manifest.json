@@ -26,6 +26,7 @@
       }
     },
     "Features/Images/021f6cbf-acce-445d-ade7-3fcad0af4927.png": {
+      "scale": 1.5,
       "png": {
         "decision": {
           "keep": "old",

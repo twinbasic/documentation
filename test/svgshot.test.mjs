@@ -4852,6 +4852,17 @@ describe("the screenshot manifest (shot-manifest.mjs)", () => {
     m.clearBuild("w.png");
     assert.deepEqual(m.entry("w.png"), {});
     assert.throws(() => m.setBuild("w.png", 1045, -1), /w\.png\.scale/);
+    // the scale alone, for a file of a build not known; its build, when there is one, stays
+    m.setScale("u.png", 1.5);
+    assert.deepEqual(m.entry("u.png"), { scale: 1.5 });
+    m.setScale("u.png", 2);
+    assert.deepEqual(m.entry("u.png"), {});
+    m.setScale("none.png", null);
+    assert.equal(m.entry("none.png"), null);
+    m.setBuild("v.png", 1046);
+    m.setScale("v.png", 1);
+    assert.deepEqual(m.entry("v.png"), { build: 1046, scale: 1 });
+    assert.throws(() => m.setScale("v.png", -1), /v\.png\.scale/);
   });
 
   test("the repository's own manifest reads", () => {

@@ -124,8 +124,13 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
   function unhold(n, out, m) {
     const scale = heldScale(heldDir(n), out);
     const build = unholdPicture(heldDir(n), docsRoot, out, bundlesRoot);
-    if (build === null) m.clearBuild(out);
-    else if (build !== undefined) m.setBuild(out, build, scale);
+    if (build === null) {
+      // no build recorded: its scale, which a file of a build not known still has, goes back
+      // alone. Cleared with the build, a program window's picture became a page picture's after
+      // judging again, its size on its page with it (Features/Images/021f6cbf, 2026-12-18)
+      m.clearBuild(out);
+      if (scale) m.setScale(out, scale);
+    } else if (build !== undefined) m.setBuild(out, build, scale);
     if (build !== undefined) resize(out, m);
   }
 

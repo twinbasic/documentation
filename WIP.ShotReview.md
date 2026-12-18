@@ -342,7 +342,12 @@ Two kinds, which last for different times:
   again first puts back what the picture held, the manifest's build and scale with it, and a held
   entry with no build has its scale cleared too (`unhold`), so that
   `Features/Images/021f6cbf`, the one program window whose entry had no build, was judged as a
-  page picture and stayed "updated" for its title text alone (2026-12-18). The review page's change regions leave it out too (`reviewPicture`), and the
+  page picture and stayed "updated" for its title text alone (2026-12-18). The cause is fixed
+  too: putting back a held entry with no build now puts its scale back alone
+  (`openManifest(...).setScale`); before, the scale went with the build, the next hold recorded
+  none, and a capture kept as noise wrote nothing that would set it again, so the retake's commit
+  lost 021f6cbf's scale and the tool resized its page to a page picture's size. The entry was put
+  back by hand, through `setScale`. The review page's change regions leave it out too (`reviewPicture`), and the
   cards say "PNG: title text left out". The Changed group's order, measured from a strength map
   without the pictures, still counts it.
 

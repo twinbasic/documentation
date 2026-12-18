@@ -1793,6 +1793,58 @@ describe("the screenshot review's writes under docs (shot-verdicts.mjs)", () => 
     assert.throws(() => session.removeRun(1), /no run 1/);
   });
 
+  test("judging again keeps the scale of a picture whose build is not known (021f6cbf)", (t) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-verdicts-"));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const docs = path.join(root, "docs");
+    const manifestFile = path.join(root, "manifest.json");
+    fs.mkdirSync(path.dirname(path.join(docs, A)), { recursive: true });
+    fs.writeFileSync(path.join(docs, A), OLD);
+    // a program window's picture, its file of a build not known
+    const m0 = openManifest(manifestFile);
+    m0.setScale(A, 1.5);
+    m0.save();
+    assert.deepEqual(openManifest(manifestFile).entry(A), { scale: 1.5 });
+    const base = "a".repeat(40);
+    const session = openSession(root, () => ({ hash: base, short: "aaaaaaaa", build: 1010 }));
+    const revision = { hash: base, short: "aaaaaaaa", bytes: (out) => (out === A ? OLD : null), read: () => new Map() };
+    const applier = createApplier({
+      session,
+      docsRoot: docs,
+      bundlesRoot: path.join(root, "bundles"),
+      revision: () => revision,
+      manifest: () => openManifest(manifestFile),
+      staleOf: () => null,
+    });
+    session.addRun({ tool: "shoot_docs", args: ["--against", base] });
+    const stage1 = runPaths(root, 1).stage;
+    // the capture is the file: nothing is written, and only putting back what was held can
+    // change the entry
+    const fate = {
+      state: "noise",
+      write: null,
+      against: "revision",
+      size: { w: 40, h: 30 },
+      dark: null,
+      by: "rule",
+      earlier: null,
+    };
+    writeVerdict(
+      stage1,
+      A,
+      "png",
+      pngVerdict({ decision: fate, review: null, build: 1501, scale: 1.5, staged: stageCapture(stage1, A, OLD, null) }),
+    );
+    assert.equal(applier.arrive(1, A, "png"), true);
+    assert.deepEqual(openManifest(manifestFile).entry(A), { scale: 1.5 });
+    for (let k = 0; k < 2; k++) {
+      applier.rejudge(A, 1);
+      assert.equal(applier.errors.size, 0);
+      assert.deepEqual(openManifest(manifestFile).entry(A), { scale: 1.5 });
+    }
+    assert.ok(fs.readFileSync(path.join(docs, A)).equals(OLD));
+  });
+
   test("applies a run's verdicts as they arrive, judges them again after a review, and drops a replay's SVG of another PNG", (t) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-verdicts-"));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
