@@ -255,9 +255,6 @@
     "Fx_FontCollectionTests.InstalledFontCollection_FamilyCount_CountsTheInstalledFamilies": {
       "fails": "1 of 1 checks failed: InstalledFontCollection() returned Nothing"
     },
-    "Fx_FontCollectionTests.InstalledFontCollection_Families_IsOneBasedAndHoldsAnArialFamily": {
-      "fails": "1 of 1 checks failed: InstalledFontCollection() returned Nothing"
-    },
     "Fx_FontCollectionTests.PrivateFontCollection_Create_ReturnsAnEmptyCollection": {
       "fails": "2 of 2 checks failed: Err.Number after PrivateFontCollection() (Object doesn't support this property or method): expected 0, got 438; PrivateFontCollection() returns an object: expected False, got True"
     },

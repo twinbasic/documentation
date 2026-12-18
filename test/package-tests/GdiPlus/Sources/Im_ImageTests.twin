@@ -4,6 +4,34 @@
 [TestFixture]
 Module Im_ImageTests
 
+    ' ---- arrays the package returns
+
+    [TestCase]
+    Public Sub GetFrameDimensionsList_StartsAtZero()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Gr_White(4, 4)
+        Dim dims() As GDIP_UUID = bmp.GetFrameDimensionsList()
+        Expect.AreEqual "0 " & (bmp.FrameDimensionsCount - 1), LBound(dims) & " " & UBound(dims), "bounds of GetFrameDimensionsList"
+        Expect.AreEqual 1, CLng(bmp.FrameCount(dims(0))), "FrameCount of the first dimension of a new bitmap"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PropertyIdList_NoProperties_ReturnsNoElements()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Gr_White(4, 4)
+        Dim n As Long
+        Dim id As Variant
+        For Each id In bmp.PropertyIdList
+            n = n + 1
+        Next
+        Expect.AreEqual 0, n, "the number of property identifiers of a new bitmap"
+        Expect.AreEqual 0, CLng(bmp.LastResult), "LastResult after PropertyIdList of a new bitmap"
+        Expect.Done
+    End Sub
+
     ' ---- Save, SaveAdd, SaveAddImage
 
     [TestCase]
@@ -103,12 +131,12 @@ Module Im_ImageTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = New Bitmap(4!, 4!, PixelFormat8bppIndexed)
         Dim before As Long = bmp.Pixel(0, 0).argb
-        Dim pal(1 To 1) As ColorPalette
-        pal(1).flags = 0
-        pal(1).count = 256
+        Dim pal As ColorPalette
+        pal.flags = 0
+        pal.count = 256
         Dim i As Long
         For i = 0 To 255
-            pal(1).entries(i) = ColorFromARGB(&HFF112233)
+            pal.entries(i) = ColorFromARGB(&HFF112233)
         Next
         bmp.Palette = pal
         Expect.AreEqual 0, CLng(bmp.LastResult), "setting Palette of an 8-bit indexed bitmap leaves LastResult (0 is Ok)"

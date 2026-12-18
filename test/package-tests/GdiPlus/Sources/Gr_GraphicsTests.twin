@@ -2,6 +2,42 @@
 [TestFixture]
 Module Gr_GraphicsTests
 
+    ' ---- arrays the package returns
+
+    [TestCase]
+    Public Sub RegionScans_StartAtZero()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim rg As Region = New Region(GpRectF(1, 2, 10, 20))
+        Dim scans() As GpRectF = rg.GetRegionScans(Matrix())
+        Expect.AreEqual "0 0", LBound(scans) & " " & UBound(scans), "bounds of GetRegionScans of one rectangle"
+        Dim r As GpRectF = scans(0)
+        Expect.AreEqual "1 2 10 20", r.X & " " & r.Y & " " & r.Width & " " & r.Height, "the rectangle GetRegionScans returns"
+        Dim scansI() As GpRect = rg.GetRegionScansI(Matrix())
+        Dim i As GpRect = scansI(0)
+        Expect.AreEqual "1 2 10 20", i.X & " " & i.Y & " " & i.Width & " " & i.Height, "the rectangle GetRegionScansI returns"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub MeasureCharacterRanges_ReturnsARegionForEachRange()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(200, 50))
+        Dim sf As StringFormat = StringFormat()
+        Dim ranges(1 To 2) As CharacterRange
+        ranges(1) = CharacterRange(0, 1)
+        ranges(2) = CharacterRange(2, 1)
+        sf.MeasurableCharacterRanges = ranges
+        Dim regions() As Region = g.MeasureCharacterRanges("abc", GdiPlusFont("Arial", 20), GpRectF(0, 0, 200, 50), sf)
+        Expect.AreEqual "0 1", LBound(regions) & " " & UBound(regions), "bounds of the regions of two ranges"
+        Dim first As GpRectF, second As GpRectF
+        first = regions(0).Bounds(g)
+        second = regions(1).Bounds(g)
+        Expect.IsTrue first.Width > 0 And second.X > first.X + first.Width, "the region of the third character is to the right of the first character's: " & first.X & " + " & first.Width & ", " & second.X
+        Expect.Done
+    End Sub
+
     Private Declare PtrSafe Function ZCreateRectRgn Lib "gdi32" Alias "CreateRectRgn" (ByVal l As Long, ByVal t As Long, ByVal r As Long, ByVal b As Long) As LongPtr
     Private Declare PtrSafe Function ZDeleteObject Lib "gdi32" Alias "DeleteObject" (ByVal h As LongPtr) As Long
 

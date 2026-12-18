@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 563 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 579 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -321,8 +321,8 @@ Module RunAll
         Expect.EndCase "Br_PathDataTests.New_TypedPoints_CopiesThem", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_PathDataTests.Points_AndTypes_AreViewsFromIndexOne
-        Expect.EndCase "Br_PathDataTests.Points_AndTypes_AreViewsFromIndexOne", Err.Number, Err.Description
+        Br_PathDataTests.Points_AndTypes_AreCopiesFromIndexZero
+        Expect.EndCase "Br_PathDataTests.Points_AndTypes_AreCopiesFromIndexZero", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_PathDataTests.PointsPtr_AndTypesPtr_AreZeroWithoutRoom
@@ -426,16 +426,16 @@ Module RunAll
         Expect.EndCase "Br_PathIteratorTests.Enumerate_UDT_CopiesTheWholePathOrAPart", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_PathIteratorTests.Enumerate_Direct_SizesTheArraysFromOne
-        Expect.EndCase "Br_PathIteratorTests.Enumerate_Direct_SizesTheArraysFromOne", Err.Number, Err.Description
+        Br_PathIteratorTests.Enumerate_Direct_SizesTheArraysFromZero
+        Expect.EndCase "Br_PathIteratorTests.Enumerate_Direct_SizesTheArraysFromZero", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_PathIteratorTests.Enumerate_OnlyOneIndex_IsRefused
         Expect.EndCase "Br_PathIteratorTests.Enumerate_OnlyOneIndex_IsRefused", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_PathIteratorTests.Enumerate_EmptyPath_RaisesSubscriptOutOfRange
-        Expect.EndCase "Br_PathIteratorTests.Enumerate_EmptyPath_RaisesSubscriptOutOfRange", Err.Number, Err.Description
+        Br_PathIteratorTests.Enumerate_EmptyPath_ReturnsNoElements
+        Expect.EndCase "Br_PathIteratorTests.Enumerate_EmptyPath_ReturnsNoElements", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_PathIteratorTests.CopyData_DoesWhatEnumerateDoes
@@ -462,6 +462,10 @@ Module RunAll
 #End If
         Expect.StartCase
         Err.Clear
+        Br_PathTests.New_FewerTypesThanPoints_IsRefused
+        Expect.EndCase "Br_PathTests.New_FewerTypesThanPoints_IsRefused", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Br_PathTests.PathData_Get_ReturnsThePoints
         Expect.EndCase "Br_PathTests.PathData_Get_ReturnsThePoints", Err.Number, Err.Description
         Expect.StartCase
@@ -470,12 +474,12 @@ Module RunAll
         Expect.EndCase "Br_PathTests.PathData_Get_EmptyPath_HasNoPoints", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_PathTests.GetPoints_EmptyPath_RaisesSubscriptOutOfRange
-        Expect.EndCase "Br_PathTests.GetPoints_EmptyPath_RaisesSubscriptOutOfRange", Err.Number, Err.Description
+        Br_PathTests.GetPoints_EmptyPath_ReturnsNoElements
+        Expect.EndCase "Br_PathTests.GetPoints_EmptyPath_ReturnsNoElements", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_PathTests.GetTypes_EmptyPath_RaisesSubscriptOutOfRange
-        Expect.EndCase "Br_PathTests.GetTypes_EmptyPath_RaisesSubscriptOutOfRange", Err.Number, Err.Description
+        Br_PathTests.GetTypes_EmptyPath_ReturnsNoElements
+        Expect.EndCase "Br_PathTests.GetTypes_EmptyPath_ReturnsNoElements", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_PathTests.Types_OfTwoFiguresWithAClosedOneAndAMarker
@@ -510,8 +514,8 @@ Module RunAll
         Expect.EndCase "Br_PathTests.LastPoint_IsTheEndOfTheLastFigure", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_PathTests.GetPoints_ListsThePointsFromIndexOne
-        Expect.EndCase "Br_PathTests.GetPoints_ListsThePointsFromIndexOne", Err.Number, Err.Description
+        Br_PathTests.GetPoints_ListsThePointsFromIndexZero
+        Expect.EndCase "Br_PathTests.GetPoints_ListsThePointsFromIndexZero", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_PathTests.Transform_MultipliesEveryPoint
@@ -769,12 +773,16 @@ Module RunAll
         Expect.EndCase "Fx_FontCollectionTests.InstalledFontCollection_FamilyCount_CountsTheInstalledFamilies", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Fx_FontCollectionTests.InstalledFontCollection_Families_IsOneBasedAndHoldsAnArialFamily
-        Expect.EndCase "Fx_FontCollectionTests.InstalledFontCollection_Families_IsOneBasedAndHoldsAnArialFamily", Err.Number, Err.Description
+        Fx_FontCollectionTests.InstalledFontCollection_Families_IsZeroBasedAndHoldsAnArialFamily
+        Expect.EndCase "Fx_FontCollectionTests.InstalledFontCollection_Families_IsZeroBasedAndHoldsAnArialFamily", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Fx_FontCollectionTests.PrivateFontCollection_Create_ReturnsAnEmptyCollection
         Expect.EndCase "Fx_FontCollectionTests.PrivateFontCollection_Create_ReturnsAnEmptyCollection", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_FontCollectionTests.PrivateFontCollection_Families_EmptyCollection_ReturnsNoElements
+        Expect.EndCase "Fx_FontCollectionTests.PrivateFontCollection_Families_EmptyCollection_ReturnsNoElements", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Fx_FontCollectionTests.PrivateFontCollection_New_ReturnsACollection
@@ -967,6 +975,14 @@ Module RunAll
         Err.Clear
         Gr_BaseTests.HandleErrors_AFailedCall_CallsTheHandler
         Expect.EndCase "Gr_BaseTests.HandleErrors_AFailedCall_CallsTheHandler", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.RegionScans_StartAtZero
+        Expect.EndCase "Gr_GraphicsTests.RegionScans_StartAtZero", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.MeasureCharacterRanges_ReturnsARegionForEachRange
+        Expect.EndCase "Gr_GraphicsTests.MeasureCharacterRanges_ReturnsARegionForEachRange", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_GraphicsTests.Graphics_NothingImage_ReportsError
@@ -1213,6 +1229,34 @@ Module RunAll
         Expect.EndCase "Gr_MatrixTests.Offset_Assign_ChangesBoth", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Gr_MatrixTests.Elements_Get_StartsAtZero
+        Expect.EndCase "Gr_MatrixTests.Elements_Get_StartsAtZero", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_MatrixTests.Elements_Let_AnyLowerBound_SetsTheElements
+        Expect.EndCase "Gr_MatrixTests.Elements_Let_AnyLowerBound_SetsTheElements", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_MatrixTests.GetElements_Array_FillsFromItsFirstElement
+        Expect.EndCase "Gr_MatrixTests.GetElements_Array_FillsFromItsFirstElement", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_MatrixTests.GetElements_ArrayTooShort_IsRefused
+        Expect.EndCase "Gr_MatrixTests.GetElements_ArrayTooShort_IsRefused", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_MatrixTests.GetElements_SixNumbers_ReturnsEach
+        Expect.EndCase "Gr_MatrixTests.GetElements_SixNumbers_ReturnsEach", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_MatrixTests.TransformPoints_ArrayFromFive_TransformsEveryPoint
+        Expect.EndCase "Gr_MatrixTests.TransformPoints_ArrayFromFive_TransformsEveryPoint", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_MatrixTests.SetFrom_NoMatrix_ReportsTheFailure
+        Expect.EndCase "Gr_MatrixTests.SetFrom_NoMatrix_ReportsTheFailure", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Gr_MatrixTests.Scale_OtherSpellings_Scale
         Expect.EndCase "Gr_MatrixTests.Scale_OtherSpellings_Scale", Err.Number, Err.Description
         Expect.StartCase
@@ -1309,6 +1353,14 @@ Module RunAll
         Expect.EndCase "Im_AttributeTests.ColorKey_FromAnARGBValue", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Im_BitmapTests.GetHistogram_FourChannels_CountsThePixels
+        Expect.EndCase "Im_BitmapTests.GetHistogram_FourChannels_CountsThePixels", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_BitmapTests.GetHistogram_OneChannel_LeavesTheOthersZero
+        Expect.EndCase "Im_BitmapTests.GetHistogram_OneChannel_LeavesTheOthersZero", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Im_BitmapTests.New_TwoIntegerArgumentsMakeABitmap
         Expect.EndCase "Im_BitmapTests.New_TwoIntegerArgumentsMakeABitmap", Err.Number, Err.Description
         Expect.StartCase
@@ -1379,6 +1431,14 @@ Module RunAll
         Err.Clear
         Im_CodecTests.Text_PropertiesHoldTheTextBeforeTheNull
         Expect.EndCase "Im_CodecTests.Text_PropertiesHoldTheTextBeforeTheNull", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_ImageTests.GetFrameDimensionsList_StartsAtZero
+        Expect.EndCase "Im_ImageTests.GetFrameDimensionsList_StartsAtZero", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_ImageTests.PropertyIdList_NoProperties_ReturnsNoElements
+        Expect.EndCase "Im_ImageTests.PropertyIdList_NoProperties_ReturnsNoElements", Err.Number, Err.Description
 #If Win64 Then
         Expect.StartCase
         Err.Clear
@@ -1529,6 +1589,10 @@ Module RunAll
 #Else
         Expect.Skip "Im_ZStackTests.Palette_GetReturnsThePalette", "it runs out of memory in version 0.9.45.0"
 #End If
+        Expect.StartCase
+        Err.Clear
+        Im_ZStackTests.Palette_Let_ChangesTheColours
+        Expect.EndCase "Im_ZStackTests.Palette_Let_ChangesTheColours", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Ty_ColorTests.Color_HoldsOneLongField

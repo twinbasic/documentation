@@ -62,6 +62,10 @@ Module Br_GradientBrushTests
         positions(1) = 0: positions(2) = 0.5: positions(3) = 1
         Expect.AreEqual CLng(Ok), CLng(brush.SetBlend(factors, positions)), "status of SetBlend with two arrays"
         Expect.AreEqual 3, brush.BlendCount, "BlendCount after SetBlend with three factors"
+        Dim f2() As Single, p2() As Single
+        brush.GetBlend f2, p2
+        Expect.AreEqual "0 1 0", Gr_Join(f2), "the factors GetBlend returns"
+        Expect.AreEqual "0 0.5 1", Gr_Join(p2), "the positions GetBlend returns"
         Expect.Done
     End Sub
 
@@ -82,8 +86,9 @@ Module Br_GradientBrushTests
         Expect.IsTrue Br_Near(255, Br_Red(bmp, 5, 0), 30), "red at x = 5 of a black-white-black blend: " & Br_Red(bmp, 5, 0)
         Dim f2() As Single, p2() As Single
         Expect.AreEqual CLng(Ok), CLng(brush.GetBlend(f2, p2)), "status of GetBlend"
-        Expect.AreEqual 3, UBound(f2), "upper bound of the factors GetBlend returns"
-        Expect.AreEqual 0.5!, p2(2), "second position GetBlend returns"
+        Expect.AreEqual "0 2", LBound(f2) & " " & UBound(f2), "bounds of the factors GetBlend returns"
+        Expect.AreEqual 1!, f2(1), "second factor GetBlend returns"
+        Expect.AreEqual 0.5!, p2(1), "second position GetBlend returns"
         Expect.Done
     End Sub
 
@@ -119,7 +124,8 @@ Module Br_GradientBrushTests
         Expect.AreEqual "FF00FF00", Br_Hex(Br_Px(bmp, 5, 0)), "pixel at x = 5 of a red-green-blue blend"
         Dim c2() As Color, p2() As Single
         Expect.AreEqual CLng(Ok), CLng(brush.GetInterpolationColors(c2, p2)), "status of GetInterpolationColors"
-        Expect.AreEqual "FF00FF00", Br_Hex(c2(2).argb), "second colour GetInterpolationColors returns"
+        Expect.AreEqual "FF00FF00", Br_Hex(c2(1).argb), "second colour GetInterpolationColors returns"
+        Expect.AreEqual "0 2", LBound(p2) & " " & UBound(p2), "bounds of the positions GetInterpolationColors returns"
         Dim lc() As Color = brush.LinearColors
         Expect.AreEqual "FF000000", Br_Hex(lc(0).argb), "LinearColors start colour, which preset colours do not replace"
         Expect.Done
@@ -228,7 +234,8 @@ Module Br_GradientBrushTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         Dim colors() As Color = brush.SurroundColors
-        Expect.AreEqual "FF000000", Br_Hex(colors(1).argb), "first colour of SurroundColors"
+        Expect.AreEqual "FF000000", Br_Hex(colors(0).argb), "first colour of SurroundColors"
+        Expect.AreEqual "0 3", LBound(colors) & " " & UBound(colors), "bounds of SurroundColors of a brush over four points"
         Expect.Done
     End Sub
 
@@ -314,6 +321,11 @@ Module Br_GradientBrushTests
         positions(1) = 0: positions(2) = 0.5: positions(3) = 1
         Expect.AreEqual CLng(Ok), CLng(brush.SetBlend(factors, positions)), "status of SetBlend"
         Expect.AreEqual 3, brush.BlendCount, "BlendCount after SetBlend with three factors"
+        Dim f2() As Single, p2() As Single
+        brush.GetBlend f2, p2
+        Expect.AreEqual 0, LBound(f2), "lower bound of the factors GetBlend returns"
+        Expect.AreEqual "0 0.5 1", Gr_Join(f2), "the factors GetBlend returns"
+        Expect.AreEqual "0 0.5 1", Gr_Join(p2), "the positions GetBlend returns"
         Expect.Done
     End Sub
 
@@ -328,6 +340,10 @@ Module Br_GradientBrushTests
         positions(1) = 0: positions(2) = 0.5: positions(3) = 1
         Expect.AreEqual CLng(Ok), CLng(brush.SetInterpolationColors(colors, positions)), "status of SetInterpolationColors"
         Expect.AreEqual 3, brush.InterpolationColorCount, "InterpolationColorCount after setting three colours"
+        Dim c2() As Color, p2() As Single
+        brush.GetInterpolationColors c2, p2
+        Expect.AreEqual "0 2", LBound(c2) & " " & UBound(c2), "bounds of the colours GetInterpolationColors returns"
+        Expect.AreEqual "FF00FF00", Br_Hex(c2(1).argb), "second colour GetInterpolationColors returns"
         Expect.Done
     End Sub
 

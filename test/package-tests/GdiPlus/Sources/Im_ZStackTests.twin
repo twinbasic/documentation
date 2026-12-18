@@ -1,5 +1,5 @@
-' GdiPlus, Image.Palette: reading it overflows the stack in a build of this package. After a stack
-' overflow the cases that follow have been seen not to return, so this fixture is the last file.
+' GdiPlus, Image.Palette: reading it overflowed the stack in 0.9.45.0. After a stack overflow the
+' cases that follow have been seen not to return, so this fixture is the last file.
 [TestFixture]
 Module Im_ZStackTests
 
@@ -8,11 +8,27 @@ Module Im_ZStackTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = New Bitmap(4!, 4!, PixelFormat8bppIndexed)
-        Dim pal() As ColorPalette = bmp.Palette
+        Dim pal As ColorPalette = bmp.Palette
         Expect.AreEqual 0, CLng(bmp.LastResult), "Palette of an 8-bit indexed bitmap leaves LastResult (0 is Ok)"
-        Expect.AreEqual 1, UBound(pal) - LBound(pal) + 1, "the number of elements of the array that Palette of an 8-bit indexed bitmap returns"
-        Dim one As ColorPalette = pal(LBound(pal))
-        Expect.AreEqual 256, one.count, "the count of the palette of an 8-bit indexed bitmap"
+        Expect.AreEqual 256, pal.count, "the count of the palette of an 8-bit indexed bitmap"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Palette_Let_ChangesTheColours()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = New Bitmap(4!, 4!, PixelFormat8bppIndexed)
+        Dim pal As ColorPalette = bmp.Palette
+        pal.entries(0) = Color(255, 10, 20, 30)
+        pal.entries(255) = Color(255, 40, 50, 60)
+        bmp.Palette = pal
+        Expect.AreEqual 0, CLng(bmp.LastResult), "LastResult after Palette was assigned (0 is Ok)"
+        Dim back As ColorPalette = bmp.Palette
+        Expect.AreEqual "FF0A141E", Gr_Hex(back.entries(0).argb), "the first entry, read back"
+        Expect.AreEqual "FF28323C", Gr_Hex(back.entries(255).argb), "the last entry, read back"
+        Dim c As Color = bmp.Pixel(0, 0)
+        Expect.AreEqual "FF0A141E", Gr_Hex(c.argb), "a pixel of the new bitmap, which has the index 0"
         Expect.Done
     End Sub
 

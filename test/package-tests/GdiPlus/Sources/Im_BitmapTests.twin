@@ -2,6 +2,34 @@
 [TestFixture]
 Module Im_BitmapTests
 
+    ' ---- the histogram
+
+    [TestCase]
+    Public Sub GetHistogram_FourChannels_CountsThePixels()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Gr_White(4, 4)
+        bmp.Pixel(0, 0) = Color(255, 10, 20, 30)
+        Dim h() As Long = bmp.GetHistogram(HistogramFormatARGB)
+        Expect.AreEqual "0 255 0 3", LBound(h, 1) & " " & UBound(h, 1) & " " & LBound(h, 2) & " " & UBound(h, 2), "bounds of the histogram"
+        Expect.AreEqual 16, h(255, 0), "pixels of alpha 255"
+        Expect.AreEqual "1 15", h(10, 1) & " " & h(255, 1), "pixels of red 10 and 255"
+        Expect.AreEqual "1 15", h(20, 2) & " " & h(255, 2), "pixels of green 20 and 255"
+        Expect.AreEqual "1 15", h(30, 3) & " " & h(255, 3), "pixels of blue 30 and 255"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetHistogram_OneChannel_LeavesTheOthersZero()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Gr_White(4, 4)
+        Dim h() As Long
+        Expect.AreEqual 0, CLng(bmp.GetHistogram(HistogramFormatR, h)), "status of GetHistogram with HistogramFormatR"
+        Expect.AreEqual "16 0 0 0", h(255, 0) & " " & h(255, 1) & " " & h(255, 2) & " " & h(255, 3), "the last entry of the four channels"
+        Expect.Done
+    End Sub
+
     Private Declare PtrSafe Function ZDeleteObject Lib "gdi32" Alias "DeleteObject" (ByVal h As LongPtr) As Long
 
     [TestCase]
