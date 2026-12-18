@@ -15,16 +15,20 @@ A run is reviewed, and its decisions overridden, with `node scripts/shot_review.
 - No wrapper; outside every gate and CI, as `try-help-addin.bat` is. Run `build.bat` first. Options and exit codes: [The tool](#the-tool).
 - **The GitHub pictures of `Documentation/Building.md` are taken by the Chrome extension in `scripts/svgshot/` and by no session** (owner: only the owner signs in to GitHub; no session opens a pull request, posts anything on GitHub or uses the owner's account): [Pictures from a signed-in Chrome](#pictures-from-a-signed-in-chrome). **The folder `scripts/svgshot/` is the extension's root, and Chrome loads nothing from outside it and no Node module**: `capture.mjs`, `annotate.mjs`, `private-words.mjs`, `snapshot-svg.mjs`, `snapshot-trim.mjs`, `font-rules.mjs`, `colour-filter.mjs`, `gradient.mjs`, `util.mjs` and `chrome/` import nothing else, which `test/svgshot.test.mjs` checks by following the imports. **A capture or a bundle never goes under `docs/`**, and what is published is checked for the Windows user name, git's `user.name` and `user.email` and each `find` of `scripts/svgshot/private.json`, which git ignores: by `chromeshot.mjs` before it writes anything, and by `replay.mjs`.
 
-## Open from the full run of 2026-12-14
+## Open from the full runs
 
-**Delete this section when its list is empty.** Run 4 of the review session (BETA 1060) failed 23
-pictures and the setup `sample9-access`; what is not below has been put right (2026-12-15).
+**Delete this section when its list is empty.** What the full runs of 2026-12-14 (BETA 1060) and
+2026-12-17 (BETA 1063) failed and is not below has been put right.
 
 - **Sample 1b's four Examples, "no browser of it had a renderer window"**: not seen again, under
   load or beside other setups, and not explained. The error now says what the desktop showed.
-- **To retake through the review tool**: `RightClick-File`, now in `projects-addins` (owner,
-  2026-12-17). Its page's alt text already describes the new picture.
-- BETA 1061 is due the checklist of [WIP.NewBeta.md](WIP.NewBeta.md), not started.
+- **The BETA 1063 run's failures passed alone.** With `--jobs 10` it failed `SignatureHelp` (no
+  signature help after `i = InStr(`), `Safe_Mode` and `Configuration_List` (the build
+  configuration did not settle), the light `Console_Exe`, `Console_Failed` and `Console_Locked`
+  (the DEBUG CONSOLE was not cleared), and the setup `sample9` (its compile settled at 11.7 s,
+  past harness.json's 10 s). A retake of those seven with `--jobs 3` (2026-12-18) passed every
+  one, unchanged. Not explained: each wait may be too short for a loaded machine. Look again if
+  the next full run fails them.
 
 ## What there is to retake
 
