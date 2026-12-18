@@ -195,11 +195,19 @@
       "build": 1060
     },
     "Features/Images/IDE-FeatureMap.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [2139, 9, 2208, 41]
+        ]
+      }
     },
     "Features/Images/IDE-FeatureMap.png": {
       "build": 1060,
       "png": {
+        "ignore": [
+          [2136, 9, 2211, 39]
+        ],
         "decision": {
           "keep": "new",
           "capture": "40287f98e8f0744f3576eee1041c38359022c5fe"
@@ -312,10 +320,20 @@
       "build": 1060
     },
     "Features/Packages/Images/6ad7a172-0e1b-4276-ac89-042681552507.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 97, 1952, 136]
+        ]
+      }
     },
     "Features/Packages/Images/6ad7a172-0e1b-4276-ac89-042681552507.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1876, 97, 1951, 137]
+        ]
+      }
     },
     "Features/Packages/Images/8cf72685-1188-4607-a55a-df16d4280474.light.png": {
       "build": 1052,
@@ -435,10 +453,20 @@
       }
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1913, 0, 1981, 15]
+        ]
+      }
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1912, 0, 1980, 15]
+        ]
+      }
     },
     "Features/Packages/Images/f48a7254-e5c9-48c5-8099-725c0951ae5f.light.png": {
       "build": 1060
@@ -1153,10 +1181,20 @@
       }
     },
     "IDE/Debugging/Images/CallStack_Frames.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [345, 982, 411, 1012]
+        ]
+      }
     },
     "IDE/Debugging/Images/CallStack_Frames.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [339, 985, 404, 1018]
+        ]
+      }
     },
     "IDE/Debugging/Images/Console_Menu.light.png": {
       "build": 1060,
@@ -1183,10 +1221,20 @@
       "build": 1060
     },
     "IDE/Debugging/Images/Error_Panel.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [345, 980, 408, 1012]
+        ]
+      }
     },
     "IDE/Debugging/Images/Error_Panel.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [336, 986, 399, 1016]
+        ]
+      }
     },
     "IDE/Debugging/Images/Hover_Paused.light.png": {
       "build": 1060
@@ -1201,16 +1249,38 @@
       "build": 1060
     },
     "IDE/Debugging/Images/Paused_Line.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [344, 980, 412, 1012]
+        ]
+      }
     },
     "IDE/Debugging/Images/Paused_Line.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [337, 986, 399, 1017]
+        ]
+      }
     },
     "IDE/Debugging/Images/Paused_Panels.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1976, 7, 2049, 42],
+          [1113, 1198, 1177, 1232]
+        ]
+      }
     },
     "IDE/Debugging/Images/Paused_Panels.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1979, 8, 2052, 42],
+          [1105, 1204, 1171, 1234]
+        ]
+      }
     },
     "IDE/Debugging/Images/Process_Box.light.png": {
       "build": 1060,
@@ -1385,8 +1455,8 @@
       "build": 1060,
       "png": {
         "decision": {
-          "keep": "new",
-          "capture": "1175425c7a83009fd5e2c3e54c5a870554d228ee"
+          "keep": "old",
+          "capture": "0b8498e25852adf8e26f98d88f4ea4942dca0ed0"
         }
       }
     },
@@ -1521,10 +1591,20 @@
       "build": 1060
     },
     "IDE/Images/CallStack.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [352, 73, 415, 104]
+        ]
+      }
     },
     "IDE/Images/CallStack.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [351, 80, 416, 111]
+        ]
+      }
     },
     "IDE/Images/Clear.png": {
       "build": 1060
@@ -1732,10 +1812,26 @@
       "build": 1060
     },
     "IDE/Images/IDE_Tour.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1964, 3, 2041, 44],
+          [209, 1380, 676, 1511],
+          [1495, 1383, 1559, 1415],
+          [13, 1354, 192, 1386]
+        ]
+      }
     },
     "IDE/Images/IDE_Tour.png": {
       "build": 1060,
+      "png": {
+        "ignore": [
+          [1967, 9, 2048, 46],
+          [1, 1358, 187, 1389],
+          [201, 1389, 683, 1510],
+          [1485, 1389, 1555, 1420]
+        ]
+      },
       "svg": {
         "decision": {
           "accept": false,
@@ -1793,28 +1889,68 @@
       }
     },
     "IDE/Images/New_Project.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 101, 1952, 140]
+        ]
+      }
     },
     "IDE/Images/New_Project.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1869, 96, 1952, 137]
+        ]
+      }
     },
     "IDE/Images/New_Project_Recent_1.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1871, 93, 1952, 140]
+        ]
+      }
     },
     "IDE/Images/New_Project_Recent_1.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1873, 100, 1955, 140]
+        ]
+      }
     },
     "IDE/Images/New_Project_Recent_2.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1868, 96, 1955, 139]
+        ]
+      }
     },
     "IDE/Images/New_Project_Recent_2.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1873, 96, 1949, 139]
+        ]
+      }
     },
     "IDE/Images/New_Project_Samples.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 97, 1953, 137]
+        ]
+      }
     },
     "IDE/Images/New_Project_Samples.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 96, 1953, 139]
+        ]
+      }
     },
     "IDE/Images/OpenEditors.light.png": {
       "build": 1060,
@@ -2475,10 +2611,20 @@
       }
     },
     "IDE/Menu/Images/Menu_Help_About.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [631, 256, 696, 292]
+        ]
+      }
     },
     "IDE/Menu/Images/Menu_Help_About.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [629, 257, 700, 295]
+        ]
+      }
     },
     "IDE/Menu/Images/Menu_Project.light.png": {
       "build": 1060,
@@ -2661,6 +2807,9 @@
     "IDE/Projects/Images/Export_Console.light.png": {
       "build": 1060,
       "png": {
+        "ignore": [
+          [475, 94, 809, 136]
+        ],
         "decision": {
           "keep": "old",
           "capture": "75886db55f6c4c662b0fcdff48e0180ed6b808f4"
@@ -2668,7 +2817,12 @@
       }
     },
     "IDE/Projects/Images/Export_Console.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [476, 102, 812, 139]
+        ]
+      }
     },
     "IDE/Projects/Images/Failed_To_Load.light.png": {
       "png": {
@@ -2698,10 +2852,20 @@
       }
     },
     "IDE/Projects/Images/ObjectView_Search.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [363, 313, 416, 950]
+        ]
+      }
     },
     "IDE/Projects/Images/ObjectView_Search.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [381, 323, 432, 956]
+        ]
+      }
     },
     "IDE/Projects/Images/References_Detail.light.png": {
       "build": 1060,
@@ -2807,6 +2971,9 @@
     "IDE/Projects/Images/Title_Changed.light.png": {
       "build": 1060,
       "png": {
+        "ignore": [
+          [960, 3, 1039, 42]
+        ],
         "decision": {
           "keep": "new",
           "capture": "4fcd7a5b85131eb0b04108b99504df55dc5dcbf1"
@@ -2816,6 +2983,9 @@
     "IDE/Projects/Images/Title_Changed.png": {
       "build": 1060,
       "png": {
+        "ignore": [
+          [964, 8, 1037, 50]
+        ],
         "decision": {
           "keep": "new",
           "capture": "d3e0f88a4cc7bd94077042df1dc4938c9027afaa"
@@ -2863,10 +3033,22 @@
       "build": 1060
     },
     "IDE/Starting/Images/Import_Log.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1983, 2, 2059, 43],
+          [1496, 1386, 1553, 1412]
+        ]
+      }
     },
     "IDE/Starting/Images/Import_Log.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1984, 4, 2061, 46],
+          [1484, 1387, 1549, 1418]
+        ]
+      }
     },
     "IDE/Starting/Images/Licence_Agreement.light.png": {
       "build": 1060
@@ -2898,6 +3080,12 @@
     },
     "IDE/Starting/Images/New_Standard_EXE.light.png": {
       "build": 1060,
+      "png": {
+        "ignore": [
+          [1973, 5, 2057, 48],
+          [1497, 1383, 1560, 1416]
+        ]
+      },
       "svg": {
         "decision": {
           "accept": false,
@@ -2908,6 +3096,12 @@
     },
     "IDE/Starting/Images/New_Standard_EXE.png": {
       "build": 1060,
+      "png": {
+        "ignore": [
+          [1976, 9, 2052, 44],
+          [1489, 1385, 1551, 1420]
+        ]
+      },
       "svg": {
         "decision": {
           "accept": false,
@@ -2947,20 +3141,44 @@
       "build": 1060
     },
     "IDE/Starting/Images/Recent_VB6.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 96, 1951, 135]
+        ]
+      }
     },
     "IDE/Starting/Images/Recent_VB6.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 99, 1953, 136]
+        ]
+      }
     },
     "IDE/Starting/Images/Search_Results.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1872, 95, 1949, 137]
+        ]
+      }
     },
     "IDE/Starting/Images/Search_Results.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 95, 1955, 137]
+        ]
+      }
     },
     "IDE/Starting/Images/Title_Unsaved.light.png": {
       "build": 1060,
       "png": {
+        "ignore": [
+          [947, 3, 1023, 33],
+          [955, 51, 1032, 84]
+        ],
         "decision": {
           "keep": "new",
           "capture": "efadc2185047434da2fff726bd2c020ce0bc3df4"
@@ -2970,6 +3188,10 @@
     "IDE/Starting/Images/Title_Unsaved.png": {
       "build": 1060,
       "png": {
+        "ignore": [
+          [947, 4, 1021, 35],
+          [952, 55, 1031, 84]
+        ],
         "decision": {
           "keep": "new",
           "capture": "0ba43f97e5a80cae1afa13f73a5b72343b545503"
@@ -2977,16 +3199,38 @@
       }
     },
     "IDE/Troubleshooting/Images/Crash_Loop.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1967, 4, 2045, 44],
+          [1495, 1384, 1555, 1414]
+        ]
+      }
     },
     "IDE/Troubleshooting/Images/Crash_Loop.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1968, 3, 2041, 43],
+          [1488, 1386, 1548, 1419]
+        ]
+      }
     },
     "IDE/Troubleshooting/Images/Floating_Boxes.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [0, 216, 32, 264]
+        ]
+      }
     },
     "IDE/Troubleshooting/Images/Floating_Boxes.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [0, 225, 33, 266]
+        ]
+      }
     },
     "IDE/Troubleshooting/Images/Menu_Help_Trace.light.png": {
       "build": 1034,
@@ -3071,10 +3315,20 @@
       "build": 1060
     },
     "Miscellaneous/Images/0e24eb5c-c9af-49a9-a908-03968b211554.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1869, 95, 1952, 139]
+        ]
+      }
     },
     "Miscellaneous/Images/0e24eb5c-c9af-49a9-a908-03968b211554.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1868, 96, 1956, 137]
+        ]
+      }
     },
     "Miscellaneous/Images/16833fae-4bd7-418f-bb16-691a611a5b01.light.png": {
       "build": 1060,
@@ -3104,16 +3358,36 @@
       "build": 1060
     },
     "Miscellaneous/Images/71ddde83-a091-47e3-b5b8-681954b0639d.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1285, 7, 1363, 39]
+        ]
+      }
     },
     "Miscellaneous/Images/71ddde83-a091-47e3-b5b8-681954b0639d.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1288, 6, 1365, 43]
+        ]
+      }
     },
     "Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1873, 95, 1956, 136]
+        ]
+      }
     },
     "Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 100, 1953, 136]
+        ]
+      }
     },
     "Miscellaneous/Images/8611d12a-d7a6-48cc-9544-cb27c5299aa5.light.png": {
       "build": 1060
@@ -3137,7 +3411,16 @@
       "build": 1060
     },
     "Miscellaneous/Images/ac019c1a-dcef-4964-a730-bc5b86c644ba.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [379, 167, 499, 207],
+          [1117, 138, 1627, 182],
+          [1416, 198, 1703, 235],
+          [1588, 261, 1700, 302],
+          [1593, 323, 1703, 371]
+        ]
+      }
     },
     "Miscellaneous/Images/e409ea37-96ad-44c5-8017-3699ef04b53d.light.png": {
       "build": 1060
@@ -4037,7 +4320,7 @@
       "scale": 1.5
     },
     "Reference/Contributed/VBComDlg/Images/ShowFind.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5,
       "png": {
         "decision": {
@@ -4705,16 +4988,36 @@
       "build": 1060
     },
     "Tutorials/CustomControls/Images/ccSampleProject.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1871, 97, 1955, 136]
+        ]
+      }
     },
     "Tutorials/CustomControls/Images/ccSampleProject.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1876, 96, 1952, 136]
+        ]
+      }
     },
     "Tutorials/Images/Assert_Failed.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [348, 982, 417, 1011]
+        ]
+      }
     },
     "Tutorials/Images/Assert_Failed.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [336, 985, 401, 1016]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_0.png": {
       "build": 1060,
@@ -4722,11 +5025,21 @@
     },
     "Tutorials/Samples/Images/Sample_0_CountryReport.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [101, 930, 216, 949]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_0_CustomReport.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [103, 931, 220, 950]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1.png": {
       "build": 1052,
@@ -4788,15 +5101,31 @@
     },
     "Tutorials/Samples/Images/Sample_1a_Example1.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [27, 583, 95, 767]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1a_Example2.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [25, 582, 93, 771]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1a_Example3.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [25, 582, 93, 767],
+          [712, 108, 1188, 543]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1a_Example4.png": {
       "build": 1052,
@@ -4808,15 +5137,35 @@
     },
     "Tutorials/Samples/Images/Sample_1b_Example1.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [25, 580, 92, 770]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1b_Example2.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [23, 580, 95, 767]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1b_Example3.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [721, 116, 1187, 535],
+          [24, 582, 91, 768]
+        ],
+        "decision": {
+          "keep": "old",
+          "capture": "873342ee13517ef3fd9c67d33773e9ebd0e82959"
+        }
+      }
     },
     "Tutorials/Samples/Images/Sample_1b_Example4.png": {
       "build": 1060,
@@ -4848,7 +5197,13 @@
     },
     "Tutorials/Samples/Images/Sample_2_MessageBox.png": {
       "build": 1052,
-      "scale": 1
+      "scale": 1,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "07b5f77e663c66ca52b2fd5911c24c87d022af6f"
+        }
+      }
     },
     "Tutorials/Samples/Images/Sample_3.light.png": {
       "build": 1052
@@ -4896,19 +5251,24 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_5_MessageBox.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_5_References.png": {
       "build": 1052
     },
     "Tutorials/Samples/Images/Sample_5_Ribbon.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_6.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [136, 66, 568, 110]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_7.light.png": {
       "build": 1052
@@ -4943,10 +5303,20 @@
       }
     },
     "Tutorials/WebView2/Images/tbWebView2Sample0.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1867, 97, 1951, 137]
+        ]
+      }
     },
     "Tutorials/WebView2/Images/tbWebView2Sample0.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1871, 95, 1955, 137]
+        ]
+      }
     },
     "Tutorials/WebView2/Images/tbWebView2Toolbox.light.png": {
       "build": 1060
