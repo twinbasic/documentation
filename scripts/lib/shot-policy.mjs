@@ -7,7 +7,7 @@
 
 import { pngSize } from "./png.mjs";
 import { NOISE_LEVELS, NOISE_SHARE, shareOff } from "./shot-change.mjs";
-import { earlierPngDecision, earlierSvgDecision, pngDecision, svgDecision } from "./shot-manifest.mjs";
+import { earlierPngDecision, earlierSvgDecision, pngDecision, SHOT_SCALE, svgDecision } from "./shot-manifest.mjs";
 import { pictureFate } from "./shot-revision.mjs";
 
 // How far, in device pixels, a light picture's width or height may be from the dark one's.
@@ -77,7 +77,11 @@ const rectsOf = (list) => (list ?? []).map(([x0, y0, x1, y1]) => ({ x0, y0, x1, 
 
 /**
  * The noise rule for a picture, from its entry in the manifest (or null): {levels, share,
- * rects}, as withinNoise takes it (`share` a fraction, `rects` {x0, y0, x1, y1}).
+ * rects, captions}, as withinNoise takes it (`share` a fraction, `rects` {x0, y0, x1, y1}).
+ * `captions` is the picture's scale when it is a program's window, which the manifest records
+ * with a scale of its own (a page picture's is SHOT_SCALE and not recorded), else null: the title
+ * text of its windows is then left out too, wherever withinNoise finds it (owner, 2026-12-18;
+ * withCaptions in shot-change.mjs).
  */
 export function pngRule(entry) {
   const noise = entry?.png?.noise ?? {};
@@ -85,8 +89,23 @@ export function pngRule(entry) {
     levels: noise.levels ?? NOISE_LEVELS,
     share: noise.share === undefined ? NOISE_SHARE : noise.share / 100,
     rects: rectsOf(entry?.png?.ignore),
+    captions: entry?.scale ?? null,
   };
 }
+
+/**
+ * `entry` (or null) with the scale of the capture being judged, when it is a program window's
+ * (any but SHOT_SCALE): the capture says what it is, and the manifest can lack the scale while a
+ * picture is judged. A review's judging again first puts back what the picture held, the
+ * manifest's build and scale with it, and a held entry with no build lost its scale, so that
+ * Features/Images/021f6cbf's capture was judged as a page picture's, its title text counted
+ * (2026-12-18). Else `entry` as it is.
+ *
+ * @param {object | null} entry
+ * @param {number | null | undefined} scale  the capture's device pixels to a CSS pixel
+ */
+export const entryAtScale = (entry, scale) =>
+  scale && scale !== SHOT_SCALE && entry?.scale !== scale ? { ...(entry ?? {}), scale } : entry;
 
 /**
  * The SVG's bar for a picture, from its entry (or null): {levels, share, rects}, `share` a

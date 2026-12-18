@@ -232,6 +232,15 @@ export function openManifest(file = MANIFEST) {
       m.pictures[out] = next === undefined ? { ...rest, build } : { ...rest, build, scale: next };
       checkEntry(out, m.pictures[out]);
     },
+    // the scale alone, for a file whose build is not known: recorded when it is a number that is
+    // not SHOT_SCALE, removed when it is null or SHOT_SCALE, the build left as it is
+    setScale(out, scale) {
+      const none = scale === null || scale === undefined || scale === SHOT_SCALE;
+      if (none && !entry(out)) return;
+      const { scale: _, ...rest } = entry(out) ?? {};
+      m.pictures[out] = none ? rest : { ...rest, scale };
+      checkEntry(out, m.pictures[out]);
+    },
     // the file is gone: neither its build nor its scale is known
     clearBuild(out) {
       if (!entry(out)) return;

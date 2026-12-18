@@ -18,6 +18,12 @@ export const sizeText = (size) => (size ? `${size[0]} x ${size[1]} px` : "size u
 
 const rectsNote = (rects) => (rects.length ? `, ${rects.length} rectangle${rects.length > 1 ? "s" : ""} left out` : "");
 
+/** What a program window's picture leaves out by itself, as a chip's title, else null (pngRule's `captions`). */
+export const captionsNote = (entry) =>
+  pngRule(entry).captions
+    ? "a program's window: the title text in each window's caption is left out of the PNG's comparison, wherever it is found in either picture (shot-caption.mjs)"
+    : null;
+
 /**
  * The allowances of a picture's entry in the manifest (or null), as text: {png, svg}, each the
  * rule it is judged by when an allowance changes it, else null.

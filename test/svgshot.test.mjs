@@ -116,6 +116,7 @@ import {
   bundleFollowsSvg,
   cleanupResets,
   decidePicture,
+  entryAtScale,
   decideSvg,
   pngRule,
   SIZE_SLACK,
@@ -124,7 +125,27 @@ import {
   svgRule,
   themeTextDifference,
 } from "../scripts/lib/shot-policy.mjs";
-import { holdsRoot, rootPattern, SHOWN_ROOT, showRoot, TOOL_ROOT } from "../scripts/lib/shot-root.mjs";
+import {
+  holdsRoot,
+  rootPattern,
+  SHOWN_ROOT,
+  showAll,
+  showRoot,
+  shownBoxesBackJs,
+  shownBoxesJs,
+  shownTextJs,
+  TOOL_ROOT,
+} from "../scripts/lib/shot-root.mjs";
+import { buildPattern, SHOWN_BUILD } from "../scripts/lib/shot-build.mjs";
+import {
+  consoleTimePattern,
+  importTimePattern,
+  pinNowInCode,
+  pinNowInDesigner,
+  SAMPLE_NOW,
+  SHOWN_CONSOLE_TIME,
+  SHOWN_IMPORT_TIME,
+} from "../scripts/lib/shot-time.mjs";
 import { launchBrowser } from "../scripts/lib/browser.mjs";
 import { sameSvgAs, sameWhy } from "../scripts/svgshot/keep.mjs";
 import {
@@ -148,9 +169,11 @@ import {
   shareOff,
   strengthOf,
   strengthWithinNoise,
+  withCaptions,
   withinNoise,
 } from "../scripts/lib/shot-change.mjs";
-import { allowancesOf } from "../scripts/lib/shot-views.mjs";
+import { allowancesOf, captionsNote } from "../scripts/lib/shot-views.mjs";
+import { captionTextRects, windowsOf } from "../scripts/lib/shot-caption.mjs";
 import {
   pictureRefs,
   referenceIndex,
@@ -4005,6 +4028,226 @@ describe("the tool's folder as a picture shows it (shot-root.mjs)", () => {
   });
 });
 
+describe("the times a picture shows (shot-time.mjs)", () => {
+  const console_ = (text, keep) => showRoot(text, consoleTimePattern(keep), SHOWN_CONSOLE_TIME);
+  const import_ = (text) => showRoot(text, importTimePattern(), SHOWN_IMPORT_TIME);
+
+  test("a console line's time, a text that is a time and nothing else", () => {
+    assert.equal(console_("18:47:51.592"), SHOWN_CONSOLE_TIME);
+    assert.equal(console_("00:00:00.000"), SHOWN_CONSOLE_TIME);
+    for (const text of ["at 18:47:51.592", "18:47:51.592 x", "0001 18:47:51.592 NATIVE EXCEPTION", "18:47:51", ""]) {
+      assert.equal(console_(text), text);
+    }
+  });
+
+  test("a time a shot set itself stays", () => {
+    assert.equal(console_("11:42:08.800", ["11:42:08.800", "11:42:08.814"]), "11:42:08.800");
+    assert.equal(console_("11:42:08.814", ["11:42:08.800", "11:42:08.814"]), "11:42:08.814");
+    assert.equal(console_("11:42:08.801", ["11:42:08.800"]), SHOWN_CONSOLE_TIME);
+  });
+
+  test("the import log's start time, after Started: on its line", () => {
+    assert.equal(import_("Started: 18-12-26 14:03:59"), `Started: ${SHOWN_IMPORT_TIME}`);
+    assert.equal(
+      import_("Import Started: at 18-12-26 14:03:59, from x"),
+      `Import Started: at ${SHOWN_IMPORT_TIME}, from x`,
+    );
+    for (const text of ["Ended: 18-12-26 14:03:59", "Started:\n18-12-26 14:03:59", "18-12-26 14:03:59"]) {
+      assert.equal(import_(text), text);
+    }
+  });
+
+  test("a sample's Now, in its code, becomes SAMPLE_NOW, and its strings and comments stay", () => {
+    const pin = (code) => pinNowInCode(code);
+    assert.deepEqual(pin(`Me.lstEventLog.AddItem(Format(Now, "hh:nn:ss ") & eventName)`), {
+      text: `Me.lstEventLog.AddItem(Format(${SAMPLE_NOW}, "hh:nn:ss ") & eventName)`,
+      count: 1,
+    });
+    assert.deepEqual(pin("\t\tMe.TimeLabel.Caption = Now()\r\n\tEnd Sub"), {
+      text: `\t\tMe.TimeLabel.Caption = ${SAMPLE_NOW}\r\n\tEnd Sub`,
+      count: 1,
+    });
+    for (const code of [
+      `MsgBox "Now is the time"`,
+      `MsgBox "He said ""Now"" twice"`,
+      "x = 1 ' Now, as a comment",
+      "' Now()",
+      "x = clock.Now",
+      "x = NowPlaying",
+      "x = now",
+    ]) {
+      assert.deepEqual(pin(code), { text: code, count: 0 });
+    }
+    assert.deepEqual(pin(`s = "a" & Now & "b" ' Now`), { text: `s = "a" & ${SAMPLE_NOW} & "b" ' Now`, count: 1 });
+  });
+
+  test("a designer's computed value with Now() becomes SAMPLE_NOW, as JSON", () => {
+    const json = '\t\t"DataField": "=\\"Printed: \\" & Now()",\n\t\t"Caption": "Now()"';
+    const { text, count } = pinNowInDesigner(json);
+    assert.equal(count, 1);
+    assert.equal(
+      JSON.parse(`{${text.split("\n")[0].trim().replace(/,$/, "")}}`).DataField,
+      `="Printed: " & ${SAMPLE_NOW}`,
+    );
+    assert.ok(text.endsWith('"Caption": "Now()"'));
+  });
+
+  test("the patterns work twice running, as global ones must", () => {
+    const p = consoleTimePattern();
+    assert.equal(showRoot("12:00:00.000", p, "x"), "x");
+    assert.equal(showRoot("12:00:00.000", p, "x"), "x");
+    assert.equal(holdsRoot("12:00:00.000", p), true);
+    assert.equal(holdsRoot("12:00:00.000", p), true);
+  });
+});
+
+describe("the build as a picture shows it (shot-build.mjs)", () => {
+  const pattern = buildPattern(1063);
+  const show = (text) => showRoot(text, pattern, String(SHOWN_BUILD));
+
+  test("after BETA, in the IDE's own texts", () => {
+    assert.equal(
+      show("Project1 - twinBASIC (twinBASIC IDE BETA 1063)"),
+      "Project1 - twinBASIC (twinBASIC IDE BETA 1234)",
+    );
+    assert.equal(show("BETA 1063"), "BETA 1234");
+    assert.equal(show("version: twinBASIC IDE Beta 1063<br/>"), "version: twinBASIC IDE Beta 1234<br/>");
+    assert.equal(show("twinBASIC_IDE_BETA_1063.zip"), "twinBASIC_IDE_BETA_1234.zip");
+  });
+
+  test("as a version's third number", () => {
+    assert.equal(show("COMPILER [Win32] v0.15.1063"), "COMPILER [Win32] v0.15.1234");
+    assert.equal(show('CompilerVersion = "0.15.1063"'), 'CompilerVersion = "0.15.1234"');
+    assert.equal(show("0.15.1063.0"), "0.15.1234.0");
+  });
+
+  test("another build, a longer number, a fourth number, and a bare number stay as they are", () => {
+    for (const text of ["BETA 1060", "BETA 10630", "0.15.10630", "1.0.0.1063", "1063", "line 1063", "PID 1063", ""]) {
+      assert.equal(show(text), text);
+    }
+  });
+
+  test("the shown build has as many digits as the builds", () => {
+    assert.equal(String(SHOWN_BUILD).length, 4);
+    assert.equal(holdsRoot("BETA 1234", pattern), false);
+    assert.equal(holdsRoot("<text>BETA 1063</text>", pattern), true);
+  });
+
+  test("the page's rewrite applies each rewrite in its order, and is an expression", () => {
+    const rewrites = [
+      { pattern: rootPattern("D:\\Work"), shown: "C:\\tbshots" },
+      { pattern, shown: String(SHOWN_BUILD) },
+    ];
+    assert.equal(
+      showAll(
+        "D:\\Work\\x (BETA 1063)",
+        rewrites.map((r) => [r.pattern, r.shown]),
+      ),
+      "C:\\tbshots\\x (BETA 1234)",
+    );
+    for (const js of [shownTextJs(rewrites), shownBoxesJs(rewrites), shownBoxesBackJs]) {
+      assert.doesNotThrow(() => new Function(`return ${js};`));
+    }
+    assert.match(shownTextJs(rewrites), /new RegExp\(".*1063.*", "gi"\)/);
+  });
+});
+
+describe("the title text of a program's window (shot-caption.mjs)", () => {
+  // A window at 96 DPI, as a message box is drawn: a 1-px dark border, a white caption 29 rows
+  // high, a grey client area; a coloured icon at x 4 to 18; the title's "text", a dark block from
+  // x 23 to `textEnd`, rows `textTop` to 17; and the close button's X, 11 px, centred 18 px from
+  // the right edge. `at` places it in a picture of `width` x `height`, transparent around it.
+  function windowPicture({
+    width = 300,
+    height = 120,
+    at = [0, 0],
+    size = [300, 120],
+    textEnd = 90,
+    textTop = 9,
+    close = true,
+  } = {}) {
+    const rgba = new Uint8Array(width * height * 4);
+    const put = (x, y, [r, g, b]) => rgba.set([r, g, b, 255], ((at[1] + y) * width + at[0] + x) * 4);
+    const [w, h] = size;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) put(x, y, y === 0 ? [25, 25, 25] : y < 30 ? [255, 255, 255] : [240, 240, 240]);
+    for (let y = 6; y <= 18; y++) for (let x = 4; x <= 18; x++) put(x, y, [40, 120, 200]);
+    for (let y = textTop; y <= 17; y++) for (let x = 23; x <= textEnd; x++) put(x, y, [0, 0, 0]);
+    if (close) {
+      const cx = w - 18;
+      for (let d = -5; d <= 5; d++) {
+        put(cx + d, 15 + d, [0, 0, 0]);
+        put(cx + d, 15 - d, [0, 0, 0]);
+      }
+    }
+    return { width, height, rgba };
+  }
+
+  test("a window's caption: its text from the left border to just before the close button's glyph", () => {
+    assert.deepEqual(captionTextRects(windowPicture(), 1), [{ x0: 1, y0: 1, x1: 274, y1: 30 }]);
+  });
+
+  test("the title drawn at another size is within noise only for a program window's rule", () => {
+    const a = windowPicture();
+    const b = windowPicture({ textEnd: 120, textTop: 7 });
+    assert.equal(withinNoise(a, b, pngRule(null)), false);
+    assert.equal(withinNoise(a, b, pngRule({ scale: 1 })), true);
+    // a change anywhere else still counts
+    const c = windowPicture({ textEnd: 120, textTop: 7 });
+    c.rgba.set([0, 0, 0, 255], (60 * c.width + 150) * 4);
+    assert.equal(withinNoise(a, c, pngRule({ scale: 1 })), false);
+  });
+
+  test("a picture with no close button in a caption, or none at all, leaves nothing out", () => {
+    assert.deepEqual(captionTextRects(windowPicture({ close: false }), 1), []);
+    const crop = { width: 100, height: 40, rgba: new Uint8Array(100 * 40 * 4).fill(240) };
+    assert.deepEqual(captionTextRects(crop, 1.5), []);
+    const rule = pngRule(null);
+    assert.equal(withCaptions(rule, crop, crop), rule);
+  });
+
+  test("windows on a transparent ground are found one by one", () => {
+    const pic = windowPicture({ width: 640, height: 140, at: [0, 10], size: [300, 120] });
+    const right = windowPicture({ width: 640, height: 140, at: [316, 0], size: [300, 120] });
+    for (let i = 0; i < pic.rgba.length; i += 4) if (right.rgba[i + 3]) pic.rgba.set(right.rgba.subarray(i, i + 4), i);
+    assert.deepEqual(windowsOf(pic), [
+      { x0: 0, y0: 10, x1: 300, y1: 130 },
+      { x0: 316, y0: 0, x1: 616, y1: 120 },
+    ]);
+    assert.deepEqual(captionTextRects(pic, 1), [
+      { x0: 1, y0: 11, x1: 274, y1: 40 },
+      { x0: 317, y0: 1, x1: 590, y1: 30 },
+    ]);
+  });
+
+  test("the capture's scale is the one judged with, whatever the manifest holds meanwhile", () => {
+    const decided = { png: { decision: { keep: "old", capture: "x" } } };
+    // an entry with no scale (a review's judging again cleared it), a capture at 1.5
+    assert.deepEqual(entryAtScale(decided, 1.5), { ...decided, scale: 1.5 });
+    assert.equal(pngRule(entryAtScale(null, 1.5)).captions, 1.5);
+    // a page picture's capture, at SHOT_SCALE, never is; nor one with no scale given
+    assert.equal(entryAtScale(decided, 2), decided);
+    assert.equal(entryAtScale(decided, null), decided);
+    assert.equal(entryAtScale(null, undefined), null);
+    // judged so, the title drawn at another size is a capture's noise
+    const a = encodePng(windowPicture());
+    const b = encodePng(windowPicture({ textEnd: 120, textTop: 7 }));
+    const judge = (entry) =>
+      decidePicture({ png: b, theme: "dark", dark: null, revision: a, disk: a, near: pngsNear, entry }).state;
+    assert.equal(judge(null), "updated");
+    assert.equal(judge(entryAtScale(null, 1)), "noise");
+  });
+
+  test("only a program's window, which the manifest records with a scale, is ruled so", () => {
+    assert.equal(pngRule(null).captions, null);
+    assert.equal(pngRule({ build: 1063 }).captions, null);
+    assert.equal(pngRule({ scale: 1.5 }).captions, 1.5);
+    assert.equal(captionsNote(null), null);
+    assert.match(captionsNote({ scale: 1.5 }), /title text/);
+    assert.deepEqual(allowancesOf({ scale: 1.5 }), { png: null, svg: null });
+  });
+});
+
 describe("what a picture's two themes say (themeTextDifference)", () => {
   const OPTIONS = ["Project Name", "Option Explicit ON"];
   // What a pass read: blocks that show whole, and blocks an edge of the clip cuts.
@@ -4274,9 +4517,16 @@ describe("what becomes of a picture and its SVG (shot-policy.mjs, shot-apply.mjs
   });
 
   test("an allowance changes the noise rule the picture is judged with", () => {
-    assert.deepEqual(pngRule(null), { levels: NOISE_LEVELS, share: NOISE_SHARE, rects: [] });
+    assert.deepEqual(pngRule(null), { levels: NOISE_LEVELS, share: NOISE_SHARE, rects: [], captions: null });
     const entry = { png: { noise: { levels: 40, share: 1.5 }, ignore: [[1, 2, 30, 40]] } };
-    assert.deepEqual(pngRule(entry), { levels: 40, share: 0.015, rects: [{ x0: 1, y0: 2, x1: 30, y1: 40 }] });
+    assert.deepEqual(pngRule(entry), {
+      levels: 40,
+      share: 0.015,
+      rects: [{ x0: 1, y0: 2, x1: 30, y1: 40 }],
+      captions: null,
+    });
+    // a program's window, recorded with a scale: its title text is left out too (shot-caption.mjs)
+    assert.equal(pngRule({ ...entry, scale: 1.5 }).captions, 1.5);
     // decidePicture hands the rule to near
     const seen = [];
     const spy = (_a, _b, rule) => {
@@ -4602,6 +4852,17 @@ describe("the screenshot manifest (shot-manifest.mjs)", () => {
     m.clearBuild("w.png");
     assert.deepEqual(m.entry("w.png"), {});
     assert.throws(() => m.setBuild("w.png", 1045, -1), /w\.png\.scale/);
+    // the scale alone, for a file of a build not known; its build, when there is one, stays
+    m.setScale("u.png", 1.5);
+    assert.deepEqual(m.entry("u.png"), { scale: 1.5 });
+    m.setScale("u.png", 2);
+    assert.deepEqual(m.entry("u.png"), {});
+    m.setScale("none.png", null);
+    assert.equal(m.entry("none.png"), null);
+    m.setBuild("v.png", 1046);
+    m.setScale("v.png", 1);
+    assert.deepEqual(m.entry("v.png"), { build: 1046, scale: 1 });
+    assert.throws(() => m.setScale("v.png", -1), /v\.png\.scale/);
   });
 
   test("the repository's own manifest reads", () => {

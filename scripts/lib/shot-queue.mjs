@@ -6,7 +6,7 @@
 // decides nothing: the verdicts are shot-policy.mjs's.
 
 import { decodePng } from "./png.mjs";
-import { changeRegions, strengthOf } from "./shot-change.mjs";
+import { changeRegions, strengthOf, withCaptions } from "./shot-change.mjs";
 import { pngRule, svgRule } from "./shot-policy.mjs";
 
 // The pixels a region's gaps are closed by and it is eroded by. Closing first joins a word's
@@ -142,7 +142,7 @@ export function reviewPicture(verdict, png, reference, entry = null) {
     const B = decodePng(png);
     if (A.width === B.width && A.height === B.height) {
       strength = strengthOf(A, B);
-      regions = pngRegions(strength, pngRule(entry), keptAsNoise(verdict.state) ? FAINT_LEVEL : 1);
+      regions = pngRegions(strength, withCaptions(pngRule(entry), A, B), keptAsNoise(verdict.state) ? FAINT_LEVEL : 1);
     }
   }
   return { strength, regions, look: pngLook(verdict, regions) };
