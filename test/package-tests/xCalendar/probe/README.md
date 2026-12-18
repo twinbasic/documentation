@@ -13,7 +13,7 @@ every other scenario printed the same on both.
 
 It is outside every gate and CI: it needs Windows, a twinBASIC install (the newest
 `twinBASIC_IDE_BETA_<n>` on the Desktop, as `tbrun` finds it) and the package, which `stage.mjs`
-takes from the cache `check_examples` keeps (`%TEMP%\tb-twinserv`) or downloads from TWINSERV into it.
+takes from the cache `check_examples` keeps (`%LOCALAPPDATA%\tb-twinserv`) or downloads from TWINSERV into it.
 The store's copy under `indexer/.packages/` has only the `.twin` file; the control's windows are
 declared in the package's `xCalendar.tbcontrol`.
 

@@ -23,10 +23,11 @@
 // callout goes; changed means a claim of the page is no longer true.
 //
 // For each package and architecture the project is staged with the package embedded (from
-// %TEMP%\tb-twinserv, the cache check_examples keeps, downloaded from TWINSERV when it is not
-// there) and run with `tbrun --tests`. A case that does not return stops the IDE's compiler,
-// so a case expect.json marks as never returning is run alone, and a case that unexpectedly
-// does not return is judged, and the cases after it are run again in a new IDE.
+// %LOCALAPPDATA%\tb-twinserv, the TWINSERV package cache of scripts/lib/twinserv-cache.mjs that
+// check_examples shares, downloaded from TWINSERV when it is not there) and run with `tbrun
+// --tests`. A case that does not return stops the IDE's compiler, so a case expect.json marks
+// as never returning is run alone, and a case that unexpectedly does not return is judged, and
+// the cases after it are run again in a new IDE.
 //
 // A compile case that expects an error is in the package folder's compile/, a project of compile
 // cases only, because the compiler runs no [TestCase] in a project with errors; it is staged with
@@ -54,7 +55,6 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { downloadPackage } from "../indexer/lib/twinserv-client.mjs";
 import {
   choiceOption,
   die,
@@ -98,12 +98,11 @@ import {
   runExeText,
 } from "./lib/package-test-cases.mjs";
 import { HarnessError, packageTimeoutArgs, readHarness } from "./lib/harness-settings.mjs";
-import { unpackProject } from "./lib/tb-project.mjs";
+import { cachePaths, ensurePackages, treeComplete, twinservCacheDir } from "./lib/twinserv-cache.mjs";
 
 const ROOT = path.join(REPO_ROOT, "test", "package-tests");
 const TEMPLATES = path.join(REPO_ROOT, "test", "example-projects");
 const TBRUN = path.join(REPO_ROOT, "scripts", "tbrun.mjs");
-const CACHE = path.join(tmpdir(), "tb-twinserv");
 const WORK = path.join(tmpdir(), "tb-package-tests");
 
 const USAGE = `usage: node scripts/package_tests.mjs (<Package> ... | --all-packages) [--arch win32|win64|both] [--timeout S] [--hang-timeout S] [--update] [--ide <path>] [--json] [-h, --help]
@@ -349,18 +348,9 @@ function refreshRunAll(pkg, version, tests, expect) {
 
 // ---------------------------------------------------------------- staging and running
 
+// The package's trees, made complete in the TWINSERV package cache (twinserv-cache.mjs).
 async function ensurePackage(settings) {
-  for (const p of embeddedPackages(settings)) {
-    const tree = path.join(CACHE, p.key);
-    if (existsSync(path.join(tree, "Settings"))) continue;
-    const file = `${tree}.twinpack`;
-    if (!existsSync(file)) {
-      say(`  downloading ${p.folder} (${p.key}) from TWINSERV`);
-      mkdirSync(CACHE, { recursive: true });
-      writeFileSync(file, await downloadPackage(p.id, p.version));
-    }
-    unpackProject(file, tree);
-  }
+  await ensurePackages(embeddedPackages(settings), { log: (line) => say(`  ${line}`) });
 }
 
 // The project staged as WORK/<label>-<arch>-<pid>, with the package embedded, and with the
@@ -373,8 +363,8 @@ function stageTree(label, pkg, arch, template, files, resources = []) {
   mkdirSync(path.join(tree, "Sources"), { recursive: true });
   writeFileSync(path.join(tree, "Settings"), `${JSON.stringify(settings, null, "\t")}\n`, "utf8");
   for (const p of embeddedPackages(settings)) {
-    const from = path.join(CACHE, p.key);
-    if (!existsSync(path.join(from, "Settings"))) throw new Error(`${p.folder} is not in ${CACHE}`);
+    const { tree: from, manifest } = cachePaths(p.key);
+    if (!treeComplete(from, manifest)) throw new Error(`${p.folder} is not complete in ${twinservCacheDir()}`);
     cpSync(from, path.join(tree, "Packages", p.folder), { recursive: true });
   }
   for (const f of files) {

@@ -144,7 +144,7 @@ A package is named in any case. With no package named and no `--all-packages`, t
 refused and lists the packages that have a test project.
 
 `scripts/package_tests.mjs` stages the project with the package embedded (downloaded from TWINSERV
-into `%TEMP%\tb-twinserv` once) and runs it with `tbrun --tests`, which runs each case in the
+into `%LOCALAPPDATA%\tb-twinserv` once, `scripts/lib/twinserv-cache.mjs`) and runs it with `tbrun --tests`, which runs each case in the
 compiler's test mode, so a crash or an access violation ends only its case. Each case is then:
 
 - **documented**: as `expect.json` says: it passes, fails with the recorded report, or never

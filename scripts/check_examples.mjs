@@ -74,16 +74,7 @@
 // and the rest without it, a crash that names none bisects, O(log n) builds, and
 // one that needs several samples at once is reported with all of them.
 
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  promises as fs,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, mkdirSync, promises as fs, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -160,8 +151,8 @@ import { timing } from "./lib/tb-timings.mjs";
 import { leaseSlot, wantShow } from "./lib/tb-ide.mjs";
 import { asksForLlvm, holdLlvmCache } from "./lib/tb-llvm-cache.mjs";
 import { buildNumber, findIde, unsupportedIde } from "./lib/tb-install.mjs";
-import { packTree, unpackProject } from "./lib/tb-project.mjs";
-import { downloadPackage } from "../indexer/lib/twinserv-client.mjs";
+import { packTree } from "./lib/tb-project.mjs";
+import { ensurePackage } from "./lib/twinserv-cache.mjs";
 import { finishTidy, keepRunFolder, startTidy, sweepRunFolders } from "./lib/tb-registry.mjs";
 import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
 
@@ -596,33 +587,22 @@ function checkGroups(all, selected) {
 
 let stageCounter = 0;
 
-// The packages a template embeds (embeddedPackages): downloaded from TWINSERV
-// once for each version and unpacked into a cache outside the repository, which
-// stageBatch copies into each batch's Packages/ folder. A download needs the
-// network the first time only; a version is never downloaded again.
-const TWINSERV_CACHE = path.join(tmpdir(), "tb-twinserv");
-const embeddedOf = new Map(); // template name -> its embedded packages
+// The packages a template embeds (embeddedPackages): taken from the TWINSERV
+// package cache (scripts/lib/twinserv-cache.mjs, %LOCALAPPDATA%\tb-twinserv),
+// which downloads each version once and unpacks it again when its tree is not
+// complete, and copied by stageBatch into each batch's Packages/ folder.
+const embeddedOf = new Map(); // template name -> its embedded packages, each with its tree
 
 async function fetchEmbedded(templates) {
   for (const name of templates) {
     const settingsPath = templateSettingsPath(TEMPLATES, name);
     const list = settingsPath ? embeddedPackages(JSON.parse(readFileSync(settingsPath, "utf8"))) : [];
     for (const p of list) {
-      const tree = path.join(TWINSERV_CACHE, p.key);
-      if (existsSync(path.join(tree, "Settings"))) continue;
-      const file = `${tree}.twinpack`;
-      if (!existsSync(file)) {
-        say(`check_examples: downloading ${p.folder} (${p.key}) from TWINSERV`);
-        let bytes;
-        try {
-          bytes = await downloadPackage(p.id, p.version);
-        } catch (e) {
-          throw new Error(`cannot download ${p.folder} for the ${name} template from TWINSERV: ${e.message}`);
-        }
-        mkdirSync(TWINSERV_CACHE, { recursive: true });
-        writeFileSync(file, bytes);
+      try {
+        p.tree = await ensurePackage(p, { log: (line) => say(`check_examples: ${line}`) });
+      } catch (e) {
+        throw new Error(`${e.message}, for the ${name} template`);
       }
-      unpackProject(file, tree);
     }
     embeddedOf.set(name, list);
   }
@@ -639,7 +619,7 @@ function stageBatch(batch, work) {
     cpSync(path.join(TEMPLATES, name), dir, { recursive: true });
   }
   for (const p of embeddedOf.get(batch.project) ?? []) {
-    cpSync(path.join(TWINSERV_CACHE, p.key), path.join(dir, "Packages", p.folder), { recursive: true });
+    cpSync(p.tree, path.join(dir, "Packages", p.folder), { recursive: true });
   }
   // The sample brings the project's Main (see makeBatches' `alone`).
   if (batch.noMain) rmSync(path.join(dir, "Sources", "tbxMain.twin"), { force: true });

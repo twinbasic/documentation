@@ -334,7 +334,7 @@ import { findExcel64, OfficeSession } from "./lib/office.mjs";
 import { blurRect, userPrefix } from "./lib/shot-blur.mjs";
 import { judge, mainCheckout, trustedFolder } from "./vba_host_test.mjs";
 import { embeddedPackages } from "./lib/example-batches.mjs";
-import { downloadPackage } from "../indexer/lib/twinserv-client.mjs";
+import { ensurePackage } from "./lib/twinserv-cache.mjs";
 import { holdLlvmCache } from "./lib/tb-llvm-cache.mjs";
 import { guard, presentKeys, press, serverRequests } from "../test/ide/building-kit.mjs";
 import { layout } from "../test/ide/starting-kit.mjs";
@@ -13633,7 +13633,8 @@ const programShots = [
 // line as the programs setup's forms are. The fixture references the TWINSERV package VBFLXGRD18
 // embedded at /Packages/VBFLXGRD18, as a contributed section's sample template does, and commits
 // none of its code: the package is downloaded from TWINSERV at the version the reference names
-// into %TEMP%\tb-twinserv (the cache check_examples and package_tests keep), and copied into a
+// into %LOCALAPPDATA%\tb-twinserv (the TWINSERV package cache, scripts/lib/twinserv-cache.mjs,
+// that check_examples and package_tests share), and copied into a
 // staged copy of the fixture, which the setup's IDE opens and builds. Each picture is the exe's
 // window, as programShot takes it, with the program's other top-level windows (the grid's
 // drop-down list or calendar) laid over it where they are on the desktop.
@@ -13641,7 +13642,6 @@ const programShots = [
 const FLEXGRID = path.join(REPO_ROOT, "test", "shots", "vbflexgrid");
 // The window classes of the grid's popups: its drop-down list and its calendar.
 const FLEXGRID_POPUPS = /ComboL|ListBox|SysMonthCal32|DropDown|VBFlexGrid/i;
-const TWINSERV_CACHE = path.join(tmpdir(), "tb-twinserv");
 
 // Opens a fixture that references TWINSERV packages embedded at /Packages/<folder>: a staged
 // copy of `root` with each package copied in from the cache (downloaded into it when missing).
@@ -13653,16 +13653,7 @@ async function startWithPackages(run, root) {
   rmSync(src, { recursive: true, force: true });
   cpSync(root, src, { recursive: true });
   for (const p of embeddedPackages(JSON.parse(readFileSync(path.join(src, "Settings"), "utf8")))) {
-    const tree = path.join(TWINSERV_CACHE, p.key);
-    if (!existsSync(path.join(tree, "Settings"))) {
-      const file = `${tree}.twinpack`;
-      if (!existsSync(file)) {
-        say(run.name, `downloading ${p.folder} (${p.key}) from TWINSERV`);
-        mkdirSync(TWINSERV_CACHE, { recursive: true });
-        writeFileSync(file, await downloadPackage(p.id, p.version));
-      }
-      unpackProject(file, tree);
-    }
+    const tree = await ensurePackage(p, { log: (line) => say(run.name, line) });
     cpSync(tree, path.join(src, "Packages", p.folder), { recursive: true });
   }
   say(run.name, `opening ${path.relative(REPO_ROOT, root)} with its packages embedded`);
