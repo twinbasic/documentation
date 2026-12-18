@@ -26,7 +26,6 @@
       }
     },
     "Features/Images/021f6cbf-acce-445d-ade7-3fcad0af4927.png": {
-      "scale": 1.5,
       "png": {
         "decision": {
           "keep": "old",
@@ -195,10 +194,10 @@
       "build": 1060
     },
     "Features/Images/IDE-FeatureMap.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Features/Images/IDE-FeatureMap.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "new",
@@ -312,10 +311,10 @@
       "build": 1060
     },
     "Features/Packages/Images/6ad7a172-0e1b-4276-ac89-042681552507.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Features/Packages/Images/6ad7a172-0e1b-4276-ac89-042681552507.png": {
-      "build": 1060
+      "build": 1063
     },
     "Features/Packages/Images/8cf72685-1188-4607-a55a-df16d4280474.light.png": {
       "build": 1052,
@@ -435,10 +434,10 @@
       }
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.png": {
-      "build": 1060
+      "build": 1063
     },
     "Features/Packages/Images/f48a7254-e5c9-48c5-8099-725c0951ae5f.light.png": {
       "build": 1060
@@ -683,7 +682,7 @@
       "build": 1060
     },
     "IDE/AddIns/Images/HexEditor.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/AddIns/Images/IcoEditor.light.png": {
       "build": 1060
@@ -1153,10 +1152,10 @@
       }
     },
     "IDE/Debugging/Images/CallStack_Frames.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Debugging/Images/CallStack_Frames.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Debugging/Images/Console_Menu.light.png": {
       "build": 1060,
@@ -1183,10 +1182,10 @@
       "build": 1060
     },
     "IDE/Debugging/Images/Error_Panel.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Debugging/Images/Error_Panel.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Debugging/Images/Hover_Paused.light.png": {
       "build": 1060
@@ -1201,16 +1200,16 @@
       "build": 1060
     },
     "IDE/Debugging/Images/Paused_Line.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Debugging/Images/Paused_Line.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Debugging/Images/Paused_Panels.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Debugging/Images/Paused_Panels.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Debugging/Images/Process_Box.light.png": {
       "build": 1060,
@@ -1521,10 +1520,10 @@
       "build": 1060
     },
     "IDE/Images/CallStack.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/CallStack.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/Clear.png": {
       "build": 1060
@@ -1624,10 +1623,10 @@
       }
     },
     "IDE/Images/Editor_TabsList_RecentlyClosed.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/Editor_TabsList_RecentlyClosed.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/Editor_TabsList_RecentlyClosed_Example.light.png": {
       "build": 1060
@@ -1732,10 +1731,10 @@
       "build": 1060
     },
     "IDE/Images/IDE_Tour.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/IDE_Tour.png": {
-      "build": 1060,
+      "build": 1063,
       "svg": {
         "decision": {
           "accept": false,
@@ -1793,28 +1792,28 @@
       }
     },
     "IDE/Images/New_Project.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/New_Project.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/New_Project_Recent_1.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/New_Project_Recent_1.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/New_Project_Recent_2.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/New_Project_Recent_2.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/New_Project_Samples.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/New_Project_Samples.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Images/OpenEditors.light.png": {
       "build": 1060,
@@ -2475,10 +2474,10 @@
       }
     },
     "IDE/Menu/Images/Menu_Help_About.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Menu/Images/Menu_Help_About.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Menu/Images/Menu_Project.light.png": {
       "build": 1060,
@@ -2823,7 +2822,7 @@
       }
     },
     "IDE/Projects/Images/Title_Changed.light.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "new",
@@ -2832,7 +2831,7 @@
       }
     },
     "IDE/Projects/Images/Title_Changed.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "new",
@@ -2881,10 +2880,10 @@
       "build": 1060
     },
     "IDE/Starting/Images/Import_Log.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Starting/Images/Import_Log.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Starting/Images/Licence_Agreement.light.png": {
       "build": 1060
@@ -2915,7 +2914,7 @@
       "scale": 1
     },
     "IDE/Starting/Images/New_Standard_EXE.light.png": {
-      "build": 1060,
+      "build": 1063,
       "svg": {
         "decision": {
           "accept": false,
@@ -2925,7 +2924,7 @@
       }
     },
     "IDE/Starting/Images/New_Standard_EXE.png": {
-      "build": 1060,
+      "build": 1063,
       "svg": {
         "decision": {
           "accept": false,
@@ -2965,19 +2964,19 @@
       "build": 1060
     },
     "IDE/Starting/Images/Recent_VB6.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Starting/Images/Recent_VB6.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Starting/Images/Search_Results.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Starting/Images/Search_Results.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Starting/Images/Title_Unsaved.light.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "new",
@@ -2986,7 +2985,7 @@
       }
     },
     "IDE/Starting/Images/Title_Unsaved.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "new",
@@ -2995,13 +2994,13 @@
       }
     },
     "IDE/Troubleshooting/Images/Crash_Loop.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Troubleshooting/Images/Crash_Loop.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Troubleshooting/Images/Floating_Boxes.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Troubleshooting/Images/Floating_Boxes.png": {
       "build": 1060
@@ -3089,10 +3088,10 @@
       "build": 1060
     },
     "Miscellaneous/Images/0e24eb5c-c9af-49a9-a908-03968b211554.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Miscellaneous/Images/0e24eb5c-c9af-49a9-a908-03968b211554.png": {
-      "build": 1060
+      "build": 1063
     },
     "Miscellaneous/Images/16833fae-4bd7-418f-bb16-691a611a5b01.light.png": {
       "build": 1060,
@@ -3122,16 +3121,16 @@
       "build": 1060
     },
     "Miscellaneous/Images/71ddde83-a091-47e3-b5b8-681954b0639d.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Miscellaneous/Images/71ddde83-a091-47e3-b5b8-681954b0639d.png": {
-      "build": 1060
+      "build": 1063
     },
     "Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png": {
-      "build": 1060
+      "build": 1063
     },
     "Miscellaneous/Images/8611d12a-d7a6-48cc-9544-cb27c5299aa5.light.png": {
       "build": 1060
@@ -3143,8 +3142,8 @@
       "build": 1060,
       "png": {
         "decision": {
-          "keep": "new",
-          "capture": "bb9ce08892bd545e68a9e2f9bc00cc1da47effc3"
+          "keep": "old",
+          "capture": "8799d13506ca82e02617cfd5c5ad163251f6821a"
         }
       }
     },
@@ -3363,7 +3362,13 @@
     },
     "Reference/Contributed/AutoCompleteLib/Images/Options.png": {
       "build": 1042,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "32cddfd2c09adc5773ae9efdd5ff26f447120e4a"
+        }
+      }
     },
     "Reference/Contributed/VBCCR18/CoolBar/Images/CoolBar.png": {
       "build": 1042,
@@ -4069,7 +4074,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "f3732f4efb5ab26a16db65717bab5b12397b3754"
+          "capture": "f051cb4fa6353ba95698a50e2aa9bd4ea44910d0"
         }
       }
     },
@@ -4110,7 +4115,7 @@
       "scale": 1.5
     },
     "Reference/Contributed/VBFLXGRD18/VBFlexGrid/Images/ComboEditing_Calendar.png": {
-      "build": 1042,
+      "build": 1063,
       "scale": 1.5,
       "png": {
         "decision": {
@@ -4732,31 +4737,31 @@
       "build": 1060
     },
     "Tutorials/CustomControls/Images/ccSampleProject.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Tutorials/CustomControls/Images/ccSampleProject.png": {
-      "build": 1060
+      "build": 1063
     },
     "Tutorials/Images/Assert_Failed.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Tutorials/Images/Assert_Failed.png": {
-      "build": 1060
+      "build": 1063
     },
     "Tutorials/Samples/Images/Sample_0.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_0_CountryReport.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_0_CustomReport.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1
     },
     "Tutorials/Samples/Images/Sample_11.light.png": {
@@ -4784,10 +4789,10 @@
       "build": 1060
     },
     "Tutorials/Samples/Images/Sample_15.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Tutorials/Samples/Images/Sample_15.png": {
-      "build": 1060
+      "build": 1063
     },
     "Tutorials/Samples/Images/Sample_16.light.png": {
       "build": 1060
@@ -4796,7 +4801,7 @@
       "build": 1060
     },
     "Tutorials/Samples/Images/Sample_17.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1
     },
     "Tutorials/Samples/Images/Sample_18.light.png": {
@@ -4814,15 +4819,15 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a_Example1.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a_Example2.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a_Example3.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5,
       "png": {
         "ignore": [
@@ -4835,19 +4840,19 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1b.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1b_Example1.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1b_Example2.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1b_Example3.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5,
       "png": {
         "ignore": [
@@ -4860,7 +4865,7 @@
       }
     },
     "Tutorials/Samples/Images/Sample_1b_Example4.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_2.light.png": {
@@ -4870,7 +4875,7 @@
       "build": 1052
     },
     "Tutorials/Samples/Images/Sample_20.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_21.png": {
@@ -4878,7 +4883,7 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_22.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_23.light.png": {
@@ -4888,7 +4893,7 @@
       "build": 1060
     },
     "Tutorials/Samples/Images/Sample_2_MessageBox.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1,
       "png": {
         "decision": {
@@ -4904,7 +4909,7 @@
       "build": 1052
     },
     "Tutorials/Samples/Images/Sample_3_MessageBox.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_3_ObjectBrowser.png": {
@@ -4912,7 +4917,7 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_3_References.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_4.light.png": {
@@ -4944,17 +4949,29 @@
     },
     "Tutorials/Samples/Images/Sample_5_MessageBox.png": {
       "build": 1063,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "8cb724774b1cb820fe09a5aa31a9fb2afb8347e2"
+        }
+      }
     },
     "Tutorials/Samples/Images/Sample_5_References.png": {
       "build": 1052
     },
     "Tutorials/Samples/Images/Sample_5_Ribbon.png": {
       "build": 1063,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "0294bdeb07ccc1e35514c6d4a614d2b600fcbe10"
+        }
+      }
     },
     "Tutorials/Samples/Images/Sample_6.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_7.light.png": {
@@ -4990,10 +5007,10 @@
       }
     },
     "Tutorials/WebView2/Images/tbWebView2Sample0.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Tutorials/WebView2/Images/tbWebView2Sample0.png": {
-      "build": 1060
+      "build": 1063
     },
     "Tutorials/WebView2/Images/tbWebView2Toolbox.light.png": {
       "build": 1060
