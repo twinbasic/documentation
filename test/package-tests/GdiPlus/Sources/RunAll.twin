@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 599 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 602 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -1088,6 +1088,18 @@ Module RunAll
 #Else
         Expect.Skip "Gr_GraphicsTests.IsVisible_GpPointF_ReturnsWhetherThePointIsInside", "it ends in a native exception in version 0.9.45.0"
 #End If
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.PointsFromAnArray_DrawAsVariablesDo
+        Expect.EndCase "Gr_GraphicsTests.PointsFromAnArray_DrawAsVariablesDo", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.PointsFromAnArray_MoveAndTest
+        Expect.EndCase "Gr_GraphicsTests.PointsFromAnArray_MoveAndTest", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.PointPassedOnFromAByRefParameter_Works
+        Expect.EndCase "Gr_GraphicsTests.PointPassedOnFromAByRefParameter_Works", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_GraphicsTests.IsVisible_Alternatives_Work

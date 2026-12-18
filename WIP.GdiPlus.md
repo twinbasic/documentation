@@ -81,10 +81,11 @@ The rest are slips that need no redesign; those of 0.9.45.0 are fixed on `rework
 semantics of `VBGraphics` (`Line ... BF`, `PSet`, `DrawWidth`, `Circle` with start and end). The
 patterns behind them are worth looking for in new code: `RESUME.md`, "What to watch for".
 
-**Win32 only, not explained**: about 8 access violations (`DrawImage` with a `GpRectF`,
-`IsVisible` with a `GpPointF`, `PathData`'s getters). They may be the compiler's own UDT faults
-listed in [WIP.BugHunt.md](WIP.BugHunt.md) ("User-defined types (from the GdiPlus work)", seen on
-BETA 1005): check each lead there on the current BETA before writing a workaround into the package.
+**The win32 access violations** (`DrawImage` with a `GpRectF`, `IsVisible` with a `GpPointF`) were
+the compiler's: a 32-bit build corrupts the stack when a structure of more than 4 bytes that came in
+by reference, or an element of an array, is passed on `ByVal` (`udt-array-element-byval-argument-stack`
+in [BUGS-TO-REPORT.md](BUGS-TO-REPORT.md)). The package now takes points, sizes and rectangles by
+reference throughout, as C++ does.
 
 ## What a redesign keeps, and what it changes
 

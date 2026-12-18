@@ -440,6 +440,74 @@ Module Gr_GraphicsTests
         Expect.Done
     End Sub
 
+    ' ---- points and sizes held in arrays, or passed on from a ByRef parameter
+
+    [TestCase]
+    Public Sub PointsFromAnArray_DrawAsVariablesDo()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim dst As Bitmap = Gr_White(20, 20)
+        Dim g As Graphics = Graphics(dst)
+        Dim pts(0 To 1) As GpPointF
+        pts(0) = GpPointF(2, 2)
+        pts(1) = GpPointF(12, 2)
+        Dim sizes(1 To 1) As GpSize
+        sizes(1) = GpSize(4, 4)
+        Dim corners(1 To 1) As GpPoint
+        corners(1) = GpPoint(10, 10)
+        Expect.AreEqual 0, CLng(g.DrawLine(Pen(Colors.Red), pts(0), pts(1))), "status of DrawLine(pen, pts(0), pts(1))"
+        Expect.AreEqual 0, CLng(g.FillRectangle(SolidBrush(Colors.Blue), corners(1), sizes(1))), "status of FillRectangle(brush, corners(1), sizes(1))"
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(dst, 7, 2)), "pixel of the line"
+        Expect.AreEqual "FF0000FF", Gr_Hex(Gr_Px(dst, 12, 12)), "pixel of the rectangle"
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(dst, 15, 15)), "pixel beyond the rectangle"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PointsFromAnArray_MoveAndTest()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim pts(0 To 1) As GpPointF
+        pts(0) = GpPointF(3, 4)
+        pts(1) = GpPointF(50, 50)
+        Dim m As Matrix = Matrix()
+        m.Translate pts(0)
+        Expect.AreEqual "1 0 0 1 3 4", Gr_Join(m.Elements), "elements of a matrix after Translate pts(0)"
+        Dim rg As Region = Region(GpRect(0, 0, 10, 10))
+        Expect.IsTrue rg.IsVisible(pts(0), Nothing), "Region.IsVisible(pts(0)) inside the region"
+        Expect.IsFalse rg.IsVisible(pts(1), Nothing), "Region.IsVisible(pts(1)) outside the region"
+        Dim r As GpRectF
+        r.Location = pts(0)
+        Expect.AreEqual 4!, r.Y, "Y of a rectangle after Location = pts(0)"
+        Dim sum As GpPointF = r.Location
+        sum.Add pts(1)
+        Expect.AreEqual 53!, sum.X, "X of a point after Add pts(1)"
+        Expect.Done
+    End Sub
+
+    Private Function VisibleThrough(g As Graphics, point As GpPointF) As Boolean
+        Return g.IsVisible(point)
+    End Function
+
+    Private Function DrawThrough(g As Graphics, image As GdiPlusImage, origin As GpPointF) As GpStatus
+        Return g.DrawImage(image, origin)
+    End Function
+
+    [TestCase]
+    Public Sub PointPassedOnFromAByRefParameter_Works()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim src As Bitmap = Source()
+        Dim g As Graphics
+        Dim dst As Bitmap = Target(g)
+        Dim origin As GpPointF = GpPointF(1, 1)
+        Expect.AreEqual 0, CLng(DrawThrough(g, src, origin)), "status of DrawImage(image, origin) with a ByRef origin"
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(dst, 1, 1)), "first pixel of the image"
+        Expect.IsTrue VisibleThrough(g, origin), "IsVisible with a ByRef point inside the bitmap"
+        Expect.AreEqual 1!, origin.X, "the point is left as it was"
+        Expect.Done
+    End Sub
+
     [TestCase]
     Public Sub IsVisible_Alternatives_Work()
         Expect.Begin
