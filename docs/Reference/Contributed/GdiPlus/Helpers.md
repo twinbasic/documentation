@@ -248,7 +248,7 @@ Syntax: **GdipCreateStreamOnFile**( *filename* As **LongPtr**, *access* As **Lon
 
 The function of the GDI+ flat API of that name, declared by the package. It is meant to open the file whose name *filename* points to (the address of a string, as `StrPtr(name)` returns it) as a COM **IStream** and to store it in *stream*, for the stream form of [**GetMetafileHeader**](#getmetafileheader).
 
-<!-- test: Gr_LibraryTests.GdipCreateStreamOnFile_ExistingFile_ReturnsAStream -->
+<!-- test: Gr_LibraryTests.GdipCreateStreamOnFile_ExistingFile_ReturnsAStream, Gr_LibraryTests.GdipCreateStreamOnFile_ReadStream_GivesTheMetafileHeader, Gr_LibraryTests.GdipCreateStreamOnFile_WriteAccess_CreatesTheFileAPngIsSavedTo, Gr_LibraryTests.GdipCreateStreamOnFile_MissingFile_ReturnsFileNotFound, Gr_LibraryTests.GdipCreateStreamOnFile_NoAccess_ReturnsInvalidParameter -->
 > [!WARNING] 0.9.45.0
 > The function returns 6 (**NotImplemented**) and stores no stream, whatever the value of *access*. Make the stream with the Windows function `SHCreateStreamOnFileEx` instead, as the sample above does.
 

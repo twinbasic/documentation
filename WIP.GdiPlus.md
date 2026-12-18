@@ -3,7 +3,9 @@
 The GdiPlus package is being reworked, with breaking changes (owner, 2026-12-18): the package is
 broken, and a redesign is wanted where it makes the product better overall. This file is what a
 session needs to take the work up: where things are, the owner's decisions, what is wrong with the
-package and why, the plan, and how to test. The rules for every contributed package are in
+package and why, and how to test. **The work left, and the decisions in their final form, are in
+the GdiPlus repository's `RESUME.md`** (owner): read it first, and keep it, not this file, up to
+date as the work goes on. It holds only what is ahead; git holds what was done. The rules for every contributed package are in
 [WIP.Contributed.md](WIP.Contributed.md#rules); the GdiPlus section's own pages are under
 `docs/Reference/Contributed/GdiPlus/`.
 
@@ -11,17 +13,16 @@ package and why, the plan, and how to test. The rules for every contributed pack
 
 | What | Where |
 |---|---|
-| The package's repository | `D:\OCP\wc\GdiPlus` (GitHub `KubaO/GdiPlus`), branch `main`, the owner's. Its own `CLAUDE.md` describes the code. Its other branches: `Dev`, and `printcore` (one commit, "split-off! PrintCore WIP"); whether `printcore` is part of the rework has not been asked |
+| The package's repository | `D:\OCP\wc\GdiPlus` (GitHub `KubaO/GdiPlus`), branch `main`, the owner's. Its own `CLAUDE.md` describes the code. The rework is on the branch `rework`, not pushed. The `printcore` branch is not part of the rework (owner) |
 | The package's sources | `GdiPlus/Sources/GdiPlus/*.twin` in that repository: the exported tree of `GdiPlus.twinproj`, which the IDE writes beside it (`project.exportPath`). `GdiPlus/Packages/` (VBA, VBRUN) is the IDE's export of the default packages, ignored by git |
 | The published version | 0.9.45.0 on TWINSERV, the version the section documents (`indexed_from`). The repository's `CHANGELOG.md` calls it 0.9.0.45, and its `CLAUDE.md` still says 0.9.0.43 |
 | The section | `docs/Reference/Contributed/GdiPlus/`, listed as Experimental (`docs/Community/Experimental.md`) |
 | The test project | `test/package-tests/GdiPlus/`: `Sources/` (run-time cases, one fixture module per file), `compile/`, `exe/`, `expect.json` |
 | The samples | the repository's `Samples/*.twinproj`, which link to a local GdiPlus package |
 
-**The repository's `CLAUDE.md` limits changes to `GdiPlus/Sources/` and `Documentation/`.** A
-rework that changes the API breaks the samples and the README's code; ask the owner before
-touching anything outside those two folders, and bring that file up to date (its version, its
-architecture notes) as the rework changes them.
+**The samples, `README.md` and `Documentation/` change along with the API** (owner, 2026-12-18);
+the repository's `CLAUDE.md` says so in its scope. Its version and architecture notes are brought up
+to date as the rework changes them.
 
 ## Every run goes under Drover
 
@@ -48,17 +49,18 @@ skips all three kinds for the published project's readers (`skipReason` in
 
 ## The owner's decisions (2026-12-18)
 
+All final; `RESUME.md` states each in full.
+
 1. **A redesign with breaking changes is allowed** where the product is better overall.
-2. **Colour parameters take `Color`, and VB colours through explicitly named forms**, never a bare
-   `Long`. Which names the forms get is not decided; propose them.
+2. **Colour parameters take `Color`**, never a bare `Long`. A VB colour goes through
+   `ColorFromVB(OLE_COLOR)`, which translates system colours, and back through `Color.ToVB()`.
 3. **The default error strategy becomes `RaiseErrors`** (`GdipErrorHandlingStrategy`).
-4. **Returned arrays start where BASIC customarily starts them.** The owner thought that was 1; the
-   session answered that VB6's and twinBASIC's default lower bound is 0 (`Option Base 0`, `Split`,
-   `Array`, `Filter`), and planned on 0 unless told otherwise. The owner did not answer that: confirm
-   before the arrays are changed.
-5. **`Font` and `Image` are renamed**, since they hide `VB.Font` and `VB.Image` (compile case
-   `NewFontWithoutPrefix`, run-time case `Font_VariableDeclaredAsFont`). The new names are not
-   chosen; propose them.
+4. **Returned arrays start at 0**, as `Split`, `Array` and `Filter` do.
+5. **`Font` and `Image` become `GdiPlusFont` and `GdiPlusImage`**, since the old names hide `VB.Font`
+   and `VB.Image` (compile case `NewFontWithoutPrefix`, run-time case `Font_VariableDeclaredAsFont`).
+6. **The samples, `README.md` and `Documentation/` follow the API.**
+7. **`GdipCreateStreamOnFile` is built on `SHCreateStreamOnFileEx`**: `gdiplus.dll`'s own returns
+   `NotImplemented` for any argument.
 
 ## What is wrong, by cause
 
@@ -75,13 +77,9 @@ one inside the design they come back.
 | **Overloads told apart only by a whole-number type** | 10 | `Bitmap(64, 64)` takes the HBITMAP and HPALETTE form; `Metafile(filename)` is a type mismatch; `Graphics(Nothing)` reports no error |
 | **The last status sticks**: `CloneImpl` and others test `LastResult`, which an earlier failure left, not the status of their own call | 5 | `Clone`, `TextureBrush.Image`, `Pen.Brush` after any earlier failure |
 
-The rest are slips that need no redesign: `CStrLen` and `WCStrLen` count the terminating NUL
-(`FamilyName`, the codec strings end in one); `DarkSeaGreen`; `&H8298`-style `PropertyTag`
-constants without `&` come out negative; the startup flags `GdiplusStartupReserved1`/`2`; the
-`StringFormat` getters; the VB semantics of `VBGraphics` (`Line ... BF`, `PSet`, `DrawWidth`,
-`Circle` with start and end); `RotateHue` loses alpha; `DotProd` overflows a `Long`; the
-`GpSizeFrom`/`GpRectFFrom` functions read nothing; `IsCanonicalPixelFormat` for the premultiplied
-formats; `GdipCreateStreamOnFile`.
+The rest are slips that need no redesign; those of 0.9.45.0 are fixed on `rework`, but for the VB
+semantics of `VBGraphics` (`Line ... BF`, `PSet`, `DrawWidth`, `Circle` with start and end). The
+patterns behind them are worth looking for in new code: `RESUME.md`, "What to watch for".
 
 **Win32 only, not explained**: about 8 access violations (`DrawImage` with a `GpRectF`,
 `IsVisible` with a `GpPointF`, `PathData`'s getters). They may be the compiler's own UDT faults
@@ -111,30 +109,27 @@ Changed, all breaking:
    default strategy is `RaiseErrors` (decision 3).
 6. **Output objects**: each getter that GDI+ fills creates its target first.
 
-## The plan
+## The test cases and the section, while the API changes
 
-1. In the GdiPlus repository, a branch for the rework off `main` (the session proposed `rework`;
-   the owner has not named one). Nothing is pushed.
-2. The slips first, where the redesign does not touch them: each one ends a failing case, which
-   `package-tests.bat GdiPlus --drover --package-from ...` reports as *fixed*.
-3. The redesign, one cause at a time, in the order of the table above by what it unblocks; the
-   colour and naming work first, since every other change's test cases use them.
-4. The test project's cases are rewritten to the new API as it changes: a case checks what is
-   correct, so most keep their meaning and change their spelling. A run against the local tree
-   judges them against `expect.json`, which stays the published version's until a new version is
-   published.
-5. Once a version is published on TWINSERV (the owner's): the section moves to it as
-   [Updating a Contributed Package](docs/Documentation/Contributed-Packages.md) says, its
-   `expect.json` is written with `--drover --update`, and its Experimental status is judged again.
-6. The repository's own `Documentation/index.md`, README and samples follow the API; which
-   documentation is kept in step with which, the section's or the repository's or both, has not
-   been asked.
+- **The cases follow the API.** A case checks what is correct, so most keep their meaning and
+  change their spelling as the API changes. A run against the local tree (`--package-from`) judges
+  them against `expect.json`, which stays the published version's until a new version is
+  published: a case the rework fixes reports *fixed*, as it should.
+- **A new case is recorded for the published version before the rework relies on it**: run
+  `package-tests.bat GdiPlus --drover --update` without `--package-from`, then keep only the new
+  case's entries from what `--update` wrote. Read each one.
+- **The section stays at 0.9.45.0** until the owner publishes a version on TWINSERV. Then it moves
+  to that version as [Updating a Contributed Package](docs/Documentation/Contributed-Packages.md)
+  says, its `expect.json` is written with `--drover --update`, and its Experimental status is
+  judged again.
 
-## Open questions for the owner
+## The rewritten cases live on `gdiplus-rework`
 
-- Decision 4: arrays from 0, as the session proposed?
-- The new names for `Font` and `Image`, and the names of the explicit VB-colour forms.
-- The name of the rework branch; whether `printcore` is part of the work.
-- Whether the samples and the README may change with the API (the repository's `CLAUDE.md`
-  rules them out of scope).
-- Which documentation is kept in step: the section, the repository's `Documentation/`, or both.
+Cases written to the new API do not compile against 0.9.45.0, which `staging`'s test project
+judges and the build publishes as the section's download. So the rewritten project lives on a
+long-lived branch of this repository, **`gdiplus-rework`**, in the worktree
+`.claude/worktrees/gdiplus-rework` (owner, 2026-12-18). `staging`'s project keeps the published
+API until a new version is published; the branch is then merged with the section's move to that
+version. A case added for the published API goes on `staging` first, and the branch takes it by a
+merge of `staging`.
+

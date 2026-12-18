@@ -423,6 +423,18 @@
     "Gr_LibraryTests.GdipCreateStreamOnFile_ExistingFile_ReturnsAStream": {
       "fails": "2 of 2 checks failed: status of GdipCreateStreamOnFile for an existing file, opened for reading: expected 0, got 6; GdipCreateStreamOnFile stores a stream: expected True, got False"
     },
+    "Gr_LibraryTests.GdipCreateStreamOnFile_ReadStream_GivesTheMetafileHeader": {
+      "fails": "3 of 3 checks failed: status of GdipCreateStreamOnFile for an EMF file, opened for reading: expected 0, got 6; status of GetMetafileHeader read from the stream: expected 0, got -1; the header read from the stream is an EMF's: expected True, got False"
+    },
+    "Gr_LibraryTests.GdipCreateStreamOnFile_WriteAccess_CreatesTheFileAPngIsSavedTo": {
+      "fails": "3 of 3 checks failed: status of GdipCreateStreamOnFile for a new file, opened for writing: expected 0, got 6; status of saving a PNG to the stream: expected 0, got -1; the first bytes of the file written through the stream: expected \"89504E47\", got \"0000\""
+    },
+    "Gr_LibraryTests.GdipCreateStreamOnFile_MissingFile_ReturnsFileNotFound": {
+      "fails": "1 of 3 checks failed: status of GdipCreateStreamOnFile for a file that does not exist, opened for reading: expected 10, got 6"
+    },
+    "Gr_LibraryTests.GdipCreateStreamOnFile_NoAccess_ReturnsInvalidParameter": {
+      "fails": "1 of 2 checks failed: status of GdipCreateStreamOnFile with neither read nor write access: expected 2, got 6"
+    },
     "Gr_LibraryTests.PropertyTag_ConstantsAbove8000_AreNotNegativeInLong": {
       "fails": "2 of 3 checks failed: PropertyTagCopyright assigned to a Long, expected 33432 (&H8298): expected 33432, got -32104; PropertyTagExifIFD assigned to a Long, expected 34665 (&H8769): expected 34665, got -30871"
     },

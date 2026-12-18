@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 556 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 560 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -1112,6 +1112,22 @@ Module RunAll
         Err.Clear
         Gr_LibraryTests.GdipCreateStreamOnFile_ExistingFile_ReturnsAStream
         Expect.EndCase "Gr_LibraryTests.GdipCreateStreamOnFile_ExistingFile_ReturnsAStream", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_LibraryTests.GdipCreateStreamOnFile_ReadStream_GivesTheMetafileHeader
+        Expect.EndCase "Gr_LibraryTests.GdipCreateStreamOnFile_ReadStream_GivesTheMetafileHeader", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_LibraryTests.GdipCreateStreamOnFile_WriteAccess_CreatesTheFileAPngIsSavedTo
+        Expect.EndCase "Gr_LibraryTests.GdipCreateStreamOnFile_WriteAccess_CreatesTheFileAPngIsSavedTo", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_LibraryTests.GdipCreateStreamOnFile_MissingFile_ReturnsFileNotFound
+        Expect.EndCase "Gr_LibraryTests.GdipCreateStreamOnFile_MissingFile_ReturnsFileNotFound", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_LibraryTests.GdipCreateStreamOnFile_NoAccess_ReturnsInvalidParameter
+        Expect.EndCase "Gr_LibraryTests.GdipCreateStreamOnFile_NoAccess_ReturnsInvalidParameter", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_LibraryTests.PropertyTag_ConstantsAbove8000_AreNotNegativeInLong
