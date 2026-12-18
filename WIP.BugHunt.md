@@ -91,6 +91,20 @@ which has none of these members.
   `Point(130, 130)` in the same scale read the pixel at (30, 30). One run, an unshown form with
   `AutoRedraw` True; where the point went is not known, and `Err` was not read after the call.
 
+Seen on BETA 1063 by `tbrun --exe` probes of what BETA 1063 implemented in the VB package
+(App logging, Clipboard pictures; a Standard EXE referencing VB, win32; not kept), each run
+beside the same code in VB6 through `vb6run`.
+
+- **Calling an `App` member late-bound crashes**: `CallByName(App, "LogEventSource",
+  VbGet)` is an access violation in the IDE and in the exe. `_App` extends `IUnknown`, not
+  `IDispatch` (its declaration's FIXME says so), and `TypeName(App)` is `Unknown`. VB6 not
+  checked; may be the same for `Clipboard` and `Screen`.
+- **An exe that uses `Clipboard` opens a box**, *Failed to create window with class
+  ThunderRT6Main.*, on tbrun's private desktop, at every run, and exits as it would
+  without it. An exe that uses `App` logging and no `Clipboard` opens none, and VB6's exe of
+  the same code none either. Not narrowed: may be the private desktop. Seen with
+  `bug_repro.mjs run --exe` of a project like `bugs/clipboard-error-descriptions/`.
+
 Seen on BETA 1042 by a `tbrun` probe of the Data control (a form with `Data1` and `TextBox1`,
 a three-row table the probe makes with DAO; not kept). None checked in VB6. On win32 with Jet
 the control opens the database, moves through it, and the bound TextBox shows each record.

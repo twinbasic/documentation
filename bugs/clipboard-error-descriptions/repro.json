@@ -1,0 +1,10 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^SetData Pic, vbCFText: 461 Method or data member not found$",
+      "^Clear while the clipboard is open: 521 Application-defined or object-defined error$"
+    ]
+  }
+}

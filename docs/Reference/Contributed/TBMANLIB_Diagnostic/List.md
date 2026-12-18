@@ -71,14 +71,15 @@ Debug.Print text
 ' bZc
 ```
 
-The same position is an error when the list has too few items. **Insert** with the index 0 on an empty list raises run-time error 5, *Invalid procedure call or argument*. **SetItem** with the index 0 on a list of one item removes the item and then raises error 5, so the list is left empty and the item is lost:
+<!-- test: ListTests.SetItem_AtZeroOnOneItemList_ErrorHasTheRuntimeText -->
+The same position is an error when the list has too few items. **Insert** with the index 0 on an empty list raises run-time error 5, *Invalid procedure call or argument*. **SetItem** with the index 0 on a list of one item removes the item and then raises the same error, so the list is left empty and the item is lost:
 
 ```tb check_build check_run
 Dim one As New List(Of String)
 one.Add "a"
 On Error Resume Next
 one.SetItem 0, "Z"
-Debug.Print Err.Number
+Debug.Print Err.Number & ": " & Err.Description
 Err.Clear
 Debug.Print one.Count
 
@@ -87,15 +88,12 @@ blank.Insert 0, "Y"
 Debug.Print Err.Number & ": " & Err.Description
 Debug.Print blank.Count
 ' Output:
-' 5
+' 5: Invalid procedure call or argument
 ' 0
 ' 5: Invalid procedure call or argument
 ' 0
 ```
-
-<!-- test: ListTests.SetItem_AtZeroOnOneItemList_ErrorHasTheRuntimeText -->
-> [!NOTE] BETA 1060
-> In a 32-bit run in the IDE, **Err.Description** of the error that **SetItem** raises here is *Automation error*, not *Invalid procedure call or argument*, when the list is declared with `Dim one As New List(Of String)`. **Err.Number** is 5 in every run. A built program, 32-bit or 64-bit, and a 64-bit run in the IDE give the text *Invalid procedure call or argument*, as VB6 does for the same call of **Collection.Add**. A program that tests the number is not affected.
+<!-- /test -->
 
 * TOC
 {:toc}

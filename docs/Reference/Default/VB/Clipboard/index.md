@@ -8,7 +8,7 @@ has_toc: false
 # Clipboard class
 {: .no_toc }
 
-The **Clipboard** class wraps the system clipboard --- the Win32 inter-application copy-and-paste API --- and exposes it as a singleton object. Code reads and writes text, queries which formats are currently available, and (eventually --- see [the picture caveat](#picture-data)) reads and writes pictures.
+The **Clipboard** class wraps the system clipboard --- the Win32 inter-application copy-and-paste API --- and exposes it as a singleton object. Code reads and writes text and pictures, and queries which formats are currently available.
 
 **Clipboard** is not creatable: there is exactly one instance per process, owned by the runtime and exposed through the [**Clipboard**](../Global/#clipboard) property on the [**Global**](../Global/) app-object. Code reaches it without qualification:
 
@@ -47,12 +47,23 @@ The [**GetText**](#gettext) / [**SetText**](#settext) methods take an optional *
 
 ## Picture data
 
-The picture methods --- [**GetData**](#getdata) and [**SetData**](#setdata) --- are declared but not yet connected.
+The picture methods, [**GetData**](#getdata) and [**SetData**](#setdata), are implemented since BETA 1063.
 
-> [!NOTE]
-> [**GetData**](#getdata) and [**SetData**](#setdata) are reserved for compatibility with VB6; they are not currently implemented in twinBASIC. For picture-clipboard interop, use the Win32 clipboard API (`OpenClipboard`, `GetClipboardData`, `SetClipboardData`, `CloseClipboard`) directly until the implementation lands.
+```tb check_build
+Clipboard.Clear
+Clipboard.SetData LoadPicture(App.Path & "\chart.bmp"), vbCFBitmap
 
-[**Clear**](#clear), [**GetText**](#gettext), [**SetText**](#settext), and [**GetFormat**](#getformat) are all fully functional.
+Dim pic As StdPicture
+If Clipboard.GetFormat(vbCFBitmap) Then
+    Set pic = Clipboard.GetData(vbCFBitmap)
+End If
+```
+
+A method called while the clipboard is open elsewhere, such as in another program at that moment, raises error 521, as in VB6. A program that must not fail there handles the error and tries again.
+
+<!-- test: bug clipboard-error-descriptions -->
+> [!NOTE] BETA 1063
+> Two of these errors carry the generic text of their number: 461 from [**SetData**](#setdata) reads *Method or data member not found*, and 521 reads *Application-defined or object-defined error*. VB6 describes them as *Specified format doesn't match format of data* and *Can't open Clipboard*. The numbers are the same as VB6's.
 
 ## Methods
 
@@ -73,8 +84,7 @@ Syntax: *object*.**GetData**( [ *Format* ] )
 *Format*
 : *optional* A member of [**ClipboardConstants**](../../VBRUN/Constants/ClipboardConstants) selecting which picture format to retrieve (**vbCFBitmap**, **vbCFDIB**, **vbCFMetafile**, **vbCFEMetafile**, or **vbCFPalette**). When omitted, the implementation picks the most descriptive format the clipboard currently holds.
 
-> [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+When the clipboard holds no picture in the requested format, empty or not, **GetData** returns an empty picture, whose **Type** is 0 (**vbPicTypeNone**).
 
 ### GetFormat
 {: .no_toc }
@@ -122,8 +132,7 @@ Syntax: *object*.**SetData** *Picture* [, *Format* ]
 *Format*
 : *optional* A member of [**ClipboardConstants**](../../VBRUN/Constants/ClipboardConstants) --- which picture format to publish. When omitted, the format is inferred from the picture's underlying type.
 
-> [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+A bitmap is published as both **vbCFBitmap** and **vbCFDIB**, whichever of the two *Format* names. A picture that is neither a bitmap nor a metafile, such as an icon, raises error 460, *Invalid clipboard format*. A *Format* that is not a picture format, such as **vbCFText**, raises error 461. An empty picture puts nothing on the clipboard.
 
 ### SetText
 {: .no_toc }

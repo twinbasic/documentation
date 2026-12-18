@@ -498,7 +498,7 @@ Severity: low in practice, since the keys must be almost together. The result is
 
 Tested on a copy of BETA 1034 with this change (1 edit in `main.js`, every other byte the same): the entry's two tests fail because the restart shows the right list, and the lane's other 10 tests pass. With F9 and the save in one task the saved list was right in 10 of 10 tries, five each way. F9, F9 and Ctrl+S with no wait brought the breakpoint back in 0 of 10 tries, where the install brought it back in 7 of 10.
 
-<!-- Reproducer: bugs/save-overtakes-breakpoint-change/ (mode lane: asserted by `ide-test.bat --only breakpoints` (test/ide/breakpoints.test.mjs), the two tests named in repro.json, which pass on BETA 1034; the control "control: a breakpoint cleared once the compiler has answered it, and then saved, stays cleared across a restart" passes too). No project and no zip. The tests do not race the timer: they run tbDebug_ToggleBreakpoint and tbProject_SaveAllChanges, the commands F9 and Ctrl+S run, in one task of the page, where a timer cannot fire between them, so the save always goes first. On BETA 1052 the test that clears the breakpoint passes on a quiet machine (six runs of six, 2026-12-04) and fails now and then on a loaded one (two lanes at once, or another session's runs), the breakpoint then staying cleared after the restart: the compiler sometimes applies the clear before it saves. On BETA 1060 it failed in 2 runs of 3 while another worktree's package tests ran (2026-12-13), and the test that sets the breakpoint passed in all 3. main.js's part is the same as in 1045. A verify on a loaded machine can therefore report "no longer reproduces"; run the lane alone before believing it. docs/IDE/Debugging/Breakpoints-and-Stepping.md carries the WARNING under *Where breakpoints are kept*; when this is fixed, the callout goes. The table's tries are from trials on BETA 1034 (.claude/scratch/ide-docs/try-f9/), not the lane; test/ide/breakpoints.test.mjs noted the same thing on BETA 1005 as "now and then". Fix: bugs/save-overtakes-breakpoint-change/fix.js; the Fix shape is `node scripts/ide_js.mjs shape bugs/save-overtakes-breakpoint-change/fix.js` on BETA 1034, and `patch ... --copy-to <dir under %TEMP%>` then `ide-test.bat --ide <copy>\twinBASIC.exe --only breakpoints` tests it (the entry's two tests then fail, which is the fix working). -->
+<!-- Reproducer: bugs/save-overtakes-breakpoint-change/ (mode lane: asserted by `ide-test.bat --only breakpoints` (test/ide/breakpoints.test.mjs), the two tests named in repro.json, which pass on BETA 1034; the control "control: a breakpoint cleared once the compiler has answered it, and then saved, stays cleared across a restart" passes too). No project and no zip. The tests do not race the timer: they run tbDebug_ToggleBreakpoint and tbProject_SaveAllChanges, the commands F9 and Ctrl+S run, in one task of the page, where a timer cannot fire between them, so the save always goes first. On BETA 1052 the test that clears the breakpoint passes on a quiet machine (six runs of six, 2026-12-04) and fails now and then on a loaded one (two lanes at once, or another session's runs), the breakpoint then staying cleared after the restart: the compiler sometimes applies the clear before it saves. On BETA 1060 it failed in 2 runs of 3 while another worktree's package tests ran (2026-12-13), and the test that sets the breakpoint passed in all 3. main.js's part is the same as in 1045. A verify on a loaded machine can therefore report "no longer reproduces"; run the lane alone before believing it. docs/IDE/Debugging/Breakpoints-and-Stepping.md carries the WARNING under *Where breakpoints are kept*; when this is fixed, the callout goes. The table's tries are from trials on BETA 1034 (.claude/scratch/ide-docs/try-f9/), not the lane; test/ide/breakpoints.test.mjs noted the same thing on BETA 1005 as "now and then". Fix: bugs/save-overtakes-breakpoint-change/fix.js; the Fix shape is `node scripts/ide_js.mjs shape bugs/save-overtakes-breakpoint-change/fix.js` on BETA 1034, and `patch ... --copy-to <dir under %TEMP%>` then `ide-test.bat --ide <copy>\twinBASIC.exe --only breakpoints` tests it (the entry's two tests then fail, which is the fix working). On BETA 1063 the lane alone reproduces it in each of three runs; in two full runs of every lane at once, under load, the save lost the race and the F9 test failed, so a miss in a full run is checked with the lane alone before the entry is believed fixed. -->
 
 ---
 
@@ -4004,7 +4004,7 @@ Severity: low. Nothing is lost; the empty designer is misleading.
 ## A UDT of more than 4 bytes passed `ByVal` from an array element corrupts the stack in a 32-bit build, and the calling procedure ends in an access violation
 
 **Describe the bug**
-In a 32-bit build, passing an element of a UDT array `ByVal` (`Take a(1)` for `Sub Take(ByVal p As Pair)`, where `Pair` holds two `Long`s) runs the procedure with the right value, but leaves the stack wrong, and the calling procedure ends in an access violation as it returns. The IDE run stops with `NATIVE EXCEPTION: ACCESS_VIOLATION` at the `Sub` line of the caller, and a built exe exits with code 0xC0000005 and no message box. In the debugger's test mode (the `evaluate` request with `isTest`, which `tbrun --tests` uses) the same code never returns. Only a UDT of 5 bytes or more is affected. Observed with `tbrun` (IDE run, `--exe` and `--tests`). Found while documenting the GdiPlus package, where `g.DrawLine pen, pts(1), pts(2)` with `pts` an array of the 8-byte `GpPointF` never returns.
+In a 32-bit build, passing an element of a UDT array `ByVal` (`Take a(1)` for `Sub Take(ByVal p As Pair)`, where `Pair` holds two `Long`s) runs the procedure with the right value, but leaves the stack wrong, and the calling procedure fails as it returns. The IDE run stops with `NATIVE EXCEPTION: ACCESS_VIOLATION` at the `Sub` line of the caller, or, in some runs of BETA 1063, ends with the compiler restarting (`restarting from MEMORY`) and no message. A built exe exited with 0xC0000005 up to BETA 1060; in BETA 1063 it exits with a meaningless code, 0x0019FF38 in one run, a stack address. In the debugger's test mode (the `evaluate` request with `isTest`, which `tbrun --tests` uses) the same code never returns. Only a UDT of 5 bytes or more is affected. Observed with `tbrun` (IDE run, `--exe` and `--tests`). Found while documenting the GdiPlus package, where `g.DrawLine pen, pts(1), pts(2)` with `pts` an array of the 8-byte `GpPointF` never returns.
 
 **To Reproduce**
 Steps to reproduce the behavior:
@@ -4027,23 +4027,23 @@ Steps to reproduce the behavior:
    End Sub
    ```
 2. Run the project in the IDE (F5), as a 32-bit project (the default).
-3. The DEBUG CONSOLE prints `in Take 5` and `after call`, then `NATIVE EXCEPTION: ACCESS_VIOLATION /Startup.twin; Startup.Main`, and the run ends. Build an exe and run it from a command prompt: it ends with -1073741819 (0xC0000005).
+3. The DEBUG CONSOLE prints `in Take 5` and `after call`, then `NATIVE EXCEPTION: ACCESS_VIOLATION /Startup.twin; Startup.Main` and the run ends; in some runs the compiler restarts instead (`restarting from MEMORY`). Build an exe and run it from a command prompt: its exit code is not 0.
 
 **Expected behavior**
 `Main` returns normally, as it does when `Take` is given a scalar `Pair` variable, or a copy of the element made first. Passing a UDT `ByVal` is a twinBASIC extension (VB6 refuses the declaration: *User-defined type may not be passed ByVal*), so there is no VB6 behaviour to compare with.
 
 **Desktop:**
  - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1010
+ - twinBASIC compiler version: BETA 1063
 
 **Additional context**
-These fail the same way: a UDT of 5 bytes (a `Long` and a `Byte`), 8 bytes (two `Long`s; a `Double`; a `LongLong`), 12, 16 and 32 bytes; a local fixed-size, a dynamic (`ReDim`) and a module-level array; a two-dimensional array; the argument written `Take (a(1))` or `Call Take(a(1))`; and a `Function` in place of the `Sub`. These are right: a UDT of 4 bytes or less (a `Long`, two `Integer`s, three `Byte`s, a pointer), a scalar UDT variable, an array element copied to a variable first (`e = a(1)`, `Take e`), a `ByRef` parameter, and an element of an array declared inside a UDT (`h.Arr(1)`). A 64-bit build is right, and so is a build with LLVM, 32-bit and 64-bit. In the test mode the code does not return, so `tbrun --tests` reports "no answer" after its time-out and runs none of the cases after it.
+These fail the same way (checked on BETA 1010): a UDT of 5 bytes (a `Long` and a `Byte`), 8 bytes (two `Long`s; a `Double`; a `LongLong`), 12, 16 and 32 bytes; a local fixed-size, a dynamic (`ReDim`) and a module-level array; a two-dimensional array; the argument written `Take (a(1))` or `Call Take(a(1))`; and a `Function` in place of the `Sub`. These are right: a UDT of 4 bytes or less (a `Long`, two `Integer`s, three `Byte`s, a pointer), a scalar UDT variable, an array element copied to a variable first (`e = a(1)`, `Take e`), a `ByRef` parameter, and an element of an array declared inside a UDT (`h.Arr(1)`). A 64-bit build is right, and so is a build with LLVM, 32-bit and 64-bit. In the test mode the code does not return, so `tbrun --tests` reports "no answer" after its time-out and runs none of the cases after it.
 
 Severity: high for a 32-bit program. The call itself works, and the fault comes later, when the procedure returns, so it is hard to trace; with LLVM or a 64-bit build, or by copying the element to a variable first, it does not happen.
 
 Not tried: a `Property Let` or a method of a class with such a parameter, an `Optional` or `ParamArray` parameter, an element of an array that is a member of a class, a UDT with a method declared in it (the case that found it has none), and the generated code.
 
-<!-- Reproducer: bugs/udt-array-element-byval-argument-stack/ (mode run, 32-bit: the console has `in Take 5`, `after call` and NATIVE EXCEPTION: ACCESS_VIOLATION, and tbrun exits 5); verified on BETA 1005 by `bug_repro.mjs verify`. Controls, all returning normally (checked in a scratch project of 11 sizes and shapes, not kept): `run --arch win64`, `run --llvm` and `run --llvm --arch win64`, and the 4-byte and scalar cases listed above; `run --exe` ends 0xC0000005. Page: docs/Reference/Core/Type.md carries a WARNING labelled BETA 1005, under "twinBASIC enhancements" after "Member procedures"; remove it when a fix is released. Found 2026-10-16 while documenting GdiPlus (indexer/.packages/contributed/GdiPlus): the DrawLine samples that pass pts(1), pts(2). -->
+<!-- Reproducer: bugs/udt-array-element-byval-argument-stack/ (mode run, 32-bit: the console has `in Take 5`, `after call`, and NATIVE EXCEPTION: ACCESS_VIOLATION (tbrun exits 5) or, in some runs of BETA 1063, `restarting from MEMORY` (exit 7), or only tbrun's "the probe ended before it returned" (one run of a full `verify`), so expect names no exit code and accepts any of the three); verified on BETA 1063 by `bug_repro.mjs verify` three times and `run` four times, 2026-12-17/18; `run --arch win64` still returns normally, and the exe exits 0x0019FF38. Controls, all returning normally (checked in a scratch project of 11 sizes and shapes, not kept): `run --arch win64`, `run --llvm` and `run --llvm --arch win64`, and the 4-byte and scalar cases listed above; `run --exe` ends 0xC0000005. Page: docs/Reference/Core/Type.md carries a WARNING labelled BETA 1005, under "twinBASIC enhancements" after "Member procedures"; remove it when a fix is released. Found 2026-10-16 while documenting GdiPlus (indexer/.packages/contributed/GdiPlus): the DrawLine samples that pass pts(1), pts(2). -->
 
 ---
 
@@ -4316,65 +4316,6 @@ Severity: medium. The failure is at build time, with a message that names the pr
 Not tried: `Me` passed to a `ByRef` parameter, `Me` in a `Type_Assignment` member, and the generated code.
 
 <!-- Reproducer: bugs/udt-method-assign-me-codegen/ (mode build: tbbuild --build exits 5 and the output names the codegen error in 'Startup.Copy'); verified on BETA 1005 by `bug_repro.mjs verify`. The variants, win64 and LLVM are from a scratch probe (one #If scenario per form), not kept. Pages: docs/Reference/Core/Type.md (after "Member procedures") and docs/Features/Language/UDTs.md (end of "Procedures, Constructors, Destructors, and Operators") carry a NOTE labelled BETA 1005: the error cannot be missed and loses nothing; remove it when a fix is released. Found 2026-10-16 while documenting GdiPlus (GpPointF.Normalized; OffsetBy, OffsetByPt, InflatedBy, InflatedByPt on GpRect and GpRectF). -->
-
----
-
-## 32-bit IDE run: Err.Description is "Automation error" for error 5 raised by Collection.Add, in a method of a generic class called on a `Dim x As New` local
-
-**Describe the bug**
-In the IDE's run (the debug run, and a `[RunAfterBuild]` Sub), in a 32-bit project, error 5 raised by `Collection.Add item, , , 1` on an emptied `Collection` has `Err.Description` = `Automation error` when three things hold: the failing call is inside a method of a generic class, the method has an `On Error Resume Next` block before it (`Set v = <String>`, `Err.Clear`, `v = <String>`, `On Error GoTo 0`), and the method is called on a local declared `Dim a As New Cls(Of String)`. `Err.Number` is 5. With `Dim a As Cls(Of String)` and `Set a = New Cls(Of String)` the text is `Invalid procedure call or argument`, which is the right text. The built exe (32-bit and 64-bit), the 64-bit IDE run and VB6 give `Invalid procedure call or argument` in every variant. Observed with `bug_repro.mjs run` (which uses `tbrun`), on an exe too, and with VB6 through `bug_repro.mjs vb6`.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Open `list-error5-automation-text.twinproj` (attached as `list-error5-automation-text.zip`, architecture 32-bit). Its class `Cls(Of T)` is:
-   ```
-   [COMCreatable(False)]
-   Public Class Cls(Of T)
-       Private m_Items As New Collection
-
-       Public Sub Add(ByVal item As T)
-           m_Items.Add item
-       End Sub
-
-       Public Sub Replace(ByVal item As T)
-           Dim itemVar As Variant
-           On Error Resume Next
-           Set itemVar = item
-           Err.Clear
-           itemVar = item
-           On Error GoTo 0
-           m_Items.Remove 1
-           m_Items.Add itemVar, , , 1
-       End Sub
-   End Class
-   ```
-   and `Startup.Main` runs, in the IDE:
-   ```
-   Dim a As New Cls(Of String)
-   a.Add "a"
-   On Error Resume Next
-   a.Replace "Z"
-   Debug.Print "Dim a As New: " & Err.Number & ": " & Err.Description
-   ```
-   and the same with `Dim b As Cls(Of String)`, `Set b = New Cls(Of String)`.
-2. Run the project in the IDE (F5) in the 32-bit architecture.
-3. The DEBUG CONSOLE shows `Dim a As New: 5: Automation error` and `Set a = New:  5: Invalid procedure call or argument`. Build the exe and run it: the project exits with code 0 when the text is `Invalid procedure call or argument` (1 for `Automation error`), and the exe exits 0. Switch to 64-bit and run in the IDE: both lines give `Invalid procedure call or argument`.
-
-**Expected behavior**
-`5: Invalid procedure call or argument` in every variant, as in the built exe, in the 64-bit IDE run and in VB6 (`vb6/` of the reproducer: `Collection.Add` with Before = 1 on an emptied Collection gives `5: Invalid procedure call or argument`).
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1010
-
-**Additional context**
-Found by the documentation's `List.md` sample for TBMANLIB_Diagnostic 1.0.0.1, whose `List(Of T).SetItem` has this shape (the package's own defect is the `Before = 1` that raises the error). The number is right and only the text differs, so a program that tests `Err.Number` is not affected. A plain `Collection` Add and Remove, `Err.Raise 5` and an `Insert 0` on an empty list (the same Add) give the right text in the same run. The trigger was not narrowed further than the three conditions: the `Collection` alone in a module, with six forms of the `On Error Resume Next` block, gives the right text, and so does a copy of the package's `SetItem` with its `If Err.Number <> 0` form. A second `Dim b As New Cls(Of String)` local fails the same way.
-
-Severity: low. A wrong text for the right error number, in the 32-bit IDE run only.
-
-Not tried: LLVM. With LLVM on (`bug_repro.mjs run --llvm`, 32-bit and 64-bit) the IDE run of this reproducer ends before it returns and prints nothing, so the text could not be read; `On Error Resume Next` around a failing call in LLVM-compiled code is a known problem of its own.
-
-<!-- Reproducer: bugs/list-error5-automation-text/ (mode run, arch win32: expect is tbrun exit 0, the line `Dim a As New: 5: Automation error` and the line `Set a = New:  5: Invalid procedure call or argument`, and absent `Dim a As New: 5: Invalid procedure call or argument`); verified on BETA 1005 by `bug_repro.mjs verify`. Controls, all printing the right text: `run --arch win64`, `run --exe` (exit 0) and `run --exe --arch win64` (exit 0), and `bug_repro.mjs vb6` (`Dim a As New: 5: Invalid procedure call or argument`). `run --llvm` ends before it returns, in both architectures. Pages: docs/Reference/Contributed/TBMANLIB_Diagnostic/List.md carries the NOTE labelled BETA 1005 after its SetItem sample, and that sample prints Err.Number only; remove the NOTE when a fix is released, and let the sample print Err.Description again with the output `5: Invalid procedure call or argument`. Its test case is ListTests.SetItem_AtZeroOnOneItemList_ErrorHasTheRuntimeText (expect.json: win32 fails, win64 passes). Found 2026-10-15 by an exe check of the documentation's samples. -->
 
 ---
 
@@ -14501,3 +14442,43 @@ Severity: low. The option works; the menu misreports it.
 
 <!-- Reproducer: bugs/drag-drop-menu-tick-stays/ (mode lane: asserted by `ide-test.bat --only drag-drop-option` (test/ide/drag-drop-option.test.mjs), the test "the item stays ticked while the option is off (an IDE defect)", which passes on BETA 1052). No project and no zip: the lane opens test/addin/host. docs/IDE/Customising/IDE-Options.md carries a NOTE (BETA 1052) for it under "The code editor's menu"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-12-04 in the update of the docs to BETA 1052. -->
 
+---
+
+## Clipboard errors 461 and 521 carry the generic text of their number, where VB6 gives its own
+
+**Describe the bug**
+Two errors the `Clipboard` object raises are described with the generic text of their number. `Clipboard.SetData` with a format that is not a picture format raises 461 described as "Method or data member not found", and a `Clipboard` method called while another window has the clipboard open raises 521 described as "Application-defined or object-defined error". VB6 raises the same numbers described as "Specified format doesn't match format of data" and "Can't open Clipboard". Observed by printing `Err.Description` after each call.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `clipboard-error-descriptions.twinproj` (attached as `clipboard-error-descriptions.zip`). Its `Sub Main` loads a 1x1 bitmap it writes to the temp folder, calls `Clipboard.SetData Pic, vbCFText`, then opens the clipboard itself with `OpenClipboard(0)` and calls `Clipboard.Clear`, printing `Err.Number` and `Err.Description` after each. It then prints `Error$(461)` and `Error$(521)` for comparison.
+2. Run it (F5) and read the DEBUG CONSOLE:
+   ```
+   SetData Pic, vbCFText: 461 Method or data member not found
+   OpenClipboard: 1
+   Clear while the clipboard is open: 521 Application-defined or object-defined error
+   Error$(461): Method or data member not found
+   Error$(521): Application-defined or object-defined error
+   ```
+
+**Expected behavior**
+What VB6 prints: the same numbers, each with the Clipboard object's own description, while `Error$` gives the generic texts as twinBASIC does.
+```
+SetData Pic, vbCFText: 461 Specified format doesn't match format of data
+OpenClipboard: 1
+Clear while the clipboard is open: 521 Can't open Clipboard
+Error$(461): Method or data member not found
+Error$(521): Application-defined or object-defined error
+```
+The VB6 project, attached as `clipboard-error-descriptions-vb6.zip`, prints exactly these lines.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1063
+
+**Additional context**
+Severity: low. The numbers are right; a program that shows `Err.Description` to its user shows a misleading message, and "Method or data member not found" reads like a compile error.
+
+A 64-bit build gives the same results. 521 is also what a `Clipboard` method raises, in twinBASIC and in VB6, when another program happens to have the clipboard open at that moment, which makes the misleading text likely to be seen. The other error the picture methods raise has its own text, as in VB6: `SetData` with an icon raises 460 "Invalid clipboard format" (VB6: "Invalid Clipboard format").
+
+<!-- Reproducer: bugs/clipboard-error-descriptions/ (mode run; expect lists the two lines above); run on BETA 1063, 32-bit and 64-bit, with `bug_repro.mjs run`; `verify` on 1063, 2026-12-17: reproduces. VB6 side in vb6/ (`bug_repro.mjs vb6 clipboard-error-descriptions` prints the expected lines). Stated in a NOTE (BETA 1063) under Picture data on docs/Reference/Default/VB/Clipboard/index.md; when fixed, the NOTE goes. Found 2026-12-17 checking GetData and SetData, which BETA 1063 implemented, against VB6; owner, 2026-12-17: make reproducers. -->

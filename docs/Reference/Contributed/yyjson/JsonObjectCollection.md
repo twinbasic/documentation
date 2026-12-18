@@ -55,7 +55,7 @@ Every item needs a key. Writing a **JsonObjectCollection** that has an item with
 <!-- /test -->
 
 <!-- test: ObjectCollectionTests.Add_NullStringKey_IsTheEmptyKey, bug collection-binary-nullstring-key -->
-> [!NOTE] 1.0.1.0, BETA 1060
+> [!NOTE] 1.0.1.0, BETA 1063
 > An item that is added with the key **vbNullString** cannot be written: it raises **JsonErrInvalidKey**, as if it had no key. The cause is a defect of twinBASIC's **Collection**. A **String** variable that has never been assigned is a **vbNullString** too. The key `""` works and is written as the empty key.
 
 ## See Also

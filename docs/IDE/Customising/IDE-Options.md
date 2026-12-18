@@ -290,7 +290,7 @@ The next two items, **Auto Prettify Code** and **Show CodeLens Run Procedure**, 
 : The last item, the same option as **Drag And Drop Selection** in the dialog.
 
 <!-- test: bug drag-drop-menu-tick-stays -->
-> [!NOTE] BETA 1060
+> [!NOTE] BETA 1063
 > The **Drag And Drop Selection** item is ticked whether the option is on or off. Clicking it does turn the option off and on; the dialog shows which it is.
 
 ## See Also

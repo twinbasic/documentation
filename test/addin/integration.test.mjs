@@ -216,7 +216,7 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1055)", (lane) => {
     assert.ok(all.includes("hover probeHover enabled True"), J(all));
     assert.ok(all.includes("lens probeLens twinbasic enabled True"), J(all));
     assert.ok(
-      all.some((l) => /^loaded 0\.15\.1060/.test(l)),
+      all.some((l) => /^loaded 0\.15\.1063/.test(l)),
       J(all),
     );
   });
