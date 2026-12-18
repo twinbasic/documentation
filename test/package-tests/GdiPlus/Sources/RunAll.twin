@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 553 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 552 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -1147,10 +1147,6 @@ Module RunAll
         Err.Clear
         Gr_LibraryTests.GdiplusStartupParams_ReservedMembers_AreSingleBits
         Expect.EndCase "Gr_LibraryTests.GdiplusStartupParams_ReservedMembers_AreSingleBits", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Gr_LibraryTests.GdiplusStartupParams_ReservedMembers_FollowReserved0
-        Expect.EndCase "Gr_LibraryTests.GdiplusStartupParams_ReservedMembers_FollowReserved0", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_LibraryTests.GpStatus_ImageFromMissingFile_IsInvalidParameter

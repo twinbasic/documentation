@@ -87,7 +87,7 @@ Module Im_ImageTests
         Expect.AreEqual 0, CLng(st3), "SaveAdd that flushes the file returns (0 is Ok)"
         Set first = Nothing
         Set second = Nothing
-        Dim loaded As GdiPlus.Image = GdiPlus.Image(path)
+        Dim loaded As GdiPlusImage = GdiPlusImage(path)
         Expect.AreEqual 2, CLng(loaded.FrameCount(FrameDimensionPage())), "the page count of the TIFF written with Save, SaveAddImage and SaveAdd"
         Set loaded = Nothing
         Im_Clean
@@ -202,15 +202,15 @@ Module Im_ImageTests
         Expect.Done
     End Sub
 
-    ' ---- The VB class of the same name
+    ' ---- The name of the class, GdiPlusImage, and the VB class Image
 
     [TestCase]
     Public Sub BareImage_FunctionWorksUnqualified()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim img As GdiPlus.Image = Image(Im_Dir() & "\no-such-file.png")
-        Expect.AreEqual "Image", TypeName(img), "TypeName of the result of the function Image(filename) written without GdiPlus."
-        Expect.AreEqual 3, CLng(img.LastResult), "LastResult of Image(filename) of a missing file (3 is OutOfMemory)"
+        Dim img As GdiPlusImage = GdiPlusImage(Im_Dir() & "\no-such-file.png")
+        Expect.AreEqual "GdiPlusImage", TypeName(img), "TypeName of the result of the function GdiPlusImage(filename) written without GdiPlus."
+        Expect.AreEqual 3, CLng(img.LastResult), "LastResult of GdiPlusImage(filename) of a missing file (3 is OutOfMemory)"
         Expect.Done
     End Sub
 
@@ -235,12 +235,12 @@ Module Im_ImageTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = New Bitmap(4!, 3!)
-        Dim img As GdiPlus.Image = bmp
-        Dim copy As GdiPlus.Image = img.Clone()
-        Expect.AreEqual 0, CLng(img.LastResult), "Clone of an Image that holds a Bitmap leaves LastResult (0 is Ok)"
-        Expect.AreEqual "Image", TypeName(copy), "TypeName of Image.Clone of a Bitmap"
-        Expect.AreEqual 4, CLng(copy.Width), "Width of Image.Clone of a Bitmap"
-        Expect.AreEqual 3, CLng(copy.Height), "Height of Image.Clone of a Bitmap"
+        Dim img As GdiPlusImage = bmp
+        Dim copy As GdiPlusImage = img.Clone()
+        Expect.AreEqual 0, CLng(img.LastResult), "Clone of a GdiPlusImage that holds a Bitmap leaves LastResult (0 is Ok)"
+        Expect.AreEqual "GdiPlusImage", TypeName(copy), "TypeName of GdiPlusImage.Clone of a Bitmap"
+        Expect.AreEqual 4, CLng(copy.Width), "Width of GdiPlusImage.Clone of a Bitmap"
+        Expect.AreEqual 3, CLng(copy.Height), "Height of GdiPlusImage.Clone of a Bitmap"
         Expect.Done
     End Sub
 

@@ -60,7 +60,7 @@ Module Br_BrushTests
         Dim brush As TextureBrush = New TextureBrush(tileImage)
         Dim m As Matrix = brush.Transform
         Expect.AreEqual CLng(InvalidParameter), CLng(brush.LastResult), "LastResult after reading Transform"
-        Dim whole As GdiPlus.Image = brush.Image
+        Dim whole As GdiPlusImage = brush.Image
         Expect.IsFalse whole Is Nothing, "Image of a brush that recorded an earlier failure returns the image"
         Expect.Done
     End Sub
@@ -164,7 +164,7 @@ Module Br_BrushTests
         Dim image As Bitmap = Bitmap(4!, 4!)
         Dim brush As TextureBrush = TextureBrushI(image, WrapModeTile, 0&, 0&, 2&, 2&)
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult of TextureBrushI"
-        Dim whole As GdiPlus.Image = brush.Image
+        Dim whole As GdiPlusImage = brush.Image
         Expect.AreEqual 2, CLng(whole.Width), "width of the tile of TextureBrushI(image, WrapModeTile, 0, 0, 2, 2)"
         Expect.AreEqual 2, CLng(whole.Height), "height of the tile"
         Expect.Done
@@ -177,7 +177,7 @@ Module Br_BrushTests
         Dim image As Bitmap = Bitmap(4!, 4!)
         Dim brush As TextureBrush = New TextureBrush(image, WrapModeTile, 0, 0, 3, 3)
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult of New TextureBrush with six numbers"
-        Dim whole As GdiPlus.Image = brush.Image
+        Dim whole As GdiPlusImage = brush.Image
         Expect.AreEqual 3, CLng(whole.Width), "width of the tile of New TextureBrush(image, WrapModeTile, 0, 0, 3, 3)"
         Expect.Done
     End Sub
@@ -237,7 +237,7 @@ Module Br_BrushTests
         Expect.AreEqual "FF787800", Br_Hex(Br_Px(bmp, 0, 0)), "pixel (0, 0) of a fill with the lower right 2 by 2 part of the image"
         Expect.AreEqual "FFB47800", Br_Hex(Br_Px(bmp, 1, 0)), "pixel (1, 0)"
         Expect.AreEqual "FF787800", Br_Hex(Br_Px(bmp, 2, 0)), "pixel (2, 0)"
-        Dim whole As GdiPlus.Image = brush.Image
+        Dim whole As GdiPlusImage = brush.Image
         Expect.AreEqual 2, CLng(whole.Width), "width of the tile Image returns"
         Expect.AreEqual 2, CLng(whole.Height), "height of the tile Image returns"
         Expect.Done

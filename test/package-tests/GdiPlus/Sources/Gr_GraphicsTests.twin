@@ -136,9 +136,9 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_Clear(120, 40)
         Dim g As Graphics = Graphics(bmp)
-        Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
-        Expect.AreEqual 0, CLng(g.DrawString("Text", f, 10, 5, SolidBrush(Color(0, 0, 0)))), "status of DrawString with GdiPlus.Font(""Arial"", 14)"
-        Expect.IsTrue Gr_CountNot(bmp, 0) > 20, "pixels drawn by DrawString with GdiPlus.Font(""Arial"", 14)"
+        Dim f As GdiPlus.GdiPlusFont = GdiPlus.GdiPlusFont("Arial", 14)
+        Expect.AreEqual 0, CLng(g.DrawString("Text", f, 10, 5, SolidBrush(Color(0, 0, 0)))), "status of DrawString with GdiPlus.GdiPlusFont(""Arial"", 14)"
+        Expect.IsTrue Gr_CountNot(bmp, 0) > 20, "pixels drawn by DrawString with GdiPlus.GdiPlusFont(""Arial"", 14)"
         Expect.Done
     End Sub
 
@@ -148,10 +148,10 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim f As Font
         On Error Resume Next
-        Set f = Font("Arial", 14)
+        Set f = GdiPlusFont("Arial", 14)
         Dim failed As Boolean = (Err.Number <> 0) Or (f Is Nothing)
         On Error GoTo 0
-        Expect.IsTrue failed, "assigning Font(""Arial"", 14) to a variable declared As Font (the stdole type) raises an error or leaves Nothing"
+        Expect.IsTrue failed, "assigning GdiPlusFont(""Arial"", 14) to a variable declared As Font (the stdole type) raises an error or leaves Nothing"
         Expect.Done
     End Sub
 
@@ -159,8 +159,8 @@ Module Gr_GraphicsTests
     Public Sub Font_AssignedToAGdiPlusFontVariable_IsUsable()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As GdiPlus.Font = Font("Arial", 14)
-        Expect.AreEqual 0, CLng(f.LastResult), "LastResult of Font(""Arial"", 14) assigned to a GdiPlus.Font variable"
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
+        Expect.AreEqual 0, CLng(f.LastResult), "LastResult of GdiPlusFont(""Arial"", 14) assigned to a GdiPlusFont variable"
         Dim bmp As Bitmap = Gr_Clear(120, 40)
         Dim g As Graphics = Graphics(bmp)
         Expect.AreEqual 0, CLng(g.DrawString("Text", f, 10, 5, SolidBrush(Color(0, 0, 0)))), "status of DrawString with that font"
@@ -172,7 +172,7 @@ Module Gr_GraphicsTests
     Public Sub DrawString_ClearTypeGridFitWithSourceCopy_ReturnsInvalidParameter()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
         Dim black As SolidBrush = SolidBrush(Color(0, 0, 0))
 
         Dim bmp As Bitmap = Gr_Clear(120, 40)
@@ -201,7 +201,7 @@ Module Gr_GraphicsTests
         SystemParametersInfoW SPI_GETFONTSMOOTHING, 0, smoothing, 0
         SystemParametersInfoW SPI_GETFONTSMOOTHINGTYPE, 0, smoothingType, 0
         If smoothing <> 0 And smoothingType = FE_FONTSMOOTHINGCLEARTYPE Then
-            Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+            Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
             Dim black As SolidBrush = SolidBrush(Color(0, 0, 0))
 
             Dim bmp As Bitmap = Gr_Clear(120, 40)
@@ -225,7 +225,7 @@ Module Gr_GraphicsTests
     Public Sub DrawString_OtherHintsWithSourceCopy_Draw()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
         Dim black As SolidBrush = SolidBrush(Color(0, 0, 0))
         Dim hints(1 To 4) As Long
         Dim names(1 To 4) As String
@@ -251,7 +251,7 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_Clear(60, 30)
         Dim g As Graphics = Graphics(bmp)
-        Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
         Dim brush As Brush = SolidBrush(Color(0, 0, 0))
         Dim options As GpDriverStringOptions
         options = DriverStringOptionsCmapLookup

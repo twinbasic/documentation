@@ -112,10 +112,10 @@ Module Gr_LibraryTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(4, 4)
-        Dim img As GdiPlus.Image = bmp
-        Expect.IsTrue Not (img Is Nothing), "a Bitmap assigned to a variable declared As GdiPlus.Image"
-        Dim named As GdiPlus.Image = Image(Gr_Folder() & "\no such file.png")
-        Expect.IsTrue Not (named Is Nothing), "the function Image(...) assigned to a GdiPlus.Image variable returns an object"
+        Dim img As GdiPlusImage = bmp
+        Expect.IsTrue Not (img Is Nothing), "a Bitmap assigned to a variable declared As GdiPlusImage"
+        Dim named As GdiPlusImage = GdiPlusImage(Gr_Folder() & "\no such file.png")
+        Expect.IsTrue Not (named Is Nothing), "the function GdiPlusImage(...) assigned to a GdiPlusImage variable returns an object"
         Expect.Done
     End Sub
 

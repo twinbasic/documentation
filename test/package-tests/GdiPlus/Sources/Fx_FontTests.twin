@@ -40,8 +40,8 @@ Module Fx_FontTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim name As String = GenericSansSerif().FamilyName
         Expect.IsTrue FontFamily(name).IsAvailable, "FontFamily(FamilyName with its NUL).IsAvailable"
-        Dim f As GdiPlus.Font = Font(name, 12!)
-        Expect.IsTrue f.IsAvailable, "Font(FamilyName with its NUL, 12).IsAvailable"
+        Dim f As GdiPlusFont = GdiPlusFont(name, 12!)
+        Expect.IsTrue f.IsAvailable, "GdiPlusFont(FamilyName with its NUL, 12).IsAvailable"
         Expect.Done
     End Sub
 
@@ -77,7 +77,7 @@ Module Fx_FontTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim ff As FontFamily = GenericSansSerif()
         Dim em As Long = ff.EmHeight(FontStyleRegular)
-        Dim f As GdiPlus.Font = Font(ff, 20!, FontStyleRegular, UnitPixel)
+        Dim f As GdiPlusFont = GdiPlusFont(ff, 20!, FontStyleRegular, UnitPixel)
         Expect.IsTrue em > 0, "EmHeight is positive"
         Expect.IsTrue Abs(f.Ascent - 20! * ff.CellAscent(FontStyleRegular) / em) < 0.01, "Ascent = Size * CellAscent / EmHeight"
         Expect.IsTrue Abs(f.Descent - 20! * ff.CellDescent(FontStyleRegular) / em) < 0.01, "Descent = Size * CellDescent / EmHeight"
@@ -91,7 +91,7 @@ Module Fx_FontTests
     Public Sub Font_FromAFamilyName_KeepsSizeStyleAndUnit()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As GdiPlus.Font = Font("Arial", 12!, FontStyleBold, UnitPixel)
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 12!, FontStyleBold, UnitPixel)
         Expect.IsTrue f.IsAvailable, "IsAvailable"
         Expect.AreEqual 12, f.Size, "Size"
         Expect.AreEqual FontStyleBold, f.Style, "Style"
@@ -103,7 +103,7 @@ Module Fx_FontTests
     Public Sub Font_UnknownFamilyName_FallsBackToGenericSansSerif()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As GdiPlus.Font = Font("No such family", 20, FontStyleItalic, UnitPixel)
+        Dim f As GdiPlusFont = GdiPlusFont("No such family", 20, FontStyleItalic, UnitPixel)
         Expect.IsTrue f.IsAvailable, "IsAvailable of a font of an unknown family name"
         Expect.AreEqual GenericSansSerif().FamilyName, f.Family.FamilyName, "the family of a font of an unknown family name"
         Expect.AreEqual Ok, f.LastResult, "LastResult of a font of an unknown family name"
@@ -114,10 +114,10 @@ Module Fx_FontTests
     Public Sub Font_FromAnUnavailableFamily_IsNotAvailable()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim bad As GdiPlus.Font = Font(FontFamily("No such family"), 12!)
+        Dim bad As GdiPlusFont = GdiPlusFont(FontFamily("No such family"), 12!)
         Expect.IsFalse bad.IsAvailable, "IsAvailable of a font made from an unavailable family"
         Expect.AreEqual InvalidParameter, bad.LastResult, "LastResult of a font made from an unavailable family"
-        Dim zero As GdiPlus.Font = Font(GenericSerif(), 0!)
+        Dim zero As GdiPlusFont = GdiPlusFont(GenericSerif(), 0!)
         Expect.IsFalse zero.IsAvailable, "IsAvailable of a font of size 0"
         Expect.Done
     End Sub
@@ -126,10 +126,10 @@ Module Fx_FontTests
     Public Sub Font_GetHeight_ScalesWithTheResolutionForPoints()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim px As GdiPlus.Font = Font(GenericSansSerif(), 20!, FontStyleRegular, UnitPixel)
+        Dim px As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 20!, FontStyleRegular, UnitPixel)
         Expect.IsTrue Abs(px.GetHeight(96!) - px.LineSpacing) < 0.01, "a pixel font has its LineSpacing at 96 dpi"
         Expect.IsTrue Abs(px.GetHeight(300!) - px.LineSpacing) < 0.01, "a pixel font has its LineSpacing at 300 dpi"
-        Dim pt As GdiPlus.Font = Font(GenericSansSerif(), 10!, FontStyleRegular, UnitPoint)
+        Dim pt As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 10!, FontStyleRegular, UnitPoint)
         Expect.IsTrue Abs(pt.GetHeight(72!) - pt.LineSpacing) < 0.01, "a point font has its LineSpacing at 72 dpi"
         Expect.IsTrue Abs(pt.GetHeight(144!) - 2 * pt.LineSpacing) < 0.01, "a point font is twice as high at 144 dpi"
         Expect.Done
@@ -139,7 +139,7 @@ Module Fx_FontTests
     Public Sub Font_GetLogFontW_GivesANegativeHeightForAPixelFont()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As GdiPlus.Font = Font(GenericSansSerif(), 20!, FontStyleBold, UnitPixel)
+        Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 20!, FontStyleBold, UnitPixel)
         Dim bmp As Bitmap = Bitmap(10!, 10!)
         Dim g As Graphics = Graphics(bmp)
         Dim lf As GDIP_LOGFONTW = f.GetLogFontW(g)
@@ -148,19 +148,19 @@ Module Fx_FontTests
         Expect.Done
     End Sub
 
-    ' ---- the name Font, shared with the OLE Automation library
+    ' ---- the name of the class, GdiPlusFont, so that it does not hide the Font of the OLE Automation library
 
     [TestCase]
     Public Sub Font_VariableDeclaredAsFont_HoldsAGdiPlusFont()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As Font
+        Dim f As GdiPlusFont
         On Error Resume Next
-        Set f = Font(GenericSansSerif(), 12!)
+        Set f = GdiPlusFont(GenericSansSerif(), 12!)
         Dim n As Long = Err.Number
         Dim d As String = Err.Description
         On Error GoTo 0
-        Expect.AreEqual 0, n, "Err.Number after assigning a GDI+ font to a variable declared As Font (" & d & ")"
+        Expect.AreEqual 0, n, "Err.Number after assigning a GDI+ font to a variable declared As GdiPlusFont (" & d & ")"
         Expect.Done
     End Sub
 

@@ -156,9 +156,9 @@ Module Im_MetafileTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim path As String = Im_Dir() & "\viaimage.emf"
         Im_DeleteEmf Im_RedRectangleEmf(40, 30, path)
-        Dim img As GdiPlus.Image = GdiPlus.Image(path)
-        Expect.AreEqual 0, CLng(img.LastResult), "LastResult of GdiPlus.Image(filename) of a metafile file (0 is Ok)"
-        Expect.AreEqual 2, CLng(img.Type), "Type of GdiPlus.Image(filename) of a metafile file (2 is ImageTypeMetafile)"
+        Dim img As GdiPlusImage = GdiPlusImage(path)
+        Expect.AreEqual 0, CLng(img.LastResult), "LastResult of GdiPlusImage(filename) of a metafile file (0 is Ok)"
+        Expect.AreEqual 2, CLng(img.Type), "Type of GdiPlusImage(filename) of a metafile file (2 is ImageTypeMetafile)"
         Set img = Nothing
         Im_Clean
         Expect.Done

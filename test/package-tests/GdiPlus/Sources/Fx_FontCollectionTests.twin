@@ -164,8 +164,8 @@ Module Fx_FontCollectionTests
             fonts.AddFontFile Fx_ArialFile()
             Dim ff As FontFamily = FontFamily("Arial", fonts)
             Expect.IsTrue ff.IsAvailable, "FontFamily(""Arial"", collection).IsAvailable"
-            Dim f As GdiPlus.Font = Font("Arial", 14!, FontStyleRegular, UnitPoint, fonts)
-            Expect.IsTrue f.IsAvailable, "Font(""Arial"", 14, Regular, Point, collection).IsAvailable"
+            Dim f As GdiPlusFont = GdiPlusFont("Arial", 14!, FontStyleRegular, UnitPoint, fonts)
+            Expect.IsTrue f.IsAvailable, "GdiPlusFont(""Arial"", 14, Regular, Point, collection).IsAvailable"
         End If
         Expect.Done
     End Sub

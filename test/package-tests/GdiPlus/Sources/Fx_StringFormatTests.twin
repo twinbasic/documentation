@@ -117,7 +117,7 @@ Module Fx_StringFormatTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Bitmap(100!, 30!)
         Dim g As Graphics = Graphics(bmp)
-        Dim f As GdiPlus.Font = Font(GenericSansSerif(), 12!)
+        Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 12!)
         Dim black As SolidBrush = SolidBrush(Color(255, 0, 0, 0))
         Dim sf As StringFormat = StringFormat()
         sf.SetAlignmentFar
