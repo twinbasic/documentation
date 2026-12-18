@@ -5,7 +5,8 @@
 // encoding. vb6run.mjs is the run side of the same samples, built in VB6, and
 // shares check_run's fence reader and output comparison with check_examples.mjs.
 // Also tests the TWINSERV package cache (scripts/lib/twinserv-cache.mjs) that
-// check_examples takes a template's embedded packages from.
+// check_examples takes a template's embedded packages from, and the local tree that
+// package_tests --package-from takes in its place (scripts/lib/local-package.mjs).
 //
 // check_examples.mjs runs its probes before every run, but that needs a twinBASIC
 // install to be worth starting, so it runs only by hand. The probes need no
@@ -15,7 +16,7 @@
 // Runs with a bare `node --test test/example-batches.test.mjs`: no tree, no build.
 
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -42,6 +43,7 @@ import { waitRecordLines } from "../scripts/lib/tb-wait-record.mjs";
 import { watchCompiles } from "../scripts/lib/tb-wire.mjs";
 import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
+import { embeddedFolders, settingsVersion, stageLocalPackage } from "../scripts/lib/local-package.mjs";
 import {
   cachePaths,
   ensurePackage,
@@ -569,5 +571,89 @@ test("a cached package's tree is checked against its manifest, and unpacked or d
     await assert.rejects(ensurePackage(p, o), /cannot download Sample \(AB-12_1\.0\.0\.0\) from TWINSERV: HTTP 500/);
   } finally {
     rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+// package_tests --package-from (scripts/lib/local-package.mjs): a package's tree from a local
+// checkout, in place of the TWINSERV cache's.
+test("a local package tree is staged as the cache holds one", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "local-package-test-"));
+  try {
+    const settings = {
+      "project.id": "{AB-12}",
+      "project.name": "Sample",
+      "project.versionMajor": 1,
+      "project.versionMinor": 2,
+      "project.versionRevision": 3,
+      "project.versionBuild": 0,
+      "project.references": [
+        { name: "Nested", path32: "/Packages/Nested" },
+        { name: "stdole", path32: "C:\\Windows\\SysWow64\\stdole2.tlb" },
+      ],
+    };
+    assert.equal(settingsVersion(settings), "1.2.3.0");
+    assert.deepEqual([...embeddedFolders(settings)], ["Nested"]);
+
+    // An exported tree: the IDE's export of VBA and its Build/ output are left out, a package
+    // the Settings embeds is kept.
+    const src = path.join(root, "Sample");
+    const put = (rel, text) => {
+      const f = path.join(src, ...rel.split("/"));
+      mkdirSync(path.dirname(f), { recursive: true });
+      writeFileSync(f, text);
+    };
+    put("Settings", JSON.stringify(settings));
+    put("Sources/Sample.twin", "Module Sample\r\nEnd Module\r\n");
+    put("Packages/VBA/Settings", "{}");
+    put("Packages/Nested/Settings", "{}");
+    put("Build/Sample.twinpack", "x");
+    const work = path.join(root, "work");
+    const got = stageLocalPackage(src, { id: "{ab-12}", name: "Sample", work });
+    assert.equal(got.version, "1.2.3.0");
+    assert.deepEqual(Object.keys(treeFiles(got.tree)).sort(), [
+      "Packages/Nested/Settings",
+      "Settings",
+      "Sources/Sample.twin",
+    ]);
+
+    // Another package's tree is refused, by its project id.
+    assert.throws(
+      () => stageLocalPackage(src, { id: "{CD-34}", name: "Other", work }),
+      /is the project \{AB-12\} \(Sample\), not Other, \{CD-34\}/,
+    );
+    assert.ok(!existsSync(work), "a refused source leaves no work folder");
+    // A folder that is no package, a file that is no project, and a path that is not there.
+    assert.throws(
+      () => stageLocalPackage(path.join(src, "Sources"), { id: "{AB-12}", name: "Sample", work }),
+      /holds no Settings file/,
+    );
+    assert.throws(
+      () => stageLocalPackage(path.join(src, "Settings"), { id: "{AB-12}", name: "Sample", work }),
+      /neither a folder nor a \.twinproj or \.twinpack/,
+    );
+    assert.throws(
+      () => stageLocalPackage(path.join(root, "nothing"), { id: "{AB-12}", name: "Sample", work }),
+      /does not exist/,
+    );
+
+    // A .twinproj is unpacked first, then staged as a folder is.
+    const proj = path.join(root, "Sample.twinproj");
+    writeFileSync(proj, "packed");
+    const unpack = (from, to) => {
+      assert.equal(from, proj);
+      cpSync(src, to, { recursive: true });
+    };
+    const fromProj = stageLocalPackage(proj, { id: "{AB-12}", name: "Sample", work, unpack });
+    assert.ok(existsSync(path.join(fromProj.tree, "Sources", "Sample.twin")));
+    assert.ok(!existsSync(path.join(fromProj.tree, "Packages", "VBA")));
+    const broken = () => {
+      throw new Error("not a project");
+    };
+    assert.throws(
+      () => stageLocalPackage(proj, { id: "{AB-12}", name: "Sample", work, unpack: broken }),
+      /cannot unpack .*Sample\.twinproj: not a project/,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

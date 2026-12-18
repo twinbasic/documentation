@@ -13,6 +13,8 @@
 //       --timeout <secs>  how long one case may take (default 60)
 //       --hang-timeout <secs>  how long a case expect.json says never returns is given (default 20)
 //       --update          write expect.json from this run, for the architectures run
+//       --package-from <path>  embed the one package named from a local tree instead of
+//                         TWINSERV's: an exported package folder, or a .twinproj or .twinpack
 //       --ide <path>      as tbrun's
 //       --json            one JSON object instead of text
 //
@@ -24,7 +26,8 @@
 //
 // For each package and architecture the project is staged with the package embedded (from
 // %LOCALAPPDATA%\tb-twinserv, the TWINSERV package cache of scripts/lib/twinserv-cache.mjs that
-// check_examples shares, downloaded from TWINSERV when it is not there) and run with `tbrun
+// check_examples shares, downloaded from TWINSERV when it is not there; or, with --package-from,
+// from a local tree, scripts/lib/local-package.mjs) and run with `tbrun
 // --tests`. A case that does not return stops the IDE's compiler, so a case expect.json marks
 // as never returning is run alone, and a case that unexpectedly does not return is judged, and
 // the cases after it are run again in a new IDE.
@@ -98,6 +101,7 @@ import {
   runExeText,
 } from "./lib/package-test-cases.mjs";
 import { HarnessError, packageTimeoutArgs, readHarness } from "./lib/harness-settings.mjs";
+import { stageLocalPackage } from "./lib/local-package.mjs";
 import { cachePaths, ensurePackages, treeComplete, twinservCacheDir } from "./lib/twinserv-cache.mjs";
 
 const ROOT = path.join(REPO_ROOT, "test", "package-tests");
@@ -105,7 +109,7 @@ const TEMPLATES = path.join(REPO_ROOT, "test", "example-projects");
 const TBRUN = path.join(REPO_ROOT, "scripts", "tbrun.mjs");
 const WORK = path.join(tmpdir(), "tb-package-tests");
 
-const USAGE = `usage: node scripts/package_tests.mjs (<Package> ... | --all-packages) [--arch win32|win64|both] [--timeout S] [--hang-timeout S] [--update] [--ide <path>] [--json] [-h, --help]
+const USAGE = `usage: node scripts/package_tests.mjs (<Package> ... | --all-packages) [--arch win32|win64|both] [--timeout S] [--hang-timeout S] [--update] [--package-from <path>] [--ide <path>] [--json] [-h, --help]
 
 Runs package test projects under test/package-tests/ with tbrun --tests, each
 with its package embedded, and judges every case against the package's
@@ -118,6 +122,10 @@ and passes) or changed. Name one or more packages (in any case), or pass
   --timeout <secs>        how long one case may take (default 60)
   --hang-timeout <secs>   how long a case that never returns is given (default 20)
   --update                write expect.json from this run, for the architectures run
+  --package-from <path>   embed the one package named from a local tree instead of
+                          the TWINSERV copy of the version its section documents:
+                          the package's exported folder (beside its .twinproj),
+                          or a .twinproj or .twinpack file; not with --update
   --ide <path>            as tbrun's
   --json                  emit one JSON object instead of text
   -h, --help              print this text and exit
@@ -126,7 +134,8 @@ Exit codes:
   0  every case did what expect.json says
   1  a case was fixed or changed
   2  a refused command line (no package named and no --all-packages, a package
-     with no test project), or the harness failed`;
+     with no test project, --package-from that is not the package named), or the
+     harness failed`;
 
 const { values, positionals } = withUsageError(
   () =>
@@ -137,6 +146,7 @@ const { values, positionals } = withUsageError(
         "hang-timeout": { type: "string" },
         update: { type: "boolean", default: false },
         "all-packages": { type: "boolean", default: false },
+        "package-from": { type: "string" },
         ide: { type: "string" },
         json: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
@@ -189,11 +199,33 @@ const packages = values.allPackages
   : [...new Set(positionals.map((p) => byLower.get(p.toLowerCase())))];
 if (!packages.length) die(2, "test/package-tests/ holds no test project");
 const skipped = values.allPackages ? known.filter((p) => ALL_PACKAGES_SKIP.has(p)) : [];
+if (values.packageFrom !== undefined) {
+  if (packages.length !== 1 || values.allPackages) die(2, `--package-from takes exactly one package named\n${USAGE}`);
+  // expect.json records the version the section documents; a local build is not that version.
+  if (values.update) die(2, `--package-from and --update together: expect.json is for the published version\n${USAGE}`);
+}
 
 const say = (s) => {
   if (!values.json) console.log(s);
 };
 if (skipped.length) say(`left out of --all-packages: ${skipped.join(", ")} (name it to run it)`);
+
+// --package-from: the one package named, staged from the local tree, by its reference's key.
+const local = new Map();
+if (values.packageFrom !== undefined) {
+  const [pkg] = packages;
+  const ref = embeddedPackages(templateSettings(TEMPLATES, pkg)).find((p) => p.folder === pkg);
+  if (!ref) die(2, `the ${pkg} template embeds no package in Packages/${pkg}`);
+  try {
+    const work = path.join(WORK, `local-${pkg}-${process.pid}`);
+    local.set(ref.key, {
+      ...stageLocalPackage(values.packageFrom, { id: ref.id, name: pkg, work }),
+      from: values.packageFrom,
+    });
+  } catch (e) {
+    die(2, e.message);
+  }
+}
 
 for (const pkg of packages) await ensurePackage(templateSettings(TEMPLATES, pkg));
 
@@ -244,6 +276,7 @@ async function runPackage(pkg) {
   const twice = names.filter((n, i) => names.indexOf(n) !== i);
   if (twice.length) die(2, `${pkg}: two cases are named ${[...new Set(twice)].join(", ")}`);
   say(`${pkg} ${version}: ${names.length} case${names.length === 1 ? "" : "s"}`);
+  for (const l of local.values()) say(`  the package is the local tree ${l.from}, version ${l.version}`);
   const outcomes = new Map(names.map((n) => [n, {}]));
   // A package tested on one architecture only (expect.json's arches) is run on that one.
   const arches = opts.arches.filter((a) => archesOf(expect).includes(a));
@@ -348,9 +381,11 @@ function refreshRunAll(pkg, version, tests, expect) {
 
 // ---------------------------------------------------------------- staging and running
 
-// The package's trees, made complete in the TWINSERV package cache (twinserv-cache.mjs).
+// The package's trees, made complete in the TWINSERV package cache (twinserv-cache.mjs); one that
+// --package-from gives is not taken from there.
 async function ensurePackage(settings) {
-  await ensurePackages(embeddedPackages(settings), { log: (line) => say(`  ${line}`) });
+  const list = embeddedPackages(settings).filter((p) => !local.has(p.key));
+  await ensurePackages(list, { log: (line) => say(`  ${line}`) });
 }
 
 // The project staged as WORK/<label>-<arch>-<pid>, with the package embedded, and with the
@@ -363,6 +398,10 @@ function stageTree(label, pkg, arch, template, files, resources = []) {
   mkdirSync(path.join(tree, "Sources"), { recursive: true });
   writeFileSync(path.join(tree, "Settings"), `${JSON.stringify(settings, null, "\t")}\n`, "utf8");
   for (const p of embeddedPackages(settings)) {
+    if (local.has(p.key)) {
+      cpSync(local.get(p.key).tree, path.join(tree, "Packages", p.folder), { recursive: true });
+      continue;
+    }
     const { tree: from, manifest } = cachePaths(p.key);
     if (!treeComplete(from, manifest)) throw new Error(`${p.folder} is not complete in ${twinservCacheDir()}`);
     cpSync(from, path.join(tree, "Packages", p.folder), { recursive: true });

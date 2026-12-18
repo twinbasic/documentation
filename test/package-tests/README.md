@@ -136,7 +136,16 @@ package-tests.bat tbregexp                  both architectures, judged against e
 package-tests.bat tbRegExp --arch win32
 package-tests.bat tbRegExp --update         write expect.json from the run
 package-tests.bat --all-packages            every project but GdiPlus, several minutes a package
+package-tests.bat GdiPlus --package-from D:\src\GdiPlus\GdiPlus
+                                            the package from a local tree, not TWINSERV's
 ```
+
+`--package-from` takes the package's exported folder (its `Settings` and `Sources/`, as the IDE
+writes it beside the `.twinproj`) or a `.twinproj` or `.twinpack` file, for one package named,
+whose project id it must have. It lets the package's author run the cases against a build that is
+not published; the cases are judged against `expect.json` as usual, and `--update` is refused with
+it. The tree is staged by `scripts/lib/local-package.mjs`, which leaves out the default packages
+the IDE exports into its `Packages/`.
 
 `--all-packages` leaves out the packages in `ALL_PACKAGES_SKIP` (`lib/package-tests.mjs`),
 which run only when named: GdiPlus (owner), whose known defects include cases that never return.
