@@ -57,6 +57,16 @@ Module Gr_Helpers
         Return Abs(Expected - Actual) <= Tolerance
     End Function
 
+    ' The elements of an array of Single, whatever its bounds, separated by spaces.
+    Public Function Gr_Join(values() As Single) As String
+        Dim i As Long, s As String
+        For i = LBound(values) To UBound(values)
+            If i > LBound(values) Then s = s & " "
+            s = s & values(i)
+        Next
+        Return s
+    End Function
+
     ' The folder the cases write to: created when it is missing.
     Public Function Gr_Folder() As String
         Dim p As String = Environ$("TEMP") & "\tbdocs-package-tests"
