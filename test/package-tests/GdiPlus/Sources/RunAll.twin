@@ -1150,12 +1150,12 @@ Module RunAll
         Expect.EndCase "Gr_LibraryTests.GdiPlusUser_BitmapOfSinglesOrWithFormat_IsCreated", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Gr_LibraryTests.GdiPlusUser_InstanceWhileRunning_WithInvalidInput_ReportsFailure
-        Expect.EndCase "Gr_LibraryTests.GdiPlusUser_InstanceWhileRunning_WithInvalidInput_ReportsFailure", Err.Number, Err.Description
+        Gr_LibraryTests.GdiPlusUser_InstanceWhileRunning_IgnoresItsInput
+        Expect.EndCase "Gr_LibraryTests.GdiPlusUser_InstanceWhileRunning_IgnoresItsInput", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Gr_LibraryTests.GdiPlusUser_ReleasingTheLastInstance_KeepsGdiPlusRunning
-        Expect.EndCase "Gr_LibraryTests.GdiPlusUser_ReleasingTheLastInstance_KeepsGdiPlusRunning", Err.Number, Err.Description
+        Gr_LibraryTests.GdiPlusUser_ReleasingTheLastInstance_ObjectsKeepGdiPlusRunning
+        Expect.EndCase "Gr_LibraryTests.GdiPlusUser_ReleasingTheLastInstance_ObjectsKeepGdiPlusRunning", Err.Number, Err.Description
         Expect.Skip "Gr_LibraryTests.TestControlForceBilinear_Method_ReturnsOk", "it ends in a native exception in version 0.9.45.0"
         Expect.Skip "Gr_LibraryTests.TestControlNoICM_Method_ReturnsOk", "it ends in a native exception in version 0.9.45.0"
         Expect.StartCase

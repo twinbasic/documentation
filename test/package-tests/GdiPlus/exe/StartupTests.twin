@@ -1,15 +1,29 @@
 ' GdiPlusUser in a program that has not started GDI+. The IDE's process has, so in a test case run
 ' there a GDI+ object made with no GdiPlusUser works. These cases run in a built exe, in order, in
-' one process, and GDI+ stays started once a GdiPlusUser has started it. So the three that need it
-' stopped come first: one starts and stops it itself, and the last of them creates the user.
+' one process, where GDI+ runs only while a GdiPlusUser or another object of the package exists.
+
+' While it is alive, a failed call is recorded in LastResult and raises no error.
+Class Ex_IgnoringErrors
+    Private mOld As GpErrorHandlingStrategy
+
+    Private Sub Class_Initialize()
+        mOld = GdipErrorHandlingStrategy
+        GdipErrorHandlingStrategy = IgnoreErrors
+    End Sub
+
+    Private Sub Class_Terminate()
+        GdipErrorHandlingStrategy = mOld
+    End Sub
+End Class
+
 [TestFixture]
 Module StartupTests
 
     Private Declare PtrSafe Function GdiplusStartup Lib "gdiplus" (token As LongPtr, input As GdiplusStartupInput, output As GdiplusStartupOutput) As Long
     Private Declare PtrSafe Sub GdiplusShutdown Lib "gdiplus" (ByVal token As LongPtr)
 
-    ' NotificationHook fails with GenericError once GDI+ has run with its background thread, as it has
-    ' in the IDE's process. So GDI+ is started without the thread, and stopped again for the other cases.
+    ' NotificationHook fails with GenericError while GDI+ runs with its background thread, as it does
+    ' in the IDE's process. So GDI+ is started here without the thread, and stopped again.
     [TestCase]
     Public Sub ModuleFunctions_HookAndUnhook()
         Expect.Begin
@@ -69,6 +83,121 @@ Module StartupTests
         Set user = GdiPlusUser()
         Dim bmp As Bitmap = Bitmap(8!, 8!)
         Expect.AreEqual CLng(Ok), CLng(bmp.LastResult), "status of a Bitmap made after Set of a GdiPlusUser"
+        Expect.Done
+    End Sub
+
+    ' Asks GDI+ itself, as an object of the package would keep it running.
+    Private Declare PtrSafe Function GdipCreateMatrix Lib "gdiplus" (matrix As LongPtr) As Long
+    Private Declare PtrSafe Function GdipDeleteMatrix Lib "gdiplus" (ByVal matrix As LongPtr) As Long
+
+    Private Function Running() As Boolean
+        Dim native As LongPtr
+        If GdipCreateMatrix(native) <> 0 Then Return False
+        GdipDeleteMatrix native
+        Return True
+    End Function
+
+    [TestCase]
+    Public Sub LastUserReleased_StopsGdiPlus()
+        Expect.Begin
+        Expect.IsFalse Running(), "GDI+ runs before the first user of this case"
+        Dim first As GdiPlusUser = GdiPlusUser()
+        Dim second As GdiPlusUser = GdiPlusUser()
+        Set first = Nothing
+        Expect.IsTrue Running(), "GDI+ runs while one of two users is left"
+        Set second = Nothing
+        Expect.IsFalse Running(), "GDI+ runs after the last user was released"
+        Dim third As GdiPlusUser = GdiPlusUser()
+        Expect.IsTrue Running(), "GDI+ runs after it was started again"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FailedUser_IsNoObstacleToTheNext()
+        Expect.Begin
+        Dim quiet As Ex_IgnoringErrors = New Ex_IgnoringErrors
+        Dim blank As GdiplusStartupInput
+        Dim failed As GdiPlusUser = GdiPlusUser(blank)
+        Expect.AreEqual CLng(UnsupportedGdiplusVersion), CLng(failed.LastResult), "status of a user with the version 0"
+        Expect.IsFalse Running(), "GDI+ runs after a user that failed"
+        Dim good As GdiPlusUser = GdiPlusUser()
+        Expect.IsTrue Running(), "GDI+ runs after a good user"
+        Set failed = Nothing
+        Set good = Nothing
+        Expect.IsFalse Running(), "GDI+ runs after both were released"
+        Expect.Done
+    End Sub
+
+    Private Sub DrawWithTheUserDeclaredFirst()
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Bitmap(32!, 32!)
+        Dim g As Graphics = Graphics(bmp)
+        Dim line As Pen = Pen(Color(255, 255, 0, 0), 2)
+        Dim fill As LinearGradientBrush = LinearGradientBrush(GpPointF(0, 0), GpPointF(32, 32), Color(255, 255, 0, 0), Color(255, 0, 0, 255))
+        Dim tile As TextureBrush = TextureBrush(bmp)
+        Dim outline As GraphicsPath = GraphicsPath()
+        outline.AddEllipse 2, 2, 20, 20
+        Dim part As Region = Region(outline)
+        Dim turn As Matrix = Matrix()
+        Dim text As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 10)
+        Dim layout As StringFormat = StringFormat()
+        Dim attributes As ImageAttributes = ImageAttributes()
+        Dim fast As CachedBitmap = CachedBitmap(bmp, g)
+        Dim fonts As PrivateFontCollection = PrivateFontCollection()
+        Dim soft As Blur = Blur()
+        g.FillPath fill, outline
+        g.DrawString "a", text, GpPointF(1, 1), layout, fill
+    End Sub
+
+    [TestCase]
+    Public Sub UserDeclaredFirst_TheObjectsAfterItAreReleasedSafely()
+        Expect.Begin
+        DrawWithTheUserDeclaredFirst
+        Expect.IsFalse Running(), "GDI+ runs after the procedure that drew"
+        DrawWithTheUserDeclaredFirst
+        Expect.IsFalse Running(), "GDI+ runs after the procedure drew again"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ObjectThatOutlivesTheUser_StillWorks()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Bitmap(8!, 8!)
+        Set user = Nothing
+        bmp.Pixel(1, 1) = Color(255, 1, 2, 3)
+        Expect.AreEqual &HFF010203, bmp.Pixel(1, 1).argb, "a pixel set after the user was released"
+        Set bmp = Nothing
+        Expect.IsFalse Running(), "GDI+ runs after the bitmap was released"
+        Expect.Done
+    End Sub
+
+    ' The package keeps the generic families it has made, which must not keep GDI+ running.
+    [TestCase]
+    Public Sub GenericFamilies_DoNotKeepGdiPlusRunning()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim sans As FontFamily = GenericSansSerif()
+        Dim mono As FontFamily = GenericMonospace()
+        Set mono = Nothing
+        Set user = Nothing
+        Expect.IsTrue Running(), "GDI+ runs while the program holds a generic family"
+        Expect.IsTrue sans.IsAvailable, "the family works after the user was released"
+        Set sans = Nothing
+        Expect.IsFalse Running(), "GDI+ runs after the family was released"
+        Expect.Done
+    End Sub
+
+    ' Left for the end of the program to release.
+    Private keptUser As GdiPlusUser
+    Private keptBitmap As Bitmap
+
+    [TestCase]
+    Public Sub ObjectsOfAModule_TheProgramEndsWithThem()
+        Expect.Begin
+        Set keptUser = GdiPlusUser()
+        Set keptBitmap = Bitmap(8!, 8!)
+        Expect.IsTrue Running(), "GDI+ runs while a module holds a user"
         Expect.Done
     End Sub
 

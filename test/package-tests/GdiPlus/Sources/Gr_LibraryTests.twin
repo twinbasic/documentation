@@ -28,8 +28,9 @@ Module Gr_LibraryTests
         Expect.Done
     End Sub
 
+    ' The arguments are for the instance that starts GDI+. The instances after it ignore theirs.
     [TestCase]
-    Public Sub GdiPlusUser_InstanceWhileRunning_WithInvalidInput_ReportsFailure()
+    Public Sub GdiPlusUser_InstanceWhileRunning_IgnoresItsInput()
         Expect.Begin
         Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim first As GdiPlusUser = GdiPlusUser()
@@ -37,12 +38,12 @@ Module Gr_LibraryTests
         Dim bad As GdiplusStartupInput
         bad.GdiplusVersion = 99
         Dim second As GdiPlusUser = GdiPlusUser(bad)
-        Expect.AreEqual CLng(UnsupportedGdiplusVersion), CLng(second.LastResult), "LastResult of a second GdiPlusUser given GdiplusVersion 99 while the first is alive"
+        Expect.AreEqual 0, CLng(second.LastResult), "LastResult of a second GdiPlusUser given GdiplusVersion 99 while the first is alive"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub GdiPlusUser_ReleasingTheLastInstance_KeepsGdiPlusRunning()
+    Public Sub GdiPlusUser_ReleasingTheLastInstance_ObjectsKeepGdiPlusRunning()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(8, 8)
