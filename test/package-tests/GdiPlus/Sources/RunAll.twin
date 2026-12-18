@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 560 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 553 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -17,60 +17,64 @@ Module RunAll
         Expect.EndCase "Br_BrushColourTests.SolidBrush_SystemColour_IsTranslated", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.SolidBrush_RGBForm_IsOpaque
-        Expect.EndCase "Br_BrushColourTests.SolidBrush_RGBForm_IsOpaque", Err.Number, Err.Description
+        Br_BrushColourTests.ColorFromVB_IsOpaque
+        Expect.EndCase "Br_BrushColourTests.ColorFromVB_IsOpaque", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.SolidBrush_CColorTransparent_PaintsNothing
-        Expect.EndCase "Br_BrushColourTests.SolidBrush_CColorTransparent_PaintsNothing", Err.Number, Err.Description
+        Br_BrushColourTests.ColorFromVB_AnARGBValue_RaisesError5
+        Expect.EndCase "Br_BrushColourTests.ColorFromVB_AnARGBValue_RaisesError5", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.SolidBrush_RGBProperty_Let_TakesAVBColour
-        Expect.EndCase "Br_BrushColourTests.SolidBrush_RGBProperty_Let_TakesAVBColour", Err.Number, Err.Description
+        Br_BrushColourTests.SolidBrush_ColorsTransparent_PaintsNothing
+        Expect.EndCase "Br_BrushColourTests.SolidBrush_ColorsTransparent_PaintsNothing", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.SolidBrush_RGBProperty_Get_ReturnsAVBColour
-        Expect.EndCase "Br_BrushColourTests.SolidBrush_RGBProperty_Get_ReturnsAVBColour", Err.Number, Err.Description
+        Br_BrushColourTests.SolidBrush_ColorLet_FromAVBColour
+        Expect.EndCase "Br_BrushColourTests.SolidBrush_ColorLet_FromAVBColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.HatchBrush_RGBForm_VBColour_UsesThatColour
-        Expect.EndCase "Br_BrushColourTests.HatchBrush_RGBForm_VBColour_UsesThatColour", Err.Number, Err.Description
+        Br_BrushColourTests.SolidBrush_ColorGet_ToVB_ReturnsAVBColour
+        Expect.EndCase "Br_BrushColourTests.SolidBrush_ColorGet_ToVB_ReturnsAVBColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.LinearGradientBrush_RGBForm_VBColour_UsesThatColour
-        Expect.EndCase "Br_BrushColourTests.LinearGradientBrush_RGBForm_VBColour_UsesThatColour", Err.Number, Err.Description
+        Br_BrushColourTests.HatchBrush_VBColour_UsesThatColour
+        Expect.EndCase "Br_BrushColourTests.HatchBrush_VBColour_UsesThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.LinearGradientBrush_RGBForm_Points_VBColour_UsesThatColour
-        Expect.EndCase "Br_BrushColourTests.LinearGradientBrush_RGBForm_Points_VBColour_UsesThatColour", Err.Number, Err.Description
+        Br_BrushColourTests.LinearGradientBrush_VBColour_UsesThatColour
+        Expect.EndCase "Br_BrushColourTests.LinearGradientBrush_VBColour_UsesThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.LinearGradientBrush_SetLinearColors_RGBForm_VBColour_UsesThatColour
-        Expect.EndCase "Br_BrushColourTests.LinearGradientBrush_SetLinearColors_RGBForm_VBColour_UsesThatColour", Err.Number, Err.Description
+        Br_BrushColourTests.LinearGradientBrush_Points_VBColour_UsesThatColour
+        Expect.EndCase "Br_BrushColourTests.LinearGradientBrush_Points_VBColour_UsesThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.PathGradientBrush_CenterRGB_VBColour_UsesThatColour
-        Expect.EndCase "Br_BrushColourTests.PathGradientBrush_CenterRGB_VBColour_UsesThatColour", Err.Number, Err.Description
+        Br_BrushColourTests.LinearGradientBrush_SetLinearColors_VBColour_UsesThatColour
+        Expect.EndCase "Br_BrushColourTests.LinearGradientBrush_SetLinearColors_VBColour_UsesThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.Pen_RGBForm_VBColour_UsesThatColour
-        Expect.EndCase "Br_BrushColourTests.Pen_RGBForm_VBColour_UsesThatColour", Err.Number, Err.Description
+        Br_BrushColourTests.PathGradientBrush_CenterColor_VBColour_UsesThatColour
+        Expect.EndCase "Br_BrushColourTests.PathGradientBrush_CenterColor_VBColour_UsesThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.Pen_RGBForm_VBColour_DrawsThatColour
-        Expect.EndCase "Br_BrushColourTests.Pen_RGBForm_VBColour_DrawsThatColour", Err.Number, Err.Description
+        Br_BrushColourTests.Pen_VBColour_UsesThatColour
+        Expect.EndCase "Br_BrushColourTests.Pen_VBColour_UsesThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.Pen_RGBProperty_Let_TakesAVBColour
-        Expect.EndCase "Br_BrushColourTests.Pen_RGBProperty_Let_TakesAVBColour", Err.Number, Err.Description
+        Br_BrushColourTests.Pen_VBColour_DrawsThatColour
+        Expect.EndCase "Br_BrushColourTests.Pen_VBColour_DrawsThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.Pen_RGBProperty_Get_ReturnsAVBColour
-        Expect.EndCase "Br_BrushColourTests.Pen_RGBProperty_Get_ReturnsAVBColour", Err.Number, Err.Description
+        Br_BrushColourTests.Pen_ColorLet_FromAVBColour
+        Expect.EndCase "Br_BrushColourTests.Pen_ColorLet_FromAVBColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_BrushColourTests.Pen_Set_RGBForm_VBColour_UsesThatColour
-        Expect.EndCase "Br_BrushColourTests.Pen_Set_RGBForm_VBColour_UsesThatColour", Err.Number, Err.Description
+        Br_BrushColourTests.Pen_ColorGet_ToVB_ReturnsAVBColour
+        Expect.EndCase "Br_BrushColourTests.Pen_ColorGet_ToVB_ReturnsAVBColour", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_BrushColourTests.Pen_Set_VBColour_UsesThatColour
+        Expect.EndCase "Br_BrushColourTests.Pen_Set_VBColour_UsesThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_BrushTests.LastResult_StaysUntilClearResult
@@ -104,7 +108,10 @@ Module RunAll
         Br_BrushTests.SolidBrush_Clone_IsIndependent
         Expect.EndCase "Br_BrushTests.SolidBrush_Clone_IsIndependent", Err.Number, Err.Description
         Expect.Skip "Br_BrushTests.HatchBrush_Function_ColorForm_Returns", "it ends in a native exception in version 0.9.45.0"
-        Expect.Skip "Br_BrushTests.HatchBrush_Function_RGBForm_Returns", "it ends in a native exception in version 0.9.45.0"
+        Expect.StartCase
+        Err.Clear
+        Br_BrushTests.HatchBrush_Function_VBColours_Returns
+        Expect.EndCase "Br_BrushTests.HatchBrush_Function_VBColours_Returns", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_BrushTests.HatchBrush_New_PaintsTheTile
@@ -209,12 +216,8 @@ Module RunAll
         Expect.EndCase "Br_GradientBrushTests.Linear_LinearColors_ReturnsStartThenEnd", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Br_GradientBrushTests.Linear_LinearRGBs_HasTwoElements
-        Expect.EndCase "Br_GradientBrushTests.Linear_LinearRGBs_HasTwoElements", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Br_GradientBrushTests.Linear_LinearRGBs_AreCompleteARGBValues
-        Expect.EndCase "Br_GradientBrushTests.Linear_LinearRGBs_AreCompleteARGBValues", Err.Number, Err.Description
+        Br_GradientBrushTests.Linear_LinearColors_KeepTheAlpha
+        Expect.EndCase "Br_GradientBrushTests.Linear_LinearColors_KeepTheAlpha", Err.Number, Err.Description
         Expect.Skip "Br_GradientBrushTests.Linear_SetBlend_TwoArrays_Returns", "it ends in a native exception in version 0.9.45.0"
         Expect.StartCase
         Err.Clear
@@ -950,8 +953,8 @@ Module RunAll
         Expect.EndCase "Gr_GraphicsTests.Clear_RGBFunction_FillsThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Gr_GraphicsTests.Clear_CColorTransparent_KeepsAlpha
-        Expect.EndCase "Gr_GraphicsTests.Clear_CColorTransparent_KeepsAlpha", Err.Number, Err.Description
+        Gr_GraphicsTests.Clear_ColorsTransparent_KeepsAlpha
+        Expect.EndCase "Gr_GraphicsTests.Clear_ColorsTransparent_KeepsAlpha", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_GraphicsTests.Clear_ColorForm_FillsExactColour
@@ -1198,20 +1201,24 @@ Module RunAll
         Expect.EndCase "Gr_MatrixTests.GetTransform_OnGraphics_ThroughTheInterface_CopiesTheTransformation", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Gr_VBGraphicsTests.Line_ARGBColour_Draws
-        Expect.EndCase "Gr_VBGraphicsTests.Line_ARGBColour_Draws", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
         Gr_VBGraphicsTests.Line_VBColourRed_DrawsRed
         Expect.EndCase "Gr_VBGraphicsTests.Line_VBColourRed_DrawsRed", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Gr_VBGraphicsTests.Line_VBColourWithoutTransparentAlpha_DrawsThatColour
-        Expect.EndCase "Gr_VBGraphicsTests.Line_VBColourWithoutTransparentAlpha_DrawsThatColour", Err.Number, Err.Description
+        Gr_VBGraphicsTests.Line_RGBFunction_DrawsThatColour
+        Expect.EndCase "Gr_VBGraphicsTests.Line_RGBFunction_DrawsThatColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Gr_VBGraphicsTests.Line_AlphaZeroColour_IsInvisibleWithTransparentAlpha
-        Expect.EndCase "Gr_VBGraphicsTests.Line_AlphaZeroColour_IsInvisibleWithTransparentAlpha", Err.Number, Err.Description
+        Gr_VBGraphicsTests.Line_HexColour_IsAVBColour
+        Expect.EndCase "Gr_VBGraphicsTests.Line_HexColour_IsAVBColour", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Line_SystemColour_IsTranslated
+        Expect.EndCase "Gr_VBGraphicsTests.Line_SystemColour_IsTranslated", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_VBGraphicsTests.Line_ARGBColour_RaisesError5
+        Expect.EndCase "Gr_VBGraphicsTests.Line_ARGBColour_RaisesError5", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_VBGraphicsTests.DrawWidth_BeforeFirstDraw_ReadsOne
@@ -1258,12 +1265,12 @@ Module RunAll
         Expect.EndCase "Im_AttributeTests.ColorKey_ColorFormKeysOutTheColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Im_AttributeTests.ColorKey_LongFormTakesAVbColour
-        Expect.EndCase "Im_AttributeTests.ColorKey_LongFormTakesAVbColour", Err.Number, Err.Description
+        Im_AttributeTests.ColorKey_FromAVBColour
+        Expect.EndCase "Im_AttributeTests.ColorKey_FromAVBColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Im_AttributeTests.ColorKey_LongFormTakesRrggbbAsDocumented
-        Expect.EndCase "Im_AttributeTests.ColorKey_LongFormTakesRrggbbAsDocumented", Err.Number, Err.Description
+        Im_AttributeTests.ColorKey_FromAnARGBValue
+        Expect.EndCase "Im_AttributeTests.ColorKey_FromAnARGBValue", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Im_BitmapTests.New_TwoIntegerArgumentsMakeABitmap
@@ -1484,58 +1491,6 @@ Module RunAll
 #End If
         Expect.StartCase
         Err.Clear
-        Ty_CColorTests.Members_HaveTheCssValues
-        Expect.EndCase "Ty_CColorTests.Members_HaveTheCssValues", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.DarkSeaGreen_HasTheCssValue
-        Expect.EndCase "Ty_CColorTests.DarkSeaGreen_HasTheCssValue", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.Members_CanBeWrittenWithoutTheEnumerationName
-        Expect.EndCase "Ty_CColorTests.Members_CanBeWrittenWithoutTheEnumerationName", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.Color_KeepsAllFourBytesOfAMember
-        Expect.EndCase "Ty_CColorTests.Color_KeepsAllFourBytesOfAMember", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.SolidBrush_TransparentMemberDrawsNothing
-        Expect.EndCase "Ty_CColorTests.SolidBrush_TransparentMemberDrawsNothing", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.SolidBrush_ColorOfTransparentMemberDrawsNothing
-        Expect.EndCase "Ty_CColorTests.SolidBrush_ColorOfTransparentMemberDrawsNothing", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.SolidBrush_OpaqueMemberHasItsColour
-        Expect.EndCase "Ty_CColorTests.SolidBrush_OpaqueMemberHasItsColour", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.Pen_TransparentMemberDrawsNothing
-        Expect.EndCase "Ty_CColorTests.Pen_TransparentMemberDrawsNothing", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.Pen_ColorOfTransparentMemberDrawsNothing
-        Expect.EndCase "Ty_CColorTests.Pen_ColorOfTransparentMemberDrawsNothing", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.Clear_TransparentMemberClearsToTransparent
-        Expect.EndCase "Ty_CColorTests.Clear_TransparentMemberClearsToTransparent", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.Clear_ColorOfTransparentMemberClearsToTransparent
-        Expect.EndCase "Ty_CColorTests.Clear_ColorOfTransparentMemberClearsToTransparent", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.Clear_OpaqueMemberHasItsColour
-        Expect.EndCase "Ty_CColorTests.Clear_OpaqueMemberHasItsColour", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_CColorTests.Members_AreNotVisualBasicColours
-        Expect.EndCase "Ty_CColorTests.Members_AreNotVisualBasicColours", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
         Ty_ColorTests.Color_HoldsOneLongField
         Expect.EndCase "Ty_ColorTests.Color_HoldsOneLongField", Err.Number, Err.Description
         Expect.StartCase
@@ -1572,56 +1527,36 @@ Module RunAll
         Expect.EndCase "Ty_ColorTests.IsTransparent_IsTrueOnlyForTheExactValue", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_ColorTests.RGB_And_BGR_ReturnTheTwoLayouts
-        Expect.EndCase "Ty_ColorTests.RGB_And_BGR_ReturnTheTwoLayouts", Err.Number, Err.Description
+        Ty_ColorTests.ToVB_ReturnsTheVBLayout
+        Expect.EndCase "Ty_ColorTests.ToVB_ReturnsTheVBLayout", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_ColorTests.BGR_SetterTakesAColorrefAndMakesTheColourOpaque
-        Expect.EndCase "Ty_ColorTests.BGR_SetterTakesAColorrefAndMakesTheColourOpaque", Err.Number, Err.Description
+        Ty_ColorTests.ColorFromVB_ReadsAVBColourAndMakesItOpaque
+        Expect.EndCase "Ty_ColorTests.ColorFromVB_ReadsAVBColourAndMakesItOpaque", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_ColorTests.BGR_SystemColourIsNotTranslated
-        Expect.EndCase "Ty_ColorTests.BGR_SystemColourIsNotTranslated", Err.Number, Err.Description
+        Ty_ColorTests.ColorFromVB_SystemColourIsTranslated
+        Expect.EndCase "Ty_ColorTests.ColorFromVB_SystemColourIsTranslated", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_ColorTests.BGR_AfterOleTranslateColorGivesTheSystemColour
-        Expect.EndCase "Ty_ColorTests.BGR_AfterOleTranslateColorGivesTheSystemColour", Err.Number, Err.Description
+        Ty_ColorTests.ColorFromVB_And_ToVB_GoBothWays
+        Expect.EndCase "Ty_ColorTests.ColorFromVB_And_ToVB_GoBothWays", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_ColorTests.SolidBrush_LongIsAColorref
-        Expect.EndCase "Ty_ColorTests.SolidBrush_LongIsAColorref", Err.Number, Err.Description
+        Ty_ColorTests.SolidBrush_ColorFromVB_DrawsTheVBColour
+        Expect.EndCase "Ty_ColorTests.SolidBrush_ColorFromVB_DrawsTheVBColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_ColorTests.Pen_LongIsAColorref
-        Expect.EndCase "Ty_ColorTests.Pen_LongIsAColorref", Err.Number, Err.Description
+        Ty_ColorTests.Pen_ColorFromVB_DrawsTheVBColour
+        Expect.EndCase "Ty_ColorTests.Pen_ColorFromVB_DrawsTheVBColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_ColorTests.Clear_LongIsAColorref
-        Expect.EndCase "Ty_ColorTests.Clear_LongIsAColorref", Err.Number, Err.Description
+        Ty_ColorTests.Clear_ColorFromVB_ClearsToTheVBColour
+        Expect.EndCase "Ty_ColorTests.Clear_ColorFromVB_ClearsToTheVBColour", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Ty_ColorTests.SolidBrush_LongIsOpaque
-        Expect.EndCase "Ty_ColorTests.SolidBrush_LongIsOpaque", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_ColorTests.SolidBrush_ColorWithBgrSetDrawsTheVisualBasicColour
-        Expect.EndCase "Ty_ColorTests.SolidBrush_ColorWithBgrSetDrawsTheVisualBasicColour", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_ColorTests.AsCOLORREF_ReturnsAColorref
-        Expect.EndCase "Ty_ColorTests.AsCOLORREF_ReturnsAColorref", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_ColorTests.FromCOLORREF_ReadsAColorref
-        Expect.EndCase "Ty_ColorTests.FromCOLORREF_ReadsAColorref", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_ColorTests.SetFromCOLORREF_ReadsAColorref
-        Expect.EndCase "Ty_ColorTests.SetFromCOLORREF_ReadsAColorref", Err.Number, Err.Description
-        Expect.StartCase
-        Err.Clear
-        Ty_ColorTests.Colorref_WorkaroundsConvertCorrectly
-        Expect.EndCase "Ty_ColorTests.Colorref_WorkaroundsConvertCorrectly", Err.Number, Err.Description
+        Ty_ColorTests.SolidBrush_ColorFromVBIsOpaque_ColorFromARGBKeepsTheAlpha
+        Expect.EndCase "Ty_ColorTests.SolidBrush_ColorFromVBIsOpaque_ColorFromARGBKeepsTheAlpha", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Ty_ColorTests.GetRGB_ReturnsTheChannelsInTheGivenType
@@ -1678,6 +1613,46 @@ Module RunAll
         Err.Clear
         Ty_ColorTests.HueToValue_FollowsTheHslAlgorithm
         Expect.EndCase "Ty_ColorTests.HueToValue_FollowsTheHslAlgorithm", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.Members_HaveTheCssValues
+        Expect.EndCase "Ty_ColorsTests.Members_HaveTheCssValues", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.DarkSeaGreen_HasTheCssValue
+        Expect.EndCase "Ty_ColorsTests.DarkSeaGreen_HasTheCssValue", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.Member_KeepsAllFourBytes
+        Expect.EndCase "Ty_ColorsTests.Member_KeepsAllFourBytes", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.SolidBrush_TransparentMemberDrawsNothing
+        Expect.EndCase "Ty_ColorsTests.SolidBrush_TransparentMemberDrawsNothing", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.SolidBrush_OpaqueMemberHasItsColour
+        Expect.EndCase "Ty_ColorsTests.SolidBrush_OpaqueMemberHasItsColour", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.Pen_TransparentMemberDrawsNothing
+        Expect.EndCase "Ty_ColorsTests.Pen_TransparentMemberDrawsNothing", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.Clear_TransparentMemberClearsToTransparent
+        Expect.EndCase "Ty_ColorsTests.Clear_TransparentMemberClearsToTransparent", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.Clear_OpaqueMemberHasItsColour
+        Expect.EndCase "Ty_ColorsTests.Clear_OpaqueMemberHasItsColour", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.Members_ToVB_GiveTheVBColour
+        Expect.EndCase "Ty_ColorsTests.Members_ToVB_GiveTheVBColour", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Ty_ColorsTests.ColorFromVB_OfAMembersVBColour_GivesTheMember
+        Expect.EndCase "Ty_ColorsTests.ColorFromVB_OfAMembersVBColour_GivesTheMember", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Ty_GpPointFTests.GpPointF_IsEightBytes

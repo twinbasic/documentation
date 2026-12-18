@@ -36,29 +36,19 @@ Module Br_GradientBrushTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = New LinearGradientBrush(GpPointF(0, 0), GpPointF(10, 0), Color(255, 255, 0, 0), Color(255, 0, 0, 255))
         Dim colors() As Color = brush.LinearColors
-        Expect.AreEqual "FFFF0000", Br_Hex(colors(1).argb), "colour at index 1 of LinearColors"
-        Expect.AreEqual "FF0000FF", Br_Hex(colors(2).argb), "colour at index 2 of LinearColors"
+        Expect.AreEqual "FFFF0000", Br_Hex(colors(0).argb), "colour at index 0 of LinearColors"
+        Expect.AreEqual "FF0000FF", Br_Hex(colors(1).argb), "colour at index 1 of LinearColors"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub Linear_LinearRGBs_HasTwoElements()
-        Expect.Begin
-        Dim user As GdiPlusUser = GdiPlusUser()
-        Dim brush As LinearGradientBrush = New LinearGradientBrush(GpPointF(0, 0), GpPointF(10, 0), Color(255, 255, 0, 0), Color(255, 0, 0, 255))
-        Dim values() As Long = brush.LinearRGBs
-        Expect.AreEqual 2, UBound(values) - LBound(values) + 1, "number of elements of the array LinearRGBs returns, for a start and an end colour"
-        Expect.Done
-    End Sub
-
-    [TestCase]
-    Public Sub Linear_LinearRGBs_AreCompleteARGBValues()
+    Public Sub Linear_LinearColors_KeepTheAlpha()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = New LinearGradientBrush(GpPointF(0, 0), GpPointF(10, 0), Color(128, 255, 0, 0), Color(64, 0, 0, 255))
-        Dim values() As Long = brush.LinearRGBs
-        Expect.AreEqual "80FF0000", Br_Hex(values(1)), "value at index 1 of LinearRGBs"
-        Expect.AreEqual "400000FF", Br_Hex(values(2)), "value at index 2 of LinearRGBs"
+        Dim colors() As Color = brush.LinearColors
+        Expect.AreEqual "80FF0000", Br_Hex(colors(LBound(colors)).argb), "start colour of LinearColors"
+        Expect.AreEqual "400000FF", Br_Hex(colors(LBound(colors) + 1).argb), "end colour of LinearColors"
         Expect.Done
     End Sub
 
@@ -131,7 +121,7 @@ Module Br_GradientBrushTests
         Expect.AreEqual CLng(Ok), CLng(brush.GetInterpolationColors(c2, p2)), "status of GetInterpolationColors"
         Expect.AreEqual "FF00FF00", Br_Hex(c2(2).argb), "second colour GetInterpolationColors returns"
         Dim lc() As Color = brush.LinearColors
-        Expect.AreEqual "FF000000", Br_Hex(lc(1).argb), "LinearColors start colour, which preset colours do not replace"
+        Expect.AreEqual "FF000000", Br_Hex(lc(0).argb), "LinearColors start colour, which preset colours do not replace"
         Expect.Done
     End Sub
 

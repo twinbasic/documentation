@@ -131,11 +131,11 @@ Module Br_BrushTests
     End Sub
 
     [TestCase]
-    Public Sub HatchBrush_Function_RGBForm_Returns()
+    Public Sub HatchBrush_Function_VBColours_Returns()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim brush As HatchBrush = HatchBrush(HatchStyleCross, &HFF0000, &HFF)
-        Expect.IsFalse brush Is Nothing, "HatchBrush(style, Long, Long) returns a brush"
+        Dim brush As HatchBrush = HatchBrush(HatchStyleCross, ColorFromVB(&HFF0000), ColorFromVB(&HFF))
+        Expect.IsFalse brush Is Nothing, "HatchBrush(style, ColorFromVB(&HFF0000), ColorFromVB(&HFF)) returns a brush"
         Expect.Done
     End Sub
 

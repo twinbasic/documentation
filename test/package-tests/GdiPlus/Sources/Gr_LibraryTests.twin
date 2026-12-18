@@ -293,15 +293,6 @@ Module Gr_LibraryTests
     End Sub
 
     [TestCase]
-    Public Sub GdiplusStartupParams_ReservedMembers_FollowReserved0()
-        Expect.Begin
-        Expect.AreEqual 4, CLng(GdiplusStartupReserved0), "GdiplusStartupReserved0"
-        Expect.AreEqual 5, CLng(GdiplusStartupReserved1), "GdiplusStartupReserved1, which has no value of its own"
-        Expect.AreEqual 6, CLng(GdiplusStartupReserved2), "GdiplusStartupReserved2, which has no value of its own"
-        Expect.Done
-    End Sub
-
-    [TestCase]
     Public Sub GpStatus_ImageFromMissingFile_IsInvalidParameter()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()

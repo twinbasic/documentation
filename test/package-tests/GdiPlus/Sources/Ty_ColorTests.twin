@@ -60,8 +60,8 @@ Module Ty_ColorTests
         Expect.Begin
         Expect.AreEqual "FF223344", Ty_Hex8(Color(&H22, &H33, &H44).Value), "Value of Color(&H22, &H33, &H44)"
         Expect.AreEqual "11223344", Ty_Hex8(Color(&H11, &H22, &H33, &H44).Value), "Value of Color(&H11, &H22, &H33, &H44)"
-        Expect.AreEqual "80112233", Ty_Hex8(Color(&H80112233).Value), "Value of Color(&H80112233)"
-        Expect.AreEqual "FFFF0000", Ty_Hex8(Color(CColor.Red).Value), "Value of Color(CColor.Red)"
+        Expect.AreEqual "80112233", Ty_Hex8(ColorFromARGB(&H80112233).Value), "Value of ColorFromARGB(&H80112233)"
+        Expect.AreEqual "FFFF0000", Ty_Hex8(Colors.Red.Value), "Value of Colors.Red"
         Expect.AreEqual "FF000000", Ty_Hex8(Color().Value), "Value of Color()"
         Expect.IsTrue NoColor().IsNull, "NoColor().IsNull"
         Expect.AreEqual "00000000", Ty_Hex8(NoColor().Value), "Value of NoColor()"
@@ -111,159 +111,90 @@ Module Ty_ColorTests
     [TestCase]
     Public Sub IsTransparent_IsTrueOnlyForTheExactValue()
         Expect.Begin
-        Expect.IsTrue Color(CColor.Transparent).IsTransparent, "IsTransparent of Color(CColor.Transparent)"
-        Expect.AreEqual "00FFFFFF", Ty_Hex8(Color(CColor.Transparent).Value), "Value of Color(CColor.Transparent)"
+        Expect.IsTrue Colors.Transparent.IsTransparent, "IsTransparent of Colors.Transparent"
+        Expect.AreEqual "00FFFFFF", Ty_Hex8(Colors.Transparent.Value), "Value of Colors.Transparent"
         Expect.IsFalse Color(0, 0, 0, 0).IsTransparent, "IsTransparent of Color(0, 0, 0, 0)"
         Expect.Done
     End Sub
 
-    ' ---- Windows colours
+    ' ---- VB colours: ColorFromVB and ToVB
 
+    ' A VB colour is &H00BBGGRR, as RGB() and vbRed give it; ToVB drops the alpha.
     [TestCase]
-    Public Sub RGB_And_BGR_ReturnTheTwoLayouts()
+    Public Sub ToVB_ReturnsTheVBLayout()
         Expect.Begin
         Dim c As Color = Color(&H22, &H33, &H44)
-        Expect.AreEqual "00223344", Ty_Hex8(c.RGB), "RGB of Color(&H22, &H33, &H44)"
-        Expect.AreEqual "00443322", Ty_Hex8(c.BGR), "BGR of Color(&H22, &H33, &H44)"
-        Expect.AreEqual Ty_Hex8(VBA.RGB(&H22, &H33, &H44)), Ty_Hex8(c.BGR), "BGR of Color(&H22, &H33, &H44) against VBA.RGB(&H22, &H33, &H44)"
+        Expect.AreEqual "00443322", Ty_Hex8(c.ToVB()), "ToVB of Color(&H22, &H33, &H44)"
+        Expect.AreEqual Ty_Hex8(VBA.RGB(&H22, &H33, &H44)), Ty_Hex8(c.ToVB()), "ToVB of Color(&H22, &H33, &H44) against VBA.RGB(&H22, &H33, &H44)"
+        Expect.AreEqual "00443322", Ty_Hex8(Color(&H80, &H22, &H33, &H44).ToVB()), "ToVB of Color(&H80, &H22, &H33, &H44): the alpha is dropped"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub BGR_SetterTakesAColorrefAndMakesTheColourOpaque()
+    Public Sub ColorFromVB_ReadsAVBColourAndMakesItOpaque()
         Expect.Begin
-        Dim c As Color
-        c.BGR = VBA.RGB(&H22, &H33, &H44)
-        Expect.AreEqual "FF223344", Ty_Hex8(c.Value), "Value after BGR = RGB(&H22, &H33, &H44)"
-        Dim red As Color
-        red.BGR = vbRed
-        Expect.AreEqual "FFFF0000", Ty_Hex8(red.Value), "Value after BGR = vbRed"
+        Expect.AreEqual "FF223344", Ty_Hex8(ColorFromVB(VBA.RGB(&H22, &H33, &H44)).Value), "Value of ColorFromVB(RGB(&H22, &H33, &H44))"
+        Expect.AreEqual "FFFF0000", Ty_Hex8(ColorFromVB(vbRed).Value), "Value of ColorFromVB(vbRed)"
+        Expect.AreEqual "FF000000", Ty_Hex8(ColorFromVB(vbBlack).Value), "Value of ColorFromVB(vbBlack)"
         Expect.Done
     End Sub
 
-    ' A VB system colour is not a COLORREF: BGR keeps the colour numbers, so the colour that Windows uses is not the result.
     [TestCase]
-    Public Sub BGR_SystemColourIsNotTranslated()
+    Public Sub ColorFromVB_SystemColourIsTranslated()
         Expect.Begin
-        Dim c As Color
-        c.BGR = vbButtonFace
-        Dim buttonFace As Long = GetSysColor(15)
-        Dim windows As Color
-        windows.BGR = buttonFace
-        Expect.IsTrue c.Value <> windows.Value, "BGR = vbButtonFace gives the colour Windows uses for a button face (" & Ty_Hex8(c.Value) & ")"
-        Expect.AreEqual "FF0F0000", Ty_Hex8(c.Value), "Value after BGR = vbButtonFace (&H8000000F)"
+        Dim face As Long = GetSysColor(15)
+        Dim windows As Color = Color(255, face And &HFF, (face And &HFF00&) \ &H100, (face And &HFF0000) \ &H10000)
+        Expect.AreEqual Ty_Hex8(windows.Value), Ty_Hex8(ColorFromVB(vbButtonFace).Value), "Value of ColorFromVB(vbButtonFace), the colour Windows uses for a button face"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub BGR_AfterOleTranslateColorGivesTheSystemColour()
+    Public Sub ColorFromVB_And_ToVB_GoBothWays()
         Expect.Begin
-        Dim translated As Long
-        Expect.AreEqual 0, OleTranslateColor(vbButtonFace, 0, translated), "OleTranslateColor of vbButtonFace"
-        Dim c As Color
-        c.BGR = translated
-        Dim windows As Color = Color(255, GetSysColor(15) And &HFF, (GetSysColor(15) And &HFF00&) \ &H100, (GetSysColor(15) And &HFF0000) \ &H10000)
-        Expect.AreEqual Ty_Hex8(windows.Value), Ty_Hex8(c.Value), "Value after BGR = the OleTranslateColor result of vbButtonFace"
+        Expect.AreEqual Ty_Hex8(VBA.RGB(&H12, &H34, &H56)), Ty_Hex8(ColorFromVB(VBA.RGB(&H12, &H34, &H56)).ToVB()), "ColorFromVB(RGB(&H12, &H34, &H56)).ToVB()"
         Expect.Done
     End Sub
 
-    ' A Visual Basic colour is a COLORREF, &H00BBGGRR, as RGB() and vbRed give. The methods that take a plain Long colour should read it so.
     [TestCase]
-    Public Sub SolidBrush_LongIsAColorref()
+    Public Sub SolidBrush_ColorFromVB_DrawsTheVBColour()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim px As Color = Ty_FillOver(Color(255, 255, 255), SolidBrush(VBA.RGB(&H11, &H22, &H33)))
-        Expect.AreEqual "FF112233", Ty_Hex8(px.Value), "pixel after FillRectangle with SolidBrush(RGB(&H11, &H22, &H33))"
-        Dim red As Color = Ty_FillOver(Color(255, 255, 255), SolidBrush(vbRed))
-        Expect.AreEqual "FFFF0000", Ty_Hex8(red.Value), "pixel after FillRectangle with SolidBrush(vbRed)"
+        Dim px As Color = Ty_FillOver(Color(255, 255, 255), SolidBrush(ColorFromVB(VBA.RGB(&H11, &H22, &H33))))
+        Expect.AreEqual "FF112233", Ty_Hex8(px.Value), "pixel after FillRectangle with SolidBrush(ColorFromVB(RGB(&H11, &H22, &H33)))"
+        Dim red As Color = Ty_FillOver(Color(255, 255, 255), SolidBrush(ColorFromVB(vbRed)))
+        Expect.AreEqual "FFFF0000", Ty_Hex8(red.Value), "pixel after FillRectangle with SolidBrush(ColorFromVB(vbRed))"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub Pen_LongIsAColorref()
+    Public Sub Pen_ColorFromVB_DrawsTheVBColour()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim px As Color = Ty_LineOver(Color(255, 255, 255), Pen(VBA.RGB(&H11, &H22, &H33)))
-        Expect.AreEqual "FF112233", Ty_Hex8(px.Value), "pixel on the line of Pen(RGB(&H11, &H22, &H33))"
-        Dim red As Color = Ty_LineOver(Color(255, 255, 255), Pen(vbRed))
-        Expect.AreEqual "FFFF0000", Ty_Hex8(red.Value), "pixel on the line of Pen(vbRed)"
+        Dim px As Color = Ty_LineOver(Color(255, 255, 255), Pen(ColorFromVB(VBA.RGB(&H11, &H22, &H33))))
+        Expect.AreEqual "FF112233", Ty_Hex8(px.Value), "pixel on the line of Pen(ColorFromVB(RGB(&H11, &H22, &H33)))"
+        Dim red As Color = Ty_LineOver(Color(255, 255, 255), Pen(ColorFromVB(vbRed)))
+        Expect.AreEqual "FFFF0000", Ty_Hex8(red.Value), "pixel on the line of Pen(ColorFromVB(vbRed))"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub Clear_LongIsAColorref()
+    Public Sub Clear_ColorFromVB_ClearsToTheVBColour()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Expect.AreEqual "FF112233", Ty_Hex8(Ty_ClearedWithLong(VBA.RGB(&H11, &H22, &H33)).Value), "pixel after Graphics.Clear RGB(&H11, &H22, &H33)"
-        Expect.AreEqual "FFFF0000", Ty_Hex8(Ty_ClearedWithLong(vbRed).Value), "pixel after Graphics.Clear vbRed"
+        Expect.AreEqual "FF112233", Ty_Hex8(Ty_ClearedWith(ColorFromVB(VBA.RGB(&H11, &H22, &H33))).Value), "pixel after Graphics.Clear ColorFromVB(RGB(&H11, &H22, &H33))"
+        Expect.AreEqual "FFFF0000", Ty_Hex8(Ty_ClearedWith(ColorFromVB(vbRed)).Value), "pixel after Graphics.Clear ColorFromVB(vbRed)"
         Expect.Done
     End Sub
 
-    ' A COLORREF has no alpha channel, so the colour that a Long gives is opaque.
+    ' A VB colour has no alpha channel, so ColorFromVB gives an opaque colour; ColorFromARGB keeps the alpha.
     [TestCase]
-    Public Sub SolidBrush_LongIsOpaque()
+    Public Sub SolidBrush_ColorFromVBIsOpaque_ColorFromARGBKeepsTheAlpha()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim px As Color = Ty_FillOver(Color(0, 0, 0), SolidBrush(vbBlue))
-        Expect.AreEqual "FF0000FF", Ty_Hex8(px.Value), "pixel over black after SolidBrush(vbBlue): an opaque blue"
-        Dim half As Color = Ty_FillOver(Color(0, 0, 0), New SolidBrush(Color(&H80FF0000)))
-        Expect.AreEqual "FF800000", Ty_Hex8(half.Value), "pixel over black after SolidBrush(Color(&H80FF0000)): half red"
-        Expect.Done
-    End Sub
-
-    [TestCase]
-    Public Sub SolidBrush_ColorWithBgrSetDrawsTheVisualBasicColour()
-        Expect.Begin
-        Dim user As GdiPlusUser = GdiPlusUser()
-        Dim c As Color
-        c.BGR = vbRed
-        Dim px As Color = Ty_FillOver(Color(255, 255, 255), New SolidBrush(c))
-        Expect.AreEqual "FFFF0000", Ty_Hex8(px.Value), "pixel after SolidBrush of a Color whose BGR was set to vbRed"
-        Dim viaColor As Color = Ty_FillOver(Color(255, 255, 255), New SolidBrush(Color(255, 0, 0)))
-        Expect.AreEqual "FFFF0000", Ty_Hex8(viaColor.Value), "pixel after SolidBrush(Color(255, 0, 0))"
-        Expect.Done
-    End Sub
-
-    ' ---- AsCOLORREF, FromCOLORREF, SetFromCOLORREF
-
-    [TestCase]
-    Public Sub AsCOLORREF_ReturnsAColorref()
-        Expect.Begin
-        Dim c As Color = Color(&H22, &H33, &H44)
-        Expect.AreEqual "00443322", Ty_Hex8(c.AsCOLORREF()), "AsCOLORREF of Color(&H22, &H33, &H44) (a COLORREF is &H00BBGGRR)"
-        Expect.AreEqual Ty_Hex8(VBA.RGB(&H22, &H33, &H44)), Ty_Hex8(c.AsCOLORREF()), "AsCOLORREF of Color(&H22, &H33, &H44) against VBA.RGB(&H22, &H33, &H44)"
-        Expect.Done
-    End Sub
-
-    [TestCase]
-    Public Sub FromCOLORREF_ReadsAColorref()
-        Expect.Begin
-        Expect.AreEqual "FF223344", Ty_Hex8(FromCOLORREF(VBA.RGB(&H22, &H33, &H44)).Value), "Value of FromCOLORREF(RGB(&H22, &H33, &H44))"
-        Expect.AreEqual "FFFF0000", Ty_Hex8(FromCOLORREF(vbRed).Value), "Value of FromCOLORREF(vbRed)"
-        Expect.Done
-    End Sub
-
-    [TestCase]
-    Public Sub SetFromCOLORREF_ReadsAColorref()
-        Expect.Begin
-        Dim c As Color
-        c.SetFromCOLORREF VBA.RGB(&H22, &H33, &H44)
-        Expect.AreEqual "FF223344", Ty_Hex8(c.Value), "Value after SetFromCOLORREF RGB(&H22, &H33, &H44)"
-        Dim red As Color
-        red.SetFromCOLORREF vbRed
-        Expect.AreEqual "FFFF0000", Ty_Hex8(red.Value), "Value after SetFromCOLORREF vbRed"
-        Expect.Done
-    End Sub
-
-    [TestCase]
-    Public Sub Colorref_WorkaroundsConvertCorrectly()
-        Expect.Begin
-        Dim viaBgr As Color
-        viaBgr.BGR = VBA.RGB(&H22, &H33, &H44)
-        Expect.AreEqual "FF223344", Ty_Hex8(viaBgr.Value), "Value after BGR = RGB(&H22, &H33, &H44)"
-        Dim cr As Long = &H443322
-        Dim byHand As Color = Color(255, cr And &HFF, (cr And &HFF00&) \ &H100, (cr And &HFF0000) \ &H10000)
-        Expect.AreEqual "FF223344", Ty_Hex8(byHand.Value), "Value of the hand-written conversion of the COLORREF &H443322"
+        Dim px As Color = Ty_FillOver(Color(0, 0, 0), SolidBrush(ColorFromVB(vbBlue)))
+        Expect.AreEqual "FF0000FF", Ty_Hex8(px.Value), "pixel over black after SolidBrush(ColorFromVB(vbBlue)): an opaque blue"
+        Dim half As Color = Ty_FillOver(Color(0, 0, 0), New SolidBrush(ColorFromARGB(&H80FF0000)))
+        Expect.AreEqual "FF800000", Ty_Hex8(half.Value), "pixel over black after SolidBrush(ColorFromARGB(&H80FF0000)): half red"
         Expect.Done
     End Sub
 

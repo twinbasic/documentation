@@ -157,14 +157,14 @@ Module Im_TypeTests
     [TestCase]
     Public Sub ColorPalette_FunctionCopiesTheColours()
         Expect.Begin
-        Dim colours(0 To 1) As Long
-        colours(0) = &HFF000000
-        colours(1) = &HFFFFFFFF
+        Dim colours(0 To 1) As Color
+        colours(0) = ColorFromARGB(&HFF000000)
+        colours(1) = ColorFromARGB(&HFFFFFFFF)
         Dim made As ColorPalette = ColorPalette(PaletteFlagsGrayScale, colours)
         Expect.AreEqual 2, made.count, "count of ColorPalette(PaletteFlagsGrayScale, colours) for two colours"
         Expect.AreEqual CLng(PaletteFlagsGrayScale), CLng(made.flags), "flags of ColorPalette(PaletteFlagsGrayScale, colours)"
-        Expect.AreEqual &HFF000000, made.entries(0), "entries(0) of ColorPalette(PaletteFlagsGrayScale, colours)"
-        Expect.AreEqual &HFFFFFFFF, made.entries(1), "entries(1) of ColorPalette(PaletteFlagsGrayScale, colours)"
+        Expect.AreEqual &HFF000000, made.entries(0).Value, "entries(0) of ColorPalette(PaletteFlagsGrayScale, colours)"
+        Expect.AreEqual &HFFFFFFFF, made.entries(1).Value, "entries(1) of ColorPalette(PaletteFlagsGrayScale, colours)"
         Expect.Done
     End Sub
 
@@ -174,10 +174,10 @@ Module Im_TypeTests
         Dim pal As ColorPalette
         pal.flags = PaletteFlagsGrayScale
         pal.count = 2
-        pal.entries(0) = &HFF000000
-        pal.entries(1) = &HFFFFFFFF
+        pal.entries(0) = ColorFromARGB(&HFF000000)
+        pal.entries(1) = ColorFromARGB(&HFFFFFFFF)
         Expect.AreEqual 2, pal.count, "count of a palette filled in by hand"
-        Expect.AreEqual &HFFFFFFFF, pal.entries(1), "entries(1) of a palette filled in by hand"
+        Expect.AreEqual &HFFFFFFFF, pal.entries(1).Value, "entries(1) of a palette filled in by hand"
         Expect.Done
     End Sub
 
@@ -186,16 +186,16 @@ Module Im_TypeTests
     [TestCase]
     Public Sub ColorMask_AlphaShiftOfTheMaskedValueIsMinusOne()
         Expect.Begin
-        Dim argb As Long = CColor.Orange
+        Dim argb As Long = Colors.Orange.Value
         Expect.AreEqual &HFF000000, AlphaMask, "AlphaMask"
         Expect.AreEqual &HFF0000, RedMask, "RedMask"
         Expect.AreEqual &HFF00&, GreenMask, "GreenMask"
         Expect.AreEqual &HFF&, BlueMask, "BlueMask"
-        Expect.AreEqual 255, (argb And RedMask) >> RedShift, "the red of CColor.Orange through RedMask and RedShift"
-        Expect.AreEqual 165, (argb And GreenMask) >> GreenShift, "the green of CColor.Orange through GreenMask and GreenShift"
-        Expect.AreEqual -1, (argb And AlphaMask) >> AlphaShift, "the alpha of CColor.Orange through AlphaMask and AlphaShift (the sign bit is copied)"
-        Expect.AreEqual 255, ((argb And AlphaMask) >> AlphaShift) And &HFF, "the alpha of CColor.Orange through AlphaMask, AlphaShift and &HFF"
-        Expect.AreEqual 255, Color(argb).Alpha, "Alpha of Color(CColor.Orange)"
+        Expect.AreEqual 255, (argb And RedMask) >> RedShift, "the red of Colors.Orange through RedMask and RedShift"
+        Expect.AreEqual 165, (argb And GreenMask) >> GreenShift, "the green of Colors.Orange through GreenMask and GreenShift"
+        Expect.AreEqual -1, (argb And AlphaMask) >> AlphaShift, "the alpha of Colors.Orange through AlphaMask and AlphaShift (the sign bit is copied)"
+        Expect.AreEqual 255, ((argb And AlphaMask) >> AlphaShift) And &HFF, "the alpha of Colors.Orange through AlphaMask, AlphaShift and &HFF"
+        Expect.AreEqual 255, ColorFromARGB(argb).Alpha, "Alpha of ColorFromARGB(Colors.Orange.Value)"
         Expect.Done
     End Sub
 

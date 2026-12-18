@@ -50,4 +50,26 @@ Module Gr_CompileTests
         g.DrawDriverString("Hi", f, brush, GpPointF(5, 5), options, noMatrix) ' CASE GrDriverStringBrushVariableCompiles: none
     End Sub
 
+    ' A named colour is written with its module's name, so the names stay out of the global namespace.
+    Public Sub Gr_ColorsMember()
+        Dim c As Color = Colors.Orange ' CASE ColorsMemberCompiles: none
+    End Sub
+
+    Public Sub Gr_BareColourName()
+        Dim c As Color = Orange ' CASE BareColourNameIsNotRecognised: TB5079
+    End Sub
+
+    ' A colour is never a bare number: a VB colour goes through ColorFromVB, an ARGB value through ColorFromARGB.
+    Public Sub Gr_ColorOfOneNumber()
+        Dim c As Color = Color(vbRed) ' CASE ColorOfOneNumberDoesNotCompile: error
+    End Sub
+
+    Public Sub Gr_SolidBrushOfANumber()
+        Dim brush As SolidBrush = SolidBrush(vbRed) ' CASE SolidBrushOfANumberDoesNotCompile: error
+    End Sub
+
+    Public Sub Gr_PenOfANumber()
+        Dim p As Pen = Pen(vbRed) ' CASE PenOfANumberDoesNotCompile: error
+    End Sub
+
 End Module

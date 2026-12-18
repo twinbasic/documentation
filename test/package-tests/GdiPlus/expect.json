@@ -13,45 +13,6 @@
     "Br_BrushColourTests.SolidBrush_SystemColour_IsTranslated": {
       "fails": "1 of 1 checks failed: pixel painted by SolidBrush(vbButtonFace), the button face colour: expected \"FFF0F0F0\", got \"FF00000F\""
     },
-    "Br_BrushColourTests.SolidBrush_CColorTransparent_PaintsNothing": {
-      "fails": "1 of 2 checks failed: pixel of a blue bitmap after filling it with SolidBrush(CColor.Transparent): expected \"FF0000FF\", got \"FFFFFFFF\""
-    },
-    "Br_BrushColourTests.SolidBrush_RGBProperty_Let_TakesAVBColour": {
-      "fails": "1 of 1 checks failed: Color of a SolidBrush after RGB = vbRed: expected \"FFFF0000\", got \"FF0000FF\""
-    },
-    "Br_BrushColourTests.SolidBrush_RGBProperty_Get_ReturnsAVBColour": {
-      "fails": "1 of 1 checks failed: RGB of a SolidBrush whose Color is opaque red, as a VB colour: expected 255, got 16711680"
-    },
-    "Br_BrushColourTests.HatchBrush_RGBForm_VBColour_UsesThatColour": {
-      "fails": "2 of 2 checks failed: ForegroundColor of HatchBrush(HatchStyleCross, vbRed, vbBlue): expected \"FFFF0000\", got \"FF0000FF\"; BackgroundColor of HatchBrush(HatchStyleCross, vbRed, vbBlue): expected \"FF0000FF\", got \"FFFF0000\""
-    },
-    "Br_BrushColourTests.LinearGradientBrush_RGBForm_VBColour_UsesThatColour": {
-      "fails": "2 of 2 checks failed: start colour of a gradient made with vbRed, vbBlue: expected \"FFFF0000\", got \"FF0000FF\"; end colour of a gradient made with vbRed, vbBlue: expected \"FF0000FF\", got \"FFFF0000\""
-    },
-    "Br_BrushColourTests.LinearGradientBrush_RGBForm_Points_VBColour_UsesThatColour": {
-      "fails": "2 of 2 checks failed: start colour of a two-point gradient made with vbRed, vbBlue: expected \"FFFF0000\", got \"FF0000FF\"; end colour of a two-point gradient made with vbRed, vbBlue: expected \"FF0000FF\", got \"FFFF0000\""
-    },
-    "Br_BrushColourTests.LinearGradientBrush_SetLinearColors_RGBForm_VBColour_UsesThatColour": {
-      "fails": "2 of 2 checks failed: start colour after SetLinearColors vbRed, vbBlue: expected \"FFFF0000\", got \"FF0000FF\"; end colour after SetLinearColors vbRed, vbBlue: expected \"FF0000FF\", got \"FFFF0000\""
-    },
-    "Br_BrushColourTests.PathGradientBrush_CenterRGB_VBColour_UsesThatColour": {
-      "fails": "1 of 1 checks failed: CenterColor after CenterRGB = vbRed: expected \"FFFF0000\", got \"FF0000FF\""
-    },
-    "Br_BrushColourTests.Pen_RGBForm_VBColour_UsesThatColour": {
-      "fails": "2 of 2 checks failed: Color of Pen(vbRed, 2): expected \"FFFF0000\", got \"FF0000FF\"; Color of Pen(RGB(0, 0, 255)): expected \"FF0000FF\", got \"FFFF0000\""
-    },
-    "Br_BrushColourTests.Pen_RGBForm_VBColour_DrawsThatColour": {
-      "fails": "1 of 1 checks failed: pixel on a line drawn with Pen(vbRed, 2): expected \"FFFF0000\", got \"FF0000FF\""
-    },
-    "Br_BrushColourTests.Pen_RGBProperty_Let_TakesAVBColour": {
-      "fails": "1 of 1 checks failed: Color of a Pen after RGB = vbRed: expected \"FFFF0000\", got \"FF0000FF\""
-    },
-    "Br_BrushColourTests.Pen_RGBProperty_Get_ReturnsAVBColour": {
-      "fails": "1 of 1 checks failed: RGB of a Pen whose Color is opaque red, as a VB colour: expected 255, got 16711680"
-    },
-    "Br_BrushColourTests.Pen_Set_RGBForm_VBColour_UsesThatColour": {
-      "fails": "1 of 2 checks failed: Color of a Pen after Set vbRed, 3: expected \"FFFF0000\", got \"FF0000FF\""
-    },
     "Br_BrushTests.Clone_AfterEarlierFailure_ReturnsTheCopy": {
       "fails": "1 of 1 checks failed: Clone of a brush that recorded an earlier failure returns a copy: expected False, got True"
     },
@@ -62,9 +23,6 @@
       "fails": "(runtime error -353703420: Assertion FAILED)"
     },
     "Br_BrushTests.HatchBrush_Function_ColorForm_Returns": {
-      "fails": "(runtime error -2147467259: NATIVE EXCEPTION: STACK_OVERFLOW)"
-    },
-    "Br_BrushTests.HatchBrush_Function_RGBForm_Returns": {
       "fails": "(runtime error -2147467259: NATIVE EXCEPTION: STACK_OVERFLOW)"
     },
     "Br_BrushTests.TextureBrush_Transform_Get_ReturnsTheMatrix": {
@@ -99,9 +57,6 @@
     },
     "Br_GradientBrushTests.Linear_LinearColors_HasTwoElements": {
       "fails": "1 of 1 checks failed: number of elements of the array LinearColors returns, for a start and an end colour: expected 2, got 3"
-    },
-    "Br_GradientBrushTests.Linear_LinearRGBs_HasTwoElements": {
-      "fails": "1 of 1 checks failed: number of elements of the array LinearRGBs returns, for a start and an end colour: expected 2, got 3"
     },
     "Br_GradientBrushTests.Linear_SetBlend_TwoArrays_Returns": {
       "fails": "(runtime error -2147467259: NATIVE EXCEPTION: ACCESS_VIOLATION)"
@@ -372,9 +327,6 @@
     "Gr_GraphicsTests.Clear_RGBFunction_FillsThatColour": {
       "fails": "2 of 2 checks failed: pixel after Clear(RGB(255, 0, 0)): expected \"FFFF0000\", got \"FF0000FF\"; pixel after Clear(RGB(10, 20, 30)): expected \"FF0A141E\", got \"FF1E140A\""
     },
-    "Gr_GraphicsTests.Clear_CColorTransparent_KeepsAlpha": {
-      "fails": "1 of 1 checks failed: alpha of a white bitmap after Clear(CColor.Transparent): expected 0, got 255"
-    },
     "Gr_GraphicsTests.DrawImage_DestRectF_ScalesTheImage": {
       "win32": {
         "fails": "(runtime error -2147467259: NATIVE EXCEPTION: ACCESS_VIOLATION)"
@@ -468,9 +420,6 @@
     "Gr_VBGraphicsTests.Line_VBColourRed_DrawsRed": {
       "fails": "1 of 1 checks failed: pixel on a line drawn in vbRed with the default UseTransparentAlpha: expected \"FFFF0000\", got \"FFFFFFFF\""
     },
-    "Gr_VBGraphicsTests.Line_VBColourWithoutTransparentAlpha_DrawsThatColour": {
-      "fails": "2 of 2 checks failed: pixel on a line drawn in vbRed with UseTransparentAlpha False: expected \"FFFF0000\", got \"FF0000FF\"; pixel on a line drawn in RGB(10, 20, 30) with UseTransparentAlpha False: expected \"FF0A141E\", got \"FF1E140A\""
-    },
     "Gr_VBGraphicsTests.DrawWidth_BeforeFirstDraw_ReadsOne": {
       "fails": "2 of 2 checks failed: DrawWidth of a new VBGraphics: expected 1, got 0; LastResult after reading DrawWidth of a new VBGraphics: expected 0, got 2"
     },
@@ -485,9 +434,6 @@
     },
     "Gr_VBGraphicsTests.PSet_SetsOnlyThePixel": {
       "fails": "1 of 4 checks failed: pixel below the PSet point: expected \"FFFFFFFF\", got \"FFFF0000\""
-    },
-    "Im_AttributeTests.ColorKey_LongFormTakesAVbColour": {
-      "fails": "1 of 1 checks failed: the pixel of the colour 200, 100, 50 after SetColorKey with RGB(200, 100, 50) twice (black means keyed out; the value is a VB colour): expected -16777216, got -3644366"
     },
     "Im_BitmapTests.New_TwoIntegerArgumentsMakeABitmap": {
       "fails": "3 of 3 checks failed: LastResult of Bitmap(8, 6) with two Integer arguments (0 is Ok, 7 is Win32Error): expected 0, got 7; Width of Bitmap(8, 6): expected 8, got 0; Height of Bitmap(8, 6): expected 6, got 0"
@@ -605,39 +551,6 @@
       "win64": {
         "fails": "(runtime error -2147467259: NATIVE EXCEPTION: STACK_OVERFLOW)"
       }
-    },
-    "Ty_CColorTests.DarkSeaGreen_HasTheCssValue": {
-      "fails": "1 of 1 checks failed: CColor.DarkSeaGreen: expected \"FF8FBC8F\", got \"FF8FBC8B\""
-    },
-    "Ty_CColorTests.SolidBrush_TransparentMemberDrawsNothing": {
-      "fails": "1 of 1 checks failed: pixel of a black bitmap after FillRectangle with SolidBrush(CColor.Transparent): expected \"FF000000\", got \"FFFFFFFF\""
-    },
-    "Ty_CColorTests.Pen_TransparentMemberDrawsNothing": {
-      "fails": "1 of 1 checks failed: pixel of a black bitmap on the line of Pen(CColor.Transparent): expected \"FF000000\", got \"FFFFFFFF\""
-    },
-    "Ty_CColorTests.Clear_TransparentMemberClearsToTransparent": {
-      "fails": "1 of 1 checks failed: alpha of the pixel after Graphics.Clear CColor.Transparent: expected 0, got 255"
-    },
-    "Ty_ColorTests.SolidBrush_LongIsAColorref": {
-      "fails": "2 of 2 checks failed: pixel after FillRectangle with SolidBrush(RGB(&H11, &H22, &H33)): expected \"FF112233\", got \"FF332211\"; pixel after FillRectangle with SolidBrush(vbRed): expected \"FFFF0000\", got \"FF0000FF\""
-    },
-    "Ty_ColorTests.Pen_LongIsAColorref": {
-      "fails": "2 of 2 checks failed: pixel on the line of Pen(RGB(&H11, &H22, &H33)): expected \"FF112233\", got \"FF332211\"; pixel on the line of Pen(vbRed): expected \"FFFF0000\", got \"FF0000FF\""
-    },
-    "Ty_ColorTests.Clear_LongIsAColorref": {
-      "fails": "2 of 2 checks failed: pixel after Graphics.Clear RGB(&H11, &H22, &H33): expected \"FF112233\", got \"FF332211\"; pixel after Graphics.Clear vbRed: expected \"FFFF0000\", got \"FF0000FF\""
-    },
-    "Ty_ColorTests.SolidBrush_LongIsOpaque": {
-      "fails": "1 of 2 checks failed: pixel over black after SolidBrush(vbBlue): an opaque blue: expected \"FF0000FF\", got \"FFFF0000\""
-    },
-    "Ty_ColorTests.AsCOLORREF_ReturnsAColorref": {
-      "fails": "2 of 2 checks failed: AsCOLORREF of Color(&H22, &H33, &H44) (a COLORREF is &H00BBGGRR): expected \"00443322\", got \"00223344\"; AsCOLORREF of Color(&H22, &H33, &H44) against VBA.RGB(&H22, &H33, &H44): expected \"00443322\", got \"00223344\""
-    },
-    "Ty_ColorTests.FromCOLORREF_ReadsAColorref": {
-      "fails": "2 of 2 checks failed: Value of FromCOLORREF(RGB(&H22, &H33, &H44)): expected \"FF223344\", got \"FF443322\"; Value of FromCOLORREF(vbRed): expected \"FFFF0000\", got \"FF0000FF\""
-    },
-    "Ty_ColorTests.SetFromCOLORREF_ReadsAColorref": {
-      "fails": "2 of 2 checks failed: Value after SetFromCOLORREF RGB(&H22, &H33, &H44): expected \"FF223344\", got \"FF443322\"; Value after SetFromCOLORREF vbRed: expected \"FFFF0000\", got \"FF0000FF\""
     },
     "Ty_ColorTests.RotatedHue_KeepsTheAlpha": {
       "fails": "1 of 1 checks failed: Value of Color(255, 0, 0).RotatedHue(120): expected \"FF00FF00\", got \"0000FF00\""

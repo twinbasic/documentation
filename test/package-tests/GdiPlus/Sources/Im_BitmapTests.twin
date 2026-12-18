@@ -58,8 +58,8 @@ Module Im_BitmapTests
         pal.count = 2
         Dim st As GpStatus = InitializePalette(pal, PaletteTypeFixedBW, 2, False)
         Expect.AreEqual 0, CLng(st), "InitializePalette of a palette of two entries with PaletteTypeFixedBW, without a bitmap, returns (0 is Ok)"
-        Expect.AreEqual "FF000000", Ty_Hex8(pal.entries(0)), "first entry of the palette after InitializePalette with PaletteTypeFixedBW (black)"
-        Expect.AreEqual "FFFFFFFF", Ty_Hex8(pal.entries(1)), "second entry of the palette after InitializePalette with PaletteTypeFixedBW (white)"
+        Expect.AreEqual "FF000000", Ty_Hex8(pal.entries(0).Value), "first entry of the palette after InitializePalette with PaletteTypeFixedBW (black)"
+        Expect.AreEqual "FFFFFFFF", Ty_Hex8(pal.entries(1).Value), "second entry of the palette after InitializePalette with PaletteTypeFixedBW (white)"
         Expect.Done
     End Sub
 
@@ -123,8 +123,8 @@ Module Im_BitmapTests
         Dim pal As ColorPalette
         pal.flags = PaletteFlagsGrayScale
         pal.count = 2
-        pal.entries(0) = &HFF000000
-        pal.entries(1) = &HFFFFFFFF
+        pal.entries(0) = ColorFromARGB(&HFF000000)
+        pal.entries(1) = ColorFromARGB(&HFFFFFFFF)
         Dim st As GpStatus = bmp.ConvertFormat(PixelFormat1bppIndexed, DitherTypeSolid, PaletteTypeFixedBW, pal, 0!)
         Expect.AreEqual 0, CLng(st), "ConvertFormat to 1 bit with PaletteTypeFixedBW and a palette of two colours returns (0 is Ok)"
         Expect.AreEqual &H30101, CLng(bmp.PixelFormat), "the pixel format after the conversion with a filled-in palette"
@@ -145,8 +145,8 @@ Module Im_BitmapTests
         Dim pal As ColorPalette
         pal.flags = PaletteFlagsGrayScale
         pal.count = 2
-        pal.entries(0) = &HFF000000
-        pal.entries(1) = &HFFFFFFFF
+        pal.entries(0) = ColorFromARGB(&HFF000000)
+        pal.entries(1) = ColorFromARGB(&HFFFFFFFF)
         Dim st As GpStatus = bmp.ConvertFormat(PixelFormat1bppIndexed, DitherTypeSolid, PaletteTypeCustom, pal, 0!)
         Expect.AreEqual 0, CLng(st), "ConvertFormat to 1 bit with PaletteTypeCustom and a palette of two colours returns (0 is Ok)"
         Expect.AreEqual &H30101, CLng(bmp.PixelFormat), "the pixel format after the conversion"

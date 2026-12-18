@@ -62,8 +62,8 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(4, 4)
         Dim g As Graphics = Graphics(bmp)
-        g.Clear vbRed
-        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(vbRed)"
+        g.Clear ColorFromVB(vbRed)
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(ColorFromVB(vbRed))"
         Expect.Done
     End Sub
 
@@ -73,22 +73,22 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(4, 4)
         Dim g As Graphics = Graphics(bmp)
-        g.Clear RGB(255, 0, 0)
-        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(RGB(255, 0, 0))"
-        g.Clear RGB(10, 20, 30)
-        Expect.AreEqual "FF0A141E", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(RGB(10, 20, 30))"
+        g.Clear ColorFromVB(RGB(255, 0, 0))
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(ColorFromVB(RGB(255, 0, 0)))"
+        g.Clear ColorFromVB(RGB(10, 20, 30))
+        Expect.AreEqual "FF0A141E", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(ColorFromVB(RGB(10, 20, 30)))"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub Clear_CColorTransparent_KeepsAlpha()
+    Public Sub Clear_ColorsTransparent_KeepsAlpha()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(4, 4)
         Dim g As Graphics = Graphics(bmp)
-        g.Clear CColor.Transparent
+        g.Clear Colors.Transparent
         Dim c As Color = bmp.Pixel(1, 1)
-        Expect.AreEqual 0, CLng(c.A), "alpha of a white bitmap after Clear(CColor.Transparent)"
+        Expect.AreEqual 0, CLng(c.A), "alpha of a white bitmap after Clear(Colors.Transparent)"
         Expect.Done
     End Sub
 

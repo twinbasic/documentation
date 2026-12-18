@@ -107,7 +107,7 @@ Module Im_ImageTests
         pal(1).count = 256
         Dim i As Long
         For i = 0 To 255
-            pal(1).entries(i) = &HFF112233
+            pal(1).entries(i) = ColorFromARGB(&HFF112233)
         Next
         bmp.Palette = pal
         Expect.AreEqual 0, CLng(bmp.LastResult), "setting Palette of an 8-bit indexed bitmap leaves LastResult (0 is Ok)"
