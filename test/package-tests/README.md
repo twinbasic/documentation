@@ -138,7 +138,12 @@ package-tests.bat tbRegExp --update         write expect.json from the run
 package-tests.bat --all-packages            every project but GdiPlus, several minutes a package
 package-tests.bat GdiPlus --package-from D:\src\GdiPlus\GdiPlus
                                             the package from a local tree, not TWINSERV's
+package-tests.bat GdiPlus --drover          under Drover, as jobs/package-tests.job.json
 ```
+
+`--drover` runs the same work under Drover, on a machine with Lanes (WIP.md, Lanes): the
+run-time cases split by fixture module, each a unit, and run as the machine has room
+(`scripts/lib/package-tests-drover.mjs`). GdiPlus's runs always use it (owner).
 
 `--package-from` takes the package's exported folder (its `Settings` and `Sources/`, as the IDE
 writes it beside the `.twinproj`) or a `.twinproj` or `.twinpack` file, for one package named,

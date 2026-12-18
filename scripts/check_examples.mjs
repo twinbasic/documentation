@@ -87,6 +87,7 @@ import {
   regexOption,
   withUsageError,
 } from "../lib/cli.mjs";
+import { droverOption } from "./lib/drover-one.mjs";
 import { mapLines } from "../lib/markdown.mjs";
 import {
   ARCH_KEY,
@@ -184,6 +185,7 @@ const { values } = withUsageError(
         llvm: { type: "boolean", default: false },
         show: { type: "boolean", default: false },
         hide: { type: "boolean", default: false },
+        drover: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
       stopAt: ["help"],
@@ -226,6 +228,8 @@ InputBox, or contains End, or is not slot=sub, is refused without being built.
                    TB_<PHASE> variable (test/harness.md)
   --verbose        also print warnings, not only errors
   --json           one JSON object instead of a report
+  --drover         run under Drover (WIP.md, Lanes), as jobs/one-wide.job.json;
+                   --jobs is at most the width Warden gives
   -h, --help       print this text and exit
 
 Exit codes:
@@ -243,6 +247,9 @@ Exit codes:
      Community or Personal licence, or a crash`;
 
 if (values.help) printHelpAndExit(USAGE);
+// --drover (WIP.md, Lanes): the same command line, but this option, run under Drover
+// (lib/drover-one.mjs); this process stands in for it and exits with its code.
+await droverOption(process.argv[1], process.argv.slice(2), { jobs: { option: "--jobs", default: 4 } });
 
 // The values are read before anything runs. --report, --census and --propose
 // are three modes of one run, and --apply is a part of --propose.

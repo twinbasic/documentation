@@ -112,11 +112,12 @@ digraph tools_groups {
         c1 [label="tbbuild"]            c2 [label="tbrun"]
         c3 [label="impexp"] c4 [label="check_tb_registry"]
         c7 [label="tbbroker"]           c6 [label="probe_build_twice"]
-        c8 [label="patch_twinproj"]
+        c8 [label="patch_twinproj"]     c9 [label="drover_one"]
         c1 -> c3 -> c7 -> c8
-        c2 -> c4 -> c6
+        c2 -> c4 -> c6 -> c9
         { rank=same; c3 c4 }
         { rank=same; c7 c6 }
+        { rank=same; c8 c9 }
     }
 
     // ---- row 3 ----
@@ -312,6 +313,8 @@ digraph tools_groups {
         tooltip="Tests the code that restores the registry entries of the IDE after a harness run, on a scratch copy of the keys."]
     c7 [URL="Tools-Compiler#tbbroker"
         tooltip="A twinBASIC program that hands out private desktops, slots and ports to the tools that start IDEs and programs, and takes them back when the processes using them end."]
+    c9 [URL="Tools-Compiler#drover-one"
+        tooltip="Runs one command under Drover, the job runner that shares the machine's processors among several projects, and exits with the command's exit code."]
     c6 [URL="Tools-Compiler#probe-build-twice"
         tooltip="Builds one project twice in fresh IDEs and compares the two exes, to show what differs between builds of an unchanged project."]
 

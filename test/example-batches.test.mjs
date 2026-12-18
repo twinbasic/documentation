@@ -16,9 +16,11 @@
 // Runs with a bare `node --test test/example-batches.test.mjs`: no tree, no build.
 
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { runProbes } from "../scripts/lib/example-batches.mjs";
 import {
@@ -44,6 +46,9 @@ import { watchCompiles } from "../scripts/lib/tb-wire.mjs";
 import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
 import { embeddedFolders, settingsVersion, stageLocalPackage } from "../scripts/lib/local-package.mjs";
+import { exitOf as droverOneExit, innerCommand } from "../scripts/lib/drover-one.mjs";
+import { relayRun } from "../scripts/lib/lanes.mjs";
+import { exitOf as packageTestsExit, fileSafe } from "../scripts/lib/package-tests-drover.mjs";
 import {
   cachePaths,
   ensurePackage,
@@ -656,4 +661,66 @@ test("a local package tree is staged as the cache holds one", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// package_tests --drover (scripts/lib/package-tests-drover.mjs): the process started by hand
+// relays Drover's --echo json, and takes its exit code from the inner process's verdicts.
+test("package_tests under Drover: the relay and the exit code", async () => {
+  assert.equal(packageTestsExit(0, 0), 0);
+  assert.equal(packageTestsExit(1, 1), 1, "a case fixed or changed");
+  assert.equal(packageTestsExit(1, 0), 0, "a unit off expect.json, every case as documented in the end");
+  assert.equal(packageTestsExit(5, 0), 1, "stopped on request");
+  assert.equal(packageTestsExit(0, null), 2, "no verdicts written");
+  assert.equal(packageTestsExit(3, 0), 2, "Warden lost");
+  assert.equal(fileSafe("GdiPlus/win32/hang/Im_CodecTests.X"), "GdiPlus_win32_hang_Im_CodecTests.X");
+
+  const child = new EventEmitter();
+  child.stdout = new PassThrough();
+  child.stderr = new PassThrough();
+  child.stdin = new PassThrough();
+  const sent = [];
+  child.stdin.on("data", (d) => sent.push(String(d)));
+  const stdin = new PassThrough();
+  const lines = [];
+  const errs = [];
+  const done = relayRun(child, { print: (l) => lines.push(l), printErr: (l) => errs.push(l), stdin });
+  const echo = (o) => child.stdout.write(`${JSON.stringify(o)}\r\n`);
+  echo({ t: "say", text: "under Warden as J-1" });
+  echo({ t: "start", unit: "package_tests/prepare", try: 1 });
+  echo({ t: "out", unit: "package_tests/report", text: "  420 of 420 as documented" });
+  child.stdout.write("not JSON\n");
+  child.stderr.write("a warning\npart");
+  stdin.write("stop\nother\n");
+  await new Promise((r) => setImmediate(r));
+  echo({ t: "end", code: 5, result: "result.json" });
+  child.stdout.end();
+  child.stderr.end();
+  setImmediate(() => child.emit("close", 5));
+  assert.equal(await done, 5);
+  assert.deepEqual(lines, ["under Warden as J-1", "  420 of 420 as documented", "not JSON"]);
+  assert.deepEqual(errs, ["a warning", "part"]);
+  assert.deepEqual(sent, ["stop\n"], "only a stop line goes to Drover");
+});
+
+// One command under Drover (scripts/lib/drover-one.mjs): a tool's --drover and drover_one.mjs.
+test("one command under Drover: its --jobs within the width, and its own exit code", () => {
+  const cmd = ["node", "scripts/check_examples.mjs", "--only", "Core", "--jobs", "6"];
+  const jobs = { option: "--jobs", default: 4 };
+  assert.deepEqual(innerCommand(cmd), cmd, "no jobs option: as given");
+  assert.deepEqual(innerCommand(cmd, { jobs }), cmd, "no width: as given");
+  assert.deepEqual(innerCommand(cmd, { jobs, width: 3 }), [...cmd.slice(0, 4), "--jobs", "3"], "capped at the width");
+  assert.deepEqual(innerCommand(cmd, { jobs, width: 8 }), [...cmd.slice(0, 4), "--jobs", "6"], "its own, within it");
+  assert.deepEqual(
+    innerCommand(["x", "--jobs=2"], { jobs, width: 8 }),
+    ["x", "--jobs", "2"],
+    "the = form is read, and written out as two",
+  );
+  assert.deepEqual(innerCommand(["x"], { jobs, width: 2 }), ["x", "--jobs", "2"], "the default, capped");
+  assert.deepEqual(innerCommand(["x"], { jobs, width: 8 }), ["x", "--jobs", "4"], "the default");
+
+  assert.equal(droverOneExit(0, 0), 0);
+  assert.equal(droverOneExit(1, 5), 5, "the command's own code, not Drover's 1");
+  assert.equal(droverOneExit(1, null), 2, "no code written");
+  assert.equal(droverOneExit(5, 0), 2, "stopped on request");
+  assert.equal(droverOneExit(3, 6), 6, "Warden lost after the command ended badly: its own, as it is higher");
 });

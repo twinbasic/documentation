@@ -20,7 +20,7 @@ Compiles, builds and runs twinBASIC projects by operating the twinBASIC IDE on a
     node scripts/tbbuild.mjs <project.twinproj> [--ide <twinBASIC.exe>] [--port N]
                              [--arch win32|win64] [--compile-timeout S] [--build-timeout S]
                              [--build | --llvm]
-                             [--json] [--keep] [--show|--hide]
+                             [--json] [--keep] [--show|--hide] [--drover]
 
 Compiles a `.twinproj` and prints its diagnostics, with no IDE window to click through. Use it to check a claim about the language: write a one-module project that uses the construct where you are asking about, run this, and read what comes back. Windows only; not part of the site build.
 
@@ -39,6 +39,7 @@ twinBASIC has no command-line build. None of the compiler executable's verbs ---
 | `--json` | Emit one JSON object instead of lines of text: the target, counts, diagnostic rows, the text of any alert the IDE opened (dismissed so the compile can go on), `built` (the file a build wrote, or null) and `buildLog`. |
 | `--keep` | Leave the IDE running and print its pid as `ide-pid: <n>`, then the `taskkill` command that ends it and every process it started, for cmd and PowerShell and for Git Bash (`//PID`). The IDE's registry entries for the project and its folders under `%TEMP%` are left as they are, since the IDE is still using them; ending it does not remove them, and the next run in the same slot empties them. The slot stays the kept IDE's until it is closed. |
 | `--show` / `--hide` | Run the IDE on your own desktop, where you can watch it, or on a private one, where it cannot take focus. Hidden is the default unless `TBBUILD_SHOW` is set to something other than `0`, `false` or `no`. |
+| `--drover` | Run under Drover, as [`drover_one.mjs`](#drover-one) runs a command: the same command line without this option, as the one unit of `jobs/one.job.json`. |
 
 **Every limit comes from `test/harness.json`**, in seconds, which the twinBASIC launcher reads too; an option beats its `TB_<PHASE>` variable, which beats the file. [test/harness.md](https://github.com/twinbasic/documentation/blob/main/test/harness.md) is its contract.
 
@@ -85,7 +86,7 @@ Exit codes: **0** the project compiled without errors; **1** the project has err
                            [--exe-run-timeout S] [--timeout S]
                            [--json] [--raw] [--keep] [--no-reap]
                            [--reap-images a,b] [--show|--hide]
-                           [--llvm | --compiler-options S] [--exe | --tests]
+                           [--llvm | --compiler-options S] [--exe | --tests] [--drover]
 
 Builds a probe project and captures what it writes to the IDE's
 [Debug Console](../../tB/IDE/Debugging/Debug-Console). Where [`tbbuild.mjs`](#tbbuild) answers
@@ -206,6 +207,7 @@ A defect that is a compile-time diagnostic is a **compile case** instead: a line
 | `--no-reap` | Do not harvest automation servers the probe left behind. |
 | `--reap-images <a,b>` | Replace the harvested image list. Default: the Office suite. |
 | `--show` / `--hide` | As for [`tbbuild.mjs`](#tbbuild): your own desktop or a private one, with `TBBUILD_SHOW` setting the default. |
+| `--drover` | As for [`tbbuild.mjs`](#tbbuild): under Drover, as the one unit of `jobs/one.job.json`. |
 
 **A probe that activates a COM server can leak one per run.** `CreateObject("Excel.Application")`
 is activated by DCOM, so the `EXCEL.EXE` is a child of `svchost.exe`, out of reach of a tree
@@ -348,3 +350,16 @@ The program is `scripts/broker/src/`, an exported project tree, and `scripts/bro
 Its options (for `start` and `--serve`, which is what `start` runs) are `--pipe <name>`, `--prefix <text>` (the desktops are `<text>1`, `<text>2`..., default `tbpool-`), `--max <n>` (default 32), `--ports <a-b>` or `none` (default 48000--48199) and `--log <file>` or `none` (default `%LOCALAPPDATA%\tbbroker\tbbroker.log`).
 
 Exit codes: **0** done --- it runs (`start`), answered (`status`) or has stopped (`stop`); **1** it could not be started, or did not answer; **2** a refused command line; **3** `--serve` only: another broker already serves the pipe; **4** `status` and `stop`: no broker runs. `tbbroker.mjs install` exits **0** installed, **1** the build failed, **2** a refused command line, an `--exe` that is not a file, or a crash.
+
+## drover_one.mjs
+{: #drover-one }
+
+    node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>]] -- <program> [<arg> ...]
+
+Runs one command under Drover, the job runner of Lanes, which shares the machine's processors among several projects' builds and tests. It is for a probe that no tool's own `--drover` covers. The command is the one unit of `jobs/one.job.json`. The tool prints what the command prints, and exits with the command's own exit code. A `stop` line on its standard input stops the job, as Drover's own standard input does.
+
+`--wide` takes `jobs/one-wide.job.json` instead, for a command that runs several IDEs at once. That job asks for a width of the processors, and the command's option for how many it runs at once is set to at most the width given: `--jobs` unless `--jobs-option` names another, with `--jobs-default` as its value when the command gives none (default 1).
+
+[`tbbuild.mjs`](#tbbuild), [`tbrun.mjs`](#tbrun), [`bug_repro.mjs`](Tools-Defects#bug-repro) and [`check_examples.mjs`](Tools-Samples#check-examples) take `--drover`, which runs the same command line through this tool, the two that run several IDEs at once with `--wide`. Drover's logs and `result.json` go to a folder under `%TEMP%\tb-drover-one`, which the first line names. Without Lanes the option, and the tool, are refused.
+
+Exit codes: the command's own; **2** when Drover could not run it (no Lanes clone, a fault of the job or of the runner), when it was stopped, or a refused command line.

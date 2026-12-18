@@ -20,10 +20,10 @@ Builds and verifies the reproducer projects for twinBASIC defects, runs VB6 code
     node scripts/bug_repro.mjs new <slug> "<entry title>" [--template <name>] [--with-vb6] [--with-images]
     node scripts/bug_repro.mjs pack <slug>
     node scripts/bug_repro.mjs compile|build|run <slug> [--ide <twinBASIC.exe>] [--port N]
-                               [--arch win32|win64] [--timeout S] [--llvm] [--exe] [--keep] [--show|--hide]
+                               [--arch win32|win64] [--timeout S] [--llvm] [--exe] [--keep] [--show|--hide] [--drover]
     node scripts/bug_repro.mjs vb6 <slug> [--vb6 <VB6.EXE>] [--timeout S] [--keep]
     node scripts/bug_repro.mjs verify [slug ...] [--ide <twinBASIC.exe>] [--timeout S]
-                               [--jobs N] [--show|--hide]
+                               [--jobs N] [--show|--hide] [--drover]
     node scripts/bug_repro.mjs file <slug> <issue> [--existing]
     node scripts/bug_repro.mjs file --marked
 
@@ -118,6 +118,11 @@ A `verify` line is one of four things:
 Reproducers run one at a time. `--jobs N` runs N at once, each `tbbuild` and `tbrun` in a slot
 of its own from [`tbbroker`](Tools-Compiler#tbbroker). The `lane` reproducers run last: each suite's runner once, with `--only` naming
 every lane they need.
+
+`--drover`, with any command, runs the same command line under Drover, as
+[`drover_one.mjs`](Tools-Compiler#drover-one) runs a command: the one unit of
+`jobs/one-wide.job.json`, which asks for a width of the processors, so that `--jobs` is at most the
+width given.
 
 Exit codes: **0** done --- a project that compiled, built or ran as it should, or, for `verify`, every reproducer that can be run on its own still reproduces; **1** a finding: the project has errors, or its build failed after a clean compile, or, for `vb6`, VB6 refused the project, or, for `verify`, at least one reproducer no longer reproduces; **2** a refused command line, a `repro.json` that is not valid, no IDE, a project that could not be packed, a harness that failed, or a crash; for `vb6`, no VB6, a reproducer with no `vb6/` folder, a project that has no `Probe.vbp` or calls `MsgBox` or `InputBox`, or VB6 failing to build it; for `verify`, a lane's harness failed; for `file`, an entry that is missing, ambiguous or marked unreadably, or a `bugs/filed/<slug>` already there, with nothing changed; **3** `new` found `bugs/<slug>` or `bugs/filed/<slug>` already there; **4** the compile never settled; **5** the project crashes the compiler; **6** `run`: the probe printed nothing; for `vb6`, the exe wrote no `out.txt`, or an empty one; **7** `run`: the probe ended before it returned; **8** `run --exe`, and `vb6`: the exe exited with a code other than 0, or was still running after `--timeout`, or the Application event log records that it faulted (a VB6 exe that dies of an access violation exits with code 0), or it opened a box, or, with `vb6`, the VB runtime logged an unhandled error for it in the Application log; **9** `run` and `vb6`: a picture that `images` names was not written, or could not be read.
 
