@@ -40,11 +40,26 @@ Module Im_ImageTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim path As String = Im_Dir() & "\save-empty.png"
         Dim bmp As Bitmap = Im_Noisy(16, 16)
-        Dim ep(0 To 0) As GpEncoderParameter          ' element 0 is the dummy: no parameters
+        Dim ep() As GpEncoderParameter
         Dim st As GpStatus = bmp.Save(path, ImageCodecPNG(), ep)
-        Expect.AreEqual 0, CLng(st), "Save of a PNG with the one-element parameter array (no parameters) returns (0 is Ok)"
-        Expect.IsTrue Im_Len(path) > 0, "Save of a PNG with the one-element parameter array writes a file of more than 0 bytes (its length is " & Im_Len(path) & ")"
+        Expect.AreEqual 0, CLng(st), "Save of a PNG with a parameter array that has no elements returns (0 is Ok)"
+        Expect.IsTrue Im_Len(path) > 0, "Save of a PNG with a parameter array that has no elements writes a file of more than 0 bytes (its length is " & Im_Len(path) & ")"
         Set bmp = Nothing
+        Im_Clean
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Save_WithoutParametersWritesFile()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim path As String = Im_Dir() & "\save-plain.png"
+        Dim bmp As Bitmap = Im_Noisy(16, 16)
+        Expect.AreEqual 0, CLng(bmp.Save(path, ImageCodecPNG())), "Save of a PNG without a parameter array returns (0 is Ok)"
+        Set bmp = Nothing
+        Dim back As Bitmap = New Bitmap(path)
+        Expect.AreEqual "16 16", back.Width & " " & back.Height, "the size of the picture read back"
+        Set back = Nothing
         Im_Clean
         Expect.Done
     End Sub
@@ -57,11 +72,11 @@ Module Im_ImageTests
         Dim high As String = Im_Dir() & "\quality-100.jpg"
         Dim bmp As Bitmap = Im_Noisy(64, 64)
         Dim quality As Long
-        Dim ep(0 To 1) As GpEncoderParameter
-        ep(1).Guid = EncoderQuality()
-        ep(1)._count = 1
-        ep(1)._type = EncoderParameterValueTypeLong
-        ep(1)._address = VarPtr(quality)
+        Dim ep(0 To 0) As GpEncoderParameter
+        ep(0).Guid = EncoderQuality()
+        ep(0)._count = 1
+        ep(0)._type = EncoderParameterValueTypeLong
+        ep(0)._address = VarPtr(quality)
         quality = 10
         Dim st1 As GpStatus = bmp.Save(low, ImageCodecJPG(), ep)
         quality = 100
@@ -78,15 +93,21 @@ Module Im_ImageTests
     End Sub
 
     [TestCase]
-    Public Sub Save_ParameterArrayStartingAtOneIsRefused()
+    Public Sub Save_ParameterArrayStartingAtOneWorks()
         Expect.Begin
-        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim path As String = Im_Dir() & "\save-lbound1.png"
-        Dim bmp As Bitmap = Im_Noisy(8, 8)
-        Dim ep(1 To 2) As GpEncoderParameter
-        Dim st As GpStatus = bmp.Save(path, ImageCodecPNG(), ep)
-        Expect.AreEqual 2, CLng(st), "Save with a parameter array whose lower bound is 1 returns (2 is InvalidParameter)"
+        Dim low As String = Im_Dir() & "\lbound1-low.jpg"
+        Dim plain As String = Im_Dir() & "\lbound1-plain.jpg"
+        Dim bmp As Bitmap = Im_Noisy(64, 64)
+        Dim quality As Long = 5
+        Dim ep(1 To 1) As GpEncoderParameter
+        ep(1).Guid = EncoderQuality()
+        ep(1)._count = 1
+        ep(1)._type = EncoderParameterValueTypeLong
+        ep(1)._address = VarPtr(quality)
+        Expect.AreEqual 0, CLng(bmp.Save(low, ImageCodecJPG(), ep)), "Save with a parameter array whose lower bound is 1 returns (0 is Ok)"
+        Expect.AreEqual 0, CLng(bmp.Save(plain, ImageCodecJPG())), "Save without parameters returns (0 is Ok)"
+        Expect.IsTrue Im_Len(low) > 0 And Im_Len(low) < Im_Len(plain), "a JPEG of quality 5, given in an array that starts at 1, is smaller than one of the usual quality (sizes " & Im_Len(low) & " and " & Im_Len(plain) & ")"
         Set bmp = Nothing
         Im_Clean
         Expect.Done
@@ -100,11 +121,11 @@ Module Im_ImageTests
         Dim first As Bitmap = Im_Noisy(16, 16)
         Dim second As Bitmap = Im_Noisy(16, 16)
         Dim flag As Long
-        Dim ep(0 To 1) As GpEncoderParameter
-        ep(1).Guid = EncoderSaveFlag()
-        ep(1)._count = 1
-        ep(1)._type = EncoderParameterValueTypeLong
-        ep(1)._address = VarPtr(flag)
+        Dim ep(0 To 0) As GpEncoderParameter
+        ep(0).Guid = EncoderSaveFlag()
+        ep(0)._count = 1
+        ep(0)._type = EncoderParameterValueTypeLong
+        ep(0)._address = VarPtr(flag)
         flag = EncoderValueMultiFrame
         Dim st1 As GpStatus = first.Save(path, ImageCodecTIF(), ep)
         flag = EncoderValueFrameDimensionPage
@@ -159,11 +180,14 @@ Module Im_ImageTests
         item._address = VarPtr(text(0))
         bmp.PropertyItem = item
         Expect.AreEqual 1, CLng(bmp.PropertyCount), "PropertyCount after PropertyItem is set"
-        Dim items() As GpPropertyItem = bmp.PropertyItem(PropertyTagImageDescription)
-        Expect.AreEqual 1, UBound(items) - LBound(items) + 1, "the number of elements of the array that PropertyItem returns"
-        Dim got As GpPropertyItem = items(1)
+        Dim got As GpPropertyItem = bmp.PropertyItem(PropertyTagImageDescription)
+        Set bmp = Nothing
         Expect.AreEqual PropertyTagImageDescription, got.Id, "the Id of the item that PropertyItem returns"
-        Expect.AreEqual "A test picture", Replace(got.TheASCII, vbNullChar, ""), "the text of the item that PropertyItem returns, without its null characters"
+        Expect.AreEqual "A test picture", got.TheASCII, "the text of the item that PropertyItem returns, after the picture was released"
+        Dim other As Bitmap = New Bitmap(4!, 4!)
+        other.PropertyItem = got
+        Dim again As GpPropertyItem = other.PropertyItem(PropertyTagImageDescription)
+        Expect.AreEqual "A test picture", again.TheASCII, "the text of an item read from one picture and set on another"
         Expect.Done
     End Sub
 
@@ -188,10 +212,11 @@ Module Im_ImageTests
         item._address = VarPtr(ratio(0))
         bmp.PropertyItem = item
         Dim items() As GpPropertyItem = bmp.GetAllPropertyItems()
-        Expect.AreEqual 2, UBound(items) - LBound(items) + 1, "the number of elements of the array that GetAllPropertyItems returns"
+        Expect.AreEqual "0 1", LBound(items) & " " & UBound(items), "bounds of the array that GetAllPropertyItems returns"
         Dim a As GpPropertyItem = items(LBound(items))
         Dim b As GpPropertyItem = items(UBound(items))
         Expect.IsTrue (a.Id = PropertyTagImageDescription And b.Id = PropertyTagXResolution) Or (a.Id = PropertyTagXResolution And b.Id = PropertyTagImageDescription), "the Ids of the two items that GetAllPropertyItems returns (" & Hex$(a.Id) & " and " & Hex$(b.Id) & ")"
+        Expect.AreEqual "First3.5", a.TheASCII & b.TheASCII & (a.TheRational + b.TheRational), "the text of one item and the ratio of the other"
         Expect.Done
     End Sub
 
@@ -223,11 +248,70 @@ Module Im_ImageTests
         Expect.AreEqual 0, CLng(bmp.LastResult), "GetEncoderParameterList for the JPEG encoder leaves LastResult (0 is Ok)"
         Dim found As Boolean
         Dim i As Long
+        Expect.AreEqual 0, LBound(ps), "lower bound of the array that GetEncoderParameterList returns"
+        Dim ends() As LongLong
         For i = LBound(ps) To UBound(ps)
             Dim one As GpEncoderParameter = ps(i)
-            If one.Guid.Data1 = EncoderQuality().Data1 Then found = True
+            If one.Guid.Data1 = EncoderQuality().Data1 Then
+                found = True
+                Expect.IsTrue one.IsLongRange, "the quality is a range of two longs"
+                ends = one.LongRange(0)
+                Expect.AreEqual "0 100", ends(0) & " " & ends(1), "the range of the quality"
+            End If
         Next
         Expect.IsTrue found, "the parameters that GetEncoderParameterList returns for the JPEG encoder include EncoderQuality"
+        Expect.Done
+    End Sub
+
+    ' ---- The items of a file
+
+    ' GDI+ writes one item into a PNG file, of one byte.
+    [TestCase]
+    Public Sub FindFirstItem_AndGetItemData_ReadTheItemOfAPng()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim path As String = Im_Dir() & "\items.png"
+        Dim bmp As Bitmap = Im_Noisy(16, 16)
+        bmp.Save path, ImageCodecPNG()
+        Dim img As GdiPlusImage = GdiPlusImage(path)
+        Dim item As GpImageItemData = img.FindFirstItem()
+        Expect.AreEqual 0, CLng(img.LastResult), "LastResult after FindFirstItem of a PNG"
+        Expect.AreEqual 1, item.DataSize, "DataSize of the first item"
+        Dim n As Long, one As Byte
+        For Each one In item.Data
+            n = n + 1
+        Next
+        Expect.AreEqual 0, n, "the number of bytes of Data before GetItemData"
+        Expect.AreEqual 0, CLng(img.GetItemData(item)), "status of GetItemData"
+        Expect.AreEqual "0 0", LBound(item.Data) & " " & UBound(item.Data), "bounds of Data after GetItemData"
+        Dim shown As String
+        For Each one In item.Desc
+            shown = shown & one & " "
+        Next
+        Expect.AreEqual "66 71 82 115 ", shown, "Desc of the first item, the name sRGB of the chunk from its last letter to its first"
+        Dim second As GpImageItemData = img.FindNextItem()
+        Expect.IsTrue img.LastResult <> Ok, "FindNextItem after the last item reports a failure"
+        Set img = Nothing
+        Set bmp = Nothing
+        Im_Clean
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FindFirstItem_OfAJpeg_IsNotImplemented()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim path As String = Im_Dir() & "\items.jpg"
+        Dim bmp As Bitmap = Im_Noisy(16, 16)
+        bmp.Save path, ImageCodecJPG()
+        Dim img As GdiPlusImage = GdiPlusImage(path)
+        Dim item As GpImageItemData = img.FindFirstItem()
+        Expect.AreEqual CLng(NotImplemented), CLng(img.LastResult), "LastResult after FindFirstItem of a JPEG"
+        Set img = Nothing
+        Set bmp = Nothing
+        Im_Clean
         Expect.Done
     End Sub
 

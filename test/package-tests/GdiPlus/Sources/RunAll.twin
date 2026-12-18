@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 579 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 585 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -757,8 +757,8 @@ Module RunAll
         Expect.EndCase "Fx_EffectTests.ColorMatrix_FirstIndexIsTheOutputComponent_ColorMatrixEffect", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Fx_EffectTests.LevelsParams_HighightField_HoldsTheHighlightLevel
-        Expect.EndCase "Fx_EffectTests.LevelsParams_HighightField_HoldsTheHighlightLevel", Err.Number, Err.Description
+        Fx_EffectTests.LevelsParams_HighlightField_HoldsTheHighlightLevel
+        Expect.EndCase "Fx_EffectTests.LevelsParams_HighlightField_HoldsTheHighlightLevel", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Fx_FontCollectionTests.InstalledFontCollection_Create_ReturnsACollection
@@ -1433,6 +1433,10 @@ Module RunAll
         Expect.EndCase "Im_CodecTests.Text_PropertiesHoldTheTextBeforeTheNull", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Im_CodecTests.SigPattern_Png_IsTheSignatureOfAPngFile
+        Expect.EndCase "Im_CodecTests.SigPattern_Png_IsTheSignatureOfAPngFile", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Im_ImageTests.GetFrameDimensionsList_StartsAtZero
         Expect.EndCase "Im_ImageTests.GetFrameDimensionsList_StartsAtZero", Err.Number, Err.Description
         Expect.StartCase
@@ -1447,6 +1451,10 @@ Module RunAll
 #Else
         Expect.Skip "Im_ImageTests.Save_EmptyParameterArrayWritesFile", "it ends in a native exception in version 0.9.45.0"
 #End If
+        Expect.StartCase
+        Err.Clear
+        Im_ImageTests.Save_WithoutParametersWritesFile
+        Expect.EndCase "Im_ImageTests.Save_WithoutParametersWritesFile", Err.Number, Err.Description
 #If Win64 Then
         Expect.StartCase
         Err.Clear
@@ -1455,14 +1463,10 @@ Module RunAll
 #Else
         Expect.Skip "Im_ImageTests.Save_JpegQualityChangesFileSize", "it ends in a native exception in version 0.9.45.0"
 #End If
-#If Win64 Then
         Expect.StartCase
         Err.Clear
-        Im_ImageTests.Save_ParameterArrayStartingAtOneIsRefused
-        Expect.EndCase "Im_ImageTests.Save_ParameterArrayStartingAtOneIsRefused", Err.Number, Err.Description
-#Else
-        Expect.Skip "Im_ImageTests.Save_ParameterArrayStartingAtOneIsRefused", "it ends in a native exception in version 0.9.45.0"
-#End If
+        Im_ImageTests.Save_ParameterArrayStartingAtOneWorks
+        Expect.EndCase "Im_ImageTests.Save_ParameterArrayStartingAtOneWorks", Err.Number, Err.Description
 #If Win64 Then
         Expect.StartCase
         Err.Clear
@@ -1488,6 +1492,14 @@ Module RunAll
         Im_ImageTests.PropertyItem_RemoveTakesTheItemAway
         Expect.EndCase "Im_ImageTests.PropertyItem_RemoveTakesTheItemAway", Err.Number, Err.Description
         Expect.Skip "Im_ImageTests.GetEncoderParameterList_JpegListsTheQuality", "it ends in a native exception in version 0.9.45.0"
+        Expect.StartCase
+        Err.Clear
+        Im_ImageTests.FindFirstItem_AndGetItemData_ReadTheItemOfAPng
+        Expect.EndCase "Im_ImageTests.FindFirstItem_AndGetItemData_ReadTheItemOfAPng", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_ImageTests.FindFirstItem_OfAJpeg_IsNotImplemented
+        Expect.EndCase "Im_ImageTests.FindFirstItem_OfAJpeg_IsNotImplemented", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Im_ImageTests.BareImage_FunctionWorksUnqualified
@@ -1572,6 +1584,14 @@ Module RunAll
         Err.Clear
         Im_TypeTests.GpPropertyItem_UnsignedReadersWork
         Expect.EndCase "Im_TypeTests.GpPropertyItem_UnsignedReadersWork", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_TypeTests.GpEncoderParameter_ValuesAreNumberedFromZero
+        Expect.EndCase "Im_TypeTests.GpEncoderParameter_ValuesAreNumberedFromZero", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_TypeTests.GpEncoderParameter_ASCII_IsOneText
+        Expect.EndCase "Im_TypeTests.GpEncoderParameter_ASCII_IsOneText", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Im_TypeTests.ColorPalette_FunctionCopiesTheColours

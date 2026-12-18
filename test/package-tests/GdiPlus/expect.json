@@ -485,12 +485,6 @@
         "fails": "1 of 4 checks failed: a JPEG saved with a quality of 10 is smaller than one saved with 100 (sizes 2910 and 2910): expected True, got False"
       }
     },
-    "Im_ImageTests.Save_ParameterArrayStartingAtOneIsRefused": {
-      "win32": {
-        "fails": "(runtime error -2147467259: NATIVE EXCEPTION: ACCESS_VIOLATION)"
-      },
-      "win64": "pass"
-    },
     "Im_ImageTests.SaveAdd_MultiFrameTiffHasTwoFrames": {
       "win32": {
         "fails": "(runtime error -2147467259: NATIVE EXCEPTION: ACCESS_VIOLATION)"
