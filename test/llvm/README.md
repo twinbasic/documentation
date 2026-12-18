@@ -24,7 +24,8 @@ node test/llvm/run.mjs --update        # write what this build prints into expec
 
 After a new BETA, run it, and for each difference it lists, change the page that states the claim
 (below), then `--update`. Read the diff of `expect.json` before committing it: each changed line is
-a changed claim. `expect.json`'s `beta` names the build its lines are from.
+a changed claim. `expect.json`'s `beta` names the build its lines are from: `--update` sets it
+when it runs every mode, so a run with no difference still moves it to the new build.
 
 A value in `expect.json` written `/.../` is a regular expression, for a value that changes from one
 run to the next: the IDE run's `for-step-llvm`, whose loop variable ends anywhere from 28 to millions.
