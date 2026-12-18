@@ -2,6 +2,8 @@
 [TestFixture]
 Module Im_BitmapTests
 
+    Private Declare PtrSafe Function ZDeleteObject Lib "gdi32" Alias "DeleteObject" (ByVal h As LongPtr) As Long
+
     [TestCase]
     Public Sub New_TwoIntegerArgumentsMakeABitmap()
         Expect.Begin
@@ -175,6 +177,24 @@ Module Im_BitmapTests
         Set loaded = Nothing
         Set bmp = Nothing
         Im_Clean
+        Expect.Done
+    End Sub
+
+    ' ---- The factories that take a handle
+
+    [TestCase]
+    Public Sub BitmapFromHBITMAP_MakesABitmapOfTheSameSize()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim source As Bitmap = Bitmap(8!, 6!)
+        Dim hbm As LongPtr
+        source.GetHBitmap Color(255, 255, 255, 255), hbm
+        Dim bmp As Bitmap = BitmapFromHBITMAP(hbm, 0)
+        Expect.AreEqual 0, CLng(bmp.LastResult), "LastResult of BitmapFromHBITMAP of an 8 by 6 bitmap (0 is Ok)"
+        Expect.AreEqual 8, CLng(bmp.Width), "Width of BitmapFromHBITMAP of an 8 by 6 bitmap"
+        Expect.AreEqual 6, CLng(bmp.Height), "Height of BitmapFromHBITMAP of an 8 by 6 bitmap"
+        Set bmp = Nothing
+        ZDeleteObject hbm
         Expect.Done
     End Sub
 

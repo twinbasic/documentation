@@ -2,6 +2,9 @@
 [TestFixture]
 Module Gr_GraphicsTests
 
+    Private Declare PtrSafe Function ZCreateRectRgn Lib "gdi32" Alias "CreateRectRgn" (ByVal l As Long, ByVal t As Long, ByVal r As Long, ByVal b As Long) As LongPtr
+    Private Declare PtrSafe Function ZDeleteObject Lib "gdi32" Alias "DeleteObject" (ByVal h As LongPtr) As Long
+
     Private Const SPI_GETFONTSMOOTHING As Long = &H4A
     Private Const SPI_GETFONTSMOOTHINGTYPE As Long = &H200A
     Private Const FE_FONTSMOOTHINGCLEARTYPE As Long = 2
@@ -515,6 +518,21 @@ Module Gr_GraphicsTests
         g.SmoothingMode = SmoothingModeAntiAlias
         g.SmoothingMode = SmoothingModeDefault
         Expect.AreEqual CLng(SmoothingModeNone), CLng(g.SmoothingMode), "SmoothingMode after setting SmoothingModeDefault"
+        Expect.Done
+    End Sub
+
+    ' ---- Region, made from a region handle
+
+    [TestCase]
+    Public Sub RegionFromHRGN_HoldsTheRectangle()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim hRgn As LongPtr = ZCreateRectRgn(0, 0, 10, 10)
+        Dim rgn As Region = RegionFromHRGN(hRgn)
+        ZDeleteObject hRgn
+        Expect.AreEqual 0, CLng(rgn.LastResult), "LastResult of RegionFromHRGN of a rectangle 10 by 10 (0 is Ok)"
+        Expect.IsTrue rgn.IsVisible(5!, 5!, Nothing), "the point (5, 5) is in RegionFromHRGN of a rectangle from (0, 0) to (10, 10)"
+        Expect.IsFalse rgn.IsVisible(15!, 5!, Nothing), "the point (15, 5) is not in RegionFromHRGN of a rectangle from (0, 0) to (10, 10)"
         Expect.Done
     End Sub
 

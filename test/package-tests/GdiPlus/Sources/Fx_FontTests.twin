@@ -3,6 +3,10 @@
 [TestFixture]
 Module Fx_FontTests
 
+    Private Declare PtrSafe Function ZGetStockObject Lib "gdi32" Alias "GetStockObject" (ByVal i As Long) As LongPtr
+    Private Declare PtrSafe Function ZGetDC Lib "user32" Alias "GetDC" (ByVal hwnd As LongPtr) As LongPtr
+    Private Declare PtrSafe Function ZReleaseDC Lib "user32" Alias "ReleaseDC" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
+
     ' ---- FontFamily.FamilyName
 
     [TestCase]
@@ -161,6 +165,21 @@ Module Fx_FontTests
         Dim d As String = Err.Description
         On Error GoTo 0
         Expect.AreEqual 0, n, "Err.Number after assigning a GDI+ font to a variable declared As GdiPlusFont (" & d & ")"
+        Expect.Done
+    End Sub
+
+    ' ---- The factories that take a handle
+
+    [TestCase]
+    Public Sub FontFromHFONT_OfTheDefaultGuiFont_IsAvailable()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim hdc As LongPtr = ZGetDC(0)
+        Dim f As GdiPlusFont = FontFromHFONT(hdc, ZGetStockObject(17))   ' 17 is DEFAULT_GUI_FONT
+        ZReleaseDC 0, hdc
+        Expect.AreEqual 0, CLng(f.LastResult), "LastResult of FontFromHFONT of DEFAULT_GUI_FONT (0 is Ok)"
+        Expect.IsTrue f.IsAvailable, "FontFromHFONT of DEFAULT_GUI_FONT is available"
+        Expect.IsTrue f.Size > 0, "Size of FontFromHFONT of DEFAULT_GUI_FONT is more than 0"
         Expect.Done
     End Sub
 

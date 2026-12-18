@@ -1,5 +1,5 @@
-' GdiPlus, Metafile: the constructors that take a file name or a reference device context, and
-' ConvertToEmfPlus. A GDI call makes the metafiles that are played back.
+' GdiPlus, Metafile: the constructors that take a file name or a reference device context, the
+' factories that take a metafile handle, and ConvertToEmfPlus. A GDI call makes the metafiles that are played back.
 [TestFixture]
 Module Im_MetafileTests
 
@@ -7,10 +7,10 @@ Module Im_MetafileTests
     Public Sub New_FromEmfHandlePlaysBack()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim mf As Metafile = Metafile(Im_RedRectangleEmf(40, 30), True)
-        Expect.AreEqual 0, CLng(mf.LastResult), "LastResult of Metafile(hEmf, True) (0 is Ok)"
-        Expect.AreEqual 2, CLng(mf.Type), "Type of Metafile(hEmf, True) (2 is ImageTypeMetafile)"
-        Expect.AreEqual 40, CLng(mf.Width), "Width of Metafile(hEmf, True)"
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
+        Expect.AreEqual 0, CLng(mf.LastResult), "LastResult of MetafileFromHENHMETAFILE(hEmf, True) (0 is Ok)"
+        Expect.AreEqual 2, CLng(mf.Type), "Type of MetafileFromHENHMETAFILE(hEmf, True) (2 is ImageTypeMetafile)"
+        Expect.AreEqual 40, CLng(mf.Width), "Width of MetafileFromHENHMETAFILE(hEmf, True)"
         Dim bmp As Bitmap = Bitmap(60!, 50!)
         Dim g As Graphics = Graphics(bmp)
         g.Clear Color(255, 255, 255, 255)
@@ -31,10 +31,10 @@ Module Im_MetafileTests
         Dim cs As Long = &HCDD7& Xor &H9AC6& Xor 40 Xor 30 Xor 1440
         If cs > 32767 Then cs = cs - 65536
         h.Checksum = cs
-        Dim mf As Metafile = Metafile(Im_RectangleWmf(40, 30), h, True)
-        Expect.AreEqual 0, CLng(mf.LastResult), "LastResult of Metafile(hWmf, header, True) (0 is Ok)"
-        Expect.AreEqual 2, CLng(mf.Type), "Type of Metafile(hWmf, header, True) (2 is ImageTypeMetafile)"
-        Expect.IsTrue mf.MetafileHeader.IsWmf, "the metafile that Metafile(hWmf, header, True) makes is a WMF"
+        Dim mf As Metafile = MetafileFromHMETAFILE(Im_RectangleWmf(40, 30), h, True)
+        Expect.AreEqual 0, CLng(mf.LastResult), "LastResult of MetafileFromHMETAFILE(hWmf, header, True) (0 is Ok)"
+        Expect.AreEqual 2, CLng(mf.Type), "Type of MetafileFromHMETAFILE(hWmf, header, True) (2 is ImageTypeMetafile)"
+        Expect.IsTrue mf.MetafileHeader.IsWmf, "the metafile that MetafileFromHMETAFILE(hWmf, header, True) makes is a WMF"
         Expect.Done
     End Sub
 
@@ -120,7 +120,7 @@ Module Im_MetafileTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim path As String = Im_Dir() & "\converted.emf"
-        Dim mf As Metafile = Metafile(Im_RedRectangleEmf(40, 30), True)
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
         Dim bmp As Bitmap = Bitmap(10!, 10!)
         Dim g As Graphics = Graphics(bmp)
         Expect.AreEqual 0, CLng(mf.ConvertToEmfPlus(g, path)), "ConvertToEmfPlus with a file name returns (0 is Ok)"
@@ -134,7 +134,7 @@ Module Im_MetafileTests
     Public Sub ConvertToEmfPlus_WithoutFileNameOrStream()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim mf As Metafile = Metafile(Im_RedRectangleEmf(40, 30), True)
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
         Dim bmp As Bitmap = Bitmap(10!, 10!)
         Dim g As Graphics = Graphics(bmp)
         On Error Resume Next

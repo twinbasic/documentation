@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 552 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 555 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -821,6 +821,10 @@ Module RunAll
         Expect.EndCase "Fx_FontTests.Font_VariableDeclaredAsFont_HoldsAGdiPlusFont", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Fx_FontTests.FontFromHFONT_OfTheDefaultGuiFont_IsAvailable
+        Expect.EndCase "Fx_FontTests.FontFromHFONT_OfTheDefaultGuiFont_IsAvailable", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Fx_StringFormatTests.GenericDefaultStringFormat_ChangeIsSeenByEveryLaterCall
         Expect.EndCase "Fx_StringFormatTests.GenericDefaultStringFormat_ChangeIsSeenByEveryLaterCall", Err.Number, Err.Description
         Expect.StartCase
@@ -1074,6 +1078,10 @@ Module RunAll
         Expect.EndCase "Gr_GraphicsTests.SmoothingMode_HighSpeedAndDefault_ReadBackAsNone", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Gr_GraphicsTests.RegionFromHRGN_HoldsTheRectangle
+        Expect.EndCase "Gr_GraphicsTests.RegionFromHRGN_HoldsTheRectangle", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Gr_LibraryTests.GdiPlusUser_BitmapOfTwoWholeNumbers_IsCreated
         Expect.EndCase "Gr_LibraryTests.GdiPlusUser_BitmapOfTwoWholeNumbers_IsCreated", Err.Number, Err.Description
         Expect.StartCase
@@ -1313,6 +1321,10 @@ Module RunAll
         Err.Clear
         Im_BitmapTests.Load_PngWrittenThroughTheNativeCall
         Expect.EndCase "Im_BitmapTests.Load_PngWrittenThroughTheNativeCall", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_BitmapTests.BitmapFromHBITMAP_MakesABitmapOfTheSameSize
+        Expect.EndCase "Im_BitmapTests.BitmapFromHBITMAP_MakesABitmapOfTheSameSize", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Im_CachedBitmapTests.Draw_OnGraphicsOfTheSameFormat
