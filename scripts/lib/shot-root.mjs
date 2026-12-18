@@ -3,13 +3,17 @@
 // repository and the temp folder"), so the real folder is in the checkout, where git ignores it,
 // and a path a picture shows is a virtual one: the page's text is rewritten at the capture.
 //
+// The page's rewrite takes a list of rewrites, each {pattern, shown}, applied in their order, so
+// that other text a picture shows in place of the real one goes the same way: the build number
+// (shot-build.mjs) is the other.
+//
 //   * Text: the setters of the DOM's text properties and the page's TEXTtoHTML rewrite what they are
 //     given, at once, since the IDE measures a console row in the task that writes it, and a path
 //     40 characters too long leaves the row a line too tall. A MutationObserver on the document
 //     and on each shadow root takes what comes by any other way, and what was there before.
-//     rootTextJs installs them.
+//     shownTextJs installs them, with the rewrites it is first given.
 //   * Text boxes: a value is rewritten just before a capture and just before an SVG is read, and put
-//     back after the capture (rootBoxesJs, rootBoxesBackJs), since the page can read a box back
+//     back after the capture (shownBoxesJs, shownBoxesBackJs), since the page can read a box back
 //     and act on what it finds: a path it read from a picture's rewrite would name the folder
 //     nothing may write to.
 //   * A guard (holdsRoot), as for the Windows user name: a picture whose page, SVG or window
@@ -42,15 +46,15 @@ export const rootPattern = (root) => {
 };
 
 /**
- * `text` with each place `pattern` finds shown as `shown`. A function of its own because the page
- * runs this same source.
+ * `text` with each place `pattern` finds shown as `shown`: showAll with one rewrite, which is what
+ * the page applies.
  *
  * @param {string} text
  * @param {RegExp} pattern  from rootPattern
  * @param {string} shown
  * @returns {string}
  */
-export const showRoot = (text, pattern, shown) => text.replace(pattern, () => shown);
+export const showRoot = (text, pattern, shown) => showAll(text, [[pattern, shown]]);
 
 /**
  * Whether `text` holds what `pattern` finds, an embedded image's bytes left out.
@@ -61,24 +65,43 @@ export const showRoot = (text, pattern, shown) => text.replace(pattern, () => sh
  */
 export const holdsRoot = (text, pattern) => text.replace(/;base64,[A-Za-z0-9+/=]+/g, ";base64,").search(pattern) >= 0;
 
-const PAGE_HEAD = (root, shown) => `const pattern = new RegExp(${JSON.stringify(rootPattern(root).source)}, "gi");
-  const shown = ${JSON.stringify(shown)};
-  const show = ${showRoot};`;
+/**
+ * @typedef {{pattern: RegExp, shown: string}} Rewrite  each place `pattern` (global) finds is
+ *   shown as `shown`
+ */
+
+/**
+ * `text` with each rewrite applied, in their order. The page runs this same source.
+ *
+ * @param {string} text
+ * @param {Array<[RegExp, string]>} rewrites  each a pattern and what it shows
+ * @returns {string}
+ */
+export const showAll = (text, rewrites) => rewrites.reduce((t, [p, s]) => t.replace(p, () => s), text);
+
+const PAGE_HEAD = (rewrites) => `const rewrites = [${rewrites
+  .map(
+    (r) =>
+      `[new RegExp(${JSON.stringify(r.pattern.source)}, ${JSON.stringify(r.pattern.flags)}), ${JSON.stringify(r.shown)}]`,
+  )
+  .join(", ")}];
+  const showAll = ${showAll};
+  const show = (text) => showAll(text, rewrites);`;
 
 /**
  * Runs in the page: rewrites what the DOM's text setters are given from here on, every text node
  * there is, and any that comes by another way, in the document and each shadow root that has
- * appeared since. Safe to run again.
+ * appeared since. Safe to run again; the setters and TEXTtoHTML keep the rewrites of the first
+ * run, so a page is given the same list every time.
  *
- * @param {string} root
- * @param {string} shown
+ * @param {Rewrite[]} rewrites
  * @returns {string}  the expression
  */
-export const rootTextJs = (root, shown) => `(() => {
-  ${PAGE_HEAD(root, shown)}
-  if (!window.__shotRootSetters) {
-    window.__shotRootSetters = true;
-    const text = (v) => (typeof v === "string" ? show(v, pattern, shown) : v);
+export const shownTextJs = (rewrites) => `(() => {
+  ${PAGE_HEAD(rewrites)}
+  if (!window.__shotShownSetters) {
+    window.__shotShownSetters = true;
+    const text = (v) => (typeof v === "string" ? show(v) : v);
     const setter = (proto, name) => {
       const d = Object.getOwnPropertyDescriptor(proto, name);
       Object.defineProperty(proto, name, {
@@ -100,22 +123,22 @@ export const rootTextJs = (root, shown) => `(() => {
     };
   }
   // The DEBUG CONSOLE's lines go through this on their way to HTML, whose escapes no pattern finds.
-  if (typeof window.TEXTtoHTML === "function" && !window.__shotRootHtml) {
-    window.__shotRootHtml = true;
+  if (typeof window.TEXTtoHTML === "function" && !window.__shotShownHtml) {
+    window.__shotShownHtml = true;
     const toHtml = window.TEXTtoHTML;
     window.TEXTtoHTML = function (t, ...rest) {
-      return toHtml.call(this, typeof t === "string" ? show(t, pattern, shown) : t, ...rest);
+      return toHtml.call(this, typeof t === "string" ? show(t) : t, ...rest);
     };
   }
   const fix = (n) => {
-    const text = show(n.data, pattern, shown);
+    const text = show(n.data);
     if (text !== n.data) n.data = text;
   };
   const sweep = (top) => {
     const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) fix(n);
   };
-  const watched = (window.__shotRootWatched ??= new WeakSet());
+  const watched = (window.__shotShownWatched ??= new WeakSet());
   const watch = (top) => {
     if (!watched.has(top)) {
       watched.add(top);
@@ -137,18 +160,17 @@ export const rootTextJs = (root, shown) => `(() => {
 
 /**
  * Runs in the page: rewrites each text box's value, across the shadow roots, and remembers what it
- * held for rootBoxesBackJs.
+ * held for shownBoxesBackJs.
  *
- * @param {string} root
- * @param {string} shown
+ * @param {Rewrite[]} rewrites
  * @returns {string}  the expression
  */
-export const rootBoxesJs = (root, shown) => `(() => {
-  ${PAGE_HEAD(root, shown)}
-  const held = (window.__shotRootHeld ??= new Map());
+export const shownBoxesJs = (rewrites) => `(() => {
+  ${PAGE_HEAD(rewrites)}
+  const held = (window.__shotShownHeld ??= new Map());
   const pass = (top) => {
     for (const e of top.querySelectorAll("input, textarea")) {
-      const text = show(e.value, pattern, shown);
+      const text = show(e.value);
       if (text === e.value) continue;
       if (!held.has(e)) held.set(e, e.value);
       e.value = text;
@@ -158,9 +180,9 @@ export const rootBoxesJs = (root, shown) => `(() => {
   pass(document);
 })()`;
 
-/** Runs in the page: puts back what rootBoxesJs rewrote. */
-export const rootBoxesBackJs = `(() => {
-  const held = window.__shotRootHeld;
+/** Runs in the page: puts back what shownBoxesJs rewrote. */
+export const shownBoxesBackJs = `(() => {
+  const held = window.__shotShownHeld;
   if (!held) return;
   for (const [e, value] of held) e.value = value;
   held.clear();

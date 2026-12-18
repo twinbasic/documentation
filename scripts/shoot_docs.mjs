@@ -257,13 +257,14 @@ import { ARGS_VARIABLE, relayDrover } from "./lib/shot-drover.mjs";
 import { openJournal, recoverDead, regexOf } from "./lib/shot-journal.mjs";
 import {
   holdsRoot,
-  rootBoxesBackJs,
-  rootBoxesJs,
   rootPattern,
-  rootTextJs,
   SHOWN_ROOT,
+  shownBoxesBackJs,
+  shownBoxesJs,
+  shownTextJs,
   TOOL_ROOT,
 } from "./lib/shot-root.mjs";
+import { buildPattern, SHOWN_BUILD } from "./lib/shot-build.mjs";
 import {
   bundleFollowsSvg,
   cleanupResets,
@@ -1203,8 +1204,30 @@ function refuseUserName(text, name, what) {
 
 // The tool's real folder, which every picture shows as SHOWN_ROOT (lib/shot-root.mjs).
 const ROOT_PATTERN = rootPattern(TOOL_ROOT);
-const showRootText = (conn) => conn.evaluate(rootTextJs(TOOL_ROOT, SHOWN_ROOT));
-const showRootBoxes = (conn) => conn.evaluate(rootBoxesJs(TOOL_ROOT, SHOWN_ROOT));
+// The build the IDE runs, which every picture shows as SHOWN_BUILD (lib/shot-build.mjs); null when
+// the build cannot be read, and then nothing is rewritten.
+const BUILD_PATTERN = BUILD ? buildPattern(BUILD) : null;
+// What the page shows in place of the real text: the folder, then the build.
+const SHOWN_TEXT = [
+  { pattern: ROOT_PATTERN, shown: SHOWN_ROOT },
+  ...(BUILD_PATTERN ? [{ pattern: BUILD_PATTERN, shown: String(SHOWN_BUILD) }] : []),
+];
+const showRootText = (conn) => conn.evaluate(shownTextJs(SHOWN_TEXT));
+const showRootBoxes = (conn) => conn.evaluate(shownBoxesJs(SHOWN_TEXT));
+
+// Says so, in the job `job`'s lines, when `text`, of the picture `name`, still shows the build the
+// IDE runs. Not a failure:
+// the page can name the build in text the rewrite does not reach (a frozen frame of the help
+// add-in's pages), where it is not the IDE's own, and a picture that shows the IDE's own only
+// changes at the next BETA, which its review sees.
+function noteBuild(text, job, name, what) {
+  if (!BUILD_PATTERN || !holdsRoot(text, BUILD_PATTERN)) return;
+  const at = text.search(BUILD_PATTERN);
+  say(
+    job,
+    `${name}: ${what} still shows build ${BUILD}, not ${SHOWN_BUILD}: ${JSON.stringify(text.slice(Math.max(0, at - 40), at + 40))}`,
+  );
+}
 
 // Fails the picture `name` when `text` holds the real folder: what could not be rewritten is
 // fixed where it is, and this is never relaxed.
@@ -1265,6 +1288,7 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
       const text = await textOf(conn, frame);
       refuseUserName(text, name, "the page as captured");
       refuseRoot(text, name, "the page as captured");
+      noteBuild(text, conn.shot.name, name, "the page as captured");
       const read = await conn.evaluate(TEXT_IN_CLIP(clip));
       conn.shot.text.whole.push(...(read?.whole ?? []));
       conn.shot.text.cut.push(...(read?.cut ?? []));
@@ -1276,6 +1300,7 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
         conn.shot.svg = await svgOfPage(conn, clip && { ...clip, ...size }, { background: !keep });
         if (holdsUserName(conn.shot.svg.svg, USER)) throw new Error(`the SVG of ${name} holds the Windows user name`);
         refuseRoot(conn.shot.svg.svg, name, "the SVG");
+        noteBuild(conn.shot.svg.svg, conn.shot.name, name, "the SVG");
       }
       return png;
     };
@@ -1319,7 +1344,7 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
       );
     return await picked(settled.png);
   } finally {
-    await conn.evaluate(rootBoxesBackJs);
+    await conn.evaluate(shownBoxesBackJs);
     if (keep) await cutoutOff(conn);
   }
 }

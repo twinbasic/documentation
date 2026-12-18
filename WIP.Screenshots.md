@@ -251,6 +251,20 @@ which is what changed pictures from machine to machine before.
   record from another worktree, or one spelt by a subst drive, is swept by the next run to start
   alone; a dead record naming any other folder is dropped with a note rather than blocking every
   run after it.
+- **Every picture shows the build as 1234** (owner, 2026-12-18), so that a picture does not
+  change at a new BETA with nothing else changed: `BETA 1063` is shown `BETA 1234`, and the
+  compiler's version `0.15.1063` is shown `0.15.1234` (`SHOWN_BUILD` and `buildPattern` in
+  `scripts/lib/shot-build.mjs`). It is the folder's rewrite, given a second pattern:
+  `shownTextJs` and `shownBoxesJs` in `shot-root.mjs` take a list of `{pattern, shown}`. The
+  IDE shows the build in the title bar, the New Project dialog's badge and Help > About, each
+  from the page's `tbVersionInfo`, which is left alone (the IDE also puts it in a problem
+  report it copies), and in the CALL STACK and the DEBUG CONSOLE, from the compiler. Only the
+  build the IDE runs is rewritten (`buildNumber`), and only after `BETA` or as a version's
+  third number, so a page that names another build keeps it. A capture whose page or SVG
+  still shows the build is reported in the run's lines, not failed: a frame of another
+  process, and one frozen into the page, is not rewritten, and its text may name the build
+  for a reason of its own. It replaces the `png.ignore` rectangles that covered the build,
+  which were removed from the manifest the same day; a new one is not drawn over the build.
 - **The reference is the picture at `HEAD`, then the file** (owner; `pictureFate` in
   `scripts/lib/shot-revision.mjs`). Compared with the file alone, a picture drifts from
   `HEAD` over the runs of one retake, each step within noise of the file before it, and a run

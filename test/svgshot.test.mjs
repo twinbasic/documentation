@@ -124,7 +124,18 @@ import {
   svgRule,
   themeTextDifference,
 } from "../scripts/lib/shot-policy.mjs";
-import { holdsRoot, rootPattern, SHOWN_ROOT, showRoot, TOOL_ROOT } from "../scripts/lib/shot-root.mjs";
+import {
+  holdsRoot,
+  rootPattern,
+  SHOWN_ROOT,
+  showAll,
+  showRoot,
+  shownBoxesBackJs,
+  shownBoxesJs,
+  shownTextJs,
+  TOOL_ROOT,
+} from "../scripts/lib/shot-root.mjs";
+import { buildPattern, SHOWN_BUILD } from "../scripts/lib/shot-build.mjs";
 import { launchBrowser } from "../scripts/lib/browser.mjs";
 import { sameSvgAs, sameWhy } from "../scripts/svgshot/keep.mjs";
 import {
@@ -4002,6 +4013,57 @@ describe("the tool's folder as a picture shows it (shot-root.mjs)", () => {
   test("the folder is in the checkout and the name shown is no real one", () => {
     assert.equal(path.relative(REPO_ROOT, TOOL_ROOT), path.join(".claude", "tbshots"));
     assert.equal(SHOWN_ROOT, SHOWN);
+  });
+});
+
+describe("the build as a picture shows it (shot-build.mjs)", () => {
+  const pattern = buildPattern(1063);
+  const show = (text) => showRoot(text, pattern, String(SHOWN_BUILD));
+
+  test("after BETA, in the IDE's own texts", () => {
+    assert.equal(
+      show("Project1 - twinBASIC (twinBASIC IDE BETA 1063)"),
+      "Project1 - twinBASIC (twinBASIC IDE BETA 1234)",
+    );
+    assert.equal(show("BETA 1063"), "BETA 1234");
+    assert.equal(show("version: twinBASIC IDE Beta 1063<br/>"), "version: twinBASIC IDE Beta 1234<br/>");
+    assert.equal(show("twinBASIC_IDE_BETA_1063.zip"), "twinBASIC_IDE_BETA_1234.zip");
+  });
+
+  test("as a version's third number", () => {
+    assert.equal(show("COMPILER [Win32] v0.15.1063"), "COMPILER [Win32] v0.15.1234");
+    assert.equal(show('CompilerVersion = "0.15.1063"'), 'CompilerVersion = "0.15.1234"');
+    assert.equal(show("0.15.1063.0"), "0.15.1234.0");
+  });
+
+  test("another build, a longer number, a fourth number, and a bare number stay as they are", () => {
+    for (const text of ["BETA 1060", "BETA 10630", "0.15.10630", "1.0.0.1063", "1063", "line 1063", "PID 1063", ""]) {
+      assert.equal(show(text), text);
+    }
+  });
+
+  test("the shown build has as many digits as the builds", () => {
+    assert.equal(String(SHOWN_BUILD).length, 4);
+    assert.equal(holdsRoot("BETA 1234", pattern), false);
+    assert.equal(holdsRoot("<text>BETA 1063</text>", pattern), true);
+  });
+
+  test("the page's rewrite applies each rewrite in its order, and is an expression", () => {
+    const rewrites = [
+      { pattern: rootPattern("D:\\Work"), shown: "C:\\tbshots" },
+      { pattern, shown: String(SHOWN_BUILD) },
+    ];
+    assert.equal(
+      showAll(
+        "D:\\Work\\x (BETA 1063)",
+        rewrites.map((r) => [r.pattern, r.shown]),
+      ),
+      "C:\\tbshots\\x (BETA 1234)",
+    );
+    for (const js of [shownTextJs(rewrites), shownBoxesJs(rewrites), shownBoxesBackJs]) {
+      assert.doesNotThrow(() => new Function(`return ${js};`));
+    }
+    assert.match(shownTextJs(rewrites), /new RegExp\(".*1063.*", "gi"\)/);
   });
 });
 
