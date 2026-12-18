@@ -103,6 +103,33 @@ Module Br_PathIteratorTests
         Expect.Done
     End Sub
 
+    ' Each call returns a path of its own, and the last one a count of 0.
+    [TestCase]
+    Public Sub NextSubpathPath_BothForms_ListEveryFigure()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim it As PathIterator = PathIterator(ThreeFigures())
+        Dim first As SubPathPath = it.NextSubpathPath()
+        Dim sp As SubPathPath = it.NextSubpathPath()
+        Expect.AreEqual "2 False", sp.resultCount & " " & sp.isClosed, "count and isClosed of the second figure"
+        sp = it.NextSubpathPath()
+        Expect.AreEqual "13 True", sp.resultCount & " " & sp.isClosed, "count and isClosed of the third figure"
+        Expect.AreEqual 13, sp.path.PointCount, "PointCount of the third figure, an ellipse"
+        sp = it.NextSubpathPath()
+        Expect.AreEqual 0, sp.resultCount, "count at the end of the path"
+        Expect.AreEqual 4, first.path.PointCount, "PointCount of the first figure after the others were read"
+
+        it.Rewind
+        Dim figure As GraphicsPath
+        Dim closed As Boolean
+        Dim s As String
+        Do While it.NextSubpathPath(figure, closed) > 0
+            s = s & figure.PointCount & " " & closed & "; "
+        Loop
+        Expect.AreEqual "4 True; 2 False; 13 True; ", s, "figures listed by NextSubpathPath(path, isClosed)"
+        Expect.Done
+    End Sub
+
     ' ---- sections between markers
 
     [TestCase]
@@ -164,6 +191,28 @@ Module Br_PathIteratorTests
         Dim n As Long = it.NextMarkerPath(section)
         Expect.IsFalse section Is Nothing, "path of the first section"
         If Not section Is Nothing Then Expect.AreEqual 4, section.PointCount, "PointCount of the first section"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub NextMarkerPath_BothForms_ListEverySection()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim it As PathIterator = PathIterator(ThreeFigures())
+        Dim mp As MarkerPath = it.NextMarkerPath()
+        mp = it.NextMarkerPath()
+        Expect.AreEqual 15, mp.resultCount, "count of the second section"
+        Expect.AreEqual 15, mp.path.PointCount, "PointCount of the second section"
+        mp = it.NextMarkerPath()
+        Expect.AreEqual 0, mp.resultCount, "count at the end of the path"
+
+        it.Rewind
+        Dim section As GraphicsPath
+        Dim s As String
+        Do While it.NextMarkerPath(section) > 0
+            s = s & section.PointCount & "; "
+        Loop
+        Expect.AreEqual "4; 15; ", s, "sections listed by NextMarkerPath(path)"
         Expect.Done
     End Sub
 

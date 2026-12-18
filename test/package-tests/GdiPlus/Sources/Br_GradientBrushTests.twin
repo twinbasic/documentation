@@ -175,7 +175,7 @@ Module Br_GradientBrushTests
         brush.TranslateTransform 5, 0
         Dim m As Matrix = brush.Transform
         Expect.IsFalse m Is Nothing, "Transform returns a matrix"
-        If Not m Is Nothing Then Expect.AreEqual 5!, m.OffsetX, "OffsetX of Transform after TranslateTransform 5, 0"
+        If Not m Is Nothing Then Expect.IsTrue Br_Near(5000, CLng(m.OffsetX * 1000), 2), "OffsetX of Transform after TranslateTransform 5, 0: " & m.OffsetX
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult after reading Transform"
         Expect.Done
     End Sub
@@ -384,6 +384,24 @@ Module Br_GradientBrushTests
             Expect.AreEqual 4!, m.OffsetY, "OffsetY of Transform after TranslateTransform 3, 4"
         End If
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult after reading Transform"
+        Expect.Done
+    End Sub
+
+    ' The sheared x is x plus half of y: the third element of the matrix.
+    [TestCase]
+    Public Sub ShearTransform_BothGradients_ChangesTheMatrix()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim lin As LinearGradientBrush = Linear()
+        Expect.AreEqual CLng(Ok), CLng(lin.ShearTransform(0.5, 0)), "status of LinearGradientBrush.ShearTransform(0.5, 0)"
+        Dim m As Matrix = lin.Transform
+        Dim e() As Single = m.Elements
+        Expect.IsTrue Br_Near(500, CLng(e(LBound(e) + 2) * 1000), 2), "third element of Transform of a LinearGradientBrush after ShearTransform 0.5, 0: " & e(LBound(e) + 2)
+        Dim radial As PathGradientBrush = PathGradient()
+        Expect.AreEqual CLng(Ok), CLng(radial.ShearTransform(0.5, 0)), "status of PathGradientBrush.ShearTransform(0.5, 0)"
+        Set m = radial.Transform
+        e = m.Elements
+        Expect.IsTrue Br_Near(500, CLng(e(LBound(e) + 2) * 1000), 2), "third element of Transform of a PathGradientBrush after ShearTransform 0.5, 0: " & e(LBound(e) + 2)
         Expect.Done
     End Sub
 

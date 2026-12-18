@@ -87,8 +87,29 @@ Module Br_PathTests
         Dim p As GraphicsPath = Br_Square()
         Dim d As PathData = p.PathData
         Expect.IsFalse d Is Nothing, "PathData returns an object for a path of four points"
-        If Not d Is Nothing Then Expect.AreEqual 4, d.Count, "Count of the PathData of a rectangle"
+        If Not d Is Nothing Then
+            Expect.AreEqual 4, d.Count, "Count of the PathData of a rectangle"
+            Dim pts() As GpPointF = d.Points
+            Dim last As Long = UBound(pts)
+            Expect.AreEqual "10 10", pts(last - 1).X & " " & pts(last - 1).Y, "third point of the PathData of a 10 by 10 square"
+            Expect.AreEqual "0 10", pts(last).X & " " & pts(last).Y, "fourth point of the PathData of a 10 by 10 square"
+            Dim types() As PathPointType = d.Types
+            Expect.AreEqual CLng(PathPointTypeStart), CLng(types(LBound(types))._value), "type byte of the first point"
+            Expect.AreEqual CLng(PathPointTypeLine Or PathPointTypeCloseSubpath), CLng(types(UBound(types))._value), "type byte of the fourth point, which closes the figure"
+        End If
         Expect.AreEqual CLng(Ok), CLng(p.LastResult), "LastResult after reading PathData"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PathData_Get_EmptyPath_HasNoPoints()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim p As GraphicsPath = New GraphicsPath()
+        Dim d As PathData = p.PathData
+        Expect.IsFalse d Is Nothing, "PathData returns an object for an empty path"
+        If Not d Is Nothing Then Expect.AreEqual 0, d.Count, "Count of the PathData of an empty path"
+        Expect.AreEqual CLng(Ok), CLng(p.LastResult), "LastResult after reading PathData of an empty path"
         Expect.Done
     End Sub
 

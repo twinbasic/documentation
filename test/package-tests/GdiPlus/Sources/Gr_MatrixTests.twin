@@ -106,6 +106,8 @@ Module Gr_MatrixTests
         If Not (copy Is Nothing) Then
             Dim e() As Single = copy.Elements
             Expect.IsTrue e(1) = 2 And e(4) = 3 And e(5) = 10 And e(6) = 20, "the elements of the matrix that Transform returns"
+            copy.Reset
+            Expect.AreEqual 10!, m.OffsetX, "OffsetX of the Matrix after the matrix that Transform returned was reset"
         End If
         Expect.AreEqual 0, CLng(m.LastResult), "LastResult of the Matrix after reading Transform"
         Expect.Done
@@ -121,6 +123,7 @@ Module Gr_MatrixTests
         g.ClearResult
         Dim copy As Matrix = t.Transform
         Expect.IsTrue Not (copy Is Nothing), "Transform read through ITransformable on a Graphics returns a Matrix"
+        If Not (copy Is Nothing) Then Expect.AreEqual "7 8", copy.OffsetX & " " & copy.OffsetY, "offsets of the matrix that Transform returns after TranslateTransform 7, 8"
         Expect.AreEqual 0, CLng(g.LastResult), "LastResult of the Graphics after reading Transform"
         Expect.Done
     End Sub

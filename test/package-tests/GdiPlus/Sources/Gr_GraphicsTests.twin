@@ -372,6 +372,10 @@ Module Gr_GraphicsTests
         g.ClearResult
         Dim r As Region = g.Clip
         Expect.IsTrue Not (r Is Nothing), "Clip returns a Region after SetClip"
+        If Not (r Is Nothing) Then
+            Expect.IsTrue r.IsVisibleI(6, 6, g), "the region that Clip returns holds (6, 6), inside the clipping rectangle"
+            Expect.IsFalse r.IsVisibleI(30, 30, g), "the region that Clip returns holds (30, 30), outside it"
+        End If
         Expect.AreEqual 0, CLng(g.LastResult), "LastResult after reading Clip"
         Expect.Done
     End Sub

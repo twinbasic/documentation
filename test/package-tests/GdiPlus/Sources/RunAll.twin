@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 558 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 563 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -148,6 +148,10 @@ Module RunAll
         Err.Clear
         Br_BrushTests.TextureBrush_Transform_Get_ReturnsTheMatrix
         Expect.EndCase "Br_BrushTests.TextureBrush_Transform_Get_ReturnsTheMatrix", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_BrushTests.TextureBrush_ShearTransform_ChangesTheMatrix
+        Expect.EndCase "Br_BrushTests.TextureBrush_ShearTransform_ChangesTheMatrix", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_BrushTests.TextureBrush_GetTransform_CopiesTheMatrix
@@ -301,6 +305,10 @@ Module RunAll
         Expect.EndCase "Br_GradientBrushTests.Path_Transform_Get_ReturnsTheMatrix", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Br_GradientBrushTests.ShearTransform_BothGradients_ChangesTheMatrix
+        Expect.EndCase "Br_GradientBrushTests.ShearTransform_BothGradients_ChangesTheMatrix", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Br_GradientBrushTests.Path_FromGraphicsPath_CountsAllThePoints
         Expect.EndCase "Br_GradientBrushTests.Path_FromGraphicsPath_CountsAllThePoints", Err.Number, Err.Description
         Expect.StartCase
@@ -387,6 +395,10 @@ Module RunAll
         Expect.EndCase "Br_PathIteratorTests.NextSubpathPath_Direct_ReturnsTheFigure", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Br_PathIteratorTests.NextSubpathPath_BothForms_ListEveryFigure
+        Expect.EndCase "Br_PathIteratorTests.NextSubpathPath_BothForms_ListEveryFigure", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Br_PathIteratorTests.NextMarker_UDT_ListsTheSections
         Expect.EndCase "Br_PathIteratorTests.NextMarker_UDT_ListsTheSections", Err.Number, Err.Description
         Expect.StartCase
@@ -396,6 +408,10 @@ Module RunAll
         Expect.Skip "Br_PathIteratorTests.NextMarkerPath_UDT_ReturnsTheSection", "the test runner aborts it in version 0.9.45.0"
         Expect.Skip "Br_PathIteratorTests.NextMarkerPath_Direct_ReturnsTheCount", "it ends in a native exception in version 0.9.45.0"
         Expect.Skip "Br_PathIteratorTests.NextMarkerPath_Direct_ReturnsAUsablePath", "it ends in a native exception in version 0.9.45.0"
+        Expect.StartCase
+        Err.Clear
+        Br_PathIteratorTests.NextMarkerPath_BothForms_ListEverySection
+        Expect.EndCase "Br_PathIteratorTests.NextMarkerPath_BothForms_ListEverySection", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_PathIteratorTests.NextPathType_UDT_ListsTheRunsOfAFigure
@@ -448,6 +464,10 @@ Module RunAll
         Err.Clear
         Br_PathTests.PathData_Get_ReturnsThePoints
         Expect.EndCase "Br_PathTests.PathData_Get_ReturnsThePoints", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_PathTests.PathData_Get_EmptyPath_HasNoPoints
+        Expect.EndCase "Br_PathTests.PathData_Get_EmptyPath_HasNoPoints", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_PathTests.GetPoints_EmptyPath_RaisesSubscriptOutOfRange

@@ -77,8 +77,8 @@ Module Br_BrushTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim tileImage As Bitmap = Tile()
         Dim brush As TextureBrush = New TextureBrush(tileImage)
-        Dim m As Matrix = brush.Transform
-        Expect.AreEqual CLng(InvalidParameter), CLng(brush.LastResult), "LastResult after reading Transform"
+        brush.Transform = Matrix(1, 1, 1, 1, 0, 0)
+        Expect.AreEqual CLng(InvalidParameter), CLng(brush.LastResult), "LastResult after Transform was set to a matrix that has no inverse"
         Dim whole As GdiPlusImage = brush.Image
         Expect.IsFalse whole Is Nothing, "Image of a brush that recorded an earlier failure returns the image"
         Expect.Done
@@ -311,6 +311,20 @@ Module Br_BrushTests
             Expect.AreEqual 2!, m.OffsetY, "OffsetY of Transform after TranslateTransform 1, 2"
         End If
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult after reading Transform"
+        Expect.Done
+    End Sub
+
+    ' The sheared x is x plus half of y: the third element of the matrix.
+    [TestCase]
+    Public Sub TextureBrush_ShearTransform_ChangesTheMatrix()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim tileImage As Bitmap = Tile()
+        Dim brush As TextureBrush = New TextureBrush(tileImage)
+        Expect.AreEqual CLng(Ok), CLng(brush.ShearTransform(0.5, 0)), "status of ShearTransform(0.5, 0)"
+        Dim m As Matrix = brush.Transform
+        Dim e() As Single = m.Elements
+        Expect.AreEqual 0.5!, e(LBound(e) + 2), "third element of Transform after ShearTransform 0.5, 0"
         Expect.Done
     End Sub
 
