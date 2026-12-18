@@ -320,7 +320,7 @@ The probes live in `scripts/lib/example-batches.mjs`. They cover how samples are
 
 The same file runs the probes of [`vb6run.mjs`](Tools-Defects#vb6run), from `scripts/lib/vb6.mjs`: the `Debug.Print` rewrite on strings, comments, statement separators, single-line `If` and a bare `Debug.Print`, the generated modules, the reading of VB6's build log and the Windows-1252 encoding. It also holds the probes for a bug reproducer's VB6 project (see [`bug_repro.mjs`](Tools-Defects#bug-repro)): which files go into its zip, what refuses a project (the `PngDump.bas` picture module among the sources that must pass), and the project file the build copy gets. They need no VB6.
 
-The file also tests the wait for a compile (`waitForCompile`) on a page that is a plain object: when it ends early, and what it records when a limit ends it. No browser, no built tree, a few seconds.
+The file also tests the wait for a compile (`waitForCompile`) on a page that is a plain object: when it ends early, and what it records when a limit ends it. And it tests the TWINSERV package cache that `check_examples.mjs` takes a template's embedded packages from (`scripts/lib/twinserv-cache.mjs`, in `%LOCALAPPDATA%\tb-twinserv`): a tree is used only when it holds exactly the files its manifest lists, at the sizes it lists, and is unpacked again when a file is gone, of another size or not listed, or when the manifest is gone; the package is downloaded again when its `.twinpack` is gone or does not unpack. A stand-in for TWINSERV serves the indexer's sample package. No browser, no built tree, a few seconds.
 
 Exit codes: **0** every test passed, **1** a test failed.
 

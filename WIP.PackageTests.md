@@ -81,7 +81,8 @@ desktop):
 
 So the reader puts the documented version's file in the packages folder (or adds the package from
 Available Packages with Embedded cleared) and restarts the compiler; an author points the folder at
-their own build. The runner embeds the package from `%TEMP%\tb-twinserv` instead, as
+their own build. The runner embeds the package from the TWINSERV package cache, `%LOCALAPPDATA%\tb-twinserv`
+([WIP.ExamplesBuild.md](WIP.ExamplesBuild.md#embedded-packages-the-twinserv-package-cache)), instead, as
 `check_examples` does, so it never touches a packages folder.
 
 ## Compile cases that expect an error are a project of their own (owner)

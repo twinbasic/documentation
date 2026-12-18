@@ -1008,7 +1008,7 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 - **Setup `vbflexgrid`**: `test/shots/vbflexgrid`, FlexGridShots, the pictures of the
   VBFLXGRD18 section, taken as the `programs` setup's are (`flexShot`), one scene per command
   line. The fixture commits none of the package: `startWithPackages` stages a copy with VBFLXGRD18 at
-  the version its Settings names, from TWINSERV through the `%TEMP%\tb-twinserv` cache. The grid's
+  the version its Settings names, from TWINSERV through the `%LOCALAPPDATA%\tb-twinserv` cache. The grid's
   drop-down list and calendar are top-level windows of the program, laid over the form where they
   are (`overlaid`). **An edit closes when its box loses the focus** (the package destroys it on
   `WM_KILLFOCUS`, with no event to cancel), and the form, when `activateWindow` makes it active,

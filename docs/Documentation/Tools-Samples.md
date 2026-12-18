@@ -57,7 +57,7 @@ Each marked sample is generated into its own `Module tbx_<hash>`, packed with a 
 - `packages` references every package the IDE ships. A page under `Reference/Built-In/` or a package tutorial gets it without asking.
 - `form` is `console` with a real, empty `Form1`, for the samples that draw on a form or read its properties: a form made in code has no designer file and cannot be drawn on.
 - `form-svg` is `form` with the project's Runtime SVG support feature flag on, for the samples that load or show an SVG.
-- `contributed-<Package>` is `console` with a reference to one contributed package, at the version its section's `indexed_from` names, and to what that package's samples name besides (WinReg's need WinDevLib's types and declarations). A page under `Reference/Contributed/<Package>/` gets it without asking, so each package's samples compile in a project that references that package alone, as a reader's does. The packages are not in the repository: the tool downloads each version from TWINSERV the first time it is needed, keeps it in `%TEMP%\tb-twinserv\`, and embeds it in every project built from the template. So the first run of these samples needs the network. An error inside an embedded package's own source fails nothing: the run reports it as a note naming the package, since the package is someone else's code, and the package's page says it does not compile.
+- `contributed-<Package>` is `console` with a reference to one contributed package, at the version its section's `indexed_from` names, and to what that package's samples name besides (WinReg's need WinDevLib's types and declarations). A page under `Reference/Contributed/<Package>/` gets it without asking, so each package's samples compile in a project that references that package alone, as a reader's does. The packages are not in the repository: the tool downloads each version from TWINSERV the first time it is needed, keeps it in `%LOCALAPPDATA%\tb-twinserv\` (unpacking it again if a file of it goes missing), and embeds it in every project built from the template. So the first run of these samples needs the network. An error inside an embedded package's own source fails nothing: the run reports it as a note naming the package, since the package is someone else's code, and the package's page says it does not compile.
 
 After each `check_run` sample the run unloads every form the sample left loaded, so a sample that forgets `Unload Form1` neither keeps the run waiting nor leaves its drawing for the next sample.
 
@@ -106,12 +106,13 @@ path>` --- in any language, typically ` ```json ` --- is written into the genera
 
 **A batch can meet its time limit.** A batch whose compile does not settle within `test/harness.json`'s `compile` limit, or that the IDE never reports open, is not judged. It is one finding, against its first sample, and the run goes on. Splitting it would not help: a template can meet the limit with no samples in it, when what is slow is loading the template and the package it embeds. The same holds for the build of a template with no samples in it, which tells a template's own errors from a batch's: when it meets the limit twice, the batch that asked is not judged, and the next batch of that template asks again.
 
-Four files under `scripts/lib/` belong to the tool:
+These files under `scripts/lib/` belong to the tool:
 
 - `tb-fences.mjs` needs no compiler --- fence extraction, the markup and the classifier --- and is where a new key or slot goes.
 - `example-batches.mjs` packs samples into batches, cuts a crashed batch down, and holds the probes, which run before every run and in [`example-batches.test.mjs`](Tools-Toolchain-Tests#example-batches-test).
 - `example-run.mjs` is what `check_run` needs without an IDE: which samples may be run, what a sample says it prints, the generated dispatcher, and the reading of the run's markers.
 - `tb-install.mjs` finds the IDE and the compiler beside it, and is shared with the two other IDE-driving tools.
+- `twinserv-cache.mjs` keeps the packages a template embeds in `%LOCALAPPDATA%\tb-twinserv`, shared with [`package_tests.mjs`](#package-tests) and `shoot_docs.mjs`: each version downloaded from TWINSERV once, and its tree unpacked again whenever it no longer holds exactly the files, at the sizes, that the manifest written beside it lists.
 
 Exit codes: **0** every marked sample compiles, or none is marked (`--report` always, and `--propose` when it found only unmarked samples that fail, which is advisory); **1** a marked sample does not compile, a marker is misused, a template does not compile, the compiler crashed on a project, `--build` or `--llvm` found a sample that fails the build, a batch met its time limit, or a `check_run` sample raised an error, did not return or printed something other than the page says (the report names each); **2** the harness could not run: a refused command line, a failed self-test probe, no IDE, an unreadable `--report` file, a work folder it could not clear, an `--llvm` run on a Community or Personal licence, or a crash.
 
@@ -124,7 +125,7 @@ It runs the packages named, each matched to its folder in any case (`tbregexp` i
 
 Runs the contributed packages' test projects. Each package the reference documents under `docs/Reference/Contributed/` has one in `test/package-tests/<Package>/`: `[TestCase]` Subs of `[TestFixture]` modules that check every claim the NOTEs and WARNINGs of its section make, a generated `RunAll` module, and `expect.json`. The README in that folder says how a case is written. Each case checks what is correct, so a defect of the package is a failing case, and `expect.json` records how each case fails, or that it never returns, on the version the section documents.
 
-For each package and architecture (both by default), the tool stages the project with the package embedded, downloading it from TWINSERV into `%TEMP%\tb-twinserv` the first time, and runs it with [`tbrun --tests`](Tools-Compiler#tbrun). Each case is then judged:
+For each package and architecture (both by default), the tool stages the project with the package embedded, downloading it from TWINSERV into `%LOCALAPPDATA%\tb-twinserv` the first time, and runs it with [`tbrun --tests`](Tools-Compiler#tbrun). Each case is then judged:
 
 - **documented** --- as `expect.json` says;
 - **fixed** --- `expect.json` says it fails or never returns, and it passes: the page's callout and the entry go;
