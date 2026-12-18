@@ -116,6 +116,7 @@ import {
   bundleFollowsSvg,
   cleanupResets,
   decidePicture,
+  entryAtScale,
   decideSvg,
   pngRule,
   SIZE_SLACK,
@@ -4217,6 +4218,24 @@ describe("the title text of a program's window (shot-caption.mjs)", () => {
       { x0: 1, y0: 11, x1: 274, y1: 40 },
       { x0: 317, y0: 1, x1: 590, y1: 30 },
     ]);
+  });
+
+  test("the capture's scale is the one judged with, whatever the manifest holds meanwhile", () => {
+    const decided = { png: { decision: { keep: "old", capture: "x" } } };
+    // an entry with no scale (a review's judging again cleared it), a capture at 1.5
+    assert.deepEqual(entryAtScale(decided, 1.5), { ...decided, scale: 1.5 });
+    assert.equal(pngRule(entryAtScale(null, 1.5)).captions, 1.5);
+    // a page picture's capture, at SHOT_SCALE, never is; nor one with no scale given
+    assert.equal(entryAtScale(decided, 2), decided);
+    assert.equal(entryAtScale(decided, null), decided);
+    assert.equal(entryAtScale(null, undefined), null);
+    // judged so, the title drawn at another size is a capture's noise
+    const a = encodePng(windowPicture());
+    const b = encodePng(windowPicture({ textEnd: 120, textTop: 7 }));
+    const judge = (entry) =>
+      decidePicture({ png: b, theme: "dark", dark: null, revision: a, disk: a, near: pngsNear, entry }).state;
+    assert.equal(judge(null), "updated");
+    assert.equal(judge(entryAtScale(null, 1)), "noise");
   });
 
   test("only a program's window, which the manifest records with a scale, is ruled so", () => {

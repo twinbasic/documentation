@@ -337,7 +337,12 @@ Two kinds, which last for different times:
   `scripts/lib/shot-change.mjs`, `captionTextRects` in `scripts/lib/shot-caption.mjs`, whose
   header says how a caption is found). Nothing is stored: it is worked out from the pixels at
   each comparison, so it applies to the captures already taken, judged again. Page pictures
-  never have it. The review page's change regions leave it out too (`reviewPicture`), and the
+  never have it. **The scale judged with is the capture's** (`entryAtScale`, in both
+  `shoot_docs.mjs`'s `keep` and the applier's judging again), not only the manifest's: judging
+  again first puts back what the picture held, the manifest's build and scale with it, and a held
+  entry with no build has its scale cleared too (`unhold`), so that
+  `Features/Images/021f6cbf`, the one program window whose entry had no build, was judged as a
+  page picture and stayed "updated" for its title text alone (2026-12-18). The review page's change regions leave it out too (`reviewPicture`), and the
   cards say "PNG: title text left out". The Changed group's order, measured from a strength map
   without the pictures, still counts it.
 

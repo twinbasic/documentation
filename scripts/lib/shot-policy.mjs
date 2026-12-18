@@ -7,7 +7,7 @@
 
 import { pngSize } from "./png.mjs";
 import { NOISE_LEVELS, NOISE_SHARE, shareOff } from "./shot-change.mjs";
-import { earlierPngDecision, earlierSvgDecision, pngDecision, svgDecision } from "./shot-manifest.mjs";
+import { earlierPngDecision, earlierSvgDecision, pngDecision, SHOT_SCALE, svgDecision } from "./shot-manifest.mjs";
 import { pictureFate } from "./shot-revision.mjs";
 
 // How far, in device pixels, a light picture's width or height may be from the dark one's.
@@ -92,6 +92,20 @@ export function pngRule(entry) {
     captions: entry?.scale ?? null,
   };
 }
+
+/**
+ * `entry` (or null) with the scale of the capture being judged, when it is a program window's
+ * (any but SHOT_SCALE): the capture says what it is, and the manifest can lack the scale while a
+ * picture is judged. A review's judging again first puts back what the picture held, the
+ * manifest's build and scale with it, and a held entry with no build lost its scale, so that
+ * Features/Images/021f6cbf's capture was judged as a page picture's, its title text counted
+ * (2026-12-18). Else `entry` as it is.
+ *
+ * @param {object | null} entry
+ * @param {number | null | undefined} scale  the capture's device pixels to a CSS pixel
+ */
+export const entryAtScale = (entry, scale) =>
+  scale && scale !== SHOT_SCALE && entry?.scale !== scale ? { ...(entry ?? {}), scale } : entry;
 
 /**
  * The SVG's bar for a picture, from its entry (or null): {levels, share, rects}, `share` a

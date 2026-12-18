@@ -277,6 +277,7 @@ import {
   bundleFollowsSvg,
   cleanupResets,
   decidePicture,
+  entryAtScale,
   pngRule,
   SVG_FAITHFUL,
   svgFollowsPng,
@@ -19864,7 +19865,7 @@ function keep(name, out, png, theme, dark, scale = SCALE) {
     revision: atRevision,
     disk: was,
     near: nearly,
-    entry: entryOf(themed),
+    entry: entryAtScale(entryOf(themed), scale),
   });
   const review =
     fate.by === "decision"

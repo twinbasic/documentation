@@ -48,7 +48,7 @@ import {
 } from "./shot-apply.mjs";
 import { pngsNear } from "./shot-change.mjs";
 import { hashOf, svgDecision } from "./shot-manifest.mjs";
-import { bundleFollowsSvg, decidePicture, decideSvg, svgFollowsPng } from "./shot-policy.mjs";
+import { bundleFollowsSvg, decidePicture, decideSvg, entryAtScale, svgFollowsPng } from "./shot-policy.mjs";
 import { reviewPicture, reviewSvg } from "./shot-queue.mjs";
 import { restoreFromRevision } from "./shot-revision.mjs";
 import { optionOf, runPaths } from "./shot-session.mjs";
@@ -167,7 +167,8 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
     let part = { ...staged, baseline: againstOf(run) ?? rev.hash };
     if (rejudge) {
       const held = heldOf(heldDir(n), out);
-      const entry = m.entry(out);
+      // judged as the capture is: a program window's by its title text left out too (entryAtScale)
+      const entry = entryAtScale(m.entry(out), staged.scale);
       const atRevision = rev.bytes(out);
       const dark = themeOf(out) === "light" ? darkFor(n, out) : null;
       const fate = decidePicture({
