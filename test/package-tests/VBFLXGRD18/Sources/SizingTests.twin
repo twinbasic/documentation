@@ -1,0 +1,36 @@
+' SizingTests: ExtendLastCol, which draws the last column wider to fill the client area.
+[TestFixture]
+Module SizingTests
+
+    ' One fixed and one frozen column of 600 twips, and two scrollable columns of width 0: the
+    ' last column with a width is the frozen one, and ExtendLastCol draws it to the right edge of
+    ' the client area and no further. 1.8.71.0 left a fixed or frozen last column's own width out
+    ' of what it subtracted from the client area, so it drew the column wider by that width, past
+    ' the edge.
+    [TestCase]
+    Public Sub ExtendLastCol_FrozenLastColumn_EndsAtTheClientEdge()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim rightEdge As Long, cellRight As Long
+        With f.Grid
+            .Rows = 5: .Cols = 4
+            .FixedCols = 1
+            .FrozenCols = 1
+            .ColWidth(0) = 600
+            .ColWidth(1) = 600
+            .ColWidth(2) = 0
+            .ColWidth(3) = 0
+            .ExtendLastCol = True
+            Expect.AreEqual 600, .ColWidth(1), "ColWidth of the extended column"
+            .Row = 1: .Col = 1
+            rightEdge = .ClientLeft + .ClientWidth
+            cellRight = .CellLeft + .CellWidth
+            ' CellWidth leaves out the grid line, a pixel or two.
+            Expect.IsTrue Abs(rightEdge - cellRight) <= 2 * Screen.TwipsPerPixelX, "the extended frozen column ends at the client area's right edge, " & rightEdge & " twips: it ends at " & cellRight
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+End Module

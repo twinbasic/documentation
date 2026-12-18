@@ -43,11 +43,16 @@ export const checkoutOf = (root) => (path.basename(path.dirname(root)) === CHECK
 /** The key a file at a blob (null: removed) is recorded under. */
 const keyOf = (file, blob) => `${file}\n${blob ?? "-"}`;
 
-function gitAsync(args, cwd) {
+// Runs git in `cwd` with `input` on its stdin, which is where a list of files goes: on the command
+// line, a commit of a few hundred pictures is past what Windows allows (spawn ENAMETOOLONG).
+function gitAsync(args, cwd, input = "") {
   return new Promise((resolve, reject) => {
-    execFile("git", args, { cwd, windowsHide: true, maxBuffer: 1 << 26 }, (e, stdout, stderr) =>
+    const child = execFile("git", args, { cwd, windowsHide: true, maxBuffer: 1 << 26 }, (e, stdout, stderr) =>
       e ? reject(new Error(`git ${args[0]}: ${(stderr || e.message).trim()}`)) : resolve(stdout),
     );
+    // git may end before it has read stdin: the pipe's error is the exit's
+    child.stdin.on("error", () => {});
+    child.stdin.end(input);
   });
 }
 
@@ -63,7 +68,9 @@ export async function recordPictures(root, { repo, paths, message, now = () => n
   if (!pictures.length) return [];
   const top = path.resolve((await gitAsync(["rev-parse", "--show-toplevel"], repo)).trim());
   const there = pictures.filter((p) => existsSync(path.join(top, p)));
-  const blobs = there.length ? (await gitAsync(["hash-object", "--", ...there], top)).trim().split(/\r?\n/) : [];
+  const blobs = there.length
+    ? (await gitAsync(["hash-object", "--stdin-paths"], top, `${there.join("\n")}\n`)).trim().split(/\r?\n/)
+    : [];
   if (blobs.length !== there.length) throw new Error("git hash-object gave no blob for each picture");
   const byPath = new Map(there.map((p, k) => [p, blobs[k]]));
   const files = pictures.map((p) => [p, byPath.get(p) ?? null]);

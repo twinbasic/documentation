@@ -30,6 +30,7 @@ export const GROUPS = [
 export const FILTERS = [
   ["all", "All"],
   ["look", "Needs a look"],
+  ["updated", "PNG updated"],
   ["overridden", "Overridden"],
   ["nosvg", "No SVG"],
 ];
@@ -212,6 +213,10 @@ export function groupOf(p, exists) {
  * true, so that a shot written and never taken shows on the overview (owner, 2026-11-22). One a
  * run reported is in the group its verdicts give it, a failure's included.
  *
+ * `gone(out)` says that a picture the runs reported is no longer the table's and has no file under
+ * docs/: a shot removed after a run reported it (owner, 2026-12-17). It is left out, since no run
+ * can take it again, unless it changed outside the runs, which the commit has to know of.
+ *
  * Returns {pictures, groups}: each picture {out, png, svg, failed, retake, skipped, progress,
  * outside, outsideParts, outsideKept, untaken, group, measure}, `png` and `svg` with the run that gave
  * them as `run`, `failed` and
@@ -230,6 +235,7 @@ export function reviewPictures(
     stale = () => true,
     outsideKept = () => false,
     untaken = [],
+    gone = () => false,
   } = {},
 ) {
   const byOut = new Map();
@@ -295,6 +301,7 @@ export function reviewPictures(
     p.outsideKept = !!outsideKept(out, unexplained);
   }
   for (const out of untaken) if (!byOut.has(out)) at(out).untaken = true;
+  for (const [out, p] of byOut) if (!p.outside && gone(out)) byOut.delete(out);
   const pictures = [...byOut.values()].sort((a, b) => (a.out < b.out ? -1 : a.out > b.out ? 1 : 0));
   for (const p of pictures) {
     if (
@@ -329,12 +336,24 @@ export function hasSvg(p, exists) {
 }
 
 /**
+ * Whether the picture `p`'s chip says "PNG: updated": its PNG verdict, the tool's or a review's,
+ * writes the new capture over a file that was there. The filter PNG updated shows these alone,
+ * so that a review can go through them without the rest of Needs a look (owner, 2026-12-18).
+ */
+export const isUpdated = (p) => p.png?.state === "updated";
+
+const byPath = (a, b) => (a.out < b.out ? -1 : a.out > b.out ? 1 : 0);
+
+/**
  * The pictures of `pictures` (in the overview's order) a filter of FILTERS shows:
  * `overridden(out)` whether the manifest holds a decision or an allowance for one,
- * `exists(path)` whether a file is under docs/. An unknown filter shows them all.
+ * `exists(path)` whether a file is under docs/. An unknown filter shows them all. PNG updated
+ * (`isUpdated`) is in path order, whatever group each is in: a decision moves a picture between
+ * groups (Needs a look to Changed, Changed to Only noise), and the queue's order stays.
  */
 export function filterPictures(pictures, filter, { overridden = () => false, exists = () => false } = {}) {
   if (filter === "look") return pictures.filter((p) => p.group === "look");
+  if (filter === "updated") return pictures.filter(isUpdated).sort(byPath);
   if (filter === "overridden") return pictures.filter((p) => overridden(p.out));
   // a program's window cannot have one: its own group says so
   if (filter === "nosvg") return pictures.filter((p) => !hasSvg(p, exists) && !isWindow(p));
@@ -366,6 +385,18 @@ export function pinnedList(list, p, group) {
   let at = rest.findIndex((q) => rank(q.group) > g || (q.group === group && before(q)));
   if (at < 0) at = rest.length;
   return [...rest.slice(0, at), { ...p, group }, ...rest.slice(at)];
+}
+
+/**
+ * `list` (pictures in path order, the filter PNG updated's) with the picture `p` in its place by
+ * path: a decision that takes a picture out of the filter ("keep old") leaves its page's place
+ * and neighbours as they were, as pinnedList does for a group. Returns `list` itself when `p` is
+ * in it.
+ */
+export function pinnedByPath(list, p) {
+  if (list.some((q) => q.out === p.out)) return list;
+  const at = list.findIndex((q) => q.out > p.out);
+  return at < 0 ? [...list, p] : [...list.slice(0, at), p, ...list.slice(at)];
 }
 
 /** Where `out` is in `list` (pictures): {index, prev, next}, index -1 and no neighbours when it is not there. */

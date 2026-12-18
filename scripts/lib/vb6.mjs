@@ -76,7 +76,7 @@
 //     exit code says the run succeeded. runRepro and runExe look for that record
 //     (recordedFault, lib/win-fault.mjs) and report the fault beside the exit code. Every
 //     build is in a folder of its own, so the path names one run. THE RECORD IS WRITTEN
-//     ONLY FOR AN EXE STARTED THROUGH tb-launch.ps1 (launchOnDesktop), which is why every
+//     ONLY FOR AN EXE STARTED THROUGH tb_windows.py (launchOnDesktop), which is why every
 //     exe starts there (9), at about half a second a run. The same exe spawned by Node
 //     directly faults with the same exit code 0 and leaves no record (both for the Advise
 //     crash in MSVBVM60.DLL and for RtlMoveMemory from address 0 in ntdll.dll); Node's

@@ -3,6 +3,9 @@ CLAUDE.md
 /.htmltest.yml
 node_modules/
 
+# Drover and Warden (Lanes), a closed-source checkout on the owner's machine only, cloned at a tag
+/modules/
+
 # perf/measure.mjs --out targets at repo root (book.pdf + render.cpuprofile + timing.*)
 /before/
 /after-*/

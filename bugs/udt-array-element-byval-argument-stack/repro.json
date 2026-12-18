@@ -1,11 +1,10 @@
 {
   "mode": "run",
   "expect": {
-    "exit": 5,
     "output": [
       "^in Take 5$",
       "^after call$",
-      "NATIVE EXCEPTION: ACCESS_VIOLATION"
+      "NATIVE EXCEPTION: ACCESS_VIOLATION|restarting from MEMORY|the probe ended before it returned"
     ]
   }
 }

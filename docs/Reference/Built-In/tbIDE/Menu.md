@@ -104,7 +104,7 @@ End Sub
 ```
 
 <!-- test: bug showpopup-named-menu-nothing, lane addin:menus -->
-> [!NOTE] BETA 1055
+> [!NOTE] BETA 1063
 > On one of the IDE's own menus, such as `Host.Menus.FileMenu`, **ShowPopup** shows nothing.
 
 ## See Also

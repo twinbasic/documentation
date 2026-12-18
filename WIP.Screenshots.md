@@ -15,6 +15,21 @@ A run is reviewed, and its decisions overridden, with `node scripts/shot_review.
 - No wrapper; outside every gate and CI, as `try-help-addin.bat` is. Run `build.bat` first. Options and exit codes: [The tool](#the-tool).
 - **The GitHub pictures of `Documentation/Building.md` are taken by the Chrome extension in `scripts/svgshot/` and by no session** (owner: only the owner signs in to GitHub; no session opens a pull request, posts anything on GitHub or uses the owner's account): [Pictures from a signed-in Chrome](#pictures-from-a-signed-in-chrome). **The folder `scripts/svgshot/` is the extension's root, and Chrome loads nothing from outside it and no Node module**: `capture.mjs`, `annotate.mjs`, `private-words.mjs`, `snapshot-svg.mjs`, `snapshot-trim.mjs`, `font-rules.mjs`, `colour-filter.mjs`, `gradient.mjs`, `util.mjs` and `chrome/` import nothing else, which `test/svgshot.test.mjs` checks by following the imports. **A capture or a bundle never goes under `docs/`**, and what is published is checked for the Windows user name, git's `user.name` and `user.email` and each `find` of `scripts/svgshot/private.json`, which git ignores: by `chromeshot.mjs` before it writes anything, and by `replay.mjs`.
 
+## Open from the full runs
+
+**Delete this section when its list is empty.** What the full runs of 2026-12-14 (BETA 1060) and
+2026-12-17 (BETA 1063) failed and is not below has been put right.
+
+- **Sample 1b's four Examples, "no browser of it had a renderer window"**: not seen again, under
+  load or beside other setups, and not explained. The error now says what the desktop showed.
+- **The BETA 1063 run's failures passed alone.** With `--jobs 10` it failed `SignatureHelp` (no
+  signature help after `i = InStr(`), `Safe_Mode` and `Configuration_List` (the build
+  configuration did not settle), the light `Console_Exe`, `Console_Failed` and `Console_Locked`
+  (the DEBUG CONSOLE was not cleared), and the setup `sample9` (its compile settled at 11.7 s,
+  past harness.json's 10 s). A retake of those seven with `--jobs 3` (2026-12-18) passed every
+  one, unchanged. Not explained: each wait may be too short for a loaded machine. Look again if
+  the next full run fails them.
+
 ## What there is to retake
 
 Every menu, dialog, panel and editor view of the IDE is HTML in the IDE's page, so all are
@@ -58,6 +73,10 @@ Each for a stated reason:
   `scripts/lib/shot-blur.mjs` blurs; a take that blurs marks its result `blurred`, and
   `shoot_docs.mjs` refuses an SVG of such a picture. Where the blur goes is proven, not guessed:
   [The Office hosts' pictures](#the-samples-pictures-office-hosts).
+- **Pages are drawn in software** (owner, 2026-12-14): `--disable-gpu` for every IDE's WebView2,
+  the help window's and the web setups' Chrome, so that a picture does not depend on the graphics
+  card or its driver. Switching needs one full retake, since nearly every picture's edges change:
+  [Software rendering](#software-rendering).
 - **`fafaloneIDEscreenshot1.png`** (a community author's own annotated picture) and its downscaled
   copy are not used: a project-made full-IDE feature map with the same labels stands in their place.
 
@@ -119,6 +138,39 @@ Measured:
     again holds no user name either: without it, `llvmdoc1` fails the check now and then.
 
 ## Capture
+
+### Software rendering
+
+Every page a picture is taken of is drawn with `--disable-gpu` (`NO_GPU` in `shoot_docs.mjs`:
+in `BROWSER_ARGS`, in `TB_DOCS_HELP_WINDOW_ARGS` and in the web setups' Chrome). Office's
+windows are captured as Windows draws them and are not affected. Measured on BETA 1052,
+2026-12-13 and 14, on a private desktop, with probes that are not kept (a timer round each step
+of a shot, and a probe of `Page.captureScreenshot` alone):
+
+- **With the GPU, a capture waited for the compositor**: a 48x48 clip took 1.0 or 2.0 s, now and
+  then 20 to 60 ms, while two animation frames took 12 ms. The page was visible and focused.
+  Focus emulation, `Page.bringToFront`, the active lifecycle state, `optimizeForSpeed` and a
+  pixel changed before each capture all left the waits; `--disable-gpu-vsync
+  --disable-frame-rate-limit` removed about half of them. In `toolbox-icons`, whose shots do
+  little else, captures were 85% of the time (269 of 317 s, 1.3 s each).
+- **In software a capture takes 18 ms** (the whole page 66 ms), with no waits, and two
+  captures of a still page agree at once.
+- **The pictures differ**: grey levels at the edges of text, icons and resampled bitmaps, nothing
+  in layout, colour or content (CheckMark's icon: 986 of 2,304 pixels). Of `settings` and
+  `forms-chapter`'s pictures, 57 of 62 came out updated, the rest within noise. So the switch
+  needs a full retake; until the files are software's, no capture equals its file, and every
+  picture runs the whole 5.5 s of `capture`.
+- **What it saves once the files are software's**: `settings` and `forms-chapter`'s pictures
+  took 570 s with the GPU, 236 s of it in `capture` (162 captures; the 29 pictures within noise
+  of their file ran the whole 5.5 s each). Settling at the first capture leaves about 340 s.
+  What remains is the shots' own steps (about 190 s: dialogs, menus, waits) and the SVG work
+  (about 160 s: `judgeSvg` 63 s, `sameSvgAs` 52 s, the bundle 27 s).
+
+Software drawing is not the same on every machine either: Skia picks its code by the processor,
+and the WebView2 build and the installed fonts still count. It does not depend on a driver,
+which is what changed pictures from machine to machine before.
+
+### The clip and the capture
 
 - **Opaque clip**: `Page.captureScreenshot` with a clip, snapped outward to whole device pixels
   (`floor(v*2)/2`, `ceil((v+w)*2)/2`). Dialogs clip `.modalDialogContainer` (its 40 px shadow
@@ -289,6 +341,8 @@ same in both themes. The tear is a CSS mask on the body, which the IDE sizes to 
 on the menu: a mask shows nothing outside its own element's border box, and the menu's 1 px
 outline lies outside the menu's; svgshot draws the mask (`bench/torn-menu.html`, 0.001% off).
 The rows are hidden and the row below the tear moved up in the page only, and put back after.
+`tearBelow` cuts off any part of the window by one such tear, with nothing hidden or moved: a panel
+of many like rows (Sample_14), taken as a cut-out (`keep`).
 
 **Native `<select>` lists** (Editor.png's four, a FAQ picture, one tutorial) open in an OS
 window no CDP capture holds: the tool draws a replica list from the select's options, styled
@@ -308,6 +362,34 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   `--dry-run` lists; the IDE options (`--ide`, `--jobs`, `--svg`, `--bundles`, `--diffs`,
   `--against-disk`) are refused with it. One noise rule: the capture's `nearly`, `--cleanup`
   and the review tool all call `withinNoise` (`scripts/lib/shot-change.mjs`).
+- **The journal** (owner, 2026-12-13): what a run changes on the machine is written first to
+  `tbshoot-docs-journal\<pid>.json` in the user's own temp folder (`homeTemp`, the folder
+  `HKCU\Environment` names, never the run's `TEMP`, which under Drover is the job's own and emptied
+  with it; `scripts/lib/shot-journal.mjs`), each entry dropped as the run puts it back itself.
+  A dead run's journal is put back by the next run before it records anything of its own,
+  unless another run is alive, and by `--recover`, which also starts and ends a registry tidy so
+  that the killed run's IDE entries are swept. Kinds: `settings` (the add-ins' SaveSetting keys:
+  written back only when they hold nothing or what the run last left in them, recorded after
+  each job that loads an add-in; owner: "Restore only when empty", the `left` record making
+  that work for a run whose add-in wrote settings) and `remove` (the run's own folders; refused
+  outside a checkout's `.claude\tbshots` and outside a temp folder). The Office setups add
+  `traces` (Office's own entries about the add-in, `removeNewTraces`), `key` (the VBA editor's
+  settings, and Excel's Security key, whose `AccessVBOM` the Sample 3 setup turns on) and
+  `registration`: a killed run's built DLL is gone with its folder, so `regsvr32 /u` cannot undo
+  it; `registrationPlan` (`scripts/lib/sample-host.mjs`) deletes instead the keys added since the
+  setup's snapshot whose values name a temp folder, the setup's work folder or the tool's (`tbbuild`
+  builds in a temp folder), the registration key each belongs to, and whatever added or changed
+  key names one of their GUIDs, and writes back a key that was there before. These wait while any
+  other run of the harness is alive (`othersAlive`, `tb-registry.mjs`), since one may be
+  registering a sample of its own into its temp folder. The classes snapshot (about 4.6 MB) goes
+  in a side file beside the journal. A setup whose start failed after `tbbuild` began puts its
+  entries back at once (`journal.undo`). Tried 2026-12-13 on a scratch registration (a ProgID and
+  a CLSID whose server was in TEMP): both keys went, and the export matched the one before. Not
+  tried: a killed run of an Office setup itself. Why it exists: under Drover
+  a kill is an ordinary end (a unit's wall limit, a lost Warden), and the end-of-run restores do
+  not run then. Tried 2026-12-13 by killing a `global-search` run with its IDE up: `--recover`
+  put the add-in's key back, and the tidy pointed the association, which the run's IDE copy had
+  taken, back at the install.
 - **Setups**: one IDE each --- `no-project` (`Lane.openNoProject` with `includeProjects`: the
   menus, cut out with alpha, the dialogs that need no project, and the empty panels, each floated
   on its own, after the dialogs), `help` (builds the add-in as `try-help-addin.bat` does, opens
@@ -325,7 +407,7 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   restarted on an empty licence key in the page) and `splash` (the demo, for the splash
   alone), `programs`, `vbflexgrid`, `xcalendar`, `dialogs`, `webview2`, `cef`, the `smp-<id>` setups (the samples that run as programs), `codelens`, `memory`, `package` and `fusion` (pictures of a running program),
   `package-server`, `settings-linked` and `package-check`, `import`, `webpage` and `web` (a
-  Chrome, not an IDE), `featuremap`, `tour`, `code-chapter`, `debugging`, `assert`, `forms-chapter`, `toolbox-icons`, `projects`, `projects-refs`,
+  Chrome, not an IDE), `featuremap`, `tour`, `code-chapter`, `debugging`, `assert`, `forms-chapter`, `toolbox-icons`, `projects`, `projects-refs`, `projects-addins`,
   `projects-start`, the `building`, `starting` and `troubleshooting` setups, `addins`, `sample-addin-11` to `sample-addin-16` (Samples 11 to 16 built into the copy, [below](#the-samples-pictures-ide-add-ins)), `customcontrols`, `code`, `sample9` and `sample2` ... `sample23` (all described
   below). A setup is `{name, start, prepare}`, with `closing` to read what only its page can say
   before the IDE ends, `end` to check or give back what it holds after, and `noPage` for a setup with
@@ -334,11 +416,56 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   (`tbDocsHelp`, `GlobalSearchAddIn`).
 - **Jobs**: `--jobs N` (default 6) runs setups at once, each IDE in a slot of its own from
   `tbbroker` (a private desktop; the help setup's slot also carries the detached window's port)
-  with a DevTools port Windows picks, and splits the big setups into parts, longest first; a full run with `--svg` is
-  about 12 minutes in both themes on BETA 1010: the jobs add up to about 4,100 s, and the longest
-  part, `forms-chapter`, takes about 270 s on its own, so six IDEs cannot do much better.
+  with a DevTools port Windows picks, and splits the big setups into parts (`PARTS`), queued
+  longest first by `JOB_SECONDS`. A full run with `--svg` in both themes took 36.6 minutes on
+  BETA 1052 (2026-12-13, under Drover, `%TEMP%\full-run`): the jobs added up to 10,544 s, so six
+  IDEs need about 29 minutes however they are packed, and the longest, `forms-chapter`, took 470 s.
+  The rest was lanes Warden gave to other projects' jobs (launcher-re, the Lanes tests): twice the
+  run fell to between one and four IDEs, for about 15 minutes in all. The full run before it
+  (2026-12-04, outside Drover) took 63.5 minutes; the figure before both, 12 minutes, was BETA
+  1010's. `JOB_SECONDS` holds the 2026-12-13 run's times; measure again when a full run's
+  `result.json` shows a job far from its figure. A full run that should not wait on other
+  projects is started when Warden has nothing else (`python -m drover status`).
   `--jobs 1` runs one IDE per setup in table order. Per-run
   state lives on the connection (`c.shot`), never in module variables.
+- **Under Drover** (owner, 2026-12-13; [WIP.md, Lanes](WIP.md#lanes)): `jobs/shots.job.json` runs
+  `shoot_docs.mjs --drover`, its command line in `SHOOT_DOCS_ARGS` (Lanes' advice for what changes
+  from run to run: as the job's parameters it would key Warden's history of each unit by the
+  selection). **`--drover` has two sides.** Started outside Drover (by a person, or by the review
+  tool's retake with its Drover box ticked, `shot_review.mjs --drover`), the process takes no
+  picture: once the session has had its say (a run that writes under `docs/` is the session's, as
+  always), it runs `python -m drover run jobs/shots.job.json --echo json` (`scripts/lib/lanes.mjs`)
+  and stands in for it (`scripts/lib/shot-drover.mjs`): the inner process's lines on its stdout as
+  they were printed, `@@shot-event` records included; each `stop` on its stdin passed to
+  Drover's; when a stop left units unstarted, their pictures reported `skipped` before the summary,
+  which is marked stopped; a second `run` event from a copy Drover started afresh dropped; and an
+  exit code from the summary's and Drover's (`exitOf`). Drover's `result.json`, `lanes.log` and
+  logs go beside the stage (`<stage>.drover`). So the review tool, a terminal that follows a run and
+  Ctrl+C treat a run through Drover as any other; its Kill ends the whole tree by pid. Started by
+  Drover (`DROVER_SPEC`), the process is the run: the run's jobs, cut into parts as with `--jobs`
+  above 1, are its Droverish units, served with `slots` = `--jobs` by
+  `modules/Warden/node/drover.mjs`, so Warden decides how many IDEs run at once. A unit expects
+  its `JOB_SECONDS`, takes one lane, has a wall limit of six times that (at least 600 s), reports
+  its pictures as progress, and its lines are its own log; it fails when a picture or its setup
+  failed. When Drover ends the process (a limit, a lost Warden, a second stop), the job file's
+  `"leave": 45` gives it time: each unit's `signal` aborts, no further picture is taken, and the
+  IDEs end and the registry is put back as at a stopped run's end. A copy started afresh after
+  that adds to the job's stage (`stageRefusal`'s `shared`). The four
+  Office setups ask for `tbdocs-office-host`, a resource of the machine's, so that Warden runs
+  them one at a time rather than a unit holding a lane while it waits for `officeTurn`. The
+  header holds `shoot-docs`, a resource of the project's, so that two runs (two worktrees) never
+  overlap: they share the tool's folder and the journal. The process exits 0 once its units are
+  reported, and 3 when the registry is not put back. Under Drover stdin is Droverish's, so no
+  `stop` line is read there. Tried 2026-12-13, three setups through the stand-in, one at a time:
+  a stop once the first had started let it finish, left the other two not run, reported their
+  pictures skipped and exited 0; two stops ended the job at once, every picture without a
+  verdict was reported skipped with a summary saying so, exit 1, and the add-in's settings,
+  the registry and the journal were left clean within the `leave`. The Office setups' DLL copies go in the user's own `TEMP`
+  (`OFFICE_TEMP`, `homeTemp`), never the job's, so that the path the dialogs show, and its blur
+  through the user name, are what they are outside Drover. The tbbroker shared service of Lanes
+  is not declared: its holder would start the broker from Lanes' own copy of the executable, and
+  our client starts the installed one when none answers. Not measured yet: how many lanes an IDE
+  really uses.
 - **Diffs**: `--diffs <dir>` (never under `docs/`) writes, for each picture that differs from the
   file on disk, the committed picture, the new one and an amplified difference map side by side
   (`scripts/lib/shot-diff.mjs`, `composeComparison` with `amplify` in `scripts/lib/png.mjs`);
@@ -387,9 +514,8 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   even after a reload": `checkDefaults` fails closed, so nothing of the user's reaches a picture.
   Retry such a setup once in a fresh IDE; if the retry fails too, stop and leave it to the owner
   (owner).
-- **`Features/Images/a6525b1d...png` changes width from run to run** (1512 or 1514 px); its
-  light picture is narrower again (1498). Each comes out within the 32-pixel tolerance, so the
-  run passes, but the file can be rewritten for the width alone.
+- **The two pictures of a package as JSON are gone from the tool** (2026-12-15): BETA 1045 took a package's JSON view
+  out of the IDE, and the pages dropped them then.
 
 ## Standing rules for what a picture shows (owner)
 
@@ -543,8 +669,8 @@ whose project does not refer to the VB package.
   (opacity 0, 1 on hover): Report_Controls rests the pointer on PAGE WIDTH.
 - **Preview_Window** is a running program's window, taken once with `captureWindow` from the
   IDE's desktop, with its File menu open. A key pressed on a private desktop reaches no window,
-  so the menu is opened as Alt+F opens it: `postWindowMessage` (`tb-ide.mjs`, the `post` mode
-  of `tb-launch.ps1`) posts `WM_SYSCOMMAND` `SC_KEYMENU` `'f'` to the form's window. The menu is
+  so the menu is opened as Alt+F opens it: `postWindowMessage` (`tb-ide.mjs`, the `post` request
+  of `tb_windows.py`) posts `WM_SYSCOMMAND` `SC_KEYMENU` `'f'` to the form's window. The menu is
   then a top-level window of class `#32768` of the same process (`openMenuWindow`); both windows
   are captured (`windowPicture`, whose user-name check covers the menu's window texts too) and
   `withMenu` lays the menu's picture over the form's where it is on the desktop, the ground
@@ -557,11 +683,17 @@ whose project does not refer to the VB package.
 
 Setup `projects`: the fixture `test/shots/projects/`, MyProject (a form, `Legacy.bas`, `Startup`,
 and `Util` and `Thing` in a `Helpers` folder, `Resources/MANIFEST/#1.xml`), with
-`Resources/ICON/AppIcon.ico` staged from the install's template icon, as the sample's is. The
+`Resources/ICON/AppIcon.ico` staged from the install's template icon, as the sample's is, and the
+same picture as `Resources/BITMAP/Logo.bmp` (`bitmapOfIcon`), for `Resource_Preview`: since BETA 1045
+an `.ico` or `.cur` opens in the ICO Designer add-in, and as text in the lanes, which load none. The
 project file the lane opens is `project.twinproj`, the name the title shows. `projects-refs` is
 the same project with Microsoft Scripting Runtime's symbol overridden as `SR` and a type library
 that is not on the machine (`MISSING_LIBRARY`) put in the staged `Settings`; the IDE opens
 Project Settings by itself a second after loading it, and the setup's prepare closes it.
+`projects-addins` is the same project with the add-ins the IDE ships in the lane's copy of the
+install, as `addins` has them, for `RightClick-File` (owner, 2026-12-17): the IDE shows **Open with**
+only when an add-in offers an editor for the file, and a reader's IDE has those add-ins. Diff
+Compare's two items come with them.
 `projects-start` is the IDE with no project. Its pictures are under `docs/IDE/Projects/Images/`;
 `Menu_File_Project` is the File menu with the project open (the Menu pages keep `Menu_File`, with
 none, which `New Project.md` also shows).
@@ -826,22 +958,34 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
   replica does not follow the theme, so the Light pass takes the dark pixels and keeps no
   `.light.png` file.
 - **Window capture, for the running programs and the Webpage pane**: `desktopWindows(desktop, {children})` and
-  `captureWindow(desktop, hwnd, file, {flags})` in `tb-ide.mjs`, through `tb-launch.ps1`'s
-  `TBBUILD_WINDOWS` mode (a thread put on the desktop with `SetThreadDesktop`, per-monitor DPI
-  aware). On a private desktop `PrintWindow` with `PW_RENDERFULLCONTENT` (2) gives the IDE's
+  `captureWindow(desktop, hwnd, file, {flags})` in `tb-ide.mjs`, through
+  `tb_windows.py` (Python and ctypes, owner: rather than PowerShell; a thread put on the desktop with
+  `SetThreadDesktop`, per-monitor DPI aware). On a private desktop `PrintWindow` with `PW_RENDERFULLCONTENT` (2) gives the IDE's
   window as drawn, WebView2 content included, and Notepad with its Windows 10 frame; flag 0 leaves
   the WebView2 areas white and black and draws a Windows 7 style frame. The picture is the
   window's rectangle at the desktop's DPI (144 here, so 1.5x, not 2x), including the invisible
   resize borders (`DWMWA_EXTENDED_FRAME_BOUNDS` would trim them). It returns the window's and
   its children's texts for the user-name check; text a window draws itself is not among them.
-  About 0.5 s a call (a PowerShell start). The IDE's window class is `ThunderForm`; the Webpage
+  A call takes a few milliseconds, a capture as long as `PrintWindow`: one helper per process stays running,
+  since starting one for each took 0.7 s (2026-12-15). So a loop around a
+  call has a limit in time, never a count of tries, and rests between two of them. The IDE's window class is `ThunderForm`; the Webpage
   pane's second WebView2 is a `Chrome_WidgetWin_1` child (title `Google`) of zero size until the
   pane shows. The capture also returns the visible frame (`DWMWA_EXTENDED_FRAME_BOUNDS`), the
   client area, a layered window's key and alpha, and whether the caption is drawn active
   (`WS_ACTIVECAPTION`). `activateWindow(desktop, hwnd)` makes a window the active one of its
-  desktop (its thread's input attached for `BringWindowToTop`, `SetForegroundWindow`,
-  `SetActiveWindow` and `SetFocus`) and says whether its caption then is. `tb-launch.ps1` is
-  24,771 characters, its comment lines emptied, of the 30,000 its environment variable allows.
+  desktop (its thread's input attached for `BringWindowToTop`, `SetActiveWindow` and `SetFocus`) and
+  says whether its caption then is.
+- **No window of a private desktop has the foreground, and one that asks for it flashes** (2026-12-15).
+  `SetForegroundWindow` on a desktop that is not on screen is refused, and Windows flashes the window
+  instead: its caption and border are drawn active and inactive in turn, 530 ms each, some seven times.
+  Left alone for 8 s, Sample 8 stayed active, and flashed once `activateWindow`, which made that call
+  then, was called; Sample 0 flashed from its opening, and so did Chromium's own window in a CEF
+  browser. What the owner does on the desktop on screen has no part in it. So the tooling never calls
+  `SetForegroundWindow`, and `captureWindow` with `active: true` ends the flashing (`FLASHW_STOP`, the
+  window and its children with a sizing border, since it redraws another child's border differently),
+  has the frame drawn active (`WM_NCACTIVATE`) and takes the picture, in one request.
+- **Two captures that must be equal are one blink of a text cursor apart** (`STABLE_GAP`, 1060 ms): at
+  500 ms a blinking one is found on and off in turn, and no two in a row are equal.
 
 ## Pictures of a running program
 
@@ -868,7 +1012,7 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 - **Setup `vbflexgrid`**: `test/shots/vbflexgrid`, FlexGridShots, the pictures of the
   VBFLXGRD18 section, taken as the `programs` setup's are (`flexShot`), one scene per command
   line. The fixture commits none of the package: `startWithPackages` stages a copy with VBFLXGRD18 at
-  the version its Settings names, from TWINSERV through the `%TEMP%\tb-twinserv` cache. The grid's
+  the version its Settings names, from TWINSERV through the `%LOCALAPPDATA%\tb-twinserv` cache. The grid's
   drop-down list and calendar are top-level windows of the program, laid over the form where they
   are (`overlaid`). **An edit closes when its box loses the focus** (the package destroys it on
   `WM_KILLFOCUS`, with no event to cancel), and the form, when `activateWindow` makes it active,
@@ -988,7 +1132,8 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 - **Setup `webview2`**: `test/shots/webview2`, WebView2Shots, the WebView2 section's one
   picture, taken by `sceneShot`: frmWeb's control `Web1` shows the page `Page` returns, passed to
   `NavigateToString` on Ready, and once NavigationComplete reports success, `Main` calls the
-  page's `setNote` with `JsRun` and waits a second before "shown"; a control's Error or a failed
+  page's `setNote` with `JsRun`, waits for the page to say it has drawn the note, and a second
+  more, before "shown" (below, "A browser that has not drawn"); a control's Error or a failed
   navigation is written to "error". The control's user data folder is set on Create to
   `wv2data` in the run's signals folder (under `%TEMP%`), not beside the exe. The WebView2
   runtime starts on a private desktop, and `PW_RENDERFULLCONTENT` captures its content, byte for
@@ -997,11 +1142,12 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 - **Setup `cef`**: `test/shots/cef`, CefShots, the CEF section's one picture, taken by
   `sceneShot` as webview2's is, with the same page and the same `JsRun` line. The CEF runtime is
   not part of twinBASIC: the setup downloads the release the CEF page links
-  (`cefRuntime145_win32.zip`, the exe's architecture) into `%TEMP%\tb-cef` once, and names its
+  (`cefRuntime145_win32.zip`, the exe's architecture) into `.claude/tb-cef` of the main checkout once (owner: kept across reboots; the copy in `%TEMP%` had lost the files no program had read lately, and Drover's jobs have a `%TEMP%` of their own), and names its
   folder to the program in `TB_SHOT_CEF_RUNTIME`, which the form passes to
   `BrowserExecutableFolder` with a trailing backslash (the package joins it and `libcef.dll`
-  with nothing between); `UserDataFolder` is in the run's signals folder, never
-  `%LocalAppData%`, the package's default for both. `TB_SHOT_CEF_LOG` names a file for CEF's
+  with nothing between); the control's cache is under
+  the LocalAppData that the stand-in `shfolder.dll` beside the exe names, in the run's signals
+  folder, and the DLL gives the browser its scale (below, Sample 1b). `TB_SHOT_CEF_LOG` names a file for CEF's
   verbose log. **The control's place and size are in the `.tbform`, never set in code**: a
   CefBrowser moved before it raises Ready crashes its browser process, and raises neither
   Ready nor Error (BUGS-TO-REPORT, `bugs/cef-move-before-ready`, BETA 1042). The private
@@ -1010,6 +1156,22 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
   crashes is the exe itself, so its dump has no names: run the exe under `cdb -o` on a leased
   desktop (`launchOnDesktop`) and dump with `/ma`, then match the faulting procedure's calls
   (imports, constants) against the package's source, exported with `impexp`.
+- **A browser that has not drawn.** In the GPU-less retake (2026-12-14, BETA 1060, under Drover
+  beside five other units) `CefBrowser_Page.png` came out with the control one colour,
+  `#1F1F1F` all over: CEF's ground, the page not drawn yet a second after `JsRun` returned, and
+  the run took it as "updated". Taken alone, the same code gave the committed picture byte for
+  byte. Two answers, in both fixtures (cef and webview2):
+  - **The program waits for the page to draw.** `setNote` posts `painted`
+    (`window.chrome.webview.postMessage`) two animation frames after it sets the note; the form's
+    JsMessage sets `Painted`, and `Main` waits for it (`WaitForPaint`, the load limit) before its
+    one-second settle.
+  - **The tool fails a picture whose browser is one colour.** Before "shown" the program writes
+    the signal `browser`, the control's left, top, width and height in client pixels at 96 DPI
+    (as `clips` names a sheet's parts); `browserDrawn` in `scenePicture` checks that area,
+    `BROWSER_INSET` (12) pixels in from each side to leave the control's 3D border out, and fails
+    the picture naming the colour. At an inset of 4 the border was in the area and the broken
+    picture passed; at 12 it is one colour in the broken picture and 524 in a good one. A program
+    that writes no `browser` is not checked.
 - **Setup `waynes`**: `test/shots/waynes`, WaynesShots, the pictures of the CustomControls
   section, taken by `sceneShot`, or by `waynesRuns` for a picture of several runs in rows (the
   button's states, the six border styles). A form of the package is a window of class `tbForm`
@@ -1074,14 +1236,17 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 
 The IDE's sample projects that run as programs are pictured by one setup each, `smp-0`, `smp-1`, `smp-1a`, `smp-1b`, `smp-2`, `smp-6`, `smp-8`, `smp-17`, `smp-19`, `smp-20` and `smp-22` (section `// ---- samples: running programs` of `shoot_docs.mjs`), to `Tutorials/Samples/Images/Sample_<id>.png`. Each setup exports the sample from the install (`lane.exportSample`), opens and builds it in the IDE as `programs` does, starts the exe on a private desktop and takes its window (Sample 0 has three shots, its form and its two reports); the sample is never changed. Each picture is `once`. The samples do not write the signal files the other fixtures do, so a take finds the window itself and settles by what it can see.
 
-- **Settling.** `sampleWindowPicture` captures one at a time until two active captures are equal. The caption of a window on a private desktop goes active and inactive of its own accord (measured on Sample 8 and Sample 0: `active` flips between consecutive captures with no input), and `activateWindow` on a window that is active makes it inactive, so the window is activated only when a capture finds it inactive, and `WM_NCACTIVATE` is posted before each capture. A form of the `ThunderRT6FormDC` class draws a grey caption otherwise. Two equal captures in a row are not asked for: a window that flickers between its two caption states has no two active ones in a row.
+- **Settling.** `sampleWindowPicture` captures until two captures in a row are equal, each with the frame drawn active (`captureWindow`'s `active`, above). A message box is let settle once before it is told anything (`boxShot`): one still being made was pictured with its text drawn twice and its focus rectangle shown.
 - **A message box of a program that is not DPI aware** (Sample 1: no `forceDpiAwarenessAtStartup`; Sample 17 says SYSTEM_DPI_AWARE and its box still behaves so): the window's rectangle is the 150% size, but `PrintWindow` draws the box at 96 DPI in the top left of that bitmap, and `info.dpi` says 96. The picture is the frame scaled by `info.dpi / systemDpi`, taken from that corner (`unaware` path of `sampleWindowPicture`); `systemDpi` is the largest DPI a window of the IDE reports, 144 here. `__COMPAT_LAYER=HIGHDPIAWARE` in the program's environment changes nothing. The box is put in a mouse user's state (`WM_CHANGEUISTATE`) as the `vb` boxes are.
 - **Clicking.** A button of the VB package (Sample 0, 1a, 1b, 20) is a window of class `ThunderRT6CommandButton`: `BM_CLICK` posted to it works. A menu item is chosen as a keyboard user does: `SC_KEYMENU` with the item's letter, then `WM_KEYDOWN` of Down and Return posted to the form, which the menu's loop reads (Sample 19: File, Return adds ChildRed; File, Down, Return adds ChildBlue). **A control of the CustomControls package (Samples 6 and 8) cannot be clicked on a private desktop**: the form is a `tbForm` whose controls are drawn by the package and read the mouse button from the hardware (the `waynes` setup's note), and posted `WM_LBUTTONDOWN`/`UP`, `WM_KEYDOWN` of Tab, Space and Return after `activateWindow` did nothing. So Sample 8 is taken as it opens, with its grid empty, and Sample 6's first form is the picture.
 - **Sample 0**: three pictures, the main form (`Sample_0`) and each report's preview window (`Sample_0_CountryReport`, `Sample_0_CustomReport`; owner, 2026-12-08), each in a program of its own. `sampleReportShot` posts `BM_CLICK` to the report's button and takes the top-level window with the report's caption ("Country Populate Preview", "Custom Recordset Example"), a `ThunderRT6Form`. The page header prints the time the report was opened (`Now()`) in the machine's date format, so every retake shows another time, as Sample 6's does; the window does not change after it is drawn, so the capture settles. The footer reads "1 of 999": **Pages** starts at 999 and the first page is drawn before the count is known (the Report reference says so, and so does the sample's page).
 - **Sample 6** shows the time and ticks every second, so no two captures are equal: it is taken once (`once` in `sampleWindowPicture`), at whatever second the capture finds, and the picture shows that time.
 - **Sample 1a and 1b**: five pictures each, the main form (`Sample_1a`, `Sample_1b`) and each example form (`Sample_<id>_Example<n>`, owner, 2026-12-08), every example in a program of its own. Sample 1a's first button draws a dotted focus rectangle in some runs and the blue one in others (the first button holds the focus).
   - **The folders** (owner, 2026-12-08): Examples 2 to 4 copy their web files into Documents (`tbVirtualHostDemo`, `tbMonacoDemo`), and Sample 1b's CefBrowser takes its runtime and cache from LocalAppData. The sample and the CEF package both ask `SHGetFolderPathW` of `shfolder.dll` (a `Declare`, so the DLL is loaded by name at the call), and a changed `USERPROFILE` in the environment does not move Documents (measured with .NET's `GetFolderPath`). `shfolder.dll` is not one of the KnownDLLs, so a DLL of that name beside the exe is the one loaded: `test/shots/shfolder`, a Standard DLL built by `tbbuild` (`buildTree` in `scripts/lib/sample-host.mjs`; the lane's add-in build refuses a DLL that is no add-in), answers `CSIDL_PERSONAL` and `CSIDL_LOCAL_APPDATA` with the folders `TB_SHOT_DOCUMENTS` and `TB_SHOT_LOCALAPPDATA` name and passes every other call to shell32. `sampleEnvironment` copies it beside the exe once per setup (a program of the shot before can still hold it) and gives each program a Documents and a LocalAppData of its own in the run's signals; for 1b it links the CEF runtime the `cef` setup downloads (v145, win32, the sample's package) into that LocalAppData as `twinBASIC_CEF_Runtime\145_0_7632_160_Win32`, a junction removed on its own afterwards. WebView2's user data folder is beside the exe, under the lane's work folder.
-  - **Taking an example** (`sampleExampleShot`, `sampleSettled`): `BM_CLICK` on the main form's button "Example <n>: …", then the other form of the program. Examples 2 and 3 open a box once the browser is ready, saying where they put the files; it is closed with `WM_CLOSE` as it appears, never captured (its text holds the run's path). The form is taken once each of its browsers has a `Chrome_RenderWidgetHostHWND` among the form's child windows, no box is open, and the picture has not changed for 3 s. Example 4 is complete by the first capture, so a change from the first picture is not a condition. Example 3's preview animates its stars for ever, so the browser furthest right is left out of that comparison, and the picture shows the stars where they happen to be.
+  - **Taking an example** (`sampleExampleShot`, `sampleSettled`): `BM_CLICK` on the main form's button "Example <n>: …", then the other form of the program. Examples 2 and 3 open a box once the browser is ready, saying where they put the files; it is closed with `WM_CLOSE` as it appears, never captured (its text holds the run's path). The form is taken once each of its browsers has a `Chrome_RenderWidgetHostHWND` among the form's child windows and shows more than one colour, no box is open, and the picture has not changed for 1.5 s. Example 4 is complete by the first capture, so a change from the first picture is not a condition. Example 3's preview animates its stars for ever, so the browser furthest right is left out of that comparison, and the picture shows the stars where they happen to be. **twinbasic.com's newsletter box is closed with Escape** (owner, 2026-12-14: "We don't want that in a documentation screenshot"; `SAMPLE_ESCAPE`): the site shows it 3 s after loading, once a day by the cookie `twinbasic_upcoming_newyear_daily_2026`, until 1 Feb 2027, focused on its Name field, whose caret kept the picture from settling; its own script closes it on Escape, so `WM_KEYDOWN` and `WM_KEYUP` of Escape are posted to the browser's own window (`Chrome_WidgetWin_1`), made active first, before each capture of 1b's Example 1 once the page has stood still for a second. Each part is needed (2026-12-15): Escape stops a page that is loading, which left the browser blank; posted to `Chrome_RenderWidgetHostHWND` without the focus it was ignored in one run of three, and with the focus on that window in every run. A page still darkened behind a box is never taken (`dimmed`): the picture fails. The site's front page plays an MP4, which CEF (no proprietary codecs) draws as an empty panel; and one capture of four caught the page before its XYplorer logo (158 KB) had arrived: the picture had not changed for 3 s, which is all the tool can see of a page it cannot reach, so this page has to stay unchanged for 3 s (`SAMPLE_QUIET_LIVE`) where the others need 1.5.
+  - **Open: no renderer window** (the full run of 2026-12-14, BETA 1060): 1b's four examples each waited 90 s and no browser of theirs had a renderer window, while the main form came out right and `cef`, later in the run, ran on the same downloaded runtime. Not reproduced on 2026-12-15 (BETA 1060): Example 1 alone, all five pictures with `--system-load`, and all five beside nine setups that overlapped them. Sample 1b and the CEF package are the same in BETA 1052 and 1060, and Windows logged no crash. A take that does not settle now says what the desktop shows (`windowsShown`), boxes of the browser's own processes included, which the wait does not see.
+  - **A CEF page is drawn at the desktop's scale by the stand-in `shfolder.dll`** (2026-12-15): Chromium finds no display on a private desktop and draws at 100%, in a form at 150%, so the pages of 1b and of `cef` came out a third too small. The package passes Chromium no switches, but its browser process looks up LocalAppData after it has read its own command line and before it starts Chromium, which reads that line again: the DLL writes `--force-device-scale-factor` there, the scale from `TB_SHOT_SCALE`. Example 4 is then, pixel for pixel, the one taken on the owner's desktop. WebView2 has the right scale by itself.
+  - **What goes on after an example's page is there** (2026-12-15), each left out of the comparison (owner: excluded rectangles): the address bar's cursor, which blinks (`SAMPLE_CURSORS`; the one in the form twinbasic.com opened over its page is below what the browser shows, at the page's right scale); and Example 3's stars, which have to be moving instead. With those out, 1.5 s unchanged is enough (`SAMPLE_QUIET`), and the picture is one with the cursor shown, as it comes to rest. The sizing border of each CEF browser's own window flashed too, for 6 to 8 s, which a capture now ends (above). The rectangles are in the picture's pixels at 144 DPI. The four examples take 20 s, where they took 40 to 130.
   - **What changes from run to run** (owner: taken as it comes): Example 1 opens a live site, google.co.uk for 1a (Google answers with its consent page, in the language of the country its IP address is in, and in dark colours on a dark Windows theme) and twinbasic.com for 1b; every example's event log shows the time of each event. On this machine Windows' app theme is dark, and CEF paints a dark background behind a page that sets none while its text stays black (1b's Examples 2 and 4; a lead in [WIP.BugHunt.md](WIP.BugHunt.md)); WebView2 draws the same pages white. The pictures show what the programs draw (owner).
 - **Sample 2** (owner, 2026-12-08): its box, `Sample_2_MessageBox` (`Sample_2` is its code), lists the machine's IPv4 addresses, which never reach a picture. A stand-in `iphlpapi.dll` beside the exe, `test/shots/iphlpapi` (a Standard DLL, built by `tbbuild` as the stand-in `shfolder.dll` is, and copied by `sampleEnvironment`; `iphlpapi.dll` is not one of the KnownDLLs either), exports `GetIpAddrTable`, the one function the sample declares from it, and answers with 127.0.0.1 and 192.168.1.20. `SAMPLE_STANDINS` names each sample's stand-in. The box shows the sample's own separator after the last address, its defect in [WIP.SampleBugs.md](WIP.SampleBugs.md).
 - **Sample 17** shows several boxes in a row; the first, "Read record: 1, Hello, World1!", is taken, found by the text of its `Static` child.
@@ -1306,11 +1471,13 @@ button.
 - **Sample 12 (Monaco)**: the window is set to 640 by 130 CSS px, since its suggested 400
   cuts the line off.
 - **Sample 13 (ListView)**: the window as the add-in shows it, at its suggested 350 by 600.
-- **Sample 14 (VirtualListView)**: scrolled with the wheel, and an item clicked. On BETA 1052
-  every row reads `[object Promise]`, so the shot throws on it and no picture of the sample is
-  kept. The sample is broken ([WIP.SampleBugs.md](WIP.SampleBugs.md); owner, 2026-12-08): the
-  failure is expected until it is fixed, and harmless, since no page shows the picture. The scrolling and the click do reach the
-  add-in: the console printed `ClickedItem: 218` after a wheel of 30000.
+- **Sample 14 (VirtualListView)**: scrolled with the wheel, and an item clicked. Every row
+  reads `[object Promise]`, since the sample is broken ([WIP.SampleBugs.md](WIP.SampleBugs.md)), and
+  the picture shows it, as what the sample does for now (owner, 2026-12-16). Such rows carry no mark
+  of the selected one, so the shot takes the new `ClickedItem:` line in the console for the click.
+  The window is torn off through the ninth row in view (owner, 2026-12-16), by `tearBelow`.
+  The run's log says when the rows no longer read so: the page's warning and the picture's alt text
+  are then due a change.
 - **Sample 15 (GlobalSearch)** is built from the sample, which is not the add-in the install
   ships (see the next section), with its own project open and a search for `Click`, typed at
   150 ms a key as `gsSearch` types; the picture is taken when the text of the window has not
@@ -1802,7 +1969,7 @@ this and the clip of one axis.
 **An `<embed>` of an image is drawn as an `<img>`** (`embeddedImage`): Chromium stretches the
 image to the element's box, as for an `<img>` (checked in headless Chromium: a 10 by 10 PNG in a
 100 by 60 `<embed>` filled it), and an ICO draws in an SVG `<image>`. The resource preview shows
-an `.ico` so (Resource_Preview: the tB icon, an `<embed>` of a `data:image/x-icon` URL). Only a `data:` image is taken; the
+a `.bmp` so (Resource_Preview: the tB logo, an `<embed>` of a `data:image/bmp` URL). Only a `data:` image is taken; the
 snapshot's `currentSourceURL` is an `<img>`'s alone, so the URL is the `src` attribute.
 
 **A CSS mask is an SVG `<mask>`** (`maskDef` in `snapshot-svg.mjs`, 2026-11-22). The shipped

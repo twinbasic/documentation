@@ -330,6 +330,68 @@ and what actually collides inside one project.
 
 Three generators sit outside that loop and produce committed artifacts rather than build output: `python scripts/build_fonts.py` and `node scripts/build_dot_metrics.mjs` ([WIP.Typography.md](WIP.Typography.md#rules)), and `node indexer/twin-index.mjs derive` ([WIP.Indexer.md](WIP.Indexer.md#rules)).
 
+## Lanes
+
+The project is being ported to **Lanes** (owner, 2026-12-13): **Warden**, a server on the owner's
+machine that shares the processors among every project's builds and tests, and **Drover**, the
+runner that runs a *job file* under it. A test program takes part by speaking **Droverish** under a
+flag of its own. Its repository is `D:\OCP\wc\test-resources`, closed source; it is reached only on
+the owner's machine.
+
+- **`modules/Warden` is a plain clone at a release tag, `spec-0.20.4` now**, and git ignores it,
+  since this repository is public. It is not a submodule. **Moving it to another tag is the
+  owner's word**, and nothing in it is edited from here: a fault or a wish goes to the Lanes
+  session (its name in `ListAgents`, "Test resource allocation" when this was written), which
+  needs the owner's word to act. A worktree has no `modules/`; the tools look in the main
+  checkout's.
+- **This session is told of Lanes releases, and asked to hold for a Warden restart.** While a
+  restart is planned, start no job, and say when none of ours is running.
+- **Every tool works without Lanes.** Its Drover mode is a flag; without the flag nothing changes.
+- **The jobs:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
+  ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
+  `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box
+  ticked (`shot_review.mjs --drover`), starts Drover on it and stands in for the run
+  (`scripts/lib/lanes.mjs`, `scripts/lib/shot-drover.mjs`), its command line passed in
+  `SHOOT_DOCS_ARGS`. With Drover's package on `PYTHONPATH` (`modules\Warden\python`, the main
+  checkout's in a worktree): `python -m drover check <job>` checks a job file and starts nothing;
+  `python -m drover try -- <command>` drives one program over Droverish; `python -m drover
+  status` says what Warden is doing. A run's `result.json`, `lanes.log` and process logs go beside
+  its stage, never into the repository. `spec/running.md` in the clone says what each command,
+  exit code, log and `result.json` member is.
+- **A load test holds `system-load`, never extra setups run for their load** (owner, 2026-12-14):
+  `shoot_docs --drover --system-load` runs `jobs/shots-load.job.json`, the shots job with
+  Warden's `system-load` in its `needs` and a job name of its own, `shots-load`, which keeps its
+  times out of the usual run's history. Warden then keeps the machine's processors busy while
+  the pictures are taken (job-file.md section 6d).
+- **Every run of the tools that take pictures goes under Drover** (2026-12-14, when the owner
+  asked why a session's probe runs were not), probes and measurements included, with `--stage` when it is not the review session's: a run outside
+  Drover is unknown to Warden and does not take the project's `shoot-docs`, so nothing stops it
+  overlapping another run.
+- **The clone must be at `spec-0.20.1` or later** (owner, 2026-12-14). `MIN_RELEASE` in
+  `scripts/lib/lanes.mjs` says it, read against the clone's `python/lanebase/__init__.py`:
+  `shoot_docs --drover` and `shot_review --drover` refuse an older clone and name its release,
+  and the review tool offers no Drover box for one. **`MIN_RELEASE` moves only on the owner's
+  word, not with the clone**: the clone went to `spec-0.20.2` and `MIN_RELEASE` stayed at 0.20.1
+  (owner, 2026-12-14).
+  What the earlier releases lacked: before 0.19.1 Drover's output to a pipe came in
+  blocks, so a `stop` sent on seeing a line acted too late; before 0.20.0 what a process printed
+  while it left (a run ended at once) reached neither the echo nor its log, so its summary and its
+  clean-up lines were lost. Since 0.20.0 they come through, tagged with the process. Tried
+  2026-12-13: a run ended at once said "the registry and the GlobalSearchAddIn settings are as
+  they were found" and sent its own summary.
+- **A run can be stopped from any terminal:** `python -m drover stop J-<n>` (graceful; `--now`, or a
+  second one, at once), with the job's number from `python -m drover status`, under a Warden of
+  0.20.0 or later. It is taken as the stand-in's `stop` is.
+- **A routine run takes neither `--width` nor `--alone`**, and no session starts, stops or
+  configures a Warden. A run that finds none starts one, and one that finds an idle older one
+  replaces it: that is Drover's, and expected.
+- **A Drover job may end a process at once** (a unit's wall limit, a lost Warden), so a tool run
+  under it writes down what it changes on the machine before it changes it, and the next run puts
+  it back: `shoot_docs.mjs`'s journal ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)), and the
+  registry tidy's shared record in the user's own `TEMP`, never the job's
+  ([WIP.Harness.md](WIP.Harness.md)). Under Drover `TEMP` is the job's own, under Warden's root,
+  and is emptied with the job.
+
 ## Site integrity check
 
 After a batch of changes, verify the site builds clean and all links resolve:
@@ -402,7 +464,7 @@ they are.
 
 ## Don'ts
 
-- **Nothing writes outside the cloned repository and the temp folder** (owner). A tool, a test, a probe, a fixture and a session keep their files in this checkout (`.claude/`, which git ignores, for what is not committed) or under `%TEMP%`: never at a drive's root (`C:\probe`, `C:\tbshots`), on the Desktop, in the user's profile or in another checkout. A path that a picture or a page must show is a virtual one, rewritten at the capture, not a real folder. Reading is not writing: an install on the Desktop, the Windows folder, VB6 and the installed fonts stay readable. The one exception is `tbbroker`, installed in `%LOCALAPPDATA%\tbbroker` because every checkout shares it ([WIP.Broker.md](WIP.Broker.md)). The registry has its own rule: a run leaves it as it found it ([WIP.Harness.md](WIP.Harness.md#what-a-run-leaves-in-the-registry-and-putting-it-back)).
+- **Nothing writes outside the cloned repository and the temp folder** (owner). A tool, a test, a probe, a fixture and a session keep their files in this checkout (`.claude/`, which git ignores, for what is not committed) or under `%TEMP%`: never at a drive's root (`C:\probe`, `C:\tbshots`), on the Desktop, in the user's profile or in another checkout. A path that a picture or a page must show is a virtual one, rewritten at the capture, not a real folder. Reading is not writing: an install on the Desktop, the Windows folder, VB6 and the installed fonts stay readable. There are two exceptions. `tbbroker` is installed in `%LOCALAPPDATA%\tbbroker` because every checkout shares it ([WIP.Broker.md](WIP.Broker.md)). The TWINSERV package cache is `%LOCALAPPDATA%\tb-twinserv` (owner, 2026-12-18): every checkout and the tblaunch repository's run check share it, and `%TEMP%` is emptied by Windows' temporary-file cleanup, which emptied 18 of its trees on 2026-12-17. Only `scripts/lib/twinserv-cache.mjs` names it ([WIP.ExamplesBuild.md](WIP.ExamplesBuild.md#embedded-packages-the-twinserv-package-cache)). The registry has its own rule: a run leaves it as it found it ([WIP.Harness.md](WIP.Harness.md#what-a-run-leaves-in-the-registry-and-putting-it-back)).
 - **A user name never reaches a committed file.** The manifests keep the BETA number, never an
   install's path; keep a path out of a snapshot, a note and a commit message too.
 - Don't commit `.claude/` or `CLAUDE.md` — both gitignored. (`WIP.md` is committed; `CLAUDE.md` is just a local `@WIP.md` import shim.)

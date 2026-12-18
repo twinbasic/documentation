@@ -3,11 +3,12 @@
 // Nothing here starts Access.
 
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { judge, mainCheckout } from "../scripts/vba_host_test.mjs";
+import { judge, mainCheckout, trustedFolder } from "../scripts/vba_host_test.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -27,6 +28,20 @@ test("judge: a run with no result lines does not pass", () => {
 
 test("mainCheckout: has a .git entry, also from a worktree", () => {
   assert.ok(existsSync(path.join(mainCheckout(ROOT), ".git")));
+});
+
+test("trustedFolder: made when it is missing, and kept with its files when it is there", () => {
+  const checkout = mkdtempSync(path.join(tmpdir(), "vba-host-test-"));
+  try {
+    const dir = trustedFolder(checkout);
+    assert.equal(dir, path.join(checkout, ".claude", "vba-host"));
+    assert.ok(existsSync(dir));
+    writeFileSync(path.join(dir, "kept.txt"), "");
+    assert.equal(trustedFolder(checkout), dir);
+    assert.ok(existsSync(path.join(dir, "kept.txt")));
+  } finally {
+    rmSync(checkout, { recursive: true, force: true });
+  }
 });
 
 test("the sample's module is in the repository", () => {

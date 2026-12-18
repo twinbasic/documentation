@@ -102,7 +102,7 @@ These keys work while the tree has the focus.
 The tree scrolls to keep the selected row in view. <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> do not move the selection.
 
 <!-- test: bug tree-space-folder, bug tree-type-to-filter, bug tree-right-arrow-order, bug tree-ctrl-a-error, bug tree-down-hidden-settings -->
-> [!NOTE] BETA 1055
+> [!NOTE] BETA 1063
 > Several keys of the tree do not work as they should.
 >
 > - <kbd>Space</kbd> does not open or close a folder. Click the folder's plus or minus box.
@@ -121,7 +121,8 @@ What opens depends on the kind of file.
 |---|---|
 | `.twin`, `.bas`, `.cls` | The code editor. See [Writing code](../Code/). |
 | `.tbform`, `.tbcontrol`, `.tbppage`, `.tbreport` | The designer. See [Designing forms](../Forms/Designer#open-a-designer). |
-| `.ico`, `.cur`, `.png`, `.gif`, `.jpg`, `.jpeg`, `.svg`, `.bmp`, `.pdf` | A read-only preview tab that shows the file. The tab is never marked as changed. A PDF opens, but the tab shows an empty box. |
+| `.ico`, `.cur` | The [ICO Designer](../AddIns/IcoEditor), an add-in that ships with the IDE. When the add-in is not loaded, the file opens as text. |
+| `.png`, `.gif`, `.jpg`, `.jpeg`, `.svg`, `.bmp`, `.pdf` | A read-only preview tab that shows the file. The tab is never marked as changed. A PDF opens, but the tab shows an empty box. |
 | A file with no extension in `Resources/ICON`, `Resources/BITMAP` or `Resources/CURSOR` | The same preview, as an icon, a bitmap or a cursor. |
 | A Markdown file in a package | A Markdown preview. |
 | An entry under `References` | The code editor, with the declarations that the compiler generates for the library. |
@@ -151,7 +152,7 @@ The **Search** button, or the first letter you type with a row selected, opens a
 ![The Project Explorer in its object view, with the search bar open at the top right of the list and Util typed in it. Under MyProject the Modules group lists only Util, beside its file Util.twin, and the Classes and Forms groups list nothing. The VBA, VBRUN and VB packages below are drawn open, and every group shows its full count.](Images/ObjectView_Search.png){:width="267" height="478"}
 
 <!-- test: bug objectview-rename-delete-alert, bug objectview-shift-double-click, bug objectview-search-prefix, lane ide:projects -->
-> [!NOTE] BETA 1055
+> [!NOTE] BETA 1063
 > The object view has some defects.
 >
 > - The commands behind **Rename** and **Delete** are not written: run from a key bound to them, each shows only a message box with its own name. To rename or delete an object's file, press <kbd>Ctrl</kbd>+<kbd>R</kbd> to return to the file view.

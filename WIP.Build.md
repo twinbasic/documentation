@@ -443,13 +443,13 @@ These `.py` files stay, each for a reason:
   keeps the hinting (owner's decision) and the font's timestamp, so a picture's SVG is the same
   bytes from one run to the next.
 
-One `.ps1` exists. **`scripts/lib/tb-launch.ps1`** is Win32
-calls --- `CreateDesktop`, `CreateProcess` with `STARTUPINFO.lpDesktop`, and the job object
-the IDE runs in (`CreateJobObject`, `AssignProcessToJobObject`) --- which Node cannot make
+**`scripts/lib/tb_windows.py`** is Win32
+calls --- `CreateDesktop`, `CreateProcess` with `STARTUPINFO.lpDesktop`, the job object
+the IDE runs in, and those that list and capture windows --- which Node cannot make
 without a native FFI addon. Adding one for a few calls would mean
-`npm install` no longer suffices to run the tooling. It is also not a script anyone runs:
-`scripts/lib/tb-ide.mjs` reads the text and passes it through `-EncodedCommand`, so it never meets the
-execution policy. See [Compiling a twinBASIC project without the IDE in front of
+`npm install` no longer suffices to run the tooling; Python makes them with its standard library
+(`ctypes`). It is not a script anyone runs: `scripts/lib/tb-ide.mjs` starts it. See [Compiling a
+twinBASIC project without the IDE in front of
 you](WIP.Harness.md#compiling-a-twinbasic-project-without-the-ide-in-front-of-you).
 
 Some folders hold a program written in twinBASIC itself, each for a reason of its own.
@@ -514,8 +514,7 @@ for byte; nothing checks that they agree, so a change to `src/` is packed again 
 ([below](#what-is-not-javascript-and-how-each-is-rebuilt)). It has the same command line,
 output, exit codes and `--self-test` as `impexp.mjs` and `impexp.py`, and writes
 byte-identical project files. `check_impexp_parity.mjs` compares it only when `IMPEXP_EXE`
-names its built exe, because no gate can build it; CI never sets the variable. The check runs the exe through `launchOnDesktop` with `cwd` (`TBBUILD_CWD` in
-`tb-launch.ps1`) set to each case's scratch folder, so it never runs on the user's desktop.
+names its built exe, because no gate can build it; CI never sets the variable. The check runs the exe through `launchOnDesktop` with `cwd` set to each case's scratch folder, so it never runs on the user's desktop.
 See [Tools and Scripts](docs/Documentation/Tools-Compiler.md#impexp).
 
 Two `.mjs` files also run a little PowerShell inline, for Windows state Node has no API
@@ -550,8 +549,10 @@ that are individually true. Mine this file for cases: much of it is a catalogue 
 The section above says why each exception exists. What a change to each needs, since no gate
 can build the twinBASIC ones:
 
-- **`scripts/lib/tb-launch.ps1`** also lists and captures the windows on a private desktop
-  (`desktopWindows`, `captureWindow` in `tb-ide.mjs`).
+- **`scripts/lib/tb_windows.py`** starts programs on a private desktop (`launchOnDesktop` in
+  `tb-ide.mjs`), one process for each, and lists and captures the windows there (`desktopWindows`,
+  `captureWindow`), one helper per Node process for as long as that lives. After a change to it, run
+  a setup of `shoot_docs.mjs` that takes a program's window and `ide-test.bat`.
 - **`scripts/imagestrip/`**: after a change to its `src/`, pack `imagestrip.twinproj` again
   with `impexp`, run its own `[TestCase]`s with `tbrun --tests`, and run the half of
   `test/compact-image.test.mjs` that tests it with `IMAGESTRIP_EXE` set to its exe.

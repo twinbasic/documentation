@@ -112,6 +112,9 @@ has it). Grouped, in this order:
    due in the background, and tells the pages when the list changes (`untaken()` in
    `shot-server.mjs`). A card opens the plain page, with **Retake this picture**; a run's
    verdict takes the picture into the group it gives, a failure's included.
+   A picture a run reported that the table no longer names, with no file under docs, is left out
+   of every group and of **Retake what failed** (owner, 2026-12-17: run 4 failed on two shots removed
+   the next day, and a retake of them could only be refused). One changed outside the runs stays.
 4. **Changed**, most changed first.
 5. **Only noise**: the capture was within noise of `HEAD`'s and the file stays.
 6. **Unchanged**, collapsed.
@@ -125,8 +128,16 @@ has it). Grouped, in this order:
    replay counts them as done in its progress and says how many beside the count.
 10. **Failed**.
 
-A row of counts at the top, filters (all, needs a look, overridden, no SVG), and **Resume at
-*n* of *m*** to go back to where the queue was left.
+A row of counts at the top, filters (all, needs a look, PNG updated, overridden, no SVG), and
+**Resume at *n* of *m*** to go back to where the queue was left.
+
+**PNG updated** (owner, 2026-12-18: "I want to be specifically able to go through the updated
+ones, not every one that needs a look") is a second queue beside Needs a look: the pictures
+whose chip says *PNG: updated* (`isUpdated`, the PNG's state "updated", by the tool's verdict or
+a review's), whatever group each is in. It is one list in path order, on the overview as one
+group of that name and on a picture's page as its pager, so that a decision that moves a picture
+between groups (Needs a look to Changed) leaves the order as it was. It has its own **Resume
+at**, its place kept apart from Needs a look's (`updatedPlace` in `session.json`).
 
 ### All pictures
 
@@ -166,7 +177,9 @@ moves the picture to another group, Needs a look to Only noise, leaves its place
 as they were, so that a review goes on through the group it started in. Opened with a filter, the
 page keeps it (`?filter=look`); opened from the overview's groups, its address names the group it
 was in (`?group=look`), and so do its neighbours' links. `pinnedList` (`lib/shot-review.mjs`)
-puts the picture back in that group, by path, or in Changed by its measure. The line under the
+puts the picture back in that group, by path, or in Changed by its measure. Opened from PNG
+updated (`?filter=updated`), a picture that a decision takes out of it ("keep old") stays in its
+place by path (`pinnedByPath`). The line under the
 title still says the group the picture is in now.
 
 - **The comparison**: `HEAD` and the new capture side by side, a swipe, blinking, the
@@ -215,8 +228,8 @@ first; while a clean-up runs or a commit is under way, Remove waits. A picture t
 put back keeps the run, and Remove again tries again. A clean-up keeps no layers, so removing
 one leaves what it put back. A retake that has ended with pictures it failed on (a failure
 reported, a job that failed before reaching them, or a staged verdict that says so) has
-**Retake what failed (N)**: a new retake of exactly those pictures, with the run's `--svg`
-and its IDE (by its build among the installs found; disabled when that install is gone). A run
+**Retake what failed (N)**: a new retake of exactly those pictures, with the run's `--svg`,
+its `--drover` (owner, 2026-12-16) and its IDE (by its build among the installs found; disabled when that install is gone). A run
 that named no IDE (`shot_review.mjs --retake` without `--ide`) is retaken on the build its run
 event records, the newest install when it ran, not the newest now.
 Continuing the failed run itself is not offered (owner): its layers would come after a later
@@ -224,7 +237,10 @@ run's, and a run has one start, one end and one summary. The failed pictures hav
 of that run, so the new run's are their only ones, and they leave the Failed group. A replay
 that has ended with pictures it failed on, or that it says need a retake (their bundles cannot
 answer what the converter now asks), has **Retake what failed (N)** too (owner, 2026-11-01): a
-retake of those pictures with `--svg`, on the newest install, since a replay runs no IDE. Below, a
+retake of those pictures with `--svg`, on the newest install, since a replay runs no IDE. That one,
+and **Retake this picture**, go through Drover when the tool was started with
+`--drover` or the session's newest retake went through it, and the form's box is ticked then too: a
+box ticked once stays ticked. Below, a
 form for a new run:
 
 - **Retake**: `shoot_docs.mjs`, with the IDE chosen from the installs found (the newest
@@ -352,7 +368,7 @@ pixels; one decided "old" is still found to be the dark one by the rule.
 
 A session is a folder in the gitignored `.shot-review/` (beside `.svgshot-bundles/`; it can
 hold the user name): `session/session.json` (the baseline commit and its build, the runs, every
-decision with its time, the queue's place), `session/lock` (the process id of the tool that
+decision with its time, each queue's place), `session/lock` (the process id of the tool that
 holds it), and `session/runs/<n>/` per run: `stage/` (the run's `--stage`), `events.jsonl`
 (each event as it arrived, for what the stage does not hold: failures, pictures not taken,
 the jobs) and `log.txt` (its lines for a person). Closing the tool loses nothing; opening it
@@ -535,9 +551,9 @@ The tool's own parts, besides the shared modules under [Factoring](#factoring).
 | Part | Where it is |
 |---|---|
 | The tool | `scripts/shot_review.mjs [--port N] [--retake <regex> \| --replay <regex>] [--jobs N] [--ide <exe>]`: takes the session's lock, makes the session with HEAD as its baseline (`build` the newest the manifest at HEAD records) when there is none, serves it on `127.0.0.1:4180`, and starts a run when asked (`runOf`: a retake is `shoot_docs.mjs --svg --only`). Ctrl+C stops the runs by their stdin and waits, a second Ctrl+C kills them. Its command-line cases are in `scripts/lib/cli-cases.mjs` |
-| The session | `scripts/lib/shot-session.mjs`: `REVIEW_ROOT`, `RUN_TOOLS`, `sessionPaths`, `runPaths`, `openSession(root, baseline)` (`addRun`, `endRun`, `setPlace`, `run`), `acquireLock(file)`, `parseSession`, `commandOf(run)` (the command line without `--stage` and `--events`), `newestBuild`, `appendEvent`, `readEvents` |
+| The session | `scripts/lib/shot-session.mjs`: `REVIEW_ROOT`, `RUN_TOOLS`, `sessionPaths`, `runPaths`, `openSession(root, baseline)` (`addRun`, `endRun`, `setPlace(out, queue)`, `run`), `acquireLock(file)`, `parseSession`, `commandOf(run)` (the command line without `--stage` and `--events`), `newestBuild`, `appendEvent`, `readEvents` |
 | A run | `startRun(session, {tool, args}, {onEvent, onLine, onExit})` in `scripts/lib/shot-runs.mjs`: the tool spawned from the repository's root, hidden, on a console of its own that the Ctrl+C closing the review tool does not reach (so that the run puts the registry back; never `detached` on Windows: the section Runs, above), its events appended to `events.jsonl` and its other lines, stdout and stderr, to `log.txt`; `{run, stop, kill, exited}` |
-| The model | `scripts/lib/shot-review.mjs`, pure: `runFacts(tool, events)` (listed, jobs and `jobOf`, failed, skipped, retakes, stopping, summary), `verdictOfEvent`, `reviewPictures(runs, {exists, measure})` (each part from the newest run that gave one, a newer PNG verdict dropping an older SVG; `progress` while a live run owes a part; a picture whose job failed before reaching it failed with the job's error), `groupOf`, `GROUPS`, `FILTERS`, `filterPictures`, `hasSvg`, `isOverridden`, `neighbours` |
+| The model | `scripts/lib/shot-review.mjs`, pure: `runFacts(tool, events)` (listed, jobs and `jobOf`, failed, skipped, retakes, stopping, summary), `verdictOfEvent`, `reviewPictures(runs, {exists, measure})` (each part from the newest run that gave one, a newer PNG verdict dropping an older SVG; `progress` while a live run owes a part; a picture whose job failed before reaching it failed with the job's error), `groupOf`, `GROUPS`, `FILTERS`, `filterPictures`, `isUpdated`, `hasSvg`, `isOverridden`, `neighbours`, `pinnedList`, `pinnedByPath` |
 | The pages | `scripts/lib/shot-pages.mjs`: `overviewHtml`, `detailHtml`, `chipsOf`, `loupesHtml` (a region cropped by CSS from the whole picture, enlarged up to 4 times, at most 360 by 240 CSS px), `hrefs` (every address the server answers); built on `pageHtml` (which takes `head`, and leaves out the table or the contents when it is given none) and `chipHtml` in `shot-views.mjs`. A page fetches itself again 400 ms after an `update` event that names a picture it shows, and once in 400 ms at most while they keep coming, one fetch at a time, and replaces its body (owner, 2026-11-01: a fetch put off by each update never happens while a replay reports several pictures a second); the detail page's comparison mode is kept in `sessionStorage` |
 | A picture's allowances as text | `allowancesOf(entry)` in `shot-views.mjs`, `{png, svg}`: the rule each allowance makes, with the defaults filled in from `pngRule` and `svgRule`, or null. The overview's cards and a picture's page show each as a chip, `PNG: allowance` and `SVG: allowance`, the rule as its tooltip (`chipsOf(p, entry)`; `overviewHtml` takes `entry(out)` from the server) |
 | The server | `createReviewServer({session, revision, manifest, docsRoot, headNow, newestIde, onLine, command})` in `scripts/lib/shot-server.mjs`: the pages, `/events`, `/api/state`, `/log/<n>`, the files (`/file/head`, `/file/docs`, `/file/run/<n>`, `/file/ref/<n>`, the picture the capture was judged against) and the difference maps drawn from a run's strength maps (`/map/<n>/png|svg/<out>`, `strengthPicture` in `shot-change.mjs`, which colours as `changeMap` does, the last 16 kept). It answers only a request whose Host is the loopback address at its port; a run's verdicts are read back from `readVerdicts` and its other events from `readEvents` when the session is opened again. The Changed group is ordered by the share of a PNG's pixels beyond its noise levels, from its strength map, else the SVG's share off its PNG |

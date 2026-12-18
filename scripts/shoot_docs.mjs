@@ -102,7 +102,7 @@
 //               control showing a page, taken as the programs setup's are
 //   cef         test/shots/cef, CefShots: the CEF section's picture of the CefBrowser control
 //               showing a page, taken as webview2's is, with the CEF runtime downloaded once
-//               into %TEMP%\tb-cef
+//               into .claude/tb-cef of the main checkout
 //   waynes     test/shots/waynes, WaynesShots: the CustomControls section's pictures of its
 //               controls on a form of the package, taken as the programs setup's are; a
 //               picture of several states or frames is several runs of the program in rows
@@ -160,6 +160,11 @@
 //     IDE's WebView2 and the web pages' Chrome alike). Without it Chromium chose
 //     per run: one picture came out in ClearType from a run of a few setups and in
 //     grey from a full run, and so changed from run to run.
+//   * Pages are drawn in software, never by the GPU (--disable-gpu, for the IDE's
+//     WebView2, the help window's and the web pages' Chrome alike; owner, 2026-12-14).
+//     Software drawing does not depend on the graphics card or its driver. On a private
+//     desktop a capture through the GPU also waited for the compositor, a second or two
+//     each, against 20 to 80 ms in software (WIP.Screenshots.md, Software rendering).
 //   * Animations, transitions, the text caret and Monaco's cursor are turned
 //     off by a style sheet put into the document and into every shadow root
 //     (a tool window is one), in every picture. Otherwise a blink or a fade is
@@ -205,6 +210,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  mkdtempSync,
   renameSync,
   rmdirSync,
   rmSync,
@@ -216,6 +222,7 @@ import {
 import { spawnSync } from "node:child_process";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import puppeteer from "puppeteer";
 import { createStaticHandler } from "../builder/static-files.mjs";
 import {
@@ -234,10 +241,10 @@ import { frameEval, frameOf, serveLoopback } from "../test/addin/pages.mjs";
 import { launchBrowser } from "./lib/browser.mjs";
 import { annotate as annotateOver, LAYER_ID, resolveAnchors, unannotate } from "./svgshot/annotate.mjs";
 import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
-import { tearMenu, untearMenu } from "./lib/shot-tear.mjs";
+import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
-import { iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
-import { pngsNear, withinNoise } from "./lib/shot-change.mjs";
+import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
+import { inRects, pngsNear, withinNoise } from "./lib/shot-change.mjs";
 import { settleCapture } from "./lib/shot-settle.mjs";
 import { changedPictures, openRevision, planCleanup } from "./lib/shot-revision.mjs";
 import { syncSizes } from "./lib/shot-sizes.mjs";
@@ -245,6 +252,9 @@ import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf
 import { freezePage, showFrozen } from "./lib/shot-freeze.mjs";
 import { FIRST_RUN, guardSource, SETTLED, settingsHash } from "./lib/shot-first-run.mjs";
 import { sessionRun } from "./lib/shot-front.mjs";
+import { droverNodeModule, lanesRefusal, startDroverRun } from "./lib/lanes.mjs";
+import { ARGS_VARIABLE, relayDrover } from "./lib/shot-drover.mjs";
+import { openJournal, recoverDead, regexOf } from "./lib/shot-journal.mjs";
 import {
   holdsRoot,
   rootBoxesBackJs,
@@ -309,6 +319,7 @@ import {
   buildSampleWin64,
   buildTree,
   keySnapshot,
+  OURS,
   officeTraces,
   registryDiff,
   removeNewTraces,
@@ -321,9 +332,9 @@ import {
 import { findAccess64, VbaSession } from "./lib/vba.mjs";
 import { findExcel64, OfficeSession } from "./lib/office.mjs";
 import { blurRect, userPrefix } from "./lib/shot-blur.mjs";
-import { judge, mainCheckout } from "./vba_host_test.mjs";
+import { judge, mainCheckout, trustedFolder } from "./vba_host_test.mjs";
 import { embeddedPackages } from "./lib/example-batches.mjs";
-import { downloadPackage } from "../indexer/lib/twinserv-client.mjs";
+import { ensurePackage } from "./lib/twinserv-cache.mjs";
 import { holdLlvmCache } from "./lib/tb-llvm-cache.mjs";
 import { guard, presentKeys, press, serverRequests } from "../test/ide/building-kit.mjs";
 import { layout } from "../test/ide/starting-kit.mjs";
@@ -350,7 +361,9 @@ import {
   restoreKeys,
   settingsKey,
   snapshotKeys,
+  homeTemp,
   startTidy,
+  tempRoots,
 } from "./lib/tb-registry.mjs";
 
 const SETTINGS = "tbDocsHelp";
@@ -389,11 +402,14 @@ const SCALE = 2;
 // Every IDE lays its page out at 100% whatever the display's scaling, and draws its text in
 // grey levels, never ClearType (LCD_TEXT).
 const LCD_TEXT = "--disable-lcd-text";
-const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT}`;
+// Every page a picture is taken of is drawn in software (the header above).
+const NO_GPU = "--disable-gpu";
+const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT} ${NO_GPU}`;
 
-const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--svg] [--against <rev> | --against-disk] [-h, --help]
+const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
        node scripts/shoot_docs.mjs --list [--only <regex>]
+       node scripts/shoot_docs.mjs --recover
 
 Takes the pictures of the IDE that the documentation shows, from IDEs on a
 private desktop, at 2x, each in the IDE's dark theme (X.png) and then in its Light
@@ -437,6 +453,13 @@ unchanged, and the run ends with how many of each
 theme came out each way. The IDE's registry entries and the
 saved settings of the add-ins it loads are put back afterwards. The help add-in's pane
 shows pages from docs/_site, so run build.bat first for those.
+
+What a run changes on the machine (the add-ins' saved settings, the folders it
+makes) is written down first, in a journal in the user's own temp folder
+(scripts/lib/shot-journal.mjs), so that a run that was killed is put back by the
+next: before it changes anything, a run puts back what the journals of dead runs
+say, unless another run is alive. A dead run's add-in settings go back only when
+they hold nothing, or what that run last left in them.
 
 A picture is refused, and the run fails, when the visible text of the page it
 was taken from, or a text of the program window it is of, holds the Windows user
@@ -526,6 +549,21 @@ which takes the rule's place for those bytes only (--cleanup too).
                    picture's path (its light one is X.light.png, unless \`once\`) and
                    \`window\` whether it is of a program's window, which has no SVG.
                    Takes --only, and none of the other options
+  --drover         run under Drover (WIP.md, Lanes): list the run's jobs as units
+                   and take each one Drover names, as the Droverish protocol says,
+                   up to --jobs at once, Warden deciding when; started by
+                   jobs/shots.job.json, never by hand. Each job is one unit, its
+                   lines its own log. Needs the Lanes checkout in modules/Warden, and
+                   writes nothing under docs: give --stage, or --out elsewhere. Not
+                   with --events. Without it the run is as it always was
+  --system-load    with --drover: the run is jobs/shots-load.job.json's, which holds
+                   Warden's system-load for the whole run: the machine's processors
+                   kept busy by Warden while the pictures are taken, for a fault that
+                   shows only on a busy machine. Its own job name keeps its times out
+                   of the usual run's history
+  --recover       start no IDE and take nothing: put back what the journals of
+                   runs that were killed say, as a run does before it starts, and
+                   say what was done. Takes none of the other options
   -h, --help       print this text and exit
 
 A run that would write under docs (no --stage, no --out elsewhere; --cleanup
@@ -548,10 +586,21 @@ Exit codes:
   2  the tool could not run: a refused command line, no IDE, no built site, a
      registry it could not record, no such revision (or, with --against or
      --cleanup, no git repository), or a crash
-  3  the registry or the work folder was not put back; see the lines above`;
+  3  the registry or the work folder was not put back; see the lines above
+     (with --recover: a dead run's entry could not be put back, or another run
+     is alive, so nothing was)`;
+
+// Started by Drover from jobs/shots.job.json, the process is `--drover` alone, and its command line
+// is in SHOOT_DOCS_ARGS, where the run started outside Drover put it (lib/shot-drover.mjs). A
+// process Drover started without it (drover try) has its own command line.
+const INNER = !!process.env.DROVER_SPEC;
+const ARGV =
+  INNER && process.env[ARGS_VARIABLE] !== undefined
+    ? [...JSON.parse(process.env[ARGS_VARIABLE]).filter((a) => a !== "--drover"), "--drover"]
+    : process.argv.slice(2);
 
 const { values } = withUsageError(() =>
-  parseCli(process.argv.slice(2), {
+  parseCli(ARGV, {
     options: {
       only: { type: "string" },
       out: { type: "string" },
@@ -567,6 +616,9 @@ const { values } = withUsageError(() =>
       stage: { type: "string" },
       events: { type: "boolean", default: false },
       list: { type: "boolean", default: false },
+      recover: { type: "boolean", default: false },
+      drover: { type: "boolean", default: false },
+      "system-load": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
     stopAt: ["help"],
@@ -574,6 +626,26 @@ const { values } = withUsageError(() =>
 );
 if (values.help) printHelpAndExit(USAGE);
 withUsageError(() => {
+  if (values.recover)
+    for (const other of [
+      "only",
+      "out",
+      "diffs",
+      "bundles",
+      "jobs",
+      "ide",
+      "svg",
+      "against",
+      "against-disk",
+      "cleanup",
+      "dry-run",
+      "stage",
+      "events",
+      "list",
+      "drover",
+    ])
+      refuseTogether(values, ["recover", other]);
+  for (const other of ["list", "cleanup"]) refuseTogether(values, ["drover", other]);
   if (values.list)
     for (const other of [
       "out",
@@ -597,6 +669,43 @@ withUsageError(() => {
       refuseTogether(values, ["cleanup", other]);
 });
 if (values.dryRun && !values.cleanup) die(2, "--dry-run is for --cleanup");
+if (values.systemLoad && !values.drover) die(2, "--system-load is for --drover");
+
+// What the journals of runs that were killed say (lib/shot-journal.mjs), put back and said, before
+// a run changes anything of its own; true when all of it went back.
+function recoverKilled() {
+  let r;
+  try {
+    r = recoverDead();
+  } catch (e) {
+    console.error(`what a killed run left could not be put back: ${e.message}`);
+    return false;
+  }
+  if (r.waiting.length) {
+    console.log(
+      `what a killed run left is not put back while another run of shoot_docs is alive (process ${r.waiting.join(", ")})`,
+    );
+    return false;
+  }
+  for (const { pid, lines } of r.recovered)
+    console.log(`put back what run ${pid} left when it was killed:${lines.map((l) => `\n  ${l}`).join("")}`);
+  for (const line of r.failed) console.error(`not put back: ${line}`);
+  return !r.failed.length;
+}
+
+// --recover: that, and the IDE's registry entries of a killed run, which the registry's tidy
+// sweeps as it starts with no other run alive (lib/tb-registry.mjs); this one starts and ends at once.
+if (values.recover) {
+  let done = recoverKilled();
+  const finished = finishTidy(startTidy());
+  if (finished?.deferred)
+    console.log(
+      `the IDE's registry entries of a killed run are left while other runs are alive (process ${finished.deferred.join(", ")}): the last of them puts them back`,
+    );
+  else if (!finished) done = false;
+  if (done) console.log("nothing a killed run left is waiting to be put back");
+  process.exit(done ? 0 : 3);
+}
 const only = values.only === undefined ? null : withUsageError(() => regexOption(values.only, { option: "--only" }));
 const jobCount = withUsageError(() =>
   numberOption(values.jobs ?? "6", { option: "--jobs", integer: true, min: 1, max: 16 }),
@@ -607,7 +716,8 @@ const outRoot = path.resolve(values.out ?? DEFAULT_OUT);
 // manifest. The review tool applies its verdicts.
 const stageRoot = values.stage === undefined ? null : path.resolve(values.stage);
 if (stageRoot) {
-  const refused = stageRefusal(stageRoot, [DEFAULT_OUT, outRoot]);
+  // under Drover a copy started afresh, after another was cut short, adds to its job's stage
+  const refused = stageRefusal(stageRoot, [DEFAULT_OUT, outRoot], { shared: INNER && values.drover });
   if (refused) die(2, `--stage: ${refused}`);
   mkdirSync(stageRoot, { recursive: true });
 }
@@ -657,6 +767,21 @@ const entryOf = (out) => manifest?.entry(out) ?? null;
 // It is made once the command line has passed every check that needs no IDE started, so that a
 // mistake in it is said as before and no run is recorded for it.
 const writesDocs = !stageRoot && !values.list && !values.dryRun && outRoot === path.resolve(DEFAULT_OUT);
+// --drover (WIP.Screenshots.md, The tool): the run goes through Drover, which needs the Lanes clone
+// (lib/lanes.mjs), on the owner's machine only. Started outside Drover, this process stands in for
+// the run (lib/shot-drover.mjs, after the session has had its say below); started by Drover, it
+// is the run, and speaks Droverish with the protocol's Node module. That one writes nothing under
+// docs: a run that would is the review session's, which gives it a stage.
+let droverServe = null;
+if (values.drover) {
+  const refusal = lanesRefusal();
+  if (refusal) die(2, `--drover: ${refusal}`);
+  const module = droverNodeModule();
+  if (INNER) {
+    if (writesDocs) die(2, "--drover writes nothing under docs: give --stage <dir>, or --out <dir> elsewhere");
+    droverServe = (await import(pathToFileURL(module).href)).serve;
+  }
+}
 if (values.cleanup && writesDocs) {
   try {
     openRevision(outRoot, AGAINST);
@@ -751,6 +876,37 @@ if (!values.list && (!ide || !existsSync(ide))) {
   );
 }
 await sessionRun({ tool: "shoot_docs", writes: writesDocs });
+
+// --drover outside Drover: the run is jobs/shots.job.json's, through Drover, and this process
+// stands in for it (lib/shot-drover.mjs) with this command line. With --system-load it is
+// jobs/shots-load.job.json's, the same job holding Warden's system-load. Drover's logs and
+// result.json go beside the stage, or in the temp folder. A Ctrl+C reaches Drover too, which
+// ends the job and gives its process its `leave`: this one waits for that.
+if (values.drover && !INNER) {
+  const jobFile = values.systemLoad ? "shots-load.job.json" : "shots.job.json";
+  const logs = stageRoot
+    ? `${stageRoot}.drover`
+    : path.join(tmpdir(), "tbshoot-docs-drover", `${process.pid}-${Date.now()}`);
+  console.log(`under Drover: jobs/${jobFile}, its logs and result.json in ${logs}`);
+  process.on("SIGINT", () => console.error("Drover ends the job; waiting for it"));
+  let child;
+  try {
+    child = startDroverRun({
+      job: path.join(REPO_ROOT, "jobs", jobFile),
+      logs,
+      env: { [ARGS_VARIABLE]: JSON.stringify(process.argv.slice(2)) },
+    });
+  } catch (e) {
+    die(2, e.message);
+  }
+  child.on("error", (e) => die(2, `Drover could not be started: ${e.message}`));
+  const code = await relayDrover(child, {
+    print: (line) => console.log(line),
+    printErr: (line) => console.error(line),
+    stdin: process.stdin,
+  });
+  process.exit(code);
+}
 
 const USER = userInfo().username;
 const USER_PATTERN = USER.replace(/[.*+?^$|()[\]{}\\]/g, "\\$&");
@@ -1251,7 +1407,16 @@ async function hoverItem(c, text) {
     },
     { timeout: 4000, interval: 100 },
   );
-  if (!sub) throw new Error(`the submenu of "${text}" did not open`);
+  if (!sub) {
+    const seen = await c.evaluate(`(() => {
+  const m = document.getElementById("contextMenuSUB");
+  return {
+    submenu: m ? [...m.children].map((e) => e.className + ": " + e.innerText.trim()).slice(0, 8) : null,
+    selected: typeof fs === "undefined" ? null : (fs.tree?.selectedItem?.name ?? null),
+  };
+})()`);
+    throw new Error(`the submenu of "${text}" did not open: ${JSON.stringify(seen)}`);
+  }
   await frames(c);
   return sub;
 }
@@ -1494,8 +1659,8 @@ async function startHelp(run) {
       TB_DOCS_HELP_WINDOW_PORT: String(slot.port),
       // The window's WebView2 at a scale of 1, as the IDE's is (Lane's browserArgs): on
       // a scaled display its DOM snapshot would otherwise be in the display's pixels,
-      // and its SVG drawn that much too large.
-      TB_DOCS_HELP_WINDOW_ARGS: "--force-device-scale-factor=1",
+      // and its SVG drawn that much too large. Drawn in software, as the IDE's page is.
+      TB_DOCS_HELP_WINDOW_ARGS: `--force-device-scale-factor=1 ${NO_GPU}`,
       TB_DOCS_HELP_REAL_TITLEBAR: "0",
     },
   });
@@ -1859,8 +2024,8 @@ async function prepareTour(run) {
 
 // ---- projects: test/shots/projects, MyProject, for the pictures of the "Projects and files"
 // chapter (projectsShots): a form, a .bas module, a module and a class in a Helpers folder, a
-// manifest, and Resources/ICON/AppIcon.ico, the install's template icon under another name (a
-// binary, so not in the fixture). projects-refs is the same project with two references
+// manifest, and two binaries, so not in the fixture: Resources/ICON/AppIcon.ico, the install's
+// template icon under another name, and Resources/BITMAP/Logo.bmp, the same picture as a bitmap. projects-refs is the same project with two references
 // changed, as the Settings file of a project can hold them: Microsoft Scripting Runtime with its
 // symbol overridden as SR, and a type library that is not on the machine, which makes the IDE
 // open Project Settings by itself once the project is loaded. projects-start is the IDE with no
@@ -1883,6 +2048,9 @@ function stageProjects(run, { refs = false } = {}) {
   unpackProject(path.join(path.dirname(ide), "projects", "_Standard EXE", "projectName.twinproj"), template);
   mkdirSync(path.join(src, "Resources", "ICON"), { recursive: true });
   cpSync(path.join(template, "Resources", "ICON", "twinBASIC.ico"), path.join(src, "Resources", "ICON", "AppIcon.ico"));
+  mkdirSync(path.join(src, "Resources", "BITMAP"), { recursive: true });
+  const icon = readFileSync(path.join(src, "Resources", "ICON", "AppIcon.ico"));
+  writeFileSync(path.join(src, "Resources", "BITMAP", "Logo.bmp"), bitmapOfIcon(icon));
   const file = path.join(src, "Settings");
   const settings = JSON.parse(readFileSync(file, "utf8"));
   // Export Project's folder, a folder of the tool's own (PACKAGE_ROOT), which the export makes
@@ -1897,10 +2065,15 @@ function stageProjects(run, { refs = false } = {}) {
   return src;
 }
 
+// With `addins`, the add-ins the IDE ships are in the lane's copy of the install first, as the addins
+// setup has them: projects-addins, for the right-click menu's Open with, which the IDE shows only when
+// an add-in offers an editor for the file (owner, 2026-12-17).
 const startProjects =
-  ({ refs = false } = {}) =>
+  ({ refs = false, addins = false } = {}) =>
   async (run) => {
     run.step = "open";
+    if (addins)
+      for (const dll of SHIPPED_ADDINS) run.lane.placeAddin(path.join(path.dirname(ide), "addins", "win32", dll));
     say(run.name, `opening ${path.relative(REPO_ROOT, PROJECTS)}${refs ? " with two references changed" : ""}`);
     return run.lane.open(stageProjects(run, { refs }));
   };
@@ -1979,6 +2152,7 @@ const SETUPS = {
   tour: { start: startFormsChapter, prepare: prepareTour },
   projects: { start: startProjects(), prepare: prepareSample },
   "projects-refs": { start: startProjects({ refs: true }), prepare: prepareProjectsRefs },
+  "projects-addins": { start: startProjects({ addins: true }), prepare: prepareAddins },
   "projects-start": { start: startNoProject, prepare: prepareNoProject },
   building: { start: (run) => startBuilding("exe", "Building")(run), prepare: prepareSample, end: endBuilding },
   "building-new": { start: startNoProject, prepare: prepareBuildingNew },
@@ -2069,7 +2243,7 @@ const SETUPS = {
     start: (run) => startPrograms(run, WEBVIEW2_SHOTS),
     prepare: (run) => preparePrograms(run, "WebView2Shots"),
   },
-  cef: { start: (run) => startPrograms(run, CEF_SHOTS), prepare: prepareCef },
+  cef: { start: startCef, prepare: prepareCef },
   waynes: {
     start: (run) => startPrograms(run, WAYNES_SHOTS),
     prepare: (run) => preparePrograms(run, "WaynesShots"),
@@ -4684,75 +4858,6 @@ const sample6Shots = [
       ],
     },
   ),
-  // the package's context menu, the mouse on View As JSON
-  annotatedPanelShot(
-    "22660f54",
-    "PROJECT EXPLORER",
-    { width: 260, height: 250 },
-    {
-      setup: "sample6",
-      out: "Features/Images/22660f54-ff5d-4b21-93d3-39715f1f35ed.png",
-      away: false,
-      async before(c) {
-        await peOpen(c, "Sources", false);
-        await peOpen(c, "Packages", true);
-        await peOpen(c, CC_PACKAGE, false);
-      },
-      async open(c) {
-        // at the end of the name: the menu opens at the pointer, and covers what is right of it
-        await peRightClick(c, CC_PACKAGE, { atEnd: true });
-        const it = (await menuItems(c)).find((i) => i.text === "View As JSON");
-        if (!it) throw new Error("the package's context menu has no View As JSON");
-        await mouseMove(c, it.x + 8, it.y + it.height / 2);
-        await mouseMove(c, it.x + it.width / 2, it.y + it.height / 2);
-        await frames(c);
-      },
-    },
-  ),
-  {
-    // the package as JSON in the editor: from its first line of data (above it, a comment
-    // gives the time it was made), with the line numbers and without the minimap
-    out: "Features/Images/a6525b1d-ac22-4303-ae27-7984c20eba0c.png",
-    setup: "sample6",
-    async take({ c }) {
-      await resetUi(c);
-      await closeTabs(c);
-      // the Project Explorer floats for the click, and goes again before the picture
-      try {
-        await floatPanel(c, "PROJECT EXPLORER", { width: 300, height: 400 });
-        await peOpen(c, "Packages", true);
-        await peRightClick(c, CC_PACKAGE);
-        const it = (await menuItems(c)).find((i) => i.text === "View As JSON");
-        if (!it) throw new Error("the package's context menu has no View As JSON");
-        await clickAt(c, it.x + it.width / 2, it.y + it.height / 2);
-      } finally {
-        await closeMenus(c);
-        await unfloatPanel(c, "PROJECT EXPLORER");
-      }
-      const shown = await waitFor(
-        c,
-        async () =>
-          (await editorTabs(c)).some((t) => t.name.startsWith("JSON:")) &&
-          (await c.evaluate("editor.getModel()?.getLineCount() ?? 0")) > 20,
-        { timeout: 10000, interval: 100 },
-      );
-      if (!shown) throw new Error("View As JSON opened no JSON tab");
-      try {
-        await c.evaluate("editor.setScrollTop(0)");
-        await frames(c);
-        const clip = await c.evaluate(`(() => {
-  const d = editor.getDomNode().getBoundingClientRect();
-  const top = (n) => editor.getTopForLineNumber(n) - editor.getScrollTop();
-  const lay = editor.getLayoutInfo();
-  const right = lay.minimap?.minimapLeft ?? lay.minimapLeft ?? lay.width - lay.verticalScrollbarWidth;
-  return { x: d.x, y: d.y + top(7), width: right, height: top(18) - top(7) };
-})()`);
-        return await capture(c, "a6525b1d", snapOut(clip), { away: () => parkMouse(c) });
-      } finally {
-        await closeTabs(c);
-      }
-    },
-  },
 ];
 
 // ---- the designers: a form, the Format menu over a selection, and a report (setup designer)
@@ -6913,9 +7018,10 @@ const projectsShots = [
     },
   },
   {
-    // the right-click menu of Startup.twin in the file view, as a cut-out
+    // the right-click menu of Startup.twin in the file view, as a cut-out, with the add-ins the IDE
+    // ships loaded, so that it has Open with
     out: PJ_IMAGE("RightClick-File"),
-    setup: "projects",
+    setup: "projects-addins",
     async take({ c }) {
       await projectsReset(c);
       try {
@@ -6986,7 +7092,7 @@ const projectsShots = [
     },
   },
   {
-    // AppIcon.ico double-clicked: its preview tab beside the tree, in a smaller window with the
+    // Logo.bmp double-clicked (an icon opens in the ICO Designer add-in): its preview tab beside the tree, in a smaller window with the
     // editor and the Project Explorer alone
     out: PJ_IMAGE("Resource_Preview"),
     setup: "projects",
@@ -6995,13 +7101,13 @@ const projectsShots = [
       try {
         return await atSize(c, 900, 420, async () => {
           await useLayout(c, PREVIEW_LAYOUT);
-          await peFolders(c, { Sources: false, Resources: true, ICON: true });
-          await peDoubleClick(c, "AppIcon.ico");
+          await peFolders(c, { Sources: false, Resources: true, ICON: false, BITMAP: true });
+          await peDoubleClick(c, "Logo.bmp");
           const shown = await waitFor(
             c,
             () =>
               c.evaluate(`(() => {
-  const tab = [...document.querySelectorAll(".tabItem")].some((t) => t.innerText.trim() === "AppIcon.ico");
+  const tab = [...document.querySelectorAll(".tabItem")].some((t) => t.innerText.trim() === "Logo.bmp");
   const e = [...document.querySelectorAll("embed")].find((x) => x.getBoundingClientRect().width);
   return tab && !!e;
 })()`),
@@ -7013,7 +7119,7 @@ const projectsShots = [
   embeds: [...document.querySelectorAll("embed")].map((x) => x.getBoundingClientRect().width + "x" + x.getBoundingClientRect().height),
   imgs: [...document.querySelectorAll("img")].filter((x) => x.getBoundingClientRect().width > 40).map((x) => (x.src || "").slice(0, 60)),
 })`);
-            throw new Error(`the double-click opened no preview of AppIcon.ico: ${JSON.stringify(what)}`);
+            throw new Error(`the double-click opened no preview of Logo.bmp: ${JSON.stringify(what)}`);
           }
           await sleep(1000);
           await parkMouse(c);
@@ -8729,7 +8835,8 @@ const customControlsCodeShots = [
     },
   },
   {
-    // the JSON of a saved form, from View As JSON on its row in the Project Explorer: the lines
+    // the JSON of a saved form, what Open with > JSON Preview on its row in the Project Explorer
+    // opens (by its command: Open with is greyed out when no add-in is loaded): the lines
     // of MyGrid1's MyField and Name
     out: "Tutorials/CustomControls/Images/ccMyFieldJson1a.png",
     setup: "customcontrols",
@@ -8737,10 +8844,8 @@ const customControlsCodeShots = [
       await resetUi(c);
       try {
         await peOpen(c, "Sources", true);
-        await peRightClick(c, "frmCustomJson.tbform");
-        const it = (await menuItems(c)).find((i) => i.text === "View As JSON");
-        if (!it) throw new Error("the form's context menu has no View As JSON");
-        await clickAt(c, it.x + it.width / 2, it.y + it.height / 2);
+        await peSelect(c, "frmCustomJson.tbform");
+        await command(c, "tbProjectExplorer_SelectedItemsViewAsJSON");
       } finally {
         await closeMenus(c);
       }
@@ -8751,7 +8856,7 @@ const customControlsCodeShots = [
           (await c.evaluate(`editor.getModel()?.getValue().includes('"MyField"') ?? false`)),
         { timeout: 10000, interval: 100 },
       );
-      if (!shown) throw new Error("View As JSON opened no JSON of the form");
+      if (!shown) throw new Error("JSON Preview opened no JSON of the form");
       try {
         return await codeLines(c, "ccMyFieldJson1a", '"MyField"', '"Name": "MyGrid1"', { bare: true });
       } finally {
@@ -8962,7 +9067,6 @@ function sampleCodeShot(id, { width = 1700, height = 1000 } = {}, parts) {
 }
 
 const WM_CLOSE = 0x10;
-const WM_NCACTIVATE = 0x86;
 
 // The message box a program run from the IDE waits in, closed (WM_CLOSE: a box with one button,
 // OK, takes it as OK) so that the program ends: Stop does not end a program that waits in its
@@ -9070,9 +9174,7 @@ async function startSample9Access(run) {
   run.step = "open";
   const access = findAccess64();
   if (!access) throw new Error("no 64-bit Access: the picture of Sample 9 hosted in Access needs it");
-  const dir = path.join(mainCheckout(), ".claude", "vba-host");
-  if (!existsSync(dir)) throw new Error(`${dir}, the Trusted Location the Access test uses, does not exist`);
-  run.accessDir = dir;
+  run.accessDir = trustedFolder();
   // none of Sample 9's keys is there now (a template's NewProject.MyClass may be): the build adds them,
   // and the unregistration must take them away again
   run.registryBefore = sampleRegistry();
@@ -9081,8 +9183,14 @@ async function startSample9Access(run) {
   }
   const tree = run.lane.exportSample("Sample 9");
   run.dataDir = path.join(tmpdir(), `tb-sample9-data-${process.pid}-${run.slot.slot}`);
+  noteOffice(run, { kind: "remove", path: run.dataDir });
+  noteOffice(
+    run,
+    { kind: "registration", pattern: regexOf(OURS), folders: officeFolders(run, run.dataDir) },
+    run.registryBefore,
+  );
   say(run.name, "building Sample 9 for win64 (registers it for the current user)");
-  run.built = buildSampleWin64({ tree, work: SAMPLE9_FOLDER(run), ide, dataDir: run.dataDir });
+  run.built = await buildSampleWin64({ tree, work: SAMPLE9_FOLDER(run), ide, dataDir: run.dataDir });
   return { dialogs: [] };
 }
 
@@ -9260,7 +9368,12 @@ const sample9AccessShot = {
 
 const SAMPLE5_PROGID = "MyCOMAddin.MyCOMAddin";
 const SAMPLE5_INPROC = "HKCU\\Software\\Classes\\CLSID\\{EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01}\\InprocServer32";
-const SAMPLE5_COPY = path.join(process.env.TEMP ?? tmpdir(), "tbshots", "MyCOMAddin", "Build");
+// The temp folder the Office setups copy a sample's DLL into: the user's own, so that the path
+// the COM Add-ins and References dialogs show is the same in every run and its start, through the
+// user name, is blurred. Under Drover the process's TEMP is its job's own (C:\lt\J-...), which
+// changes from run to run and holds no user name, so the user's own is read (homeTemp).
+const OFFICE_TEMP = process.env.DROVER_SPEC ? homeTemp() : (process.env.TEMP ?? tmpdir());
+const SAMPLE5_COPY = path.join(OFFICE_TEMP, "tbshots", "MyCOMAddin", "Build");
 // what Office keeps about the add-in: its Addins keys and the values Excel writes as it loads it
 const SAMPLE5_TRACES = /MyCOMAddin/i;
 // the whole of HKCU\Software\Classes but its Local Settings, which Windows writes at any time, and
@@ -9277,17 +9390,24 @@ async function startSample5Excel(run) {
   if ([...run.officeBefore].some((t) => /\\Addins\\MyCOMAddin\.MyCOMAddin$/i.test(t))) {
     throw new Error("Sample 5 is registered as an Office add-in before the build");
   }
+  noteOffice(run, { kind: "traces", pattern: regexOf(SAMPLE5_TRACES), roots: null, before: [...run.officeBefore] });
   run.classesBefore = sampleRegistry(CLASSES_BUT_LOCAL);
+  noteOffice(
+    run,
+    { kind: "registration", pattern: regexOf(CLASSES_BUT_LOCAL), folders: officeFolders(run, SAMPLE5_COPY) },
+    run.classesBefore,
+  );
   const tree = run.lane.exportSample("Sample 5");
   say(run.name, "building Sample 5 for win64 (registers it for the current user and for Excel and Access)");
   const work = SAMPLE5_FOLDER(run);
   mkdirSync(work, { recursive: true });
   run.built = await buildTree({ src: tree, work, ide, arch: "win64" });
   // the class loaded from a copy in a folder of a fixed name, so that the Location the COM Add-ins
-  // dialog shows is the same in every run (tbbuild's own output folder is numbered)
+  // dialog shows is the same in every run (the setup's work folder is numbered)
   run.location = path.join(SAMPLE5_COPY, path.basename(run.built));
   if (existsSync(SAMPLE5_COPY))
     throw new Error(`${SAMPLE5_COPY} is there already: another run's, or one not cleaned up`);
+  noteOffice(run, { kind: "remove", path: SAMPLE5_COPY });
   mkdirSync(SAMPLE5_COPY, { recursive: true });
   run.copyDir = SAMPLE5_COPY;
   copyFileSync(run.built, run.location);
@@ -9304,6 +9424,19 @@ async function startSample5Excel(run) {
 // its build, `closing` (which runs only once `start` has returned) has not, and `end` runs it,
 // with a desktop of its own, since the setup's has gone back by then (`run.hostDesktop`).
 let officeTurn = Promise.resolve();
+
+// What an Office setup changes, in the run's journal before each change (lib/shot-journal.mjs),
+// so that a killed run's is put back by the next; dropped once its closing has put it all back.
+// A registration is the run's when it names the setup's work folder (its build goes there), a temp
+// folder or the tool's.
+function noteOffice(run, entry, side = undefined) {
+  (run.journalIds ??= []).push(journal.note(entry, side));
+}
+const officeFolders = (run, ...more) => [...tempRoots(), run.work, TOOL_ROOT, ...more];
+function officeDone(run) {
+  for (const id of run.journalIds ?? []) journal.done(id);
+  run.journalIds = [];
+}
 
 function officeHostSetup(start, prepare, closing) {
   return {
@@ -9323,6 +9456,7 @@ function officeHostSetup(start, prepare, closing) {
       run.hostDesktop = run.lane.desktop;
       run.hostClosed = true;
       await closing(run);
+      officeDone(run);
     },
     async end(run) {
       try {
@@ -9330,6 +9464,19 @@ function officeHostSetup(start, prepare, closing) {
           run.hostDesktop = undefined;
           run.hostClosed = true;
           await closing(run);
+          officeDone(run);
+        } else if (!run.hostClosed) {
+          // no build to unregister, but a failed build may have registered before it failed: what
+          // the journal says is put back now, as the next run would
+          for (const id of (run.journalIds ?? []).toReversed()) {
+            try {
+              const line = journal.undo(id);
+              if (line) say(run.name, line);
+            } catch (e) {
+              complain(run.name, `not put back, left for the next run: ${e.message}`);
+            }
+          }
+          run.journalIds = [];
         }
       } finally {
         run.releaseOffice?.();
@@ -9567,7 +9714,7 @@ async function closingSample5Excel(run) {
   if (run.copyDir) {
     rmSync(run.copyDir, { recursive: true, force: true });
     // and the folders above it that the setup made, tbshots\MyCOMAddin, once they are empty
-    const temp = process.env.TEMP ?? tmpdir();
+    const temp = OFFICE_TEMP;
     for (
       let dir = path.dirname(run.copyDir);
       dir.length > temp.length && dir.startsWith(temp);
@@ -9651,8 +9798,20 @@ async function startSample4Access(run) {
   if ([...run.officeBefore].some((t) => /\\Addins64\\myToolWindowProject\.myAddIn$/i.test(t))) {
     throw new Error("Sample 4 is registered as a VBA editor add-in before the build");
   }
+  noteOffice(run, {
+    kind: "traces",
+    pattern: regexOf(SAMPLE4_TRACES),
+    roots: SAMPLE4_ROOTS,
+    before: [...run.officeBefore],
+  });
   run.vbaBefore = keySnapshot(VBA_SETTINGS);
+  noteOffice(run, { kind: "key", key: VBA_SETTINGS, what: "the VBA editor's settings" }, run.vbaBefore);
   run.classesBefore = sampleRegistry(CLASSES_BUT_LOCAL);
+  noteOffice(
+    run,
+    { kind: "registration", pattern: regexOf(CLASSES_BUT_LOCAL), folders: officeFolders(run) },
+    run.classesBefore,
+  );
   const tree = run.lane.exportSample("Sample 4");
   say(run.name, "building Sample 4 for win64 (registers it for the current user and for the VBA editor)");
   const work = SAMPLE4_FOLDER(run);
@@ -9863,7 +10022,7 @@ const sample4AccessShots = [
 // it was (restoreKey), as the VBA editor's own settings are.
 
 const SAMPLE3_CLSID = "{EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01}";
-const SAMPLE3_COPY = path.join(process.env.TEMP ?? tmpdir(), "tbshots", "MyTestLibrary", "Build");
+const SAMPLE3_COPY = path.join(OFFICE_TEMP, "tbshots", "MyTestLibrary", "Build");
 const SAMPLE3_TRACES = /MyTestLibrary/i;
 const SC_MAXIMIZE = 0xf030;
 const SAMPLE3_FOLDER = (run) => path.join(run.work, "sample3");
@@ -9908,7 +10067,13 @@ async function startSample3Excel(run) {
   run.step = "open";
   if (!findExcel64()) throw new Error("no 64-bit Excel: the pictures of Sample 3 called from Excel need it");
   run.officeBefore = officeTraces(SAMPLE3_TRACES);
+  noteOffice(run, { kind: "traces", pattern: regexOf(SAMPLE3_TRACES), roots: null, before: [...run.officeBefore] });
   run.classesBefore = sampleRegistry(CLASSES_BUT_LOCAL);
+  noteOffice(
+    run,
+    { kind: "registration", pattern: regexOf(CLASSES_BUT_LOCAL), folders: officeFolders(run, SAMPLE3_COPY) },
+    run.classesBefore,
+  );
   // the class itself, not its ProgID: an earlier registration left the key
   // MyTestLibraryProject.MyTestLibrary on this machine (2026-12-08), which restoreLostBlocks writes
   // back if the unregistration removes it. Sample 5 has the same CLSID, and the setups take turns.
@@ -9917,14 +10082,17 @@ async function startSample3Excel(run) {
   if (existsSync(SAMPLE3_COPY))
     throw new Error(`${SAMPLE3_COPY} is there already: another run's, or one not cleaned up`);
   run.vbaBefore = keySnapshot(VBA_SETTINGS);
+  noteOffice(run, { kind: "key", key: VBA_SETTINGS, what: "the VBA editor's settings" }, run.vbaBefore);
   run.securityBefore = keySnapshot(EXCEL_SECURITY);
+  noteOffice(run, { kind: "key", key: EXCEL_SECURITY, what: "Excel's Security key (AccessVBOM)" }, run.securityBefore);
+  noteOffice(run, { kind: "remove", path: SAMPLE3_COPY });
   const tree = run.lane.exportSample("Sample 3");
   say(run.name, "building Sample 3 for win64 (registers its class and type library for the current user)");
   const work = SAMPLE3_FOLDER(run);
   mkdirSync(work, { recursive: true });
   run.built = await buildTree({ src: tree, work, ide, arch: "win64" });
   // the DLL loaded from a copy in a folder of a fixed name, so that the Location the References
-  // dialog shows is the same in every run (tbbuild's own output folder is numbered)
+  // dialog shows is the same in every run (the setup's work folder is numbered)
   run.location = path.join(SAMPLE3_COPY, path.basename(run.built));
   mkdirSync(SAMPLE3_COPY, { recursive: true });
   run.copyDir = SAMPLE3_COPY;
@@ -10149,7 +10317,7 @@ async function closingSample3Excel(run) {
   try {
     if (run.copyDir) {
       rmSync(run.copyDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
-      const temp = process.env.TEMP ?? tmpdir();
+      const temp = OFFICE_TEMP;
       for (
         let dir = path.dirname(run.copyDir);
         dir.length > temp.length && dir.startsWith(temp);
@@ -10270,15 +10438,11 @@ const sampleIdeShots = [
         say("sample21", `${box.class} ${JSON.stringify(box.title)}`);
         const dir = path.join(run.work, "sample21-box");
         mkdirSync(dir, { recursive: true });
-        // the box is the program's, on the desktop where the IDE has the input: it is made active
-        // and told to draw its frame so (WM_NCACTIVATE), or its caption is drawn as an inactive
-        // window's, grey, with no border
-        await activated(ideDesktop, box.hwnd, "Sample_21");
-        await postWindowMessage(ideDesktop, box.hwnd, WM_NCACTIVATE, 1);
-        await sleep(300);
-        return besideEachOther([
-          await windowPicture(ideDesktop, box.hwnd, "Sample_21", path.join(dir, "box.png"), { active: false }),
-        ]);
+        const file = path.join(dir, "box.png");
+        // once it is drawn, in the state of a user of the mouse, as boxShot's are
+        await windowPicture(ideDesktop, box.hwnd, "Sample_21", file, { active: true });
+        await postWindowMessage(ideDesktop, box.hwnd, WM_CHANGEUISTATE, MOUSE_USER_STATE, 0);
+        return besideEachOther([await windowPicture(ideDesktop, box.hwnd, "Sample_21", file, { active: true })]);
       } finally {
         await closeRunBox(c, ideDesktop);
         await stopRun(c);
@@ -13200,20 +13364,27 @@ async function activated(desktop, hwnd, name) {
 // One capture of a window, as `captureWindow` writes it to `file`, once two in a row are equal
 // (a window being drawn can differ from one to the next); refused when a text of the window
 // holds the user name, but for the texts `blurring` names, which the caller blurs in the picture
-// and proves where (lib/shot-blur.mjs). With `active`, the window is made active first, and again
-// whenever a capture finds its caption drawn inactive.
+// and proves where (lib/shot-blur.mjs). With `drawnActive` its frame is drawn as the active window's
+// in each capture (captureWindow); with `active`, the window is made active first too, and again
+// whenever a capture finds its caption drawn inactive. The captures are STABLE_GAP ms apart, one blink
+// of a text cursor (on and off, 530 ms each), so that a blinking one is found alike in two in a row, for
+// STABLE_MS at most.
+const STABLE_GAP = 1060;
+const STABLE_MS = 9000;
 async function stableWindow(
   desktop,
   hwnd,
   name,
   file,
   flags = 2,
-  { active = false, once = false, blurring = [] } = {},
+  { active = false, drawnActive = active, once = false, blurring = [] } = {},
 ) {
   let last = null;
+  // the last two captures in a row that differed, for the failure to say where
+  let differed = null;
   if (active) await activated(desktop, hwnd, name);
-  for (let i = 0; i < 8; i++) {
-    const info = await captureWindow(desktop, hwnd, file, { flags });
+  for (const end = Date.now() + STABLE_MS; Date.now() < end; ) {
+    const info = await captureWindow(desktop, hwnd, file, { flags, active: drawnActive });
     refuseRoot(info.texts.join("\n"), name, "the window");
     const named = info.texts.find((t) => t.toLowerCase().includes(USER.toLowerCase()) && !blurring.includes(t));
     if (named !== undefined)
@@ -13225,10 +13396,35 @@ async function stableWindow(
     }
     const png = readFileSync(file);
     if (once || last?.equals(png)) return { info, picture: decodePng(png) };
+    if (last) differed = [last, png];
     last = png;
-    await sleep(250);
+    await sleep(STABLE_GAP);
   }
-  throw new Error(`the window of ${name} kept changing: no two captures in a row were equal`);
+  if (!differed) throw new Error(`the window of ${name} stayed inactive: every capture found its caption so`);
+  throw new Error(
+    `the window of ${name} kept changing: no two captures in a row were equal; the last two: ${JSON.stringify(pixelsDiffering(...differed.map(decodePng)))}`,
+  );
+}
+
+// Where two pictures differ: the box [left, top, right, bottom] of the pixels that differ and
+// their count, or their two sizes when those differ.
+function pixelsDiffering(a, b) {
+  if (a.width !== b.width || a.height !== b.height)
+    return { sizes: [`${a.width}x${a.height}`, `${b.width}x${b.height}`] };
+  let [l, t, r, btm, n] = [a.width, a.height, -1, -1, 0];
+  for (let y = 0; y < a.height; y++) {
+    for (let x = 0; x < a.width; x++) {
+      const p = (y * a.width + x) * 4;
+      const [u, v] = [a.rgba, b.rgba];
+      if (u[p] === v[p] && u[p + 1] === v[p + 1] && u[p + 2] === v[p + 2] && u[p + 3] === v[p + 3]) continue;
+      n++;
+      l = Math.min(l, x);
+      t = Math.min(t, y);
+      r = Math.max(r, x + 1);
+      btm = Math.max(btm, y + 1);
+    }
+  }
+  return { box: [l, t, r, btm], pixels: n };
 }
 
 // A window's picture, cropped to its visible frame. A layered window (a form's Opacity and
@@ -13348,7 +13544,7 @@ async function withProgram(ctx, scene, fn) {
     exe: ctx.exe.split("/").join("\\"),
     arg: scene,
     desktop: ctx.desktop,
-    env: { ...process.env, TB_SHOT_SIGNALS: dir },
+    env: { ...process.env, ...ctx.env, TB_SHOT_SIGNALS: dir },
     dialogs: "close",
   });
   let result;
@@ -13437,7 +13633,8 @@ const programShots = [
 // line as the programs setup's forms are. The fixture references the TWINSERV package VBFLXGRD18
 // embedded at /Packages/VBFLXGRD18, as a contributed section's sample template does, and commits
 // none of its code: the package is downloaded from TWINSERV at the version the reference names
-// into %TEMP%\tb-twinserv (the cache check_examples and package_tests keep), and copied into a
+// into %LOCALAPPDATA%\tb-twinserv (the TWINSERV package cache, scripts/lib/twinserv-cache.mjs,
+// that check_examples and package_tests share), and copied into a
 // staged copy of the fixture, which the setup's IDE opens and builds. Each picture is the exe's
 // window, as programShot takes it, with the program's other top-level windows (the grid's
 // drop-down list or calendar) laid over it where they are on the desktop.
@@ -13445,7 +13642,6 @@ const programShots = [
 const FLEXGRID = path.join(REPO_ROOT, "test", "shots", "vbflexgrid");
 // The window classes of the grid's popups: its drop-down list and its calendar.
 const FLEXGRID_POPUPS = /ComboL|ListBox|SysMonthCal32|DropDown|VBFlexGrid/i;
-const TWINSERV_CACHE = path.join(tmpdir(), "tb-twinserv");
 
 // Opens a fixture that references TWINSERV packages embedded at /Packages/<folder>: a staged
 // copy of `root` with each package copied in from the cache (downloaded into it when missing).
@@ -13457,16 +13653,7 @@ async function startWithPackages(run, root) {
   rmSync(src, { recursive: true, force: true });
   cpSync(root, src, { recursive: true });
   for (const p of embeddedPackages(JSON.parse(readFileSync(path.join(src, "Settings"), "utf8")))) {
-    const tree = path.join(TWINSERV_CACHE, p.key);
-    if (!existsSync(path.join(tree, "Settings"))) {
-      const file = `${tree}.twinpack`;
-      if (!existsSync(file)) {
-        say(run.name, `downloading ${p.folder} (${p.key}) from TWINSERV`);
-        mkdirSync(TWINSERV_CACHE, { recursive: true });
-        writeFileSync(file, await downloadPackage(p.id, p.version));
-      }
-      unpackProject(file, tree);
-    }
+    const tree = await ensurePackage(p, { log: (line) => say(run.name, line) });
     cpSync(tree, path.join(src, "Packages", p.folder), { recursive: true });
   }
   say(run.name, `opening ${path.relative(REPO_ROOT, root)} with its packages embedded`);
@@ -13496,6 +13683,50 @@ function overlaid(layers) {
   return { picture: { width, height, rgba }, dpi: layers[0].p.dpi };
 }
 
+// Fails the scene when the program's browser control shows one colour: a page not drawn yet, its
+// ground alone (CefBrowser_Page, 2026-12-14: #1F1F1F all over, in a full run beside five other
+// units, and right when taken alone). The program names where its browser is in the signal
+// "browser", as `clips` names a sheet's parts: left, top, width and height in pixels of the client
+// area at 96 DPI. A program that writes no "browser" is not checked. BROWSER_INSET pixels at 96
+// DPI are left out at each side: the control's 3D border is about 6 (at 4 the broken picture's
+// border was in the area, two colours, and it passed).
+const BROWSER_INSET = 12;
+function browserDrawn(p, dir, scene) {
+  const file = path.join(dir, "browser");
+  if (!existsSync(file)) return;
+  const box = readFileSync(file, "utf8").trim().split(/\s+/).map(Number);
+  if (box.length !== 4 || box.some((v) => !Number.isFinite(v)))
+    throw new Error(`scene ${scene}: the program's "browser" signal is not four numbers`);
+  const k = p.dpi / 96;
+  const inset = BROWSER_INSET;
+  const [x, y, bw, bh] = box;
+  const cl = p.client[0] - p.frame[0];
+  const ct = p.client[1] - p.frame[1];
+  const x0 = Math.max(0, cl + Math.ceil((x + inset) * k));
+  const y0 = Math.max(0, ct + Math.ceil((y + inset) * k));
+  const x1 = Math.min(p.picture.width, cl + Math.floor((x + bw - inset) * k));
+  const y1 = Math.min(p.picture.height, ct + Math.floor((y + bh - inset) * k));
+  if (x1 <= x0 || y1 <= y0) throw new Error(`scene ${scene}: the program's browser is outside its picture`);
+  const { rgba, width } = p.picture;
+  const first = (y0 * width + x0) * 4;
+  for (let row = y0; row < y1; row++)
+    for (let col = x0; col < x1; col++) {
+      const i = (row * width + col) * 4;
+      if (
+        rgba[i] !== rgba[first] ||
+        rgba[i + 1] !== rgba[first + 1] ||
+        rgba[i + 2] !== rgba[first + 2] ||
+        rgba[i + 3] !== rgba[first + 3]
+      )
+        return;
+    }
+  const hex = [0, 1, 2]
+    .map((c) => rgba[first + c].toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+  throw new Error(`scene ${scene}: the browser shows one colour, #${hex}, all over: its page was not drawn`);
+}
+
 // A scene of a program run as the programs setup's are, its command line `scene`: the form, active, and the visible top-level windows of the program whose class `popups` matches
 // (a drop-down list, a calendar, a menu, a suggestion list) laid over it where they are on the
 // desktop.
@@ -13507,6 +13738,7 @@ const scenePicture = (ctx, setup, scene, popups) =>
     const layers = [
       { w, p: await windowPicture(ctx.desktop, w.hwnd, scene, path.join(dir, "form.png"), { active: true }) },
     ];
+    browserDrawn(layers[0].p, dir, scene);
     // the grid's drop-down list and calendar, top-level windows of the program; not its other
     // visible ones, such as the input-language indicator Windows gives a process
     const mine = (await desktopWindows(ctx.desktop)).filter(
@@ -13793,38 +14025,67 @@ const webView2Shots = [
 // ---- cef: test/shots/cef, CefShots, the CEF section's picture of a CefBrowser showing the same
 // kind of page as the WebView2 one, taken as sceneShot takes a scene. The CEF runtime is not part
 // of twinBASIC: the setup downloads the release the CEF page links (v145, win32, the exe's
-// architecture) into %TEMP%\tb-cef, once, and names its folder to the program in
+// architecture) into .claude/tb-cef of the main checkout, once for every run and worktree (139 MB;
+// a temp folder is cleaned of what was not read lately, and Drover's job has one of its own, emptied
+// with it), and names its folder to the program in
 // TB_SHOT_CEF_RUNTIME, which the form passes to BrowserExecutableFolder; the control's cache
-// goes in the run's folder of signals. Neither goes under %LocalAppData%, the package's
-// defaults.
+// goes under the LocalAppData that the stand-in shfolder.dll beside the exe names, in the run's
+// folder of signals. The stand-in gives the browser the desktop's scale too, as it does Sample 1b's.
 
 const CEF_SHOTS = path.join(REPO_ROOT, "test", "shots", "cef");
 const CEF_RUNTIME_ZIP = "https://github.com/twinbasic/cef-runtimes/releases/download/v1.0.0/cefRuntime145_win32.zip";
-const CEF_CACHE = path.join(tmpdir(), "tb-cef", "145_win32");
+const CEF_CACHE = path.join(mainCheckout(), ".claude", "tb-cef", "145_win32");
 const CEF_RUNTIME = path.join(CEF_CACHE, "145_0_7632_160_Win32");
 
-// The runtime's folder, downloaded and extracted (by Windows' own tar) when it is not there.
+// The runtime's folder, downloaded and extracted (by Windows' own tar) when it is not there. It is
+// extracted to a folder of this call's own and renamed into place whole, since the cef and smp-1b
+// setups, or two runs, can ask for it at once.
 async function cefRuntime(name) {
-  if (existsSync(path.join(CEF_RUNTIME, "libcef.dll"))) return CEF_RUNTIME;
+  const ready = () => existsSync(path.join(CEF_RUNTIME, "libcef.dll"));
+  if (ready()) return CEF_RUNTIME;
   say(name, `downloading the CEF runtime into ${CEF_CACHE}`);
   mkdirSync(CEF_CACHE, { recursive: true });
-  const res = await fetch(CEF_RUNTIME_ZIP, { signal: AbortSignal.timeout(600000) });
-  if (!res.ok) throw new Error(`the CEF runtime's download failed: HTTP ${res.status}`);
-  const zip = path.join(CEF_CACHE, path.basename(CEF_RUNTIME_ZIP));
-  writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
-  const tar = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
-  const r = spawnSync(tar, ["-xf", zip, "-C", CEF_CACHE], { encoding: "utf8", windowsHide: true });
-  rmSync(zip, { force: true });
-  if (r.status !== 0 || !existsSync(path.join(CEF_RUNTIME, "libcef.dll"))) {
-    throw new Error(`the CEF runtime did not extract to ${CEF_RUNTIME}: ${r.stderr || r.error?.message || r.status}`);
+  const part = mkdtempSync(path.join(CEF_CACHE, "part-"));
+  try {
+    const res = await fetch(CEF_RUNTIME_ZIP, { signal: AbortSignal.timeout(600000) });
+    if (!res.ok) throw new Error(`the CEF runtime's download failed: HTTP ${res.status}`);
+    const zip = path.join(part, path.basename(CEF_RUNTIME_ZIP));
+    writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
+    const tar = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+    const r = spawnSync(tar, ["-xf", zip, "-C", part], { encoding: "utf8", windowsHide: true });
+    const got = path.join(part, path.basename(CEF_RUNTIME));
+    if (r.status !== 0 || !existsSync(path.join(got, "libcef.dll"))) {
+      throw new Error(`the CEF runtime did not extract to ${got}: ${r.stderr || r.error?.message || r.status}`);
+    }
+    try {
+      renameSync(got, CEF_RUNTIME);
+    } catch (e) {
+      // another setup or run put its own there first
+      if (!ready()) throw e;
+    }
+  } finally {
+    rmSync(part, { recursive: true, force: true });
   }
   return CEF_RUNTIME;
 }
 
+async function startCef(run) {
+  await buildStandin(run, "shfolder");
+  return startPrograms(run, CEF_SHOTS);
+}
+
 async function prepareCef(run) {
-  // the package joins the folder and a file name with nothing between them
-  process.env.TB_SHOT_CEF_RUNTIME = `${await cefRuntime(run.name)}\\`;
-  return preparePrograms(run, "CefShots");
+  const ctx = await preparePrograms(run, "CefShots");
+  const local = path.join(run.signals, "LocalAppData");
+  mkdirSync(local, { recursive: true });
+  copyFileSync(run.standin, path.join(path.dirname(ctx.exe), "shfolder.dll"));
+  ctx.env = {
+    // the package joins the folder and a file name with nothing between them
+    TB_SHOT_CEF_RUNTIME: `${await cefRuntime(run.name)}\\`,
+    TB_SHOT_LOCALAPPDATA: local,
+    TB_SHOT_SCALE: String((await desktopDpi(run)) / 96),
+  };
+  return ctx;
 }
 
 const cefShots = [sceneShot("Reference/Built-In/CEF/CefBrowser/Images/CefBrowser_Page.png", "cef", "page", /^$/)];
@@ -13897,6 +14158,7 @@ const waynesShots = [
 
 const SAMPLE_OUT = (id) => `Tutorials/Samples/Images/Sample_${id}.png`;
 const WM_KEYDOWN = 0x100;
+const WM_KEYUP = 0x101;
 const WM_CHANGEUISTATE = 0x127;
 const VK_RETURN = 0x0d;
 const VK_DOWN = 0x28;
@@ -13926,26 +14188,32 @@ const SAMPLE_STANDINS = {
   2: { dll: "iphlpapi" },
 };
 
+// The stand-in DLL, the project test/shots/<dll>, built into the setup's work folder: `run.standin`.
+async function buildStandin(run, dll) {
+  // by tbbuild in a slot of its own: the lane's add-in build refuses a DLL that is no add-in
+  say(run.name, `building the stand-in ${dll}.dll`);
+  const work = path.join(run.work, dll);
+  mkdirSync(work, { recursive: true });
+  const built = await buildTree({ src: path.join(REPO_ROOT, "test", "shots", dll), work, ide });
+  // under the name Windows looks for: the built file's has its architecture
+  run.standin = path.join(work, `${dll}.dll`);
+  copyFileSync(built, run.standin);
+}
+
+// The desktop's DPI: a window of the IDE, which is per-monitor aware, says it.
+const desktopDpi = async (run) => Math.max(96, ...(await desktopWindows(run.lane.desktop)).map((w) => w.dpi));
+
 async function startSampleProgram(run, id) {
   run.step = "open";
   run.signals = path.join(run.work, "signals");
   mkdirSync(run.signals, { recursive: true });
-  const standin = SAMPLE_STANDINS[id];
-  if (standin) {
-    // by tbbuild in a slot of its own: the lane's add-in build refuses a DLL that is no add-in
-    say(run.name, `building the stand-in ${standin.dll}.dll`);
-    const work = path.join(run.work, standin.dll);
-    mkdirSync(work, { recursive: true });
-    run.standin = await buildTree({ src: path.join(REPO_ROOT, "test", "shots", standin.dll), work, ide });
-  }
+  if (SAMPLE_STANDINS[id]) await buildStandin(run, SAMPLE_STANDINS[id].dll);
   say(run.name, `opening Sample ${id}`);
   return run.lane.open(run.lane.exportSample(`Sample ${id}`));
 }
 
 async function prepareSampleProgram(run) {
   const ctx = await preparePrograms(run, run.name);
-  // the desktop's DPI: a window of the IDE, which is per-monitor aware, says it
-  const dpis = (await desktopWindows(run.lane.desktop)).map((w) => w.dpi);
   const id = Object.keys(SAMPLE_STANDINS).find((k) => run.name === `smp-${k}`);
   const standin = id && SAMPLE_STANDINS[id];
   const folders = standin && {
@@ -13954,7 +14222,7 @@ async function prepareSampleProgram(run) {
     folders: !!standin.folders,
     cef: standin.cef && { link: standin.cef, runtime: await cefRuntime(run.name) },
   };
-  return { ...ctx, systemDpi: Math.max(96, ...dpis), folders, programs: 0 };
+  return { ...ctx, systemDpi: await desktopDpi(run), folders, programs: 0 };
 }
 
 // The program's environment, and what it is given: with `ctx.folders`, the stand-in DLL beside
@@ -13980,6 +14248,8 @@ function sampleEnvironment(ctx) {
   }
   env.TB_SHOT_DOCUMENTS = documents;
   env.TB_SHOT_LOCALAPPDATA = local;
+  // the scale of the pages of a CEF browser, which finds no display here (test/shots/shfolder)
+  env.TB_SHOT_SCALE = String(ctx.systemDpi / 96);
   // the junction is removed on its own, never followed into the runtime it names
   return { env, done: () => link && unlinkSync(link) };
 }
@@ -13989,8 +14259,7 @@ function sampleEnvironment(ctx) {
 // on the IDE's desktop, as the ListView picture's program is.
 async function prepareSampleInIde(run) {
   run.step = "shoot";
-  const dpis = (await desktopWindows(run.lane.desktop)).map((w) => w.dpi);
-  return { c: run.c, ideDesktop: run.lane.desktop, signals: run.signals, systemDpi: Math.max(96, ...dpis) };
+  return { c: run.c, ideDesktop: run.lane.desktop, signals: run.signals, systemDpi: await desktopDpi(run) };
 }
 
 // Starts the sample's exe on the setup's desktop, runs `fn(program)`, and ends it.
@@ -14066,31 +14335,29 @@ const messageBoxOf = (windows, text) => {
 
 // The box in the state of a user of the mouse, then its picture.
 async function boxShot(ctx, box, name, file) {
+  // once it is drawn: a box still being made takes the state, and then sets its own
+  await sampleWindowPicture(ctx, box.hwnd, name, file);
   await postWindowMessage(ctx.desktop, box.hwnd, WM_CHANGEUISTATE, MOUSE_USER_STATE, 0);
   return sampleShot(await sampleWindowPicture(ctx, box.hwnd, name, file));
 }
 
-// The window's picture, cropped to its visible frame, once its caption is drawn active: the
-// window is made the active one only when a capture finds it is not (activateWindow turns an
-// active window inactive now and then, so it is not called first). A window of a program that is
+// The window's picture, cropped to its visible frame, its frame drawn as the active window's, as a
+// window the user is working in has it: two equal captures in a row. A window of a program that is
 // not DPI aware (a message box of Sample 1 or 17) is drawn by PrintWindow at 96 DPI in the top
 // left of a bitmap the size of the window on a display at 150%, the desktop scaling it only when
 // it shows it: the picture is that corner, the frame scaled down the same way.
 async function sampleWindowPicture(ctx, hwnd, name, file, { desktop = ctx.desktop, once = false, blurring = [] } = {}) {
   let last = null;
-  for (let i = 0; i < 30; i++) {
-    // the frame drawn as the active window's, as a window the user is working in has it
-    await postWindowMessage(desktop, hwnd, WM_NCACTIVATE, 1, 0);
-    // one capture at a time: the caption of a window on this desktop goes active and inactive of
-    // its own accord, so the captures that must be equal are the active ones, not necessarily in a row
-    const { info, picture } = await stableWindow(desktop, hwnd, name, file, 2, { once: true, blurring });
-    if (!info.active) {
-      await activateWindow(desktop, hwnd);
-      continue;
-    }
+  for (const end = Date.now() + 45000; Date.now() < end; ) {
+    const { info, picture } = await stableWindow(desktop, hwnd, name, file, 2, {
+      once: true,
+      drawnActive: true,
+      blurring,
+    });
     const png = readFileSync(file);
     if (!once && !(last && png.equals(last))) {
       last = png;
+      await sleep(STABLE_GAP);
       continue;
     }
     const f = Math.min(1, info.dpi / ctx.systemDpi);
@@ -14229,12 +14496,30 @@ const sampleReportShot = (name, button, title) => ({
 // BM_CLICK). A box the example opens (Examples 2 and 3 tell, once the browser is ready, where
 // they put the web files) is closed as it appears (WM_CLOSE, as OK). The form is taken once each
 // of its browsers has a renderer window (Chrome_RenderWidgetHostHWND, a child of the form in
-// both WebView2 and CEF), no box is open, and its picture has not changed for SAMPLE_QUIET ms.
-// Example 3's preview animates a field of stars for ever, so the browser furthest right is left
-// out of that comparison (`moving`), and the picture shows the stars wherever they are. Example
-// 1 shows a live site and the times of its events, so every retake differs.
-const SAMPLE_QUIET = 3000;
+// both WebView2 and CEF) that shows more than one colour, no box is open, and its picture has not
+// changed for SAMPLE_QUIET ms. Left out of that comparison, since they go on after the page is there:
+// - Example 3's preview, the browser furthest right, animates a field of stars for ever
+//   (`SAMPLE_MOVING`): it has to be moving instead, which says that its page runs. The picture
+//   shows the stars wherever they are.
+// - A blinking text cursor (`SAMPLE_CURSORS`, rectangles in the picture's pixels).
+// The picture is one with the address bar's cursor shown, as it comes to rest. Example 1
+// shows a live site and the times of its events, so every retake differs.
+const SAMPLE_QUIET = 1500;
 const SAMPLE_MOVING = { 3: "right" };
+// The address bar's cursor, on Examples 1 to 3: `rest` is a pixel that is dark while it shows.
+const ADDRESS_CURSOR = { x0: 181, y0: 62, x1: 189, y1: 102, rest: [184, 68] };
+const SAMPLE_CURSORS = { 1: [ADDRESS_CURSOR], 2: [ADDRESS_CURSOR], 3: [ADDRESS_CURSOR] };
+// How long a settled form is waited for to show its cursor.
+const SAMPLE_REST = 2000;
+// The examples whose page opens a box of its own over itself, closed as a visitor does, by
+// Escape (owner, 2026-12-14: "We don't want that in a documentation screenshot"): twinbasic.com,
+// Sample 1b's Example 1, shows a newsletter box 3 s after it loads, until 1 Feb 2027, once a day
+// by its cookie, and closes it on Escape. Escape is pressed in the browser before each capture
+// once the page is drawn (it stops one that is loading), so the box is closed whenever it opens. The picture of
+// such a page, a live site, has to stay unchanged for SAMPLE_QUIET_LIVE ms, since a part of it can
+// arrive late (the XYplorer logo, once).
+const SAMPLE_ESCAPE = { "1b": [1] };
+const SAMPLE_QUIET_LIVE = 3000;
 
 const sampleExampleShot = (id, n) => ({
   out: `Tutorials/Samples/Images/Sample_${id}_Example${n}.png`,
@@ -14261,7 +14546,9 @@ const sampleExampleShot = (id, n) => ({
         ),
       );
       const file = sampleFile(ctx, `${id}-${n}`);
-      return sampleShot(await sampleSettled(ctx, program, form, name, file, SAMPLE_MOVING[n]));
+      const pressEscape = SAMPLE_ESCAPE[id]?.includes(n) ?? false;
+      const options = { moving: SAMPLE_MOVING[n], cursors: SAMPLE_CURSORS[n], pressEscape };
+      return sampleShot(await sampleSettled(ctx, program, form, name, file, options));
     }),
 });
 
@@ -14274,31 +14561,71 @@ function childrenOf(windows, hwnd) {
   return out;
 }
 
-// Whether two pictures of one size are equal outside the rectangle `skip` ([l, t, r, b], or null).
-function equalOutside(a, b, skip) {
-  if (!skip) return a.rgba.equals(b.rgba);
+// Whether two pictures are equal outside `rects`, each {x0, y0, x1, y1}.
+function equalOutside(a, b, rects) {
   if (a.width !== b.width || a.height !== b.height) return false;
   const row = a.width * 4;
   for (let y = 0; y < a.height; y++) {
     const at = y * row;
-    if (y < skip[1] || y >= skip[3]) {
-      if (a.rgba.compare(b.rgba, at, at + row, at, at + row) !== 0) return false;
-      continue;
+    if (a.rgba.compare(b.rgba, at, at + row, at, at + row) === 0) continue;
+    for (let x = 0; x < a.width; x++) {
+      const i = at + x * 4;
+      if (a.rgba.readUInt32LE(i) !== b.rgba.readUInt32LE(i) && !inRects(rects, x, y)) return false;
     }
-    const l = at + Math.max(0, skip[0]) * 4;
-    const r = at + Math.min(a.width, skip[2]) * 4;
-    if (a.rgba.compare(b.rgba, at, l, at, l) !== 0) return false;
-    if (a.rgba.compare(b.rgba, r, at + row, r, at + row) !== 0) return false;
   }
   return true;
 }
 
-// The example form `form` once settled (above); `moving` "right" leaves the browser furthest
-// right out of the comparison.
-async function sampleSettled(ctx, program, form, name, file, moving = null, timeout = 90000) {
+// Whether the picture is one colour all over `r`.
+function oneColour({ rgba, width, height }, r) {
+  const first = rgba.readUInt32LE((Math.max(0, r.y0) * width + Math.max(0, r.x0)) * 4);
+  for (let y = Math.max(0, r.y0); y < Math.min(height, r.y1); y++)
+    for (let x = Math.max(0, r.x0); x < Math.min(width, r.x1); x++)
+      if (rgba.readUInt32LE((y * width + x) * 4) !== first) return false;
+  return true;
+}
+
+// Whether the page in `r`, a light one, is darkened, as a page is behind a box it opens over itself:
+// its mean level under half.
+function dimmed({ rgba, width, height }, r) {
+  let sum = 0;
+  let n = 0;
+  for (let y = Math.max(0, r.y0); y < Math.min(height, r.y1); y += 3)
+    for (let x = Math.max(0, r.x0); x < Math.min(width, r.x1); x += 3) {
+      const i = (y * width + x) * 4;
+      sum += rgba[i] + rgba[i + 1] + rgba[i + 2];
+      n += 3;
+    }
+  return sum / n < 128;
+}
+
+// `r` without `n` pixels at each side.
+const insetBy = (r, n) => ({
+  x0: Math.ceil(r.x0 + n),
+  y0: Math.ceil(r.y0 + n),
+  x1: Math.floor(r.x1 - n),
+  y1: Math.floor(r.y1 - n),
+});
+
+const ONE_COLOUR = "a browser of it showed one colour";
+
+// The example form `form` once settled (above); `moving` "right" says that the browser furthest
+// right is animated, `cursors` are the rectangles of text cursors, and `pressEscape` presses Escape
+// in each browser while the page stands still (SAMPLE_ESCAPE).
+async function sampleSettled(
+  ctx,
+  program,
+  form,
+  name,
+  file,
+  { moving = null, cursors = [], pressEscape = false, timeout = 90000 } = {},
+) {
+  const quiet = pressEscape ? SAMPLE_QUIET_LIVE : SAMPLE_QUIET;
   const start = Date.now();
   let last = null;
   let since = 0;
+  let moved = 0;
+  let settled = 0;
   let state = "no browser of it had a renderer window";
   while (Date.now() - start < timeout) {
     const windows = await desktopWindows(ctx.desktop, { children: true });
@@ -14306,33 +14633,79 @@ async function sampleSettled(ctx, program, form, name, file, moving = null, time
     if (box) {
       await postWindowMessage(ctx.desktop, box.hwnd, WM_CLOSE);
       last = null;
-      await sleep(250);
+      await sleep(100);
       continue;
     }
-    const renderers = childrenOf(windows, form.hwnd).filter(
-      (w) => w.visible && w.class === "Chrome_RenderWidgetHostHWND",
-    );
+    const children = childrenOf(windows, form.hwnd).filter((w) => w.visible);
+    const renderers = children.filter((w) => w.class === "Chrome_RenderWidgetHostHWND");
     if (renderers.length === 0) {
-      await sleep(250);
+      await sleep(100);
       continue;
+    }
+    // not while the page loads, which Escape stops: once it is drawn and still for a second
+    if (pressEscape && last && state !== ONE_COLOUR && Date.now() - since >= 1000) {
+      // a key down and up, as a press: repeat count 1, the key's scan code 1. To the browser's own
+      // window, which takes its keys, given the focus first: a page without it did not answer
+      for (const w of children.filter((x) => x.class === "Chrome_WidgetWin_1")) {
+        await activateWindow(ctx.desktop, w.hwnd);
+        await postWindowMessage(ctx.desktop, w.hwnd, WM_KEYDOWN, VK_ESCAPE, 0x00010001);
+        await postWindowMessage(ctx.desktop, w.hwnd, WM_KEYUP, VK_ESCAPE, 0xc0010001);
+      }
     }
     const p = await sampleWindowPicture(ctx, form.hwnd, name, file, { once: true });
-    let skip = null;
-    if (moving === "right") {
-      const r = renderers.reduce((a, b) => (b.rect[0] > a.rect[0] ? b : a));
-      const [dx, dy] = [form.rect[0] + p.frame[0], form.rect[1] + p.frame[1]];
-      skip = [r.rect[0] - dx, r.rect[1] - dy, r.rect[2] - dx, r.rect[3] - dy];
+    const [dx, dy] = [form.rect[0] + p.frame[0], form.rect[1] + p.frame[1]];
+    const placed = (w) => ({ x0: w.rect[0] - dx, y0: w.rect[1] - dy, x1: w.rect[2] - dx, y1: w.rect[3] - dy });
+    const browsers = renderers.map(placed);
+    const animated = moving === "right" ? browsers.reduce((a, b) => (b.x0 > a.x0 ? b : a)) : null;
+    const skip = [...cursors, ...(animated ? [animated] : [])];
+    if (animated && last) {
+      const still = equalOutside(p.picture, last.picture, [
+        { x0: 0, y0: 0, x1: animated.x0, y1: p.picture.height },
+        { x0: animated.x1, y0: 0, x1: p.picture.width, y1: p.picture.height },
+        { x0: 0, y0: 0, x1: p.picture.width, y1: animated.y0 },
+        { x0: 0, y0: animated.y1, x1: p.picture.width, y1: p.picture.height },
+      ]);
+      moved = still ? 0 : moved + 1;
     }
     if (!last || !equalOutside(p.picture, last.picture, skip)) {
-      last = p;
       since = Date.now();
-      state = "its picture kept changing";
-    } else if (Date.now() - since >= SAMPLE_QUIET) {
-      return p;
+      settled = 0;
+      state = last
+        ? `its picture kept changing, the last two: ${JSON.stringify(pixelsDiffering(last.picture, p.picture))}`
+        : "its picture kept changing";
+    } else if (browsers.some((b) => oneColour(p.picture, insetBy(b, BROWSER_INSET * (p.dpi / 96))))) {
+      since = Date.now();
+      state = ONE_COLOUR;
+    } else if (pressEscape && Date.now() - since >= quiet && browsers.some((b) => dimmed(p.picture, b))) {
+      state = "a box of the page's own stayed open over it";
+    } else if (animated && moved < 3) {
+      state = "its animated browser did not move";
+    } else if (Date.now() - since >= quiet) {
+      settled ||= Date.now();
+      const pixel = (x, y) => [...p.picture.rgba.subarray((y * p.picture.width + x) * 4).subarray(0, 3)];
+      const resting = cursors.every((c) => !c.rest || pixel(...c.rest)[0] < 128);
+      if (resting || Date.now() - settled >= SAMPLE_REST) return p;
     }
-    await sleep(250);
+    last = p;
+    await sleep(100);
   }
-  throw new Error(`the form of ${name} did not settle in ${timeout / 1000} s: ${state}`);
+  const shown = windowsShown(await desktopWindows(ctx.desktop, { children: true }), form.hwnd);
+  throw new Error(`the form of ${name} did not settle in ${timeout / 1000} s: ${state}; ${shown}`);
+}
+
+// What the desktop shows besides the form `hwnd`, for a failure's message: each visible top-level
+// window that has a size, with the texts of a box, and the classes of the form's own children. A
+// browser's processes are not the program's, so a box of one (CEF's "unable to load") is found
+// nowhere else.
+function windowsShown(windows, hwnd) {
+  const others = windows
+    .filter((w) => w.depth === 0 && w.visible && w.hwnd !== hwnd && w.rect[2] > w.rect[0] && w.rect[3] > w.rect[1])
+    .map((w) => {
+      const texts = childrenOf(windows, w.hwnd).filter((x) => x.class === "Static" && x.title);
+      return `${w.class} "${w.title}"${w.class === "#32770" ? ` (${texts.map((x) => x.title).join(" ")})` : ""}`;
+    });
+  const classes = [...new Set(childrenOf(windows, hwnd).map((w) => w.class))];
+  return `the form's children are ${classes.join(", ") || "none"}; also shown: ${others.join(", ") || "nothing"}`;
 }
 
 const sampleProgramShots = [
@@ -15851,6 +16224,7 @@ async function startWeb(run) {
       "--no-default-browser-check",
       "--force-device-scale-factor=1",
       LCD_TEXT,
+      NO_GPU,
       "--window-size=1400,1000",
       // a window on a desktop nobody sees counts as hidden, and Chrome then draws no frames:
       // the captures would wait for one, or hold a blank page
@@ -17015,7 +17389,16 @@ async function projectReady(c) {
       if (Date.now() - since >= 1000) return;
     } else since = null;
   }
-  throw new Error("no project became ready");
+  const state =
+    await c.evaluate(`(() => { const r = {}; const of = (k, f) => { try { r[k] = f(); } catch (e) { r[k] = "?" + e.message; } };
+  of("entries", () => Object.keys(fs.tree.rootFolder.entries).length);
+  of("loaded", () => context.projectLoaded.value);
+  of("licence", () => licenceIsSet);
+  of("lockUI", () => lockUICount);
+  of("compiler", () => compilerStatusOuter.innerText.trim().slice(0, 60));
+  return r; })()`);
+  const shown = (await modals(c)).map((m) => m.title ?? m);
+  throw new Error(`no project became ready: ${JSON.stringify({ ...state, modals: shown })}`);
 }
 
 // Back to no project: Close Project, and Discard Changes if it asks. Nothing is saved.
@@ -17095,7 +17478,12 @@ function drawnPart(picture) {
 async function boxPicture(run, title, check = null) {
   const desktop = run.lane.desktop;
   const box = await waitFor(run.c, () => compilerBox(desktop, title), { timeout: 40000, interval: 200 });
-  if (!box) throw new Error(`the compiler showed no box titled ${title}`);
+  if (!box) {
+    const shown = (await desktopWindows(desktop))
+      .filter((w) => w.depth === 0 && w.visible)
+      .map((w) => `${w.class} ${JSON.stringify(w.title)}`);
+    throw new Error(`the compiler showed no box titled ${title}; the desktop's windows: ${shown.join(", ")}`);
+  }
   check?.(box);
   const file = path.join(run.work, "box.png");
   await activated(desktop, box.hwnd, title);
@@ -17273,12 +17661,19 @@ const startingShots = [
     async take({ c, run }) {
       await resetUi(c);
       await importCard(c, run, "Missing");
+      let shot;
       try {
-        return await boxPicture(run, "Error reading file.");
-      } finally {
-        await waitOptions(c);
-        await cancelOptions(c);
+        shot = await boxPicture(run, "Error reading file.");
+      } catch (e) {
+        // the clean-up's own failure would hide why the picture failed
+        await waitOptions(c)
+          .then(() => cancelOptions(c))
+          .catch(() => {});
+        throw e;
       }
+      await waitOptions(c);
+      await cancelOptions(c);
+      return shot;
     },
   },
   {
@@ -17292,6 +17687,7 @@ const startingShots = [
       await closeUnsaved(c);
       const { file, cut } = damagedProject(run);
       await setRecents(c, [file]);
+      let shot;
       try {
         await command(c, "tbProject_OpenRecent");
         if (!(await waitModal(c, "New / Open", { timeout: 10000 }))) throw new Error("Open Recent opened no dialog");
@@ -17299,11 +17695,17 @@ const startingShots = [
         const row = await recentRow(c, file);
         if (!row) throw new Error("the Recent tab does not list the project");
         await doubleClickAt(c, row);
-        return await boxPicture(run, "bad file format");
-      } finally {
-        await setRecents(c, []);
-        await leaveDamaged(c, file, cut);
+        shot = await boxPicture(run, "bad file format");
+      } catch (e) {
+        // the clean-up's own failure would hide why the picture failed
+        await setRecents(c, [])
+          .then(() => leaveDamaged(c, file, cut))
+          .catch(() => {});
+        throw e;
       }
+      await setRecents(c, []);
+      await leaveDamaged(c, file, cut);
+      return shot;
     },
   },
 ];
@@ -18278,9 +18680,11 @@ const sampleAddinShot = (n, act, { themeWords = null, keep = false } = {}) => ({
     try {
       const panel = await saShow(c, n);
       await parkMouse(c);
+      // `act` can return the clip, and the selectors of a cut-out with it
       const clip = (await act?.(c, panel)) ?? (await addinPanelRect(c, SA[n].window));
-      return await capture(c, `Sample_${n}`, snapOut(clip), { away: () => parkMouse(c) });
+      return await capture(c, `Sample_${n}`, snapOut(clip), { away: () => parkMouse(c), keep: clip.keep });
     } finally {
+      await untearMenu(c);
       if (!keep || light) await closeAddinWindow(c, SA[n].window);
     }
   },
@@ -18351,19 +18755,14 @@ async function saTextStill(c, n, ms = 1500) {
   return last;
 }
 
-// Sample 14: scrolled with the mouse wheel far into its 5 million items, and one clicked. On
-// BETA 1052 every row reads "[object Promise]" (a lead in WIP.BugHunt.md), so the shot fails
-// there rather than keep a picture of it.
+// Sample 14: scrolled with the mouse wheel far into its 5 million items, and one clicked. Every row
+// reads "[object Promise]" for now (WIP.SampleBugs.md), and the picture shows it, as the page's
+// warning says (owner, 2026-12-16). The run's log says which text the rows have, so that the
+// take which first shows the sample's own text is noticed, and the warning taken off the page.
+// The window is torn off a few rows below the one clicked (owner, 2026-12-16): the rows are alike.
 async function saVirtualList(c, panel) {
   const body = "toolWindowsById.WaynesVirtualListViewData.bodyElement";
-  const drawn = async () => {
-    const rows = await c.evaluate(`[...${body}.querySelectorAll(".listitem")].map((e) => e.innerText)`);
-    if (rows.some((t) => t.includes("[object Promise]"))) {
-      throw new Error("Sample 14's rows read [object Promise]: the IDE draws the async item HTML as a Promise");
-    }
-  };
   await saTextStill(c, 14);
-  await drawn();
   await c.send("Input.dispatchMouseEvent", {
     type: "mouseWheel",
     x: panel.x + panel.width / 2,
@@ -18373,20 +18772,45 @@ async function saVirtualList(c, panel) {
   });
   await sleep(500);
   await saTextStill(c, 14);
-  await drawn();
-  const at = await c.evaluate(`(() => {
-  const r = ${body}.querySelectorAll(".unselectedItem")[4]?.getBoundingClientRect();
+  // the fifth row in view. The marks of a selected row are in the HTML the sample answers with, so
+  // rows that read [object Promise] have none, and the click is seen in the console instead.
+  const rowInView = (i) =>
+    c.evaluate(`(() => {
+  const v = ${body}.getBoundingClientRect();
+  const rows = [...${body}.querySelectorAll(".listitem")].map((e) => e.getBoundingClientRect())
+    .filter((r) => r.height > 0 && r.y >= v.y && r.bottom <= v.bottom).sort((p, q) => p.y - q.y);
+  const r = rows[${i}];
   return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
 })()`);
+  const at = await rowInView(4);
   if (!at) throw new Error("Sample 14 shows no item to click");
+  const clicks = () =>
+    c.evaluate(`(document.querySelector(".debugConsoleOuter")?.textContent.match(/ClickedItem: \\d+/g) ?? []).length`);
+  const before = await clicks();
   await clickAt(c, at.x, at.y);
-  const picked = await waitFor(c, () => c.evaluate(`!!${body}.querySelector(".selectedItem")`), {
-    timeout: 5000,
-    interval: 100,
-  });
-  if (!picked) throw new Error("Sample 14 marked no item as selected");
+  if (!(await waitFor(c, async () => (await clicks()) > before, { timeout: 5000, interval: 100 }))) {
+    throw new Error("Sample 14 was not told of the click: no new ClickedItem line in the console");
+  }
   await parkMouse(c);
-  await saTextStill(c, 14);
+  const text = await saTextStill(c, 14);
+  if (!text.includes("[object Promise]") && !(await c.evaluate(`!!${body}.querySelector(".selectedItem")`))) {
+    throw new Error("Sample 14 marked no item as selected");
+  }
+  say(
+    c.shot.name,
+    text.includes("[object Promise]")
+      ? "  the rows read [object Promise], as the page's warning says"
+      : `  the rows no longer read [object Promise]: take the warning off the page; they read ${JSON.stringify(text.slice(0, 200))}`,
+  );
+  const torn = await rowInView(8);
+  if (!torn) throw new Error("Sample 14 shows too few rows to tear its window");
+  const { x, y, width } = await addinPanelRect(c, SA[14].window);
+  const bottom = await tearBelow(c, { x0: x, x1: x + width, y: torn.y + 3 });
+  // the panel is marked for the cut-out, an attribute that draws nothing
+  await c.evaluate(
+    `toolWindowsById.${SA[14].window}.shadowDom.host.closest(".floatingPanel").setAttribute("${PANEL_MARK}", "")`,
+  );
+  return { x, y, width, height: bottom - y, keep: [`[${PANEL_MARK}]`] };
 }
 
 // Sample 15: a search for "Click" in its own project.
@@ -19071,111 +19495,114 @@ const PARTS = {
 // About how long each job takes, in seconds, for queuing the longest first. They also decide
 // which IDEs run side by side, and that can move a few anti-aliased pixels: with sample
 // started after no-project, Diagnostics came out with 34 pixels of one arrow's edge a grey
-// level or two off, twice. Rerun twice after changing them.
+// level or two off, twice. Rerun twice after changing them. Under --drover they are each unit's
+// expected time and set its wall limit. Measured 2026-12-13 on BETA 1052 with --svg and --jobs 6,
+// under Drover (WIP.Screenshots.md, Jobs), rounded to 5 s; starting-boxes is from the full run of
+// 2026-12-04, which it passed, and sample9-access, which did not run, is unchanged.
 const JOB_SECONDS = {
-  help: 79,
-  project: 22,
+  help: 335,
+  project: 75,
   community: 25,
-  splash: 15,
-  sample: 57,
-  "sample-2": 130,
-  "sample-3": 106,
-  settings: 45,
-  "settings-symbols": 10,
-  "settings-version": 10,
-  "settings-webview2": 24,
-  "settings-fusion": 14,
-  glyphs: 45,
-  "global-search": 45,
-  "sample-addin-11": 40,
-  "sample-addin-12": 40,
-  "sample-addin-13": 40,
-  "sample-addin-14": 40,
-  "sample-addin-15": 45,
-  "sample-addin-16": 45,
-  sample6: 21,
-  designer: 61,
-  forms: 40,
-  "forms-chapter": 90,
-  "toolbox-icons": 30,
-  projects: 120,
-  "projects-refs": 20,
-  "projects-start": 20,
-  building: 90,
-  "building-new": 25,
-  "building-ax": 25,
-  "building-hklm": 40,
-  "building-llvm": 20,
-  "building-pkg": 30,
-  "starting-first-run": 40,
-  starting: 60,
-  "starting-new": 60,
-  "starting-boxes": 40,
-  troubleshooting: 150,
-  "troubleshooting-box": 15,
-  customcontrols: 54,
-  "customcontrols-2": 53,
-  "customcontrols-3": 35,
-  code: 33,
-  sample9: 25,
+  splash: 30,
+  sample: 125,
+  "sample-2": 285,
+  "sample-3": 230,
+  settings: 390,
+  "settings-symbols": 40,
+  "settings-version": 35,
+  "settings-webview2": 65,
+  "settings-fusion": 25,
+  glyphs: 150,
+  "global-search": 155,
+  "sample-addin-11": 30,
+  "sample-addin-12": 15,
+  "sample-addin-13": 15,
+  "sample-addin-14": 15,
+  "sample-addin-15": 85,
+  "sample-addin-16": 75,
+  sample6: 25,
+  designer: 140,
+  forms: 155,
+  "forms-chapter": 470,
+  "toolbox-icons": 415,
+  projects: 265,
+  "projects-refs": 40,
+  "projects-start": 25,
+  building: 140,
+  "building-new": 35,
+  "building-ax": 30,
+  "building-hklm": 90,
+  "building-llvm": 25,
+  "building-pkg": 120,
+  "starting-first-run": 60,
+  starting: 105,
+  "starting-new": 125,
+  "starting-boxes": 25,
+  troubleshooting: 205,
+  "troubleshooting-box": 10,
+  customcontrols: 180,
+  "customcontrols-2": 200,
+  "customcontrols-3": 75,
+  code: 110,
+  sample9: 15,
   "sample9-access": 90,
-  "sample5-excel": 90,
-  "sample4-access": 90,
-  "sample3-excel": 90,
-  sample2: 20,
-  sample3: 20,
-  sample4: 20,
-  sample5: 20,
-  sample7: 20,
-  sample18: 30,
-  sample21: 30,
-  sample23: 30,
-  featuremap: 39,
+  "sample5-excel": 45,
+  "sample4-access": 35,
+  "sample3-excel": 60,
+  sample2: 40,
+  sample3: 15,
+  sample4: 55,
+  sample5: 70,
+  sample7: 35,
+  sample18: 65,
+  sample21: 15,
+  sample23: 65,
+  featuremap: 50,
   tour: 25,
-  "code-chapter": 95,
-  "code-chapter-2": 85,
-  "code-chapter-3": 100,
-  debugging: 74,
-  assert: 30,
-  "debugging-2": 64,
-  "debugging-3": 71,
-  "no-project": 68,
-  "no-project-2": 59,
-  "no-project-3": 70,
-  programs: 45,
-  vbflexgrid: 60,
-  vb: 60,
-  commonctls: 40,
-  webview2: 30,
-  cef: 40,
-  waynes: 90,
-  "smp-0": 45,
-  "smp-1": 40,
-  "smp-1a": 45,
-  "smp-1b": 45,
-  "smp-2": 45,
-  "smp-6": 45,
-  "smp-8": 45,
-  "smp-17": 40,
-  "smp-19": 50,
-  "smp-20": 50,
-  "smp-22": 50,
-  xcalendar: 40,
-  vbccr: 40,
-  dialogs: 60,
-  tbide: 40,
-  "tbide-sample10": 30,
-  addins: 60,
-  codelens: 35,
-  memory: 30,
-  package: 25,
-  fusion: 20,
-  "package-server": 150,
-  "settings-linked": 12,
+  "code-chapter": 220,
+  "code-chapter-2": 95,
+  "code-chapter-3": 205,
+  debugging: 255,
+  assert: 50,
+  "debugging-2": 130,
+  "debugging-3": 125,
+  "no-project": 205,
+  "no-project-2": 425,
+  "no-project-3": 305,
+  programs: 120,
+  vbflexgrid: 85,
+  vb: 245,
+  commonctls: 55,
+  webview2: 20,
+  cef: 15,
+  waynes: 210,
+  "smp-0": 30,
+  "smp-1": 10,
+  "smp-1a": 100,
+  "smp-1b": 190,
+  "smp-2": 30,
+  "smp-6": 30,
+  "smp-8": 25,
+  "smp-17": 10,
+  "smp-19": 45,
+  "smp-20": 30,
+  "smp-22": 15,
+  xcalendar: 35,
+  vbccr: 340,
+  dialogs: 70,
+  tbide: 110,
+  "tbide-sample10": 25,
+  addins: 115,
+  codelens: 40,
+  memory: 25,
+  package: 20,
+  fusion: 25,
+  "package-server": 295,
+  "settings-linked": 25,
   "package-check": 15,
-  import: 20,
-  webpage: 20,
-  web: 20,
+  import: 65,
+  webpage: 15,
+  web: 40,
 };
 
 // ---------------------------------------------------------------- run
@@ -19253,7 +19680,9 @@ event("run", {
 // --events: a line "stop" on stdin stops the run (lib/record-lines.mjs). No further picture
 // is taken and no further job started; each job's IDE ends as at the run's normal end.
 let stopping = false;
-if (values.events)
+// Under Drover stdin is Droverish's: Drover stops a job itself, and a unit it cuts short is told
+// by its signal (runJob).
+if (values.events && !droverServe)
   onStop(process.stdin, () => {
     stopping = true;
     console.log("stopping: no further picture is taken");
@@ -19279,6 +19708,11 @@ for (const name of existsSync(runs) ? readdirSync(runs) : []) {
 }
 const root = path.join(runs, String(process.pid));
 mkdirSync(root, { recursive: true });
+// What a killed run left is put back before this run records anything (lib/shot-journal.mjs):
+// recorded first, a killed run's add-in settings would be taken for the user's and put back at
+// this run's end, and its folders for ones that were there before this run.
+recoverKilled();
+const journal = openJournal();
 const tidy = startTidy({ prefixes: [root, PACKAGE_ROOT] });
 if (!tidy) die(2, "could not record the registry, so it could not be put back afterwards");
 // The SaveSetting application names of the add-ins a setup loads. What they have saved is
@@ -19289,27 +19723,50 @@ const ADDIN_SETTINGS = {
   "global-search": GS_SETTINGS,
   designer: GS_SETTINGS,
   addins: GS_SETTINGS,
+  "projects-addins": GS_SETTINGS,
   "sample-addin-15": GS_SETTINGS,
 };
 const savedApps = [...new Set(wanted.filter((name) => ADDIN_SETTINGS[name]).map((name) => ADDIN_SETTINGS[name]))];
-const settingsBefore = savedApps.length ? snapshotKeys(savedApps.map(settingsKey)) : null;
+const settingsKeys = savedApps.map(settingsKey);
+const settingsBefore = savedApps.length ? snapshotKeys(settingsKeys) : null;
+// in the journal before they are emptied, and what the run has left in them after each job that
+// loads an add-in (leftSettings), so that a killed run's are put back by the next
+const settingsEntry = settingsBefore ? journal.note({ kind: "settings", snapshot: settingsBefore }) : null;
 if (settingsBefore) deleteSettings(savedApps);
+function leftSettings() {
+  if (settingsEntry === null) return;
+  try {
+    journal.update(settingsEntry, { left: snapshotKeys(settingsKeys) });
+  } catch (e) {
+    complain("journal", `what the add-ins' settings hold now could not be recorded: ${e.message}`);
+  }
+}
 
 // The build folder the package and fusion setups write into, the APPDATA of the
 // package-server setup and the VB6 project the import setup stages, removed at the end unless
 // it was there before the run; the APPDATA and the project, the tool's own, are removed either way.
-const removePackageRoot = !existsSync(PACKAGE_ROOT)
-  ? () => rmSync(PACKAGE_ROOT, { recursive: true, force: true })
-  : () => {
-      if (wanted.includes("package-server")) rmSync(PACKAGES_APPDATA, { recursive: true, force: true });
-      if (wanted.includes("import")) rmSync(VBP_ROOT, { recursive: true, force: true });
-      if (wanted.includes("addins")) rmSync(ADDINS_DATA, { recursive: true, force: true });
-    };
+// Each is in the journal first, so that a killed run's go too.
+const ownFolders = !existsSync(PACKAGE_ROOT)
+  ? [PACKAGE_ROOT]
+  : [
+      wanted.includes("package-server") && PACKAGES_APPDATA,
+      wanted.includes("import") && VBP_ROOT,
+      wanted.includes("addins") && ADDINS_DATA,
+    ].filter(Boolean);
+const folderEntries = ownFolders.map((folder) => journal.note({ kind: "remove", path: folder }));
+function removePackageRoot() {
+  ownFolders.forEach((folder, i) => {
+    rmSync(folder, { recursive: true, force: true });
+    journal.done(folderEntries[i]);
+  });
+}
 
 const running = new Set(); // the jobs with an IDE open: { lane, server }
 
 function restoreSettings() {
-  if (settingsBefore) restoreKeys(settingsBefore);
+  if (!settingsBefore) return;
+  restoreKeys(settingsBefore);
+  journal.done(settingsEntry);
 }
 
 exitOnCrash(() => {
@@ -19318,6 +19775,7 @@ exitOnCrash(() => {
   finishTidy(tidy);
   restoreSettings();
   removePackageRoot();
+  journal.close();
 });
 
 // How many pictures of each theme came out in each state, for the run's last lines.
@@ -19686,9 +20144,23 @@ async function backToPrepared(c, ctx, was) {
 let failed = 0;
 const t0 = Date.now();
 
-async function runJob(job) {
+// Runs one job, and returns whether every picture of it came out and its setup ended cleanly.
+// `unit`, under --drover, is its Droverish unit, told how far the job is.
+async function runJob(job, unit = null) {
   const setup = SETUPS[job.setup];
   const started = Date.now();
+  let bad = false;
+  const total = passes(job).reduce((n, [, shots]) => n + shots.length, 0);
+  let shotsDone = 0;
+  unit?.progress(0, total);
+  // Drover is ending the process (a limit, a stop that ends at once, a lost Warden: job-file.md
+  // section 6h): no further picture is taken, in this job or another, and the IDEs end and the
+  // registry is put back within the job file's `leave`, as at a stopped run's end
+  unit?.signal?.addEventListener("abort", () => {
+    if (stopping) return;
+    stopping = true;
+    console.log("Drover is ending the run: no further picture is taken");
+  });
   say(job.name, `starting (${job.shots.length} pictures)`);
   event("job", { job: job.name, state: "started" });
   const run = {
@@ -19812,6 +20284,7 @@ async function runJob(job) {
           complain(job.name, `${out}: FAILED: ${e.message}`);
           count(theme, "failed");
           failed = 1;
+          bad = true;
           if (stageRoot) writeVerdict(stageRoot, out, "png", { state: "failed", error: e.message });
           event("failed", { job: job.name, out, error: e.message });
         } finally {
@@ -19819,6 +20292,7 @@ async function runJob(job) {
           state.prefer = null;
           state.ignore = null;
           state.out = null;
+          unit?.progress(++shotsDone, total, out);
         }
       }
     }
@@ -19831,6 +20305,7 @@ async function runJob(job) {
       (run.step === "open" && / does not compile\n/.test(e.message)) ||
       run.step === "shoot";
     failed = Math.max(failed, own ? 1 : 2);
+    bad = true;
     event("job", { job: job.name, state: "failed", error: e.message });
   }
   // what a setup reads from its IDE before that ends
@@ -19840,9 +20315,12 @@ async function runJob(job) {
     } catch (e) {
       complain(job.name, e.message);
       failed = Math.max(failed, 1);
+      bad = true;
     }
   }
   await endRun(run);
+  // what the add-in left in its settings, in the journal (leftSettings)
+  if (ADDIN_SETTINGS[job.setup]) leftSettings();
   // what a setup checks or gives back once its IDE has ended
   if (setup.end) {
     try {
@@ -19850,16 +20328,39 @@ async function runJob(job) {
     } catch (e) {
       complain(job.name, e.message);
       failed = Math.max(failed, 1);
+      bad = true;
     }
   }
   const seconds = (Date.now() - started) / 1000;
   say(job.name, `done in ${seconds.toFixed(1)} s`);
   event("job", { job: job.name, state: "done", seconds });
+  return !bad;
 }
 
 // --jobs IDEs at a time, each taking the next of the queue when its job ends. Once the run is
 // stopped, a job not started starts no IDE, and its pictures are not taken.
-{
+// Under --drover the jobs are Droverish units instead (modules/Warden/node/drover.mjs, `serve`
+// with `slots`): Drover names each when Warden gives it a lane, up to --jobs at once, and a unit's
+// lines are its own log. A unit expects its JOB_SECONDS until Warden has times of its own. The
+// setups that host a sample in Office ask for OFFICE_HOST, a resource of the machine's that
+// jobs/shots.job.json declares, so that Warden runs them one at a time, in this run and beside any
+// other: their in-process turn (officeTurn) would hold a lane idle while it waits.
+const OFFICE_HOST = "tbdocs-office-host";
+const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel"]);
+let droverCode = 0;
+if (droverServe) {
+  const byName = new Map(jobs.map((job) => [job.name, job]));
+  // A unit's wall limit is generous: a job's time can grow several times over between builds (the
+  // figures before 2026-12-13 were BETA 1010's, some a tenth of the time measured then;
+  // WIP.Screenshots.md), and a unit cut short costs every IDE of the process its pictures in hand.
+  const units = jobs.map((job) => ({
+    name: job.name,
+    expect: job.weight,
+    wall: Math.max(600, 6 * job.weight),
+    ...(OFFICE_SETUPS.has(job.setup) ? { needs: [OFFICE_HOST] } : {}),
+  }));
+  droverCode = await droverServe(units, (name, unit) => runJob(byName.get(name), unit), { slots: jobCount });
+} else {
   const queue = [...jobs];
   const worker = async () => {
     for (let job = queue.shift(); job; job = queue.shift()) {
@@ -19913,6 +20414,8 @@ try {
 } catch (e) {
   problems.push(`${PACKAGE_ROOT} could not be removed (${e.code})`);
 }
+// gone when everything went back; else kept, and the next run puts back what is left in it
+journal.close();
 const exitCode = problems.length ? 3 : failed;
 event("summary", {
   tally,
@@ -19929,4 +20432,6 @@ if (problems.length) {
 console.log(
   `the registry${settingsBefore ? ` and the ${savedApps.join(" and ")} settings are` : " is"} as ${settingsBefore ? "they were" : "it was"} found`,
 );
-process.exit(failed);
+// Under --drover each unit has said its own result, and the process exits as serve says, 0 once
+// every unit named is reported (droverish.md section 4); a registry not put back is 3 above.
+process.exit(droverServe ? droverCode : failed);

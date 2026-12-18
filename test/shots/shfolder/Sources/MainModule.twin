@@ -5,6 +5,13 @@
 ' under %TEMP%. Every other folder, and either of the two when its variable is not set, is
 ' answered by shell32's own SHGetFolderPathW. SHGetFolderPathA, the other export of the system's
 ' shfolder.dll, is passed to shell32 unchanged.
+'
+' It also gives the browser of the CEF package the display's scale. Chromium finds no display on
+' a private desktop and draws its pages at 100%, in a form drawn at the desktop's 150%. The
+' package hands Chromium no switches, but its browser process, the same exe started with
+' --browser=<data>, looks up CSIDL_LOCAL_APPDATA after it has read that data and before it starts
+' Chromium, which reads the process's command line itself. So the data is then written over, in
+' place, with --force-device-scale-factor, when TB_SHOT_SCALE names the scale (1.5).
 Module MainModule
 
     Private Const CSIDL_PERSONAL As Long = &H5
@@ -20,6 +27,34 @@ Module MainModule
     Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" ( _
         ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr)
 
+    Private Declare PtrSafe Function GetCommandLineW Lib "kernel32" () As LongPtr
+    Private Declare PtrSafe Function lstrlenW Lib "kernel32" (ByVal lpString As LongPtr) As Long
+
+    ' The value of an environment variable, or "" when it is not set or is too long to be a path.
+    Private Function EnvironmentValue(ByVal Name As String) As String
+        Dim buffer As String = String$(MAX_PATH, vbNullChar)
+        Dim length As Long = GetEnvironmentVariableW(StrPtr(Name), StrPtr(buffer), MAX_PATH)
+        If length > 0 And length < MAX_PATH Then Return Left$(buffer, length)
+        Return ""
+    End Function
+
+    Private Sub ScaleBrowser()
+        Dim scaleText As String = EnvironmentValue("TB_SHOT_SCALE")
+        If Len(scaleText) = 0 Then Exit Sub
+        Dim commandLine As LongPtr = GetCommandLineW()
+        Dim length As Long = lstrlenW(commandLine)
+        Dim text As String = String$(length, vbNullChar)
+        CopyMemory StrPtr(text), commandLine, length * 2
+        Dim at As Long = InStr(text, " --browser=")
+        If at = 0 Then Exit Sub
+        Dim switch As String = " --force-device-scale-factor=" & scaleText
+        Dim room As Long = length - at + 1
+        If Len(switch) > room Then Exit Sub
+        ' blanks to the end: no longer than what was there
+        switch = switch & Space$(room - Len(switch))
+        CopyMemory commandLine + (at - 1) * 2, StrPtr(switch), room * 2
+    End Sub
+
     [DllExport]
     Public Function SHGetFolderPathW(ByVal hwnd As LongPtr, ByVal csidl As Long, ByVal hToken As LongPtr, _
             ByVal dwFlags As Long, ByVal pszPath As LongPtr) As Long
@@ -29,13 +64,13 @@ Module MainModule
                 variable = "TB_SHOT_DOCUMENTS"
             Case CSIDL_LOCAL_APPDATA
                 variable = "TB_SHOT_LOCALAPPDATA"
+                ScaleBrowser
         End Select
         If Len(variable) > 0 And pszPath <> 0 Then
-            Dim buffer As String = String$(MAX_PATH, vbNullChar)
-            Dim length As Long = GetEnvironmentVariableW(StrPtr(variable), StrPtr(buffer), MAX_PATH)
-            If length > 0 And length < MAX_PATH Then
+            Dim folder As String = EnvironmentValue(variable)
+            If Len(folder) > 0 Then
                 ' the characters and the null after them
-                CopyMemory pszPath, StrPtr(buffer), (length + 1) * 2
+                CopyMemory pszPath, StrPtr(folder), (Len(folder) + 1) * 2
                 Return 0
             End If
         End If

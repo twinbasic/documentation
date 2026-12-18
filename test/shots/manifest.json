@@ -17,7 +17,7 @@
       }
     },
     "Features/Images/017bd6f8-4b35-43a9-b6be-84cba69daf64.png": {
-      "build": 1034,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -39,6 +39,7 @@
       "scale": 1.5
     },
     "Features/Images/351d0147-cad3-4e16-89e5-0a9e43496740.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -47,7 +48,7 @@
       }
     },
     "Features/Images/351d0147-cad3-4e16-89e5-0a9e43496740.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Images/3fa1cf2b-0af5-44ae-ae6a-3c0662f51f57.png": {
       "build": 1034,
@@ -62,7 +63,7 @@
       "scale": 1.5
     },
     "Features/Images/4c8b881e-1216-4819-a558-d2ce20f47fcd.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -71,7 +72,7 @@
       }
     },
     "Features/Images/4c8b881e-1216-4819-a558-d2ce20f47fcd.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -80,7 +81,7 @@
       }
     },
     "Features/Images/4fc2bf99-2bec-4943-837d-21038d791574.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -89,9 +90,10 @@
       }
     },
     "Features/Images/4fc2bf99-2bec-4943-837d-21038d791574.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Images/54ed49d8-b434-45e3-9e63-a1fe75cdf814.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -100,6 +102,7 @@
       }
     },
     "Features/Images/54ed49d8-b434-45e3-9e63-a1fe75cdf814.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -108,7 +111,7 @@
       }
     },
     "Features/Images/569099635-bc9553a6-fcce-487d-a478-dbee557f33b1.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -117,7 +120,7 @@
       }
     },
     "Features/Images/569099635-bc9553a6-fcce-487d-a478-dbee557f33b1.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -126,10 +129,10 @@
       }
     },
     "Features/Images/569100769-f1f2790a-0094-4843-809f-a8a9e928fd41.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Images/569150839-9ffc87ac-250d-40a4-bb47-669b607ad76f.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -145,7 +148,7 @@
       }
     },
     "Features/Images/569150839-9ffc87ac-250d-40a4-bb47-669b607ad76f.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -161,6 +164,7 @@
       }
     },
     "Features/Images/5951dab6-738e-4b63-83c4-3331ec6d36b9.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -185,17 +189,25 @@
       "scale": 1.5
     },
     "Features/Images/9a5c50d5-a9f8-44a7-96f7-ae84548bd7ef.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Images/9a5c50d5-a9f8-44a7-96f7-ae84548bd7ef.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Images/IDE-FeatureMap.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [2139, 9, 2208, 41]
+        ]
+      }
     },
     "Features/Images/IDE-FeatureMap.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
+        "ignore": [
+          [2136, 9, 2211, 39]
+        ],
         "decision": {
           "keep": "new",
           "capture": "40287f98e8f0744f3576eee1041c38359022c5fe"
@@ -210,6 +222,7 @@
       }
     },
     "Features/Images/b000d3aa-3689-4d94-88e3-bca44f8b7de6.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -218,6 +231,7 @@
       }
     },
     "Features/Images/b000d3aa-3689-4d94-88e3-bca44f8b7de6.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -226,6 +240,7 @@
       }
     },
     "Features/Images/b0724fe2-636d-47db-a8fc-531a585ddaf9.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -234,10 +249,10 @@
       }
     },
     "Features/Images/b0724fe2-636d-47db-a8fc-531a585ddaf9.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Images/b26da59b-4e98-40b7-b97b-bb3cef4ca1d0.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -246,7 +261,7 @@
       }
     },
     "Features/Images/b26da59b-4e98-40b7-b97b-bb3cef4ca1d0.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -265,7 +280,7 @@
       }
     },
     "Features/Images/d5dff8f5-c5fa-4620-ba11-430d06276b27.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -274,7 +289,7 @@
       }
     },
     "Features/Images/d5dff8f5-c5fa-4620-ba11-430d06276b27.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -286,7 +301,11 @@
       "build": 1034,
       "scale": 1.5
     },
+    "Features/Packages/Images/0fa1272d-41d6-4d0f-b19c-f47f24a47c4d.png": {
+      "build": 1060
+    },
     "Features/Packages/Images/1f7e3574-f3c8-4aee-972a-ff161c0e51ac.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -295,16 +314,26 @@
       }
     },
     "Features/Packages/Images/4d90f313-35d5-426d-8fc3-852ca03382fa.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/4d90f313-35d5-426d-8fc3-852ca03382fa.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/6ad7a172-0e1b-4276-ac89-042681552507.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 97, 1952, 136]
+        ]
+      }
     },
     "Features/Packages/Images/6ad7a172-0e1b-4276-ac89-042681552507.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1876, 97, 1951, 137]
+        ]
+      }
     },
     "Features/Packages/Images/8cf72685-1188-4607-a55a-df16d4280474.light.png": {
       "build": 1052,
@@ -325,7 +354,7 @@
       }
     },
     "Features/Packages/Images/8d74d820-9907-4e76-ac42-71d0233187f1.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -334,12 +363,13 @@
       }
     },
     "Features/Packages/Images/8d74d820-9907-4e76-ac42-71d0233187f1.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/9eeffbcf-d73e-4a92-bce5-811ed60aba98.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/9eeffbcf-d73e-4a92-bce5-811ed60aba98.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -348,6 +378,7 @@
       }
     },
     "Features/Packages/Images/LibrarySymbols.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -356,6 +387,7 @@
       }
     },
     "Features/Packages/Images/LibrarySymbols.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -364,12 +396,13 @@
       }
     },
     "Features/Packages/Images/Menu_View_PackagePublishing.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/Menu_View_PackagePublishing.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/a1331a0e-3ba3-45cf-8dc3-2e24f0fa1fe6.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -378,7 +411,7 @@
       }
     },
     "Features/Packages/Images/db4636f6-d988-4e31-94a2-c4c170418e81.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -387,12 +420,13 @@
       }
     },
     "Features/Packages/Images/db4636f6-d988-4e31-94a2-c4c170418e81.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/e2a65dfe-4a9d-4524-b6d6-7a6d1bc35cdb.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/e2a65dfe-4a9d-4524-b6d6-7a6d1bc35cdb.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -410,7 +444,7 @@
       }
     },
     "Features/Packages/Images/e35d5955-9e70-4d6e-abd7-748558da75ba.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -419,16 +453,26 @@
       }
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1913, 0, 1981, 15]
+        ]
+      }
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1912, 0, 1980, 15]
+        ]
+      }
     },
     "Features/Packages/Images/f48a7254-e5c9-48c5-8099-725c0951ae5f.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/f48a7254-e5c9-48c5-8099-725c0951ae5f.png": {
-      "build": 1052
+      "build": 1060
     },
     "Features/Packages/Images/f66fb240-dcb7-46ee-896d-78c3789a7876.png": {
       "build": 1042,
@@ -445,7 +489,7 @@
       }
     },
     "Features/Packages/Images/packLicenceFiles.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -454,6 +498,7 @@
       }
     },
     "Features/Packages/Images/packLicenceFiles.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -462,6 +507,7 @@
       }
     },
     "Features/Packages/Images/packPublishButton.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -470,6 +516,7 @@
       }
     },
     "Features/Packages/Images/packPublishButton.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -496,7 +543,7 @@
       }
     },
     "IDE/AddIns/Images/DataExplorer.light.png": {
-      "build": 1045,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -505,7 +552,7 @@
       }
     },
     "IDE/AddIns/Images/DataExplorer.png": {
-      "build": 1045,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -514,19 +561,19 @@
       }
     },
     "IDE/AddIns/Images/DataExplorer_Settings.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/DataExplorer_Settings.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/DiffCompare.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/DiffCompare.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/DiffCompare_Menu.light.png": {
-      "build": 1045,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -535,7 +582,7 @@
       }
     },
     "IDE/AddIns/Images/DiffCompare_Menu.png": {
-      "build": 1045,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -544,34 +591,34 @@
       }
     },
     "IDE/AddIns/Images/GlobalSearch.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/GlobalSearch.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/GlobalSearch_2.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/GlobalSearch_2.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Choices.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Choices.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Description.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Description.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Find.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Hover.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -580,27 +627,28 @@
       }
     },
     "IDE/AddIns/Images/Help_Hover.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_KeyEditor.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_KeyEditor.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_LayoutEditor.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_LayoutEditor.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_LayoutHelp.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_LayoutHelp.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Pane.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -609,6 +657,7 @@
       }
     },
     "IDE/AddIns/Images/Help_Pane.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -617,13 +666,13 @@
       }
     },
     "IDE/AddIns/Images/Help_Search.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Search.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Settings.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -632,7 +681,7 @@
       }
     },
     "IDE/AddIns/Images/Help_Settings.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -641,6 +690,7 @@
       }
     },
     "IDE/AddIns/Images/Help_Toolbar.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -648,23 +698,26 @@
         }
       }
     },
+    "IDE/AddIns/Images/Help_Toolbar.png": {
+      "build": 1060
+    },
     "IDE/AddIns/Images/Help_Window.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Help_Window.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/HexEditor.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/HexEditor.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/IcoEditor.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/IcoEditor.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/AddIns/Images/Toolbar_GlobalSearch.light.png": {
       "png": {
@@ -675,6 +728,7 @@
       }
     },
     "IDE/Building/Images/Compiling.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -683,6 +737,7 @@
       }
     },
     "IDE/Building/Images/Compiling.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -691,6 +746,7 @@
       }
     },
     "IDE/Building/Images/Configuration_List.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -699,6 +755,7 @@
       }
     },
     "IDE/Building/Images/Configuration_List.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -707,7 +764,7 @@
       }
     },
     "IDE/Building/Images/Console_Clean.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -716,10 +773,10 @@
       }
     },
     "IDE/Building/Images/Console_Clean.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Building/Images/Console_Exe.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -728,10 +785,10 @@
       }
     },
     "IDE/Building/Images/Console_Exe.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Building/Images/Console_Failed.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -740,10 +797,10 @@
       }
     },
     "IDE/Building/Images/Console_Failed.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Building/Images/Console_Locked.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -752,7 +809,7 @@
       }
     },
     "IDE/Building/Images/Console_Locked.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Building/Images/Delete_It_And_Continue.light.png": {
       "png": {
@@ -771,6 +828,7 @@
       }
     },
     "IDE/Building/Images/HKLM_Warning.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -779,6 +837,7 @@
       }
     },
     "IDE/Building/Images/HKLM_Warning.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -851,18 +910,19 @@
       }
     },
     "IDE/Building/Images/SignIn_Login.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Building/Images/SignIn_Login.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Building/Images/SignIn_Register.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Building/Images/SignIn_Register.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Bookmarks.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -871,9 +931,10 @@
       }
     },
     "IDE/Code/Images/Bookmarks.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Combo_Lists.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -882,6 +943,7 @@
       }
     },
     "IDE/Code/Images/Combo_Lists.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -890,6 +952,7 @@
       }
     },
     "IDE/Code/Images/Combos.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -898,6 +961,7 @@
       }
     },
     "IDE/Code/Images/Combos.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -906,22 +970,22 @@
       }
     },
     "IDE/Code/Images/Command_Palette.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Command_Palette.png": {
       "build": 1052
     },
     "IDE/Code/Images/Context_Menu.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Context_Menu.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Diagnostics_Menu.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Diagnostics_Menu.png": {
-      "build": 1034,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -930,10 +994,10 @@
       }
     },
     "IDE/Code/Images/Diagnostics_Rows.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Diagnostics_Rows.png": {
-      "build": 1034,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -942,6 +1006,7 @@
       }
     },
     "IDE/Code/Images/Editor_Panel.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -950,6 +1015,7 @@
       }
     },
     "IDE/Code/Images/Editor_Panel.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -958,7 +1024,7 @@
       }
     },
     "IDE/Code/Images/Find_Project.light.png": {
-      "build": 1033,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -967,9 +1033,10 @@
       }
     },
     "IDE/Code/Images/Find_Project.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Hints.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -978,21 +1045,22 @@
       }
     },
     "IDE/Code/Images/Hints.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Hover.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Hover.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Object_Browser.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Object_Browser.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Outline_Menu.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1001,6 +1069,7 @@
       }
     },
     "IDE/Code/Images/Outline_Menu.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1009,6 +1078,7 @@
       }
     },
     "IDE/Code/Images/Paste_As_Comment.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1017,6 +1087,7 @@
       }
     },
     "IDE/Code/Images/Paste_As_Comment.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1025,6 +1096,7 @@
       }
     },
     "IDE/Code/Images/Quick_Find.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1033,22 +1105,22 @@
       }
     },
     "IDE/Code/Images/Quick_Find.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/SignatureHelp.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/SignatureHelp.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/SignatureHelp_Expanded.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/SignatureHelp_Expanded.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Code/Images/Tab_Menu.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1057,7 +1129,7 @@
       }
     },
     "IDE/Code/Images/Tab_Menu.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1066,6 +1138,7 @@
       }
     },
     "IDE/Code/Images/Tabs_States.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1074,6 +1147,7 @@
       }
     },
     "IDE/Code/Images/Tabs_States.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1082,6 +1156,7 @@
       }
     },
     "IDE/Debugging/Images/Breakpoint_Glyphs.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1090,6 +1165,7 @@
       }
     },
     "IDE/Debugging/Images/Breakpoint_Glyphs.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1105,13 +1181,23 @@
       }
     },
     "IDE/Debugging/Images/CallStack_Frames.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [345, 982, 411, 1012]
+        ]
+      }
     },
     "IDE/Debugging/Images/CallStack_Frames.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [339, 985, 404, 1018]
+        ]
+      }
     },
     "IDE/Debugging/Images/Console_Menu.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1120,10 +1206,10 @@
       }
     },
     "IDE/Debugging/Images/Console_Menu.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Console_Run.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1132,39 +1218,72 @@
       }
     },
     "IDE/Debugging/Images/Console_Run.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Error_Panel.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [345, 980, 408, 1012]
+        ]
+      }
     },
     "IDE/Debugging/Images/Error_Panel.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [336, 986, 399, 1016]
+        ]
+      }
     },
     "IDE/Debugging/Images/Hover_Paused.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Hover_Paused.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Hover_Selection.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Hover_Selection.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Paused_Line.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [344, 980, 412, 1012]
+        ]
+      }
     },
     "IDE/Debugging/Images/Paused_Line.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [337, 986, 399, 1017]
+        ]
+      }
     },
     "IDE/Debugging/Images/Paused_Panels.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1976, 7, 2049, 42],
+          [1113, 1198, 1177, 1232]
+        ]
+      }
     },
     "IDE/Debugging/Images/Paused_Panels.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1979, 8, 2052, 42],
+          [1105, 1204, 1171, 1234]
+        ]
+      }
     },
     "IDE/Debugging/Images/Process_Box.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1173,6 +1292,7 @@
       }
     },
     "IDE/Debugging/Images/Process_Box.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1181,12 +1301,13 @@
       }
     },
     "IDE/Debugging/Images/Toolbar_Paused.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Toolbar_Paused.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Variables_Edit.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1195,6 +1316,7 @@
       }
     },
     "IDE/Debugging/Images/Variables_Edit.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1203,18 +1325,19 @@
       }
     },
     "IDE/Debugging/Images/Variables_Expanded.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Variables_Expanded.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Variables_Tooltip.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Variables_Tooltip.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Debugging/Images/Watches_NotAvailable.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1223,6 +1346,7 @@
       }
     },
     "IDE/Debugging/Images/Watches_NotAvailable.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1231,6 +1355,7 @@
       }
     },
     "IDE/Debugging/Images/Watches_Values.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1239,6 +1364,7 @@
       }
     },
     "IDE/Debugging/Images/Watches_Values.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1247,34 +1373,34 @@
       }
     },
     "IDE/Forms/Images/Controls_Container.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Controls_Container.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Controls_ContextMenu.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Controls_ContextMenu.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Controls_MultiSelect.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Controls_MultiSelect.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Controls_RubberBand.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Controls_RubberBand.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Designer_AddName.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Designer_AddName.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -1283,10 +1409,10 @@
       }
     },
     "IDE/Forms/Images/Designer_GridOptions.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Designer_GridOptions.png": {
-      "build": 1034,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1295,10 +1421,10 @@
       }
     },
     "IDE/Forms/Images/Designer_Locked.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Designer_Locked.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Designer_PackageNeeded.light.png": {
       "png": {
@@ -1317,24 +1443,25 @@
       }
     },
     "IDE/Forms/Images/Designer_Selected.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Designer_Selected.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Designer_TabIndex.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Designer_TabIndex.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
-          "keep": "new",
-          "capture": "1175425c7a83009fd5e2c3e54c5a870554d228ee"
+          "keep": "old",
+          "capture": "0b8498e25852adf8e26f98d88f4ea4942dca0ed0"
         }
       }
     },
     "IDE/Forms/Images/Designer_Zoom.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1343,6 +1470,7 @@
       }
     },
     "IDE/Forms/Images/Designer_Zoom.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1350,7 +1478,11 @@
         }
       }
     },
+    "IDE/Forms/Images/Designer_Zoom50.png": {
+      "build": 1060
+    },
     "IDE/Forms/Images/MenuEditor_Bar.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1359,6 +1491,7 @@
       }
     },
     "IDE/Forms/Images/MenuEditor_Bar.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1367,6 +1500,7 @@
       }
     },
     "IDE/Forms/Images/MenuEditor_Open.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1375,23 +1509,23 @@
       }
     },
     "IDE/Forms/Images/MenuEditor_Open.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Preview_Window.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "IDE/Forms/Images/Properties_ColourPicker.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Properties_ColourPicker.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Properties_Control.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Properties_Control.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1400,7 +1534,7 @@
       }
     },
     "IDE/Forms/Images/Properties_Events.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1409,15 +1543,16 @@
       }
     },
     "IDE/Forms/Images/Properties_Events.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Properties_SystemColours.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Properties_SystemColours.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Forms/Images/Toolbox_Form.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1426,6 +1561,7 @@
       }
     },
     "IDE/Forms/Images/Toolbox_Form.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1434,6 +1570,7 @@
       }
     },
     "IDE/Forms/Images/Toolbox_Search.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1442,6 +1579,7 @@
       }
     },
     "IDE/Forms/Images/Toolbox_Search.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1449,11 +1587,27 @@
         }
       }
     },
+    "IDE/Images/Add.png": {
+      "build": 1060
+    },
     "IDE/Images/CallStack.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [352, 73, 415, 104]
+        ]
+      }
     },
     "IDE/Images/CallStack.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [351, 80, 416, 111]
+        ]
+      }
+    },
+    "IDE/Images/Clear.png": {
+      "build": 1060
     },
     "IDE/Images/Components_Message.light.png": {
       "png": {
@@ -1472,12 +1626,13 @@
       }
     },
     "IDE/Images/DebugConsole.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/DebugConsole.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/DebugConsole_AutoScroll.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1486,6 +1641,7 @@
       }
     },
     "IDE/Images/DebugConsole_AutoScroll.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1493,7 +1649,11 @@
         }
       }
     },
+    "IDE/Images/DebugConsole_Clear.png": {
+      "build": 1060
+    },
     "IDE/Images/DebugConsole_Input.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1502,31 +1662,31 @@
       }
     },
     "IDE/Images/Diagnostics.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Diagnostics.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Diagnostics_Toggles.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Diagnostics_Toggles.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Diagnostics_Totals.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Diagnostics_Totals.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Editor.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Editor.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Editor_TabsList_Example.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -1535,7 +1695,7 @@
       }
     },
     "IDE/Images/Editor_TabsList_Example.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -1544,25 +1704,31 @@
       }
     },
     "IDE/Images/Editor_TabsList_RecentlyClosed.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Editor_TabsList_RecentlyClosed.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Editor_TabsList_RecentlyClosed_Example.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Editor_TabsList_RecentlyClosed_Example.png": {
-      "build": 1052
+      "build": 1060
+    },
+    "IDE/Images/File-Green.light.png": {
+      "build": 1060
+    },
+    "IDE/Images/File-Green.png": {
+      "build": 1060
     },
     "IDE/Images/FindReplace.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/FindReplace.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/FindReplace_Direction.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -1571,7 +1737,7 @@
       }
     },
     "IDE/Images/FindReplace_Direction.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -1580,6 +1746,7 @@
       }
     },
     "IDE/Images/Folder.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1587,7 +1754,11 @@
         }
       }
     },
+    "IDE/Images/Folder.png": {
+      "build": 1060
+    },
     "IDE/Images/History.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1596,6 +1767,7 @@
       }
     },
     "IDE/Images/History.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1604,6 +1776,7 @@
       }
     },
     "IDE/Images/History_1.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1612,6 +1785,7 @@
       }
     },
     "IDE/Images/History_1.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1620,28 +1794,44 @@
       }
     },
     "IDE/Images/History_2.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/History_2.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/History_3.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/History_3.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/IDE.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/IDE.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/IDE_Tour.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1964, 3, 2041, 44],
+          [209, 1380, 676, 1511],
+          [1495, 1383, 1559, 1415],
+          [13, 1354, 192, 1386]
+        ]
+      }
     },
     "IDE/Images/IDE_Tour.png": {
-      "build": 1052,
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1967, 9, 2048, 46],
+          [1, 1358, 187, 1389],
+          [201, 1389, 683, 1510],
+          [1485, 1389, 1555, 1420]
+        ]
+      },
       "svg": {
         "decision": {
           "accept": false,
@@ -1651,6 +1841,7 @@
       }
     },
     "IDE/Images/Links.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1659,6 +1850,7 @@
       }
     },
     "IDE/Images/Links.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1667,6 +1859,7 @@
       }
     },
     "IDE/Images/Memory.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1675,9 +1868,10 @@
       }
     },
     "IDE/Images/Memory.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Memory_String.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1686,6 +1880,7 @@
       }
     },
     "IDE/Images/Memory_String.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1694,30 +1889,71 @@
       }
     },
     "IDE/Images/New_Project.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 101, 1952, 140]
+        ]
+      }
     },
     "IDE/Images/New_Project.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1869, 96, 1952, 137]
+        ]
+      }
     },
     "IDE/Images/New_Project_Recent_1.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1871, 93, 1952, 140]
+        ]
+      }
     },
     "IDE/Images/New_Project_Recent_1.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1873, 100, 1955, 140]
+        ]
+      }
     },
     "IDE/Images/New_Project_Recent_2.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1868, 96, 1955, 139]
+        ]
+      }
     },
     "IDE/Images/New_Project_Recent_2.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1873, 96, 1949, 139]
+        ]
+      }
     },
     "IDE/Images/New_Project_Samples.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 97, 1953, 137]
+        ]
+      }
     },
     "IDE/Images/New_Project_Samples.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 96, 1953, 139]
+        ]
+      }
     },
     "IDE/Images/OpenEditors.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1726,6 +1962,7 @@
       }
     },
     "IDE/Images/OpenEditors.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1734,6 +1971,7 @@
       }
     },
     "IDE/Images/OpenEditors_1.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1742,6 +1980,7 @@
       }
     },
     "IDE/Images/OpenEditors_1.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1750,12 +1989,13 @@
       }
     },
     "IDE/Images/Outline.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Outline.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Outline_1.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1764,6 +2004,7 @@
       }
     },
     "IDE/Images/Outline_1.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1772,6 +2013,7 @@
       }
     },
     "IDE/Images/PackagePublishing.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1780,6 +2022,7 @@
       }
     },
     "IDE/Images/PackagePublishing.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1788,6 +2031,7 @@
       }
     },
     "IDE/Images/PackagePublishing_1.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1796,6 +2040,7 @@
       }
     },
     "IDE/Images/PackagePublishing_1.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1804,6 +2049,7 @@
       }
     },
     "IDE/Images/ProjectExplorer.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1812,6 +2058,7 @@
       }
     },
     "IDE/Images/ProjectExplorer.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1820,6 +2067,7 @@
       }
     },
     "IDE/Images/ProjectExplorer_Header.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1828,6 +2076,7 @@
       }
     },
     "IDE/Images/ProjectExplorer_Header.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1836,9 +2085,10 @@
       }
     },
     "IDE/Images/ProjectExplorer_Sample.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/ProjectExplorer_Sample.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1847,24 +2097,25 @@
       }
     },
     "IDE/Images/ProjectSettings_AvailableCOMReferences.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/ProjectSettings_AvailableCOMReferences.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/ProjectSettings_LibraryReferences.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/ProjectSettings_LibraryReferences.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/ProjectSettings_VersionInfo.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/ProjectSettings_VersionInfo.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Properties.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1873,6 +2124,7 @@
       }
     },
     "IDE/Images/Properties.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1897,13 +2149,16 @@
       }
     },
     "IDE/Images/RightClick-Add.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/RightClick-Add.png": {
-      "build": 1052
+      "build": 1060
+    },
+    "IDE/Images/Settings.png": {
+      "build": 1060
     },
     "IDE/Images/Splash_Screen.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1912,7 +2167,7 @@
       }
     },
     "IDE/Images/Splash_Screen.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1921,7 +2176,7 @@
       }
     },
     "IDE/Images/StatusBar.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -1930,7 +2185,7 @@
       }
     },
     "IDE/Images/StatusBar.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -1938,31 +2193,35 @@
         }
       }
     },
+    "IDE/Images/Toggle.png": {
+      "build": 1060
+    },
     "IDE/Images/Toolbar_1.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Toolbar_1.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Toolbar_2.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Toolbar_2.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Toolbar_3.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Toolbar_3.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Toolbar_4.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Toolbar_4.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/Toolbox_MoreComponents.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1971,6 +2230,7 @@
       }
     },
     "IDE/Images/Toolbox_MoreComponents.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1979,6 +2239,7 @@
       }
     },
     "IDE/Images/Toolbox_Report.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1987,6 +2248,7 @@
       }
     },
     "IDE/Images/Toolbox_Report.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -1995,6 +2257,7 @@
       }
     },
     "IDE/Images/Variables.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2003,6 +2266,7 @@
       }
     },
     "IDE/Images/Variables.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2011,6 +2275,7 @@
       }
     },
     "IDE/Images/Watches.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2019,6 +2284,7 @@
       }
     },
     "IDE/Images/Watches.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2027,6 +2293,7 @@
       }
     },
     "IDE/Images/Watches_1.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2035,6 +2302,7 @@
       }
     },
     "IDE/Images/Watches_1.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2043,6 +2311,7 @@
       }
     },
     "IDE/Images/Watches_2.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2051,6 +2320,7 @@
       }
     },
     "IDE/Images/Watches_2.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2059,7 +2329,7 @@
       }
     },
     "IDE/Images/Webpage.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2068,7 +2338,7 @@
       }
     },
     "IDE/Images/Webpage.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2077,6 +2347,7 @@
       }
     },
     "IDE/Images/project settings description text.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2085,6 +2356,7 @@
       }
     },
     "IDE/Images/tB-Blue.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2100,6 +2372,7 @@
       }
     },
     "IDE/Images/tB-Blue.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2114,7 +2387,14 @@
         }
       }
     },
+    "IDE/Images/tB-Green.light.png": {
+      "build": 1060
+    },
+    "IDE/Images/tB-Green.png": {
+      "build": 1060
+    },
     "IDE/Images/tB-Orange.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2123,6 +2403,7 @@
       }
     },
     "IDE/Images/tB-Orange.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2130,13 +2411,20 @@
         }
       }
     },
+    "IDE/Images/tB-Red.light.png": {
+      "build": 1060
+    },
+    "IDE/Images/tB-Red.png": {
+      "build": 1060
+    },
     "IDE/Images/tbForm.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/tbForm.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Images/tbReport.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2145,6 +2433,7 @@
       }
     },
     "IDE/Images/tbReport.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2159,6 +2448,9 @@
           "capture": "20c1f69bdb376ad9b8b4f9605c6b459c12fc9164"
         }
       }
+    },
+    "IDE/Menu/Images/Menu.light.png": {
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Add-Ins.light.png": {
       "png": {
@@ -2193,6 +2485,7 @@
       }
     },
     "IDE/Menu/Images/Menu_Debug.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2201,6 +2494,7 @@
       }
     },
     "IDE/Menu/Images/Menu_Debug.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2209,10 +2503,10 @@
       }
     },
     "IDE/Menu/Images/Menu_Debug_DebuggerOptions.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Debug_DebuggerOptions.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Debug_DebuggerOptions_2.light.png": {
       "build": 1042,
@@ -2265,40 +2559,40 @@
       }
     },
     "IDE/Menu/Images/Menu_Format.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_1.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_1.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_Align.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_Align.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_HorizontalSpacing.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_HorizontalSpacing.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_MakeSameSize.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_MakeSameSize.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_VerticalSpacing.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Format_VerticalSpacing.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Help.light.png": {
       "png": {
@@ -2317,13 +2611,23 @@
       }
     },
     "IDE/Menu/Images/Menu_Help_About.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [631, 256, 696, 292]
+        ]
+      }
     },
     "IDE/Menu/Images/Menu_Help_About.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [629, 257, 700, 295]
+        ]
+      }
     },
     "IDE/Menu/Images/Menu_Project.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2332,7 +2636,7 @@
       }
     },
     "IDE/Menu/Images/Menu_Project.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2341,7 +2645,7 @@
       }
     },
     "IDE/Menu/Images/Menu_Run.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2350,7 +2654,7 @@
       }
     },
     "IDE/Menu/Images/Menu_Run.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2375,10 +2679,10 @@
       }
     },
     "IDE/Menu/Images/Menu_Tools_IDEOptions.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Tools_IDEOptions.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_View.light.png": {
       "png": {
@@ -2397,22 +2701,22 @@
       }
     },
     "IDE/Menu/Images/Menu_Window.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_KeyboardShortcuts.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_KeyboardShortcuts.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_KeyboardShortcuts_ManageKeyboardShortcuts.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_KeyboardShortcuts_ManageKeyboardShortcuts.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_KeyboardShortcuts_ManageKeyboardShortcuts_1.light.png": {
       "build": 1052
@@ -2421,22 +2725,22 @@
       "build": 1052
     },
     "IDE/Menu/Images/Menu_Window_Language.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_Language.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_PanelFeatures.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_PanelFeatures.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_PanelLayouts.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_PanelLayouts.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Menu/Images/Menu_Window_PanelLayouts_ManagePanelLayouts_Default.light.png": {
       "build": 1052
@@ -2451,7 +2755,7 @@
       "build": 1052
     },
     "IDE/Menu/Images/Menu_Window_Theme.light.png": {
-      "build": 1045,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2460,7 +2764,7 @@
       }
     },
     "IDE/Menu/Images/Menu_Window_Theme.png": {
-      "build": 1045,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2501,8 +2805,11 @@
       }
     },
     "IDE/Projects/Images/Export_Console.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
+        "ignore": [
+          [475, 94, 809, 136]
+        ],
         "decision": {
           "keep": "old",
           "capture": "75886db55f6c4c662b0fcdff48e0180ed6b808f4"
@@ -2510,7 +2817,12 @@
       }
     },
     "IDE/Projects/Images/Export_Console.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [476, 102, 812, 139]
+        ]
+      }
     },
     "IDE/Projects/Images/Failed_To_Load.light.png": {
       "png": {
@@ -2529,7 +2841,7 @@
       }
     },
     "IDE/Projects/Images/Menu_File_Project.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Projects/Images/Menu_File_Project.png": {
       "png": {
@@ -2540,13 +2852,23 @@
       }
     },
     "IDE/Projects/Images/ObjectView_Search.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [363, 313, 416, 950]
+        ]
+      }
     },
     "IDE/Projects/Images/ObjectView_Search.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [381, 323, 432, 956]
+        ]
+      }
     },
     "IDE/Projects/Images/References_Detail.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2555,7 +2877,7 @@
       }
     },
     "IDE/Projects/Images/References_Detail.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2564,9 +2886,10 @@
       }
     },
     "IDE/Projects/Images/Rename_Box.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Projects/Images/Rename_Box.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2575,9 +2898,10 @@
       }
     },
     "IDE/Projects/Images/Rename_Invalid.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Projects/Images/Rename_Invalid.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2585,14 +2909,23 @@
         }
       }
     },
+    "IDE/Projects/Images/Rename_Partner.png": {
+      "build": 1060
+    },
     "IDE/Projects/Images/Resource_Exists.light.png": {
       "build": 1052
     },
     "IDE/Projects/Images/Resource_Exists.png": {
       "build": 1052
     },
+    "IDE/Projects/Images/Resource_Preview.light.png": {
+      "build": 1060
+    },
+    "IDE/Projects/Images/Resource_Preview.png": {
+      "build": 1060
+    },
     "IDE/Projects/Images/RightClick-File.light.png": {
-      "build": 1052,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "new",
@@ -2601,7 +2934,7 @@
       }
     },
     "IDE/Projects/Images/RightClick-File.png": {
-      "build": 1052,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "new",
@@ -2610,7 +2943,7 @@
       }
     },
     "IDE/Projects/Images/Settings_Close.light.png": {
-      "build": 1052,
+      "build": 1060,
       "svg": {
         "decision": {
           "accept": true,
@@ -2620,7 +2953,7 @@
       }
     },
     "IDE/Projects/Images/Settings_Close.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2636,8 +2969,11 @@
       }
     },
     "IDE/Projects/Images/Title_Changed.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
+        "ignore": [
+          [960, 3, 1039, 42]
+        ],
         "decision": {
           "keep": "new",
           "capture": "4fcd7a5b85131eb0b04108b99504df55dc5dcbf1"
@@ -2645,8 +2981,11 @@
       }
     },
     "IDE/Projects/Images/Title_Changed.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
+        "ignore": [
+          [964, 8, 1037, 50]
+        ],
         "decision": {
           "keep": "new",
           "capture": "d3e0f88a4cc7bd94077042df1dc4938c9027afaa"
@@ -2654,10 +2993,10 @@
       }
     },
     "IDE/Projects/Images/Tree_Tints.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Projects/Images/Tree_Tints.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2666,9 +3005,10 @@
       }
     },
     "IDE/Reports/Images/Report_Controls.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Reports/Images/Report_Controls.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2681,28 +3021,40 @@
       "scale": 1
     },
     "IDE/Starting/Images/Error_Reporting.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Starting/Images/Error_Reporting.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Starting/Images/First_Run_Options.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Starting/Images/First_Run_Options.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Starting/Images/Import_Log.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1983, 2, 2059, 43],
+          [1496, 1386, 1553, 1412]
+        ]
+      }
     },
     "IDE/Starting/Images/Import_Log.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1984, 4, 2061, 46],
+          [1484, 1387, 1549, 1418]
+        ]
+      }
     },
     "IDE/Starting/Images/Licence_Agreement.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Starting/Images/Licence_Agreement.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Starting/Images/Licence_Key.light.png": {
       "build": 1034,
@@ -2727,7 +3079,13 @@
       "scale": 1
     },
     "IDE/Starting/Images/New_Standard_EXE.light.png": {
-      "build": 1052,
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1973, 5, 2057, 48],
+          [1497, 1383, 1560, 1416]
+        ]
+      },
       "svg": {
         "decision": {
           "accept": false,
@@ -2737,7 +3095,13 @@
       }
     },
     "IDE/Starting/Images/New_Standard_EXE.png": {
-      "build": 1052,
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1976, 9, 2052, 44],
+          [1489, 1385, 1551, 1420]
+        ]
+      },
       "svg": {
         "decision": {
           "accept": false,
@@ -2747,7 +3111,7 @@
       }
     },
     "IDE/Starting/Images/Options_ActiveX.light.png": {
-      "build": 1055,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2756,7 +3120,7 @@
       }
     },
     "IDE/Starting/Images/Options_ActiveX.png": {
-      "build": 1055,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2765,32 +3129,56 @@
       }
     },
     "IDE/Starting/Images/Options_Sample.light.png": {
-      "build": 1055
+      "build": 1060
     },
     "IDE/Starting/Images/Options_Sample.png": {
-      "build": 1055
+      "build": 1060
     },
     "IDE/Starting/Images/Options_VBP.light.png": {
-      "build": 1055
+      "build": 1060
     },
     "IDE/Starting/Images/Options_VBP.png": {
-      "build": 1055
+      "build": 1060
     },
     "IDE/Starting/Images/Recent_VB6.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 96, 1951, 135]
+        ]
+      }
     },
     "IDE/Starting/Images/Recent_VB6.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 99, 1953, 136]
+        ]
+      }
     },
     "IDE/Starting/Images/Search_Results.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1872, 95, 1949, 137]
+        ]
+      }
     },
     "IDE/Starting/Images/Search_Results.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 95, 1955, 137]
+        ]
+      }
     },
     "IDE/Starting/Images/Title_Unsaved.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
+        "ignore": [
+          [947, 3, 1023, 33],
+          [955, 51, 1032, 84]
+        ],
         "decision": {
           "keep": "new",
           "capture": "efadc2185047434da2fff726bd2c020ce0bc3df4"
@@ -2798,8 +3186,12 @@
       }
     },
     "IDE/Starting/Images/Title_Unsaved.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
+        "ignore": [
+          [947, 4, 1021, 35],
+          [952, 55, 1031, 84]
+        ],
         "decision": {
           "keep": "new",
           "capture": "0ba43f97e5a80cae1afa13f73a5b72343b545503"
@@ -2807,16 +3199,38 @@
       }
     },
     "IDE/Troubleshooting/Images/Crash_Loop.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1967, 4, 2045, 44],
+          [1495, 1384, 1555, 1414]
+        ]
+      }
     },
     "IDE/Troubleshooting/Images/Crash_Loop.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1968, 3, 2041, 43],
+          [1488, 1386, 1548, 1419]
+        ]
+      }
     },
     "IDE/Troubleshooting/Images/Floating_Boxes.light.png": {
-      "build": 1034
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [0, 216, 32, 264]
+        ]
+      }
     },
     "IDE/Troubleshooting/Images/Floating_Boxes.png": {
-      "build": 1034
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [0, 225, 33, 266]
+        ]
+      }
     },
     "IDE/Troubleshooting/Images/Menu_Help_Trace.light.png": {
       "build": 1034,
@@ -2841,7 +3255,7 @@
       "scale": 1
     },
     "IDE/Troubleshooting/Images/Native_Exception.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2850,19 +3264,19 @@
       }
     },
     "IDE/Troubleshooting/Images/Native_Exception.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Troubleshooting/Images/Please_Wait.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Troubleshooting/Images/Please_Wait.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Troubleshooting/Images/Safe_Mode_Bar.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Troubleshooting/Images/Safe_Mode_Bar.png": {
-      "build": 1052
+      "build": 1060
     },
     "IDE/Troubleshooting/Images/Services_Limited_Tooltip.light.png": {
       "build": 1042
@@ -2871,19 +3285,19 @@
       "build": 1052
     },
     "LLVM/Images/llvmdoc1.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "LLVM/Images/llvmdoc1.png": {
-      "build": 1052
+      "build": 1060
     },
     "LLVM/Images/llvmdoc2.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "LLVM/Images/llvmdoc2.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/01009879-fdbc-4a8e-8683-353aab6193df.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2892,21 +3306,32 @@
       }
     },
     "Miscellaneous/Images/01009879-fdbc-4a8e-8683-353aab6193df.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/05306a72-4ff6-427d-8970-969ef0c582e6.light.png": {
-      "build": 1055
+      "build": 1060
     },
     "Miscellaneous/Images/05306a72-4ff6-427d-8970-969ef0c582e6.png": {
-      "build": 1055
+      "build": 1060
     },
     "Miscellaneous/Images/0e24eb5c-c9af-49a9-a908-03968b211554.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1869, 95, 1952, 139]
+        ]
+      }
     },
     "Miscellaneous/Images/0e24eb5c-c9af-49a9-a908-03968b211554.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1868, 96, 1956, 137]
+        ]
+      }
     },
     "Miscellaneous/Images/16833fae-4bd7-418f-bb16-691a611a5b01.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2915,6 +3340,7 @@
       }
     },
     "Miscellaneous/Images/16833fae-4bd7-418f-bb16-691a611a5b01.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2923,34 +3349,54 @@
       }
     },
     "Miscellaneous/Images/2a1c71fd-f81c-4bd3-b61a-0f2979e8961f.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/2b32ab8c-fabc-4f42-9e6b-06e85574eaf4.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/2b32ab8c-fabc-4f42-9e6b-06e85574eaf4.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/71ddde83-a091-47e3-b5b8-681954b0639d.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1285, 7, 1363, 39]
+        ]
+      }
     },
     "Miscellaneous/Images/71ddde83-a091-47e3-b5b8-681954b0639d.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1288, 6, 1365, 43]
+        ]
+      }
     },
     "Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1873, 95, 1956, 136]
+        ]
+      }
     },
     "Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1875, 100, 1953, 136]
+        ]
+      }
     },
     "Miscellaneous/Images/8611d12a-d7a6-48cc-9544-cb27c5299aa5.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/8611d12a-d7a6-48cc-9544-cb27c5299aa5.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -2959,18 +3405,28 @@
       }
     },
     "Miscellaneous/Images/97cc8655-7a8b-47f3-b52c-eb1ddfce662f.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/97cc8655-7a8b-47f3-b52c-eb1ddfce662f.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/ac019c1a-dcef-4964-a730-bc5b86c644ba.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [379, 167, 499, 207],
+          [1117, 138, 1627, 182],
+          [1416, 198, 1703, 235],
+          [1588, 261, 1700, 302],
+          [1593, 323, 1703, 371]
+        ]
+      }
     },
     "Miscellaneous/Images/e409ea37-96ad-44c5-8017-3699ef04b53d.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Miscellaneous/Images/e409ea37-96ad-44c5-8017-3699ef04b53d.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -2979,7 +3435,7 @@
       }
     },
     "Reference/Built-In/CEF/CefBrowser/Images/CefBrowser_Page.png": {
-      "build": 1042,
+      "build": 1060,
       "scale": 1.5
     },
     "Reference/Built-In/CustomControls/Enumerations/Images/BorderStyle.png": {
@@ -3065,7 +3521,7 @@
       "scale": 1.5
     },
     "Reference/Built-In/WinNativeCommonCtls/Images/Overview.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "Reference/Built-In/WinNativeCommonCtls/Images/ProgressBar.png": {
@@ -3090,7 +3546,7 @@
       "scale": 1.5
     },
     "Reference/Built-In/tbIDE/Images/DebugConsole_PrintText.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -3099,10 +3555,10 @@
       }
     },
     "Reference/Built-In/tbIDE/Images/DebugConsole_PrintText.png": {
-      "build": 1052
+      "build": 1060
     },
     "Reference/Built-In/tbIDE/Images/Restart_Without_Addins.light.png": {
-      "build": 1045,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -3111,13 +3567,13 @@
       }
     },
     "Reference/Built-In/tbIDE/Images/Restart_Without_Addins.png": {
-      "build": 1052
+      "build": 1060
     },
     "Reference/Built-In/tbIDE/Images/Sample10.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Reference/Built-In/tbIDE/Images/Sample10.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -3126,7 +3582,7 @@
       }
     },
     "Reference/Built-In/tbIDE/Images/ToolWindow.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -3135,7 +3591,7 @@
       }
     },
     "Reference/Built-In/tbIDE/Images/ToolWindow.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -3144,13 +3600,13 @@
       }
     },
     "Reference/Built-In/tbIDE/Images/ToolWindow_Docked.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Reference/Built-In/tbIDE/Images/ToolWindow_Docked.png": {
-      "build": 1052
+      "build": 1060
     },
     "Reference/Built-In/tbIDE/Images/Toolbar.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -3159,7 +3615,7 @@
       }
     },
     "Reference/Built-In/tbIDE/Images/Toolbar.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Contributed/AutoCompleteLib/Images/Options.png": {
       "build": 1042,
@@ -3536,7 +3992,7 @@
       "scale": 1.5
     },
     "Reference/Contributed/VBCCR18/Images/MCIWnd_Look.png": {
-      "build": 1042,
+      "build": 1060,
       "scale": 1.5,
       "png": {
         "decision": {
@@ -3864,7 +4320,7 @@
       "scale": 1.5
     },
     "Reference/Contributed/VBComDlg/Images/ShowFind.png": {
-      "build": 1042,
+      "build": 1063,
       "scale": 1.5,
       "png": {
         "decision": {
@@ -3878,7 +4334,7 @@
       "scale": 1.5
     },
     "Reference/Contributed/VBComDlg/Images/ShowFont.png": {
-      "build": 1042,
+      "build": 1060,
       "scale": 1.5
     },
     "Reference/Contributed/VBComDlg/Images/ShowOpen.png": {
@@ -3886,7 +4342,7 @@
       "scale": 1.5
     },
     "Reference/Contributed/VBComDlg/Images/ShowPageSetup.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "Reference/Contributed/VBFLXGRD18/VBFlexGrid/Images/Appearance_GridLines.png": {
@@ -4002,15 +4458,15 @@
       "scale": 1.5
     },
     "Reference/Default/VB/MDIForm/Images/MDIForm_Cascade.png": {
-      "build": 1042,
+      "build": 1060,
       "scale": 1.5
     },
     "Reference/Default/VB/MDIForm/Images/MDIForm_TileHorizontal.png": {
-      "build": 1042,
+      "build": 1060,
       "scale": 1.5
     },
     "Reference/Default/VB/MDIForm/Images/MDIForm_TileVertical.png": {
-      "build": 1042,
+      "build": 1060,
       "scale": 1.5
     },
     "Reference/Default/VB/Menu/Images/Menu_File.png": {
@@ -4086,25 +4542,25 @@
       }
     },
     "Reference/Images/TYizrRW.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Reference/Images/TYizrRW.png": {
-      "build": 1052
+      "build": 1060
     },
     "Reference/Images/Toolbox/CheckBox.light.png": {
       "build": 1042
     },
     "Reference/Images/Toolbox/CheckBox.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/CheckMark.light.png": {
       "build": 1042
     },
     "Reference/Images/Toolbox/CheckMark.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/ComboBox.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4113,7 +4569,7 @@
       }
     },
     "Reference/Images/Toolbox/ComboBox.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4128,7 +4584,7 @@
       "build": 1042
     },
     "Reference/Images/Toolbox/DTPicker.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4137,7 +4593,7 @@
       }
     },
     "Reference/Images/Toolbox/DTPicker.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4146,7 +4602,7 @@
       }
     },
     "Reference/Images/Toolbox/Data.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4155,7 +4611,7 @@
       }
     },
     "Reference/Images/Toolbox/Data.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4167,13 +4623,13 @@
       "build": 1042
     },
     "Reference/Images/Toolbox/DirListBox.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/DriveListBox.light.png": {
       "build": 1042
     },
     "Reference/Images/Toolbox/DriveListBox.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/FileListBox.light.png": {
       "build": 1042
@@ -4182,7 +4638,7 @@
       "build": 1042
     },
     "Reference/Images/Toolbox/Frame.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4191,7 +4647,7 @@
       }
     },
     "Reference/Images/Toolbox/Frame.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/HScrollBar.light.png": {
       "build": 1042
@@ -4200,7 +4656,7 @@
       "build": 1042
     },
     "Reference/Images/Toolbox/Image.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4209,7 +4665,7 @@
       }
     },
     "Reference/Images/Toolbox/Image.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4218,7 +4674,7 @@
       }
     },
     "Reference/Images/Toolbox/ImageList.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4227,19 +4683,19 @@
       }
     },
     "Reference/Images/Toolbox/ImageList.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/Label.light.png": {
       "build": 1042
     },
     "Reference/Images/Toolbox/Label.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/Line.light.png": {
       "build": 1042
     },
     "Reference/Images/Toolbox/Line.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/ListBox.light.png": {
       "build": 1042
@@ -4254,7 +4710,7 @@
       "build": 1042
     },
     "Reference/Images/Toolbox/MonthView.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4263,7 +4719,7 @@
       }
     },
     "Reference/Images/Toolbox/MonthView.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4272,7 +4728,7 @@
       }
     },
     "Reference/Images/Toolbox/MultiFrame.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4281,10 +4737,10 @@
       }
     },
     "Reference/Images/Toolbox/MultiFrame.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/OLE.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4293,16 +4749,16 @@
       }
     },
     "Reference/Images/Toolbox/OLE.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/OptionButton.light.png": {
       "build": 1042
     },
     "Reference/Images/Toolbox/OptionButton.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/PictureBox.light.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/PictureBox.png": {
       "build": 1042
@@ -4314,7 +4770,7 @@
       "build": 1042
     },
     "Reference/Images/Toolbox/QRCode.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4323,7 +4779,7 @@
       }
     },
     "Reference/Images/Toolbox/QRCode.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4335,13 +4791,13 @@
       "build": 1042
     },
     "Reference/Images/Toolbox/Shape.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/Slider.light.png": {
       "build": 1042
     },
     "Reference/Images/Toolbox/Slider.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/TextBox.light.png": {
       "build": 1042
@@ -4353,10 +4809,10 @@
       "build": 1042
     },
     "Reference/Images/Toolbox/Timer.png": {
-      "build": 1042
+      "build": 1060
     },
     "Reference/Images/Toolbox/TreeView.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4365,7 +4821,7 @@
       }
     },
     "Reference/Images/Toolbox/TreeView.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4386,16 +4842,16 @@
       "build": 1042
     },
     "Reference/Images/flags-attribute.png": {
-      "build": 1052
+      "build": 1060
     },
     "Reference/Images/oHpCiV1.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Reference/Images/oHpCiV1.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccCOMCreatable.light.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -4404,7 +4860,7 @@
       }
     },
     "Tutorials/CustomControls/Images/ccCOMCreatable.png": {
-      "build": 1052,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "new",
@@ -4412,7 +4868,11 @@
         }
       }
     },
+    "Tutorials/CustomControls/Images/ccClassIdAttribute.png": {
+      "build": 1060
+    },
     "Tutorials/CustomControls/Images/ccClassIdInsert.light.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4421,6 +4881,7 @@
       }
     },
     "Tutorials/CustomControls/Images/ccClassIdInsert.png": {
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4428,8 +4889,11 @@
         }
       }
     },
+    "Tutorials/CustomControls/Images/ccCustomControlAttribute.png": {
+      "build": 1060
+    },
     "Tutorials/CustomControls/Images/ccEvents.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4438,22 +4902,22 @@
       }
     },
     "Tutorials/CustomControls/Images/ccEvents.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccGridButtonImage.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccGridButtonImage.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccICustomControl.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccICustomControl.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccMyEnumFieldPropertySheet.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4462,10 +4926,10 @@
       }
     },
     "Tutorials/CustomControls/Images/ccMyEnumFieldPropertySheet.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccMyFieldArray.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4474,10 +4938,10 @@
       }
     },
     "Tutorials/CustomControls/Images/ccMyFieldArray.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccMyFieldClass.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4486,7 +4950,7 @@
       }
     },
     "Tutorials/CustomControls/Images/ccMyFieldClass.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccMyFieldCustomProperty.png": {
       "png": {
@@ -4496,8 +4960,11 @@
         }
       }
     },
+    "Tutorials/CustomControls/Images/ccMyFieldJson1a.png": {
+      "build": 1060
+    },
     "Tutorials/CustomControls/Images/ccMyFieldPropertySheet1a.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4506,10 +4973,10 @@
       }
     },
     "Tutorials/CustomControls/Images/ccMyFieldPropertySheet1a.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccMyFieldPropertySheet1b.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4518,78 +4985,114 @@
       }
     },
     "Tutorials/CustomControls/Images/ccMyFieldPropertySheet1b.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/CustomControls/Images/ccSampleProject.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1871, 97, 1955, 136]
+        ]
+      }
     },
     "Tutorials/CustomControls/Images/ccSampleProject.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1876, 96, 1952, 136]
+        ]
+      }
     },
     "Tutorials/Images/Assert_Failed.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [348, 982, 417, 1011]
+        ]
+      }
     },
     "Tutorials/Images/Assert_Failed.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [336, 985, 401, 1016]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_0.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_0_CountryReport.png": {
-      "build": 1052,
-      "scale": 1.5
+      "build": 1060,
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [101, 930, 216, 949]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_0_CustomReport.png": {
-      "build": 1052,
-      "scale": 1.5
+      "build": 1060,
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [103, 931, 220, 950]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1.png": {
       "build": 1052,
       "scale": 1
     },
     "Tutorials/Samples/Images/Sample_11.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_11.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_12.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_12.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_13.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_13.png": {
-      "build": 1052
+      "build": 1060
+    },
+    "Tutorials/Samples/Images/Sample_14.light.png": {
+      "build": 1060
+    },
+    "Tutorials/Samples/Images/Sample_14.png": {
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_15.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_15.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_16.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_16.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_17.png": {
       "build": 1052,
       "scale": 1
     },
     "Tutorials/Samples/Images/Sample_18.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_18.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_19.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a.png": {
@@ -4597,16 +5100,32 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a_Example1.png": {
-      "build": 1052,
-      "scale": 1.5
+      "build": 1060,
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [27, 583, 95, 767]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1a_Example2.png": {
-      "build": 1052,
-      "scale": 1.5
+      "build": 1060,
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [25, 582, 93, 771]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1a_Example3.png": {
-      "build": 1052,
-      "scale": 1.5
+      "build": 1060,
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [25, 582, 93, 767],
+          [712, 108, 1188, 543]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1a_Example4.png": {
       "build": 1052,
@@ -4617,19 +5136,39 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1b_Example1.png": {
-      "build": 1052,
-      "scale": 1.5
+      "build": 1060,
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [25, 580, 92, 770]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1b_Example2.png": {
-      "build": 1052,
-      "scale": 1.5
+      "build": 1060,
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [23, 580, 95, 767]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_1b_Example3.png": {
-      "build": 1052,
-      "scale": 1.5
+      "build": 1060,
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [721, 116, 1187, 535],
+          [24, 582, 91, 768]
+        ],
+        "decision": {
+          "keep": "old",
+          "capture": "873342ee13517ef3fd9c67d33773e9ebd0e82959"
+        }
+      }
     },
     "Tutorials/Samples/Images/Sample_1b_Example4.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_2.light.png": {
@@ -4647,18 +5186,24 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_22.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_23.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_23.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/Samples/Images/Sample_2_MessageBox.png": {
       "build": 1052,
-      "scale": 1
+      "scale": 1,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "07b5f77e663c66ca52b2fd5911c24c87d022af6f"
+        }
+      }
     },
     "Tutorials/Samples/Images/Sample_3.light.png": {
       "build": 1052
@@ -4667,7 +5212,7 @@
       "build": 1052
     },
     "Tutorials/Samples/Images/Sample_3_MessageBox.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_3_ObjectBrowser.png": {
@@ -4675,7 +5220,7 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_3_References.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_4.light.png": {
@@ -4702,23 +5247,28 @@
       "build": 1052
     },
     "Tutorials/Samples/Images/Sample_5_COMAddins.png": {
-      "build": 1052,
+      "build": 1060,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_5_MessageBox.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_5_References.png": {
       "build": 1052
     },
     "Tutorials/Samples/Images/Sample_5_Ribbon.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_6.png": {
-      "build": 1052,
-      "scale": 1.5
+      "build": 1060,
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [136, 66, 568, 110]
+        ]
+      }
     },
     "Tutorials/Samples/Images/Sample_7.light.png": {
       "build": 1052
@@ -4735,7 +5285,7 @@
       "scale": 1.5
     },
     "Tutorials/WebView2/Images/tbWebView2Properties.light.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4744,7 +5294,7 @@
       }
     },
     "Tutorials/WebView2/Images/tbWebView2Properties.png": {
-      "build": 1042,
+      "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
@@ -4753,16 +5303,26 @@
       }
     },
     "Tutorials/WebView2/Images/tbWebView2Sample0.light.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1867, 97, 1951, 137]
+        ]
+      }
     },
     "Tutorials/WebView2/Images/tbWebView2Sample0.png": {
-      "build": 1052
+      "build": 1060,
+      "png": {
+        "ignore": [
+          [1871, 95, 1955, 137]
+        ]
+      }
     },
     "Tutorials/WebView2/Images/tbWebView2Toolbox.light.png": {
-      "build": 1052
+      "build": 1060
     },
     "Tutorials/WebView2/Images/tbWebView2Toolbox.png": {
-      "build": 1052
+      "build": 1060
     }
   }
 }

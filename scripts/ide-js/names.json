@@ -3,7 +3,7 @@
   "about": "Our names for minified locals of the IDE's main.js, keyed by unit and scope path (scripts/ide_js.mjs). These are our names, not the twinBASIC source's.",
   "units": {
     "debugOutputPartial": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "b406b76ae42c7def",
       "names": {
         "0#0": {
@@ -22,42 +22,42 @@
         },
         "0#2": {
           "name": "isHTML",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param2",
           "refs": 3
         },
         "0#3": {
           "name": "timeStamp",
-          "was": "n",
+          "was": "o",
           "def": "Parameter",
           "kind": "param3",
           "refs": 2
         },
         "0#4": {
           "name": "endsLine",
-          "was": "r",
+          "was": "i",
           "def": "Variable",
           "kind": "var",
           "refs": 5
         },
         "0#5": {
           "name": "addedHTML",
-          "was": "i",
+          "was": "r",
           "def": "Variable",
           "kind": "var",
           "refs": 2
         },
         "0/1#0": {
           "name": "lineHTML",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "let",
           "refs": 2
         },
         "0/2#0": {
           "name": "stampHTML",
-          "was": "i",
+          "was": "r",
           "def": "Variable",
           "kind": "let",
           "refs": 4
@@ -65,7 +65,7 @@
       }
     },
     "TEXTtoHTML": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "ec9b42ee6730cbed",
       "names": {
         "0#0": {
@@ -78,7 +78,7 @@
       }
     },
     "designer_PropertyPage": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "22546a225101ead6",
       "names": {
         "0/0#0": {
@@ -90,7 +90,7 @@
         },
         "0/0#4": {
           "name": "dispId",
-          "was": "r",
+          "was": "i",
           "def": "Variable",
           "kind": "var",
           "refs": 2
@@ -111,7 +111,7 @@
         },
         "0/0#5": {
           "name": "input",
-          "was": "i",
+          "was": "r",
           "def": "Variable",
           "kind": "var",
           "refs": 10
@@ -119,7 +119,7 @@
       }
     },
     "showModalDialog": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "a5d811b2364e1882",
       "names": {
         "0#0": {
@@ -138,28 +138,28 @@
         },
         "0#2": {
           "name": "caption",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param2",
           "refs": 2
         },
         "0#3": {
           "name": "onClose",
-          "was": "n",
+          "was": "o",
           "def": "Parameter",
           "kind": "param3",
           "refs": 2
         },
         "0#4": {
           "name": "keepUnlocked",
-          "was": "r",
+          "was": "i",
           "def": "Parameter",
           "kind": "param4",
           "refs": 1
         },
         "0#5": {
           "name": "noButtonKeys",
-          "was": "i",
+          "was": "r",
           "def": "Parameter",
           "kind": "param5",
           "refs": 3
@@ -306,7 +306,7 @@
         },
         "0/2#2": {
           "name": "dy",
-          "was": "o",
+          "was": "n",
           "def": "Variable",
           "kind": "var",
           "refs": 2
@@ -370,7 +370,7 @@
       }
     },
     "applyLanguagePack": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "22e73f2f6b3e21b1",
       "names": {
         "0#0": {
@@ -389,14 +389,14 @@
         },
         "0#2": {
           "name": "packText",
-          "was": "o",
+          "was": "n",
           "def": "Variable",
           "kind": "var",
           "refs": 12
         },
         "0#3": {
           "name": "entries",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "var",
           "refs": 2
@@ -424,14 +424,14 @@
         },
         "0/4/0#2": {
           "name": "key",
-          "was": "o",
+          "was": "n",
           "def": "Variable",
           "kind": "var",
           "refs": 4
         },
         "0/4/0#3": {
           "name": "value",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "var",
           "refs": 2
@@ -439,7 +439,7 @@
       }
     },
     "bindIconToIdeCommand": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "4354f8d025fd428e",
       "names": {
         "0#0": {
@@ -458,14 +458,14 @@
         },
         "0#2": {
           "name": "noClick",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param2",
           "refs": 1
         },
         "0#3": {
           "name": "keys",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "let",
           "refs": 3
@@ -486,7 +486,7 @@
         },
         "0/3/0#0": {
           "name": "pressEvent",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param0",
           "refs": 2
@@ -494,7 +494,7 @@
       }
     },
     "toggleBreakpointAtLine": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "a8c904f3bb2ed769",
       "names": {
         "0#0": {
@@ -513,35 +513,35 @@
         },
         "0#2": {
           "name": "foundIndex",
-          "was": "o",
+          "was": "n",
           "def": "Variable",
           "kind": "var",
           "refs": 4
         },
         "0#3": {
           "name": "index",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "var",
           "refs": 3
         },
         "0#4": {
           "name": "removed",
-          "was": "r",
+          "was": "i",
           "def": "Variable",
           "kind": "var",
           "refs": 2
         },
         "0#5": {
           "name": "versionInfo",
-          "was": "i",
+          "was": "r",
           "def": "Variable",
           "kind": "var",
           "refs": 2
         },
         "0/1#0": {
           "name": "decoration",
-          "was": "r",
+          "was": "i",
           "def": "Parameter",
           "kind": "param0",
           "refs": 1
@@ -549,7 +549,7 @@
       }
     },
     "sendDocumentChangeToServer": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "b766f01cbd123c73",
       "names": {
         "0#0": {
@@ -568,14 +568,14 @@
         },
         "0#2": {
           "name": "onAnswer",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param2",
           "refs": 2
         },
         "0/1/0#0": {
           "name": "answer",
-          "was": "n",
+          "was": "o",
           "def": "Parameter",
           "kind": "param0",
           "refs": 1
@@ -590,7 +590,7 @@
       }
     },
     "getSemanticTokensForCurrentFile": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "70d7f71a100106a9",
       "names": {
         "0#0": {
@@ -609,7 +609,7 @@
         },
         "0/0#0": {
           "name": "answer",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param0",
           "refs": 1
@@ -617,7 +617,7 @@
       }
     },
     "propertyOnGotFocus": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "f8b68229b9ac5ef2",
       "names": {
         "0#0": {
@@ -636,7 +636,7 @@
         },
         "0#2": {
           "name": "propertyName",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param2",
           "refs": 1
@@ -644,7 +644,7 @@
       }
     },
     "serverSaveDirtyDocuments": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "7715510b9d5f303d",
       "names": {
         "0#0": {
@@ -663,28 +663,28 @@
         },
         "0#2": {
           "name": "pending",
-          "was": "o",
+          "was": "n",
           "def": "Variable",
           "kind": "var",
           "refs": 7
         },
         "0#3": {
           "name": "lastProgress",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "var",
           "refs": 3
         },
         "0#4": {
           "name": "oneDone",
-          "was": "r",
+          "was": "i",
           "def": "Variable",
           "kind": "var",
           "refs": 5
         },
         "0#5": {
           "name": "editorNode",
-          "was": "i",
+          "was": "r",
           "def": "Variable",
           "kind": "var",
           "refs": 7
@@ -712,7 +712,7 @@
         },
         "0/1/0/1#0": {
           "name": "error",
-          "was": "o",
+          "was": "n",
           "def": "CatchClause",
           "kind": "",
           "refs": 0
@@ -734,7 +734,7 @@
       }
     },
     "parseDocumentDecorations": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "ab0da7309dcffdfb",
       "names": {
         "0#0": {
@@ -753,28 +753,28 @@
         },
         "0#2": {
           "name": "versionId",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param2",
           "refs": 2
         },
         "0#3": {
           "name": "tokensTime",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "let",
           "refs": 1
         },
         "0#4": {
           "name": "separatorDecorations",
-          "was": "r",
+          "was": "i",
           "def": "Variable",
           "kind": "var",
           "refs": 3
         },
         "0#5": {
           "name": "separators",
-          "was": "i",
+          "was": "r",
           "def": "Variable",
           "kind": "const",
           "refs": 2
@@ -838,7 +838,7 @@
       }
     },
     "createListView": {
-      "namedOn": "BETA 1055",
+      "namedOn": "BETA 1063",
       "shape": "34976dd6071f8d61",
       "names": {
         "0#0": {
@@ -871,21 +871,21 @@
         },
         "0/1#1": {
           "name": "element",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param1",
           "refs": 1
         },
         "0/1#2": {
           "name": "width",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "var",
           "refs": 3
         },
         "0/1#3": {
           "name": "height",
-          "was": "r",
+          "was": "i",
           "def": "Variable",
           "kind": "var",
           "refs": 3
@@ -913,7 +913,7 @@
         },
         "0/4#1": {
           "name": "newHtml",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param1",
           "refs": 2
@@ -927,14 +927,14 @@
         },
         "0/5#1": {
           "name": "addedData",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param1",
           "refs": 2
         },
         "0/5#2": {
           "name": "addedRow",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "var",
           "refs": 6
@@ -955,14 +955,14 @@
         },
         "0/7#1": {
           "name": "visible",
-          "was": "o",
+          "was": "n",
           "def": "Variable",
           "kind": "var",
           "refs": 3
         },
         "0/7#2": {
           "name": "lastVisible",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "var",
           "refs": 2
@@ -970,8 +970,8 @@
       }
     },
     "_RootConnection.onConnected": {
-      "namedOn": "BETA 1055",
-      "shape": "2d0476e7f67a0529",
+      "namedOn": "BETA 1063",
+      "shape": "ee4fbec7f6b1bdc3",
       "names": {
         "0#0": {
           "name": "packagesText",
@@ -1003,14 +1003,14 @@
         },
         "0/2#1": {
           "name": "preInitReply",
-          "was": "o",
+          "was": "n",
           "def": "Parameter",
           "kind": "param1",
           "refs": 1
         },
         "0/2#2": {
           "name": "pidView",
-          "was": "n",
+          "was": "o",
           "def": "Variable",
           "kind": "let",
           "refs": 2
@@ -1031,7 +1031,7 @@
         },
         "0/2/1#2": {
           "name": "ports",
-          "was": "o",
+          "was": "n",
           "def": "Variable",
           "kind": "var",
           "refs": 6
@@ -1053,8 +1053,8 @@
       }
     },
     "_RootConnection.forceTerminate": {
-      "namedOn": "BETA 1055",
-      "shape": "21cf79959c653eca",
+      "namedOn": "BETA 1063",
+      "shape": "09de132ad97651a2",
       "names": {
         "0/0/2#0": {
           "name": "closeError",

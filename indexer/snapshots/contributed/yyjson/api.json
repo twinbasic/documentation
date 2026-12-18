@@ -2,7 +2,7 @@
   "format": 4,
   "package": "yyjson",
   "project": "yyjson",
-  "version": "0.0.0.0",
+  "version": "1.0.1.0",
   "types": [
     {
       "name": "IJsonEnumVariant",

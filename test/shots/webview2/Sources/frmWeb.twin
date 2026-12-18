@@ -8,6 +8,8 @@ Class frmWeb
 
     ' True once the page has loaded.
     Public Loaded As Boolean
+    ' True once the page has drawn two frames after setNote: it says so with postMessage.
+    Public Painted As Boolean
     ' What went wrong, when the control could not be created or the page did not load.
     Public Failure As String
 
@@ -37,6 +39,12 @@ Class frmWeb
         End If
     End Sub
 
+    ' The page posts "painted" once it has drawn the note (setNote). The text is compared loosely:
+    ' a string can arrive with the quotes of its JSON.
+    Private Sub Web1_JsMessage(ByVal Message As Variant)
+        If InStr(CStr(Message), "painted") > 0 Then Painted = True
+    End Sub
+
     ' The page: the fixture's own text, in the fonts Windows comes with, and a function that
     ' MainModule calls with JsRun to fill in the last paragraph.
     Private Function Page() As String
@@ -49,7 +57,9 @@ Class frmWeb
             "code { font: 14px Consolas, monospace; background: #e4e9f0; padding: 1px 4px; border-radius: 3px; }" & _
             ".note { border-left: 4px solid #0b5cad; background: #e6f0fa; padding: 8px 12px; border-radius: 0 4px 4px 0; }" & _
             "</style><script>" & _
-            "function setNote(text) { document.getElementById('note').textContent = text; return true; }" & _
+            "function setNote(text) { document.getElementById('note').textContent = text; " & _
+            "requestAnimationFrame(function () { requestAnimationFrame(function () { " & _
+            "window.chrome.webview.postMessage('painted'); }); }); return true; }" & _
             "</script></head><body>" & _
             "<h1>Hello from a WebView2</h1>" & _
             "<p>This page is a string of HTML that the form passed to <code>NavigateToString</code>. " & _

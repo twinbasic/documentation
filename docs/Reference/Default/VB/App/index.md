@@ -53,6 +53,34 @@ The version-info properties read straight from the EXE's `VERSIONINFO` resource:
 
 [**hInstance**](#hinstance) and [**ThreadID**](#threadid) expose the underlying Win32 module handle and the ID of the application's main thread --- useful for interop with Windows API functions that need either.
 
+## Logging
+
+[**StartLogging**](#startlogging) opens a log, and [**LogEvent**](#logevent) writes one entry to it. [**LogMode**](#logmode) and [**LogPath**](#logpath) report what **StartLogging** set up. Since BETA 1063 they write a log file, or entries in the Windows event log, in VB6's format:
+
+```tb check_build
+App.StartLogging App.Path & "\MyApp.log", vbLogToFile
+App.LogEvent "Application started.", vbLogEventTypeInformation
+App.LogEvent "Disk almost full.", vbLogEventTypeWarning
+```
+
+Each entry is one line of the log file: the event type, the word `Application`, the log file's path, the thread ID and the text, in the same layout as VB6's:
+
+```text
+Information Application C:\MyApp\MyApp.log: Thread ID: 8016 ,Logged: Application started.
+Warning     Application C:\MyApp\MyApp.log: Thread ID: 8016 ,Logged: Disk almost full.
+```
+
+With **vbLogToNT**, each entry goes to the Windows Application event log instead, as an Information, Warning or Error event, with the text `Application <name>: Thread ID: <n> ,Logged: <text>`. Its source is [**LogEventSource**](#logeventsource), `TBRuntime` by default; VB6's is always `VBRuntime`. A compiled program that calls **LogEvent** before any **StartLogging** writes to the event log too, and so does **vbLogAuto**. **vbLogOff** does not stop that: after `App.StartLogging "", vbLogOff`, **LogMode** reads **vbLogOff** and **LogEvent** still writes to the event log. VB6 does all of this the same way.
+
+- **A later call keeps the first file**, as in VB6, when it changes only VB6's modes: it changes [**LogMode**](#logmode), but entries still go to the first file, and [**LogPath**](#logpath) still names it. A later call with **vbLogOverwrite** empties that first file.
+- **In the IDE, logging is off by default**: **StartLogging** has no effect and **LogEvent** writes nothing. Add **vbLogInIDE** to the modes to log in the IDE too.
+- **The file is ANSI by default**, as in VB6: a character outside the code page is written as its nearest match (`Ω` as `O`). Add **vbLogUtf8** for UTF-8, or **vbLogUtf16** for UTF-16 with a byte-order mark.
+
+**vbLogInIDE**, **vbLogUtf8** and **vbLogUtf16** are twinBASIC's own: see [**LogModeConstants**](../../VBRUN/Constants/LogModeConstants).
+
+> [!NOTE]
+> Logging works only through this package's **App**. In a project that does not reference the VB package, **App** is the [**AppGlobalClassObject**](../../AppGlobalClassObject/_App/) package's, whose logging members are not implemented.
+
 ## Properties
 
 ### Build
@@ -118,16 +146,17 @@ The **LegalTrademarks** field of the application's `VERSIONINFO` resource. **Str
 ### LogMode
 {: .no_toc }
 
-The current logging mode, as a member of [**LogModeConstants**](../../VBRUN/Constants/LogModeConstants). Read-only.
+The logging modes set by the last call to [**StartLogging**](#startlogging), as a [**LogModeConstants**](../../VBRUN/Constants/LogModeConstants) value that combines its flags. Read-only. After **vbLogAuto**, it is **vbLogToNT**. In a compiled program it leaves out **vbLogInIDE**: after `App.StartLogging Target, vbLogToFile Or vbLogInIDE`, it is **vbLogToFile**.
 
-> [!NOTE]
-> twinBASIC currently reports only **vbLogOff** and **vbLogAuto**, distinguishing IDE-detection cases. The other VB6 logging modes (file, NT event log) are not yet honoured.
+### LogEventSource
+{: .no_toc }
+
+The event source of the application's entries in the Windows event log. **String**, readable and writable. Empty until code assigns one, and the entries' source is then `TBRuntime`. Assign it before the first entry is written: the first [**LogEvent**](#logevent) fixes the source for the rest of the run, and a later assignment changes only the property's value. twinBASIC-specific --- VB6 always uses `VBRuntime`.
 
 ### LogPath
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+The path of the log file that [**StartLogging**](#startlogging) opened. **String**, read-only. Empty before **StartLogging** opens a file, and in the IDE unless **StartLogging** was given **vbLogInIDE**.
 
 ### Major
 {: .no_toc }
@@ -251,15 +280,27 @@ The application title shown to the OS (in the tasklist) and used as the default 
 ### LogEvent
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+Writes one entry to the log that [**StartLogging**](#startlogging) opened. In the IDE it writes nothing unless **StartLogging** was given **vbLogInIDE**.
 
-Syntax: *object*.**LogEvent** *LogBuffer*, *EventType*
+Syntax: *object*.**LogEvent** *LogBuffer* [, *EventType* ]
+
+*LogBuffer*
+: *required* A **String**: the text of the entry.
+
+*EventType*
+: *optional* A member of [**LogEventTypeConstants**](../../VBRUN/Constants/LogEventTypeConstants): **vbLogEventTypeError**, **vbLogEventTypeWarning** or **vbLogEventTypeInformation**. When omitted, the entry is **vbLogEventTypeInformation**.
 
 ### StartLogging
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+Opens the application's log, and sets where [**LogEvent**](#logevent) writes and how.
 
 Syntax: *object*.**StartLogging** *LogTarget*, *LogModes*
+
+*LogTarget*
+: *required* A **String**: the path of the log file.
+
+*LogModes*
+: *required* A **Long** that combines [**LogModeConstants**](../../VBRUN/Constants/LogModeConstants) flags: one destination (**vbLogAuto**, **vbLogOff**, **vbLogToFile** or **vbLogToNT**), with **vbLogOverwrite**, **vbLogThreadID**, **vbLogInIDE**, and **vbLogUtf8** or **vbLogUtf16** added as needed.
+
+See [Logging](#logging) for what a second call does, and for logging in the IDE.

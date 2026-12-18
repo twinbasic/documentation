@@ -4,6 +4,8 @@
 // the generated modules, the reading of VB6's make log and the Windows-1252
 // encoding. vb6run.mjs is the run side of the same samples, built in VB6, and
 // shares check_run's fence reader and output comparison with check_examples.mjs.
+// Also tests the TWINSERV package cache (scripts/lib/twinserv-cache.mjs) that
+// check_examples takes a template's embedded packages from.
 //
 // check_examples.mjs runs its probes before every run, but that needs a twinBASIC
 // install to be worth starting, so it runs only by hand. The probes need no
@@ -13,7 +15,7 @@
 // Runs with a bare `node --test test/example-batches.test.mjs`: no tree, no build.
 
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -40,6 +42,13 @@ import { waitRecordLines } from "../scripts/lib/tb-wait-record.mjs";
 import { watchCompiles } from "../scripts/lib/tb-wire.mjs";
 import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
+import {
+  cachePaths,
+  ensurePackage,
+  treeComplete,
+  treeFiles,
+  twinservCacheDir,
+} from "../scripts/lib/twinserv-cache.mjs";
 
 test("check_examples' probes pass", async () => {
   const said = [];
@@ -452,4 +461,113 @@ test("vb6run's probes pass", () => {
     failed.map((p) => `${p.name}: ${p.detail ?? ""}`),
     [],
   );
+});
+
+// The TWINSERV package cache (scripts/lib/twinserv-cache.mjs) that check_examples takes a
+// template's embedded packages from: its folder, and a tree checked against its manifest and
+// unpacked again, or downloaded again, when it is not complete. TWINSERV is a stand-in that
+// serves indexer/sample.twinpack.
+test("the TWINSERV package cache is %LOCALAPPDATA%\\tb-twinserv", () => {
+  assert.equal(twinservCacheDir({ LOCALAPPDATA: "C:\\Local" }), path.join("C:\\Local", "tb-twinserv"));
+  assert.throws(() => twinservCacheDir({}), /LOCALAPPDATA is not set/);
+  const at = cachePaths("AB-12_1.0.0.0", "C:\\cache");
+  assert.deepEqual(at, {
+    tree: path.join("C:\\cache", "AB-12_1.0.0.0"),
+    twinpack: path.join("C:\\cache", "AB-12_1.0.0.0.twinpack"),
+    manifest: path.join("C:\\cache", "AB-12_1.0.0.0.files.json"),
+  });
+});
+
+test("a cached package's tree is checked against its manifest, and unpacked or downloaded again", async () => {
+  const cache = mkdtempSync(path.join(tmpdir(), "twinserv-cache-test-"));
+  try {
+    const sample = readFileSync(path.join(import.meta.dirname, "..", "indexer", "sample.twinpack"));
+    let downloads = 0;
+    let serve = sample;
+    const said = [];
+    const o = {
+      cache,
+      log: (line) => said.push(line),
+      download: async () => {
+        downloads++;
+        return serve;
+      },
+    };
+    const p = { id: "{AB-12}", key: "AB-12_1.0.0.0", folder: "Sample", version: {} };
+    const at = cachePaths(p.key, cache);
+    const step = async () => {
+      said.length = 0;
+      const tree = await ensurePackage(p, o);
+      assert.equal(tree, at.tree);
+      assert.ok(treeComplete(at.tree, at.manifest), "the tree is complete afterwards");
+      return said.some((l) => l.startsWith("unpacking"));
+    };
+
+    // First use: downloaded, unpacked, its manifest beside the tree and not in it.
+    assert.equal(await step(), true);
+    assert.equal(downloads, 1);
+    const m = JSON.parse(readFileSync(at.manifest, "utf8"));
+    assert.equal(m.format, 1);
+    assert.ok(m.files.Settings > 0, "the manifest lists Settings with its size");
+    assert.ok(!Object.keys(m.files).some((f) => f.includes("\\")), "paths use forward slashes");
+    assert.deepEqual(m.files, treeFiles(at.tree));
+    assert.deepEqual(readdirSync(cache).sort(), [p.key, `${p.key}.files.json`, `${p.key}.twinpack`]);
+
+    // A complete tree is used as it is.
+    assert.equal(await step(), false);
+    assert.equal(downloads, 1);
+
+    // A file gone with Settings kept, as an age-based cleaner leaves it: unpacked again.
+    const other = Object.keys(m.files).find((f) => f !== "Settings");
+    rmSync(path.join(at.tree, other));
+    assert.equal(treeComplete(at.tree, at.manifest), false);
+    assert.equal(await step(), true);
+    assert.equal(downloads, 1);
+
+    // Every file gone and the folders kept, as Storage Sense left 18 trees on 2026-12-17.
+    for (const f of Object.keys(m.files)) rmSync(path.join(at.tree, f));
+    assert.equal(await step(), true);
+
+    // A file of another size, a file the manifest does not list, no manifest, a manifest of
+    // another format: each unpacked again.
+    writeFileSync(path.join(at.tree, "Settings"), "{}");
+    assert.equal(await step(), true);
+    writeFileSync(path.join(at.tree, "stray.txt"), "x");
+    assert.equal(await step(), true);
+    rmSync(at.manifest);
+    assert.equal(await step(), true);
+    writeFileSync(at.manifest, JSON.stringify({ format: 99, files: m.files }));
+    assert.equal(await step(), true);
+    assert.equal(downloads, 1);
+
+    // The .twinpack gone too: downloaded again.
+    rmSync(at.twinpack);
+    rmSync(path.join(at.tree, "Settings"));
+    assert.equal(await step(), true);
+    assert.equal(downloads, 2);
+
+    // A .twinpack that does not unpack: downloaded again, once.
+    writeFileSync(at.twinpack, "not a twinpack");
+    rmSync(at.manifest);
+    assert.equal(await step(), true);
+    assert.equal(downloads, 3);
+
+    // TWINSERV serving what does not unpack either: an error, and the tree left as it was.
+    writeFileSync(at.twinpack, "not a twinpack");
+    rmSync(at.manifest);
+    serve = Buffer.from("still not a twinpack");
+    await assert.rejects(ensurePackage(p, o), /cannot unpack Sample \(AB-12_1\.0\.0\.0\)/);
+    assert.equal(downloads, 4);
+    assert.equal(treeComplete(at.tree, at.manifest), false);
+    assert.ok(!readdirSync(cache).some((f) => f.endsWith(".unpacking")), "no unpacking folder is left");
+
+    // TWINSERV failing: an error that names the package.
+    rmSync(at.twinpack);
+    o.download = async () => {
+      throw new Error("HTTP 500");
+    };
+    await assert.rejects(ensurePackage(p, o), /cannot download Sample \(AB-12_1\.0\.0\.0\) from TWINSERV: HTTP 500/);
+  } finally {
+    rmSync(cache, { recursive: true, force: true });
+  }
 });

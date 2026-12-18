@@ -319,9 +319,9 @@ gets the `contributed-<Package>` ones from the directories so named.)
 package by embedding its whole exported tree under `Packages/<symbolId>/`, with a reference
 whose `path32` and `path64` are `/Packages/<symbolId>` (an AutoCompleteLib `.twinpack` embeds
 AutoCompleteGuids this way). A template commits only that `Settings`; `embeddedPackages`
-reads the references, and `fetchEmbedded` in `check_examples.mjs` downloads each package at
-the reference's version from TWINSERV into `%TEMP%\tb-twinserv\<id>_<version>.twinpack`,
-unpacks it beside, and copies it into every batch staged from the template. The code is not
+reads the references, and `fetchEmbedded` in `check_examples.mjs` takes each package at the
+reference's version from the TWINSERV package cache, `%LOCALAPPDATA%\tb-twinserv` (see
+below), and copies it into every batch staged from the template. The code is not
 the repository's to commit: some ship no licence file, and WinReg embeds WinDevLib, 14 MB.
 
 - **A control package's template also declares the control its samples name.**
@@ -347,6 +347,33 @@ the repository's to commit: some ship no licence file, and WinReg embeds WinDevL
   against the old package. A new contributed section needs a template of its own: a copy of
   another's `Settings` with the reference's `id`, `name`, `symbolId`, `path32`, `path64` and
   version fields (strings) changed, from the package's own `Settings` and its TWINSERV version.
+
+### Embedded packages: the TWINSERV package cache
+
+`scripts/lib/twinserv-cache.mjs` keeps the packages a template embeds, and it alone names the
+folder: `%LOCALAPPDATA%\tb-twinserv`. `check_examples`, `package_tests`, `shoot_docs` and the
+xCalendar probe call its `ensurePackage`; the tblaunch repository's run check reads the folder
+and never fills it. It is outside the repository and TEMP by the owner's exception of
+2026-12-18 (WIP.md's Don'ts): every checkout and tblaunch share it, and on 2026-12-17 Windows'
+Storage Sense emptied 18 of its trees in `%TEMP%`, keeping their folders, so their batches were
+skipped until a run filled it again. For each package version `<key>`
+(`<GUID>_<a.b.c.d>`, `embeddedPackages`' key) it holds:
+
+- `<key>.twinpack`, downloaded from TWINSERV once;
+- `<key>\`, the source tree unpacked from it, which is copied into a project's
+  `Packages\<folder>\`;
+- `<key>.files.json`, the tree's manifest, `{"format":1,"files":{"<path>":<size>,...}}`, each
+  path relative to the tree with forward slashes. It is beside the tree, not in it, so it is
+  never copied into a project.
+
+**A tree is used only when it is complete**: its manifest is there and the tree's files are
+exactly the ones it lists, each of the size it lists (`treeComplete`: one directory walk and a
+stat a file, no file read). Before 2026-12-18 a tree counted as there when its `Settings` was,
+which an age-based cleaner that deletes some files and keeps `Settings` would pass. A tree that
+fails is unpacked again from the `.twinpack` into a folder of its own and moved into place, the
+manifest written last; a `.twinpack` that is gone, or does not unpack, is downloaded again. A
+reader that does not fill the cache, as tblaunch's run check, treats a tree that fails the check
+as missing. The indexer's own download cache, `indexer/.packages/downloads/`, is a separate one.
 
 **Template inheritance.** `TEMPLATE_BASE` names each template's base. The stager copies
 base-first, delta-over, so a template holds only the files that *differ*: `vb-private` is

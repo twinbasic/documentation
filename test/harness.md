@@ -370,6 +370,12 @@ own: what it embeds, or what its cases do.
   compile settled 6.2--20.7 s after the project opened (six waits, win32 and win64, `TB_TIMINGS`,
   run with `TB_COMPILE_TIMEOUT=60`), the compile itself 1--5 ms, and two runs with the file's
   10 s ended at it.
+- **VBCCR18** `build`, 30 s: the VBCCR18 package's LLVM build takes longer than the default limit
+  when several LLVM builds run at once. An LLVM build of its sample batches took 7.6 s (win32) and
+  6.7 s (win64) cold and 3 s warm; when several LLVM builds shared the LLVM cache server, every
+  batch met the file's 10 s build limit, so its samples never ran under LLVM. 30 s is about four
+  times the cold build. Its plain builds take 3--5 s, so the entry, which applies to every mode,
+  changes nothing for them.
 
 ## Versions
 

@@ -19,13 +19,13 @@ Syntax: *object*.**LogEvent** *LogBuffer*, *EventType*
 : *required* A **String** containing the message text to write to the log.
 
 *EventType*
-: *required* A **Variant** specifying the severity of the event. Accepts the `LogEventTypeConstants` values: `vbLogEventTypeInformation` (1), `vbLogEventTypeWarning` (2), or `vbLogEventTypeError` (3).
+: *required* A **Variant** specifying the severity of the event. Accepts the [**LogEventTypeConstants**](../../VBRUN/Constants/LogEventTypeConstants) values: `vbLogEventTypeError` (1), `vbLogEventTypeWarning` (2), or `vbLogEventTypeInformation` (4).
 
 **LogEvent** writes *LogBuffer* to the log destination established by a prior call to **StartLogging**. If logging has not been started, or if the **LogMode** is `vbLogOff`, the call has no effect.
 
 > [!NOTE]
 >
-> **LogEvent** is currently unimplemented in twinBASIC. The method exists on the **_App** interface for VB6 source compatibility but does not perform any action at runtime.
+> **LogEvent** is currently unimplemented in twinBASIC. The method exists on the **_App** interface for VB6 source compatibility but does not perform any action at runtime. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 ### Example
 

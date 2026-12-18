@@ -47,5 +47,12 @@ Identifiers for the standard intrinsic and bundled control types, used by runtim
 | **vbHwndControl**{: #vbHwndControl } | 33 | A control hosted by an `HWND`. |
 | **vbReport**{: #vbReport } | 34 | A report (data-report) control. |
 | **vbCheckMark**{: #vbCheckMark } | 35 | A check-mark control. |
-| **vbTwinBridge**{: #vbTwinBridge } | 36 | A TwinBridge interop wrapper (twinBASIC). |
+| **vbFusion**{: #vbFusion } | 36 | An ActiveX control hosted through [Fusion](../../../../Features/Fusion), which runs a 32-bit control for a 64-bit program in a process of its own. |
 | **vbCefBrowser**{: #vbCefBrowser } | 37 | A [**CefBrowser**](../../CEF/CefBrowser/) control. |
+| **vbCoolBar**{: #vbCoolBar } | 38 | A cool-bar (rebar) control. |
+| **vbAnimation**{: #vbAnimation } | 39 | An animation control, which plays an AVI clip. |
+| **vbFlatScrollBar**{: #vbFlatScrollBar } | 40 | A flat scrollbar. |
+| **vbImageCombo**{: #vbImageCombo } | 41 | An image combo-box control, whose items have pictures. |
+| **vbStatusBar**{: #vbStatusBar } | 42 | A status-bar control. |
+| **vbTabStrip**{: #vbTabStrip } | 43 | A tab-strip control. |
+| **vbToolbar**{: #vbToolbar } | 44 | A toolbar control. |

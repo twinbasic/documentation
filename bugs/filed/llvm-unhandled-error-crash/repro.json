@@ -6,7 +6,7 @@
     "output": [
       "^built$",
       "^--- exe: exit -1073741819 \\(0xC0000005\\)$",
-      "^--- exe: a box, closed: _TB_ERROR_HANDLER: unhandled error in Startup\\.Main$"
+      "^--- exe: a box, closed: _TB_ERROR_HANDLER: unhandled error in Startup\\.Main Application-defined or object-defined error \\(&HEAEAEA01\\)$"
     ]
   },
   "issue": 2499

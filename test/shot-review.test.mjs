@@ -8,6 +8,8 @@
 // in a scratch repository: the pages, the actions, the runs page and the commit. The decisions
 // and writes the tool shares with the command-line tools (shot-policy.mjs, shot-apply.mjs,
 // shot-manifest.mjs, shot-queue.mjs, shot-stage.mjs) are tested in test/svgshot.test.mjs.
+// Last, lib/shot-journal.mjs: what a killed run of shoot_docs.mjs leaves, put back by the next,
+// on a registry and folders of the test's own.
 //
 // Runs with a bare `node --test test/shot-review.test.mjs`: no tree, no build; git for the
 // scratch repositories.
@@ -34,6 +36,11 @@ import {
   writeVerdict,
 } from "../scripts/lib/shot-stage.mjs";
 import { hashOf, openManifest } from "../scripts/lib/shot-manifest.mjs";
+import { openJournal, recoverDead, regexOf, removable, sameSnap } from "../scripts/lib/shot-journal.mjs";
+import { exitOf, relayDrover } from "../scripts/lib/shot-drover.mjs";
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
+import { registrationPlan, registrationRoot } from "../scripts/lib/sample-host.mjs";
 import { fileHolders, holderText } from "../scripts/lib/file-holders.mjs";
 import { changeMap, strengthOf, strengthPicture } from "../scripts/lib/shot-change.mjs";
 import {
@@ -52,7 +59,7 @@ import {
   STAGED_TOOLS,
   sharedRootOf,
 } from "../scripts/lib/shot-session.mjs";
-import { ledgerFile, readLedger, recordPictures, unrecordedPictures } from "../scripts/lib/shot-ledger.mjs";
+import { ledgerFile, readLedger, recordPictures, runGit, unrecordedPictures } from "../scripts/lib/shot-ledger.mjs";
 import {
   allPictures,
   appliedVerdict,
@@ -62,6 +69,7 @@ import {
   groupOf,
   hasSvg,
   neighbours,
+  pinnedByPath,
   pinnedList,
   noSvgReason,
   reviewPictures,
@@ -101,6 +109,8 @@ describe("the screenshot review's session (shot-session.mjs)", () => {
       assert.deepEqual([one.n, two.n], [1, 2]);
       s.endRun(1, { exit: 0, stopped: false });
       s.setPlace("IDE/Images/A.png");
+      s.setPlace("IDE/Images/B.png", "updated");
+      assert.deepEqual([s.data.place, s.data.updatedPlace], ["IDE/Images/A.png", "IDE/Images/B.png"]);
       assert.throws(() => s.addRun({ tool: "rm", args: [] }), /no such tool/);
       const again = openSession(
         root,
@@ -239,8 +249,14 @@ describe("the screenshot review's session (shot-session.mjs)", () => {
       [{ kind: "replay", dryRun: true }, /a replay takes no --dry-run/],
       [{ kind: "retake", only: "A", pictures: ["A.png"] }, /a pattern or the pictures, not both/],
       [{ kind: "retake", pictures: [] }, /no picture was given/],
+      [{ kind: "replay", drover: true }, /a replay takes no --drover/],
+      [{ kind: "cleanup", drover: true }, /a clean-up takes no --drover/],
     ])
       assert.throws(() => runOf(request, base), refusal);
+    assert.deepEqual(runOf({ kind: "retake", svg: false, drover: true }, base), {
+      tool: "shoot_docs",
+      args: ["--against", h, "--drover"],
+    });
   });
 });
 
@@ -484,6 +500,26 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     const { groups } = reviewPictures(runs, { measure: (p) => share[p.out] });
     const by = Object.fromEntries(groups.map((g) => [g.key, g.pictures.map((p) => p.out)]));
     assert.deepEqual([by.look, by.changed], [[C], [B, A]]);
+  });
+
+  test("a picture the table no longer names, with no file, is left out unless it changed outside the runs", () => {
+    const runs = [
+      run(1, "shoot_docs", false, [jobs(A, B, C), { type: "failed", out: A, error: "boom" }], {
+        [B]: { png: { state: "failed" } },
+        [C]: { png: { state: "failed" } },
+      }),
+    ];
+    const gone = (out) => out !== C;
+    const outside = [{ out: B, status: "deleted" }];
+    const { pictures } = reviewPictures(runs, { gone, outside });
+    // A is gone; B is gone too, but its file was deleted outside the runs, which the commit has to know
+    assert.deepEqual(
+      pictures.map((p) => [p.out, p.group]),
+      [
+        [B, "outside"],
+        [C, "failed"],
+      ],
+    );
   });
 
   test("a picture the table names with no file is Not taken yet until a run reports it", () => {
@@ -764,6 +800,24 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
       [A],
     );
     assert.equal(filterPictures(pictures, "nonsense").length, 4);
+    // PNG updated: the pictures whose PNG verdict is "updated", by the tool or a review, in path
+    // order whatever their group
+    const updated = [
+      { out: E, png: { state: "updated" }, group: "changed" },
+      { out: C, png: { state: "updated", by: "decision" }, group: "look" },
+      { out: B, png: { state: "restored" }, group: "noise" },
+      { out: A, png: { state: "new" }, group: "added" },
+      { out: D, png: null, svg: { state: "updated" }, group: "changed" },
+    ];
+    assert.deepEqual(
+      filterPictures(updated, "updated").map((p) => p.out),
+      [C, E],
+    );
+    assert.deepEqual(
+      updated.map((p) => p.out),
+      [E, C, B, A, D],
+      "the list it is given stays in its order",
+    );
     const { index, prev, next } = neighbours(pictures, B);
     assert.deepEqual([index, prev.out, next.out], [1, A, C]);
     assert.deepEqual(neighbours(pictures, "x.png"), { index: -1, prev: null, next: null });
@@ -845,6 +899,18 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     assert.equal(outs(pinnedList(list, list[0], "failed")).at(-1), "a.png:failed");
     // a picture in its group already: the list itself
     assert.equal(pinnedList(list, list[1], "look"), list);
+    // PNG updated keeps a picture a decision took out of it in its place by path
+    const byPath = [pic("a.png", "changed"), pic("c.png", "look"), pic("e.png", "changed")];
+    assert.deepEqual(outs(pinnedByPath(byPath, pic("d.png", "noise"))), [
+      "a.png:changed",
+      "c.png:look",
+      "d.png:noise",
+      "e.png:changed",
+    ]);
+    assert.equal(outs(pinnedByPath(byPath, pic("z.png", "noise"))).at(-1), "z.png:noise");
+    assert.equal(outs(pinnedByPath(byPath, pic("0.png", "noise")))[0], "0.png:noise");
+    assert.equal(pinnedByPath(byPath, byPath[1]), byPath);
+    assert.equal(hrefs.picture(A, "updated", "changed"), `/picture/${A}?filter=updated`);
     // a picture page's address: its filter, or with none, the group it was opened in
     assert.equal(hrefs.picture(A, "all", "look"), `/picture/${A}?group=look`);
     assert.equal(hrefs.picture(A, "look", "noise"), `/picture/${A}?filter=look`);
@@ -2380,6 +2446,26 @@ onStop(process.stdin, () => {
       const newer = { build: 1600, exe: "C:/tb1600/twinBASIC.exe" };
       assert.match(await retakeOn([newer, { build: 1501, exe: "C:/tb1501/twinBASIC.exe" }]), /"ide":1501/);
       assert.match(await retakeOn([newer]), /disabled title="the IDE run 1 used, BETA 1501, is no longer found"/);
+      // a run that went through Drover is retaken through it, and one that did not is not, whatever
+      // the tool was started with; where the Lanes clone is not there, nothing is said of it
+      const sessionFile = sessionPaths(root).file;
+      const through = async (drover, argsMore) => {
+        const before = fs.readFileSync(sessionFile, "utf8");
+        const data = JSON.parse(before);
+        data.runs[0].args.push(...argsMore);
+        fs.writeFileSync(sessionFile, JSON.stringify(data));
+        const probe = make({ ides: [{ build: 1501, exe: "C:/tb1501/twinBASIC.exe" }], drover });
+        try {
+          const page = await (await fetch(`http://127.0.0.1:${await probe.listen(0)}${hrefs.runs}`)).text();
+          return /<button[^>]*>Retake what failed \(1\)<\/button>/.exec(page)[0].replace(/&quot;/g, '"');
+        } finally {
+          await probe.close();
+          fs.writeFileSync(sessionFile, before);
+        }
+      };
+      assert.match(await through({ available: true, checked: false }, ["--drover"]), /"drover":true.*through Drover:/s);
+      assert.match(await through({ available: true, checked: true }, []), /"drover":false/);
+      assert.doesNotMatch(await through({ available: false, checked: false }, ["--drover"]), /drover/i);
       app2 = make();
       await app2.listen(port2);
 
@@ -2558,6 +2644,114 @@ onStop(process.stdin, () => {
     }
   });
 
+  test("a retake that says nothing of Drover goes as the box stands: as the newest retake went, or by --drover", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-review-through-"));
+    const docs = path.join(root, "docs");
+    fs.mkdirSync(docs);
+    const script = path.join(root, "tool.mjs");
+    fs.writeFileSync(script, "process.exit(0);\n");
+    const revision = stubRevision("a", {});
+    const make = (drover) =>
+      createReviewServer({
+        session: openSession(root, () => ({ hash: revision.hash, short: revision.short, build: 1500 })),
+        revision,
+        manifest: () => openManifest(path.join(root, "manifest.json")),
+        docsRoot: docs,
+        command: { script },
+        drover,
+      });
+    const opened = async (drover, act) => {
+      const app = make(drover);
+      try {
+        const base = `http://127.0.0.1:${await app.listen(0)}`;
+        const ticked = async () =>
+          /name="drover"( checked)?/.exec(await (await fetch(base + hrefs.runs)).text())?.[1] !== undefined;
+        // starts a retake, and says whether its command line has --drover
+        const retake = async (more = {}) => {
+          const res = await fetch(base + hrefs.startRun, {
+            method: "POST",
+            headers: { origin: base, "content-type": "application/json" },
+            body: JSON.stringify({ kind: "retake", pictures: [A], ...more }),
+          });
+          assert.equal(res.status, 200);
+          await until("the run's end", () => !app.live().length);
+          const { runs } = JSON.parse(await (await fetch(`${base}/api/state`)).text());
+          return runs.at(-1).args.includes("--drover");
+        };
+        await act({ ticked, retake });
+      } finally {
+        await app.close();
+      }
+    };
+    try {
+      await opened({ available: true, checked: false }, async ({ ticked, retake }) => {
+        assert.deepEqual([await ticked(), await retake()], [false, false]);
+        assert.deepEqual([await retake({ drover: true }), await ticked(), await retake()], [true, true, true]);
+      });
+      // the choice outlives the tool, and the form's unticked box undoes it
+      await opened({ available: true, checked: false }, async ({ ticked, retake }) => {
+        assert.deepEqual([await ticked(), await retake({ drover: false })], [true, false]);
+        assert.deepEqual([await ticked(), await retake()], [false, false]);
+      });
+      await opened({ available: true, checked: true }, async ({ ticked, retake }) => {
+        assert.deepEqual([await ticked(), await retake()], [true, true]);
+      });
+      // with no Lanes clone there is no box, and no run goes through it
+      await opened({ available: false, checked: false }, async ({ ticked, retake }) => {
+        assert.deepEqual([await ticked(), await retake()], [false, false]);
+      });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("leaves a failed picture the table no longer names out of the overview and of Retake what failed", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-review-gone-"));
+    const docs = path.join(root, "docs");
+    fs.mkdirSync(docs);
+    const GONE = "IDE/Images/Gone.png";
+    const GONE_LIGHT = "IDE/Images/Gone.light.png";
+    const revision = stubRevision("a", {});
+    const session = openSession(root, () => ({ hash: revision.hash, short: revision.short, build: 1500 }));
+    session.addRun({ tool: "shoot_docs", args: ["--svg"] });
+    const { dir, events } = runPaths(root, 1);
+    fs.mkdirSync(dir, { recursive: true });
+    appendEvent(events, { type: "run", svg: true, jobs: [{ name: "j", pictures: [A, GONE, GONE_LIGHT] }] });
+    for (const out of [A, GONE, GONE_LIGHT]) appendEvent(events, { type: "failed", job: "j", out, error: "boom" });
+    appendEvent(events, { type: "summary", counts: {} });
+    session.endRun(1, { exit: 1, stopped: false });
+    const app = createReviewServer({
+      session,
+      revision,
+      manifest: () => openManifest(path.join(root, "manifest.json")),
+      docsRoot: docs,
+      shots: async () => [{ out: A, setup: "s", once: false, window: false }],
+    });
+    try {
+      const at = `http://127.0.0.1:${await app.listen(0)}`;
+      // before the table is read nothing is gone
+      assert.deepEqual(
+        app.model().pictures.map((p) => p.out),
+        [A, GONE_LIGHT, GONE],
+      );
+      await fetch(at + hrefs.all);
+      assert.deepEqual(
+        app.model().pictures.map((p) => [p.out, p.group]),
+        [[A, "failed"]],
+      );
+      assert.doesNotMatch(await (await fetch(`${at}/`)).text(), /Gone/);
+      const retake =
+        /<button type="button" data-url="\/api\/runs" data-act="([^"]*)"[^>]*>Retake what failed \(1\)<\/button>/.exec(
+          await (await fetch(at + hrefs.runs)).text(),
+        );
+      assert.ok(retake, "run 1 offers a retake of A alone");
+      assert.deepEqual(JSON.parse(retake[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&")).pictures, [A]);
+    } finally {
+      await app.close();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("applies a verdict as it arrives, takes a review's decisions and allowances, lists what changed outside its runs, and moves to HEAD", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-review-act-"));
     const docs = path.join(root, "docs");
@@ -2642,6 +2836,27 @@ onStop(process.stdin, () => {
       );
       assert.equal(openManifest(manifestFile).entry(A).png, undefined);
 
+      // the queue of PNGs updated: A alone, its filter beside Needs a look, its own Resume, one
+      // group on the overview, and its place kept in the session apart from Needs a look's
+      assert.equal(pic(A).png.state, "updated");
+      const updatedView = (await get("/?filter=updated")).text;
+      assert.match(
+        updatedView,
+        /<a href="\/\?filter=look">Needs a look \(\d+\)<\/a><a href="\/\?filter=updated" aria-current="page">PNG updated \(1\)<\/a>/,
+      );
+      assert.match(updatedView, /<div class="cards" data-group="updated">\n<article class="card" id="[^"]+">/);
+      assert.match(
+        updatedView,
+        new RegExp(`href="/picture/${A}\\?filter=updated">Resume at 1 of 1</a> in PNG updated`),
+      );
+      assert.doesNotMatch(updatedView, /data-group="changed"/);
+      const lookPlace = app.session().data.place;
+      assert.match(
+        (await get(`/picture/${A}?filter=updated`)).text,
+        /<span class="where">1 of 1 · PNG updated<\/span>/,
+      );
+      assert.deepEqual([app.session().data.updatedPlace, app.session().data.place], [A, lookPlace]);
+
       // keep the old picture: HEAD's goes back, its SVG with it (HEAD has none)
       assert.deepEqual(await post(hrefs.act(A), { action: "png", keep: "old" }), [200, { ok: true }]);
       assert.ok(docsA().equals(head));
@@ -2656,6 +2871,10 @@ onStop(process.stdin, () => {
       assert.match(await where("?filter=look"), / · Needs a look$/);
       assert.match(await where("?group=look"), / · Needs a look$/);
       assert.match(await where("?group=changed"), / · Changed, most changed first$/);
+      // out of PNG updated, which counts none now, and still in its place there
+      assert.match(await where("?filter=updated"), /^1 of 1 · PNG updated$/);
+      assert.match((await get("/")).text, /PNG updated \(0\)/);
+      assert.doesNotMatch((await get("/")).text, /in PNG updated/);
       // a group that is no group is the picture's own
       assert.equal(await where("?group=nonsense"), await where(""));
       // its neighbours' links keep the group each is in
@@ -3404,5 +3623,338 @@ describe("the review folder every checkout shares, and the ledger that guards st
     assert.deepEqual(await recordPictures(review, { repo, paths: [A[1]], message: "A's SVG removed" }), [[A[1], null]]);
     assert.deepEqual(unrecordedPictures({ repo, from: "HEAD~1", to: "HEAD", recorded: readLedger(review) }), []);
     assert.equal(fs.readFileSync(ledgerFile(review), "utf8").trim().split("\n").length, 3);
+
+    // a commit of more pictures than a command line can name (on Windows, 32767 characters)
+    const many = Array.from({ length: 400 }, (_, k) => `docs/IDE/Images/${"Long-Name-".repeat(8)}${k}.png`);
+    for (const [k, f] of many.entries()) fs.writeFileSync(path.join(repo, f), `png ${k}`);
+    assert.ok(many.join(" ").length > 32767);
+    const big = await recordPictures(review, { repo, paths: many, message: "many" });
+    assert.deepEqual(
+      big.map(([f, blob]) => [f, blob === runGit(["hash-object", f], repo).stdout.trim()]),
+      many.map((f) => [f, true]),
+    );
+  });
+});
+
+describe("what a killed run of shoot_docs leaves, put back by the next (shot-journal.mjs)", () => {
+  // A registry of the test's own: key path to snap, as snapshotKeys gives it.
+  const fakeOps = (keys = {}, folders = new Set()) => ({
+    keys,
+    folders,
+    snapshotKeys: (paths) => paths.map((p) => ({ path: p, snap: keys[p] ?? null })),
+    restoreKeys: (snapshot) => {
+      for (const e of snapshot) keys[e.path] = e.snap;
+    },
+    exists: (p) => folders.has(p),
+    remove: (p) => folders.delete(p),
+    removable: (p) => p.startsWith("T:\\tool"),
+  });
+  const KEY = "Software\\VB and VBA Program Settings\\tbDocsHelp";
+  const USERS = { values: [{ name: "Theme", kind: "String", data: "mine" }], keys: [] };
+  const RUNS = { values: [{ name: "Theme", kind: "String", data: "the run's" }], keys: [] };
+  const LATER = { values: [{ name: "Theme", kind: "String", data: "written since" }], keys: [] };
+  const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "shot-journal-test-"));
+  const dead = () => false;
+
+  test("a journal holds the entries the run has not put back, and goes when it holds none", () => {
+    const dir = scratch();
+    const j = openJournal({ dir, pid: 7 });
+    const a = j.note({ kind: "remove", path: "T:\\tool\\x" });
+    const b = j.note({ kind: "settings", snapshot: [{ path: KEY, snap: USERS }] });
+    j.update(b, { left: [{ path: KEY, snap: RUNS }] });
+    const saved = JSON.parse(fs.readFileSync(j.file, "utf8"));
+    assert.deepEqual(
+      saved.entries.map((e) => [e.id, e.kind, !!e.left]),
+      [
+        [a, "remove", false],
+        [b, "settings", true],
+      ],
+    );
+    j.done(a);
+    j.close();
+    assert.ok(fs.existsSync(j.file), "a journal with an entry left stays");
+    j.done(b);
+    j.close();
+    assert.ok(!fs.existsSync(j.file), "and goes when it holds none");
+  });
+
+  test("a dead run's settings go back when the key holds nothing, or what the run left there", () => {
+    for (const [now, left, expect] of [
+      [null, null, USERS],
+      [{ values: [], keys: [] }, null, USERS],
+      [RUNS, RUNS, USERS],
+      [LATER, RUNS, LATER],
+      [RUNS, null, RUNS],
+    ]) {
+      const dir = scratch();
+      const j = openJournal({ dir, pid: 11 });
+      const id = j.note({ kind: "settings", snapshot: [{ path: KEY, snap: USERS }] });
+      if (left) j.update(id, { left: [{ path: KEY, snap: left }] });
+      const ops = fakeOps({ [KEY]: now });
+      const r = recoverDead({ dir, self: 12, isAlive: dead, ops });
+      assert.deepEqual(ops.keys[KEY], expect, JSON.stringify({ now, left }));
+      assert.equal(r.recovered.length, 1);
+      assert.ok(!fs.existsSync(j.file), "the journal goes once its entries are dealt with");
+    }
+  });
+
+  test("the same content in another order is the same", () => {
+    const a = { values: [{ name: "a" }, { name: "b" }], keys: [{ name: "k", snap: null }] };
+    const b = { values: [{ name: "b" }, { name: "a" }], keys: [] };
+    assert.ok(sameSnap(a, b));
+    assert.ok(sameSnap(null, { values: [], keys: [] }));
+    assert.ok(!sameSnap(USERS, RUNS));
+  });
+
+  test("a dead run's folders go, only those a run may remove, and a refused one is kept for later", () => {
+    const dir = scratch();
+    const j = openJournal({ dir, pid: 21 });
+    j.note({ kind: "remove", path: "T:\\tool\\made" });
+    j.note({ kind: "remove", path: "T:\\tool\\gone" });
+    j.note({ kind: "remove", path: "C:\\Users\\someone\\Documents" });
+    const ops = fakeOps({}, new Set(["T:\\tool\\made", "C:\\Users\\someone\\Documents"]));
+    const r = recoverDead({ dir, self: 22, isAlive: dead, ops });
+    assert.ok(!ops.folders.has("T:\\tool\\made"));
+    assert.ok(ops.folders.has("C:\\Users\\someone\\Documents"), "a folder outside the tool's is never removed");
+    assert.equal(r.failed.length, 1);
+    assert.match(r.failed[0], /refusing to remove/);
+    const kept = JSON.parse(fs.readFileSync(j.file, "utf8"));
+    assert.deepEqual(
+      kept.entries.map((e) => e.path),
+      ["C:\\Users\\someone\\Documents"],
+      "the refused entry is kept",
+    );
+  });
+
+  test("nothing is put back while another run is alive, and a run's own journal is never touched", () => {
+    const dir = scratch();
+    openJournal({ dir, pid: 31 }).note({ kind: "remove", path: "T:\\tool\\a" });
+    openJournal({ dir, pid: 32 }).note({ kind: "remove", path: "T:\\tool\\b" });
+    const ops = fakeOps({}, new Set(["T:\\tool\\a", "T:\\tool\\b"]));
+    const r = recoverDead({ dir, self: 33, isAlive: (pid) => pid === 32, ops });
+    assert.deepEqual(r.waiting, [32]);
+    assert.equal(ops.folders.size, 2, "nothing removed");
+    const own = recoverDead({ dir, self: 32, isAlive: (pid) => pid === 32, ops });
+    assert.deepEqual(own.waiting, []);
+    assert.ok(!ops.folders.has("T:\\tool\\a"), "the dead run's is put back");
+    assert.ok(ops.folders.has("T:\\tool\\b"), "the run's own is not");
+  });
+
+  test("a dead run may remove a checkout's tool folder or a folder in a temp folder, and nothing else", () => {
+    const temp = path.join(os.tmpdir(), "shot-journal-temp");
+    const checkout = path.join(os.tmpdir(), "elsewhere", "wt");
+    const tool = path.join(checkout, ".claude", "tbshots");
+    for (const [p, ok] of [
+      [tool, true],
+      [path.join(tool, "AppData", "Roaming"), true],
+      [`${tool}2`, false],
+      [path.join(checkout, ".claude"), false],
+      [path.join(temp, "tbshots", "MyCOMAddin"), true],
+      [temp, false],
+      [path.dirname(temp), false],
+      [path.join(path.parse(temp).root, "Users"), false],
+    ])
+      assert.equal(removable(p, [temp]), ok, p);
+  });
+
+  // A .reg export's blocks, as sampleRegistry() gives them for one view.
+  const C = "HKEY_CURRENT_USER\\Software\\Classes\\";
+  const reg = (...blocks) => blocks.join("\r\n\r\n");
+  const block = (key, ...lines) => [`[${C}${key}]`, ...lines].join("\r\n");
+  const TEMP_DLL = '@="C:\\\\Users\\\\u\\\\AppData\\\\Local\\\\Temp\\\\tbbuild\\\\3\\\\out\\\\Sample5_win64.dll"';
+  const CLSID = "{EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01}";
+  const LIB = "{11111111-2222-3333-4444-555555555555}";
+  const FOLDERS = ["C:\\Users\\u\\AppData\\Local\\Temp"];
+
+  test("a dead run's registration: the keys it added that name its folders, and what they lead to", () => {
+    const other = block("SomeApp.Thing\\CLSID", '@="{99999999-9999-9999-9999-999999999999}"');
+    const kept = block("MyCOMAddin.MyCOMAddin", '@="was here"');
+    const before = { 64: reg(other, kept), 32: "" };
+    const now = {
+      64: reg(
+        other,
+        block("MyCOMAddin.MyCOMAddin", '@="was here"', '"Added"="by the run"'),
+        block("MyCOMAddin.MyCOMAddin\\CLSID", `@="${CLSID}"`),
+        block(`CLSID\\${CLSID}`, '@="MyCOMAddin"'),
+        block(`CLSID\\${CLSID}\\InprocServer32`, TEMP_DLL),
+        block(`CLSID\\${CLSID}\\TypeLib`, `@="${LIB}"`),
+        block(`TypeLib\\${LIB}`),
+        block(`TypeLib\\${LIB}\\1.0\\0\\win64`, TEMP_DLL),
+        block(`Interface\\{22222222-2222-2222-2222-222222222222}\\TypeLib`, `@="${LIB}"`),
+        // another program's registration, made since, naming a folder that is not the run's
+        block("CLSID\\{33333333-3333-3333-3333-333333333333}\\InprocServer32", '@="C:\\\\Program Files\\\\X\\\\x.dll"'),
+      ),
+      32: "",
+    };
+    const plan = registrationPlan(before, now, FOLDERS);
+    assert.deepEqual(plan["64"].remove.toSorted(), [
+      `HKCU\\Software\\Classes\\CLSID\\${CLSID}`,
+      "HKCU\\Software\\Classes\\Interface\\{22222222-2222-2222-2222-222222222222}",
+      "HKCU\\Software\\Classes\\MyCOMAddin.MyCOMAddin\\CLSID",
+      `HKCU\\Software\\Classes\\TypeLib\\${LIB}`,
+    ]);
+    assert.equal(
+      plan["64"].restore,
+      `${kept}\r\n"Added"=-`,
+      "a key that was there before gets its own block back, and loses the value the run added",
+    );
+    assert.deepEqual(plan["32"], { remove: [], restore: "" });
+  });
+
+  test("a registration that names no folder of the run's is not the run's", () => {
+    const now = { 64: reg(block(`CLSID\\${CLSID}\\InprocServer32`, TEMP_DLL)), 32: "" };
+    const plan = registrationPlan({ 64: "", 32: "" }, now, ["C:\\Users\\u\\AppData\\Local\\Tem"]);
+    assert.deepEqual(plan["64"].remove, [], "a folder is matched whole, not as the start of a name");
+    assert.equal(
+      registrationRoot(`${C}WOW6432Node\\CLSID\\${CLSID}\\InprocServer32`),
+      `${C}WOW6432Node\\CLSID\\${CLSID}`,
+    );
+    assert.equal(registrationRoot(`${C}MyCOMAddin.MyCOMAddin\\CLSID`), `${C}MyCOMAddin.MyCOMAddin`);
+    assert.equal(registrationRoot("HKEY_CURRENT_USER\\Software\\Microsoft\\Office"), null);
+  });
+
+  test("an Office entry waits while another run of the harness is alive, and is kept for later", () => {
+    const dir = scratch();
+    const j = openJournal({ dir, pid: 51 });
+    j.note({ kind: "key", key: "HKCU\\Software\\Microsoft\\VBA", what: "the VBA editor's settings" }, "before");
+    j.note({ kind: "traces", pattern: regexOf(/MyCOMAddin/i), roots: null, before: ["kept"] });
+    const calls = [];
+    const ops = {
+      ...fakeOps(),
+      othersAlive: () => [77],
+      restoreKey: (key, before) => calls.push(["key", key, before]),
+      removeNewTraces: (pattern, before) => {
+        calls.push(["traces", pattern.source, [...before]]);
+        return [];
+      },
+    };
+    const waiting = recoverDead({ dir, self: 52, isAlive: dead, ops });
+    assert.equal(calls.length, 0);
+    assert.equal(waiting.failed.length, 2);
+    assert.match(waiting.failed[0], /process 77/);
+    assert.ok(fs.existsSync(j.file), "the journal is kept");
+    const done = recoverDead({ dir, self: 52, isAlive: dead, ops: { ...ops, othersAlive: () => [] } });
+    assert.deepEqual(calls, [
+      ["traces", "MyCOMAddin", ["kept"]],
+      ["key", "HKCU\\Software\\Microsoft\\VBA", "before"],
+    ]);
+    assert.equal(done.failed.length, 0);
+    assert.deepEqual(fs.readdirSync(dir), [], "the journal and its side file go");
+  });
+
+  test("entries are put back last first", () => {
+    const dir = scratch();
+    const j = openJournal({ dir, pid: 41 });
+    j.note({ kind: "remove", path: "T:\\tool\\first" });
+    j.note({ kind: "remove", path: "T:\\tool\\second" });
+    const order = [];
+    const ops = { ...fakeOps({}, new Set(["T:\\tool\\first", "T:\\tool\\second"])), remove: (p) => order.push(p) };
+    recoverDead({ dir, self: 42, isAlive: dead, ops });
+    assert.deepEqual(order, ["T:\\tool\\second", "T:\\tool\\first"]);
+  });
+});
+
+describe("a retake through Drover, as its stand-in relays it (shot-drover.mjs)", () => {
+  // Drover as the stand-in sees it: its --echo json on stdout, its stdin for stop lines.
+  function fakeDrover() {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new PassThrough();
+    const said = [];
+    child.stdin.on("data", (d) => said.push(...String(d).split("\n").filter(Boolean)));
+    child.said = said;
+    child.echo = (o) => child.stdout.write(`${JSON.stringify(o)}\n`);
+    child.end = (code) => {
+      child.echo({ t: "end", code, result: "result.json" });
+      child.stdout.end();
+      child.stderr.end();
+      setImmediate(() => child.emit("close", code));
+    };
+    return child;
+  }
+  const event = (value) => `@@shot-event ${JSON.stringify(value)}`;
+  const RUN = {
+    type: "run",
+    jobs: [
+      { name: "help", setup: "help", pictures: ["IDE/A.png", "IDE/A.light.png"] },
+      { name: "sample", setup: "sample", pictures: ["IDE/B.png"] },
+    ],
+  };
+  const SUMMARY = { type: "summary", stopped: false, exit: 0 };
+
+  test("the inner process's lines come out as they were printed, its records among them", async () => {
+    const child = fakeDrover();
+    const lines = [];
+    const done = relayDrover(child, { print: (l) => lines.push(l), printErr: () => {}, stdin: null });
+    child.echo({ t: "say", text: "drover: under Warden as J-1" });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    child.echo({ t: "start", unit: "shoot_docs/help", try: 1 });
+    child.echo({ t: "out", unit: "shoot_docs/help", text: "[help] starting (1 pictures)" });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    child.echo({ t: "out", process: "shoot_docs", text: event(SUMMARY) });
+    child.end(0);
+    assert.equal(await done, 0);
+    assert.deepEqual(lines, [
+      "drover: under Warden as J-1",
+      event(RUN),
+      "[help] starting (1 pictures)",
+      event(SUMMARY),
+    ]);
+  });
+
+  test("a stop goes to Drover, and the pictures of the jobs it left unstarted are reported skipped", async () => {
+    const child = fakeDrover();
+    const stdin = new PassThrough();
+    const lines = [];
+    const done = relayDrover(child, { print: (l) => lines.push(l), printErr: () => {}, stdin });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    child.echo({ t: "start", unit: "shoot_docs/help", try: 1 });
+    stdin.write("stop\n");
+    await new Promise(setImmediate);
+    assert.deepEqual(child.said, ["stop"], "the stop reached Drover");
+    for (const out of ["IDE/A.png", "IDE/A.light.png"])
+      child.echo({ t: "out", unit: "shoot_docs/help", text: event({ type: "picture", job: "help", out }) });
+    child.echo({ t: "out", process: "shoot_docs", text: event(SUMMARY) });
+    child.end(5);
+    assert.equal(await done, 0, "a run stopped exits as for the pictures it took");
+    assert.deepEqual(lines.slice(3), [
+      event({ type: "skipped", job: "sample", out: "IDE/B.png" }),
+      event({ ...SUMMARY, stopped: true }),
+    ]);
+  });
+
+  test("a run ended at once: every picture with no verdict skipped, and a summary that says so", async () => {
+    const child = fakeDrover();
+    const stdin = new PassThrough();
+    const lines = [];
+    const done = relayDrover(child, { print: (l) => lines.push(l), printErr: () => {}, stdin });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    child.echo({ t: "start", unit: "shoot_docs/help", try: 1 });
+    child.echo({ t: "out", unit: "shoot_docs/help", text: event({ type: "picture", job: "help", out: "IDE/A.png" }) });
+    stdin.write("stop\nstop\n");
+    await new Promise(setImmediate);
+    assert.deepEqual(child.said, ["stop", "stop"]);
+    child.end(5);
+    assert.equal(await done, 1, "with no summary of its own, a stopped run has not taken its pictures");
+    assert.deepEqual(lines.slice(2), [
+      event({ type: "skipped", job: "help", out: "IDE/A.light.png" }),
+      event({ type: "skipped", job: "sample", out: "IDE/B.png" }),
+      event({
+        type: "summary",
+        stopped: true,
+        problems: ["the run was ended at once: its own summary was not received"],
+        exit: 1,
+      }),
+    ]);
+  });
+
+  test("the exit code: the inner process's, against Drover's", () => {
+    assert.equal(exitOf(0, 0), 0);
+    assert.equal(exitOf(0, 1), 1, "a picture failed");
+    assert.equal(exitOf(1, 0), 1, "a unit failed or was not run");
+    assert.equal(exitOf(5, null), 1, "stopped with no summary");
+    assert.equal(exitOf(3, 0), 2, "Warden lost");
+    assert.equal(exitOf(2, 3), 3, "the registry was not put back");
   });
 });

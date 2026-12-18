@@ -5,7 +5,7 @@ permalink: /tB/Packages/AppGlobalClassObject/
 has_toc: false
 exclude_from_docs:
   - InternalStuff
-indexed_from: beta-x-1055
+indexed_from: beta-x-1063
 ---
 
 # AppGlobalClassObject Package

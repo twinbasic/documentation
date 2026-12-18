@@ -28,7 +28,7 @@ Syntax: *object*.**LogMode**
 
 > [!NOTE]
 >
-> In the current twinBASIC release, **LogMode** only reflects **vbLogOff** and **vbLogAuto**. The other constants are defined for compatibility with VB6 but are not yet fully supported.
+> In the current twinBASIC release, **LogMode** only reflects **vbLogOff** and **vbLogAuto**. The other constants are defined for compatibility with VB6 but are not yet fully supported. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 ### Example
 

@@ -90,7 +90,7 @@ export function wantShow({ show = false, hide = false } = {}) {
  * An IDE showing a modal dialog ignores a normal close, and the launcher is
  * not the process that holds the compiler, so kill the tree and force it.
  * A tree kill misses a process started while it runs -- a compiler the IDE is
- * restarting after a crash, for one -- and the job tb-launch.ps1 puts the IDE
+ * restarting after a crash, for one -- and the job tb_windows.py puts the IDE
  * in is what ends those.
  */
 export function killTree(pid) {
@@ -381,12 +381,9 @@ async function startIde({ exe, project, s, own, port, show, keep, env, browserAr
     return hooked(child.pid, null);
   }
 
-  // lib/tb-launch.ps1 does the Win32 calls Node cannot -- CreateDesktop,
+  // lib/tb_windows.py does the Win32 calls Node cannot -- CreateDesktop,
   // CreateProcess with STARTUPINFO.lpDesktop, and a job object that ends every
-  // process the IDE starts once the launcher's handle to it closes. It is
-  // passed as -EncodedCommand rather than run as a file, so no execution
-  // policy is involved; its inputs arrive as environment variables, so there is
-  // no argument quoting to get wrong.
+  // process the IDE starts once the launcher's handle to it closes.
   //
   // How long the launcher lives is how long the IDE lives, and Node decides
   // that. Node puts the children it spawns into a kill-on-close job of its
@@ -400,8 +397,8 @@ async function startIde({ exe, project, s, own, port, show, keep, env, browserAr
   // starts does, and lives until somebody closes it. Both of the other ways
   // were measured and fail. With the job, a --keep IDE was gone before
   // anything could attach to it, because the launcher died with tbbuild and
-  // took the job with it. With the launcher detached from Node instead,
-  // PowerShell exited at once, without a pid and without a word on stderr.
+  // took the job with it. With the launcher detached from Node instead, PowerShell, which it
+  // was then, exited at once, without a pid and without a word on stderr.
   //
   // The slot goes with whichever lives as long as the IDE: the launcher, or a
   // kept IDE itself.
@@ -492,13 +489,9 @@ export function quoteArg(a) {
   return `"${a.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1")}"`;
 }
 
-// What powershell runs for launchOnDesktop: the script in TBBUILD_SCRIPT, taken
-// out of the environment first.
-const BOOTSTRAP = "$s = $env:TBBUILD_SCRIPT; Remove-Item Env:TBBUILD_SCRIPT; & ([scriptblock]::Create($s))";
-
 /**
  * Start a program on a private desktop, inside a kill-on-close job, through
- * lib/tb-launch.ps1. launchIde starts the IDE this way, and tbrun's --exe the
+ * lib/tb_windows.py. launchIde starts the IDE this way, and tbrun's --exe the
  * probe's exe, so that neither can show a window on the user's desktop.
  *
  * @param {object} o
@@ -545,61 +538,45 @@ export async function launchOnDesktop({ exe, desktop, tag, job = true, ...rest }
   return run;
 }
 
-// tb-launch.ps1 as PowerShell is given it. -EncodedCommand is UTF-16 in base64, 2.7 characters
-// to each of the script's, and a command line stops at 32,767: the script outgrew that at about
-// 12,000 characters (ENAMETOOLONG). So the script travels in an environment variable, which
-// stops at 32,767 characters of its own, and the command is a bootstrap that takes it out of
-// the environment, so that the program it launches does not inherit it, and runs it. Each line
-// that is only a comment is emptied, which keeps an error's line number: the comments are a
-// quarter of the file, and no line of its C# starts with `#`.
-function launchScript() {
-  const script = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "tb-launch.ps1"), "utf8").replace(
-    /^[ \t]*#.*$/gm,
-    "",
-  );
-  if (script.length > 30000) {
-    throw new Error(`tb-launch.ps1 is ${script.length} characters, and an environment variable stops at 32,767`);
-  }
-  return script;
+const WINDOWS_PY = path.join(path.dirname(fileURLToPath(import.meta.url)), "tb_windows.py");
+
+// The Python that runs it, $PYTHON or the one on the PATH, as the program itself: `python` can be a
+// stub that starts the real one and waits for it, which costs a start and puts a process between a
+// launcher and whoever ends it. Asked once.
+let python = null;
+function pythonExe() {
+  python ??= new Promise((resolve, reject) => {
+    const ask = "import sys; print(getattr(sys, '_base_executable', None) or sys.executable)";
+    const named = process.env.PYTHON || "python";
+    execFile(named, ["-I", "-X", "utf8", "-c", ask], { encoding: "utf8", windowsHide: true }, (e, out) => {
+      if (out?.trim()) return resolve(out.trim());
+      python = null;
+      reject(new Error(`Python 3 is needed, as python on the PATH or named by $PYTHON: ${e?.message.trim() ?? named}`));
+    });
+  });
+  return python;
 }
 
 async function startOnDesktop({ exe, arg = "", args, desktop, job, env, cwd, stdout, stderr, dialogs }) {
-  const script = launchScript();
-  const ps = spawn(
-    "powershell",
-    ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(BOOTSTRAP, "utf16le").toString("base64")],
-    {
-      stdio: ["ignore", "pipe", "pipe"],
-      windowsHide: true,
-      // An option left out removes the variable, so that one in the caller's
-      // environment cannot switch it on.
-      env: {
-        ...env,
-        TBBUILD_SCRIPT: script,
-        TBBUILD_EXE: exe,
-        TBBUILD_ARG: arg,
-        TBBUILD_ARGS: args?.length ? args.map(quoteArg).join(" ") : undefined,
-        TBBUILD_DESKTOP: desktop,
-        TBBUILD_JOB: job ? "1" : "0",
-        TBBUILD_CWD: cwd || undefined,
-        TBBUILD_STDOUT: stdout || undefined,
-        TBBUILD_STDERR: stderr || undefined,
-        TBBUILD_DIALOGS: dialogs || undefined,
-      },
-    },
-  );
+  const spec = { exe, arg, args: args?.length ? args.map(quoteArg).join(" ") : "", desktop, job: !!job };
+  Object.assign(spec, { cwd: cwd || null, stdout: stdout || null, stderr: stderr || null, dialogs: dialogs || null });
+  const launcher = spawn(await pythonExe(), ["-I", "-S", WINDOWS_PY, "launch", JSON.stringify(spec)], {
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+    env,
+  });
   let err = "",
     out = "";
-  ps.stderr.on("data", (d) => {
+  launcher.stderr.on("data", (d) => {
     err += d;
   });
-  ps.stdout.on("data", (d) => {
+  launcher.stdout.on("data", (d) => {
     out += d;
   });
   // "close" rather than "exit": the exit line can still be in the pipe at "exit".
-  const ended = new Promise((res) => ps.on("close", res));
+  const ended = new Promise((res) => launcher.on("close", res));
   const pid = await new Promise((res) => {
-    ps.stdout.on("data", () => {
+    launcher.stdout.on("data", () => {
       const m = /^\s*(\d+)\s*$/m.exec(out);
       if (m) res(Number(m[1]));
     });
@@ -620,50 +597,84 @@ async function startOnDesktop({ exe, arg = "", args, desktop, job, env, cwd, std
     return { code: m ? Number(m[1]) : null, dialogs: found };
   });
   const exited = finished.then((f) => f.code);
-  return { pid, launcher: ps, desktop, exited, finished };
+  return { pid, launcher, desktop, exited, finished };
 }
 
-// Runs tb-launch.ps1 in its window mode (TBBUILD_WINDOWS) on a private desktop and returns
-// the one line of JSON it prints; throws with its error.
-function onDesktopWindows(desktop, vars) {
-  const script = launchScript();
-  return new Promise((resolve, reject) => {
-    const ps = spawn(
-      "powershell",
-      ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(BOOTSTRAP, "utf16le").toString("base64")],
-      {
-        stdio: ["ignore", "pipe", "pipe"],
-        windowsHide: true,
-        env: { ...process.env, TBBUILD_SCRIPT: script, TBBUILD_DESKTOP: desktop, ...vars },
-      },
-    );
-    let out = "",
-      err = "";
-    ps.stdout.on("data", (d) => {
-      out += d;
-    });
-    ps.stderr.on("data", (d) => {
-      err += d;
-    });
-    ps.on("error", reject);
-    ps.on("close", (code) => {
-      if (code) {
-        reject(new Error(`the windows of desktop ${desktop}: ${err.trim() || `exit ${code}`}`));
-        return;
-      }
-      try {
-        resolve(JSON.parse(out.trim()));
-      } catch {
-        reject(new Error(`the windows of desktop ${desktop}: no JSON in ${JSON.stringify(out.slice(0, 200))}`));
-      }
-    });
+// scripts/lib/tb_windows.py, which answers requests about the windows of private desktops: one for
+// this process, started at the first request, since a start takes 0.2 s and a request a few
+// milliseconds. It ends when this process does, whose end of its standard input closes then, and
+// it keeps this process alive only while a request waits. One that ends early fails what waits,
+// and the next request starts another.
+let windowServer = null;
+
+function startWindowServer(exe) {
+  const helper = spawn(exe, ["-I", "-S", WINDOWS_PY], {
+    stdio: ["pipe", "pipe", "pipe"],
+    windowsHide: true,
   });
+  const server = { waiting: new Map(), serial: 0, request: null };
+  const parts = [helper, helper.stdin, helper.stdout, helper.stderr];
+  const hold = () => {
+    for (const p of parts) server.waiting.size ? p.ref() : p.unref();
+  };
+  let out = "",
+    err = "";
+  const ended = (why) => {
+    if (windowServer === server) windowServer = null;
+    for (const { reject } of server.waiting.values()) reject(new Error(why));
+    server.waiting.clear();
+  };
+  helper.stdout.setEncoding("utf8");
+  helper.stdout.on("data", (d) => {
+    out += d;
+    for (let at = out.indexOf("\n"); at >= 0; at = out.indexOf("\n")) {
+      const [id, how, ...rest] = out.slice(0, at).split("\t");
+      out = out.slice(at + 1);
+      const asked = server.waiting.get(Number(id));
+      if (!asked) continue;
+      server.waiting.delete(Number(id));
+      try {
+        const answer = JSON.parse(rest.join("\t"));
+        if (how === "ok") asked.resolve(answer);
+        else asked.reject(new Error(answer));
+      } catch (e) {
+        asked.reject(new Error(`no JSON in the answer: ${e.message}`));
+      }
+    }
+    hold();
+  });
+  helper.stderr.on("data", (d) => {
+    err += d;
+  });
+  // a write to a server that has ended: "close" says why
+  helper.stdin.on("error", () => {});
+  helper.on("error", (e) => ended(e.message));
+  helper.on("close", (code) => ended(err.trim() || `the window helper ended with exit code ${code}`));
+  server.request = (fields) =>
+    new Promise((resolve, reject) => {
+      const id = ++server.serial;
+      server.waiting.set(id, { resolve, reject });
+      hold();
+      helper.stdin.write(`${[id, ...fields].join("\t")}\n`);
+    });
+  return server;
+}
+
+// One request about the windows of `desktop`: the answer's JSON, or its error thrown.
+async function onDesktopWindows(desktop, ...fields) {
+  const exe = await pythonExe();
+  windowServer ??= startWindowServer(exe);
+  try {
+    return await windowServer.request([desktop, ...fields]);
+  } catch (e) {
+    throw new Error(`the windows of desktop ${desktop}: ${e.message}`);
+  }
 }
 
 /**
  * The windows on a private desktop that launchOnDesktop or launchIde started a program on (the
  * `desktop` each returns) while the program runs: every top-level window, and with `children`
- * the child windows of each visible one, as tb-launch.ps1 describes them. A desktop is leased
+ * the child windows of each visible one, as tb_windows.py describes them. A desktop is leased
  * to one run at a time, so every window on it is the program's or a process it started.
  *
  * @param {string} desktop
@@ -673,7 +684,7 @@ function onDesktopWindows(desktop, vars) {
  *   `rect` is [left, top, right, bottom] in physical pixels; `depth` 1 for a child
  */
 export function desktopWindows(desktop, { children = false } = {}) {
-  return onDesktopWindows(desktop, { TBBUILD_WINDOWS: "list", TBBUILD_CHILDREN: children ? "1" : "0" });
+  return onDesktopWindows(desktop, "list", children ? 1 : 0);
 }
 
 /**
@@ -702,13 +713,8 @@ export function desktopWindows(desktop, { children = false } = {}) {
  * @param {number} [o.flags]  PrintWindow's flags (default 2)
  * @returns {Promise<{width: number, height: number, dpi: number, frame: number[], client: number[], layered: number[] | null, active: boolean, texts: string[]}>}
  */
-export function captureWindow(desktop, hwnd, file, { flags = 2 } = {}) {
-  return onDesktopWindows(desktop, {
-    TBBUILD_WINDOWS: "capture",
-    TBBUILD_HWND: String(hwnd),
-    TBBUILD_FLAGS: String(flags),
-    TBBUILD_FILE: path.resolve(file),
-  });
+export function captureWindow(desktop, hwnd, file, { flags = 2, active = false } = {}) {
+  return onDesktopWindows(desktop, "capture", hwnd, flags, active ? 1 : 0, path.resolve(file));
 }
 
 /**
@@ -725,13 +731,7 @@ export function captureWindow(desktop, hwnd, file, { flags = 2 } = {}) {
  * @returns {Promise<{posted: true}>}
  */
 export function postWindowMessage(desktop, hwnd, msg, wParam = 0, lParam = 0) {
-  return onDesktopWindows(desktop, {
-    TBBUILD_WINDOWS: "post",
-    TBBUILD_HWND: String(hwnd),
-    TBBUILD_MSG: String(msg),
-    TBBUILD_WPARAM: String(wParam),
-    TBBUILD_LPARAM: String(lParam),
-  });
+  return onDesktopWindows(desktop, "post", hwnd, msg, wParam, lParam);
 }
 
 /**
@@ -745,7 +745,7 @@ export function postWindowMessage(desktop, hwnd, msg, wParam = 0, lParam = 0) {
  * @returns {Promise<{active: boolean}>}  whether its caption is then drawn active
  */
 export function activateWindow(desktop, hwnd) {
-  return onDesktopWindows(desktop, { TBBUILD_WINDOWS: "activate", TBBUILD_HWND: String(hwnd) });
+  return onDesktopWindows(desktop, "activate", hwnd);
 }
 
 /**

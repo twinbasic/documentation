@@ -928,7 +928,7 @@ const pickedBar = (more) =>
  * exit, done, listed}], oldest first (the server's runRow); `baseline` the session's ({hash, short, build, moved}); `headNow` HEAD's short
  * hash when it is no longer the baseline, else null, and `canMove` whether the session can be
  * moved to it; `newestIde` the newest install's build, or null; `resume` {index, total, out}
- * for the queue's place, or null; `exists(path)` whether a file is under docs/; `entry(out)` a
+ * for the queue's place, or null, and `resumeUpdated` the same for the queue of PNGs updated; `exists(path)` whether a file is under docs/; `entry(out)` a
  * picture's entry in the manifest, or null; `archived` the commit that closed the session
  * ({short, message}) when it is an archived one, else null; `committing` the commit under way
  * ({message, at}), or null.
@@ -943,6 +943,7 @@ export function overviewHtml({
   canMove = false,
   newestIde,
   resume,
+  resumeUpdated = null,
   exists,
   entry = () => null,
   archived = null,
@@ -953,9 +954,15 @@ export function overviewHtml({
     ([key, label]) =>
       `<a href="${hrefs.overview(key)}"${key === filter ? ' aria-current="page"' : ""}>${esc(label)} (${counts[key] ?? 0})</a>`,
   ).join("");
-  const resumeLink = resume
-    ? `<p><a href="${hrefs.picture(resume.out, "look")}">Resume at ${resume.index + 1} of ${resume.total}</a> in Needs a look</p>`
-    : "";
+  const resumeLink = `${
+    resume
+      ? `<p><a href="${hrefs.picture(resume.out, "look")}">Resume at ${resume.index + 1} of ${resume.total}</a> in Needs a look</p>`
+      : ""
+  }${
+    resumeUpdated
+      ? `<p><a href="${hrefs.picture(resumeUpdated.out, "updated")}">Resume at ${resumeUpdated.index + 1} of ${resumeUpdated.total}</a> in PNG updated</p>`
+      : ""
+  }`;
   const notices = [];
   if (archived) notices.push(archivedNotice(archived));
   if (committing) notices.push(`${committingNotice(committing)} <a href="${hrefs.commitPage}">The commit page</a>.`);
@@ -1737,9 +1744,10 @@ function removeButton(r, busy) {
 }
 
 // Retake what failed, for a retake that has ended with pictures it failed on: a new retake of
-// exactly those, with the run's --svg and IDE. They have no verdict of the failed run, so the
-// new run's are their only ones. For a replay that has ended with pictures it failed on or
-// could not draw again from their bundles: a retake of those, with their SVGs.
+// exactly those, with the run's --svg and IDE, and through Drover if the run was. They have no
+// verdict of the failed run, so the new run's are their only ones. For a replay that has ended
+// with pictures it failed on or could not draw again from their bundles: a retake of those, with
+// their SVGs.
 function retakeFailedButton(r, busy) {
   const f = r.failedRetake;
   if (!f) return [];
@@ -1748,12 +1756,18 @@ function retakeFailedButton(r, busy) {
     actionButton(
       `Retake what failed (${n})`,
       hrefs.startRun,
-      { kind: "retake", pictures: f.pictures, svg: f.svg, ...(f.ide ? { ide: f.ide } : {}) },
+      {
+        kind: "retake",
+        pictures: f.pictures,
+        svg: f.svg,
+        ...(f.drover === undefined ? {} : { drover: f.drover }),
+        ...(f.ide ? { ide: f.ide } : {}),
+      },
       {
         disabled: f.missing ? `the IDE run ${r.n} used, ${f.missing}, is no longer found` : busyText(busy),
         title: `a new retake of the ${n === 1 ? "picture" : `${n} pictures`} run ${r.n} ${
           r.tool === "replay" ? "failed on or could not draw again" : "failed on"
-        }${f.ide ? `, on BETA ${f.ide}` : ""}:\n${f.pictures.join("\n")}`,
+        }${f.ide ? `, on BETA ${f.ide}` : ""}${f.drover ? ", through Drover" : ""}:\n${f.pictures.join("\n")}`,
       },
     ),
   ];
@@ -1790,8 +1804,10 @@ ${awaitHtml(r)}${progressHtml(r)}${note}${buttons.length ? actionsHtml(buttons) 
  * installs a retake can use, newest first; `busy` the run that is running ({n, kind}), the commit
  * under way ({commit: true, message, at}), or null.
  * A form for each kind of run, whose pictures are a pattern or those selected on the overview.
+ * `drover`, {available, checked}: the retake's box for a run through Drover, shown only when
+ * the Lanes clone is there.
  */
-export function runsHtml({ runs, baseline, ides, busy }) {
+export function runsHtml({ runs, baseline, ides, busy, drover = { available: false, checked: false } }) {
   const disabled = busy ? ` disabled title="${esc(busyText(busy))}"` : "";
   const onlyField = `<label>Pictures (<code>--only</code>) <input type="text" name="only" size="40" placeholder="every picture" spellcheck="false"></label>`;
   const jobsField = (placeholder) =>
@@ -1821,6 +1837,11 @@ ${fields.join("\n")}
         onlyField,
         `<label><input type="checkbox" name="svg" checked> SVG too (<code>--svg</code>)</label>`,
         jobsField("6"),
+        ...(drover.available
+          ? [
+              `<label><input type="checkbox" name="drover"${drover.checked ? " checked" : ""}> Through Drover, which shares the processors with other projects' runs (<code>--drover</code>)</label>`,
+            ]
+          : []),
       ],
       "Start the retake",
       `<code>shoot_docs.mjs</code>: takes the pictures again in IDEs on private desktops, each compared with the baseline, ${esc(baseline.short)}.`,

@@ -1,12 +1,12 @@
 {
 	"configuration.inherits": "Defaults",
-	"project.appTitle": "ListError5AutomationText",
+	"project.appTitle": "ClipboardErrorDescriptions",
 	"project.buildPath": "${SourcePath}\\Build\\${ProjectName}_${Architecture}.${FileExtension}",
 	"project.buildType": "Standard EXE",
-	"project.description": "Reproduces: Debug run: Err.Description is Automation error for error 5 raised by Collection.Add",
+	"project.description": "Reproduces: Clipboard errors 461 and 521 carry generic descriptions where VB6 gives its own",
 	"project.exportPathIsV2": true,
-	"project.id": "{6FEFD6E9-CF04-4607-9099-F312802B5BA5}",
-	"project.name": "ListError5AutomationText",
+	"project.id": "{A4051560-350D-4706-A3DD-8B8915958725}",
+	"project.name": "ClipboardErrorDescriptions",
 	"project.optionExplicit": true,
 	"project.references": [
 		{

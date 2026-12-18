@@ -1,0 +1,45 @@
+' Two errors the Clipboard object raises carry the generic text of their number, where VB6
+' gives its own:
+' - Clipboard.SetData with a bitmap and vbCFText raises 461 "Method or data member not found";
+'   VB6 says "Specified format doesn't match format of data".
+' - Clipboard.Clear while the clipboard is open elsewhere (here the program opens it itself)
+'   raises 521 "Application-defined or object-defined error"; VB6 says "Can't open Clipboard".
+' The probe writes a 1x1 bitmap to the temp folder and loads it.
+Module Startup
+
+    Private Declare PtrSafe Function OpenClipboard Lib "user32" (ByVal hWndNewOwner As LongPtr) As Long
+    Private Declare PtrSafe Function CloseClipboard Lib "user32" () As Long
+
+    Private Function OnePixelBitmap() As StdPicture
+        Dim Hex As String = "424D3A000000000000003600000028000000010000000100000001001800000000000400000000000000000000000000000000000000FF000000"
+        Dim Bytes() As Byte
+        ReDim Bytes(Len(Hex) \ 2 - 1)
+        Dim i As Long
+        For i = 0 To UBound(Bytes)
+            Bytes(i) = CByte("&H" & Mid$(Hex, i * 2 + 1, 2))
+        Next
+        Dim Path As String = Environ("TEMP") & "\clipboard-error-descriptions.bmp"
+        Dim f As Integer = FreeFile
+        Open Path For Binary Access Write As #f
+        Put #f, , Bytes
+        Close #f
+        Set OnePixelBitmap = LoadPicture(Path)
+        Kill Path
+    End Function
+
+    Public Sub Main()
+        Dim Pic As StdPicture = OnePixelBitmap()
+        On Error Resume Next
+        Clipboard.SetData Pic, vbCFText
+        Debug.Print "SetData Pic, vbCFText: " & Err.Number & " " & Err.Description
+        Err.Clear
+        Debug.Print "OpenClipboard: " & OpenClipboard(0)
+        Clipboard.Clear
+        Debug.Print "Clear while the clipboard is open: " & Err.Number & " " & Err.Description
+        Err.Clear
+        CloseClipboard
+        Debug.Print "Error$(461): " & Error$(461)
+        Debug.Print "Error$(521): " & Error$(521)
+    End Sub
+
+End Module

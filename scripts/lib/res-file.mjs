@@ -117,6 +117,44 @@ export function iconGroup(name, id, image) {
   ];
 }
 
+/**
+ * A .bmp file, 24 bits a pixel, of the first picture of an .ico file (its bytes), which must be a
+ * bitmap with a palette: white where the icon's mask says it is transparent.
+ */
+export function bitmapOfIcon(ico) {
+  const dib = ico.subarray(ico.readUInt32LE(6 + 12));
+  const bits = dib.readUInt16LE(14);
+  if (dib.readUInt32LE(0) !== 40 || ![1, 4, 8].includes(bits))
+    throw new Error("the icon's first picture is not a bitmap with a palette");
+  const width = dib.readInt32LE(4);
+  // the mask's rows are counted too
+  const height = dib.readInt32LE(8) / 2;
+  // a row of `n` bits a pixel, in whole 32-bit words
+  const rowOf = (n) => Math.ceil((width * n) / 32) * 4;
+  const palette = 40;
+  const pixels = palette + (dib.readUInt32LE(32) || 1 << bits) * 4;
+  const mask = pixels + rowOf(bits) * height;
+  // the `n` bits of pixel x in the row at `at`, the leftmost pixel in a byte's highest bits
+  const field = (at, x, n) => (dib[at + ((x * n) >> 3)] >> (8 - n - ((x * n) & 7))) & ((1 << n) - 1);
+  const bmp = Buffer.alloc(54 + rowOf(24) * height);
+  bmp.write("BM", 0, "latin1");
+  bmp.writeUInt32LE(bmp.length, 2);
+  bmp.writeUInt32LE(54, 10);
+  bmp.writeUInt32LE(40, 14);
+  bmp.writeInt32LE(width, 18);
+  bmp.writeInt32LE(height, 22);
+  bmp.writeUInt16LE(1, 26);
+  bmp.writeUInt16LE(24, 28);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const to = 54 + y * rowOf(24) + x * 3;
+      const colour = palette + field(pixels + y * rowOf(bits), x, bits) * 4;
+      if (field(mask + y * rowOf(1), x, 1)) bmp.fill(255, to, to + 3);
+      else dib.copy(bmp, to, colour, colour + 3);
+    }
+  return bmp;
+}
+
 /** An application manifest, RT_MANIFEST 1, as a program's own. */
 export const manifestResource = (xml) => ({
   type: RT_MANIFEST,

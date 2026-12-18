@@ -30,13 +30,14 @@ import { changedBetween, openRevision, revisionOf } from "./lib/shot-revision.mj
 import { baselineAt as baselineInRepo, startGitReader } from "./lib/shot-git-worker.mjs";
 import { defaultBundleCache } from "./svgshot/bundle.mjs";
 import { announceServer } from "./lib/shot-front.mjs";
+import { lanesRefusal } from "./lib/lanes.mjs";
 import { browserTable, listShots, runOf } from "./lib/shot-runs.mjs";
 import { createReviewServer } from "./lib/shot-server.mjs";
 import { acquireLock, archiveRoot, listArchived, openSession, REVIEW_ROOT, sessionPaths } from "./lib/shot-session.mjs";
 
 const DEFAULT_PORT = 4180;
 
-const USAGE = `usage: node scripts/shot_review.mjs [--port N] [--retake <regex> | --replay <regex> | --browser <regex>] [--jobs N] [--ide <twinBASIC.exe>] [--captures <dir>] [--extension <dir>] [--no-open]
+const USAGE = `usage: node scripts/shot_review.mjs [--port N] [--retake <regex> | --replay <regex> | --browser <regex>] [--jobs N] [--ide <twinBASIC.exe>] [--drover] [--captures <dir>] [--extension <dir>] [--no-open]
        node scripts/shot_review.mjs --archived <id> [--port N]
        node scripts/shot_review.mjs -h, --help
 
@@ -75,6 +76,12 @@ new commit.
   --no-open         a browser retake opens no page in the browser
   --jobs N          the run's --jobs
   --ide <exe>       the retake's --ide
+  --drover          retakes go through Drover (shoot_docs.mjs --drover; WIP.md,
+                    Lanes): --retake's, those of the pictures' own pages, and the
+                    runs page's box ticked. Needs the Lanes clone in
+                    modules/Warden. Without it the box, shown when the clone is
+                    there, and the pictures' own pages do as the session's newest
+                    retake did. Retake what failed does as the run that failed did
   --archived <id>   open an archived session instead, read-only, beside the
                     open one (give it another --port)
   -h, --help        print this text and exit
@@ -117,6 +124,7 @@ const { values } = withUsageError(() =>
       "no-open": { type: "boolean", default: false },
       jobs: { type: "string" },
       ide: { type: "string" },
+      drover: { type: "boolean", default: false },
       archived: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -125,8 +133,13 @@ const { values } = withUsageError(() =>
 );
 if (values.help) printHelpAndExit(USAGE);
 withUsageError(() => refuseTogether(values, ["retake", "replay", "browser"]));
-for (const other of ["retake", "replay", "browser", "jobs", "ide", "captures", "extension", "no-open"])
+for (const other of ["retake", "replay", "browser", "jobs", "ide", "drover", "captures", "extension", "no-open"])
   withUsageError(() => refuseTogether(values, ["archived", other]));
+// Retakes through Drover (lib/lanes.mjs): offered when the Lanes clone is there and at MIN_RELEASE
+// or later, ticked with --drover.
+const droverRefusal = lanesRefusal();
+const drover = { available: !droverRefusal, checked: values.drover };
+if (values.drover && droverRefusal) die(2, `shot_review: --drover: ${droverRefusal}`);
 const port = withUsageError(() =>
   numberOption(values.port ?? String(DEFAULT_PORT), { option: "--port", integer: true, min: 1, max: 65535 }),
 );
@@ -222,6 +235,7 @@ if (values.archived !== undefined) {
     archived: () => listArchived(REVIEW_ROOT),
     shots: async () => [...(await listShots()), ...browserTable()],
     browser,
+    drover,
   });
   const applied = app.applyPending();
   if (applied) console.log(`applied ${applied} verdicts the session's runs had reported and were not applied`);
@@ -244,7 +258,7 @@ for (const kind of ["retake", "replay", "browser"]) {
   const request =
     kind === "browser"
       ? { kind, only: values[kind] }
-      : { kind, only: values[kind], jobs: values.jobs, ide: values.ide };
+      : { kind, only: values[kind], jobs: values.jobs, ide: values.ide, drover: kind === "retake" && values.drover };
   const { run } = app.start(runOf(request, session.data.baseline, browser));
   console.log(`run ${run.n} started: a ${kind} of ${values[kind]}`);
 }

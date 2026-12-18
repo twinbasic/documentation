@@ -57,14 +57,16 @@ export function stagedFiles(dir, out) {
 
 /**
  * Why `dir` may not be a stage, or null: under one of `docsRoots` or where git would take
- * it (outputRefusal), or a file, or a folder that holds anything: a stage is one run's.
+ * it (outputRefusal), or a file, or a folder that holds anything: a stage is one run's. With
+ * `shared`, a folder that holds something is taken: a copy of a run's process under Drover.
  */
-export function stageRefusal(dir, docsRoots) {
+export function stageRefusal(dir, docsRoots, { shared = false } = {}) {
   const refused = outputRefusal(dir, docsRoots);
   if (refused) return refused;
   if (!existsSync(dir)) return null;
   if (!statSync(dir).isDirectory()) return `${path.resolve(dir)} is a file`;
-  if (readdirSync(dir).length) return `${path.resolve(dir)} is not empty: a stage is one run's`;
+  // `shared`: a copy of a run's process that Drover started afresh adds to the run's own stage
+  if (!shared && readdirSync(dir).length) return `${path.resolve(dir)} is not empty: a stage is one run's`;
   return null;
 }
 

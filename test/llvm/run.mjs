@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { choiceOption, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../lib/cli.mjs";
+import { buildNumber, findIde } from "../../scripts/lib/tb-install.mjs";
 
 const MODES = {
   win32: [],
@@ -28,7 +29,8 @@ must fail with a codegen error.
 
   --only <mode>  run one mode: ${ALL.join(", ")}
   --update       write what the run printed into expect.json, for the modes run; read the diff
-                 before committing it, since each changed line is a changed claim
+                 before committing it, since each changed line is a changed claim; a run of
+                 every mode also sets its beta to the build run
   --ide <path>   twinBASIC.exe, as for tbrun (default $TB_IDE, else the newest on the Desktop)
   -h, --help     print this text and exit
 
@@ -130,6 +132,9 @@ for (const mode of only ? [only] : ALL) {
 }
 
 if (values.update) {
+  // beta names the build every line is from, so only a run of every mode moves it.
+  const beta = buildNumber(findIde(values.ide));
+  if (!only && beta) expected.beta = beta;
   writeFileSync(expectPath, `${JSON.stringify(expected, null, 2)}\n`);
   console.log(`wrote ${path.relative(repo, expectPath)}`);
 }

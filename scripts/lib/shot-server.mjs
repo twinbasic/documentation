@@ -57,6 +57,7 @@ import {
   GROUPS,
   isOverridden,
   neighbours,
+  pinnedByPath,
   pinnedList,
   reviewPictures,
   undecidedRefusal,
@@ -197,7 +198,9 @@ export function kept(read, fallback, onChange) {
  * archive; `archived()` lists the archived sessions (shot-session.mjs's listArchived), which
  * the commit page names and whose verdicts the page of every picture reads; `shots()` the table
  * of shots, a promise of [{out, setup, once, window}] (shot-runs.mjs's listShots), or null for
- * no page of every picture; and `readOnly` serves an archived session: nothing may be changed.
+ * no page of every picture; `readOnly` serves an archived session: nothing may be changed; and
+ * `drover`, {available, checked}, whether a retake may go through Drover (the Lanes clone is
+ * there, lib/lanes.mjs) and whether the runs page offers that ticked.
  * Returns {server, listen(port, host), start({tool, args}), live(), committing(), close(), model(),
  * applyPending(), session()}: `listen` resolves to the port it listens on; `start` starts a run
  * (runOf's), and returns startRun's handle, or throws while another runs or a commit is under
@@ -227,6 +230,7 @@ export function createReviewServer({
   archived = () => [],
   shots = null,
   readOnly = false,
+  drover = { available: false, checked: false },
 }) {
   const newestIde = ides[0]?.build ?? null;
   // a ping every 5 s, by which a page tells a stream that runs from one that has stopped (shot-pages.mjs)
@@ -359,6 +363,7 @@ export function createReviewServer({
         stale,
         outsideKept,
         untaken: untaken(),
+        gone,
       },
     );
   // Whether the picture `out` differs between the commit `hash` and the baseline: a verdict
@@ -406,16 +411,20 @@ export function createReviewServer({
   // The pictures the table names with no file under docs (their dark picture's path), for the
   // overview's Not taken yet. The model is read on every page and cannot wait for the table, so
   // it takes the table read last, and a read due starts in the background; when the list it
-  // gives is not the one before, the pages are told, so that the overview shows it.
+  // gives is not the one before, or the table names other pictures than the one the model took
+  // (which pictures are gone), the pages are told, so that the overview shows it.
   let untakenWas = null;
   const untakenOf = (value) => (value ?? []).map((s) => s.out).filter((out) => !exists(out));
+  const namesOf = (value) => (value ? value.map((s) => s.out).join("\n") : null);
   function untaken() {
     if (!shots) return [];
     if (!shotTable.loading && (!shotTable.value || Date.now() - shotTable.at >= SHOTS_FRESH)) {
+      const namedWas = namesOf(shotTable.value);
       table().then(
         (value) => {
           const now = untakenOf(value);
-          if (now.join("\n") !== untakenWas) sse.send("update", { outs: now, runs: false });
+          if (now.join("\n") !== untakenWas || namesOf(value) !== namedWas)
+            sse.send("update", { outs: now, runs: false });
         },
         () => {},
       );
@@ -423,6 +432,16 @@ export function createReviewServer({
     const now = untakenOf(shotTable.value);
     untakenWas = now.join("\n");
     return now;
+  }
+  // Whether the picture `out` (a dark or a light one) is a shot the table no longer names, with no
+  // file under docs: no run can take it again (reviewPictures). Nothing is gone before the table
+  // has been read.
+  let named = { of: null, outs: null };
+  function gone(out) {
+    const value = shotTable.value;
+    if (!value || exists(out)) return false;
+    if (named.of !== value) named = { of: value, outs: new Set(value.map((s) => s.out)) };
+    return !named.outs.has(out.replace(/\.light\.png$/, ".png"));
   }
   // The SVG verdicts any session gave each picture, newest first: this session's as its overview
   // has them, then each archived session's, the newest closed first (read once each: a closed
@@ -531,6 +550,14 @@ export function createReviewServer({
     followers.get(n).add(res);
     res.on("close", () => followers.get(n)?.delete(res));
   }
+  // Whether a retake goes through Drover unless it says otherwise: the tool's --drover, or the
+  // session's newest retake went through it, so that a box ticked once stays ticked. The runs page's
+  // box is drawn so, and a retake that says nothing of Drover (Retake this picture, and what a replay
+  // failed on) goes so.
+  const throughDrover = () => {
+    const newest = [...runs.values()].findLast((r) => r.record.tool === "shoot_docs");
+    return drover.available && (drover.checked || !!newest?.record.args.includes("--drover"));
+  };
   // A run the runs page asks for: its IDE named by its build, which is looked up among the installs.
   function startRequest(body) {
     let ide;
@@ -539,7 +566,8 @@ export function createReviewServer({
       if (!found) throw new Error(`no install of BETA ${body.ide} was found`);
       ide = found.exe;
     }
-    return start(runOf({ ...body, ide }, session.data.baseline, browser));
+    const through = body.drover ?? (body.kind === "retake" && throughDrover());
+    return start(runOf({ ...body, ide, drover: through }, session.data.baseline, browser));
   }
   // Stop asks a run to stop (its own stop: its IDEs end and the registry is put back); kill ends
   // its process, and is offered only once a stop has been asked for.
@@ -696,8 +724,19 @@ export function createReviewServer({
       0,
       look.findIndex((p) => p.out === session.data.place),
     );
+    // PNG updated is one list in path order, the order its pages go through it in, whatever
+    // group each picture is in
+    const updated = filterPictures(m.pictures, "updated", filterOptions);
+    const atUpdated = Math.max(
+      0,
+      updated.findIndex((p) => p.out === session.data.updatedPlace),
+    );
+    const updatedTitle = FILTERS.find(([k]) => k === "updated")[1];
     return overviewHtml({
-      groups: m.groups.map((g) => ({ ...g, pictures: g.pictures.filter((p) => shown.has(p.out)) })),
+      groups:
+        filter === "updated"
+          ? [{ key: "updated", title: updatedTitle, pictures: updated }]
+          : m.groups.map((g) => ({ ...g, pictures: g.pictures.filter((p) => shown.has(p.out)) })),
       filter,
       counts,
       runs: [...runs.values()].map(runRow),
@@ -706,6 +745,7 @@ export function createReviewServer({
       canMove: !!revisionAt,
       newestIde,
       resume: look.length ? { index: at, total: look.length, out: look[at].out } : null,
+      resumeUpdated: updated.length ? { index: atUpdated, total: updated.length, out: updated[atUpdated].out } : null,
       exists,
       entry,
       archived: readOnly ? (session.data.closed ?? {}) : null,
@@ -727,12 +767,20 @@ export function createReviewServer({
       return { pictures: outs.length, later: outs.filter((out) => later.some((o) => o.verdicts.has(out))).length };
     };
     // What "Retake what failed" retakes of a retake that has ended: the pictures it failed on
-    // (failedOf), with its --svg and its IDE, by the build it is among the installs found
+    // (failedOf), with its --svg, through Drover if it went through it (said only where the Lanes
+    // clone is there to go through), and its IDE, by the build it is among the installs found
     // (missing: no longer found). A run that named no IDE ran on the newest install then, whose
     // build its run event records: that build, not the newest install now. Of a replay that has
     // ended: the pictures it failed on and those it says need a retake, with their SVGs, on the
-    // newest install, as the runs page's retake is by default: a replay runs no IDE.
+    // newest install, as the runs page's retake is by default: a replay runs no IDE. A picture the
+    // table no longer names (gone) is left out of each.
     const failedRetake = (r) => {
+      const found = retakeOf(r);
+      if (!found) return null;
+      const pictures = found.pictures.filter((out) => !gone(out));
+      return pictures.length ? { ...found, pictures } : null;
+    };
+    const retakeOf = (r) => {
       if (r.live) return null;
       if (r.record.tool === "replay") {
         const pictures = [...new Set([...failedOf(r), ...r.facts.retakes.keys()])].sort();
@@ -755,6 +803,7 @@ export function createReviewServer({
       return {
         pictures,
         svg: r.record.args.includes("--svg"),
+        ...(drover.available ? { drover: r.record.args.includes("--drover") } : {}),
         ide: found?.build ?? null,
         missing: found ? null : exe ? exe : build ? `BETA ${build}` : null,
       };
@@ -769,12 +818,14 @@ export function createReviewServer({
       baseline: session.data.baseline,
       ides: ides.map(({ build }) => build),
       busy: busyRun(),
+      drover: { ...drover, checked: throughDrover() },
     });
   }
   // `wanted` the filter the page was opened from, `pinned` the group it was opened in (the
   // overview's, with no filter): the pager stays in that list whatever a decision made on the
-  // page does to the picture (pinnedList). Needs a look is the one filter a decision takes a
-  // picture out of, and it pins the picture in its own group.
+  // page does to the picture (pinnedList). Needs a look and PNG updated are the filters a
+  // decision takes a picture out of: the first pins the picture in its own group, the second in
+  // its place by path (pinnedByPath).
   function detail(out, wanted, pinned = null) {
     const m = model();
     const p = m.pictures.find((q) => q.out === out);
@@ -786,6 +837,9 @@ export function createReviewServer({
     if (group && !GROUPS.some(([k]) => k === group)) group = null;
     let list = filterPictures(m.pictures, filter, filterOptions);
     if (group && p.group !== group) list = pinnedList(list, p, group);
+    // PNG updated, in path order: a decision that takes the picture out of it ("keep old")
+    // leaves it in its place there
+    if (filter === "updated") list = pinnedByPath(list, p);
     let place = neighbours(list, out);
     if (place.index < 0) {
       filter = "all";
@@ -794,6 +848,7 @@ export function createReviewServer({
       place = neighbours(list, out);
     }
     if (filter === "look") session.setPlace(out);
+    if (filter === "updated") session.setPlace(out, "updated");
     const file = (src, bytes) => (bytes ? { src, size: pngSize(bytes) } : null);
     const pager = {
       filter,

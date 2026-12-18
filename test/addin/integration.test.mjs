@@ -216,7 +216,7 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1055)", (lane) => {
     assert.ok(all.includes("hover probeHover enabled True"), J(all));
     assert.ok(all.includes("lens probeLens twinbasic enabled True"), J(all));
     assert.ok(
-      all.some((l) => /^loaded 0\.15\.1055/.test(l)),
+      all.some((l) => /^loaded 0\.15\.1063/.test(l)),
       J(all),
     );
   });
@@ -596,16 +596,17 @@ scenario("tbIDE Integration, AI and ToolWindow (BETA 1046 to 1055)", (lane) => {
     assert.match(out[2], /^ev failed <Unknown conversation: \d+> state 2$/);
   });
 
-  test("an endpoint written as the dialog's example shows it, ending /chat/completions: the request goes to .../chat/completions/chat/completions, and Failed has the service's answer (an IDE defect)", async (t) => {
-    // ai-endpoint-example-doubled-path: the Endpoint URL box's example is the whole request address,
-    // and the IDE adds /chat/completions to the endpoint
+  test("an endpoint written as the dialog's example shows it, ending /chat/completions: the request goes to that address, and the conversation completes", async (t) => {
+    // The Endpoint URL box's example is the whole request address. Until BETA 1060 the IDE added
+    // /chat/completions to it again, and the service answered 404 (ai-endpoint-example-doubled-path,
+    // retired at BETA 1060).
     const { out, reqs } = await run("IntegSecond", /^ev (completed|failed)|second error|start error/);
     t.diagnostic(J({ out, reqs: reqs.map((r) => r.url) }));
     assert.deepEqual(
       reqs.map((r) => r.url),
-      ["/v1/chat/completions/chat/completions"],
+      ["/v1/chat/completions"],
     );
-    assert.equal(out.at(-1), "ev failed <HTTP 404: not found here> state 0");
+    assert.equal(out.at(-1), "ev completed <Hi from fake.> state 0");
   });
 
   // Last, since turning the three back on together has ended the IDE's page (WIP.BugHunt.md);

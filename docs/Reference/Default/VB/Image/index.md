@@ -62,7 +62,7 @@ The control keeps the document and draws it at its own size in pixels, again whe
 Assigning a picture with `Set` replaces the SVG.
 
 <!-- test: sample image-svg-picture, sample image-svg-off -->
-> [!NOTE] BETA 1055
+> [!NOTE] BETA 1063
 > After an SVG is assigned, **Picture** returns **Nothing** until the control has painted, and then the bitmap it drew. A string that does not start with `<` raises run-time error 5, *Expected an SVG string*. In a project whose **Runtime SVG support** flag is off, assigning a string or a byte array raises run-time error 424 (*Object required*).
 
 ```tb probe check_run project=form-svg id=image-svg-picture

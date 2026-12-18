@@ -91,6 +91,20 @@ which has none of these members.
   `Point(130, 130)` in the same scale read the pixel at (30, 30). One run, an unshown form with
   `AutoRedraw` True; where the point went is not known, and `Err` was not read after the call.
 
+Seen on BETA 1063 by `tbrun --exe` probes of what BETA 1063 implemented in the VB package
+(App logging, Clipboard pictures; a Standard EXE referencing VB, win32; not kept), each run
+beside the same code in VB6 through `vb6run`.
+
+- **Calling an `App` member late-bound crashes**: `CallByName(App, "LogEventSource",
+  VbGet)` is an access violation in the IDE and in the exe. `_App` extends `IUnknown`, not
+  `IDispatch` (its declaration's FIXME says so), and `TypeName(App)` is `Unknown`. VB6 not
+  checked; may be the same for `Clipboard` and `Screen`.
+- **An exe that uses `Clipboard` opens a box**, *Failed to create window with class
+  ThunderRT6Main.*, on tbrun's private desktop, at every run, and exits as it would
+  without it. An exe that uses `App` logging and no `Clipboard` opens none, and VB6's exe of
+  the same code none either. Not narrowed: may be the private desktop. Seen with
+  `bug_repro.mjs run --exe` of a project like `bugs/clipboard-error-descriptions/`.
+
 Seen on BETA 1042 by a `tbrun` probe of the Data control (a form with `Data1` and `TextBox1`,
 a three-row table the probe makes with DAO; not kept). None checked in VB6. On win32 with Jet
 the control opens the database, moves through it, and the bound TextBox shows each record.
@@ -278,13 +292,15 @@ BETA 1052: met in its update, running `test/addin/integration.test.mjs`.
   `editor._commandService.executeCommand` is unhandled, and the IDE reports it as *IDE startup
   failure*, then the page goes. A user meets it by clicking a lens or a hover's link whose command
   the add-in removed (`SourceCommand.Enabled = False`). Not yet tried from a real click.
-- **A double-clicked `Resources/ICON/AppIcon.ico` opens a tab with no preview** (BETA 1052,
-  `shoot_docs.mjs`'s `projects` setup, both themes, twice): the tab `AppIcon.ico` is there, and no
-  `<embed>` and no `<img>` is in the page, where BETA 1045 showed the icon in an `<embed>`.
-  `fileHandler_preview` and the choice of handler are the same as BETA 1045's, so the likely
-  cause is that the tab is never activated: `bufferToBase64Async`'s callback, which activates it,
-  not called. Not narrowed; not tried by hand. **Page affected**: Projects/Adding-Files.md's
-  picture Resource_Preview, which keeps its BETA 1045 version, and the text beside it.
+- **With no add-in loaded, the Project Explorer cannot open a file with JSON Preview, Monaco
+  editor or Markdown Preview** (BETA 1045 to 1061, read in `main.js` and met in
+  `shoot_docs.mjs`'s `customcontrols` setup): `onRightClickItem` hides **Open with** when
+  `getAllDesignersForExtension` finds no add-in designer for the file (`s.length===0`), and the
+  three built-in entries are only in that submenu, so they go with it. The commands are still
+  there: `tbProjectExplorer_SelectedItemsViewAsJSON` opens the JSON tab. The shipped Hex Editor
+  offers itself for every file, which hides the fault in a default IDE. Not tried by hand.
+  **Page affected**: Files-and-Folders.md says Open with is shown "when an add-in offers an
+  editor for it", which is true, and does not say the built-in entries need that too.
 - **The Global Search add-in (BETA 1049 on) loses the first key typed after Ctrl+A in its box**:
   Ctrl+A, then `Button1` at 150 ms a key, gave `utton1`, in both themes, every time
   (`shoot_docs.mjs`'s `gsSearch`, which now empties the box first). Keys sent with no delay lost
@@ -330,24 +346,6 @@ Seen on BETA 1052 by `tbrun --arch win32` on Sample 18 (`tbLibDeflate`, exported
 
 - **`libdeflate_alloc_compressor(level)`** ends with `NATIVE EXCEPTION: ACCESS_VIOLATION` (at address 0, or in ntdll) for levels 1, 2 and 6 in a win32 run; levels 0 and 12 return a pointer, 99 returns 0, and `libdeflate_alloc_decompressor` and `libdeflate_crc32` work. win64 runs everything. The 32-bit symbols are undecorated (`_libdeflate_alloc_compressor`), so `CDecl` is right and the declaration has one `Long` parameter. In the sample's own `Main` the crash is at level 12. Whether it crashes depends on small changes to the program (one more line, one fewer `Debug.Print`, a different input), and it was seen inside ntdll's heap code and once in `libdeflate_crc32` with real data: it looks like heap corruption in 32-bit static code. Not narrowed to a reproducer: a guess is the alignment or size of stdlib's `malloc`, or the shipped `libdeflate_32.a`.
 - **Start in the IDE** crashes the same way: Sample 18 opened unchanged in the default win32 configuration ends with the exception at `MainModule.DeflateData` line 50, after `INPUT LEN: 170`, and TRACE-MODE switches on. On BETA 1055, three such starts in a lane: two ended there, and one at `MainModule.InflateData` line 63, after the `COMPRESSED DATA` line (the `sample18` setup of `shoot_docs`, which therefore takes its picture in win64).
-
-### Collection (from the yyjson work)
-
-Seen on BETA 1055, win32 and win64, in `[RunAfterBuild]` runs of `tbrun`. Not checked in VB6, where
-`Collection` has no `Items`. **Page affected**: the yyjson landing page has a WARNING, whose
-marker says no smaller program is known.
-
-- **`Items` and then `Add` on a `Collection` ends in `NATIVE EXCEPTION: ACCESS_VIOLATION`**
-  (win32 at `twinBASIC_win32.dll+0001BB99`, win64 at `twinBASIC_win64.dll+0001B4A3`). Seen twice:
-  yyjson 0.0.0.0's `JsonTests.Main`, in `CollectionRuntime_TestGrowth` (22,000 keyed items,
-  `KeyCompareMode = vbBinaryCompare`, `Items()`, then `Add`); and a plain project whose
-  `[RunAfterBuild]` Sub called one helper twice: `Dim c As New Collection`, `n` calls of
-  `c.Add i`, `a = c.Items()`, `c.Add n + 1`. With `n` = 3 it worked, and the second call, with
-  `n` = 100, crashed at that line. The same calls pass as `[TestCase]` Subs under
-  `tbrun --tests`, with 3 to 22,000 items, keyed and unkeyed, and in a `JsonObjectCollection`. Not
-  known: whether it is the run mode, the second call of the same procedure, or the size; whether
-  the built exe (`tbrun --exe`) crashes too. Do not probe it with a `For Each` that can fail under
-  `On Error Resume Next`, which loops for ever.
 
 ### User-defined types (from the GdiPlus work)
 

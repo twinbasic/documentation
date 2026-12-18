@@ -136,6 +136,9 @@
     },
     "WinReg": {
       "compile": 30
+    },
+    "VBCCR18": {
+      "build": 30
     }
   }
 }

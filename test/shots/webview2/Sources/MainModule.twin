@@ -3,8 +3,10 @@ Module MainModule
     ' The program behind the WebView2 section's picture of a running program
     ' (scripts/shoot_docs.mjs, setup webview2). Its command line names the scene. TB_SHOT_SIGNALS,
     ' when it is set, names a folder through which the tool and the program take turns: the
-    ' program writes "shown" once its form is drawn with the page loaded, and ends when "end"
-    ' appears or the form is closed. The texts are the fixture's own: nothing is read from the
+    ' program writes "shown" once its form is drawn with the page loaded and drawn, and before it
+    ' "browser", the control's left, top, width and height in pixels of the client area at 96 DPI,
+    ' where the tool checks the page is not one colour; it ends when "end" appears or the form is
+    ' closed. The texts are the fixture's own: nothing is read from the
     ' machine or the network.
     '
     ' The scene lays its form out in pixels at 96 DPI (FitClient), so that it looks the same at
@@ -44,7 +46,13 @@ Module MainModule
         WaitForPage
         Doing = "script"
         frmWeb.Web1.JsRun "setNote", "This line was set by the form's code, which called the page's setNote function with JsRun."
+        Doing = "paint"
+        WaitForPaint
         Settle f, 1000
+        ' where the page is, for the tool's check that it was drawn (one colour is a page not drawn)
+        With frmWeb.Web1
+            Signal "browser", CLng(.Left) & " " & CLng(.Top) & " " & CLng(.Width) & " " & CLng(.Height)
+        End With
     Shown:
         On Error GoTo 0
         Signal "shown"
@@ -71,6 +79,20 @@ Module MainModule
         Do Until frmWeb.Loaded
             If Len(frmWeb.Failure) Then Err.Raise 5, , frmWeb.Failure
             If GetTickCount() - t0 > LOAD_LIMIT Then Err.Raise 5, , "the page had not loaded after " & LOAD_LIMIT \ 1000 & " s"
+            KeepActive frmWeb
+            DoEvents
+            Sleep 50
+        Loop
+    End Sub
+
+    ' Waits until the page says it has drawn the note (frmWeb.Painted); raises one at the limit.
+    ' On a busy machine the control can be a second or more behind its DOM, and a capture then
+    ' holds the browser's ground alone.
+    Private Sub WaitForPaint()
+        Dim t0 As Long = GetTickCount()
+        Do Until frmWeb.Painted
+            If Len(frmWeb.Failure) Then Err.Raise 5, , frmWeb.Failure
+            If GetTickCount() - t0 > LOAD_LIMIT Then Err.Raise 5, , "the page had not drawn its note after " & LOAD_LIMIT \ 1000 & " s"
             KeepActive frmWeb
             DoEvents
             Sleep 50
