@@ -1732,22 +1732,10 @@
       "build": 1060
     },
     "IDE/Images/IDE_Tour.light.png": {
-      "build": 1060,
-      "png": {
-        "ignore": [
-          [209, 1380, 676, 1511],
-          [13, 1354, 192, 1386]
-        ]
-      }
+      "build": 1060
     },
     "IDE/Images/IDE_Tour.png": {
       "build": 1060,
-      "png": {
-        "ignore": [
-          [1, 1358, 187, 1389],
-          [201, 1389, 683, 1510]
-        ]
-      },
       "svg": {
         "decision": {
           "accept": false,
@@ -4761,21 +4749,11 @@
     },
     "Tutorials/Samples/Images/Sample_0_CountryReport.png": {
       "build": 1060,
-      "scale": 1.5,
-      "png": {
-        "ignore": [
-          [101, 930, 216, 949]
-        ]
-      }
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_0_CustomReport.png": {
       "build": 1060,
-      "scale": 1.5,
-      "png": {
-        "ignore": [
-          [103, 931, 220, 950]
-        ]
-      }
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1.png": {
       "build": 1052,
@@ -4837,28 +4815,17 @@
     },
     "Tutorials/Samples/Images/Sample_1a_Example1.png": {
       "build": 1060,
-      "scale": 1.5,
-      "png": {
-        "ignore": [
-          [27, 583, 95, 767]
-        ]
-      }
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a_Example2.png": {
       "build": 1060,
-      "scale": 1.5,
-      "png": {
-        "ignore": [
-          [25, 582, 93, 771]
-        ]
-      }
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a_Example3.png": {
       "build": 1060,
       "scale": 1.5,
       "png": {
         "ignore": [
-          [25, 582, 93, 767],
           [712, 108, 1188, 543]
         ]
       }
@@ -4873,29 +4840,18 @@
     },
     "Tutorials/Samples/Images/Sample_1b_Example1.png": {
       "build": 1060,
-      "scale": 1.5,
-      "png": {
-        "ignore": [
-          [25, 580, 92, 770]
-        ]
-      }
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1b_Example2.png": {
       "build": 1060,
-      "scale": 1.5,
-      "png": {
-        "ignore": [
-          [23, 580, 95, 767]
-        ]
-      }
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1b_Example3.png": {
       "build": 1060,
       "scale": 1.5,
       "png": {
         "ignore": [
-          [721, 116, 1187, 535],
-          [24, 582, 91, 768]
+          [721, 116, 1187, 535]
         ],
         "decision": {
           "keep": "old",
@@ -4999,12 +4955,7 @@
     },
     "Tutorials/Samples/Images/Sample_6.png": {
       "build": 1060,
-      "scale": 1.5,
-      "png": {
-        "ignore": [
-          [136, 66, 568, 110]
-        ]
-      }
+      "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_7.light.png": {
       "build": 1052

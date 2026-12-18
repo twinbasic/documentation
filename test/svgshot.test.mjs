@@ -136,6 +136,15 @@ import {
   TOOL_ROOT,
 } from "../scripts/lib/shot-root.mjs";
 import { buildPattern, SHOWN_BUILD } from "../scripts/lib/shot-build.mjs";
+import {
+  consoleTimePattern,
+  importTimePattern,
+  pinNowInCode,
+  pinNowInDesigner,
+  SAMPLE_NOW,
+  SHOWN_CONSOLE_TIME,
+  SHOWN_IMPORT_TIME,
+} from "../scripts/lib/shot-time.mjs";
 import { launchBrowser } from "../scripts/lib/browser.mjs";
 import { sameSvgAs, sameWhy } from "../scripts/svgshot/keep.mjs";
 import {
@@ -4013,6 +4022,79 @@ describe("the tool's folder as a picture shows it (shot-root.mjs)", () => {
   test("the folder is in the checkout and the name shown is no real one", () => {
     assert.equal(path.relative(REPO_ROOT, TOOL_ROOT), path.join(".claude", "tbshots"));
     assert.equal(SHOWN_ROOT, SHOWN);
+  });
+});
+
+describe("the times a picture shows (shot-time.mjs)", () => {
+  const console_ = (text, keep) => showRoot(text, consoleTimePattern(keep), SHOWN_CONSOLE_TIME);
+  const import_ = (text) => showRoot(text, importTimePattern(), SHOWN_IMPORT_TIME);
+
+  test("a console line's time, a text that is a time and nothing else", () => {
+    assert.equal(console_("18:47:51.592"), SHOWN_CONSOLE_TIME);
+    assert.equal(console_("00:00:00.000"), SHOWN_CONSOLE_TIME);
+    for (const text of ["at 18:47:51.592", "18:47:51.592 x", "0001 18:47:51.592 NATIVE EXCEPTION", "18:47:51", ""]) {
+      assert.equal(console_(text), text);
+    }
+  });
+
+  test("a time a shot set itself stays", () => {
+    assert.equal(console_("11:42:08.800", ["11:42:08.800", "11:42:08.814"]), "11:42:08.800");
+    assert.equal(console_("11:42:08.814", ["11:42:08.800", "11:42:08.814"]), "11:42:08.814");
+    assert.equal(console_("11:42:08.801", ["11:42:08.800"]), SHOWN_CONSOLE_TIME);
+  });
+
+  test("the import log's start time, after Started: on its line", () => {
+    assert.equal(import_("Started: 18-12-26 14:03:59"), `Started: ${SHOWN_IMPORT_TIME}`);
+    assert.equal(
+      import_("Import Started: at 18-12-26 14:03:59, from x"),
+      `Import Started: at ${SHOWN_IMPORT_TIME}, from x`,
+    );
+    for (const text of ["Ended: 18-12-26 14:03:59", "Started:\n18-12-26 14:03:59", "18-12-26 14:03:59"]) {
+      assert.equal(import_(text), text);
+    }
+  });
+
+  test("a sample's Now, in its code, becomes SAMPLE_NOW, and its strings and comments stay", () => {
+    const pin = (code) => pinNowInCode(code);
+    assert.deepEqual(pin(`Me.lstEventLog.AddItem(Format(Now, "hh:nn:ss ") & eventName)`), {
+      text: `Me.lstEventLog.AddItem(Format(${SAMPLE_NOW}, "hh:nn:ss ") & eventName)`,
+      count: 1,
+    });
+    assert.deepEqual(pin("\t\tMe.TimeLabel.Caption = Now()\r\n\tEnd Sub"), {
+      text: `\t\tMe.TimeLabel.Caption = ${SAMPLE_NOW}\r\n\tEnd Sub`,
+      count: 1,
+    });
+    for (const code of [
+      `MsgBox "Now is the time"`,
+      `MsgBox "He said ""Now"" twice"`,
+      "x = 1 ' Now, as a comment",
+      "' Now()",
+      "x = clock.Now",
+      "x = NowPlaying",
+      "x = now",
+    ]) {
+      assert.deepEqual(pin(code), { text: code, count: 0 });
+    }
+    assert.deepEqual(pin(`s = "a" & Now & "b" ' Now`), { text: `s = "a" & ${SAMPLE_NOW} & "b" ' Now`, count: 1 });
+  });
+
+  test("a designer's computed value with Now() becomes SAMPLE_NOW, as JSON", () => {
+    const json = '\t\t"DataField": "=\\"Printed: \\" & Now()",\n\t\t"Caption": "Now()"';
+    const { text, count } = pinNowInDesigner(json);
+    assert.equal(count, 1);
+    assert.equal(
+      JSON.parse(`{${text.split("\n")[0].trim().replace(/,$/, "")}}`).DataField,
+      `="Printed: " & ${SAMPLE_NOW}`,
+    );
+    assert.ok(text.endsWith('"Caption": "Now()"'));
+  });
+
+  test("the patterns work twice running, as global ones must", () => {
+    const p = consoleTimePattern();
+    assert.equal(showRoot("12:00:00.000", p, "x"), "x");
+    assert.equal(showRoot("12:00:00.000", p, "x"), "x");
+    assert.equal(holdsRoot("12:00:00.000", p), true);
+    assert.equal(holdsRoot("12:00:00.000", p), true);
   });
 });
 

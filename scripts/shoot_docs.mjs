@@ -266,6 +266,14 @@ import {
 } from "./lib/shot-root.mjs";
 import { buildPattern, SHOWN_BUILD } from "./lib/shot-build.mjs";
 import {
+  consoleTimePattern,
+  importTimePattern,
+  pinSampleClock,
+  SAMPLE_NOW,
+  SHOWN_CONSOLE_TIME,
+  SHOWN_IMPORT_TIME,
+} from "./lib/shot-time.mjs";
+import {
   bundleFollowsSvg,
   cleanupResets,
   decidePicture,
@@ -1207,26 +1215,44 @@ const ROOT_PATTERN = rootPattern(TOOL_ROOT);
 // The build the IDE runs, which every picture shows as SHOWN_BUILD (lib/shot-build.mjs); null when
 // the build cannot be read, and then nothing is rewritten.
 const BUILD_PATTERN = BUILD ? buildPattern(BUILD) : null;
-// What the page shows in place of the real text: the folder, then the build.
-const SHOWN_TEXT = [
-  { pattern: ROOT_PATTERN, shown: SHOWN_ROOT },
-  ...(BUILD_PATTERN ? [{ pattern: BUILD_PATTERN, shown: String(SHOWN_BUILD) }] : []),
-];
-const showRootText = (conn) => conn.evaluate(shownTextJs(SHOWN_TEXT));
-const showRootBoxes = (conn) => conn.evaluate(shownBoxesJs(SHOWN_TEXT));
+// The run's own folder under the temp folder (`root`, below), where the setups stage their
+// projects. Under Drover the temp folder is the job's, a new name each run; outside it, it holds
+// the Windows user name. It is not rewritten: the tool reads the build log back from the page and
+// starts the program it names, so a folder that is not there would be started from (2026-12-18:
+// Samples 0 and 6 failed so, "CreateProcess failed: The directory name is invalid"). A picture
+// that names a project's file has the project on a folder of the tool's own (runFolder), and one
+// that still shows the run's folder is noted (noteShown).
+const RUN_ROOT = path.join(tmpdir(), "tbshoot-docs", String(process.pid));
+const RUN_PATTERN = rootPattern(RUN_ROOT);
+// What the page shows in place of the real text: the tool's folder, the build, then the times
+// (lib/shot-time.mjs). Made when first asked for, since the times a shot sets itself are named
+// further down.
+let shownText = null;
+const SHOWN_TEXT = () =>
+  (shownText ??= [
+    { pattern: ROOT_PATTERN, shown: SHOWN_ROOT },
+    ...(BUILD_PATTERN ? [{ pattern: BUILD_PATTERN, shown: String(SHOWN_BUILD) }] : []),
+    { pattern: consoleTimePattern([NATIVE_RED_TIME, NATIVE_YELLOW_TIME]), shown: SHOWN_CONSOLE_TIME },
+    { pattern: importTimePattern(), shown: SHOWN_IMPORT_TIME },
+  ]);
+const showRootText = (conn) => conn.evaluate(shownTextJs(SHOWN_TEXT()));
+const showRootBoxes = (conn) => conn.evaluate(shownBoxesJs(SHOWN_TEXT()));
 
 // Says so, in the job `job`'s lines, when `text`, of the picture `name`, still shows the build the
-// IDE runs. Not a failure:
-// the page can name the build in text the rewrite does not reach (a frozen frame of the help
-// add-in's pages), where it is not the IDE's own, and a picture that shows the IDE's own only
-// changes at the next BETA, which its review sees.
-function noteBuild(text, job, name, what) {
-  if (!BUILD_PATTERN || !holdsRoot(text, BUILD_PATTERN)) return;
-  const at = text.search(BUILD_PATTERN);
-  say(
-    job,
-    `${name}: ${what} still shows build ${BUILD}, not ${SHOWN_BUILD}: ${JSON.stringify(text.slice(Math.max(0, at - 40), at + 40))}`,
-  );
+// IDE runs or the run's folder. Not a failure: the page can name the build in text the rewrite
+// does not reach (a frozen frame of the help add-in's pages), where it is not the IDE's own, and a
+// picture that shows either only changes from run to run, which its review sees. A run folder
+// that holds the Windows user name fails by that guard.
+function noteShown(text, job, name, what) {
+  const left = [
+    [BUILD_PATTERN, `build ${BUILD}, not ${SHOWN_BUILD}`],
+    [RUN_PATTERN, "the run's folder"],
+  ];
+  for (const [pattern, shows] of left) {
+    if (!pattern || !holdsRoot(text, pattern)) continue;
+    const at = text.search(pattern);
+    say(job, `${name}: ${what} still shows ${shows}: ${JSON.stringify(text.slice(Math.max(0, at - 40), at + 40))}`);
+  }
 }
 
 // Fails the picture `name` when `text` holds the real folder: what could not be rewritten is
@@ -1288,7 +1314,7 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
       const text = await textOf(conn, frame);
       refuseUserName(text, name, "the page as captured");
       refuseRoot(text, name, "the page as captured");
-      noteBuild(text, conn.shot.name, name, "the page as captured");
+      noteShown(text, conn.shot.name, name, "the page as captured");
       const read = await conn.evaluate(TEXT_IN_CLIP(clip));
       conn.shot.text.whole.push(...(read?.whole ?? []));
       conn.shot.text.cut.push(...(read?.cut ?? []));
@@ -1300,7 +1326,7 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
         conn.shot.svg = await svgOfPage(conn, clip && { ...clip, ...size }, { background: !keep });
         if (holdsUserName(conn.shot.svg.svg, USER)) throw new Error(`the SVG of ${name} holds the Windows user name`);
         refuseRoot(conn.shot.svg.svg, name, "the SVG");
-        noteBuild(conn.shot.svg.svg, conn.shot.name, name, "the SVG");
+        noteShown(conn.shot.svg.svg, conn.shot.name, name, "the SVG");
       }
       return png;
     };
@@ -2040,7 +2066,17 @@ async function prepareFormsChapter(run) {
 }
 
 // ---- tour: FormsDemo again, for the one picture of the IDE's landing page. Its status bar is in
-// the picture, so the compiler starts on no licence key, as in community.
+// the picture, so the compiler starts on no licence key, as in community. The DEBUG CONSOLE in
+// the picture names the project's file, so the project is on a folder of the tool's own, which
+// every picture shows under SHOWN_ROOT, and removed at the end (endBuilding).
+async function startTour(run) {
+  run.step = "open";
+  say(run.name, `opening ${path.relative(REPO_ROOT, FORMS_CHAPTER)}`);
+  const src = path.join(run.work, "forms-src");
+  cpSync(FORMS_CHAPTER, src, { recursive: true });
+  return run.lane.open(src, { folder: runFolder(run, "Tour") });
+}
+
 async function prepareTour(run) {
   const ctx = await prepareFormsChapter(run);
   await communityCompiler(run);
@@ -2174,7 +2210,7 @@ const SETUPS = {
   forms: { start: (run) => startDesigner(run, { addin: false }), prepare: prepareWithDesigners },
   "forms-chapter": { start: startFormsChapter, prepare: prepareFormsChapter },
   "toolbox-icons": { start: startFormsChapter, prepare: prepareFormsChapter },
-  tour: { start: startFormsChapter, prepare: prepareTour },
+  tour: { start: startTour, prepare: prepareTour, end: endBuilding },
   projects: { start: startProjects(), prepare: prepareSample },
   "projects-refs": { start: startProjects({ refs: true }), prepare: prepareProjectsRefs },
   "projects-addins": { start: startProjects({ addins: true }), prepare: prepareAddins },
@@ -7470,7 +7506,6 @@ const projectsShots = [
           );
         }
         await parkMouse(c);
-        await fixConsoleTimes(c);
         await frames(c);
         return await capture(c, "Export_Console", snapOut(box), { away: () => parkMouse(c) });
       } finally {
@@ -7723,12 +7758,11 @@ async function fixConsoleThumb(c) {
   if (!ok) throw new Error("the DEBUG CONSOLE's scroll bar thumb is not the whole track");
 }
 
-// The floated console grown to show its `lines` lines, its times and scroll bar set, captured;
-// `fix` sets what else changes from run to run, in the page; `times: false` leaves the times to it.
-async function consolePicture(c, name, lines, fix = null, { times = true } = {}) {
+// The floated console grown to show its `lines` lines, its scroll bar set, captured; `fix` sets
+// what else changes from run to run, in the page (its times are the page rewrite's, SHOWN_TEXT).
+async function consolePicture(c, name, lines, fix = null) {
   await fitConsole(c, lines);
   if (fix) await fix();
-  if (times) await fixConsoleTimes(c);
   await fixConsoleThumb(c);
   await parkMouse(c);
   await frames(c);
@@ -9136,7 +9170,7 @@ async function sampleBuildConfiguration(c, value) {
 // The DEBUG CONSOLE floated, its times set in the page, as a part of a stack.
 async function sampleConsolePart(c, width, height, taken = null) {
   const box = await floatConsole(c, height, width);
-  await fixConsoleTimes(c, taken);
+  if (taken) await fixTimeTaken(c, taken);
   await frames(c);
   const clip = snapOut(box);
   const png = await capture(c, "Sample_console", clip, { away: () => parkMouse(c) });
@@ -12186,7 +12220,6 @@ const debugPausedPanelsShot = {
       await c.evaluate(
         `editor.setScrollTop(editor.getTopForLineNumber(${(await codePlace(c, "Public Function Total")).line}))`,
       );
-      await fixConsoleTimes(c);
       await fixObjectAddresses(c);
       await frames(c);
       return await capture(c, "Paused_Panels", snapOut({ x: 0, y: 0, ...IDE_SIZE }), { away: () => parkMouse(c) });
@@ -12789,7 +12822,7 @@ const debugConsoleRunShot = {
       await consoleRun(c, "? subtotal");
       await consoleRun(c, "subtotal = 5");
       const box = await floatConsole(c, 236);
-      await fixConsoleTimes(c, "0.0001023s");
+      await fixTimeTaken(c, "0.0001023s");
       await frames(c);
       return await capture(c, "Console_Run", snapOut(box), { away: () => parkMouse(c) });
     } finally {
@@ -12817,7 +12850,7 @@ const debugConsoleMenuShot = {
       );
       if (!ended) throw new Error("Main did not run to its end");
       const box = await floatConsole(c, 180, 640);
-      await fixConsoleTimes(c, "0.0021175s");
+      await fixTimeTaken(c, "0.0021175s");
       await frames(c);
       await rightClickAt(c, box.x + 410, box.y + 34);
       if (!(await menuOpened(c))) throw new Error("a right-click in the DEBUG CONSOLE opened no menu");
@@ -14169,8 +14202,10 @@ const waynesShots = [
 ];
 
 // ---- samples: running programs. The IDE's own sample projects that run as programs, each
-// taken as its author wrote it, never changed: the setup `smp-<id>` exports the sample from the
-// install, opens and builds it in the IDE as the programs setup does, starts the exe on a
+// taken as its author wrote it, with one change to the exported copy: each Now is a date literal,
+// so that a time the program shows is the same in every picture (pinSampleClock). The setup
+// `smp-<id>` exports the sample from the install, opens and builds it in the IDE as the programs
+// setup does, starts the exe on a
 // private desktop and takes its window as the system draws it. The samples do not write the
 // signal files the other fixtures do, so each take finds the window itself and settles by what
 // it can see: the window is there, its capture is the same twice in a row (windowPicture), its
@@ -14234,7 +14269,11 @@ async function startSampleProgram(run, id) {
   mkdirSync(run.signals, { recursive: true });
   if (SAMPLE_STANDINS[id]) await buildStandin(run, SAMPLE_STANDINS[id].dll);
   say(run.name, `opening Sample ${id}`);
-  return run.lane.open(run.lane.exportSample(`Sample ${id}`));
+  const tree = run.lane.exportSample(`Sample ${id}`);
+  // the time the program shows is the tool's own, in the exported copy only (lib/shot-time.mjs)
+  const pinned = pinSampleClock(tree);
+  if (pinned) say(run.name, `Now replaced by ${SAMPLE_NOW} in the copy, ${pinned} time(s)`);
+  return run.lane.open(tree);
 }
 
 async function prepareSampleProgram(run) {
@@ -14911,13 +14950,11 @@ const comDlgShots = [
 
 // ---- codelens: test/shots/codelens, CodeLensDemo, two modules whose procedures the editor's
 // CodeLens bar runs (setup codelens): the editor above the DEBUG CONSOLE, in a layout set in
-// the page, the procedure run by a real click on its bar. The console's line times (the
-// page's clock for some lines, the compiler's for what the procedure prints) and the time the
-// run took change from run to run: they are set in the page once the real ones are shown, as
-// the feature map's memory figures are.
+// the page, the procedure run by a real click on its bar. The console's line times are shown as
+// every picture shows them (SHOWN_CONSOLE_TIME); the time the run took changes from run to run
+// too, and is set in the page once the real one is shown, as the feature map's memory figures are.
 
 const CODELENS = path.join(REPO_ROOT, "test", "shots", "codelens");
-const CODELENS_TIME = "16:41:58.204";
 const CODELENS_LAYOUT = {
   type: "horizontal",
   variableSize: true,
@@ -14983,7 +15020,7 @@ function codeLensShot(out, file, procedure, lines, { size, width, taken }) {
           );
           if (!done) throw new Error(`the run of ${procedure} printed ${JSON.stringify(await consoleText(c))}`);
           // each line's time and the time taken, once the real ones are shown
-          await fixConsoleTimes(c, taken);
+          await fixTimeTaken(c, taken);
           await parkMouse(c);
           const area = await c.evaluate(`(() => {
   const m = document.querySelector(".monaco-editor .lines-content").closest(".monaco-editor").getBoundingClientRect();
@@ -15098,20 +15135,18 @@ const memoryShot = panelShot("Memory_String", "MEMORY 1", [696, 120], {
 // folder of the tool's own in the checkout, PACKAGE_ROOT, which the page shows as SHOWN_ROOT: the
 // DEBUG CONSOLE names the file the build creates, and the lane's own build path is under the
 // user's profile. The folder is made by the IDE and removed at the end of the run, unless it
-// was there before it. The console's times are set in the page once the real ones are shown,
-// as the CodeLens pictures' are.
+// was there before it.
 
 const PACKAGE_ROOT = TOOL_ROOT;
 const PACKAGE_BUILD_PATH = path.join(PACKAGE_ROOT, "Build", "${ProjectName}_${Architecture}.${FileExtension}");
 
-// Sets every line time of the DEBUG CONSOLE to CODELENS_TIME, and the time a CodeLens run took
-// to `taken` when given, in the page.
-const fixConsoleTimes = (c, taken = null) =>
+// Sets the time a run took, which the DEBUG CONSOLE's "time taken" line gives, to `taken`, in the
+// page. Each shot gives a time of its own, so the page rewrite (SHOWN_TEXT) does not do it.
+const fixTimeTaken = (c, taken) =>
   c.evaluate(`(() => {
   const walk = document.createTreeWalker(document.querySelector(".debugConsoleOuter"), NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    n.nodeValue = n.nodeValue.replace(/^\\d\\d:\\d\\d:\\d\\d\\.\\d{3}$/, ${JSON.stringify(CODELENS_TIME)});
-    ${taken ? `n.nodeValue = n.nodeValue.replace(/time taken: [\\d.]+s/, ${JSON.stringify(`time taken: ${taken}`)});` : ""}
+    n.nodeValue = n.nodeValue.replace(/time taken: [\\d.]+s/, ${JSON.stringify(`time taken: ${taken}`)});
   }
 })()`);
 
@@ -15173,7 +15208,6 @@ const fusionShot = {
         throw new Error(`the compiler did not build the Fusion host: ${JSON.stringify(text.match(/.*Fusion.*/)?.[0])}`);
       }
       await nameUserAsUserIn(c, ".debugConsoleOuter");
-      await fixConsoleTimes(c);
       return await capture(c, "569099635", snapOut(box), { away: () => parkMouse(c) });
     } finally {
       await unfloatPanel(c, "DEBUG CONSOLE");
@@ -15204,7 +15238,6 @@ const packageBuildShot = {
       if (!built.ok || !/\.twinpack$/i.test(built.file ?? "")) {
         throw new Error(`the sample did not build a package: ${built.message ?? built.file}`);
       }
-      await fixConsoleTimes(c);
       return await capture(c, "8d74d820", snapOut(box), { away: () => parkMouse(c) });
     } finally {
       await unfloatPanel(c, "DEBUG CONSOLE");
@@ -15945,7 +15978,6 @@ const packageServerShots = [
           { timeout: 60000, interval: 200 },
         );
         if (!text?.includes(line)) throw new Error(`the DEBUG CONSOLE holds no "${line}": ${JSON.stringify(text)}`);
-        await fixConsoleTimes(c);
         return await capture(c, "db4636f6", snapOut(box), { away: () => parkMouse(c) });
       } finally {
         await unfloatPanel(c, "DEBUG CONSOLE");
@@ -17306,22 +17338,18 @@ async function importCard(c, run, name) {
   await openCard(c, "Import from VBP");
 }
 
-// The log's first line says when the import started: a time of the tool's own, set in the page
-// once the real one shows, or no two pictures would be alike.
-async function fixImportTime(c) {
-  const set = `(() => {
-  const time = /\\d\\d-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d/;
+// Waits for the log's first line, which says when the import started: the page rewrite
+// (SHOWN_TEXT) shows SHOWN_IMPORT_TIME there, or no two pictures would be alike.
+async function importStarted(c) {
+  const shown = `(() => {
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    if (n.data.includes("Started:") && time.test(n.data)) {
-      n.data = n.data.replace(time, "02-11-26 09:30:00");
-      return true;
-    }
+    if (n.data.includes("Started:") && n.data.includes(${JSON.stringify(SHOWN_IMPORT_TIME)})) return true;
   }
   return false;
 })()`;
-  if (!(await waitFor(c, () => c.evaluate(set), { timeout: 10000, interval: 100 }))) {
-    throw new Error("the import log's first line did not show");
+  if (!(await waitFor(c, () => c.evaluate(shown), { timeout: 10000, interval: 100 }))) {
+    throw new Error("the import log's first line did not show, or not with the time every picture shows");
   }
 }
 
@@ -17672,7 +17700,7 @@ const startingShots = [
       await projectReady(c);
       if (!(await c.evaluate("projectIsDirty"))) throw new Error("the import is not marked as changed");
       await clearUserFromConsole(c);
-      await fixImportTime(c);
+      await importStarted(c);
       await parkMouse(c);
       return capture(c, "Import_Log", WINDOW(), { away: () => parkMouse(c) });
     },
@@ -17995,7 +18023,6 @@ const troubleshootingShots = [
         }
         await dialogStill(c, { ms: 500 });
         await communityBadge(c);
-        await fixConsoleTimes(c);
         return await capture(c, "Crash_Loop", WINDOW(), { away: () => parkMouse(c) });
       } finally {
         await leaveSafeMode(c);
@@ -18094,7 +18121,7 @@ const troubleshootingShots = [
         const fix = async () => {
           if (!(await fixNativeLine(c))) throw new Error("the line was not found to set its time");
         };
-        return await consolePicture(c, "Native_Exception", 3, fix, { times: false });
+        return await consolePicture(c, "Native_Exception", 3, fix);
       } finally {
         await clearConsole(c);
         await unfloatPanel(c, "DEBUG CONSOLE");
@@ -19731,7 +19758,7 @@ for (const name of existsSync(runs) ? readdirSync(runs) : []) {
     // still in use: a later run tries again
   }
 }
-const root = path.join(runs, String(process.pid));
+const root = RUN_ROOT;
 mkdirSync(root, { recursive: true });
 // What a killed run left is put back before this run records anything (lib/shot-journal.mjs):
 // recorded first, a killed run's add-in settings would be taken for the user's and put back at
