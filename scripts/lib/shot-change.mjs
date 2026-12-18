@@ -6,6 +6,7 @@
 // Images are what png.mjs's decodePng returns: {width, height, rgba}.
 
 import { decodePng, encodePng } from "./png.mjs";
+import { captionTextRects } from "./shot-caption.mjs";
 
 /** The most grey levels a channel of a pixel may differ by, in a capture's noise. */
 export const NOISE_LEVELS = 16;
@@ -89,7 +90,18 @@ function noiseHolds(
  */
 export function withinNoise(A, B, rule = {}) {
   if (A.width !== B.width || A.height !== B.height) return false;
-  return noiseHolds(A.width, A.height, (p) => pixelDiff(A, p * 4, B, p * 4), rule);
+  return noiseHolds(A.width, A.height, (p) => pixelDiff(A, p * 4, B, p * 4), withCaptions(rule, A, B));
+}
+
+/**
+ * `rule` with the title text of each window of either image added to its rectangles, when it
+ * says the pictures are of a program's windows (`captions`, the pictures' scale; pngRule in
+ * shot-policy.mjs, captionTextRects in shot-caption.mjs); else `rule` as it is.
+ */
+export function withCaptions(rule, A, B) {
+  if (!rule?.captions) return rule;
+  const found = [A, B].flatMap((img) => captionTextRects(img, rule.captions));
+  return { ...rule, rects: [...(rule.rects ?? []), ...found] };
 }
 
 /**

@@ -1033,6 +1033,29 @@ export function createReviewServer({
     if (error) throw new Error(`judged again, but not applied: ${error}`);
   }
 
+  // Judges again every picture with a verdict of the session (`scope` "all"), or every one of a
+  // program's window ("windows": pngRule's `captions`), as its Judge again does, one at a time:
+  // after the tool's rules changed, without a retake (owner, 2026-12-18: the title text of a
+  // program's window). A picture that cannot be judged again is named, and the rest go on.
+  // Returns {judged, failed: [{out, error}]}.
+  function judgeAll(scope) {
+    refuseWhileCleaning();
+    if (scope !== "all" && scope !== "windows") throw new Error('scope must be "all" or "windows"');
+    const outs = model()
+      .pictures.filter((p) => !p.untaken && (p.png || p.svg))
+      .filter((p) => scope === "all" || pngRule(entry(p.out)).captions)
+      .map((p) => p.out);
+    const failed = [];
+    for (const out of outs) {
+      try {
+        act(out, { action: "judge" });
+      } catch (e) {
+        failed.push({ out, error: e.message });
+      }
+    }
+    return { judged: outs.length - failed.length, failed };
+  }
+
   // Moves the session to HEAD: the new baseline's picture is what a capture is judged against.
   // The session moved to the baseline `b` ({hash, short, build}). Nothing under docs/ changes:
   // what changes is the pictures the verdicts are compared with, so a move is undone by moving
@@ -1280,6 +1303,15 @@ export function createReviewServer({
         else await moveToHead();
         sse.send("update", { outs: model().pictures.map((p) => p.out), runs: true });
         return sendJson(res, 200, { ok: true, baseline: session.data.baseline });
+      }
+      if (url.pathname === hrefs.judgeAll) {
+        const done = judgeAll(body.scope);
+        sse.send("update", { outs: model().pictures.map((p) => p.out), runs: false });
+        if (done.failed.length)
+          return sendJson(res, 500, {
+            error: `${done.judged} judged again; not ${done.failed.length}: ${done.failed.map((f) => `${f.out}: ${f.error}`).join("; ")}`,
+          });
+        return sendJson(res, 200, { ok: true, judged: done.judged });
       }
       if (url.pathname === hrefs.commit) {
         const done = await commit(body);

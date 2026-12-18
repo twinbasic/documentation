@@ -2899,6 +2899,17 @@ onStop(process.stdin, () => {
       assert.equal((await post(hrefs.act(A), { action: "judge" }))[0], 200);
       assert.deepEqual([pic(A).png.state, pic(A).png.look], ["restored", null]);
       assert.ok(docsA().equals(capture));
+      // every picture judged again at once, as each one's Judge again does: the same verdict; of a
+      // program's window (a scale in the manifest) only, none here; and a scope that is none refused
+      assert.match((await get("/")).text, /Judge the program windows again/);
+      const [allStatus, all] = await post(hrefs.judgeAll, { scope: "all" });
+      assert.equal(allStatus, 200);
+      assert.ok(all.judged >= 1);
+      assert.deepEqual([pic(A).png.state, pic(A).png.look], ["restored", null]);
+      assert.deepEqual(await post(hrefs.judgeAll, { scope: "windows" }), [200, { ok: true, judged: 0 }]);
+      const [badStatus, bad] = await post(hrefs.judgeAll, { scope: "some" });
+      assert.notEqual(badStatus, 200);
+      assert.match(bad.error, /scope must be/);
 
       // an allowance refused, then applied; back to the defaults and to the rule
       const [status, refused] = await post(hrefs.act(A), { action: "allowance", png: { levels: "300" } });

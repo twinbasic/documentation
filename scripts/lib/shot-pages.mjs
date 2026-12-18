@@ -8,7 +8,7 @@
 //
 // Every address the pages link to is made here (hrefs), and the server answers each.
 
-import { allowancesOf, anchor, chipHtml, esc, pageHtml, sizeText } from "./shot-views.mjs";
+import { allowancesOf, anchor, captionsNote, chipHtml, esc, pageHtml, sizeText } from "./shot-views.mjs";
 import { FILTERS, GROUPS, isWindow } from "./shot-review.mjs";
 import { pngRule, svgRule } from "./shot-policy.mjs";
 import { SURVIVES } from "./shot-queue.mjs";
@@ -61,6 +61,8 @@ export const hrefs = {
   act: (out) => `/api/picture/${encodePath(out)}`,
   /** POST: the session moved to HEAD ({action: "move"}), or back to the baseline the last move left ({action: "back"}). */
   moveBaseline: "/api/baseline",
+  /** POST: every picture with a verdict of the session judged again ({scope: "windows" | "all"}; shot-server.mjs's judgeAll). */
+  judgeAll: "/api/judge",
   /** POST: a run started (shot-runs.mjs's runOf takes the body). */
   startRun: "/api/runs",
   /** POST: the run `n` stopped or ended ({action: "stop" | "kill"}). */
@@ -801,6 +803,7 @@ export function chipsOf(p, entry = null) {
   const allowed = allowancesOf(entry);
   if (allowed.png) chips.push(chipHtml("PNG: allowance", "review", allowed.png));
   if (allowed.svg) chips.push(chipHtml("SVG: allowance", "review", allowed.svg));
+  if (captionsNote(entry)) chips.push(chipHtml("PNG: title text left out", "", captionsNote(entry)));
   return chips.join("");
 }
 
@@ -979,6 +982,17 @@ export function overviewHtml({
     );
   if (newestIde && baseline.build && newestIde > baseline.build)
     notices.push(`BETA ${newestIde} found: the baseline's pictures were taken on BETA ${baseline.build} at newest.`);
+  // judging again with the rules as they are now, after the tool's rules changed (the title text
+  // of a program's window, 2026-12-18), without a retake
+  if (!archived && !committing && runs?.length)
+    notices.push(
+      `To judge the session's captures again with the manifest and the tool's rules as they are now, without a retake:${actionsHtml(
+        [
+          actionButton("Judge the program windows again", hrefs.judgeAll, { scope: "windows" }),
+          actionButton("Judge every picture again", hrefs.judgeAll, { scope: "all" }),
+        ],
+      )}`,
+    );
   const group = (g) => {
     const cards = `<div class="cards" data-group="${g.key}">
 ${g.pictures.map((p) => cardOf(p, filter, exists, entry)).join("\n")}
@@ -1301,6 +1315,7 @@ function everyChips(p, entry, bundled) {
   const allowed = allowancesOf(entry);
   if (allowed.png) chips.push(chipHtml("PNG: allowance", "review", allowed.png));
   if (allowed.svg) chips.push(chipHtml("SVG: allowance", "review", allowed.svg));
+  if (captionsNote(entry)) chips.push(chipHtml("PNG: title text left out", "", captionsNote(entry)));
   return chips.join("");
 }
 

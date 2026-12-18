@@ -77,7 +77,11 @@ const rectsOf = (list) => (list ?? []).map(([x0, y0, x1, y1]) => ({ x0, y0, x1, 
 
 /**
  * The noise rule for a picture, from its entry in the manifest (or null): {levels, share,
- * rects}, as withinNoise takes it (`share` a fraction, `rects` {x0, y0, x1, y1}).
+ * rects, captions}, as withinNoise takes it (`share` a fraction, `rects` {x0, y0, x1, y1}).
+ * `captions` is the picture's scale when it is a program's window, which the manifest records
+ * with a scale of its own (a page picture's is SHOT_SCALE and not recorded), else null: the title
+ * text of its windows is then left out too, wherever withinNoise finds it (owner, 2026-12-18;
+ * withCaptions in shot-change.mjs).
  */
 export function pngRule(entry) {
   const noise = entry?.png?.noise ?? {};
@@ -85,6 +89,7 @@ export function pngRule(entry) {
     levels: noise.levels ?? NOISE_LEVELS,
     share: noise.share === undefined ? NOISE_SHARE : noise.share / 100,
     rects: rectsOf(entry?.png?.ignore),
+    captions: entry?.scale ?? null,
   };
 }
 
