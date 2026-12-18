@@ -171,6 +171,7 @@ Module Br_PathTests
     [TestCase]
     Public Sub AddBeziers_NeedsThreeNPlusOnePoints()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim pts(1 To 7) As GpPointF
         pts(1) = GpPointF(0, 0): pts(2) = GpPointF(5, 10): pts(3) = GpPointF(15, 10): pts(4) = GpPointF(20, 0)

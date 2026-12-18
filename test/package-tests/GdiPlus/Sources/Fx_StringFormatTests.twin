@@ -276,6 +276,7 @@ Module Fx_StringFormatTests
     [TestCase]
     Public Sub MeasurableCharacterRanges_MoreThan32_ReturnsValueOverflow()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim sf As StringFormat = StringFormat()
         Dim many(0 To 32) As CharacterRange

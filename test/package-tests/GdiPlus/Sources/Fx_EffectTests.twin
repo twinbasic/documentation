@@ -428,6 +428,7 @@ Module Fx_EffectTests
     [TestCase]
     Public Sub RedEyeCorrection_ApplyEffectWithoutAreas_ReturnsInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As RedEyeCorrection = RedEyeCorrection()
         Expect.AreEqual Ok, fx.LastResult, "RedEyeCorrection.LastResult after RedEyeCorrection()"

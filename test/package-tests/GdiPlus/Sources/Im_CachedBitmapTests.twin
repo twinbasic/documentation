@@ -26,6 +26,7 @@ Module Im_CachedBitmapTests
     [TestCase]
     Public Sub Draw_OnGraphicsOfAnotherFormatIsWrongState()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim tile As Bitmap = Bitmap(4!, 4!)
         Dim tg As Graphics = Graphics(tile)

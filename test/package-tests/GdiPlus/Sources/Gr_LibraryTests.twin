@@ -31,6 +31,7 @@ Module Gr_LibraryTests
     [TestCase]
     Public Sub GdiPlusUser_InstanceWhileRunning_WithInvalidInput_ReportsFailure()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim first As GdiPlusUser = GdiPlusUser()
         Expect.AreEqual 0, CLng(first.LastResult), "LastResult of the first GdiPlusUser"
         Dim bad As GdiplusStartupInput
@@ -110,6 +111,7 @@ Module Gr_LibraryTests
     [TestCase]
     Public Sub Image_AssignedToAGdiPlusImageVariable_IsUsable()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(4, 4)
         Dim img As GdiPlusImage = bmp
@@ -295,6 +297,7 @@ Module Gr_LibraryTests
     [TestCase]
     Public Sub GpStatus_ImageFromMissingFile_IsInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Bitmap(Gr_Folder() & "\no such file.png")
         Expect.AreEqual CLng(InvalidParameter), CLng(bmp.LastResult), "LastResult of a Bitmap made from a file that does not exist"

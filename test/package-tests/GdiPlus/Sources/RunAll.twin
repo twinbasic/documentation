@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 555 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 558 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -83,6 +83,10 @@ Module RunAll
         Err.Clear
         Br_BrushTests.Clone_AfterEarlierFailure_ReturnsTheCopy
         Expect.EndCase "Br_BrushTests.Clone_AfterEarlierFailure_ReturnsTheCopy", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_BrushTests.Clone_AfterARaisedError_ReturnsTheCopy
+        Expect.EndCase "Br_BrushTests.Clone_AfterARaisedError_ReturnsTheCopy", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_BrushTests.Clone_AfterClearResult_ReturnsTheCopy
@@ -921,8 +925,12 @@ Module RunAll
         Expect.EndCase "Gr_BaseTests.GetLastResult_ReturnsTheStatusAndClearsIt", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Gr_BaseTests.GdipErrorHandlingStrategy_Default_IgnoresErrors
-        Expect.EndCase "Gr_BaseTests.GdipErrorHandlingStrategy_Default_IgnoresErrors", Err.Number, Err.Description
+        Gr_BaseTests.GdipErrorHandlingStrategy_Default_RaisesErrors
+        Expect.EndCase "Gr_BaseTests.GdipErrorHandlingStrategy_Default_RaisesErrors", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_BaseTests.IgnoreErrors_AFailedCall_RaisesNothing
+        Expect.EndCase "Gr_BaseTests.IgnoreErrors_AFailedCall_RaisesNothing", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_BaseTests.RaiseErrors_AFailedCall_RaisesTheStatusPlusTheBase
@@ -931,6 +939,10 @@ Module RunAll
         Err.Clear
         Gr_BaseTests.RaiseErrors_ACodeBase_IsAddedToTheStatus
         Expect.EndCase "Gr_BaseTests.RaiseErrors_ACodeBase_IsAddedToTheStatus", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_BaseTests.RaiseErrors_AGoodCallAfterARaisedError_RaisesNothing
+        Expect.EndCase "Gr_BaseTests.RaiseErrors_AGoodCallAfterARaisedError_RaisesNothing", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_BaseTests.HandleErrors_AFailedCall_CallsTheHandler

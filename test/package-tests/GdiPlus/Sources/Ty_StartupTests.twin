@@ -14,6 +14,7 @@ Module Ty_StartupTests
     [TestCase]
     Public Sub Declared_VersionZeroIsRefused()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim blank As GdiplusStartupInput
         Expect.AreEqual 0, blank.GdiplusVersion, "GdiplusVersion of a variable declared with Dim"
         Dim failed As GdiPlusUser = GdiPlusUser(blank)
@@ -36,6 +37,7 @@ Module Ty_StartupTests
     [TestCase]
     Public Sub SuppressBackgroundThread_InputOnlyConstructorFails()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim settings As GdiplusStartupInput
         settings.GdiplusVersion = 1
         settings.SuppressBackgroundThread = True

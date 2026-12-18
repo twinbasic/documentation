@@ -54,6 +54,7 @@ Module Fx_FontTests
     [TestCase]
     Public Sub FontFamily_UnknownName_IsNotAvailable()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim missing As FontFamily = FontFamily("No such family")
         Expect.IsFalse missing.IsAvailable, "IsAvailable of an unknown family"
@@ -117,6 +118,7 @@ Module Fx_FontTests
     [TestCase]
     Public Sub Font_FromAnUnavailableFamily_IsNotAvailable()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bad As GdiPlusFont = GdiPlusFont(FontFamily("No such family"), 12!)
         Expect.IsFalse bad.IsAvailable, "IsAvailable of a font made from an unavailable family"

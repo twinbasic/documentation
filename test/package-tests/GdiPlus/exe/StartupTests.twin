@@ -8,7 +8,10 @@ Module StartupTests
     [TestCase]
     Public Sub Bitmap_NoGdiPlusUser_FailsWithStatus18()
         Expect.Begin
+        Dim oldStrategy As GpErrorHandlingStrategy = GdipErrorHandlingStrategy
+        GdipErrorHandlingStrategy = IgnoreErrors
         Dim bmp As Bitmap = Bitmap(8!, 8!)
+        GdipErrorHandlingStrategy = oldStrategy
         Expect.AreEqual CLng(GdiplusNotInitialized), CLng(bmp.LastResult), "status of a Bitmap made with no GdiPlusUser"
         Expect.Done
     End Sub
@@ -17,7 +20,10 @@ Module StartupTests
     Public Sub Bitmap_BeforeTheFirstUseOfADimAsNewUser_FailsWithStatus18()
         Expect.Begin
         Dim user As New GdiPlusUser
+        Dim oldStrategy As GpErrorHandlingStrategy = GdipErrorHandlingStrategy
+        GdipErrorHandlingStrategy = IgnoreErrors
         Dim before As Bitmap = Bitmap(8!, 8!)
+        GdipErrorHandlingStrategy = oldStrategy
         Expect.AreEqual CLng(GdiplusNotInitialized), CLng(before.LastResult), "status of a Bitmap made before user is used"
         Dim started As GpStatus = user.LastResult
         Dim after As Bitmap = Bitmap(8!, 8!)

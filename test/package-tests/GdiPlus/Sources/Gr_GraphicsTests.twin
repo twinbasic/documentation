@@ -33,6 +33,7 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub Graphics_NothingImage_ReportsError()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As Graphics = Graphics(Nothing)
         Expect.IsTrue g.LastResult <> Ok, "LastResult of Graphics(Nothing) is an error status"
@@ -42,6 +43,7 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub NewGraphics_NothingImage_ReportsError()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As Graphics = New Graphics(Nothing)
         Expect.IsTrue g.LastResult <> Ok, "LastResult of New Graphics(Nothing) is an error status"
@@ -51,6 +53,7 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub Graphics_NothingImage_DrawingFailsWithInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As Graphics = Graphics(Nothing)
         Expect.AreEqual CLng(InvalidParameter), CLng(g.Clear(Color(0, 0, 255))), "Clear on a Graphics made from Nothing returns InvalidParameter"
@@ -174,6 +177,7 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub DrawString_ClearTypeGridFitWithSourceCopy_ReturnsInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
         Dim black As SolidBrush = SolidBrush(Color(0, 0, 0))
@@ -199,6 +203,7 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub DrawString_SystemDefaultWithSourceCopy_ReturnsInvalidParameterUnderClearType()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim smoothing As Long, smoothingType As Long
         SystemParametersInfoW SPI_GETFONTSMOOTHING, 0, smoothing, 0

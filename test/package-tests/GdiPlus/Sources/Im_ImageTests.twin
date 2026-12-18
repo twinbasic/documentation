@@ -52,6 +52,7 @@ Module Im_ImageTests
     [TestCase]
     Public Sub Save_ParameterArrayStartingAtOneIsRefused()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim path As String = Im_Dir() & "\save-lbound1.png"
         Dim bmp As Bitmap = Im_Noisy(8, 8)
@@ -207,6 +208,7 @@ Module Im_ImageTests
     [TestCase]
     Public Sub BareImage_FunctionWorksUnqualified()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim img As GdiPlusImage = GdiPlusImage(Im_Dir() & "\no-such-file.png")
         Expect.AreEqual "GdiPlusImage", TypeName(img), "TypeName of the result of the function GdiPlusImage(filename) written without GdiPlus."

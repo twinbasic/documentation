@@ -21,6 +21,7 @@ Module Br_BrushTests
     [TestCase]
     Public Sub LastResult_StaysUntilClearResult()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = FailedGradient()
         Expect.AreEqual CLng(InvalidParameter), CLng(brush.LastResult), "LastResult after WrapMode = WrapModeClamp"
@@ -34,6 +35,7 @@ Module Br_BrushTests
     [TestCase]
     Public Sub Clone_AfterEarlierFailure_ReturnsTheCopy()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = FailedGradient()
         Dim copy As LinearGradientBrush = brush.Clone()
@@ -42,8 +44,24 @@ Module Br_BrushTests
     End Sub
 
     [TestCase]
+    Public Sub Clone_AfterARaisedError_ReturnsTheCopy()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 4), Color(255, 0, 0, 0), Color(255, 255, 255, 255), LinearGradientModeHorizontal)
+        On Error Resume Next
+        brush.WrapMode = WrapModeClamp
+        Dim raised As Long = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 3302, raised, "the error number of WrapMode = WrapModeClamp under the default strategy"
+        Dim copy As LinearGradientBrush = brush.Clone()
+        Expect.IsFalse copy Is Nothing, "Clone of a brush whose earlier call raised an error returns a copy"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub Clone_AfterClearResult_ReturnsTheCopy()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = FailedGradient()
         brush.ClearResult
@@ -55,6 +73,7 @@ Module Br_BrushTests
     [TestCase]
     Public Sub TextureBrush_Image_AfterEarlierFailure_ReturnsTheImage()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim tileImage As Bitmap = Tile()
         Dim brush As TextureBrush = New TextureBrush(tileImage)

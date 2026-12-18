@@ -239,6 +239,7 @@ Module Br_PathIteratorTests
     [TestCase]
     Public Sub Enumerate_OnlyOneIndex_IsRefused()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim it As PathIterator = PathIterator(ThreeFigures())
         Dim part As TypedPoints = it.Enumerate(1)

@@ -137,6 +137,7 @@ Module Fx_FontCollectionTests
     [TestCase]
     Public Sub PrivateFontCollection_AddFontFile_MissingFile_ReturnsFileNotFound()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fonts As PrivateFontCollection
         On Error Resume Next

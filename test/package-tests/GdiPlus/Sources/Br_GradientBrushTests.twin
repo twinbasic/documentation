@@ -142,6 +142,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Linear_WrapMode_Clamp_IsRefused()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = Linear()
         brush.WrapMode = WrapModeClamp
@@ -199,6 +200,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_New_SinglePoint_ReportsTheFailure()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim one(0 To 0) As GpPointF
         one(0) = GpPointF(1, 1)
@@ -210,6 +212,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_New_SinglePoint_LaterCallsFailWithInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim one(0 To 0) As GpPointF
         one(0) = GpPointF(1, 1)
@@ -246,6 +249,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_SurroundColors_TooManyColours_IsRefused()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         Dim colors(1 To 5) As Color
@@ -261,6 +265,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_GraphicsPath_Get_IsNotImplemented()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         Dim p As GraphicsPath = brush.GraphicsPath
@@ -272,6 +277,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_GraphicsPath_Let_IsNotImplemented()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         brush.GraphicsPath = Br_Square()
@@ -328,6 +334,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_GetInterpolationColors_WithoutPresetColours_IsWrongState()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         Dim c() As Color, p() As Single
