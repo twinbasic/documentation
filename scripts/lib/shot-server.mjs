@@ -30,7 +30,8 @@ import { createSseChannel } from "../../lib/sse.mjs";
 import { readBundle } from "../svgshot/bundle.mjs";
 import { decodePng, pngSize } from "./png.mjs";
 import { svgOf } from "./shot-apply.mjs";
-import { changeMap, shareOff, strengthPicture } from "./shot-change.mjs";
+import { shareOff } from "./shot-change.mjs";
+import { changeMap, strengthPicture } from "./shot-change-png.mjs";
 import { recordPictures } from "./shot-ledger.mjs";
 import { hashOf } from "./shot-manifest.mjs";
 import {

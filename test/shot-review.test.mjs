@@ -42,7 +42,8 @@ import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { registrationPlan, registrationRoot } from "../scripts/lib/sample-host.mjs";
 import { fileHolders, holderText } from "../scripts/lib/file-holders.mjs";
-import { changeMap, strengthOf, strengthPicture } from "../scripts/lib/shot-change.mjs";
+import { strengthOf } from "../scripts/lib/shot-change.mjs";
+import { changeMap, strengthPicture } from "../scripts/lib/shot-change-png.mjs";
 import {
   acquireLock,
   appendEvent,

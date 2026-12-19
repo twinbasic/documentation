@@ -1,18 +1,31 @@
 // How shoot_docs.mjs's `capture` settles on one capture of a page: the captures go on until
 // one equals a picture wanted, or two in a row agree byte for byte, and when none have by the
 // end of the budget, the last two in a row that agree but for a capture's noise
-// (withinNoise) are taken instead of failing the picture (owner, 2026-12-12). The captures and
-// the clock are the caller's, so that the rule can be tested without a page.
+// (withinNoise) are taken instead of failing the picture (owner, 2026-12-12). The captures, the
+// clock and what decodes a PNG are the caller's, so that the rule can be tested without a page,
+// and used outside Node: test/svgshot.test.mjs ("modules usable outside Node") follows the
+// imports.
 
-import { decodePng } from "./png.mjs";
-import { inRects, pngsNear } from "./shot-change.mjs";
+import { inRects, withinNoise } from "./shot-change.mjs";
 
-/** Whether two captures (PNG files) are the same picture outside `rects`: byte for byte when there are none. */
-export function sameCapture(a, b, rects) {
-  if (a.equals(b)) return true;
-  if (!rects.length) return false;
-  const A = decodePng(a);
-  const B = decodePng(b);
+// The pauses between captures, in milliseconds, once two agree on a picture that is not the
+// one wanted: a raster's other version turns over in the idle time between captures, not
+// under captures back to back, and a state still on its way settles.
+export const CAPTURE_GAPS = [150, 150, 300, 600, 1500, 1500];
+// How long `capture` goes on for a picture that has not settled, or that has settled on
+// another picture than the one wanted.
+export const CAPTURE_BUDGET_MS = 5500;
+
+/** Whether two files (Uint8Arrays, a Buffer being one) hold the same bytes. */
+export function sameBytes(a, b) {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** Whether two decoded captures ({width, height, rgba}) are the same picture outside `rects`. */
+export function samePixels(A, B, rects) {
   if (A.width !== B.width || A.height !== B.height) return false;
   for (let i = 0; i < A.rgba.length; i += 4) {
     if (
@@ -28,7 +41,7 @@ export function sameCapture(a, b, rects) {
 }
 
 /**
- * Takes captures from `next()` (each a PNG file, as a Buffer) until one is settled on, and
+ * Takes captures from `next()` (each a PNG file, as a Uint8Array or a Buffer) until one is settled on, and
  * returns {png, how}:
  *
  *   wanted   a capture equal to one of `wants` (the revision's picture, the file's): that
@@ -40,7 +53,11 @@ export function sameCapture(a, b, rects) {
  *            `gaps` apart, until one is wanted or the budget is spent, and the last agreed is
  *            taken
  *   noise    no two in a row equal by the end of the budget, but two within a capture's noise
- *            of each other (pngsNear, `rects` left out): the later of the last such two
+ *            of each other (withinNoise, `rects` left out): the later of the last such two
+ *
+ * `decode(png)` gives a file's pixels, {width, height, rgba} with the alpha not multiplied in,
+ * at once or as a promise. Each file is decoded once at most, and only when its bytes do not
+ * settle the question.
  *
  * `rects` are left out of every comparison (the shot's unsteady regions and the picture's own
  * rectangles). `budgetMs` is how long the captures go on, by `now()`; `sleep(ms)` rests
@@ -49,6 +66,7 @@ export function sameCapture(a, b, rects) {
  */
 export async function settleCapture({
   next,
+  decode,
   wants = [],
   prefer = null,
   rects = [],
@@ -60,6 +78,14 @@ export async function settleCapture({
 }) {
   const want = wants.length > 0;
   let preferred = want ? null : prefer;
+  const images = new WeakMap();
+  const pixels = async (png) => {
+    if (!images.has(png)) images.set(png, await decode(png));
+    return images.get(png);
+  };
+  const same = async (a, b) =>
+    sameBytes(a, b) || (rects.length > 0 && samePixels(await pixels(a), await pixels(b), rects));
+  const isNear = async (a, b) => withinNoise(await pixels(a), await pixels(b), { rects });
   const t0 = now();
   let last = null;
   let agreed = null;
@@ -67,17 +93,16 @@ export async function settleCapture({
   let gap = 0;
   for (let i = 0; ; i++) {
     const png = await next();
-    const equal = wants.find((w) => sameCapture(w, png, rects));
-    if (equal) return { png: equal, how: "wanted" };
-    if (preferred && i === 0 && !pngsNear(preferred, png, { rects })) preferred = null;
-    if (preferred && sameCapture(preferred, png, rects)) return { png: preferred, how: "prefer" };
+    for (const w of wants) if (await same(w, png)) return { png: w, how: "wanted" };
+    if (preferred && i === 0 && !(await isNear(preferred, png))) preferred = null;
+    if (preferred && (await same(preferred, png))) return { png: preferred, how: "prefer" };
     if (last) {
-      if (sameCapture(last, png, rects)) {
+      if (await same(last, png)) {
         agreed = png;
         if (!want && !preferred) return { png: agreed, how: "agreed" };
       } else {
         onDiffer(last, png, i);
-        if (pngsNear(last, png, { rects })) near = png;
+        if (await isNear(last, png)) near = png;
       }
     }
     if (now() - t0 >= budgetMs) break;

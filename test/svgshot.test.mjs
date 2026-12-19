@@ -64,7 +64,7 @@ import {
   takeRefusal,
   tellPanel,
 } from "../scripts/svgshot/chrome-take.mjs";
-import { extensionFiles, extensionModules } from "../scripts/svgshot/extension-files.mjs";
+import { extensionFiles, extensionModules, modulesFrom } from "../scripts/svgshot/extension-files.mjs";
 import {
   AVATAR,
   captureBlob,
@@ -159,12 +159,10 @@ import {
   svgDecision,
 } from "../scripts/lib/shot-manifest.mjs";
 import {
-  changeMap,
   changeRegions,
   NOISE_LEVELS,
   NOISE_SHARE,
   pixelDiff,
-  pngsNear,
   regionMasks,
   shareOff,
   strengthOf,
@@ -172,6 +170,7 @@ import {
   withCaptions,
   withinNoise,
 } from "../scripts/lib/shot-change.mjs";
+import { changeMap, pngsNear } from "../scripts/lib/shot-change-png.mjs";
 import { allowancesOf, captionsNote } from "../scripts/lib/shot-views.mjs";
 import { captionTextRects, windowsOf } from "../scripts/lib/shot-caption.mjs";
 import {
@@ -3118,6 +3117,7 @@ describe("changes against a git revision", () => {
           t += 1000;
           return captures[Math.min(taken++, captures.length - 1)];
         },
+        decode: decodePng,
         now: () => t,
         sleep: async () => {},
         budgetMs: 5500,
@@ -3174,6 +3174,34 @@ describe("changes against a git revision", () => {
       const got = await settle([shot(40), shot(240)], { rects });
       assert.equal(got.how, "agreed");
       assert.equal(got.differ, 0);
+    });
+
+    test("takes plain Uint8Arrays and a decoder that answers later, each file decoded once", async () => {
+      const plain = (png) => new Uint8Array(png);
+      let decoded = 0;
+      const decode = async (png) => {
+        assert.ok(!Buffer.isBuffer(png));
+        decoded++;
+        await new Promise((done) => setImmediate(done));
+        return decodePng(png);
+      };
+      const flips = [100, 101, 100, 101, 100, 101].map((v) => plain(shot(v)));
+      const noise = await settle(flips, { decode });
+      assert.equal(noise.how, "noise");
+      assert.equal(noise.png, flips[5]);
+      assert.equal(decoded, 6);
+      const rects = [{ x0: 7, y0: 7, x1: 13, y1: 13 }];
+      const file = plain(shot(40));
+      const wanted = await settle([plain(shot(240))], {
+        decode,
+        rects,
+        wants: [plain(encodePng(image(20, 20))), file],
+      });
+      assert.equal(wanted.how, "wanted");
+      // Equal bytes need no pixels.
+      decoded = 0;
+      assert.equal((await settle([plain(shot(1)), plain(shot(1))], { decode })).how, "agreed");
+      assert.equal(decoded, 0);
     });
 
     test("takes the dark picture for a new light one while the captures are within noise of it", async () => {
@@ -5594,5 +5622,57 @@ describe("the private words", () => {
     assert.equal(privateEntries(example).length, 3);
     const ignored = spawnSync("git", ["check-ignore", "-q", "scripts/svgshot/private.json"], { cwd: REPO_ROOT });
     assert.equal(ignored.status, 0);
+  });
+});
+
+describe("modules usable outside Node", () => {
+  // What a module says that a web page has no answer for, or that a loader which rewrites the
+  // import statements cannot follow: a list of what is wrong, none when it is usable.
+  function nodeOnly(text) {
+    const code = text.replace(/^\s*(?:\/\/|\/?\*).*$/gm, "").replace(/[ \t]\/\/ .*$/gm, "");
+    return [
+      ...[...code.matchAll(/(?<![\w.$])(?:Buffer|process|require|__dirname|global|setImmediate)\b(?!\s*:)/g)].map(
+        (m) => m[0],
+      ),
+      ...[...code.matchAll(/\bimport\s*(?:\(|\.\s*meta\b)/g)].map((m) => m[0]),
+      ...[...code.matchAll(/^(?:(?:export )?(?:const|let) [^=]*= )?await\b/gm)].map(() => "a top-level await"),
+      // import "x" and import("x") have no `from`, which is what modulesFrom follows.
+      ...[...code.matchAll(/^import\s+["'].*$/gm)].map((m) => m[0]),
+    ];
+  }
+
+  test("and nothing they import, need Node", () => {
+    const lib = path.join(REPO_ROOT, "scripts", "lib");
+    const shared = ["shot-change.mjs", "shot-settle.mjs", "shot-geometry.mjs"];
+    const modules = modulesFrom(shared.map((f) => path.join(lib, f)));
+    assert.ok(modules.has(path.join(lib, "shot-caption.mjs")), "the imports are followed");
+    for (const [file, names] of modules) {
+      const name = path.relative(REPO_ROOT, file);
+      for (const n of names) assert.match(n, /^\.\.?\/.*\.mjs$/, `${name} imports ${n}`);
+      assert.deepEqual(nodeOnly(fs.readFileSync(file, "utf8")), [], name);
+    }
+  });
+
+  test("a module that needs Node is told from one that does not", () => {
+    for (const bad of [
+      "const a = Buffer.from(b);",
+      "if (process.env.X) f();",
+      "const m = await import(name);",
+      "const here = import.meta.url;",
+      "export const a = await f();",
+      'import "./other.mjs";',
+    ])
+      assert.ok(nodeOnly(bad).length, bad);
+    for (const good of [
+      "// a Buffer",
+      " * as a Buffer",
+      "f(); // the process",
+      "async () => {\n  await f();\n};",
+      "x.process()",
+    ])
+      assert.deepEqual(nodeOnly(good), [], good);
+    // An import of a package or of Node's own is in what modulesFrom reads.
+    const png = path.join(REPO_ROOT, "scripts", "lib", "png.mjs");
+    assert.ok(modulesFrom([png]).get(png).includes("node:zlib"));
   });
 });

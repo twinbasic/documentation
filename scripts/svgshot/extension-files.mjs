@@ -23,16 +23,12 @@ function importsOf(file) {
 const manifestOf = (folder) => JSON.parse(readFileSync(path.join(folder, "manifest.json"), "utf8"));
 
 /**
- * Every module an extension page or its worker loads, from what the manifest and the panel name:
- * a Map from each file to the names it imports, as written.
+ * The module files `files` (paths) and every module they import by a relative name, each in turn
+ * followed: a Map from each file to the names it imports, as written.
  */
-export function extensionModules(folder = EXTENSION_FOLDER) {
-  const manifest = manifestOf(folder);
-  const panel = path.join(folder, manifest.side_panel.default_path);
-  const page = readFileSync(panel, "utf8");
-  const scripts = [...page.matchAll(/<script [^>]*src="([^"]+)"/g)].map((m) => path.join(path.dirname(panel), m[1]));
+export function modulesFrom(files) {
   const seen = new Map();
-  const queue = [path.join(folder, manifest.background.service_worker), ...scripts];
+  const queue = [...files];
   while (queue.length) {
     const file = queue.pop();
     if (seen.has(file)) continue;
@@ -41,6 +37,18 @@ export function extensionModules(folder = EXTENSION_FOLDER) {
     for (const name of names) if (name.startsWith(".")) queue.push(path.resolve(path.dirname(file), name));
   }
   return seen;
+}
+
+/**
+ * Every module an extension page or its worker loads, from what the manifest and the panel name:
+ * a Map from each file to the names it imports, as written.
+ */
+export function extensionModules(folder = EXTENSION_FOLDER) {
+  const manifest = manifestOf(folder);
+  const panel = path.join(folder, manifest.side_panel.default_path);
+  const page = readFileSync(panel, "utf8");
+  const scripts = [...page.matchAll(/<script [^>]*src="([^"]+)"/g)].map((m) => path.join(path.dirname(panel), m[1]));
+  return modulesFrom([path.join(folder, manifest.background.service_worker), ...scripts]);
 }
 
 /**

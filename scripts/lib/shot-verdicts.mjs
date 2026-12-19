@@ -46,7 +46,7 @@ import {
   svgOf,
   unholdPicture,
 } from "./shot-apply.mjs";
-import { pngsNear } from "./shot-change.mjs";
+import { pngsNear } from "./shot-change-png.mjs";
 import { hashOf, svgDecision } from "./shot-manifest.mjs";
 import { bundleFollowsSvg, decidePicture, decideSvg, entryAtScale, svgFollowsPng } from "./shot-policy.mjs";
 import { reviewPicture, reviewSvg } from "./shot-queue.mjs";

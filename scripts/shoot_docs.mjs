@@ -244,8 +244,10 @@ import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
-import { inRects, pngsNear, withinNoise } from "./lib/shot-change.mjs";
-import { settleCapture } from "./lib/shot-settle.mjs";
+import { inRects, withinNoise } from "./lib/shot-change.mjs";
+import { pngsNear } from "./lib/shot-change-png.mjs";
+import { clamp, grow, IDE_SIZE, inside, SCALE, snapOut, union, unsteadyRects } from "./lib/shot-geometry.mjs";
+import { CAPTURE_BUDGET_MS, CAPTURE_GAPS, settleCapture } from "./lib/shot-settle.mjs";
 import { changedPictures, openRevision, planCleanup } from "./lib/shot-revision.mjs";
 import { syncSizes } from "./lib/shot-sizes.mjs";
 import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf } from "./lib/shot-apply.mjs";
@@ -405,10 +407,8 @@ const SITE = path.join(REPO_ROOT, "docs", "_site");
 const DEFAULT_OUT = path.join(REPO_ROOT, "docs");
 const DEFAULT_BUNDLES = BUNDLE_CACHE;
 
-// The IDE page's size in CSS pixels, and the detached window's. Both at 2x.
-const IDE_SIZE = { width: 1280, height: 880 };
+// The detached window's size in CSS pixels, drawn at SCALE as the IDE's page is.
 const WINDOW_SIZE = { width: 900, height: 700 };
-const SCALE = 2;
 // Every IDE lays its page out at 100% whatever the display's scaling, and draws its text in
 // grey levels, never ClearType (LCD_TEXT).
 const LCD_TEXT = "--disable-lcd-text";
@@ -921,40 +921,6 @@ if (values.drover && !INNER) {
 const USER = userInfo().username;
 const USER_PATTERN = USER.replace(/[.*+?^$|()[\]{}\\]/g, "\\$&");
 
-// ---------------------------------------------------------------- geometry
-
-const clamp = (r, vw, vh) => {
-  const x0 = Math.max(0, Math.floor(r.x));
-  const y0 = Math.max(0, Math.floor(r.y));
-  const x1 = Math.min(vw, Math.ceil(r.x + r.width));
-  const y1 = Math.min(vh, Math.ceil(r.y + r.height));
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
-};
-// The whole CSS pixels inside a rectangle: a capture of the pane's own box, with
-// none of what is under its fractional edge (a few pixels of it change with the timing).
-const inside = (r) => {
-  const x0 = Math.ceil(r.x);
-  const y0 = Math.ceil(r.y);
-  return { x: x0, y: y0, width: Math.floor(r.x + r.width) - x0, height: Math.floor(r.y + r.height) - y0 };
-};
-const grow = (r, m) => ({ x: r.x - m, y: r.y - m, width: r.width + 2 * m, height: r.height + 2 * m });
-const union = (a, b) => {
-  const x0 = Math.min(a.x, b.x);
-  const y0 = Math.min(a.y, b.y);
-  const x1 = Math.max(a.x + a.width, b.x + b.width);
-  const y1 = Math.max(a.y + a.height, b.y + b.height);
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
-};
-// A rectangle snapped outward to whole device pixels (a CSS pixel is SCALE of them),
-// inside the page: the capture is then exactly SCALE times the rectangle's size.
-const snapOut = (r, vw = IDE_SIZE.width, vh = IDE_SIZE.height) => {
-  const x0 = Math.max(0, Math.floor(r.x * SCALE) / SCALE);
-  const y0 = Math.max(0, Math.floor(r.y * SCALE) / SCALE);
-  const x1 = Math.min(vw, Math.ceil((r.x + r.width) * SCALE) / SCALE);
-  const y1 = Math.min(vh, Math.ceil((r.y + r.height) * SCALE) / SCALE);
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
-};
-
 // ---------------------------------------------------------------- capturing
 
 // Gives the document and every shadow root in it the quiet style sheet, once each.
@@ -1172,37 +1138,6 @@ function writeDiff(name, out, before, after, { suffix = "", labels } = {}) {
 // picture's entry in the manifest, pngRule).
 const nearly = pngsNear;
 
-// Where in a capture of `clip` the page draws differently from frame to frame of its own accord,
-// which no comparison of captures counts: a shot's `unsteady` regions, each `{on, pad}`, an
-// annotation anchor (svgshot/annotate.mjs) and how far round its box, in CSS pixels (1 by
-// default, an edge's anti-aliasing), as device-pixel rects of the capture. A clip is in the
-// document's coordinates; a capture of the whole window, in the window's.
-async function unsteadyRects(conn, clip, unsteady) {
-  if (!unsteady?.length) return [];
-  const boxes = await resolveAnchors(conn, Object.fromEntries(unsteady.map((u, k) => [`u${k}`, u.on])));
-  const scroll = clip ? await conn.evaluate("({ x: scrollX, y: scrollY })") : { x: 0, y: 0 };
-  const ox = (clip?.x ?? 0) - scroll.x;
-  const oy = (clip?.y ?? 0) - scroll.y;
-  return unsteady.map((u, k) => {
-    const b = boxes[`u${k}`];
-    const pad = u.pad ?? 1;
-    return {
-      x0: Math.floor((b.x - pad - ox) * SCALE),
-      y0: Math.floor((b.y - pad - oy) * SCALE),
-      x1: Math.ceil((b.x + b.width + pad - ox) * SCALE),
-      y1: Math.ceil((b.y + b.height + pad - oy) * SCALE),
-    };
-  });
-}
-
-// The pauses between captures, in milliseconds, once two agree on a picture that is not the
-// one wanted: a raster's other version turns over in the idle time between captures, not
-// under captures back to back, and a state still on its way settles.
-const CAPTURE_GAPS = [150, 150, 300, 600, 1500, 1500];
-// How long `capture` goes on for a picture that has not settled, or that has settled on
-// another picture than the one wanted.
-const CAPTURE_BUDGET_MS = 5500;
-
 // Fails the picture `name` when `text` holds the Windows user name, quoting where.
 function refuseUserName(text, name, what) {
   const at = text.toLowerCase().indexOf(USER.toLowerCase());
@@ -1347,6 +1282,7 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
           const { data } = await conn.send("Page.captureScreenshot", params);
           return Buffer.from(data, "base64");
         },
+        decode: decodePng,
         wants,
         prefer,
         rects: masks,
