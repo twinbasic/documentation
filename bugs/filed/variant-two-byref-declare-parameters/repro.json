@@ -7,6 +7,9 @@
       "^  Double parameter: 5, Long parameter: 0, same address: True$",
       "^  after the call: Double 5$"
     ],
-    "absent": ["same address: False$"]
-  }
+    "absent": [
+      "same address: False$"
+    ]
+  },
+  "issue": 2577
 }

@@ -9,5 +9,6 @@
       "^Variant for ByRef Double: only the low 32 bits$",
       "^Variant for ByRef LongPtr: only the low 32 bits$"
     ]
-  }
+  },
+  "issue": 2576
 }

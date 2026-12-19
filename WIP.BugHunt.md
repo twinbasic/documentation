@@ -379,5 +379,5 @@ Seen on BETA 1063, win64 with LLVM only. Not narrowed, the probe not kept.
   `On Error Resume Next`, with a `Variant` for a `ByRef Long` parameter and the literal `0` for
   the fifth parameter, `ByVal ... As LongPtr`. The same module ran to its end without LLVM, and
   on win32 with it. A small module with the same Declare, callback and arguments, and no error
-  handler, works (`bugs/win64-variant-byref-declare-truncated/`). May be the truncated Variant
+  handler, works (`bugs/filed/win64-variant-byref-declare-truncated/`). May be the truncated Variant
   address of that entry, the error handler, or the stack argument. **Page affected**: none.
