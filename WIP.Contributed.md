@@ -32,7 +32,7 @@ is known about the package beyond its pages, is in a file of its own:
 - [BigNumberLib](WIP.BigNumberLib.md)
 - [DetoursLib](WIP.DetoursLib.md)
 - [Fmt](WIP.Fmt.md)
-- [GdiPlus](WIP.GdiPlus.md) --- the rework: decisions, causes, plan
+- [GdiPlus](WIP.GdiPlus.md)
 - [Generics](WIP.Generics.md)
 - [NewTabCtl](WIP.NewTabCtl.md)
 - [OLEGuids](WIP.OLEGuids.md)

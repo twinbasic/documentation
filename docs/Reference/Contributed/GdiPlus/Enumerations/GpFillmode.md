@@ -34,12 +34,12 @@ Dim path As GraphicsPath = GraphicsPath(FillModeAlternate)
 path.AddRectangle(2, 2, 26, 26)
 path.AddRectangle(8, 8, 14, 14)
 
-g.Clear(White)
+g.Clear(Colors.White)
 g.FillPath(SolidBrush(Colors.Black), path)
 Debug.Print Hex$(bmp.Pixel(4, 4).Value), Hex$(bmp.Pixel(15, 15).Value)
 
 path.FillMode = FillModeWinding
-g.Clear(White)
+g.Clear(Colors.White)
 g.FillPath(SolidBrush(Colors.Black), path)
 Debug.Print Hex$(bmp.Pixel(4, 4).Value), Hex$(bmp.Pixel(15, 15).Value)
 ' Output:
