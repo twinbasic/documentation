@@ -299,7 +299,7 @@ Phase 3 has three stages: prep (Node.js), workflow (Claude agents), merge (Node.
 
 2. **Graft into staging.md** (`extract/merger.mjs` --- `graftAdditions`):
    - Parse existing `staging.md` into `{ preamble, sections[] }`: split on `---` lines outside any code sample, then parse each chunk into heading (target_page + section + optional marker), body, and trailing meta lines. A chunk that does not start with a `## ` heading stops the merge before anything is written, naming its first line. So does a fence left open, which runs to the end of the file.
-   - For each addition, compute a match key: `(target_page, section, sorted finding_ids)`.
+   - For each addition, compute a match key: `(target_page, section, sorted finding_ids)`. Additions of one run that share a key are joined into one section, with every draft and reviewer note.
      - **Key exists in staging.md** (and section is not `[LOCKED]`): replace the section body and meta in place.
      - **Key not in staging, but in the emission log** (from `extract-state.json`): this was emitted, reviewed and removed before. Insert with a `[REFINED?]` marker.
      - **Key not in staging and never emitted**: insert at the end of the target_page's contiguous group (or create the group).

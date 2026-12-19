@@ -422,6 +422,19 @@ They also test the reading of a V8 CPU profile: a function's time includes what 
 
 Exit codes: **0** every test passed, **1** a test failed.
 
+## wisdom-merge.test.mjs
+{: #wisdom-merge-test }
+
+    node --test test/wisdom-merge.test.mjs
+
+Unit tests for `wisdom/extract/merger.mjs`, which grafts the drafts of an extract run into `staging.md` ([Wisdom](Wisdom#merge)). A draft that the merge drops is lost without a message, because its thread counts as read and no later run reads it again. The tests write a `staging.md` of their own under the temp folder:
+
+- drafts of one run for the same page, section and threads are joined in one section, with the widest dates, the highest confidence and every reviewer note;
+- drafts that differ in page, section or thread stay apart;
+- a later run replaces the section with the same key, leaves a `[LOCKED]` one, and marks a draft whose section was removed with `[REFINED?]`.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
 ## check_page_baseline.mjs
 {: #check-page-baseline }
 
