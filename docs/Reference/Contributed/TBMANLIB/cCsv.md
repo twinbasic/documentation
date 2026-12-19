@@ -10,7 +10,7 @@ has_toc: false
 
 A **cCsv** holds a table of text in memory and reads and writes it as a file of comma-separated values (CSV). The table is a dictionary of lines, [**Data**](#data), and each line is a dictionary of fields. [**NewLine**](#newline) and [**NewColumn**](#newcolumn) build the table, [**GetLine**](#getline) and [**value**](#value) read it, and [**LoadFrom**](#loadfrom) and [**SaveTo**](#saveto) read and write the file. The package keeps one ready-made instance, [**TBMAN.Csv**](TBMAN#csv).
 
-In version 1.0.0.5 the class of this name was a reader and writer of INI files. That code is now the class [**cIni**](cIni).
+In version 1.0.5.0 the class of this name was a reader and writer of INI files. That code is now the class [**cIni**](cIni).
 
 ```tb check_build check_run
 Dim T As New cCsv
@@ -142,7 +142,7 @@ Returns the field as a **Variant**. When the line or the column does not exist, 
 <!-- /test -->
 
 <!-- test: CsvTests.value_Assignment_ChangesTheField -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > The class declares a **Set** accessor for the property and no **Let** accessor, and neither works. `T.value(2, 3) = "x"` and `Set T.value(2, 3) = Nothing` each compile and raise an error (-2147467259 and -2147352567), and the field is not changed. To change a field, use [**SetCurrentLineData**](#setcurrentlinedata) or write into the dictionary of the line.
 
 ## Methods
@@ -162,7 +162,7 @@ The function needs line 1 to exist; when it does not, it returns **False** and s
 <!-- /test -->
 
 <!-- test: CsvTests.DeleteColumn_MiddleColumn_SavesTheRemainingColumns -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > Only the last column can be removed without damage. A column in front of others leaves a gap in the column numbers, which the other methods do not expect. [**SaveTo**](#saveto) writes the columns for the numbers 1 to the new count of columns, so it writes an empty field in the place of the missing one and leaves out the last column: after removing column 2 of three, a line `a,b,c` is saved as `a,`. [**value**](#value) with the old numbers still finds the fields that remain.
 
 ```tb check_build check_run
@@ -246,11 +246,11 @@ An error, such as a file that does not exist, is not raised. It is caught, [**La
 <!-- /test -->
 
 <!-- test: CsvTests.LoadFrom_SpacesAtTheEndsOfAField_AreKept -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > **LoadFrom** removes the spaces at both ends of every field, also of a quoted one. In RFC 4180 a space is part of a field, so a field that begins or ends with a space does not come back as it was written.
 
 <!-- test: CsvTests.NewLine_AfterABlankLineInTheFile_AddsALine, CsvTests.LoadFrom_BlankLine_IsSkippedAndItsNumberCounted -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > A blank line in the file leaves a gap in the line numbers of **Data**: for a file of three lines whose second is blank, the keys are 1 and 3, and the count is 2. [**NewLine**](#newline) numbers the new line with the count plus 1, which here is 3, a line that exists, and raises error 457, *This key is already associated with an element of this collection*. Lines can then not be added until the gap is gone.
 
 ```tb check_build check_run
@@ -297,7 +297,7 @@ The new column gets the number after the last column of each line. A table with 
 <!-- /test -->
 
 <!-- test: CsvTests.NewColumn_ReturnsTrueWhenTheColumnIsAdded -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The function always returns **False**, also when it has added the column: the result is never set. A program cannot use it to see whether the call worked.
 
 ```tb check_build check_run
@@ -372,11 +372,11 @@ Writes the lines of [**Data**](#data) in the order of their keys, each as descri
 <!-- /test -->
 
 <!-- test: CsvTests.SaveTo_FieldWithALineBreak_ReadsBackAsOneField -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > A field that holds a line break is written as it is, and the file then has more lines than the table. **LoadFrom** reads one line at a time, so it reads a line break inside a field, quoted or not, as the end of the line. A table with such a field does not come back as it was written, and no error is raised. RFC 4180 allows a line break in a quoted field.
 
 <!-- test: CsvTests.SaveTo_CharacterOutsideTheCodePage_KeepsThePreviousFile -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The file is created, or emptied if it exists, before the first field is written. When a field holds a character that the code page of the system does not have, such as `ChrW(&H4E2D)` on a system with the Western code page 1252, writing it fails with error 5, the function returns **False**, and the file is left with no content. The previous content of a file is lost.
 
 <!-- test: CsvTests.SaveTo_QuotesFieldsThatHoldTheDelimiterOrAQuote -->
@@ -456,7 +456,7 @@ For each key of *Dic* that has an entry in [**HeadTitleWidth**](#headtitlewidth)
 <!-- /test -->
 
 <!-- test: CsvTests.SetHeadTitleWidthByDic_ReturnsTrueWhenTheWidthsAreStored -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The function always returns **False**, also when it has stored the widths: the result is never set.
 
 ### SetLine
@@ -479,6 +479,6 @@ Fills *LineDic* or cuts it to the number of columns of the first line, stores it
 ## See Also
 
 - [TBMAN](TBMAN) module -- the shared instance **TBMAN.Csv**
-- [cIni](cIni) class -- reads and writes INI files; the code that this class held in version 1.0.0.5
+- [cIni](cIni) class -- reads and writes INI files; the code that this class held in version 1.0.5.0
 - [ToolsDic](ToolsDic) module -- **DeepCopy**, which **NewLine** uses for a dictionary
 - [TBMANLIB](.) package -- overview

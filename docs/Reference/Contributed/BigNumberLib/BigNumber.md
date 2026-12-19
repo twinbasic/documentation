@@ -28,7 +28,7 @@ Debug.Print result.ValueString   ' 1111111110111111111011111111100
 > The class needs this build of twinBASIC or a later one.
 
 <!-- test: ConversionTests.ValueString_StopsAtFirstInvalidCharacter, ConversionTests.ValueHex_StopsAtFirstInvalidCharacter -->
-> [!NOTE] 1.0.4.0
+> [!NOTE] 1.0.0.4
 > String-to-value conversions silently stop at the first invalid character --- for example, setting `ValueHex = "ABC123he"` stores `&HABC123` without raising an error.
 
 <!-- test: OverflowTests.Overflow_ShiftLeftBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_MultiplicationBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_AdditionBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_ValueStringWithTooManyDigits_RaisesErrorOrIsRight, OverflowTests.Overflow_ValueHexWithTooManyDigits_RaisesErrorOrIsRight, OverflowTests.Capacity_ShiftLeftToTheLibraryLimitIsRight, OverflowTests.Capacity_AFewBitsOver4096IsStillRight, OverflowTests.Capacity_ProductOfTheLargestWholeNumberOfDigitsIsRight, OverflowTests.Overflow_NegationOfA4200BitNumber_RaisesErrorOrIsRight -->
@@ -36,7 +36,7 @@ The library holds a little more than the 4096 bits the class supports, 4352 bits
 <!-- /test -->
 
 <!-- test: OverflowTests.Overflow_SubtractionBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_SquareBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_SquareOneBitOverTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_MultiplicationOneBitOverTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_MultiplicationOfUnequalSizesOneBitOverTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_ProductOfExactlyTheLibraryBits_RaisesErrorOrIsRight, OverflowTests.Overflow_AdditionModulusIntermediateBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_SubtractionModulusIntermediateBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_MultiplicationModulusIntermediateBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_SquaredModulusIntermediateBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_ValueOctalWithTooManyDigits_RaisesErrorOrIsRight, OverflowTests.Overflow_ValueBinaryWithTooManyDigits_RaisesErrorOrIsRight, OverflowTests.Overflow_ModulusOfANumberThatFillsTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_AdditionModulusWhoseSumFillsTheLibrary_RaisesErrorOrIsRight -->
-> [!WARNING] 1.0.4.0
+> [!WARNING] 1.0.0.4
 > Overflow is not trapped everywhere. [**AssignModulus**](#assignmodulus) and [**AssignAdditionModulus**](#assignadditionmodulus) do not return, and the program stops responding, when the dividend or the sum comes within one word (32 bits in a 32-bit program, 64 bits in a 64-bit one) of what the library holds: how close depends on the divisor. A two-factor product that **AssignMultiplication** accepts can be that large. These members raise no error when a value needs more bits than the library holds, and give a wrong result, often zero:
 >
 > - [**AssignSubtraction**](#assignsubtraction), and [**AssignSquared**](#assignsquared) for a square of more than about 4320 bits in a 32-bit program, or 4544 bits in a 64-bit one.
@@ -423,7 +423,7 @@ Syntax: *object*.**AssignLeastCommonMultiple** *a*, *b*
 <!-- /test -->
 
 <!-- test: GcdLcmTests.Lcm_OfTwoZeros_64Bit -->
-> [!WARNING] 1.0.4.0
+> [!WARNING] 1.0.0.4
 > In a 64-bit program, when *a* and *b* are both zero, this instance keeps the value it had: the result is not set to zero. In a 32-bit program the result is zero or the value the instance had, differing from one build of the program to the next.
 
 ### AssignShiftRight

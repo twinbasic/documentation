@@ -70,7 +70,7 @@ Syntax: **ToolsArray.Extend** ( *Vars* ) **=** *Value*
 A property that is meant to assign the elements of the array *Value* to the elements of the array *Vars*.
 
 <!-- test: ArrayTests.Extend_AssignsTheElementsToTheVariables -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > The property assigns into the array *Vars* itself, so variables from which *Vars* was built, as in `Extend(Array(a, c)) = ...`, are not changed.
 
 ### FindByteArray
@@ -193,7 +193,7 @@ Syntax: **ToolsArray.SliceByteArray** ( *Arr* **,** *StartPos* [ **,** *EndPos* 
 Returns a new **Byte** array, from 0, with the bytes from *StartPos* to *EndPos*. The positions are not checked against the array. The function copies with **RtlMoveMemory**, so a position outside the array makes it read memory that does not belong to the array.
 
 <!-- test: ArrayTests.SliceByteArray_StartEqualsEnd_ReturnsTheOneByte, ArrayTests.SliceByteArray_EndBeforeStart_ReturnsOneZeroElement -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > When *EndPos* is equal to *StartPos*, the function does not return the one byte. It returns an array with one element, holding 0, as it does when *EndPos* is less than *StartPos*; the test in the source is a strict "less than". [**SliceLongArray**](#slicelongarray) does not have this error.
 
 ```tb check_build check_run
@@ -324,7 +324,7 @@ Returns a **Variant** array, from 0, of **Byte** arrays: the parts between the o
 <!-- /test -->
 
 <!-- test: ArrayTests.SplitByteArrayByKeyword_KeywordAtStart_GivesAnEmptyFirstPart, ArrayTests.SplitByteArrayByKeyword_KeywordAtEnd_GivesAnEmptyLastPart -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > A keyword at the very start raises the error of a *position* of 0 in [**SplitByteArray**](#splitbytearray), error 9, *Subscript out of range*. A keyword at the very end leaves a last part that is an array with one element holding 0, and not an empty array.
 
 ```tb check_build check_run

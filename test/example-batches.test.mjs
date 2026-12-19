@@ -596,7 +596,7 @@ test("a local package tree is staged as the cache holds one", () => {
         { name: "stdole", path32: "C:\\Windows\\SysWow64\\stdole2.tlb" },
       ],
     };
-    assert.equal(settingsVersion(settings), "1.2.3.0");
+    assert.equal(settingsVersion(settings), "1.2.0.3");
     assert.deepEqual([...embeddedFolders(settings)], ["Nested"]);
 
     // An exported tree: the IDE's export of VBA and its Build/ output are left out, a package
@@ -614,7 +614,7 @@ test("a local package tree is staged as the cache holds one", () => {
     put("Build/Sample.twinpack", "x");
     const work = path.join(root, "work");
     const got = stageLocalPackage(src, { id: "{ab-12}", name: "Sample", work });
-    assert.equal(got.version, "1.2.3.0");
+    assert.equal(got.version, "1.2.0.3");
     assert.deepEqual(Object.keys(treeFiles(got.tree)).sort(), [
       "Packages/Nested/Settings",
       "Settings",

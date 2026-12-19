@@ -7,8 +7,8 @@ about the package beyond its pages; the rules for every contributed package are 
 
 ## What the section decided (owner)
 
-- **Contributed from 0.3.0.8** (owner, 2026-11-22): Experimental up to 0.3.0.6, with no
-  second-agent reproduction (owner waived it). 0.3.0.8 fixed every defect reported on #2, #3 and #4,
+- **Contributed from 0.3.8.0** (owner, 2026-11-22): Experimental up to 0.3.6.0, with no
+  second-agent reproduction (owner waived it). 0.3.8.0 fixed every defect reported on #2, #3 and #4,
   so it is `parent: Contributed Packages`, its line in `Contributed.md`, and its chapter in
   `_book.yml` in alphabetical order, after tbFileSysTools's (owner). Its remaining limits are stated in callouts: SiloContext,
   KUSER_SHARED_DATA, ExFreePool2, the names shared with VBA, and twinBASIC's 32-bit FastCall defect.
@@ -19,24 +19,24 @@ about the package beyond its pages; the rules for every contributed package are 
   verifier's page, `Verifier.md`, and the writer's, `Writer.md`, after it. Tables of two columns (Constants three), rows alphabetical, the
   name cell `**Name**{: #Name }` or `[**Name**](<checked Microsoft URL>){: #Name }`, one-sentence
   descriptions, enum members not listed. modWDM's procedures are `###` sections. An object-type
-  function (from 0.3.0.5 it returns the object type itself) is plain prose. modWDM has an `## Aliases`
-  table (CBoolean, KIRQL, KPROCESSOR_MODE, POOL_FLAGS), and from 0.3.0.6 modImage has one too
+  function (from 0.3.5.0 it returns the object type itself) is plain prose. modWDM has an `## Aliases`
+  table (CBoolean, KIRQL, KPROCESSOR_MODE, POOL_FLAGS), and from 0.3.6.0 modImage has one too
   (IMAGE_LOAD_CONFIG_DIRECTORY, an Alias of the 32-bit or the 64-bit structure, whose two targets the
   writer joins: the snapshot keeps no `#If` of an alias). A name that is a procedure in one build and
   a Declare in the other (InterlockedIncrement, KeAcquireSpinLock, KeQuerySystemTime) is a `###`
   section in `procedures.md` with a syntax for each build.
-- **Callouts** are labelled with the package version (`0.3.0.8`) or `timeless`, each backed by
+- **Callouts** are labelled with the package version (`0.3.8.0`) or `timeless`, each backed by
   cases or the probe; the one about twinBASIC itself, under *Building a driver*, is labelled `BETA
   1042` and names its reproducer, `bugs/declare-fastcall-static-binding-32bit`.
-- The owner reviewed the 0.3.0.5 pages, the verifier's included (2026-11-17).
-- **A page holds every Module of its file** (0.3.0.8): ImageMachineType moved into a Module
+- The owner reviewed the 0.3.5.0 pages, the verifier's included (2026-11-17).
+- **A page holds every Module of its file** (0.3.8.0): ImageMachineType moved into a Module
   SuppressedWarnings of modImage.twin, under `[IgnoreWarnings(TB0012)]`, so the writer and
   `wdk/api.mjs` take a module's names from every Module whose file is `<Module>.twin`, and
-  modImage's page lists it. Its members above `&H7FFF` are Integer literals from 0.3.0.8, the
+  modImage's page lists it. Its members above `&H7FFF` are Integer literals from 0.3.8.0, the
   16-bit convention, so the `values` of `verifier/config/tbKMode.json` give their negative values.
 - **A declaration right for the kit the package was written from is no defect**: modSysInfo follows
   the 10.0.22621 SDK (`POLICY_AUDIT_SUBCATEGORY_COUNT` 59, no `FileFsGuidInformation`), and its cases
-  check that kit's values (`wdk/modSysInfo.json`, `values` and `sizes`). From 0.3.0.6 the load
+  check that kit's values (`wdk/modSysInfo.json`, `values` and `sizes`). From 0.3.6.0 the load
   configuration directories have the fields of the newest kit (`UmaFunctionPointers`), a version the
   package chose: `sizes` asserts them, and modImage says so in prose.
 - **The package's conventions are no defects** (owner, 2026-11-22, from fafalone on tbKMode#4,
@@ -48,7 +48,7 @@ about the package beyond its pages; the rules for every contributed package are 
 - **IO_DRIVER_CREATE_CONTEXT.SiloContext stays a NOTE** (owner, 2026-11-22): fafalone answered on #4
   that it is under `#If NTDDI_VERSION >= NTDDI_WIN10_RS1` as in the SDK, but the package defines no
   NTDDI_VERSION and a project's constants do not reach a package, so the field is never compiled;
-  the NOTE says why. fafalone, on #4 after 0.3.0.6: `NTDDI_VERSION` is the project's to set, and
+  the NOTE says why. fafalone, on #4 after 0.3.6.0: `NTDDI_VERSION` is the project's to set, and
   defining it in the package would be wrong once twinBASIC passes settings through; so the NOTE
   also says that a copy of the package built with it set has the field.
 
@@ -75,17 +75,17 @@ package*). Each folder's README says how.
   stay beside the verifier's own check because the compiler is the authority on a Type's layout.
 - `exe/`: cases run in a built exe against stand-ins built with MSVC (`fake-kernel/`):
   `ntoskrnl.exe`, and for x86 `hal.dll`, which passes each call to the first so that the cases
-  read one record. From 0.3.0.6 the package binds its Declares in the exe's import table (its
+  read one record. From 0.3.6.0 the package binds its Declares in the exe's import table (its
   Settings turn run-time binding off), so `prepare.mjs` returns them as `beside` and
   `tbrun --beside` copies them into the exe's folder, where the loader finds them before System32;
   a routine the exe imports that a stand-in lacks stops the exe from starting (0xC0000139), so a
   routine a new case reaches is added to the stand-in and its `.def`. A routine called in the wrong
   convention gets an x86 naked stand-in that pops what the defective caller pushed, and a comment
-  that says what to change once fixed (none from 0.3.0.8, which declares KfAcquireSpinLock
+  that says what to change once fixed (none from 0.3.8.0, which declares KfAcquireSpinLock
   FastCall). **A 32-bit exe ends at its first FastCall case** (twinBASIC BETA 1042,
   `bugs/declare-fastcall-static-binding-32bit`): those cases are last in the file and record *no
   result*; the cases that call no FastCall Declare come before them. The first of them,
-  KeAcquireSpinLock_PassesTheLock, passes on 0.3.0.8 (two runs): ECX holds the lock's address at the
+  KeAcquireSpinLock_PassesTheLock, passes on 0.3.8.0 (two runs): ECX holds the lock's address at the
   call, but the call leaves the stack 4 bytes off, and the next case ends the exe.
 - `probe/`: builds small drivers with `tbbuild --build` and judges their import tables with the
   verifier's `checkDriver`; it backs the landing page's warning on the package's own settings.
@@ -137,11 +137,11 @@ and each file's `#Const` (an undefined constant is Empty).
 ## Upstream
 
 Issues for fafalone's repository are drafted in the main checkout's `.claude/drafts/`; the owner
-posts them. #1 (modFltMgr, modDisk) and #2 (modSysInfo) were answered by 0.3.0.5 (comment for #2:
+posts them. #1 (modFltMgr, modDisk) and #2 (modSysInfo) were answered by 0.3.5.0 (comment for #2:
 `tbkmode-issue-2-comment.md`). #3 (the package's Settings) and #4 (the declarations of modWDM and modImage) are filed
-(2026-11-17), from `tbkmode-issue-3.md` and `tbkmode-issue-4.md`. 0.3.0.6 answered #3 (its Settings
+(2026-11-17), from `tbkmode-issue-3.md` and `tbkmode-issue-4.md`. 0.3.6.0 answered #3 (its Settings
 set the five) and most of #4; fafalone's replies on #2 and #4 decided the conventions above. The
-reply to #4 on 0.3.0.6 is drafted in `tbkmode-issue-4-comment.md`. 0.3.0.8 fixed every item of
+reply to #4 on 0.3.6.0 is drafted in `tbkmode-issue-4-comment.md`. 0.3.8.0 fixed every item of
 its list (1-12); what is left is IO_DRIVER_CREATE_CONTEXT.SiloContext, KUSER_SHARED_DATA (fine as it
 is) and the names shared with VBA.
 

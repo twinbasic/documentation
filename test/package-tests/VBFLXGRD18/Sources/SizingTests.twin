@@ -4,7 +4,7 @@ Module SizingTests
 
     ' One fixed and one frozen column of 600 twips, and two scrollable columns of width 0: the
     ' last column with a width is the frozen one, and ExtendLastCol draws it to the right edge of
-    ' the client area and no further. 1.8.71.0 left a fixed or frozen last column's own width out
+    ' the client area and no further. 1.8.0.71 left a fixed or frozen last column's own width out
     ' of what it subtracted from the client area, so it drew the column wider by that width, past
     ' the edge.
     [TestCase]

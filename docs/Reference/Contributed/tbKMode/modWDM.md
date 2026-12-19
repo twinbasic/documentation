@@ -346,7 +346,7 @@ In a 32-bit build the routines that the 32-bit kernel has in `hal.dll`, such as 
 <!-- /test -->
 
 <!-- test: WDMExportTests.Declares_NameExportsOfTheKernel -->
-> [!NOTE] 0.3.0.8
+> [!NOTE] 0.3.8.0
 > **ExFreePool2** is exported from Windows 11 and Windows Server 2022 on, as [its page](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-exfreepool2) says: the 64-bit kernel of Windows 10 version 22H2 does not export it. A driver imports only the routines that it calls, so a driver that does not call it is not affected; one that calls it on Windows 10 does not load.
 
 ## Types
@@ -485,7 +485,7 @@ Each structure that the WDK's kernel-mode headers declare has the size of its C 
 <!-- /test -->
 
 <!-- test: WDMLayoutTests.IO_DRIVER_CREATE_CONTEXT_Layout, WDMLayoutTests.KUSER_SHARED_DATA_Layout -->
-> [!NOTE] 0.3.0.8
+> [!NOTE] 0.3.8.0
 > These structures are smaller than the C structures:
 >
 > - **IO_DRIVER_CREATE_CONTEXT** lacks C's last field, **SiloContext**: it is 16 bytes where C's is 20 in a 32-bit build, and 32 where C's is 40 in a 64-bit one. The package declares the field under `#If NTDDI_VERSION >= NTDDI_WIN10_RS1`, as the WDK does, and leaves `NTDDI_VERSION` to the project that uses it. A project's conditional constants do not reach a package's code, so a driver that references the published package does not have the field. A copy of the package built with `NTDDI_VERSION` set to `NTDDI_WIN10_RS1` or later has it. Its other fields are at their places.
@@ -1185,7 +1185,7 @@ In a 64-bit build **InterlockedIncrement** is a **Sub** of the package: each cal
 <!-- /test -->
 
 <!-- test: compile InterlockedIncrementReturnsTheValue -->
-> [!NOTE] 0.3.0.8
+> [!NOTE] 0.3.8.0
 > In a 64-bit build **InterlockedIncrement** is a **Sub**, so `n = InterlockedIncrement(v)` is refused with TB5033. In a 32-bit build it compiles.
 
 ### IoAcquireRemoveLock

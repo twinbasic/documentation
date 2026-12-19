@@ -45,7 +45,7 @@ If *Path* does not contain the two characters `:\` anywhere, it is taken to be r
 <!-- /test -->
 
 <!-- test: FsoTests.AutoCompleteFullPath_DriveWithForwardSlashes_IsComplete, FsoTests.AutoCompleteFullPath_NetworkPath_IsComplete, FsoTests.ClearSpan_NetworkPath_KeepsItsTwoLeadingBackslashes -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > Only `:\` marks a path as complete. A path with a drive letter written with forward slashes, such as `C:/data/a.json`, and a network path such as `\\server\share\a.json` do not contain it, so they are given the folder of the program in front of them and come out wrong. [**ClearSpan**](#clearspan) also turns the two backslashes at the start of a network path into one.
 
 ### AutoMakeDir
@@ -125,7 +125,7 @@ Returns the base name of *FileSrc*, then *JoinStr*, then *AppendFix*, a period a
 <!-- /test -->
 
 <!-- test: FsoTests.MakeNewFileFulPath_ReturnsTheNewNameWithTheFolder, FsoTests.MakeNewFileFulPath_NoExtension_HasNoTrailingPeriod -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > Despite the word *FulPath* in the name, the result holds no folder. The function reads the folder of *FileSrc* and does not use it. Join the result to the folder with `&`. A file name with no extension gives a result that ends with a period.
 
 ### Test

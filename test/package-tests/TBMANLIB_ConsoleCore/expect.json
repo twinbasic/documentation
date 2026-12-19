@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0.1",
+  "version": "1.0.1.0",
   "cases": {
     "KeyHandlerZero": {
       "fails": "expected none on CompileTests.twin line 7, got TB5001"

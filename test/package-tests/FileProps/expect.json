@@ -1,5 +1,5 @@
 {
-  "version": "1.7.1.0",
+  "version": "1.7.0.1",
   "cases": {
     "CollectionTests.Item_ByID_ComputedProperty_ReturnsThePropertyWithThatID": {
       "fails": "4 of 4 checks failed: Err.Number of Item with the ID of System.ItemTypeText: expected 0, got 13; Err.Number of Item with the ID of System.ItemFolderNameDisplay: expected 0, got 13; Err.Number of Item with the ID of System.ItemPathDisplay: expected 0, got 13; Err.Number of Item with the ID of System.Kind: expected 0, got 13"

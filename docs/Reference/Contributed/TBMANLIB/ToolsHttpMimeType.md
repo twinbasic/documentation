@@ -42,7 +42,7 @@ Returns the media type of the extension in the table below. For an extension tha
 <!-- /test -->
 
 <!-- test: MimeTests.MapMimeType_UpperCaseExtension_IsFound, MimeTests.MapMimeType_WoffAndWoff2_HaveFontTypes, MimeTests.MapMimeType_CommonExtensionsMissingFromTheTable_HaveTheirTypes, MimeTests.MapMimeType_Java_IsTheMediaTypeOfJavaSource -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > The extension is compared with its letter case, and the table holds lower-case extensions, so `report.PDF` is not found and gives `application/octet-stream`. The extension `woff` is in the table with no media type, so it returns an empty string, not `application/x-font-woff`; `woff2` returns `application/x-font-woff`. The table also lacks `htm`, `mp3`, `ogg` and `wasm`, which return `application/octet-stream`, and `java` returns the text `text/x-java-source,java`.
 
 <!-- test: MimeTests.MapMimeType_TableOfThePage_GivesTheMediaTypeOfEachExtension -->

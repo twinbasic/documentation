@@ -95,15 +95,15 @@ The shell property handler infrastructure requires Windows 2000 or later. If the
 <!-- /test -->
 
 <!-- test: ExplorerTests.OpenFile_RelativePath_RaisesFileNotFound, ExplorerTests.OpenFile_DotDotSegment_RaisesFileNotFound, ExplorerTests.OpenFile_ForwardSlashes_RaisesFileNotFound -->
-> [!NOTE] 1.7.1.0
+> [!NOTE] 1.7.0.1
 > *FilePath* of **OpenFile** must be a full path that uses backslashes, such as `C:\Folder\File.ext`. A path that is relative, has a `..` segment or uses forward slashes raises the same error as a missing file, although the file exists.
 
 <!-- test: ExplorerTests.OpenFile_WriteSupport_JpegListsTheHandlersProperties, ExplorerTests.OpenFile_WriteSupport_TextFileListsTheSameProperties -->
-> [!NOTE] 1.7.1.0
+> [!NOTE] 1.7.0.1
 > For a file type that has a property handler of its own, such as JPEG, a collection opened with *WriteSupport* set to **True** holds only the properties of that handler. It has a lower **Count** than a collection of the same file opened without write support, and a property of the file system, such as `System.Size`, is in it with an empty **Value**. Read those properties from a collection opened without write support. A file type without a handler, such as a text file, lists the same properties either way.
 
 <!-- test: ExplorerTests.OpenFile_TwoReadOnlyCollections_BothHoldTheProperties, ExplorerTests.OpenFile_WhileWriteSupportCollectionIsOpen_ListsTheProperties, ExplorerTests.OpenFile_WriteSupportWhileWriteSupportCollectionIsOpen_ListsTheProperties, ExplorerTests.OpenFile_WriteSupportWhileACollectionIsOpen_Returns -->
-> [!WARNING] 1.7.1.0
+> [!WARNING] 1.7.0.1
 > A file that has a property handler, such as a JPEG file, can be open in one collection at a time when write support is involved. Calling **OpenFile** with *WriteSupport* set to **True** while a collection of the same file opened without write support exists never returns. Calling **OpenFile**, with or without write support, while a collection of the file opened with write support exists returns a collection whose **Count** is 0, with no error. Set the first collection to **Nothing** before opening the file again. Any number of collections opened without write support can exist together.
 
 ## Example

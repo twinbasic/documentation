@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0.4",
+  "version": "1.0.4.0",
   "cases": {
     "CryptoApiModeTests.EncryptBytes_Ecb_NoPaddingKeepsTheLengthOfTheInput": {
       "fails": "1 of 1 checks failed: length of the output for one block of plaintext with NoPadding: expected 16, got 32"

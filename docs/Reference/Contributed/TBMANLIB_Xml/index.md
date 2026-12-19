@@ -2,7 +2,7 @@
 title: TBMANLIB_Xml Package
 parent: Experimental Packages
 has_toc: false
-indexed_from: 1.0.0.1
+indexed_from: 1.0.1.0
 exclude_from_docs:
   - mXmlTests
   - XPathTokenType
@@ -16,9 +16,9 @@ permalink: /tB/Packages/Contributed/TBMANLIB_Xml/
 # TBMANLIB_Xml Package
 {: .no_toc }
 
-**Author:** woeoio. **Version:** 1.0.0.1
+**Author:** woeoio. **Version:** 1.0.1.0
 
-The **TBMANLIB_Xml** contributed package reads, changes and writes XML documents. It has the shape of a small DOM. A [**cXml**](cXml) object holds a document as a tree of [**cXmlNode**](cXmlNode) objects, finds elements by a path such as `library/book` or by an XPath expression, and reads and writes the document as a string or as a UTF-8 file. The [**mXml**](mXml) module holds the node types, the error numbers and two functions that convert between strings and UTF-8 bytes, and the [**mXPath**](mXPath) module evaluates the XPath expressions. The package is written in twinBASIC and calls two functions of the Windows API for the conversion. This section documents version 1.0.0.1, published under the MIT licence.
+The **TBMANLIB_Xml** contributed package reads, changes and writes XML documents. It has the shape of a small DOM. A [**cXml**](cXml) object holds a document as a tree of [**cXmlNode**](cXmlNode) objects, finds elements by a path such as `library/book` or by an XPath expression, and reads and writes the document as a string or as a UTF-8 file. The [**mXml**](mXml) module holds the node types, the error numbers and two functions that convert between strings and UTF-8 bytes, and the [**mXPath**](mXPath) module evaluates the XPath expressions. The package is written in twinBASIC and calls two functions of the Windows API for the conversion. This section documents version 1.0.1.0, published under the MIT licence.
 
 ```tb check_build check_run
 Dim x As New cXml
@@ -42,12 +42,12 @@ Debug.Print y.ToXmlString(False)
 ```
 
 <!-- test: SelfClosingTests.Parse_BareSelfClosingElement_IsAnElementNamedLikeTheTag, EntityTests.Parse_PredefinedEntitiesInText_AreDecoded, TagTests.Parse_BothKindsOfQuote_KeepEveryAttribute, DeclarationTests.Parse_ProcessingInstructionInsideAnElement_LeavesNoText, DeclarationTests.Parse_UnclosedComment_Returns, DeclarationTests.Parse_UnclosedCDataSection_Returns, DeclarationTests.Parse_DoctypeAfterTheDeclaration_Returns -->
-> [!WARNING] 1.0.0.1
-> The parser reads some valid XML wrongly and raises no error, and for some text it never returns. [Defects in version 1.0.0.1](cXml#defects) lists the cases: self-closing elements, entities in text, tags with both kinds of quote or with line breaks, processing instructions, and comments, CDATA sections and DOCTYPE declarations in some positions.
+> [!WARNING] 1.0.1.0
+> The parser reads some valid XML wrongly and raises no error, and for some text it never returns. [Defects in version 1.0.1.0](cXml#defects) lists the cases: self-closing elements, entities in text, tags with both kinds of quote or with line breaks, processing instructions, and comments, CDATA sections and DOCTYPE declarations in some positions.
 
 <!-- test: XPathStepTests.ParentStep_AfterChildSteps_SelectsTheParent, XPathStepTests.Axes_Ancestor_SelectsTheAncestors, XPathPredicateTests.Positions_AfterDoubleSlash_CountPerParent, XPathPredicateTests.Logic_AndBeforeOr_BindsAndTighter, XPathPredicateTests.Logic_OrBeforeAnd_BindsAndTighter -->
-> [!WARNING] 1.0.0.1
-> The XPath engine reads some valid expressions wrongly and raises no error: the step `..`, axes such as `ancestor::`, positions after `//`, and the operators `and` and `or`. [Defects in version 1.0.0.1](mXPath#defects) lists the cases.
+> [!WARNING] 1.0.1.0
+> The XPath engine reads some valid expressions wrongly and raises no error: the step `..`, axes such as `ancestor::`, positions after `//`, and the operators `and` and `or`. [Defects in version 1.0.1.0](mXPath#defects) lists the cases.
 
 ## What the package reads and writes
 
@@ -61,7 +61,7 @@ A document is read from a string by [**Parse**](cXml#parse), from a file by [**L
 - writing the document compactly or with line breaks and indentation, with `&`, `<`, `>`, `"` and `'` escaped;
 - files in UTF-8. A byte order mark is accepted when a file is read and always written.
 
-The package does not support, in version 1.0.0.1:
+The package does not support, in version 1.0.1.0:
 
 - DTDs and schemas. A DOCTYPE declaration is not read, and nothing is validated against a DTD or a schema. [**Validate**](cXml#validate) only checks that elements and attributes have names;
 - most of XPath. The [**XPath**](cXml#xpath) methods read a part of XPath 1.0, described on the page of the [**mXPath**](mXPath) module: there is no union, no attribute step, no ancestor or sibling axis, and few functions. The other members that take a path read a list of element names separated by `/`, with no positions, attributes or wildcards; see [Paths](cXml#paths);
@@ -140,9 +140,9 @@ No member of the package ends a program with an error of its own. A member that 
 
 ## The test module
 
-The package also contains **mXmlTests**, a module of unit tests for **cXml**, which has no page of its own here. **mXmlTests.RunAllTests** runs 119 checks and writes a line for each to the Debug Console: `[PASS]` or `[FAIL]` and the check's message, grouped under the name of the test. It ends with a summary of the totals, the pass rate and a closing line; in version 1.0.0.1 all 119 pass. Each test is also a public **Sub** of the module that can be run alone.
+The package also contains **mXmlTests**, a module of unit tests for **cXml**, which has no page of its own here. **mXmlTests.RunAllTests** runs 119 checks and writes a line for each to the Debug Console: `[PASS]` or `[FAIL]` and the check's message, grouped under the name of the test. It ends with a summary of the totals, the pass rate and a closing line; in version 1.0.1.0 all 119 pass. Each test is also a public **Sub** of the module that can be run alone.
 
-The checks compare one value at a time and do not exercise the cases listed under [Defects in version 1.0.0.1](cXml#defects): the test of self-closing tags tests that the output contains `/>`, and the namespace test tests that **Parse** returns **True**. The eight XPath tests test the forms that [**mXPath**](mXPath) reads, and none of the cases listed under its [defects](mXPath#defects). The file tests write `test_output.xml` and `test_output_pretty.xml` in the current folder, and leave them there.
+The checks compare one value at a time and do not exercise the cases listed under [Defects in version 1.0.1.0](cXml#defects): the test of self-closing tags tests that the output contains `/>`, and the namespace test tests that **Parse** returns **True**. The eight XPath tests test the forms that [**mXPath**](mXPath) reads, and none of the cases listed under its [defects](mXPath#defects). The file tests write `test_output.xml` and `test_output_pretty.xml` in the current folder, and leave them there.
 
 ## See Also
 

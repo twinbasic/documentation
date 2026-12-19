@@ -111,7 +111,9 @@ export function templateChain(name) {
  * reference names and embeds it in every batch staged from the template.
  *
  * `key` names the package's download in a cache: its id without braces and its
- * version, as TWINSERV writes a version, Major.Minor.Revision.Build.
+ * version. The key writes Revision before Build, unlike every version this repository shows: the
+ * cache is shared with other checkouts and the tblaunch repository, which name its folders so, and
+ * in the other order one name would mean two versions.
  */
 export function embeddedPackages(settings) {
   const out = [];
@@ -2300,8 +2302,8 @@ export async function runProbes(say) {
     delete TEMPLATE_BASE["probe-b"];
   }
   expect(cycleThrown, "templates: a cycle in TEMPLATE_BASE did not throw");
-  // An embedded package is a reference at /Packages/<folder>, keyed by id and version in TWINSERV's
-  // order; a type library or an installed package is not one. `contributed-WinReg` embeds WinReg and
+  // An embedded package is a reference at /Packages/<folder>, keyed by id and version, Revision
+  // before Build; a type library or an installed package is not one. `contributed-WinReg` embeds WinReg and
   // the WinDevLib its samples name, is a delta over `console`, and `console` embeds nothing.
   const made = embeddedPackages({
     "project.references": [

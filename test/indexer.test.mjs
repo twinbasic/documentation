@@ -1346,7 +1346,7 @@ describe("auditCoverage", () => {
 // ----------------------------------------------------------- the store's sync state
 
 describe("latestVersion", () => {
-  const v = (symbol, versionMajor, versionMinor, versionRevision, versionBuild) => ({
+  const v = (symbol, versionMajor, versionMinor, versionBuild, versionRevision) => ({
     symbol,
     versionMajor,
     versionMinor,
@@ -1356,25 +1356,30 @@ describe("latestVersion", () => {
 
   test("is the first version TWINSERV lists, never the last", () => {
     const pkg = {
-      versions: [v("tbFileSysTools", 1, 8, 0, 0), v("tbFileSysTools", 1, 2, 0, 0), v("tbFileSysTools", 1, 1, 1, 0)],
+      versions: [v("tbFileSysTools", 1, 8, 0, 0), v("tbFileSysTools", 1, 2, 0, 0), v("tbFileSysTools", 1, 1, 0, 1)],
     };
     assert.equal(versionString(latestVersion(pkg)), "1.8.0.0");
   });
 
-  test("even where the first is not the highest number: the server's order decides", () => {
+  test("also where another symbol's version was published later: the server's order decides", () => {
     // forliny's {CA836295-...} as TWINSERV listed it on 2026-10-12.
     const pkg = {
       versions: [
         v("WinReg", 1, 0, 1, 1),
-        v("WinReg", 1, 0, 0, 1),
-        v("WinSysTray", 1, 0, 2, 0),
-        v("WinSysTray", 1, 0, 1, 0),
+        v("WinReg", 1, 0, 1, 0),
+        v("WinSysTray", 1, 0, 0, 2),
+        v("WinSysTray", 1, 0, 0, 1),
         v("TbSysTray", 1, 0, 0, 0),
         v("WinReg", 0, 0, 0, 0),
       ],
     };
     const latest = latestVersion(pkg);
     assert.equal(`${latest.symbol} ${versionString(latest)}`, "WinReg 1.0.1.1");
+  });
+
+  test("a version is written as the IDE shows it, Build before Revision", () => {
+    const listed = { versionMajor: "1", versionMinor: "8", versionRevision: "146", versionBuild: "0" };
+    assert.equal(versionString(listed), "1.8.0.146");
   });
 });
 
@@ -1775,7 +1780,7 @@ describe("pinning a package at the version its section documents", () => {
     ]),
   );
   const v = (s, symbol = "x") => {
-    const [versionMajor, versionMinor, versionRevision, versionBuild] = s.split(".").map(Number);
+    const [versionMajor, versionMinor, versionBuild, versionRevision] = s.split(".").map(Number);
     return { symbol, versionMajor, versionMinor, versionRevision, versionBuild };
   };
   const listed = (id, symbol, versions) => ({
@@ -1909,7 +1914,7 @@ describe("pinning a package at the version its section documents", () => {
 
 describe("what sync --query lists", () => {
   const version = (s, symbol, publishedDate) => {
-    const [versionMajor, versionMinor, versionRevision, versionBuild] = s.split(".");
+    const [versionMajor, versionMinor, versionBuild, versionRevision] = s.split(".");
     return { symbol, versionMajor, versionMinor, versionRevision, versionBuild, publishedDate };
   };
   const listed = (id, symbol, versions) => ({

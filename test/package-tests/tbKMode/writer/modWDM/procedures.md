@@ -231,7 +231,7 @@ In a 64-bit build **InterlockedIncrement** is a **Sub** of the package: each cal
 <!-- /test -->
 
 <!-- test: compile InterlockedIncrementReturnsTheValue -->
-> [!NOTE] 0.3.0.8
+> [!NOTE] 0.3.8.0
 > In a 64-bit build **InterlockedIncrement** is a **Sub**, so `n = InterlockedIncrement(v)` is refused with TB5033. In a 32-bit build it compiles.
 
 ### IoAcquireRemoveLock

@@ -38,7 +38,7 @@ Syntax: *object*.**Value** **=** *value*
 > Write support requires Windows Vista or newer.
 
 <!-- test: WriteTests.Value_Let_WithoutWriteSupport_Raises, WriteTests.Value_Let_NotWritableProperty_Raises, WriteTests.Value_Let_NotWritableProperty_RaisesPermissionDenied, WriteTests.Value_Let_NotWritableProperty_RaisesTheSameErrorEverywhere -->
-> [!NOTE] 1.7.1.0
+> [!NOTE] 1.7.0.1
 >
 > Assigning a property that is not writable raises run-time error -2147352567 (*Exception occurred*), not *Permission denied* (error 70). An assignment to a property of a collection opened without write support raises the same error.
 

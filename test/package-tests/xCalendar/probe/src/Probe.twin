@@ -9,8 +9,8 @@
 '
 ' Input is simulated by sending window messages (Win.twin): mouse messages to the control's window,
 ' key messages to the window that has the keyboard focus. The message loop is run by Pump, a
-' bounded loop: in package 1.0.7.0 the control asked for a repaint again after every paint while
-' its selectors were visible and DoEvents did not return (scenario 16); 1.0.17.0 does not.
+' bounded loop: in package 1.0.0.7 the control asked for a repaint again after every paint while
+' its selectors were visible and DoEvents did not return (scenario 16); 1.0.0.17 does not.
 '
 ' The IDE-side [RunAfterBuild] Sub only prints: the form is shown only in the exe.
 '
@@ -28,7 +28,7 @@
 '   11  Enabled = False
 '   12  the Month and Year selectors (two combo boxes)
 '   12x a selector change that makes an impossible date (Jan 31 to February); opens the
-'       run-time error box (1.0.7.0: never returned)
+'       run-time error box (1.0.0.7: never returned)
 '   12y the same for the year list (Feb 29 2024 to 2025)
 '   12z 12x again, with the key posted to the queue and dispatched by the probe's loop
 '   12w a key posted to the month list on a date every month has (June 15): one step?
@@ -37,7 +37,7 @@
 '   15  pictures of the form window (the run-exe.mjs runner takes them); 15b more of them
 '   16  the message loop: how many WM_PAINT messages the control keeps asking for, and
 '       whether DoEvents returns with the selectors shown
-'   17  what package 1.0.17.0 changed: the lists' size and place at the DPI of the display and
+'   17  what package 1.0.0.17 changed: the lists' size and place at the DPI of the display and
 '       when the control is resized, the title area's height (TitleFont, TitleMargin, ShowTitle
 '       and ShowDateSelectors), and the title's place
 '       (A control that loads with Enabled False is shown by scenario 1 on a form that
@@ -345,7 +345,7 @@ EH:
 
     ' A mouse message to the control window: sent, or (gReal) posted to the queue and dispatched
     ' by DoEvents, the runtime's own loop, as the system delivers a real mouse's. With package
-    ' 1.0.7.0 gReal needed the selectors hidden, or DoEvents did not return (scenario 16).
+    ' 1.0.0.7 gReal needed the selectors hidden, or DoEvents did not return (scenario 16).
     Private Sub Msg(ByVal m As Long, ByVal w As LongPtr, ByVal l As LongPtr)
         If gReal Then
             Win.PostMessageW CalH, m, w, l
@@ -1066,8 +1066,8 @@ EH:
 
     ' A selector change that makes an impossible date: January 31 to February. The control builds
     ' the date from year, month and the old day, in its own event handler, so the error is raised
-    ' inside the control with no caller to take it. In 1.0.7.0 the run never came back from the key
-    ' and was ended by the runner's timeout; in 1.0.17.0 the runtime opens its run-time error box,
+    ' inside the control with no caller to take it. In 1.0.0.7 the run never came back from the key
+    ' and was ended by the runner's timeout; in 1.0.0.17 the runtime opens its run-time error box,
     ' which the runner closes, and the run goes on. Run on its own.
     Private Sub S12x()
         On Error Resume Next
@@ -1350,7 +1350,7 @@ EH:
     Private Sub S16()
         On Error Resume Next
         Storm "as loaded", 1500
-        ' With 1.0.7.0 this DoEvents does not return, and the 30 s watchdog ends the process.
+        ' With 1.0.0.7 this DoEvents does not return, and the 30 s watchdog ends the process.
         Dim t0 As Long = GetTickCount
         DoEvents
         Say "  DoEvents with the selectors shown returned after " & (GetTickCount - t0) & " ms"
@@ -1370,7 +1370,7 @@ EH:
     End Sub
 
     '=========================================================================================
-    ' 17: what package 1.0.17.0 changed: the lists and the title area
+    ' 17: what package 1.0.0.17 changed: the lists and the title area
     '=========================================================================================
 
     ' Where both lists are, in the control's client area.

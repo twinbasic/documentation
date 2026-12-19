@@ -220,7 +220,7 @@ once, silently, in a commit about the scanner.
   sources indexed by this scanner, so that a scanner change is never reported as an upstream
   one. Contributed packages are compared by version only: comparing their content would mean
   downloading every newer version, and a new version is worth a look either way (VBComDlg
-  1.0.14.0 changes no public API).
+  1.0.0.14 changes no public API).
 - **The newest build is what `beta` in the built-in manifest names**, so `analyze`'s
   callouts.json still lists the callouts labelled below the newest BETA installed, whatever the
   pins say: those are the callouts a new build leaves to check.
@@ -258,6 +258,13 @@ once, silently, in a commit about the scanner.
   is a package too. The project name inside `api.json` is not always the package's:
   `TwinBasicAssertions` is the project `Assert`, `AppGlobalClassObject` is
   `AppGlobalClassProject`, and the three CEF builds are `cefPackage`.
+- **A contributed package's version is written as the IDE shows it, Major.Minor.Build.Revision**
+  (owner, 2026-12-19), although TWINSERV's fields name Revision before Build. `versionString`
+  (`indexer/lib/sync.mjs`), `packageVersion` (`lib/package-tests.mjs`) and `settingsVersion`
+  (`scripts/lib/local-package.mjs`) write it. The one exception is the name of a package's folder in
+  the shared TWINSERV cache (`embeddedPackages`'s `key`), which keeps Revision before Build: other
+  checkouts and the tblaunch repository name the folders so, and in the other order one name would
+  mean two versions.
 - **A contributed package's `indexed_from` is the four-part TWINSERV version**
   (`1.3.0.0`), because that is the `version` of its snapshot; a three-part one never matches
   and `analyze` falls back to an audit.
@@ -345,7 +352,7 @@ cache.
 - **The agents are Sonnet**; the drafts are read against the sources before they are
   committed, which no model choice replaces.
 - **A batch of 28 pages in 5 batches takes about 7 agents, 7 minutes and 0.96 M subagent
-  tokens** (tbRegExp 1.0.5.0), and its samples compile and run on the first Check. The
+  tokens** (tbRegExp 1.0.0.5), and its samples compile and run on the first Check. The
   review still finds what no compile finds: the drafts state only what the code says, so
   where the package differs from the object it replaces (VBScript's **RegExp**, run under
   `cscript`) nothing says so, and claims read from the code but never run (`$0`, a lone `$`)

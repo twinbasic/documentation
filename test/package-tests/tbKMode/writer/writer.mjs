@@ -53,7 +53,7 @@ const byName = (a, b) => a.toLowerCase().localeCompare(b.toLowerCase());
 
 /** The public names of a module by section, with the members the tables need. */
 function packageNames(api, module) {
-  // The page holds every Module of the module's file: tbKMode 0.3.0.8 declares ImageMachineType in
+  // The page holds every Module of the module's file: tbKMode 0.3.8.0 declares ImageMachineType in
   // a Module SuppressedWarnings of modImage.twin, to turn a warning off.
   const mods = api.types.filter((t) => t.kind === "module" && t.file === `${module}.twin`);
   const group = new Set(mods.map((t) => t.name));
@@ -86,7 +86,7 @@ const BUILDS = { Win64: "64-bit", "Not (Win64)": "32-bit" };
 const code = (v) => (v.includes("`") ? `\`\` ${v} \`\`` : `\`${v}\``);
 function constValue(members, name, given) {
   const declared = (sig) => {
-    // Keywords in any case: tbKMode 0.3.0.6 writes `Public const KI_USER_SHARED_DATA as LongPtr`.
+    // Keywords in any case: tbKMode 0.3.6.0 writes `Public const KI_USER_SHARED_DATA as LongPtr`.
     const m = /^Public Const \w+(?: As \w+)? = (.+)$/i.exec(sig);
     if (!m) throw new Error(`${name}: no value in ${sig}`);
     return m[1].trim();

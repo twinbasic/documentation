@@ -64,7 +64,7 @@ A recipe with several faults sets one error, the first fault that the package fi
 <!-- /test -->
 
 <!-- test: ErrorTests.UnusedCodes_NoRecipeSetsEmptyCharsetOrEmptyWordlist -->
-> [!NOTE] 1.0.8.0
+> [!NOTE] 1.0.0.8
 > The package declares two more codes, `EmptyCharset` and `EmptyWordlist`. No recipe sets them: the package's own tests list them as having no trigger, together with `InvalidRange`, which only a direct call of the default random source can set.
 
 ```tb check_build check_run

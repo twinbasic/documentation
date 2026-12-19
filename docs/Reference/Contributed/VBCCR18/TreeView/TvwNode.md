@@ -335,7 +335,7 @@ A value of the program's own, which the node does not use. **Variant**. A new no
 The label of the node. **String**. It is the default member, so `Node = "New"` sets the text.
 
 <!-- test: TreeViewTests.Text_LongerThan259_IsReadBackWhole -->
-> [!WARNING] 1.8.146.0
+> [!WARNING] 1.8.0.146
 > The property returns at most 259 characters of a longer text, with no error. The same holds for the node's part of [**FullPath**](#fullpath) and for the texts the sorting compares. A program that keeps longer texts keeps them itself, for instance in [**Tag**](#tag).
 
 ### ToolTipText

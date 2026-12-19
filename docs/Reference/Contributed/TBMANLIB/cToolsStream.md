@@ -28,7 +28,7 @@ Kill Path
 ```
 
 <!-- test: StreamTests.LoadFileAsText_AfterLoadFileAsText_ReadsTheFile, StreamTests.LoadFileAsText_AfterSaveFileAsText_ReadsTheFile, StreamTests.LoadFileAsText_AfterFailedLoad_ReadsTheFile, StreamTests.SaveFileAsText_AfterSaveFileAsText_ReplacesTheFile, StreamTests.BinaryFunctions_CloseAnOpenStream, StreamTests.NewObjectForEachCall_ReadsAndWritesTheFile -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > [**LoadFileAsText**](#loadfileastext) and [**SaveFileAsText**](#savefileastext) leave the stream open, and neither closes it first. That breaks the next call of either on the same object, and the shared **ToolsStream** is such an object for the whole run of the program:
 >
 > - A **LoadFileAsText** that finds the stream open raises error 3705, *Operation is not allowed when the object is open*, before it reads anything. It finds it open after any earlier text call, a failed one included.
@@ -226,11 +226,11 @@ The function opens the stream if it is closed, sets its character set, writes th
 <!-- /test -->
 
 <!-- test: StreamTests.SaveFileAsText_DataOmittedInLineMode_WritesTheLines -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > The text cannot be left out. Neither default of *Data* works: a **String** that is left out is a null string, not a missing argument, so the call tries to write a null string and raises error 3001, *Arguments are of the wrong type, are out of acceptable range, or are in conflict with one another*. Pass the text, an empty string if need be.
 
 <!-- test: StreamTests.SaveFileAsText_ReturnsTrueWhenTheFileIsWritten -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The function always returns **False**. Its result is never set, even when the file was written. A program cannot use the result to see whether the call worked, and has to handle the error that the stream raises.
 
 ```tb check_build check_run
@@ -276,7 +276,7 @@ Syntax: **ToolsStream.WriteLine** ( *Text* [ **,** *Line* ] ) **As Boolean**
 : *optional* A **Long**. When it is greater than 0, it is stored in [**LineNumber**](#linenumber) first.
 
 <!-- test: StreamTests.WriteLine_InLineMode_StoresTheLine, StreamTests.WriteLine_LineModeOff_Raises1 -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > The function raises error 13 every time line mode is on. It adds the line to the collection with `LineData.Add Text, LineNumber`, and a collection takes a **String** as the key of an item, not a **Long**. Items can be added to **LineData** directly with its own **Add**. When line mode is off, the function raises error 1 with a Chinese message that means *line reading and writing is not switched on*.
 
 ## See Also

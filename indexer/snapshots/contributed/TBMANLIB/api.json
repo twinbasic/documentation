@@ -2,7 +2,7 @@
   "format": 4,
   "package": "TBMANLIB",
   "project": "TBMANLIB",
-  "version": "1.0.0.29",
+  "version": "1.0.29.0",
   "types": [
     {
       "name": "Consts",

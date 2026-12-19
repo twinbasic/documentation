@@ -476,7 +476,7 @@ for (const [what, src, want, opts] of [
 // once missed by scanning the source themselves: an attribute on the same line, CDecl and a block
 // comment between the name and Lib, an Alias, no parameters, an attribute before a parameter with a
 // comma inside it, an escaped name, a branch of an #If, and FastCall with an Alias and DeclareWide
-// (tbKMode 0.3.0.5); and a Declared Property Get (VB's and VBA's packages), a name with a
+// (tbKMode 0.3.5.0); and a Declared Property Get (VB's and VBA's packages), a name with a
 // type-declaration character and a library named by a constant (DetoursLib).
 {
   const src = probe(

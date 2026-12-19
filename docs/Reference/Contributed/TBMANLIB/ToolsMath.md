@@ -44,7 +44,7 @@ The result is the smallest number with *Dot* decimal places that is not less tha
 <!-- /test -->
 
 <!-- test: MathCnTests.Ceil_ExactDecimalNumber_IsNotRoundedUp -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The arithmetic is in binary floating point, so a number that has no exact binary form can multiply to a value a little above a whole number and round up one step too far: `Ceil(0.07, 2)` returns 0.08, because 0.07 multiplied by 100 is a little more than 7.
 
 ### GetRandRange

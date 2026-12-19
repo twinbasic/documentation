@@ -7,22 +7,22 @@ exclude_from_docs:
   - WinAPIStructures
   - DelegatesModule
   - RefreshModeModule
-indexed_from: 1.0.0.1
+indexed_from: 1.0.1.0
 permalink: /tB/Packages/Contributed/TBMANLIB_Diagnostic/
 ---
 
 # TBMANLIB_Diagnostic Package
 {: .no_toc }
 
-**Author:** woeoio. **Version:** 1.0.0.1
+**Author:** woeoio. **Version:** 1.0.1.0
 
 The **TBMANLIB_Diagnostic** contributed package makes a diagnostic report of a Windows computer and of the processes that run on it, and writes the report as text, JSON or HTML. The package has three parts. A [**DiagnosticEngine**](DiagnosticEngine) runs *collectors*, classes that each find one kind of information (the operating system, the processor and its load, the memory, the disks, the network, the running processes, the regional settings, the environment variables, the installed runtimes and the uptime), and each returns a [**DiagnosticResult**](DiagnosticResult), a list of pairs of text. A *formatter* turns the results into one string. [**FileHelper**](FileHelper) can save the string as a UTF-8 file. The package is written in twinBASIC and calls the Windows API directly. It uses no other library, and none of its collectors asks for administrator rights.
 
 The package is the reusable part of woeoio's entry for [twinBASIC Monthly Challenge #1](../../../../Challenges/1), *Self-Contained Diagnostic Tool*. The entry is a console program that shows the values on a live screen, or writes a report when it is started with an argument such as `/json`. That program is not in the package; [**FormatterFactory.CreateFormatterFromArg**](FormatterFactory#createformatterfromarg) reads such an argument.
 
-This section documents version 1.0.0.1, published on TWINSERV on 3 February 2026 under the MIT licence. The package compiles in BETA 1055, as a 32-bit and as a 64-bit program. The repository [woeoio/tbman](https://github.com/woeoio/tbman), the toolkit of the same author whose package is [**TBMANLIB**](../TBMANLIB/), does not hold the code of this package.
+This section documents version 1.0.1.0, published on TWINSERV on 3 February 2026 under the MIT licence. The package compiles in BETA 1055, as a 32-bit and as a 64-bit program. The repository [woeoio/tbman](https://github.com/woeoio/tbman), the toolkit of the same author whose package is [**TBMANLIB**](../TBMANLIB/), does not hold the code of this package.
 
-The package has defects: the **Dictionary** class cannot be used, and several members give a wrong result without an error. [Known problems in version 1.0.0.1](#known-problems-in-version-1001) lists them. The sample below uses the parts that work.
+The package has defects: the **Dictionary** class cannot be used, and several members give a wrong result without an error. [Known problems in version 1.0.1.0](#known-problems-in-version-1010) lists them. The sample below uses the parts that work.
 
 ```tb check_build check_run
 Dim engine As New DiagnosticEngine
@@ -103,7 +103,7 @@ The package declares a generic class named **Dictionary**, and the Scripting Run
 | `Dim c As New Scripting.Dictionary` | the class of the Scripting Runtime | the class of the Scripting Runtime |
 | `Dim d As New TBMANLIB_Diagnostic.Dictionary(Of String, Long)` | the class of the package | the class of the package |
 
-A project that wants the Scripting Runtime's class writes `Scripting.Dictionary`, which does not depend on the order. The package's class cannot be created in version 1.0.0.1 (see [**Dictionary**](Dictionary)), so a project has no reason to write its name. A project with only the package, which has no `Scripting` library, shows the first row of the table:
+A project that wants the Scripting Runtime's class writes `Scripting.Dictionary`, which does not depend on the order. The package's class cannot be created in version 1.0.1.0 (see [**Dictionary**](Dictionary)), so a project has no reason to write its name. A project with only the package, which has no `Scripting` library, shows the first row of the table:
 
 ```tb check_build expect-error=TB5136
 Dim a As New Dictionary
@@ -125,10 +125,10 @@ The package has four modules whose contents a program has no need for:
 - **DelegatesModule** declares the four delegate types. Three are the types of the callbacks of the engine, see [Delegates](DiagnosticEngine#delegates), and the fourth is [**FormatterFactoryDelegate**](FormatterFactory#formatterfactorydelegate).
 - **RefreshModeModule** holds only the enumeration [**RefreshMode**](RefreshMode).
 
-## Known problems in version 1.0.0.1
+## Known problems in version 1.0.1.0
 
 <!-- test: ListTests.Insert_InMiddle_PutsItemAtIndex, ListTests.Insert_AtZero_PutsItemFirst, ListTests.SetItem_AtZero_ReplacesFirstItem, ListTests.SetItem_AtZeroOnOneItemList_ReplacesTheItem, FileHelperTests.WriteFile_OverExistingLongerFile_ShortensIt, FileHelperTests.ReadFile_MissingFile_DoesNotCreateIt, FileHelperTests.ReadFile_MissingFile_ReturnsErrorText, FileHelperTests.GetFileSize_MissingFile_ReturnsMinusOne, FileHelperTests.GetFileSize_MissingFile_DoesNotCreateIt, FileHelperTests.ReadFile_WrittenText_IsReadBackAsWritten, FileHelperTests.ReadFile_WrittenText_HasNoByteOrderMark, FilePathTests.NormalizePath_UncPath_KeepsItsTwoBackslashes, FilePathTests.GetFullPath_UncPath_StaysAUncPath, FormatHelperTests.EscapeJson_ControlCharacters_AreEscaped, FormatterTests.JsonFormatter_ControlCharacterInValue_IsEscaped, FormatterTests.JsonFormatter_ControlCharacterInKey_IsEscaped, FormatHelperTests.FormatBytes_NoDecimals_LeavesNoDecimalSeparator, CollectorTests.CPUInfoCollector_PageSize_HasNoDecimalSeparator, CollectorTests.NetworkInfoCollector_FullReport_ListsEveryAdapter -->
-> [!WARNING] 1.0.0.1
+> [!WARNING] 1.0.1.0
 > The package gives a wrong result without an error, or loses data, in these cases.
 >
 > - **[List.Insert](List#insert) puts the new item one place too late**, and **[List.SetItem](List#setitem) with the index 0 puts it in the second place.** `SetItem` with the index 0 on a list of one item removes the item and then raises error 5, so the list is empty afterwards.
@@ -141,11 +141,11 @@ The package has four modules whose contents a program has no need for:
 > - **[NetworkInfoCollector](Collectors#networkinfocollector) lists the first adapter only in a 64-bit program.** It reads the adapters in steps of 640 bytes, and the records are 704 bytes apart in a 64-bit program. The summary may then have no `Primary IP`. A 32-bit program lists every adapter.
 
 <!-- test: CollectorTests.LocaleCollector_InSummerTime_ReportsTheOffsetOfTheClock, CollectorTests.LocaleCollector_InStandardTime_ReportsTheOffsetOfTheClock -->
-> [!WARNING] 1.0.0.1
+> [!WARNING] 1.0.1.0
 > **[LocaleCollector](Collectors#localecollector) reports the offset of standard time as `Timezone` all year.** In summer time the item is behind the clock by the daylight saving offset: `UTC+1` where the clock is at UTC+2, as in Central European Summer Time.
 
 <!-- test: DictionaryTests.New_CreatesAnEmptyDictionary, ListTests.Contains_Object_FindsIt, ListTests.IndexOf_Object_ReturnsItsPosition, ListTests.Remove_Object_RemovesIt, ListTests.Insert_AtZeroOnEmptyList_AddsItem, FileHelperTests.WriteFile_MissingParentFolders_CreatesThem, FileHelperTests.AppendFile_MissingParentFolders_CreatesThem -->
-> [!NOTE] 1.0.0.1
+> [!NOTE] 1.0.1.0
 > The package has these other problems. Each raises an error.
 >
 > - **A [Dictionary](Dictionary) cannot be created.** `New Dictionary(Of TKey, TValue)` raises run-time error 91, *Object variable or With block variable not set*.
@@ -182,7 +182,7 @@ Two behaviours follow from the code and can look like defects. [**CPULoadCollect
 - [FormatHelper](FormatHelper) -- formats sizes, durations, percentages, dates and text, and escapes text for JSON and HTML
 - [FileHelper](FileHelper) -- writes, appends to and reads text files, tests for files and folders, and takes paths apart
 - [List](List) -- a list with a 0-based index
-- [Dictionary](Dictionary) -- values found by a key; it cannot be created in version 1.0.0.1
+- [Dictionary](Dictionary) -- values found by a key; it cannot be created in version 1.0.1.0
 - [StringBuilder](StringBuilder) -- builds a long string from parts
 
 ## See Also

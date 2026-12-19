@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0.1",
+  "version": "1.0.1.0",
   "cases": {
     "DeclarationTests.Parse_UnclosedComment_Returns": {
       "hangs": true

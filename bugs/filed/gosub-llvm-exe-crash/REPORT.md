@@ -43,7 +43,7 @@ Steps to reproduce the behavior:
 **Additional context**
 Every `GoSub` tried faults: in a Sub and in a Function, with a loop and without, with and without an assignment to a local, and with a label whose `Return` is the only statement. The fault is at the `GoSub` itself: nothing after it runs. With LLVM turned on under **Compiler Options (DEBUG)**, a run in the IDE (F5) prints `G = 7`; with the same setting on for the build, the exe faults.
 
-TBMANLIB 1.0.0.29 has two members that use `GoSub` (`ToolsDic.OverWrite` and `cCsv.NewColumn`), and an exe built with LLVM that calls either ends the same way. In a copy of the package where each `GoSub` is replaced by a call to a Private Sub (or the label's code written inline), the same exe runs and gives what the plain exe gives.
+TBMANLIB 1.0.29.0 has two members that use `GoSub` (`ToolsDic.OverWrite` and `cCsv.NewColumn`), and an exe built with LLVM that calls either ends the same way. In a copy of the package where each `GoSub` is replaced by a call to a Private Sub (or the label's code written inline), the same exe runs and gives what the plain exe gives.
 
 Severity: high for a program built with LLVM. The program ends at the first `GoSub` it runs, with no message, and no wrong result is produced. Building without LLVM, or replacing the `GoSub` by a call to a Private Sub, avoids it.
 

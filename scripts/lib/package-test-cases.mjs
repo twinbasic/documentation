@@ -207,7 +207,7 @@ export function expectFrom({ version, names, outcomes, previous }) {
 
 /**
  * The architectures a package is tested on: expect.json's `arches` when it has one (TBMANLIB
- * 1.0.0.29 does not compile for win64, so its project runs as win32 only), else both.
+ * 1.0.29.0 does not compile for win64, so its project runs as win32 only), else both.
  */
 export function archesOf(expect) {
   return Array.isArray(expect?.arches) ? ARCHES.filter((a) => expect.arches.includes(a)) : ARCHES;

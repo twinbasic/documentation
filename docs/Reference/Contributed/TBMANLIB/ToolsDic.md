@@ -39,7 +39,7 @@ Returns a new dictionary with the same keys and values. The copy has the default
 <!-- /test -->
 
 <!-- test: DicTests.DeepCopy_NestedDictionary_IsCopied -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > Only the first level is copied. Where a value is an object, such as a dictionary or a collection, the copy holds the same object, not a copy of it, so a change made through the copy reaches the source. The source says that a recursive copy is still to be written.
 
 ```tb check_build check_run
@@ -74,7 +74,7 @@ The name and the value of each pair lose the spaces at their ends. A pair with a
 <!-- /test -->
 
 <!-- test: DicTests.FromWwwFormUrlencoded_ValueWithEqualsSign_KeepsTheRest, DicTests.FromWwwFormUrlencoded_PercentEscapes_AreDecoded -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > A value that holds an `=` is cut at it: in `a=b=c` the value is `b`. The text is not decoded, so `%20` and `+` stay as written, and a value that holds `&` cannot be expressed.
 
 ### OverWrite
@@ -98,7 +98,7 @@ Where a value of *srcDic* is an object, the method calls itself for that key wit
 <!-- /test -->
 
 <!-- test: DicTests.OverWrite_OnlyKeyFalse_NestedDictionaryMissingInTarget_IsAdded -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > With *OnlyKey* set to **False**, a nested dictionary of *srcDic* whose key *DistDic* does not have makes the recursive call receive an empty value for the missing key, where it needs a dictionary. The call raises error 424, *Object required*, and *DistDic* keeps the key that was looked up, with the value **Empty**.
 
 ```tb check_build check_run

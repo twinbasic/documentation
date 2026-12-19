@@ -44,7 +44,7 @@ End If
 con.Restore
 ```
 
-## Known problems in version 1.0.0.1
+## Known problems in version 1.0.1.0
 
 <!-- test: StyleTests.RepeatStr_LongerStringIsRepeatedWhole, StyleTests.StripAnsi_SequenceEndingInAnotherLetter_KeepsTheTextAfterIt -->
 - [**RepeatStr**](#repeatstr) repeats the first character of its string, not the string.

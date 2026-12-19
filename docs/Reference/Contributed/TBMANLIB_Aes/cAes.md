@@ -66,7 +66,7 @@ Every call of an encrypt or a decrypt method starts again from **Key** and **IV*
 ## Which mode runs
 
 <!-- test: ModeTests.EncryptBytes_Ecb_EqualPlainBlocksGiveEqualCipherBlocks, ModeTests.EncryptBytes_Cbc_EqualPlainBlocksGiveDifferentCipherBlocks, ModeTests.EncryptBytes_Cbc_DefaultModeGivesDifferentCipherBlocksForEqualPlainBlocks, ModeTests.EncryptBytes_Cbc_IVChangesTheCiphertext, ModeTests.EncryptBytes_Ecb_IVDoesNotChangeTheCiphertext, ModeTests.EncryptBytes_Ofb_DiffersFromCfbAfterTheFirstBlock, ModeTests.EncryptBytes_Ctr_DiffersFromCfb, ModeTests.EncryptBytes_Ctr_DiffersFromOfb, ModeTests.EncryptBytes_Cfb_IVChangesTheCiphertext, ModeTests.EncryptBytes_Ecb_RoundTrips, ModeTests.EncryptBytes_Cbc_RoundTrips, ModeTests.EncryptBytes_Cfb_RoundTrips, ModeTests.EncryptBytes_Ofb_RoundTrips, ModeTests.EncryptBytes_Ctr_RoundTrips, ModeTests.EncryptBytes_Gcm_RoundTrips, StandardVectorTests.EncryptBytes_Ecb_Aes128_GivesTheVectorOfSp80038aF11, StandardVectorTests.EncryptBytes_Ecb_Aes192_GivesTheVectorOfSp80038aF13, StandardVectorTests.EncryptBytes_Ecb_Aes256_GivesTheVectorOfSp80038aF15, StandardVectorTests.DecryptBytes_Ecb_Aes128_GivesThePlaintextOfSp80038aF12, StandardVectorTests.EncryptBytes_Cbc_Aes128_GivesTheVectorOfSp80038aF21, StandardVectorTests.EncryptBytes_Cbc_Aes192_GivesTheVectorOfSp80038aF23, StandardVectorTests.EncryptBytes_Cbc_Aes256_GivesTheVectorOfSp80038aF25, StandardVectorTests.DecryptBytes_Cbc_Aes128_GivesThePlaintextOfSp80038aF22, StandardVectorTests.EncryptBytes_Cfb_Aes128_GivesTheVectorOfSp80038aF313, StandardVectorTests.EncryptBytes_Cfb_Aes192_GivesTheVectorOfSp80038aF315, StandardVectorTests.EncryptBytes_Cfb_Aes256_GivesTheVectorOfSp80038aF317, StandardVectorTests.DecryptBytes_Cfb_Aes128_GivesThePlaintextOfSp80038aF314, StandardVectorTests.EncryptBytes_Ofb_Aes128_GivesTheVectorOfSp80038aF41, StandardVectorTests.EncryptBytes_Ofb_Aes192_GivesTheVectorOfSp80038aF43, StandardVectorTests.EncryptBytes_Ofb_Aes256_GivesTheVectorOfSp80038aF45, StandardVectorTests.DecryptBytes_Ofb_Aes128_GivesThePlaintextOfSp80038aF42, StandardVectorTests.EncryptBytes_Ctr_Aes128_GivesTheVectorOfSp80038aF51, StandardVectorTests.EncryptBytes_Ctr_Aes192_GivesTheVectorOfSp80038aF53, StandardVectorTests.EncryptBytes_Ctr_Aes256_GivesTheVectorOfSp80038aF55, StandardVectorTests.DecryptBytes_Ctr_Aes128_GivesThePlaintextOfSp80038aF52 -->
-> [!WARNING] 1.0.0.4
+> [!WARNING] 1.0.4.0
 > The name of a mode is not always the mode that runs. **ECB** runs CBC with an IV of zero bytes, **CBC** runs ECB, and **OFB** and **CTR** run CFB. The CFB that runs has an 8-bit feedback, where the standard CFB has a 128-bit feedback, so **CFB**, **OFB** and **CTR** give the output of none of the standard modes of those names. Neither **ECB** nor **CBC** uses the IV that the program sets, so the same key and plaintext always give the same ciphertext, and in the default mode **CBC** equal plaintext blocks give equal ciphertext blocks. A round trip succeeds in every case, because encryption and decryption use the same mode, so a test that only decrypts what it has encrypted shows nothing.
 
 | Mode | Windows interface | What runs | The IV |
@@ -110,7 +110,7 @@ The **Key** array is therefore not the AES key of these two modes. Other softwar
 The class pads the data as [**PaddingMode**](#paddingmode) says, and then calls `CryptEncrypt` for the last block. Windows adds its own PKCS #5 padding at that call, whatever **PaddingMode** is, so the output is longer than the padded data by 1 to 16 bytes: a whole block when the padded data already fills its blocks. On decryption Windows takes off its padding, and then the class takes off its own.
 
 <!-- test: StandardVectorTests.EncryptBytes_Ecb_Aes128_GivesTheBlockOfFips197C1, StandardVectorTests.EncryptBytes_Ecb_Aes192_GivesTheBlockOfFips197C2, StandardVectorTests.EncryptBytes_Ecb_Aes256_GivesTheBlockOfFips197C3, StandardVectorTests.EncryptBytes_Ecb_Aes128_GivesTheVectorOfSp80038aF11, StandardVectorTests.EncryptBytes_Cbc_Aes128_GivesTheVectorOfSp80038aF21, CryptoApiModeTests.EncryptBytes_Ecb_NoPaddingKeepsTheLengthOfTheInput, CryptoApiModeTests.EncryptBytes_Cbc_NoPaddingKeepsTheLengthOfTheInput, CryptoApiModeTests.EncryptBytes_Ecb_Pkcs7OfOneBlockGivesTwoBlocks, CryptoApiModeTests.EncryptBytes_Cbc_Pkcs7OfOneBlockGivesTwoBlocks, CryptoApiModeTests.EncryptBytes_Ecb_RefusesAKeyOfFiveBytes, CryptoApiModeTests.EncryptBytes_Cbc_RefusesAKeyOfFortyBytes -->
-> [!WARNING] 1.0.0.4
+> [!WARNING] 1.0.4.0
 > The output of **ECB** and **CBC** is not AES under the key in **Key**: the key is the SHA-256 hash of the bytes, and Windows adds a padding of its own, so the output is longer than the data even with **NoPadding**. The AES test vectors of FIPS 197 and NIST SP 800-38A do not come out, and other AES software cannot read the output. A **Key** of any length is accepted, a key of 5 or 40 bytes included, and a program is not told that the key is not an AES key.
 
 In this sample, the default mode **CBC** encrypts two equal blocks. The first two blocks of the output are equal, and so are the last two, which come from the two paddings. **Key** is the 16-byte key of the examples of NIST SP 800-38A, and the mode hashes it before it uses it.
@@ -304,7 +304,7 @@ GCM encrypts and authenticates. A **cAes** in GCM mode works in these steps.
 To decrypt, a **cAes** with the same key needs the same **IV**, **GcmTag** and **GcmAAD**. Windows checks the tag against the ciphertext and the additional data. When the check fails, [**DecryptBytes**](#decryptbytes) raises the error described under [Failures](#failures) and [**DecryptString**](#decryptstring) returns an empty string. No text is recorded in [**LastError**](#lasterror).
 
 <!-- test: GcmTests.EncryptBytes_Gcm_DefaultPaddingGivesTheStandardOutput -->
-> [!NOTE] 1.0.0.4
+> [!NOTE] 1.0.4.0
 > **PaddingMode** applies in GCM mode as in the others. With the default **PKCS7** the ciphertext is 1 to 16 bytes longer than the plaintext, which is not what other GCM software produces, and the tag is a tag of the padded data. Use **NoPadding** to get standard GCM output.
 
 <!-- test: GcmTests.EncryptBytes_Gcm_Aes128_GivesTheVectorOfTestCase4, GcmTests.EncryptBytes_Gcm_Aes192_GivesTheVectorOfTestCase10, GcmTests.EncryptBytes_Gcm_Aes256_GivesTheVectorOfTestCase16, GcmTests.EncryptBytes_Gcm_AnIVLongerThan12BytesGivesTheOutputOfItsFirst12Bytes, GcmTests.DecryptBytes_Gcm_DamagedTagRaises, GcmTests.DecryptBytes_Gcm_DamagedAdditionalDataRaises, GcmTests.DecryptBytes_Gcm_DamagedCiphertextRaises, GcmTests.DecryptBytes_Gcm_ChangedIVRaises, GcmTests.DecryptBytes_Gcm_NoTagRaises, GcmTests.DecryptBytes_Gcm_TagOf12BytesIsAccepted, GcmTests.DecryptBytes_Gcm_TagOf4BytesIsRefused -->
@@ -374,7 +374,7 @@ A decryption with no tag set fails in the same way, after the line `DoDecryptCNG
 <!-- /test -->
 
 <!-- test: GcmTests.EncryptBytes_Gcm_NoIVCanBeDecrypted, GcmTests.EncryptBytes_Gcm_NoIVLeavesTheNonceInIV, GcmTests.EncryptBytes_Gcm_NoIVRaisesNoErrorAndUsesAFreshNonceEachTime -->
-> [!WARNING] 1.0.0.4
+> [!WARNING] 1.0.4.0
 > A GCM encryption with no IV set makes a random 12-byte nonce, uses it, and keeps it nowhere. [**IV**](#iv) stays empty. A decryption with no IV uses a nonce of 12 zero bytes, so its tag check fails and the data cannot be decrypted. The encryption raises no error. Set **IV** before every GCM encryption, and keep it with the ciphertext.
 
 ```tb check_build check_run projname=aes-class
@@ -410,11 +410,11 @@ A failed call does not tell why, and what the caller gets depends on the member.
 - [**GenerateRandomIV**](#generaterandomiv) and [**Cleanup**](#cleanup) cannot fail, and the properties raise nothing.
 
 <!-- test: FailureTests.EncryptBytes_NoKey_RaisesUnspecifiedError, FailureTests.EncryptBytes_NoKey_ErrorNamesTheCause, FailureTests.EncryptBytes_EmptyInput_RaisesUnspecifiedError, FailureTests.DecryptBytes_NoKey_RaisesUnspecifiedError, FailureTests.DecryptBytes_NoKey_ErrorNamesTheCause, FailureTests.DecryptBytes_GcmDamagedTag_ErrorNamesTheCause, FailureTests.DecryptBytes_Cfb_InvalidPadding_RaisesUnspecifiedError -->
-> [!NOTE] 1.0.0.4
+> [!NOTE] 1.0.4.0
 > A program that calls **EncryptBytes** or **DecryptBytes** needs an `On Error` statement, and cannot tell a missing key from a wrong tag or a damaged ciphertext by the error. The Debug Console of the IDE shows more: the package prints lines with `Debug.Print`, such as `DecryptBytes error: Key not set` and `BCryptEncrypt failed: 0xC0000206` followed by a message, and a built program writes none of them.
 
 <!-- test: FailureTests.EncryptString_NoKey_ReturnsAnEmptyString, FailureTests.EncryptString_NoKey_ReportsTheFailure, FailureTests.EncryptString_EmptyText_ReturnsAnEmptyString, FailureTests.DecryptString_GcmDamagedTag_ReturnsAnEmptyString, FailureTests.DecryptString_GcmDamagedTag_ReportsTheFailure, FailureTests.DecryptString_InvalidBase64_ReturnsAnEmptyStringAndSetsLastError -->
-> [!WARNING] 1.0.0.4
+> [!WARNING] 1.0.4.0
 > The string members hide a failure in an empty string. **DecryptString** of a GCM message whose tag does not match, of a message with a wrong key in a mode with padding, and of Base64 text that is not valid, all give the same empty string as an empty plaintext would, and **EncryptString** gives an empty string for a missing key. A program must test the result with `Len`.
 
 These are the causes of a failure in the source:
@@ -486,7 +486,7 @@ The cipher mode. An [**AesCipherMode**](mAesConstants#aesciphermode) member, rea
 
 Syntax: *object*.**CipherMode** [ **=** *mode* ]
 
-[Which mode runs](#which-mode-runs) says what each member does in version 1.0.0.4, and it differs from the names. The setter stores the value without a check, and sets [**IsInitialized**](#isinitialized) to **False**. A value that is not a member makes an encryption or a decryption fail.
+[Which mode runs](#which-mode-runs) says what each member does in version 1.0.4.0, and it differs from the names. The setter stores the value without a check, and sets [**IsInitialized**](#isinitialized) to **False**. A value that is not a member makes an encryption or a decryption fail.
 
 ### GcmAAD
 {: .no_toc }
@@ -679,7 +679,7 @@ With **NoPadding** in the modes **CFB**, **OFB**, **CTR** and **GCM**, the outpu
 <!-- /test -->
 
 <!-- test: PaddingTests.DecryptBytes_ZeroPadding_KeepsTheTrailingZeroBytesOfTheData, PaddingTests.DecryptBytes_ZeroPadding_DataOfZeroBytesRoundTrips -->
-> [!WARNING] 1.0.0.4
+> [!WARNING] 1.0.4.0
 > With **ZeroPadding**, the class gives back less than it was given when the data ends in zero bytes. The decryption removes every zero byte at the end of the data, and not only the ones that the encryption added, and raises no error. Data that is all zero bytes fails the decryption. Use **PKCS7** for data that can end in zero bytes.
 
 ## Methods
@@ -808,7 +808,7 @@ Returns a **Byte** array of 16 bytes, which is also the new value of **IV**. The
 <!-- /test -->
 
 <!-- test: KeyAndIVTests.GenerateRandomIV_TwoCallsFromTheSameRndStateGiveDifferentIVs -->
-> [!WARNING] 1.0.0.4
+> [!WARNING] 1.0.4.0
 > The bytes come from `Rnd`, a pseudo-random generator, and not from a cryptographic one; the comment in the source says that the Crypto API would give better randomness. The state of `Rnd` has 24 bits: its sequence repeats after 16,777,216 values, so the method can return at most 16,777,216 different IVs, and two calls that start from the same state of `Rnd` return the same IV. A program that needs an IV that cannot be predicted can set [**IV**](#iv) from a source of its own.
 
 The first sample counts the calls of `Rnd` between a value and its next appearance. The second puts `Rnd` into the same state before each of two calls, with `Rnd -1` and `Randomize 7`, and finds two calls that return the same IV.
@@ -879,7 +879,7 @@ Syntax: *object*.**SetGcmAADFromString** ( *aadString* [, *encoding*] )
 The method does not raise an error. When the conversion fails, it prints `SetGcmAADFromString failed: ` and the description with `Debug.Print`, which a built program does not show, and leaves **GcmAAD** as it was. The program that decrypts has to convert the string in the same way, since the bytes with another encoding are other bytes. [**EncryptString**](#encryptstring) uses UTF-8 for its text, and this method does not.
 
 <!-- test: GcmTests.SetGcmAADFromString_EmptyTextRemovesTheData, GcmTests.SetGcmAADFromString_SetsTheBytesOfTheText -->
-> [!WARNING] 1.0.0.4
+> [!WARNING] 1.0.4.0
 > An empty string does not remove the additional data. The method fails for an empty string and keeps the data that was set before, and only the Debug Console shows the message `SetGcmAADFromString failed: Subscript out of range`. The next GCM encryption then authenticates the old data. To remove the data, assign an array that was never sized to [**GcmAAD**](#gcmaad).
 
 ```tb check_build check_run projname=aes-class
@@ -914,7 +914,7 @@ Syntax: *object*.**SetKeyFromString** ( *keyString* [, *encoding*] )
 The method converts *keyString* to bytes with **StrConv** and makes an array of the length that [**KeySize**](#keysize) names, 16, 24 or 32 bytes: the first bytes of the conversion when it is longer, and the bytes followed by zero bytes when it is shorter. The array is the new value of **Key**. The method does not use the string in any other way.
 
 <!-- test: KeyAndIVTests.SetKeyFromString_DifferentTextsGiveDifferentKeys, KeyAndIVTests.SetKeyFromString_ShortTextIsNotExtendedWithZeroBytes, KeyAndIVTests.SetKeyFromString_TextLongerThanTheKeyIsCutAndShorterIsFollowedByZeros -->
-> [!WARNING] 1.0.0.4
+> [!WARNING] 1.0.4.0
 > There is no key derivation. The key is the bytes of the text, cut or extended with zero bytes: a string longer than the key is cut without a message, so that two strings that begin with the same 32 bytes give the same key (with **KeySize_256**), and a short string is a short key followed by zeros. The modes **ECB** and **CBC** then hash the bytes once with SHA-256, without a salt; the modes **CFB**, **OFB**, **CTR** and **GCM** use them as the key. With the default encoding, a character that is not in the ANSI code page of the system is converted to another character, and the same text gives different bytes on systems with another code page.
 
 <!-- test: KeyAndIVTests.SetKeyFromString_KeyHasTheLengthOfKeySize, KeyAndIVTests.SetKeyFromString_Utf8EncodingGivesTheBytesOfUtf8, KeyAndIVTests.SetKeyFromString_EmptyTextRaisesAndKeepsTheKey -->

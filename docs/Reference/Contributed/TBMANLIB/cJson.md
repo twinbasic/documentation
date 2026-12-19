@@ -90,7 +90,7 @@ Reading returns a **Variant**, an object for a nested object or array. If *Index
 Assigning a value, with or without **Set**, adds it as a new item at the end of **RootItems**; see the warning below.
 
 <!-- test: JsonTests.Items_Assignment_ReplacesTheItemAtTheIndex -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > An assignment to **Items** does not replace the item at *Index*. It adds the value as a new last item, whatever *Index* is, and an *Index* beyond the end does not leave a gap: `J.Items(1) = 5` on `[1,2]` gives `[1,2,5]`. A value that is an object, such as a **Scripting.Dictionary** or another **Collection**, is added as a nested object or array.
 
 ```tb check_build check_run
@@ -192,11 +192,11 @@ An empty text changes nothing in the document.
 <!-- /test -->
 
 <!-- test: JsonTests.Decode_ObjectAfterArray_ReplacesTheDocument, JsonTests.Decode_ArrayAfterObject_EncodeWritesTheArray -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > Only the field that matches the text is replaced, and the other one keeps what it held. After an array and then an object, [**Root**](#root) still returns the array, and after an object and then an array, [**Encode**](#encode) with no argument still writes the object. Call [**Clear**](#clear) before decoding a document into an object that held another.
 
 <!-- test: JsonTests.Decode_WhiteSpaceBeforeArray_ReadsTheArray -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > Only spaces are removed from the start of the text before it is checked for `[`. A text that has a line break or a tab in front of its `[` is taken for an object, and the array that it holds cannot be stored in **RootItem**: the call raises the error *No such interface supported* (-2147467262), with the source `DECODE`.
 
 ```tb check_build check_run
@@ -226,7 +226,7 @@ Debug.Print Err.Number & " " & Err.Source
 <!-- /test -->
 
 <!-- test: JsonTests.Decode_MissingComma_Raises, JsonTests.Decode_TextAfterTheDocument_Raises -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > The parser accepts text that is not JSON. It does not check for a comma between the items of an object or an array, and it ignores text after the closing bracket of the value: `{"a":1 "b":2}`, `[1 2]` and `{"a":1} garbage` are all read without an error.
 
 ### Encode
@@ -248,11 +248,11 @@ Syntax: *object*.**Encode** ( [ *Obj* ] [ **,** *Whitespace* ] [ **,** *FromUnic
 The text is built by [ConvertToJson](../VBA_JSON/JsonConverter/ConvertToJson) and also stored in [**RootText**](#roottext). Non-ASCII characters and control characters are written as `\uXXXX` escapes, so the text is ASCII. With *FromUnicode* set to **True**, every `\uXXXX` in the text is turned back into the character it names, and the result holds the characters themselves.
 
 <!-- test: JsonTests.Encode_EmptyDocument_IsWrittenAsEmptyBraces, JsonTests.Encode_DocumentEmptiedAfterAnEncode_IsNotTheOldText -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > A value that has no items is not written as `{}` or `[]`. Nothing is converted, and the function returns [**RootText**](#roottext) as it was: an empty string for a new or cleared object, and, for a document whose items were removed after an earlier call, the text of that call, which no longer matches the document.
 
 <!-- test: JsonTests.Encode_FromUnicode_BackslashThenU_IsNotAnEscape, JsonTests.Encode_FromUnicode_ControlCharacter_StaysEscaped, HttpRequestTests.RequestDataJson_ValueWithBackslashU_IsSent -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > With *FromUnicode* set to **True**, the conversion looks for the two characters `\u` anywhere in the text, without regard for the escape that comes before them. A value that holds a backslash followed by the letter `u`, such as `C:\users`, is written by the converter as `C:\\users`, and the conversion meets `\u` in it and tries to read `sers` as four hexadecimal digits. That raises error 13.
 >
 > Control characters other than tab, line feed, carriage return, backspace and form feed also come back as the raw characters, which are not valid in JSON text.
@@ -308,7 +308,7 @@ Syntax: *object*.**LoadFrom** ( *Path* [ **,** *CharSet* ] ) **As cJson**
 The file is read by [**ToolsStream.LoadFileAsText**](cToolsStream#loadfileastext) and the text goes to [**Decode**](#decode), so its rules and errors apply. Returns the object itself.
 
 <!-- test: JsonTests.LoadFrom_AfterLoadFrom_ReadsTheFile, JsonTests.LoadFrom_AfterSaveTo_ReadsTheFile, JsonTests.LoadFrom_AfterFailedLoadFrom_ReadsTheFile -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > **ToolsStream.LoadFileAsText** leaves the shared stream open, and raises error 3705, *Operation is not allowed when the object is open*, when it finds it open. A **LoadFrom** therefore fails after any earlier **LoadFrom** or [**SaveTo**](#saveto) of the program, and after a file that could not be opened. See [**cToolsStream**](cToolsStream). `ToolsStream.Inst.Close` after each call makes the next one work.
 
 ### NewItem
@@ -390,7 +390,7 @@ Syntax: *object*.**SaveTo** ( *FileName* [ **,** *CharSet* ] [ **,** *Whitespace
 The text is made by [**Encode**](#encode) of the object's [**Root**](#root), so the rules of that method apply, among them that an empty document writes the text of an earlier call. The function returns the text that it wrote to the file. A file written with the character set `UTF-8` begins with the byte order mark EF BB BF.
 
 <!-- test: JsonTests.SaveTo_SecondShorterDocument_WritesValidJson -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > **ToolsStream.SaveFileAsText** leaves the shared stream open and, when it finds it open, writes over the text that is still in it. After a first **SaveTo**, a second one with a shorter document, in the same or another file, writes the new text with the end of the old text after it, which is not valid JSON: saving `{"a":"long long"}` and then `{"b":1}` leaves `{"b":1}ong long"}` in the second file. No error is raised. See [**cToolsStream**](cToolsStream). `ToolsStream.Inst.Close` after each call avoids it.
 
 <!-- test: JsonTests.SaveTo_ThenLoadFrom_RoundTripsNonAscii -->

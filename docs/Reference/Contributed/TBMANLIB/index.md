@@ -11,14 +11,14 @@ exclude_from_docs:
   - ToolsDialog
   - cSysTray
   - ToolsJScript
-indexed_from: 1.0.0.29
+indexed_from: 1.0.29.0
 permalink: /tB/Packages/Contributed/TBMANLIB/
 ---
 
 # TBMANLIB Package
 {: .no_toc }
 
-**Author:** woeoio. **Version:** 1.0.0.29. **On GitHub:** [woeoio/tbman](https://github.com/woeoio/tbman), the repository of the TBMAN toolkit. This section documents version 1.0.0.29, published on TWINSERV on 9 February 2026 under the MIT licence. The repository has been developed since, and its current code may differ from that version.
+**Author:** woeoio. **Version:** 1.0.29.0. **On GitHub:** [woeoio/tbman](https://github.com/woeoio/tbman), the repository of the TBMAN toolkit. This section documents version 1.0.29.0, published on TWINSERV on 9 February 2026 under the MIT licence. The repository has been developed since, and its current code may differ from that version.
 
 The **TBMANLIB** contributed package is the library of **TBMAN**, a toolkit for twinBASIC programmers that grew out of the author's VB6 library *vbman*. It is a collection of small helpers rather than a library with one theme: a JSON document class and parser, an HTTP client, a log writer, a stopwatch, timers, an INI file class and a CSV file class, a message-box helper, a window subclasser, and modules of functions for strings, arrays and bytes, UTF-8, dictionaries, files and folders and numbers. The package's own description on TWINSERV is a tagline, *a rapid development toolkit for twinBASIC*.
 
@@ -85,7 +85,7 @@ The package is built for 32-bit programs. The window procedure that **cSubClass*
 
 The other components are available to 32-bit programs.
 
-## Known problems in version 1.0.0.29
+## Known problems in version 1.0.29.0
 
 Part of the code is unfinished, and the source holds test code and notes to the author. Where a member does not do what its name or comment says, the page of the member says so. The ones that matter most are these:
 

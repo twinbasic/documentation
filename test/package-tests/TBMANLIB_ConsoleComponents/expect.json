@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0.1",
+  "version": "1.0.1.0",
   "cases": {
     "ContentRectMember": {
       "fails": "expected none on CompileTests.twin line 27, got TB5027"

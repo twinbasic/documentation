@@ -26,11 +26,11 @@ A **For Each** loop over a **FileProperties** object visits the properties in th
 <!-- /test -->
 
 <!-- test: CollectionTests.Item_ByID_ComputedProperty_ReturnsThePropertyWithThatID -->
-> [!NOTE] 1.7.1.0
+> [!NOTE] 1.7.0.1
 > **Item** raises run-time error 13 (*Generic failure code*) when it is given the ID of some properties, among them `System.ItemTypeText`, `System.ItemFolderNameDisplay`, `System.ItemPathDisplay` and `System.Kind`. Look such a property up by its name or its index.
 
 <!-- test: CollectionTests.Item_ByID_UnknownID_RaisesElementNotFound, CollectionTests.Item_ByID_UnknownID_ReturnsAPropertyWithNoValue -->
-> [!NOTE] 1.7.1.0
+> [!NOTE] 1.7.0.1
 > An ID that no property of the file has raises no error. **Item** returns a property that has that ID, an empty **Name** and an empty **Value**.
 
 ### Example

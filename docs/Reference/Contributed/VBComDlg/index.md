@@ -4,14 +4,14 @@ parent: Contributed Packages
 has_toc: false
 exclude_from_docs:
   - CommonDialogBase
-indexed_from: 1.0.15.0
+indexed_from: 1.0.0.15
 permalink: /tB/Packages/Contributed/VBComDlg/
 ---
 
 # VBComDlg Package
 {: .no_toc }
 
-**Author:** Krool. **Version:** 1.0.15.0
+**Author:** Krool. **Version:** 1.0.0.15
 
 The **VBComDlg** contributed package provides the **CommonDialog** class, which wraps the Windows common dialogs (File Open, File Save, Color, Font, Print, Page Setup, Folder Browser, Find, and Replace) and the WinHelp call. Its members are modelled on those of the VB6 CommonDialog control.
 

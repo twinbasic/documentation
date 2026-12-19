@@ -36,7 +36,7 @@ The examples below call the package **myPackage**; write your package's name in 
 
    The section is [pinned](Tools-Build#pins) at the version its `indexed_from:` names, so `sync` reads the new version only when `--upgrade` asks for it. `analyze` lists the public symbols to document, to update and to remove, and every callout labelled with the old version, which is to be checked again. [twin-index.mjs](Tools-Build#twin-index) has the details.
 
-3. **Edit the pages.** On the landing page, set `indexed_from:` and the **Version:** line to the new version, all four parts (`1.2.0.0`). Then go through the callouts `analyze` listed: move each label to the new version if it still holds, or remove the callout if it no longer does ([Callouts in a contributed package's section](Authoring#callouts-in-a-contributed-packages-section)). The build refuses a label naming any version but the one `indexed_from:` names.
+3. **Edit the pages.** On the landing page, set `indexed_from:` and the **Version:** line to the new version, all four parts in the order the IDE shows them: Major, Minor, Build, Revision (`1.2.0.0`). Then go through the callouts `analyze` listed: move each label to the new version if it still holds, or remove the callout if it no longer does ([Callouts in a contributed package's section](Authoring#callouts-in-a-contributed-packages-section)). The build refuses a label naming any version but the one `indexed_from:` names.
 
    Then write the package's new API snapshot, `indexer/snapshots/contributed/myPackage/api.json`, which `sync` writes only for the version `indexed_from:` names:
 

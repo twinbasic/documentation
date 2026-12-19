@@ -4,7 +4,7 @@ The contributed yyjson package, documented at `docs/Reference/Contributed/yyjson
 what its section decided and what is known about the package beyond its pages; the rules for every
 contributed package are in [WIP.Contributed.md](WIP.Contributed.md).
 
-- The version documented is 1.0.1.0, published on 2026-12-12. Its code is that of 0.0.0.0
+- The version documented is 1.0.0.1, published on 2026-12-12. Its code is that of 0.0.0.0
   (2026-12-10) byte for byte; only its settings changed, which now give the version and the MIT
   licence.
 - No repository with the package's own code was found on GitHub (searched 2026-12-11 for the

@@ -2,7 +2,7 @@
   "format": 4,
   "package": "ArrayListLib",
   "project": "ArrayListLib",
-  "version": "1.6.151.1",
+  "version": "1.6.1.151",
   "types": [
     {
       "name": "ArrayList",

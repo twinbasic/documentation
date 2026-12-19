@@ -2,18 +2,18 @@
 title: OLEGuids Package
 parent: Contributed Packages
 has_toc: false
-indexed_from: 1.0.11.0
+indexed_from: 1.0.0.11
 permalink: /tB/Packages/Contributed/OLEGuids/
 ---
 
 # OLEGuids Package
 {: .no_toc }
 
-**Author:** Krool. **Version:** 1.0.11.0. **On GitHub:** [Kr00l/VBCCR](https://github.com/Kr00l/VBCCR/tree/master/twinBASIC%20Package/OLEGuids), in the folder *twinBASIC Package/OLEGuids*.
+**Author:** Krool. **Version:** 1.0.0.11. **On GitHub:** [Kr00l/VBCCR](https://github.com/Kr00l/VBCCR/tree/master/twinBASIC%20Package/OLEGuids), in the folder *twinBASIC Package/OLEGuids*.
 
 A twinBASIC package that declares 25 OLE and COM interfaces and 11 structures in twinBASIC source, so that a 32-bit or 64-bit project can call or implement them without a type library.
 
-The package is a twinBASIC implementation of `OLEGuids.tlb`, the type library of OLE interface and type definitions that Krool's VBCCR and VBFLXGRD controls (`VBCCRxx.OCX` and `VBFLXGRDxx.OCX`) use. It replaces `OLEGuids.tlb` in projects that build 64-bit programs, and works in 32-bit projects as well. This section documents version 1.0.11.0, published under the MIT licence.
+The package is a twinBASIC implementation of `OLEGuids.tlb`, the type library of OLE interface and type definitions that Krool's VBCCR and VBFLXGRD controls (`VBCCRxx.OCX` and `VBFLXGRDxx.OCX`) use. It replaces `OLEGuids.tlb` in projects that build 64-bit programs, and works in 32-bit projects as well. This section documents version 1.0.0.11, published under the MIT licence.
 
 ## Using the package
 
@@ -34,7 +34,7 @@ End Function
 <!-- /test -->
 
 <!-- test: DispatchTests.StdoleIDispatch_CallIsLateBoundAndDoesNotReachTheMethods, DispatchTests.Assign_ObjectVariableToIDispatchUnrestricted, DispatchTests.Assign_StdoleIDispatchVariableToIDispatchUnrestricted, compile NoIDispatchInThePackage -->
-> [!NOTE] 1.0.11.0
+> [!NOTE] 1.0.0.11
 > The package has no declaration named **IDispatch**. In a project that references **stdole**, as every default project does, the name is **stdole**'s declaration. A call through it is late-bound by name, and its four methods are not reached (see [IDispatch](../../../../Reference/COM-Interfaces/IDispatch#the-stdole-declaration)). The package's [IDispatchUnrestricted](IDispatchUnrestricted) declares the four methods, and an object is assigned to a variable of that type like any other interface.
 
 ```tb check_build

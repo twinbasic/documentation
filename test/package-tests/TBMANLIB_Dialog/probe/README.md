@@ -24,7 +24,7 @@ node test/package-tests/TBMANLIB_Dialog/probe/probe.mjs d0,d1 d2 d3,d4 d5 d10 d1
 ```
 
 The first run of 1.1.0.0 ran every scenario in both builds without a crash, apart from `y4`.
-In 1.0.0.1 a 64-bit build ended its run at **ShowBrowseForFolder** (scenarios 3, 4, 9 and 9e
+In 1.0.1.0 a 64-bit build ended its run at **ShowBrowseForFolder** (scenarios 3, 4, 9 and 9e
 each needed a run of their own); in 1.1.0.0 it does not, and those scenarios can share a run.
 **`y4` ends its own run**: it calls `SetDefaultFolder` with the true `IShellItem` identifier,
 which crashes inside `windows.storage.dll` (exit code 0xC0000005, in 32-bit and 64-bit builds),

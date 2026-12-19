@@ -17,7 +17,7 @@ export function snapshot() {
 
 /**
  * The Modules a module's page holds: Module `mod` and any other Module of its file, `<mod>.twin`
- * (tbKMode 0.3.0.8 declares ImageMachineType in a Module SuppressedWarnings of modImage.twin, to
+ * (tbKMode 0.3.8.0 declares ImageMachineType in a Module SuppressedWarnings of modImage.twin, to
  * turn a warning off).
  */
 function modulesOf(mod) {

@@ -15,9 +15,9 @@ import { unpackProject } from "./tb-project.mjs";
 
 const PROJECT_FILE = /\.(twinproj|twinpack)$/i;
 
-/** The version a package's Settings declares, as a.b.c.d. */
+/** The version a package's Settings declares, as the IDE shows it: Major.Minor.Build.Revision. */
 export function settingsVersion(settings) {
-  return ["Major", "Minor", "Revision", "Build"].map((k) => Number(settings[`project.version${k}`] ?? 0)).join(".");
+  return ["Major", "Minor", "Build", "Revision"].map((k) => Number(settings[`project.version${k}`] ?? 0)).join(".");
 }
 
 /** The folders under Packages/ that a package's Settings references as embedded. */

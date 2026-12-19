@@ -2,7 +2,7 @@
   "format": 4,
   "package": "FileProps",
   "project": "FileProps",
-  "version": "1.7.1.0",
+  "version": "1.7.0.1",
   "types": [
     {
       "name": "Example",

@@ -1,8 +1,8 @@
 ' Calls the Declares of the package that name, in a 32-bit build, routines the 32-bit ntoskrnl.exe
 ' does not export: those the 32-bit hal.dll exports (the fast mutexes, the IRQL routines,
 ' KfAcquireSpinLock, which KeAcquireSpinLock names, KfLowerIrql, which KeLowerIrql names from
-' 0.3.0.8, and KeReleaseSpinLock), which the package names there. The Rtl...BitsEx routines, which
-' no 32-bit file exports, are declared in a 64-bit build only from 0.3.0.8, and called in one only.
+' 0.3.8.0, and KeReleaseSpinLock), which the package names there. The Rtl...BitsEx routines, which
+' no 32-bit file exports, are declared in a 64-bit build only from 0.3.8.0, and called in one only.
 ' The 64-bit kernel exports each of them, or the package's 64-bit procedure calls one it does.
 Module Driver
     Public Function DriverEntry(DriverObject As DRIVER_OBJECT, RegistryPath As UNICODE_STRING) As NTSTATUS

@@ -107,7 +107,7 @@ End Sub
 ```
 
 <!-- test: TimerTests.cTimers_GroupReleased_IsDestroyed, TimerTests.cTimers_EnabledTimerOfAReleasedGroup_IsDestroyed -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > A **cTimers** registers itself in a collection of the package's internal module **mTimer**, which keeps a reference to it. The group is therefore not destroyed when the program releases its last reference, and its enabled timers go on running. Set [**Enabled**](cTimer#enabled) of each timer to **False** first.
 
 ## See Also

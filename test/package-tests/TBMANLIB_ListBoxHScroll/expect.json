@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0.1",
+  "version": "1.0.1.0",
   "cases": {
     "ScrollTests.LineRight_ContentsFollowThumb": {
       "fails": "1 of 1 checks failed: after two SB_LINERIGHT the list's contents are where the thumb says: expected \"\", got \"the thumb is at 40 but the contents are not scrolled to 40\""

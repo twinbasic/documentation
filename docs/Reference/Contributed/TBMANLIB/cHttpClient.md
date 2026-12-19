@@ -59,7 +59,7 @@ Several error texts of the class are written in Chinese. The ones that are not a
 <!-- /test -->
 
 <!-- test: HttpsTests.Send_ACertificateThatProvesNothing_IsRefused, HttpsTests.WinHttpRequest_ByItself_RefusesTheCertificate -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The class ignores every certificate error: an expired certificate, one from an unknown authority and one issued for another name are all accepted. An HTTPS request therefore encrypts the traffic, but does not prove who the server is, and a program that sends a password or a key with it can send it to an impostor.
 
 <!-- test: compile RequestHeadersDefaultMemberAssignment, compile RequestHeadersItemAssignment, compile RequestHeadersDefaultMemberRead -->
@@ -74,7 +74,7 @@ Several error texts of the class are written in Chinese. The ones that are not a
 A **String**, the media type of the body. It is empty in a new object. [**SetRequestContentType**](#setrequestcontenttype) sets it from a number, and the constants of [**Consts**](Consts) and [**ToolsHttp**](ToolsHttp) are the usual values. [**Fetch**](#fetch) reads it to choose the body and, when the headers have no `Content-Type`, to set that header.
 
 <!-- test: HttpRequestTests.RequestContentType_ChangedAfterAFirstRequest_ChangesTheHeader -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The `Content-Type` header is put into [**RequestHeaders**](#requestheaders) by the first request of an object and stays there. A later change of **RequestContentType** changes the body that is built, but not the header: after a form request, `SetRequestContentType JsonString` sends the JSON text with the header `application/x-www-form-urlencoded`. Set the item as well, `Http.RequestHeaders.Item("Content-Type") = "application/json"`, or use a new object.
 
 [**UploadFile**](#uploadfile) sets this field to its `multipart/form-data` value, with the boundary, and leaves it, so a request after an upload is sent with that content type unless the program sets it again.
@@ -102,7 +102,7 @@ A **Scripting.Dictionary** of the request headers: the keys are the header names
 A **Scripting.Dictionary** of the values of a form: the keys are the field names. When the content type is `application/x-www-form-urlencoded` and the call gives no body, [**Fetch**](#fetch) sends `name=value` pairs joined by `&`, in the order they were added. It is emptied after each request.
 
 <!-- test: HttpRequestTests.RequestDataForm_Values_AreUrlEncoded -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The names and values are written as they are, without URL encoding. A value with a space, `&`, `=` or `%` produces a body that a server reads as other fields: `Form.Item("city") = "A B&C"` is sent as `city=A B&C`. Such a value has to be escaped by the program before it is added; [**ToolsHttp.UrlEncode**](ToolsHttp#urlencode) does that for text in the ANSI code page.
 
 ### RequestDataJson
@@ -122,7 +122,7 @@ A **Scripting.Dictionary** of query values. When it has items, [**Fetch**](#fetc
 <!-- /test -->
 
 <!-- test: HttpRequestTests.RequestDataQuery_Pairs_AreSentAsParametersOfTheirOwnNames, HttpRequestTests.RequestDataQuery_UrlWithAQuery_GetsTheValuesAfterAnAmpersand -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The pairs are written after the fixed name `ver`: the URL gets `?ver=` followed by the pairs joined by `&`. With the items `a` = 1 and `b` = 2, the request goes to `?ver=a=1&b=2`: a server reads a parameter `ver` whose value is `a=1`, and a parameter `b`. The name of the first item is lost, and no item is sent as a parameter of that name. The values are not URL encoded either. Put the query values in the URL text instead, which the call sends as given.
 
 ### RequestDataBody
@@ -159,7 +159,7 @@ The text after a blank line at the end becomes an item with the empty key and th
 <!-- /test -->
 
 <!-- test: HttpResponseTests.ResponseHeaders_ValueWithColons_IsKeptWhole -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > Each header line is split at its first colon and both parts are trimmed, so the value is cut at its own colon: `Date: Tue, 13 Oct 2026 18:00:00 GMT` gives the value `Tue, 13 Oct 2026 18`, and `Location: http://host/path` gives `http`. A line with no further colon, such as `Content-Type: text/plain`, gives its whole value.
 
 ### Cookies
@@ -205,7 +205,7 @@ Debug.Print Http.DebugInfo.Item("Response")("Status")
 An event with no arguments. It is meant to be raised when the answer of an asynchronous request has arrived.
 
 <!-- test: HttpResponseTests.OnResponseFinished_AsyncRequest_IsRaisedWhenTheAnswerArrives -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > The class declares the event, and nothing raises it: a handler is never called. A program that sends an asynchronous request has to ask for the answer itself.
 
 ## Methods
@@ -257,7 +257,7 @@ Sends the request with [**SendGet**](#sendget) (so a 4xx or 5xx status is raised
 <!-- /test -->
 
 <!-- test: HttpResponseTests.DownloadFile_FolderThatDoesNotExist_IsNotReportedAsDone, HttpResponseTests.FinishDownloadFile_FolderThatDoesNotExist_IsNotReportedAsDone -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The call returns **True** also when the file could not be written, for example for a folder that does not exist: **SaveFileAsBinary** returns **False** there, and **DownloadFile** does not look at it. Check that the file exists after the call.
 
 ### DownloadFileAsync
@@ -315,7 +315,7 @@ Syntax: *object*.**FollowRedirect** ( [ *RedirectMethod* ] ) **As cHttpClient**
 Reads the address with [**GetRedirectUrl**](#getredirecturl) and sends a GET request to it (for 307 and 308, the given method). Each call counts, and error 310 is raised when the count exceeds [**MaxRedirects**](#maxredirects); [**ResetRedirectCount**](#resetredirectcount) sets the count to 0. The method needs [**EnableRedirects**](#enableredirects) set to **False** with [**AllowRedirects**](#allowredirects), or no redirect answer is left to follow. It returns the object itself, and does nothing if the last answer had no `Location` header.
 
 <!-- test: HttpResponseTests.FollowRedirect_Status302_SendsARequestToTheLocation, HttpResponseTests.GetRedirectUrl_AbsoluteLocation_IsReturnedWhole -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > The method cannot send a request. The address comes from [**ResponseHeaders**](#responseheaders), which cuts a value at its first colon, so `http://host/path` is read as `http`, and WinHTTP raises error -2147012890, *the URL does not use a recognized protocol*. A `Location` header with a relative address, such as `/path`, has no colon and is read whole, but WinHTTP refuses it as well. A program that has to follow a redirect leaves **EnableRedirects** at **True**, so that WinHTTP follows it.
 
 ### GetRedirectUrl
@@ -528,7 +528,7 @@ The call sends neither the items of **RequestHeaders** nor the extra header of [
 <!-- /test -->
 
 <!-- test: HttpResponseTests.UploadFile_ErrorStatus_RaisesWithTheTextOfTheFailure, HttpResponseTests.UploadFile_NoAnswerWithinTheTimeOut_RaisesWithTheTextOfTheFailure, HttpResponseTests.UploadFileSimple_Failure_LastErrorHoldsTheTextOfTheFailure -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > A call that fails with a status or a timeout raises the right number but a general text: *Application-defined or object-defined error* for a status, *Automation error* for error 900. The real text, such as `上传失败: 404#Not Found` (*the upload failed*), is in [**LastError**](#lasterror).
 
 ```tb check_build

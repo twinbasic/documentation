@@ -2,7 +2,7 @@
   "format": 4,
   "package": "TBMANLIB_Aes",
   "project": "TBMANLIB_Aes",
-  "version": "1.0.0.4",
+  "version": "1.0.4.0",
   "types": [
     {
       "name": "cAes",

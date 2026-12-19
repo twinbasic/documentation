@@ -2,7 +2,7 @@
   "format": 4,
   "package": "TwinTimerLib",
   "project": "TwinTimerLib",
-  "version": "1.0.7.0",
+  "version": "1.0.0.7",
   "types": [
     {
       "name": "TwinTimer",
