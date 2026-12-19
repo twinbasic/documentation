@@ -1,0 +1,48 @@
+' CTimerLib: a run-time error in a Timer method of a built program. The CTimer discards it and goes
+' on. The IDE stops at such an error instead, so this case runs in a built exe.
+
+Class FailingOwner
+
+    Implements ITimer
+
+    Public Count As Long
+
+    Private Sub ITimer_Timer(ByVal Key As String, ByVal ElapsedTime As Currency)
+        Count = Count + 1
+        If Count = 2 Then Err.Raise 5, "FailingOwner", "an error in the Timer method"
+    End Sub
+
+End Class
+
+[TestFixture]
+Module ErrorTests
+
+    Private Declare PtrSafe Function GetTickCount64 Lib "kernel32" () As LongLong
+    Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
+
+    [TestCase]
+    Public Sub Timer_ErrorInTheMethod_IsDiscarded()
+        Expect.Begin
+        Dim o As New FailingOwner
+        Dim t As New CTimer
+        Dim limit As LongLong
+        t.Interval = 30
+        t.Create o
+        limit = GetTickCount64() + 2000
+        On Error GoTo Raised
+        Do While o.Count < 4 And GetTickCount64() < limit
+            DoEvents
+            Sleep 1
+        Loop
+        On Error GoTo 0
+        Expect.IsTrue o.Count >= 4, "calls after the second raised run-time error 5: the timer goes on to a fourth (got " & o.Count & ")"
+        t.Terminate
+        Expect.Done
+        Exit Sub
+    Raised:
+        Expect.Fail "the error of the Timer method reached the code that runs the message pump: " & Err.Number
+        t.Terminate
+        Expect.Done
+    End Sub
+
+End Module

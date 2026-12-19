@@ -1,0 +1,142 @@
+' CTimerLib: how a CTimer calls its owner. The calls come through the message pump of the thread that
+' started the timer, the Timer method may stop or restart its timer, and the timer does not keep its
+' owner alive.
+[TestFixture]
+Module DeliveryTests
+
+    [TestCase]
+    Public Sub Timer_ShortInterval_RaisedToTenMilliseconds()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 1
+        t.Create o
+        Pump.ForMs 400
+        Expect.IsTrue o.Count >= 1, "calls in 400 ms with Interval 1: at least 1 (got " & o.Count & ")"
+        Expect.IsTrue o.Count <= 45, "calls in 400 ms with Interval 1: at most 45, as for an interval of 10 ms (got " & o.Count & ")"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Timer_NoMessagePump_IsNotCalled()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 20
+        t.Create o
+        Pump.BlockMs 200
+        Expect.AreEqual 0, o.Count, "calls while the thread does not run its message pump"
+        Pump.ForMs 100
+        Expect.IsTrue o.Count >= 1, "calls once the message pump runs: at least 1 (got " & o.Count & ")"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Timer_BlockedPump_IsCalledOnce()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        Dim before As Long
+        t.Interval = 20
+        t.Create o
+        Expect.IsTrue Pump.UntilCount(o, 2, 2000), "two calls"
+        Pump.BlockMs 300
+        before = o.Count
+        DoEvents
+        Expect.IsTrue o.Count - before >= 1, "calls at once after a blocked message pump resumes: at least 1 (got " & (o.Count - before) & ")"
+        Expect.IsTrue o.Count - before <= 2, "calls at once after 300 ms of a blocked message pump with Interval 20: one, not one for each missed period (got " & (o.Count - before) & ")"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Timer_TerminateInTheMethod_StopsTheTimer()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        o.ActAt = 2
+        o.Act = "terminate"
+        Set o.ActOn = t
+        t.Interval = 30
+        t.Create o
+        Expect.IsTrue Pump.UntilCount(o, 2, 2000), "two calls"
+        Pump.ForMs 200
+        Expect.AreEqual 2, o.Count, "calls after the second one calls Terminate"
+        Expect.AreEqual 0, t.ID, "ID after the Timer method calls Terminate"
+        Set o.ActOn = Nothing
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Timer_IntervalInTheMethod_RestartsTheTimer()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        o.ActAt = 2
+        o.Act = "interval"
+        Set o.ActOn = t
+        t.Interval = 300
+        t.Create o
+        Expect.IsTrue Pump.UntilCount(o, 3, 3000), "three calls"
+        If o.Count >= 3 Then
+            Expect.IsTrue o.Value(1) >= 580, "ElapsedTime of the second call, with Interval 300, is at least 580 ms (is " & o.Value(1) & ")"
+            Expect.IsTrue o.Value(2) >= 40 And o.Value(2) <= 310, "ElapsedTime of the third call, after the second set Interval to 60, is between 40 and 310 ms (is " & o.Value(2) & ")"
+        End If
+        t.Terminate
+        Set o.ActOn = Nothing
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Create_DoesNotKeepTheOwner()
+        Expect.Begin
+        Dim o As TimerOwner
+        Dim f As New EndFlag
+        Dim t As New CTimer
+        Set o = New TimerOwner
+        Set o.OnTerminate = f
+        t.Interval = 60000
+        t.Create o
+        Set o = Nothing
+        Expect.IsTrue f.Ended, "the owner has ended once the program releases its last reference, with the timer running"
+        Expect.IsTrue t.ID <> 0, "the timer still runs after its owner has ended"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Release_StopsTheTimer()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As CTimer
+        Set t = New CTimer
+        t.Interval = 30
+        t.Create o
+        Expect.IsTrue Pump.UntilCount(o, 2, 2000), "two calls"
+        Set t = Nothing
+        o.Clear
+        Pump.ForMs 150
+        Expect.AreEqual 0, o.Count, "calls in 150 ms after the last reference to the CTimer is released"
+        Expect.Done
+    End Sub
+
+    ' The CTimer frees the machine code that calls the Timer method when it ends, and the method
+    ' then returns to that code.
+    [TestCase]
+    Public Sub Release_InTheTimerMethod_StopsTheTimer()
+        Expect.Begin
+        Dim o As New TimerOwner
+        o.ActAt = 2
+        o.Act = "release"
+        Set o.ActOn = New CTimer
+        o.ActOn.Interval = 30
+        o.ActOn.Create o
+        Expect.IsTrue Pump.UntilCount(o, 2, 2000), "two calls"
+        Pump.ForMs 150
+        Expect.AreEqual 2, o.Count, "calls after the second one releases the last reference to the CTimer"
+        Expect.Done
+    End Sub
+
+End Module

@@ -129,3 +129,4 @@ End Sub
 ## See Also
 
 - [TwinTimerLib](../) package -- overview and installation
+- [CTimerLib](../../CTimerLib/) package -- a timer class by the same author that calls a method of its owner
