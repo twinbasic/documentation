@@ -9,13 +9,13 @@ permalink: /tB/Packages/Contributed/GdiPlus/PathData
 
 A **PathData** holds the points of a path and their types in two arrays of equal length, in memory that it allocates and frees.
 
-The two arrays are the same pair that a [**GraphicsPath**](GraphicsPath) stores: the n-th point is a [**GpPointF**](Types/GpPointF), and the n-th type is a [**PathPointType**](Types/PathPointType) that says whether the point starts a figure, ends a line or belongs to a curve. Indexes are counted from 1. A [**TypedPoint**](Types/TypedPoint) bundles a point with its type.
+The two arrays are the same pair that a [**GraphicsPath**](GraphicsPath) stores: the n-th point is a [**GpPointF**](Types/GpPointF), and the n-th type is a [**PathPointType**](Types/PathPointType) that says whether the point starts a figure, ends a line or belongs to a curve. Indexes are counted from 0, so the last one is **Count** - 1. A [**TypedPoint**](Types/TypedPoint) bundles a point with its type.
 
 The memory is released when the **PathData** object is. It is not cleared when it is allocated, so a point or a type holds an arbitrary value until it is set.
 
-Two members of the package are meant to exchange a **PathData** with a path: the constructor [**GraphicsPath**](GraphicsPath#creating) that takes one, and the property [**GraphicsPath.PathData**](GraphicsPath#pathdata). Neither works in this version, so a **PathData** is at present a container filled and read by the program.
+A **PathData** is exchanged with a path in both directions. The constructor [**GraphicsPath**](GraphicsPath#creating) makes a path from one, and the property [**GraphicsPath.PathData**](GraphicsPath#pathdata) returns the points of a path as a new one.
 
-A call that fails records its status in **LastResult**, as every object of the package does. See [**GdiPlusBase**](GdiPlusBase).
+A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
 
 ## Creating
 
@@ -29,7 +29,7 @@ Syntax: *data* **= New PathData**
 : *required* The number of points to allocate room for.
 
 *typedPoints*
-: *required* An array of [**TypedPoint**](Types/TypedPoint). The new object holds a copy of each, in the order of the array, at the indexes 1 to the length of the array.
+: *required* An array of [**TypedPoint**](Types/TypedPoint). The new object holds a copy of each, in the order of the array, at the indexes from 0, whatever the lower bound of the array is.
 
 **New PathData** with no arguments creates an object with room for no points. The function form has no version without arguments. Call [**Allocate**](#allocate) to give it room.
 
@@ -56,7 +56,7 @@ The number of points the object has room for.
 
 Syntax: *data*.**Allocate(** *count* **)** **As GpStatus**
 
-Frees the arrays and allocates new ones for *count* points. The old values are lost, and a view taken with **Points** or **Types** is no longer valid. The new memory is not cleared. A *count* of 0 leaves the object empty.
+Frees the arrays and allocates new ones for *count* points. The old values are lost. The new memory is not cleared. A *count* of 0 leaves the object empty, and a negative one is refused with **InvalidParameter**.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -69,52 +69,50 @@ Debug.Print d.Allocate(5) & " " & d.Count               ' 0 5
 
 Syntax: *data*.**Point(** *index* **)** [ **=** *point* ]
 
-Reads or sets the point with the given index, a [**GpPointF**](Types/GpPointF). Reading an index outside 1 to **Count** returns a point at 0, 0.
+<!-- test: Br_PathDataTests.Point_Get_ReturnsThePoint, Br_PathDataTests.Type_Get_OutOfRange_ReturnsZero, Br_PathDataTests.Point_Let_OutOfRange_LeavesTheMemoryBesideTheArrayAlone, Br_PathDataTests.Type_Let_OutOfRange_LeavesTheMemoryBesideTheArrayAlone, Br_PathDataTests.TypedPoint_Let_OutOfRange_LeavesTheMemoryBesideTheArraysAlone -->
+Reads or sets the point with the given index, a [**GpPointF**](Types/GpPointF).
 
-<!-- test: Br_PathDataTests.Point_Get_ReturnsThePoint, Br_PathDataTests.TypedPoint_Get_ReturnsThePointAndItsType, Br_PathDataTests.TypedPoints_Get_ReturnsACopy -->
-> [!WARNING] 0.9.45.0
-> Reading **Point** stops a 32-bit program with an access violation, whatever the index is, as long as it is in range. A 64-bit program reads correctly. The same is true of **TypedPoint** and of **TypedPoints**, which read points through it. In a program that is built in both widths, read the points with [**Points**](#points), which works in both.
-
-<!-- test: Br_PathDataTests.Point_Let_OutOfRange_LeavesTheMemoryBesideTheArrayAlone, Br_PathDataTests.Type_Let_OutOfRange_LeavesTheMemoryBesideTheArrayAlone, Br_PathDataTests.TypedPoint_Let_OutOfRange_LeavesTheMemoryBesideTheArraysAlone -->
-> [!WARNING] 0.9.45.0
-> Setting **Point**, **Type** or **TypedPoint** does not check the index. A value outside 1 to **Count** is written to the memory next to the arrays and raises no error.
+**Point**, **Type** and **TypedPoint** accept the indexes 0 to **Count** - 1. Another index is refused with **InvalidParameter**: under the default error handling, reading or setting raises error 3302. Nothing is written.
+<!-- /test -->
 
 ### Type
 {: .no_toc }
 
 Syntax: *data*.**Type(** *index* **)** [ **=** *type* ]
 
-<!-- test: Br_PathDataTests.Type_Get_OutOfRange_ReturnsZero -->
-Reads or sets the [**PathPointType**](Types/PathPointType) of the point with the given index. Reading an index outside 1 to **Count** returns a type of 0.
-<!-- /test -->
+Reads or sets the [**PathPointType**](Types/PathPointType) of the point with the given index.
 
 ### TypedPoint
 {: .no_toc }
 
 Syntax: *data*.**TypedPoint(** *index* **)** [ **=** *typedPoint* ]
 
-Reads or sets a point and its type together, as a [**TypedPoint**](Types/TypedPoint). See the warning under **Point**.
+<!-- test: Br_PathDataTests.TypedPoint_Get_ReturnsThePointAndItsType -->
+Reads or sets a point and its type together, as a [**TypedPoint**](Types/TypedPoint).
+<!-- /test -->
 
 ### Points
 {: .no_toc }
 
 Syntax: *data*.**Points** **As GpPointF()**
 
-Returns the points as an array, with indexes 1 to **Count**. The array is a *view* of the object's memory, not a copy: reading it shows the points as they are, and the view is valid only while the object exists and until the next call of **Allocate**. Use it to read points in both 32-bit and 64-bit programs.
+Returns a copy of the points as an array with indexes 0 to **Count** - 1. Changing the array does not change the object, and the array stays valid after the object is released. To change a point of the object, set [**Point**](#point).
 
 ### Types
 {: .no_toc }
 
 Syntax: *data*.**Types** **As PathPointType()**
 
-Returns the types as an array, a view of the memory as **Points** is.
+Returns a copy of the types as an array, with the same indexes as **Points**.
 
 ### TypedPoints
 {: .no_toc }
 
 Syntax: *data*.**TypedPoints** **As TypedPoint()**
 
-Returns a copy of the points and types as an array of [**TypedPoint**](Types/TypedPoint), with indexes 1 to **Count**. See the warning under **Point**.
+<!-- test: Br_PathDataTests.TypedPoints_Get_ReturnsACopy -->
+Returns a copy of the points and types as an array of [**TypedPoint**](Types/TypedPoint), with the same indexes as **Points**.
+<!-- /test -->
 
 ### PointsPtr and TypesPtr
 {: .no_toc }
@@ -127,26 +125,28 @@ Syntax: *data*.**TypesPtr** **As LongPtr**
 The addresses of the first point and of the first type, for a call of a Windows function. The address is 0 when the object has no room.
 <!-- /test -->
 
-The example fills a **PathData** and reads it through the views:
+The example fills a **PathData** and reads it back as arrays. The arrays are copies, so a change to one does not change the object:
 
-<!-- test: Br_PathDataTests.Points_AndTypes_AreViewsFromIndexOne -->
+<!-- test: Br_PathDataTests.Points_AndTypes_AreCopiesFromIndexZero -->
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim d As PathData = PathData(3)
-d.Point(1) = GpPointF(3, 4)
-d.Point(2) = GpPointF(5, 6)
-d.Point(3) = GpPointF(7, 8)
+d.Point(0) = GpPointF(3, 4)
+d.Point(1) = GpPointF(5, 6)
+d.Point(2) = GpPointF(7, 8)
 
 Dim t As PathPointType
 t._value = PathPointTypeLine
+d.Type(0) = t
 d.Type(1) = t
 d.Type(2) = t
-d.Type(3) = t
 
 Dim pts() As GpPointF = d.Points
 Dim ty() As PathPointType = d.Types
-Debug.Print LBound(pts) & " " & UBound(pts)               ' 1 3
-Debug.Print pts(2).X & "," & pts(2).Y & " " & ty(2)._value        ' 5,6 1
+Debug.Print LBound(pts) & " " & UBound(pts)               ' 0 2
+Debug.Print pts(1).X & "," & pts(1).Y & " " & ty(1)._value        ' 5,6 1
+pts(1).X = 50
+Debug.Print d.Point(1).X                                  ' 5
 ```
 <!-- /test -->
 
@@ -163,8 +163,8 @@ tp(2).type._value = PathPointTypeLine
 tp(3).type._value = PathPointTypeLine
 
 Dim d As PathData = PathData(tp)
-Dim pts() As GpPointF = d.Points
-Debug.Print d.Count & " " & pts(3).X & "," & pts(3).Y      ' 3 10,10
+Dim last As GpPointF = d.Point(2)
+Debug.Print d.Count & " " & last.X & "," & last.Y          ' 3 10,10
 ```
 <!-- /test -->
 

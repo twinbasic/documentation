@@ -30,7 +30,7 @@ Syntax: **GpRectF**( *location*, *size* ) \
 Syntax: **GpRectF**( *rect* ) \
 Syntax: **GpRectFFrom**( *rect* )
 
-<!-- test: Ty_GpRectFTests.GpRectF_FormsGiveTheDocumentedValues, Ty_GpRectFTests.GpRectF_OfTheEdgesStructureTakesWidthAndHeightAsDifferences -->
+<!-- test: Ty_GpRectFTests.GpRectF_FormsGiveTheDocumentedValues, Ty_GpRectFTests.GpRectF_OfTheEdgesStructureTakesWidthAndHeightAsDifferences, Ty_GpRectFTests.GpRectFFrom_ReadsTheLongEdgesStructure -->
 The module function **GpRectF** returns a new rectangle. The forms without a size give a rectangle of width 0 and height 0.
 
 *x*, *y*, *width*, *height*
@@ -46,10 +46,6 @@ The module function **GpRectF** returns a new rectangle. The forms without a siz
 : *required* For **GpRectF**, a [**GpRect**](GpRect) or a structure of four **Single** fields `Left`, `Top`, `Right` and `Bottom`, declared as **GDIP_RECTF**. For **GpRectFFrom**, a structure of four **Long** fields with the same names, which is the layout of the Windows `RECT` and is declared as **GDIP_RECT**. The rectangle has the same position, and the width and height are the differences of the edges.
 <!-- /test -->
 
-<!-- test: Ty_GpRectFTests.GpRectFFrom_ReadsTheLongEdgesStructure -->
-> [!WARNING] 0.9.45.0
-> **GpRectFFrom** returns an empty rectangle at (0, 0) whatever its argument holds. Use [**SetFromRECT**](#setfromrect-setfromrectf) instead.
-
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim r As GpRectF = GpRectF(10, 20, 30, 40)
@@ -62,13 +58,17 @@ Dim edges As GDIP_RECTF
 edges.Left = 1.5: edges.Top = 2.5: edges.Right = 11.5: edges.Bottom = 22.5
 Dim e As GpRectF = GpRectF(edges)
 Debug.Print e.X & "," & e.Y & "," & e.Width & "," & e.Height     ' 1.5,2.5,10,20
+Dim winRect As GDIP_RECT
+winRect.Left = 1: winRect.Top = 2: winRect.Right = 11: winRect.Bottom = 22
+Dim w As GpRectF = GpRectFFrom(winRect)
+Debug.Print w.X & "," & w.Y & "," & w.Width & "," & w.Height     ' 1,2,10,20
 ```
 
 ## Fields and properties
 
 <!-- test: Ty_GpRectFTests.Location_And_Size_AreIndependent -->
-> [!NOTE] 0.9.45.0
-> The location and the size are independent. Setting **Location** does not change the size, and setting **Size** does not change the location.
+The location and the size are independent. Setting **Location** does not change the size, and setting **Size** does not change the location.
+<!-- /test -->
 
 ### X, Y, Width, Height
 
@@ -306,7 +306,7 @@ Syntax: *rect*.**InflatedByPt**( *point* As **GpPointF** ) As **GpRectF**
 Return a copy of the rectangle moved or inflated as [**Offset**](#offset-offsetpt) and [**Inflate**](#inflate-inflatept) do.
 
 <!-- test: bug udt-method-assign-me-codegen -->
-> [!NOTE] 0.9.45.0, BETA 1063
+> [!NOTE] 1.0.0.0, BETA 1063
 > A program that names any of these four methods does not link: the linker reports a code generation error in the method. Copy the rectangle and call **Offset**, **OffsetPt**, **Inflate** or **InflatePt** on the copy.
 
 ```tb check_build check_run

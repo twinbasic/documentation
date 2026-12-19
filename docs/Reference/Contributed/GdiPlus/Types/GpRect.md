@@ -63,8 +63,8 @@ Debug.Print e.X & "," & e.Y & "," & e.Width & "," & e.Height     ' 1,2,10,20
 ## Fields and properties
 
 <!-- test: Ty_GpRectTests.Location_And_Size_AreIndependent -->
-> [!NOTE] 0.9.45.0
-> The location and the size are independent. Setting **Location** does not change the size, and setting **Size** does not change the location.
+The location and the size are independent. Setting **Location** does not change the size, and setting **Size** does not change the location.
+<!-- /test -->
 
 ### X, Y, Width, Height
 
@@ -291,7 +291,7 @@ Syntax: *rect*.**InflatedByPt**( *point* As **GpPoint** ) As **GpRect**
 Return a copy of the rectangle moved or inflated as [**Offset**](#offset-offsetpt) and [**Inflate**](#inflate-inflatept) do.
 
 <!-- test: bug udt-method-assign-me-codegen -->
-> [!NOTE] 0.9.45.0, BETA 1063
+> [!NOTE] 1.0.0.0, BETA 1063
 > A program that names any of these four methods does not link: the linker reports a code generation error in the method. Copy the rectangle and call **Offset**, **OffsetPt**, **Inflate** or **InflatePt** on the copy.
 
 ```tb check_build check_run

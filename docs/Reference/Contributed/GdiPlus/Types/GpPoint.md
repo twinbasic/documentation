@@ -117,16 +117,14 @@ Debug.Print winPoint.x & "," & winPoint.y            ' 3,-3
 
 These change the point they are called on.
 
-<!-- test: Ty_GpPointTests.Add_ChangesThePoint, Ty_GpPointTests.Sub_ChangesThePoint, Ty_GpPointTests.SumAndDiff_ReturnNewPointsAndLeaveThePoint -->
-> [!NOTE] 0.9.45.0
-> **Add** and **Sub** change the point they are called on. Before version 0.9.0.43 they returned the result and left the point alone. Use [**Sum**](#sum-diff) and [**Diff**](#sum-diff) to get a new point.
-
 ### Add, Sub
 
 Syntax: *point*.**Add**( *other* As **GpPoint** ) \
 Syntax: *point*.**Sub**( *other* As **GpPoint** )
 
-Adds *other* to the point, or subtracts it.
+<!-- test: Ty_GpPointTests.Add_ChangesThePoint, Ty_GpPointTests.Sub_ChangesThePoint -->
+Adds *other* to the point, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new point instead.
+<!-- /test -->
 
 ### Transpose
 
@@ -155,19 +153,17 @@ These return a new value and leave the point unchanged.
 Syntax: *point*.**Sum**( *other* As **GpPoint** ) As **GpPoint** \
 Syntax: *point*.**Diff**( *other* As **GpPoint** ) As **GpPoint**
 
+<!-- test: Ty_GpPointTests.SumAndDiff_ReturnNewPointsAndLeaveThePoint -->
 Returns the sum of the two vectors, or the point less *other*.
+<!-- /test -->
 
 ### DotProd
 
 Syntax: *point*.**DotProd**( *other* As **GpPoint** ) As **LongLong**
 
-<!-- test: Ty_GpPointTests.DotProd_IsXTimesXPlusYTimesY -->
-Returns the dot product, `X * other.X + Y * other.Y`.
+<!-- test: Ty_GpPointTests.DotProd_IsXTimesXPlusYTimesY, Ty_GpPointTests.DotProd_ProductAboveTheRangeOfALongIsReturned -->
+Returns the dot product, `X * other.X + Y * other.Y`. It is calculated as a **LongLong**, so the products may be larger than a **Long** can hold.
 <!-- /test -->
-
-<!-- test: Ty_GpPointTests.DotProd_ProductAboveTheRangeOfALongIsReturned -->
-> [!NOTE] 0.9.45.0
-> Each product is calculated as a **Long**, and a product above 2,147,483,647 raises error 6, *Overflow*, although the result is a **LongLong**.
 
 ### Equals
 
@@ -183,6 +179,7 @@ Dim p As GpPoint = GpPoint(3, 4)
 Debug.Print p.Sum(GpPoint(1, 1)).X                   ' 4
 Debug.Print p.Diff(GpPoint(1, 1)).Y                  ' 3
 Debug.Print p.DotProd(GpPoint(100000, 100000))       ' 700000
+Debug.Print GpPoint(50000, 0).DotProd(GpPoint(50000, 0))    ' 2500000000
 Debug.Print p.Equals(GpPoint(3, 4))                  ' True
 ```
 

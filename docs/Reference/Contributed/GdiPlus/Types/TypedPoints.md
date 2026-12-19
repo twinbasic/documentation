@@ -16,10 +16,10 @@ An array of typed points with the number of points that were copied into it.
 
 | Field | Type | Meaning |
 |:------|:-----|:--------|
-| **points** | [**TypedPoint**](TypedPoint)() | The points and their types, with indexes from 1. |
-| **resultCount** | **Long** | The number of points copied. It is the same as the upper bound of **points**. |
+| **points** | [**TypedPoint**](TypedPoint)() | The points and their types, with indexes 0 to **resultCount** - 1. |
+| **resultCount** | **Long** | The number of points copied. When it is 0, **points** has no elements. |
 
-```tb check_build
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 Dim pts(1 To 3) As GpPointF
@@ -29,9 +29,10 @@ p.AddLines pts
 Dim it As PathIterator = PathIterator(p)
 Dim all As TypedPoints = it.Enumerate()
 Dim i As Long
-For i = 1 To all.resultCount
+For i = 0 To all.resultCount - 1
     Debug.Print all.points(i).pos.X & "," & all.points(i).pos.Y
 Next
+' Output:
 ' 0,0
 ' 10,0
 ' 10,10

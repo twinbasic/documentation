@@ -27,7 +27,7 @@ Syntax: **GpSize**( *width*, *height* ) \
 Syntax: **GpSize**( *size* ) \
 Syntax: **GpSizeFrom**( *size* )
 
-<!-- test: Ty_GpSizeTests.GpSize_FormsGiveTheDocumentedValues, Ty_GpSizeTests.GpSize_OfGpSizeFRoundsHalvesToEven -->
+<!-- test: Ty_GpSizeTests.GpSize_FormsGiveTheDocumentedValues, Ty_GpSizeTests.GpSize_OfGpSizeFRoundsHalvesToEven, Ty_GpSizeTests.GpSizeFrom_ReadsTheSizeStructure -->
 The module function **GpSize** returns a new size.
 
 *width*, *height*
@@ -39,10 +39,6 @@ The module function **GpSize** returns a new size.
 With no arguments the size is 0 by 0.
 <!-- /test -->
 
-<!-- test: Ty_GpSizeTests.GpSizeFrom_ReadsTheSizeStructure -->
-> [!WARNING] 0.9.45.0
-> **GpSizeFrom** returns a size of 0 by 0 whatever its argument holds. Set the size with [**SetFromSIZE**](#assize-setfromsize) instead.
-
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim s As GpSize = GpSize(3, 4)
@@ -50,6 +46,10 @@ Debug.Print s.Width & "," & s.Height                 ' 3,4
 Dim rounded As GpSize = GpSize(GpSizeF(2.5, 3.5))
 Debug.Print rounded.Width & "," & rounded.Height     ' 2,4
 Debug.Print GpSize().Empty                           ' True
+Dim winSize As GDIP_SIZE
+winSize.cx = 9: winSize.cy = 10
+Dim fromWin As GpSize = GpSizeFrom(winSize)
+Debug.Print fromWin.Width & "," & fromWin.Height     ' 9,10
 ```
 
 ## Fields and properties
@@ -117,25 +117,29 @@ Debug.Print s.AsSIZE().cx & "," & s.AsSIZE().cy      ' 9,10
 
 ## Modifying methods
 
-<!-- test: Ty_GpSizeTests.Add_ChangesTheSize, Ty_GpSizeTests.Sub_ChangesTheSize, Ty_GpSizeTests.SumAndDiff_ReturnNewSizesAndLeaveTheSize -->
-> [!NOTE] 0.9.45.0
-> **Add** and **Sub** change the size they are called on. Before version 0.9.0.43 they returned the result and left the size alone. Use [**Sum**](#sum-diff) and [**Diff**](#sum-diff) to get a new size.
+These change the size they are called on.
 
 ### Add, Sub
 
 Syntax: *size*.**Add**( *other* As **GpSize** ) \
 Syntax: *size*.**Sub**( *other* As **GpSize** )
 
-Adds *other* to the size, or subtracts it.
+<!-- test: Ty_GpSizeTests.Add_ChangesTheSize, Ty_GpSizeTests.Sub_ChangesTheSize -->
+Adds *other* to the size, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new size instead.
+<!-- /test -->
 
 ## Query methods
+
+These return a new value and leave the size unchanged.
 
 ### Sum, Diff
 
 Syntax: *size*.**Sum**( *other* As **GpSize** ) As **GpSize** \
 Syntax: *size*.**Diff**( *other* As **GpSize** ) As **GpSize**
 
+<!-- test: Ty_GpSizeTests.SumAndDiff_ReturnNewSizesAndLeaveTheSize -->
 Returns the sum of the two sizes, or the size less *other*.
+<!-- /test -->
 
 ### Equals
 

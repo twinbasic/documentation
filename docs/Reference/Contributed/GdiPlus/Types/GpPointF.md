@@ -15,6 +15,9 @@ A point or two-dimensional vector with **Single** coordinates.
 **GpPointF** is the point that the **Single** overloads of the drawing methods take. It is 8 bytes: the fields **X** and **Y**, followed by methods that read and change them. The integer counterpart is [**GpPoint**](GpPoint); a size is a [**GpSizeF**](GpSizeF) and a rectangle a [**GpRectF**](GpRectF). It mirrors the `PointF` class of the GDI+ C++ wrapper.
 <!-- /test -->
 
+<!-- test: Gr_GraphicsTests.PointsFromAnArray_DrawAsVariablesDo, Gr_GraphicsTests.PointPassedOnFromAByRefParameter_Works -->
+The members of the package take a point by reference and leave it as it was, unless they say otherwise. An element of an array can be passed as it is, as in `g.DrawLine(line, points(0), points(1))`.
+<!-- /test -->
 
 <!-- test: Ty_GpPointFTests.GpPointF_FormsGiveTheDocumentedValues -->
 A variable declared with `Dim` starts at (0, 0).
@@ -86,7 +89,7 @@ Syntax: *point*.**Normalized** As **GpPointF**
 Returns the vector scaled to length 1.
 
 <!-- test: bug udt-method-assign-me-codegen -->
-> [!NOTE] 0.9.45.0, BETA 1063
+> [!NOTE] 1.0.0.0, BETA 1063
 > A program that names **Normalized** does not link: the linker reports a code generation error in `Types.Normalized`. Use [**Normalize**](#normalize) on a copy of the point instead.
 
 ### Transposed
@@ -150,12 +153,8 @@ Debug.Print winPoint.x & "," & winPoint.y            ' 9,2
 
 These change the point they are called on.
 
-<!-- test: Ty_GpPointFTests.Add_ChangesThePoint, Ty_GpPointFTests.Sub_ChangesThePoint, Ty_GpPointFTests.SumDiffProdQuot_ReturnNewPointsAndLeaveThePoint -->
-> [!NOTE] 0.9.45.0
-> **Add** and **Sub** change the point they are called on. Before version 0.9.0.43 they returned the result and left the point alone. Use [**Sum**](#sum-diff) and [**Diff**](#sum-diff) to get a new point.
-
 <!-- test: sample gppointf-scale-one-value -->
-> [!NOTE] 0.9.45.0, BETA 1063
+> [!NOTE] BETA 1063
 > The compiler reads `p.Scale(2)` as the start of a `Scale` statement and reports a syntax error. Write `p.Scale 2` or `Call p.Scale(2)`. **Scale2**, **InvScale** and the other methods are not affected.
 >
 > ```tb check_build expect-error=TB5212 id=gppointf-scale-one-value
@@ -168,7 +167,9 @@ These change the point they are called on.
 Syntax: *point*.**Add**( *other* As **GpPointF** ) \
 Syntax: *point*.**Sub**( *other* As **GpPointF** )
 
-Adds *other* to the point, or subtracts it.
+<!-- test: Ty_GpPointFTests.Add_ChangesThePoint, Ty_GpPointFTests.Sub_ChangesThePoint -->
+Adds *other* to the point, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new point instead.
+<!-- /test -->
 
 ### Scale, Scale2
 
@@ -225,7 +226,9 @@ Debug.Print p.X & "," & p.Y                          ' 0.6,0.8
 
 ## Query methods
 
+<!-- test: Ty_GpPointFTests.SumDiffProdQuot_ReturnNewPointsAndLeaveThePoint -->
 These return a new value and leave the point unchanged.
+<!-- /test -->
 
 ### Sum, Diff
 

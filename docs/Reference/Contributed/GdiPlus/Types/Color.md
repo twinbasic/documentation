@@ -140,7 +140,7 @@ Visual Basic and Windows keep a colour as `&H00BBGGRR`, with red in the lowest b
 
 Syntax: **ColorFromVB**( *value* As **OLE_COLOR** ) As **Color**
 
-<!-- test: Ty_ColorTests.ColorFromVB_ReadsAVBColourAndMakesItOpaque, Ty_ColorTests.ColorFromVB_SystemColourIsTranslated, Ty_ColorTests.SolidBrush_ColorFromVB_DrawsTheVBColour, Br_BrushColourTests.ColorFromVB_AnARGBValue_RaisesError5 -->
+<!-- test: Ty_ColorTests.ColorFromVB_ReadsAVBColourAndMakesItOpaque, Ty_ColorTests.ColorFromVB_SystemColourIsTranslated, Ty_ColorTests.SolidBrush_ColorFromVB_DrawsTheVBColour, Ty_ColorTests.Pen_ColorFromVB_DrawsTheVBColour, Ty_ColorTests.Clear_ColorFromVB_ClearsToTheVBColour, Ty_ColorTests.SolidBrush_ColorFromVBIsOpaque_ColorFromARGBKeepsTheAlpha, Br_BrushColourTests.ColorFromVB_AnARGBValue_RaisesError5 -->
 Returns an opaque colour from a Visual Basic colour. *value* is a constant such as `vbRed`, the result of the `RGB` function, or the value of a property such as **BackColor**. A system colour, such as `vbButtonFace`, gives the colour that Windows currently uses for it.
 
 A number that is not a Visual Basic colour, such as the ARGB value of an opaque colour, raises error [5](tb:Errors#5), *Invalid procedure call or argument*. Not every ARGB value is refused: one whose alpha is 0, 2 or `&H80` can also be a valid Visual Basic colour, and is read as that. Use **ColorFromARGB** for an ARGB value.
@@ -262,7 +262,7 @@ Set the channels from a hue, saturation and lightness, clamped to their ranges. 
 Syntax: *color*.**RotatedHue**( *degrees* ) As **Color** \
 Syntax: *color*.**RotateHue**( *degrees* )
 
-<!-- test: Ty_ColorTests.RotatedHue_KeepsTheAlpha, Ty_ColorTests.RotateHue_KeepsTheAlpha, Ty_ColorTests.RotatedHue_ByZeroKeepsTheAlpha -->
+<!-- test: Ty_ColorTests.RotatedHue_KeepsTheAlpha, Ty_ColorTests.RotateHue_KeepsTheAlpha, Ty_ColorTests.RotatedHue_ByZeroKeepsTheAlpha, Ty_ColorTests.RotatedHue_ColoursAreTheRotatedOnesWhenTheAlphaIsSetAgain -->
 **RotatedHue** returns the colour with its hue turned by *degrees*, which may be negative or above 360. **RotateHue** changes the colour itself. Both keep the alpha channel.
 <!-- /test -->
 

@@ -11,15 +11,11 @@ A **PathIterator** reads the figures, the marker sections, the runs of points of
 
 A path is made of figures, which [**StartFigure**](GraphicsPath#startfigure) and [**CloseFigure**](GraphicsPath#closefigure) separate. [**SetMarker**](GraphicsPath#setmarker) divides it into sections, independently of the figures. Each point has a [**PathPointType**](Types/PathPointType). The iterator finds where each figure, section or run of points begins and ends, as indexes into the path's points, or copies the part into a new path or array.
 
-The indexes are counted from 0 and are inclusive: a figure from 4 to 5 has the points 4 and 5. The arrays that **Enumerate** fills are counted from 1, so index *i* of the path is element *i* + 1 of the array.
+The indexes are counted from 0 and are inclusive: a figure from 4 to 5 has the points 4 and 5. The arrays that **Enumerate** fills are counted from 0 too, so after a copy of the whole path, element *i* of the array is point *i* of the path.
 
 Each kind of iteration keeps its own position. The calls of **NextSubpath** step through the figures, the calls of **NextMarker** through the sections, and **NextPathType** through the runs of the figure that **NextSubpath** returned last. **Rewind** puts every position back at the start of the path.
 
-Every method exists twice. The *UDT form* has no arguments and returns a user-defined type: [**NextSubpath**](#nextsubpath) returns a [**SubPath**](Types/SubPath), [**NextMarker**](#nextmarker) a [**Marker**](Types/Marker), and so on. The *direct form* has the same name, takes variables for the results, and returns the number of points as a **Long**, as the C++ class does. In both forms the number of points is 0 when the iteration has come to its end. A call that fails records its status in **LastResult**, as every object of the package does. See [**GdiPlusBase**](GdiPlusBase).
-
-<!-- test: Br_PathIteratorTests.NextSubpathPath_UDT_ReturnsTheFigure, Br_PathIteratorTests.NextSubpathPath_Direct_ReturnsTheFigure, Br_PathIteratorTests.NextMarkerPath_UDT_ReturnsTheSection, Br_PathIteratorTests.NextMarkerPath_Direct_ReturnsTheCount, Br_PathIteratorTests.NextMarkerPath_Direct_ReturnsAUsablePath -->
-> [!WARNING] 0.9.45.0, BETA 1063
-> **NextSubpathPath** and **NextMarkerPath** do not work. The package assigns a `New GraphicsPath` to a member of a user-defined type without `Set`, and twinBASIC reports a code generation error for it in **NextSubpathPath** whenever it compiles a project that uses **PathIterator**, though the other members still work when the program is run from the IDE. A program that calls the UDT form of either method stops at the call, and so does one that calls the direct form of **NextMarkerPath**. The direct form of **NextSubpathPath** returns 0 and a path that holds no GDI+ object. To get the points of a figure or a section, take the indexes from **NextSubpath** or **NextMarker** and read the points with **Enumerate**.
+Every method exists twice. The *UDT form* has no arguments and returns a user-defined type: [**NextSubpath**](#nextsubpath) returns a [**SubPath**](Types/SubPath), [**NextMarker**](#nextmarker) a [**Marker**](Types/Marker), and so on. The *direct form* has the same name, takes variables for the results, and returns the number of points as a **Long**, as the C++ class does. In both forms the number of points is 0 when the iteration has come to its end. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
 
 ## Creating
 
@@ -56,7 +52,7 @@ Syntax: *iterator*.**HasCurve** **As Boolean**
 **True** when the path has at least one Bézier curve. A path that has been through [**Flatten**](GraphicsPath#flatten) has none.
 
 <!-- test: Br_PathIteratorTests.Count_SubpathCount_AndHasCurve -->
-```tb check_build
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 p.AddRectangle 0, 0, 10, 10
@@ -99,7 +95,7 @@ Returns the next figure. The UDT form returns a [**SubPath**](Types/SubPath) wit
 The path of the first example has three figures. The rectangle is closed by nature, the line is open, and the ellipse is closed:
 
 <!-- test: Br_PathIteratorTests.NextSubpath_UDT_ListsTheFigures -->
-```tb check_build
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 p.AddRectangle 0, 0, 10, 10
@@ -115,6 +111,7 @@ Do
     If sp.resultCount = 0 Then Exit Do
     Debug.Print sp.startIndex & ".." & sp.endIndex & " " & sp.isClosed
 Loop
+' Output:
 ' 0..3 True
 ' 4..5 False
 ' 6..18 True
@@ -124,7 +121,7 @@ Loop
 The direct form does the same with variables:
 
 <!-- test: Br_PathIteratorTests.NextSubpath_Direct_ListsTheFigures -->
-```tb check_build
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 p.AddRectangle 0, 0, 10, 10
@@ -148,7 +145,32 @@ Syntax: *iterator*.**NextSubpathPath** **As SubPathPath**
 
 Syntax: *iterator*.**NextSubpathPath(** *path*, *isClosed* **)** **As Long**
 
-Meant to return the next figure as a new [**GraphicsPath**](GraphicsPath), together with whether it is closed. The UDT form returns a [**SubPathPath**](Types/SubPathPath). See the warning at the top of this page: these forms do not work.
+*path*
+: *required* A [**GraphicsPath**](GraphicsPath) variable that receives a new path with the points of the figure.
+
+*isClosed*
+: *required* A **Boolean** variable that receives **True** when the figure is closed.
+
+<!-- test: Br_PathIteratorTests.NextSubpathPath_UDT_ReturnsTheFigure, Br_PathIteratorTests.NextSubpathPath_Direct_ReturnsTheFigure, Br_PathIteratorTests.NextSubpathPath_BothForms_ListEveryFigure -->
+Returns the next figure as a path of its own. The UDT form returns a [**SubPathPath**](Types/SubPathPath), which holds the path, whether the figure is closed, and the number of points. The direct form returns the number of points. Each call creates a new path, so a path from an earlier call stays as it is. At the end of the path the number of points is 0 and the new path is empty.
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim p As GraphicsPath = GraphicsPath()
+p.AddRectangle 0, 0, 10, 10
+p.AddLine 20, 20, 30, 30
+
+Dim it As PathIterator = PathIterator(p)
+Dim figure As GraphicsPath
+Dim closed As Boolean
+Do While it.NextSubpathPath(figure, closed) > 0
+    Debug.Print figure.PointCount & " " & closed
+Loop
+' Output:
+' 4 True
+' 2 False
+```
+<!-- /test -->
 
 ## Sections between markers
 
@@ -162,7 +184,7 @@ Syntax: *iterator*.**NextMarker(** *startIndex*, *endIndex* **)** **As Long**
 Returns the next section of the path, which ends at a marker set with [**SetMarker**](GraphicsPath#setmarker), or at the end of the path. The UDT form returns a [**Marker**](Types/Marker). Sections are not the same as figures: a marker can fall in the middle of a figure, and a section can hold several figures.
 
 <!-- test: Br_PathIteratorTests.NextMarker_UDT_ListsTheSections, Br_PathIteratorTests.NextMarker_Direct_ListsTheSections -->
-```tb check_build
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 p.AddRectangle 0, 0, 10, 10
@@ -178,6 +200,7 @@ Do
     If mk.resultCount = 0 Then Exit Do
     Debug.Print mk.startIndex & ".." & mk.endIndex
 Loop
+' Output:
 ' 0..3
 ' 4..18
 ```
@@ -190,7 +213,30 @@ Syntax: *iterator*.**NextMarkerPath** **As MarkerPath**
 
 Syntax: *iterator*.**NextMarkerPath(** *path* **)** **As Long**
 
-Meant to return the next section as a new [**GraphicsPath**](GraphicsPath). The UDT form returns a [**MarkerPath**](Types/MarkerPath). See the warning at the top of this page: these forms do not work.
+*path*
+: *required* A [**GraphicsPath**](GraphicsPath) variable that receives a new path with the points of the section.
+
+<!-- test: Br_PathIteratorTests.NextMarkerPath_UDT_ReturnsTheSection, Br_PathIteratorTests.NextMarkerPath_Direct_ReturnsTheCount, Br_PathIteratorTests.NextMarkerPath_Direct_ReturnsAUsablePath, Br_PathIteratorTests.NextMarkerPath_BothForms_ListEverySection -->
+Returns the next section as a path of its own. The UDT form returns a [**MarkerPath**](Types/MarkerPath), which holds the path and the number of points. The direct form returns the number of points. Each call creates a new path. At the end of the path the number of points is 0 and the new path is empty.
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim p As GraphicsPath = GraphicsPath()
+p.AddRectangle 0, 0, 10, 10
+p.SetMarker
+p.AddLine 20, 20, 30, 30
+p.StartFigure
+p.AddEllipse 40, 40, 10, 10
+
+Dim it As PathIterator = PathIterator(p)
+Dim mp As MarkerPath = it.NextMarkerPath()
+Debug.Print mp.resultCount & " " & mp.path.PointCount      ' 4 4
+mp = it.NextMarkerPath()
+Debug.Print mp.resultCount & " " & mp.path.PointCount      ' 15 15
+mp = it.NextMarkerPath()
+Debug.Print mp.resultCount & " " & mp.path.PointCount      ' 0 0
+```
+<!-- /test -->
 
 ## Runs of one type
 
@@ -214,7 +260,7 @@ Call **NextSubpath** first: before it, and after the last group of a figure, the
 <!-- /test -->
 
 <!-- test: Br_PathIteratorTests.NextPathType_UDT_ListsTheRunsOfAFigure -->
-```tb check_build
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 p.AddLine 0, 0, 10, 0
@@ -228,6 +274,7 @@ Do
     If run.resultCount = 0 Then Exit Do
     Debug.Print CLng(run.type.PointType) & ": " & run.startIndex & ".." & run.endIndex
 Loop
+' Output:
 ' 1: 0..1
 ' 3: 1..4
 ```
@@ -253,14 +300,14 @@ Syntax: *iterator*.**Enumerate(** *points*(), *types*(), [ *startIndex*, *endInd
 : *optional* The first and the last point to copy, counted from 0. Both default to -1, which copies the whole path. Giving only one of them is refused with **InvalidParameter**.
 <!-- /test -->
 
-Copies the points and their types. The UDT form returns a [**TypedPoints**](Types/TypedPoints), a structure that holds an array of [**TypedPoint**](Types/TypedPoint) and the count in *resultCount*. The direct form sizes the two arrays, with indexes from 1, and returns the count.
+Copies the points and their types. The UDT form returns a [**TypedPoints**](Types/TypedPoints), a structure that holds an array of [**TypedPoint**](Types/TypedPoint) and the count in *resultCount*. The direct form sizes the two arrays and returns the count. The arrays of both forms have indexes 0 to the count less 1.
 
-<!-- test: Br_PathIteratorTests.Enumerate_EmptyPath_RaisesSubscriptOutOfRange -->
-> [!NOTE] 0.9.45.0
-> On an empty path both forms raise run-time error 9, *Subscript out of range*. Check **Count** first.
+<!-- test: Br_PathIteratorTests.Enumerate_EmptyPath_ReturnsNoElements -->
+On an empty path both forms give a count of 0 and arrays with no elements.
+<!-- /test -->
 
-<!-- test: Br_PathIteratorTests.Enumerate_UDT_CopiesTheWholePathOrAPart, Br_PathIteratorTests.Enumerate_Direct_SizesTheArraysFromOne -->
-```tb check_build
+<!-- test: Br_PathIteratorTests.Enumerate_UDT_CopiesTheWholePathOrAPart, Br_PathIteratorTests.Enumerate_Direct_SizesTheArraysFromZero -->
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 Dim pts(1 To 3) As GpPointF
@@ -269,9 +316,9 @@ p.AddLines pts
 
 Dim it As PathIterator = PathIterator(p)
 Dim all As TypedPoints = it.Enumerate()
-Debug.Print all.resultCount & " " & UBound(all.points)          ' 3 3
+Debug.Print all.resultCount & " " & UBound(all.points)          ' 3 2
 Dim part As TypedPoints = it.Enumerate(1, 2)
-Debug.Print part.resultCount & " " & part.points(1).pos.X       ' 2 10
+Debug.Print part.resultCount & " " & part.points(0).pos.X       ' 2 10
 ```
 <!-- /test -->
 
@@ -290,7 +337,7 @@ Deprecated. It does what **Enumerate** does with the two indexes; use **Enumerat
 
 This example lists the figures of a path and, for each one, the type of its first run of points.
 
-```tb check_build
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 p.AddRectangle 0, 0, 10, 10
@@ -306,6 +353,7 @@ Do
     run = it.NextPathType()
     Debug.Print "points " & sp.startIndex & ".." & sp.endIndex & ", first run of type " & CLng(run.type.PointType)
 Loop
+' Output:
 ' points 0..3, first run of type 1
 ' points 4..16, first run of type 3
 ' points 17..18, first run of type 1
@@ -315,6 +363,6 @@ Loop
 
 - [GraphicsPath](GraphicsPath) class
 - [PathData](PathData) class
-- [SubPath](Types/SubPath), [Marker](Types/Marker), [PathType](Types/PathType), [TypedPoints](Types/TypedPoints) -- the types the UDT forms return
+- [SubPath](Types/SubPath), [SubPathPath](Types/SubPathPath), [Marker](Types/Marker), [MarkerPath](Types/MarkerPath), [PathType](Types/PathType), [TypedPoints](Types/TypedPoints) -- the types the UDT forms return
 - [PathPointType](Types/PathPointType) -- the type of a point
 - [GraphicsPathIterator class](https://learn.microsoft.com/en-us/windows/win32/api/gdipluspath/nl-gdipluspath-graphicspathiterator) -- Microsoft's documentation of the GDI+ class
