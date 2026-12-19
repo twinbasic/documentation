@@ -14,14 +14,14 @@ A **Font** object is what [**Graphics.DrawString**](Graphics) and [**Graphics.Me
 
 <!-- test: Fx_FontTests.Font_VariableDeclaredAsFont_HoldsAGdiPlusFont, compile NewFontWithoutPrefix -->
 > [!NOTE] 0.9.45.0
-> In a project that references OLE Automation, which is the default, **Font** is also the name of a type of that library. A variable declared **As Font** therefore holds the OLE type, and assigning a GDI+ font to it raises run-time error -2147467262, *No such interface supported*. Declare the variable **As GdiPlus.Font**. The function **Font**( ) in the examples below resolves to the package without a prefix. A **New Font**( ... ) expression does not compile without the prefix either (TB5074), so write **New GdiPlus.Font**( ... ).
+> In a project that references OLE Automation, which is the default, **Font** is also the name of a type of that library. A variable declared **As GdiPlusFont** therefore holds the OLE type, and assigning a GDI+ font to it raises run-time error -2147467262, *No such interface supported*. Declare the variable **As GdiPlusFont**. The function **GdiPlusFont**( ) in the examples below resolves to the package without a prefix. A **New GdiPlusFont**( ... ) expression does not compile without the prefix either (TB5074), so write **New GdiPlusFont**( ... ).
 
 * TOC
 {:toc}
 
 ## Creating
 
-Every form of **Font** is available both as the constructor function **Font**( ... ) and as **New GdiPlus.Font**( ... ). The function is shorter, and the two are the same.
+Every form of **Font** is available both as the constructor function **GdiPlusFont**( ... ) and as **New GdiPlusFont**( ... ). The function is shorter, and the two are the same.
 
 ### From a family name
 
@@ -48,14 +48,14 @@ A *familyName* that is not found does not make the font unavailable. The font is
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim f As GdiPlus.Font = Font(GenericSansSerif(), 12!, FontStyleBold, UnitPixel)
+Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 12!, FontStyleBold, UnitPixel)
 Debug.Print f.IsAvailable    ' True
 Debug.Print f.Size           ' 12
 Debug.Print f.Style          ' 1
 Debug.Print f.Unit           ' 2
 
 ' A name that does not exist falls back to the generic sans serif family.
-Dim g As GdiPlus.Font = Font("No such family", 20, FontStyleItalic, UnitPixel)
+Dim g As GdiPlusFont = GdiPlusFont("No such family", 20, FontStyleItalic, UnitPixel)
 Debug.Print g.IsAvailable                                                  ' True
 Debug.Print g.Family.FamilyName = GenericSansSerif().FamilyName            ' True
 ```
@@ -75,12 +75,12 @@ The other parameters are as for a family name. A *family* that is not available 
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim fam As FontFamily = GenericSerif()
-Dim f As GdiPlus.Font = Font(fam, 9.5!, FontStyleBold Or FontStyleItalic)
+Dim f As GdiPlusFont = GdiPlusFont(fam, 9.5!, FontStyleBold Or FontStyleItalic)
 Debug.Print f.Size    ' 9.5
 Debug.Print f.Style   ' 3
 Debug.Print f.Unit    ' 3
 
-Dim bad As GdiPlus.Font = Font(FontFamily("No such family"), 12!)
+Dim bad As GdiPlusFont = GdiPlusFont(FontFamily("No such family"), 12!)
 Debug.Print bad.IsAvailable    ' False
 Debug.Print bad.LastResult     ' 2
 ```
@@ -103,15 +103,15 @@ Syntax: *font* **= Font**( *hdc*, *logfont* )
 *logfont*
 : *required* A **LOGFONTA** or **LOGFONTW** structure (the package's `GDIP_LOGFONTA` and `GDIP_LOGFONTW` types) that describes the font.
 
-**Font**( *hdc* ) creates a font from the font currently selected into the device context. GDI+ draws only TrueType and OpenType fonts. For any other font, such as the raster font a new bitmap's device context starts with, the result is a font that is not available, and **LastResult** is **NotTrueTypeFont**.
+**GdiPlusFont**( *hdc* ) creates a font from the font currently selected into the device context. GDI+ draws only TrueType and OpenType fonts. For any other font, such as the raster font a new bitmap's device context starts with, the result is a font that is not available, and **LastResult** is **NotTrueTypeFont**.
 
 ```tb check_build
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(40!, 40!)
+Dim bmp As Bitmap = Bitmap(40, 40)
 Dim g As Graphics = Graphics(bmp)
 Dim dc As LongPtr = g.GetHDC()
-Dim f As GdiPlus.Font = Font(dc)
+Dim f As GdiPlusFont = GdiPlusFont(dc)
 g.ReleaseHDC dc
 If Not f.IsAvailable Then Debug.Print "Not a TrueType font: status " & f.LastResult
 ```
@@ -205,11 +205,11 @@ Returns a **Single** with the line spacing of the font. With *dpi*, the result i
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim px As GdiPlus.Font = Font(GenericSansSerif(), 20!, FontStyleRegular, UnitPixel)
+Dim px As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 20!, FontStyleRegular, UnitPixel)
 Debug.Print Abs(px.GetHeight(96!) - px.LineSpacing) < 0.01       ' True
 Debug.Print Abs(px.GetHeight(300!) - px.LineSpacing) < 0.01      ' True
 
-Dim pt As GdiPlus.Font = Font(GenericSansSerif(), 10!, FontStyleRegular, UnitPoint)
+Dim pt As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 10!, FontStyleRegular, UnitPoint)
 Debug.Print Abs(pt.GetHeight(72!) - pt.LineSpacing) < 0.01       ' True
 Debug.Print Abs(pt.GetHeight(144!) - 2 * pt.LineSpacing) < 0.01  ' True
 Debug.Print px.Ascent > 0 And px.Descent > 0                     ' True
@@ -241,8 +241,8 @@ Returns a **LOGFONTA** or **LOGFONTW** structure (the package's `GDIP_LOGFONTA` 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim f As GdiPlus.Font = Font(GenericSansSerif(), 20!, FontStyleBold, UnitPixel)
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 20!, FontStyleBold, UnitPixel)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim lf As Any = f.GetLogFontW(g)
 Debug.Print lf.LFHeight   ' -20

@@ -39,7 +39,7 @@ Declare PtrSafe Function SetPixelV Lib "gdi32" (ByVal hdc As LongPtr, ByVal x As
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 

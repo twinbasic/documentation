@@ -10,7 +10,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/GpPropertyItem
 
 One property of an image file: an identifier, a type, and a value.
 
-Image files hold properties such as the camera model, the date a photograph was taken or the delay of a GIF frame. [**Image.PropertyItem**](../Image#propertyitem) sets one, and [**GetAllPropertyItems**](../Image#getallpropertyitems) returns all of them. The `PropertyTag...` constants of the package name the identifiers of the common properties, and the type of the value is a [**GpPropertyTagType**](../Enumerations/GpPropertyTagType). The type mirrors the GDI+ [PropertyItem](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ns-gdiplusimaging-propertyitem) class.
+Image files hold properties such as the camera model, the date a photograph was taken or the delay of a GIF frame. [**GdiPlusImage.PropertyItem**](../GdiPlusImage#propertyitem) sets one, and [**GetAllPropertyItems**](../GdiPlusImage#getallpropertyitems) returns all of them. The `PropertyTag...` constants of the package name the identifiers of the common properties, and the type of the value is a [**GpPropertyTagType**](../Enumerations/GpPropertyTagType). The type mirrors the GDI+ [PropertyItem](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ns-gdiplusimaging-propertyitem) class.
 
 * TOC
 {:toc}
@@ -97,5 +97,5 @@ Debug.Print item.AsDouble                          ' a rational is not covered b
 ## See Also
 
 - [PropertyItem](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ns-gdiplusimaging-propertyitem) -- Microsoft's documentation of the GDI+ class
-- [Image](../Image) class
+- [GdiPlusImage](../GdiPlusImage) class
 - [GpPropertyTagType](../Enumerations/GpPropertyTagType) enumeration

@@ -23,10 +23,10 @@ A colour with an alpha (opacity) channel and red, green and blue channels of 8 b
 | third | green | 8 |
 | lowest | blue | 0 |
 
-The common named colours (`CColor.Red`, `CColor.AliceBlue`, ...) are in the enumeration [**CColor**](../Enumerations/CColor); each is an opaque colour in this layout, except **Transparent**.
+The common named colours (`Colors.Red`, `Colors.AliceBlue`, ...) are in the module [**Colors**](../Colors); each is an opaque **Color**, except **Transparent**.
 
 <!-- test: Ty_ColorTests.Declared_IsTransparentBlackNotBlack, Ty_ColorTests.Declared_DrawsNothing -->
-> [!NOTE] 0.9.45.0
+> [!NOTE] 1.0.0.0
 > A variable declared with `Dim c As Color` holds 0: a fully transparent black, not black. Drawing with it shows nothing. Create colours with the module function **Color**, which gives an opaque colour.
 
 ## Creating
@@ -35,10 +35,11 @@ Syntax: **Color**( ) \
 Syntax: **NoColor**( ) \
 Syntax: **Color**( *r*, *g*, *b* ) \
 Syntax: **Color**( *a*, *r*, *g*, *b* ) \
-Syntax: **Color**( *argb* )
+Syntax: **ColorFromARGB**( *argb* ) \
+Syntax: **ColorFromVB**( *value* )
 
 <!-- test: Ty_ColorTests.Color_FormsGiveTheDocumentedValues -->
-The module functions **Color** and **NoColor** return a new colour.
+These module functions return a new colour.
 
 **Color**( ) returns opaque black, `&HFF000000`. **NoColor**( ) returns 0, which is transparent black and is what **IsNull** tests for.
 
@@ -49,19 +50,23 @@ The module functions **Color** and **NoColor** return a new colour.
 : *required* A **Long** for the alpha channel, 0 to 255.
 
 *argb*
-: *required* A **Long** that is stored as it is, in the layout `&HAARRGGBB`. A member of [**CColor**](../Enumerations/CColor) is accepted.
+: *required* A **Long** that is stored as it is, in the layout `&HAARRGGBB`.
+
+*value*
+: *required* A Visual Basic colour, described under [Visual Basic colours](#visual-basic-colours).
 <!-- /test -->
 
 <!-- test: Ty_ColorTests.Color_ChannelsAreMaskedWithoutError -->
-> [!NOTE] 0.9.45.0
+> [!NOTE] 1.0.0.0
 > The channel arguments are masked with `&HFF` and are not checked: `Color(300, -1, 0, 256)` is `&H2CFF0000`. No error is raised.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Debug.Print Hex$(Color(&H22, &H33, &H44).Value)                  ' FF223344
 Debug.Print Hex$(Color(&H11, &H22, &H33, &H44).Value)            ' 11223344
-Debug.Print Hex$(Color(&H80112233).Value)                        ' 80112233
-Debug.Print Hex$(Color(CColor.Red).Value)                        ' FFFF0000
+Debug.Print Hex$(ColorFromARGB(&H80112233).Value)                ' 80112233
+Debug.Print Hex$(ColorFromVB(vbRed).Value)                       ' FFFF0000
+Debug.Print Hex$(Colors.Orange.Value)                            ' FFFFA500
 Debug.Print Hex$(Color().Value)                                  ' FF000000
 Debug.Print NoColor().IsNull                                     ' True
 Dim blank As Color
@@ -112,7 +117,7 @@ Read-only. **True** when the value is 0.
 
 Syntax: *color*.**IsTransparent** As **Boolean**
 
-Read-only. **True** only when the value is exactly `&H00FFFFFF`, the value of **CColor.Transparent**. A colour with alpha 0 and other channels is not reported as transparent.
+Read-only. **True** only when the value is exactly `&H00FFFFFF`, the value of **Colors.Transparent**. A colour with alpha 0 and other channels is not reported as transparent.
 <!-- /test -->
 
 ```tb check_build check_run
@@ -121,66 +126,43 @@ Dim c As Color
 c.Value = &H80FF0000
 Debug.Print Hex$(c.argb)                                         ' 80FF0000
 Debug.Print c.IsNull                                             ' False
-Debug.Print Color(CColor.Transparent).IsTransparent              ' True
+Debug.Print Colors.Transparent.IsTransparent                     ' True
 Debug.Print Color(0, 0, 0, 0).IsTransparent                      ' False
 ```
 
-## Windows colours
+## Visual Basic colours
 
-Windows and Visual Basic keep a colour as a `COLORREF`, `&H00BBGGRR`, with red in the lowest byte. **Color** keeps it as `&HAARRGGBB`.
-
-### RGB
-
-Syntax: *color*.**RGB** As **Long**
-
-<!-- test: Ty_ColorTests.RGB_And_BGR_ReturnTheTwoLayouts -->
-Read-only. Returns the colour as `&H00RRGGBB`, without the alpha channel.
+<!-- test: compile ColorOfOneNumberDoesNotCompile, compile SolidBrushOfANumberDoesNotCompile, compile PenOfANumberDoesNotCompile -->
+Visual Basic and Windows keep a colour as `&H00BBGGRR`, with red in the lowest byte. **Color** keeps it as `&HAARRGGBB`. So that the two are not mixed up, no function of the package takes a bare number as a colour: `SolidBrush(vbRed)` and `Color(vbRed)` do not compile. [**VBGraphics**](../VBGraphics) is the exception: its **Line**, **Circle** and **PSet** take a Visual Basic colour, as they do in Visual Basic.
 <!-- /test -->
 
-### BGR
+### ColorFromVB
 
-Syntax: *color*.**BGR** [ = *colorref* ] As **Long**
+Syntax: **ColorFromVB**( *value* As **OLE_COLOR** ) As **Color**
 
-<!-- test: Ty_ColorTests.RGB_And_BGR_ReturnTheTwoLayouts, Ty_ColorTests.BGR_SetterTakesAColorrefAndMakesTheColourOpaque -->
-Returns the colour as a `COLORREF`, `&H00BBGGRR`, which is the value of the `RGB` function and of a Visual Basic colour constant such as `vbRed`. Setting it takes a `COLORREF` and gives an opaque colour. This is the conversion to use for Windows colours.
+<!-- test: Ty_ColorTests.ColorFromVB_ReadsAVBColourAndMakesItOpaque, Ty_ColorTests.ColorFromVB_SystemColourIsTranslated, Ty_ColorTests.SolidBrush_ColorFromVB_DrawsTheVBColour, Br_BrushColourTests.ColorFromVB_AnARGBValue_RaisesError5 -->
+Returns an opaque colour from a Visual Basic colour. *value* is a constant such as `vbRed`, the result of the `RGB` function, or the value of a property such as **BackColor**. A system colour, such as `vbButtonFace`, gives the colour that Windows currently uses for it.
+
+A number that is not a Visual Basic colour, such as the ARGB value of an opaque colour, raises error [5](tb:Errors#5), *Invalid procedure call or argument*. Not every ARGB value is refused: one whose alpha is 0, 2 or `&H80` can also be a valid Visual Basic colour, and is read as that. Use **ColorFromARGB** for an ARGB value.
 <!-- /test -->
 
-<!-- test: Ty_ColorTests.BGR_SystemColourIsNotTranslated, Ty_ColorTests.BGR_AfterOleTranslateColorGivesTheSystemColour -->
-> [!NOTE] 0.9.45.0
-> **BGR** converts the colour values only. The system colours of Visual Basic, such as `vbButtonFace` (`&H8000000F`), are not translated to the colours that Windows currently uses: the setter gives a nearly black red. Translate them first with the Windows function `OleTranslateColor`.
+### ToVB
 
-<!-- test: Ty_ColorTests.SolidBrush_LongIsAColorref, Ty_ColorTests.Pen_LongIsAColorref, Ty_ColorTests.Clear_LongIsAColorref, Ty_ColorTests.SolidBrush_LongIsOpaque, Ty_ColorTests.SolidBrush_ColorWithBgrSetDrawsTheVisualBasicColour -->
-> [!WARNING] 0.9.45.0
-> The methods of the package that take a plain **Long** colour (such as the constructors of **SolidBrush** and **Pen**, and **Graphics.Clear**) read it as `&H00RRGGBB`, not as a `COLORREF`, and make it opaque. A Visual Basic colour, such as `vbRed` or the result of `RGB`, is a `COLORREF`, so `SolidBrush(vbRed)` is blue. Write `Color(r, g, b)` instead, or set **BGR** on a **Color**, to draw a Visual Basic colour.
+Syntax: *color*.**ToVB**( ) As **OLE_COLOR**
 
-### AsCOLORREF
-
-Syntax: *color*.**AsCOLORREF**( ) As **Long**
-
-<!-- test: Ty_ColorTests.AsCOLORREF_ReturnsAColorref -->
-> [!WARNING] 0.9.45.0
-> **AsCOLORREF** returns `&H00RRGGBB`, the same as **RGB**, and not a `COLORREF`: red and blue are the wrong way round for Windows. Use **BGR**.
-
-### FromCOLORREF, SetFromCOLORREF
-
-Syntax: **FromCOLORREF**( *colorref* ) As **Color** \
-Syntax: *color*.**SetFromCOLORREF**( *colorref* )
-
-<!-- test: Ty_ColorTests.FromCOLORREF_ReadsAColorref, Ty_ColorTests.SetFromCOLORREF_ReadsAColorref, Ty_ColorTests.Colorref_WorkaroundsConvertCorrectly -->
-> [!WARNING] 0.9.45.0
-> Both read the argument as `&H00RRGGBB` and swap red and blue: `FromCOLORREF(vbRed)` is blue. To convert a `COLORREF`, set **BGR** on a colour, or write `Color(255, c And &HFF, (c And &HFF00&) \ &H100, (c And &HFF0000) \ &H10000)`.
+<!-- test: Ty_ColorTests.ToVB_ReturnsTheVBLayout, Ty_ColorTests.ColorFromVB_And_ToVB_GoBothWays -->
+Returns the colour as a Visual Basic colour, `&H00BBGGRR`. A Visual Basic colour has no alpha channel, so the alpha is dropped.
+<!-- /test -->
 
 ```tb check_build check_run
-Dim user As GdiPlusUser = GdiPlusUser()
-Dim c As Color = Color(&H22, &H33, &H44)
-Debug.Print Hex$(c.RGB)                                          ' 223344
-Debug.Print Hex$(c.BGR)                                          ' 443322
-Dim fromWindows As Color
-fromWindows.BGR = RGB(&H22, &H33, &H44)
-Debug.Print Hex$(fromWindows.Value)                              ' FF223344
-Dim cr As Long = &H443322
-Dim byHand As Color = Color(255, cr And &HFF, (cr And &HFF00&) \ &H100, (cr And &HFF0000) \ &H10000)
-Debug.Print Hex$(byHand.Value)                                   ' FF223344
+Dim c As Color = ColorFromVB(RGB(&H22, &H33, &H44))
+Debug.Print Hex$(c.Value)                                        ' FF223344
+Debug.Print Hex$(c.ToVB())                                       ' 443322
+Debug.Print c.ToVB() = RGB(&H22, &H33, &H44)                     ' True
+Debug.Print ColorFromVB(vbButtonFace).Alpha                      ' 255
+On Error Resume Next
+c = ColorFromVB(&HFFFF0000)
+Debug.Print Err.Number                                           ' 5
 ```
 
 ## Red, green and blue as numbers
@@ -280,11 +262,9 @@ Set the channels from a hue, saturation and lightness, clamped to their ranges. 
 Syntax: *color*.**RotatedHue**( *degrees* ) As **Color** \
 Syntax: *color*.**RotateHue**( *degrees* )
 
-**RotatedHue** returns the colour with its hue turned by *degrees*, which may be negative or above 360. **RotateHue** changes the colour itself.
-
-<!-- test: Ty_ColorTests.RotatedHue_KeepsTheAlpha, Ty_ColorTests.RotateHue_KeepsTheAlpha, Ty_ColorTests.RotatedHue_ByZeroKeepsTheAlpha, Ty_ColorTests.RotatedHue_ColoursAreTheRotatedOnesWhenTheAlphaIsSetAgain -->
-> [!WARNING] 0.9.45.0
-> For any angle other than 0 the result has alpha 0, so it is invisible: `Color(255, 0, 0).RotatedHue(120)` is `&H0000FF00`. After **RotateHue** the colour itself is transparent. Set **Alpha** again on the result.
+<!-- test: Ty_ColorTests.RotatedHue_KeepsTheAlpha, Ty_ColorTests.RotateHue_KeepsTheAlpha, Ty_ColorTests.RotatedHue_ByZeroKeepsTheAlpha -->
+**RotatedHue** returns the colour with its hue turned by *degrees*, which may be negative or above 360. **RotateHue** changes the colour itself. Both keep the alpha channel.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -299,7 +279,6 @@ c.SetHSLA 240, 100, 50, 100
 Debug.Print Hex$(c.Value)                                        ' FF0000FF
 Dim red As Color = Color(255, 0, 0)
 Dim green As Color = red.RotatedHue(120)
-green.Alpha = red.Alpha
 Debug.Print Hex$(green.Value)                                    ' FF00FF00
 ```
 
@@ -357,7 +336,7 @@ Debug.Print HueToValue(0.1, 0.2, 0.8)                            ' 0.56
 
 ## See Also
 
-- [CColor](../Enumerations/CColor) enumeration -- the named colours
+- [Colors](../Colors) module -- the named colours
 - [ColorMatrix](ColorMatrix) type -- transformations of colours
 - [Types](.) -- the types of the package
 - [Color](https://learn.microsoft.com/en-us/windows/win32/api/gdipluscolor/nl-gdipluscolor-color) -- the GDI+ class on Microsoft Learn

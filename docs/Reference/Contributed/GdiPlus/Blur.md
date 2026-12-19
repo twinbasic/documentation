@@ -68,7 +68,7 @@ The example blurs a picture of one white pixel on black and shows how the light 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(9!, 9!)
+Dim bmp As Bitmap = Bitmap(9, 9)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 0, 0, 0))
 bmp.Pixel(4, 4) = Color(255, 255, 255, 255)

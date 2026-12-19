@@ -17,6 +17,7 @@ Each package is versioned apart from twinBASIC, and its section says which versi
 - [**DetoursLib**](DetoursLib/) -- detours of functions in the program's own process, made with SlimDetours
 - [**FileProps**](FileProps/) -- the Windows shell properties of a file, read and written
 - [**Fmt**](Fmt/) -- **StringFormat**, a string built from a format string and values, in the style of C#'s **String.Format**
+- [**GdiPlus**](GdiPlus/) -- Windows GDI+: lines, shapes, text and images drawn with pens, brushes, fonts, paths and transformations
 - [**OLEGuids**](OLEGuids/) -- OLE and COM interfaces and structures in twinBASIC source, in place of `OLEGuids.tlb`
 - [**tbFileSysTools**](tbFileSysTools/) -- files, folders, drives and text streams, in place of the Scripting Runtime's **FileSystemObject**
 - [**tbKMode**](tbKMode/) -- declarations for writing a Windows kernel-mode driver: the Windows Driver Model, the Filter Manager, system information classes, disk structures and the PE image format

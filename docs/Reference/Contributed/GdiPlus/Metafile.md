@@ -9,7 +9,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Metafile
 
 A picture stored as a sequence of drawing commands: a Windows metafile (WMF), an enhanced metafile (EMF) or an EMF+ metafile.
 
-A **Metafile** inherits every member of [**Image**](Image), so it can be drawn with [**Graphics.DrawImage**](Graphics#drawimage), and it scales without losing quality because it holds commands, not pixels. A program can also record one: a [**Graphics**](Graphics) created from a **Metafile** that is being recorded writes its drawing commands into it. The class mirrors the GDI+ [Metafile](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-metafile) class.
+A **Metafile** inherits every member of [**GdiPlusImage**](GdiPlusImage), so it can be drawn with [**Graphics.DrawImage**](Graphics#drawimage), and it scales without losing quality because it holds commands, not pixels. A program can also record one: a [**Graphics**](Graphics) created from a **Metafile** that is being recorded writes its drawing commands into it. The class mirrors the GDI+ [Metafile](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-metafile) class.
 
 * TOC
 {:toc}
@@ -70,7 +70,7 @@ A constructor that fails creates an unusable object whose **LastResult** tells w
 
 <!-- test: Im_MetafileTests.New_FromFileName, Im_MetafileTests.New_RecordingToFileNameWithReferenceDc, Im_MetafileTests.New_RecordingWithReferenceDcAndType, Im_MetafileTests.New_ReferenceDcAloneRecords, Im_MetafileTests.New_FromEmfHandlePlaysBack, Im_MetafileTests.New_FromWmfHandleWithAPlaceableHeader, Im_MetafileTests.Image_LoadsAMetafileFile -->
 > [!WARNING] 0.9.45.0
-> The constructors that take a file name (`Metafile(filename)`, `Metafile(filename, header)`, and the recording forms with a file name) and the forms that record with a *referenceHdc* and a *type* raise run-time error 13 (*Type mismatch*): they pass a **String** to a GDI+ function that expects a pointer. An unhandled error ends the program. `Metafile(referenceHdc)` with nothing else does not record either: it binds to the *hEmf* form, treats the device context as a metafile handle, and returns an unusable object with **LastResult** 1 (**GenericError**). Of the constructors, the *hEmf* and *hWmf* forms work. To load a metafile from a file, use [**Image**](Image#creating): `GdiPlus.Image(filename)` returns an **Image** whose [**Type**](Image#type) is **ImageTypeMetafile**, which can be drawn, and whose header [**GetMetafileHeader**](#metafileheader) reads.
+> The constructors that take a file name (`Metafile(filename)`, `Metafile(filename, header)`, and the recording forms with a file name) and the forms that record with a *referenceHdc* and a *type* raise run-time error 13 (*Type mismatch*): they pass a **String** to a GDI+ function that expects a pointer. An unhandled error ends the program. `Metafile(referenceHdc)` with nothing else does not record either: it binds to the *hEmf* form, treats the device context as a metafile handle, and returns an unusable object with **LastResult** 1 (**GenericError**). Of the constructors, the *hEmf* and *hWmf* forms work. To load a metafile from a file, use [**GdiPlusImage**](GdiPlusImage#creating): `GdiPlusImage(filename)` returns an **Image** whose [**Type**](GdiPlusImage#type) is **ImageTypeMetafile**, which can be drawn, and whose header [**GetMetafileHeader**](#metafileheader) reads.
 
 The metafile in the example comes from GDI: the module creates an enhanced metafile with a rectangle in it, and the **Metafile** plays it back.
 
@@ -103,7 +103,7 @@ Dim hemf As LongPtr = GdiMetafile.MakeRedRectangleEmf(40, 30)
 Dim mf As Metafile = Metafile(hemf, True)          ' the Metafile deletes the handle
 Debug.Print mf.LastResult & " " & mf.Type & " " & mf.Width & " " & mf.Height
 
-Dim bmp As Bitmap = Bitmap(60!, 50!)
+Dim bmp As Bitmap = Bitmap(60, 50)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 255, 255, 255))
 g.DrawImage mf, 5, 5
@@ -216,7 +216,7 @@ Converts an EMF metafile into an EMF+ metafile. The **Metafile** itself becomes 
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim mf As Metafile = Metafile(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 
 Dim path As String = Environ$("TEMP") & "\tbdocs-gdiplus-converted.emf"
@@ -235,7 +235,7 @@ The example reads the header of a metafile and draws it twice, at two sizes. The
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim mf As Metafile = Metafile(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
-Dim bmp As Bitmap = Bitmap(80!, 30!)
+Dim bmp As Bitmap = Bitmap(80, 30)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 255, 255, 255))
 
@@ -254,7 +254,7 @@ Debug.Print Hex$(bmp.Pixel(50, 25).argb)
 ## See Also
 
 - [Metafile](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-metafile) -- Microsoft's documentation of the GDI+ class
-- [Image](Image) class
+- [GdiPlusImage](GdiPlusImage) class
 - [Graphics](Graphics) class
 - [MetafileHeader](Types/MetafileHeader) type
 - [WmfPlaceableFileHeader](Types/WmfPlaceableFileHeader) type

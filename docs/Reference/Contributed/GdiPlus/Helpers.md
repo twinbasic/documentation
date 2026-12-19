@@ -293,7 +293,7 @@ Applies the effect to the input bitmaps and returns the result in a new bitmap, 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(8!, 8!)
+Dim src As Bitmap = Bitmap(8, 8)
 Graphics(src).Clear(Color(255, 200, 100, 50))
 Dim inputs(0 To 0) As Bitmap
 Set inputs(0) = src
@@ -385,7 +385,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim b As IBrush = BrushFrom(HelpersBrush.MakeNativeSolid(&HFF336699))
 Debug.Print b.Type
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Graphics(bmp).FillRectangle b, 0, 0, 4, 4
 Debug.Print Hex$(bmp.Pixel(1, 1).argb)
 ' Output:
@@ -403,13 +403,13 @@ Returns the native handle of a GDI+ object for the program that calls the flat G
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Debug.Print GetNative(bmp).Native <> 0                           ' True
 ```
 
 ## Property tag IDs
 
-An image file can hold properties: the camera model of a photograph, the time it was taken, the delay of a GIF frame. Each has a numeric ID, and the constants below name the common ones. An ID is the *propId* argument of [**Image.PropertyItem**](Image#propertyitem) and the **Id** field of a [**GpPropertyItem**](Types/GpPropertyItem). The tables give each constant by its full name and its value. The names are those of the GDI+ C++ header, spelling included (`PropertyTagTransferFuncition`). The type of a property's value is the one that the TIFF, EXIF or GPS standard gives the tag; the constants do not say what it is. The thumbnail tags (`PropertyTagThumbnail...`) describe the small picture that a file may hold beside the main one.
+An image file can hold properties: the camera model of a photograph, the time it was taken, the delay of a GIF frame. Each has a numeric ID, and the constants below name the common ones. An ID is the *propId* argument of [**GdiPlusImage.PropertyItem**](GdiPlusImage#propertyitem) and the **Id** field of a [**GpPropertyItem**](Types/GpPropertyItem). The tables give each constant by its full name and its value. The names are those of the GDI+ C++ header, spelling included (`PropertyTagTransferFuncition`). The type of a property's value is the one that the TIFF, EXIF or GPS standard gives the tag; the constants do not say what it is. The thumbnail tags (`PropertyTagThumbnail...`) describe the small picture that a file may hold beside the main one.
 
 <!-- test: Gr_LibraryTests.PropertyTag_ConstantsAbove8000_AreNotNegativeInLong, Gr_LibraryTests.RemovePropertyItem_HighPropertyTag_RemovesTheItem, Gr_LibraryTests.RemovePropertyItem_HighPropertyTagConvertedToLong_RemovesTheItem -->
 > [!WARNING] 0.9.45.0
@@ -719,7 +719,7 @@ Delegate types for the callbacks that some methods take. The methods that accept
 
 ### ImageAbort, DrawImageAbort, GetThumbnailImageAbort
 
-**Function**( *pv* As **LongPtr** ) As **GDIP_BOOL**. GDI+ calls the function while it works, with the *callbackData* pointer that the caller passed; a non-zero result asks it to stop. **GetThumbnailImageAbort** is the type of the callback of the **GetThumbnail** method of [**Image**](Image).
+**Function**( *pv* As **LongPtr** ) As **GDIP_BOOL**. GDI+ calls the function while it works, with the *callbackData* pointer that the caller passed; a non-zero result asks it to stop. **GetThumbnailImageAbort** is the type of the callback of the **GetThumbnail** method of [**GdiPlusImage**](GdiPlusImage).
 
 ### EnumerateMetafileProc
 

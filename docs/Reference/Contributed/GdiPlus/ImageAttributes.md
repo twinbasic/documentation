@@ -49,9 +49,9 @@ The examples on this page draw a one-pixel image through an **ImageAttributes** 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(1!, 1!)
+Dim src As Bitmap = Bitmap(1, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
-Dim dst As Bitmap = Bitmap(1!, 1!)
+Dim dst As Bitmap = Bitmap(1, 1)
 Dim g As Graphics = Graphics(dst)
 
 Dim attrs As ImageAttributes = ImageAttributes()
@@ -118,9 +118,9 @@ Removes both matrices of the category.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(1!, 1!)
+Dim src As Bitmap = Bitmap(1, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
-Dim dst As Bitmap = Bitmap(1!, 1!)
+Dim dst As Bitmap = Bitmap(1, 1)
 Dim g As Graphics = Graphics(dst)
 
 Dim cm As ColorMatrix
@@ -194,9 +194,9 @@ Ends the effect of **SetNoOp**. The other settings of the category apply again.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(1!, 1!)
+Dim src As Bitmap = Bitmap(1, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
-Dim dst As Bitmap = Bitmap(1!, 1!)
+Dim dst As Bitmap = Bitmap(1, 1)
 Dim g As Graphics = Graphics(dst)
 Dim attrs As ImageAttributes = ImageAttributes()
 
@@ -248,10 +248,10 @@ Removes the colour key of the category.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(2!, 1!)
+Dim src As Bitmap = Bitmap(2, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
 src.Pixel(1, 0) = Color(255, 10, 250, 130)
-Dim dst As Bitmap = Bitmap(2!, 1!)
+Dim dst As Bitmap = Bitmap(2, 1)
 Dim g As Graphics = Graphics(dst)
 Dim attrs As ImageAttributes = ImageAttributes()
 
@@ -341,10 +341,10 @@ The same for the **ColorAdjustTypeBrush** category.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(2!, 1!)
+Dim src As Bitmap = Bitmap(2, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
 src.Pixel(1, 0) = Color(255, 10, 250, 130)
-Dim dst As Bitmap = Bitmap(2!, 1!)
+Dim dst As Bitmap = Bitmap(2, 1)
 Dim g As Graphics = Graphics(dst)
 
 Dim map(0 To 0) As ColorMap
@@ -435,9 +435,9 @@ The example makes a negative of an image with a colour matrix and then copies th
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(1!, 1!)
+Dim src As Bitmap = Bitmap(1, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
-Dim dst As Bitmap = Bitmap(1!, 1!)
+Dim dst As Bitmap = Bitmap(1, 1)
 Dim g As Graphics = Graphics(dst)
 
 Dim cm As ColorMatrix
@@ -458,7 +458,7 @@ Debug.Print Hex$(dst.Pixel(0, 0).argb)
 
 - [ImageAttributes](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimageattributes/nl-gdiplusimageattributes-imageattributes) -- Microsoft's documentation of the GDI+ class
 - [Graphics](Graphics) class
-- [Image](Image) class
+- [GdiPlusImage](GdiPlusImage) class
 - [ColorMatrix](Types/ColorMatrix) type
 - [ColorMap](Types/ColorMap) type
 - [ColorAdjustType](Enumerations/ColorAdjustType) enumeration

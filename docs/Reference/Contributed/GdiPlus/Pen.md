@@ -50,7 +50,7 @@ With **UnitWorld**, the width is in the units of the drawing surface, so a trans
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 
@@ -61,7 +61,7 @@ g.DrawLine linePen, 0, 4, 8, 4
 Debug.Print Hex$(bmp.Pixel(4, 3).argb) & " " & Hex$(bmp.Pixel(4, 5).argb) & " " & Hex$(bmp.Pixel(4, 6).argb)
 
 ' a surface scaled by 3: the world pen is 3 pixels thick, the pixel pen 1
-Dim tall As Bitmap = Bitmap(10!, 10!)
+Dim tall As Bitmap = Bitmap(10, 10)
 Dim g3 As Graphics = Graphics(tall)
 g3.ScaleTransform 3, 3
 Dim worldPen As Pen = Pen(Color(255, 255, 0, 0), 1)
@@ -232,7 +232,7 @@ The example draws a line with a round start cap and a flat end cap. **#** is a p
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(16!, 8!)
+Dim bmp As Bitmap = Bitmap(16, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 
@@ -308,7 +308,7 @@ Returns the number of values of the compound array, 0 for a pen that is not comp
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(40!, 12!)
+Dim bmp As Bitmap = Bitmap(40, 12)
 Dim g As Graphics = Graphics(bmp)
 Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
 
@@ -343,7 +343,7 @@ bands(1) = 0: bands(2) = 0.25: bands(3) = 0.75: bands(4) = 1
 thick.CompoundArray = bands
 Debug.Print thick.CompoundArrayCount
 
-Dim edge As Bitmap = Bitmap(12!, 12!)
+Dim edge As Bitmap = Bitmap(12, 12)
 Dim ge As Graphics = Graphics(edge)
 ge.Clear Color(255, 255, 255, 255)
 ge.DrawLine thick, 0, 6, 12, 6
@@ -387,7 +387,7 @@ Gets or sets the [**GpPenAlignment**](Enumerations/GpPenAlignment). With **PenAl
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(14!, 10!)
+Dim bmp As Bitmap = Bitmap(14, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
 Debug.Print linePen.LineJoin & " " & linePen.MiterLimit & " " & linePen.Alignment
@@ -485,7 +485,7 @@ Rotates the pen by *angle* degrees clockwise.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(10!, 20!)
+Dim bmp As Bitmap = Bitmap(10, 20)
 Dim g As Graphics = Graphics(bmp)
 Dim tall As Pen = Pen(Color(255, 255, 0, 0), 2)
 Debug.Print tall.ScaleTransform(1, 3)

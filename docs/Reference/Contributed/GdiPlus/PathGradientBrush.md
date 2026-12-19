@@ -51,7 +51,7 @@ Dim edge(1 To 1) As Color
 edge(1) = Color(255, 0, 0, 0)
 brush.SurroundColors = edge
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 10, 10)
 
@@ -122,7 +122,7 @@ edge(4) = Color(255, 255, 255, 255)
 brush.SurroundColors = edge
 Debug.Print brush.LastResult & " " & brush.SurroundColorCount
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 10, 10)
 Debug.Print Hex$(bmp.Pixel(0, 0).argb) & " " & Hex$(bmp.Pixel(5, 5).argb)
@@ -197,7 +197,7 @@ Debug.Print brush.GetFocusScales(fx, fy) & " " & fx & " " & fy
 brush.CenterPoint = GpPointF(2, 2)
 Debug.Print brush.CenterPoint.X & " " & brush.CenterPointI.X
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 10, 10)
 Debug.Print Hex$(bmp.Pixel(0, 2).R) & " " & Hex$(bmp.Pixel(1, 2).R) & " " & Hex$(bmp.Pixel(9, 2).R)
@@ -307,7 +307,7 @@ Dim edge(1 To 1) As Color
 edge(1) = Color(255, 0, 0, 0)
 brush.SurroundColors = edge
 
-Dim bmp As Bitmap = Bitmap(30!, 10!)
+Dim bmp As Bitmap = Bitmap(30, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim modes(2) As GpWrapMode
 modes(0) = WrapModeClamp: modes(1) = WrapModeTile: modes(2) = WrapModeTileFlipX
@@ -439,7 +439,7 @@ Dim edge(1 To 1) As Color
 edge(1) = Color(255, 0, 0, 0)
 brush.SurroundColors = edge
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 0, 255)
 g.FillRectangle(brush, 0, 0, 10, 10)

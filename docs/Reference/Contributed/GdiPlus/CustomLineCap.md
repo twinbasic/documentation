@@ -52,7 +52,7 @@ Dim cap As CustomLineCap = New CustomLineCap(fill, noStroke)
 Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
 linePen.CustomEndCap = cap
 
-Dim bmp As Bitmap = Bitmap(30!, 10!)
+Dim bmp As Bitmap = Bitmap(30, 10)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 g.DrawLine linePen, 2, 5, 20, 5
@@ -198,7 +198,7 @@ cap.BaseInset = 3
 Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
 linePen.CustomEndCap = cap
 
-Dim bmp As Bitmap = Bitmap(30!, 10!)
+Dim bmp As Bitmap = Bitmap(30, 10)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 g.DrawLine linePen, 2, 5, 20, 5

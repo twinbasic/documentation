@@ -10,7 +10,7 @@ has_toc: false
 
 A set of fonts that share a typeface design and differ in style, such as Arial regular, bold and italic.
 
-A **FontFamily** tells which styles a typeface supports and gives its design metrics. It is what a [**Font**](Font) is created from. Three generic families, [**GenericSansSerif**](#generic-families), **GenericSerif** and **GenericMonospace**, always exist. The class mirrors the GDI+ [FontFamily](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-fontfamily) class.
+A **FontFamily** tells which styles a typeface supports and gives its design metrics. It is what a [**GdiPlusFont**](GdiPlusFont) is created from. Three generic families, [**GenericSansSerif**](#generic-families), **GenericSerif** and **GenericMonospace**, always exist. The class mirrors the GDI+ [FontFamily](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-fontfamily) class.
 
 * TOC
 {:toc}
@@ -83,7 +83,7 @@ Returns a **String** with the name of the family. The result is an empty string 
 
 <!-- test: Fx_FontTests.FamilyName_OfAnInstalledFamily_EqualsTheNameGiven, Fx_FontTests.FamilyName_OfAGenericFamily_HasNoNulCharacter, Fx_FontTests.FamilyName_WithTheNulRemoved_IsFoundByFontFamily, Fx_FontTests.FamilyName_WithTheNul_IsFoundByFontFamilyAndFont -->
 > [!WARNING] 0.9.45.0
-> **FamilyName** returns the name followed by a NUL character (`vbNullChar`). The name read back therefore does not equal the name that was given: `FontFamily("Arial").FamilyName = "Arial"` is **False**. Remove the character before comparing or displaying the name, for example with `Replace(name, vbNullChar, "")`. Passing the name, with its NUL, to **FontFamily**( ) or to **Font**( ) still finds the family.
+> **FamilyName** returns the name followed by a NUL character (`vbNullChar`). The name read back therefore does not equal the name that was given: `FontFamily("Arial").FamilyName = "Arial"` is **False**. Remove the character before comparing or displaying the name, for example with `Replace(name, vbNullChar, "")`. Passing the name, with its NUL, to **FontFamily**( ) or to **GdiPlusFont**( ) still finds the family.
 >
 > ```tb check_build check_run
 > Dim user As GdiPlusUser = GdiPlusUser()
@@ -109,7 +109,7 @@ Syntax: *available* **=** *family*.**IsStyleAvailable**( *style* )
 *style*
 : *required* A [**GpFontStyle**](Enumerations/GpFontStyle) value.
 
-Returns **True** when the family has fonts of that style. A [**Font**](Font) created with a style that its family lacks is not available, and its **LastResult** is **FontStyleNotFound**.
+Returns **True** when the family has fonts of that style. A [**GdiPlusFont**](GdiPlusFont) created with a style that its family lacks is not available, and its **LastResult** is **FontStyleNotFound**.
 
 ### IsBoldAvailable, IsItalicAvailable, IsBoldItalicAvailable, IsUnderlinedAvailable, IsStrikeoutAvailable
 {: .no_toc }
@@ -129,7 +129,7 @@ Debug.Print ff.IsItalicAvailable = ff.IsStyleAvailable(FontStyleItalic)    ' Tru
 
 ## Design metrics
 
-The four properties return **Integer** values in the design units of the font file, a grid that depends on the typeface. For example, many TrueType fonts use 2048 units to the em. The values are not pixels: scale them by the size of a font, as in *Size* x *CellAscent* / *EmHeight*. A [**Font**](Font) does this scaling in its [**Ascent**](Font#ascent), [**Descent**](Font#descent) and [**LineSpacing**](Font#linespacing) properties. All four take the style, because the metrics of a bold or italic font can differ from the regular ones.
+The four properties return **Integer** values in the design units of the font file, a grid that depends on the typeface. For example, many TrueType fonts use 2048 units to the em. The values are not pixels: scale them by the size of a font, as in *Size* x *CellAscent* / *EmHeight*. A [**GdiPlusFont**](GdiPlusFont) does this scaling in its [**Ascent**](GdiPlusFont#ascent), [**Descent**](GdiPlusFont#descent) and [**LineSpacing**](GdiPlusFont#linespacing) properties. All four take the style, because the metrics of a bold or italic font can differ from the regular ones.
 
 ### EmHeight
 {: .no_toc }
@@ -168,14 +168,14 @@ Dim ff As FontFamily = GenericSansSerif()
 Dim em As Long = ff.EmHeight(FontStyleRegular)
 Dim size As Single = 20!
 
-Dim f As GdiPlus.Font = Font(ff, size, FontStyleRegular, UnitPixel)
+Dim f As GdiPlusFont = GdiPlusFont(ff, size, FontStyleRegular, UnitPixel)
 Debug.Print Abs(f.Ascent - size * ff.CellAscent(FontStyleRegular) / em) < 0.01     ' True
 Debug.Print Abs(f.LineSpacing - size * ff.LineSpacing(FontStyleRegular) / em) < 0.01   ' True
 ```
 
 ## See Also
 
-- [Font](Font) class -- a font created from a family
+- [GdiPlusFont](GdiPlusFont) class -- a font created from a family
 - [FontCollection](FontCollection) class -- a set of families
 - [Enumerations/GpFontStyle](Enumerations/GpFontStyle) -- the styles
 - [FontFamily class](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-fontfamily) -- Microsoft's GDI+ reference

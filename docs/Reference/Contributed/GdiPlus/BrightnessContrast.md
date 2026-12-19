@@ -68,9 +68,9 @@ The example applies three settings of the effect to three bitmaps of the same co
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim lighter As Bitmap = Bitmap(8!, 8!)
-Dim darker As Bitmap = Bitmap(8!, 8!)
-Dim contrasty As Bitmap = Bitmap(8!, 8!)
+Dim lighter As Bitmap = Bitmap(8, 8)
+Dim darker As Bitmap = Bitmap(8, 8)
+Dim contrasty As Bitmap = Bitmap(8, 8)
 Graphics(lighter).Clear(Color(255, 200, 100, 50))
 Graphics(darker).Clear(Color(255, 200, 100, 50))
 Graphics(contrasty).Clear(Color(255, 200, 100, 50))

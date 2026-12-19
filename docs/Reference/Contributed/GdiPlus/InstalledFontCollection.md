@@ -12,7 +12,7 @@ The font families installed on the system.
 
 **InstalledFontCollection** lists the families that every program can use. It inherits [**FamilyCount**](FontCollection#familycount) and [**Families**](FontCollection#families) from [**FontCollection**](FontCollection) and adds nothing. It is read-only: fonts are installed and removed through Windows, not through this class. The class mirrors the GDI+ [InstalledFontCollection](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-installedfontcollection) class.
 
-A [**FontFamily**](FontFamily) or a [**Font**](Font) that is created without a collection looks in the installed fonts, so this class is needed only to list them.
+A [**FontFamily**](FontFamily) or a [**GdiPlusFont**](GdiPlusFont) that is created without a collection looks in the installed fonts, so this class is needed only to list them.
 
 ## Creating
 

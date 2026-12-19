@@ -64,8 +64,8 @@ The example tints the colour 200, 100, 50 with two different settings.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim a As Bitmap = Bitmap(4!, 4!)
-Dim b As Bitmap = Bitmap(4!, 4!)
+Dim a As Bitmap = Bitmap(4, 4)
+Dim b As Bitmap = Bitmap(4, 4)
 Graphics(a).Clear(Color(255, 200, 100, 50))
 Graphics(b).Clear(Color(255, 200, 100, 50))
 

@@ -23,7 +23,7 @@ The members combine with **Or**. **FontStyleBoldItalic** is the combination of *
 
 ## Used by
 
-- [**Font**](../Font) class: [**Style**](../Font#style), [constructor](../Font#creating)
+- [**GdiPlusFont**](../GdiPlusFont) class: [**Style**](../GdiPlusFont#style), [constructor](../GdiPlusFont#creating)
 - [**FontFamily**](../FontFamily) class: [**CellAscent**](../FontFamily#cellascent), [**CellDescent**](../FontFamily#celldescent), [**EmHeight**](../FontFamily#emheight), [**IsStyleAvailable**](../FontFamily#isstyleavailable), [**LineSpacing**](../FontFamily#linespacing)
 
 ## Example
@@ -45,5 +45,5 @@ Debug.Print (style And FontStyleBoldItalic) = FontStyleBoldItalic
 
 - [FontStyle](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusenums/ne-gdiplusenums-fontstyle) -- Microsoft's documentation of the GDI+ enumeration
 - [Enumerations](.) -- all the enumerations of the package
-- [Font](../Font) class
+- [GdiPlusFont](../GdiPlusFont) class
 - [FontFamily](../FontFamily) class

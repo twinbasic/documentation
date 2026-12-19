@@ -34,7 +34,7 @@ Syntax: **New VBGraphics**( *options*, *h1* [, *h2* ] )
 The module functions return a new **VBGraphics** and have the arguments of the functions of **Graphics** that have the same name without the **VB**. The `New` forms take the arguments of the first two.
 
 *image*
-: *required* The [**Image**](Image) or [**Bitmap**](Bitmap) to draw on.
+: *required* The [**GdiPlusImage**](GdiPlusImage) or [**Bitmap**](Bitmap) to draw on.
 
 *hdc*, *hdevice*
 : *required*, *optional* A device context handle, and optionally a device handle, to draw on.
@@ -52,7 +52,7 @@ A new object has **ForeColor** opaque black, **FillColor** opaque white and **Fi
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As VBGraphics = VBGraphics(bmp)
 Debug.Print g.LastResult                                         ' 0
 Debug.Print Hex$(g.ForeColor.Value)                              ' FF000000
@@ -107,7 +107,7 @@ The current position. A drawing method that is given no starting point starts at
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As VBGraphics = VBGraphics(bmp)
 g.CurrentX = 3: g.CurrentY = 4
 Debug.Print g.Current.X & "," & g.Current.Y                      ' 3,4
@@ -137,7 +137,7 @@ Draws a line, or with **B** a box with those opposite corners, or with **BF** a 
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(40!, 40!)
+Dim bmp As Bitmap = Bitmap(40, 40)
 Dim g As VBGraphics = VBGraphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 g.Line (2, 5)-(30, 5), &HFFFF0000
@@ -170,7 +170,7 @@ Draws a circle, or an ellipse, with its centre at the point. The outline is in *
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(40!, 40!)
+Dim bmp As Bitmap = Bitmap(40, 40)
 Dim g As VBGraphics = VBGraphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 g.Circle (20, 20), 8, &HFFFF0000

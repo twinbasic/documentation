@@ -9,7 +9,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/ImageCodec
 
 The image encoders and decoders that GDI+ has installed, and the identifiers (class IDs) of the file formats, frame dimensions, encoder parameters and codecs.
 
-A codec turns the pixels of a picture into the bytes of a file (an encoder) or back (a decoder). GDI+ comes with codecs for BMP, JPEG, GIF, TIFF and PNG, can read EMF, WMF and ICO files, and can use codecs that other programs install. The functions of this page list the codecs, and return the class IDs that [**Image.Save**](Image#save), [**Image.RawFormat**](Image#rawformat), [**Image.FrameCount**](Image#framecount) and [**Image.GetEncoderParameterList**](Image#getencoderparameterlist) work with. All of them are functions of the package, not members of a class, and each class ID is a **UUID**. The page follows the GDI+ [ImageCodecInfo](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/nl-gdiplusimaging-imagecodecinfo) structure and the flat functions that list the codecs.
+A codec turns the pixels of a picture into the bytes of a file (an encoder) or back (a decoder). GDI+ comes with codecs for BMP, JPEG, GIF, TIFF and PNG, can read EMF, WMF and ICO files, and can use codecs that other programs install. The functions of this page list the codecs, and return the class IDs that [**GdiPlusImage.Save**](GdiPlusImage#save), [**GdiPlusImage.RawFormat**](GdiPlusImage#rawformat), [**GdiPlusImage.FrameCount**](GdiPlusImage#framecount) and [**GdiPlusImage.GetEncoderParameterList**](GdiPlusImage#getencoderparameterlist) work with. All of them are functions of the package, not members of a class, and each class ID is a **UUID**. The page follows the GDI+ [ImageCodecInfo](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/nl-gdiplusimaging-imagecodecinfo) structure and the flat functions that list the codecs.
 
 * TOC
 {:toc}
@@ -108,7 +108,7 @@ The IDs of the file formats, which **Image.RawFormat** returns and a **GpImageCo
 
 ### Image codec IDs
 
-The class IDs of the built-in encoders, which a **GpImageCodecInfo** holds in its **Clsid**. They are the *clsidEncoder* argument of [**Image.Save**](Image#save).
+The class IDs of the built-in encoders, which a **GpImageCodecInfo** holds in its **Clsid**. They are the *clsidEncoder* argument of [**GdiPlusImage.Save**](GdiPlusImage#save).
 
 | Function | Encoder |
 |:---------|:--------|
@@ -121,7 +121,7 @@ The class IDs of the built-in encoders, which a **GpImageCodecInfo** holds in it
 
 ### Frame dimension IDs
 
-The kinds of frames of a multi-frame picture, for [**Image.FrameCount**](Image#framecount) and [**Image.SelectActiveFrame**](Image#selectactiveframe).
+The kinds of frames of a multi-frame picture, for [**GdiPlusImage.FrameCount**](GdiPlusImage#framecount) and [**GdiPlusImage.SelectActiveFrame**](GdiPlusImage#selectactiveframe).
 
 | Function | Frames are |
 |:---------|:-----------|
@@ -147,7 +147,7 @@ Debug.Print Hex$(ImageCodecPNG().Data1)
 Debug.Print Hex$(ImageFormatPNG().Data1)
 Debug.Print Hex$(FrameDimensionPage().Data1)
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Debug.Print bmp.RawFormat.Data1 = ImageFormatMemoryBMP().Data1
 Debug.Print bmp.RawFormat.Data1 = ImageFormatPNG().Data1
 ' Output:
@@ -160,7 +160,7 @@ Debug.Print bmp.RawFormat.Data1 = ImageFormatPNG().Data1
 
 ## Encoder parameters
 
-An encoder accepts parameters, such as the quality of a JPEG. Each parameter is named by one of the IDs below and is passed to [**Image.Save**](Image#save) as a [**GpEncoderParameter**](Types/GpEncoderParameter).
+An encoder accepts parameters, such as the quality of a JPEG. Each parameter is named by one of the IDs below and is passed to [**GdiPlusImage.Save**](GdiPlusImage#save) as a [**GpEncoderParameter**](Types/GpEncoderParameter).
 
 | Function | Parameter |
 |:---------|:----------|
@@ -177,7 +177,7 @@ An encoder accepts parameters, such as the quality of a JPEG. Each parameter is 
 
 <!-- test: Im_ImageTests.Save_EmptyParameterArrayWritesFile, Im_ImageTests.Save_JpegQualityChangesFileSize, Im_ImageTests.Save_ParameterArrayStartingAtOneIsRefused, Im_ImageTests.SaveAdd_MultiFrameTiffHasTwoFrames -->
 > [!WARNING] 0.9.45.0
-> **Image.Save** cannot pass encoder parameters to the encoder, so these IDs cannot be used to change how a picture is saved. The call reads the parameters from memory before the array, and either returns an error, ignores them, or stops the program. See the warning at [**Image.Save**](Image#save); [**Bitmap**](Bitmap#saving) shows a way to save a PNG without parameters.
+> **Image.Save** cannot pass encoder parameters to the encoder, so these IDs cannot be used to change how a picture is saved. The call reads the parameters from memory before the array, and either returns an error, ignores them, or stops the program. See the warning at [**GdiPlusImage.Save**](GdiPlusImage#save); [**Bitmap**](Bitmap#saving) shows a way to save a PNG without parameters.
 
 ## Example
 
@@ -212,7 +212,7 @@ Next
 
 - [GpImageCodecInfo](Types/GpImageCodecInfo) type
 - [GpEncoderParameter](Types/GpEncoderParameter) type
-- [Image](Image) class
+- [GdiPlusImage](GdiPlusImage) class
 - [IImageBytes](IImageBytes) interface
 - [GpImageCodecFlags](Enumerations/GpImageCodecFlags) enumeration
 - [GpEncoderValue](Enumerations/GpEncoderValue) enumeration

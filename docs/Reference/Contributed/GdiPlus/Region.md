@@ -44,7 +44,7 @@ Creates a region from a GDI region handle. It is the same as **Region(** *hRgn* 
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 
 Dim all As Region = Region()
@@ -104,7 +104,7 @@ The arguments of the five methods are the same. This example starts each time fr
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim other As GpRectF = GpRectF(25, 0, 50, 50)
 Dim b As GpRectF
@@ -168,7 +168,7 @@ Syntax: *region*.**IsEqualTo(** *other*, *g* **)** **As Boolean**
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim r As Region = Region()
 r.MakeEmpty
@@ -221,7 +221,7 @@ Multiplies each point of the region by the matrix.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim r As Region = Region(GpRectF(0, 0, 50, 50))
 r.Translate 5, 6
@@ -329,7 +329,7 @@ Writes a description of the region into the array. A program creates a region fr
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim r As Region = Region(GpRectF(5, 6, 10, 20))
 Dim size As Long = r.GetDataSize
@@ -369,7 +369,7 @@ Declare PtrSafe Function GetRgnBox Lib "gdi32" (ByVal h As LongPtr, ByRef r As L
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(100!, 100!)
+Dim bmp As Bitmap = Bitmap(100, 100)
 Dim g As Graphics = Graphics(bmp)
 
 Dim h As LongPtr = CreateRectRgn(10, 20, 40, 60)
@@ -391,7 +391,7 @@ This example builds a ring from two ellipses, draws it, and tests two points. It
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(40!, 40!)
+Dim bmp As Bitmap = Bitmap(40, 40)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 

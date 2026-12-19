@@ -36,11 +36,11 @@ Draw it with [**Graphics.DrawCachedBitmapI**](Graphics#drawcachedbitmapi), which
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim tile As Bitmap = Bitmap(4!, 4!)
+Dim tile As Bitmap = Bitmap(4, 4)
 Dim tg As Graphics = Graphics(tile)
 tg.Clear(Color(255, 255, 0, 0))
 
-Dim target As Bitmap = Bitmap(10!, 10!)
+Dim target As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(target)
 
 Dim cached As CachedBitmap = CachedBitmap(tile, g)
@@ -63,11 +63,11 @@ The example paints the same cached tile at three positions.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim tile As Bitmap = Bitmap(2!, 2!)
+Dim tile As Bitmap = Bitmap(2, 2)
 Dim tg As Graphics = Graphics(tile)
 tg.Clear(Color(255, 0, 128, 0))
 
-Dim target As Bitmap = Bitmap(8!, 2!)
+Dim target As Bitmap = Bitmap(8, 2)
 Dim g As Graphics = Graphics(target)
 Dim cached As CachedBitmap = CachedBitmap(tile, g)
 

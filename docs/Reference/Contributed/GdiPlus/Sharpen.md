@@ -64,7 +64,7 @@ A sharpened edge overshoots: the light side gets lighter and the dark side darke
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(10!, 4!)
+Dim bmp As Bitmap = Bitmap(10, 4)
 Dim g As Graphics = Graphics(bmp)
 Dim dark As SolidBrush = SolidBrush(Color(255, 100, 100, 100))
 Dim light As SolidBrush = SolidBrush(Color(255, 150, 150, 150))

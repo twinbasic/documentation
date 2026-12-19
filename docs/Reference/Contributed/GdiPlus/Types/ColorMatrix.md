@@ -36,9 +36,9 @@ A variable declared with `Dim` holds all zeros, which turns every colour into tr
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim src As Bitmap = Bitmap(4!, 4!)
+Dim src As Bitmap = Bitmap(4, 4)
 src.Pixel(1, 1) = Color(255, 200, 100, 40)
-Dim dst As Bitmap = Bitmap(4!, 4!)
+Dim dst As Bitmap = Bitmap(4, 4)
 Dim g As Graphics = Graphics(dst)
 Dim ia As ImageAttributes = New ImageAttributes()
 Dim cm As ColorMatrix

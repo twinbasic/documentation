@@ -29,7 +29,7 @@ Syntax: *brush* **= TextureBrushI**( *image*, *wrapMode*, *dstX*, *dstY*, *dstWi
 Each form of **TextureBrush** can also be written with **New**: *brush* **= New TextureBrush**( ... ). The two are one thing.
 
 *image*
-: *required* The [**Image**](Image) that is the tile, a [**Bitmap**](Bitmap) for example.
+: *required* The [**GdiPlusImage**](GdiPlusImage) that is the tile, a [**Bitmap**](Bitmap) for example.
 
 *wrapMode*
 : *optional* A [**GpWrapMode**](Enumerations/GpWrapMode) value for what is drawn outside a tile. The default is **WrapModeTile**.
@@ -52,14 +52,14 @@ Each form of **TextureBrush** can also be written with **New**: *brush* **= New 
 Dim user As GdiPlusUser = GdiPlusUser()
 
 ' A tile of 2 by 2 pixels: red, green / blue, white
-Dim tile As Bitmap = Bitmap(2!, 2!)
+Dim tile As Bitmap = Bitmap(2, 2)
 tile.Pixel(0, 0) = Color(255, 255, 0, 0)
 tile.Pixel(1, 0) = Color(255, 0, 255, 0)
 tile.Pixel(0, 1) = Color(255, 0, 0, 255)
 tile.Pixel(1, 1) = Color(255, 255, 255, 255)
 
 Dim brush As TextureBrush = New TextureBrush(tile)
-Dim bmp As Bitmap = Bitmap(6!, 4!)
+Dim bmp As Bitmap = Bitmap(6, 4)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 6, 4)
 
@@ -94,7 +94,7 @@ The example takes the 2-by-2 square at the lower right of a 4-by-4 image as the 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim image As Bitmap = Bitmap(4!, 4!)
+Dim image As Bitmap = Bitmap(4, 4)
 Dim x As Long, y As Long
 For y = 0 To 3
     For x = 0 To 3
@@ -103,7 +103,7 @@ For y = 0 To 3
 Next
 
 Dim brush As TextureBrush = New TextureBrush(image, WrapModeTile, GpRectF(2, 2, 2, 2))
-Dim bmp As Bitmap = Bitmap(4!, 2!)
+Dim bmp As Bitmap = Bitmap(4, 2)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 4, 2)
 
@@ -113,7 +113,7 @@ For x = 0 To 3
 Next
 Debug.Print row
 
-Dim whole As GdiPlus.Image = brush.Image
+Dim whole As GdiPlusImage = brush.Image
 Debug.Print whole.Width & " " & whole.Height
 ' Output:
 ' FF787800 FFB47800 FF787800 FFB47800 
@@ -125,7 +125,7 @@ Debug.Print whole.Width & " " & whole.Height
 
 Syntax: *image* **=** *brush*.**Image**
 
-Returns the tile as an [**Image**](Image): the part of the image that was chosen when the brush was made, which is the whole image when no rectangle was given. The property is read-only. A variable that holds it is declared **As GdiPlus.Image**, because **Image** alone names the VB control class.
+Returns the tile as an [**GdiPlusImage**](GdiPlusImage): the part of the image that was chosen when the brush was made, which is the whole image when no rectangle was given. The property is read-only. A variable that holds it is declared **As GdiPlusImage**, because **Image** alone names the VB control class.
 
 ## Wrap mode
 
@@ -147,13 +147,13 @@ Gets or sets what the brush does outside the first tile: a [**GpWrapMode**](Enum
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim tile As Bitmap = Bitmap(2!, 2!)
+Dim tile As Bitmap = Bitmap(2, 2)
 tile.Pixel(0, 0) = Color(255, 255, 0, 0)
 tile.Pixel(1, 0) = Color(255, 0, 255, 0)
 tile.Pixel(0, 1) = Color(255, 0, 0, 255)
 tile.Pixel(1, 1) = Color(255, 255, 255, 255)
 
-Dim bmp As Bitmap = Bitmap(6!, 2!)
+Dim bmp As Bitmap = Bitmap(6, 2)
 Dim g As Graphics = Graphics(bmp)
 Dim modes(1) As GpWrapMode
 modes(0) = WrapModeTileFlipX: modes(1) = WrapModeClamp
@@ -250,7 +250,7 @@ Shears the tiles: *shearX* is the amount that x grows for each unit of y, and *s
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim tile As Bitmap = Bitmap(2!, 2!)
+Dim tile As Bitmap = Bitmap(2, 2)
 tile.Pixel(0, 0) = Color(255, 255, 0, 0)
 tile.Pixel(1, 0) = Color(255, 0, 255, 0)
 tile.Pixel(0, 1) = Color(255, 0, 0, 255)
@@ -262,7 +262,7 @@ brush.TranslateTransform 1, 0
 Dim m As Matrix = New Matrix()
 Debug.Print brush.GetTransform(m) & " " & m.OffsetX
 
-Dim bmp As Bitmap = Bitmap(6!, 2!)
+Dim bmp As Bitmap = Bitmap(6, 2)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 6, 2)
 
@@ -296,7 +296,7 @@ Returns **BrushTypeTextureFill** ([**GpBrushType**](Enumerations/GpBrushType)). 
 - [IBrush](IBrush) interface
 - [ITransformable](ITransformable) interface
 - [HatchBrush](HatchBrush) class
-- [Image](Image) class
+- [GdiPlusImage](GdiPlusImage) class
 - [Bitmap](Bitmap) class
 - [ImageAttributes](ImageAttributes) class
 - [Matrix](Matrix) class

@@ -9,7 +9,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Bitmap
 
 A raster picture that a program can draw on, read pixel by pixel, convert and filter.
 
-A **Bitmap** inherits every member of [**Image**](Image): its size, resolution, pixel format, frames and properties. This page describes what it adds. A **Bitmap** is also what a [**Graphics**](Graphics) draws on when the drawing is meant to go to memory: `Graphics(bmp)` draws into `bmp`. The class mirrors the GDI+ [Bitmap](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-bitmap) class.
+A **Bitmap** inherits every member of [**GdiPlusImage**](GdiPlusImage): its size, resolution, pixel format, frames and properties. This page describes what it adds. A **Bitmap** is also what a [**Graphics**](Graphics) draws on when the drawing is meant to go to memory: `Graphics(bmp)` draws into `bmp`. The class mirrors the GDI+ [Bitmap](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-bitmap) class.
 
 * TOC
 {:toc}
@@ -60,7 +60,7 @@ Each form is also available as **New Bitmap**( ... ) with the same arguments.
 : *required* The bitmap does not allocate its pixels but uses the memory that starts at *scan0*, a **Byte** passed by reference. *stride* is the number of bytes from one row to the next and must be a multiple of 4. The memory must stay valid, and unmoved, for the life of the bitmap, and a change to it changes the bitmap.
 
 *filename*, *stream*
-: *required* A **String** naming an image file, or an **IStream** to read one from. The file is decoded into a bitmap. *useEmbeddedColorManagement* is *optional*, as for [**Image**](Image#creating).
+: *required* A **String** naming an image file, or an **IStream** to read one from. The file is decoded into a bitmap. *useEmbeddedColorManagement* is *optional*, as for [**GdiPlusImage**](GdiPlusImage#creating).
 
 *hbm*, *hpal*
 : *required* The handle of a GDI bitmap, and of a palette (0 for none). The handle stays the property of the caller.
@@ -78,12 +78,12 @@ A constructor that fails creates an unusable object whose **LastResult** tells w
 
 <!-- test: Im_BitmapTests.New_TwoIntegerArgumentsMakeABitmap, Im_BitmapTests.New_NewKeywordWithTwoIntegerArguments, Im_BitmapTests.New_SingleArgumentsMakeABitmapOfThatSize -->
 > [!WARNING] 0.9.45.0
-> Two integer arguments do not create a bitmap of that size. `Bitmap(8, 6)` binds to the form that takes a GDI bitmap handle and a palette handle, treats 8 and 6 as handles, and returns an unusable object with **LastResult** 7 (**Win32Error**), without any error being raised. Pass **Single** values: `Bitmap(8!, 6!)`, or give a format, as in `Bitmap(8, 6, PixelFormat32bppARGB)`. The same goes for **New Bitmap**.
+> Two integer arguments do not create a bitmap of that size. `Bitmap(8, 6)` binds to the form that takes a GDI bitmap handle and a palette handle, treats 8 and 6 as handles, and returns an unusable object with **LastResult** 7 (**Win32Error**), without any error being raised. Pass **Single** values: `Bitmap(8, 6)`, or give a format, as in `Bitmap(8, 6, PixelFormat32bppARGB)`. The same goes for **New Bitmap**.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(8!, 6!)
+Dim bmp As Bitmap = Bitmap(8, 6)
 Debug.Print bmp.LastResult & " " & bmp.Width & " " & bmp.Height & " " & Hex$(bmp.PixelFormat)
 
 Dim wrong As Bitmap = Bitmap(8, 6)
@@ -140,7 +140,7 @@ Returns a new **Bitmap** with the pixels of that part, converted to *format*. Th
 
 <!-- test: compile ImBitmapCloneWithoutArguments, Im_BitmapTests.Clone_WholeBitmapWithItsRectangleKeepsPixels -->
 > [!NOTE] 0.9.45.0
-> The no-argument **Clone** of [**Image**](Image#clone) is hidden: `bmp.Clone()` on a **Bitmap** does not compile. Copy the whole bitmap by giving its rectangle.
+> The no-argument **Clone** of [**GdiPlusImage**](GdiPlusImage#clone) is hidden: `bmp.Clone()` on a **Bitmap** does not compile. Copy the whole bitmap by giving its rectangle.
 
 ### CloneI
 
@@ -151,7 +151,7 @@ The same with **Long** arguments.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 3!)
+Dim bmp As Bitmap = Bitmap(4, 3)
 bmp.Pixel(1, 1) = Color(255, 60, 100, 7)
 
 Dim part As Bitmap = bmp.CloneI(1, 1, 2, 2, PixelFormat24bppRGB)
@@ -181,7 +181,7 @@ The call goes to GDI+ for every pixel. To read or write many, use [**LockBits**]
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(3!, 2!)
+Dim bmp As Bitmap = Bitmap(3, 2)
 bmp.Pixel(2, 1) = Color(&H80, 1, 2, 3)
 Debug.Print Hex$(bmp(2, 1).argb)
 Debug.Print bmp.LastResult
@@ -221,7 +221,7 @@ Unlocks what **LockBits** locked and, for a lock with **ImageLockModeWrite**, co
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 3!)
+Dim bmp As Bitmap = Bitmap(4, 3)
 bmp.Pixel(0, 0) = Color(255, 0, 0, 7)
 
 Dim bd As BitmapData
@@ -272,7 +272,7 @@ Converts the bitmap itself, in place, to the new pixel format. It needs GDI+ 1.1
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 255, 255, 255))
 bmp.Pixel(0, 0) = Color(255, 0, 0, 0)
@@ -307,7 +307,7 @@ Applies the effect to the pixels in *roi*, in place. It needs GDI+ 1.1 (Windows 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 200, 100, 50))
 
@@ -338,7 +338,7 @@ Returns the number of entries in the histogram of that format, which is 256 for 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 10, 20, 30))
 
@@ -359,7 +359,7 @@ Sets the resolution in dots per inch, as **Long** values. The pixels are not cha
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Debug.Print bmp.SetResolution(300, 150)
 Debug.Print bmp.HorizontalResolution & " " & bmp.VerticalResolution
 ' Output:
@@ -393,7 +393,7 @@ The program must release the handle with the Windows function `DestroyIcon`.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(&H80, 10, 20, 30))             ' half transparent
 
@@ -408,11 +408,11 @@ Debug.Print Hex$(flat.Pixel(1, 1).argb)
 
 ## Saving
 
-A bitmap saves with [**Image.Save**](Image#save), **SaveAdd** and **SaveAddImage**, which a **Bitmap** inherits.
+A bitmap saves with [**GdiPlusImage.Save**](GdiPlusImage#save), **SaveAdd** and **SaveAddImage**, which a **Bitmap** inherits.
 
 <!-- test: Im_ImageTests.Save_EmptyParameterArrayWritesFile, Im_ImageTests.Save_JpegQualityChangesFileSize, Im_ImageTests.Save_ParameterArrayStartingAtOneIsRefused, Im_ImageTests.SaveAdd_MultiFrameTiffHasTwoFrames -->
 > [!WARNING] 0.9.45.0
-> **Save** does not work with the encoder parameter array that it requires. In a 64-bit program the call returns **InvalidParameter** and leaves an empty file for an array of one element, and ignores the parameters of a longer one. A 32-bit program stops with an access violation. The warning at [**Image.Save**](Image#save) gives the details.
+> **Save** does not work with the encoder parameter array that it requires. In a 64-bit program the call returns **InvalidParameter** and leaves an empty file for an array of one element, and ignores the parameters of a longer one. A 32-bit program stops with an access violation. The warning at [**GdiPlusImage.Save**](GdiPlusImage#save) gives the details.
 
 <!-- test: Im_BitmapTests.Load_PngWrittenThroughTheNativeCall -->
 A picture can still be saved without parameters by passing a GDI bitmap made with [**GetHBitmap**](#gethbitmap) to GDI+ and calling its save function directly. The module below does that for a PNG. It flattens the picture over white, because the intermediate GDI bitmap has no alpha channel.
@@ -450,7 +450,7 @@ The picture can then be loaded again as a **Bitmap**, with the pixels as they we
 ```tb check_build check_run projname=gdiplus-bitmap-save
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(16!, 8!)
+Dim bmp As Bitmap = Bitmap(16, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 200, 100, 50))
 
@@ -476,7 +476,7 @@ The example draws a gradient of grays, makes a copy that is converted to 24 bits
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 1!)
+Dim bmp As Bitmap = Bitmap(4, 1)
 Dim x As Long
 For x = 0 To 3
     bmp(x, 0) = Color(255, x * 80, x * 80, x * 80)
@@ -493,7 +493,7 @@ Debug.Print Hex$(small(0, 0).argb) & " " & Hex$(small(1, 0).argb)
 ## See Also
 
 - [Bitmap](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-bitmap) -- Microsoft's documentation of the GDI+ class
-- [Image](Image) class
+- [GdiPlusImage](GdiPlusImage) class
 - [Graphics](Graphics) class
 - [CachedBitmap](CachedBitmap) class
 - [Effect](Effect) class

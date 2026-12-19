@@ -10,7 +10,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/GpImageItemData
 
 An item of extra data stored with an image: a block of bytes, its description and the way it is to be saved.
 
-[**Image.FindFirstItem**](../Image#findfirstitem), **FindNextItem** and [**GetItemData**](../Image#getitemdata) enumerate and read such items; an array of one element holds the item and the memory its **Desc** and **Data** fields point to. The type mirrors the GDI+ [ImageItemData](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ns-gdiplusimaging-imageitemdata) structure and needs GDI+ 1.1. The array that those methods return cannot be read in 0.9.45.0; see [**Image**](../Image#items-of-image-data).
+[**GdiPlusImage.FindFirstItem**](../GdiPlusImage#findfirstitem), **FindNextItem** and [**GetItemData**](../GdiPlusImage#getitemdata) enumerate and read such items; an array of one element holds the item and the memory its **Desc** and **Data** fields point to. The type mirrors the GDI+ [ImageItemData](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ns-gdiplusimaging-imageitemdata) structure and needs GDI+ 1.1. The array that those methods return cannot be read in 0.9.45.0; see [**GdiPlusImage**](../GdiPlusImage#items-of-image-data).
 
 ## Fields
 
@@ -36,5 +36,5 @@ Debug.Print item.Size & " " & item.DataSize & " " & (item.Data = 0)
 ## See Also
 
 - [ImageItemData](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ns-gdiplusimaging-imageitemdata) -- Microsoft's documentation of the GDI+ structure
-- [Image](../Image) class
+- [GdiPlusImage](../GdiPlusImage) class
 - [ItemDataPosition](../Enumerations/ItemDataPosition) enumeration

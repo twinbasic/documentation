@@ -10,9 +10,9 @@ nav_order: 99
 # GdiPlus Enumerations
 {: .no_toc }
 
-The 74 public enumerations of the package, in groups by topic. The members of an enumeration can be written with or without the name of the enumeration, as in `FillModeWinding` or `GpFillmode.FillModeWinding`.
+The public enumerations of the package, in groups by topic. The members of an enumeration can be written with or without the name of the enumeration, as in `FillModeWinding` or `GpFillmode.FillModeWinding`.
 
-Most of them are GDI+ enumerations, with the names and the values of the GDI+ header files, and a **Gp** in front of the name of the ones whose name a class of the package uses. **CColor**, **GraphicsCreationOptions**, **GraphicsFlags**, **FillStyleConstants** and **GpErrorHandlingStrategy** belong to the package.
+Most of them are GDI+ enumerations, with the names and the values of the GDI+ header files, and a **Gp** in front of the name of the ones whose name a class of the package uses. **GraphicsCreationOptions**, **FillStyleConstants** and **GpErrorHandlingStrategy** belong to the package.
 
 ## Drawing
 {: .no_toc }
@@ -45,7 +45,6 @@ Lines, shapes, fills, pens, brushes, paths, regions, transformations and the set
 - [GpWarpMode](GpWarpMode) -- perspective and bilinear warps
 - [GpWrapMode](GpWrapMode) -- tiling of brushes and images
 - [GraphicsCreationOptions](GraphicsCreationOptions) -- what a Graphics object is created from
-- [GraphicsFlags](GraphicsFlags) -- settings of VBGraphics
 - [FillStyleConstants](FillStyleConstants) -- fill style of VBGraphics
 
 ## Text
@@ -88,9 +87,8 @@ Bitmaps, pixel formats, image files and codecs, palettes and effects.
 ## Colour
 {: .no_toc }
 
-Colour values, colour channels and colour adjustment.
+Colour channels and colour adjustment. The named colours are in the module [Colors](../Colors).
 
-- [CColor](CColor) -- 140 named colours, as ARGB values
 - [ColorChannelFlags](ColorChannelFlags) -- channels of the CMYK output of ImageAttributes
 - [ColorMask](ColorMask) -- bit masks of the colour channels
 - [ColorMode](ColorMode) -- 32-bit or 64-bit colours

@@ -52,7 +52,7 @@ Syntax: *graphics* **= New Graphics**( *image* )
 Creates a **Graphics** object that draws on an image.
 
 *image*
-: *required* An [**Image**](Image) to draw on. This is a [**Bitmap**](Bitmap), or a [**Metafile**](Metafile). Drawing on a **Metafile** records the drawing calls for later playback.
+: *required* An [**GdiPlusImage**](GdiPlusImage) to draw on. This is a [**Bitmap**](Bitmap), or a [**Metafile**](Metafile). Drawing on a **Metafile** records the drawing calls for later playback.
 
 Drawing on a bitmap changes the pixels of the bitmap. The three forms are the same.
 
@@ -191,7 +191,7 @@ Sub Form_Paint()
     Dim area As GpRect = GpRect(0, 0, ScaleWidth, ScaleHeight)
     Dim gr As Graphics = BufferedGraphicsFromHDC(hDC, area)
     gr.Clear(Color(255, 255, 255))
-    gr.DrawString("Hello", GdiPlus.Font("Segoe UI", 20), GpPointF(20, 20), SolidBrush(Color(0, 0, 0)))
+    gr.DrawString("Hello", GdiPlusFont("Segoe UI", 20), GpPointF(20, 20), SolidBrush(Color(0, 0, 0)))
     Set gr = Nothing
 End Sub
 
@@ -259,7 +259,7 @@ Fills the whole drawing surface with a colour. The colour replaces what was ther
 
 <!-- test: Gr_GraphicsTests.Clear_VBColourRed_FillsRed, Gr_GraphicsTests.Clear_RGBFunction_FillsThatColour, Gr_GraphicsTests.Clear_CColorTransparent_KeepsAlpha, Gr_GraphicsTests.Clear_ColorForm_FillsExactColour -->
 > [!WARNING] 0.9.45.0
-> The *rgb* form reads its **Long** as `&H00RRGGBB`, not as a VB colour: `Clear(vbRed)` and `Clear(RGB(255, 0, 0))` fill with blue. It also forces the alpha value to 255, so a [**CColor**](Enumerations/CColor) member passed to it loses its alpha. Pass a **Color**, as in `Clear(Color(255, 0, 0))`.
+> The *rgb* form reads its **Long** as `&H00RRGGBB`, not as a VB colour: `Clear(vbRed)` and `Clear(RGB(255, 0, 0))` fill with blue. It also forces the alpha value to 255, so a [**CColor**](Colors) member passed to it loses its alpha. Pass a **Color**, as in `Clear(Color(255, 0, 0))`.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -639,7 +639,7 @@ Draws a string.
 : *required* A **String**. A null string is drawn as an empty string.
 
 *font*
-: *required* The [**Font**](Font) that is used.
+: *required* The [**GdiPlusFont**](GdiPlusFont) that is used.
 
 *layoutRect*
 : *required* A [**GpRectF**](Types/GpRectF): the rectangle that the text is laid out in. The text wraps at its width and is clipped to it, as *format* directs.
@@ -660,14 +660,14 @@ The text methods have no integer overloads.
 
 <!-- test: Gr_GraphicsTests.Font_AssignedToAVariableOfTheStdoleType_Fails, Gr_GraphicsTests.Font_AssignedToAGdiPlusFontVariable_IsUsable, Gr_GraphicsTests.DrawString_PrefixedFont_Draws, compile GrQualifiedFontCompiles, compile GrNewBareFontIsNotThePackagesClass -->
 > [!NOTE] 0.9.45.0
-> **Font** is also the name of the standard font type of the **stdole** library. A variable declared `As Font` has that type, and the package's font cannot be assigned to it: the assignment raises error -2147467262, *No such interface supported*. Declare the variable with the prefix, as in `Dim f As GdiPlus.Font = GdiPlus.Font("Segoe UI", 12)`. The function `Font(...)` itself needs no prefix.
+> **Font** is also the name of the standard font type of the **stdole** library. A variable declared `As GdiPlusFont` has that type, and the package's font cannot be assigned to it: the assignment raises error -2147467262, *No such interface supported*. Declare the variable with the prefix, as in `Dim f As GdiPlusFont = GdiPlusFont("Segoe UI", 12)`. The function `GdiPlusFont(...)` itself needs no prefix.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim bmp As Bitmap = Bitmap(120, 40, PixelFormat32bppARGB)
 Dim g As Graphics = Graphics(bmp)
 
-Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
 Dim black As SolidBrush = SolidBrush(Color(0, 0, 0))
 
 Debug.Print g.DrawString("Text", f, 10, 5, black)   ' 0
@@ -701,7 +701,7 @@ Draws characters, or glyphs of the font, at positions that the program gives. Th
 : *required* An array of **Integer**: glyph indexes of the font. **DriverStringOptionsCmapLookup** is never set.
 
 *font*
-: *required* The [**Font**](Font) that is used.
+: *required* The [**GdiPlusFont**](GdiPlusFont) that is used.
 
 *brush*
 : *required* The brush that paints the glyphs.
@@ -727,7 +727,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 Dim bmp As Bitmap = Bitmap(60, 30, PixelFormat32bppARGB)
 Dim g As Graphics = Graphics(bmp)
 
-Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
 Dim brush As Brush = SolidBrush(Color(0, 0, 0))
 Dim noMatrix As Matrix = Nothing
 
@@ -932,7 +932,7 @@ Syntax: *graphics*.**DrawImage**( *image*, *sourceRect*, *xForm*, *effect*, *att
 Draws an image, or a part of it.
 
 *image*
-: *required* The [**Image**](Image) to draw.
+: *required* The [**GdiPlusImage**](GdiPlusImage) to draw.
 
 *pt*, *x*, *y*
 : *required* The upper left corner of the drawn image, in [**GpPointF**](Types/GpPointF) or [**GpPoint**](Types/GpPoint), or as **Single** numbers. The image is drawn at its own size.
@@ -1091,7 +1091,7 @@ Measures a string: the rectangle that **DrawString** would fill with it.
 : *required* A **String**.
 
 *font*
-: *required* The [**Font**](Font).
+: *required* The [**GdiPlusFont**](GdiPlusFont).
 
 *layoutRect*
 : *required* A [**GpRectF**](Types/GpRectF): the rectangle that the text is laid out in.
@@ -1131,7 +1131,7 @@ Measures the area that each of a set of character ranges fills when the string i
 : *required* A **String**.
 
 *font*
-: *required* The [**Font**](Font).
+: *required* The [**GdiPlusFont**](GdiPlusFont).
 
 *layoutRect*
 : *required* A [**GpRectF**](Types/GpRectF): the layout rectangle.
@@ -1149,7 +1149,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 Dim bmp As Bitmap = Bitmap(200, 60, PixelFormat32bppARGB)
 Dim g As Graphics = Graphics(bmp)
 
-Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 12)
+Dim f As GdiPlusFont = GdiPlusFont("Arial", 12)
 Dim fmt As StringFormat = StringFormat()
 
 Dim box As GpRectF
@@ -1953,10 +1953,10 @@ Debug.Print bmp.Pixel(9, 8).Value = white.Value    ' True -- left of it
 - [Graphics](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusgraphics/nl-gdiplusgraphics-graphics) -- the GDI+ class that this one mirrors
 - [Pen](Pen) class -- outlines
 - [SolidBrush](SolidBrush) class -- fills
-- [Font](Font) class -- text
+- [GdiPlusFont](GdiPlusFont) class -- text
 - [StringFormat](StringFormat) class -- text layout
 - [Bitmap](Bitmap) class -- drawing on pixels
-- [Image](Image) class -- images
+- [GdiPlusImage](GdiPlusImage) class -- images
 - [Metafile](Metafile) class -- recording drawing
 - [GraphicsPath](GraphicsPath) class -- paths
 - [Region](Region) class -- regions and clipping

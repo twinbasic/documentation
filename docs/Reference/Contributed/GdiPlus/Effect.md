@@ -127,7 +127,7 @@ The example applies two effects in a row to a bitmap, each to a part of it.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(8!, 4!)
+Dim bmp As Bitmap = Bitmap(8, 4)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 200, 100, 50))
 

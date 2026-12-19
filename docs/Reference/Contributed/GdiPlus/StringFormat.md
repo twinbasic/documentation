@@ -10,7 +10,7 @@ has_toc: false
 
 Describes how a string is laid out when it is drawn or measured: alignment, wrapping, trimming, tab stops and more.
 
-A **StringFormat** is passed to the **DrawString** and **MeasureString** methods of [**Graphics**](Graphics), beside the [**Font**](Font) and the layout rectangle. A format that is omitted gives the default layout: the text is aligned to the top left, wraps at the edge of the rectangle, and is trimmed to a whole character. The settings of a format are independent of each other, and each is set by a property, or by a **Set...** method that names the value. The class mirrors the GDI+ [StringFormat](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusstringformat/nl-gdiplusstringformat-stringformat) class.
+A **StringFormat** is passed to the **DrawString** and **MeasureString** methods of [**Graphics**](Graphics), beside the [**GdiPlusFont**](GdiPlusFont) and the layout rectangle. A format that is omitted gives the default layout: the text is aligned to the top left, wraps at the edge of the rectangle, and is trimmed to a whole character. The settings of a format are independent of each other, and each is set by a property, or by a **Set...** method that names the value. The class mirrors the GDI+ [StringFormat](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusstringformat/nl-gdiplusstringformat-stringformat) class.
 
 * TOC
 {:toc}
@@ -157,9 +157,9 @@ Each read-only property returns **True** when the alignment is the value in its 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(100!, 30!)
+Dim bmp As Bitmap = Bitmap(100, 30)
 Dim g As Graphics = Graphics(bmp)
-Dim f As GdiPlus.Font = Font(GenericSansSerif(), 12!)
+Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 12!)
 Dim black As SolidBrush = SolidBrush(Color(255, 0, 0, 0))
 Dim layout As GpRectF = GpRectF(0, 0, 100, 30)
 Dim sf As StringFormat = StringFormat()
@@ -475,9 +475,9 @@ Returns a **Long** with the number of ranges that are set. It is 0 for a new for
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(100!, 50!)
+Dim bmp As Bitmap = Bitmap(100, 50)
 Dim g As Graphics = Graphics(bmp)
-Dim f As GdiPlus.Font = Font(GenericSansSerif(), 10!)
+Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 10!)
 Dim layout As GpRectF = GpRectF(0, 0, 100, 50)
 Dim sf As StringFormat = StringFormat()
 
@@ -499,7 +499,7 @@ Debug.Print sf.MeasurableCharacterRangeCount                       ' 32
 
 ## See Also
 
-- [Font](Font) class -- the font the text is drawn with
+- [GdiPlusFont](GdiPlusFont) class -- the font the text is drawn with
 - [Graphics](Graphics) class -- **DrawString**, **MeasureString** and **MeasureCharacterRanges**
 - [CharacterRange](Types/CharacterRange) type -- one range of characters
 - [Enumerations/GpStringFormatFlags](Enumerations/GpStringFormatFlags) -- the flags

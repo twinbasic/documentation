@@ -32,12 +32,12 @@ Syntax: *brush* **= New SolidBrush**( *rgb* )
 
 <!-- test: Br_BrushColourTests.SolidBrush_VBColour_PaintsThatColour, Br_BrushColourTests.SolidBrush_SystemColour_IsTranslated, Br_BrushColourTests.SolidBrush_RGBForm_IsOpaque, Br_BrushColourTests.SolidBrush_CColorTransparent_PaintsNothing -->
 > [!WARNING] 0.9.45.0
-> The *rgb* form reads its **Long** as `&H00RRGGBB`, not as a VB colour: `SolidBrush(vbRed)` and `SolidBrush(RGB(255, 0, 0))` paint blue. The *rgb* form drops the alpha value, and a **CColor** member passed to it binds to it, so `SolidBrush(CColor.Transparent)` fills opaque white. [**IBrush**](IBrush#colours) lists what else is not translated. Use the **Color** form.
+> The *rgb* form reads its **Long** as `&H00RRGGBB`, not as a VB colour: `SolidBrush(vbRed)` and `SolidBrush(RGB(255, 0, 0))` paint blue. The *rgb* form drops the alpha value, and a **CColor** member passed to it binds to it, so `SolidBrush(Colors.Transparent)` fills opaque white. [**IBrush**](IBrush#colours) lists what else is not translated. Use the **Color** form.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Dim g As Graphics = Graphics(bmp)
 
 Dim brush As SolidBrush = SolidBrush(Color(255, 255, 0, 0))   ' red
@@ -112,7 +112,7 @@ A partly transparent fill lets what is under it show through. The example fills 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 255, 255, 255))
 

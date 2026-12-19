@@ -71,9 +71,9 @@ The example pushes the colour 200, 100, 50 fully toward red, toward cyan, and to
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim red As Bitmap = Bitmap(4!, 4!)
-Dim cyan As Bitmap = Bitmap(4!, 4!)
-Dim blue As Bitmap = Bitmap(4!, 4!)
+Dim red As Bitmap = Bitmap(4, 4)
+Dim cyan As Bitmap = Bitmap(4, 4)
+Dim blue As Bitmap = Bitmap(4, 4)
 Graphics(red).Clear(Color(255, 200, 100, 50))
 Graphics(cyan).Clear(Color(255, 200, 100, 50))
 Graphics(blue).Clear(Color(255, 200, 100, 50))

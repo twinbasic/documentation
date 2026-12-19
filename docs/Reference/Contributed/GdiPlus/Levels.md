@@ -75,8 +75,8 @@ The example applies the default levels, which change nothing, and then stretched
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim same As Bitmap = Bitmap(4!, 4!)
-Dim stretched As Bitmap = Bitmap(4!, 4!)
+Dim same As Bitmap = Bitmap(4, 4)
+Dim stretched As Bitmap = Bitmap(4, 4)
 Graphics(same).Clear(Color(255, 200, 100, 50))
 Graphics(stretched).Clear(Color(255, 200, 100, 50))
 

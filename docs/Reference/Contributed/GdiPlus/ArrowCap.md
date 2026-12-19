@@ -131,7 +131,7 @@ A filled arrowhead at the end of a line. The listing shows the columns 20 to 35.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(36!, 12!)
+Dim bmp As Bitmap = Bitmap(36, 12)
 Dim g As Graphics = Graphics(bmp)
 Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
 Dim cap As ArrowCap = ArrowCap(3, 3, True)

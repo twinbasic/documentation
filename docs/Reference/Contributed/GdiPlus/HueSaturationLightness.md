@@ -71,9 +71,9 @@ The example applies each of the three settings alone to the colour 200, 100, 50.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim light As Bitmap = Bitmap(4!, 4!)
-Dim gray As Bitmap = Bitmap(4!, 4!)
-Dim turned As Bitmap = Bitmap(4!, 4!)
+Dim light As Bitmap = Bitmap(4, 4)
+Dim gray As Bitmap = Bitmap(4, 4)
+Dim turned As Bitmap = Bitmap(4, 4)
 Graphics(light).Clear(Color(255, 200, 100, 50))
 Graphics(gray).Clear(Color(255, 200, 100, 50))
 Graphics(turned).Clear(Color(255, 200, 100, 50))

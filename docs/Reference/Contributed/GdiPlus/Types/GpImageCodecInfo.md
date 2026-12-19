@@ -23,7 +23,7 @@ The codec lists of [**ImageCodec**](../ImageCodec#listing-the-codecs) are arrays
 
 | Field | Type | Meaning |
 |:------|:-----|:--------|
-| **Clsid** | **UUID** | The class ID of the codec. For an encoder it is the *clsidEncoder* argument of [**Image.Save**](../Image#save). |
+| **Clsid** | **UUID** | The class ID of the codec. For an encoder it is the *clsidEncoder* argument of [**GdiPlusImage.Save**](../GdiPlusImage#save). |
 | **FormatID** | **UUID** | The ID of the file format, such as the value of **ImageFormatPNG**( ). |
 | **Flags** | [**GpImageCodecFlags**](../Enumerations/GpImageCodecFlags) | The capabilities, as a combination of flags. |
 | **Version** | **Long** | The version of the codec. |

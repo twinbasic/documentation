@@ -55,7 +55,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 Dim fx As RedEyeCorrection = RedEyeCorrection()
 Debug.Print fx.LastResult
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Graphics(bmp).Clear(Color(255, 220, 20, 20))
 Debug.Print bmp.ApplyEffect(fx, GpRect(0, 0, 10, 10))
 ' Output:

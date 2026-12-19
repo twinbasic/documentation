@@ -16,7 +16,7 @@ An **Image** holds either raster data or a recorded sequence of drawing commands
 
 <!-- test: compile ImBareNewImageTakesNoArguments, compile ImBareImageHasTheVbMembers, compile ImQualifiedImageHasNoVbMembers, compile ImQualifiedNewCompiles, compile ImQualifiedFunctionCompiles, Im_ImageTests.BareImage_FunctionWorksUnqualified, Im_ImageTests.BareImage_VariableCannotHoldABitmap -->
 > [!NOTE] 0.9.45.0
-> A project that references the **VB** package (every default project does) also has a VB control class named **Image**. A bare `Image` as a type, as in `Dim img As Image`, means the VB class: `New Image(filename)` does not compile, because the VB class takes no arguments, and assigning a [**Bitmap**](Bitmap) to such a variable raises error -2147467262 (*No such interface supported*) at run time. Write `GdiPlus.Image` for the type, as the samples on this page do. The function **Image**( *filename* ) works without the prefix. [**Bitmap**](Bitmap) and [**Metafile**](Metafile) have no such clash.
+> A project that references the **VB** package (every default project does) also has a VB control class named **Image**. A bare `Image` as a type, as in `Dim img As GdiPlusImage`, means the VB class: `New GdiPlusImage(filename)` does not compile, because the VB class takes no arguments, and assigning a [**Bitmap**](Bitmap) to such a variable raises error -2147467262 (*No such interface supported*) at run time. Write `GdiPlusImage` for the type, as the samples on this page do. The function **GdiPlusImage**( *filename* ) works without the prefix. [**Bitmap**](Bitmap) and [**Metafile**](Metafile) have no such clash.
 
 ```tb check_build hidden
 Module ImagePageSaver
@@ -47,11 +47,11 @@ End Module
 
 ## Creating
 
-Syntax: *img* **= GdiPlus.Image**( *filename* [ , *useEmbeddedColorManagement* ] )
+Syntax: *img* **= GdiPlusImage**( *filename* [ , *useEmbeddedColorManagement* ] )
 
-Syntax: *img* **= New GdiPlus.Image**( *filename* [ , *useEmbeddedColorManagement* ] )
+Syntax: *img* **= New GdiPlusImage**( *filename* [ , *useEmbeddedColorManagement* ] )
 
-Syntax: *img* **= GdiPlus.Image**( *stream* [ , *useEmbeddedColorManagement* ] )
+Syntax: *img* **= GdiPlusImage**( *stream* [ , *useEmbeddedColorManagement* ] )
 
 Syntax: *img* **= GdiPlus.FromFile**( *filename* [ , *useEmbeddedColorManagement* ] )
 
@@ -71,7 +71,7 @@ An **Image** that holds a bitmap is not a [**Bitmap**](Bitmap): it has no pixel 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(16!, 8!)
+Dim bmp As Bitmap = Bitmap(16, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 200, 100, 50))
 
@@ -80,10 +80,10 @@ ImagePageSaver.MakeDir dir
 Dim path As String = dir & "\sample.png"
 Debug.Print ImagePageSaver.SavePng(bmp, path)
 
-Dim img As GdiPlus.Image = GdiPlus.Image(path)
+Dim img As GdiPlusImage = GdiPlusImage(path)
 Debug.Print img.LastResult & " " & img.Width & " " & img.Height & " " & img.Type
 
-Dim missing As GdiPlus.Image = GdiPlus.Image(dir & "\no-such-file.png")
+Dim missing As GdiPlusImage = GdiPlusImage(dir & "\no-such-file.png")
 Debug.Print missing.LastResult
 ' Output:
 ' 0
@@ -171,7 +171,7 @@ Returns a [**GpRectF**](Types/GpRectF) whose upper left corner is (0, 0) for a b
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(8!, 6!)
+Dim bmp As Bitmap = Bitmap(8, 6)
 Debug.Print bmp.Type & " " & bmp.Width & " " & bmp.Height
 Debug.Print bmp.Size.Width & " " & bmp.Size.Height
 Debug.Print bmp.Dimension.Width & " " & bmp.Dimension.Height
@@ -214,7 +214,7 @@ Returns the class ID of the file format the picture was loaded from, as a **UUID
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Debug.Print Hex$(bmp.PixelFormat)
 Debug.Print Hex$(bmp.Flags)
 Debug.Print bmp.RawFormat.Data1 = ImageFormatMemoryBMP().Data1
@@ -269,8 +269,8 @@ Returns a new **Image** of the requested size, or **Nothing** when the call fail
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(40!, 20!)
-Dim thumb As GdiPlus.Image = bmp.GetThumbnail(10, 5)
+Dim bmp As Bitmap = Bitmap(40, 20)
+Dim thumb As GdiPlusImage = bmp.GetThumbnail(10, 5)
 Debug.Print bmp.LastResult & " " & thumb.Width & " " & thumb.Height
 ' Output:
 ' 0 10 5
@@ -316,7 +316,7 @@ Makes the frame the one that drawing and the size properties use.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Debug.Print bmp.FrameDimensionsCount
 Debug.Print bmp.FrameCount(FrameDimensionPage())
 Debug.Print bmp.GetFrameDimensionsList()(1).Data1 = FrameDimensionPage().Data1
@@ -340,7 +340,7 @@ Rotates and flips the picture in place. A rotation is clockwise. After a rotatio
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 3!)
+Dim bmp As Bitmap = Bitmap(4, 3)
 bmp.Pixel(0, 0) = Color(255, 255, 0, 0)       ' upper left corner
 bmp.RotateFlip Rotate90FlipNone
 Debug.Print bmp.Width & " " & bmp.Height
@@ -403,7 +403,7 @@ Returns all properties as an array of [**GpPropertyItem**](Types/GpPropertyItem)
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Dim text() As Byte = StrConv("A test picture" & vbNullChar, vbFromUnicode)
 
 Dim item As GpPropertyItem
@@ -469,12 +469,12 @@ The example makes a small picture, rotates and flips it, and reads the results b
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(6!, 2!)
+Dim bmp As Bitmap = Bitmap(6, 2)
 Dim g As Graphics = Graphics(bmp)
 g.Clear(Color(255, 255, 255, 255))
 bmp.Pixel(0, 0) = Color(255, 0, 0, 255)
 
-Dim copy As GdiPlus.Image = bmp
+Dim copy As GdiPlusImage = bmp
 Debug.Print copy.Width & "x" & copy.Height & " " & copy.Type
 
 bmp.RotateFlip Rotate180FlipNone

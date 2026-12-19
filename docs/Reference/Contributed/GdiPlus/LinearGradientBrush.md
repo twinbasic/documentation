@@ -57,7 +57,7 @@ Dim black As Color = Color(255, 0, 0, 0)
 Dim white As Color = Color(255, 255, 255, 255)
 Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 4), black, white, LinearGradientModeHorizontal)
 
-Dim bmp As Bitmap = Bitmap(20!, 4!)
+Dim bmp As Bitmap = Bitmap(20, 4)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 20, 4)
 
@@ -124,7 +124,7 @@ brush.SetLinearColors Color(255, 0, 255, 0), Color(255, 255, 255, 0)
 colors = brush.LinearColors
 Debug.Print Hex$(colors(1).argb) & " " & Hex$(colors(2).argb)
 
-Dim bmp As Bitmap = Bitmap(10!, 2!)
+Dim bmp As Bitmap = Bitmap(10, 2)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 10, 2)
 Debug.Print Hex$(bmp.Pixel(0, 0).argb) & " " & Hex$(bmp.Pixel(5, 0).argb)
@@ -213,7 +213,7 @@ The same, with a triangle in place of the bell: the colour changes at a constant
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(10!, 2!)
+Dim bmp As Bitmap = Bitmap(10, 2)
 Dim g As Graphics = Graphics(bmp)
 Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 2), Color(255, 0, 0, 0), Color(255, 255, 255, 255), LinearGradientModeHorizontal)
 
@@ -268,7 +268,7 @@ Gets or sets what the brush does outside its line: a [**GpWrapMode**](Enumeratio
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 10), Color(255, 0, 0, 0), Color(255, 255, 255, 255), LinearGradientModeHorizontal)
-Dim bmp As Bitmap = Bitmap(20!, 2!)
+Dim bmp As Bitmap = Bitmap(20, 2)
 Dim g As Graphics = Graphics(bmp)
 
 Dim row As String, x As Long
@@ -370,7 +370,7 @@ brush.TranslateTransform 5, 0
 Dim m As Matrix = New Matrix()
 Debug.Print brush.GetTransform(m) & " " & m.OffsetX & " " & m.OffsetY
 
-Dim bmp As Bitmap = Bitmap(20!, 2!)
+Dim bmp As Bitmap = Bitmap(20, 2)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 20, 2)
 Debug.Print Hex$(bmp.Pixel(0, 0).R) & " " & Hex$(bmp.Pixel(5, 0).R)

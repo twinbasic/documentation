@@ -79,7 +79,7 @@ The example inverts the blue channel and leaves the others alone.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Graphics(bmp).Clear(Color(255, 200, 100, 50))
 
 Dim tables As ColorLUTParams

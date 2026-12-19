@@ -45,7 +45,7 @@ Dim red As Color = Color(255, 255, 0, 0)
 Dim blue As Color = Color(255, 0, 0, 255)
 Dim brush As HatchBrush = New HatchBrush(HatchStyleHorizontal, red, blue)
 
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 8, 8)
 
@@ -106,7 +106,7 @@ Dim styles(1) As GpHatchStyle
 styles(0) = HatchStyleCross
 styles(1) = HatchStyleVertical
 
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
 Dim i As Long, x As Long, row As String
 For i = 0 To 1

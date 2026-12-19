@@ -10,7 +10,7 @@ has_toc: false
 
 A set of fonts loaded from files or from memory for use by one program, without installing them.
 
-A **PrivateFontCollection** starts empty. [**AddFontFile**](#addfontfile) and [**AddMemoryFont**](#addmemoryfont) put fonts into it, and [**FamilyCount**](FontCollection#familycount) and [**Families**](FontCollection#families), inherited from [**FontCollection**](FontCollection), list the families that result. To draw with one of them, pass the collection as the last argument of [**FontFamily**](FontFamily) or of [**Font**](Font), with the name of the family. The class mirrors the GDI+ [PrivateFontCollection](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-privatefontcollection) class.
+A **PrivateFontCollection** starts empty. [**AddFontFile**](#addfontfile) and [**AddMemoryFont**](#addmemoryfont) put fonts into it, and [**FamilyCount**](FontCollection#familycount) and [**Families**](FontCollection#families), inherited from [**FontCollection**](FontCollection), list the families that result. To draw with one of them, pass the collection as the last argument of [**FontFamily**](FontFamily) or of [**GdiPlusFont**](GdiPlusFont), with the name of the family. The class mirrors the GDI+ [PrivateFontCollection](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-privatefontcollection) class.
 
 Microsoft warns that a program must never load arbitrary fonts from sources it does not trust: the operating system requires elevated rights to install a font, so that every installed font is trusted.
 
@@ -39,7 +39,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 Dim fonts As PrivateFontCollection = PrivateFontCollection()
 Dim status As GpStatus = fonts.AddFontFile(Environ$("TEMP") & "\MyFont.ttf")
 If status = Ok Then
-    Dim f As GdiPlus.Font = Font(fonts.Families(1).FamilyName, 14!, FontStyleRegular, UnitPoint, fonts)
+    Dim f As GdiPlusFont = GdiPlusFont(fonts.Families(1).FamilyName, 14!, FontStyleRegular, UnitPoint, fonts)
 End If
 ```
 
@@ -69,5 +69,5 @@ Debug.Print fonts.AddMemoryFont(VarPtr(data(0)), UBound(data) + 1)
 - [FontCollection](FontCollection) class -- the members this class inherits
 - [InstalledFontCollection](InstalledFontCollection) class -- the fonts installed on the system
 - [FontFamily](FontFamily) class
-- [Font](Font) class
+- [GdiPlusFont](GdiPlusFont) class
 - [PrivateFontCollection class](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-privatefontcollection) -- Microsoft's GDI+ reference

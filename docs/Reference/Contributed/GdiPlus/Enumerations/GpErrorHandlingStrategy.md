@@ -14,25 +14,23 @@ This enumeration belongs to the package; GDI+ has no counterpart. The module var
 
 | Member | Value | Description |
 |:-------|:------|:------------|
-| **IgnoreErrors**{: #IgnoreErrors } | `0` | The status is recorded and otherwise ignored. This is the default. |
-| **RaiseErrors**{: #RaiseErrors } | `1` | The status is recorded, and then a run-time error is raised with the number **GdipErrorCodeBase** plus the status. |
+| **IgnoreErrors**{: #IgnoreErrors } | `0` | The status is recorded and otherwise ignored. |
+| **RaiseErrors**{: #RaiseErrors } | `1` | The default. The status is recorded, and then a run-time error is raised with the number **GdipErrorCodeBase** plus the status. |
 | **HandleErrors**{: #HandleErrors } | `2` | The status is recorded, and then the handler in **GdipErrorHandler** is called, when one is set. |
 | **StopOnErrors**{: #StopOnErrors } | `3` | The status is recorded, and then a **Stop** statement runs, which acts as a breakpoint in the debugger. |
 
 ## Used by
 
-The module variable **GdipErrorHandlingStrategy** is declared as a **GpErrorHandlingStrategy**. The package reads it every time an object records a status.
+The module variable **GdipErrorHandlingStrategy** is declared as a **GpErrorHandlingStrategy**. The package reads it every time a call fails.
 
 ## Example
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-GdipErrorHandlingStrategy = RaiseErrors
 On Error Resume Next
 Dim bad As Bitmap = Bitmap(Environ$("TEMP") & "\no-such-file.png")
 Debug.Print Err.Number
 Debug.Print Err.Number - GdipErrorCodeBase = InvalidParameter
-GdipErrorHandlingStrategy = IgnoreErrors
 ' Output:
 ' 3302
 ' True

@@ -71,7 +71,7 @@ The example swaps the red and blue channels of a bitmap.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Graphics(bmp).Clear(Color(255, 200, 100, 50))
 
 Dim swap As ColorMatrix

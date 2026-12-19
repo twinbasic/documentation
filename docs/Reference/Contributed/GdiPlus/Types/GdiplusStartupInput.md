@@ -14,14 +14,15 @@ The settings that GDI+ is started with.
 Pass a **GdiplusStartupInput** to the [**GdiPlusUser**](../GdiPlusUser) constructor to start GDI+ with other settings than the default ones. It mirrors the `GdiplusStartupInput` structure of GDI+ and has five fields and no methods.
 
 <!-- test: Ty_StartupTests.Declared_VersionZeroIsRefused, Ty_StartupTests.Fields_VersionTwoWithStartupParametersStarts -->
-A variable declared with `Dim` has every field 0, and its version 0 is not valid: a **GdiPlusUser** created from it fails with status 17, *UnsupportedGdiplusVersion*. Set **GdiplusVersion** before use, or take the structure from one of the module functions.
+A variable declared with `Dim` has every field 0, and its version 0 is not valid: a **GdiPlusUser** created from it fails with status 17, *UnsupportedGdiplusVersion*, unless GDI+ runs already. Set **GdiplusVersion** before use, or take the structure from one of the module functions.
 
 ```tb check_build check_run
-Dim user As GdiPlusUser = GdiPlusUser()
 Dim blank As GdiplusStartupInput
 Debug.Print blank.GdiplusVersion                                 ' 0
+GdipErrorHandlingStrategy = IgnoreErrors
 Dim failed As GdiPlusUser = GdiPlusUser(blank)
 Debug.Print failed.LastResult                                    ' 17
+GdipErrorHandlingStrategy = RaiseErrors
 Dim settings As GdiplusStartupInput
 settings.GdiplusVersion = 2
 settings.StartupParameters = GdiplusStartupNoSetRound
@@ -45,7 +46,7 @@ A [**DebugEventProc**](#debugeventproc) that GDI+ calls with assertion and warni
 A flag that takes **True** or **False**. **True** stops GDI+ from creating its own background thread, and the program must then call the two functions of a [**GdiplusStartupOutput**](GdiplusStartupOutput) itself. Leave it **False** unless the program does that.
 
 <!-- test: Ty_StartupTests.SuppressBackgroundThread_InputOnlyConstructorFails, Ty_StartupTests.SuppressBackgroundThread_ConstructorWithOutputStarts -->
-> [!NOTE] 0.9.45.0
+> [!NOTE] timeless
 > The constructor that takes only an input, `GdiPlusUser(settings)`, fails with status 2, *InvalidParameter*, when this flag is **True**, because it gives GDI+ nowhere to return the two functions. Use the constructor that also takes a **GdiplusStartupOutput**.
 
 ### SuppressExternalCodecs
@@ -59,16 +60,18 @@ A [**GdiplusStartupParams**](../Enumerations/GdiplusStartupParams) value. It is 
 ## Creating
 
 Syntax: **GdiplusStartupInput**( [ *debugEventCallback* [, *suppressBackgroundThread* [, *suppressExternalCodecs* ]]] ) \
-Syntax: **GdiplusStartupInput**( *startupParameters* [, *debugEventCallback* [, *suppressBackgroundThread* [, *suppressExternalCodecs* ]]] ) \
-Syntax: **GdiplusStartupInput**( *gdiplusVersion*, *startupParameters* [, *debugEventCallback* [, *suppressBackgroundThread* [, *suppressExternalCodecs* ]]] )
+Syntax: **GdiplusStartupInputEx**( [ *startupParameters* [, *debugEventCallback* [, *suppressBackgroundThread* [, *suppressExternalCodecs* [, *gdiplusVersion* ]]]]] )
 
-<!-- test: Ty_StartupTests.Function_NoArgumentsGivesVersionOne -->
-The module function **GdiplusStartupInput** returns a structure with the fields set. The first form sets the version to 1, the second to 2, and the third to *gdiplusVersion*.
+<!-- test: Ty_StartupTests.Function_NoArgumentsGivesVersionOne, Ty_StartupTests.FunctionEx_GivesVersionTwo, Ty_StartupTests.FunctionEx_GdiplusVersionGivesThatVersion -->
+The module functions return a structure with the fields set. **GdiplusStartupInput** sets the version to 1. **GdiplusStartupInputEx** is for version 2 and higher, which have startup parameters: *startupParameters* is **GdiplusStartupDefault** when it is left out, and *gdiplusVersion* is 2.
 <!-- /test -->
 
-<!-- test: Ty_StartupTests.Function_StartupParametersFormGivesVersionTwo, Ty_StartupTests.Function_VersionFormGivesThatVersion -->
-> [!WARNING] 0.9.45.0
-> In a 32-bit program the forms cannot be told apart by an integer or an enumeration member as the first argument. `GdiplusStartupInput(GdiplusStartupNoSetRound)` returns version 1 with no startup parameters, as if the value were a callback, and `GdiplusStartupInput(3, GdiplusStartupDefault)` returns version 2 with the startup parameters 3. A 64-bit program gets the forms that the syntax lines show. Set the fields one by one, as in the sample above.
+```tb check_build check_run
+Dim settings As GdiplusStartupInput = GdiplusStartupInputEx(GdiplusStartupNoSetRound)
+Debug.Print settings.GdiplusVersion & " " & settings.StartupParameters     ' 2 1
+settings = GdiplusStartupInputEx(gdiplusVersion:=3)
+Debug.Print settings.GdiplusVersion & " " & settings.StartupParameters     ' 3 0
+```
 
 ## DebugEventProc
 

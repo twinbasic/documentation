@@ -71,8 +71,8 @@ The example raises the exposure of all channels, and the density of the red chan
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim exposed As Bitmap = Bitmap(4!, 4!)
-Dim dense As Bitmap = Bitmap(4!, 4!)
+Dim exposed As Bitmap = Bitmap(4, 4)
+Dim dense As Bitmap = Bitmap(4, 4)
 Graphics(exposed).Clear(Color(255, 200, 100, 50))
 Graphics(dense).Clear(Color(255, 200, 100, 50))
 

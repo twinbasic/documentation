@@ -1,39 +1,36 @@
 ---
-title: CColor
-parent: Enumerations
-grand_parent: GdiPlus Package
-permalink: /tB/Packages/Contributed/GdiPlus/Enumerations/CColor
+title: Colors
+parent: GdiPlus Package
+permalink: /tB/Packages/Contributed/GdiPlus/Colors
+redirect_from:
+  - /tB/Packages/Contributed/GdiPlus/Enumerations/CColor
 ---
 
-# CColor enumeration
+# Colors module
 {: .no_toc }
 
-Names 140 common colours, and one fully transparent colour, as 32-bit ARGB values.
+Names the common colours, and one fully transparent colour, as [**Color**](Types/Color) values.
 
-This enumeration belongs to the package; GDI+ has no counterpart. Each member is a **Long** in the layout of a [**Color**](../Types/Color): alpha in the highest byte, then red, green and blue. Every member is opaque (alpha 255), except **Transparent**.
+Syntax: **Colors.***name* As **Color**
 
-<!-- test: Ty_CColorTests.Members_HaveTheCssValues -->
-The names and the red, green and blue values are those of the named colours of HTML and CSS, except those of **DarkSeaGreen**.
+This module belongs to the package; GDI+ has no counterpart. Each member is a read-only property that returns a **Color**, which is what every brush, pen and drawing method takes: `SolidBrush(Colors.Orange)`. Every member is opaque (alpha 255), except **Transparent**.
+
+<!-- test: Ty_ColorsTests.Members_HaveTheCssValues, Ty_ColorsTests.DarkSeaGreen_HasTheCssValue -->
+The names and the red, green and blue values are those of the named colours of HTML and CSS.
 <!-- /test -->
 
-<!-- test: Ty_CColorTests.Members_CanBeWrittenWithoutTheEnumerationName, Ty_CColorTests.Color_KeepsAllFourBytesOfAMember -->
-A member can be written with or without the name of the enumeration: `White` or `CColor.White`. The exact way to use one is to give it to the **Color** function, as in `Color(CColor.Orange)`, which keeps all four bytes.
+<!-- test: compile ColorsMemberCompiles, compile BareColourNameIsNotRecognised -->
+A member is always written with the name of the module: `Colors.White`. A bare `White` is not recognised, so the names of the colours stay free for a program's own variables.
 <!-- /test -->
 
-<!-- test: Ty_CColorTests.DarkSeaGreen_HasTheCssValue -->
-> [!WARNING] 0.9.45.0
-> **DarkSeaGreen** is `&HFF8FBC8B`, which is `#8FBC8B`. The colour of that name in HTML and CSS is `#8FBC8F`, so the blue channel is 4 less than it should be.
+<!-- test: Ty_ColorsTests.Members_ToVB_GiveTheVBColour, Ty_ColorsTests.ColorFromVB_OfAMembersVBColour_GivesTheMember -->
+To use a member where Visual Basic wants a colour, such as the **BackColor** of a form, convert it with [**ToVB**](Types/Color#tovb).
+<!-- /test -->
 
-<!-- test: Ty_CColorTests.SolidBrush_TransparentMemberDrawsNothing, Ty_CColorTests.SolidBrush_ColorOfTransparentMemberDrawsNothing, Ty_CColorTests.SolidBrush_OpaqueMemberHasItsColour, Ty_CColorTests.Pen_TransparentMemberDrawsNothing, Ty_CColorTests.Pen_ColorOfTransparentMemberDrawsNothing, Ty_CColorTests.Clear_TransparentMemberClearsToTransparent, Ty_CColorTests.Clear_ColorOfTransparentMemberClearsToTransparent, Ty_CColorTests.Clear_OpaqueMemberHasItsColour -->
-> [!WARNING] 0.9.45.0
-> A member passed straight to a method that has an overload taking a **Long** (the *rgb* parameters of **SolidBrush**, **Pen**, **Graphics.Clear** and others) binds to that overload, which reads the value as `&H00RRGGBB` and sets the alpha to 255. The red, green and blue of an opaque member come out right, but the alpha is lost: `SolidBrush(CColor.Transparent)` is opaque white, not transparent. Write `SolidBrush(Color(CColor.Transparent))` instead.
+## Members
 
-<!-- test: Ty_CColorTests.Members_AreNotVisualBasicColours -->
-> [!NOTE] 0.9.45.0
-> A **CColor** member is not a VB colour. A VB colour constant such as **vbRed**, and the result of **RGB**, put red in the lowest byte and have no alpha. The **BGR** property of a **Color** returns its value in that layout.
-
-<!-- test: Ty_CColorTests.Members_HaveTheCssValues -->
-| Member | Value | Description |
+<!-- test: Ty_ColorsTests.Members_HaveTheCssValues -->
+| Member | Value of **argb** | Description |
 |:-------|:------|:------------|
 | **AliceBlue**{: #AliceBlue } | `&HFFF0F8FF` | Opaque, `#F0F8FF`. |
 | **AntiqueWhite**{: #AntiqueWhite } | `&HFFFAEBD7` | Opaque, `#FAEBD7`. |
@@ -178,17 +175,13 @@ A member can be written with or without the name of the enumeration: `White` or 
 | **YellowGreen**{: #YellowGreen } | `&HFF9ACD32` | Opaque, `#9ACD32`. |
 <!-- /test -->
 
-## Used by
-
-- [**Color**](../Types/Color) type: the **Color** function takes a member as its *argb* argument
-
 ## Example
 
 ```tb check_build check_run
-Dim orange As Color = Color(CColor.Orange)
+Dim orange As Color = Colors.Orange
 Debug.Print Hex$(orange.Value)
 Debug.Print orange.Alpha, orange.Red, orange.Green, orange.Blue
-Debug.Print Hex$(orange.BGR)
+Debug.Print Hex$(orange.ToVB())
 ' Output:
 ' FFFFA500
 ' 255           255           165           0
@@ -197,4 +190,5 @@ Debug.Print Hex$(orange.BGR)
 
 ## See Also
 
-- [Enumerations](.) -- all the enumerations of the package
+- [Color](Types/Color) type -- a colour, and the conversion of Visual Basic colours
+- [IBrush](IBrush#colours) interface -- the colours of the brushes

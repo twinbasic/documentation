@@ -10,7 +10,7 @@ has_toc: false
 
 The base class of the two classes that hold a set of font families: [**InstalledFontCollection**](InstalledFontCollection) and [**PrivateFontCollection**](PrivateFontCollection).
 
-A **FontCollection** is not created on its own. It gives its two derived classes the members that list the families in the collection. A variable declared **As FontCollection** can hold either of them, which is how the *fontCollection* parameter of [**FontFamily**](FontFamily) and of [**Font**](Font) accepts both. The class mirrors the GDI+ [FontCollection](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-fontcollection) class.
+A **FontCollection** is not created on its own. It gives its two derived classes the members that list the families in the collection. A variable declared **As FontCollection** can hold either of them, which is how the *fontCollection* parameter of [**FontFamily**](FontFamily) and of [**GdiPlusFont**](GdiPlusFont) accepts both. The class mirrors the GDI+ [FontCollection](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-fontcollection) class.
 
 <!-- test: Fx_FontCollectionTests.InstalledFontCollection_Create_ReturnsACollection, Fx_FontCollectionTests.InstalledFontCollection_New_ReturnsACollection, Fx_FontCollectionTests.InstalledFontCollection_FamilyCount_CountsTheInstalledFamilies, Fx_FontCollectionTests.InstalledFontCollection_Families_IsOneBasedAndHoldsAnArialFamily, Fx_FontCollectionTests.PrivateFontCollection_Create_ReturnsAnEmptyCollection, Fx_FontCollectionTests.PrivateFontCollection_New_ReturnsACollection, Fx_FontCollectionTests.PrivateFontCollection_AddFontFile_AddsTheFamilyOfTheFile, Fx_FontCollectionTests.PrivateFontCollection_AddFontFile_MissingFile_ReturnsFileNotFound, Fx_FontCollectionTests.PrivateFontCollection_FontFromTheCollection_IsAvailable -->
 > [!WARNING] 0.9.45.0, BETA 1063
@@ -54,5 +54,5 @@ Next
 - [InstalledFontCollection](InstalledFontCollection) class -- the fonts installed on the system
 - [PrivateFontCollection](PrivateFontCollection) class -- fonts loaded from files or memory for one program
 - [FontFamily](FontFamily) class -- one member of a collection
-- [Font](Font) class
+- [GdiPlusFont](GdiPlusFont) class
 - [FontCollection class](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-fontcollection) -- Microsoft's GDI+ reference

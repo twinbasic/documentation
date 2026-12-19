@@ -12,7 +12,7 @@ The base class of the classes of the package. It keeps the result of the last GD
 
 A program does not create a **GdiPlusBase**. Every other class of the package inherits from it: [**GdiPlusUser**](GdiPlusUser), [**Graphics**](Graphics), [**Pen**](Pen), [**Bitmap**](Bitmap) and the rest, so the members below are members of all of them. A variable of the type **GdiPlusBase** holds any one of them.
 
-Almost every method and constructor of the package calls GDI+, and GDI+ reports a failure as a status code. A method that returns no value returns that status as a [**GpStatus**](Enumerations/GpStatus); the other methods return their value and leave the status in **LastResult**. When a constructor fails, it creates an object that cannot be used, and its **LastResult** says why.
+Almost every method and constructor of the package calls GDI+, and GDI+ reports a failure as a status code, a [**GpStatus**](Enumerations/GpStatus). The package records it in **LastResult** and raises a run-time error, unless the program chooses [another way](#error-handling). A method that returns no value of its own returns the status, which is **Ok** when the call worked.
 
 ## Creating
 
@@ -44,8 +44,9 @@ Syntax: *object*.**GetLastResult**( ) As **GpStatus**
 Both set **LastResult** back to **Ok** and return the value it had. They are the same function.
 
 ```tb check_build check_run
+GdipErrorHandlingStrategy = IgnoreErrors   ' so that a failure is recorded and raises no error
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Debug.Print bmp.LastResult                                       ' 0
 Debug.Print bmp.Status                                           ' Ok
 Dim c As Color = bmp.Pixel(100, 100)       ' outside the bitmap
@@ -55,6 +56,7 @@ c = bmp.Pixel(1, 1)
 Debug.Print bmp.LastResult                                       ' 2 -- a good call does not clear it
 Debug.Print bmp.GetLastResult()                                  ' 2
 Debug.Print bmp.LastResult                                       ' 0
+GdipErrorHandlingStrategy = RaiseErrors
 ```
 <!-- /test -->
 
@@ -68,7 +70,7 @@ Syntax: *class*.**Free**( *pointer* As **LongPtr** )
 Static members. **Alloc** reserves a block of *size* bytes with the allocator of GDI+ and returns its address, or 0. **Free** releases a block that **Alloc** returned. They are for the buffers that GDI+ itself hands over to or takes from a program.
 
 <!-- test: compile GrBaseAllocIsNotRecognised, compile GrUserAllocCompiles, Gr_LibraryTests.Alloc_ThroughAClass_ReturnsABlock -->
-> [!NOTE] 0.9.45.0
+> [!NOTE] 1.0.0.0
 > Call them through a class that inherits from **GdiPlusBase**, as in `GdiPlusUser.Alloc(64)`. The name `GdiPlusBase.Alloc` is not recognised.
 
 ```tb check_build check_run
@@ -80,8 +82,12 @@ GdiPlusUser.Free block
 
 ## Error handling
 
-<!-- test: Gr_BaseTests.GdipErrorHandlingStrategy_Default_IgnoresErrors, Gr_BaseTests.RaiseErrors_AFailedCall_RaisesTheStatusPlusTheBase, Gr_BaseTests.RaiseErrors_ACodeBase_IsAddedToTheStatus, Gr_BaseTests.HandleErrors_AFailedCall_CallsTheHandler -->
-By default a failure is only recorded in **LastResult**. Three variables of the package, shared by all objects, choose another behaviour.
+<!-- test: Gr_BaseTests.GdipErrorHandlingStrategy_Default_RaisesErrors, Gr_BaseTests.IgnoreErrors_AFailedCall_RaisesNothing, Gr_BaseTests.RaiseErrors_AFailedCall_RaisesTheStatusPlusTheBase, Gr_BaseTests.RaiseErrors_ACodeBase_IsAddedToTheStatus, Gr_BaseTests.RaiseErrors_AGoodCallAfterARaisedError_RaisesNothing, Gr_BaseTests.HandleErrors_AFailedCall_CallsTheHandler -->
+By default a call that fails raises a run-time error. Three variables of the package, shared by all objects, choose another behaviour.
+
+A method goes by the status of its own call only. An earlier failure that is still in **LastResult** does not make a later call fail.
+
+A constructor that fails raises the error too, and the variable it was meant for stays **Nothing**. With the other strategies the constructor returns an object that cannot be used, whose **LastResult** says why.
 
 ### GdipErrorHandlingStrategy
 
@@ -91,8 +97,8 @@ What happens, after the status has been recorded, when a call fails:
 
 | Strategy | Behaviour |
 |---|---|
-| **IgnoreErrors** | Nothing more. This is the default. |
-| **RaiseErrors** | A run-time error is raised with the number **GdipErrorCodeBase** plus the status, the source `GdiPlus:` followed by the type name of the object (such as `GdiPlus:Bitmap`) and the status number as its description. |
+| **IgnoreErrors** | Nothing more. |
+| **RaiseErrors** | The default. A run-time error is raised with the number **GdipErrorCodeBase** plus the status, the source `GdiPlus:` followed by the type name of the object (such as `GdiPlus:Bitmap`) and the status number as its description. |
 | **HandleErrors** | The function in **GdipErrorHandler** is called, when it is set. |
 | **StopOnErrors** | A `Stop` statement runs, which acts as a breakpoint in the debugger. |
 
@@ -110,14 +116,12 @@ Under **HandleErrors**, the function that is called with the object that failed.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(8!, 8!)
-GdipErrorHandlingStrategy = RaiseErrors
+Dim bmp As Bitmap = Bitmap(8, 8)
 On Error Resume Next
 Dim c As Color = bmp.Pixel(100, 100)       ' outside the bitmap
 Debug.Print Err.Number                                           ' 3302
 Debug.Print Err.Source                                           ' GdiPlus:Bitmap
 Debug.Print Err.Description                                      ' 2
-GdipErrorHandlingStrategy = IgnoreErrors
 ```
 
 A handler is a function in a module, assigned with **CType** and **AddressOf**.
@@ -132,12 +136,12 @@ End Function
 
 ```tb check_build check_run projname=gdiplusbase-handler
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 GdipErrorHandlingStrategy = HandleErrors
 GdipErrorHandler = CType(Of GdipErrorHandler)(AddressOf OnGdiPlusError)
 Dim c As Color = bmp.Pixel(100, 100)       ' outside the bitmap
 Debug.Print LastFailure                                          ' Bitmap 2
-GdipErrorHandlingStrategy = IgnoreErrors
+GdipErrorHandlingStrategy = RaiseErrors
 ```
 <!-- /test -->
 
