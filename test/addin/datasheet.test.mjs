@@ -486,11 +486,16 @@ scenario("The datasheet element in a tool window", (lane) => {
     await press(c, p, { button: "right" });
     await sleep(800);
     t.diagnostic(`pressed at ${JSON.stringify(p)}`);
-    // On the lane's private desktop the window is at the screen's origin, so
-    // x and y (screenX, screenY) equal clientX and clientY here.
+    // x and y are screenX and screenY: the point from the screen's origin. The
+    // IDE opens its window where the user's own IDE last left it (the Window key),
+    // on the lane's private desktop too, so the page says where the window is.
+    const at = await c.evaluate("({ x: screenX, y: screenY })");
+    t.diagnostic(`the window is at ${JSON.stringify(at)}`);
     const x = Math.floor(p.x),
       y = Math.floor(p.y);
-    assert.deepEqual(await probeLines(c, mark), [`rightclick columnIndex 1 clientX ${x} clientY ${y} x ${x} y ${y}`]);
+    assert.deepEqual(await probeLines(c, mark), [
+      `rightclick columnIndex 1 clientX ${x} clientY ${y} x ${x + at.x} y ${y + at.y}`,
+    ]);
     const q = await cellPoint(c, 0, "header");
     const mark2 = await consoleMark(c);
     await press(c, q, { button: "right" });

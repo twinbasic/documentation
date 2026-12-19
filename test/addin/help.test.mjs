@@ -42,6 +42,7 @@ import { createStaticHandler } from "../../builder/static-files.mjs";
 import { writeHelpArchive } from "../../lib/help-archive.mjs";
 import { attach } from "../../scripts/lib/tb-cdp.mjs";
 import { timeoutMs } from "../../scripts/lib/harness-settings.mjs";
+import { ARCHIVE_COMPILE_MS } from "../../scripts/lib/tb-addin.mjs";
 import { desktopWindows, leaseSlot, sleep } from "../../scripts/lib/tb-ide.mjs";
 import { loadedAddins } from "../../scripts/lib/tb-ide-addins.mjs";
 import { consoleMark, linesSince } from "../../scripts/lib/tb-ide-console.mjs";
@@ -75,16 +76,6 @@ const FRESH_GATE = path.join(ROOT, "scripts", "check_tree_fresh.mjs");
 // "serving site.zip, <n> files, at <origin>", which the add-in prints when it
 // has the archive.
 const SERVING = /^serving site\.zip, \d+ files, at (http:\/\/localhost:\d+)$/;
-// What the offline lane's build of the add-in adds to the compile limit, in
-// milliseconds. Embedding the archive (about 60 MB) holds the compiler's start
-// for the whole of it: on BETA 1042, from the project reported open to the
-// compile settled took 8.0 to 9.7 s (TB_TIMINGS; the compile itself 6 ms, the
-// rest before compilationStarted), against 1 to 2 s for the add-in without
-// it, so test/harness.json's 10 s compile, which every other compile meets
-// with room, timed this one out now and then. The allowance is about twice the
-// archive's share and goes on top of the file's limit (or TB_COMPILE_TIMEOUT),
-// for this one build only (test/harness.md, Timeouts).
-const ARCHIVE_COMPILE_MS = 20 * 1000;
 const HOST = path.join(HERE, "helphost");
 const FILE = "/HelpHost/Sources/Cases.twin";
 const PANE = "tbDocsHelpPane";
@@ -548,6 +539,9 @@ scenario("the help add-in: F1 and the help pane", (lane) => {
     [42, 18, "/Reference/Data-Types#string", "As String: the type, not the function"],
     [43, 25, "/tB/Modules/DateTime/Date", "= Date: the property, not the type"],
     [43, 18, "/Reference/Data-Types#date", "As Date: the type, not the property"],
+    // Declared on an interface the class's default one extends. With that
+    // interface missing from the index's map, every Close of tbIDE was offered.
+    [48, 12, "/tB/Packages/tbIDE/ToolWindow#close", "w.Close, w a ToolWindow: tbIDE.IToolWindowV1's"],
   ];
   for (const [line, column, url, what] of CASES) {
     test(`F1 on ${what} (${line}:${column})`, async () => {
@@ -1070,13 +1064,31 @@ scenario("the help add-in: F1 and the help pane", (lane) => {
   async function clickOutsidePane(css) {
     await click(c, { toolWindow: PANE, css: "#helpSettings" });
     await settingsBecome(paneSettings, SETTINGS_OPEN, "the gear did not open the panel");
-    // The shade shows in the page's style before the compositor has drawn it,
-    // and a press over a cross-site frame is routed by what was drawn: once in
-    // four runs it reached the frame, and the panel stayed open.
-    await c.evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`);
     const mark = await consoleMark(c);
     const r = await elementRect(c, { toolWindow: PANE, css });
-    await clickAt(c, r.x + r.width / 2, r.y + r.height / 2);
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    // The shade shows in the page's style before the compositor has drawn it,
+    // and input over a cross-site frame is routed by what was drawn: a press made
+    // too soon reaches the frame, and the panel stays open. Two animation frames
+    // were not always enough, so the pointer moves there until the page itself
+    // gets the move, on the shade.
+    const routed = await waitFor(
+      c,
+      async (c) => {
+        await c.evaluate(`(() => {
+          window.__tbShadeMove = null;
+          window.addEventListener("pointermove", (e) => { window.__tbShadeMove = e.composedPath()[0]?.id ?? ""; },
+            { capture: true, once: true });
+        })()`);
+        await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + 1, y });
+        await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+        return (await c.evaluate("window.__tbShadeMove")) === "helpSettingsShade";
+      },
+      { interval: 50 },
+    );
+    assert.ok(routed, `the pointer over ${css} never reached the shade`);
+    await clickAt(c, x, y);
     await settingsBecome(paneSettings, SETTINGS_CLOSED, `a click on ${css} did not close the panel`);
     assert.deepEqual(await openedUrls(c, { since: mark }), [], `the click on ${css} reached it`);
   }

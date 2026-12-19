@@ -24,7 +24,7 @@
 // So a shipped add-in needs a build of each, and a test puts each build in the
 // folder of its bitness.
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import {
   attachIde,
@@ -44,6 +44,26 @@ import { laneProjectId, stageProject } from "./tb-project.mjs";
 
 // The PE machine types of the two targets.
 const MACHINES = { 0x14c: "win32", 0x8664: "win64" };
+
+// The largest .twinproj, in bytes, whose compile is followed on the wire. The
+// compiler sends the page the whole project in one websocket frame, as base64,
+// and DevTools passes each frame on to a connection that enabled its Network
+// domain, as base64 again: 16/9 of the file. Node's WebSocket closes a
+// connection that is sent a message over 128 MiB, so a project over 75 MB cost
+// the connection while the IDE went on and compiled it (BETA 1063: a project
+// of 91.5 MB, a message of 155 MiB). 64 MiB makes a message of 114 MiB.
+const WIRE_PROJECT_MAX = 64 * 2 ** 20;
+
+/**
+ * What a build of the help add-in with its help archive adds to the compile
+ * limit, in milliseconds; the caller adds it to `timeout`. The archive (90 MB
+ * with BETA 1063's documentation) holds the compiler's start, 6 to 7 s from the
+ * IDE's start to the compiler ready on a busy machine, and a project this large
+ * is not followed on the wire (WIRE_PROJECT_MAX), so waitForCompile then waits
+ * its 5 s stand-still. The sum is over test/harness.json's 10 s compile, which
+ * every other compile meets with room (test/harness.md, Timeouts).
+ */
+export const ARCHIVE_COMPILE_MS = 20 * 1000;
 
 /**
  * What a DLL's PE headers say: the target its machine type is (`arch`, null
@@ -179,6 +199,12 @@ async function buildIn(slot, { ide, src, work, arch, show, appdata, timeout, bui
     const c = await attachIde(run.port);
     if (!c) throw failure(2, "the IDE never exposed a debug port");
     try {
+      if (c.wire && statSync(project).size > WIRE_PROJECT_MAX) {
+        // Before the project is sent: the page attaches a second or more earlier.
+        // waitForCompile then goes by the page alone.
+        await c.send("Network.disable");
+        c.wire = null;
+      }
       let outcome = compileOutcome(await waitForCompile(c, { project, timeout }), { name: project });
       if (!outcome.ok) throw failure(outcome.code, outcome.message);
       if (appdata)
