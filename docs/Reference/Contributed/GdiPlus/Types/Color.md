@@ -26,7 +26,7 @@ A colour with an alpha (opacity) channel and red, green and blue channels of 8 b
 The common named colours (`Colors.Red`, `Colors.AliceBlue`, ...) are in the module [**Colors**](../Colors); each is an opaque **Color**, except **Transparent**.
 
 <!-- test: Ty_ColorTests.Declared_IsTransparentBlackNotBlack, Ty_ColorTests.Declared_DrawsNothing -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > A variable declared with `Dim c As Color` holds 0: a fully transparent black, not black. Drawing with it shows nothing. Create colours with the module function **Color**, which gives an opaque colour.
 
 ## Creating
@@ -57,7 +57,7 @@ These module functions return a new colour.
 <!-- /test -->
 
 <!-- test: Ty_ColorTests.Color_ChannelsAreMaskedWithoutError -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > The channel arguments are masked with `&HFF` and are not checked: `Color(300, -1, 0, 256)` is `&H2CFF0000`. No error is raised.
 
 ```tb check_build check_run

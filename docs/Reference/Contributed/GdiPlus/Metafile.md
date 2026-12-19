@@ -265,24 +265,9 @@ Syntax: *status* **=** *mf*.**ConvertToEmfPlus**( *refGraphics*, *stream* [ , *c
 *description*
 : *optional* A **String** stored in the metafile.
 
-<!-- test: Im_MetafileTests.ConvertToEmfPlus_WithoutFileNameOrStream, Im_MetafileTests.ConvertToEmfPlus_WithFileName -->
+<!-- test: Im_MetafileTests.ConvertToEmfPlus_WithoutFileNameOrStream, Im_MetafileTests.ConvertToEmfPlus_WithFileName, Im_MetafileTests.ConvertToEmfPlus_AFailedCall_IsInLastResult -->
 Converts an EMF metafile into an EMF+ metafile. The **Metafile** itself becomes the converted one. It needs GDI+ 1.1 (Windows 7 or later).
 <!-- /test -->
-
-<!-- test: sample gdiplus-converttoemfplus-failure -->
-> [!NOTE] 1.0.0.0
-> A failure of **ConvertToEmfPlus** is only in the status that it returns. It raises no error, whatever [**GdipErrorHandlingStrategy**](GdiPlusBase#gdiperrorhandlingstrategy) is, and **LastResult** does not change. Compare the returned status with **Ok**.
-
-```tb probe check_run id=gdiplus-converttoemfplus-failure projname=gdiplus-metafile
-Dim user As GdiPlusUser = GdiPlusUser()
-Dim mf As Metafile = MetafileFromHENHMETAFILE(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
-Dim g As Graphics = Graphics(Bitmap(10, 10))
-Debug.Print mf.ConvertToEmfPlus(g, Environ$("TEMP") & "\tbdocs-no-such-folder\x.emf") <> Ok
-Debug.Print mf.LastResult = Ok
-' Output:
-' True
-' True
-```
 
 ```tb check_build check_run projname=gdiplus-metafile
 Dim user As GdiPlusUser = GdiPlusUser()

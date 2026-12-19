@@ -2,7 +2,7 @@
 title: GdiPlus Package
 parent: Contributed Packages
 has_toc: false
-indexed_from: 1.0.0.0
+indexed_from: 1.0.2.0
 permalink: /tB/Packages/Contributed/GdiPlus/
 exclude_from_docs:
   - ModMain
@@ -97,7 +97,7 @@ exclude_from_docs:
 # GdiPlus Package
 {: .no_toc }
 
-**Author:** Sunderland Ober Consulting. **Version:** 1.0.0.0. **On GitHub:** [KubaO/GdiPlus](https://github.com/KubaO/GdiPlus), in the folder *GdiPlus*.
+**Author:** Sunderland Ober Consulting. **Version:** 1.0.2.0. **On GitHub:** [KubaO/GdiPlus](https://github.com/KubaO/GdiPlus), in the folder *GdiPlus*.
 
 The **GdiPlus** contributed package is a twinBASIC interface to Windows GDI+: classes for drawing lines, shapes, text and images on a device context, a window or a bitmap, with pens, brushes, fonts, paths, regions and transformations.
 
@@ -133,7 +133,7 @@ Every class is created in two ways that are one thing: `New Pen(...)` and the fu
 An object made from something that already exists, such as a window, a device context or a GDI handle, comes from a function with a name of its own: [**GraphicsFromHDC**](Graphics#creating), [**BitmapFromHBITMAP**](Bitmap#creating), [**GdiPlusFont**](GdiPlusFont#creating)'s **FontFromHFONT**, [**RegionFromHRGN**](Region#creating).
 
 <!-- test: Gr_LibraryTests.Image_AssignedToAVariableOfTheVbType_Fails, Gr_LibraryTests.Image_AssignedToAGdiPlusImageVariable_IsUsable, Gr_GraphicsTests.Font_AssignedToAVariableOfTheStdoleType_Fails, Gr_GraphicsTests.Font_AssignedToAGdiPlusFontVariable_IsUsable, compile GrNewBareFontIsNotThePackagesClass -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > The classes for pictures and fonts are [**GdiPlusImage**](GdiPlusImage) and [**GdiPlusFont**](GdiPlusFont). **Image** and **Font** are the control and the OLE type of those names, which every default project has, and an object of this package cannot be assigned to a variable of either type.
 
 ### Drawing on a bitmap

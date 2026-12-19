@@ -731,7 +731,7 @@ Draws characters, or glyphs of the font, at positions that the program gives. Th
 : *required* A [**Matrix**](Matrix) that transforms the glyph positions, or **Nothing**.
 
 <!-- test: compile GrDriverStringSolidBrushVariable, compile GrDriverStringZeroFlags, compile GrDriverStringBrushVariableCompiles, Gr_GraphicsTests.DrawDriverString_BrushVariableAndOptions_Draws -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > A call that passes a **SolidBrush** variable, or the number 0 as *flags*, can match both the *str* and the *glyphs* overloads, and the compiler then reports that it cannot tell the overloads apart. Declare the brush variable as **Brush**, and pass *flags* as a member or a variable of **GpDriverStringOptions**.
 
 ```tb check_build check_run

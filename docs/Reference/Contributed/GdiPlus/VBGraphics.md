@@ -252,7 +252,7 @@ Debug.Print Hex$(bmp.Pixel(8, 8).Value)                          ' FFFFFFFF -- t
 ## Differences from Visual Basic
 
 <!-- test: Gr_VBGraphicsTests.Circle_WholeTurn_DrawsTheCircle, sample vbgraphics-last-pixel -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > Two things are drawn differently:
 >
 > - **Circle** from 0 to 2 * Pi draws the whole circle. VB6 draws one pixel.

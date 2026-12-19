@@ -649,4 +649,102 @@ Module Gr_GraphicsTests
         Expect.Done
     End Sub
 
+    ' ---- the device context, and the methods that report through the error strategy
+
+    [TestCase]
+    Public Sub ReleaseHDC_WithTheHandle_ReleasesItOnce()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(4, 4))
+        Dim hdc As LongPtr = g.GetHDC()
+        g.ReleaseHDC hdc
+        Expect.AreEqual 0, CLng(g.Clear(Color(255, 0, 0))), "status of Clear after ReleaseHDC(hdc)"
+        Dim errNumber As Long
+        On Error Resume Next
+        Err.Clear
+        Set g = Nothing
+        errNumber = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 0, errNumber, "Err.Number after the Graphics whose device context was released by ReleaseHDC(hdc) is destroyed"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ReleaseHDC_NotCalled_TheGraphicsIsDestroyedWithoutAnError()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Gr_White(4, 4)
+        Dim g As Graphics = Graphics(bmp)
+        Dim hdc As LongPtr = g.GetHDC()
+        Dim errNumber As Long
+        On Error Resume Next
+        Err.Clear
+        Set g = Nothing
+        errNumber = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 0, errNumber, "Err.Number after a Graphics that still holds its device context is destroyed"
+        Set g = Graphics(bmp)
+        Expect.AreEqual 0, CLng(g.Clear(Color(255, 0, 0))), "status of Clear on a new Graphics of the same bitmap"
+        Expect.Done
+    End Sub
+
+    ' GetHDC makes the object busy, so that every other call on it fails with ObjectBusy.
+    [TestCase]
+    Public Sub FlushGetNearestColorEndContainer_AFailedCall_RaisesAnError()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(4, 4))
+        Dim state As GraphicsContainer = g.BeginContainer()
+        Dim c As Color = Color(255, 0, 0)
+        Dim hdc As LongPtr = g.GetHDC()
+        Dim raised(0 To 3) As Long
+        On Error Resume Next
+        Err.Clear
+        g.Flush FlushIntentionFlush
+        raised(0) = Err.Number
+        Err.Clear
+        g.GetNearestColor c
+        raised(1) = Err.Number
+        Err.Clear
+        c = g.GetNearestColorTo(Color(0, 255, 0))
+        raised(2) = Err.Number
+        Err.Clear
+        g.EndContainer state
+        raised(3) = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 3304, raised(0), "Err.Number after Flush on a busy Graphics (3300 + ObjectBusy)"
+        Expect.AreEqual 3304, raised(1), "Err.Number after GetNearestColor on a busy Graphics"
+        Expect.AreEqual 3304, raised(2), "Err.Number after GetNearestColorTo on a busy Graphics"
+        Expect.AreEqual 3304, raised(3), "Err.Number after EndContainer on a busy Graphics"
+        Expect.AreEqual CLng(ObjectBusy), CLng(g.LastResult), "LastResult after the failed calls"
+        g.ReleaseHDC
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub New_UnsupportedOptions_AreRefused()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = New Graphics(FromHDC Or WithICM, 0)
+        Expect.AreEqual CLng(InvalidParameter), CLng(g.LastResult), "LastResult of New Graphics(FromHDC Or WithICM, 0)"
+        Dim v As VBGraphics = New VBGraphics(Unbuffered, 0)
+        Expect.AreEqual CLng(InvalidParameter), CLng(v.LastResult), "LastResult of New VBGraphics(Unbuffered, 0)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub RegionIsInfinite_AFailedCall_HasItsOwnStatus()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim rgn As Region = Region()
+        Dim result As Boolean = rgn.IsInfinite(Nothing)
+        Expect.AreEqual CLng(InvalidParameter), CLng(rgn.LastResult), "LastResult after IsInfinite(Nothing)"
+        rgn.ClearResult
+        Expect.IsTrue rgn.IsInfinite(Graphics(Gr_White(4, 4))), "IsInfinite of a new Region"
+        Expect.AreEqual 0, CLng(rgn.LastResult), "LastResult after IsInfinite of a new Region"
+        Expect.Done
+    End Sub
+
 End Module

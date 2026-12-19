@@ -70,7 +70,7 @@ Syntax: *class*.**Free**( *pointer* As **LongPtr** )
 Static members. **Alloc** reserves a block of *size* bytes with the allocator of GDI+ and returns its address, or 0. **Free** releases a block that **Alloc** returned. They are for the buffers that GDI+ itself hands over to or takes from a program.
 
 <!-- test: compile GrBaseAllocIsNotRecognised, compile GrUserAllocCompiles, Gr_LibraryTests.Alloc_ThroughAClass_ReturnsABlock -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > Call them through a class that inherits from **GdiPlusBase**, as in `GdiPlusUser.Alloc(64)`. The name `GdiPlusBase.Alloc` is not recognised.
 
 ```tb check_build check_run

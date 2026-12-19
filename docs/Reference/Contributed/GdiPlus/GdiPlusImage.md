@@ -17,7 +17,7 @@ A **GdiPlusImage** holds either raster data or a recorded sequence of drawing co
 {:toc}
 
 <!-- test: compile ImBareNewImageTakesNoArguments, compile ImBareImageHasTheVbMembers, compile ImQualifiedImageHasNoVbMembers, compile ImQualifiedNewCompiles, compile ImQualifiedFunctionCompiles, compile GrQualifiedImageCompiles, Im_ImageTests.BareImage_VariableCannotHoldABitmap -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > **Image** is not this class. It is the control class of the **VB** package, which every default project references. Assigning a [**Bitmap**](Bitmap) to a variable declared `As Image` raises error -2147467262 (*No such interface supported*).
 
 ## Creating

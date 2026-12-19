@@ -46,7 +46,7 @@ Syntax: *format* **= GenericTypographicStringFormat**( )
 <!-- /test -->
 
 <!-- test: Fx_StringFormatTests.GenericDefaultStringFormat_ChangeIsSeenByEveryLaterCall, Fx_StringFormatTests.GenericDefaultStringFormat_CloneIsNotShared, Fx_StringFormatTests.GenericTypographicStringFormat_ChangeIsSeenByEveryLaterCall -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > Both functions return the shared generic format of GDI+, not a copy. Changing the object changes the generic format for the whole program, and a later call returns the changed format. Call [**Clone**](#clone) and change the copy instead.
 
 ```tb check_build check_run

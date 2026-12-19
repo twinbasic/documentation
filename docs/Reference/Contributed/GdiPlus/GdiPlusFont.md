@@ -15,7 +15,7 @@ Describes a font by its family, size, style and unit, for drawing and measuring 
 A **GdiPlusFont** object is what [**Graphics.DrawString**](Graphics) and [**Graphics.MeasureString**](Graphics) take to draw and measure text. It holds one [**FontFamily**](FontFamily), a size, a style such as bold or italic, and the unit of the size. A **GdiPlusFont** is read-only after it is created: to change the size or the style, create another one. The class mirrors the GDI+ [Font](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-font) class.
 
 <!-- test: Fx_FontTests.Font_VariableDeclaredAsFont_HoldsAGdiPlusFont, Gr_GraphicsTests.Font_AssignedToAVariableOfTheStdoleType_Fails, compile NewFontWithoutPrefix, compile GrNewBareFontIsNotThePackagesClass -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > The class is not named **Font**, which is the OLE type of that name in every project that references OLE Automation, as a default project does. A **GdiPlusFont** cannot be assigned to a variable declared **As Font**, and `New Font(...)` does not create one.
 
 * TOC

@@ -70,25 +70,9 @@ Syntax: *b* **=** *header*.**IsEmf**
 
 Syntax: *b* **=** *header*.**IsDisplay**
 
+<!-- test: Im_MetafileTests.MetafileHeader_IsDisplay_TestsTheFlag -->
 Tells whether an EMF+ metafile was recorded for a display device context. It is **False** for every other kind of metafile.
-
-<!-- test: sample gdiplus-metafileheader-isdisplay -->
-> [!WARNING] 1.0.0.0
-> **IsDisplay** is **True** for every EMF+ metafile, also for one that was not recorded for a display. Test the flag itself: `(header.EmfPlusFlags And 1) <> 0`.
-
-```tb probe check_run arch=win32,win64 id=gdiplus-metafileheader-isdisplay
-Dim user As GdiPlusUser = GdiPlusUser()
-Dim h As MetafileHeader
-h.Type = MetafileTypeEmfPlusOnly
-h.EmfPlusFlags = 0                  ' not recorded for a display
-Debug.Print h.IsDisplay & " " & ((h.EmfPlusFlags And 1) <> 0)
-h.Type = MetafileTypeEmf
-h.EmfPlusFlags = 1
-Debug.Print h.IsDisplay
-' Output:
-' True False
-' False
-```
+<!-- /test -->
 
 ### WmfHeader
 

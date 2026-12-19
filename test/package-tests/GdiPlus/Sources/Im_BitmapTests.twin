@@ -257,4 +257,39 @@ Module Im_BitmapTests
         Expect.Done
     End Sub
 
+    ' A bitmap 2 by 2 of 32 bits, from bottom to top. The first byte of the pixels is 0 in the first
+    ' case and not in the second: GDI+ is given the address of the pixels, never their value.
+    Private Function Im_DibPixel(ByVal firstByte As Byte) As String
+        Dim bi As GDIP_BITMAPINFO
+        bi.bmiHeader.biSize = LenB(bi.bmiHeader)
+        bi.bmiHeader.biWidth = 2
+        bi.bmiHeader.biHeight = 2
+        bi.bmiHeader.biPlanes = 1
+        bi.bmiHeader.biBitCount = 32
+        Dim px(0 To 15) As Byte
+        px(0) = firstByte: px(1) = &H33: px(2) = &H22
+        Dim bmp As Bitmap = Bitmap(bi, px(0))
+        Return bmp.LastResult & " " & bmp.Width & " " & bmp.Height & " " & Hex$(bmp.Pixel(0, 1).Value)
+    End Function
+
+    [TestCase]
+    Public Sub New_FromADib_HasItsPixels()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Expect.AreEqual "0 2 2 FF223300", Im_DibPixel(0), "LastResult, size and bottom left pixel of Bitmap(bi, px(0)), the first byte 0"
+        Expect.AreEqual "0 2 2 FF223344", Im_DibPixel(&H44), "LastResult, size and bottom left pixel of Bitmap(bi, px(0)), the first byte &H44"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub New_FromNoDirectDrawSurface_IsRefused()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim surface As GDIP_IDirectDrawSurface7
+        Dim bmp As Bitmap = Bitmap(surface)
+        Expect.IsTrue bmp.LastResult <> Ok, "Bitmap(surface) of Nothing fails"
+        Expect.Done
+    End Sub
+
 End Module

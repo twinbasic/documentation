@@ -29,7 +29,7 @@ The array is indexed by the **output** component first and the **input** compone
 | **m**(4, 4) | 1 |
 
 <!-- test: Fx_EffectTests.ColorMatrix_FirstIndexIsTheOutputComponent_ImageAttributes, Fx_EffectTests.ColorMatrix_FirstIndexIsTheOutputComponent_ColorMatrixEffect -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > The two indexes are the reverse of the C++ `ColorMatrix`, where `m[i][j]` has the input row first: the array is stored so that its memory layout is the one GDI+ expects. To add a value to red, set **m**(0, 4), not `m[4][0]`.
 
 A variable declared with `Dim` holds all zeros, which turns every colour into transparent black. Start from the identity matrix, with 1 on the diagonal.

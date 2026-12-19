@@ -193,4 +193,32 @@ Module Im_MetafileTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub ConvertToEmfPlus_AFailedCall_IsInLastResult()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
+        Dim g As Graphics = Graphics(Bitmap(10, 10))
+        Dim st As GpStatus = mf.ConvertToEmfPlus(g, Im_Dir() & "\no-such-folder\x.emf")
+        Expect.IsTrue st <> Ok, "ConvertToEmfPlus to a file in a folder that does not exist fails"
+        Expect.AreEqual CLng(st), CLng(mf.LastResult), "LastResult after it, the status that it returned"
+        Im_Clean
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub MetafileHeader_IsDisplay_TestsTheFlag()
+        Expect.Begin
+        Dim h As MetafileHeader
+        h.Type = MetafileTypeEmfPlusOnly
+        h.EmfPlusFlags = 0
+        Expect.IsFalse h.IsDisplay, "IsDisplay of an EMF+ header without the display flag"
+        h.EmfPlusFlags = 1
+        Expect.IsTrue h.IsDisplay, "IsDisplay of an EMF+ header with the display flag"
+        h.Type = MetafileTypeEmf
+        Expect.IsFalse h.IsDisplay, "IsDisplay of an EMF header"
+        Expect.Done
+    End Sub
+
 End Module

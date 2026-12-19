@@ -89,7 +89,7 @@ Syntax: *point*.**Normalized** As **GpPointF**
 Returns the vector scaled to length 1.
 
 <!-- test: bug udt-method-assign-me-codegen -->
-> [!NOTE] 1.0.0.0, BETA 1063
+> [!NOTE] 1.0.2.0, BETA 1063
 > A program that names **Normalized** does not link: the linker reports a code generation error in `Types.Normalized`. Use [**Normalize**](#normalize) on a copy of the point instead.
 
 ### Transposed

@@ -98,30 +98,26 @@ Debug.Print Hex$(shared.Pixel(0, 0).argb)
 ' FF223311
 ```
 
-<!-- test: sample gdiplus-bitmap-from-dib -->
-> [!WARNING] 1.0.0.0
-> The form `Bitmap(bi, data)` does not work. It gives GDI+ the value of the first byte of *data* in place of its address. The call fails with the status **InvalidParameter** when that byte is 0, and can end the program when it is not. Use the form with *scan0*, which reads the same pixels.
+The form with *bi* and *data* copies the pixels, so *data* is not needed afterwards. As in every device-independent bitmap of Windows, the rows go from the bottom up when the height in *bi* is positive.
 
-```tb probe check_run arch=win32,win64 id=gdiplus-bitmap-from-dib
+<!-- test: Im_BitmapTests.New_FromADib_HasItsPixels, Im_BitmapTests.New_FromNoDirectDrawSurface_IsRefused -->
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
+
 Dim bi As GDIP_BITMAPINFO
 bi.bmiHeader.biSize = LenB(bi.bmiHeader)
 bi.bmiHeader.biWidth = 2
 bi.bmiHeader.biHeight = 2
 bi.bmiHeader.biPlanes = 1
 bi.bmiHeader.biBitCount = 32
-Dim px(0 To 15) As Byte                          ' the first byte is 0
-px(1) = &H33: px(2) = &H22: px(3) = &HFF
-Dim made As GpBitmap
-Debug.Print made.CreateFromGdiDibInto(bi, VarPtr(px(0)), made)   ' with the address
-made.Dispose
-On Error Resume Next
+Dim px(0 To 15) As Byte
+px(0) = &H44: px(1) = &H33: px(2) = &H22         ' the bottom left pixel
 Dim bmp As Bitmap = Bitmap(bi, px(0))
-Debug.Print Err.Number
+Debug.Print bmp.Width & " " & bmp.Height & " " & Hex$(bmp.Pixel(0, 1).Value)
 ' Output:
-' 0
-' 3302
+' 2 2 FF223344
 ```
+<!-- /test -->
 
 ### BitmapFromHBITMAP
 
@@ -180,7 +176,7 @@ Returns a new **Bitmap** with the pixels of that part, converted to *format*. Th
 <!-- /test -->
 
 <!-- test: compile ImBitmapCloneWithoutArguments -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.2.0
 > `bmp.Clone()` without arguments does not compile on a **Bitmap**, because these forms hide the **Clone** of [**GdiPlusImage**](GdiPlusImage#clone).
 
 ### CloneI
