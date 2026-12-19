@@ -1,0 +1,13 @@
+{
+  "mode": "run",
+  "arch": "win64",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^Long variable for ByRef Long: the whole address$",
+      "^Variant for ByRef Long: only the low 32 bits$",
+      "^Variant for ByRef Double: only the low 32 bits$",
+      "^Variant for ByRef LongPtr: only the low 32 bits$"
+    ]
+  }
+}
