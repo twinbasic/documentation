@@ -12,6 +12,7 @@ Starts GDI+ for the program. Create one before any other class of the package is
 
 GDI+ must be started before a program creates a pen, a bitmap or any other GDI+ object, and a **GdiPlusUser** does it. Without one, the other classes fail with status 18, *GdiplusNotInitialized*, which is error 3318. **GdiPlusUser** inherits from [**GdiPlusBase**](GdiPlusBase), so it has the members of that class as well as the ones below.
 
+<!-- test: Gr_LibraryTests.GdiPlusUser_BitmapOfTwoWholeNumbers_IsCreated, Gr_LibraryTests.GdiPlusUser_BitmapOfSinglesOrWithFormat_IsCreated, StartupTests.Bitmap_GdiPlusUserFirst_IsCreated -->
 Create the instance with the module function **GdiPlusUser**, keep it in a variable that lives as long as the program uses GDI+, and release it when the program is done.
 
 ```tb check_build check_run
@@ -20,6 +21,7 @@ Debug.Print user.LastResult                                      ' 0
 Dim bmp As Bitmap = Bitmap(64, 64)
 Debug.Print bmp.LastResult                                       ' 0
 ```
+<!-- /test -->
 
 ## Creating
 
@@ -43,10 +45,22 @@ The module function **GdiPlusUser** and the `New` form take the same arguments.
 Only an instance that starts GDI+ uses its arguments. One made while GDI+ runs ignores them, even when they are not valid.
 <!-- /test -->
 
+<!-- test: StartupTests.FailedUser_IsNoObstacleToTheNext -->
+An instance that fails leaves GDI+ stopped. The next one starts it with its own arguments.
+<!-- /test -->
+
 ## Keeping the instance alive
 
 <!-- test: StartupTests.LastUserReleased_StopsGdiPlus, StartupTests.ObjectThatOutlivesTheUser_StillWorks, StartupTests.UserDeclaredFirst_TheObjectsAfterItAreReleasedSafely, Gr_LibraryTests.GdiPlusUser_ReleasingTheLastInstance_ObjectsKeepGdiPlusRunning -->
 GDI+ stops when the last **GdiPlusUser** and the last object of the package, such as a **Pen** or a **Bitmap**, are gone. The order in which they are released does not matter: an object that outlives the **GdiPlusUser** still works. A later **GdiPlusUser** starts GDI+ again.
+<!-- /test -->
+
+<!-- test: StartupTests.GenericFamilies_DoNotKeepGdiPlusRunning -->
+The [generic font families](FontFamily#generic-families), which the package keeps for later calls, do not keep GDI+ running, unless the program holds one too.
+<!-- /test -->
+
+<!-- test: StartupTests.ObjectsOfAModule_TheProgramEndsWithThem -->
+The variables of a module may still hold a **GdiPlusUser** and other objects of the package when the program ends.
 <!-- /test -->
 
 Hold the instance in a variable that is created before any other GDI+ object. In a form or a class, create it in the load handler or the constructor; in a program with a start-up procedure, create it there.

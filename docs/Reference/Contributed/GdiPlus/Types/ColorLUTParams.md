@@ -10,7 +10,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/ColorLUTParams
 
 The parameters of a [**ColorLUT**](../ColorLUT) effect: one lookup table for each of blue, green, red and alpha.
 
-The type mirrors the GDI+ [ColorLUTParams](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/ns-gdipluseffects-colorlutparams) structure. A **ColorLUT** takes it in its **Parameters** property.
+The type mirrors the GDI+ [ColorLUTParams](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/ns-gdipluseffects-colorlutparams) structure. A **ColorLUT** takes it in its constructor and in its **Parameters** property.
 
 ## Fields
 
@@ -31,29 +31,29 @@ Syntax: *params* **= ColorLUTParams**( *lutB*, *lutG*, *lutR*, *lutA* )
 : *required* Arrays of **Byte** with 256 elements, any lower bound. If one of the arrays has another length, the function returns a structure of zeros.
 
 <!-- test: Fx_EffectTests.ColorLUTParams_FromFourArrays_TakesTheAlphaTableFromLutA -->
-> [!WARNING] 0.9.45.0
-> The function copies the alpha table from the array *lutB*. The structure it returns maps alpha through the blue table. Fill the fields yourself instead, as the example does.
+The function copies each array into the field of the same name.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim p As ColorLUTParams
+Dim same(0 To 255) As Byte
+Dim inverted(0 To 255) As Byte
 Dim i As Long
 For i = 0 To 255
-    p.lutB.b(i) = 255 - i
-    p.lutG.b(i) = i
-    p.lutR.b(i) = i
-    p.lutA.b(i) = i
+    same(i) = i
+    inverted(i) = 255 - i
 Next
-Debug.Print p.lutB.b(0) & " " & p.lutB.b(255) & " " & p.lutG.b(100)
 
-Dim fx As ColorLUT = ColorLUT()
-fx.Parameters = p
+Dim p As ColorLUTParams = ColorLUTParams(inverted, same, same, same)
+Debug.Print p.lutB.b(0) & " " & p.lutB.b(255) & " " & p.lutA.b(100)
+
+Dim fx As ColorLUT = ColorLUT(p)
 Debug.Print fx.LastResult
 ' Output:
 ' 255 0 100
 ' 0
 ```
+<!-- /test -->
 
 ## See Also
 

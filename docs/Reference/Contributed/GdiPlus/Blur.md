@@ -33,29 +33,25 @@ Each form is also available as **New Blur**( ... ) with the same arguments.
 *expandEdge*
 : *required* A **Boolean**. **True** lets the blur spread beyond the edges of the picture. **False** keeps the size of the picture.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why. The form without arguments leaves the parameters at the defaults of GDI+.
+A constructor that fails [raises an error](GdiPlusBase#error-handling). The form without arguments leaves the parameters at the defaults of GDI+.
 
 ## Parameters
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-Syntax: *params* **=** *fx*.**Parameters**( *size* )
-
-Gets or sets the [**BlurParams**](Types/BlurParams).
-
 <!-- test: Fx_EffectTests.Blur_ParametersGetWithoutSize_ReturnsTheParameters -->
-> [!WARNING] 0.9.45.0
-> The getter returns zeros and sets **LastResult** to 2 (**InvalidParameter**) unless it is given *size*, the size of the structure: `fx.Parameters(LenB(Of BlurParams))`. See [**Effect**](Effect#parameters).
+Gets or sets the [**BlurParams**](Types/BlurParams). The value read is a copy: see [**Effect**](Effect#parameters).
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim fx As Blur = Blur(10!, True)
-Dim p As BlurParams = fx.Parameters(LenB(Of BlurParams))
+Dim p As BlurParams = fx.Parameters
 Debug.Print fx.LastResult & " " & p.radius & " " & p.expandEdge
 
 fx.Parameters = BlurParams(4!, False)
-Debug.Print fx.Parameters(LenB(Of BlurParams)).radius
+Debug.Print fx.Parameters.radius
 ' Output:
 ' 0 10 -1
 ' 4

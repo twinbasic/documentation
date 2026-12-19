@@ -33,29 +33,25 @@ Each form is also available as **New BrightnessContrast**( ... ) with the same a
 *contrast*
 : *required* A **Long** from -100 to 100. A positive value increases the difference between light and dark, and a negative one decreases it. 0 changes nothing.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why.
+A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
 ## Parameters
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-Syntax: *params* **=** *fx*.**Parameters**( *size* )
-
-Gets or sets the [**BrightnessContrastParams**](Types/BrightnessContrastParams).
-
 <!-- test: Fx_EffectTests.BrightnessContrast_ParametersGetWithoutSize_ReturnsTheParameters -->
-> [!WARNING] 0.9.45.0
-> The getter returns zeros and sets **LastResult** to 2 (**InvalidParameter**) unless it is given *size*, the size of the structure: `fx.Parameters(LenB(Of BrightnessContrastParams))`. See [**Effect**](Effect#parameters).
+Gets or sets the [**BrightnessContrastParams**](Types/BrightnessContrastParams). The value read is a copy: see [**Effect**](Effect#parameters).
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim fx As BrightnessContrast = BrightnessContrast(50, 0)
-Dim p As BrightnessContrastParams = fx.Parameters(LenB(Of BrightnessContrastParams))
+Dim p As BrightnessContrastParams = fx.Parameters
 Debug.Print fx.LastResult & " " & p.brightness & " " & p.contrast
 
 fx.Parameters = BrightnessContrastParams(-20, 30)
-Debug.Print fx.Parameters(LenB(Of BrightnessContrastParams)).contrast
+Debug.Print fx.Parameters.contrast
 ' Output:
 ' 0 50 0
 ' 30

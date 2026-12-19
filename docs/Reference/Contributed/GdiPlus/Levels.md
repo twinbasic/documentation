@@ -36,34 +36,22 @@ Each form is also available as **New Levels**( ... ) with the same arguments.
 *shadow*
 : *required* A **Long** from 0 to 100: the level, in percent of the range, that becomes black. 0 leaves the bottom of the range alone. It has to be lower than *highlight*.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why.
-
-<!-- test: Fx_EffectTests.Levels_NewWithParams_StoresTheParameters, Fx_EffectTests.Levels_NewWithValues_StoresTheParameters -->
-> [!WARNING] 0.9.45.0
-> The form with *params* stops the program with an access violation, in 32-bit and 64-bit programs. The forms without arguments and with the three values work. To use a structure, create the effect without arguments and set [**Parameters**](#parameters).
+A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
 ## Parameters
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-Syntax: *params* **=** *fx*.**Parameters**( *size* )
-
-Gets or sets the [**LevelsParams**](Types/LevelsParams).
-
-<!-- test: Fx_EffectTests.LevelsParams_HighightField_HoldsTheHighlightLevel, compile LevelsParamsHighlightField -->
-> [!NOTE] 0.9.45.0
-> The first field of **LevelsParams** is named **highight**, with the letter l missing. Write `params.highight`.
-
-<!-- test: Fx_EffectTests.Levels_ParametersGetWithoutSize_ReturnsTheParameters -->
-> [!WARNING] 0.9.45.0
-> The getter returns zeros and sets **LastResult** to 2 (**InvalidParameter**) unless it is given *size*, the size of the structure: `fx.Parameters(LenB(Of LevelsParams))`. See [**Effect**](Effect#parameters).
+<!-- test: Fx_EffectTests.Levels_ParametersGetWithoutSize_ReturnsTheParameters, Fx_EffectTests.Levels_NewWithParams_StoresTheParameters, Fx_EffectTests.Levels_NewWithValues_StoresTheParameters -->
+Gets or sets the [**LevelsParams**](Types/LevelsParams). An effect created with *params* or with the three values starts with them. The value read is a copy: see [**Effect**](Effect#parameters).
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim fx As Levels = Levels(80, 50, 20)
-Dim p As LevelsParams = fx.Parameters(LenB(Of LevelsParams))
-Debug.Print fx.LastResult & " " & p.highight & " " & p.midtone & " " & p.shadow
+Dim p As LevelsParams = fx.Parameters
+Debug.Print fx.LastResult & " " & p.highlight & " " & p.midtone & " " & p.shadow
 ' Output:
 ' 0 80 50 20
 ```

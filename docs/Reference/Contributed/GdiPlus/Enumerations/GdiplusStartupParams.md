@@ -12,7 +12,9 @@ Specifies options for the start-up of GDI+.
 
 GDI+ version 1 ignores these values. They apply when the **GdiplusVersion** of the [**GdiplusStartupInput**](../Types/GdiplusStartupInput) is 2 or higher. The default input of the **GdiPlusUser** constructor function uses **GdiplusStartupDefault**.
 
+<!-- test: Gr_LibraryTests.GdiplusStartupParams_ReservedMembers_AreSingleBits -->
 The members combine with **Or**.
+<!-- /test -->
 
 | Member | Value | Description |
 |:-------|:------|:------------|

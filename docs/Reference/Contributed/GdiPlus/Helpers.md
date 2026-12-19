@@ -10,7 +10,11 @@ has_toc: false
 
 The functions and constants of the package that belong to no class: module-level members that are called by their name alone.
 
-The constructors of the classes and types are documented on the page of each class or type, and so are the functions that only that page uses: **Color**, **FromCOLORREF**, **MakeARGB** and **HueToValue** on [Color](Types/Color), **Intersection** and **Union** on [GpRect](Types/GpRect) and [GpRectF](Types/GpRectF), **NotificationHook** and **NotificationUnhook** on [GdiplusStartupOutput](Types/GdiplusStartupOutput). This page has the rest.
+The constructors of the classes and types are documented on the page of each class or type, and so are the functions that only that page uses: **Color**, **NoColor**, **ColorFromARGB**, **ColorFromVB**, **MakeARGB** and **HueToValue** on [Color](Types/Color), **FontFromHFONT** and the like on [GdiPlusFont](GdiPlusFont#from-a-device-context-or-a-gdi-font), **Intersection** and **Union** on [GpRect](Types/GpRect) and [GpRectF](Types/GpRectF), **NotificationHook** and **NotificationUnhook** on [GdiplusStartupOutput](Types/GdiplusStartupOutput). This page has the rest.
+
+<!-- test: Gr_LibraryTests.GdipCreateStreamOnFile_MissingFile_ReturnsFileNotFound, Gr_LibraryTests.GdipCreateStreamOnFile_NoAccess_ReturnsInvalidParameter -->
+A function of this page that returns a [**GpStatus**](Enumerations/GpStatus) raises no error when it fails. The [error handling](GdiPlusBase#error-handling) of the package is for the methods of its objects, so check the status that the function returns.
+<!-- /test -->
 
 ## Status
 
@@ -44,6 +48,7 @@ The call that GDI+ provides for its own tests, with an untyped parameter that de
 
 ### TestControlForceBilinear
 
+<!-- test: Gr_LibraryTests.TestControl_ModuleFunctions_ReturnOk -->
 Syntax: **TestControlForceBilinear**( *force* As **Boolean** ) As **GpStatus**
 
 **True** makes GDI+ use bilinear interpolation for every scaled image; **False** returns to the setting of the graphics object. A switch for testing.
@@ -62,6 +67,7 @@ Debug.Print build > 0                                            ' True
 Debug.Print TestControlForceBilinear(False)                      ' 0
 Debug.Print TestControlNoICM(False)                              ' 0
 ```
+<!-- /test -->
 
 ## Pixel formats
 
@@ -95,11 +101,15 @@ Syntax: **IsExtendedPixelFormat**( *format* As **PixelFormat** ) As **Boolean**
 
 Syntax: **IsCanonicalPixelFormat**( *format* As **PixelFormat** ) As **Boolean**
 
-**True** when the format is one of the canonical formats of GDI+: 32 or 64 bits with an alpha channel.
-
 <!-- test: Gr_LibraryTests.IsCanonicalPixelFormat_PremultipliedFormats_AreCanonical -->
-> [!WARNING] 0.9.45.0
-> The result is **False** for **PixelFormat32bppPARGB** and **PixelFormat64bppPARGB**, which are canonical in GDI+, because the values of those two members of the enumeration lack the canonical flag. It is **True** for **PixelFormat32bppARGB** and **PixelFormat64bppARGB**.
+**True** when the format is one of the four canonical formats of GDI+, which have 32 or 64 bits and an alpha channel: **PixelFormat32bppARGB**, **PixelFormat32bppPARGB**, **PixelFormat64bppARGB** and **PixelFormat64bppPARGB**.
+<!-- /test -->
+
+### HistogramChannelCount
+
+Syntax: **HistogramChannelCount**( *format* As [**HistogramFormat**](Enumerations/HistogramFormat) ) As **Long**
+
+Returns the number of channels in a histogram of that format, as [**Bitmap.GetHistogram**](Bitmap#gethistogram) makes it: 4 for **HistogramFormatARGB** and **HistogramFormatPARGB**, 3 for **HistogramFormatRGB**, and 1 for the others.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -109,7 +119,9 @@ Debug.Print IsAlphaPixelFormat(PixelFormat32bppARGB)             ' True
 Debug.Print IsAlphaPixelFormat(PixelFormat24bppRGB)              ' False
 Debug.Print IsIndexedPixelFormat(PixelFormat8bppIndexed)         ' True
 Debug.Print IsExtendedPixelFormat(PixelFormat48bppRGB)           ' True
-Debug.Print IsCanonicalPixelFormat(PixelFormat32bppARGB)         ' True
+Debug.Print IsCanonicalPixelFormat(PixelFormat32bppPARGB)        ' True
+Debug.Print IsCanonicalPixelFormat(PixelFormat24bppRGB)          ' False
+Debug.Print HistogramChannelCount(HistogramFormatRGB)            ' 3
 ```
 
 ## Object types
@@ -130,13 +142,46 @@ Debug.Print ObjectTypeIsValid(ObjectTypeInvalid)                 ' False
 
 ### InitializePalette
 
-Syntax: **InitializePalette**( *palette* As **ColorPalette**, *paletteType*, *optimalColors* As **Long**, *useTransparentColor* As **Boolean** [, *bitmap* As [**Bitmap**](Bitmap) ] ) As **GpStatus**
+Syntax: **InitializePalette**( *palette* As [**ColorPalette**](Types/ColorPalette), *paletteType* As [**PaletteType**](Enumerations/PaletteType), *optimalColors* As **Long**, *useTransparentColor* As **Boolean** [, *bitmap* As [**Bitmap**](Bitmap) ] ) As **GpStatus**
 
-Fills *palette* with colours of the kind *paletteType* ([**PaletteType**](Enumerations/PaletteType)). *optimalColors* is the number of colours to find. For the optimal types, the colours are chosen by median cut from *bitmap*. The palette must have its **count** set to the number of entries it can hold; if it has too few, the call fails.
+*palette*
+: *required* The palette to fill. Set its **count** to the number of entries it can hold, at most 256, before the call. If that is too few, the call fails.
+
+*paletteType*
+: *required* The kind of palette.
+
+*optimalColors*
+: *required* The number of colours to find for **PaletteTypeOptimal**.
+
+*useTransparentColor*
+: *required* **True** adds a transparent colour to the palette.
+
+*bitmap*
+: *optional* The bitmap whose colours **PaletteTypeOptimal** picks from, by median cut.
 
 <!-- test: Im_BitmapTests.InitializePalette_FixedBW_FillsThePalette, Im_BitmapTests.InitializePalette_OptimalWithABitmap_FillsThePalette -->
-> [!WARNING] 0.9.45.0
-> The call ends the program with an access violation, in a 32-bit and in a 64-bit program, with the bitmap and without it. Set the **count** and the **entries** of the [**ColorPalette**](Types/ColorPalette) in the program instead; [**Bitmap.ConvertFormat**](Bitmap#convertformat) takes a palette filled in that way.
+Fills *palette* with colours of that kind, and sets its **count** to the number of colours it has put there. [**Bitmap.ConvertFormat**](Bitmap#convertformat) takes such a palette.
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim pal As ColorPalette
+pal.count = 2
+Debug.Print InitializePalette(pal, PaletteTypeFixedBW, 2, False)
+Debug.Print Hex$(pal.entries(0).argb) & " " & Hex$(pal.entries(1).argb)
+
+Dim bmp As Bitmap = Bitmap(4, 4)
+Graphics(bmp).Clear(Color(255, 200, 100, 50))
+pal.count = 16
+Debug.Print InitializePalette(pal, PaletteTypeOptimal, 16, False, bmp)
+Debug.Print pal.count & " " & Hex$(pal.entries(0).argb)
+' Output:
+' 0
+' FF000000 FFFFFFFF
+' 0
+' 1 FFC86432
+```
+<!-- /test -->
 
 ### EmfToWmfBits
 
@@ -150,7 +195,7 @@ Syntax: **GetMetafileHeader**( *filename* As **String**, *header* As [**Metafile
 
 Syntax: **GetMetafileHeader**( *stream*, *header* As **MetafileHeader** ) As **GpStatus**
 
-Reads the header of a metafile without making a [**Metafile**](Metafile) of it, and stores it in *header*. The first form reads a file, the second a stream, an object that implements the COM interface **IStream**, such as the one that the Windows function `SHCreateStreamOnFileEx` makes. The status is **Ok** when the header is read.
+Reads the header of a metafile without making a [**Metafile**](Metafile) of it, and stores it in *header*. The first form reads a file, the second a stream, an object that implements the COM interface **IStream**, such as the one that [**GdipCreateStreamOnFile**](#gdipcreatestreamonfile) makes. The status is **Ok** when the header is read.
 
 ### GetMetafileHeaderFromEmf
 
@@ -172,12 +217,6 @@ Module HelpersEmf
     Private Declare PtrSafe Function CreateMetaFileW Lib "gdi32" (ByVal fileName As LongPtr) As LongPtr
     Private Declare PtrSafe Function CloseMetaFile Lib "gdi32" (ByVal hdc As LongPtr) As LongPtr
     Private Declare PtrSafe Function Rectangle Lib "gdi32" (ByVal hdc As LongPtr, ByVal l As Long, ByVal t As Long, ByVal r As Long, ByVal b As Long) As Long
-    Private Declare PtrSafe Function SHCreateStreamOnFileEx Lib "shlwapi" (ByVal fileName As LongPtr, ByVal mode As Long, ByVal attributes As Long, ByVal create As Long, ByVal template As LongPtr, ByRef stream As GDIP_IStream) As Long
-
-    ' Opens a file for reading as a COM stream.
-    Public Function OpenStream(ByVal path As String) As GDIP_IStream
-        SHCreateStreamOnFileEx StrPtr(path), 0, &H80, 0, 0, OpenStream
-    End Function
 
     ' Makes an enhanced metafile with one rectangle, in memory (path = "") or in a file.
     ' The handle is the caller's to delete with DeleteEmf.
@@ -216,7 +255,8 @@ Debug.Print GetMetafileHeader(path, header)
 Debug.Print header.IsEmf & " " & header.Width & " " & header.Height
 
 Dim header2 As MetafileHeader
-Dim stream As GDIP_IStream = HelpersEmf.OpenStream(path)
+Dim stream As GDIP_IStream
+Debug.Print GdipCreateStreamOnFile(StrPtr(path), &H80000000, stream)
 Debug.Print GetMetafileHeader(stream, header2)
 Debug.Print header2.IsEmf & " " & header2.Width & " " & header2.Height
 Set stream = Nothing
@@ -237,6 +277,7 @@ Debug.Print header3.Type & " " & header3.IsWmf & " " & header3.DpiX & " " & head
 ' 0
 ' True 50 20
 ' 0
+' 0
 ' True 50 20
 ' 0
 ' 2 True 1440 2880 1440
@@ -246,44 +287,44 @@ Debug.Print header3.Type & " " & header3.IsWmf & " " & header3.DpiX & " " & head
 
 Syntax: **GdipCreateStreamOnFile**( *filename* As **LongPtr**, *access* As **Long**, *stream* ) As **GpStatus**
 
-The function of the GDI+ flat API of that name, declared by the package. It is meant to open the file whose name *filename* points to (the address of a string, as `StrPtr(name)` returns it) as a COM **IStream** and to store it in *stream*, for the stream form of [**GetMetafileHeader**](#getmetafileheader).
+*filename*
+: *required* The address of the name of the file, as `StrPtr(name)` returns it.
+
+*access*
+: *required* `&H80000000` (`GENERIC_READ`) to read an existing file, `&H40000000` (`GENERIC_WRITE`) to write one, or both values combined with **Or**.
+
+*stream*
+: *required* A variable of the type `GDIP_IStream`, the package's name for the COM interface **IStream**, that receives the stream. It is **Nothing** when the call fails.
 
 <!-- test: Gr_LibraryTests.GdipCreateStreamOnFile_ExistingFile_ReturnsAStream, Gr_LibraryTests.GdipCreateStreamOnFile_ReadStream_GivesTheMetafileHeader, Gr_LibraryTests.GdipCreateStreamOnFile_WriteAccess_CreatesTheFileAPngIsSavedTo, Gr_LibraryTests.GdipCreateStreamOnFile_MissingFile_ReturnsFileNotFound, Gr_LibraryTests.GdipCreateStreamOnFile_NoAccess_ReturnsInvalidParameter -->
-> [!WARNING] 0.9.45.0
-> The function returns 6 (**NotImplemented**) and stores no stream, whatever the value of *access*. Make the stream with the Windows function `SHCreateStreamOnFileEx` instead, as the sample above does.
+Opens a file as a COM stream, for the members that take one: the stream forms of [**GetMetafileHeader**](#getmetafileheader), [**Bitmap**](Bitmap#creating) and [**GdiPlusImage.Save**](GdiPlusImage#save). The sample above reads a metafile through one. Set the variable to **Nothing** to close the file.
 
-```tb check_build check_run
-Dim user As GdiPlusUser = GdiPlusUser()
-Dim stream As GDIP_IStream
-Dim path As String = Environ$("TEMP") & "\tbdocs-gdiplus-stream.tmp"
-Debug.Print GdipCreateStreamOnFile(StrPtr(path), &H80000000, stream)
-Debug.Print stream Is Nothing
-' Output:
-' 6
-' True
-```
+To read, the file has to exist: the status is **FileNotFound** when it does not. Any write access creates the file, or empties one that exists. The status is **InvalidParameter** when *access* has neither of the two values, and **AccessDenied** when Windows refuses the access or another program keeps the file from being opened.
+<!-- /test -->
+
+While the stream is open, other programs can read the file and cannot write to it.
 
 ## Effects
 
-The effect classes ([**Effect**](Effect)) are applied to a bitmap in place by [**Bitmap.ApplyEffect**](Bitmap#applyeffect). The functions below apply one to several bitmaps at once, name the effects to the flat GDI+ API, and read and write the parameters of a native effect.
+The effect classes ([**Effect**](Effect)) are applied to a bitmap in place by [**Bitmap.ApplyEffect**](Bitmap#applyeffect). The functions below apply one to a bitmap and return the result in another, and name the effects to the flat GDI+ API.
 
 ### ApplyEffect
 
 Syntax: *status* **= ApplyEffect**( *inputs*( ) As [**Bitmap**](Bitmap), *effect* As [**Effect**](Effect), *output* As **Bitmap** )
 
-Syntax: *status* **= ApplyEffect**( *inputs*( ) As **Bitmap**, *effect* As **Effect**, *roi* As [**GpRect**](Types/GpRect), *outputRect* As **GpRect**, *output* As **Bitmap** )
+Syntax: *status* **= ApplyEffect**( *inputs*( ) As **Bitmap**, *effect* As **Effect**, *roi* As **GDIP_RECT**, *outputRect* As **GDIP_RECT**, *output* As **Bitmap** )
 
 *inputs*
-: *required* An array of the bitmaps that the effect reads. Most effects read one.
+: *required* An array with one element, the bitmap that the effect reads. GDI+ takes no more than one.
 
 *effect*
 : *required* The effect to apply.
 
 *roi*
-: *required* The part of the input that the effect reads. The first form passes none, and the effect reads all of it.
+: *required* The part of the input that the effect reads, a `GDIP_RECT`, the package's name for the Windows `RECT`. [**GpRect.AsRECT**](Types/GpRect#asrect-asrectf) returns one. The first form passes none, and the effect reads all of the bitmap.
 
 *outputRect*
-: *required* The rectangle of the output that receives the result. The first form passes none, and the output is as large as the part that is read.
+: *required* A `GDIP_RECT` variable that receives the part of the input that was used: *roi*, less what lies outside the bitmap.
 
 *output*
 : *required* Receives a new **Bitmap** that holds the result; the inputs are not changed. It is **Nothing** when the call fails.
@@ -303,11 +344,20 @@ Debug.Print ApplyEffect(inputs, BrightnessContrast(50, 0), out)
 Debug.Print out.Width & " " & out.Height
 Debug.Print Hex$(out.Pixel(4, 4).argb)
 Debug.Print Hex$(src.Pixel(4, 4).argb)
+
+Dim roi As GDIP_RECT = GpRect(6, 6, 10, 10).AsRECT()
+Dim used As GDIP_RECT
+Debug.Print ApplyEffect(inputs, BrightnessContrast(50, 0), roi, used, out)
+Debug.Print used.Left & " " & used.Top & " " & used.Right & " " & used.Bottom
+Debug.Print out.Width & " " & out.Height
 ' Output:
 ' 0
 ' 8 8
 ' FFFA9664
 ' FFC86432
+' 0
+' 6 6 8 8
+' 2 2
 ```
 
 ### Effect IDs
@@ -332,33 +382,7 @@ Each effect class is created in GDI+ from a class ID. These functions take no ar
 
 Syntax: *params* **= ColorLutParams**( *lutB*( ) As **Byte**, *lutG*( ) As **Byte**, *lutR*( ) As **Byte**, *lutA*( ) As **Byte** )
 
-The constructor of [**ColorLUTParams**](Types/ColorLUTParams), written with a different letter case. It is described, with its defect, on the page of that type.
-
-### SetParameters, GetParameters
-
-Syntax: *status* **= SetParameters**( *effect*, *params* )
-
-Syntax: *status* **= GetParameters**( *effect*, *params* )
-
-Set and read the parameters of the GDI+ effect object that *effect* names, for a program that calls the flat GDI+ API. *effect* is the native handle of the effect, which [**GetNative**](#getnative) returns for an **Effect** object; *params* is one of the parameter structures, such as [**BlurParams**](Types/BlurParams), and its size is passed to GDI+. **GetParameters** fills *params*. The classes use them for their **Parameters** properties, which are the usual way to the same data.
-
-```tb check_build check_run
-Dim user As GdiPlusUser = GdiPlusUser()
-
-Dim fx As Effect = Blur(2!, False)
-Debug.Print Hex$(BlurEffectGuid().Data1)
-Dim params As BlurParams = BlurParams(7!, True)
-Debug.Print SetParameters(GetNative(fx), params)
-
-Dim back As BlurParams
-Debug.Print GetParameters(GetNative(fx), back)
-Debug.Print back.radius & " " & (back.expandEdge <> 0)
-' Output:
-' 633C80A4
-' 0
-' 0
-' 7 True
-```
+The constructor of [**ColorLUTParams**](Types/ColorLUTParams), written with a different letter case. It is described on the page of that type.
 
 ## Brushes
 
@@ -393,27 +417,11 @@ Debug.Print Hex$(bmp.Pixel(1, 1).argb)
 ' FF336699
 ```
 
-## Native handles
-
-### GetNative
-
-Syntax: **GetNative**( *object* ) As *handle*
-
-Returns the native handle of a GDI+ object for the program that calls the flat GDI+ functions itself. There is one overload for each class that wraps a GDI+ object: **Graphics**, **Pen**, **Bitmap**, **Image**, **Metafile**, **Region**, **Matrix**, **GraphicsPath**, **Font**, **FontFamily**, **FontCollection** and its two derived classes, **StringFormat**, **ImageAttributes**, **CachedBitmap**, **PathIterator**, **Effect**, **CustomLineCap**, **ArrowCap**, and each brush class. It returns a small structure of the package whose **Native** field holds the handle as a **LongPtr**; for a **Nothing** argument the field is 0. The handle belongs to the object and is released with it: do not delete it.
-
-```tb check_build check_run
-Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(8, 8)
-Debug.Print GetNative(bmp).Native <> 0                           ' True
-```
-
 ## Property tag IDs
 
-An image file can hold properties: the camera model of a photograph, the time it was taken, the delay of a GIF frame. Each has a numeric ID, and the constants below name the common ones. An ID is the *propId* argument of [**GdiPlusImage.PropertyItem**](GdiPlusImage#propertyitem) and the **Id** field of a [**GpPropertyItem**](Types/GpPropertyItem). The tables give each constant by its full name and its value. The names are those of the GDI+ C++ header, spelling included (`PropertyTagTransferFuncition`). The type of a property's value is the one that the TIFF, EXIF or GPS standard gives the tag; the constants do not say what it is. The thumbnail tags (`PropertyTagThumbnail...`) describe the small picture that a file may hold beside the main one.
-
 <!-- test: Gr_LibraryTests.PropertyTag_ConstantsAbove8000_AreNotNegativeInLong, Gr_LibraryTests.RemovePropertyItem_HighPropertyTag_RemovesTheItem, Gr_LibraryTests.RemovePropertyItem_HighPropertyTagConvertedToLong_RemovesTheItem -->
-> [!WARNING] 0.9.45.0
-> Each constant is an **Integer**, so the 61 tags from `&H8000` up, such as `PropertyTagCopyright` (`&H8298`), are negative numbers. Passed where a **Long** is expected, as the *propId* of **PropertyItem** and **RemovePropertyItem** are, a negative **Integer** becomes `&HFFFF8298`, the ID of another property, and the call finds nothing. Convert the tag first with `tag And &HFFFF&`, which gives `&H8298`, as the example below does. The same holds for comparing a tag with the **Id** of a **GpPropertyItem**.
+An image file can hold properties: the camera model of a photograph, the time it was taken, the delay of a GIF frame. Each has a numeric ID, and the constants below name the common ones. An ID is the *propId* argument of [**GdiPlusImage.PropertyItem**](GdiPlusImage#propertyitem) and the **Id** field of a [**GpPropertyItem**](Types/GpPropertyItem). The tables give each constant by its full name and its value. The names are those of the GDI+ C++ header, spelling included (`PropertyTagTransferFuncition`). The type of a property's value is the one that the TIFF, EXIF or GPS standard gives the tag; the constants do not say what it is. The thumbnail tags (`PropertyTagThumbnail...`) describe the small picture that a file may hold beside the main one.
+<!-- /test -->
 
 ### Exif properties
 
@@ -680,20 +688,17 @@ An image file can hold properties: the camera model of a photograph, the time it
 | **PropertyTagPixelPerUnitY** | `&H5112` |
 | **PropertyTagPaletteHistogram** | `&H5113` |
 
-
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Debug.Print Hex$(PropertyTagImageWidth) & " " & Hex$(PropertyTagImageHeight)
 Debug.Print Hex$(PropertyTagFrameDelay)
 Debug.Print PropertyTagImageWidth = &H100
-Debug.Print PropertyTagCopyright & " " & Hex$(CLng(PropertyTagCopyright))
-Debug.Print Hex$(PropertyTagCopyright And &HFFFF&)
+Debug.Print Hex$(PropertyTagCopyright) & " " & (PropertyTagCopyright > 0)
 ' Output:
 ' 100 101
 ' 5100
 ' True
-' -32104 FFFF8298
-' 8298
+' 8298 True
 ```
 
 ## Constants
@@ -723,7 +728,9 @@ Delegate types for the callbacks that some methods take. The methods that accept
 
 ### EnumerateMetafileProc
 
-**Function**( *recordType* As **GpEmfPlusRecordType**, *flags* As **Long**, *dataSize* As **Long**, *data* As **LongPtr**, *callbackData* As **LongPtr** ). Called once for each record by the methods of **Graphics** that enumerate a metafile; a result of **False** ends the enumeration. See [**Metafile**](Metafile).
+<!-- test: Im_MetafileTests.EnumerateMetaFile_CallsTheCallbackUntilItReturnsFalse -->
+**Function**( *recordType* As [**GpEmfPlusRecordType**](Enumerations/GpEmfPlusRecordType), *flags* As **Long**, *dataSize* As **Long**, *data* As **LongPtr**, *callbackData* As **LongPtr** ) As **GDIP_BOOL**. Called once for each record by the methods of **Graphics** that enumerate a metafile; a result of 0 ends the enumeration, and the method then fails with the status **Aborted**. See [**Metafile**](Metafile).
+<!-- /test -->
 
 ## See Also
 

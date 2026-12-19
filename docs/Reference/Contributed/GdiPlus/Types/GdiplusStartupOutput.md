@@ -31,11 +31,13 @@ A [**NotificationUnhookProc**](#notificationunhookproc). **0** until GDI+ has be
 
 ### NotificationHookProc
 
+<!-- test: Ty_StartupTests.NotificationHookProc_HooksAndUnhooks, Ty_StartupTests.NotificationHookProc_DoesNotWriteBeyondTheToken -->
 **Function**( *token* As **LongPtr** ) As [**GpStatus**](../Enumerations/GpStatus). Starts the background work and returns a token in *token*.
 
 ### NotificationUnhookProc
 
 **Sub**( *token* As **LongPtr** ). Stops it. Pass the token that the hook returned.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim settings As GdiplusStartupInput

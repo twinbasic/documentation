@@ -36,29 +36,21 @@ Each form is also available as **New ColorCurve**( ... ) with the same arguments
 *value*
 : *required* A **Long**: the strength of the adjustment. Its range depends on *adjustment*: -255 to 255 for **AdjustExposure** and **AdjustDensity**, -100 to 100 for **AdjustContrast**, **AdjustHighlight**, **AdjustShadow** and **AdjustMidtone**, and 0 to 255 for **AdjustWhiteSaturation** and **AdjustBlackSaturation**. 0 changes nothing for the first two groups.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why.
-
-<!-- test: Fx_EffectTests.ColorCurve_NewWithParams_StoresTheParameters, Fx_EffectTests.ColorCurve_NewWithValues_StoresTheParameters -->
-> [!WARNING] 0.9.45.0
-> The form with *params* stops the program with an access violation, in 32-bit and 64-bit programs. The forms without arguments and with the three values work. To use a structure, create the effect without arguments and set [**Parameters**](#parameters).
+A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
 ## Parameters
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-Syntax: *params* **=** *fx*.**Parameters**( *size* )
-
-Gets or sets the [**ColorCurveParams**](Types/ColorCurveParams).
-
-<!-- test: Fx_EffectTests.ColorCurve_ParametersGetWithoutSize_ReturnsTheParameters -->
-> [!WARNING] 0.9.45.0
-> The getter returns zeros and sets **LastResult** to 2 (**InvalidParameter**) unless it is given *size*, the size of the structure: `fx.Parameters(LenB(Of ColorCurveParams))`. See [**Effect**](Effect#parameters).
+<!-- test: Fx_EffectTests.ColorCurve_ParametersGetWithoutSize_ReturnsTheParameters, Fx_EffectTests.ColorCurve_NewWithParams_StoresTheParameters, Fx_EffectTests.ColorCurve_NewWithValues_StoresTheParameters -->
+Gets or sets the [**ColorCurveParams**](Types/ColorCurveParams). An effect created with *params* or with the three values starts with them. The value read is a copy: see [**Effect**](Effect#parameters).
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim fx As ColorCurve = ColorCurve(AdjustContrast, CurveChannelRed, 20)
-Dim p As ColorCurveParams = fx.Parameters(LenB(Of ColorCurveParams))
+Dim p As ColorCurveParams = fx.Parameters
 Debug.Print fx.LastResult & " " & p.adjustment & " " & p.channel & " " & p.value
 ' Output:
 ' 0 2 1 20

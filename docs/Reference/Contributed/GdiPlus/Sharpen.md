@@ -33,25 +33,21 @@ Each form is also available as **New Sharpen**( ... ) with the same arguments.
 *amount*
 : *required* A **Single** from 0 to 100: the strength. 0 changes nothing, and 100 is the strongest.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why.
+A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
 ## Parameters
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-Syntax: *params* **=** *fx*.**Parameters**( *size* )
-
-Gets or sets the [**SharpenParams**](Types/SharpenParams).
-
 <!-- test: Fx_EffectTests.Sharpen_ParametersGetWithoutSize_ReturnsTheParameters -->
-> [!WARNING] 0.9.45.0
-> The getter returns zeros and sets **LastResult** to 2 (**InvalidParameter**) unless it is given *size*, the size of the structure: `fx.Parameters(LenB(Of SharpenParams))`. See [**Effect**](Effect#parameters).
+Gets or sets the [**SharpenParams**](Types/SharpenParams). The value read is a copy: see [**Effect**](Effect#parameters).
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim fx As Sharpen = Sharpen(5!, 50!)
-Dim p As SharpenParams = fx.Parameters(LenB(Of SharpenParams))
+Dim p As SharpenParams = fx.Parameters
 Debug.Print fx.LastResult & " " & p.radius & " " & p.amount
 ' Output:
 ' 0 5 50

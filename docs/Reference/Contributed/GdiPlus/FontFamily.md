@@ -28,16 +28,18 @@ Syntax: *family* **= New FontFamily**( *name* [, *fontCollection*] )
 : *optional* A [**FontCollection**](FontCollection) in which to look for the family. When it is omitted, the installed fonts are searched.
 
 <!-- test: Fx_FontTests.FontFamily_UnknownName_IsNotAvailable -->
-Creating a family does not fail when the name is unknown. The object is created, [**IsAvailable**](#isavailable) returns **False**, and **LastResult** is **FontFamilyNotFound**. Every other member then fails with **InvalidParameter** and returns an empty value.
+When no family has that name, the call fails with the status **FontFamilyNotFound**, which is [error 3314](GdiPlusBase#error-handling). When the program ignores errors, the result is an object whose [**IsAvailable**](#isavailable) is **False**. Every other member of it fails with **InvalidParameter** and returns an empty value.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
+GdipErrorHandlingStrategy = IgnoreErrors
 Dim missing As FontFamily = FontFamily("No such family")
 Debug.Print missing.IsAvailable    ' False
 Debug.Print missing.LastResult     ' 14
 Debug.Print missing.IsBoldAvailable    ' False
 Debug.Print missing.LastResult         ' 2
+GdipErrorHandlingStrategy = RaiseErrors
 ```
 <!-- /test -->
 
@@ -79,27 +81,24 @@ Syntax: *name* **=** *family*.**FamilyName** [ ( *language* ) ]
 *language*
 : *optional* An **Integer** language identifier (a `LANGID`) that selects the language of the name. The default 0 is the neutral language, which gives the name in the language of the system. For example, 1033 asks for US English.
 
-Returns a **String** with the name of the family. The result is an empty string when the family is not available.
-
 <!-- test: Fx_FontTests.FamilyName_OfAnInstalledFamily_EqualsTheNameGiven, Fx_FontTests.FamilyName_OfAGenericFamily_HasNoNulCharacter, Fx_FontTests.FamilyName_WithTheNulRemoved_IsFoundByFontFamily, Fx_FontTests.FamilyName_WithTheNul_IsFoundByFontFamilyAndFont -->
-> [!WARNING] 0.9.45.0
-> **FamilyName** returns the name followed by a NUL character (`vbNullChar`). The name read back therefore does not equal the name that was given: `FontFamily("Arial").FamilyName = "Arial"` is **False**. Remove the character before comparing or displaying the name, for example with `Replace(name, vbNullChar, "")`. Passing the name, with its NUL, to **FontFamily**( ) or to **GdiPlusFont**( ) still finds the family.
->
-> ```tb check_build check_run
-> Dim user As GdiPlusUser = GdiPlusUser()
->
-> Dim name As String = GenericSansSerif().FamilyName
-> Debug.Print InStr(name, vbNullChar) = Len(name)                              ' True
-> Debug.Print Len(Replace(name, vbNullChar, "")) = Len(name) - 1               ' True
-> Debug.Print FontFamily(Replace(name, vbNullChar, "")).IsAvailable            ' True
-> ```
+Returns a **String** with the name of the family. **FontFamily**( ) and **GdiPlusFont**( ) find the family by that name.
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Debug.Print FontFamily("Arial").FamilyName               ' Arial
+Dim name As String = GenericSansSerif().FamilyName
+Debug.Print FontFamily(name).IsAvailable                 ' True
+```
+<!-- /test -->
 
 ### IsAvailable
 {: .no_toc }
 
 Syntax: *family*.**IsAvailable**
 
-Returns **True** when the object holds a GDI+ font family, and **False** when creating it failed.
+Returns **True** when the object holds a GDI+ font family. It is **False** only when creating the family failed and the program [ignores errors](GdiPlusBase#error-handling).
 
 ### IsStyleAvailable
 {: .no_toc }
@@ -109,7 +108,7 @@ Syntax: *available* **=** *family*.**IsStyleAvailable**( *style* )
 *style*
 : *required* A [**GpFontStyle**](Enumerations/GpFontStyle) value.
 
-Returns **True** when the family has fonts of that style. A [**GdiPlusFont**](GdiPlusFont) created with a style that its family lacks is not available, and its **LastResult** is **FontStyleNotFound**.
+Returns **True** when the family has fonts of that style. Creating a [**GdiPlusFont**](GdiPlusFont) from a family with a style that the family lacks fails with the status **FontStyleNotFound**, which is error 3315.
 
 ### IsBoldAvailable, IsItalicAvailable, IsBoldItalicAvailable, IsUnderlinedAvailable, IsStrikeoutAvailable
 {: .no_toc }

@@ -3,6 +3,7 @@ title: RedEyeCorrectionParams
 parent: Types
 grand_parent: GdiPlus Package
 permalink: /tB/Packages/Contributed/GdiPlus/Types/RedEyeCorrectionParams
+symbols: [RedEyeCorrectionParams, GpRedEyeCorrectionParams]
 ---
 
 # RedEyeCorrectionParams type
@@ -10,86 +11,63 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/RedEyeCorrectionParams
 
 The parameters of a [**RedEyeCorrection**](../RedEyeCorrection) effect: the rectangles of the picture in which red eyes are corrected.
 
-The type mirrors the GDI+ [RedEyeCorrectionParams](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/ns-gdipluseffects-redeyecorrectionparams) structure. The rectangles are stored in memory that the structure points to, so a program allocates the memory, fills it, and releases it when it is done.
+The type stands for the GDI+ [RedEyeCorrectionParams](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/ns-gdipluseffects-redeyecorrectionparams) structure. The GDI+ structure points to memory that holds the rectangles. This one holds them in an ordinary array, so there is no memory to allocate or to release. A **RedEyeCorrection** takes it in its constructor and in its **Parameters** property.
 
 ## Fields
 
 | Field | Type | Meaning |
 |:------|:-----|:--------|
-| **numberOfAreas** | **UINT** | The number of rectangles. |
-| **areas** | **LongPtr** | The address of the rectangles. |
+| **areas** | array of [**GpRect**](GpRect) | The rectangles. The array may start at any index. |
 
-## Methods
+## Properties
 
-### Allocate
+### numberOfAreas
 
-Syntax: *status* **=** *params*.**Allocate**( *newCount* )
+Syntax: *n* **=** *params*.**numberOfAreas**
 
-Frees the memory the structure held, allocates room for *newCount* rectangles with the GDI+ allocator, and sets **numberOfAreas** to *newCount*. The rectangles are not initialised. Returns **OutOfMemory** when the allocation fails.
-
-### Area
-
-Syntax: *rect* **=** *params*.**Area**( *index* )
-
-Syntax: **Set** *params*.**Area**( *index* ) **=** *rect*
-
-*index*
-: *required* The number of the rectangle, from 1 to **numberOfAreas**.
-
-Gets or sets one rectangle, as a [**GpRect**](GpRect). The property is declared as an object property, so a rectangle is written with the **Set** statement. An index outside the range reads as an empty rectangle and writes nothing.
-
-### GetGpAreas
-
-Syntax: *rects* **=** *params*.**GetGpAreas**( )
-
-Returns copies of the rectangles as an array of [**GpRect**](GpRect) with the lower bound 1.
-
-### GetAreas
-
-Syntax: *rects* **=** *params*.**GetAreas**( )
-
-Returns a view of the rectangle memory as an array of the package's own RECT structure, with the lower bound 1. The view is valid only while the structure keeps its memory.
-
-### Free
-
-Syntax: *params*.**Free**
-
-Releases the memory and sets **numberOfAreas** and **areas** to 0. A program must call it for every structure whose memory it allocated.
+Returns the number of elements of **areas**, a **Long**, or 0 when the array has none. The property is read-only.
 
 ## Creating
 
 Syntax: *params* **= RedEyeCorrectionParams**( *areas*( ) )
 
 *areas*
-: *required* An array of [**GpRect**](GpRect): the rectangles to copy into newly allocated memory.
+: *required* An array of [**GpRect**](GpRect): the rectangles.
 
 <!-- test: Fx_EffectTests.RedEyeCorrectionParams_FromArray_CopiesTheAreas -->
-> [!WARNING] 0.9.45.0
-> The function stops the program with an access violation when the array has elements. Allocate and fill the structure with **Allocate** and **Area**, as the example does.
+The structure gets a copy of the array, with the same bounds. A later change of the array does not change the structure. A program can also declare the structure and size its array with **ReDim**, as the second part of the example does.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim p As RedEyeCorrectionParams
-Debug.Print p.Allocate(2) & " " & p.numberOfAreas
-Set p.Area(1) = GpRect(0, 0, 5, 5)
-Set p.Area(2) = GpRect(5, 5, 8, 6)
+Dim eyes(1 To 2) As GpRect
+eyes(1) = GpRect(0, 0, 5, 5)
+eyes(2) = GpRect(5, 5, 8, 6)
+Dim p As RedEyeCorrectionParams = RedEyeCorrectionParams(eyes)
+Debug.Print p.numberOfAreas & " " & p.areas(2).X & " " & p.areas(2).Height
 
-Debug.Print p.Area(1).Width & " " & p.Area(2).X & " " & p.Area(2).Height
-Debug.Print p.Area(3).Width
-
-Dim copies() As GpRect = p.GetGpAreas()
-Debug.Print LBound(copies) & " " & UBound(copies) & " " & copies(2).Y
-
-p.Free
-Debug.Print p.numberOfAreas
+Dim q As RedEyeCorrectionParams
+Debug.Print q.numberOfAreas
+ReDim q.areas(0 To 0)
+q.areas(0) = GpRect(0, 0, 5, 5)
+Debug.Print q.numberOfAreas
 ' Output:
-' 0 2
-' 5 5 6
+' 2 5 6
 ' 0
-' 1 2 5
-' 0
+' 1
 ```
+
+## GpRedEyeCorrectionParams
+
+The structure that GDI+ itself reads and fills. The classes of the package convert **RedEyeCorrectionParams** to it and back. A program needs it only to call the flat GDI+ functions `GdipSetEffectParameters` and `GdipGetEffectParameters` itself.
+
+| Field | Type | Meaning |
+|:------|:-----|:--------|
+| **numberOfAreas** | **Long** | The number of rectangles. |
+| **areas** | **LongPtr** | The address of the first rectangle. Each is a Windows `RECT`: the left, top, right and bottom edges, four **Long** values. |
+
+The size that those functions take is the size of the structure plus the size of all the rectangles.
 
 ## See Also
 
