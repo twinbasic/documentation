@@ -206,26 +206,19 @@ Set the variable in the **Load** event, as above. A **GdiPlusUser** declared wit
 
 A method that has no value to return returns a [**GpStatus**](Enumerations/GpStatus), which is **Ok** (0) when the call worked. In the descriptions below, a method with no result mentioned returns the **GpStatus**.
 
+<!-- test: Gr_GraphicsTests.FlushGetNearestColorEndContainer_AFailedCall_RaisesAnError -->
 A call that fails raises a run-time error whose number is 3300 plus the status. "Fails with **InvalidParameter**" on this page means the status **InvalidParameter**, 2, and the error 3302. The status is also kept in the **LastResult** property. [**GdiPlusBase**](GdiPlusBase#error-handling) describes **LastResult** and how a program chooses to ignore failures or to handle them in a function.
+<!-- /test -->
 
-<!-- test: sample graphics-status-returned-only -->
-> [!NOTE] 1.0.0.0
-> [**Flush**](#flush), [**EndContainer**](#endcontainer) and [**GetNearestColor**](#getnearestcolor) only return their status. They raise no error when they fail and do not set **LastResult**. **GetNearestColorTo** does not report a failure at all.
-
-```tb check_build check_run id=graphics-status-returned-only
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(4, 4)
-Dim g As Graphics = Graphics(bmp)
-Dim c As Color = Color(255, 0, 0)
+Dim g As Graphics = Graphics(Bitmap(4, 4))
 Dim hdc As LongPtr = g.GetHDC()              ' the object is busy until ReleaseHDC
 
-Debug.Print g.Flush(FlushIntentionFlush)     ' 4
-Debug.Print g.GetNearestColor(c)             ' 4
-Debug.Print g.LastResult                     ' 0
-
 On Error Resume Next
-g.Clear(c)
+g.Clear(Colors.Red)
 Debug.Print Err.Number                       ' 3304
+Debug.Print g.LastResult = ObjectBusy        ' True
 On Error GoTo 0
 g.ReleaseHDC
 ```
@@ -1929,27 +1922,9 @@ Syntax: *graphics*.**ReleaseHDC**( *hdc* )
 
 Get the device context, use it, and release it before the next call on the object.
 
-<!-- test: sample graphics-releasehdc-argument -->
-> [!WARNING] 1.0.0.0
-> Release the device context with **ReleaseHDC** without an argument. After **ReleaseHDC**( *hdc* ), the **Graphics** object still counts the device context as taken, and raises error 3302 when it is destroyed.
-
-```tb check_build check_run id=graphics-releasehdc-argument
-Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10, 10)
-On Error Resume Next
-
-Dim g As Graphics = Graphics(bmp)
-Dim hdc As LongPtr = g.GetHDC()
-g.ReleaseHDC
-Set g = Nothing
-Debug.Print Err.Number                       ' 0
-
-Set g = Graphics(bmp)
-hdc = g.GetHDC()
-g.ReleaseHDC hdc
-Set g = Nothing
-Debug.Print Err.Number                       ' 3302
-```
+<!-- test: Gr_GraphicsTests.ReleaseHDC_WithTheHandle_ReleasesItOnce, Gr_GraphicsTests.ReleaseHDC_NotCalled_TheGraphicsIsDestroyedWithoutAnError -->
+A device context that is still held is released when the **Graphics** object is destroyed.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()

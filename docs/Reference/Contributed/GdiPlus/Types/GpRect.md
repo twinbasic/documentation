@@ -316,7 +316,7 @@ Debug.Print r.Equals(GpRect(10, 20, 30, 40))                       ' True
 Syntax: **Intersection**( *result* As **GpRect**, *a* As **GpRect**, *b* As **GpRect** ) As **Boolean** \
 Syntax: **Union**( *result* As **GpRect**, *a* As **GpRect**, *b* As **GpRect** ) As **Boolean**
 
-<!-- test: Ty_GpRectTests.Intersection_And_Union_SetTheResult -->
+<!-- test: Ty_GpRectTests.Intersection_And_Union_SetTheResult, Ty_GpRectTests.Intersection_And_Union_AreExactForLargeCoordinates -->
 Set *result* to the intersection of *a* and *b*, or to the smallest rectangle that holds both. Each returns **True** when the result is not empty. The functions also exist for [**GpRectF**](GpRectF) arguments.
 <!-- /test -->
 

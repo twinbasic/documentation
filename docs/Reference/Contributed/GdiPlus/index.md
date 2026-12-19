@@ -207,7 +207,7 @@ A property that returns an object, such as **Transform**, **Clip** or **PathData
 
 The package declares more than a program uses. These parts are left out of this section:
 
-- the handle types, such as **GpGraphics**, **GpPen**, **GpBitmap** and **GpPath**. Each holds the handle of one GDI+ object, and the classes of the package use them in their implementation. A member that takes or returns one says so in words, and [**GetNative**](Helpers#getnative) returns the handle of an object for a program that calls the flat GDI+ functions itself;
+- the handle types, such as **GpGraphics**, **GpPen**, **GpBitmap** and **GpPath**. Each holds the handle of one GDI+ object, and the classes of the package use them in their implementation. A member that takes or returns one says so in words;
 - the structures and enumerations with the prefix **GDIP_**, the **Gdip...** modules that hold the flat function declarations (**GdipGraphics**, **GdipBitmap** and the others), and **GDIPDEF_UUID**. They are the package's own layer over the flat API;
 - the protected members that the classes use among themselves, such as **Native**, which returns the handle of the object, and **Class_Terminate**, which releases it;
 - the test code of the package, the modules **ModMain** and **TypesTest**.

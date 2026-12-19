@@ -162,7 +162,9 @@ Syntax: *region*.**IsEmpty(** *g* **)** **As Boolean**
 
 Syntax: *region*.**IsInfinite(** *g* **)** **As Boolean**
 
-**True** when the region covers nothing, or the whole plane.
+<!-- test: Gr_GraphicsTests.RegionIsInfinite_AFailedCall_HasItsOwnStatus -->
+**True** when the region covers nothing, or the whole plane. **IsInfinite** fails with **InvalidParameter** when *g* is **Nothing**.
+<!-- /test -->
 
 ### IsEqualTo
 {: .no_toc }
