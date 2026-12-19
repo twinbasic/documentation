@@ -28,7 +28,9 @@ Because every class implements **IBrush**, a parameter or a variable declared **
 
 Each brush class is created with `New` or with the function of the same name, for example **New SolidBrush**(*color*) and **SolidBrush**(*color*). The two are one thing and are documented once, under *Creating* on the page of the class.
 
+<!-- test: Br_BrushTests.LastResult_StaysUntilClearResult -->
 Each brush class inherits from **GdiPlusBase**, so a call that fails raises an error, and **LastResult** holds the last failure. [**GdiPlusBase**](GdiPlusBase#error-handling) has the details.
+<!-- /test -->
 
 A brush deletes its GDI+ object when the last reference to the brush is released.
 

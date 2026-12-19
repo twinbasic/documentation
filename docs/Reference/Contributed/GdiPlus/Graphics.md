@@ -32,13 +32,13 @@ Debug.Print bmp.Pixel(8, 3).Value = red.Value   ' False
 
 ## Creating
 
-A **Graphics** object is created with a package function of the same name as the class, or with **New**. Which function creates it depends on the target. A **Graphics** object that is created for a window or a device context draws on that target directly. A buffered one draws on a bitmap of its own and copies it to the target when the object is destroyed, so the target never shows a half-drawn picture.
+A **Graphics** object is created with a function of the package, or with **New**. Each kind of target has a function of its own. A **Graphics** object that is created for a window or a device context draws on that target directly. A buffered one draws on a bitmap of its own and copies it to the target when the object is destroyed, so the target never shows a half-drawn picture.
 
 A **Graphics** object does not own its target. The device context or window must stay valid for as long as the object exists. A **Graphics** object created for an image keeps a reference to the image, so the image is not released before the **Graphics** object.
 
 <!-- test: StartupTests.Bitmap_NoGdiPlusUser_FailsWithStatus18, StartupTests.Bitmap_GdiPlusUserFirst_IsCreated -->
-> [!NOTE] 0.9.45.0
-> The package needs a [**GdiPlusUser**](GdiPlusUser) object to be alive for as long as any GDI+ object exists. A program creates one before the first **Graphics** object and keeps it.
+GDI+ must be running. A program creates a [**GdiPlusUser**](GdiPlusUser) before its first GDI+ object and keeps it. Without one, every object of the package fails with **GdiplusNotInitialized** (18).
+<!-- /test -->
 
 ### Graphics, GraphicsFromImage
 {: #graphics }
@@ -52,13 +52,13 @@ Syntax: *graphics* **= New Graphics**( *image* )
 Creates a **Graphics** object that draws on an image.
 
 *image*
-: *required* An [**GdiPlusImage**](GdiPlusImage) to draw on. This is a [**Bitmap**](Bitmap), or a [**Metafile**](Metafile). Drawing on a **Metafile** records the drawing calls for later playback.
+: *required* A [**GdiPlusImage**](GdiPlusImage) to draw on. This is a [**Bitmap**](Bitmap), or a [**Metafile**](Metafile). Drawing on a **Metafile** records the drawing calls for later playback.
 
 Drawing on a bitmap changes the pixels of the bitmap. The three forms are the same.
 
 <!-- test: Gr_GraphicsTests.Graphics_NothingImage_ReportsError, Gr_GraphicsTests.NewGraphics_NothingImage_ReportsError, Gr_GraphicsTests.Graphics_NothingImage_DrawingFailsWithInvalidParameter -->
-> [!NOTE] 0.9.45.0
-> The function and the constructor with a value of **Nothing** do not report an error. They return an object whose **LastResult** is **Ok**, and every drawing call on it then fails with **InvalidParameter**.
+An *image* of **Nothing** fails with **InvalidParameter**.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -69,9 +69,10 @@ Debug.Print g.LastResult                    ' 0
 g.Clear(Color(0, 0, 255))
 Debug.Print bmp.Pixel(4, 4).Value = Color(0, 0, 255).Value   ' True
 
+GdipErrorHandlingStrategy = IgnoreErrors    ' so that a failure raises no error
 Dim none As Graphics = Graphics(Nothing)
-Debug.Print none.LastResult                 ' 0
-Debug.Print none.Clear(Color(0, 0, 255))    ' 2
+Debug.Print none.LastResult                 ' 2
+GdipErrorHandlingStrategy = RaiseErrors
 ```
 
 ### GraphicsFromHDC
@@ -121,27 +122,24 @@ Creates a buffered **Graphics** object for a window that is handling a `WM_PAINT
 *hwnd*
 : *required* A **LongPtr**: the handle of the window.
 
-> [!IMPORTANT] 0.9.45.0
-> Create the object only while handling `WM_PAINT`, and do not call `BeginPaint` or `EndPaint` for the window in the same handler: the object does both.
+Create the object only while handling `WM_PAINT`. Do not call `BeginPaint` or `EndPaint` for the window in the same handler: the object does both.
 
-### Graphics (options)
-
-Syntax: *graphics* **= Graphics**( *options*, *h1*, *h2* )
+### New Graphics (options)
 
 Syntax: *graphics* **= New Graphics**( *options*, *h1* [, *h2* ] )
 
-The general constructor, which the functions above call.
+The general constructor for a device context or a window, which the functions above call. Use those functions in preference to it.
 
 *options*
 : *required* A [**GraphicsCreationOptions**](Enumerations/GraphicsCreationOptions) value, or several added together. One of **FromHDC** and **FromHWND** names the kind of *h1*. **Buffered**, **WithHDevice** and **WithICM** change how the object is created.
 
 *h1*
-: *required* The handle of the device context or window.
+: *required* A **LongPtr**: the handle of the device context or window.
 
 *h2*
-: *required* in the function, *optional* in **New**. With **FromHDC** and **WithHDevice**, the handle of the device. With **FromHDC** and **Buffered**, a pointer to a **RECT** that holds the area to paint. With **FromHWND** and **Buffered**, a pointer to a `BP_PAINTPARAMS` structure, or 0. Otherwise 0.
+: *optional* A **LongPtr**. With **FromHDC** and **WithHDevice**, the handle of the device. With **FromHDC** and **Buffered**, a pointer to a **RECT** that holds the area to paint. With **FromHWND** and **Buffered**, a pointer to a `BP_PAINTPARAMS` structure, or 0. Otherwise 0.
 
-The function takes *h1* and *h2* as **Long** and **New** as **LongPtr**. Use the specific functions above in preference to this one.
+When a Windows function that prepares the buffer fails, the status is 21 plus the Windows error code.
 
 ## Painting a window or a form
 
@@ -201,16 +199,36 @@ End Sub
 ```
 
 <!-- test: StartupTests.Bitmap_BeforeTheFirstUseOfADimAsNewUser_FailsWithStatus18, StartupTests.Bitmap_AfterSetOfAUser_IsCreated -->
-> [!WARNING] 0.9.45.0
-> A **GdiPlusUser** declared with **Dim ... As New** is not created until the variable is first used, so the GDI+ objects that are created before that fail with **GdiplusNotInitialized** (18). Declare the variable and set it with `Set mGdiPlus = GdiPlusUser()` in the **Load** event, as above.
+Set the variable in the **Load** event, as above. A **GdiPlusUser** declared with **Dim ... As New** is not created until the variable is first used, and the GDI+ objects that are created before that fail with **GdiplusNotInitialized** (18).
+<!-- /test -->
 
 ## Status and results
 
-A method that does not return a value returns a [**GpStatus**](Enumerations/GpStatus): **Ok** (0), or the reason it failed. The same status is stored in the **LastResult** property, which the **Graphics** class inherits from the package's base class together with **Status**, **StatusNL**, **ClearResult** and **GetLastResult**. A property, or a function that returns a value, returns no status: read **LastResult** after the call. **LastResult** keeps the most recent error. It is not set back to **Ok** by a call that succeeds, only by **ClearResult** and **GetLastResult**.
+A method that has no value to return returns a [**GpStatus**](Enumerations/GpStatus), which is **Ok** (0) when the call worked. In the descriptions below, a method with no result mentioned returns the **GpStatus**.
 
-What happens on an error is set for the whole package by the global variable **GdipErrorHandlingStrategy**: the error can be ignored, raised as an error, passed to a handler or stopped at with **Stop**. The default is to ignore it, so the examples on this page read **LastResult** and the returned status.
+A call that fails raises a run-time error whose number is 3300 plus the status. "Fails with **InvalidParameter**" on this page means the status **InvalidParameter**, 2, and the error 3302. The status is also kept in the **LastResult** property. [**GdiPlusBase**](GdiPlusBase#error-handling) describes **LastResult** and how a program chooses to ignore failures or to handle them in a function.
 
-In the descriptions below, a method with no result mentioned returns the **GpStatus**.
+<!-- test: sample graphics-status-returned-only -->
+> [!NOTE] 1.0.0.0
+> [**Flush**](#flush), [**EndContainer**](#endcontainer) and [**GetNearestColor**](#getnearestcolor) only return their status. They raise no error when they fail and do not set **LastResult**. **GetNearestColorTo** does not report a failure at all.
+
+```tb check_build check_run id=graphics-status-returned-only
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim bmp As Bitmap = Bitmap(4, 4)
+Dim g As Graphics = Graphics(bmp)
+Dim c As Color = Color(255, 0, 0)
+Dim hdc As LongPtr = g.GetHDC()              ' the object is busy until ReleaseHDC
+
+Debug.Print g.Flush(FlushIntentionFlush)     ' 4
+Debug.Print g.GetNearestColor(c)             ' 4
+Debug.Print g.LastResult                     ' 0
+
+On Error Resume Next
+g.Clear(c)
+Debug.Print Err.Number                       ' 3304
+On Error GoTo 0
+g.ReleaseHDC
+```
 
 ## Flush
 
@@ -234,12 +252,12 @@ Debug.Print g.Flush(FlushIntentionSync)    ' 0
 
 ### SetAbort
 
-Syntax: *status* **=** *graphics*.**SetAbort**( *pIAbort* )
+Syntax: *status* **=** *graphics*.**SetAbort**( *abort* )
 
-*pIAbort*
-: *required* A **LongPtr** to a GDI+ abort object.
+*abort*
+: *required* A [**GdiPlusAbort**](GdiPlusAbort), or **Nothing** to take the object away.
 
-The method calls the GDI+ function that sets an abort callback. The callback is not implemented in GDI+ 1.0 and 1.1, which are the versions that Windows has.
+GDI+ accepts the object and never calls it, so it stops no drawing. To stop the drawing of an image, give the object to the image, with [**SetAbort**](GdiPlusImage#setabort) of **GdiPlusImage**.
 
 ## Bulk clearing
 
@@ -247,19 +265,14 @@ The method calls the GDI+ function that sets an abort callback. The callback is 
 
 Syntax: *graphics*.**Clear**( *color* )
 
-Syntax: *graphics*.**Clear**( *rgb* )
-
 Fills the whole drawing surface with a colour. The colour replaces what was there, its alpha value included. The clipping area applies.
 
 *color*
 : *required* A [**Color**](Types/Color).
 
-*rgb*
-: *required* A **Long** colour.
-
-<!-- test: Gr_GraphicsTests.Clear_VBColourRed_FillsRed, Gr_GraphicsTests.Clear_RGBFunction_FillsThatColour, Gr_GraphicsTests.Clear_CColorTransparent_KeepsAlpha, Gr_GraphicsTests.Clear_ColorForm_FillsExactColour -->
-> [!WARNING] 0.9.45.0
-> The *rgb* form reads its **Long** as `&H00RRGGBB`, not as a VB colour: `Clear(vbRed)` and `Clear(RGB(255, 0, 0))` fill with blue. It also forces the alpha value to 255, so a [**CColor**](Colors) member passed to it loses its alpha. Pass a **Color**, as in `Clear(Color(255, 0, 0))`.
+<!-- test: Gr_GraphicsTests.Clear_ColorForm_FillsExactColour, Gr_GraphicsTests.Clear_ColorsTransparent_KeepsAlpha, Gr_GraphicsTests.Clear_VBColourRed_FillsRed, Gr_GraphicsTests.Clear_RGBFunction_FillsThatColour -->
+`Clear(Colors.Transparent)` makes every pixel transparent. A Visual Basic colour is converted first: `Clear(ColorFromVB(vbRed))`.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -272,7 +285,7 @@ Debug.Print bmp.Pixel(1, 1).Value = Color(255, 0, 0).Value   ' True
 g.Clear(Color(0, 0, 0, 0))                                   ' fully transparent
 Debug.Print bmp.Pixel(1, 1).Value = 0                        ' True
 
-g.Clear(RGB(255, 0, 0))                                      ' the Long form: blue
+g.Clear(ColorFromVB(RGB(0, 0, 255)))                         ' a Visual Basic colour
 Debug.Print bmp.Pixel(1, 1).Value = Color(0, 0, 255).Value   ' True
 
 g.SetClip(GpRect(0, 0, 2, 2))                                ' the clipping area applies
@@ -283,13 +296,17 @@ Debug.Print bmp.Pixel(3, 3).Value = Color(0, 255, 0).Value   ' False
 
 ## Outline drawing
 
-The methods that draw outlines take a [**Pen**](Pen) first. The outline is centred on the edge of the shape, so with a one-pixel pen and no smoothing, **DrawRectangle** with the width 4 covers 5 pixels. An angle is in degrees. A start angle of 0 is the direction of the positive x axis, to the right, and a positive sweep angle turns clockwise on the screen. A *pen* of **Nothing** is an error: the call returns **InvalidParameter** and draws nothing.
+The methods that draw outlines take a [**Pen**](Pen) first. The outline is centred on the edge of the shape, so with a one-pixel pen and no smoothing, **DrawRectangle** with the width 4 covers 5 pixels. An angle is in degrees. A start angle of 0 is the direction of the positive x axis, to the right, and a positive sweep angle turns clockwise on the screen. A call with a *pen* of **Nothing** draws nothing and fails with **InvalidParameter**.
 
 Almost every method exists in two sets of overloads. The floating-point set takes **Single**, [**GpPointF**](Types/GpPointF), [**GpSizeF**](Types/GpSizeF) and [**GpRectF**](Types/GpRectF), and arrays of them. The integer set takes **Long**, [**GpPoint**](Types/GpPoint), [**GpSize**](Types/GpSize) and [**GpRect**](Types/GpRect), and arrays of them. The two never mix in one call. When a method has overloads that take plain coordinates, the integer one has the suffix `I`: **DrawLineI**. The overloads with a point, a size or a rectangle have the same name in both sets.
 
 <!-- test: Gr_GraphicsTests.DrawLine_WholeNumbers_DrawsBetweenThePoints -->
-> [!NOTE] 0.9.45.0
-> A whole number written in the source is a **Long**, but the call `DrawLine(pen, 0, 5, 15, 5)` takes the floating-point overload: **Long** converts to **Single**. Call the `I` method to use the integer set with plain coordinates.
+Whole numbers can be given for floating-point coordinates, as in `DrawLine(pen, 0, 5, 15, 5)`, because a **Long** converts to **Single**. Call the `I` method to use the integer set with plain coordinates.
+<!-- /test -->
+
+<!-- test: Gr_GraphicsTests.PointsFromAnArray_DrawAsVariablesDo, Gr_GraphicsTests.PointsFromAnArray_MoveAndTest, Gr_GraphicsTests.PointPassedOnFromAByRefParameter_Works -->
+Points, sizes and rectangles are passed by reference, and no method changes the ones it draws with. An element of an array can be passed as it is: `g.DrawLine(line, points(0), points(1))`.
+<!-- /test -->
 
 ### DrawLine, DrawLineI
 {: #drawline }
@@ -337,8 +354,10 @@ Debug.Print bmp.Pixel(8, 5).Value = red.Value    ' True
 Debug.Print bmp.Pixel(4, 7).Value = red.Value    ' True
 Debug.Print bmp.Pixel(7, 10).Value = red.Value   ' True
 
+GdipErrorHandlingStrategy = IgnoreErrors         ' so that a failure raises no error
 Dim noPen As Pen = Nothing
 Debug.Print g.DrawLine(noPen, 0, 0, 5, 5)        ' 2
+GdipErrorHandlingStrategy = RaiseErrors
 ```
 
 ### DrawLines
@@ -550,7 +569,7 @@ Draws the outline of a path.
 *path*
 : *optional* The [**GraphicsPath**](GraphicsPath).
 
-Both parameters are optional only in the declaration. A call without them, or with **Nothing**, draws nothing and returns **InvalidParameter**.
+Both parameters are optional only in the declaration. A call without them, or with **Nothing**, draws nothing and fails with **InvalidParameter**.
 
 ### DrawCurve
 
@@ -659,8 +678,8 @@ Draws a string.
 The text methods have no integer overloads.
 
 <!-- test: Gr_GraphicsTests.Font_AssignedToAVariableOfTheStdoleType_Fails, Gr_GraphicsTests.Font_AssignedToAGdiPlusFontVariable_IsUsable, Gr_GraphicsTests.DrawString_PrefixedFont_Draws, compile GrQualifiedFontCompiles, compile GrNewBareFontIsNotThePackagesClass -->
-> [!NOTE] 0.9.45.0
-> **Font** is also the name of the standard font type of the **stdole** library. A variable declared `As GdiPlusFont` has that type, and the package's font cannot be assigned to it: the assignment raises error -2147467262, *No such interface supported*. Declare the variable with the prefix, as in `Dim f As GdiPlusFont = GdiPlusFont("Segoe UI", 12)`. The function `GdiPlusFont(...)` itself needs no prefix.
+*font* is declared **As GdiPlusFont**, or with the name of the package in front, **As GdiPlus.GdiPlusFont**. **Font** alone is the standard font type of Visual Basic, and a **GdiPlusFont** cannot be assigned to a variable of that type.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -719,8 +738,8 @@ Draws characters, or glyphs of the font, at positions that the program gives. Th
 : *required* A [**Matrix**](Matrix) that transforms the glyph positions, or **Nothing**.
 
 <!-- test: compile GrDriverStringSolidBrushVariable, compile GrDriverStringZeroFlags, compile GrDriverStringBrushVariableCompiles, Gr_GraphicsTests.DrawDriverString_BrushVariableAndOptions_Draws -->
-> [!NOTE] 0.9.45.0
-> A call that passes a **SolidBrush** variable, or the number 0 as *flags*, can match both the *str* and the *glyphs* overloads, and the compiler then reports that it cannot tell the overloads apart. Declare the brush variable as `Brush`, and pass the flags as a variable of the type **GpDriverStringOptions**.
+> [!NOTE] 1.0.0.0
+> A call that passes a **SolidBrush** variable, or the number 0 as *flags*, can match both the *str* and the *glyphs* overloads, and the compiler then reports that it cannot tell the overloads apart. Declare the brush variable as **Brush**, and pass *flags* as a member or a variable of **GpDriverStringOptions**.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -740,7 +759,7 @@ Debug.Print box.Width > 5                                                       
 
 ## Filled drawing
 
-The methods that fill take a brush in place of a pen: a [**SolidBrush**](SolidBrush), a [**HatchBrush**](HatchBrush), a [**LinearGradientBrush**](LinearGradientBrush), a [**PathGradientBrush**](PathGradientBrush) or a [**TextureBrush**](TextureBrush). A fill covers exactly the area of the shape, so **FillRectangle** with the width 3 covers 3 pixels. A *brush* of **Nothing** is an error: the call returns **InvalidParameter** and draws nothing.
+The methods that fill take a brush in place of a pen: a [**SolidBrush**](SolidBrush), a [**HatchBrush**](HatchBrush), a [**LinearGradientBrush**](LinearGradientBrush), a [**PathGradientBrush**](PathGradientBrush) or a [**TextureBrush**](TextureBrush). A fill covers exactly the area of the shape, so **FillRectangle** with the width 3 covers 3 pixels. A call with a *brush* of **Nothing** draws nothing and fails with **InvalidParameter**.
 
 ### FillRectangle, FillRectangleI
 {: #fillrectangle }
@@ -903,8 +922,10 @@ Debug.Print bmp.Pixel(6, 6).Value = green.Value    ' True -- the upper left quar
 Debug.Print bmp.Pixel(18, 18).Value = green.Value  ' False
 
 ' No brush
+GdipErrorHandlingStrategy = IgnoreErrors           ' so that a failure raises no error
 Dim noBrush As Brush = Nothing
 Debug.Print g.FillRectangle(noBrush, 0, 0, 3, 3)   ' 2
+GdipErrorHandlingStrategy = RaiseErrors
 ```
 
 ## Image drawing
@@ -956,7 +977,7 @@ Draws an image, or a part of it.
 : *required* A [**GpUnit**](Enumerations/GpUnit) that gives the unit of the source: **UnitPixel** for the pixels of a bitmap.
 
 *attributes*
-: *optional* An [**ImageAttributes**](ImageAttributes) object with colour adjustments. The default is none.
+: *optional* An [**ImageAttributes**](ImageAttributes) object with colour adjustments. The default is none. The form with an *effect* requires it, and accepts **Nothing**.
 
 *callback*, *callbackData*
 : *optional* **LongPtr**: the address of an abort callback and a value to pass to it. The default is none.
@@ -968,13 +989,13 @@ Draws an image, or a part of it.
 : *required* A [**Matrix**](Matrix) that transforms the drawn image, or **Nothing**.
 
 *effect*
-: *required* An **Effect** that is applied to the image, or **Nothing**.
+: *required* An [**Effect**](Effect) that is applied to the image, or **Nothing**.
 
 The last form needs GDI+ 1.1, which Windows 7 and later have. Of the overloads with plain coordinates, only the ones with a position, with a position and a size, and with a position and a source part have the integer method **DrawImageI**.
 
 <!-- test: Gr_GraphicsTests.DrawImage_DestRectF_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRect_ScalesTheImage, Gr_GraphicsTests.DrawImage_ThreeFloatPointsAndSourcePart_DrawsTheImage, Gr_GraphicsTests.DrawImage_XYWidthHeight_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRectAndSourceRect_DrawsThePart, Gr_GraphicsTests.DrawImage_ThreeIntegerPointsAndSourcePart_DrawsTheImage -->
-> [!WARNING] 0.9.45.0
-> The calls `DrawImage(image, rect)`, with a **GpRectF** or a **GpRect**, end a 32-bit program with an access violation. `DrawImage(image, destPoints, srcX, srcY, srcWidth, srcHeight, srcUnit)` with an array of **GpPointF** does the same in a 32-bit and in a 64-bit program. Use the overload with *x*, *y*, *width* and *height* (or **DrawImageI**), the one with *destRect* and *srcRect*, or the integer form of the second call.
+The forms with a rectangle scale the image to fit it. The forms with *destPoints* take exactly three points, in floating-point or integer coordinates, with a source part or without one.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -1005,6 +1026,19 @@ Debug.Print bmp.Pixel(4, 3).Value = red.Value    ' True
 Debug.Print bmp.Pixel(5, 3).Value = blue.Value   ' True
 Debug.Print bmp.Pixel(8, 4).Value = blue.Value   ' True
 Debug.Print bmp.Pixel(9, 4).Value = 0            ' True
+
+' The same with a rectangle, and with three corners
+g.Clear(Color(0, 0, 0, 0))
+g.DrawImage(src, GpRectF(1, 1, 8, 4))
+Debug.Print bmp.Pixel(8, 4).Value = blue.Value   ' True
+Dim corners(0 To 2) As GpPointF
+corners(0) = GpPointF(1, 1)                      ' upper left
+corners(1) = GpPointF(9, 1)                      ' upper right
+corners(2) = GpPointF(1, 5)                      ' lower left
+g.Clear(Color(0, 0, 0, 0))
+g.DrawImage(src, corners, 0, 0, 4, 2, UnitPixel)
+Debug.Print bmp.Pixel(3, 3).Value = red.Value    ' True
+Debug.Print bmp.Pixel(7, 3).Value = blue.Value   ' True
 
 ' Only the blue half, scaled into a destination rectangle
 g.Clear(Color(0, 0, 0, 0))
@@ -1140,9 +1174,11 @@ Measures the area that each of a set of character ranges fills when the string i
 : *required* A [**StringFormat**](StringFormat) whose **MeasurableCharacterRanges** property holds the ranges, an array of [**CharacterRange**](Types/CharacterRange).
 
 *regions*
-: *required* An array of [**Region**](Region) that receives one region for each range. The array can have any size, and it can be empty. It is resized to the number of ranges, and the **Region** objects that it already holds are reused.
+: *required* A dynamic array of [**Region**](Region) that receives one region for each range. An array that already has one element for each range is kept, and so are the **Region** objects in it. An array of another size is replaced by one that starts at 0.
 
-The first form returns the array of regions.
+<!-- test: Gr_GraphicsTests.MeasureCharacterRanges_ReturnsARegionForEachRange -->
+The first form returns the array of regions. It starts at 0, and its elements are in the order of the ranges.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -1170,7 +1206,7 @@ ranges(1) = CharacterRange(2, 3)
 fmt.MeasurableCharacterRanges = ranges
 
 Dim regions() As Region = g.MeasureCharacterRanges("Hello", f, GpRectF(0, 0, 200, 60), fmt)
-Debug.Print UBound(regions) - LBound(regions) + 1                ' 2
+Debug.Print LBound(regions) & " to " & UBound(regions)           ' 0 to 1
 ```
 
 ### MeasureDriverString
@@ -1185,7 +1221,7 @@ Syntax: *graphics*.**MeasureDriverString**( *glyphs*, *font*, *positions*, *flag
 
 Measures the rectangle that [**DrawDriverString**](#drawdriverstring) would fill. The parameters of the four forms are the ones of **DrawDriverString**, without the brush, and *boundingBox* is a [**GpRectF**](Types/GpRectF) that receives the rectangle.
 
-The note under **DrawDriverString** about the overloads of the *str* and *glyphs* forms applies here too, for the *glyphs* forms.
+Pass *flags* as a **GpDriverStringOptions** value here too, not as the number 0.
 
 ## Metafile
 
@@ -1195,7 +1231,7 @@ Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *dest*, *callback* [, *cal
 
 Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *dest*, *srcRect*, *srcUnit*, *callback* [, *callbackData* [, *attributes* ] ] )
 
-Plays a [**Metafile**](Metafile) record by record. The **Graphics** object calls the *callback* for each record. The callback can play the record with the **PlayRecord** method of the metafile, change it, or skip it.
+Plays a [**Metafile**](Metafile) record by record. GDI+ calls the *callback* for each record. The callback can play the record with the **PlayRecord** method of the metafile, change it, or skip it.
 
 *metafile*
 : *required* The [**Metafile**](Metafile).
@@ -1210,7 +1246,7 @@ Plays a [**Metafile**](Metafile) record by record. The **Graphics** object calls
 : *optional* A [**GpUnit**](Enumerations/GpUnit).
 
 *callback*
-: *required* A function, passed as `AddressOf`, of the delegate type **EnumerateMetafileProc**. It receives the record type, the flags, the size and a pointer of the record data, and *callbackData*. A function that returns 0 stops the enumeration.
+: *required* A function, passed with **AddressOf**, of the delegate type **EnumerateMetafileProc**. Its parameters are the [type of the record](Enumerations/GpEmfPlusRecordType), the flags, the size of the record data, a pointer to the data, and *callbackData*. It returns a **GDIP_BOOL**: **GDIP_CTRUE**, 1, to go on with the next record, or **GDIP_CFALSE**, 0, to stop.
 
 *callbackData*
 : *optional* A **LongPtr** that is passed to the callback. The default is 0.
@@ -1218,9 +1254,13 @@ Plays a [**Metafile**](Metafile) record by record. The **Graphics** object calls
 *attributes*
 : *optional* An [**ImageAttributes**](ImageAttributes) object with colour adjustments.
 
+<!-- test: Im_MetafileTests.EnumerateMetaFile_CallsTheCallbackUntilItReturnsFalse -->
+When the callback stops the enumeration, the method fails with **Aborted** (9).
+<!-- /test -->
+
 ```tb check_build
-Private Function OnRecord(ByVal nType As GpEmfPlusRecordType, ByVal dwFlags As Long, ByVal cbData As Long, ByVal data As LongPtr, ByVal callbackData As LongPtr) As Long
-    Return 1                     ' continue with the next record
+Private Function OnRecord(ByVal nType As GpEmfPlusRecordType, ByVal dwFlags As Long, ByVal cbData As Long, ByVal data As LongPtr, ByVal callbackData As LongPtr) As GDIP_BOOL
+    Return GDIP_CTRUE            ' continue with the next record
 End Function
 
 Sub PlayMetafile(g As Graphics, mf As Metafile)
@@ -1240,7 +1280,7 @@ Adds a comment record to the metafile that the **Graphics** object records.
 *sizeData*
 : *required* A **Long**: the number of bytes of data.
 
-The method is only valid for a **Graphics** object that records a metafile. For a **Graphics** object of another kind it returns **InvalidParameter**.
+The method is only valid for a **Graphics** object that records a metafile. For a **Graphics** object of another kind it fails with **InvalidParameter**.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -1248,7 +1288,9 @@ Dim bmp As Bitmap = Bitmap(4, 4, PixelFormat32bppARGB)
 Dim g As Graphics = Graphics(bmp)
 
 Dim data(0 To 3) As Byte
+GdipErrorHandlingStrategy = IgnoreErrors        ' so that a failure raises no error
 Debug.Print g.AddMetafileComment(data(0), 4)    ' 2 -- this Graphics does not record a metafile
+GdipErrorHandlingStrategy = RaiseErrors
 ```
 
 ## Clipping
@@ -1330,11 +1372,9 @@ Moves the clipping area.
 
 Syntax: *region* **=** *graphics*.**Clip**
 
-Returns the clipping area as a [**Region**](Region).
-
-<!-- test: Gr_GraphicsTests.Clip_Get_ReturnsTheClippingRegion, Gr_GraphicsTests.ClipBounds_AfterSetClip_ReturnsTheRectangle -->
-> [!NOTE] 0.9.45.0
-> Reading **Clip** always fails: it returns **Nothing** and **LastResult** becomes **InvalidParameter**. To read the clipping area, read **ClipBounds**, or keep the [**Region**](Region) that the program passed to **SetClip**.
+<!-- test: Gr_GraphicsTests.Clip_Get_ReturnsTheClippingRegion -->
+Returns the clipping area as a new [**Region**](Region). It is a copy: changing it does not change the clipping area. Pass it to [**SetClip**](#setclip) to do that.
+<!-- /test -->
 
 ### ClipBounds, ClipBoundsI
 {: #clipbounds }
@@ -1343,7 +1383,11 @@ Syntax: *rect* **=** *graphics*.**ClipBounds**
 
 Syntax: *rect* **=** *graphics*.**ClipBoundsI**
 
-Return the bounding rectangle of the clipping area, as a [**GpRectF**](Types/GpRectF) and as a [**GpRect**](Types/GpRect). With no clipping area set, the rectangle is the largest one that GDI+ uses: its X and Y are -4194304 and its Width and Height are 8388608.
+<!-- test: Gr_GraphicsTests.ClipBounds_AfterSetClip_ReturnsTheRectangle -->
+Return the bounding rectangle of the clipping area, as a [**GpRectF**](Types/GpRectF) and as a [**GpRect**](Types/GpRect).
+<!-- /test -->
+
+With no clipping area set, the rectangle is the largest one that GDI+ uses: its X and Y are -4194304 and its Width and Height are 8388608.
 
 ### IsClipEmpty
 
@@ -1384,6 +1428,11 @@ Debug.Print bmp.Pixel(1, 2).Value = green.Value    ' False
 
 Debug.Print g.ClipBoundsI.X & " " & g.ClipBoundsI.Y & " " & g.ClipBoundsI.Width & " " & g.ClipBoundsI.Height   ' 2 2 6 4
 
+' A copy of the clipping area
+Dim area As Region = g.Clip
+Debug.Print area.IsVisibleI(3, 3, g)        ' True
+Debug.Print area.IsVisibleI(10, 10, g)      ' False
+
 ' Intersect with a rectangle, then take another one out
 g.IntersectClip(GpRect(4, 0, 10, 4))
 Debug.Print g.ClipBoundsI.X & " " & g.ClipBoundsI.Y & " " & g.ClipBoundsI.Width & " " & g.ClipBoundsI.Height   ' 4 2 4 2
@@ -1422,7 +1471,9 @@ Syntax: *flag* **=** *graphics*.**IsVisibleI**( *x*, *y* )
 
 Syntax: *flag* **=** *graphics*.**IsVisibleI**( *x*, *y*, *width*, *height* )
 
+<!-- test: Gr_GraphicsTests.IsVisible_GpPointF_ReturnsWhetherThePointIsInside, Gr_GraphicsTests.IsVisible_Alternatives_Work -->
 Returns **True** when a point, or any part of a rectangle, is inside the visible clipping area.
+<!-- /test -->
 
 *x*, *y*, *width*, *height*
 : *required* **Single** (**Long** for **IsVisibleI**): the point, or the rectangle.
@@ -1433,10 +1484,6 @@ Returns **True** when a point, or any part of a rectangle, is inside the visible
 *rect*
 : *required* A [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect).
 
-<!-- test: Gr_GraphicsTests.IsVisible_GpPointF_ReturnsWhetherThePointIsInside, Gr_GraphicsTests.IsVisible_Alternatives_Work -->
-> [!WARNING] 0.9.45.0
-> The call with a **GpPointF**, `IsVisible(point)`, ends a 32-bit program with an access violation. In a 64-bit program it works. Use the call with *x* and *y*, or the **GpPoint** form.
-
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim bmp As Bitmap = Bitmap(40, 40, PixelFormat32bppARGB)
@@ -1445,7 +1492,7 @@ Dim g As Graphics = Graphics(bmp)
 g.SetClip(GpRect(5, 5, 12, 8))
 
 Debug.Print g.IsVisible(6, 6)                  ' True
-Debug.Print g.IsVisible(GpPoint(6, 6))         ' True
+Debug.Print g.IsVisible(GpPointF(6, 6))        ' True
 Debug.Print g.IsVisibleI(2, 2)                 ' False
 Debug.Print g.IsVisible(16, 12)                ' True
 Debug.Print g.IsVisible(17, 13)                ' False
@@ -1641,14 +1688,12 @@ Syntax: *graphics*.**Transform** **=** *matrix*
 
 Syntax: *status* **=** *graphics*.**GetTransform**( *matrix* )
 
-**Transform** gets or sets the world transformation as a [**Matrix**](Matrix). **GetTransform** copies it into a matrix that the program has created.
+<!-- test: Gr_GraphicsTests.Transform_Get_ReturnsTheWorldTransformation, Gr_GraphicsTests.GetTransform_CopiesTheWorldTransformation -->
+**Transform** gets or sets the world transformation as a [**Matrix**](Matrix). The matrix that it returns is a copy: changing it does not change the world transformation until it is assigned back. **GetTransform** copies the transformation into a matrix that the program has created.
+<!-- /test -->
 
 *matrix*
 : *required* A [**Matrix**](Matrix).
-
-<!-- test: Gr_GraphicsTests.Transform_Get_ReturnsTheWorldTransformation, Gr_GraphicsTests.GetTransform_CopiesTheWorldTransformation -->
-> [!NOTE] 0.9.45.0
-> Reading **Transform** always fails: it returns **Nothing** and **LastResult** becomes **InvalidParameter**. Create a **Matrix** with `Matrix()` and read the transformation with **GetTransform**.
 
 ### ResetTransform
 
@@ -1728,7 +1773,9 @@ Rotates the coordinates around a point.
 
 Syntax: *status* **=** *graphics*.**ShearTransform**( *shearX*, *shearY* [, *order* ] )
 
-Shears the coordinates: each x moves by *shearX* times y, and each y by *shearY* times x.
+<!-- test: Gr_GraphicsTests.ShearTransform_ShearsTheCoordinates, Gr_GraphicsTests.MultiplyTransform_ShearMatrix_ShearsTheCoordinates -->
+Shears the coordinates: each x moves by *shearX* times y, and each y by *shearY* times x. The result is the one of **MultiplyTransform** with `Matrix(1, shearY, shearX, 1, 0, 0)`.
+<!-- /test -->
 
 *shearX*, *shearY*
 : *required* **Single**: the shear factors.
@@ -1736,20 +1783,14 @@ Shears the coordinates: each x moves by *shearX* times y, and each y by *shearY*
 *order*
 : *optional* A [**GpMatrixOrder**](Enumerations/GpMatrixOrder). The default is **MatrixOrderPrepend**.
 
-<!-- test: Gr_GraphicsTests.ShearTransform_ShearsTheCoordinates, Gr_GraphicsTests.MultiplyTransform_ShearMatrix_ShearsTheCoordinates -->
-> [!WARNING] 0.9.45.0
-> The method always returns **InvalidParameter** and leaves the transformation as it was. To shear, pass a [**Matrix**](Matrix) with the factors in its off-diagonal elements, `Matrix(1, shearY, shearX, 1, 0, 0)`, to **MultiplyTransform**.
-
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim bmp As Bitmap = Bitmap(8, 8, PixelFormat32bppARGB)
 Dim g As Graphics = Graphics(bmp)
 
-Debug.Print g.ShearTransform(0.5, 0)               ' 2
-
+g.ShearTransform(0.5, 0)                            ' x moves by half of y
 Dim pts(1 To 1) As GpPointF
 pts(1) = GpPointF(1, 2)
-g.MultiplyTransform(Matrix(1, 0, 0.5, 1, 0, 0))     ' x moves by half of y
 g.TransformPoints(CoordinateSpaceDevice, CoordinateSpaceWorld, pts)
 Debug.Print pts(1).X & " " & pts(1).Y              ' 2 2
 ```
@@ -1811,8 +1852,7 @@ Debug.Print bmp.Pixel(11, 7).Value = green.Value   ' False
 Debug.Print bmp.Pixel(5, 4).Value = green.Value    ' False
 
 ' Read the transformation back
-Dim m As Matrix = Matrix()
-g.GetTransform(m)
+Dim m As Matrix = g.Transform
 Debug.Print m.OffsetX & " " & m.OffsetY            ' 5 2
 
 g.ResetTransform
@@ -1889,6 +1929,28 @@ Syntax: *graphics*.**ReleaseHDC**( *hdc* )
 
 Get the device context, use it, and release it before the next call on the object.
 
+<!-- test: sample graphics-releasehdc-argument -->
+> [!WARNING] 1.0.0.0
+> Release the device context with **ReleaseHDC** without an argument. After **ReleaseHDC**( *hdc* ), the **Graphics** object still counts the device context as taken, and raises error 3302 when it is destroyed.
+
+```tb check_build check_run id=graphics-releasehdc-argument
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim bmp As Bitmap = Bitmap(10, 10)
+On Error Resume Next
+
+Dim g As Graphics = Graphics(bmp)
+Dim hdc As LongPtr = g.GetHDC()
+g.ReleaseHDC
+Set g = Nothing
+Debug.Print Err.Number                       ' 0
+
+Set g = Graphics(bmp)
+hdc = g.GetHDC()
+g.ReleaseHDC hdc
+Set g = Nothing
+Debug.Print Err.Number                       ' 3302
+```
+
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim bmp As Bitmap = Bitmap(10, 10, PixelFormat32bppARGB)
@@ -1900,9 +1962,9 @@ Dim br As SolidBrush = SolidBrush(green)
 Dim hdc As LongPtr = g.GetHDC()
 Debug.Print hdc <> 0                         ' True
 
-g.FillRectangle(br, 0, 0, 2, 2)              ' the object is busy
-Debug.Print g.LastResult                     ' 4
-g.ClearResult
+GdipErrorHandlingStrategy = IgnoreErrors     ' so that a failure raises no error
+Debug.Print g.FillRectangle(br, 0, 0, 2, 2)  ' 4 -- the object is busy
+GdipErrorHandlingStrategy = RaiseErrors
 
 ' A second Graphics object draws on the same device context
 Dim g2 As Graphics = GraphicsFromHDC(hdc)
@@ -1910,8 +1972,7 @@ g2.FillRectangle(br, 4, 4, 2, 2)
 Set g2 = Nothing
 
 g.ReleaseHDC
-g.FillRectangle(br, 0, 0, 2, 2)              ' the object is free again
-Debug.Print g.LastResult                     ' 0
+Debug.Print g.FillRectangle(br, 0, 0, 2, 2)  ' 0 -- the object is free again
 Debug.Print bmp.Pixel(4, 4).Value = green.Value   ' True
 Debug.Print bmp.Pixel(0, 0).Value = green.Value   ' True
 ```

@@ -33,7 +33,7 @@ Each form can also be written with **New**: *brush* **= New LinearGradientBrush*
 : *required* Two **GpPointF** or two **GpPoint** values: the point of *color1* and the point of *color2*. The gradient runs along the line between them.
 
 *color1*, *color2*
-: *required* **Color** values for the start and the end of the gradient. Each form also takes two **Long** values, *rgb1* and *rgb2*, as `&H00RRGGBB`.
+: *required* [**Color**](Types/Color) values for the start and the end of the gradient. The alpha values are kept.
 
 *mode*
 : *required* A [**GpLinearGradientMode**](Enumerations/GpLinearGradientMode) value for the direction across the rectangle: **LinearGradientModeHorizontal**, from the left edge to the right edge; **LinearGradientModeVertical**, from the top edge to the bottom edge; **LinearGradientModeForwardDiagonal**, from the top left corner to the bottom right corner; **LinearGradientModeBackwardDiagonal**, from the top right corner to the bottom left corner.
@@ -46,16 +46,14 @@ Each form can also be written with **New**: *brush* **= New LinearGradientBrush*
 
 The form with only a rectangle and two colours runs the gradient along the diagonal from the top left corner to the bottom right corner, like **LinearGradientModeForwardDiagonal**. A new brush has the wrap mode **WrapModeTile**.
 
-<!-- test: Br_BrushColourTests.LinearGradientBrush_RGBForm_VBColour_UsesThatColour, Br_BrushColourTests.LinearGradientBrush_RGBForm_Points_VBColour_UsesThatColour, Br_BrushColourTests.LinearGradientBrush_SetLinearColors_RGBForm_VBColour_UsesThatColour -->
-> [!WARNING] 0.9.45.0
-> The forms with *rgb1* and *rgb2* read each **Long** as `&H00RRGGBB`, not as a VB colour, and drop the alpha: `vbRed` is blue. [**IBrush**](IBrush#colours) lists what else is not translated. Use the **Color** forms.
+<!-- test: Br_BrushColourTests.LinearGradientBrush_VBColour_UsesThatColour, Br_BrushColourTests.LinearGradientBrush_Points_VBColour_UsesThatColour -->
+[**ColorFromVB**](Types/Color#colorfromvb) makes a **Color** from a Visual Basic colour, such as `vbRed`. [**IBrush**](IBrush#colours) lists the ways to make a colour.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim black As Color = Color(255, 0, 0, 0)
-Dim white As Color = Color(255, 255, 255, 255)
-Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 4), black, white, LinearGradientModeHorizontal)
+Dim brush As LinearGradientBrush = LinearGradientBrush(GpRectF(0, 0, 10, 4), Colors.Black, Colors.White, LinearGradientModeHorizontal)
 
 Dim bmp As Bitmap = Bitmap(20, 4)
 Dim g As Graphics = Graphics(bmp)
@@ -74,7 +72,9 @@ The example shows both ends of the gradient and, at the start of the second tile
 
 Syntax: *copy* **=** *brush*.**Clone**( )
 
-Returns a new **LinearGradientBrush** with the same colours, blend, transformation and wrap mode.
+<!-- test: Br_BrushTests.Clone_AfterARaisedError_ReturnsTheCopy, Br_BrushTests.Clone_AfterEarlierFailure_ReturnsTheCopy, Br_BrushTests.Clone_AfterClearResult_ReturnsTheCopy -->
+Returns a new **LinearGradientBrush** with the same colours, blend, transformation and wrap mode. An earlier call on the brush that failed does not affect **Clone**, whether or not **LastResult** was cleared.
+<!-- /test -->
 
 ## Colours
 
@@ -82,26 +82,16 @@ Returns a new **LinearGradientBrush** with the same colours, blend, transformati
 
 Syntax: *brush*.**SetLinearColors**( *color1*, *color2* )
 
-Syntax: *brush*.**SetLinearColors**( *rgb1*, *rgb2* )
-
-Replaces the start colour and the end colour, and returns a [**GpStatus**](Enumerations/GpStatus). A blend that was set before is kept. The *rgb* form takes `&H00RRGGBB` values, with the warning above.
+<!-- test: Br_BrushColourTests.LinearGradientBrush_SetLinearColors_VBColour_UsesThatColour -->
+Replaces the start colour and the end colour, two **Color** values, and returns a [**GpStatus**](Enumerations/GpStatus). A blend that was set before is kept.
+<!-- /test -->
 
 ### LinearColors
 
 Syntax: *colors* **=** *brush*.**LinearColors**
 
-Returns the start colour and the end colour, as an array of **Color**.
-
-<!-- test: Br_GradientBrushTests.Linear_LinearColors_HasTwoElements, Br_GradientBrushTests.Linear_LinearColors_ReturnsStartThenEnd -->
-> [!NOTE] 0.9.45.0
-> The array runs from 0 to 2, and its element 0 is not used: the start colour is element 1 and the end colour element 2.
-
-### LinearRGBs
-
-Syntax: *colors* **=** *brush*.**LinearRGBs**
-
-<!-- test: Br_GradientBrushTests.Linear_LinearRGBs_AreCompleteARGBValues, Br_GradientBrushTests.Linear_LinearRGBs_HasTwoElements -->
-Returns the same two colours as an array of **Long**, laid out as the array of **LinearColors**. Each value is a complete `&HAARRGGBB` colour, with its alpha, and not a `&H00RRGGBB` value.
+<!-- test: Br_GradientBrushTests.Linear_LinearColors_HasTwoElements, Br_GradientBrushTests.Linear_LinearColors_ReturnsStartThenEnd, Br_GradientBrushTests.Linear_LinearColors_KeepTheAlpha -->
+Returns an array of two **Color** values, with their alpha: the start colour at index 0 and the end colour at index 1.
 <!-- /test -->
 
 ### Rectangle, RectangleI
@@ -115,21 +105,21 @@ Return the rectangle that the gradient spans, as a **GpRectF** and as a **GpRect
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim brush As LinearGradientBrush = New LinearGradientBrush(GpPointF(0, 0), GpPointF(10, 0), Color(255, 255, 0, 0), Color(255, 0, 0, 255))
+Dim brush As LinearGradientBrush = LinearGradientBrush(GpPointF(0, 0), GpPointF(10, 0), Colors.Red, Colors.Blue)
 
-Dim colors() As Color = brush.LinearColors
-Debug.Print UBound(colors) & " " & Hex$(colors(1).argb) & " " & Hex$(colors(2).argb)
+Dim ends() As Color = brush.LinearColors
+Debug.Print UBound(ends) & " " & Hex$(ends(0).argb) & " " & Hex$(ends(1).argb)
 
-brush.SetLinearColors Color(255, 0, 255, 0), Color(255, 255, 255, 0)
-colors = brush.LinearColors
-Debug.Print Hex$(colors(1).argb) & " " & Hex$(colors(2).argb)
+brush.SetLinearColors Colors.Lime, Colors.Yellow
+ends = brush.LinearColors
+Debug.Print Hex$(ends(0).argb) & " " & Hex$(ends(1).argb)
 
 Dim bmp As Bitmap = Bitmap(10, 2)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 10, 2)
 Debug.Print Hex$(bmp.Pixel(0, 0).argb) & " " & Hex$(bmp.Pixel(5, 0).argb)
 ' Output:
-' 2 FFFF0000 FF0000FF
+' 1 FFFF0000 FF0000FF
 ' FF00FF00 FFFFFF00
 ' FF00FF00 FF80FF00
 ```
@@ -154,21 +144,23 @@ Returns the number of blend factors. A new brush has 1.
 
 Syntax: *brush*.**SetBlend**( *blendFactors*, *blendPositions* )
 
-Syntax: *brush*.**SetBlend**( *blendFactors*(1), *blendPositions*(1), *count* )
-
-Sets the blend factors, and returns a [**GpStatus**](Enumerations/GpStatus). A blend factor is a **Single** from 0 to 1: the share of the end colour at a position, with the rest from the start colour. A position is a **Single** from 0 at the start of the gradient to 1 at its end. The first position must be 0 and the last 1. The first form takes two arrays of the same length. The second form takes the first element of each array by reference and the number of elements to read.
+Syntax: *brush*.**SetBlend**( *firstFactor*, *firstPosition*, *count* )
 
 <!-- test: Br_GradientBrushTests.Linear_SetBlend_TwoArrays_Returns, Br_GradientBrushTests.Linear_SetBlend_FirstElementsAndCount_SetsTheBlend -->
-> [!WARNING] 0.9.45.0
-> The form with two arrays stops the program with an access violation. Use the form with the first elements and the count, as the example does.
+Sets the blend factors, and returns a [**GpStatus**](Enumerations/GpStatus). A blend factor is a **Single** from 0 to 1: the share of the end colour at a position, with the rest from the start colour. A position is a **Single** from 0 at the start of the gradient to 1 at its end. The first position must be 0 and the last 1.
+
+The first form takes two arrays, which may start at any index. The second form takes the first element to read of each array, such as `factors(0)`, and the number of elements.
+<!-- /test -->
+
+Two arrays of different lengths fail with **InvalidParameter**, and so do arrays with no elements.
 
 ### GetBlend
 
 Syntax: *brush*.**GetBlend**( *blendFactors*, *blendPositions* )
 
-Syntax: *brush*.**GetBlend**( *blendFactors*(1), *blendPositions*(1), *count* )
+Syntax: *brush*.**GetBlend**( *firstFactor*, *firstPosition*, *count* )
 
-Reads the blend factors and positions. The first form sizes the two arrays, from 1 to **BlendCount**, and fills them. The second form fills arrays that the caller has sized; *count* is the number of elements to read.
+Reads the blend factors and positions, and returns a [**GpStatus**](Enumerations/GpStatus). The first form sizes the two arrays, from 0 to **BlendCount** - 1, and fills them. The second form fills arrays that the caller has sized, from the element that is passed; *count* is the number of elements to read.
 
 ### InterpolationColorCount
 
@@ -180,21 +172,19 @@ Returns the number of preset colours. A brush that has none returns 0.
 
 Syntax: *brush*.**SetInterpolationColors**( *presetColors*, *blendPositions* )
 
-Syntax: *brush*.**SetInterpolationColors**( *presetColors*(1), *blendPositions*(1), *count* )
-
-Sets preset colours, and returns a [**GpStatus**](Enumerations/GpStatus). The gradient takes the colour at each position, and blends between them. The first position must be 0 and the last 1. Like **SetBlend**, the first form takes two arrays and the second form takes the first elements by reference and a count. The preset colours replace the start and the end colour for the drawing; [**LinearColors**](#linearcolors) still returns those two.
+Syntax: *brush*.**SetInterpolationColors**( *firstColor*, *firstPosition*, *count* )
 
 <!-- test: Br_GradientBrushTests.Linear_SetInterpolationColors_TwoArrays_Returns, Br_GradientBrushTests.Linear_SetInterpolationColors_FirstElementsAndCount_SetsTheColours -->
-> [!WARNING] 0.9.45.0
-> The form with two arrays stops the program with an access violation. Use the form with the first elements and the count.
+Sets preset colours, and returns a [**GpStatus**](Enumerations/GpStatus). The gradient takes the colour at each position, and blends between them. The first position must be 0 and the last 1. As for [**SetBlend**](#setblend), the first form takes two arrays of the same length, and the second form takes the first element to read of each array and a count. The preset colours replace the start and the end colour for the drawing; [**LinearColors**](#linearcolors) still returns those two.
+<!-- /test -->
 
 ### GetInterpolationColors
 
 Syntax: *brush*.**GetInterpolationColors**( *presetColors*, *blendPositions* )
 
-Syntax: *brush*.**GetInterpolationColors**( *presetColors*(1), *blendPositions*(1), *count* )
+Syntax: *brush*.**GetInterpolationColors**( *firstColor*, *firstPosition*, *count* )
 
-Reads the preset colours and their positions. The first form sizes the two arrays, from 1 to **InterpolationColorCount**, and fills them.
+Reads the preset colours and their positions, and returns a [**GpStatus**](Enumerations/GpStatus). The first form sizes the two arrays, from 0 to **InterpolationColorCount** - 1, and fills them. It fails with **WrongState** when the brush has no preset colours. The second form fills arrays that the caller has sized, as for [**GetBlend**](#getblend).
 
 ### SetBlendBellShape
 
@@ -215,33 +205,32 @@ Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(10, 2)
 Dim g As Graphics = Graphics(bmp)
-Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 2), Color(255, 0, 0, 0), Color(255, 255, 255, 255), LinearGradientModeHorizontal)
+Dim brush As LinearGradientBrush = LinearGradientBrush(GpRectF(0, 0, 10, 2), Colors.Black, Colors.White, LinearGradientModeHorizontal)
 
 ' black, white in the middle, black again
-Dim factors(1 To 3) As Single, positions(1 To 3) As Single
-factors(1) = 0: factors(2) = 1: factors(3) = 0
-positions(1) = 0: positions(2) = 0.5: positions(3) = 1
-Debug.Print brush.SetBlend(factors(1), positions(1), 3) & " " & brush.BlendCount
+Dim factors(0 To 2) As Single, positions(0 To 2) As Single
+factors(0) = 0: factors(1) = 1: factors(2) = 0
+positions(0) = 0: positions(1) = 0.5: positions(2) = 1
+Debug.Print brush.SetBlend(factors, positions) & " " & brush.BlendCount
 g.FillRectangle(brush, 0, 0, 10, 2)
 Debug.Print Hex$(bmp.Pixel(0, 0).R) & " " & Hex$(bmp.Pixel(5, 0).R) & " " & Hex$(bmp.Pixel(9, 0).R)
 
-' red, green, blue
-Dim colors(1 To 3) As Color
-colors(1) = Color(255, 255, 0, 0)
-colors(2) = Color(255, 0, 255, 0)
-colors(3) = Color(255, 0, 0, 255)
-Debug.Print brush.SetInterpolationColors(colors(1), positions(1), 3) & " " & brush.InterpolationColorCount
+Dim presets(0 To 2) As Color
+presets(0) = Colors.Red
+presets(1) = Colors.Lime
+presets(2) = Colors.Blue
+Debug.Print brush.SetInterpolationColors(presets, positions) & " " & brush.InterpolationColorCount
 g.FillRectangle(brush, 0, 0, 10, 2)
 Debug.Print Hex$(bmp.Pixel(0, 0).argb) & " " & Hex$(bmp.Pixel(5, 0).argb)
 
 Dim c2() As Color, p2() As Single
-Debug.Print brush.GetInterpolationColors(c2, p2) & " " & UBound(c2) & " " & Hex$(c2(2).argb) & " " & p2(2)
+Debug.Print brush.GetInterpolationColors(c2, p2) & " " & UBound(c2) & " " & Hex$(c2(1).argb) & " " & p2(1)
 ' Output:
 ' 0 3
 ' 0 FF 33
 ' 0 3
 ' FFFF0000 FF00FF00
-' 0 3 FF00FF00 0.5
+' 0 2 FF00FF00 0.5
 ```
 
 ## Wrap mode
@@ -261,13 +250,13 @@ Gets or sets what the brush does outside its line: a [**GpWrapMode**](Enumeratio
 <!-- /test -->
 
 <!-- test: Br_GradientBrushTests.Linear_WrapMode_Clamp_IsRefused -->
-> [!NOTE] 0.9.45.0
-> **WrapModeClamp** is refused: **LastResult** becomes **InvalidParameter** and the wrap mode is not changed.
+> [!NOTE] timeless
+> GDI+ refuses **WrapModeClamp** for this brush. Setting it fails with **InvalidParameter**, and the wrap mode is not changed.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 10), Color(255, 0, 0, 0), Color(255, 255, 255, 255), LinearGradientModeHorizontal)
+Dim brush As LinearGradientBrush = LinearGradientBrush(GpRectF(0, 0, 10, 10), Colors.Black, Colors.White, LinearGradientModeHorizontal)
 Dim bmp As Bitmap = Bitmap(20, 2)
 Dim g As Graphics = Graphics(bmp)
 
@@ -287,12 +276,13 @@ For x = 8 To 12
 Next
 Debug.Print row
 
+On Error Resume Next
 brush.WrapMode = WrapModeClamp
-Debug.Print brush.LastResult & " " & brush.WrapMode
+Debug.Print Err.Number & " " & brush.WrapMode
 ' Output:
 ' CC E5 FF E5 CC
 ' CC E5 0 1A 33
-' 2 0
+' 3302 0
 ```
 
 ## Transformations
@@ -303,11 +293,9 @@ The brush implements [**ITransformable**](ITransformable). Its transformation mo
 
 Syntax: *brush*.**Transform** [ **=** *matrix* ]
 
-Sets the transformation of the brush to a [**Matrix**](Matrix). Reading it should return a copy of the matrix.
-
 <!-- test: Br_GradientBrushTests.Linear_Transform_Get_ReturnsTheMatrix -->
-> [!NOTE] 0.9.45.0
-> Reading **Transform** always fails: it returns **Nothing** and **LastResult** becomes **InvalidParameter**. Use [**GetTransform**](#gettransform).
+Gets or sets the transformation of the brush, as a [**Matrix**](Matrix). Reading it returns a copy: assign the matrix back to change the brush.
+<!-- /test -->
 
 ### GetTransform
 
@@ -359,16 +347,18 @@ Rotates the gradient by *angle* degrees about the **GpPointF** *center*.
 
 Syntax: *brush*.**ShearTransform**( *shearX*, *shearY* [, *order*] )
 
+<!-- test: Br_GradientBrushTests.ShearTransform_BothGradients_ChangesTheMatrix -->
 Shears the gradient: *shearX* is the amount that x grows for each unit of y, and *shearY* the amount that y grows for each unit of x.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 10), Color(255, 0, 0, 0), Color(255, 255, 255, 255), LinearGradientModeHorizontal)
+Dim brush As LinearGradientBrush = LinearGradientBrush(GpRectF(0, 0, 10, 10), Colors.Black, Colors.White, LinearGradientModeHorizontal)
 brush.TranslateTransform 5, 0
 
-Dim m As Matrix = New Matrix()
-Debug.Print brush.GetTransform(m) & " " & m.OffsetX & " " & m.OffsetY
+Dim m As Matrix = brush.Transform
+Debug.Print m.OffsetX & " " & m.OffsetY
 
 Dim bmp As Bitmap = Bitmap(20, 2)
 Dim g As Graphics = Graphics(bmp)
@@ -379,7 +369,7 @@ brush.ResetTransform
 brush.GetTransform m
 Debug.Print m.OffsetX
 ' Output:
-' 0 5 0
+' 5 0
 ' 80 0
 ' 0
 ```

@@ -21,7 +21,9 @@ This enumeration belongs to the package; GDI+ has no counterpart. The members co
 | **FromHWND Or WithICM** | the window | not used |
 | **FromHWND Or Buffered** | the window | a pointer to buffered paint parameters, or 0 |
 
-The functions **GraphicsFromHDC**, **GraphicsFromHWND**, **GraphicsFromHWNDWithICM**, **BufferedGraphicsFromHDC** and **BufferedGraphicsFromHWND** choose the combination, and are the easier way to create a **Graphics**.
+Any other combination creates no drawing surface, and the constructor does not report it as a failure.
+
+The functions **GraphicsFromHDC**, **GraphicsFromHWND**, **GraphicsFromHWNDWithICM**, **BufferedGraphicsFromHDC** and **BufferedGraphicsFromHWND** choose the combination, and are the easier way to create a **Graphics**. **VBGraphics** has the same functions, such as **VBGraphicsFromHDC**.
 
 | Member | Value | Description |
 |:-------|:------|:------------|
@@ -34,7 +36,7 @@ The functions **GraphicsFromHDC**, **GraphicsFromHWND**, **GraphicsFromHWNDWithI
 
 ## Used by
 
-- [**Graphics**](../Graphics) class: [constructor](../Graphics#creating)
+- [**Graphics**](../Graphics) class: [constructor](../Graphics#new-graphics-options)
 - [**VBGraphics**](../VBGraphics) class: [constructor](../VBGraphics#creating)
 
 ## See Also

@@ -9,7 +9,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/IDeviceContext
 
 **IDeviceContext** is the pair of members that hand out a Windows device context for drawing with GDI calls.
 
-It is implemented by [**Graphics**](Graphics). The device context is a GDI **HDC**: a handle that GDI functions such as **SetPixelV**, **TextOut** or **BitBlt** accept. A program takes it with **GetHdc**, draws with GDI and gives it back with **ReleaseHdc**. Between the two calls the **Graphics** object is locked. Calling any other method of the **Graphics** object fails with **ObjectBusy** until **ReleaseHdc** is called.
+It is implemented by [**Graphics**](Graphics). The device context is a GDI **HDC**: a handle that GDI functions such as **SetPixelV**, **TextOut** or **BitBlt** accept. A program takes it with **GetHdc**, draws with GDI and gives it back with **ReleaseHdc**. Between the two calls the **Graphics** object is locked. Any other method of the **Graphics** object fails with the status **ObjectBusy** (4) until **ReleaseHdc** is called.
 
 The interface has two members. **Graphics** also has methods of its own with the names **GetHDC** and **ReleaseHDC**; the one that takes the handle as an argument is described on the [**Graphics**](Graphics) page.
 
@@ -18,7 +18,7 @@ The interface has two members. **Graphics** also has methods of its own with the
 
 Syntax: *object*.**GetHdc** **As LongPtr**
 
-Returns the device context of the object. The handle is 0 if the call fails.
+Returns the device context of the object. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes. Where the program ignores errors, the handle is then 0.
 
 ## ReleaseHdc
 {: .no_toc }

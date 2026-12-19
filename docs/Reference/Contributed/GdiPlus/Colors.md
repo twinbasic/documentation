@@ -13,7 +13,9 @@ Names the common colours, and one fully transparent colour, as [**Color**](Types
 
 Syntax: **Colors.***name* As **Color**
 
+<!-- test: Ty_ColorsTests.Member_KeepsAllFourBytes, Ty_ColorsTests.SolidBrush_OpaqueMemberHasItsColour, Ty_ColorsTests.SolidBrush_TransparentMemberDrawsNothing, Ty_ColorsTests.Pen_TransparentMemberDrawsNothing, Ty_ColorsTests.Clear_OpaqueMemberHasItsColour, Ty_ColorsTests.Clear_TransparentMemberClearsToTransparent -->
 This module belongs to the package; GDI+ has no counterpart. Each member is a read-only property that returns a **Color**, which is what every brush, pen and drawing method takes: `SolidBrush(Colors.Orange)`. Every member is opaque (alpha 255), except **Transparent**.
+<!-- /test -->
 
 <!-- test: Ty_ColorsTests.Members_HaveTheCssValues, Ty_ColorsTests.DarkSeaGreen_HasTheCssValue -->
 The names and the red, green and blue values are those of the named colours of HTML and CSS.
@@ -65,7 +67,7 @@ To use a member where Visual Basic wants a colour, such as the **BackColor** of 
 | **DarkOrchid**{: #DarkOrchid } | `&HFF9932CC` | Opaque, `#9932CC`. |
 | **DarkRed**{: #DarkRed } | `&HFF8B0000` | Opaque, `#8B0000`. |
 | **DarkSalmon**{: #DarkSalmon } | `&HFFE9967A` | Opaque, `#E9967A`. |
-| **DarkSeaGreen**{: #DarkSeaGreen } | `&HFF8FBC8B` | Opaque, `#8FBC8B` (CSS: `#8FBC8F`). |
+| **DarkSeaGreen**{: #DarkSeaGreen } | `&HFF8FBC8F` | Opaque, `#8FBC8F`. |
 | **DarkSlateBlue**{: #DarkSlateBlue } | `&HFF483D8B` | Opaque, `#483D8B`. |
 | **DarkSlateGray**{: #DarkSlateGray } | `&HFF2F4F4F` | Opaque, `#2F4F4F`. |
 | **DarkTurquoise**{: #DarkTurquoise } | `&HFF00CED1` | Opaque, `#00CED1`. |
