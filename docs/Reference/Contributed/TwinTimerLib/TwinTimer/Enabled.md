@@ -35,6 +35,10 @@ Syntax: *object*.**Enabled** **=** *value*
 Setting **Enabled** destroys any running timer and restarts it under the new setting. When **Enabled** is set to **True**, the timer begins firing only if [**Interval**](Interval) is greater than zero. When **Enabled** is set to **False**, no **Timer** events are raised regardless of the **Interval** setting.
 <!-- /test -->
 
+<!-- test: ElapsedTimeTests.ElapsedTime_KeptAfterTheTimerStops, ElapsedTimeTests.ElapsedTime_ResetsWhenTheTimerRestarts -->
+A restart sets [**ElapsedTime**](ElapsedTime) back to `0`. Setting **Enabled** to **False** keeps its value.
+<!-- /test -->
+
 ### Remarks
 
 <!-- test: PropertyTests.Enabled_IsTheDefaultMember -->
@@ -65,4 +69,5 @@ End Sub
 ### See Also
 
 - [Interval](Interval) property
+- [ElapsedTime](ElapsedTime) property
 - [Timer](Timer) event

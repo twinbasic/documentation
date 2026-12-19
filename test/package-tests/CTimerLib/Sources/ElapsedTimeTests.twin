@@ -1,0 +1,108 @@
+' CTimerLib: the ElapsedTime argument of ITimer.Timer and the ElapsedTime property. Both count the
+' milliseconds since the timer started. A timer is late, never early, so the lower bounds are exact
+' within the clock's step of 16 ms and the upper ones are loose.
+[TestFixture]
+Module ElapsedTimeTests
+
+    [TestCase]
+    Public Sub Timer_FirstCall_PassesTimeSinceStart()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        Dim started As LongLong
+        t.Interval = 300
+        started = Pump.Ticks()
+        t.Create o
+        Pump.ForMs 150
+        Expect.AreEqual 0, o.Count, "calls 150 ms after the start, with Interval 300"
+        Expect.AreEqual 0, t.ElapsedTime, "ElapsedTime of a running timer before the first call"
+        Expect.IsTrue Pump.UntilCount(o, 1, 2000), "a first call"
+        If o.Count > 0 Then
+            Expect.IsTrue o.At(0) - started >= 280, "the first call comes at least 280 ms after the start (came after " & (o.At(0) - started) & " ms)"
+            Expect.IsTrue o.Value(0) >= 280 And o.Value(0) <= 550, "ElapsedTime of the first call, with Interval 300, is between 280 and 550 ms (is " & o.Value(0) & ")"
+        End If
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Timer_ElapsedTime_IsCumulative()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        Dim k As Long
+        t.Interval = 50
+        t.Create o
+        Expect.IsTrue Pump.UntilCount(o, 6, 3000), "six calls"
+        For k = 0 To o.Count - 1
+            Expect.IsTrue o.Value(k) >= (k + 1) * 50 - 20 And o.Value(k) <= (k + 1) * 50 + 250, "ElapsedTime of call " & k & " is between " & ((k + 1) * 50 - 20) & " and " & ((k + 1) * 50 + 250) & " ms (is " & o.Value(k) & ")"
+            Expect.AreEqual Int(o.Value(k)), o.Value(k), "ElapsedTime of call " & k & ", against its whole part"
+            If k > 0 Then Expect.IsTrue o.Value(k) > o.Value(k - 1), "ElapsedTime of call " & k & " is above that of the call before (" & o.Value(k) & " after " & o.Value(k - 1) & ")"
+        Next
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ElapsedTime_IsThatOfTheLastCall()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 50
+        t.Create o
+        Expect.IsTrue Pump.UntilCount(o, 3, 2000), "three calls"
+        If o.Count > 0 Then
+            Expect.AreEqual o.Value(o.Count - 1), t.ElapsedTime, "ElapsedTime after the third call, against the argument of that call"
+            Pump.BlockMs 200
+            Expect.AreEqual o.Value(o.Count - 1), t.ElapsedTime, "ElapsedTime 200 ms later with no call between, against the argument of the last call"
+        End If
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ElapsedTime_KeptAfterTheTimerStops()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        Dim last As Currency
+        t.Interval = 50
+        t.Create o
+        Expect.IsTrue Pump.UntilCount(o, 3, 2000), "three calls"
+        last = t.ElapsedTime
+        Expect.IsTrue last >= 130, "ElapsedTime after three calls is at least 130 ms (is " & last & ")"
+        t.Interval = 0
+        Pump.ForMs 100
+        Expect.AreEqual last, t.ElapsedTime, "ElapsedTime 100 ms after Interval is set to 0"
+        t.Interval = 50
+        Expect.AreEqual 0, t.ElapsedTime, "ElapsedTime as soon as Interval is set to 50 again"
+        o.Clear
+        Expect.IsTrue Pump.UntilCount(o, 2, 2000), "two calls after the restart"
+        last = t.ElapsedTime
+        t.Terminate
+        Pump.ForMs 100
+        Expect.AreEqual last, t.ElapsedTime, "ElapsedTime 100 ms after Terminate"
+        t.Create o
+        Expect.AreEqual 0, t.ElapsedTime, "ElapsedTime as soon as Create starts the timer again"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Interval_Set_RestartsElapsedTime()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 40
+        t.Create o
+        Pump.ForMs 600
+        Expect.IsTrue t.ElapsedTime >= 400, "ElapsedTime before Interval is set again is at least 400 ms (is " & t.ElapsedTime & ")"
+        o.Clear
+        t.Interval = 60
+        Expect.IsTrue Pump.UntilCount(o, 1, 2000), "a call after Interval is set again"
+        If o.Count > 0 Then Expect.IsTrue o.Value(0) >= 40 And o.Value(0) <= 310, "ElapsedTime of the first call after Interval is set to 60 is between 40 and 310 ms (is " & o.Value(0) & ")"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+End Module

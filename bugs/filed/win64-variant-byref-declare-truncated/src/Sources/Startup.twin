@@ -1,0 +1,43 @@
+' Run as win64. CallWindowProcA calls Received with the arguments it was given, so Received sees
+' the address each call passed for its ByRef parameter. Nothing is read or written through it.
+' A Long variable passes its whole address. A Variant passes the address of the value it holds,
+' 8 bytes into the Variant, with the high 32 bits gone.
+Module Startup
+
+    Private Declare PtrSafe Function PassLong Lib "user32" Alias "CallWindowProcA" (ByVal Proc As LongPtr, ByVal hWnd As LongPtr, ByVal Msg As Long, ByRef Value As Long, ByVal lParam As LongPtr) As LongPtr
+    Private Declare PtrSafe Function PassDouble Lib "user32" Alias "CallWindowProcA" (ByVal Proc As LongPtr, ByVal hWnd As LongPtr, ByVal Msg As Long, ByRef Value As Double, ByVal lParam As LongPtr) As LongPtr
+    Private Declare PtrSafe Function PassLongPtr Lib "user32" Alias "CallWindowProcA" (ByVal Proc As LongPtr, ByVal hWnd As LongPtr, ByVal Msg As Long, ByRef Value As LongPtr, ByVal lParam As LongPtr) As LongPtr
+
+    Private Address As LongPtr
+
+    Private Function Received(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
+        Address = wParam
+    End Function
+
+    Private Sub Report(ByVal What As String, ByVal Expected As LongPtr)
+        If Address = Expected Then
+            Debug.Print What & ": the whole address"
+        ElseIf Address = (Expected And &HFFFFFFFF^) Then
+            Debug.Print What & ": only the low 32 bits"
+        Else
+            Debug.Print What & ": another address"
+        End If
+        Debug.Print "  expected " & Hex$(Expected) & ", received " & Hex$(Address)
+    End Sub
+
+    Public Sub Main()
+        Dim l As Long, v As Variant
+        PassLong AddressOf Received, 0, 1024, l, 0
+        Report "Long variable for ByRef Long", VarPtr(l)
+        v = 5&
+        PassLong AddressOf Received, 0, 1024, v, 0
+        Report "Variant for ByRef Long", VarPtr(v) + 8
+        v = 5#
+        PassDouble AddressOf Received, 0, 1024, v, 0
+        Report "Variant for ByRef Double", VarPtr(v) + 8
+        v = CLngPtr(5)
+        PassLongPtr AddressOf Received, 0, 1024, v, 0
+        Report "Variant for ByRef LongPtr", VarPtr(v) + 8
+    End Sub
+
+End Module

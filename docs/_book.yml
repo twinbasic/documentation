@@ -545,6 +545,13 @@ parts:
         landing_is_target: true
         outline_closed: true
 
+      - title: CTimerLib Package
+        subtitle: A timer class that calls a method of its owner, through an interface
+        landing_page: /tB/Packages/Contributed/CTimerLib/
+        page: /tB/Packages/Contributed/CTimerLib/
+        landing_is_target: true
+        outline_closed: true
+
       - title: DetoursLib Package
         subtitle: Detours of functions in the program's own process
         landing_page: /tB/Packages/Contributed/DetoursLib/

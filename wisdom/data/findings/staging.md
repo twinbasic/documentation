@@ -2155,6 +2155,17 @@ _Reviewer note: Package tbIDE, symbol none. Not an addin-SDK topic; better place
 ## UNMAPPED · after-remarks
 
 > [!NOTE]
+> In Excel 2010 64-bit, a ribbon `getImage` callback that returns an **IPictureDisp** (for example `Return LoadPicture(LoadResData("Car3.png", "PNG"))`) could show no icons, for PNG and BMP alike, while Excel 2013 and later worked. The cause was the variant type of the returned picture. To check that the picture itself is valid, split the `Return` statement and display the resource length and the picture size with **MsgBox**.
+
+_Source threads: 1408374498268414043 · confidence: high_
+_Date range: 2025-08-22 to 2026-11-25_
+_Reviewer note: Package Core, symbol IPictureDisp / ribbon getImage callback. Likely home is docs/Tutorials/Samples/MyCOMAddin.md (after the OnGetHelloWorldButtonImage paragraph). The defect appeared in build 848 and was fixed in BETA 1046, so it is probably historical and the note may be unnecessary; reviewer should decide whether to include it or drop it._
+
+---
+
+## UNMAPPED · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced]
+
+> [!NOTE]
 > In a COM add-in, a ribbon `getImage` callback that returns the result of **LoadPicture** applied to **LoadResData** (for PNG or BMP data) as an **IPictureDisp** displays its icons in Excel 2013 and later, but not in 64-bit Excel 2010. This is an unresolved defect, possibly in Office itself. Splitting the expression into separate statements and checking that the resulting **StdPicture** is valid helps to isolate the cause.
 
 _Source threads: 1408374498268414043 · confidence: low_
@@ -2432,6 +2443,16 @@ _Reviewer note: UNMAPPED: package Core, no symbol (reference counting / memory l
 
 ## UNMAPPED · new-section
 
+Support for external source files, including `.vbp` projects, is in development. Separate files allow the source to be edited in another editor, such as Notepad++, with the IDE detecting the changes, and allow a project to be used with Git. Partial compilation is planned for a release after 1.0.
+
+_Source threads: 1566536995113668708 · confidence: high_
+_Date range: 2026-11-01 to 2026-12-18_
+_Reviewer note: Package: Core, no symbol. Roadmap statement from a maintainer, time-sensitive; probably belongs on a roadmap or project-format page, or should be dropped. Also noted: 1.0 not expected within a month of 2026-11-01._
+
+---
+
+## UNMAPPED · new-section [LOCKED -- the draft of an earlier run, which the section above replaced]
+
 > [!NOTE]
 > Partial compilation is not supported. Support for external project files such as **.vbp** is planned.
 
@@ -2598,6 +2619,28 @@ _Reviewer note: Package Core, no symbol. IDE designer behaviour (BETA 974); find
 
 ## UNMAPPED · after-remarks
 
+Notes on using WinDevLib:
+
+- Declarations take **ByVal** user-defined types where the C API does. Parameters that were once **LongLong**, such as the size argument of **GetFileSizeEx**, are now **LARGE_INTEGER**, and passing a **LongLong** can crash at run time with no diagnostic. Pass `someLI.QuadPart` through a **LARGE_INTEGER** variable.
+- Breaking changes are listed in `changelog.md` inside the package, visible under `Packages\WinDevLib` in the project explorer. Union placeholder fields such as `STGMEDIUM.data` have been replaced by real names such as `.hGlobal` and `.pstg`.
+- Updating a linked package moves it to the end of the reference resolve order. When two packages define the same name, change the order with the reference arrows rather than prefixing every use.
+- To go back to an older version, replace the package file in `%APPDATA%\twinBASIC\packages` with an older one from the repository history.
+- `WINDEVLIB_LITE = 1`, set under Project Settings in the conditional compilation arguments, reduces the IntelliSense load because it affects the IDE as well as the compiled output. Other flags are `WDL_NO_DIRECTX`, `WDL_QUALIFY` (experimental; requires the `WinDevLib.` prefix) and `WINDEVLIB_NOQUADLI`.
+
+> [!NOTE]
+> **PropVariantToVariant** converts `LPWSTR` values to **BSTR** and vectors to arrays, but it does not convert types that a **Variant** cannot hold natively. A **PROPVARIANT** of type `VT_UI4` stays `VT_UI4` (**VarType** 19). **WinRTPropertyValueToPropVariant** returns a raw **PROPVARIANT**, which needs a conversion call and **PropVariantClear** to free its memory. A **Select Case** on **VarType** is an alternative to the conversion call.
+
+> [!NOTE]
+> A single procedure with tens of thousands of lines, such as a very large **Select Case**, can make the compiler take many minutes. The debug console then stays at *Executing Main...* and the Diagnostics panel is empty. Split such procedures up. Keep the Diagnostics panel open, since warnings and errors from referenced packages appear only there.
+
+_Source threads: 1125359845936205844 · confidence: high_
+_Date range: 2025-11-18 to 2026-11-09_
+_Reviewer note: Package WinDevLib, symbol STGMEDIUM (also covers WINDEVLIB_LITE and related flags). No WinDevLib page in the index; triage placement on a WinDevLib package page. Build numbers (Beta 896, 923) omitted from the draft per style rules; version detail is in the thread. // Package WinDevLib, symbol PropVariantToVariant. No page in the index; triage placement. // Package Core, symbol Compiler. No suitable page; possibly a performance or troubleshooting page. Anecdotal, low confidence._
+
+---
+
+## UNMAPPED · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced]
+
 > [!NOTE]
 > A union nested in a structure must be replaced by a stand-in that keeps both size and alignment. On a 64-bit build, in the structure `{int a; union {struct {int b; void *c;}; void *d;}; int e;}`, the union is aligned to 8 and starts at offset 8 rather than 4, occupies 16 bytes, and 4 bytes of trailing padding follow the structure. A plain **Byte** array stand-in with the wrong size or alignment gives a wrong layout.
 
@@ -2634,6 +2677,19 @@ _Reviewer note: UNMAPPED: package WinDevLib; symbols PropVariantToVariant and ge
 ---
 
 ## UNMAPPED · after-remarks
+
+> [!NOTE]
+> In 64-bit VBA, the address of a procedure in a standard module is not valid until code running inside VBA has called a procedure of that module. A callback or window procedure in a `.bas` module, called first from outside VBA (for example by a DLL), then crashes. As a workaround, add an empty `Public Sub` to the same module and call it before anything else, for example from `Class_Initialize`. This matters for code that must run both in twinBASIC and in 64-bit VBA.
+
+The community **cTaskDialog** class accepts these common-button values in addition to the documented ones: `&H10000` (Abort), `&H20000` (Ignore), `&H40000` (Try Again), `&H80000` (Continue) and `&H100000` (Help). The Help button raises the **Help** event and does not close the dialog. In a sequence of dialogs, custom controls return to their initial state each time a page is shown again, as native controls do; the **Navigated** event is the place to restore the user's changes. Without a comctl32 version 6 manifest, the class briefly activates comctl32 version 6 through an activation context around the call to **TaskDialogIndirect**.
+
+_Source threads: 1156840378213867620 · confidence: medium_
+_Date range: 2023-09-28 to 2026-10-30_
+_Reviewer note: UNMAPPED: package VBA, symbol none. Applies to VBA7/64-bit host behaviour, not twinBASIC; may fit the AddressOf page (docs/Reference/Core/AddressOf.md) or a VBA-compatibility page. Based on one user's observation ("apparently"); unverified. // UNMAPPED: package Core, symbol none. Describes a third-party class (fafalone's cTaskDialog), not a twinBASIC feature; probably out of scope for the reference. Triage placement or discard._
+
+---
+
+## UNMAPPED · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced]
 
 > [!NOTE]
 > **TaskDialog** accepts common-button flags beyond the documented ones: `TDCBF_ABORT_BUTTON` (&H10000), `TDCBF_IGNORE_BUTTON` (&H20000), `TDCBF_TRYAGAIN_BUTTON` (&H40000), `TDCBF_CONTINUE_BUTTON` (&H80000) and `TDCBF_HELP_BUTTON` (&H100000, decimal 1048576). The dialog returns `TD_ABORT`, `TD_IGNORE`, `TD_TRYAGAIN` or `TD_CONTINUE` for the first four. The Help button raises the Help event and does not close the dialog.
@@ -2794,6 +2850,188 @@ _Reviewer note: UNMAPPED: package Core, symbol OpenProcess (a Win32 API, not a t
 
 ---
 
+## UNMAPPED · example
+
+```tb
+Dim NewGuid As UUID
+Debug.Print NewGuid.CreateNew.GuidString
+```
+
+The **CreateNew** method fills a **UUID** variable with a freshly generated GUID, and the **GuidString** property returns it as text.
+
+_Source threads: 1478865333245837444-2026-12 · confidence: low_
+_Date range: 2026-12-09_
+_Reviewer note: Package Core, symbol UUID (CreateNew, GuidString). No UUID page exists in the index or under docs/Reference/Core. Member names come from one user's unconfirmed post; verify against the UUID type in the compiler/.twin source before placing or publishing._
+
+---
+
+## UNMAPPED · new-section
+
+> [!NOTE]
+> Frontier AI models write twinBASIC well when they can read this documentation site and the project's own sources, including contributed or WinRT package sources and sample code. Documentation does not cover every package, so a model given no sources for a package may guess its members. Small local models lack compiler validation and distilled documentation, and sometimes mix in syntax from other languages, such as .NET. They need tuning for twinBASIC.
+
+_Source threads: 1478865333245837444-2026-12 · confidence: medium_
+_Date range: 2026-12-06 to 2026-12-10_
+_Reviewer note: Package Core (general AI guidance); also covers the tbIDE twinASSIST finding (self-hosted local model reached over a network endpoint, tested in twinASSIST alpha2, beta 1055, with a simple form-building task). No twinASSIST or AI-assistance page exists; docs/Reference/Built-In/tbIDE/HostAI.md and docs/IDE/Customising/IDE-Options.md (AI models) cover only add-in access to models. Maintainer and community statements, not verified against source. Triage placement, possibly a new page or an IDE-Options note._
+
+---
+
+## UNMAPPED · after-remarks
+
+> [!NOTE]
+> A long-running application can show a steadily growing working set, because memory is returned to the operating system according to memory pressure and not when a procedure ends. Setting Variants to empty and keeping file handles open can help. Calling **SetProcessWorkingSetSize** with `GetCurrentProcess()`, -1, -1 at intervals trims the working set, but this only releases physical pages. It can hide a real leak, which still shows as a growing commit size. Process Explorer and handle counts help to diagnose the cause, and the result can be compared with the VB6 build of the same program.
+
+_Source threads: 1534605816408314020 · confidence: low_
+_Date range: 2026-08-05 to 2026-11-26_
+_Reviewer note: Package Core, no specific symbol; no suitable page found (possibly a VB6 migration or memory-behaviour page). Low confidence: anecdotal, with the MSComm/Variant byte array suspect unconfirmed. Reviewer should triage placement or drop._
+
+---
+
+## UNMAPPED · after-remarks
+
+> [!NOTE]
+> When a twinBASIC-built ActiveX control is placed on a host form (Access, Excel UserForm) and the host reports Internal Error 9405, *Failed to deserialize form*, one possible cause is a change to the control's object model that broke binary compatibility.
+
+_Source threads: 1572590456594767883 · confidence: low_
+_Date range: 2026-11-18 to 2026-11-30_
+_Reviewer note: UNMAPPED: package Core, no symbol. No Core package index page found in the page index; likely belongs on an ActiveX control / binary compatibility page. Unconfirmed hint from one user; the maintainer could not reproduce with a simple control._
+
+---
+
+## UNMAPPED · new-section
+
+> [!NOTE]
+> The WinRT package accepts VB strings directly, so helpers such as **GetStr** and **StrRef** are not needed. A control can be located through a typed variable:
+>
+> ```tb
+> Dim m_TestButton As IButtonBase
+> Set m_TestButton = RootElement.FindName("cmdTest")
+> ```
+
+_Source threads: 1575529439188484286 · confidence: medium_
+_Date range: 2026-11-26_
+_Reviewer note: Package: WinRT, no symbol. No WinRT page exists in the docs; triage placement (possibly a new WinRT package page). Code snippet is from a chat thread and not verified._
+
+---
+
+## UNMAPPED · after-remarks
+
+> [!NOTE]
+> Known defect: when the **Native** (kernel mode) setting is enabled on a Package project, the output file still receives the `.sys` extension. The setting is needed so that projects consuming the package inherit it, so the output file must be renamed to `.twinpack` manually.
+
+_Source threads: 1574092748817174808 · confidence: low_
+_Date range: 2026-11-22_
+_Reviewer note: Package: Core, no symbol. Belongs on a project-settings or Packages page; the thread had no maintainer reply, so confirm the behavior still occurs._
+
+---
+
+## UNMAPPED · example
+
+To expose hidden heap corruption in a host such as Excel that loads a twinBASIC ActiveX control, enable full page heap for the host executable. Under the registry key `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\EXCEL.EXE`, set the value `GlobalFlag` to `0x02000000` and the value `PageHeapFlags` to `3`. Corruption that otherwise appears only on some machines then fails consistently, typically with an access violation (`0xc0000005`). Delete both values to turn page heap off again.
+
+_Source threads: 1577699717754789969 · confidence: low_
+_Date range: 2026-12-02 to 2026-12-03_
+_Reviewer note: Package: Core, no symbol. Suited to a debugging or troubleshooting page (e.g. docs/IDE/Troubleshooting/Diagnostic-Tools.md); the thread's root cause was unresolved. Registry values should be checked against Microsoft's page heap documentation._
+
+---
+
+## UNMAPPED · new-section
+
+> [!NOTE]
+> Code that generates machine-code thunks at run time may need to call **FlushInstructionCache** after writing them. Intel and AMD processors normally need no flush, but Windows-on-ARM emulation and tools such as Time Travel Debugging are sensitive to it and may run stale code. An ordinary `CALL` instruction to any destination also makes the processor see the changes.
+
+
+_Source threads: 1579747168170803260 · confidence: medium_
+_Date range: 2026-12-09_
+_Reviewer note: UNMAPPED: package Core, symbol none (runtime-generated thunks / FlushInstructionCache). Possibly suits a Features/Advanced page about thunks or API declarations; reviewer to choose placement or drop._
+
+---
+
+## UNMAPPED · after-remarks
+
+> [!NOTE]
+> On 64-bit builds, the handle properties of **IPicture** (type **OLE_HANDLE**) hold 32-bit values. The stdole type library in twinBASIC declares **OLE_HANDLE** as **Long**, so the value arrives already sign-extended. Keep it sign-extended when passing it to a Win32 API that takes a 64-bit handle. Zero-extending it (as native code does when converting an unsigned 32-bit integer) can make the call fail: a zero-extended metafile handle was rejected by `CopyMetaFileW`, while the sign-extended value worked.
+
+_Source threads: 1578050666075656192 · confidence: medium_
+_Date range: 2026-12-15_
+_Reviewer note: UNMAPPED: package stdole, symbol IPicture / OLE_HANDLE; no page found in the index. Triage placement (possibly a stdole package index or an IPicture-related page). Medium confidence; unconfirmed whether all Win32 APIs are as strict._
+
+---
+
+## UNMAPPED · new-section
+
+> [!NOTE]
+> When a form hosts a XAML Island in the IDE, call **Dispose** on the **DesktopWindowXamlSource** in the form's `Form_Unload` event. Without it, closing and re-running the project can fail: nothing shows on the second run, and many native exceptions follow on the third. Disposing unloads the island and its controls, which is enough for basic controls such as **TextBox** and **Button**. More complicated controls may also need the **Restart compiler** button. Native exceptions tagged `[CONTINUABLE]` can usually be ignored.
+
+> [!NOTE]
+> A XAML Island project that runs in the IDE can crash when compiled to an EXE (exception `0xc000027b` in `Windows.UI.Xaml.dll`), because the default twinBASIC manifest is not suitable. Replace the whole contents of the manifest file (the `#1.xml` file under **Resources** in the project) with a manifest that declares Common-Controls 6.0, PerMonitorV2 DPI awareness, and a compatibility section containing the `supportedOS` entry `{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}` and `<maxversiontested Id="10.0.18362.0"/>`. Pasting the manifest in addition to the existing text, so that it appears twice, causes a "side-by-side configuration is invalid" error at launch.
+
+_Source threads: 1575163108979113984 · confidence: medium_
+_Date range: 2026-11-25_
+_Reviewer note: Package Core, symbols DesktopWindowXamlSource (and manifest workaround, no symbol). No page exists for XAML Islands; triage placement. Manifest text should be verified against a working project._
+
+---
+
+## UNMAPPED · example
+
+A XAML **Image** element's `Source` can only name a file on disk by relative path (for example `Images/Data.gif`). The file must sit next to the EXE, and the approach does not work in the IDE. To show an image held in the project's resources, load the bytes with **LoadResData**, write them into an **InMemoryRandomAccessStream** with `WriteAsync` (using a `cBuffer` and `cAwait`), call `Seek 0` on the stream as an **IRandomAccessStream**, call `SetSource` on a **BitmapImage** with the stream, and assign the **BitmapImage** to the **Image** element's `Source`. The element is found with `FindName`.
+
+_Source threads: 1576175552904167504 · confidence: medium_
+_Date range: 2026-11-28_
+_Reviewer note: Package Core, symbol InMemoryRandomAccessStream. No XAML Islands page exists; triage placement. Needs a worked code sample from the thread before publishing._
+
+---
+
+## UNMAPPED · new-section
+
+> [!NOTE]
+> Build output paths accept the `${AppData}` variable.
+
+> [!NOTE]
+> Calling **PropertyChanged** on a UserControl with an invalid property name leaves `Err.Number` unchanged, as in VB6. Type library generation aligns UDTs to 8 bytes on Win64 and honours `PreserveSig(True)` on Subs. The **IDispatch** implementation returns `VT_DISPATCH`, not `VT_UNKNOWN`, for aliases to dispinterfaces. Importing a project fixes bad line feeds in `.bas`, `.cls` and `.twin` files. Smooth multi-line scrolling in the DEBUG CONSOLE is off by default. **Break On All Errors** is split into a project setting and a package setting. **Replace All** works in the **Current Project** scope of Find-Replace. The constants `vbKeyF17` to `vbKeyF24` exist.
+
+_Source threads: 927834661298798602-2026-11 · confidence: high_
+_Date range: 2026-11-01 to 2026-11-28_
+_Reviewer note: Mixed bag from release notes (betas 1035-1049, ${AppData} from 1045); symbols UserControl.PropertyChanged and none. Each item belongs on a different page (build output paths, UserControl, Find-Replace, Break On All Errors, KeyCodeConstants); triage and split. Add-in extensibility items (1045/1046) omitted as outside these pages._
+
+---
+
+## UNMAPPED · after-remarks
+
+The community AutoSave add-in adds a toolbar button. A single click turns autosave on or off, and a double-click opens its settings, which include whether to save before a run (true, false or ask) and whether to back up a file before saving.
+
+_Source threads: 1179926803666718730 · confidence: low_
+_Date range: 2025-04-26 to 2026-12-04_
+_Reviewer note: UNMAPPED: package Core, symbol none. Third-party add-in (sokinkeso); low confidence. One user reported the add-in must be copied by hand for each twinBASIC version and that autosaves are not kept as timestamped copies; omitted from the draft as unverified. Possible home: docs/IDE/AddIns. Probably out of scope._
+
+---
+
+## UNMAPPED · after-remarks
+
+> [!NOTE]
+> A procedure marked **PreserveSig** may not keep that setting when its interface is exported to a type library. A type library of the Direct2D, DirectWrite, Direct3D and WIC interfaces of WinDevLib that was generated this way gave so many errors that it could not be used, even from twinBASIC.
+
+_Source threads: 1573510492167741571 · confidence: low_
+_Date range: 2026-11-21_
+_Reviewer note: Package Core, symbol PreserveSig: no page for the PreserveSig attribute in the page index; probably belongs with the typelib export or ActiveX project documentation. Low confidence, one unverified experiment that was withdrawn; reproduce before publishing._
+
+---
+
+## UNMAPPED · new-section
+
+## TBNameSpaceExtension
+
+TBNameSpaceExtension is a shell namespace extension, written in twinBASIC, that lets Windows Explorer browse a `.twinproj` file as a folder. It supports reading and writing, the clipboard, drag and drop, custom columns such as Revision, and infotips.
+
+> [!NOTE]
+> The properties dialog of the extension is a standard dialog resource, not a twinBASIC form. While it is open, the Explorer window that shows the project is locked until the dialog closes, as with the zip folder extension of Windows.
+
+_Source threads: 1577974357303758930 · confidence: medium_
+_Date range: 2026-12-03_
+_Reviewer note: Package Core, no symbol. Suggested placement is docs/Community/Tools.md (or a new Community page), as it is not an IDE add-in. Single community post; confirm project name and availability before publishing._
+
+---
+
 ## docs/Features/64bit.md · after-remarks [DUPLICATE? -- see also thread 1083431012417155154, 1448280876780752936, 1417830539024662548, 1437514645354315888]
 
 > [!NOTE]
@@ -2882,6 +3120,17 @@ _Reviewer note: Placed after the WinDevLib paragraph on the 64-bit page because 
 _Source threads: 1156840378213867620 · confidence: medium_
 _Date range: 2023-09-28 to 2025-12-02_
 _Reviewer note: Finding is about VBA64 behaviour, not twinBASIC; VBA package page was a poor fit so 64bit.md was chosen. Verify placement and that this belongs in the twinBASIC docs._
+
+---
+
+## docs/Features/64bit.md · after-remarks
+
+> [!NOTE]
+> Handles in the **stdole** library are declared as **Long**, even in a 64-bit build. For example, the *hDC* parameter of **IPicture.Render** is a **Long**, so a **LongPtr** device context passed to it needs [**CLng**](../Reference/Modules/Conversion/CLng). This is safe, because device context and window handles never exceed the 32-bit range. VBA behaves the same way in 64-bit mode. Pass the last pointer parameter, *prcWBounds*, as `ByVal vbNullPtr` rather than `ByVal 0`.
+
+_Source threads: 1569856922210009118 · confidence: high_
+_Date range: 2026-11-10 to 2026-12-01_
+_Reviewer note: No stdole/IPicture page exists in the page index (symbol stdole/IPicture.Render unmapped); placed on 64bit.md as the nearest fit. Verify CLng relative link and the vbNullPtr claim against the stdole definition._
 
 ---
 
@@ -3328,6 +3577,23 @@ _Date range: 2026-01-23 to 2026-01-25_
 
 ---
 
+## docs/Features/Compiler-IDE/Debugging.md · new-section
+
+## First-chance native exceptions
+
+A native exception raised inside a called DLL stops a debugger run (F5) with `NATIVE EXCEPTION: ACCESS_VIOLATION`, even when the DLL has its own vectored or structured exception handler that would deal with it. The debugger sees the first-chance exception before the handler does, and no option passes such exceptions through to the DLL.
+
+A library that expects access violations as part of normal operation is affected. For example, an emulator that reserves memory with `VirtualAlloc` and `MEM_RESERVE`, then commits pages from a vectored exception handler on a deliberate access violation, halts at the first fault. The same code in a compiled EXE runs normally, because no debugger intercepts the exception.
+
+> [!NOTE]
+> To work around the halt, test the project as a compiled EXE, or change the native library to commit its memory up front. The debugger sometimes prints an exception marked `[CONTINUABLE]` and carries on; the conditions that decide this are not known.
+
+_Source threads: 1582328925454073926 · confidence: high_
+_Date range: 2026-12-15_
+_Reviewer note: Based on user reports only; the [CONTINUABLE] behaviour is unexplained. A requested option to ignore first-chance native exceptions does not exist._
+
+---
+
 ## docs/Features/Compiler-IDE/IDE-Features.md · after-remarks [DUPLICATE? -- see also thread 1077017629279125574, 1091247313214783518, 1122091213177229362, 1201200584821313586, 1216245949278457856, 1407004587570892974, 1453807327982649424, 1077971955052982312, 1077971955052982312, 1077971955052982312, 1077971955052982312, 1077971955052982312, 1087939028826984480, 1169977003705909349, 1176838610327187517, 1397666706197057627, 1411082650902335678, 1233485738516156486, 1319559634453008415, 1379796923224952892, 1381120139893674015, 1382393005973180457, 1391112464422404208, 1398426772021841961, 1414851467046551552, 1414583335472070776, 1432631707735031808, 1436747952189083799, 1448666378998382753]
 
 > [!NOTE]
@@ -3702,6 +3968,17 @@ _Date range: 2025-12-12_
 
 ---
 
+## docs/Features/Compiler-IDE/IDE-Features.md · after-remarks
+
+> [!NOTE]
+> Clicking a line number in the margin selects the whole line, and so does a triple-click on the code. A single click on the code text itself only places the caret.
+
+_Source threads: 1582755093470777458 · confidence: medium_
+_Date range: 2026-12-16 to 2026-12-18_
+_Reviewer note: Place under Editing Features. Verify in the IDE._
+
+---
+
 ## docs/Features/GUI-Components/Forms.md · after-remarks
 
 > [!NOTE]
@@ -3736,6 +4013,24 @@ _Date range: 2023-10-13_
 
 _Source threads: 1436287137350946816 · confidence: high_
 _Date range: 2025-11-07 to 2025-11-10_
+
+---
+
+## docs/Features/Language/Inheritance.md · after-remarks
+
+> [!NOTE]
+> An object reached through **Implements Via** has no built-in way to refer back to its host class. To chain calls across host and via members, assign the chain to a variable of the interface type and continue from that variable:
+>
+> ```tb
+> Dim Abc As IAbc = myObj.ObjMethod1.ObjMethod2.ViaMethod1.ViaMethod2
+> Abc.ObjMethod3
+> ```
+>
+> Alternatives are to use **Inherits**, or to pass the host reference to the inner object when it is initialised.
+
+_Source threads: 1572736157169746020 · confidence: low_
+_Date range: 2026-11-18 to 2026-11-19_
+_Reviewer note: Placement is the Implements Via section of Inheritance.md; code sample reconstructed from a one-line description, verify it compiles._
 
 ---
 
@@ -4913,6 +5208,17 @@ _Reviewer note: Check against the compiler source. The page lists eleven flags; 
 
 ---
 
+## docs/IDE/Project Settings.md · after-remarks
+
+> [!NOTE]
+> When **Runtime SVG support** is on, the build writes a `License.txt` file beside the built executable. It carries the license text of the open source resvg library that draws the SVG. The file is meant to be included in the distribution of the program.
+
+_Source threads: 927834661298798602-2026-12 · confidence: high_
+_Date range: 2026-12-07 to 2026-12-12_
+_Reviewer note: From BETA 1058. Verify the file name, its location for each build type and that the text is the resvg license. Insert after the Runtime SVG support paragraph (~line 384)._
+
+---
+
 ## docs/IDE/Toolbar.md · after-remarks
 
 > [!NOTE]
@@ -5241,6 +5547,46 @@ Antivirus engines judge new, unknown executables by heuristics, and the result i
 _Source threads: 1570472293182869516 · confidence: medium_
 _Date range: 2026-11-12_
 _Reviewer note: Place in the Using twinBASIC section near the existing false-scanner-alerts entry (which concerns the IDE files, not compiled output). Page-level placement is a suggestion._
+
+---
+
+## docs/Miscellaneous/FAQs.md · after-remarks
+
+Programs compiled with twinBASIC can also trigger false positives. A detection may appear on one machine and not on another, for example in Microsoft Defender on one Windows version only, and it can appear or disappear after the project's packages change and the program is rebuilt. Antivirus heuristics are unpredictable, so no change guarantees a clean result. Uploading the file to VirusTotal shows how many engines agree.
+
+_Source threads: 1570472293182869516 · confidence: medium_
+_Date range: 2026-11-12 to 2026-11-14_
+_Reviewer note: Intended for the end of the 'Is twinBASIC safe?' FAQ entry (id false-scanner-alerts), which currently only covers the IDE and compiler executables. Based on one user report; verify wording._
+
+---
+
+## docs/Miscellaneous/FAQs.md · new-section
+
+<details markdown="block">
+<summary markdown=span id="remove-license"><b>How do I remove the license from a machine, such as a virtual machine?</b></summary>
+
+Choose **Help → Enter licence key** and enter any invalid key. This clears the license from the machine, so that it no longer counts against the installation or concurrent-device limits. The license can also be removed by deleting its registry entries.
+
+</details>
+
+_Source threads: 1580164946749169664 · confidence: high_
+_Date range: 2026-12-09_
+_Reviewer note: Participants called the invalid-key route a quick workaround, not necessarily suited to the docs; confirm the FAQ markup matches neighbouring entries and the registry keys are documented elsewhere._
+
+---
+
+## docs/Miscellaneous/FAQs.md · new-section
+
+<details markdown="block">
+<summary markdown=span id="build-exe"><b>How do I create an EXE?</b></summary>
+
+Choose **File → Build**, or click the **Build** button on the toolbar. A link to the generated executable appears in the DEBUG CONSOLE. The Community edition can build EXEs. Its only restriction is that 64-bit EXEs show a splash screen, while 32-bit EXEs do not.
+
+</details>
+
+_Source threads: 1580631080044859653 · confidence: high_
+_Date range: 2026-12-10_
+_Reviewer note: Verify the Community edition restriction against the current licensing page._
 
 ---
 
@@ -5765,6 +6111,32 @@ _Reviewer note: This draft is a description body for the sparse [COMControl] ent
 
 ## docs/Reference/Attributes.md · after-remarks [DUPLICATE? -- see also thread 1120535095279886416, 1172641655631908884, 1202939463630594079, 1212815197501395054, 1218599950359855186, 1230934350959345735, 1252891072774803487, 1333587859474747413, 1352268312117252126, 1079642242429489262, 1082767362253668474, 1083119492789448824, 1103494252811526164, 1113738858408988713, 1135126325783449711, 1146837274357678203, 1165150931554418698, 1167815153253892156, 1169508594341916712, 1173257226610290699, 1179991719551442975, 1206670811172306954, 1358081642052190318, 1398715673508843731, 1396063342417674291, 1421815804172701708, 1432054854016045096, 1432054854016045096, 1291780674772275220, 1357558567447695391, 1382015106380075078, 1387416025892393042, 1414587677574959165, 1431348682271363182, 1455320119239643390, 1459605334502150206, 1462420288280068323, 1491119090306256906, 1106637635818094733, 1222086643737956494, 1292578507674746951, 1427261753544409168]
 
+An **[AppObject]** class is constructed only when one of its members is first used, not at program start, and a project may contain several of them. This makes the attribute a way to initialize global state lazily. A library that needs function pointers available only once a graphics context exists, for example, can assign them in **Class_Initialize** and expose them as members that callers use like global variables:
+
+```tb
+[AppObject]
+Class GLInit
+    Public glArrayElementEXT As Long
+
+    Private Sub Class_Initialize()
+        glArrayElementEXT = 123
+    End Sub
+End Class
+```
+
+> [!NOTE]
+> If a module also declares a global variable with the same name as an **[AppObject]** member, a bare reference binds to the module variable first, and the **[AppObject]** member is never reached. Remove the duplicate declaration.
+
+Without **[PreserveSig]**, the compiler maps a COM method onto its raw signature as follows. A **Sub** is a method that returns an HRESULT, which the runtime consumes and turns into a run-time error when it is negative. A **Function** takes the last (out) parameter of the C signature as its return value, so `HRESULT myFunc(int x, int *y)` is declared as `Function myFunc(ByVal x As Long) As Long`. With **[PreserveSig]**, the method is declared exactly as in C, and the raw return value reaches the caller. Use it for methods that return **void** or a value that is not an HRESULT, and for methods where a negative or **S_FALSE** result is expected, such as enumerators.
+
+_Source threads: 1125359845936205844 · confidence: high_
+_Date range: 2025-11-03 to 2026-01-09_
+_Reviewer note: Insert in the AppObject section, after the paragraph on bare-name calls. Verify lazy construction and the name-shadowing behaviour against the compiler; the thread test used a Class_Initialize that sets a member to 123. Source build not recorded. // Insert in the PreserveSig section after the paragraph on COM interfaces. The Implements limitation is already documented in Interfaces-CoClasses.md and API-Declarations.md, so only the signature mapping is drafted here. Wayne's suggestion of a clearer attribute name was not included._
+
+---
+
+## docs/Reference/Attributes.md · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced; DUPLICATE? -- see also thread 1120535095279886416, 1172641655631908884, 1202939463630594079, 1212815197501395054, 1218599950359855186, 1230934350959345735, 1252891072774803487, 1333587859474747413, 1352268312117252126, 1079642242429489262, 1082767362253668474, 1083119492789448824, 1103494252811526164, 1113738858408988713, 1135126325783449711, 1146837274357678203, 1165150931554418698, 1167815153253892156, 1169508594341916712, 1173257226610290699, 1179991719551442975, 1206670811172306954, 1358081642052190318, 1398715673508843731, 1396063342417674291, 1421815804172701708, 1432054854016045096, 1432054854016045096, 1291780674772275220, 1357558567447695391, 1382015106380075078, 1387416025892393042, 1414587677574959165, 1431348682271363182, 1455320119239643390, 1459605334502150206, 1462420288280068323, 1491119090306256906, 1106637635818094733, 1222086643737956494, 1292578507674746951, 1427261753544409168]
+
 > [!NOTE]
 > An **AppObject** class is constructed when one of its members is first used, not at program start. Initializing delegate pointers in **Class_Initialize** therefore suits late-bound API pointers that need a context to exist first, such as OpenGL extension functions from `wglGetProcAddress`. More than one class may carry the attribute. If a global variable elsewhere has the same name as a member, the bare name binds to the variable and the member is never reached.
 
@@ -6172,6 +6544,56 @@ _Reviewer note: From BETA 716. Place in the PredeclaredID section. Verify agains
 
 ---
 
+## docs/Reference/Attributes.md · new-section
+
+## TypeLibDispatchOnly  (optional Bool)
+{: #typelibdispatchonly }
+
+Syntax: **[TypeLibDispatchOnly** [ **( True** \| **False )** ] **]**
+
+Applicable to: [**Class**](Class)
+
+On a **Class** that is an ActiveX control, it makes the generated type library describe the control as a non-dual dispinterface (`TKIND_DISPATCH`) instead of a vtable interface (`TKIND_INTERFACE`). A client that binds early then calls through `IDispatch::Invoke`, using DISPIDs known at compile time, rather than through the vtable.
+
+The attribute is a workaround for slow early-bound calls from Microsoft Office VBA (Excel, Word). In those hosts the cost of an early-bound call to an OCX grows with the number of members of the control's interface: roughly 7 microseconds for a control with 2 members and 28 microseconds for one with 302 members, against about 2 microseconds when late bound. Office's AMSI scanning looks up the method name for the vtable offset of every virtual call on the COM boundary, and for an OCX that lookup fails and is repeated on each call. VB6-built OCXs and Microsoft's own controls show the same slowdown, so it is not specific to twinBASIC. With the attribute, a call costs about 0.9 microseconds whatever the member count. Results differ between machines.
+
+> [!NOTE]
+> The attribute is read when the project is compiled. After adding it, rebuild the control and delete the host's cached type information (the `.exd` files). Hosts that do not have the problem, such as Access, VB6 and twinBASIC, bind slightly more slowly through the dispinterface than through the vtable, so the attribute penalises every host, not just Office.
+
+Adding the folder of the workbook or document to the Office *Trusted Locations* list in the Trust Center removes the slowdown without changing the control. In one test on both 32-bit and 64-bit Office, calls dropped from 9.4 to about 0 microseconds for a small control and from 39.4 to 0.16 microseconds for a 302-member control. Trusting the location is preferred where it is practical.
+
+
+_Source threads: 1579842317060149350 · confidence: high_
+_Date range: 2026-12-08 to 2026-12-17_
+_Reviewer note: Merges the AMSI cause, [TypeLibDispatchOnly] (from BETA 1057) and Trusted Locations findings into a new alphabetical section placed after TypeHint. Applicable-to line and TOC placement need verification against the compiler; syntax assumed to follow other optional Bool attributes._
+
+---
+
+## docs/Reference/Attributes.md · new-section
+
+## TypeLibDispatchOnly  (optional Bool)
+{: #typelibdispatchonly }
+
+Syntax: **[TypeLibDispatchOnly** [ **( True** \| **False )** ] **]**
+
+Applicable to: [class](../Gloss#class)
+
+Makes type library generation describe the default implicit interface of the class as a non-dual dispinterface instead of a dual interface. Clients of the type library can then reach the members only through **IDispatch**, not through the vtable.
+
+```tb inert=skeleton
+[TypeLibDispatchOnly]
+Class Scriptable
+    Public Sub Hello()
+    End Sub
+End Class
+```
+
+_Source threads: 927834661298798602-2026-12 · confidence: high_
+_Date range: 2026-12-11_
+_Reviewer note: From BETA 1057. Insert between TypeHint and Unimplemented (alphabetical). Verify syntax line, the Gloss link and that the attribute is accepted with no argument; compare with the DispInterface/DualInterface entries._
+
+---
+
 ## docs/Reference/CEF/index.md · after-remarks
 
 > [!NOTE]
@@ -6331,6 +6753,18 @@ _Reviewer note: From BETA 616/617. Existing page says only 'bit-compatible with 
 
 ---
 
+## docs/Reference/Core/AddressOf.md · after-remarks
+
+> [!WARNING]
+> A pointer taken with **AddressOf** *instance*.*procedurename* is a small runtime stub owned by the object, and it is freed when the object is destroyed. A callback must not release the last reference to its own object. If it does, for example by removing the object from a **Collection**, the object survives only through the implicit **Me** reference until the procedure ends. When the procedure returns, the object is destroyed and its stubs are freed, including the stub that made the call, so execution returns into freed memory and the program crashes with an access violation. The crash is more likely in a 64-bit build. To avoid it, defer the removal until after the callback has returned, or keep another reference to the object elsewhere.
+
+
+_Source threads: 1579747168170803260 · confidence: high_
+_Date range: 2026-12-09_
+_Reviewer note: Crash was in the TODO Manager addin delete path, fixed in BETA 1055 (the addin's own fix); the underlying stub-lifetime behaviour is described as current. Verify the stub-lifetime claim against the runtime source._
+
+---
+
 ## docs/Reference/Core/Alias.md · after-remarks [DUPLICATE? -- see also thread 1459159860875624595]
 
 > [!NOTE]
@@ -6364,6 +6798,17 @@ _Reviewer note: Single unconfirmed report of a compiler defect. Consider moving 
 ---
 
 ## docs/Reference/Core/Alias.md · after-remarks
+
+> [!WARNING]
+> A function whose return type is an **Alias** of another **Alias**, such as `Public Alias D2D1_COLOR_F As D2D_COLOR_F` where `D2D_COLOR_F` is itself an alias of a **Type**, can crash the program at startup if any code refers to the function, even when it is never called. Point each alias directly at the underlying type to avoid this.
+
+_Source threads: 1125359845936205844 · confidence: medium_
+_Date range: 2026-01-13 to 2026-09-14_
+_Reviewer note: Known defect: the thread reports the crash in Sept 2026 builds (exact build not given), and a ByRef Alias array bug in Jan 2026 builds. This conflicts with the syntax text saying type may be another Alias. Confirm current status and add a BETA tag and test marker if it still reproduces._
+
+---
+
+## docs/Reference/Core/Alias.md · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced]
 
 > [!NOTE]
 > Known defect: a program crashes at start-up when any code refers to a function whose return type is an alias of another alias (for example, `Public Alias D2D1_COLOR_F As D2D_COLOR_F` where `D2D_COLOR_F` is itself an alias of a **Type**), even if the function is never called. Until this is fixed, alias the underlying type directly so that each alias is a single level.
@@ -6454,6 +6899,17 @@ _Reviewer note: The existing Class.md body already notes that .twin files may sh
 _Source threads: 1485008719719698604 · confidence: high_
 _Date range: 2026-03-21 to 2026-03-23_
 _Reviewer note: Verify against current compiler behaviour -- specifically whether TB5079 is the exact error number and whether Public member access truly works when Protected fails._
+
+---
+
+## docs/Reference/Core/Class.md · after-remarks
+
+> [!NOTE]
+> twinBASIC runs **Class_Terminate** only after every reference to the object has been released. In VB6, termination could occur while other references were still held, so an object could be torn down in the middle of a [**RaiseEvent**](RaiseEvent). Code ported from VB6 should not rely on that early teardown.
+
+_Source threads: 1577699717754789969 · confidence: low_
+_Date range: 2026-12-02_
+_Reviewer note: Low confidence: the thread did not settle whether Terminate running during RaiseEvent was a bug. Verify behavior before publishing; Class.md has no existing Terminate section, so placement is approximate._
 
 ---
 
@@ -6573,6 +7029,17 @@ _Date range: 2023-01-30_
 
 _Source threads: 1466129455276757117 · confidence: high_
 _Date range: 2026-01-28_
+
+---
+
+## docs/Reference/Core/Const.md · after-remarks
+
+> [!NOTE]
+> A constant initializer can call some intrinsic functions, which the compiler evaluates at compile time. `Const CommaAsc As Long = VBA.Asc(",")` and `Const DesiredStr As String = VBA.Replace(Startstr, "'", """")` both compile.
+
+_Source threads: 1567924482990145586 · confidence: medium_
+_Date range: 2026-12-04_
+_Reviewer note: Conflicts with the existing sentence that intrinsic functions such as Chr cannot be used in constant expressions. Needs verification by compiling; the set of functions allowed is unknown._
 
 ---
 
@@ -7070,6 +7537,20 @@ _Date range: 2026-07-24_
 ## docs/Reference/Core/Declare.md · after-remarks
 
 > [!NOTE]
+> A parameter of a user-defined type cannot be declared **Optional**. An API with an optional structure pointer, such as the `lpOverlapped` parameter of **ReadFile**, is declared with the **Type** and called with `ByVal vbNullPtr` to pass no structure. An **Optional** parameter of another type has no run-time cost, as it is initialized with its default value. To use a different declaration style, for example `Optional ByVal lpOverlapped As LongPtr`, copy the declaration into the project and edit it.
+
+> [!NOTE]
+> A **String** member in a **Type** that stands for a C `LPWSTR` or `LPSTR` field, such as `lpDesktop` in **STARTUPINFO**, works in a 32-bit build, but can crash a 64-bit build. It is acceptable for an input parameter and not for an output one. Declare such fields as **LongPtr**, optionally with **Property Get** and **Property Let** wrappers that convert to and from **String**.
+
+_Source threads: 1125359845936205844 · confidence: medium_
+_Date range: 2025-11-21 to 2026-12-17_
+_Reviewer note: Two findings merged. Verify that Optional is still rejected on UDT parameters and that String members in UDTs crash only in 64-bit builds._
+
+---
+
+## docs/Reference/Core/Declare.md · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced]
+
+> [!NOTE]
 > When a **Declare** takes a COM object pointer, such as `__vbaObjSetAddref`, declaring the parameter as a strong interface type adds a **QueryInterface**, an **AddRef** and a **Release** to each call. Declaring it **As Any** avoids that cost, but an **As Any** declaration cannot be overloaded with other typed declarations. The `vba*` helper functions are built in and need not be declared.
 
 _Source threads: 1125359845936205844 · confidence: low_
@@ -7165,6 +7646,28 @@ _Reviewer note: From BETA 416 (introduced for the VBA package). Verify Property 
 _Source threads: 927834661298798602-2025-10 · confidence: high_
 _Date range: 2025-10-15_
 _Reviewer note: Finding has symbol null and is general to codegen, not specific to Declare; Declare.md is a tentative target. Verify against the compiler which parameter kinds (Declare, interface members, [Out]) are zero-filled. Source: BETA 893._
+
+---
+
+## docs/Reference/Core/Declare.md · after-remarks
+
+### Passing a SAFEARRAY pointer by value
+
+Some COM APIs take a `SAFEARRAY` pointer itself as an `[in]` parameter, for example the `SAFEARRAY(int)` parameter of the UIAutomation `IntSafeArrayToNativeArray` function. A **Declare** cannot describe this with an array type: `ByRef Long()` passes the address of the array variable, which adds a level of indirection, and `ByVal Long()` is not allowed.
+
+Declare the parameter `ByVal ... As LongPtr` and read the `SAFEARRAY` pointer out of the array variable:
+
+```tb
+Dim psa As LongPtr
+CopyMemory psa, ByVal VarPtr(arr), LenB(psa)
+' pass psa as the ByVal LongPtr argument
+```
+
+There is no language feature that passes an array as a by-value `SAFEARRAY` pointer.
+
+_Source threads: 1572138436767391745 · confidence: medium_
+_Date range: 2026-11-17_
+_Reviewer note: Code block not compile-tested (uses an undeclared CopyMemory and arr); add check_build scaffolding or verify against a real declaration._
 
 ---
 
@@ -7301,6 +7804,51 @@ _Reviewer note: Add as an additional example block after the existing three exam
 _Source threads: 1503093611246391338 · confidence: low_
 _Date range: 2026-05-10 to 2026-09-18_
 _Reviewer note: Low confidence: anecdotal report with no confirmed root cause and an undescribed fix by the author; likely a compiler bug that belongs in BUGS-TO-REPORT.md (with a narrowed reproduction) rather than in the reference page. Recommend not publishing without verification._
+
+---
+
+## docs/Reference/Core/Delegate.md · example
+
+A delegate signature, unlike a plain procedure, accepts **As Any** parameters. Combined with `[DLLStackCheck(False)]`, a delegate can point at a native routine (for example one written with **Naked**) to serve as a lightweight replacement for `CopyMemory`:
+
+```tb inert=external
+[DLLStackCheck(False)]
+Private Delegate Sub pfnCopyMemory (Dest As Any, Source As Any, ByVal Length As LongPtr)
+```
+
+> [!NOTE]
+> A delegate does not perform the implicit Unicode-to-ANSI conversion of a **String** that a [**Declare**](Declare) statement applies to an **As Any** parameter. A **Naked** procedure also has no compiler-generated prolog or epilog.
+
+
+_Source threads: 1578050666075656192 · confidence: low_
+_Date range: 2026-12-04_
+_Reviewer note: Low confidence, from a single user's benchmark in Discord. The example is a sketch; the native implementation body is not shown and the code has not been compiled. Verify that As Any is accepted in a Delegate and the attribute placement before publishing, or use a real CopyMemory implementation._
+
+---
+
+## docs/Reference/Core/Delegate.md · example
+
+A delegate member loaded from a dynamically found address, as a fast alternative to calling through `DispCallFunc`. The class is an **AppObject**, so its members are global and its constructor runs on first use. The delegate is then called like a **Declare**d procedure, as a direct call with no **Variant** or OLE wrapping:
+
+```tb inert=external
+Public Delegate Sub PFNGLCOLORP3UIPROC (ByVal type As Long, ByVal color As Long)
+
+[AppObject]
+Class OpenGLFunctions
+    Public glColorP3ui As PFNGLCOLORP3UIPROC
+
+    Private Sub New()
+        glColorP3ui = wglGetProcAddress("glColorP3ui")
+    End Sub
+End Class
+
+' Elsewhere, with no setup call:
+glColorP3ui GL_UNSIGNED_INT_2_10_10_10_REV, &HFF00FF
+```
+
+_Source threads: 1573033938983587991 · confidence: medium_
+_Date range: 2026-11-19_
+_Reviewer note: Illustrative sketch from the thread (CUDA/OpenGL); marked inert because wglGetProcAddress and the GL constants are assumed. Verify that the AppObject constructor runs on first use and that assigning a LongPtr to a delegate member compiles, then consider making the example check_build._
 
 ---
 
@@ -7609,6 +8157,22 @@ _Date range: 2025-12-24_
 _Source threads: 1352268312117252126 · confidence: high_
 _Date range: 2025-03-20 to 2025-03-21_
 _Reviewer note: Source: fixed in BETA 717 (Object -> IDispatch) and BETA 718 (IUnknown regression). Build numbers deliberately omitted per rules. Verify against a built ActiveX DLL typelib._
+
+---
+
+## docs/Reference/Core/Event.md · after-remarks
+
+> [!NOTE]
+> **LongPtr** event parameters in an ActiveX control hosted by 64-bit Excel or Word.
+> When both the 32-bit and the 64-bit builds of the control are registered, the VBA editor of 64-bit Excel can generate the handler with the 32-bit declaration (**As Long**) for an event parameter declared **As LongPtr**, although only the 64-bit control is loaded. A handler written **As LongLong**, **As LongPtr**, or chosen with `#If Win64`, then fails to compile with *Procedure declaration does not match description of event or procedure having the same name*. If only the 64-bit control is registered, the generated handler uses **As LongLong**. 64-bit Access expects **As LongLong**. The cause is the Office forms host and not the type library: **LongPtr** is an alias in the library, so one library cannot describe both bitnesses, and an equivalent C++ control behaves the same way. Stale cached `.exd` files in `%TEMP%\VBE` and `%APPDATA%\Microsoft\Forms` must be deleted for a change in registration to take effect.
+>
+> Where an event carries a user or GDI handle (**HWND**, **HDC**, **HBRUSH** and similar), declare the event parameter **As Long** (or **As Variant**). Windows keeps only the low 32 bits of these handles significant on 64-bit systems, so they can be truncated to 32 bits and sign-extended back to 64 bits without loss. Convert the value to **Long** before raising the event: a **Long**-declared handler is silently not called when the raised value does not fit in a **Long**, and **CLng** raises an overflow error for such a value. Copying the low four bytes with `GetMem4` ignores any garbage in the high bits, which some controls leave in handle values.
+
+In event handler declarations, twinBASIC accepts a typelib alias such as **OLE_COLOR** in place of the underlying type (**Long**), where VB6 reports an error.
+
+_Source threads: 1578050666075656192 · confidence: high_
+_Date range: 2026-12-03 to 2026-12-17_
+_Reviewer note: Based on Discord discussion; the Excel behaviour was reproduced with an equivalent C++ OCX per the thread, so it is not a twinBASIC defect. Verify the exact handler-signature behaviour in Excel before publishing. The OLE_COLOR sentence comes from a low-confidence finding (wqweto's test) and could be dropped._
 
 ---
 
@@ -9297,6 +9861,17 @@ _Date range: 2025-08-04_
 
 ---
 
+## docs/Reference/Core/Topic-Preprocessor.md · after-remarks
+
+> [!NOTE]
+> The project's conditional compilation arguments apply to the project's own source. They are not passed on to packages that the project references, so a package whose behaviour depends on a compile-time constant must be built from its source project into a custom package for the constant to take effect.
+
+_Source threads: 1125359845936205844 · confidence: high_
+_Date range: 2023-07-03 to 2025-12-11_
+_Reviewer note: Page path not in index; best guess is the preprocessor topic page referenced from Project Settings. Verify path. The claim that constants are not passed through to referenced packages comes from the thread and should be checked. WinDevLib flag names (WINDEVLIB_LITE etc.) belong on a WinDevLib package page, which does not exist in the index (package WinDevLib, symbol WINDEVLIB_LITE)._
+
+---
+
 ## docs/Reference/Core/Type.md · after-remarks [DUPLICATE? -- see also thread 1071686119554568255, 1079323729613557801, 1096855154617241641, 1110672289848103023, 1232420328852947096, 1436549533910962176, 1441409117288665171, 1441848799554310205, 1443537199579660420, 1450087715545813024, 1470627964558245930, 1505726092479041556, 1096135375900127363, 1327014988128456704, 1457034604769706168, 1223378818807369808, 1285153775069429840, 1440638912195334196, 1449383679309905940, 1458435282809393248, 1485648451479015544, 1488678693046845613]
 
 > [!NOTE]
@@ -9722,6 +10297,28 @@ _Reviewer note: The StrRef helper function is referenced but not shown -- verify
 
 ## docs/Reference/Core/Type.md · example
 
+**Emulating a C union.** twinBASIC has no union type. A **Type** can keep one real field, so that the size and alignment match what the API expects, and expose the other union members as **Property Get** and **Property Let** procedures that read and write the real field:
+
+```tb
+Public Type LARGE_INTEGER
+    QuadPart As LongLong
+
+    Public Property Get LowPart() As Long
+        Return CType(Of Long)(Me.QuadPart And &HFFFFFFFF^)
+    End Property
+End Type
+```
+
+The real field is the one to pass to **VarPtr**; the address of an emulated member has no meaning. Use `QuadPart As LongLong` rather than separate low and high **Long** fields for **LARGE_INTEGER**, because only the **LongLong** layout has the 8-byte alignment that 64-bit code needs.
+
+_Source threads: 1125359845936205844 · confidence: high_
+_Date range: 2025-12-09 to 2026-09-02_
+_Reviewer note: Code is illustrative and not compiled; verify with check_build before publishing. Union emulation pattern taken from WinDevLib (LARGE_INTEGER, PDH_FMT_COUNTERVALUE)._
+
+---
+
+## docs/Reference/Core/Type.md · example [LOCKED -- the draft of an earlier run, which the section above replaced]
+
 A **Type** can contain **Property Get** and **Property Let** procedures, which allows a union to be simulated. The type keeps one real member, and the other "arms" of the union are properties that read and write the same bytes. Inside the type, members are reached with the `Me.` prefix. External APIs see only the bytes of the real member.
 
 ```tb check_build
@@ -9744,6 +10341,24 @@ _Reviewer note: Example code is a sketch derived from the thread description (CT
 ---
 
 ## docs/Reference/Core/Type.md · after-remarks
+
+**Fixed-size arrays that overlay API memory.** C structures that end in a variable-length array are commonly declared with a single element, such as `fgd(0 To 0)`. That array cannot be resized with **ReDim**, and indexing beyond its declared bound is a run-time error. The options are:
+
+- Declare a private copy of the type whose array is large enough.
+- Allocate the structure on the heap, sized for the real element count.
+- For read-only access to memory supplied by an API, put [**[ArrayBoundsChecks(False)]**](Attributes#arrayboundschecks) on the procedure and view the memory with `With CType(Of FILEGROUPDESCRIPTORW)(pPtr)`, then index past element 0.
+- Overlay a **SAFEARRAY** on the memory instead of using **ReDim**.
+
+> [!NOTE]
+> A C union that contains pointer-sized members changes the layout of the enclosing structure in a 64-bit build: the union starts at an offset aligned to 8 bytes rather than 4, its size is rounded up (for example to 16 bytes), and trailing padding is added to the structure. Replacing the union with a plain **Byte** array gives the wrong layout. Compare **sizeof** and **offsetof** from a small C++ program with **LenB** and the field offsets of the **Type**, and add explicit padding fields, for example under `#If Win64`, until they agree.
+
+_Source threads: 1125359845936205844 · confidence: high_
+_Date range: 2023-12-16 to 2025-11-03_
+_Reviewer note: ReDim on a fixed array member (TB5118) is already documented in ReDim.md; this draft covers only the workarounds. Verify that [ArrayBoundsChecks(False)] with CType(Of T)(pointer) allows indexing past the declared bound. // Verify the #If Win64 padding approach against a sizeof/offsetof check from C++._
+
+---
+
+## docs/Reference/Core/Type.md · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced]
 
 > [!IMPORTANT]
 > The alignment of a **Type** follows its fields. A `LARGE_INTEGER` in C is a union that contains a `LONGLONG QuadPart`, so the Windows API aligns a structure that contains it to 8 bytes. A **Type** declared with `LowPart` and `HighPart` fields of type **Long** is aligned to 4 bytes only. This rarely matters in 32-bit code but often breaks structures in 64-bit code. Declare the field as `QuadPart As LongLong` instead.
@@ -18129,6 +18744,28 @@ _Reviewer note: Affected: betas after BETA 892 (tested to 1044); workaround: bui
 
 ---
 
+## docs/Reference/Default/VB/UserControl/index.md · after-remarks
+
+> [!NOTE]
+> Known defect in older builds: in an ActiveX control hosted in 64-bit Access or Excel, assigning to **Left**, **Top**, **Width** or **Height** (even with the current values), or changing the client area (for example with **ShowScrollBar**), caused **RaiseEvent** calls made inside a container-invoked method to be silently dropped. Events raised in response to user input were unaffected. Delivery resumed after the control's pending window message was dispatched, so calling **DoEvents** after moving or resizing restored it. A loop that resized the control or added scroll bars could lose every event raised during the loop. This was fixed in BETA 1046.
+
+_Source threads: 1572589417938419812 · confidence: high_
+_Date range: 2026-11-18 to 2026-11-25_
+_Reviewer note: Fix build BETA 1046 taken from the maintainer's statement in the thread; the callout names the build because it describes a known defect. Place near the Resize/Left/Top/Width/Height material or in a remarks area._
+
+---
+
+## docs/Reference/Default/VB/UserControl/index.md · after-remarks
+
+> [!NOTE]
+> Known defect (BETA 1051): when a twinBASIC ActiveX control is placed on a host UserForm by dragging out a rectangle, the control receives the default size from the project rather than the drawn size. No change to the **UserControl** source is needed; the control is resized after placement.
+
+_Source threads: 1577310490978295828 · confidence: high_
+_Date range: 2026-12-01 to 2026-12-02_
+_Reviewer note: Maintainer marked this low priority with a fix expected around early January; verify against the current build and remove the callout once fixed._
+
+---
+
 ## docs/Reference/Default/VB/PictureBox/index.md · after-remarks
 
 > [!NOTE]
@@ -18184,6 +18821,23 @@ _Reviewer note: From BETA 217. Could also be mirrored on the UserControl page (d
 _Source threads: 1569993717173977220 · confidence: medium_
 _Date range: 2026-11-11_
 _Reviewer note: VB6 returns a snapshot that survives Cls. Insert under the Image property entry. The thread also reports an error when AutoRedraw is set to False afterwards; unverified._
+
+---
+
+## docs/Reference/Default/VB/PictureBox/index.md · after-remarks
+
+> [!NOTE]
+> **Point** may raise a "has not yet been implemented" error. Until it works, call the **GetPixel** API on the control's device context instead. It returns the same value as **Point** when [**ScaleMode**](#scalemode) is **vbPixels**; in any other mode, convert *X* and *Y* to pixels first, using **Screen.TwipsPerPixelX** and **Screen.TwipsPerPixelY** for twips.
+>
+> ```tb
+> Public Declare PtrSafe Function GetPixel Lib "gdi32" (ByVal hDC As LongPtr, ByVal x As Long, ByVal y As Long) As Long
+>
+> Dim color As Long = GetPixel(Picture1.hDC, x, y)
+> ```
+
+_Source threads: 1345329179893174303 · confidence: medium_
+_Date range: 2025-03-01_
+_Reviewer note: Source: beta 703. The page describes Point as working; verify whether it is still unimplemented, and drop the note if fixed. Place directly under the Point entry. Code block inside a callout may need to move outside it to satisfy the site's check_build conventions._
 
 ---
 
@@ -18548,6 +19202,19 @@ _Reviewer note: Single user report; verify against actual behaviour. Place under
 
 ---
 
+## docs/Reference/Default/VB/Form/index.md · after-remarks
+
+> [!NOTE]
+> Name resolution inside a **Form** (and likewise a **UserControl** or **PropertyPage**) follows VB6 rules. A bare identifier such as `Appearance` or `MaxWidth` binds to the form's own property, even when a **Public** variable of that name is declared in a module. A **Private** variable declared in the form itself takes precedence over the property. The compiler issues no ambiguity warning.
+>
+> Because the set of built-in properties can grow, a global variable that shares a name with a form property can silently change meaning. To avoid this, give globals a distinguishing prefix (for example `gv`), or qualify the reference with the module name.
+
+_Source threads: 1572905333666488473 · confidence: high_
+_Date range: 2026-11-19_
+_Reviewer note: Suggested placement: after the Properties heading intro or in the Lifecycle/Controls remarks. Same note could be mirrored on the UserControl page._
+
+---
+
 ## docs/Reference/Built-In/WinNativeCommonCtls/Slider.md · after-remarks
 
 > [!NOTE]
@@ -18589,6 +19256,17 @@ _Reviewer note: Only one user confirmed the fix, for SSTab. The placement (after
 _Source threads: 1552734546238242996 · confidence: high_
 _Date range: 2026-09-24 to 2026-09-25_
 _Reviewer note: Version-specific bug note; a release-notes page may suit it better than the package index. Insert after the Calling convention section or after the opening example. The page's indexed_from is beta-x-0983._
+
+---
+
+## docs/Reference/Built-In/TwinBasicAssertions/index.md · after-remarks
+
+> [!NOTE]
+> An assertion that compares two arrays fails if either array holds a **Null** element, because **Null** does not compare equal to anything. Two arrays that print identically can therefore still fail the comparison. When an array comparison fails unexpectedly, check for **Null** elements.
+
+_Source threads: 1580986211445776485 · confidence: low_
+_Date range: 2026-12-11_
+_Reviewer note: Symbol Assert had no page-index entry; used the package index. Verify Null behaviour in the array comparison against the .twin source._
 
 ---
 
@@ -18701,6 +19379,17 @@ To use a CPU feature safely, keep the project-wide options to **Enable LLVM Comp
 _Source threads: 1562640596726976512 · confidence: high_
 _Date range: 2026-10-22_
 _Reviewer note: Merges two findings. The page already warns that a missing CPU feature crashes the program; the new content is the algorithmic-code guidance and the per-procedure attribute plus run-time check pattern. Verify the placement near the CPU feature and attribute sections. The thread mentions a planned dropdown for CPU generations, omitted as it is future work._
+
+---
+
+## docs/LLVM/Getting-Started.md · after-remarks
+
+> [!NOTE]
+> An error of the form `[LLVM] codegen error occurred when compiling '<Class.Method>': Basic Block in function '#-1' does not have terminator! label %N` is a defect in the compiler's LLVM backend, not a mistake in the program. Report it with a reduced copy of the procedure that triggers it.
+
+_Source threads: 1134349410319470642-2026-11 · confidence: high_
+_Date range: 2026-11-28 to 2026-11-29_
+_Reviewer note: Place under Current limitations. Build number not given in the finding; add a BETA callout only if the build is known._
 
 ---
 
@@ -19009,6 +19698,17 @@ _Reviewer note: Could also link to the Generics contributed package (docs/Refere
 
 ---
 
+## docs/Reference/Default/VBA/Collection/index.md · after-remarks
+
+> [!NOTE]
+> The type information of a **Collection** reports `TKIND_INTERFACE`, whereas a form reports `TKIND_DISPATCH`. Method-detection code that relies on `TKIND_DISPATCH` therefore does not see the members of a **Collection**. Calling `IDispatch::GetIDsOfNames` with a name the **Collection** does not have is the reliable alternative. Wrapping the **Collection** in a class with **Implements Via** also makes such code work.
+
+_Source threads: 1571982429399425187 · confidence: high_
+_Date range: 2026-11-16 to 2026-11-25_
+_Reviewer note: Source is VBA/IDispatch.GetIDsOfNames. The crash (ACCESS_VIOLATION for unknown names, betas 1037-1045, fixed in 1046) is omitted as fixed. Verify the TKIND_INTERFACE claim and the GetIDsOfNames recommendation against current behaviour._
+
+---
+
 ## docs/Reference/Default/VBA/HiddenModule/GetMemPtr.md · after-remarks
 
 > [!WARNING]
@@ -19058,6 +19758,16 @@ _Reviewer note: Source: BETA 818. Verify against the compiler that the Integer-a
 ---
 
 ## docs/Reference/Default/VBA/HiddenModule/vbaObjSetAddref.md · after-remarks
+
+The **vba** functions of this module are built in and need no **Declare** statement. A program that declares its own version of one of them should type the object parameters as **Any**: a strongly typed object parameter makes the call perform an extra **QueryInterface**, **AddRef** and **Release**.
+
+_Source threads: 1125359845936205844 · confidence: medium_
+_Date range: 2026-09-02 to 2026-09-03_
+_Reviewer note: Verify the extra QueryInterface/AddRef/Release claim for strongly typed object parameters when a user-declared copy is written._
+
+---
+
+## docs/Reference/Default/VBA/HiddenModule/vbaObjSetAddref.md · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced]
 
 > [!NOTE]
 > The **vba** functions of the hidden module can be called without a **Declare** statement. A **Declare** written for the equivalent `msvbvm60.dll` function, such as `__vbaObjSetAddref`, is redirected to the same function, so code ported from VB6 needs no change. The type of *DstObject* affects the cost of a call. With a strong interface type, each call makes an additional **QueryInterface**, **AddRef** and **Release**. A local **Declare** that types the destination as `As Any` passes the raw pointer and avoids these.
@@ -19332,6 +20042,17 @@ _Reviewer note: Feature request filed as twinbasic issue 2551. Place near 'Where
 
 ---
 
+## docs/Reference/Built-In/tbIDE/index.md · after-remarks
+
+> [!NOTE]
+> An addin that is a COM DLL created by ProgID is found through the registry. A build records the DLL's full path there, so moving the file breaks loading until the project is built again with the new output path, or the DLL is registered again with the 32-bit `C:\Windows\SysWOW64\regsvr32.exe` from an administrator prompt. To avoid this, set the output path in the project's build settings, for example `${ProjectName}_${Architecture}.${FileExtension}`, and build straight into the `addins\win32` or `addins\win64` folder.
+
+_Source threads: 1575454669700861985 · confidence: medium_
+_Date range: 2026-11-26_
+_Reviewer note: Single-source community advice; verify the registry behaviour against a COM addin build, and check it does not conflict with the Standard DLL addin loading described on this page._
+
+---
+
 ## docs/Reference/Built-In/tbIDE/Host.md · after-remarks
 
 > [!NOTE]
@@ -19426,6 +20147,17 @@ _Reviewer note: Both defects were unresolved in the thread; verify they still re
 
 ---
 
+## docs/Reference/Built-In/tbIDE/CodeEditor.md · after-remarks
+
+> [!NOTE]
+> Text that an addin assigns to [**Text**](#text) or [**SelectedText**](#selectedtext) should use Windows line endings (`vbCrLf`). Text with bare line feeds is accepted, but the code colouring and syntax checking of the pane then go wrong. Text from another source, such as the reply of an AI model, needs its line endings converted first.
+
+_Source threads: 1575454669700861985 · confidence: high_
+_Date range: 2026-11-28_
+_Reviewer note: From the BETA 1045/1046 era thread; confirm that bare LF still breaks colouring and checking, and whether the setter could normalise line endings._
+
+---
+
 ## docs/Reference/Default/VBA/HiddenModule/Emit.md · after-remarks
 
 **Emit** can also place the x86 `CPUID` instruction in a **Naked** procedure, which allows a program to query the processor and list the instruction-set extensions it supports.
@@ -19509,6 +20241,17 @@ End Function
 _Source threads: 1284827586513342536-2026-03 · confidence: high_
 _Date range: 2026-03-07 to 2026-03-28_
 _Reviewer note: Example bytes were composed by the drafter from standard x86/x64 encodings, not taken from the thread; assemble and run to verify. Confirm the TB0025 warning applies and the attribute syntax._
+
+---
+
+## docs/Reference/Default/VBA/HiddenModule/Emit.md · after-remarks
+
+> [!NOTE]
+> Keep procedures that use **Emit** in standard modules. In a class module the compiler adds a hidden `this` argument, so the register that would hold the first real argument holds the object pointer instead, and machine code written for the module version reads the wrong value.
+
+_Source threads: 1125359845936205844 · confidence: high_
+_Date range: 2026-11-14_
+_Reviewer note: Verify against a Naked Emit function moved into a Class._
 
 ---
 
@@ -19680,6 +20423,28 @@ _Reviewer note: Maintainer said support is planned; check whether the page alrea
 
 ---
 
+## docs/Features/Language/Generics.md · example
+
+**Reading and writing memory through a pointer.** A generic property can read or write a value of any type at an address, without **CopyMemory**:
+
+```tb
+Private Sub DerefPtrGet(Of T)(Ptr As T, Value As T)
+    Value = Ptr
+End Sub
+
+Public Property Get Deref(Of T)(ByVal Ptr As LongPtr) As T
+    DerefPtrGet(Of T)(Ptr, Deref)
+End Property
+```
+
+The pointer is passed **ByVal** to a **ByRef** parameter of type `T`, so the callee sees the memory at the address. The pattern works for user-defined types as well, for example `Deref(Of Integer)(VarPtr(v)) = vbInteger` to change the type of a **Variant**.
+
+_Source threads: 1125359845936205844 · confidence: low_
+_Date range: 2026-08-31_
+_Reviewer note: Preliminary testing only per the thread; compile and verify before publishing, and check the target path exists._
+
+---
+
 ## docs/Reference/Default/VBA/Interaction/DoEvents.md · after-remarks
 
 > [!NOTE]
@@ -19843,6 +20608,17 @@ _Reviewer note: From BETA 948. Verify against compiler behaviour for non-pointer
 
 ---
 
+## docs/Reference/Default/VBA/Conversion/CType.md · after-remarks
+
+> [!NOTE]
+> A **Variant** argument, such as the result of **StrConv**, can make a call ambiguous when the procedure has overloads for both **String** and **LongPtr**, and the compiler reports that it could not disambiguate. Wrapping the value in `CStr(...)` or `CType(Of String)(...)` selects the **String** overload. Neither form makes an extra copy of the string: **StrPtr** of the original **Variant** and of either converted value gives the same pointer.
+
+_Source threads: 1125359845936205844 · confidence: medium_
+_Date range: 2025-11-20_
+_Reviewer note: Verify that StrPtr of the Variant, CStr(v) and CType(Of String)(v) give the same pointer (no copy) in current builds; reported from thread tests only._
+
+---
+
 ## docs/Reference/Default/VBA/HiddenModule/Eval.md · after-remarks
 
 > [!NOTE]
@@ -19924,6 +20700,17 @@ _Date range: 2025-04-28_
 _Source threads: 927834661298798602-2025-04 · confidence: high_
 _Date range: 2025-04-28_
 _Reviewer note: From BETA 751 (control added as highly experimental). Existing page already documents the control in detail; only the experimental caveat is new._
+
+---
+
+## docs/Reference/Default/VB/MultiFrame/index.md · after-remarks
+
+> [!NOTE]
+> A **MultiFrame** is hard to select in the form designer, because the frames inside it cover it. To select it, click one of the frames and press <kbd>Escape</kbd>, which moves the selection to the parent **MultiFrame**. A **MultiFrame** selected from the Properties sheet cannot be dragged with the mouse; move it with the arrow keys.
+
+_Source threads: 1580858493928349877 · confidence: high_
+_Date range: 2026-12-11_
+_Reviewer note: Mouse-drag limitation was reported by a user, not confirmed by the maintainer as intended; may be a bug. Verify in the designer._
 
 ---
 
@@ -20040,6 +20827,19 @@ _Reviewer note: Place at the end of the Priority section. Verify the exact refer
 _Source threads: 927834661298798602-2023-01 · confidence: high_
 _Date range: 2023-01-11_
 _Reviewer note: From BETA 228. The exact failure when the order is wrong is not stated in the source thread; verify the symptom wording against the compiler before publishing. Place after the paragraph on priority order (around line 65)._
+
+---
+
+## docs/IDE/Projects/References-and-Packages.md · after-remarks
+
+> [!NOTE]
+> When **AUTO-FIX** cannot repair a linked package reference, clear the tick of each broken linked reference and choose **Apply Changes**. Then add the packages again one by one from the **Available Packages** tab, and use the arrows to put them in an order in which each package comes after the ones it depends on. Clearing the tick only hides a reference from the list, so it is hard to find again without this step.
+>
+> Take care not to add the classic WinRT type library from **Available COM References**: it is not the twinBASIC WinRT package, and it makes the IDE extremely slow.
+
+_Source threads: 1551367356507226154 · confidence: medium_
+_Date range: 2026-09-23_
+_Reviewer note: Community-reported procedure; verify the steps, the claim that unticking hides the reference, and the slowdown from the VB6 WinRT library in the IDE._
 
 ---
 
@@ -20468,6 +21268,17 @@ _Reviewer note: From BETA 563 (breaking change). Verify the exact event signatur
 
 ---
 
+## docs/Reference/Built-In/WinNativeCommonCtls/ListView/index.md · after-remarks
+
+> [!NOTE]
+> A **ListView** placed inside a UserControl shows no vertical scroll bar when the UserControl is shorter than the **ListView**, because the scroll bar is clipped. The UserControl must be at least as tall as the contained **ListView**.
+
+_Source threads: 1571510471473762436 · confidence: low_
+_Date range: 2026-11-15_
+_Reviewer note: Finding was tagged package VB, symbol ListView; the thread may concern the VBCCR ListView (docs/Reference/Contributed/VBCCR18/ListView/index.md) instead. Verify which control._
+
+---
+
 ## docs/IDE/Forms/Controls.md · after-remarks
 
 > [!NOTE]
@@ -20639,6 +21450,17 @@ _Reviewer note: Place after the paragraph about Sub Main with no Main procedure 
 
 ---
 
+## docs/IDE/Debugging/Running.md · after-remarks
+
+> [!NOTE]
+> `[EDIT & CONTINUE] not yet supported.  Aborting.` can appear shortly after a run starts, although no key was pressed. The IDE works asynchronously, so the editor and the compiler can briefly disagree about the code, and a late change by the automatic prettifier counts as an edit. If the run is left in a bad state, restart the compiler. To avoid the message, wait for the prettifier to finish before pressing <kbd>F5</kbd>.
+
+_Source threads: 1566026018890850364 · confidence: medium_
+_Date range: 2026-12-11 to 2026-12-16_
+_Reviewer note: Cause (prettifier edits after run start) is the maintainer's suggestion in the thread, not confirmed. Place under 'Editing while the program runs'._
+
+---
+
 ## docs/Reference/Default/VBA/ErrObject/ReturnHResult.md · example
 
 A common use is an `Implements` method that must report `E_NOTIMPL` without raising a run-time error, such as `IServiceProvider.QueryService` on a site object:
@@ -20759,6 +21581,17 @@ _Reviewer note: Raw-string syntax was only discussed as an idea; confirm it is s
 ## docs/Reference/Data-Types/LongPtr.md · after-remarks
 
 > [!NOTE]
+> The 64-bit rule is not limited to **Long**. A **LongPtr** or **LongLong** value is also refused with *TB5001* where an **Integer**, or an **Enum** type, is expected. Examples are an expression such as `wParam And &HFF&` passed to a **ByRef** **Integer** parameter, and a **LongLong** result assigned to an **Enum** variable. The same code compiles in a 32-bit build. The check follows VBA7 in 64-bit mode and exposes 64-bit migration mistakes such as `Dim Value As Long: Value = hWnd`. Convert explicitly with [**CLng**](../Modules/Conversion/CLng), or declare the variable **As LongPtr**. **LongPtr** is only an alias of **LongLong**, so the compiler cannot apply the check to one and not the other.
+
+_Source threads: 1569787802319851690 · confidence: high_
+_Date range: 2026-11-10 to 2026-11-13_
+_Reviewer note: Page already covers the Long case; this adds Integer/Enum. Check the CLng link path. Thread said Wayne agreed to make the check disableable/a warning -- not stated as current behaviour, so omitted. Finding on missing PtrSafe being downgradable to IGNORE was dropped: Compiler-Warnings.md TB0029 already documents it and says it is always reported as a warning, which conflicts with the thread claim. Source: BETA 1042 era thread._
+
+---
+
+## docs/Reference/Data-Types/LongPtr.md · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced]
+
+> [!NOTE]
 > The refusal with *TB5001* in a 64-bit build is not limited to a **Long** target. A **LongLong** or **LongPtr** value is not implicitly converted to an **Integer** or an **Enum** either, whether by assignment or as an argument. For example, `ComboBox.ItemData` assigned to an **Enum** property, or `wParam And &HFF&` passed to an **Integer** parameter, needs an explicit conversion such as `CLng`. The rule matches 64-bit VBA 7 and exposes 64-bit migration mistakes, such as a handle held in a **Long** variable. Where the variable holds a handle or pointer, declare it **As LongPtr** instead of converting.
 
 _Source threads: 1569787802319851690 · confidence: high_
@@ -20847,7 +21680,32 @@ _Reviewer note: Insert at the end of the TRACE mode section. The thread says TRA
 
 ---
 
+## docs/IDE/Troubleshooting/Diagnostic-Tools.md · after-remarks
+
+> [!NOTE]
+> TRACE mode is only a flag that adds logging. It does not change how often the compiler crashes, and turning it off does not shorten a restart, which takes about one second to end the old process and 11 to 12 seconds to load the project again. After a crash, leave the mode on, so that the next crash report in the **DEBUG CONSOLE** carries the thread dump.
+
+> [!NOTE]
+> A native exception that the console marks `[CONTINUABLE]`, such as `&H406D1388` raised while playing media, also turns TRACE mode on by itself, although the program keeps running and the compiler does not restart. There is no separate setting to exclude continuable exceptions. Exceptions that are not continuable, such as an access violation, do restart the compiler.
+
+_Source threads: 1566026018890850364 · confidence: high_
+_Date range: 2026-10-31 to 2026-12-12_
+_Reviewer note: Source thread states the maintainer intends TRACE mode not to auto-activate for continuable exceptions; this may have changed since. Verify current behaviour. Restart timings are from one maintainer's machine. The page's existing text says the first native exception turns the mode on; this adds the continuable case._
+
+---
+
 ## docs/IDE/Building/LLVM-in-the-IDE.md · after-remarks
+
+> [!NOTE]
+> While **LLVM - Keep cache process alive after exiting the IDE** is on, the cache process, `twinBASIC_win64.exe` started with `--cache=1`, stays in memory after the IDE closes and can keep files of the installation locked. A program that replaces the IDE's files, such as an updater, has to end that process first, or the update fails. Reading the command line of a process, which is how the cache process is told apart from the IDE, can need administrator rights.
+
+_Source threads: 1567925865059192944 · confidence: high_
+_Date range: 2026-11-05_
+_Reviewer note: Also relevant to the option entry in docs/IDE/Customising/IDE-Options.md; verify the process name and the --cache=1 argument against a current install._
+
+---
+
+## docs/IDE/Building/LLVM-in-the-IDE.md · after-remarks [LOCKED -- the draft of an earlier run, which the section above replaced]
 
 > [!NOTE]
 > The cache process is a separate `twinBASIC_win64.exe`, started with the `--cache=1` argument. While the option **LLVM - Keep cache process alive after exiting the IDE** is on, it keeps running after the IDE closes, and the files of the IDE stay in use. A tool that updates or replaces the twinBASIC files, such as a launcher or an updater, must end this process first, or report that the update cannot be applied yet. Reading the command line of the process to recognise it can need administrator rights.
@@ -20883,5 +21741,136 @@ _Reviewer note: Insert after the Options table remarks (before '## Methods'). Ev
 _Source threads: 1361779990420783306 · confidence: medium_
 _Date range: 2026-11-10 to 2026-11-11_
 _Reviewer note: Reported against AutoCompleteLib 1.0.0.4 and Windows Development Library 9.4.722.0; the package is now 1.0.3.0 and the cause (name resolution by reference order) should be verified. Could alternatively go in AutoComplete.md._
+
+---
+
+## docs/Reference/Contributed/OLEGuids/IOleInPlaceActiveObjectVB.md · after-remarks
+
+> [!NOTE]
+> A proxy installed on a twinBASIC UserControl with `SetActiveObject` (the technique used by VTableHandle-style helpers) is not honoured by the control: the proxy's **TranslateAccelerator** is not called, and forwarding to the original implementation has no effect. Arrow keys still reach the control, but **Tab** does not move focus to another control, and the keystroke beeps. This is a known defect, and work on a fix was still in progress.
+
+When the proxy is installed for a control hosted in another ActiveX container, that container registers its own active object before `WM_KILLFOCUS` arrives. Deactivate the proxy when `IOleInPlaceObject::UIDeactivate` is called, and keep `WM_KILLFOCUS` as a fallback (it does nothing if **UIDeactivate** ran first). This avoids revoking the registration that the other container made.
+
+_Source threads: 1126593036466520175 · confidence: medium_
+_Date range: 2023-07-06 to 2026-12-09_
+_Reviewer note: Core package finding; no Core page fits, so placed on the IOleInPlaceActiveObjectVB page. Defect status is unresolved in the thread (fix unmerged; tabbing out worked but tabbing in did not in the latest beta then) -- verify current behaviour before merging. Consider trimming the UIDeactivate tip if the placement is judged off-topic._
+
+---
+
+## docs/Reference/Default/VBA/HiddenModule/vbaRefVarAry.md · example
+
+### Example: changing a lower bound in place
+
+**ReDim Preserve** cannot change the lower bound of an array. When the number of elements stays the same, the lower bound can instead be written straight into the **SAFEARRAY** descriptor reached through **vbaRefVarAry**.
+
+```tb
+Private Sub SetLBound(vArray As Variant, ByVal NewLBound As Long)
+    Dim pSA As LongPtr
+    GetMemPtr vbaRefVarAry(vArray), pSA
+    If pSA Then CType(Of SAFE_ARRAY)(pSA).lLBound1 = NewLBound
+End Sub
+```
+
+> [!NOTE]
+> This changes only the bounds; no elements are moved or reallocated, so the element count must not change. In a multi-dimensional array the **SAFEARRAYBOUND** entries are stored in reverse order of the dimensions: the bounds of the last dimension come first. The offset for dimension *n* is therefore counted from the end of the bounds list.
+
+_Source threads: 1571123881777963129 · confidence: medium_
+_Date range: 2026-11-14 to 2026-11-15_
+_Reviewer note: Verify against the .twin source that a SAFE_ARRAY type with an lLBound1 member is available in the default packages, and that the snippet compiles. The ReDim finding (Preserve cannot change lower bound) was dropped because docs/Reference/Core/ReDim.md already states it in the Preserve text and the errors table._
+
+---
+
+## docs/Reference/Data-Types/String.md · after-remarks
+
+> [!NOTE]
+> twinBASIC has no raw string literal syntax, so every double quotation mark inside a literal, for example in an XML, SVG or HTML snippet, is written as two. A raw string proposal, with a custom delimiter or backticks as candidates, is tracked in the [lang-design repository](https://github.com/twinbasic/lang-design/issues/75).
+
+A **Const** can build such a string without doubled quotes, by writing a placeholder character and replacing it in the initializer:
+
+```tb
+Const Startstr As String = "This has 'Hello' in it"
+Const DesiredStr As String = VBA.Replace(Startstr, "'", """")
+```
+
+_Source threads: 1567924482990145586 · confidence: high_
+_Date range: 2026-11-06 to 2026-12-04_
+_Reviewer note: Insert after the Literals example. The Const example contradicts docs/Reference/Core/Const.md, which says intrinsic functions cannot be used in constant expressions; the thread reports VBA.Replace and VBA.Asc work. Verify by compiling, then fix Const.md accordingly._
+
+---
+
+## docs/Features/Advanced/Classes-and-Modules.md · after-remarks
+
+> [!NOTE]
+> A single `.twin` source file can hold several kinds of type, such as a class, a module, an interface, a **CoClass** and an alias. The file extension therefore cannot show whether a file is a class or a module, and the Project Explorer can show a type-specific icon only for a file that holds one type.
+
+_Source threads: 1571563188602933288 · confidence: medium_
+_Date range: 2026-11-15_
+_Reviewer note: Verify against current Project Explorer behaviour._
+
+---
+
+## docs/Reference/Default/VB/Image/index.md · after-remarks
+
+> [!NOTE]
+> An **Image** that shows a picture with transparency, such as an SVG or a PNG, flickers when it repaints unless the **AutoRedraw** property of its parent is on.
+
+_Source threads: 927834661298798602-2026-12 · confidence: high_
+_Date range: 2026-12-13 to 2026-12-14_
+_Reviewer note: From BETA 1060/1061 (flicker fix requires AutoRedraw; 1061 fixed glitches from it). Image has no AutoRedraw property of its own; verify whose AutoRedraw the thread means (parent Form/PictureBox) and whether it still applies. Place at the end of the Windowless rendering section._
+
+---
+
+## docs/Reference/Default/VB/Image/index.md · after-remarks
+
+> [!NOTE]
+> In a form's JSON, an **Image** keeps an SVG picture as the markup itself, as the text of its `Image` property that starts with `<svg`. The markup is not base64 text and not a resource. The control renders it at run time, as [An SVG picture](#an-svg-picture) describes.
+
+_Source threads: 1577662175768477906 · confidence: high_
+_Date range: 2026-12-12_
+_Reviewer note: Insert after the 'An SVG picture' section. Verify the exact JSON property name and form file format against a saved .twin/.tbform file._
+
+---
+
+## docs/Reference/Contributed/GdiPlus/Graphics.md · after-remarks
+
+> [!NOTE]
+> The floating-point drawing methods take **Single** coordinates. A **Long** converts to **Single** implicitly, but a **Double** does not, so a value such as a form's **ScaledWidth** property, which is a **Double**, cannot be passed as it is. Convert it with [**CSng**](../../Default/VBA/Conversion/CSng), as in `g.DrawLine(pen, 0, 0, CSng(Me.ScaledWidth), 10)`.
+
+_Source threads: 1460777854714515728 · confidence: medium_
+_Date range: 2026-01-14_
+_Reviewer note: Verify against the .twin source and a compile test that a Double argument is refused by the Single-only overloads and that no Double overload exists. The CSng link path and the exact method signature need checking. Other findings were dropped as already documented (type suffixes on Double, LongLong and LongPtr pages; linked packages; GdiPlus index) or as an unreproducible low-confidence CByte report (VBA/CByte)._
+
+---
+
+## docs/Reference/Built-In/tbIDE/Project.md · after-remarks
+
+> [!NOTE]
+> **Build** only starts the build. No member of the tbIDE package returns the list of compile errors, so an addin cannot read the DIAGNOSTICS panel to learn why a build failed. Source files can be edited through [**CodeEditor**](CodeEditor), but a `.tbform` file cannot be changed by an addin.
+
+_Source threads: 1575454669700861985 · confidence: medium_
+_Date range: 2026-11-26_
+_Reviewer note: Stated as of BETA 1045/1046 by a thread participant; verify against the current tbIDE API before publishing, as later builds may expose the diagnostics or form editing._
+
+---
+
+## docs/Community/AddIns.md · new-section
+
+## twinASSIST
+
+twinASSIST is an AI assistant add-in for the IDE. It works with Claude and with other models that answer as OpenAI's Chat Completions API does. A community user reports that Deepseek works and that Nemotron-3-S does not.
+
+To set it up, put the DLLs in the `win32` and `win64` subfolders of the IDE's **AddIns** folder, as [Add Ins](../tB/IDE/AddIns/) describes. The `%AppData%` location for add-ins is experimental, so the DLLs do not go there. Then add the model under **AI: Models** in [IDE Options](../tB/IDE/Customising/IDE-Options#ai-models), with its endpoint URL, API key and model name.
+
+The add-in does not send the whole project to the model. It gives the model tools, such as project settings, single modules, symbols, diagnostics and debugger data, and the model calls the ones it needs. The cost in tokens depends on which tools the model chooses to call.
+
+> [!NOTE]
+> The add-in validates and renders the form designs that the model writes, but it does not compile the generated code. Accepted code changes can contain syntax errors. A follow-up prompt such as "fix the errors" usually resolves them.
+
+> [!NOTE]
+> Users report that the add-in is less stable in 64-bit mode, that its view can reload during a long request and lose the chat and the generated artifacts, and that accepted changes cannot be undone.
+
+_Source threads: 1577662175768477906 · confidence: high_
+_Date range: 2026-12-07 to 2026-12-13_
+_Reviewer note: Merged the setup, gotcha and tool-usage findings (package Core). Source is the alpha add-in (ALPHA2/ALPHA3 era, BETA 1053 folder); IDE Options already documents the AI models fields, so only add-in specifics are added. Verify the add-in's status and the thinking-level control before publishing._
 
 ---

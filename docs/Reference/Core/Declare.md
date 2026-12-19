@@ -102,7 +102,7 @@ Syntax: [ **Optional** ] [ **ByVal** \| **ByRef** ] [ **ParamArray** ] *varname*
 *type*
 : *optional* Data type of the argument passed to the procedure; may be **Byte**, **Boolean**, **Integer**, **Long**, **LongLong**, **LongPtr**, **Currency**, **Single**, **Double**, **Decimal**, **Date**, **String** (variable length only), **Object**, **Variant**, a user-defined type (UDT), or an object type.
 
-When an argument list is included, the number and type of arguments are checked each time the procedure is called. The First sub in the following example takes one **Long** argument, whereas the Second sub takes no arguments:
+When an argument list is included, the number and type of arguments are checked each time the procedure is called, except that a **Variant** is accepted for most **ByRef** parameters; see [Variant arguments for ByRef parameters](#variant-arguments). The First sub in the following example takes one **Long** argument, whereas the Second sub takes no arguments:
 
 ```tb check_build
 Declare Sub First Lib "MyLib" (X As Long)
@@ -121,6 +121,92 @@ Declare Sub Second Lib "MyLib" ()
 <!-- test: bug declare-dll-stack-not-checked -->
 > [!WARNING] BETA 1063
 > In a 32-bit build, a call of a DLL procedure whose **Declare** names the wrong calling convention, or the wrong number of parameters, raises no error. The call returns, with a wrong value when a parameter is missing, and the procedure that made the call ends with an access violation as it returns; in an IDE run the compiler's process ends with it and restarts. VB6 raises error 49, *Bad DLL calling convention*, at the call in its IDE and in a P-Code exe. A call of a statically linked function raises an error instead; see [Calling Conventions](../../Features/Advanced/API-Declarations#calling-conventions). [**[DLLStackCheck(False)]**](Attributes#dllstackcheck) on the **Declare** turns the same check on for its calls.
+
+### Variant arguments for ByRef parameters
+{: #variant-arguments }
+
+**Do not pass a Variant variable to a ByRef parameter that has another type. Declare the variable with the exact type of the parameter.**
+
+A call of a **Declare** procedure accepts a **Variant** variable for a **ByRef** parameter declared with an integer type, **Single**, **Double**, **Currency**, **Boolean** or **Date**. The compiler reports no error and no warning. A procedure written in twinBASIC refuses the same argument with TB5001; a **Declare** accepts it only for compatibility with VBA and VB6.
+
+**The DLL does not receive the address of the Variant, which VarPtr returns.** Before the call, twinBASIC converts the **Variant** itself to the type of the parameter. The DLL then receives the address of the value inside the **Variant**:
+
+```tb check_build projname=declare-variant slot=module
+Public Declare PtrSafe Sub CopyLong Lib "kernel32" Alias "RtlMoveMemory" _
+    (Destination As Long, Source As Long, ByVal Length As LongPtr)
+```
+
+```tb check_run projname=declare-variant
+Dim Result As Long, v As Variant
+v = 5.5
+Debug.Print TypeName(v)            ' Double
+CopyLong Result, v, 4
+Debug.Print Result                 ' 6
+Debug.Print TypeName(v)            ' Long -- the call changed the Variant
+Debug.Print v                      ' 6 -- the fraction is lost
+```
+
+<!-- test: sample declare-variant-rules -->
+- **The conversion is permanent.** The **Variant** keeps the new type and the converted value after the call, even when the DLL only reads the parameter.
+- **A value that cannot be converted raises an error, and the DLL is not called.** A value too large for the type raises error 6, *Overflow*. **Null**, an object, an array, or text that is not a number raises error 13, *Type mismatch*. The **Variant** is then unchanged. **Empty** is converted to 0.
+- **A parameter declared As Any or As Variant receives the address of the Variant itself.** There is no conversion, so a DLL that expects a **Long** reads the **Variant**'s type code instead of its value.
+- **A ByVal parameter receives a converted copy of the value.** The **Variant** is unchanged.
+- **A ByRef parameter declared As String or As Object refuses a Variant**, with TB5001.
+<!-- /test -->
+
+```tb hidden projname=declare-variant slot=module
+Public Declare PtrSafe Sub CopyAny Lib "kernel32" Alias "RtlMoveMemory" _
+    (Destination As Integer, Source As Any, ByVal Length As LongPtr)
+Public Declare PtrSafe Function MulDiv Lib "kernel32" _
+    (ByVal Number As Long, ByVal Numerator As Long, ByVal Denominator As Long) As Long
+```
+
+```tb probe check_run projname=declare-variant id=declare-variant-rules
+Dim n As Long, i As Integer, v As Variant
+n = 1
+v = Empty
+CopyLong n, v, 4
+Debug.Print n & " " & TypeName(v)                      ' 0 Long
+n = 1
+On Error Resume Next
+v = 1E+10
+CopyLong n, v, 4
+Debug.Print Err.Number & " " & TypeName(v) & " " & n   ' 6 Double 1
+Err.Clear
+v = Null
+CopyLong n, v, 4
+Debug.Print Err.Number & " " & TypeName(v) & " " & n   ' 13 Null 1
+Err.Clear
+v = "abc"
+CopyLong n, v, 4
+Debug.Print Err.Number & " " & TypeName(v) & " " & n   ' 13 String 1
+Err.Clear
+Set v = New Collection
+CopyLong n, v, 4
+Debug.Print Err.Number & " " & TypeName(v) & " " & n   ' 13 Collection 1
+Err.Clear
+v = Array(1, 2)
+CopyLong n, v, 4
+Debug.Print Err.Number & " " & TypeName(v) & " " & n   ' 13 Variant() 1
+Err.Clear
+v = 7.25
+CopyAny i, v, 2
+Debug.Print i & " " & TypeName(v) & " " & v            ' 5 Double 7.25
+v = "12"
+Debug.Print MulDiv(v, 1, 1) & " " & TypeName(v)        ' 12 String
+```
+
+> [!NOTE]
+>
+> VBA and VB6 pass the address of a converted copy, and copy the value back to the **Variant** after the call. The **Variant** ends with the type of the parameter there too. Passing **Null** raises error 94, *Invalid use of Null*, in VBA and VB6.
+
+<!-- test: bug win64-variant-byref-declare-truncated -->
+> [!WARNING] BETA 1063
+> In a 64-bit build, the DLL receives only the low 32 bits of the address, for each of these parameter types. The DLL then reads or writes at a wrong address, which usually ends the program with an access violation. A 32-bit build is not affected, and 64-bit VBA passes the whole address. A variable declared with the type of the parameter is passed correctly.
+
+<!-- test: bug variant-two-byref-declare-parameters -->
+> [!WARNING] BETA 1063
+> When one **Variant** is passed for two **ByRef** parameters of different types in the same call, both receive the same address, and the **Variant** holds only one of the two types. The DLL reads a wrong value through the other parameter, with no error: a **Variant** holding 5, passed for a **Double** and then a **Long** parameter, gives the DLL 5 and 0. VBA and VB6 give it 5 and 5, because each parameter has a copy of its own. Use a separate variable for each parameter.
 
 ### Example
 

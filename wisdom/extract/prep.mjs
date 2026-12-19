@@ -347,8 +347,8 @@ export async function runMerge(flags) {
   saveState(outDir, state);
 
   process.stderr.write(
-    `[wisdom] Grafted: ${stats.replaced} replaced, ${stats.inserted} inserted, ${stats.refined} refined ` +
-      `(${stats.total} total) | state: ${stateUpdated} threads recorded` +
+    `[wisdom] Grafted: ${stats.replaced} replaced, ${stats.inserted} inserted, ${stats.refined} refined, ` +
+      `${stats.joined} joined to another of the run (${stats.total} total) | state: ${stateUpdated} threads recorded` +
       (stateSkipped ? `, ${stateSkipped} skipped (missing watermark)` : "") +
       `\n`,
   );

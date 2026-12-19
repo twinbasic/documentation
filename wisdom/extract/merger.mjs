@@ -3,6 +3,7 @@
 // Design (see wisdom/PLAN-3.md "Merge semantics"):
 //
 //   - Match key: (target_page, section, sorted(finding_ids))
+//   - Additions of one run that share a key are joined into one first.
 //   - Match in staging.md: replace section body + meta in place.
 //   - No match, but key is in extract-state.json's emission log: append with
 //     a [REFINED?] marker (prior version was reviewed and removed).
@@ -40,7 +41,8 @@ const REFINED_MARKER = "REFINED? -- previously processed; please diff against cu
  * Graft `additions` into outDir/staging.md.  Updates state in place
  * (recording emissions per thread); caller is responsible for saveState.
  *
- * Returns a stats object: { replaced, inserted, refined, total }.
+ * Returns a stats object: { replaced, inserted, refined, joined, total }, where
+ * `joined` counts the additions that went into another one's section.
  */
 export function graftAdditions(outDir, additions, state) {
   const stagingPath = join(outDir, STAGING_FILE);
@@ -295,8 +297,43 @@ function parseMeta(metaLines) {
 // Merger
 // ----------------------------------------------------------------------
 
-function mergeIntoParsed(parsed, additions, emissionKeys) {
-  const stats = { replaced: 0, inserted: 0, refined: 0, total: additions.length };
+const CONFIDENCE_RANK = { low: 0, medium: 1, high: 2 };
+
+// One addition per match key. An agent may give several drafts for the same
+// page, section and thread; without this, each would replace the one before it.
+function joinByKey(additions) {
+  const byKey = new Map();
+  for (const add of additions) {
+    const next = normaliseAddition(add);
+    const k = emissionKey(next);
+    const have = byKey.get(k);
+    if (!have) {
+      byKey.set(k, { ...next, drafts: [next.draft.trim()], notes: next.reviewer_note ? [next.reviewer_note] : [] });
+      continue;
+    }
+    if (!have.drafts.includes(next.draft.trim())) have.drafts.push(next.draft.trim());
+    if (next.reviewer_note && !have.notes.includes(next.reviewer_note)) have.notes.push(next.reviewer_note);
+    if (CONFIDENCE_RANK[next.confidence] > CONFIDENCE_RANK[have.confidence]) have.confidence = next.confidence;
+    // ISO dates, so the text order is the date order
+    if (next.date_earliest && !(have.date_earliest <= next.date_earliest)) have.date_earliest = next.date_earliest;
+    if (next.date_latest && !(have.date_latest >= next.date_latest)) have.date_latest = next.date_latest;
+  }
+  return [...byKey.values()].map(({ drafts, notes, ...add }) => ({
+    ...add,
+    draft: drafts.length > 1 ? drafts.join("\n\n") : add.draft,
+    reviewer_note: notes.join(" // ") || null,
+  }));
+}
+
+function mergeIntoParsed(parsed, given, emissionKeys) {
+  const additions = joinByKey(given);
+  const stats = {
+    replaced: 0,
+    inserted: 0,
+    refined: 0,
+    joined: given.length - additions.length,
+    total: given.length,
+  };
 
   // Build index of existing sections by match key (skip locked).
   const index = new Map();
@@ -307,8 +344,7 @@ function mergeIntoParsed(parsed, additions, emissionKeys) {
     if (!index.has(k)) index.set(k, i);
   }
 
-  for (const add of additions) {
-    const normalised = normaliseAddition(add);
+  for (const normalised of additions) {
     const k = emissionKey(normalised);
 
     if (index.has(k)) {

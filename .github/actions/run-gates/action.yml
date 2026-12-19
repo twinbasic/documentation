@@ -196,6 +196,12 @@ runs:
     - name: Unit-test the build-speed tool's readers (test/build-speed.test.mjs)
       shell: bash
       run: node --test test/build-speed.test.mjs
+    # Unit tests for wisdom/extract/merger.mjs, which grafts the drafts of an
+    # extract run into staging.md: two drafts of one run for the same page,
+    # section and thread are both kept. Writes only under the temp folder.
+    - name: Unit-test Wisdom's merge (test/wisdom-merge.test.mjs)
+      shell: bash
+      run: node --test test/wisdom-merge.test.mjs
     # A regex that backtracks exponentially does not fail a build, it stops
     # one: the corpus passes until a page happens to contain the trigger, and
     # then a render worker sits inside String.replace forever. Nothing else

@@ -1,0 +1,235 @@
+' CTimerLib: Create, Terminate, Interval, ID and Key of a CTimer, and the errors they raise.
+[TestFixture]
+Module CreateTests
+
+    [TestCase]
+    Public Sub NewTimer_Defaults()
+        Expect.Begin
+        Dim t As New CTimer
+        Expect.AreEqual 0, t.Interval, "Interval of a new CTimer"
+        Expect.AreEqual 0, t.ID, "ID of a new CTimer"
+        Expect.AreEqual "", t.Key, "Key of a new CTimer"
+        Expect.AreEqual 0, t.ElapsedTime, "ElapsedTime of a new CTimer"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Create_AfterInterval_StartsAndReturnsTrue()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 30
+        Pump.ForMs 100
+        Expect.AreEqual 0, t.ID, "ID after Interval is set and before Create"
+        Expect.IsTrue t.Create(o, "a"), "Create with Interval 30"
+        Expect.IsTrue t.ID <> 0, "ID is not 0 after Create"
+        Expect.IsTrue Pump.UntilCount(o, 3, 2000), "three calls of the owner's Timer method"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Create_BeforeInterval_ReturnsFalseAndIntervalStarts()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        Expect.IsFalse t.Create(o, "a"), "Create with Interval 0"
+        Expect.AreEqual 0, t.ID, "ID after Create with Interval 0"
+        Pump.ForMs 100
+        Expect.AreEqual 0, o.Count, "calls in 100 ms with Interval 0"
+        t.Interval = 30
+        Expect.IsTrue t.ID <> 0, "ID is not 0 after Interval is set to 30"
+        Expect.IsTrue Pump.UntilCount(o, 2, 2000), "two calls after Interval is set"
+        If o.Count > 0 Then Expect.AreEqual "a", o.Key(0), "Key of the first call"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Create_WhileRunning_Raises5()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 1000
+        t.Create o, "a"
+        On Error Resume Next
+        t.Create o, "b"
+        Expect.AreEqual 5, Err.Number, "run-time error raised by Create of a running timer"
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual "a", t.Key, "Key after the refused Create"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Create_OwnerIsNothing_Raises380()
+        Expect.Begin
+        Dim t As New CTimer
+        t.Interval = 1000
+        On Error Resume Next
+        t.Create Nothing
+        Expect.AreEqual 380, Err.Number, "run-time error raised by Create with Nothing as the owner"
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual 0, t.ID, "ID after the refused Create"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Create_WhileStopped_ReplacesOwnerAndKey()
+        Expect.Begin
+        Dim a As New TimerOwner
+        Dim b As New TimerOwner
+        Dim t As New CTimer
+        t.Create a, "a"
+        t.Create b, "b"
+        Expect.AreEqual "b", t.Key, "Key after a second Create with Interval 0"
+        t.Interval = 30
+        Expect.IsTrue Pump.UntilCount(b, 2, 2000), "two calls of the second owner"
+        Expect.AreEqual 0, a.Count, "calls of the first owner"
+        If b.Count > 0 Then Expect.AreEqual "b", b.Key(0), "Key of the first call"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Terminate_StopsTheTimer()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 30
+        t.Create o, "a"
+        Expect.IsTrue Pump.UntilCount(o, 2, 2000), "two calls"
+        Expect.IsTrue t.Terminate(), "Terminate of a running timer"
+        Expect.AreEqual 0, t.ID, "ID after Terminate"
+        Expect.AreEqual 30, t.Interval, "Interval after Terminate"
+        Expect.AreEqual "a", t.Key, "Key after Terminate"
+        o.Clear
+        Pump.ForMs 150
+        Expect.AreEqual 0, o.Count, "calls in 150 ms after Terminate"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Terminate_NotRunning_Raises5()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        On Error Resume Next
+        t.Terminate
+        Expect.AreEqual 5, Err.Number, "run-time error raised by Terminate of a new CTimer"
+        Err.Clear
+        t.Interval = 1000
+        t.Create o
+        t.Interval = 0
+        t.Terminate
+        Expect.AreEqual 5, Err.Number, "run-time error raised by Terminate after Interval is set to 0"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Terminate_ForgetsTheOwner()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 1000
+        t.Create o
+        t.Terminate
+        t.Interval = 30
+        Expect.AreEqual 0, t.ID, "ID after Interval is set on a terminated timer"
+        Pump.ForMs 150
+        Expect.AreEqual 0, o.Count, "calls in 150 ms after Interval is set on a terminated timer"
+        Expect.IsTrue t.Create(o, "again"), "Create after Terminate"
+        Expect.IsTrue Pump.UntilCount(o, 1, 2000), "a call after the second Create"
+        If o.Count > 0 Then Expect.AreEqual "again", o.Key(0), "Key of the first call after the second Create"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Interval_Zero_StopsAndKeepsTheOwner()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 30
+        t.Create o, "a"
+        t.Interval = 0
+        Expect.AreEqual 0, t.ID, "ID after Interval is set to 0"
+        Pump.ForMs 150
+        Expect.AreEqual 0, o.Count, "calls in 150 ms after Interval is set to 0"
+        t.Interval = 30
+        Expect.IsTrue Pump.UntilCount(o, 2, 2000), "two calls after Interval is set to 30 again"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Interval_Negative_Raises380()
+        Expect.Begin
+        Dim t As New CTimer
+        t.Interval = 40
+        On Error Resume Next
+        t.Interval = -1
+        Expect.AreEqual 380, Err.Number, "run-time error raised by setting Interval to -1"
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual 40, t.Interval, "Interval after setting it to -1 was refused"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ID_IsTheDefaultMember()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        Dim v As LongPtr
+        t.Interval = 1000
+        t.Create o
+        v = t
+        Expect.IsTrue v <> 0, "the value of a running CTimer read as a LongPtr is not 0"
+        Expect.AreEqual t.ID, v, "the value of a CTimer read as a LongPtr, against its ID"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Key_TellsTheTimersOfOneOwnerApart()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim a As New CTimer
+        Dim b As New CTimer
+        Dim c As New CTimer
+        a.Interval = 40
+        b.Interval = 100
+        c.Interval = 60
+        a.Create o, "fast"
+        b.Create o, "slow"
+        c.Create o
+        Pump.ForMs 700
+        Expect.IsTrue o.CountOf("fast") >= 5, "calls with the key fast in 700 ms: at least 5 (got " & o.CountOf("fast") & ")"
+        Expect.IsTrue o.CountOf("slow") >= 3, "calls with the key slow in 700 ms: at least 3 (got " & o.CountOf("slow") & ")"
+        Expect.IsTrue o.CountOf("") >= 4, "calls with an empty key, from the timer created without one, in 700 ms: at least 4 (got " & o.CountOf("") & ")"
+        a.Terminate
+        b.Terminate
+        c.Terminate
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Key_ChangedInTheTimerMethod_DoesNotChangeTheTimer()
+        Expect.Begin
+        Dim o As New TimerOwner
+        Dim t As New CTimer
+        o.ActAt = 1
+        o.Act = "change key"
+        t.Interval = 30
+        t.Create o, "a"
+        Expect.IsTrue Pump.UntilCount(o, 3, 2000), "three calls"
+        If o.Count > 1 Then Expect.AreEqual "a", o.Key(1), "Key of the second call, after the first assigned to its Key argument"
+        Expect.AreEqual "a", t.Key, "Key of the timer"
+        t.Terminate
+        Expect.Done
+    End Sub
+
+End Module

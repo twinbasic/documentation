@@ -368,3 +368,16 @@ the newest BETA first: each may be gone. The GdiPlus samples avoid every form be
 - **Some UDT members do not link** ("compilation (codegen) error in Types.X"):
   `GpPointF.Normalized`, and `OffsetBy`, `OffsetByPt`, `InflatedBy` and `InflatedByPt` on
   `GpRect` and `GpRectF`.
+
+### Declare calls in 64-bit LLVM (from the Variant argument work)
+
+Seen on BETA 1063, win64 with LLVM only. Not narrowed, the probe not kept.
+
+- **A `CallWindowProcA` Declare given `AddressOf` a callback ended the run at its first call**,
+  before any output: `NATIVE EXCEPTION: ACCESS_VIOLATION {unknown}
+  [$0000000200000000?USER32.dll+0000EF5C]`, a jump to 0x200000000. The call was made under
+  `On Error Resume Next`, with a `Variant` for a `ByRef Long` parameter and the literal `0` for
+  the fifth parameter, `ByVal ... As LongPtr`. The same module ran to its end without LLVM, and
+  on win32 with it. A small module with the same Declare, callback and arguments, and no error
+  handler, works (`bugs/filed/win64-variant-byref-declare-truncated/`). May be the truncated Variant
+  address of that entry, the error handler, or the stack argument. **Page affected**: none.

@@ -1,0 +1,6 @@
+' EndFlag: Ended is True once the TimerOwner that holds this object has ended.
+Class EndFlag
+
+    Public Ended As Boolean
+
+End Class

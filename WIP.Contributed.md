@@ -30,6 +30,7 @@ is known about the package beyond its pages, is in a file of its own:
 - [ArrayListLib](WIP.ArrayListLib.md)
 - [AutoCompleteLib](WIP.AutoCompleteLib.md)
 - [BigNumberLib](WIP.BigNumberLib.md)
+- [CTimerLib](WIP.CTimerLib.md)
 - [DetoursLib](WIP.DetoursLib.md)
 - [Fmt](WIP.Fmt.md)
 - [GdiPlus](WIP.GdiPlus.md)

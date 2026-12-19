@@ -1,0 +1,79 @@
+{
+  "format": 4,
+  "package": "CTimerLib",
+  "project": "CTimerLib",
+  "version": "1.0.0.0",
+  "types": [
+    {
+      "name": "CTimer",
+      "kind": "class",
+      "vis": "public",
+      "file": "CTimer.cls",
+      "signature": "Class CTimer",
+      "members": [
+        {"name":"ASMWrapper","kind":"field","vis":"private","signature":"Private ASMWrapper As LongPtr"},
+        {"name":"CODE_SIZE","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const CODE_SIZE As Long = 192"},{"cond":"Not (Win64)","signature":"Private Const CODE_SIZE As Long = 180"}]},
+        {"name":"Class_Initialize","kind":"sub","vis":"private","signature":"Private Sub Class_Initialize()"},
+        {"name":"Class_Terminate","kind":"sub","vis":"private","signature":"Private Sub Class_Terminate()"},
+        {"name":"CopyMemory","kind":"sub","vis":"private","declare":true,"lib":"kernel32","entry":"RtlMoveMemory","signatures":[{"cond":"VBA7","signature":"Private Declare PtrSafe Sub CopyMemory Lib \"kernel32\" Alias \"RtlMoveMemory\" (ByRef Destination As Any, ByRef Source As Any, ByVal Length As LongPtr)","params":["ByRef Destination As Any","ByRef Source As Any","ByVal Length As LongPtr"]},{"cond":"Not (VBA7)","signature":"Private Declare Sub CopyMemory Lib \"kernel32\" Alias \"RtlMoveMemory\" (ByRef Destination As Any, ByRef Source As Any, ByVal Length As Long)","params":["ByRef Destination As Any","ByRef Source As Any","ByVal Length As Long"]}]},
+        {"name":"Create","kind":"function","vis":"public","signature":"Public Function Create(ByVal Owner As ITimer, Optional ByVal Key As String) As Boolean","returnType":"Boolean"},
+        {"name":"CreateTimer","kind":"sub","vis":"private","signature":"Private Sub CreateTimer()"},
+        {"name":"DestroyTimer","kind":"sub","vis":"private","signature":"Private Sub DestroyTimer()"},
+        {"name":"ElapsedTime","kind":"property","vis":"public","signature":"Public Property Get ElapsedTime() As Currency","returnType":"Currency","accessor":"Get"},
+        {"name":"GetModuleHandle","kind":"function","vis":"private","declare":true,"lib":"kernel32","entry":"GetModuleHandleW","signatures":[{"cond":"VBA7","signature":"Private Declare PtrSafe Function GetModuleHandle Lib \"kernel32\" Alias \"GetModuleHandleW\" (ByVal lpModuleName As LongPtr) As LongPtr","params":["ByVal lpModuleName As LongPtr"],"returnType":"LongPtr"},{"cond":"Not (VBA7)","signature":"Private Declare Function GetModuleHandle Lib \"kernel32\" Alias \"GetModuleHandleW\" (ByVal lpModuleName As Long) As Long","params":["ByVal lpModuleName As Long"],"returnType":"Long"}]},
+        {"name":"GetProcAddress","kind":"function","vis":"private","declare":true,"lib":"kernel32","entry":"GetProcAddress","signatures":[{"cond":"VBA7","signature":"Private Declare PtrSafe Function GetProcAddress Lib \"kernel32\" (ByVal hModule As LongPtr, ByVal lpProcName As Any) As LongPtr","params":["ByVal hModule As LongPtr","ByVal lpProcName As Any"],"returnType":"LongPtr"},{"cond":"Not (VBA7)","signature":"Private Declare Function GetProcAddress Lib \"kernel32\" (ByVal hModule As Long, ByVal lpProcName As Any) As Long","params":["ByVal hModule As Long","ByVal lpProcName As Any"],"returnType":"Long"}]},
+        {"name":"GetTickCount","kind":"function","vis":"private","declare":true,"lib":"kernel32","entry":"GetTickCount","params":[],"returnType":"Long","signatures":[{"cond":"VBA7","signature":"Private Declare PtrSafe Function GetTickCount Lib \"kernel32\" () As Long"},{"cond":"Not (VBA7)","signature":"Private Declare Function GetTickCount Lib \"kernel32\" () As Long"}]},
+        {"name":"ID","kind":"property","vis":"public","accessor":"Get","signatures":[{"cond":"VBA7","signature":"Public Property Get ID() As LongPtr","returnType":"LongPtr"},{"cond":"Not (VBA7)","signature":"Public Property Get ID() As Long","returnType":"Long"}]},
+        {"name":"InIDE","kind":"function","vis":"private","signature":"Private Function InIDE(Optional ByRef B As Boolean = True) As Boolean","returnType":"Boolean"},
+        {"name":"Interval","kind":"property","vis":"public","signature":"Public Property Get Interval() As Long","returnType":"Long","accessor":"Get"},
+        {"name":"Interval","kind":"property","vis":"public","signature":"Public Property Let Interval(ByVal Value As Long)","accessor":"Let"},
+        {"name":"Key","kind":"property","vis":"public","signature":"Public Property Get Key() As String","returnType":"String","accessor":"Get"},
+        {"name":"KillTimer","kind":"function","vis":"private","declare":true,"lib":"user32","entry":"KillTimer","returnType":"Long","signatures":[{"cond":"VBA7","signature":"Private Declare PtrSafe Function KillTimer Lib \"user32\" (ByVal hWnd As LongPtr, ByVal nIDEvent As LongPtr) As Long","params":["ByVal hWnd As LongPtr","ByVal nIDEvent As LongPtr"]},{"cond":"Not (VBA7)","signature":"Private Declare Function KillTimer Lib \"user32\" (ByVal hWnd As Long, ByVal nIDEvent As Long) As Long","params":["ByVal hWnd As Long","ByVal nIDEvent As Long"]}]},
+        {"name":"MEM_COMMIT_RESERVE","kind":"const","vis":"private","signature":"Private Const MEM_COMMIT_RESERVE As Long = &H3000"},
+        {"name":"MEM_RELEASE","kind":"const","vis":"private","signature":"Private Const MEM_RELEASE As Long = &H8000&"},
+        {"name":"NULL_PTR","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const NULL_PTR As LongPtr = 0"},{"cond":"Not (Win64)","signature":"Private Const NULL_PTR As Long = 0"}]},
+        {"name":"PAGE_EXECUTE_READWRITE","kind":"const","vis":"private","signature":"Private Const PAGE_EXECUTE_READWRITE As Long = &H40"},
+        {"name":"PATCH_EBMODE","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const PATCH_EBMODE As Long = 176"},{"cond":"Not (Win64)","signature":"Private Const PATCH_EBMODE As Long = 172"}]},
+        {"name":"PATCH_ELAPSEDTIME","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const PATCH_ELAPSEDTIME As Long = 168"},{"cond":"Not (Win64)","signature":"Private Const PATCH_ELAPSEDTIME As Long = 164"}]},
+        {"name":"PATCH_KEY","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const PATCH_KEY As Long = 152"},{"cond":"Not (Win64)","signature":"Private Const PATCH_KEY As Long = 156"}]},
+        {"name":"PATCH_KILLTIMER","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const PATCH_KILLTIMER As Long = 184"},{"cond":"Not (Win64)","signature":"Private Const PATCH_KILLTIMER As Long = 176"}]},
+        {"name":"PATCH_LASTTIME","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const PATCH_LASTTIME As Long = 160"},{"cond":"Not (Win64)","signature":"Private Const PATCH_LASTTIME As Long = 160"}]},
+        {"name":"PATCH_OBJECTPOINTER","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const PATCH_OBJECTPOINTER As Long = 144"},{"cond":"Not (Win64)","signature":"Private Const PATCH_OBJECTPOINTER As Long = 152"}]},
+        {"name":"PTR_SIZE","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const PTR_SIZE As Long = 8"},{"cond":"Not (Win64)","signature":"Private Const PTR_SIZE As Long = 4"}]},
+        {"name":"PropID","kind":"field","vis":"private","signature":"Private PropID As LongPtr"},
+        {"name":"PropInterval","kind":"field","vis":"private","signature":"Private PropInterval As Long"},
+        {"name":"PropKey","kind":"field","vis":"private","signature":"Private PropKey As String"},
+        {"name":"SetTimer","kind":"function","vis":"private","declare":true,"lib":"user32","entry":"SetTimer","signatures":[{"cond":"VBA7","signature":"Private Declare PtrSafe Function SetTimer Lib \"user32\" (ByVal hWnd As LongPtr, ByVal nIDEvent As LongPtr, ByVal uElapse As Long, ByVal lpTimerFunc As LongPtr) As LongPtr","params":["ByVal hWnd As LongPtr","ByVal nIDEvent As LongPtr","ByVal uElapse As Long","ByVal lpTimerFunc As LongPtr"],"returnType":"LongPtr"},{"cond":"Not (VBA7)","signature":"Private Declare Function SetTimer Lib \"user32\" (ByVal hWnd As Long, ByVal nIDEvent As Long, ByVal uElapse As Long, ByVal lpTimerFunc As Long) As Long","params":["ByVal hWnd As Long","ByVal nIDEvent As Long","ByVal uElapse As Long","ByVal lpTimerFunc As Long"],"returnType":"Long"}]},
+        {"name":"ShadowObjectPointer","kind":"field","vis":"private","signature":"Private ShadowObjectPointer As LongPtr"},
+        {"name":"Terminate","kind":"function","vis":"public","signature":"Public Function Terminate() As Boolean","returnType":"Boolean"},
+        {"name":"UnsignedAdd","kind":"function","vis":"private","signatures":[{"cond":"VBA7","signature":"Private Function UnsignedAdd(ByVal Start As LongPtr, ByVal Incr As LongPtr) As LongPtr","returnType":"LongPtr"},{"cond":"Not (VBA7)","signature":"Private Function UnsignedAdd(ByVal Start As Long, ByVal Incr As Long) As Long","returnType":"Long"}]},
+        {"name":"VirtualAlloc","kind":"function","vis":"private","declare":true,"lib":"kernel32","entry":"VirtualAlloc","signatures":[{"cond":"VBA7","signature":"Private Declare PtrSafe Function VirtualAlloc Lib \"kernel32\" (ByVal lpAddress As LongPtr, ByVal dwSize As LongPtr, ByVal flAllocType As Long, ByVal flProtect As Long) As LongPtr","params":["ByVal lpAddress As LongPtr","ByVal dwSize As LongPtr","ByVal flAllocType As Long","ByVal flProtect As Long"],"returnType":"LongPtr"},{"cond":"Not (VBA7)","signature":"Private Declare Function VirtualAlloc Lib \"kernel32\" (ByVal lpAddress As Long, ByVal dwSize As Long, ByVal flAllocType As Long, ByVal flProtect As Long) As Long","params":["ByVal lpAddress As Long","ByVal dwSize As Long","ByVal flAllocType As Long","ByVal flProtect As Long"],"returnType":"Long"}]},
+        {"name":"VirtualFree","kind":"function","vis":"private","declare":true,"lib":"kernel32","entry":"VirtualFree","returnType":"Long","signatures":[{"cond":"VBA7","signature":"Private Declare PtrSafe Function VirtualFree Lib \"kernel32\" (ByVal lpAddress As LongPtr, ByVal dwSize As LongPtr, ByVal dwFreeType As Long) As Long","params":["ByVal lpAddress As LongPtr","ByVal dwSize As LongPtr","ByVal dwFreeType As Long"]},{"cond":"Not (VBA7)","signature":"Private Declare Function VirtualFree Lib \"kernel32\" (ByVal lpAddress As Long, ByVal dwSize As Long, ByVal dwFreeType As Long) As Long","params":["ByVal lpAddress As Long","ByVal dwSize As Long","ByVal dwFreeType As Long"]}]}
+      ]
+    },
+    {
+      "name": "LongPtr",
+      "kind": "enum",
+      "in": "CTimer",
+      "vis": "private",
+      "public": false,
+      "file": "CTimer.cls",
+      "signature": "Private Enum LongPtr",
+      "values": [
+        {"name":"_"}
+      ]
+    },
+    {
+      "name": "ITimer",
+      "kind": "class",
+      "vis": "public",
+      "file": "ITimer.cls",
+      "signature": "Class ITimer",
+      "members": [
+        {"name":"Timer","kind":"sub","vis":"public","signature":"Public Sub Timer(ByVal Key As String, ByVal ElapsedTime As Currency)"}
+      ]
+    }
+  ],
+  "aliases": [],
+  "problems": []
+}

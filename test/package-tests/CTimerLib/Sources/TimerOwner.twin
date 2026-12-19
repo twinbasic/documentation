@@ -1,0 +1,73 @@
+' TimerOwner: a class that implements ITimer and records each call of its Timer method, for the test
+' cases.
+'
+' Count is the number of calls so far; Key(i), Value(i) and At(i) are the Key and the ElapsedTime the
+' i-th call (from 0) passed, and the tick count at which it came. ActAt, when above 0, makes that
+' call do what Act says to ActOn, the CTimer under test. OnTerminate is told when the object ends.
+Class TimerOwner
+
+    Implements ITimer
+
+    Private mKeys(0 To 255) As String
+    Private mValues(0 To 255) As Currency
+    Private mAt(0 To 255) As LongLong
+    Private mCount As Long
+
+    Public ActAt As Long
+    Public Act As String
+    Public ActOn As CTimer
+    Public OnTerminate As EndFlag
+
+    Private Declare PtrSafe Function GetTickCount64 Lib "kernel32" () As LongLong
+
+    Public Property Get Count() As Long
+        Count = mCount
+    End Property
+
+    Public Function Key(ByVal Index As Long) As String
+        Key = mKeys(Index)
+    End Function
+
+    Public Function Value(ByVal Index As Long) As Currency
+        Value = mValues(Index)
+    End Function
+
+    Public Function At(ByVal Index As Long) As LongLong
+        At = mAt(Index)
+    End Function
+
+    ' The number of calls that passed Name as the key.
+    Public Function CountOf(ByVal Name As String) As Long
+        Dim i As Long
+        For i = 0 To IIf(mCount > 256, 256, mCount) - 1
+            If mKeys(i) = Name Then CountOf = CountOf + 1
+        Next
+    End Function
+
+    ' Forgets the calls so far.
+    Public Sub Clear()
+        mCount = 0
+    End Sub
+
+    Private Sub ITimer_Timer(ByVal Key As String, ByVal ElapsedTime As Currency)
+        If mCount <= 255 Then
+            mKeys(mCount) = Key
+            mValues(mCount) = ElapsedTime
+            mAt(mCount) = GetTickCount64()
+        End If
+        mCount = mCount + 1
+        If ActAt > 0 And mCount = ActAt Then
+            Select Case Act
+                Case "terminate": ActOn.Terminate
+                Case "interval": ActOn.Interval = 60
+                Case "release": Set ActOn = Nothing
+                Case "change key": Key = "changed by the Timer method"
+            End Select
+        End If
+    End Sub
+
+    Private Sub Class_Terminate()
+        If Not OnTerminate Is Nothing Then OnTerminate.Ended = True
+    End Sub
+
+End Class

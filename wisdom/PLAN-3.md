@@ -255,7 +255,7 @@ The `[DUPLICATE?]` marker is a hint for the reviewer, not a guarantee — two th
 
 `staging.md` is a long-lived review file. The merge step **does not overwrite** it on each run; it grafts new findings into place and replaces stale ones, preserving manual review state.
 
-**Match key.** For each new addition produced by the workflow, the merger computes `(target_page, section, sorted(finding_ids))` and looks for a section in `staging.md` with the same key.
+**Match key.** For each new addition produced by the workflow, the merger computes `(target_page, section, sorted(finding_ids))` and looks for a section in `staging.md` with the same key. Additions of one run that share a key are first joined into one, so that none replaces another: the drafts in order, the widest date range, the highest confidence and every reviewer note.
 
 - **Match found, replace in place.** The existing section's body and reviewer-note metadata are replaced with the new draft; the section's position in its per-page group is preserved.
 - **No match, insert.** A new section is added at the end of the target page's contiguous group (creating the group if the page is new to the staging file).
@@ -364,7 +364,7 @@ When the thread count exceeds 200, the prep step partitions the work into multip
 
 The invoking Claude session loops over batches sequentially, writing `extract-results-{i}.json` after each workflow completes. Batches whose result file already exists are skipped (resumability). After all batches complete, `node wisdom/wisdom.mjs extract --merge` reads the result files, grafts them into `staging.md` per the [merge semantics](#merge-semantics) above, and advances the watermark in `extract-state.json`.
 
-Cross-batch grouping and duplicate detection are part of the merge step — additions from different batches that target the same `(target_page, section)` but carry different `finding_ids` are grouped together in their per-page group and flagged with `[DUPLICATE?]` markers. Additions that share a full match key (same `target_page`, same `section`, same `finding_ids`) collapse into a single replace operation regardless of which batch they came from.
+Cross-batch grouping and duplicate detection are part of the merge step — additions from different batches that target the same `(target_page, section)` but carry different `finding_ids` are grouped together in their per-page group and flagged with `[DUPLICATE?]` markers. Additions that share a full match key (same `target_page`, same `section`, same `finding_ids`) are joined into one section regardless of which batch they came from.
 
 ---
 

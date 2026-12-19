@@ -8,11 +8,11 @@ has_toc: false
 # TwinTimer class
 {: .no_toc }
 
-A timer class that fires a **Timer** event at a repeating interval and reports the total elapsed time in milliseconds since the first event.
+A timer class that fires a **Timer** event at a repeating interval and reports the total elapsed time in milliseconds since the timer started.
 
 **TwinTimer** uses the Win32 `SetTimer` / `KillTimer` API directly and is not tied to any form or control. It can be instantiated in any module---standard modules, class modules, and form code alike---and the **Timer** event is raised on the thread that created the timer, through that thread's Windows message pump, so no cross-thread marshalling is needed.
 
-The elapsed-time counter passed to the **Timer** event is a monotonically increasing **LongLong** expressed in milliseconds. The implementation handles the 49.7-day rollover of the tick count that Windows supplies with each timer message (the same clock as `GetTickCount`), so the counter continues to increase correctly over long-running sessions.
+The elapsed-time counter, passed to the **Timer** event and returned by the [**ElapsedTime**](#elapsedtime) property, is a monotonically increasing **LongLong** expressed in milliseconds. The implementation handles the 49.7-day rollover of the tick count that Windows supplies with each timer message (the same clock as `GetTickCount`), so the counter continues to increase correctly over long-running sessions.
 
 ```tb check_build
 Private WithEvents Timer1 As TwinTimer
@@ -32,13 +32,24 @@ End Sub
 
 ## Properties
 
+### ElapsedTime
+{: .no_toc }
+
+The elapsed time in milliseconds, from the start of the timer to its last **Timer** event. **LongLong**. Read-only.
+
+<!-- test: ElapsedTimeTests.ElapsedTime_DefaultsToZero, ElapsedTimeTests.ElapsedTime_IsThatOfTheLastEvent, ElapsedTimeTests.ElapsedTime_KeptAfterTheTimerStops, ElapsedTimeTests.ElapsedTime_ResetsWhenTheTimerRestarts -->
+The value is `0` until the first **Timer** event and changes only when an event is raised. It is kept after the timer stops, and is set back to `0` when the timer restarts.
+<!-- /test -->
+
+Syntax: *object*.**ElapsedTime**
+
 ### Enabled
 {: .no_toc }
 
 <!-- test: PropertyTests.Enabled_DefaultsToTrue, PropertyTests.Enabled_False_RaisesNoEvents, PropertyTests.Enabled_FalseThenTrue_RestartsTimer, PropertyTests.Enabled_True_WithZeroInterval_DoesNotStart, PropertyTests.NewTimer_ZeroInterval_RaisesNoEvents, ElapsedTimeTests.Enabled_Set_RestartsElapsedTime -->
 Whether the timer fires **Timer** events. **Boolean**. Default: **True**.
 
-Setting **Enabled** to **False** stops the Win32 timer and suppresses **Timer** events. Setting it back to **True** restarts the timer; the elapsed-time counter resets on the next tick.
+Setting **Enabled** to **False** stops the Win32 timer and suppresses **Timer** events. Setting it back to **True** restarts the timer and resets the elapsed-time counter to `0`.
 
 Setting **Enabled** to **True** while **Interval** is `0` does not start the timer---the timer cannot run with a zero interval.
 
@@ -77,23 +88,23 @@ Raised each time the interval elapses.
 
 Syntax: *object*\_**Timer** ( *ElapsedTime* **As LongLong** )
 
-<!-- test: ElapsedTimeTests.Timer_FirstEvent_PassesZero, ElapsedTimeTests.Timer_ElapsedTime_IsCumulative, ElapsedTimeTests.Timer_ElapsedTime_IsNotTheLastInterval, ElapsedTimeTests.Timer_TwoTimers_KeepSeparateElapsedTimes -->
+<!-- test: ElapsedTimeTests.Timer_FirstEvent_PassesTimeSinceStart, ElapsedTimeTests.Timer_ElapsedTime_IsCumulative, ElapsedTimeTests.Timer_ElapsedTime_IsNotTheLastInterval, ElapsedTimeTests.Timer_TwoTimers_KeepSeparateElapsedTimes -->
 *ElapsedTime*
-: A **LongLong** giving the total number of milliseconds since the first tick. On the very first tick after the timer starts (or restarts), *ElapsedTime* is `0`. On each subsequent tick it reflects the cumulative milliseconds measured since that first tick.
+: A **LongLong** giving the total number of milliseconds since the timer started or restarted. On the first tick, *ElapsedTime* is the length of the first interval, not `0`. Each later tick adds the time since the tick before.
 <!-- /test -->
 
 The value is derived from the `dwTime` parameter supplied with `WM_TIMER` (the number of milliseconds since the system started, as `GetTickCount` returns it). The class accounts for the 49.7-day `GetTickCount` rollover so *ElapsedTime* continues to increase correctly without wrapping.
 
 ```tb check_build
 Private Sub Timer1_Timer(ByVal ElapsedTime As LongLong)
-    ' ElapsedTime is 0 on the first tick, then increases by ~Interval each tick.
+    ' ElapsedTime is ~Interval on the first tick, then increases by ~Interval each tick.
     Debug.Print "Tick at " & ElapsedTime & " ms"
 End Sub
 ```
 
 ## Example
 
-This example creates a countdown that stops itself 10 seconds after the first tick.
+This example creates a countdown that stops itself 10 seconds after it starts.
 
 ```tb check_build
 Private WithEvents Countdown As TwinTimer
@@ -118,3 +129,4 @@ End Sub
 ## See Also
 
 - [TwinTimerLib](../) package -- overview and installation
+- [CTimerLib](../../CTimerLib/) package -- a timer class by the same author that calls a method of its owner

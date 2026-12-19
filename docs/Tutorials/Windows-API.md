@@ -19,7 +19,7 @@ The Windows API is a large set of C functions exposed by system DLLs such as `us
 
 The two things that matter most when writing a Declare:
 
-1. **The correct type for every parameter.** A wrong type can pass the wrong number of bytes and corrupt the stack or heap.
+1. **The correct type for every parameter.** A wrong type can pass the wrong number of bytes and corrupt the stack or heap. Declare each variable you pass **ByRef** with the same type as the parameter, and never as a **Variant**: the compiler accepts a **Variant**, but the call [converts it and does not pass its address](../tB/Core/Declare#variant-arguments).
 2. **32-bit vs. 64-bit compatibility.** Many Win32 types are pointer-sized; they are 4 bytes in a 32-bit build and 8 bytes in a 64-bit build.
 
 twinBASIC handles both concerns through **LongPtr** (a pointer-width integer) and the `PtrSafe` keyword (which signals that a Declare is safe to use in a 64-bit process).

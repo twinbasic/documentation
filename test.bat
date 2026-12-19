@@ -160,6 +160,13 @@ node --test test/discover.test.mjs
 @rem under a second.
 node --test test/build-speed.test.mjs
 @if errorlevel 1 goto :fail
+@rem Unit tests for wisdom/extract/merger.mjs, which grafts the drafts of
+@rem an extract run into staging.md. A draft it drops is lost without a
+@rem word, since its thread counts as read: two drafts of one run for the
+@rem same page, section and thread must both be kept. Writes only under
+@rem the temp folder, well under a second.
+node --test test/wisdom-merge.test.mjs
+@if errorlevel 1 goto :fail
 @rem A regex that backtracks exponentially is a hang waiting for the
 @rem right input, and nothing that reads the site can see it: the corpus
 @rem passes until some page happens to contain the trigger, and then the
