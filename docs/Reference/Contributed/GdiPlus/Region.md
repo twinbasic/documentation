@@ -13,9 +13,9 @@ Regions are used to clip drawing, with the **SetClip** methods of [**Graphics**]
 
 A new region is *infinite*: it covers the whole plane. [**MakeEmpty**](#makeempty) turns it into an area with no points, and the combining methods [**Intersect**](#intersect), [**Union**](#union), [**Xor**](#xor), [**Exclude**](#exclude) and [**Complement**](#complement) change it by a rectangle, a path or another region.
 
-The methods that describe a region in terms of a drawing surface, such as **Bounds**, **IsEmpty** and **IsVisible**, take a [**Graphics**](Graphics) argument *g* for its transformation. It can be any graphics object. For **Bounds**, **IsEmpty**, **IsInfinite**, **IsEqualTo** and **GetHRGN** it must be a real object: with **Nothing** the call records **InvalidParameter** and returns an empty result. The **IsVisible** methods accept **Nothing**, which means no transformation.
+The methods that describe a region in terms of a drawing surface, such as **Bounds**, **IsEmpty** and **IsVisible**, take a [**Graphics**](Graphics) argument *g* for its transformation. It can be any graphics object. For **Bounds**, **IsEmpty**, **IsInfinite**, **IsEqualTo** and **GetHRGN** it must be a real object: with **Nothing** the call fails. The **IsVisible** methods accept **Nothing**, which means no transformation.
 
-Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A function or property that fails records its status in **LastResult**, as every object of the package does. See [**GdiPlusBase**](GdiPlusBase). Members that take coordinates have a floating-point and an integer form. The floating-point form takes **Single** values or a [**GpRectF**](Types/GpRectF) or [**GpPointF**](Types/GpPointF). The integer form takes [**GpRect**](Types/GpRect) or [**GpPoint**](Types/GpPoint), or is the method with the extra letter **I**, such as **TranslateI**.
+Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes. Members that take coordinates have a floating-point and an integer form. The floating-point form takes **Single** values or a [**GpRectF**](Types/GpRectF) or [**GpPointF**](Types/GpPointF). The integer form takes [**GpRect**](Types/GpRect) or [**GpPoint**](Types/GpPoint), or is the method with the extra letter **I**, such as **TranslateI**.
 
 ## Creating
 
@@ -26,7 +26,7 @@ Syntax: *region* **= New Region(** [ *shape* ] **)**
 The function **Region** and **New Region** are the same thing, and take the same arguments.
 
 *shape*
-: *optional* What the region covers. Without it the region is infinite. It can be a [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect), the rectangle to cover; a [**GraphicsPath**](GraphicsPath), whose inside the region covers, as its [fill mode](GraphicsPath#fillmode) decides; or an **HRGN**, a Windows GDI region handle, passed as a **LongPtr**, which the region copies.
+: *optional* What the region covers. Without it the region is infinite. It can be a [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect), the rectangle to cover, or a [**GraphicsPath**](GraphicsPath), whose inside the region covers, as its [fill mode](GraphicsPath#fillmode) decides.
 
 Syntax: *region* **= Region(** *regionData*, *size* **)**
 
@@ -38,13 +38,18 @@ Syntax: *region* **= Region(** *regionData*, *size* **)**
 
 Creates a region from data that [**GetData**](#getdata) wrote earlier, which can be stored and used in another program.
 
-Syntax: *region* **= FromHRGN(** *hRgn* **)**
+Syntax: *region* **= RegionFromHRGN(** *hRgn* **)**
 
-Creates a region from a GDI region handle. It is the same as **Region(** *hRgn* **)**. The region keeps a copy: the program still owns the handle and deletes it with the GDI function **DeleteObject**.
+*hRgn*
+: *required* An **HRGN**, the handle of a Windows GDI region, as a **LongPtr**.
+
+<!-- test: Gr_GraphicsTests.RegionFromHRGN_HoldsTheRectangle -->
+Creates a region from a GDI region. The new region keeps a copy: the program still owns the handle and deletes it with the GDI function **DeleteObject**. The example under [**GetHRGN**](#gethrgn) uses this function.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 
 Dim all As Region = Region()
@@ -104,7 +109,7 @@ The arguments of the five methods are the same. This example starts each time fr
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim other As GpRectF = GpRectF(25, 0, 50, 50)
 Dim b As GpRectF
@@ -157,7 +162,9 @@ Syntax: *region*.**IsEmpty(** *g* **)** **As Boolean**
 
 Syntax: *region*.**IsInfinite(** *g* **)** **As Boolean**
 
-**True** when the region covers nothing, or the whole plane.
+<!-- test: Gr_GraphicsTests.RegionIsInfinite_AFailedCall_HasItsOwnStatus -->
+**True** when the region covers nothing, or the whole plane. **IsInfinite** fails with **InvalidParameter** when *g* is **Nothing**.
+<!-- /test -->
 
 ### IsEqualTo
 {: .no_toc }
@@ -168,7 +175,7 @@ Syntax: *region*.**IsEqualTo(** *other*, *g* **)** **As Boolean**
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim r As Region = Region()
 r.MakeEmpty
@@ -221,7 +228,7 @@ Multiplies each point of the region by the matrix.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim r As Region = Region(GpRectF(0, 0, 50, 50))
 r.Translate 5, 6
@@ -252,6 +259,10 @@ Syntax: *region*.**IsVisibleI(** *x*, *y*, *g* **)** **As Boolean**
 Syntax: *region*.**IsVisibleI(** *x*, *y*, *width*, *height*, *g* **)** **As Boolean**
 
 With a point, **True** when the point is inside the region. With a rectangle, **True** when the rectangle and the region have a point in common. *g* can be **Nothing**.
+
+<!-- test: Gr_GraphicsTests.PointsFromAnArray_MoveAndTest -->
+The point can be an element of an array, as in `r.IsVisible(points(0), Nothing)`.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -287,20 +298,22 @@ Syntax: *region*.**GetRegionScans(** *matrix*, *rects*, *count* **)** **As GpSta
 *count*
 : *required* A **Long** variable that receives the number of rectangles written.
 
-The array forms return the rectangles in an array with indexes from 1. The array is empty when the region has no rectangles. The last form writes into an array that the program owns.
+The array forms return the rectangles in an array with indexes from 0. The array has no elements when the region has no rectangles. The last form writes into an array that the program owns.
 
+<!-- test: Gr_GraphicsTests.RegionScans_StartAtZero -->
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim r As Region = Region(GpRectF(5, 6, 10, 20))
 Dim m As Matrix = Matrix()
 Debug.Print r.GetRegionScansCount(m)               ' 1
 Dim sc() As GpRectF = r.GetRegionScans(m)
-Debug.Print sc(1).X & " " & sc(1).Y & " " & sc(1).Width & " " & sc(1).Height     ' 5 6 10 20
+Debug.Print sc(0).X & " " & sc(0).Y & " " & sc(0).Width & " " & sc(0).Height     ' 5 6 10 20
 
-Dim buf(1 To 4) As GpRectF
+Dim buf(0 To 3) As GpRectF
 Dim n As Long = 4
-Debug.Print r.GetRegionScans(m, buf(1), n) & " " & n      ' 0 1
+Debug.Print r.GetRegionScans(m, buf(0), n) & " " & n      ' 0 1
 ```
+<!-- /test -->
 
 ## Saving a region
 
@@ -329,7 +342,7 @@ Writes a description of the region into the array. A program creates a region fr
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim r As Region = Region(GpRectF(5, 6, 10, 20))
 Dim size As Long = r.GetDataSize
@@ -351,7 +364,7 @@ Debug.Print b.X & " " & b.Y & " " & b.Width & " " & b.Height      ' 5 6 10 20
 
 Syntax: *region*.**GetHRGN(** *g* **)** **As LongPtr**
 
-Creates a Windows GDI region with the same area, in device coordinates, and returns its handle. The program owns the handle and deletes it with the GDI function **DeleteObject**. The handle is 0 if the call fails.
+Creates a Windows GDI region with the same area, in device coordinates, and returns its handle. The program owns the handle and deletes it with the GDI function **DeleteObject**. [**RegionFromHRGN**](#creating) does the opposite.
 
 The two directions use the GDI functions **CreateRectRgn**, **GetRgnBox** and **DeleteObject**, which the example declares:
 
@@ -369,11 +382,11 @@ Declare PtrSafe Function GetRgnBox Lib "gdi32" (ByVal h As LongPtr, ByRef r As L
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(100!, 100!)
+Dim bmp As Bitmap = Bitmap(100, 100)
 Dim g As Graphics = Graphics(bmp)
 
 Dim h As LongPtr = CreateRectRgn(10, 20, 40, 60)
-Dim r As Region = FromHRGN(h)
+Dim r As Region = RegionFromHRGN(h)
 DeleteObject h                                     ' the region keeps a copy
 Dim b As GpRectF = r.Bounds(g)
 Debug.Print b.X & " " & b.Y & " " & b.Width & " " & b.Height    ' 10 20 30 40
@@ -391,7 +404,7 @@ This example builds a ring from two ellipses, draws it, and tests two points. It
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(40!, 40!)
+Dim bmp As Bitmap = Bitmap(40, 40)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 

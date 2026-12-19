@@ -55,10 +55,10 @@
 			"path32": "/Packages/GdiPlus",
 			"path64": "/Packages/GdiPlus",
 			"symbolId": "GdiPlus",
-			"versionBuild": "0",
-			"versionMajor": "0",
-			"versionMinor": "9",
-			"versionRevision": "45"
+			"versionBuild": "2",
+			"versionMajor": "1",
+			"versionMinor": "0",
+			"versionRevision": "0"
 		}
 	],
 	"project.settingsVersion": 1,

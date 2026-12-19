@@ -18,10 +18,10 @@ Says whether an image is a bitmap or a metafile.
 
 ## Used by
 
-- [**Image**](../Image) class: [**Type**](../Image#type)
+- [**GdiPlusImage**](../GdiPlusImage) class: [**Type**](../GdiPlusImage#type)
 
 ## See Also
 
 - [ImageType](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusenums/ne-gdiplusenums-imagetype) -- Microsoft's documentation of the GDI+ enumeration
 - [Enumerations](.) -- all the enumerations of the package
-- [Image](../Image) class
+- [GdiPlusImage](../GdiPlusImage) class

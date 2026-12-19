@@ -121,7 +121,7 @@ the control opens the database, moves through it, and the bound TextBox shows ea
 
 ### UserControl (from the xCalendar work)
 
-Seen on BETA 1052 and 1055 with xCalendar 1.0.17.0's control on a form, win32 and win64; not on
+Seen on BETA 1052 and 1055 with xCalendar 1.0.0.17's control on a form, win32 and win64; not on
 1034, and 1042 and 1045 not checked. Not narrowed to a UserControl of our own; VB6 not checked.
 
 - **A UserControl whose window is resized with `MoveWindow` does not lay itself out again.**
@@ -133,7 +133,7 @@ Seen on BETA 1052 and 1055 with xCalendar 1.0.17.0's control on a form, win32 an
 
 ### UserControl (from the VBCCR18 work)
 
-Seen on BETA 1042 with VBCCR18 1.8.136.0's controls on a form. None checked in VB6, and none
+Seen on BETA 1042 with VBCCR18 1.8.0.136's controls on a form. None checked in VB6, and none
 narrowed to a UserControl of our own.
 
 - **A form does not make option buttons that are UserControls exclusive.** OptionButtonW's
@@ -330,14 +330,14 @@ shown.
 
 ### tbKMode
 
-BETA 1042: met while moving the section to 0.3.0.6, and still in 0.3.0.8, which fixed the other
-two leads of 0.3.0.6 (RtlFailFast's fixed reason, MmCopyMemory's 4-byte *NumberOfBytes*).
+BETA 1042: met while moving the section to 0.3.6.0, and still in 0.3.8.0, which fixed the other
+two leads of 0.3.6.0 (RtlFailFast's fixed reason, MmCopyMemory's 4-byte *NumberOfBytes*).
 
 - **SE_SELF_RELATIVE** (`SECURITY_DESCRIPTOR_CONTROL`, modWDM.twin line 4964) is `&H8000&`, a
   Long 32768, which an Integer cannot hold: **SECURITY_DESCRIPTOR.Control** (line 236) and the
   *Control* of RtlGetControlSecurityDescriptor and RtlSetControlSecurityDescriptor (lines
   5164-5165) are Integers, so assigning the flag to one may raise overflow, and comparing one with
-  it is never true. Not run. By the package's convention for 16-bit values (0.3.0.8's
+  it is never true. Not run. By the package's convention for 16-bit values (0.3.8.0's
   ImageMachineType) it would be `&H8000`.
 
 ### Statically linked libdeflate in a win32 run

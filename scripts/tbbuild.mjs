@@ -89,6 +89,7 @@ import {
   refuseTogether,
   withUsageError,
 } from "../lib/cli.mjs";
+import { droverOption } from "./lib/drover-one.mjs";
 import { findIde, unsupportedIde } from "./lib/tb-install.mjs";
 import { compileProject } from "./lib/tb-build.mjs";
 import { HarnessError, optionSeconds, timeoutMs } from "./lib/harness-settings.mjs";
@@ -100,7 +101,7 @@ import { finishTidy, startTidy } from "./lib/tb-registry.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/tbbuild.mjs <project.twinproj> [--ide <twinBASIC.exe>] [--port N] [--arch win32|win64] [--compile-timeout S] [--build-timeout S] [--build | --llvm] [--out <dir>] [--json] [--keep] [--show|--hide] [-h, --help]
+const USAGE = `usage: node scripts/tbbuild.mjs <project.twinproj> [--ide <twinBASIC.exe>] [--port N] [--arch win32|win64] [--compile-timeout S] [--build-timeout S] [--build | --llvm] [--out <dir>] [--json] [--keep] [--show|--hide] [--drover] [-h, --help]
 
 Compiles a packed .twinproj in the twinBASIC IDE and prints its diagnostics.
 With --build or --llvm it then builds the project.
@@ -132,6 +133,7 @@ With --build or --llvm it then builds the project.
                     with the taskkill command that ends it
   --show, --hide    show the IDE on the desktop, or keep it on a private one
                     (default: hidden, unless TBBUILD_SHOW is set)
+  --drover          run under Drover (WIP.md, Lanes), as jobs/one.job.json
   -h, --help        print this text and exit
 
 Exit codes:
@@ -174,6 +176,7 @@ const { values, positionals } = withUsageError(
         keep: { type: "boolean", default: false },
         show: { type: "boolean", default: false },
         hide: { type: "boolean", default: false },
+        drover: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
       positionals: { min: 0, max: 1 },
@@ -182,6 +185,9 @@ const { values, positionals } = withUsageError(
   usageError,
 );
 if (values.help) printHelpAndExit(USAGE);
+// --drover (WIP.md, Lanes): the same command line, but this option, run under Drover
+// (lib/drover-one.mjs); this process stands in for it and exits with its code.
+await droverOption(process.argv[1], process.argv.slice(2));
 
 // The values are read before anything starts. A NaN timeout would end
 // waitForCompile's loop before its first pass, which then reports that the IDE

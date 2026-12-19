@@ -121,6 +121,7 @@ import {
   printHelpAndExit,
   withUsageError,
 } from "../lib/cli.mjs";
+import { droverOption } from "./lib/drover-one.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { laneBlocks, testMark } from "./lib/lane-report.mjs";
 import { keptIdeLines, killTree, launchOnDesktop, summaryLine, TARGETS } from "./lib/tb-ide.mjs";
@@ -164,7 +165,7 @@ import { fileEntry, zipFiles } from "../lib/zip.mjs";
 let tidy = null;
 exitOnCrash(() => finishTidy(tidy));
 
-const USAGE = `usage: node scripts/bug_repro.mjs <command> [slug ...] [--ide <twinBASIC.exe>] [--port N] [--arch win32|win64] [--timeout S] [--llvm] [--exe] [--jobs N] [--keep] [--show|--hide] [--template <name>] [--with-vb6] [--with-images] [--vb6 <VB6.EXE>] [--existing] [--marked] [-h, --help]
+const USAGE = `usage: node scripts/bug_repro.mjs <command> [slug ...] [--ide <twinBASIC.exe>] [--port N] [--arch win32|win64] [--timeout S] [--llvm] [--exe] [--jobs N] [--keep] [--show|--hide] [--template <name>] [--with-vb6] [--with-images] [--vb6 <VB6.EXE>] [--existing] [--marked] [--drover] [-h, --help]
 
 Reproducer projects for the entries of BUGS-TO-REPORT.md, under bugs/<slug>/, or
 under bugs/filed/<slug>/ once the entry has been filed upstream.
@@ -260,6 +261,8 @@ Options:
   --existing        file: the issue was already open, and covers this bug; recorded
                     as "existing" in repro.json
   --marked          file: take the issue and the slug from the entries' marks
+  --drover          run under Drover (WIP.md, Lanes), as jobs/one-wide.job.json;
+                    --jobs is at most the width Warden gives
   -h, --help        print this text and exit
 
 Exit codes:
@@ -329,6 +332,7 @@ const { values, positionals } = withUsageError(
         vb6: { type: "string" },
         existing: { type: "boolean", default: false },
         marked: { type: "boolean", default: false },
+        drover: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
       positionals: { min: 0, max: Infinity },
@@ -337,6 +341,9 @@ const { values, positionals } = withUsageError(
   usageError,
 );
 if (values.help) printHelpAndExit(USAGE);
+// --drover (WIP.md, Lanes): the same command line, but this option, run under Drover
+// (lib/drover-one.mjs); this process stands in for it and exits with its code.
+await droverOption(process.argv[1], process.argv.slice(2), { jobs: { option: "--jobs", default: 1 } });
 
 const [command, ...args] = positionals;
 if (!command) die(2, USAGE);

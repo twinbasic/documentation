@@ -338,7 +338,7 @@ runner that runs a *job file* under it. A test program takes part by speaking **
 flag of its own. Its repository is `D:\OCP\wc\test-resources`, closed source; it is reached only on
 the owner's machine.
 
-- **`modules/Warden` is a plain clone at a release tag, `spec-0.21.1` now**, and git ignores it,
+- **`modules/Warden` is a plain clone at a release tag, `spec-0.21.9` now**, and git ignores it,
   since this repository is public. It is not a submodule. **Moving it to another tag is the
   owner's word**, and nothing in it is edited from here: a fault or a wish goes to the Lanes
   session (its name in `ListAgents`, "Test resource allocation" when this was written), which
@@ -367,6 +367,18 @@ the owner's machine.
   asked why a session's probe runs were not), probes and measurements included, with `--stage` when it is not the review session's: a run outside
   Drover is unknown to Warden and does not take the project's `shoot-docs`, so nothing stops it
   overlapping another run.
+- **Every run of GdiPlus's tests goes under Drover, and so does every other run for the GdiPlus
+  work** (owner, 2026-12-18: "For GdiPlus, I want all tests and such to run under Drover"):
+  `package_tests.mjs GdiPlus --drover`, which runs `jobs/package-tests.job.json`
+  ([Tools-Samples](docs/Documentation/Tools-Samples.md#package-tests-drover)). Its units are a
+  package's `compile` and `exe` projects, its run-time cases split by fixture module, and each
+  case that never returns, on each architecture, between a `prepare` unit and a `report` unit.
+  `tbbuild`, `tbrun`, `bug_repro` and `check_examples` take `--drover` too, which runs the same
+  command line as the one unit of `jobs/one.job.json` (`bug_repro` and `check_examples`, which run
+  several IDEs at once, `jobs/one-wide.job.json`, whose width caps their `--jobs`); any other
+  probe goes through `node scripts/drover_one.mjs -- <command>`
+  ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#drover-one)). A tool used for the GdiPlus
+  work that starts an IDE or the compiler and has neither gets `--drover` before it is used.
 - **The clone must be at `spec-0.20.1` or later** (owner, 2026-12-14). `MIN_RELEASE` in
   `scripts/lib/lanes.mjs` says it, read against the clone's `python/lanebase/__init__.py`:
   `shoot_docs --drover` and `shot_review --drover` refuse an older clone and name its release,

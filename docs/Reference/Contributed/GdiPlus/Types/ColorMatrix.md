@@ -11,7 +11,7 @@ has_toc: false
 
 A 5 by 5 matrix of **Single** values that transforms colours.
 
-A **ColorMatrix** has one field, the array **m**(0 To 4, 0 To 4) of **Single**, and no methods. Handing one to [**ImageAttributes**](../ImageAttributes) with **SetColorMatrix** transforms every colour that is drawn with those attributes. A [**ColorMatrixEffect**](../ColorMatrixEffect) applies one to a bitmap. It mirrors the `ColorMatrix` structure of GDI+.
+A **ColorMatrix** has one field, the array **m**(0 To 4, 0 To 4) of **Single**, and no methods. Passing one to [**ImageAttributes.SetColorMatrix**](../ImageAttributes#setcolormatrix) transforms every colour that is drawn with those attributes. A [**ColorMatrixEffect**](../ColorMatrixEffect) applies one to a bitmap. It mirrors the `ColorMatrix` structure of GDI+.
 
 ## How the matrix is read
 
@@ -29,16 +29,16 @@ The array is indexed by the **output** component first and the **input** compone
 | **m**(4, 4) | 1 |
 
 <!-- test: Fx_EffectTests.ColorMatrix_FirstIndexIsTheOutputComponent_ImageAttributes, Fx_EffectTests.ColorMatrix_FirstIndexIsTheOutputComponent_ColorMatrixEffect -->
-> [!NOTE] 0.9.45.0
+> [!NOTE] 1.0.2.0
 > The two indexes are the reverse of the C++ `ColorMatrix`, where `m[i][j]` has the input row first: the array is stored so that its memory layout is the one GDI+ expects. To add a value to red, set **m**(0, 4), not `m[4][0]`.
 
 A variable declared with `Dim` holds all zeros, which turns every colour into transparent black. Start from the identity matrix, with 1 on the diagonal.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim src As Bitmap = Bitmap(4!, 4!)
+Dim src As Bitmap = Bitmap(4, 4)
 src.Pixel(1, 1) = Color(255, 200, 100, 40)
-Dim dst As Bitmap = Bitmap(4!, 4!)
+Dim dst As Bitmap = Bitmap(4, 4)
 Dim g As Graphics = Graphics(dst)
 Dim ia As ImageAttributes = New ImageAttributes()
 Dim cm As ColorMatrix

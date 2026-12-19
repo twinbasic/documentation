@@ -27,7 +27,7 @@ After **Show** returns, the **ListBox** scrolls horizontally when any item is wi
 <!-- /test -->
 
 <!-- test: ScrollTests.LineRight_ContentsFollowThumb, ScrollTests.LineLeft_ContentsFollowThumb, ScrollTests.PageRight_ContentsFollowThumb, ScrollTests.PageLeft_ContentsFollowThumb, ScrollTests.Right_ContentsFollowThumb, ScrollTests.ThumbTrack_ContentsFollowThumb -->
-> [!WARNING] 1.0.0.1
+> [!WARNING] 1.0.1.0
 > The thumb of the scroll bar and the contents of the list disagree after a click on a scroll arrow or in the track of the scroll bar. The subclass moves the thumb by 20 pixels for an arrow and by one page for the track, while the list box scrolls its contents by its own step, for example 9 pixels for an arrow and about two-thirds of a page for the track. After a few clicks the thumb is at a position the list does not show. Dragging the thumb, and the scroll to the start or the end, leave them equal.
 
 <!-- test: ShowTests.Show_ItemAddedLaterIsNotMeasured, ShowTests.Show_AgainMeasuresTheNewItems -->

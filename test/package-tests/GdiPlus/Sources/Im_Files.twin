@@ -89,6 +89,20 @@ Module Im_Files
         Return st
     End Function
 
+    ' Writes a bitmap as a PNG to a stream without Image.Save; returns 0 when it was written.
+    Public Function Im_SavePngToStream(bmp As Bitmap, ByVal stream As GDIP_IStream) As Long
+        Dim hbm As LongPtr, nb As LongPtr
+        bmp.GetHBitmap Color(255, 255, 255, 255), hbm
+        Dim st As Long = ZFromHBitmap(hbm, 0, nb)
+        If st = 0 Then
+            Dim clsid As GDIP_UUID = ImageCodecPNG()
+            st = GdipSaveImageToStream(nb, stream, clsid, ByVal 0&)
+            ZDispose nb
+        End If
+        ZDeleteObject hbm
+        Return st
+    End Function
+
     ' The handle of an enhanced metafile with one red rectangle; a file name makes GDI write it there.
     Public Function Im_RedRectangleEmf(ByVal width As Long, ByVal height As Long, Optional ByVal path As String = "") As LongPtr
         Dim dc As LongPtr

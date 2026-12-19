@@ -74,22 +74,22 @@ Module Im_AttributeTests
     End Sub
 
     [TestCase]
-    Public Sub ColorKey_LongFormTakesAVbColour()
+    Public Sub ColorKey_FromAVBColour()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim attrs As ImageAttributes = ImageAttributes()
-        attrs.SetColorKey RGB(200, 100, 50), RGB(200, 100, 50)
-        Expect.AreEqual &HFF000000, DrawThrough(attrs), "the pixel of the colour 200, 100, 50 after SetColorKey with RGB(200, 100, 50) twice (black means keyed out; the value is a VB colour)"
+        attrs.SetColorKey ColorFromVB(RGB(200, 100, 50)), ColorFromVB(RGB(200, 100, 50))
+        Expect.AreEqual &HFF000000, DrawThrough(attrs), "the pixel of the colour 200, 100, 50 after SetColorKey with ColorFromVB(RGB(200, 100, 50)) twice (black means keyed out)"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub ColorKey_LongFormTakesRrggbbAsDocumented()
+    Public Sub ColorKey_FromAnARGBValue()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim attrs As ImageAttributes = ImageAttributes()
-        attrs.SetColorKey &HC86432, &HC86432
-        Expect.AreEqual &HFF000000, DrawThrough(attrs), "the pixel of the colour 200, 100, 50 after SetColorKey with &HC86432 (&HRRGGBB) twice (black means keyed out)"
+        attrs.SetColorKey ColorFromARGB(&HFFC86432), ColorFromARGB(&HFFC86432)
+        Expect.AreEqual &HFF000000, DrawThrough(attrs), "the pixel of the colour 200, 100, 50 after SetColorKey with ColorFromARGB(&HFFC86432) twice (black means keyed out)"
         Expect.Done
     End Sub
 

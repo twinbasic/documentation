@@ -27,7 +27,7 @@ Syntax: **GpSizeF**( *width*, *height* ) \
 Syntax: **GpSizeF**( *size* ) \
 Syntax: **GpSizeFFrom**( *size* )
 
-<!-- test: Ty_GpSizeFTests.GpSizeF_FormsGiveTheDocumentedValues -->
+<!-- test: Ty_GpSizeFTests.GpSizeF_FormsGiveTheDocumentedValues, Ty_GpSizeFTests.GpSizeFFrom_ReadsTheSizeStructure -->
 The module function **GpSizeF** returns a new size.
 
 *width*, *height*
@@ -39,10 +39,6 @@ The module function **GpSizeF** returns a new size.
 With no arguments the size is 0 by 0.
 <!-- /test -->
 
-<!-- test: Ty_GpSizeFTests.GpSizeFFrom_ReadsTheSizeStructure -->
-> [!WARNING] 0.9.45.0
-> **GpSizeFFrom** returns a size of 0 by 0 whatever its argument holds. Set the size with [**SetFromSIZE**](#assize-setfromsize) instead.
-
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim s As GpSizeF = GpSizeF(3, 4)
@@ -50,6 +46,10 @@ Debug.Print s.Width & "," & s.Height                 ' 3,4
 Debug.Print GpSizeF().Empty                          ' True
 Dim fromInt As GpSizeF = GpSizeF(GpSize(7, 8))
 Debug.Print fromInt.Width & "," & fromInt.Height     ' 7,8
+Dim winSize As GDIP_SIZE
+winSize.cx = 9: winSize.cy = 10
+Dim fromWin As GpSizeF = GpSizeFFrom(winSize)
+Debug.Print fromWin.Width & "," & fromWin.Height     ' 9,10
 ```
 
 ## Fields and properties
@@ -137,12 +137,8 @@ Debug.Print s.AsRECT().Right & "," & s.AsRECT().Bottom   ' 9,10
 
 These change the size they are called on.
 
-<!-- test: Ty_GpSizeFTests.Add_ChangesTheSize, Ty_GpSizeFTests.Sub_ChangesTheSize, Ty_GpSizeFTests.SumDiffProdQuot_ReturnNewSizesAndLeaveTheSize -->
-> [!NOTE] 0.9.45.0
-> **Add** and **Sub** change the size they are called on. Before version 0.9.0.43 they returned the result and left the size alone. Use [**Sum**](#sum-diff) and [**Diff**](#sum-diff) to get a new size.
-
 <!-- test: sample gpsizef-scale-one-value -->
-> [!NOTE] 0.9.45.0, BETA 1063
+> [!NOTE] BETA 1063
 > The compiler reads `s.Scale(2)` as the start of a `Scale` statement and reports a syntax error. Write `s.Scale 2` or `Call s.Scale(2)`. **Scale2**, **InvScale** and the other methods are not affected.
 >
 > ```tb check_build expect-error=TB5212 id=gpsizef-scale-one-value
@@ -155,7 +151,9 @@ These change the size they are called on.
 Syntax: *size*.**Add**( *other* As **GpSizeF** ) \
 Syntax: *size*.**Sub**( *other* As **GpSizeF** )
 
-Adds *other* to the size, or subtracts it.
+<!-- test: Ty_GpSizeFTests.Add_ChangesTheSize, Ty_GpSizeFTests.Sub_ChangesTheSize -->
+Adds *other* to the size, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new size instead.
+<!-- /test -->
 
 ### Scale, Scale2
 
@@ -191,7 +189,9 @@ Debug.Print s.Width & "," & s.Height                 ' 2,1
 
 ## Query methods
 
+<!-- test: Ty_GpSizeFTests.SumDiffProdQuot_ReturnNewSizesAndLeaveTheSize -->
 These return a new value and leave the size unchanged.
+<!-- /test -->
 
 ### Sum, Diff
 

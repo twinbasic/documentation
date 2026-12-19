@@ -33,14 +33,14 @@ A rotation is clockwise, in steps of 90 degrees, and happens before the flip. Se
 
 ## Used by
 
-- [**Image**](../Image) class: [**RotateFlip**](../Image#rotateflip)
+- [**GdiPlusImage**](../GdiPlusImage) class: [**RotateFlip**](../GdiPlusImage#rotateflip)
 
 ## Example
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(4!, 2!)
-bmp.Pixel(0, 0) = Color(CColor.Red)
+Dim bmp As Bitmap = Bitmap(4, 2)
+bmp.Pixel(0, 0) = Colors.Red
 Debug.Print bmp.Width, bmp.Height
 
 bmp.RotateFlip Rotate90FlipNone
@@ -58,4 +58,4 @@ A rotation by 90 degrees swaps the width and the height. The red pixel at the up
 
 - [RotateFlipType](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ne-gdiplusimaging-rotatefliptype) -- Microsoft's documentation of the GDI+ enumeration
 - [Enumerations](.) -- all the enumerations of the package
-- [Image](../Image) class
+- [GdiPlusImage](../GdiPlusImage) class

@@ -1,0 +1,14 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "one-wide",
+  "version": "0.19",
+  "processes": [
+    {
+      "name": "one",
+      "cwd": "..",
+      "run": ["node", "scripts/drover_one.mjs"],
+      "plain": true,
+      "width": [1, 8]
+    }
+  ]
+}

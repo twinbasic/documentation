@@ -684,7 +684,7 @@ so it won't interfere with your global git config.
 | File | Description |
 |------|-------------|
 | `TWINSERV-protocol.md` | TWINSERV HTTP API specification, reverse-engineered from the IDE and describing BETA 1010. The indexer calls only `query` and `download`. |
-| `sample.twinpack` | Sample `.twinpack` binary (CustomControlsPackage v0.0.3.0). |
+| `sample.twinpack` | Sample `.twinpack` binary (CustomControlsPackage v0.0.0.3). |
 | [`WIP.Indexer.md`](../WIP.Indexer.md) | Why the indexer is built as it is: decisions and open items. |
 
 The canonical `.twinpack` binary format spec is at

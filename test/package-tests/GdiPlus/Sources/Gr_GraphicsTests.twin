@@ -2,6 +2,45 @@
 [TestFixture]
 Module Gr_GraphicsTests
 
+    ' ---- arrays the package returns
+
+    [TestCase]
+    Public Sub RegionScans_StartAtZero()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim rg As Region = New Region(GpRectF(1, 2, 10, 20))
+        Dim scans() As GpRectF = rg.GetRegionScans(Matrix())
+        Expect.AreEqual "0 0", LBound(scans) & " " & UBound(scans), "bounds of GetRegionScans of one rectangle"
+        Dim r As GpRectF = scans(0)
+        Expect.AreEqual "1 2 10 20", r.X & " " & r.Y & " " & r.Width & " " & r.Height, "the rectangle GetRegionScans returns"
+        Dim scansI() As GpRect = rg.GetRegionScansI(Matrix())
+        Dim i As GpRect = scansI(0)
+        Expect.AreEqual "1 2 10 20", i.X & " " & i.Y & " " & i.Width & " " & i.Height, "the rectangle GetRegionScansI returns"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub MeasureCharacterRanges_ReturnsARegionForEachRange()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(200, 50))
+        Dim sf As StringFormat = StringFormat()
+        Dim ranges(1 To 2) As CharacterRange
+        ranges(1) = CharacterRange(0, 1)
+        ranges(2) = CharacterRange(2, 1)
+        sf.MeasurableCharacterRanges = ranges
+        Dim regions() As Region = g.MeasureCharacterRanges("abc", GdiPlusFont("Arial", 20), GpRectF(0, 0, 200, 50), sf)
+        Expect.AreEqual "0 1", LBound(regions) & " " & UBound(regions), "bounds of the regions of two ranges"
+        Dim first As GpRectF, second As GpRectF
+        first = regions(0).Bounds(g)
+        second = regions(1).Bounds(g)
+        Expect.IsTrue first.Width > 0 And second.X > first.X + first.Width, "the region of the third character is to the right of the first character's: " & first.X & " + " & first.Width & ", " & second.X
+        Expect.Done
+    End Sub
+
+    Private Declare PtrSafe Function ZCreateRectRgn Lib "gdi32" Alias "CreateRectRgn" (ByVal l As Long, ByVal t As Long, ByVal r As Long, ByVal b As Long) As LongPtr
+    Private Declare PtrSafe Function ZDeleteObject Lib "gdi32" Alias "DeleteObject" (ByVal h As LongPtr) As Long
+
     Private Const SPI_GETFONTSMOOTHING As Long = &H4A
     Private Const SPI_GETFONTSMOOTHINGTYPE As Long = &H200A
     Private Const FE_FONTSMOOTHINGCLEARTYPE As Long = 2
@@ -30,6 +69,7 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub Graphics_NothingImage_ReportsError()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As Graphics = Graphics(Nothing)
         Expect.IsTrue g.LastResult <> Ok, "LastResult of Graphics(Nothing) is an error status"
@@ -39,6 +79,7 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub NewGraphics_NothingImage_ReportsError()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As Graphics = New Graphics(Nothing)
         Expect.IsTrue g.LastResult <> Ok, "LastResult of New Graphics(Nothing) is an error status"
@@ -48,6 +89,7 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub Graphics_NothingImage_DrawingFailsWithInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As Graphics = Graphics(Nothing)
         Expect.AreEqual CLng(InvalidParameter), CLng(g.Clear(Color(0, 0, 255))), "Clear on a Graphics made from Nothing returns InvalidParameter"
@@ -62,8 +104,8 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(4, 4)
         Dim g As Graphics = Graphics(bmp)
-        g.Clear vbRed
-        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(vbRed)"
+        g.Clear ColorFromVB(vbRed)
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(ColorFromVB(vbRed))"
         Expect.Done
     End Sub
 
@@ -73,22 +115,22 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(4, 4)
         Dim g As Graphics = Graphics(bmp)
-        g.Clear RGB(255, 0, 0)
-        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(RGB(255, 0, 0))"
-        g.Clear RGB(10, 20, 30)
-        Expect.AreEqual "FF0A141E", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(RGB(10, 20, 30))"
+        g.Clear ColorFromVB(RGB(255, 0, 0))
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(ColorFromVB(RGB(255, 0, 0)))"
+        g.Clear ColorFromVB(RGB(10, 20, 30))
+        Expect.AreEqual "FF0A141E", Gr_Hex(Gr_Px(bmp, 1, 1)), "pixel after Clear(ColorFromVB(RGB(10, 20, 30)))"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub Clear_CColorTransparent_KeepsAlpha()
+    Public Sub Clear_ColorsTransparent_KeepsAlpha()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(4, 4)
         Dim g As Graphics = Graphics(bmp)
-        g.Clear CColor.Transparent
+        g.Clear Colors.Transparent
         Dim c As Color = bmp.Pixel(1, 1)
-        Expect.AreEqual 0, CLng(c.A), "alpha of a white bitmap after Clear(CColor.Transparent)"
+        Expect.AreEqual 0, CLng(c.A), "alpha of a white bitmap after Clear(Colors.Transparent)"
         Expect.Done
     End Sub
 
@@ -136,9 +178,9 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_Clear(120, 40)
         Dim g As Graphics = Graphics(bmp)
-        Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
-        Expect.AreEqual 0, CLng(g.DrawString("Text", f, 10, 5, SolidBrush(Color(0, 0, 0)))), "status of DrawString with GdiPlus.Font(""Arial"", 14)"
-        Expect.IsTrue Gr_CountNot(bmp, 0) > 20, "pixels drawn by DrawString with GdiPlus.Font(""Arial"", 14)"
+        Dim f As GdiPlus.GdiPlusFont = GdiPlus.GdiPlusFont("Arial", 14)
+        Expect.AreEqual 0, CLng(g.DrawString("Text", f, 10, 5, SolidBrush(Color(0, 0, 0)))), "status of DrawString with GdiPlus.GdiPlusFont(""Arial"", 14)"
+        Expect.IsTrue Gr_CountNot(bmp, 0) > 20, "pixels drawn by DrawString with GdiPlus.GdiPlusFont(""Arial"", 14)"
         Expect.Done
     End Sub
 
@@ -148,10 +190,10 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim f As Font
         On Error Resume Next
-        Set f = Font("Arial", 14)
+        Set f = GdiPlusFont("Arial", 14)
         Dim failed As Boolean = (Err.Number <> 0) Or (f Is Nothing)
         On Error GoTo 0
-        Expect.IsTrue failed, "assigning Font(""Arial"", 14) to a variable declared As Font (the stdole type) raises an error or leaves Nothing"
+        Expect.IsTrue failed, "assigning GdiPlusFont(""Arial"", 14) to a variable declared As Font (the stdole type) raises an error or leaves Nothing"
         Expect.Done
     End Sub
 
@@ -159,8 +201,8 @@ Module Gr_GraphicsTests
     Public Sub Font_AssignedToAGdiPlusFontVariable_IsUsable()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As GdiPlus.Font = Font("Arial", 14)
-        Expect.AreEqual 0, CLng(f.LastResult), "LastResult of Font(""Arial"", 14) assigned to a GdiPlus.Font variable"
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
+        Expect.AreEqual 0, CLng(f.LastResult), "LastResult of GdiPlusFont(""Arial"", 14) assigned to a GdiPlusFont variable"
         Dim bmp As Bitmap = Gr_Clear(120, 40)
         Dim g As Graphics = Graphics(bmp)
         Expect.AreEqual 0, CLng(g.DrawString("Text", f, 10, 5, SolidBrush(Color(0, 0, 0)))), "status of DrawString with that font"
@@ -171,8 +213,9 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub DrawString_ClearTypeGridFitWithSourceCopy_ReturnsInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
         Dim black As SolidBrush = SolidBrush(Color(0, 0, 0))
 
         Dim bmp As Bitmap = Gr_Clear(120, 40)
@@ -196,12 +239,13 @@ Module Gr_GraphicsTests
     [TestCase]
     Public Sub DrawString_SystemDefaultWithSourceCopy_ReturnsInvalidParameterUnderClearType()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim smoothing As Long, smoothingType As Long
         SystemParametersInfoW SPI_GETFONTSMOOTHING, 0, smoothing, 0
         SystemParametersInfoW SPI_GETFONTSMOOTHINGTYPE, 0, smoothingType, 0
         If smoothing <> 0 And smoothingType = FE_FONTSMOOTHINGCLEARTYPE Then
-            Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+            Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
             Dim black As SolidBrush = SolidBrush(Color(0, 0, 0))
 
             Dim bmp As Bitmap = Gr_Clear(120, 40)
@@ -225,7 +269,7 @@ Module Gr_GraphicsTests
     Public Sub DrawString_OtherHintsWithSourceCopy_Draw()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
         Dim black As SolidBrush = SolidBrush(Color(0, 0, 0))
         Dim hints(1 To 4) As Long
         Dim names(1 To 4) As String
@@ -251,7 +295,7 @@ Module Gr_GraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_Clear(60, 30)
         Dim g As Graphics = Graphics(bmp)
-        Dim f As GdiPlus.Font = GdiPlus.Font("Arial", 14)
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 14)
         Dim brush As Brush = SolidBrush(Color(0, 0, 0))
         Dim options As GpDriverStringOptions
         options = DriverStringOptionsCmapLookup
@@ -364,6 +408,10 @@ Module Gr_GraphicsTests
         g.ClearResult
         Dim r As Region = g.Clip
         Expect.IsTrue Not (r Is Nothing), "Clip returns a Region after SetClip"
+        If Not (r Is Nothing) Then
+            Expect.IsTrue r.IsVisibleI(6, 6, g), "the region that Clip returns holds (6, 6), inside the clipping rectangle"
+            Expect.IsFalse r.IsVisibleI(30, 30, g), "the region that Clip returns holds (30, 30), outside it"
+        End If
         Expect.AreEqual 0, CLng(g.LastResult), "LastResult after reading Clip"
         Expect.Done
     End Sub
@@ -389,6 +437,74 @@ Module Gr_GraphicsTests
         g.SetClip GpRect(5, 5, 12, 8)
         Expect.IsTrue g.IsVisible(GpPointF(6, 6)), "IsVisible(GpPointF(6, 6)) inside the clipping rectangle"
         Expect.IsFalse g.IsVisible(GpPointF(2, 2)), "IsVisible(GpPointF(2, 2)) outside the clipping rectangle"
+        Expect.Done
+    End Sub
+
+    ' ---- points and sizes held in arrays, or passed on from a ByRef parameter
+
+    [TestCase]
+    Public Sub PointsFromAnArray_DrawAsVariablesDo()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim dst As Bitmap = Gr_White(20, 20)
+        Dim g As Graphics = Graphics(dst)
+        Dim pts(0 To 1) As GpPointF
+        pts(0) = GpPointF(2, 2)
+        pts(1) = GpPointF(12, 2)
+        Dim sizes(1 To 1) As GpSize
+        sizes(1) = GpSize(4, 4)
+        Dim corners(1 To 1) As GpPoint
+        corners(1) = GpPoint(10, 10)
+        Expect.AreEqual 0, CLng(g.DrawLine(Pen(Colors.Red), pts(0), pts(1))), "status of DrawLine(pen, pts(0), pts(1))"
+        Expect.AreEqual 0, CLng(g.FillRectangle(SolidBrush(Colors.Blue), corners(1), sizes(1))), "status of FillRectangle(brush, corners(1), sizes(1))"
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(dst, 7, 2)), "pixel of the line"
+        Expect.AreEqual "FF0000FF", Gr_Hex(Gr_Px(dst, 12, 12)), "pixel of the rectangle"
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(dst, 15, 15)), "pixel beyond the rectangle"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PointsFromAnArray_MoveAndTest()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim pts(0 To 1) As GpPointF
+        pts(0) = GpPointF(3, 4)
+        pts(1) = GpPointF(50, 50)
+        Dim m As Matrix = Matrix()
+        m.Translate pts(0)
+        Expect.AreEqual "1 0 0 1 3 4", Gr_Join(m.Elements), "elements of a matrix after Translate pts(0)"
+        Dim rg As Region = Region(GpRect(0, 0, 10, 10))
+        Expect.IsTrue rg.IsVisible(pts(0), Nothing), "Region.IsVisible(pts(0)) inside the region"
+        Expect.IsFalse rg.IsVisible(pts(1), Nothing), "Region.IsVisible(pts(1)) outside the region"
+        Dim r As GpRectF
+        r.Location = pts(0)
+        Expect.AreEqual 4!, r.Y, "Y of a rectangle after Location = pts(0)"
+        Dim sum As GpPointF = r.Location
+        sum.Add pts(1)
+        Expect.AreEqual 53!, sum.X, "X of a point after Add pts(1)"
+        Expect.Done
+    End Sub
+
+    Private Function VisibleThrough(g As Graphics, point As GpPointF) As Boolean
+        Return g.IsVisible(point)
+    End Function
+
+    Private Function DrawThrough(g As Graphics, image As GdiPlusImage, origin As GpPointF) As GpStatus
+        Return g.DrawImage(image, origin)
+    End Function
+
+    [TestCase]
+    Public Sub PointPassedOnFromAByRefParameter_Works()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim src As Bitmap = Source()
+        Dim g As Graphics
+        Dim dst As Bitmap = Target(g)
+        Dim origin As GpPointF = GpPointF(1, 1)
+        Expect.AreEqual 0, CLng(DrawThrough(g, src, origin)), "status of DrawImage(image, origin) with a ByRef origin"
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(dst, 1, 1)), "first pixel of the image"
+        Expect.IsTrue VisibleThrough(g, origin), "IsVisible with a ByRef point inside the bitmap"
+        Expect.AreEqual 1!, origin.X, "the point is left as it was"
         Expect.Done
     End Sub
 
@@ -515,6 +631,119 @@ Module Gr_GraphicsTests
         g.SmoothingMode = SmoothingModeAntiAlias
         g.SmoothingMode = SmoothingModeDefault
         Expect.AreEqual CLng(SmoothingModeNone), CLng(g.SmoothingMode), "SmoothingMode after setting SmoothingModeDefault"
+        Expect.Done
+    End Sub
+
+    ' ---- Region, made from a region handle
+
+    [TestCase]
+    Public Sub RegionFromHRGN_HoldsTheRectangle()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim hRgn As LongPtr = ZCreateRectRgn(0, 0, 10, 10)
+        Dim rgn As Region = RegionFromHRGN(hRgn)
+        ZDeleteObject hRgn
+        Expect.AreEqual 0, CLng(rgn.LastResult), "LastResult of RegionFromHRGN of a rectangle 10 by 10 (0 is Ok)"
+        Expect.IsTrue rgn.IsVisible(5!, 5!, Nothing), "the point (5, 5) is in RegionFromHRGN of a rectangle from (0, 0) to (10, 10)"
+        Expect.IsFalse rgn.IsVisible(15!, 5!, Nothing), "the point (15, 5) is not in RegionFromHRGN of a rectangle from (0, 0) to (10, 10)"
+        Expect.Done
+    End Sub
+
+    ' ---- the device context, and the methods that report through the error strategy
+
+    [TestCase]
+    Public Sub ReleaseHDC_WithTheHandle_ReleasesItOnce()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(4, 4))
+        Dim hdc As LongPtr = g.GetHDC()
+        g.ReleaseHDC hdc
+        Expect.AreEqual 0, CLng(g.Clear(Color(255, 0, 0))), "status of Clear after ReleaseHDC(hdc)"
+        Dim errNumber As Long
+        On Error Resume Next
+        Err.Clear
+        Set g = Nothing
+        errNumber = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 0, errNumber, "Err.Number after the Graphics whose device context was released by ReleaseHDC(hdc) is destroyed"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ReleaseHDC_NotCalled_TheGraphicsIsDestroyedWithoutAnError()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Gr_White(4, 4)
+        Dim g As Graphics = Graphics(bmp)
+        Dim hdc As LongPtr = g.GetHDC()
+        Dim errNumber As Long
+        On Error Resume Next
+        Err.Clear
+        Set g = Nothing
+        errNumber = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 0, errNumber, "Err.Number after a Graphics that still holds its device context is destroyed"
+        Set g = Graphics(bmp)
+        Expect.AreEqual 0, CLng(g.Clear(Color(255, 0, 0))), "status of Clear on a new Graphics of the same bitmap"
+        Expect.Done
+    End Sub
+
+    ' GetHDC makes the object busy, so that every other call on it fails with ObjectBusy.
+    [TestCase]
+    Public Sub FlushGetNearestColorEndContainer_AFailedCall_RaisesAnError()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(4, 4))
+        Dim state As GraphicsContainer = g.BeginContainer()
+        Dim c As Color = Color(255, 0, 0)
+        Dim hdc As LongPtr = g.GetHDC()
+        Dim raised(0 To 3) As Long
+        On Error Resume Next
+        Err.Clear
+        g.Flush FlushIntentionFlush
+        raised(0) = Err.Number
+        Err.Clear
+        g.GetNearestColor c
+        raised(1) = Err.Number
+        Err.Clear
+        c = g.GetNearestColorTo(Color(0, 255, 0))
+        raised(2) = Err.Number
+        Err.Clear
+        g.EndContainer state
+        raised(3) = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 3304, raised(0), "Err.Number after Flush on a busy Graphics (3300 + ObjectBusy)"
+        Expect.AreEqual 3304, raised(1), "Err.Number after GetNearestColor on a busy Graphics"
+        Expect.AreEqual 3304, raised(2), "Err.Number after GetNearestColorTo on a busy Graphics"
+        Expect.AreEqual 3304, raised(3), "Err.Number after EndContainer on a busy Graphics"
+        Expect.AreEqual CLng(ObjectBusy), CLng(g.LastResult), "LastResult after the failed calls"
+        g.ReleaseHDC
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub New_UnsupportedOptions_AreRefused()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = New Graphics(FromHDC Or WithICM, 0)
+        Expect.AreEqual CLng(InvalidParameter), CLng(g.LastResult), "LastResult of New Graphics(FromHDC Or WithICM, 0)"
+        Dim v As VBGraphics = New VBGraphics(Unbuffered, 0)
+        Expect.AreEqual CLng(InvalidParameter), CLng(v.LastResult), "LastResult of New VBGraphics(Unbuffered, 0)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub RegionIsInfinite_AFailedCall_HasItsOwnStatus()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim rgn As Region = Region()
+        Dim result As Boolean = rgn.IsInfinite(Nothing)
+        Expect.AreEqual CLng(InvalidParameter), CLng(rgn.LastResult), "LastResult after IsInfinite(Nothing)"
+        rgn.ClearResult
+        Expect.IsTrue rgn.IsInfinite(Graphics(Gr_White(4, 4))), "IsInfinite of a new Region"
+        Expect.AreEqual 0, CLng(rgn.LastResult), "LastResult after IsInfinite of a new Region"
         Expect.Done
     End Sub
 

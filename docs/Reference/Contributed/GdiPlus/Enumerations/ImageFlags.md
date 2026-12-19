@@ -10,7 +10,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Enumerations/ImageFlags
 
 Specifies the attributes of the pixel data of an image.
 
-The **Flags** property of [**Image**](../Image) returns a combination of these members as a **UINT**. Test a member with **And**.
+The **Flags** property of [**GdiPlusImage**](../GdiPlusImage) returns a combination of these members as a **UINT**. Test a member with **And**.
 
 The members combine with **Or**.
 
@@ -33,10 +33,10 @@ The members combine with **Or**.
 
 ## Used by
 
-- [**Image**](../Image) class: [**Flags**](../Image#flags) returns a combination of the members
+- [**GdiPlusImage**](../GdiPlusImage) class: [**Flags**](../GdiPlusImage#flags) returns a combination of the members
 
 ## See Also
 
 - [ImageFlags](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ne-gdiplusimaging-imageflags) -- Microsoft's documentation of the GDI+ enumeration
 - [Enumerations](.) -- all the enumerations of the package
-- [Image](../Image) class
+- [GdiPlusImage](../GdiPlusImage) class

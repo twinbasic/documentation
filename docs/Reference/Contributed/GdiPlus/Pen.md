@@ -18,17 +18,12 @@ A **Pen** is passed to the draw methods of [**Graphics**](Graphics): **DrawLine*
 
 Syntax: *pen* **= Pen**( *color* [, *width* [, *unit*]] )
 
-Syntax: *pen* **= Pen**( *rgb* [, *width* [, *unit*]] )
-
 Syntax: *pen* **= Pen**( *brush* [, *width*] )
 
 Each form can also be written with **New**: *pen* **= New Pen**( ... ). The two are one thing.
 
 *color*
-: *required* A **Color** for the pen. Its alpha value is kept.
-
-*rgb*
-: *required* A **Long** for the colour, as `&H00RRGGBB`. The alpha is always 255.
+: *required* A [**Color**](Types/Color) for the pen. Its alpha value is kept.
 
 *brush*
 : *required* A [**Brush**](IBrush) of any kind that the pen paints with.
@@ -43,14 +38,14 @@ Each form can also be written with **New**: *pen* **= New Pen**( ... ). The two 
 With **UnitWorld**, the width is in the units of the drawing surface, so a transformation of the [**Graphics**](Graphics) scales the line: after **ScaleTransform** 3, 3 a pen of width 1 draws a line 3 pixels wide. With **UnitPixel**, the pen is 1 pixel wide whatever the transformation.
 <!-- /test -->
 
-<!-- test: Br_BrushColourTests.Pen_RGBForm_VBColour_UsesThatColour, Br_BrushColourTests.Pen_RGBForm_VBColour_DrawsThatColour, Br_BrushColourTests.Pen_RGBProperty_Let_TakesAVBColour, Br_BrushColourTests.Pen_RGBProperty_Get_ReturnsAVBColour, Br_BrushColourTests.Pen_Set_RGBForm_VBColour_UsesThatColour -->
-> [!WARNING] 0.9.45.0
-> The *rgb* form reads its **Long** as `&H00RRGGBB`, not as a VB colour, and drops the alpha: `Pen(vbRed)` and `Pen(RGB(255, 0, 0))` draw in blue. [**IBrush**](IBrush#colours) lists what else is not translated. The same holds for [**Set**](#set) and [**RGB**](#rgb) with a **Long**. Use the **Color** forms.
+<!-- test: compile PenOfANumberDoesNotCompile, Br_BrushColourTests.Pen_VBColour_UsesThatColour, Br_BrushColourTests.Pen_VBColour_DrawsThatColour -->
+A bare number is not a colour: `Pen(vbRed)` does not compile. [**ColorFromVB**](Types/Color#colorfromvb) makes a **Color** from a Visual Basic colour, as in `Pen(ColorFromVB(vbRed))`. [**IBrush**](IBrush#colours) lists the ways to make a colour.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 
@@ -61,7 +56,7 @@ g.DrawLine linePen, 0, 4, 8, 4
 Debug.Print Hex$(bmp.Pixel(4, 3).argb) & " " & Hex$(bmp.Pixel(4, 5).argb) & " " & Hex$(bmp.Pixel(4, 6).argb)
 
 ' a surface scaled by 3: the world pen is 3 pixels thick, the pixel pen 1
-Dim tall As Bitmap = Bitmap(10!, 10!)
+Dim tall As Bitmap = Bitmap(10, 10)
 Dim g3 As Graphics = Graphics(tall)
 g3.ScaleTransform 3, 3
 Dim worldPen As Pen = Pen(Color(255, 255, 0, 0), 1)
@@ -115,35 +110,25 @@ Returns a [**GpPenType**](Enumerations/GpPenType) value for what the pen paints 
 
 Syntax: *pen*.**Color** [ **=** *color* ]
 
-<!-- test: Br_PenTests.Color_NonSolidPen_ReadsZero_AndSettingMakesItSolid -->
-Gets or sets the colour of the pen, as a **Color**. Setting it turns a pen that was made from another kind of brush into a solid colour pen. For a pen that is not of a solid colour, the value read is 0.
+<!-- test: Br_PenTests.Color_NonSolidPen_ReadsZero_AndSettingMakesItSolid, Br_BrushColourTests.Pen_ColorLet_FromAVBColour, Br_BrushColourTests.Pen_ColorGet_ToVB_ReturnsAVBColour -->
+Gets or sets the colour of the pen, as a [**Color**](Types/Color). Setting it turns a pen that was made from another kind of brush into a solid colour pen. For a pen that is not of a solid colour, the value read is 0. [**ColorFromVB**](Types/Color#colorfromvb) and [**ToVB**](Types/Color#tovb) convert a colour from and to a Visual Basic colour.
 <!-- /test -->
-
-### RGB
-
-Syntax: *pen*.**RGB** [ **=** *rgb* ]
-
-Gets or sets the colour as a **Long** in the form `&H00RRGGBB`. Reading it drops the alpha value, and writing it sets an opaque colour. The warning of [Creating](#creating) applies.
 
 ### Set
 
-Syntax: *pen*.**Set**( *color*, *width* )
+Syntax: *pen*.**Set** *color*, *width*
 
-Syntax: *pen*.**Set**( *rgb*, *width* )
-
-Sets the colour and the width in one call. The *rgb* form takes `&H00RRGGBB`.
+<!-- test: Br_BrushColourTests.Pen_Set_VBColour_UsesThatColour -->
+Sets the colour, a [**Color**](Types/Color), and the width, a **Single**, in one call.
+<!-- /test -->
 
 ### Brush
 
 Syntax: *pen*.**Brush** [ **=** *brush* ]
 
-<!-- test: Br_PenTests.Brush_ReturnsABrushOfTheSameClass -->
+<!-- test: Br_PenTests.Brush_ReturnsABrushOfTheSameClass, Br_PenTests.Brush_AfterEarlierFailure_ReturnsTheBrush -->
 Gets or sets the [**Brush**](IBrush) that the pen paints with. Reading it returns a new brush of the same class as the one the pen was made from.
 <!-- /test -->
-
-<!-- test: Br_PenTests.Brush_AfterEarlierFailure_ReturnsTheBrush, Br_PenTests.CustomStartCap_AfterEarlierFailure_ReturnsTheCap -->
-> [!NOTE] 0.9.45.0
-> A property that returns an object, such as **Brush**, **CustomStartCap** and **CustomEndCap**, returns **Nothing** while **LastResult** is not **Ok**, even when the failure was an earlier call. Call **ClearResult** first.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -210,21 +195,17 @@ Sets the start cap, the end cap and the dash cap, a [**GpDashCap**](Enumerations
 
 Syntax: *pen*.**CustomStartCap** [ **=** *cap* ]
 
-Gets or sets a [**CustomLineCap**](CustomLineCap), or an [**ArrowCap**](ArrowCap), for the start of a line. Setting one makes the start cap **LineCapCustom**. Reading returns a cap object, or **Nothing** when the pen has none.
-
-<!-- test: Br_PenTests.CustomStartCap_ArrowCap_ReturnsAUsableCap, Br_PenTests.CustomStartCap_CustomLineCap_ReturnsTheCap -->
-> [!WARNING] 0.9.45.0
-> A pen with an **ArrowCap** returns an **ArrowCap** from **CustomStartCap** that is not usable: its members report **InvalidParameter** in **LastResult** and return 0. A plain **CustomLineCap** is returned correctly.
+<!-- test: Br_PenTests.CustomStartCap_ArrowCap_ReturnsAUsableCap, Br_PenTests.CustomStartCap_CustomLineCap_ReturnsTheCap, Br_PenTests.CustomStartCap_AfterEarlierFailure_ReturnsTheCap -->
+Gets or sets a [**CustomLineCap**](CustomLineCap), or an [**ArrowCap**](ArrowCap), for the start of a line. Setting one makes the start cap **LineCapCustom**. Reading returns a new cap object with the settings of the one that was set. It is an **ArrowCap** when the pen has an arrow cap, and can be assigned to an **ArrowCap** variable.
+<!-- /test -->
 
 ### CustomEndCap
 
 Syntax: *pen*.**CustomEndCap** [ **=** *cap* ]
 
-Sets a [**CustomLineCap**](CustomLineCap), or an [**ArrowCap**](ArrowCap), for the end of a line, and makes the end cap **LineCapCustom**.
-
 <!-- test: Br_PenTests.CustomEndCap_Get_ReturnsTheCap, Br_PenTests.CustomEndCap_Get_WithACustomStartCap_ReturnsTheCap -->
-> [!WARNING] 0.9.45.0
-> Reading **CustomEndCap** raises error 91, or error 438 when the pen has a custom start cap too, and returns **Nothing**. Only assigning works.
+Gets or sets a [**CustomLineCap**](CustomLineCap), or an [**ArrowCap**](ArrowCap), for the end of a line, as [**CustomStartCap**](#customstartcap) does for the start. Setting one makes the end cap **LineCapCustom**.
+<!-- /test -->
 
 <!-- test: Br_PenTests.Caps_StartEndAndDashCaps_AreSetTogetherOrApart, Br_PenTests.StartCap_Round_IsDrawnRoundAndTheEndFlat -->
 The example draws a line with a round start cap and a flat end cap. **#** is a pixel of the pen.
@@ -232,7 +213,7 @@ The example draws a line with a round start cap and a flat end cap. **#** is a p
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(16!, 8!)
+Dim bmp As Bitmap = Bitmap(16, 8)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 
@@ -278,7 +259,7 @@ Gets or sets the [**GpDashStyle**](Enumerations/GpDashStyle): **DashStyleSolid**
 
 Syntax: *pen*.**DashPattern** [ **=** *pattern* ]
 
-Gets or sets the dash pattern as an array of **Single** values: the length of a dash, then of a gap, then of a dash, and so on, each as a multiple of the pen width. The array read starts at index 1. Setting a pattern sets the style to **DashStyleCustom**.
+Gets or sets the dash pattern as an array of **Single** values: the length of a dash, then of a gap, then of a dash, and so on, each as a multiple of the pen width. The array read starts at index 0, and is empty for a solid line. The array that is set may start at any index. Setting a pattern sets the style to **DashStyleCustom**.
 
 ### DashPatternCount
 
@@ -296,7 +277,7 @@ Gets or sets how far into the pattern the line starts, a **Single** that is a mu
 
 Syntax: *pen*.**CompoundArray** [ **=** *array* ]
 
-A compound pen draws a line as several parallel lines. **CompoundArray** gets or sets an array of **Single** values from 0 to 1 that increase: pairs of a start and an end, as fractions of the pen width, measured from one edge. A pair is one line. The array read starts at index 1.
+A compound pen draws a line as several parallel lines. **CompoundArray** gets or sets an array of **Single** values from 0 to 1 that increase: pairs of a start and an end, as fractions of the pen width, measured from one edge. A pair is one line. The array read starts at index 0, and is empty for a pen that is not compound. The array that is set may start at any index.
 
 ### CompoundArrayCount
 
@@ -308,7 +289,7 @@ Returns the number of values of the compound array, 0 for a pen that is not comp
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(40!, 12!)
+Dim bmp As Bitmap = Bitmap(40, 12)
 Dim g As Graphics = Graphics(bmp)
 Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
 
@@ -322,10 +303,10 @@ Next
 Debug.Print row
 
 Dim pattern() As Single = linePen.DashPattern
-Debug.Print linePen.DashPatternCount & " " & pattern(1) & " " & pattern(2)
+Debug.Print linePen.DashPatternCount & " " & pattern(0) & " " & pattern(1)
 
-Dim custom(1 To 2) As Single
-custom(1) = 3: custom(2) = 1
+Dim custom(0 To 1) As Single
+custom(0) = 3: custom(1) = 1
 linePen.DashPattern = custom
 linePen.DashOffset = 2
 g.Clear Color(255, 255, 255, 255)
@@ -338,12 +319,12 @@ Debug.Print row
 Debug.Print linePen.DashStyle
 
 Dim thick As Pen = Pen(Color(255, 255, 0, 0), 8)
-Dim bands(1 To 4) As Single
-bands(1) = 0: bands(2) = 0.25: bands(3) = 0.75: bands(4) = 1
+Dim bands(0 To 3) As Single
+bands(0) = 0: bands(1) = 0.25: bands(2) = 0.75: bands(3) = 1
 thick.CompoundArray = bands
 Debug.Print thick.CompoundArrayCount
 
-Dim edge As Bitmap = Bitmap(12!, 12!)
+Dim edge As Bitmap = Bitmap(12, 12)
 Dim ge As Graphics = Graphics(edge)
 ge.Clear Color(255, 255, 255, 255)
 ge.DrawLine thick, 0, 6, 12, 6
@@ -387,7 +368,7 @@ Gets or sets the [**GpPenAlignment**](Enumerations/GpPenAlignment). With **PenAl
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(14!, 10!)
+Dim bmp As Bitmap = Bitmap(14, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
 Debug.Print linePen.LineJoin & " " & linePen.MiterLimit & " " & linePen.Alignment
@@ -443,11 +424,9 @@ A pen has a transformation that is applied to its line. Scaling it by different 
 
 Syntax: *pen*.**Transform** [ **=** *matrix* ]
 
-Sets the transformation of the pen to a [**Matrix**](Matrix). Reading it should return a copy of the matrix.
-
 <!-- test: Br_PenTests.Transform_Get_ReturnsTheMatrix -->
-> [!NOTE] 0.9.45.0
-> Reading **Transform** always fails: it returns **Nothing** and **LastResult** becomes **InvalidParameter**. Keep the matrix that was set.
+Gets or sets the transformation of the pen, as a [**Matrix**](Matrix). Reading it returns a copy: assign the matrix back to change the pen.
+<!-- /test -->
 
 ### ResetTransform
 
@@ -485,7 +464,7 @@ Rotates the pen by *angle* degrees clockwise.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(10!, 20!)
+Dim bmp As Bitmap = Bitmap(10, 20)
 Dim g As Graphics = Graphics(bmp)
 Dim tall As Pen = Pen(Color(255, 255, 0, 0), 2)
 Debug.Print tall.ScaleTransform(1, 3)
@@ -498,8 +477,8 @@ For y = 0 To 19
 Next
 Debug.Print column
 
-Dim m As Matrix = tall.Transform
-Debug.Print tall.LastResult & " " & (m Is Nothing)
+Dim e() As Single = tall.Transform.Elements
+Debug.Print e(0) & " " & e(3)
 
 tall.ResetTransform
 g.Clear Color(255, 255, 255, 255)
@@ -512,7 +491,7 @@ Debug.Print column
 ' Output:
 ' 0
 ' .......######.......
-' 2 True
+' 1 3
 ' .........##.........
 ```
 <!-- /test -->

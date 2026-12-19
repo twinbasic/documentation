@@ -1,6 +1,6 @@
 // What tbKMode's exe cases need before they run, for one architecture: the user-mode stand-in for
 // ntoskrnl.exe (fake-kernel/), and in a 32-bit build one for hal.dll, which passes each call to the
-// first, built with Visual Studio's C compiler into %TEMP%. From 0.3.0.6 the package binds its
+// first, built with Visual Studio's C compiler into %TEMP%. From 0.3.6.0 the package binds its
 // Declares in the exe's import table (its Settings turn run-time binding off), so the loader
 // resolves `ntoskrnl.exe` and `hal.dll` before any case runs, and looks in the exe's folder before
 // System32: tbrun copies both there (`beside`), and the package's Declares resolve to them and never

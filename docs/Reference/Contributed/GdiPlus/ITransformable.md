@@ -13,13 +13,13 @@ It is implemented by [**Matrix**](Matrix), [**Graphics**](Graphics) (its world t
 
 Every method combines a new transformation with the one the object already has. The *order* argument is a [**GpMatrixOrder**](Enumerations/GpMatrixOrder): with **MatrixOrderPrepend**, the default, the new transformation is applied to a point before the existing ones, and with **MatrixOrderAppend** after them. See [**Matrix**](Matrix) for the arithmetic.
 
-Every method returns a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked.
+Every method returns a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
 
 An object is used through the interface by assigning it to a variable of the interface type:
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim m As Matrix = Matrix()
 
@@ -38,9 +38,13 @@ Debug.Print w.OffsetX & " " & w.OffsetY               ' 7 8
 ## Transform
 {: .no_toc }
 
-Syntax: *object*.**Transform** **=** *matrix*
+Syntax: *object*.**Transform** [ **=** *matrix* ] **As Matrix**
 
-Replaces the whole transformation. Assigning copies the elements of *matrix* into the object, so a later change of *matrix* does not change the object.
+<!-- test: Gr_MatrixTests.Transform_GetOnMatrix_ReturnsTheMatrix, Gr_MatrixTests.Transform_GetOnGraphics_ThroughTheInterface_ReturnsTheMatrix, Gr_MatrixTests.Transform_GetOnGradientBrush_ThroughTheInterface_ReturnsTheMatrix, Gr_MatrixTests.Transform_Let_CopiesTheMatrix -->
+Returns or replaces the whole transformation.
+
+Reading it returns a new [**Matrix**](Matrix), a copy of the transformation of the object, also when the object is itself a **Matrix**. Changing the copy does not change the object; assign it back to do that. Assigning copies the elements of *matrix* into the object, so a later change of *matrix* does not change the object.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -48,12 +52,12 @@ Dim m As Matrix = Matrix()
 Dim t As ITransformable = m
 t.Transform = Matrix(3, 0, 0, 3, 0, 0)
 Dim e() As Single = m.Elements
-Debug.Print e(1) & " " & e(4)                        ' 3 3
-```
+Debug.Print e(0) & " " & e(3)                        ' 3 3
 
-<!-- test: Gr_MatrixTests.Transform_GetOnMatrix_ReturnsTheMatrix, Gr_MatrixTests.Transform_GetOnGraphics_ThroughTheInterface_ReturnsTheMatrix, Gr_MatrixTests.Transform_GetOnGradientBrush_ThroughTheInterface_ReturnsTheMatrix, Gr_MatrixTests.Transform_Let_CopiesTheMatrix, Gr_MatrixTests.GetTransform_OnGraphics_ThroughTheInterface_CopiesTheTransformation -->
-> [!NOTE] 0.9.45.0
-> Reading **Transform** does not work on any of the classes that implement the interface: the getter returns **Nothing**. On a **Graphics** and on the brushes it also records **InvalidParameter** in **LastResult**; on a **Matrix** it leaves **LastResult** as it was. Read the transformation with [**GetTransform**](#gettransform).
+Dim copy As Matrix = t.Transform
+copy.Reset
+Debug.Print m.Elements(0) & " " & copy.Elements(0)   ' 3 1
+```
 
 ## GetTransform
 {: .no_toc }
@@ -62,6 +66,10 @@ Syntax: *object*.**GetTransform(** *outMatrix* **)** **As GpStatus**
 
 *outMatrix*
 : *required* An existing **Matrix** that receives a copy of the transformation.
+
+<!-- test: Gr_MatrixTests.GetTransform_OnGraphics_ThroughTheInterface_CopiesTheTransformation -->
+Use it instead of **Transform** to read the transformation again and again into one **Matrix**.
+<!-- /test -->
 
 ## ResetTransform
 {: .no_toc }

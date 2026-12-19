@@ -20,7 +20,7 @@ Compiles the documentation's own code samples, and surveys and probes where the 
     node scripts/check_examples.mjs [--only <regex>] [--census] [--propose [--apply]]
                                     [--report <file>] [--jobs N] [--batch N]
                                     [--ide <path>] [--build | --llvm] [--keep] [--fresh]
-                                    [--verbose] [--json]
+                                    [--verbose] [--json] [--drover]
 
 Compiles the documentation's own code samples. No other gate evaluates a ` ```tb ` fence ([`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) only protects its contents), so a sample that does not compile can ship with every gate green. This tool asks the compiler. [`examples.bat`](Tools#examplesbat) is how it is usually run, and [Authoring Pages](Authoring#checking-that-a-sample-compiles) is where a sample opts in.
 
@@ -50,6 +50,7 @@ Each marked sample is generated into its own `Module tbx_<hash>`, packed with a 
 | `--fresh` | Start a new IDE for every project, as `tbbuild` does, instead of opening each lane's projects one after another in one IDE. It reports the same findings, more slowly. It cannot be given with `--census` or `--report`, which start no IDE. |
 | `--verbose` | Report warnings as well as errors. Only errors ever fail the run. |
 | `--json` | One object on stdout; every report line moves to stderr. |
+| `--drover` | Run under Drover, as [`drover_one.mjs`](Tools-Compiler#drover-one) runs a command, as the one unit of `jobs/one-wide.job.json`, which asks for a width of the processors: `--jobs` is then at most the width given. |
 
 **Templates live in `test/example-projects/`**, one directory per template, each an exported project tree --- a `Settings` file and a `Sources/` folder. A fence names one with `project=`.
 
@@ -119,13 +120,17 @@ Exit codes: **0** every marked sample compiles, or none is marked (`--report` al
 ## package_tests.mjs
 {: #package-tests }
 
-    node scripts/package_tests.mjs (<Package> ... | --all-packages) [--arch win32|win64|both] [--timeout S] [--hang-timeout S] [--update] [--ide <path>] [--json]
+    node scripts/package_tests.mjs (<Package> ... | --all-packages) [--arch win32|win64|both] [--timeout S] [--hang-timeout S] [--update] [--package-from <path>] [--drover] [--ide <path>] [--json]
 
 It runs the packages named, each matched to its folder in any case (`tbregexp` is `tbRegExp`), or with `--all-packages` every package that has a test project but GdiPlus, which runs only when named (its known defects include cases that never return); a whole run takes several minutes a package, so it is never the default. With neither, or with both, it refuses and lists the packages that have a test project.
 
 Runs the contributed packages' test projects. Each package the reference documents under `docs/Reference/Contributed/` has one in `test/package-tests/<Package>/`: `[TestCase]` Subs of `[TestFixture]` modules that check every claim the NOTEs and WARNINGs of its section make, a generated `RunAll` module, and `expect.json`. The README in that folder says how a case is written. Each case checks what is correct, so a defect of the package is a failing case, and `expect.json` records how each case fails, or that it never returns, on the version the section documents.
 
-For each package and architecture (both by default), the tool stages the project with the package embedded, downloading it from TWINSERV into `%LOCALAPPDATA%\tb-twinserv` the first time, and runs it with [`tbrun --tests`](Tools-Compiler#tbrun). Each case is then judged:
+For each package and architecture (both by default), the tool stages the project with the package embedded, downloading it from TWINSERV into `%LOCALAPPDATA%\tb-twinserv` the first time, and runs it with [`tbrun --tests`](Tools-Compiler#tbrun).
+
+**Testing a build that is not published.**{: #package-from } `--package-from <path>` embeds the one package named from a local copy instead of TWINSERV's: the package's exported folder, which the IDE writes beside its `.twinproj` and which holds its `Settings` and `Sources`, or a `.twinproj` or `.twinpack` file. Its project id must be the one the test project references. The folders that the IDE exports into its `Packages` for the default packages are left out, as a published `.twinpack` leaves them out. The cases are judged against `expect.json` as usual, so a case that a change of the package mends is reported *fixed*. The option is refused with `--update`, since `expect.json` is for the version the section documents.
+
+Each case is then judged:
 
 - **documented** --- as `expect.json` says;
 - **fixed** --- `expect.json` says it fails or never returns, and it passes: the page's callout and the entry go;
@@ -138,6 +143,8 @@ A case that the IDE's own process would change is in the package folder's `exe/`
 A case that never returns stops the compiler. The tool catches it, runs the cases after it again in a new IDE, and from then on, once `expect.json` says so, runs it alone with `--hang-timeout`. A package listed in `CASES_PER_IDE` (`lib/package-tests.mjs`) gets a new IDE every so many cases, for a package whose cases one process cannot all run. `--update` writes `expect.json` from the run, for the architectures run. The run also writes `RunAll.twin` again whenever the cases or `expect.json` change; [`check_package_tests.mjs`](Tools-Toolchain-Tests#check-package-tests) fails while it is out of date.
 
 The build publishes each project as `<Package>-tests.twinproj` beside the package's section, and the section's landing page links to it. It carries none of the package's code: it references the package as a [linked package](../../Features/Packages/Linked), which the IDE loads from `%APPDATA%\twinBASIC\packages`. With the package's file there, the project's `Sub Main` runs every case and prints `PASS`, `FAIL` or `SKIP` for each in the DEBUG CONSOLE.
+
+**Under Drover.**{: #package-tests-drover } On a machine with Lanes, the runner that shares the processors among several projects' builds and tests, `--drover` runs the same work as the job `jobs/package-tests.job.json`. The process started by hand writes `RunAll.twin` and, with `--update`, `expect.json`, starts Drover on the job and prints what the run prints. Drover starts the script again, and that process lists its work as units: one that makes the package's trees ready, then for each package and architecture the `compile` and `exe` projects, the run-time cases of each fixture module, and each case that never returns, and last a `report` unit that judges every case. Drover runs the units as the machine has room, several at once. The verdicts, `--json` and the exit codes are those of a run without Drover; each unit also says which of its cases are not as `expect.json` says as it ends. Drover's own logs and `result.json` go to a folder under `%TEMP%\tb-package-tests-drover` that the first line names. Without Lanes the option is refused.
 
 It is outside every gate and CI: it needs Windows and a twinBASIC install. [`package-tests.bat`](Tools#package-testsbat) runs it.
 

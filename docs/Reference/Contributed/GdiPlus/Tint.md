@@ -33,25 +33,21 @@ Each form is also available as **New Tint**( ... ) with the same arguments.
 *amount*
 : *required* A **Long** from -100 to 100: the strength of the tint. 0 changes nothing, and a negative value tints toward the opposite hue.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why.
+A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
 ## Parameters
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-Syntax: *params* **=** *fx*.**Parameters**( *size* )
-
-Gets or sets the [**TintParams**](Types/TintParams).
-
 <!-- test: Fx_EffectTests.Tint_ParametersGetWithoutSize_ReturnsTheParameters -->
-> [!WARNING] 0.9.45.0
-> The getter returns zeros and sets **LastResult** to 2 (**InvalidParameter**) unless it is given *size*, the size of the structure: `fx.Parameters(LenB(Of TintParams))`. See [**Effect**](Effect#parameters).
+Gets or sets the [**TintParams**](Types/TintParams). The value read is a copy: see [**Effect**](Effect#parameters).
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim fx As Tint = Tint(100, 50)
-Dim p As TintParams = fx.Parameters(LenB(Of TintParams))
+Dim p As TintParams = fx.Parameters
 Debug.Print fx.LastResult & " " & p.hue & " " & p.amount
 ' Output:
 ' 0 100 50
@@ -64,8 +60,8 @@ The example tints the colour 200, 100, 50 with two different settings.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim a As Bitmap = Bitmap(4!, 4!)
-Dim b As Bitmap = Bitmap(4!, 4!)
+Dim a As Bitmap = Bitmap(4, 4)
+Dim b As Bitmap = Bitmap(4, 4)
 Graphics(a).Clear(Color(255, 200, 100, 50))
 Graphics(b).Clear(Color(255, 200, 100, 50))
 

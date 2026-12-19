@@ -9,7 +9,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/ImageAttributes
 
 The colour adjustments that GDI+ applies to an image while it draws it: a colour matrix, gamma, a threshold, colour keys, remapped colours and the way the image wraps at its edges.
 
-An **ImageAttributes** is handed to [**Graphics.DrawImage**](Graphics#drawimage) (the overloads that take an *imageAttributes* argument) and to [**TextureBrush**](TextureBrush). It never changes the image: the adjustment happens on the way to the destination. The class mirrors the GDI+ [ImageAttributes](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimageattributes/nl-gdiplusimageattributes-imageattributes) class.
+An **ImageAttributes** is passed to [**Graphics.DrawImage**](Graphics#drawimage) (the overloads that take an *imageAttributes* argument) and to [**TextureBrush**](TextureBrush). It never changes the image: the adjustment happens on the way to the destination. The class mirrors the GDI+ [ImageAttributes](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimageattributes/nl-gdiplusimageattributes-imageattributes) class.
 
 * TOC
 {:toc}
@@ -49,9 +49,9 @@ The examples on this page draw a one-pixel image through an **ImageAttributes** 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(1!, 1!)
+Dim src As Bitmap = Bitmap(1, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
-Dim dst As Bitmap = Bitmap(1!, 1!)
+Dim dst As Bitmap = Bitmap(1, 1)
 Dim g As Graphics = Graphics(dst)
 
 Dim attrs As ImageAttributes = ImageAttributes()
@@ -81,7 +81,7 @@ A colour matrix changes the colour of every pixel with a linear transformation: 
 In the `m(i, j)` array of the package, the first index *i* picks the output component and the second index *j* the input component. The indexes 0 to 3 stand for red, green, blue and alpha. The input index 4 is the constant 1, so `m(i, 4)` adds a constant to the component *i*. `m(2, 0) = 1` adds the red of the input to the blue of the output. A variable declared **As ColorMatrix** is all zeros, and a matrix of zeros makes every colour black, so a program starts from the identity matrix, which has 1 in `m(i, i)`.
 
 <!-- test: Im_AttributeTests.ColorMatrix_FirstIndexIsTheOutputComponent, Im_AttributeTests.ColorMatrix_FifthColumnAddsAConstant -->
-> [!NOTE] 0.9.45.0
+> [!NOTE] 1.0.2.0
 > The C++ matrix has its indexes the other way round, `M[input][output]`, so `M[0][2]` of C++ is `m(2, 0)` here. The package swaps the indexes to match the memory layout.
 
 ### SetColorMatrix
@@ -118,9 +118,9 @@ Removes both matrices of the category.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(1!, 1!)
+Dim src As Bitmap = Bitmap(1, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
-Dim dst As Bitmap = Bitmap(1!, 1!)
+Dim dst As Bitmap = Bitmap(1, 1)
 Dim g As Graphics = Graphics(dst)
 
 Dim cm As ColorMatrix
@@ -194,9 +194,9 @@ Ends the effect of **SetNoOp**. The other settings of the category apply again.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(1!, 1!)
+Dim src As Bitmap = Bitmap(1, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
-Dim dst As Bitmap = Bitmap(1!, 1!)
+Dim dst As Bitmap = Bitmap(1, 1)
 Dim g As Graphics = Graphics(dst)
 Dim attrs As ImageAttributes = ImageAttributes()
 
@@ -225,19 +225,12 @@ Debug.Print Hex$(dst.Pixel(0, 0).argb)
 
 Syntax: *status* **=** *attrs*.**SetColorKey**( *colorLow*, *colorHigh* [ , *type* ] )
 
-Syntax: *status* **=** *attrs*.**SetColorKey**( *rgbLow*, *rgbHigh* [ , *type* ] )
-
 *colorLow*, *colorHigh*
 : *required* [**Color**](Types/Color) values: the corners of a range of colours.
 
-*rgbLow*, *rgbHigh*
-: *required* **Long** values for the same, as `&H00RRGGBB`.
-
-Makes the pixels whose colour lies in the range (every channel at or above *colorLow* and at or below *colorHigh*) transparent. Use the same colour twice to key out one colour.
-
-<!-- test: Im_AttributeTests.ColorKey_ColorFormKeysOutTheColour, Im_AttributeTests.ColorKey_LongFormTakesAVbColour, Im_AttributeTests.ColorKey_LongFormTakesRrggbbAsDocumented -->
-> [!WARNING] 0.9.45.0
-> The **Long** form reads its arguments as `&H00RRGGBB`, not as a VB colour. `SetColorKey RGB(200, 100, 50), RGB(200, 100, 50)` keys out a different colour, as red and blue are exchanged. Use the **Color** form, or write the value as `&HRRGGBB`.
+<!-- test: Im_AttributeTests.ColorKey_ColorFormKeysOutTheColour, Im_AttributeTests.ColorKey_FromAVBColour, Im_AttributeTests.ColorKey_FromAnARGBValue -->
+Makes the pixels whose colour lies in the range (every channel at or above *colorLow* and at or below *colorHigh*) transparent. Use the same colour twice to key out one colour. A Visual Basic colour goes through [**ColorFromVB**](Types/Color#creating), and an ARGB value through **ColorFromARGB**.
+<!-- /test -->
 
 ### ClearColorKey
 
@@ -248,10 +241,10 @@ Removes the colour key of the category.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(2!, 1!)
+Dim src As Bitmap = Bitmap(2, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
 src.Pixel(1, 0) = Color(255, 10, 250, 130)
-Dim dst As Bitmap = Bitmap(2!, 1!)
+Dim dst As Bitmap = Bitmap(2, 1)
 Dim g As Graphics = Graphics(dst)
 Dim attrs As ImageAttributes = ImageAttributes()
 
@@ -262,7 +255,7 @@ Debug.Print Hex$(dst.Pixel(0, 0).argb) & " " & Hex$(dst.Pixel(1, 0).argb)
 
 attrs.ClearColorKey
 g.Clear(Color(255, 0, 0, 0))
-attrs.SetColorKey &H0AFA82, &H0AFA82
+attrs.SetColorKey ColorFromVB(RGB(10, 250, 130)), ColorFromVB(RGB(10, 250, 130))
 g.DrawImage src, GpRect(0, 0, 2, 1), GpRect(0, 0, 2, 1), UnitPixel, attrs
 Debug.Print Hex$(dst.Pixel(0, 0).argb) & " " & Hex$(dst.Pixel(1, 0).argb)
 ' Output:
@@ -318,7 +311,7 @@ Debug.Print attrs.ClearOutputChannel()
 Syntax: *status* **=** *attrs*.**SetRemapTable**( *map*( ) [ , *type* ] )
 
 *map*
-: *required* An array of [**ColorMap**](Types/ColorMap) values. Each pair gives a colour to replace and the colour to put in its place.
+: *required* An array of [**ColorMap**](Types/ColorMap) values, which may start at any index. Each pair gives a colour to replace and the colour to put in its place.
 
 Replaces the colours that match an *oldColor* of the table exactly. All other colours are unchanged.
 
@@ -341,10 +334,10 @@ The same for the **ColorAdjustTypeBrush** category.
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(2!, 1!)
+Dim src As Bitmap = Bitmap(2, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
 src.Pixel(1, 0) = Color(255, 10, 250, 130)
-Dim dst As Bitmap = Bitmap(2!, 1!)
+Dim dst As Bitmap = Bitmap(2, 1)
 Dim g As Graphics = Graphics(dst)
 
 Dim map(0 To 0) As ColorMap
@@ -365,16 +358,11 @@ Debug.Print Hex$(dst.Pixel(0, 0).argb) & " " & Hex$(dst.Pixel(1, 0).argb)
 
 Syntax: *status* **=** *attrs*.**SetWrapMode**( *wrap*, *color* [ , *clamp* ] )
 
-Syntax: *status* **=** *attrs*.**SetWrapMode**( *wrap*, *rgb* [ , *clamp* ] )
-
 *wrap*
 : *required* A [**GpWrapMode**](Enumerations/GpWrapMode): how the image repeats when the source rectangle reaches beyond its edges.
 
 *color*
 : *required* A [**Color**](Types/Color) used with **WrapModeClamp**, for the area outside the image.
-
-*rgb*
-: *required* A **Long** for the same, as `&H00RRGGBB`.
 
 *clamp*
 : *optional* A **Boolean**. **True** draws only the part of the image inside the source rectangle. The default is **False**.
@@ -384,7 +372,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim attrs As ImageAttributes = ImageAttributes()
 Debug.Print attrs.SetWrapMode(WrapModeClamp, Color(255, 1, 2, 3))
-Debug.Print attrs.SetWrapMode(WrapModeTileFlipXY, &H010203, True)
+Debug.Print attrs.SetWrapMode(WrapModeTileFlipXY, NoColor(), True)
 ' Output:
 ' 0
 ' 0
@@ -416,13 +404,13 @@ Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim pal As ColorPalette
 pal.count = 2
-pal.entries(0) = &HFFC86432
-pal.entries(1) = &HFF0AFA82
+pal.entries(0) = Color(200, 100, 50)
+pal.entries(1) = Color(10, 250, 130)
 
 Dim attrs As ImageAttributes = ImageAttributes()
 attrs.SetGamma 2!, ColorAdjustTypeBitmap
 Debug.Print attrs.GetAdjustedPalette(pal, ColorAdjustTypeBitmap)
-Debug.Print Hex$(pal.entries(0)) & " " & Hex$(pal.entries(1))
+Debug.Print Hex$(pal.entries(0).argb) & " " & Hex$(pal.entries(1).argb)
 ' Output:
 ' 0
 ' FF9D270A FF00F542
@@ -435,9 +423,9 @@ The example makes a negative of an image with a colour matrix and then copies th
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim src As Bitmap = Bitmap(1!, 1!)
+Dim src As Bitmap = Bitmap(1, 1)
 src.Pixel(0, 0) = Color(255, 200, 100, 50)
-Dim dst As Bitmap = Bitmap(1!, 1!)
+Dim dst As Bitmap = Bitmap(1, 1)
 Dim g As Graphics = Graphics(dst)
 
 Dim cm As ColorMatrix
@@ -458,7 +446,7 @@ Debug.Print Hex$(dst.Pixel(0, 0).argb)
 
 - [ImageAttributes](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimageattributes/nl-gdiplusimageattributes-imageattributes) -- Microsoft's documentation of the GDI+ class
 - [Graphics](Graphics) class
-- [Image](Image) class
+- [GdiPlusImage](GdiPlusImage) class
 - [ColorMatrix](Types/ColorMatrix) type
 - [ColorMap](Types/ColorMap) type
 - [ColorAdjustType](Enumerations/ColorAdjustType) enumeration

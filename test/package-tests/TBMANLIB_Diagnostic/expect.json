@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0.1",
+  "version": "1.0.1.0",
   "cases": {
     "CollectorTests.LocaleCollector_InSummerTime_ReportsTheOffsetOfTheClock": {
       "fails": "1 of 1 checks failed: Timezone item where the clock is at UTC+2, in summer time: expected \"UTC+2\", got \"UTC+1\""

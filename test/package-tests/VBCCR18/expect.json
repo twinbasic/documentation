@@ -1,5 +1,5 @@
 {
-  "version": "1.8.146.0",
+  "version": "1.8.0.146",
   "cases": {
     "CommandLinkTests.GetIdealHeight_NoteThatWraps_IsHigher": {
       "fails": "1 of 2 checks failed: GetIdealHeight with a note of three lines at 300 pixels is more than with a note of one word: expected True, got False"

@@ -2,7 +2,7 @@
 Module Fx_CompileTests
 
     Public Sub Fx_NewFont_WithoutThePrefix()
-        Dim f As GdiPlus.Font = New Font(GenericSansSerif(), 12!) ' CASE NewFontWithoutPrefix: none
+        Dim f As GdiPlusFont = New GdiPlusFont(GenericSansSerif(), 12!) ' CASE NewFontWithoutPrefix: none
     End Sub
 
     Public Sub Fx_LevelsParams_HighlightField()

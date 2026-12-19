@@ -121,11 +121,17 @@ export function exeOutcomes(lines) {
 
 // Why RunAll skips a case on one architecture, or "": one that never returns would stop the run,
 // and one that ends in a native exception (a stack overflow, an access violation) may take the
-// reader's IDE or exe down with it, as it does a built exe. package_tests.mjs still runs both.
-function skipReason(expected, version) {
+// reader's IDE or exe down with it, as it does a built exe. So may one the test runner aborts, or
+// one that runs out of memory (E_OUTOFMEMORY, -2147024882): how a crash surfaces depends on what
+// else ran in the process, and a case that overflowed the stack among others ran out of memory
+// alone (GdiPlus's Palette getter, which calls itself; owner, 2026-12-18). package_tests.mjs
+// still runs them all.
+export function skipReason(expected, version) {
   if (expected.kind === "hang") return `it does not return in version ${version}`;
-  if (expected.kind === "fail" && /NATIVE EXCEPTION/.test(expected.detail))
-    return `it ends in a native exception in version ${version}`;
+  if (expected.kind !== "fail") return "";
+  if (/NATIVE EXCEPTION/.test(expected.detail)) return `it ends in a native exception in version ${version}`;
+  if (expected.detail === "aborted") return `the test runner aborts it in version ${version}`;
+  if (/runtime error -2147024882\b/.test(expected.detail)) return `it runs out of memory in version ${version}`;
   return "";
 }
 
@@ -201,7 +207,7 @@ export function expectFrom({ version, names, outcomes, previous }) {
 
 /**
  * The architectures a package is tested on: expect.json's `arches` when it has one (TBMANLIB
- * 1.0.0.29 does not compile for win64, so its project runs as win32 only), else both.
+ * 1.0.29.0 does not compile for win64, so its project runs as win32 only), else both.
  */
 export function archesOf(expect) {
   return Array.isArray(expect?.arches) ? ARCHES.filter((a) => expect.arches.includes(a)) : ARCHES;

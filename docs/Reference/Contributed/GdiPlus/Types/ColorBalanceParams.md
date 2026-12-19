@@ -33,8 +33,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As ColorBalanceParams = ColorBalanceParams(10, -20, 30)
 Debug.Print p.cyanRed & " " & p.magentaGreen & " " & p.yellowBlue
 
-Dim fx As ColorBalance = ColorBalance()
-fx.Parameters = p
+Dim fx As ColorBalance = ColorBalance(p)
 Debug.Print fx.LastResult
 ' Output:
 ' 10 -20 30

@@ -12,13 +12,13 @@ Module Im_CompileTests
     End Sub
 
     Public Sub Im_QualifiedImageVariable()
-        Dim v As GdiPlus.Image
+        Dim v As GdiPlus.GdiPlusImage
         Dim s As Boolean = v.Stretch ' CASE ImQualifiedImageHasNoVbMembers: error
     End Sub
 
     Public Sub Im_QualifiedImageCompiles()
-        Dim img As GdiPlus.Image = New GdiPlus.Image("picture.png") ' CASE ImQualifiedNewCompiles: none
-        Dim same As GdiPlus.Image = GdiPlus.Image("picture.png") ' CASE ImQualifiedFunctionCompiles: none
+        Dim img As GdiPlus.GdiPlusImage = New GdiPlus.GdiPlusImage("picture.png") ' CASE ImQualifiedNewCompiles: none
+        Dim same As GdiPlus.GdiPlusImage = GdiPlus.GdiPlusImage("picture.png") ' CASE ImQualifiedFunctionCompiles: none
     End Sub
 
     Public Sub Im_BitmapCloneWithoutArguments()
@@ -27,8 +27,8 @@ Module Im_CompileTests
     End Sub
 
     Public Sub Im_ImageCloneWithoutArguments()
-        Dim img As GdiPlus.Image = GdiPlus.Image("picture.png")
-        Dim copy As GdiPlus.Image = img.Clone() ' CASE ImImageCloneWithoutArguments: none
+        Dim img As GdiPlusImage = GdiPlusImage("picture.png")
+        Dim copy As GdiPlusImage = img.Clone() ' CASE ImImageCloneWithoutArguments: none
     End Sub
 
 End Module

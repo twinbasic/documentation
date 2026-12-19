@@ -2,20 +2,20 @@
 title: xCalendar Package
 parent: Contributed Packages
 has_toc: false
-indexed_from: 1.0.17.0
+indexed_from: 1.0.0.17
 permalink: /tB/Packages/Contributed/xCalendar/
 ---
 
 # xCalendar Package
 {: .no_toc }
 
-**Author:** sokinkeso. **Version:** 1.0.17.0
+**Author:** sokinkeso. **Version:** 1.0.0.17
 
 The **xCalendar** contributed package provides a calendar control: a grid of the days of one month, in which the user selects a date by clicking a day, by pressing a key, or by choosing a month or a year from a list. It is meant as a replacement for the Calendar control of `MSCAL.OCX`.
 
-The package has one public class, **xCalendar**, a user control that draws itself with GDI calls. The class has 27 properties, 10 methods and 12 events, and four enumerations belong to it. This section documents version 1.0.17.0, published under the MIT licence. The package describes itself as "Calendar MSCAL replacement (Experimental, 32-bit and 64-bit)", and its 32-bit and 64-bit builds behave the same.
+The package has one public class, **xCalendar**, a user control that draws itself with GDI calls. The class has 27 properties, 10 methods and 12 events, and four enumerations belong to it. This section documents version 1.0.0.17, published under the MIT licence. The package describes itself as "Calendar MSCAL replacement (Experimental, 32-bit and 64-bit)", and its 32-bit and 64-bit builds behave the same.
 
-The package has defects: setting **Value** to a date in another month leaves the grid showing the old month, and setting **FirstDay** leaves the dates of the grid in the old order. [Known problems in version 1.0.17.0](#known-problems-in-version-10170) lists them.
+The package has defects: setting **Value** to a date in another month leaves the grid showing the old month, and setting **FirstDay** leaves the dates of the grid in the old order. [Known problems in version 1.0.0.17](#known-problems-in-version-10017) lists them.
 
 ```tb check_build
 Private Sub Form_Load()
@@ -93,7 +93,7 @@ The two lists are scaled with the DPI of the display, by the [**DpiScale**](../.
 <!-- test: LayoutTests.ShowTitle_OnlyDrawsTheTitleWhenItIsTrue, LayoutTests.MonthLength_LongShowsMoreOfTheMonthNameThanShort, LayoutTests.ShowTitleAndShowDateSelectors_BothFalse_RemoveTheTitleArea, LayoutTests.ShowTitle_False_KeepsTheTitleAreaWhileTheListsAreShown, LayoutTests.TitleMargin_RaisedBy10_MovesTheDayNamesDownBy20, SelectorTests.Lists_AreScaledWithTheDpiOfTheDisplay, SelectorTests.Lists_KeepTheirDistanceFromTheRightEdgeWhenTheControlIsResized, SelectorTests.YearList_HoldsTheYears1900To2100, SelectorTests.YearList_Choice_SelectsTheSameDayAndRaisesNewYear, SelectorTests.MonthList_HoldsTheNamesOfTheTwelveMonths, SelectorTests.MonthList_Choice_SelectsTheSameDayAndRaisesNewMonth, SelectorTests.ShowDateSelectors_SwitchesTheTwoListsOnAndOff, ColourTests.TitleFontColor_ColoursTheTitle, ColourTests.TitleFontColor_DefaultColoursTheTitle -->
 The title area is present when **ShowTitle** or **ShowDateSelectors** is **True**, and has no height when both are **False**. Its height is the height of one line of text in **TitleFont**, plus **TitleMargin** above and below. The control works the height out when it is created and when its size changes, and again when **TitleFont** is assigned with **Set** or **TitleMargin** or **ShowDateSelectors** is set. Its background is **BackColor**. It holds two things.
 
-- **The title** is the name of the shown month and the year, such as `October 2026`, in **TitleFont** and **TitleFontColor**, centred in the space to the left of the month list, or in the whole width of the control when the lists are not shown. A title wider than that space is cut off at both ends: see [Known problems](#known-problems-in-version-10170). **MonthLength** decides whether the month is written in full or as its first three letters. It is drawn only when **ShowTitle** is **True**. The month name comes from the [**MonthName**](../../../Modules/Strings/MonthName) function, so it is in the language of the system.
+- **The title** is the name of the shown month and the year, such as `October 2026`, in **TitleFont** and **TitleFontColor**, centred in the space to the left of the month list, or in the whole width of the control when the lists are not shown. A title wider than that space is cut off at both ends: see [Known problems](#known-problems-in-version-10017). **MonthLength** decides whether the month is written in full or as its first three letters. It is drawn only when **ShowTitle** is **True**. The month name comes from the [**MonthName**](../../../Modules/Strings/MonthName) function, so it is in the language of the system.
 - **The date selectors** are two drop-down lists at the right edge, drawn only when **ShowDateSelectors** is **True**. At 96 DPI the month list is 80 pixels wide and holds the names of the twelve months, and the year list is 50 pixels wide and holds the years 1900 to 2100. Both are 21 pixels high, placed so that a list of that height is centred in the height of the title area. The year list ends 5 pixels from the right edge of the control, and the month list ends 5 pixels before the year list. At 144 DPI each of these sizes is 1.5 times as large: the lists are 120 and 75 pixels wide, and the year list ends 8 pixels from the right edge. The height of a drop-down list is fixed by its font, so at 144 DPI each list is 28 pixels high, not the 31 that the control asks for, and sits 2 pixels above the centre of the title area. When the control is resized the lists keep their distance from the right edge, and the title is centred again in the space to their left. Choosing an entry changes the shown month or year, keeps the selected day of the month, and raises **NewMonth** or **NewYear**.
 <!-- /test -->
 
@@ -116,7 +116,7 @@ A cell is selected only when its date is equal to **Value**. A **Value** with a 
 ### Disabled state
 
 <!-- test: EnabledTests.Enabled_False_DisablesTheControlAndTheTwoLists, EnabledTests.Enabled_False_CodeCanStillChangeTheDate, EnabledTests.Enabled_False_DrawsTheRowOfDayNamesOnALightGrey, EnabledTests.Enabled_False_DrawsFlatGridLinesInDarkGrey, EnabledTests.Enabled_False_LeavesBackColorAsItIs, EnabledTests.Enabled_False_DrawsTheTitleInGrey, EnabledTests.Enabled_False_DrawsTheDayNamesAndNumbersInGrey, probe 1 -->
-When **Enabled** is set to **False** by the program, the two lists are disabled and drawn in grey, and the row of day names has the background `&HEEEEEE` in place of **DayBackColor**. A control that loads from a form with **Enabled** already **False** draws its lists as an enabled control does: see [Known problems](#known-problems-in-version-10170). With **Flat** lines, the grid lines are `&H5B5B5B` in place of **GridLinesColor**. The title is drawn in a light grey (`&HBCBCBC`) in place of **TitleFontColor**, and the day names and the days of the shown month in grey (`&H999999`) in place of **DayFontColor** and **GridFontColor**. **BackColor** is the same as for an enabled control.
+When **Enabled** is set to **False** by the program, the two lists are disabled and drawn in grey, and the row of day names has the background `&HEEEEEE` in place of **DayBackColor**. A control that loads from a form with **Enabled** already **False** draws its lists as an enabled control does: see [Known problems](#known-problems-in-version-10017). With **Flat** lines, the grid lines are `&H5B5B5B` in place of **GridLinesColor**. The title is drawn in a light grey (`&HBCBCBC`) in place of **TitleFontColor**, and the day names and the days of the shown month in grey (`&H999999`) in place of **DayFontColor** and **GridFontColor**. **BackColor** is the same as for an enabled control.
 
 ![Two xCalendar controls side by side, both showing March 2026 with the 15th selected. The left one, labelled Enabled = True, has its orange title, light blue row of day names and blue day numbers. The right one, labelled Enabled = False and disabled in code, has the title, the two lists, the day names and the day numbers in grey, and the row of day names on a light grey.](Images/Enabled.png){:width="641" height="301"}
 
@@ -131,12 +131,12 @@ A disabled control does not receive the mouse or the keyboard from the user, and
 Pressing the left mouse button on a cell of the grid selects the date of that cell. The control raises **BeforeUpdate**, which can cancel the selection, then moves the selection and redraws, and raises **AfterUpdate**. A day of the month before or the month after is selected in the same way, and the control then shows its month; no **NewMonth** or **NewYear** event is raised for that change of month. A click with the right button, and a click on the title area or the row of day names, select nothing: they raise **MouseUp** and **Click** only.
 <!-- /test -->
 
-A press near the right edge or the bottom edge of the grid can select a date that the grid does not show: see [Known problems](#known-problems-in-version-10170).
+A press near the right edge or the bottom edge of the grid can select a date that the grid does not show: see [Known problems](#known-problems-in-version-10017).
 
 ### With the keyboard
 
 <!-- test: KeyTests.Key_Left_SelectsTheDayBefore, KeyTests.Key_Right_SelectsTheDayAfter, KeyTests.Key_Up_SelectsTheDayOneWeekBefore, KeyTests.Key_Down_SelectsTheDayOneWeekAfter, KeyTests.Key_PageUp_SelectsTheSameDayOneMonthBefore, KeyTests.Key_PageDown_SelectsTheSameDayOneMonthAfter, KeyTests.Key_ShiftPageUp_SelectsTheSameDayOneYearBefore, KeyTests.Key_ShiftPageDown_SelectsTheSameDayOneYearAfter, KeyTests.Key_CtrlPageUp_SelectsTheSameDayOneYearBefore, KeyTests.Key_AltPageDown_SelectsTheSameDayOneYearAfter, KeyTests.Key_Home_SelectsToday, KeyTests.Key_End_ChangesNothing, KeyTests.Key_RaisesKeyDownOnceAfterTheSelectionMoved, KeyTests.Key_ThatIsNotHandledRaisesKeyDown, KeyTests.Key_ReportsTheShiftStateInKeyDown, KeyTests.Key_MovesTheSelectionWithoutOtherEvents, probe p9, probe p10, probe p12 -->
-The control handles these keys while the keyboard focus is in the control. A click on the control gives it the focus, and Tab does not: see [Known problems](#known-problems-in-version-10170).
+The control handles these keys while the keyboard focus is in the control. A click on the control gives it the focus, and Tab does not: see [Known problems](#known-problems-in-version-10017).
 
 | Key | Effect | Method it calls |
 |:----|:-------|:----------------|
@@ -177,10 +177,10 @@ Setting **Value**, **Day**, **Month** or **Year**, and calling the methods that 
 
 **MouseDown** is declared but never raised.
 
-## Known problems in version 1.0.17.0
+## Known problems in version 1.0.0.17
 
 <!-- test: GridTests.Value_InAnotherMonth_PlacesTheGrid, GridTests.Value_InAnotherMonth_SelectsACell, GridTests.Value_InAnotherMonth_RefreshPlacesTheGrid, GridTests.Value_InAnotherMonth_NextMovePlacesTheGrid, GridTests.FirstDay_PlacesTheDatesOfTheGrid, GridTests.FirstDay_RefreshPlacesTheDatesOfTheGrid, GridTests.FirstDay_NextMovePlacesTheDatesOfTheGrid, GridTests.Press_NearTheRightEdge_SelectsTheLastColumn, GridTests.Press_NearTheBottomEdge_SelectsTheLastRow, ColourTests.GridLinesColor_Flat_RGBValueIsDrawnAsGiven, ColourTests.GridLinesColor_Flat_DefaultIsDrawnAsTheSystemColour, probe 1, SelectorTests.Year_Before1900_IsShownInTheYearList, SelectorTests.Year_After2100_IsShownInTheYearList, SelectorTests.Year_Outside1900To2100_RaisesNoErrorAndValueFollows, SelectorTests.Value_Outside1900To2100_RaisesNoErrorAndYearFollows -->
-> [!WARNING] 1.0.17.0
+> [!WARNING] 1.0.0.17
 > The package gives a wrong result without an error in these cases.
 >
 > - **Setting Value to a date in another month, or setting FirstDay, does not place the dates of the grid again.** After **Value** is set, the title and the two lists show the new month, but the grid still shows the dates of the month before, with no cell selected. After **FirstDay** is set, the day names move to the new order and the dates do not, so the names and the dates disagree. **Refresh** does not correct either. The dates are placed again when the selection is next moved, by a click on a cell, by **Today** or by one of the **Next** and **Previous** methods.
@@ -190,7 +190,7 @@ Setting **Value**, **Day**, **Month** or **Year**, and calling the methods that 
 > - **A year outside 1900 to 2100 is not shown in the year list.** Setting **Year** or **Value** to 1899 or earlier leaves the year list blank, and to 2101 or later leaves it as it was. No error is raised, and **Value** and the title show the year.
 
 <!-- test: probe 12x, probe 12y, PartsTests.Day_SelectsThatDayOfTheShownMonth, PartsTests.Month_SelectsTheSameDayOfThatMonth, PartsTests.Year_SelectsTheSameDayAndMonthOfThatYear, PartsTests.Day_ZeroRaises13, PartsTests.Day_32Raises13, PartsTests.Day_31InAMonthOf30DaysRaises13, PartsTests.Day_FailedAssignmentChangesNothing, PartsTests.Month_13Raises13, PartsTests.Month_0Raises13, PartsTests.Month_FebruaryWithDay31Raises13, PartsTests.Month_FailedAssignmentChangesNothing, PartsTests.Year_LeapDayInAYearThatIsNotLeapRaises13, PartsTests.Year_FailedAssignmentChangesNothing, PartsTests.Refresh_AfterAMonthOf13RaisesNoError, PartsTests.FirstDay_OutOfRangeRaises5, PartsTests.FirstDay_FailedAssignmentChangesNothing, probe p10, MouseTests.MouseDown_IsRaisedByAPress, LayoutTests.Title_ThatIsWiderThanTheSpaceBesideTheLists_IsNotCutOff, LayoutTests.Title_WithoutTheLists_IsNotCutOff, probe 1, LayoutTests.ShowTitle_True_GivesTheTitleAreaItsHeightBack, LayoutTests.ShowDateSelectors_True_GivesTheTitleAreaItsHeightBack, LayoutTests.TitleMargin_Set_GivesTheTitleAreaItsHeightBack, LayoutTests.Resize_GivesTheTitleAreaItsHeightBack, LayoutTests.TitleFont_ChangeToTheObject_ChangesTheHeightOfTheTitleArea, LayoutTests.TitleFont_AssignedAgain_FitsTheTitleAreaToTheFont, LayoutTests.DayFont_Change_ChangesTheHeightOfTheRowOfDayNamesAtTheNextPaint, LayoutTests.GridFont_Change_ChangesTheDayNumbersAtTheNextPaint -->
-> [!NOTE] 1.0.17.0
+> [!NOTE] 1.0.0.17
 > The package has these other problems. Each raises an error, or concerns how the control looks or is reached.
 >
 > - **A month or a year chosen from a list can open the run-time error box.** Choosing a month in which the selected day does not exist, such as February when the selected day is the 31st, or the year 2025 when the selected date is February 29, 2024, raises run-time error 13, *Type mismatch*, in the control's own code, where the program cannot handle it: the program shows its error box, and goes on when the box is closed. The list then shows the new month or year, and **Month** or **Year** returns it, but **Value** and **Day** keep the old date, the grid is not drawn again, and **NewMonth** or **NewYear** is not raised. The same dates set from code raise run-time error 13 to the caller.
@@ -219,7 +219,7 @@ The background colour of the title area and of the cells of the grid, apart from
 The day of the month of the selected date, from 1 to 31. **Integer**. Default: the day of the month on which the control was placed on the form.
 
 <!-- test: PartsTests.Day_SelectsThatDayOfTheShownMonth, PartsTests.Day_ZeroRaises13, PartsTests.Day_32Raises13, PartsTests.Day_31InAMonthOf30DaysRaises13, PartsTests.Day_FailedAssignmentChangesNothing -->
-Setting **Day** selects that day of the shown month and year, and redraws the control. A day that the shown month does not have, such as 31 in June, or a value below 1 or above 31, raises run-time error 13, *Type mismatch*. **Day** then returns the value assigned, and **Value** is unchanged. See [Known problems](#known-problems-in-version-10170).
+Setting **Day** selects that day of the shown month and year, and redraws the control. A day that the shown month does not have, such as 31 in June, or a value below 1 or above 31, raises run-time error 13, *Type mismatch*. **Day** then returns the value assigned, and **Value** is unchanged. See [Known problems](#known-problems-in-version-10017).
 <!-- /test -->
 
 ### DayBackColor
@@ -268,7 +268,7 @@ Whether the control responds to the user. **Boolean**. Default: **True**. A disa
 The weekday of the first column of the grid. A [**WeekDaysEnum**](#weekdaysenum) member. Default: **Monday**.
 
 <!-- test: PartsTests.FirstDay_OutOfRangeRaises5, PartsTests.FirstDay_FailedAssignmentChangesNothing, GridTests.FirstDay_PlacesTheDatesOfTheGrid, GridTests.FirstDay_RefreshPlacesTheDatesOfTheGrid, GridTests.FirstDay_NextMovePlacesTheDatesOfTheGrid -->
-Changing **FirstDay** at run time moves the day names at once, but the dates of the grid are placed again only when the selection next moves, so the names and the dates disagree until then. **Refresh** does not correct it. See [Known problems](#known-problems-in-version-10170). A value outside 0 to 7 raises run-time error 5, *Invalid procedure call or argument*, and **FirstDay** returns the value assigned.
+Changing **FirstDay** at run time moves the day names at once, but the dates of the grid are placed again only when the selection next moves, so the names and the dates disagree until then. **Refresh** does not correct it. See [Known problems](#known-problems-in-version-10017). A value outside 0 to 7 raises run-time error 5, *Invalid procedure call or argument*, and **FirstDay** returns the value assigned.
 <!-- /test -->
 
 ### GridCellEffect
@@ -280,7 +280,7 @@ How the lines between the cells look. A [**GridCellEffectEnum**](#gridcelleffect
 With **Flat** the lines are drawn in **GridLinesColor**, one line between two cells. **Raised** and **Sunken** draw each line in black or white, and a second line of the other colour one pixel to the right of a vertical line and one pixel below a horizontal one: for **Raised** the line is black and the second white, for **Sunken** the reverse. **GridLinesColor** has no effect with **Raised** and **Sunken**.
 <!-- /test -->
 
-In the picture the flat calendar has **GridLinesColor** set to a grey, since the default is drawn near-black: see [Known problems](#known-problems-in-version-10170).
+In the picture the flat calendar has **GridLinesColor** set to a grey, since the default is drawn near-black: see [Known problems](#known-problems-in-version-10017).
 
 ![Three xCalendar controls side by side showing March 2026, labelled Raised (the default), Sunken, and Flat, GridLinesColor = RGB(160, 160, 160). The raised and sunken grids have dark lines with a white line beside each, the white one after the dark one for Raised and before it for Sunken; the flat grid has single grey lines.](Images/GridCellEffect.png){:width="961" height="301"}
 
@@ -297,7 +297,7 @@ The colour of the numbers of the days of the shown month. **OLE_COLOR**. Default
 ### GridLinesColor
 {: .no_toc }
 
-The colour of the lines of the grid when **GridCellEffect** is **Flat**. **OLE_COLOR**. Default: `&H80000010`, the system colour [**vbButtonShadow**](../../VBRUN/Constants/SystemColorConstants). The default is drawn as near-black, and not as the system colour: see [Known problems](#known-problems-in-version-10170).
+The colour of the lines of the grid when **GridCellEffect** is **Flat**. **OLE_COLOR**. Default: `&H80000010`, the system colour [**vbButtonShadow**](../../VBRUN/Constants/SystemColorConstants). The default is drawn as near-black, and not as the system colour: see [Known problems](#known-problems-in-version-10017).
 
 ### Month
 {: .no_toc }
@@ -305,7 +305,7 @@ The colour of the lines of the grid when **GridCellEffect** is **Flat**. **OLE_C
 The month of the selected date, from 1 to 12. **Integer**. Default: the month in which the control was placed on the form.
 
 <!-- test: PartsTests.Month_SelectsTheSameDayOfThatMonth, PartsTests.Month_13Raises13, PartsTests.Month_0Raises13, PartsTests.Month_FebruaryWithDay31Raises13, PartsTests.Month_FailedAssignmentChangesNothing -->
-Setting **Month** selects the same day of that month in the shown year, shows the month, and updates the month list. A month number outside 1 to 12, or a month that lacks the selected day (**Day** is 31 and the month has 30 days), raises run-time error 13, *Type mismatch*. **Month** then returns the value assigned, and **Value** and the month list are unchanged. See [Known problems](#known-problems-in-version-10170).
+Setting **Month** selects the same day of that month in the shown year, shows the month, and updates the month list. A month number outside 1 to 12, or a month that lacks the selected day (**Day** is 31 and the month has 30 days), raises run-time error 13, *Type mismatch*. **Month** then returns the value assigned, and **Value** and the month list are unchanged. See [Known problems](#known-problems-in-version-10017).
 <!-- /test -->
 
 ### MonthLength
@@ -321,7 +321,7 @@ A value other than **ShortLength** shows the whole name.
 Whether the month list and the year list are shown. **Boolean**. Default: **True**.
 
 <!-- test: SelectorTests.ShowDateSelectors_SwitchesTheTwoListsOnAndOff, LayoutTests.ShowTitleAndShowDateSelectors_BothFalse_RemoveTheTitleArea -->
-Setting the property moves the lists to their places and works out the height of the title area again. The title is centred in the space to the left of the lists, or in the whole width when they are not shown. With **ShowTitle** **False** as well, the title area has no height: see [Known problems](#known-problems-in-version-10170).
+Setting the property moves the lists to their places and works out the height of the title area again. The title is centred in the space to the left of the lists, or in the whole width when they are not shown. With **ShowTitle** **False** as well, the title area has no height: see [Known problems](#known-problems-in-version-10017).
 <!-- /test -->
 
 ### ShowDays
@@ -337,7 +337,7 @@ Whether the horizontal lines between the rows of the grid are drawn. **Boolean**
 ### ShowTitle
 {: .no_toc }
 
-Whether the title, the month and the year as text, is drawn. **Boolean**. Default: **True**. With **ShowTitle** **False** and **ShowDateSelectors** **True**, the title area keeps its height and shows only the two lists. With both **False** the title area has no height, and setting **ShowTitle** to **True** does not give it one: see [Known problems](#known-problems-in-version-10170).
+Whether the title, the month and the year as text, is drawn. **Boolean**. Default: **True**. With **ShowTitle** **False** and **ShowDateSelectors** **True**, the title area keeps its height and shows only the two lists. With both **False** the title area has no height, and setting **ShowTitle** to **True** does not give it one: see [Known problems](#known-problems-in-version-10017).
 
 ### ShowVerticalGrid
 {: .no_toc }
@@ -347,7 +347,7 @@ Whether the vertical lines between the columns of the grid are drawn. **Boolean*
 ### TitleFont
 {: .no_toc }
 
-The font of the title. A **Font** object. Default: Arial, 16 points. The remarks for [**DayFont**](#dayfont) apply, with one exception: the height of the title area, and the places of the two lists in it, follow the font only when it is assigned with **Set**, not when a property of the object changes. See [Known problems](#known-problems-in-version-10170).
+The font of the title. A **Font** object. Default: Arial, 16 points. The remarks for [**DayFont**](#dayfont) apply, with one exception: the height of the title area, and the places of the two lists in it, follow the font only when it is assigned with **Set**, not when a property of the object changes. See [Known problems](#known-problems-in-version-10017).
 
 ### TitleFontColor
 {: .no_toc }
@@ -370,7 +370,7 @@ The selected date. A **Date**. Default: the date on which the control was placed
 Setting **Value** changes **Year**, **Month** and **Day** to the parts of the date, updates the two lists, and redraws the control. The time of day of the date is kept, and a **Value** with a time of day selects no cell. Setting **Value** raises no event. A String that is a date is converted; a String that is not a date raises run-time error 13, *Type mismatch*, and **Null** raises error 94.
 <!-- /test -->
 
-When the new date is in a month other than the shown one, the title and the lists show the new month, and the grid keeps the dates of the month it showed before, with no cell selected, until the selection next moves. See [Known problems](#known-problems-in-version-10170).
+When the new date is in a month other than the shown one, the title and the lists show the new month, and the grid keeps the dates of the month it showed before, with no cell selected, until the selection next moves. See [Known problems](#known-problems-in-version-10017).
 
 ### ValueIsNull
 {: .no_toc }
@@ -394,7 +394,7 @@ The selected date as a **String**. Reading it returns **Value** as **CStr** conv
 The year of the selected date. **Integer**. Default: the year in which the control was placed on the form.
 
 <!-- test: PartsTests.Year_SelectsTheSameDayAndMonthOfThatYear, PartsTests.Year_LeapDayInAYearThatIsNotLeapRaises13, PartsTests.Year_FailedAssignmentChangesNothing, SelectorTests.Year_Before1900_IsShownInTheYearList, SelectorTests.Year_After2100_IsShownInTheYearList, SelectorTests.Year_Outside1900To2100_RaisesNoErrorAndValueFollows, SelectorTests.Value_Outside1900To2100_RaisesNoErrorAndYearFollows -->
-Setting **Year** selects the same day and month in that year, shows the year, and updates the year list, which holds 1900 to 2100. A year that lacks the selected day (**Day** is 29, **Month** is 2, and the year is not a leap year) raises run-time error 13, *Type mismatch*; **Year** then returns the value assigned, and **Value** is unchanged. A year outside 1900 to 2100 raises no error, but it is not in the year list. See [Known problems](#known-problems-in-version-10170).
+Setting **Year** selects the same day and month in that year, shows the year, and updates the year list, which holds 1900 to 2100. A year that lacks the selected day (**Day** is 29, **Month** is 2, and the year is not a leap year) raises run-time error 13, *Type mismatch*; **Year** then returns the value assigned, and **Value** is unchanged. A year outside 1900 to 2100 raises no error, but it is not in the year list. See [Known problems](#known-problems-in-version-10017).
 <!-- /test -->
 
 ## Methods
@@ -462,7 +462,7 @@ Selects the same day one year before the selected one. The remarks for [**NextYe
 ### Refresh
 {: .no_toc }
 
-Draws the control again. It does not place the dates of the grid again, and so does not correct a grid that disagrees with the day names or with **Value** (see [Known problems](#known-problems-in-version-10170)).
+Draws the control again. It does not place the dates of the grid again, and so does not correct a grid that disagrees with the day names or with **Value** (see [Known problems](#known-problems-in-version-10017)).
 
 ### Today
 {: .no_toc }
@@ -566,7 +566,7 @@ The parameters are those of [**KeyDown**](#keydown).
 ### MouseDown
 {: .no_toc }
 
-Declared, and never raised. A handler for it is never called. See [Known problems](#known-problems-in-version-10170).
+Declared, and never raised. A handler for it is never called. See [Known problems](#known-problems-in-version-10017).
 
 Syntax: *object*\_**MouseDown**( *Button* **As Integer**, *Shift* **As Integer**, *X* **As Single**, *Y* **As Single** )
 
@@ -608,7 +608,7 @@ Raised after the user chooses a month in the month list, once the selection has 
 
 Syntax: *object*\_**NewMonth**( )
 
-A change of month by any other means, such as a click on a day of another month, a key, a method or a property, does not raise it. Choosing a month in which the selected day does not exist raises run-time error 13 in the control and does not raise this event: see [Known problems](#known-problems-in-version-10170).
+A change of month by any other means, such as a click on a day of another month, a key, a method or a property, does not raise it. Choosing a month in which the selected day does not exist raises run-time error 13 in the control and does not raise this event: see [Known problems](#known-problems-in-version-10017).
 
 ### NewYear
 {: .no_toc }
@@ -619,7 +619,7 @@ Raised after the user chooses a year in the year list.
 
 Syntax: *object*\_**NewYear**( )
 
-A change of year by any other means does not raise it. Choosing a year in which the selected day does not exist, February 29 in a year that is not a leap year, raises run-time error 13 in the control and does not raise this event: see [Known problems](#known-problems-in-version-10170).
+A change of year by any other means does not raise it. Choosing a year in which the selected day does not exist, February 29 in a year that is not a leap year, raises run-time error 13 in the control and does not raise this event: see [Known problems](#known-problems-in-version-10017).
 
 ## Enumerations
 

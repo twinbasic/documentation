@@ -2,7 +2,7 @@
   "format": 4,
   "package": "NewTabCtl",
   "project": "NewTabCtl",
-  "version": "10.0.289.0",
+  "version": "10.0.0.289",
   "types": [
     {
       "name": "IBSSubclass",

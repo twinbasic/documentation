@@ -60,7 +60,7 @@ Module Fx_EffectTests
         Dim fx As Levels = Levels(80, 50, 20)
         Dim p As LevelsParams = fx.Parameters
         Expect.AreEqual 0, fx.LastResult, "Levels.LastResult after reading Parameters without a size"
-        Expect.AreEqual 80, p.highight, "Levels.Parameters.highight read without a size"
+        Expect.AreEqual 80, p.highlight, "Levels.Parameters.highlight read without a size"
         Expect.AreEqual 50, p.midtone, "Levels.Parameters.midtone read without a size"
         Expect.AreEqual 20, p.shadow, "Levels.Parameters.shadow read without a size"
         Expect.Done
@@ -178,7 +178,7 @@ Module Fx_EffectTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As ColorBalance = ColorBalance(ColorBalanceParams(10, -20, 30))
         Expect.AreEqual 0, fx.LastResult, "ColorBalance.LastResult after ColorBalance(params)"
-        Dim p As ColorBalanceParams = fx.Parameters(LenB(Of ColorBalanceParams))
+        Dim p As ColorBalanceParams = fx.Parameters
         Expect.AreEqual 10, p.cyanRed, "cyanRed after ColorBalance(params)"
         Expect.AreEqual -20, p.magentaGreen, "magentaGreen after ColorBalance(params)"
         Expect.AreEqual 30, p.yellowBlue, "yellowBlue after ColorBalance(params)"
@@ -191,7 +191,7 @@ Module Fx_EffectTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As ColorCurve = ColorCurve(ColorCurveParams(AdjustContrast, CurveChannelRed, 20))
         Expect.AreEqual 0, fx.LastResult, "ColorCurve.LastResult after ColorCurve(params)"
-        Dim p As ColorCurveParams = fx.Parameters(LenB(Of ColorCurveParams))
+        Dim p As ColorCurveParams = fx.Parameters
         Expect.AreEqual 2, p.adjustment, "adjustment after ColorCurve(params)"
         Expect.AreEqual 1, p.channel, "channel after ColorCurve(params)"
         Expect.AreEqual 20, p.value, "value after ColorCurve(params)"
@@ -212,7 +212,7 @@ Module Fx_EffectTests
         Next
         Dim fx As ColorLUT = ColorLUT(tables)
         Expect.AreEqual 0, fx.LastResult, "ColorLUT.LastResult after ColorLUT(params)"
-        Dim p As ColorLUTParams = fx.Parameters(LenB(Of ColorLUTParams))
+        Dim p As ColorLUTParams = fx.Parameters
         Expect.AreEqual 245, p.lutB.b(10), "lutB.b(10) after ColorLUT(params)"
         Expect.AreEqual 10, p.lutA.b(10), "lutA.b(10) after ColorLUT(params)"
         Expect.Done
@@ -226,7 +226,7 @@ Module Fx_EffectTests
         cm.m(2, 0) = 1
         Dim fx As ColorMatrixEffect = ColorMatrixEffect(cm)
         Expect.AreEqual 0, fx.LastResult, "ColorMatrixEffect.LastResult after ColorMatrixEffect(params)"
-        Dim back As ColorMatrix = fx.Parameters(LenB(Of ColorMatrix))
+        Dim back As ColorMatrix = fx.Parameters
         Expect.AreEqual 1, back.m(2, 0), "m(2, 0) after ColorMatrixEffect(params)"
         Expect.AreEqual 1, back.m(1, 1), "m(1, 1) after ColorMatrixEffect(params)"
         Expect.Done
@@ -238,7 +238,7 @@ Module Fx_EffectTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As HueSaturationLightness = HueSaturationLightness(HueSaturationLightnessParams(120, -20, 10))
         Expect.AreEqual 0, fx.LastResult, "HueSaturationLightness.LastResult after HueSaturationLightness(params)"
-        Dim p As HueSaturationLightnessParams = fx.Parameters(LenB(Of HueSaturationLightnessParams))
+        Dim p As HueSaturationLightnessParams = fx.Parameters
         Expect.AreEqual 120, p.hue, "hue after HueSaturationLightness(params)"
         Expect.AreEqual -20, p.saturation, "saturation after HueSaturationLightness(params)"
         Expect.AreEqual 10, p.lightness, "lightness after HueSaturationLightness(params)"
@@ -251,8 +251,8 @@ Module Fx_EffectTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As Levels = Levels(LevelsParams(80, 50, 20))
         Expect.AreEqual 0, fx.LastResult, "Levels.LastResult after Levels(params)"
-        Dim p As LevelsParams = fx.Parameters(LenB(Of LevelsParams))
-        Expect.AreEqual 80, p.highight, "highlight level after Levels(params)"
+        Dim p As LevelsParams = fx.Parameters
+        Expect.AreEqual 80, p.highlight, "highlight level after Levels(params)"
         Expect.AreEqual 50, p.midtone, "midtone after Levels(params)"
         Expect.AreEqual 20, p.shadow, "shadow after Levels(params)"
         Expect.Done
@@ -266,7 +266,7 @@ Module Fx_EffectTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As ColorBalance = ColorBalance(10, -20, 30)
         Expect.AreEqual 0, fx.LastResult, "ColorBalance.LastResult after ColorBalance(10, -20, 30)"
-        Dim p As ColorBalanceParams = fx.Parameters(LenB(Of ColorBalanceParams))
+        Dim p As ColorBalanceParams = fx.Parameters
         Expect.AreEqual 10, p.cyanRed, "cyanRed after ColorBalance(10, -20, 30)"
         Expect.AreEqual -20, p.magentaGreen, "magentaGreen after ColorBalance(10, -20, 30)"
         Expect.AreEqual 30, p.yellowBlue, "yellowBlue after ColorBalance(10, -20, 30)"
@@ -279,7 +279,7 @@ Module Fx_EffectTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As ColorCurve = ColorCurve(AdjustContrast, CurveChannelRed, 20)
         Expect.AreEqual 0, fx.LastResult, "ColorCurve.LastResult after ColorCurve(AdjustContrast, CurveChannelRed, 20)"
-        Dim p As ColorCurveParams = fx.Parameters(LenB(Of ColorCurveParams))
+        Dim p As ColorCurveParams = fx.Parameters
         Expect.AreEqual 2, p.adjustment, "adjustment after the three-value form"
         Expect.AreEqual 1, p.channel, "channel after the three-value form"
         Expect.AreEqual 20, p.value, "value after the three-value form"
@@ -292,7 +292,7 @@ Module Fx_EffectTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As HueSaturationLightness = HueSaturationLightness(120, -20, 10)
         Expect.AreEqual 0, fx.LastResult, "HueSaturationLightness.LastResult after HueSaturationLightness(120, -20, 10)"
-        Dim p As HueSaturationLightnessParams = fx.Parameters(LenB(Of HueSaturationLightnessParams))
+        Dim p As HueSaturationLightnessParams = fx.Parameters
         Expect.AreEqual 120, p.hue, "hue after the three-value form"
         Expect.AreEqual -20, p.saturation, "saturation after the three-value form"
         Expect.AreEqual 10, p.lightness, "lightness after the three-value form"
@@ -305,8 +305,8 @@ Module Fx_EffectTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As Levels = Levels(80, 50, 20)
         Expect.AreEqual 0, fx.LastResult, "Levels.LastResult after Levels(80, 50, 20)"
-        Dim p As LevelsParams = fx.Parameters(LenB(Of LevelsParams))
-        Expect.AreEqual 80, p.highight, "highlight level after the three-value form"
+        Dim p As LevelsParams = fx.Parameters
+        Expect.AreEqual 80, p.highlight, "highlight level after the three-value form"
         Expect.AreEqual 50, p.midtone, "midtone after the three-value form"
         Expect.AreEqual 20, p.shadow, "shadow after the three-value form"
         Expect.Done
@@ -328,7 +328,7 @@ Module Fx_EffectTests
         Next
         Dim fx As ColorLUT = ColorLUT(lutB, lutG, lutR, lutA)
         Expect.AreEqual 0, fx.LastResult, "ColorLUT.LastResult after the four-array form"
-        Dim p As ColorLUTParams = fx.Parameters(LenB(Of ColorLUTParams))
+        Dim p As ColorLUTParams = fx.Parameters
         Expect.AreEqual 245, p.lutB.b(10), "lutB.b(10) after the four-array form"
         Expect.AreEqual 10, p.lutG.b(10), "lutG.b(10) after the four-array form"
         Expect.AreEqual 10, p.lutR.b(10), "lutR.b(10) after the four-array form"
@@ -381,14 +381,13 @@ Module Fx_EffectTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim p As RedEyeCorrectionParams
-        Expect.AreEqual 0, p.Allocate(2), "Allocate(2)"
-        Set p.Area(1) = GpRect(0, 0, 5, 5)
-        Set p.Area(2) = GpRect(5, 5, 4, 4)
+        ReDim p.areas(0 To 1)
+        p.areas(0) = GpRect(0, 0, 5, 5)
+        p.areas(1) = GpRect(5, 5, 4, 4)
         Dim fx As RedEyeCorrection = RedEyeCorrection(p)
         Expect.AreEqual 0, fx.LastResult, "RedEyeCorrection.LastResult after RedEyeCorrection(params)"
         Dim bmp As Bitmap = Fx_FlatSized(10, 220, 20, 20)
         Expect.AreEqual 0, bmp.ApplyEffect(fx, GpRect(0, 0, 10, 10)), "ApplyEffect with a RedEyeCorrection made from parameters"
-        p.Free
         Expect.Done
     End Sub
 
@@ -397,13 +396,12 @@ Module Fx_EffectTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim p As RedEyeCorrectionParams
-        Expect.AreEqual 0, p.Allocate(1), "Allocate(1)"
-        Set p.Area(1) = GpRect(0, 0, 10, 10)
+        ReDim p.areas(0 To 0)
+        p.areas(0) = GpRect(0, 0, 10, 10)
         Dim fx As RedEyeCorrection = New RedEyeCorrection(p)
         Expect.AreEqual 0, fx.LastResult, "RedEyeCorrection.LastResult after New RedEyeCorrection(params)"
         Dim bmp As Bitmap = Fx_FlatSized(10, 220, 20, 20)
         Expect.AreEqual 0, bmp.ApplyEffect(fx, GpRect(0, 0, 10, 10)), "ApplyEffect with a RedEyeCorrection made from parameters"
-        p.Free
         Expect.Done
     End Sub
 
@@ -412,22 +410,27 @@ Module Fx_EffectTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim p As RedEyeCorrectionParams
-        Expect.AreEqual 0, p.Allocate(2), "Allocate(2)"
-        Set p.Area(1) = GpRect(0, 0, 5, 5)
-        Set p.Area(2) = GpRect(5, 5, 4, 4)
+        ReDim p.areas(0 To 1)
+        p.areas(0) = GpRect(0, 0, 5, 5)
+        p.areas(1) = GpRect(5, 5, 4, 4)
         Dim fx As RedEyeCorrection = RedEyeCorrection()
         fx.Parameters = p
         fx.ClearResult
-        Dim back As RedEyeCorrectionParams = fx.Parameters(LenB(Of RedEyeCorrectionParams))
+        Dim back As RedEyeCorrectionParams = fx.Parameters
         Expect.AreEqual 0, fx.LastResult, "RedEyeCorrection.LastResult after reading Parameters with a size"
         Expect.AreEqual 2, back.numberOfAreas, "numberOfAreas read back"
-        p.Free
+        If back.numberOfAreas = 2 Then
+            Expect.AreEqual "0 1", LBound(back.areas) & " " & UBound(back.areas), "bounds of the areas read back"
+            Dim second As GpRect = back.areas(1)
+            Expect.AreEqual "5 5 4 4", second.X & " " & second.Y & " " & second.Width & " " & second.Height, "the second area read back"
+        End If
         Expect.Done
     End Sub
 
     [TestCase]
     Public Sub RedEyeCorrection_ApplyEffectWithoutAreas_ReturnsInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fx As RedEyeCorrection = RedEyeCorrection()
         Expect.AreEqual Ok, fx.LastResult, "RedEyeCorrection.LastResult after RedEyeCorrection()"
@@ -441,15 +444,14 @@ Module Fx_EffectTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim p As RedEyeCorrectionParams
-        Expect.AreEqual 0, p.Allocate(2), "Allocate(2)"
-        Set p.Area(1) = GpRect(0, 0, 5, 5)
-        Set p.Area(2) = GpRect(5, 5, 4, 4)
+        ReDim p.areas(0 To 1)
+        p.areas(0) = GpRect(0, 0, 5, 5)
+        p.areas(1) = GpRect(5, 5, 4, 4)
         Dim fx As RedEyeCorrection = RedEyeCorrection()
         fx.Parameters = p
         Expect.AreEqual 0, fx.LastResult, "RedEyeCorrection.LastResult after setting Parameters"
         Dim bmp As Bitmap = Fx_FlatSized(10, 220, 20, 20)
         Expect.AreEqual 0, bmp.ApplyEffect(fx, GpRect(0, 0, 10, 10)), "ApplyEffect after setting the areas"
-        p.Free
         Expect.Done
     End Sub
 
@@ -462,9 +464,11 @@ Module Fx_EffectTests
         areas(2) = GpRect(5, 5, 4, 4)
         Dim p As RedEyeCorrectionParams = RedEyeCorrectionParams(areas)
         Expect.AreEqual 2, p.numberOfAreas, "numberOfAreas of RedEyeCorrectionParams(areas)"
-        Expect.AreEqual 5, p.Area(1).Width, "Area(1).Width of RedEyeCorrectionParams(areas)"
-        Expect.AreEqual 5, p.Area(2).X, "Area(2).X of RedEyeCorrectionParams(areas)"
-        p.Free
+        areas(2) = GpRect(0, 0, 0, 0)
+        Dim first As GpRect = p.areas(1)
+        Dim second As GpRect = p.areas(2)
+        Expect.AreEqual 5, first.Width, "the width of the first area of RedEyeCorrectionParams(areas)"
+        Expect.AreEqual 5, second.X, "X of the second area of RedEyeCorrectionParams(areas), after the source array was changed"
         Expect.Done
     End Sub
 
@@ -522,10 +526,10 @@ Module Fx_EffectTests
     ' ---- LevelsParams: the first field
 
     [TestCase]
-    Public Sub LevelsParams_HighightField_HoldsTheHighlightLevel()
+    Public Sub LevelsParams_HighlightField_HoldsTheHighlightLevel()
         Expect.Begin
         Dim p As LevelsParams = LevelsParams(90, 10, 5)
-        Expect.AreEqual 90, p.highight, "LevelsParams(90, 10, 5).highight"
+        Expect.AreEqual 90, p.highlight, "LevelsParams(90, 10, 5).highlight"
         Expect.AreEqual 10, p.midtone, "LevelsParams(90, 10, 5).midtone"
         Expect.AreEqual 5, p.shadow, "LevelsParams(90, 10, 5).shadow"
         Expect.Done

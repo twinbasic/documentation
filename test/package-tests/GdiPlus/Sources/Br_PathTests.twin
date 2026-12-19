@@ -12,6 +12,15 @@ Module Br_PathTests
         Err.Clear
     End Function
 
+    ' True for an array with no elements.
+    Private Function Br_IsUnallocated(pts() As GpPointF) As Boolean
+        Dim n As Long
+        On Error Resume Next
+        n = UBound(pts)
+        Br_IsUnallocated = Err.Number = 9
+        Err.Clear
+    End Function
+
     ' ---- creating a path from point data
 
     [TestCase]
@@ -19,17 +28,19 @@ Module Br_PathTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim d As PathData = PathData(3)
-        d.Point(1) = GpPointF(0, 0)
-        d.Point(2) = GpPointF(10, 0)
-        d.Point(3) = GpPointF(10, 10)
+        d.Point(0) = GpPointF(0, 0)
+        d.Point(1) = GpPointF(10, 0)
+        d.Point(2) = GpPointF(10, 10)
         Dim t As PathPointType
         t._value = PathPointTypeStart
-        d.Type(1) = t
+        d.Type(0) = t
         t._value = PathPointTypeLine
+        d.Type(1) = t
         d.Type(2) = t
-        d.Type(3) = t
         Dim p As GraphicsPath = GraphicsPath(d)
         Expect.AreEqual 3, p.PointCount, "PointCount of a path made from a PathData of three points"
+        Dim last As GpPointF = p.LastPoint
+        Expect.AreEqual "10 10", last.X & " " & last.Y, "LastPoint of a path made from a PathData of three points"
         Expect.Done
     End Sub
 
@@ -46,6 +57,8 @@ Module Br_PathTests
         tp(3).type._value = PathPointTypeLine
         Dim p As GraphicsPath = GraphicsPath(tp)
         Expect.AreEqual 3, p.PointCount, "PointCount of a path made from three typed points"
+        Dim last As GpPointF = p.LastPoint
+        Expect.AreEqual "10 10", last.X & " " & last.Y, "LastPoint of a path made from three typed points"
         Expect.Done
     End Sub
 
@@ -77,6 +90,20 @@ Module Br_PathTests
         Dim p As GraphicsPath = GraphicsPath(pts, ty)
         Expect.AreEqual CLng(Ok), CLng(p.LastResult), "LastResult of a path made from three GpPoint and their types"
         Expect.AreEqual 3, p.PointCount, "PointCount of a path made from three GpPoint and their types"
+        Dim last As GpPointF = p.LastPoint
+        Expect.AreEqual "10 10", last.X & " " & last.Y, "LastPoint of a path made from three GpPoint and their types"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub New_FewerTypesThanPoints_IsRefused()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim pts(0 To 2) As GpPointF
+        Dim ty(0 To 1) As PathPointType
+        Dim p As GraphicsPath = New GraphicsPath(pts, ty)
+        Expect.AreEqual CLng(InvalidParameter), CLng(p.LastResult), "LastResult of a path made from three points and two types"
         Expect.Done
     End Sub
 
@@ -87,26 +114,51 @@ Module Br_PathTests
         Dim p As GraphicsPath = Br_Square()
         Dim d As PathData = p.PathData
         Expect.IsFalse d Is Nothing, "PathData returns an object for a path of four points"
-        If Not d Is Nothing Then Expect.AreEqual 4, d.Count, "Count of the PathData of a rectangle"
+        If Not d Is Nothing Then
+            Expect.AreEqual 4, d.Count, "Count of the PathData of a rectangle"
+            Dim pts() As GpPointF = d.Points
+            Dim last As Long = UBound(pts)
+            Expect.AreEqual "10 10", pts(last - 1).X & " " & pts(last - 1).Y, "third point of the PathData of a 10 by 10 square"
+            Expect.AreEqual "0 10", pts(last).X & " " & pts(last).Y, "fourth point of the PathData of a 10 by 10 square"
+            Dim types() As PathPointType = d.Types
+            Expect.AreEqual CLng(PathPointTypeStart), CLng(types(LBound(types))._value), "type byte of the first point"
+            Expect.AreEqual CLng(PathPointTypeLine Or PathPointTypeCloseSubpath), CLng(types(UBound(types))._value), "type byte of the fourth point, which closes the figure"
+        End If
         Expect.AreEqual CLng(Ok), CLng(p.LastResult), "LastResult after reading PathData"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub GetPoints_EmptyPath_RaisesSubscriptOutOfRange()
+    Public Sub PathData_Get_EmptyPath_HasNoPoints()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim p As GraphicsPath = New GraphicsPath()
-        Expect.AreEqual 9, CaughtError(p, "points"), "error raised by GetPoints on an empty path"
+        Dim d As PathData = p.PathData
+        Expect.IsFalse d Is Nothing, "PathData returns an object for an empty path"
+        If Not d Is Nothing Then Expect.AreEqual 0, d.Count, "Count of the PathData of an empty path"
+        Expect.AreEqual CLng(Ok), CLng(p.LastResult), "LastResult after reading PathData of an empty path"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub GetTypes_EmptyPath_RaisesSubscriptOutOfRange()
+    Public Sub GetPoints_EmptyPath_ReturnsNoElements()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim p As GraphicsPath = New GraphicsPath()
-        Expect.AreEqual 9, CaughtError(p, "types"), "error raised by GetTypes on an empty path"
+        Expect.AreEqual 0, CaughtError(p, "points"), "error raised by GetPoints on an empty path"
+        Dim pts() As GpPointF
+        ReDim pts(0 To 5)
+        Expect.AreEqual CLng(Ok), CLng(p.GetPoints(pts)), "status of GetPoints on an empty path"
+        Expect.IsTrue Br_IsUnallocated(pts), "GetPoints on an empty path empties the array it is given"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetTypes_EmptyPath_ReturnsNoElements()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim p As GraphicsPath = New GraphicsPath()
+        Expect.AreEqual 0, CaughtError(p, "types"), "error raised by GetTypes on an empty path"
         Expect.Done
     End Sub
 
@@ -127,7 +179,7 @@ Module Br_PathTests
         p.GetTypes ty
         Dim t As PathPointType
         Dim i As Long, s As String
-        For i = 1 To UBound(ty)
+        For i = 0 To UBound(ty)
             t = ty(i)
             s = s & CLng(t.PointType) & IIf(t.CloseSubpath, "c", "") & IIf(t.PathMarker, "m", "") & " "
         Next
@@ -171,6 +223,7 @@ Module Br_PathTests
     [TestCase]
     Public Sub AddBeziers_NeedsThreeNPlusOnePoints()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim pts(1 To 7) As GpPointF
         pts(1) = GpPointF(0, 0): pts(2) = GpPointF(5, 10): pts(3) = GpPointF(15, 10): pts(4) = GpPointF(20, 0)
@@ -239,17 +292,17 @@ Module Br_PathTests
     End Sub
 
     [TestCase]
-    Public Sub GetPoints_ListsThePointsFromIndexOne()
+    Public Sub GetPoints_ListsThePointsFromIndexZero()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim p As GraphicsPath = New GraphicsPath()
         p.AddRectangle 1, 2, 10, 20
         Dim pts() As GpPointF
         p.GetPoints pts
-        Expect.AreEqual 1, LBound(pts), "lower bound of GetPoints"
-        Expect.AreEqual 4, UBound(pts), "upper bound of GetPoints"
-        Expect.AreEqual 11!, pts(2).X, "X of the second point"
-        Expect.AreEqual 22!, pts(3).Y, "Y of the third point"
+        Expect.AreEqual 0, LBound(pts), "lower bound of GetPoints"
+        Expect.AreEqual 3, UBound(pts), "upper bound of GetPoints"
+        Expect.AreEqual 11!, pts(1).X, "X of the second point"
+        Expect.AreEqual 22!, pts(2).Y, "Y of the third point"
         Expect.Done
     End Sub
 

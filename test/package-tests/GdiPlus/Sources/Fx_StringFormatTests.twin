@@ -117,7 +117,7 @@ Module Fx_StringFormatTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Bitmap(100!, 30!)
         Dim g As Graphics = Graphics(bmp)
-        Dim f As GdiPlus.Font = Font(GenericSansSerif(), 12!)
+        Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 12!)
         Dim black As SolidBrush = SolidBrush(Color(255, 0, 0, 0))
         Dim sf As StringFormat = StringFormat()
         sf.SetAlignmentFar
@@ -164,10 +164,10 @@ Module Fx_StringFormatTests
         Dim sf As StringFormat = Fx_FormatWithTabs()
         Dim first As Single
         Dim got() As Single = sf.GetTabStops(first)
-        Expect.AreEqual 1, LBound(got), "lower bound of the array of tab stops"
-        Expect.AreEqual 2, UBound(got), "upper bound of the array of tab stops"
-        Expect.AreEqual 4, got(1), "first tab stop"
-        Expect.AreEqual 8, got(2), "second tab stop"
+        Expect.AreEqual 0, LBound(got), "lower bound of the array of tab stops"
+        Expect.AreEqual 1, UBound(got), "upper bound of the array of tab stops"
+        Expect.AreEqual 4, got(0), "first tab stop"
+        Expect.AreEqual 8, got(1), "second tab stop"
         Expect.Done
     End Sub
 
@@ -276,6 +276,7 @@ Module Fx_StringFormatTests
     [TestCase]
     Public Sub MeasurableCharacterRanges_MoreThan32_ReturnsValueOverflow()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim sf As StringFormat = StringFormat()
         Dim many(0 To 32) As CharacterRange

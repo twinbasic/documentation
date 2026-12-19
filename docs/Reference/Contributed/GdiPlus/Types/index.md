@@ -11,7 +11,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/
 
 The structures of the package that a program works with: points, sizes and rectangles, colours, the descriptions of paths, bitmap data, metafile headers, the settings that start GDI+ and the parameters of the effects.
 
-A type is a user-defined type, a value with fields and sometimes methods. It is passed and assigned by value, and it needs no `New`. Most have a module function of the same name that returns a filled one, as in `GpRect(0, 0, 10, 10)`. The pages follow the structures of the GDI+ C++ wrapper that they mirror; the classes, which hold a GDI+ object, are on the pages of the section itself.
+A type is a user-defined type, a value with fields and sometimes methods. Assigning one copies it, and it needs no `New`. Most have a module function of the same name that returns a filled one, as in `GpRect(0, 0, 10, 10)`. The pages follow the structures of the GDI+ C++ wrapper that they mirror; the classes, which hold a GDI+ object, are on the pages of the section itself.
 
 ## Geometry
 {: .no_toc }
@@ -31,7 +31,7 @@ A type is a user-defined type, a value with fields and sometimes methods. It is 
 - [ColorMatrix](ColorMatrix) -- a 5 by 5 matrix that transforms colours
 - [ColorChannelLUT](ColorChannelLUT) -- a lookup table for one colour channel
 - [ColorMap](ColorMap) -- a pair of colours, for remapping
-- [ColorPalette](ColorPalette) -- the colour table of an indexed bitmap
+- [ColorPalette](ColorPalette) -- the colour table of a bitmap with an indexed format
 
 ## Starting GDI+
 {: .no_toc }
@@ -62,6 +62,8 @@ A type is a user-defined type, a value with fields and sometimes methods. It is 
 - [GpImageItemData](GpImageItemData) -- an item of extra data stored with an image
 - [GpImageCodecInfo](GpImageCodecInfo) -- the description of an image encoder or decoder
 - [GpEncoderParameter](GpEncoderParameter) -- one parameter of an image encoder
+
+**GpPropertyItem**, **GpImageItemData**, **GpImageCodecInfo** and **GpEncoderParameter** hold their own values when they come from the package, so they can be copied and used after the image is gone. The structures with the same names and the ending **Native** are the ones that GDI+ itself reads and fills. Each is on the page of the type it belongs to.
 
 ## Effect parameters
 {: .no_toc }

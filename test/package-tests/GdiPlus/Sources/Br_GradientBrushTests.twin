@@ -36,29 +36,19 @@ Module Br_GradientBrushTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = New LinearGradientBrush(GpPointF(0, 0), GpPointF(10, 0), Color(255, 255, 0, 0), Color(255, 0, 0, 255))
         Dim colors() As Color = brush.LinearColors
-        Expect.AreEqual "FFFF0000", Br_Hex(colors(1).argb), "colour at index 1 of LinearColors"
-        Expect.AreEqual "FF0000FF", Br_Hex(colors(2).argb), "colour at index 2 of LinearColors"
+        Expect.AreEqual "FFFF0000", Br_Hex(colors(0).argb), "colour at index 0 of LinearColors"
+        Expect.AreEqual "FF0000FF", Br_Hex(colors(1).argb), "colour at index 1 of LinearColors"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub Linear_LinearRGBs_HasTwoElements()
-        Expect.Begin
-        Dim user As GdiPlusUser = GdiPlusUser()
-        Dim brush As LinearGradientBrush = New LinearGradientBrush(GpPointF(0, 0), GpPointF(10, 0), Color(255, 255, 0, 0), Color(255, 0, 0, 255))
-        Dim values() As Long = brush.LinearRGBs
-        Expect.AreEqual 2, UBound(values) - LBound(values) + 1, "number of elements of the array LinearRGBs returns, for a start and an end colour"
-        Expect.Done
-    End Sub
-
-    [TestCase]
-    Public Sub Linear_LinearRGBs_AreCompleteARGBValues()
+    Public Sub Linear_LinearColors_KeepTheAlpha()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = New LinearGradientBrush(GpPointF(0, 0), GpPointF(10, 0), Color(128, 255, 0, 0), Color(64, 0, 0, 255))
-        Dim values() As Long = brush.LinearRGBs
-        Expect.AreEqual "80FF0000", Br_Hex(values(1)), "value at index 1 of LinearRGBs"
-        Expect.AreEqual "400000FF", Br_Hex(values(2)), "value at index 2 of LinearRGBs"
+        Dim colors() As Color = brush.LinearColors
+        Expect.AreEqual "80FF0000", Br_Hex(colors(LBound(colors)).argb), "start colour of LinearColors"
+        Expect.AreEqual "400000FF", Br_Hex(colors(LBound(colors) + 1).argb), "end colour of LinearColors"
         Expect.Done
     End Sub
 
@@ -72,6 +62,10 @@ Module Br_GradientBrushTests
         positions(1) = 0: positions(2) = 0.5: positions(3) = 1
         Expect.AreEqual CLng(Ok), CLng(brush.SetBlend(factors, positions)), "status of SetBlend with two arrays"
         Expect.AreEqual 3, brush.BlendCount, "BlendCount after SetBlend with three factors"
+        Dim f2() As Single, p2() As Single
+        brush.GetBlend f2, p2
+        Expect.AreEqual "0 1 0", Gr_Join(f2), "the factors GetBlend returns"
+        Expect.AreEqual "0 0.5 1", Gr_Join(p2), "the positions GetBlend returns"
         Expect.Done
     End Sub
 
@@ -92,8 +86,9 @@ Module Br_GradientBrushTests
         Expect.IsTrue Br_Near(255, Br_Red(bmp, 5, 0), 30), "red at x = 5 of a black-white-black blend: " & Br_Red(bmp, 5, 0)
         Dim f2() As Single, p2() As Single
         Expect.AreEqual CLng(Ok), CLng(brush.GetBlend(f2, p2)), "status of GetBlend"
-        Expect.AreEqual 3, UBound(f2), "upper bound of the factors GetBlend returns"
-        Expect.AreEqual 0.5!, p2(2), "second position GetBlend returns"
+        Expect.AreEqual "0 2", LBound(f2) & " " & UBound(f2), "bounds of the factors GetBlend returns"
+        Expect.AreEqual 1!, f2(1), "second factor GetBlend returns"
+        Expect.AreEqual 0.5!, p2(1), "second position GetBlend returns"
         Expect.Done
     End Sub
 
@@ -129,9 +124,10 @@ Module Br_GradientBrushTests
         Expect.AreEqual "FF00FF00", Br_Hex(Br_Px(bmp, 5, 0)), "pixel at x = 5 of a red-green-blue blend"
         Dim c2() As Color, p2() As Single
         Expect.AreEqual CLng(Ok), CLng(brush.GetInterpolationColors(c2, p2)), "status of GetInterpolationColors"
-        Expect.AreEqual "FF00FF00", Br_Hex(c2(2).argb), "second colour GetInterpolationColors returns"
+        Expect.AreEqual "FF00FF00", Br_Hex(c2(1).argb), "second colour GetInterpolationColors returns"
+        Expect.AreEqual "0 2", LBound(p2) & " " & UBound(p2), "bounds of the positions GetInterpolationColors returns"
         Dim lc() As Color = brush.LinearColors
-        Expect.AreEqual "FF000000", Br_Hex(lc(1).argb), "LinearColors start colour, which preset colours do not replace"
+        Expect.AreEqual "FF000000", Br_Hex(lc(0).argb), "LinearColors start colour, which preset colours do not replace"
         Expect.Done
     End Sub
 
@@ -152,6 +148,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Linear_WrapMode_Clamp_IsRefused()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = Linear()
         brush.WrapMode = WrapModeClamp
@@ -184,7 +181,7 @@ Module Br_GradientBrushTests
         brush.TranslateTransform 5, 0
         Dim m As Matrix = brush.Transform
         Expect.IsFalse m Is Nothing, "Transform returns a matrix"
-        If Not m Is Nothing Then Expect.AreEqual 5!, m.OffsetX, "OffsetX of Transform after TranslateTransform 5, 0"
+        If Not m Is Nothing Then Expect.IsTrue Br_Near(5000, CLng(m.OffsetX * 1000), 2), "OffsetX of Transform after TranslateTransform 5, 0: " & m.OffsetX
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult after reading Transform"
         Expect.Done
     End Sub
@@ -209,6 +206,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_New_SinglePoint_ReportsTheFailure()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim one(0 To 0) As GpPointF
         one(0) = GpPointF(1, 1)
@@ -220,6 +218,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_New_SinglePoint_LaterCallsFailWithInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim one(0 To 0) As GpPointF
         one(0) = GpPointF(1, 1)
@@ -235,7 +234,8 @@ Module Br_GradientBrushTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         Dim colors() As Color = brush.SurroundColors
-        Expect.AreEqual "FF000000", Br_Hex(colors(1).argb), "first colour of SurroundColors"
+        Expect.AreEqual "FF000000", Br_Hex(colors(0).argb), "first colour of SurroundColors"
+        Expect.AreEqual "0 3", LBound(colors) & " " & UBound(colors), "bounds of SurroundColors of a brush over four points"
         Expect.Done
     End Sub
 
@@ -256,6 +256,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_SurroundColors_TooManyColours_IsRefused()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         Dim colors(1 To 5) As Color
@@ -271,6 +272,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_GraphicsPath_Get_IsNotImplemented()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         Dim p As GraphicsPath = brush.GraphicsPath
@@ -282,6 +284,7 @@ Module Br_GradientBrushTests
     [TestCase]
     Public Sub Path_GraphicsPath_Let_IsNotImplemented()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         brush.GraphicsPath = Br_Square()
@@ -318,6 +321,11 @@ Module Br_GradientBrushTests
         positions(1) = 0: positions(2) = 0.5: positions(3) = 1
         Expect.AreEqual CLng(Ok), CLng(brush.SetBlend(factors, positions)), "status of SetBlend"
         Expect.AreEqual 3, brush.BlendCount, "BlendCount after SetBlend with three factors"
+        Dim f2() As Single, p2() As Single
+        brush.GetBlend f2, p2
+        Expect.AreEqual 0, LBound(f2), "lower bound of the factors GetBlend returns"
+        Expect.AreEqual "0 0.5 1", Gr_Join(f2), "the factors GetBlend returns"
+        Expect.AreEqual "0 0.5 1", Gr_Join(p2), "the positions GetBlend returns"
         Expect.Done
     End Sub
 
@@ -332,12 +340,17 @@ Module Br_GradientBrushTests
         positions(1) = 0: positions(2) = 0.5: positions(3) = 1
         Expect.AreEqual CLng(Ok), CLng(brush.SetInterpolationColors(colors, positions)), "status of SetInterpolationColors"
         Expect.AreEqual 3, brush.InterpolationColorCount, "InterpolationColorCount after setting three colours"
+        Dim c2() As Color, p2() As Single
+        brush.GetInterpolationColors c2, p2
+        Expect.AreEqual "0 2", LBound(c2) & " " & UBound(c2), "bounds of the colours GetInterpolationColors returns"
+        Expect.AreEqual "FF00FF00", Br_Hex(c2(1).argb), "second colour GetInterpolationColors returns"
         Expect.Done
     End Sub
 
     [TestCase]
     Public Sub Path_GetInterpolationColors_WithoutPresetColours_IsWrongState()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As PathGradientBrush = PathGradient()
         Dim c() As Color, p() As Single
@@ -387,6 +400,24 @@ Module Br_GradientBrushTests
             Expect.AreEqual 4!, m.OffsetY, "OffsetY of Transform after TranslateTransform 3, 4"
         End If
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult after reading Transform"
+        Expect.Done
+    End Sub
+
+    ' The sheared x is x plus half of y: the third element of the matrix.
+    [TestCase]
+    Public Sub ShearTransform_BothGradients_ChangesTheMatrix()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim lin As LinearGradientBrush = Linear()
+        Expect.AreEqual CLng(Ok), CLng(lin.ShearTransform(0.5, 0)), "status of LinearGradientBrush.ShearTransform(0.5, 0)"
+        Dim m As Matrix = lin.Transform
+        Dim e() As Single = m.Elements
+        Expect.IsTrue Br_Near(500, CLng(e(LBound(e) + 2) * 1000), 2), "third element of Transform of a LinearGradientBrush after ShearTransform 0.5, 0: " & e(LBound(e) + 2)
+        Dim radial As PathGradientBrush = PathGradient()
+        Expect.AreEqual CLng(Ok), CLng(radial.ShearTransform(0.5, 0)), "status of PathGradientBrush.ShearTransform(0.5, 0)"
+        Set m = radial.Transform
+        e = m.Elements
+        Expect.IsTrue Br_Near(500, CLng(e(LBound(e) + 2) * 1000), 2), "third element of Transform of a PathGradientBrush after ShearTransform 0.5, 0: " & e(LBound(e) + 2)
         Expect.Done
     End Sub
 

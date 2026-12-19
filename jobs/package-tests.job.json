@@ -1,0 +1,14 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "package-tests",
+  "version": "0.19",
+  "env": { "PACKAGE_TESTS_JOBDIR": "{jobdir}" },
+  "processes": [
+    {
+      "name": "package_tests",
+      "cwd": "..",
+      "run": ["node", "scripts/package_tests.mjs", "--drover"],
+      "leave": 30
+    }
+  ]
+}

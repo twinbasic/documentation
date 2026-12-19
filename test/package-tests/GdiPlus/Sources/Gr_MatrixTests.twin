@@ -36,6 +36,33 @@ Module Gr_MatrixTests
         Expect.Done
     End Sub
 
+    ' Whether the matrix takes a 10 by 10 rectangle at 0, 0 to the corners (5, 5), (25, 5) and (15, 35).
+    Private Function MapsToCorners(m As Matrix) As Boolean
+        Dim e() As Single = m.Elements
+        Return Gr_Near(2, e(0), 0.001) And Gr_Near(0, e(1), 0.001) And Gr_Near(1, e(2), 0.001) _
+            And Gr_Near(3, e(3), 0.001) And Gr_Near(5, e(4), 0.001) And Gr_Near(5, e(5), 0.001)
+    End Function
+
+    [TestCase]
+    Public Sub Matrix_RectAndThreePoints_MapsTheCorners()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim corners(1 To 3) As GpPointF
+        corners(1) = GpPointF(5, 5)
+        corners(2) = GpPointF(25, 5)
+        corners(3) = GpPointF(15, 35)
+        Expect.IsTrue MapsToCorners(Matrix(GpRectF(0, 0, 10, 10), corners)), "a 10 by 10 rectangle goes to three points given from index 1"
+        Dim whole(0 To 2) As GpPoint
+        whole(0) = GpPoint(5, 5)
+        whole(1) = GpPoint(25, 5)
+        whole(2) = GpPoint(15, 35)
+        Expect.IsTrue MapsToCorners(Matrix(GpRect(0, 0, 10, 10), whole)), "a GpRect goes to three GpPoint"
+        Dim two(0 To 1) As GpPointF
+        Expect.AreEqual CLng(InvalidParameter), CLng(Matrix(GpRectF(0, 0, 10, 10), two).LastResult), "status of a matrix from two points"
+        Expect.Done
+    End Sub
+
     ' ---- the offsets
 
     [TestCase]
@@ -71,6 +98,98 @@ Module Gr_MatrixTests
         Expect.Done
     End Sub
 
+    ' ---- the elements
+
+    [TestCase]
+    Public Sub Elements_Get_StartsAtZero()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim m As Matrix = Matrix(1, 2, 3, 4, 5, 6)
+        Dim e() As Single = m.Elements
+        Expect.AreEqual "0 5", LBound(e) & " " & UBound(e), "bounds of the array Elements returns"
+        Expect.AreEqual "1 2 3 4 5 6", Gr_Join(e), "the elements, in the order the constructor takes them"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Elements_Let_AnyLowerBound_SetsTheElements()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim m As Matrix = Matrix()
+        Dim fromZero(0 To 5) As Single
+        Dim fromThree(3 To 8) As Single
+        Dim i As Long
+        For i = 0 To 5
+            fromZero(i) = i + 1
+            fromThree(i + 3) = i + 11
+        Next
+        m.Elements = fromZero
+        Expect.AreEqual "1 2 3 4 5 6", Gr_Join(m.Elements), "the elements after assigning an array that starts at 0"
+        m.Elements = fromThree
+        Expect.AreEqual "11 12 13 14 15 16", Gr_Join(m.Elements), "the elements after assigning an array that starts at 3"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetElements_Array_FillsFromItsFirstElement()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim m As Matrix = Matrix(1, 2, 3, 4, 5, 6)
+        Dim e(2 To 7) As Single
+        Expect.AreEqual 0, CLng(m.GetElements(e)), "status of GetElements with an array that starts at 2"
+        Expect.AreEqual "1 2 3 4 5 6", Gr_Join(e), "the array that GetElements filled"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetElements_ArrayTooShort_IsRefused()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim m As Matrix = Matrix(1, 2, 3, 4, 5, 6)
+        Dim e(0 To 4) As Single
+        Expect.AreEqual CLng(InvalidParameter), CLng(m.GetElements(e)), "status of GetElements with an array of five elements"
+        Expect.AreEqual "0 0 0 0 0", Gr_Join(e), "the array of five elements after GetElements"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetElements_SixNumbers_ReturnsEach()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim m As Matrix = Matrix(1, 2, 3, 4, 5, 6)
+        Dim a!, b!, c!, d!, x!, y!
+        Expect.AreEqual 0, CLng(m.GetElements(a, b, c, d, x, y)), "status of GetElements with six variables"
+        Expect.AreEqual "1 2 3 4 5 6", a & " " & b & " " & c & " " & d & " " & x & " " & y, "the six variables that GetElements set"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TransformPoints_ArrayFromFive_TransformsEveryPoint()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim m As Matrix = Matrix(1, 0, 0, 1, 10, 20)
+        Dim pts(5 To 6) As GpPointF
+        pts(5) = GpPointF(1, 2)
+        pts(6) = GpPointF(3, 4)
+        Expect.AreEqual 0, CLng(m.TransformPoints(pts)), "status of TransformPoints with an array that starts at 5"
+        Dim a As GpPointF = pts(5)
+        Dim b As GpPointF = pts(6)
+        Expect.AreEqual "11 22 13 24", a.X & " " & a.Y & " " & b.X & " " & b.Y, "the two points moved by 10, 20"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SetFrom_NoMatrix_ReportsTheFailure()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim m As Matrix = Matrix(1, 2, 3, 4, 5, 6)
+        Expect.AreEqual CLng(InvalidParameter), CLng(m.SetFrom(Nothing)), "status of SetFrom Nothing"
+        Expect.AreEqual "1 2 3 4 5 6", Gr_Join(m.Elements), "the elements after SetFrom Nothing"
+        Expect.Done
+    End Sub
+
     ' ---- Scale
 
     [TestCase]
@@ -80,15 +199,15 @@ Module Gr_MatrixTests
         Dim a As Matrix = Matrix()
         a.Scale 2, 3
         Dim ea() As Single = a.Elements
-        Expect.IsTrue ea(1) = 2 And ea(4) = 3, "the statement m.Scale 2, 3 scales"
+        Expect.IsTrue ea(0) = 2 And ea(3) = 3, "the statement m.Scale 2, 3 scales"
         Dim b As Matrix = Matrix()
         Call b.Scale(2, 3)
         Dim eb() As Single = b.Elements
-        Expect.IsTrue eb(1) = 2 And eb(4) = 3, "the statement Call m.Scale(2, 3) scales"
+        Expect.IsTrue eb(0) = 2 And eb(3) = 3, "the statement Call m.Scale(2, 3) scales"
         Dim c As Matrix = Matrix()
         Dim st As Long = c.Scale(2, 3)
         Dim ec() As Single = c.Elements
-        Expect.IsTrue ec(1) = 2 And ec(4) = 3 And st = 0, "status = m.Scale(2, 3) scales and returns Ok"
+        Expect.IsTrue ec(0) = 2 And ec(3) = 3 And st = 0, "status = m.Scale(2, 3) scales and returns Ok"
         Expect.Done
     End Sub
 
@@ -105,7 +224,9 @@ Module Gr_MatrixTests
         Expect.IsTrue Not (copy Is Nothing), "Transform read through ITransformable on a Matrix returns a Matrix"
         If Not (copy Is Nothing) Then
             Dim e() As Single = copy.Elements
-            Expect.IsTrue e(1) = 2 And e(4) = 3 And e(5) = 10 And e(6) = 20, "the elements of the matrix that Transform returns"
+            Expect.IsTrue e(0) = 2 And e(3) = 3 And e(4) = 10 And e(5) = 20, "the elements of the matrix that Transform returns"
+            copy.Reset
+            Expect.AreEqual 10!, m.OffsetX, "OffsetX of the Matrix after the matrix that Transform returned was reset"
         End If
         Expect.AreEqual 0, CLng(m.LastResult), "LastResult of the Matrix after reading Transform"
         Expect.Done
@@ -121,6 +242,7 @@ Module Gr_MatrixTests
         g.ClearResult
         Dim copy As Matrix = t.Transform
         Expect.IsTrue Not (copy Is Nothing), "Transform read through ITransformable on a Graphics returns a Matrix"
+        If Not (copy Is Nothing) Then Expect.AreEqual "7 8", copy.OffsetX & " " & copy.OffsetY, "offsets of the matrix that Transform returns after TranslateTransform 7, 8"
         Expect.AreEqual 0, CLng(g.LastResult), "LastResult of the Graphics after reading Transform"
         Expect.Done
     End Sub
@@ -146,7 +268,7 @@ Module Gr_MatrixTests
         Dim t As ITransformable = m
         t.Transform = Matrix(3, 0, 0, 3, 0, 0)
         Dim e() As Single = m.Elements
-        Expect.IsTrue e(1) = 3 And e(4) = 3, "the elements of a matrix after assigning Transform"
+        Expect.IsTrue e(0) = 3 And e(3) = 3, "the elements of a matrix after assigning Transform"
         Expect.Done
     End Sub
 

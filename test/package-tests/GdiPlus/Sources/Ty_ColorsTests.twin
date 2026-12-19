@@ -1,0 +1,241 @@
+' Ty_ColorsTests: the named colours of the module Colors (page Colors). Their values are those of the
+' CSS named colours, with Transparent (&H00FFFFFF) added. Each is a Color, written Colors.<Name>.
+[TestFixture]
+Module Ty_ColorsTests
+
+    Private Sub Member(ByVal Name As String, ByVal Actual As Color, ByVal Expected As Long)
+        Expect.AreEqual Ty_Hex8(Expected), Ty_Hex8(Actual.Value), "Colors." & Name
+    End Sub
+
+    [TestCase]
+    Public Sub Members_HaveTheCssValues()
+        Expect.Begin
+        Member "AliceBlue", Colors.AliceBlue, &HFFF0F8FF
+        Member "AntiqueWhite", Colors.AntiqueWhite, &HFFFAEBD7
+        Member "Aqua", Colors.Aqua, &HFF00FFFF
+        Member "Aquamarine", Colors.Aquamarine, &HFF7FFFD4
+        Member "Azure", Colors.Azure, &HFFF0FFFF
+        Member "Beige", Colors.Beige, &HFFF5F5DC
+        Member "Bisque", Colors.Bisque, &HFFFFE4C4
+        Member "Black", Colors.Black, &HFF000000
+        Member "BlanchedAlmond", Colors.BlanchedAlmond, &HFFFFEBCD
+        Member "Blue", Colors.Blue, &HFF0000FF
+        Member "BlueViolet", Colors.BlueViolet, &HFF8A2BE2
+        Member "Brown", Colors.Brown, &HFFA52A2A
+        Member "BurlyWood", Colors.BurlyWood, &HFFDEB887
+        Member "CadetBlue", Colors.CadetBlue, &HFF5F9EA0
+        Member "Chartreuse", Colors.Chartreuse, &HFF7FFF00
+        Member "Chocolate", Colors.Chocolate, &HFFD2691E
+        Member "Coral", Colors.Coral, &HFFFF7F50
+        Member "CornflowerBlue", Colors.CornflowerBlue, &HFF6495ED
+        Member "Cornsilk", Colors.Cornsilk, &HFFFFF8DC
+        Member "Crimson", Colors.Crimson, &HFFDC143C
+        Member "Cyan", Colors.Cyan, &HFF00FFFF
+        Member "DarkBlue", Colors.DarkBlue, &HFF00008B
+        Member "DarkCyan", Colors.DarkCyan, &HFF008B8B
+        Member "DarkGoldenrod", Colors.DarkGoldenrod, &HFFB8860B
+        Member "DarkGray", Colors.DarkGray, &HFFA9A9A9
+        Member "DarkGreen", Colors.DarkGreen, &HFF006400
+        Member "DarkKhaki", Colors.DarkKhaki, &HFFBDB76B
+        Member "DarkMagenta", Colors.DarkMagenta, &HFF8B008B
+        Member "DarkOliveGreen", Colors.DarkOliveGreen, &HFF556B2F
+        Member "DarkOrange", Colors.DarkOrange, &HFFFF8C00
+        Member "DarkOrchid", Colors.DarkOrchid, &HFF9932CC
+        Member "DarkRed", Colors.DarkRed, &HFF8B0000
+        Member "DarkSalmon", Colors.DarkSalmon, &HFFE9967A
+        Member "DarkSlateBlue", Colors.DarkSlateBlue, &HFF483D8B
+        Member "DarkSlateGray", Colors.DarkSlateGray, &HFF2F4F4F
+        Member "DarkTurquoise", Colors.DarkTurquoise, &HFF00CED1
+        Member "DarkViolet", Colors.DarkViolet, &HFF9400D3
+        Member "DeepPink", Colors.DeepPink, &HFFFF1493
+        Member "DeepSkyBlue", Colors.DeepSkyBlue, &HFF00BFFF
+        Member "DimGray", Colors.DimGray, &HFF696969
+        Member "DodgerBlue", Colors.DodgerBlue, &HFF1E90FF
+        Member "Firebrick", Colors.Firebrick, &HFFB22222
+        Member "FloralWhite", Colors.FloralWhite, &HFFFFFAF0
+        Member "ForestGreen", Colors.ForestGreen, &HFF228B22
+        Member "Fuchsia", Colors.Fuchsia, &HFFFF00FF
+        Member "Gainsboro", Colors.Gainsboro, &HFFDCDCDC
+        Member "GhostWhite", Colors.GhostWhite, &HFFF8F8FF
+        Member "Gold", Colors.Gold, &HFFFFD700
+        Member "Goldenrod", Colors.Goldenrod, &HFFDAA520
+        Member "Gray", Colors.Gray, &HFF808080
+        Member "Green", Colors.Green, &HFF008000
+        Member "GreenYellow", Colors.GreenYellow, &HFFADFF2F
+        Member "Honeydew", Colors.Honeydew, &HFFF0FFF0
+        Member "HotPink", Colors.HotPink, &HFFFF69B4
+        Member "IndianRed", Colors.IndianRed, &HFFCD5C5C
+        Member "Indigo", Colors.Indigo, &HFF4B0082
+        Member "Ivory", Colors.Ivory, &HFFFFFFF0
+        Member "Khaki", Colors.Khaki, &HFFF0E68C
+        Member "Lavender", Colors.Lavender, &HFFE6E6FA
+        Member "LavenderBlush", Colors.LavenderBlush, &HFFFFF0F5
+        Member "LawnGreen", Colors.LawnGreen, &HFF7CFC00
+        Member "LemonChiffon", Colors.LemonChiffon, &HFFFFFACD
+        Member "LightBlue", Colors.LightBlue, &HFFADD8E6
+        Member "LightCoral", Colors.LightCoral, &HFFF08080
+        Member "LightCyan", Colors.LightCyan, &HFFE0FFFF
+        Member "LightGoldenrodYellow", Colors.LightGoldenrodYellow, &HFFFAFAD2
+        Member "LightGray", Colors.LightGray, &HFFD3D3D3
+        Member "LightGreen", Colors.LightGreen, &HFF90EE90
+        Member "LightPink", Colors.LightPink, &HFFFFB6C1
+        Member "LightSalmon", Colors.LightSalmon, &HFFFFA07A
+        Member "LightSeaGreen", Colors.LightSeaGreen, &HFF20B2AA
+        Member "LightSkyBlue", Colors.LightSkyBlue, &HFF87CEFA
+        Member "LightSlateGray", Colors.LightSlateGray, &HFF778899
+        Member "LightSteelBlue", Colors.LightSteelBlue, &HFFB0C4DE
+        Member "LightYellow", Colors.LightYellow, &HFFFFFFE0
+        Member "Lime", Colors.Lime, &HFF00FF00
+        Member "LimeGreen", Colors.LimeGreen, &HFF32CD32
+        Member "Linen", Colors.Linen, &HFFFAF0E6
+        Member "Magenta", Colors.Magenta, &HFFFF00FF
+        Member "Maroon", Colors.Maroon, &HFF800000
+        Member "MediumAquamarine", Colors.MediumAquamarine, &HFF66CDAA
+        Member "MediumBlue", Colors.MediumBlue, &HFF0000CD
+        Member "MediumOrchid", Colors.MediumOrchid, &HFFBA55D3
+        Member "MediumPurple", Colors.MediumPurple, &HFF9370DB
+        Member "MediumSeaGreen", Colors.MediumSeaGreen, &HFF3CB371
+        Member "MediumSlateBlue", Colors.MediumSlateBlue, &HFF7B68EE
+        Member "MediumSpringGreen", Colors.MediumSpringGreen, &HFF00FA9A
+        Member "MediumTurquoise", Colors.MediumTurquoise, &HFF48D1CC
+        Member "MediumVioletRed", Colors.MediumVioletRed, &HFFC71585
+        Member "MidnightBlue", Colors.MidnightBlue, &HFF191970
+        Member "MintCream", Colors.MintCream, &HFFF5FFFA
+        Member "MistyRose", Colors.MistyRose, &HFFFFE4E1
+        Member "Moccasin", Colors.Moccasin, &HFFFFE4B5
+        Member "NavajoWhite", Colors.NavajoWhite, &HFFFFDEAD
+        Member "Navy", Colors.Navy, &HFF000080
+        Member "OldLace", Colors.OldLace, &HFFFDF5E6
+        Member "Olive", Colors.Olive, &HFF808000
+        Member "OliveDrab", Colors.OliveDrab, &HFF6B8E23
+        Member "Orange", Colors.Orange, &HFFFFA500
+        Member "OrangeRed", Colors.OrangeRed, &HFFFF4500
+        Member "Orchid", Colors.Orchid, &HFFDA70D6
+        Member "PaleGoldenrod", Colors.PaleGoldenrod, &HFFEEE8AA
+        Member "PaleGreen", Colors.PaleGreen, &HFF98FB98
+        Member "PaleTurquoise", Colors.PaleTurquoise, &HFFAFEEEE
+        Member "PaleVioletRed", Colors.PaleVioletRed, &HFFDB7093
+        Member "PapayaWhip", Colors.PapayaWhip, &HFFFFEFD5
+        Member "PeachPuff", Colors.PeachPuff, &HFFFFDAB9
+        Member "Peru", Colors.Peru, &HFFCD853F
+        Member "Pink", Colors.Pink, &HFFFFC0CB
+        Member "Plum", Colors.Plum, &HFFDDA0DD
+        Member "PowderBlue", Colors.PowderBlue, &HFFB0E0E6
+        Member "Purple", Colors.Purple, &HFF800080
+        Member "Red", Colors.Red, &HFFFF0000
+        Member "RosyBrown", Colors.RosyBrown, &HFFBC8F8F
+        Member "RoyalBlue", Colors.RoyalBlue, &HFF4169E1
+        Member "SaddleBrown", Colors.SaddleBrown, &HFF8B4513
+        Member "Salmon", Colors.Salmon, &HFFFA8072
+        Member "SandyBrown", Colors.SandyBrown, &HFFF4A460
+        Member "SeaGreen", Colors.SeaGreen, &HFF2E8B57
+        Member "SeaShell", Colors.SeaShell, &HFFFFF5EE
+        Member "Sienna", Colors.Sienna, &HFFA0522D
+        Member "Silver", Colors.Silver, &HFFC0C0C0
+        Member "SkyBlue", Colors.SkyBlue, &HFF87CEEB
+        Member "SlateBlue", Colors.SlateBlue, &HFF6A5ACD
+        Member "SlateGray", Colors.SlateGray, &HFF708090
+        Member "Snow", Colors.Snow, &HFFFFFAFA
+        Member "SpringGreen", Colors.SpringGreen, &HFF00FF7F
+        Member "SteelBlue", Colors.SteelBlue, &HFF4682B4
+        Member "Tan", Colors.Tan, &HFFD2B48C
+        Member "Teal", Colors.Teal, &HFF008080
+        Member "Thistle", Colors.Thistle, &HFFD8BFD8
+        Member "Tomato", Colors.Tomato, &HFFFF6347
+        Member "Transparent", Colors.Transparent, &H00FFFFFF
+        Member "Turquoise", Colors.Turquoise, &HFF40E0D0
+        Member "Violet", Colors.Violet, &HFFEE82EE
+        Member "Wheat", Colors.Wheat, &HFFF5DEB3
+        Member "White", Colors.White, &HFFFFFFFF
+        Member "WhiteSmoke", Colors.WhiteSmoke, &HFFF5F5F5
+        Member "Yellow", Colors.Yellow, &HFFFFFF00
+        Member "YellowGreen", Colors.YellowGreen, &HFF9ACD32
+        Expect.Done
+    End Sub
+
+    ' CSS: darkseagreen is #8FBC8F.
+    [TestCase]
+    Public Sub DarkSeaGreen_HasTheCssValue()
+        Expect.Begin
+        Member "DarkSeaGreen", Colors.DarkSeaGreen, &HFF8FBC8F
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Member_KeepsAllFourBytes()
+        Expect.Begin
+        Dim orange As Color = Colors.Orange
+        Expect.AreEqual "FFFFA500", Ty_Hex8(orange.Value), "Value of Colors.Orange"
+        Expect.AreEqual "255 255 165 0", orange.Alpha & " " & orange.Red & " " & orange.Green & " " & orange.Blue, "Alpha Red Green Blue of Colors.Orange"
+        Dim transparent As Color = Colors.Transparent
+        Expect.AreEqual "00FFFFFF", Ty_Hex8(transparent.Value), "Value of Colors.Transparent"
+        Expect.Done
+    End Sub
+
+    ' ---- A member given to the brushes, Pen and Graphics.Clear
+
+    [TestCase]
+    Public Sub SolidBrush_TransparentMemberDrawsNothing()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim px As Color = Ty_FillOver(Color(0, 0, 0), SolidBrush(Colors.Transparent))
+        Expect.AreEqual "FF000000", Ty_Hex8(px.Value), "pixel of a black bitmap after FillRectangle with SolidBrush(Colors.Transparent)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SolidBrush_OpaqueMemberHasItsColour()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim red As Color = Ty_FillOver(Color(255, 255, 255), SolidBrush(Colors.Red))
+        Expect.AreEqual "FFFF0000", Ty_Hex8(red.Value), "pixel after SolidBrush(Colors.Red)"
+        Dim orange As Color = Ty_FillOver(Color(255, 255, 255), SolidBrush(Colors.Orange))
+        Expect.AreEqual "FFFFA500", Ty_Hex8(orange.Value), "pixel after SolidBrush(Colors.Orange)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Pen_TransparentMemberDrawsNothing()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim px As Color = Ty_LineOver(Color(0, 0, 0), Pen(Colors.Transparent))
+        Expect.AreEqual "FF000000", Ty_Hex8(px.Value), "pixel of a black bitmap on the line of Pen(Colors.Transparent)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Clear_TransparentMemberClearsToTransparent()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim px As Color = Ty_ClearedWith(Colors.Transparent)
+        Expect.AreEqual 0, px.Alpha, "alpha of the pixel after Graphics.Clear Colors.Transparent"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Clear_OpaqueMemberHasItsColour()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Expect.AreEqual "FFFF0000", Ty_Hex8(Ty_ClearedWith(Colors.Red).Value), "pixel after Graphics.Clear Colors.Red"
+        Expect.Done
+    End Sub
+
+    ' ---- A member and the VB colours
+
+    [TestCase]
+    Public Sub Members_ToVB_GiveTheVBColour()
+        Expect.Begin
+        Expect.AreEqual Ty_Hex8(vbRed), Ty_Hex8(Colors.Red.ToVB()), "Colors.Red.ToVB() against vbRed"
+        Expect.AreEqual Ty_Hex8(vbBlue), Ty_Hex8(Colors.Blue.ToVB()), "Colors.Blue.ToVB() against vbBlue"
+        Expect.AreEqual "0000A5FF", Ty_Hex8(Colors.Orange.ToVB()), "Colors.Orange.ToVB(), red in the lowest byte"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ColorFromVB_OfAMembersVBColour_GivesTheMember()
+        Expect.Begin
+        Expect.AreEqual Ty_Hex8(Colors.Orange.Value), Ty_Hex8(ColorFromVB(Colors.Orange.ToVB()).Value), "ColorFromVB(Colors.Orange.ToVB())"
+        Expect.Done
+    End Sub
+
+End Module

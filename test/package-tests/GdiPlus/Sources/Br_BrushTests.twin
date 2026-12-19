@@ -21,6 +21,7 @@ Module Br_BrushTests
     [TestCase]
     Public Sub LastResult_StaysUntilClearResult()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = FailedGradient()
         Expect.AreEqual CLng(InvalidParameter), CLng(brush.LastResult), "LastResult after WrapMode = WrapModeClamp"
@@ -34,6 +35,7 @@ Module Br_BrushTests
     [TestCase]
     Public Sub Clone_AfterEarlierFailure_ReturnsTheCopy()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = FailedGradient()
         Dim copy As LinearGradientBrush = brush.Clone()
@@ -42,8 +44,24 @@ Module Br_BrushTests
     End Sub
 
     [TestCase]
+    Public Sub Clone_AfterARaisedError_ReturnsTheCopy()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 4), Color(255, 0, 0, 0), Color(255, 255, 255, 255), LinearGradientModeHorizontal)
+        On Error Resume Next
+        brush.WrapMode = WrapModeClamp
+        Dim raised As Long = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 3302, raised, "the error number of WrapMode = WrapModeClamp under the default strategy"
+        Dim copy As LinearGradientBrush = brush.Clone()
+        Expect.IsFalse copy Is Nothing, "Clone of a brush whose earlier call raised an error returns a copy"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub Clone_AfterClearResult_ReturnsTheCopy()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim brush As LinearGradientBrush = FailedGradient()
         brush.ClearResult
@@ -55,12 +73,13 @@ Module Br_BrushTests
     [TestCase]
     Public Sub TextureBrush_Image_AfterEarlierFailure_ReturnsTheImage()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim tileImage As Bitmap = Tile()
         Dim brush As TextureBrush = New TextureBrush(tileImage)
-        Dim m As Matrix = brush.Transform
-        Expect.AreEqual CLng(InvalidParameter), CLng(brush.LastResult), "LastResult after reading Transform"
-        Dim whole As GdiPlus.Image = brush.Image
+        brush.Transform = Matrix(1, 1, 1, 1, 0, 0)
+        Expect.AreEqual CLng(InvalidParameter), CLng(brush.LastResult), "LastResult after Transform was set to a matrix that has no inverse"
+        Dim whole As GdiPlusImage = brush.Image
         Expect.IsFalse whole Is Nothing, "Image of a brush that recorded an earlier failure returns the image"
         Expect.Done
     End Sub
@@ -131,11 +150,11 @@ Module Br_BrushTests
     End Sub
 
     [TestCase]
-    Public Sub HatchBrush_Function_RGBForm_Returns()
+    Public Sub HatchBrush_Function_VBColours_Returns()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim brush As HatchBrush = HatchBrush(HatchStyleCross, &HFF0000, &HFF)
-        Expect.IsFalse brush Is Nothing, "HatchBrush(style, Long, Long) returns a brush"
+        Dim brush As HatchBrush = HatchBrush(HatchStyleCross, ColorFromVB(&HFF0000), ColorFromVB(&HFF))
+        Expect.IsFalse brush Is Nothing, "HatchBrush(style, ColorFromVB(&HFF0000), ColorFromVB(&HFF)) returns a brush"
         Expect.Done
     End Sub
 
@@ -164,7 +183,7 @@ Module Br_BrushTests
         Dim image As Bitmap = Bitmap(4!, 4!)
         Dim brush As TextureBrush = TextureBrushI(image, WrapModeTile, 0&, 0&, 2&, 2&)
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult of TextureBrushI"
-        Dim whole As GdiPlus.Image = brush.Image
+        Dim whole As GdiPlusImage = brush.Image
         Expect.AreEqual 2, CLng(whole.Width), "width of the tile of TextureBrushI(image, WrapModeTile, 0, 0, 2, 2)"
         Expect.AreEqual 2, CLng(whole.Height), "height of the tile"
         Expect.Done
@@ -177,7 +196,7 @@ Module Br_BrushTests
         Dim image As Bitmap = Bitmap(4!, 4!)
         Dim brush As TextureBrush = New TextureBrush(image, WrapModeTile, 0, 0, 3, 3)
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult of New TextureBrush with six numbers"
-        Dim whole As GdiPlus.Image = brush.Image
+        Dim whole As GdiPlusImage = brush.Image
         Expect.AreEqual 3, CLng(whole.Width), "width of the tile of New TextureBrush(image, WrapModeTile, 0, 0, 3, 3)"
         Expect.Done
     End Sub
@@ -237,7 +256,7 @@ Module Br_BrushTests
         Expect.AreEqual "FF787800", Br_Hex(Br_Px(bmp, 0, 0)), "pixel (0, 0) of a fill with the lower right 2 by 2 part of the image"
         Expect.AreEqual "FFB47800", Br_Hex(Br_Px(bmp, 1, 0)), "pixel (1, 0)"
         Expect.AreEqual "FF787800", Br_Hex(Br_Px(bmp, 2, 0)), "pixel (2, 0)"
-        Dim whole As GdiPlus.Image = brush.Image
+        Dim whole As GdiPlusImage = brush.Image
         Expect.AreEqual 2, CLng(whole.Width), "width of the tile Image returns"
         Expect.AreEqual 2, CLng(whole.Height), "height of the tile Image returns"
         Expect.Done
@@ -292,6 +311,20 @@ Module Br_BrushTests
             Expect.AreEqual 2!, m.OffsetY, "OffsetY of Transform after TranslateTransform 1, 2"
         End If
         Expect.AreEqual CLng(Ok), CLng(brush.LastResult), "LastResult after reading Transform"
+        Expect.Done
+    End Sub
+
+    ' The sheared x is x plus half of y: the third element of the matrix.
+    [TestCase]
+    Public Sub TextureBrush_ShearTransform_ChangesTheMatrix()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim tileImage As Bitmap = Tile()
+        Dim brush As TextureBrush = New TextureBrush(tileImage)
+        Expect.AreEqual CLng(Ok), CLng(brush.ShearTransform(0.5, 0)), "status of ShearTransform(0.5, 0)"
+        Dim m As Matrix = brush.Transform
+        Dim e() As Single = m.Elements
+        Expect.AreEqual 0.5!, e(LBound(e) + 2), "third element of Transform after ShearTransform 0.5, 0"
         Expect.Done
     End Sub
 

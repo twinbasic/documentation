@@ -18,9 +18,9 @@ The extent of one section of a path between markers.
 |:------|:-----|:--------|
 | **startIndex** | **Long** | The index of the first point of the section, counted from 0. |
 | **endIndex** | **Long** | The index of the last point of the section. |
-| **resultCount** | **Long** | The number of points in the section. It is 0 when the iterator has no more sections, and then the other fields are not changed. |
+| **resultCount** | **Long** | The number of points in the section. It is 0 when the iterator has no more sections, and then the other fields have no meaning. |
 
-```tb check_build
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 p.AddLine 0, 0, 10, 0

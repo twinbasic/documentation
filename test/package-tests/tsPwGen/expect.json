@@ -1,5 +1,5 @@
 {
-  "version": "1.0.8.0",
+  "version": "1.0.0.8",
   "cases": {
     "ConsecutiveRepeatTests.SmallPool_LengthThree_AlwaysGeneratesWhenAPasswordExists": {
       "fails": "1 of 1 checks failed: no call of 400 returns an empty string for the pool AB, Length 3 and HasNoConsecutiveRepeats, which has the valid passwords ABA and BAB: expected True, got False"

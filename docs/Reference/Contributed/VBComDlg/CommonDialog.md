@@ -612,7 +612,7 @@ The dialog with [**RootFolder**](#rootfolder) set to the path of a folder named 
 ![Two Browse For Folder dialogs, each showing the text Choose the folder for the reports. above a tree whose root is the folder Projects, holding the folders Invoices, Reports and Templates, with Reports selected. The left one is small and has only OK and Cancel. The right one, in the new style, is larger and has a Folder box showing Reports, a Make New Folder button, OK and Cancel.](Images/ShowFolderBrowser.png){:width="892" height="635"}
 
 <!-- test: FolderBrowserTests.BrowseForPrinter_SelectedPrinterIsReturned -->
-> [!WARNING] 1.0.15.0
+> [!WARNING] 1.0.0.15
 > With **CdlBIFBrowseForComputer** or **CdlBIFBrowseForPrinter**, the method returns **True** after the user selects a computer or a printer, but [**FileName**](#filename) and [**FileTitle**](#filetitle) are empty: the class reads the selection as a file system path, and a computer or a printer has none. The name of the selection is not available. To let the user choose a printer, use [**ShowPrinter**](#showprinter), which sets [**PrinterName**](#printername).
 
 ### ShowHelp

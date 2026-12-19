@@ -26,7 +26,7 @@ The type mirrors the GDI+ [BitmapData](https://learn.microsoft.com/en-us/windows
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 bmp.Pixel(2, 1) = Color(255, 1, 2, 3)
 
 Dim bd As BitmapData

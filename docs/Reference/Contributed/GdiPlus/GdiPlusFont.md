@@ -1,31 +1,35 @@
 ---
-title: Font
+title: GdiPlusFont
 parent: GdiPlus Package
-permalink: /tB/Packages/Contributed/GdiPlus/Font
+permalink: /tB/Packages/Contributed/GdiPlus/GdiPlusFont
+redirect_from:
+  - /tB/Packages/Contributed/GdiPlus/Font
 has_toc: false
 ---
 
-# Font class
+# GdiPlusFont class
 {: .no_toc }
 
 Describes a font by its family, size, style and unit, for drawing and measuring text.
 
-A **Font** object is what [**Graphics.DrawString**](Graphics) and [**Graphics.MeasureString**](Graphics) take to draw and measure text. It holds one [**FontFamily**](FontFamily), a size, a style such as bold or italic, and the unit of the size. A **Font** is read-only after it is created: to change the size or the style, create another one. The class mirrors the GDI+ [Font](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-font) class.
+A **GdiPlusFont** object is what [**Graphics.DrawString**](Graphics) and [**Graphics.MeasureString**](Graphics) take to draw and measure text. It holds one [**FontFamily**](FontFamily), a size, a style such as bold or italic, and the unit of the size. A **GdiPlusFont** is read-only after it is created: to change the size or the style, create another one. The class mirrors the GDI+ [Font](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-font) class.
 
-<!-- test: Fx_FontTests.Font_VariableDeclaredAsFont_HoldsAGdiPlusFont, compile NewFontWithoutPrefix -->
-> [!NOTE] 0.9.45.0
-> In a project that references OLE Automation, which is the default, **Font** is also the name of a type of that library. A variable declared **As Font** therefore holds the OLE type, and assigning a GDI+ font to it raises run-time error -2147467262, *No such interface supported*. Declare the variable **As GdiPlus.Font**. The function **Font**( ) in the examples below resolves to the package without a prefix. A **New Font**( ... ) expression does not compile without the prefix either (TB5074), so write **New GdiPlus.Font**( ... ).
+<!-- test: Fx_FontTests.Font_VariableDeclaredAsFont_HoldsAGdiPlusFont, Gr_GraphicsTests.Font_AssignedToAVariableOfTheStdoleType_Fails, compile NewFontWithoutPrefix, compile GrNewBareFontIsNotThePackagesClass -->
+> [!NOTE] 1.0.2.0
+> The class is not named **Font**, which is the OLE type of that name in every project that references OLE Automation, as a default project does. A **GdiPlusFont** cannot be assigned to a variable declared **As Font**, and `New Font(...)` does not create one.
 
 * TOC
 {:toc}
 
 ## Creating
 
-Every form of **Font** is available both as the constructor function **Font**( ... ) and as **New GdiPlus.Font**( ... ). The function is shorter, and the two are the same.
+The forms that take a family or its name are available both as the function **GdiPlusFont**( ... ) and as **New GdiPlusFont**( ... ). The two are the same. The forms that take a device context are functions with names of their own.
+
+A form that fails [raises an error](GdiPlusBase#error-handling).
 
 ### From a family name
 
-Syntax: *font* **= Font**( *familyName*, *emSize* [, *style* [, *unit* [, *fontCollection*]]] )
+Syntax: *font* **= GdiPlusFont**( *familyName*, *emSize* [, *style* [, *unit* [, *fontCollection*]]] )
 
 *familyName*
 : *required* A **String** naming the font family, such as `"Segoe UI"`.
@@ -43,19 +47,19 @@ Syntax: *font* **= Font**( *familyName*, *emSize* [, *style* [, *unit* [, *fontC
 : *optional* A [**FontCollection**](FontCollection) in which to look for the family. When it is omitted, the installed fonts are searched.
 
 <!-- test: Fx_FontTests.Font_FromAFamilyName_KeepsSizeStyleAndUnit, Fx_FontTests.Font_UnknownFamilyName_FallsBackToGenericSansSerif -->
-A *familyName* that is not found does not make the font unavailable. The font is created in the generic sans serif family instead, as the GDI+ C++ class does, and [**LastResult**](GdiPlusBase) stays **Ok**. To find out whether a name exists, create a [**FontFamily**](FontFamily) from it and read [**IsAvailable**](FontFamily#isavailable).
+A *familyName* that is not found is not a failure. The font is created in the generic sans serif family instead, as the GDI+ C++ class does, and no error is raised. To find out whether a name exists, create a [**FontFamily**](FontFamily#creating) from it, which fails when it does not.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim f As GdiPlus.Font = Font(GenericSansSerif(), 12!, FontStyleBold, UnitPixel)
+Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 12!, FontStyleBold, UnitPixel)
 Debug.Print f.IsAvailable    ' True
 Debug.Print f.Size           ' 12
 Debug.Print f.Style          ' 1
 Debug.Print f.Unit           ' 2
 
 ' A name that does not exist falls back to the generic sans serif family.
-Dim g As GdiPlus.Font = Font("No such family", 20, FontStyleItalic, UnitPixel)
+Dim g As GdiPlusFont = GdiPlusFont("No such family", 20, FontStyleItalic, UnitPixel)
 Debug.Print g.IsAvailable                                                  ' True
 Debug.Print g.Family.FamilyName = GenericSansSerif().FamilyName            ' True
 ```
@@ -63,64 +67,85 @@ Debug.Print g.Family.FamilyName = GenericSansSerif().FamilyName            ' Tru
 
 ### From a family
 
-Syntax: *font* **= Font**( *family*, *emSize* [, *style* [, *unit* [, *fontCollection*]]] )
+Syntax: *font* **= GdiPlusFont**( *family*, *emSize* [, *style* [, *unit*]] )
 
 *family*
 : *required* A [**FontFamily**](FontFamily).
 
 <!-- test: Fx_FontTests.Font_FromAnUnavailableFamily_IsNotAvailable -->
-The other parameters are as for a family name. A *family* that is not available gives a font that is not available: [**IsAvailable**](#isavailable) returns **False** and **LastResult** is **InvalidParameter**. So does an *emSize* of 0 or less.
+The other parameters are as for a family name. An *emSize* of 0 or less, and a *family* that is not available, make the call fail with the status **InvalidParameter**, which is error 3302. When the program ignores errors, the result is a font whose [**IsAvailable**](#isavailable) is **False**.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim fam As FontFamily = GenericSerif()
-Dim f As GdiPlus.Font = Font(fam, 9.5!, FontStyleBold Or FontStyleItalic)
+Dim f As GdiPlusFont = GdiPlusFont(fam, 9.5!, FontStyleBold Or FontStyleItalic)
 Debug.Print f.Size    ' 9.5
 Debug.Print f.Style   ' 3
 Debug.Print f.Unit    ' 3
 
-Dim bad As GdiPlus.Font = Font(FontFamily("No such family"), 12!)
+GdipErrorHandlingStrategy = IgnoreErrors
+Dim bad As GdiPlusFont = GdiPlusFont(fam, 0!)
 Debug.Print bad.IsAvailable    ' False
 Debug.Print bad.LastResult     ' 2
+GdipErrorHandlingStrategy = RaiseErrors
 ```
 <!-- /test -->
 
-### From a device context
+### From a device context or a GDI font
 
-Syntax: *font* **= Font**( *hdc* )
+Syntax: *font* **= FontFromHDC**( *hdc* )
 
-Syntax: *font* **= Font**( *hdc*, *hfont* )
+Syntax: *font* **= FontFromHFONT**( *hdc*, *hfont* )
 
-Syntax: *font* **= Font**( *hdc*, *logfont* )
+Syntax: *font* **= FontFromLOGFONTA**( *hdc*, *logfont* )
+
+Syntax: *font* **= FontFromLOGFONTW**( *hdc*, *logfont* )
 
 *hdc*
 : *required* A **LongPtr** handle of a device context.
 
 *hfont*
-: *required* A **LongPtr** handle of a GDI font. The package reads the description of that font and creates the GDI+ font from it, in the context of *hdc*. When *hfont* is 0, or its description cannot be read, the font currently selected into *hdc* is used instead.
+: *required* A **LongPtr** handle of a GDI font. When it is 0, or the description of the font cannot be read, the font selected into *hdc* is used instead. The handle stays with the caller.
 
 *logfont*
-: *required* A **LOGFONTA** or **LOGFONTW** structure (the package's `GDIP_LOGFONTA` and `GDIP_LOGFONTW` types) that describes the font.
+: *required* A **LOGFONTA** structure for **FontFromLOGFONTA**, or a **LOGFONTW** for **FontFromLOGFONTW** (the package's `GDIP_LOGFONTA` and `GDIP_LOGFONTW` types), that describes the font. [**GetLogFontA** and **GetLogFontW**](#getlogfonta-getlogfontw) return such structures.
 
-**Font**( *hdc* ) creates a font from the font currently selected into the device context. GDI+ draws only TrueType and OpenType fonts. For any other font, such as the raster font a new bitmap's device context starts with, the result is a font that is not available, and **LastResult** is **NotTrueTypeFont**.
+**FontFromHDC** creates a font from the font selected into the device context, **FontFromHFONT** from a GDI font, and the other two from the description of a GDI font.
 
-```tb check_build
+GDI+ draws only TrueType and OpenType fonts. For any other font, such as the raster font that a new device context starts with, the call fails with the status **NotTrueTypeFont**, which is error 3316.
+
+<!-- test: Fx_FontTests.FontFromHFONT_OfTheDefaultGuiFont_IsAvailable -->
+The function in the example makes a GDI+ font from the font that Windows keeps for dialogs:
+
+```tb check_build slot=file projname=gdiplus-font
+Module GdiFonts
+    Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
+    Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
+    Private Declare PtrSafe Function GetStockObject Lib "gdi32" (ByVal index As Long) As LongPtr
+
+    Public Function DialogFont() As GdiPlusFont
+        Dim dc As LongPtr = GetDC(0)
+        Set DialogFont = FontFromHFONT(dc, GetStockObject(17))    ' 17 is DEFAULT_GUI_FONT
+        ReleaseDC 0, dc
+    End Function
+End Module
+```
+
+```tb check_build check_run projname=gdiplus-font
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(40!, 40!)
-Dim g As Graphics = Graphics(bmp)
-Dim dc As LongPtr = g.GetHDC()
-Dim f As GdiPlus.Font = Font(dc)
-g.ReleaseHDC dc
-If Not f.IsAvailable Then Debug.Print "Not a TrueType font: status " & f.LastResult
+Dim f As GdiPlusFont = GdiFonts.DialogFont()
+Debug.Print f.IsAvailable    ' True
+Debug.Print f.Size > 0       ' True
 ```
+<!-- /test -->
 
 ### Clone
 
 Syntax: *copy* **=** *font*.**Clone**( )
 
-Returns a new **Font** with the same family, size, style and unit.
+Returns a new **GdiPlusFont** with the same family, size, style and unit.
 
 ## Size and style
 
@@ -136,7 +161,7 @@ Returns a [**FontFamily**](FontFamily) object for the font's family.
 
 Syntax: *font*.**IsAvailable**
 
-Returns **True** when the object holds a GDI+ font, and **False** when creating it failed. Read [**LastResult**](GdiPlusBase) for the reason.
+Returns **True** when the object holds a GDI+ font. It is **False** only when creating the font failed and the program [ignores errors](GdiPlusBase#error-handling); [**LastResult**](GdiPlusBase#lastresult) then has the reason.
 
 ### Size
 {: .no_toc }
@@ -162,7 +187,7 @@ Returns the [**GpUnit**](Enumerations/GpUnit) value of [**Size**](#size).
 ## Metrics
 
 <!-- test: Fx_FontTests.Font_AscentAndLineSpacing_AreScaledFromTheDesignMetrics -->
-The metrics of a font come from its family's design-unit values ([**EmHeight**](FontFamily#emheight), [**CellAscent**](FontFamily#cellascent), [**CellDescent**](FontFamily#celldescent) and [**LineSpacing**](FontFamily#linespacing) of the family, for the font's style), scaled by the font's size. [**Ascent**](#ascent), [**Descent**](#descent) and [**LineSpacing**](#linespacing) are in the font's [**Unit**](#unit); [**GetHeight**](#getheight) is in pixels or in the unit of a **Graphics** object. They return 0 when the family's metrics cannot be read.
+The metrics of a font come from its family's design-unit values ([**EmHeight**](FontFamily#emheight), [**CellAscent**](FontFamily#cellascent), [**CellDescent**](FontFamily#celldescent) and [**LineSpacing**](FontFamily#linespacing) of the family, for the font's style), scaled by the font's size. [**Ascent**](#ascent), [**Descent**](#descent) and [**LineSpacing**](#linespacing) are in the font's [**Unit**](#unit); [**GetHeight**](#getheight) is in pixels or in the unit of a **Graphics** object.
 <!-- /test -->
 
 ### Ascent
@@ -205,11 +230,11 @@ Returns a **Single** with the line spacing of the font. With *dpi*, the result i
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim px As GdiPlus.Font = Font(GenericSansSerif(), 20!, FontStyleRegular, UnitPixel)
+Dim px As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 20!, FontStyleRegular, UnitPixel)
 Debug.Print Abs(px.GetHeight(96!) - px.LineSpacing) < 0.01       ' True
 Debug.Print Abs(px.GetHeight(300!) - px.LineSpacing) < 0.01      ' True
 
-Dim pt As GdiPlus.Font = Font(GenericSansSerif(), 10!, FontStyleRegular, UnitPoint)
+Dim pt As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 10!, FontStyleRegular, UnitPoint)
 Debug.Print Abs(pt.GetHeight(72!) - pt.LineSpacing) < 0.01       ' True
 Debug.Print Abs(pt.GetHeight(144!) - 2 * pt.LineSpacing) < 0.01  ' True
 Debug.Print px.Ascent > 0 And px.Descent > 0                     ' True
@@ -241,12 +266,17 @@ Returns a **LOGFONTA** or **LOGFONTW** structure (the package's `GDIP_LOGFONTA` 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim f As GdiPlus.Font = Font(GenericSansSerif(), 20!, FontStyleBold, UnitPixel)
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 20!, FontStyleBold, UnitPixel)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
-Dim lf As Any = f.GetLogFontW(g)
+Dim lf As GDIP_LOGFONTW = f.GetLogFontW(g)
 Debug.Print lf.LFHeight   ' -20
 Debug.Print lf.LFWeight   ' 700
+
+Dim dc As LongPtr = g.GetHDC()
+Dim again As GdiPlusFont = FontFromLOGFONTW(dc, lf)
+g.ReleaseHDC dc
+Debug.Print again.Style   ' 1
 ```
 <!-- /test -->
 
@@ -254,7 +284,7 @@ Debug.Print lf.LFWeight   ' 700
 
 - [FontFamily](FontFamily) class -- a family of fonts, and its design metrics
 - [FontCollection](FontCollection) class -- a set of font families to take a font from
-- [StringFormat](StringFormat) class -- the layout of the text that a **Font** draws
+- [StringFormat](StringFormat) class -- the layout of the text that a font draws
 - [Graphics](Graphics) class -- **DrawString** and **MeasureString**
 - [Enumerations/GpFontStyle](Enumerations/GpFontStyle) -- the styles
 - [Font class](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-font) -- Microsoft's GDI+ reference

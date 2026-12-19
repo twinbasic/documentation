@@ -167,6 +167,7 @@ import {
   refuseTogether,
   withUsageError,
 } from "../lib/cli.mjs";
+import { droverOption } from "./lib/drover-one.mjs";
 import { HarnessError, optionSeconds, secondsText, timeoutMs } from "./lib/harness-settings.mjs";
 import { findIde, unsupportedIde } from "./lib/tb-install.mjs";
 import {
@@ -196,7 +197,7 @@ import { faultText, recordedFault } from "./lib/win-fault.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/tbrun.mjs <source-dir> [--ide <twinBASIC.exe>] [--port N] [--arch win32|win64] [--compile-timeout S] [--build-timeout S] [--compiler-run-timeout S] [--compiler-run-quiet S] [--exe-run-timeout S] [--timeout S] [--json] [--raw] [--keep] [--no-reap] [--reap-images a,b] [--show|--hide] [--llvm | --compiler-options S] [--exe | --tests [--only <names>]] [-h, --help]
+const USAGE = `usage: node scripts/tbrun.mjs <source-dir> [--ide <twinBASIC.exe>] [--port N] [--arch win32|win64] [--compile-timeout S] [--build-timeout S] [--compiler-run-timeout S] [--compiler-run-quiet S] [--exe-run-timeout S] [--timeout S] [--json] [--raw] [--keep] [--no-reap] [--reap-images a,b] [--show|--hide] [--llvm | --compiler-options S] [--exe | --tests [--only <names>]] [--drover] [-h, --help]
 
 Builds an exported twinBASIC source tree in the IDE, runs it, and prints what it
 writes to the DEBUG CONSOLE. With --tests it builds nothing, and runs the
@@ -256,6 +257,7 @@ project's own test cases instead.
                       [TestFixture] Module, run in the compiler's test mode
   --only <names>      with --tests, only these cases: a comma-separated list of
                       Fixture.Sub names and compile case names
+  --drover            run under Drover (WIP.md, Lanes), as jobs/one.job.json
   -h, --help          print this text and exit
 
 Exit codes:
@@ -308,6 +310,7 @@ const { values, positionals } = withUsageError(
         "no-reap": { type: "boolean", default: false },
         show: { type: "boolean", default: false },
         hide: { type: "boolean", default: false },
+        drover: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
       positionals: { min: 0, max: 1 },
@@ -316,6 +319,9 @@ const { values, positionals } = withUsageError(
   { format: (err) => `${err.message}\n${USAGE}` },
 );
 if (values.help) printHelpAndExit(USAGE);
+// --drover (WIP.md, Lanes): the same command line, but this option, run under Drover
+// (lib/drover-one.mjs); this process stands in for it and exits with its code.
+await droverOption(process.argv[1], process.argv.slice(2));
 
 // --beside's files, as absolute paths: none when it is not given.
 function besideFiles(list) {

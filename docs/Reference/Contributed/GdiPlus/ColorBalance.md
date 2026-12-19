@@ -36,29 +36,21 @@ Each form is also available as **New ColorBalance**( ... ) with the same argumen
 *yellowBlue*
 : *required* A **Long** from -100 to 100. A positive value adds blue, and a negative one adds yellow.
 
-A value of 0 changes nothing. A constructor that fails creates an unusable object whose **LastResult** tells why.
-
-<!-- test: Fx_EffectTests.ColorBalance_NewWithParams_StoresTheParameters, Fx_EffectTests.ColorBalance_NewWithValues_StoresTheParameters -->
-> [!WARNING] 0.9.45.0
-> The form with *params* stops the program with an access violation, in 32-bit and 64-bit programs. The forms without arguments and with the three values work. To use a structure, create the effect without arguments and set [**Parameters**](#parameters).
+A value of 0 changes nothing. A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
 ## Parameters
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-Syntax: *params* **=** *fx*.**Parameters**( *size* )
-
-Gets or sets the [**ColorBalanceParams**](Types/ColorBalanceParams).
-
-<!-- test: Fx_EffectTests.ColorBalance_ParametersGetWithoutSize_ReturnsTheParameters -->
-> [!WARNING] 0.9.45.0
-> The getter returns zeros and sets **LastResult** to 2 (**InvalidParameter**) unless it is given *size*, the size of the structure: `fx.Parameters(LenB(Of ColorBalanceParams))`. See [**Effect**](Effect#parameters).
+<!-- test: Fx_EffectTests.ColorBalance_ParametersGetWithoutSize_ReturnsTheParameters, Fx_EffectTests.ColorBalance_NewWithParams_StoresTheParameters, Fx_EffectTests.ColorBalance_NewWithValues_StoresTheParameters -->
+Gets or sets the [**ColorBalanceParams**](Types/ColorBalanceParams). An effect created with *params* or with the three values starts with them. The value read is a copy: see [**Effect**](Effect#parameters).
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim fx As ColorBalance = ColorBalance(10, -20, 30)
-Dim p As ColorBalanceParams = fx.Parameters(LenB(Of ColorBalanceParams))
+Dim p As ColorBalanceParams = fx.Parameters
 Debug.Print fx.LastResult & " " & p.cyanRed & " " & p.magentaGreen & " " & p.yellowBlue
 ' Output:
 ' 0 10 -20 30
@@ -71,9 +63,9 @@ The example pushes the colour 200, 100, 50 fully toward red, toward cyan, and to
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim red As Bitmap = Bitmap(4!, 4!)
-Dim cyan As Bitmap = Bitmap(4!, 4!)
-Dim blue As Bitmap = Bitmap(4!, 4!)
+Dim red As Bitmap = Bitmap(4, 4)
+Dim cyan As Bitmap = Bitmap(4, 4)
+Dim blue As Bitmap = Bitmap(4, 4)
 Graphics(red).Clear(Color(255, 200, 100, 50))
 Graphics(cyan).Clear(Color(255, 200, 100, 50))
 Graphics(blue).Clear(Color(255, 200, 100, 50))

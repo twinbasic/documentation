@@ -25,7 +25,7 @@ Debug.Print ToolsStr.UnicodeEncode("caf" & ChrW(233))
 ```
 
 <!-- test: StrTests.TrimEx_TextOver32767Characters_IsTrimmed, StrTests.InsertSpan_TextOver32767Characters_IsSplit, StrTests.PercentEncode_TextOver32767Characters_IsEncoded, StrTests.PercentDecode_TextOver32767Characters_IsDecoded, StrTests.UnicodeEncode_TextOver32767Characters_IsEncoded, StrTests.UnicodeDecode_TextOver32767Characters_IsDecoded -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > A few functions keep a position or a count in an **Integer** variable: **TrimEx** and the functions built on it, **InsertSpan**, **PercentEncode**, **PercentDecode**, **UnicodeEncode** and **UnicodeDecode**. They raise error 6, *Overflow*, for a string of more than 32,767 characters.
 
 Most **String** parameters are passed by reference, as the language does by default, and the functions do not change them. The two exceptions are [**IsEmptyEx**](#isemptyex), which trims the variable that is passed to it, and [**MidEx**](#midex), which sets its *starindex* argument.
@@ -50,7 +50,7 @@ Returns **True** when *Text* has no characters left after [**TrimEx**](#trimex) 
 <!-- /test -->
 
 <!-- test: StrTests.IsEmptyEx_DoesNotChangeTheVariableItIsGiven -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The parameter is passed by reference and the function assigns the trimmed text to it, so a variable that is passed is changed: after `IsEmptyEx(t)`, **t** holds the trimmed text. Pass an expression, such as `(t)`, to keep the variable as it is.
 
 ```tb check_build check_run
@@ -168,7 +168,7 @@ Syntax: **ToolsStr.GetLastChar** ( *Txt* [ **,** *Length* ] ) **As String**
 : *optional* A **Long**, 1 by default.
 
 <!-- test: StrTests.GetLastChar_ReturnsTheLastVisibleCharacter -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The code of this function is a copy of the code of [**GetFirstChar**](#getfirstchar): it searches from the start of the text, and returns the first visible character, not the last. `GetLastChar("abc")` returns `a`.
 
 ```tb check_build check_run
@@ -386,7 +386,7 @@ Syntax: **ToolsStr.PercentEncode** ( *inputStr* ) **As String**
 : *required* A **String**. It is passed by reference and is not changed.
 
 <!-- test: StrTests.PercentEncode_SpaceSlashAndPercent_AreEncoded -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The function does not follow the rules of percent-encoding for web addresses. A space, a slash, a percent sign or a non-ASCII letter is not encoded: the function replaces the digits `0` to `9` only.
 
 <!-- test: StrTests.PercentEncode_EncodesTheDigits -->
@@ -416,7 +416,7 @@ An empty string is returned as it is. A string that has only carriage returns, o
 <!-- /test -->
 
 <!-- test: StrTests.UniVbCrLf_LoneLineFeed_BecomesOneCrLf, StrTests.UniVbCrLf_ThreeAtSigns_AreKept -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > A line feed that is not part of a pair becomes a carriage return and **two** line feeds. The function turns each line feed into a pair, and then turns the carriage return of that pair into a pair again. `"a" & vbLf & "b"` comes out as `"a" & vbCr & vbLf & vbLf & "b"`, five characters.
 >
 > The function also uses the three characters `@@@` as a marker while it works, so a text that holds `@@@` has it replaced by a line break.
@@ -462,7 +462,7 @@ Debug.Print AscW(Right$(ToolsStr.UnicodeDecode("caf\u00E9"), 1))
 ```
 
 <!-- test: StrTests.UnicodeDecode_EscapedBackslashBeforeU_IsNotAnEscape -->
-> [!NOTE] 1.0.0.29
+> [!NOTE] 1.0.29.0
 > The function does not know about backslashes before the prefix, so a backslash that is escaped and followed by the letter `u` and four hexadecimal digits is read as an escape of the character, from the second backslash. This is the cause of the error that [**cJson.Encode**](cJson#encode) raises for a text such as `C:\users` when *FromUnicode* is **True**.
 
 ### UnicodeEncode
@@ -525,7 +525,7 @@ Returns a new **Collection** that holds one string for each line, numbered from 
 <!-- /test -->
 
 <!-- test: StrTests.SplitLinesToCollection_LastLineOfOneCharacter_IsKept -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > The loop stops when its position is equal to the length of the text, which is the position of the last character. When the last line has exactly one character, the loop stops before it and the line is lost: `"a" & vbCrLf & "b"` gives one item, `a`, and the text `"a"` gives none. A last line of two or more characters is kept.
 
 ```tb check_build check_run
@@ -586,7 +586,7 @@ Syntax: **ToolsStr.ToHex** ( *inputArray* ) **As String**
 Returns the **Hex** of each element, joined with nothing between them.
 
 <!-- test: StrTests.ToHex_WritesTwoDigitsForEachByte -->
-> [!WARNING] 1.0.0.29
+> [!WARNING] 1.0.29.0
 > A byte below 16 gives one digit, and not two: `ToHex` of the bytes 10 and 11 is `AB`, the same as the byte 171 gives. The result cannot always be split back into bytes.
 
 ```tb check_build check_run

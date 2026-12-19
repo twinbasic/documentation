@@ -1,5 +1,5 @@
 {
-  "version": "1.0.17.0",
+  "version": "1.0.0.17",
   "cases": {
     "ColourTests.GridLinesColor_Flat_DefaultIsDrawnAsTheSystemColour": {
       "fails": "1 of 2 checks failed: the colour of a vertical line with the default GridLinesColor and GridCellEffect Flat: expected 10526880, got 16"

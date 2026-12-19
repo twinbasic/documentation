@@ -4,7 +4,7 @@ The contributed VBCCR18 package, documented at `docs/Reference/Contributed/VBCCR
 holds what its section decided and what is known about the package beyond its pages; the rules
 for every contributed package are in [WIP.Contributed.md](WIP.Contributed.md).
 
-The section (twinbasic/documentation#27) has a page for every control, and documents 1.8.146.0.
+The section (twinbasic/documentation#27) has a page for every control, and documents 1.8.0.146.
 
 ## What the section decided (owner, 2026-11-18)
 
@@ -29,7 +29,7 @@ The section (twinbasic/documentation#27) has a page for every control, and docum
 
 ## The package
 
-- 1.8.146.0 compiles on BETA 1055 and 1060 for win32 and win64, embedded with its own copy of OLEGuids.
+- 1.8.0.146 compiles on BETA 1055 and 1060 for win32 and win64, embedded with its own copy of OLEGuids.
 - The controls are the classes marked `[COMControl]`. Each is a VB6 UserControl that makes a
   window of Windows' own control inside itself, so `hWnd` (that window) and `hWndUserControl`
   differ.
@@ -58,7 +58,7 @@ The section (twinbasic/documentation#27) has a page for every control, and docum
 
 - **TreeView's `Root` is the tree's first item on purpose**: the Microsoft TreeView also asks
   for `TVGN_ROOT`, which is the first top-level item, not the top of a node's branch. The page
-  says so in prose, and its case expects it (until 1.8.145.0 the page had a WARNING and the case
+  says so in prose, and its case expects it (until 1.8.0.145 the page had a WARNING and the case
   failed). That MSCOMCTL behaves so is his word, not checked here: `vb6run` cannot build a form
   with MSCOMCTL's TreeView on it. WinNativeCommonCtls' `Node.Root` also sends `TVGN_ROOT`
   (`SUPPORT/Node.twin`), and its page, which said "the root node of the subtree", now says
@@ -77,7 +77,7 @@ The section (twinbasic/documentation#27) has a page for every control, and docum
   the form is never shown, and the link window lays out its text only when it paints, so before
   that every link's rectangle is (0,0)-(0,0) (the package sends one `WM_PAINT` at start for the
   same reason).
-- 1.8.146.0 changed only IPAddress: its MouseDown, MouseMove and MouseUp over the border and the
+- 1.8.0.146 changed only IPAddress: its MouseDown, MouseMove and MouseUp over the border and the
   dots give twips, as over a field; the WARNING went.
 
 ## Pictures
@@ -159,7 +159,7 @@ The section (twinbasic/documentation#27) has a page for every control, and docum
 - **`HotKeyTests.SetRules_KeyWithAnInvalidCombination_GetsTheDefaultModifiers` can fail once
   on win64 with modifiers 4 (`vbAltMask`)**, a modifier the case never sends: the control
   reads the keyboard's state, which a key held elsewhere changes. Seen once in three runs of
-  1.8.142.0, whose HotKey is unchanged from 1.8.141.0; it passed on the run after. Before
+  1.8.0.142, whose HotKey is unchanged from 1.8.0.141; it passed on the run after. Before
   `--update` records it, run win64 again.
 - **A case does not read `Err.Number` after an assignment that succeeds**: twinBASIC leaves 438
   there (WIP.BugHunt.md, *UserControl*). It checks the value the property then has. A case

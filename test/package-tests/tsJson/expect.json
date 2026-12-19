@@ -1,5 +1,5 @@
 {
-  "version": "1.0.15.0",
+  "version": "1.0.0.15",
   "cases": {
     "DatesTests.FormatIso8601_MillisecondsAboveHalfASecond_KeepTheSecondAndTheFraction": {
       "fails": "3 of 4 checks failed: FormatIso8601 of 09:15:30.501: expected \"2026-08-19T09:15:30.501\", got \"2026-08-19T09:15:31\"; FormatIso8601 of 09:15:30.750: expected \"2026-08-19T09:15:30.750\", got \"2026-08-19T09:15:31\"; FormatIso8601 of 09:15:30.999: expected \"2026-08-19T09:15:30.999\", got \"2026-08-19T09:15:31\""

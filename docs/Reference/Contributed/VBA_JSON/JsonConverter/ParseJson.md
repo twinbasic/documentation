@@ -25,15 +25,15 @@ All carriage returns, line feeds, and tab characters are removed from *JsonStrin
 ### Remarks
 
 <!-- test: ParseJsonTests.Strings_NewlineEscape_IsALineFeed -->
-> [!WARNING] 2.3.2.1
+> [!WARNING] 2.3.1.2
 > The escape `\n` is read as a carriage return followed by a line feed, two characters, and not as the one line feed that JSON defines. The text `"a\nb"` gives `"a" & vbCr & vbLf & "b"`, and a text read and written again with **ConvertToJson** changes from `\n` to `\r\n`.
 
 <!-- test: ParseJsonTests.Error_ArrayThatIsNotClosed_Raises10001, ParseJsonTests.Error_StringInAnArrayThatIsNotClosed_Raises10001, ParseJsonTests.Error_ObjectThatIsNotClosed_Raises10001 -->
-> [!WARNING] 2.3.2.1
+> [!WARNING] 2.3.1.2
 > Text that ends before an array is closed, such as `[1,2` or `["abc`, does not return: the parser keeps adding empty items to the array. An object that is not closed raises error 10001, but an unclosed array inside an object hangs the same way.
 
 <!-- test: ParseJsonTests.Error_NumberBeyondTheRangeOfADouble_RaisesOverflow -->
-> [!NOTE] 2.3.2.1
+> [!NOTE] 2.3.1.2
 > A number outside the range of a **Double**, such as `1e999`, raises run-time error 6 (Overflow) and not error 10001.
 
 <!-- test: ParseJsonTests.Error_EmptyText_Raises10001, ParseJsonTests.Error_TopLevelValueThatIsNotAnObjectOrArray_Raises10001, ParseJsonTests.Error_UnquotedKey_Raises10001, ParseJsonTests.Error_MissingColon_Raises10001, ParseJsonTests.Error_UnrecognisedValue_Raises10001, ParseJsonTests.Error_Message_ShowsTheTextAndACaret, ParseJsonTests.Error_Message_ShowsTenCharactersEachSideOfTheError -->

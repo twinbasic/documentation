@@ -58,7 +58,7 @@ Module Fx_FontCollectionTests
     End Sub
 
     [TestCase]
-    Public Sub InstalledFontCollection_Families_IsOneBasedAndHoldsAnArialFamily()
+    Public Sub InstalledFontCollection_Families_IsZeroBasedAndHoldsAnArialFamily()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fonts As InstalledFontCollection
@@ -69,8 +69,8 @@ Module Fx_FontCollectionTests
             Expect.Fail "InstalledFontCollection() returned Nothing"
         Else
             Dim families() As FontFamily = fonts.Families
-            Expect.AreEqual 1, LBound(families), "lower bound of Families"
-            Expect.AreEqual fonts.FamilyCount, UBound(families), "upper bound of Families"
+            Expect.AreEqual 0, LBound(families), "lower bound of Families"
+            Expect.AreEqual fonts.FamilyCount - 1, UBound(families), "upper bound of Families"
             Dim i As Long, found As Boolean
             For i = LBound(families) To UBound(families)
                 If Replace(families(i).FamilyName, vbNullChar, "") = "Arial" Then found = True
@@ -95,6 +95,21 @@ Module Fx_FontCollectionTests
         Expect.AreEqual 0, n, "Err.Number after PrivateFontCollection() (" & d & ")"
         Expect.IsFalse fonts Is Nothing, "PrivateFontCollection() returns an object"
         If Not fonts Is Nothing Then Expect.AreEqual 0, fonts.FamilyCount, "FamilyCount of a new private collection"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PrivateFontCollection_Families_EmptyCollection_ReturnsNoElements()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim fonts As PrivateFontCollection = PrivateFontCollection()
+        Dim n As Long
+        Dim family As Variant
+        For Each family In fonts.Families
+            n = n + 1
+        Next
+        Expect.AreEqual 0, n, "the number of families of a new private collection"
+        Expect.AreEqual 0, CLng(fonts.LastResult), "LastResult after Families of a new private collection"
         Expect.Done
     End Sub
 
@@ -128,7 +143,7 @@ Module Fx_FontCollectionTests
             Expect.AreEqual 1, fonts.FamilyCount, "FamilyCount after adding arial.ttf"
             If fonts.FamilyCount = 1 Then
                 Dim families() As FontFamily = fonts.Families
-                Expect.AreEqual "Arial", Replace(families(1).FamilyName, vbNullChar, ""), "the family added from arial.ttf"
+                Expect.AreEqual "Arial", Replace(families(0).FamilyName, vbNullChar, ""), "the family added from arial.ttf"
             End If
         End If
         Expect.Done
@@ -137,6 +152,7 @@ Module Fx_FontCollectionTests
     [TestCase]
     Public Sub PrivateFontCollection_AddFontFile_MissingFile_ReturnsFileNotFound()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim fonts As PrivateFontCollection
         On Error Resume Next
@@ -164,8 +180,8 @@ Module Fx_FontCollectionTests
             fonts.AddFontFile Fx_ArialFile()
             Dim ff As FontFamily = FontFamily("Arial", fonts)
             Expect.IsTrue ff.IsAvailable, "FontFamily(""Arial"", collection).IsAvailable"
-            Dim f As GdiPlus.Font = Font("Arial", 14!, FontStyleRegular, UnitPoint, fonts)
-            Expect.IsTrue f.IsAvailable, "Font(""Arial"", 14, Regular, Point, collection).IsAvailable"
+            Dim f As GdiPlusFont = GdiPlusFont("Arial", 14!, FontStyleRegular, UnitPoint, fonts)
+            Expect.IsTrue f.IsAvailable, "GdiPlusFont(""Arial"", 14, Regular, Point, collection).IsAvailable"
         End If
         Expect.Done
     End Sub

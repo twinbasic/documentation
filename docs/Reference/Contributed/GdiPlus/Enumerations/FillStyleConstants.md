@@ -14,8 +14,8 @@ The enumeration is declared inside the **VBGraphics** class. Its members are use
 
 | Member | Value | Description |
 |:-------|:------|:------------|
-| **vbFSSolid**{: #vbFSSolid } | `0` | A box drawn by **Line** and a circle or an ellipse drawn by **Circle** are filled with the **FillColor** of the object. |
-| **vbFSTransparent**{: #vbFSTransparent } | `1` | Shapes are not filled. This is the default. |
+| **vbFSSolid**{: #vbFSSolid } | `0` | A box drawn by **Line** with **B**, and a circle, an ellipse or a pie drawn by **Circle**, are filled with the **FillColor** of the object. |
+| **vbFSTransparent**{: #vbFSTransparent } | `1` | These shapes are not filled. This is the default. |
 
 ## Used by
 

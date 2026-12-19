@@ -2,7 +2,7 @@
   "format": 4,
   "package": "TBMANLIB_RES",
   "project": "TBMANLIB_RES",
-  "version": "1.0.0.4",
+  "version": "1.0.4.0",
   "types": [
     {
       "name": "GLOBAL_RES",

@@ -566,6 +566,13 @@ parts:
         landing_is_target: true
         outline_closed: true
 
+      - title: GdiPlus Package
+        subtitle: Lines, shapes, text and images drawn with Windows GDI+
+        landing_page: /tB/Packages/Contributed/GdiPlus/
+        page: /tB/Packages/Contributed/GdiPlus/
+        landing_is_target: true
+        outline_closed: true
+
       - title: OLEGuids Package
         subtitle: OLE and COM interfaces and structures in twinBASIC source, in place of OLEGuids.tlb
         landing_page: /tB/Packages/Contributed/OLEGuids/
@@ -723,7 +730,6 @@ left_out:
   - reason: Experimental packages, which do not yet work well enough to use in a program; the book is for packages ready for use
     pages:
       - /tB/Packages/Contributed/ArrayListLib/
-      - /tB/Packages/Contributed/GdiPlus/
       - /tB/Packages/Contributed/Generics/
       - /tB/Packages/Contributed/NewTabCtl/
       - /tB/Packages/Contributed/TBMANLIB/

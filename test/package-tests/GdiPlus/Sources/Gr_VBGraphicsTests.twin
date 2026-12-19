@@ -12,19 +12,23 @@ Module Gr_VBGraphicsTests
         Return bmp
     End Function
 
-    ' ---- colours
+    ' A row of the bitmap from x = 0 to 25: r for red, b for blue, . for white, ? for another colour.
+    Private Function Row(ByVal bmp As Bitmap, ByVal y As Long) As String
+        Dim x As Long, s As String
+        For x = 0 To 25
+            Select Case Gr_Px(bmp, x, y)
+                Case Red: s = s & "r"
+                Case White: s = s & "."
+                Case &HFF0000FF: s = s & "b"
+                Case Else: s = s & "?"
+            End Select
+        Next
+        Return s
+    End Function
 
-    [TestCase]
-    Public Sub Line_ARGBColour_Draws()
-        Expect.Begin
-        Dim user As GdiPlusUser = GdiPlusUser()
-        Dim g As VBGraphics
-        Dim bmp As Bitmap = Canvas(g)
-        g.Line (2, 5)-(30, 5), &HFFFF0000
-        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 10, 5)), "pixel on a line drawn in &HFFFF0000"
-        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 10, 8)), "pixel away from the line"
-        Expect.Done
-    End Sub
+    ' The rows that the cases below expect are those of a PictureBox of VB6, read pixel by pixel.
+
+    ' ---- colours: a VB colour, as in VB
 
     [TestCase]
     Public Sub Line_VBColourRed_DrawsRed()
@@ -33,35 +37,60 @@ Module Gr_VBGraphicsTests
         Dim g As VBGraphics
         Dim bmp As Bitmap = Canvas(g)
         g.Line (2, 5)-(30, 5), vbRed
-        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 10, 5)), "pixel on a line drawn in vbRed with the default UseTransparentAlpha"
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 10, 5)), "pixel on a line drawn in vbRed"
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 10, 8)), "pixel away from the line"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub Line_VBColourWithoutTransparentAlpha_DrawsThatColour()
+    Public Sub Line_RGBFunction_DrawsThatColour()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As VBGraphics
         Dim bmp As Bitmap = Canvas(g)
-        g.UseTransparentAlpha = False
-        g.Line (2, 5)-(30, 5), vbRed
-        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 10, 5)), "pixel on a line drawn in vbRed with UseTransparentAlpha False"
         g.Line (2, 9)-(30, 9), RGB(10, 20, 30)
-        Expect.AreEqual "FF0A141E", Gr_Hex(Gr_Px(bmp, 10, 9)), "pixel on a line drawn in RGB(10, 20, 30) with UseTransparentAlpha False"
+        Expect.AreEqual "FF0A141E", Gr_Hex(Gr_Px(bmp, 10, 9)), "pixel on a line drawn in RGB(10, 20, 30)"
         Expect.Done
     End Sub
 
+    ' &HFF0000 is blue as a VB colour (&H00BBGGRR).
     [TestCase]
-    Public Sub Line_AlphaZeroColour_IsInvisibleWithTransparentAlpha()
+    Public Sub Line_HexColour_IsAVBColour()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As VBGraphics
         Dim bmp As Bitmap = Canvas(g)
         g.Line (2, 5)-(30, 5), &HFF0000
-        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 10, 5)), "pixel on a line drawn in &HFF0000 (alpha 0) with the default UseTransparentAlpha"
-        g.UseTransparentAlpha = False
-        g.Line (2, 9)-(30, 9), &HFF0000
-        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 10, 9)), "pixel on a line drawn in &HFF0000 (alpha 0) with UseTransparentAlpha False"
+        Expect.AreEqual "FF0000FF", Gr_Hex(Gr_Px(bmp, 10, 5)), "pixel on a line drawn in &HFF0000"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Line_SystemColour_IsTranslated()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        g.DrawWidth = 3
+        g.Line (2, 5)-(30, 5), vbButtonFace
+        Expect.AreEqual Gr_Hex(ColorFromVB(vbButtonFace).Value), Gr_Hex(Gr_Px(bmp, 10, 5)), "pixel on a line drawn in vbButtonFace"
+        Expect.Done
+    End Sub
+
+    ' An ARGB value is not a VB colour.
+    [TestCase]
+    Public Sub Line_ARGBColour_RaisesError5()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        Dim errNumber As Long
+        On Error Resume Next
+        Err.Clear
+        g.Line (2, 5)-(30, 5), &HFFFF0000
+        errNumber = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 5, errNumber, "Err.Number after a line drawn in &HFFFF0000"
         Expect.Done
     End Sub
 
@@ -98,7 +127,7 @@ Module Gr_VBGraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As VBGraphics
         Dim bmp As Bitmap = Canvas(g)
-        g.PSet (10, 10), &HFFFF0000
+        g.PSet (10, 10), vbRed
         g.ClearResult
         Expect.AreEqual 1, CLng(g.DrawWidth), "DrawWidth after a first PSet"
         g.DrawWidth = 4
@@ -106,7 +135,84 @@ Module Gr_VBGraphicsTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub DrawWidth_IsInPixelsWhateverTheScale()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        g.ScaleTransform 4, 4
+        g.DrawWidth = 2
+        g.Line (1, 2)-(5, 2), vbRed
+        Dim first As Long, last As Long
+        Gr_Rows bmp, Red, first, last
+        Expect.AreEqual 2, last - first + 1, "rows of a line of DrawWidth 2 at a scale of 4"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub DrawWidth_BelowOne_RaisesError380()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        Dim errNumber As Long
+        On Error Resume Next
+        Err.Clear
+        g.DrawWidth = 0
+        errNumber = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 380, errNumber, "Err.Number after DrawWidth = 0"
+        Expect.AreEqual 1, g.DrawWidth, "DrawWidth after the refused change"
+        Expect.Done
+    End Sub
+
     ' ---- Line with B and BF
+
+    [TestCase]
+    Public Sub Line_BoxFilled_CornersInAnyOrder()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        g.Line (10, 10)-(5, 5), vbRed, BF
+        Expect.AreEqual "..........................", Row(bmp, 4), "row above a filled box from (10, 10) to (5, 5)"
+        Expect.AreEqual ".....rrrrrr...............", Row(bmp, 5), "first row of the box"
+        Expect.AreEqual ".....rrrrrr...............", Row(bmp, 10), "last row of the box"
+        Expect.AreEqual "..........................", Row(bmp, 11), "row below the box"
+        Expect.AreEqual "5 5", g.CurrentX & " " & g.CurrentY, "the current position after the box"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Line_BoxFilled_UsesDrawWidth()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        g.DrawWidth = 4
+        g.Line (5, 5)-(12, 12), vbRed, BF
+        Expect.AreEqual "..........................", Row(bmp, 2), "row above a filled box of DrawWidth 4"
+        Expect.AreEqual "...rrrrrrrrrrr............", Row(bmp, 3), "first row of the box"
+        Expect.AreEqual "...rrrrrrrrrrr............", Row(bmp, 13), "last row of the box"
+        Expect.AreEqual "..........................", Row(bmp, 14), "row below the box"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Line_BoxSolid_KeepsTheWholeOutline()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        g.DrawWidth = 3
+        g.FillStyle = vbFSSolid
+        g.FillColor = Color(255, 0, 0, 255)
+        g.Line (5, 5)-(14, 14), vbRed, B
+        Expect.AreEqual "....rrrrrrrrrrrr..........", Row(bmp, 6), "third row of the outline"
+        Expect.AreEqual "....rrrbbbbbbrrr..........", Row(bmp, 10), "a row through the box"
+        Expect.Done
+    End Sub
 
     [TestCase]
     Public Sub Line_BoxFilled_FillsFromTheFirstCorner()
@@ -114,7 +220,7 @@ Module Gr_VBGraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As VBGraphics
         Dim bmp As Bitmap = Canvas(g)
-        g.Line (5, 5)-(15, 15), &HFFFF0000, BF
+        g.Line (5, 5)-(15, 15), vbRed, BF
         Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 10, 10)), "pixel inside the box (5, 5)-(15, 15) drawn with BF"
         Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 10, 22)), "pixel below the box"
         Dim first As Long, last As Long
@@ -130,7 +236,7 @@ Module Gr_VBGraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As VBGraphics
         Dim bmp As Bitmap = Canvas(g)
-        g.Line (5, 5)-(15, 15), &HFFFF0000, B
+        g.Line (5, 5)-(15, 15), vbRed, B
         Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 10, 5)), "pixel on the top edge of the box"
         Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 10, 15)), "pixel on the bottom edge of the box"
         Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 10, 10)), "pixel inside an unfilled box"
@@ -146,7 +252,7 @@ Module Gr_VBGraphicsTests
         Dim g As VBGraphics
         Dim bmp As Bitmap = Canvas(g)
         g.ClearResult
-        g.Circle (20, 20), 8, &HFFFF0000, 0, 3.14
+        g.Circle (20, 20), 8, vbRed, 0, 3.14
         Expect.AreEqual 0, CLng(g.LastResult), "LastResult after Circle with start and end"
         Expect.IsTrue Gr_CountNot(bmp, White) > 0, "pixels drawn by Circle with start 0 and end 3.14"
         Expect.Done
@@ -158,14 +264,155 @@ Module Gr_VBGraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As VBGraphics
         Dim bmp As Bitmap = Canvas(g)
-        g.Circle (20, 20), 8, &HFFFF0000
+        g.Circle (20, 20), 8, vbRed
         Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 20, 12)), "pixel on the top of the circle"
         Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 28, 20)), "pixel on the right of the circle"
         Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 20, 20)), "pixel in the centre of an unfilled circle"
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub Circle_Arc_RunsCounterclockwise()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        Const Pi = 3.14159265358979
+        g.Circle (12, 12), 8, vbRed, 0, Pi / 2
+        Expect.AreEqual ".................r........", Row(bmp, 6), "row 6 of the arc from 0 to Pi / 2"
+        Expect.AreEqual "..........................", Row(bmp, 18), "row 18 of the arc from 0 to Pi / 2"
+        g.Clear Color(255, 255, 255, 255)
+        g.Circle (12, 12), 8, vbRed, Pi / 2, 0
+        Expect.AreEqual ".......r..................", Row(bmp, 6), "row 6 of the arc from Pi / 2 to 0"
+        Expect.AreEqual ".......r.........r........", Row(bmp, 18), "row 18 of the arc from Pi / 2 to 0"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Circle_NegativeAngles_DrawAFilledPie()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        Const Pi = 3.14159265358979
+        g.FillStyle = vbFSSolid
+        g.FillColor = Color(255, 0, 0, 255)
+        g.Circle (12, 12), 8, vbRed, -2 * Pi, -Pi / 2
+        Expect.AreEqual "............rbbbbbbr......", Row(bmp, 9), "row 9 of a pie from 0 to Pi / 2"
+        Expect.AreEqual "............rrrrrrrr", Left$(Row(bmp, 12), 20), "the radius of the pie to the right"
+        Expect.AreEqual "..........................", Row(bmp, 15), "a row below the pie"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Circle_OneNegativeAngle_IsNotFilled()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        g.FillStyle = vbFSSolid
+        g.FillColor = Color(255, 0, 0, 255)
+        g.Circle (12, 12), 8, vbRed, -0.5, 2.5
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 12, 8)), "a pixel inside an arc with one radius"
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 14, 11)), "a pixel on the radius of the start"
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 10, 11)), "a pixel where the radius of the end would be"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Circle_WholeTurn_DrawsTheCircle()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        Const Pi = 3.14159265358979
+        g.Circle (12, 12), 8, vbRed, 0, 2 * Pi
+        Expect.AreEqual "....r...............r.....", Row(bmp, 12), "row 12 of an arc from 0 to 2 * Pi"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Circle_Ellipse_EndsWhereTheAngleOfVBDoes()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        g.Circle (12, 12), 10, vbRed, 0, 0.785398, 0.5
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 17, 8)), "a pixel past the end of an elliptical arc to Pi / 4, at (19, 8.5)"
+        Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 20, 9)), "a pixel near the end of the arc, at (19, 8.5)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Circle_RefusedArguments_RaiseError5()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        Dim errEnd As Long, errRadius As Long
+        On Error Resume Next
+        Err.Clear
+        g.Circle (12, 12), 8, vbRed, 0, 7
+        errEnd = Err.Number
+        Err.Clear
+        g.Circle (12, 12), -3, vbRed
+        errRadius = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 5, errEnd, "Err.Number after Circle with the end 7, more than 2 * Pi"
+        Expect.AreEqual 5, errRadius, "Err.Number after Circle with the radius -3"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Circle_RadiusZeroWithAngles_RaisesNothing()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        Dim errNumber As Long
+        On Error Resume Next
+        Err.Clear
+        g.Circle (12, 12), 0, vbRed, -1, -2
+        errNumber = Err.Number
+        On Error GoTo 0
+        Expect.AreEqual 0, errNumber, "Err.Number after a pie of the radius 0"
+        Expect.Done
+    End Sub
+
     ' ---- PSet
+
+    [TestCase]
+    Public Sub PSet_AtAnyScale_SetsOnePixel()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim scale As Variant
+        For Each scale In Array(0.001, 0.1, 1, 100, 10000)
+            Dim bmp As Bitmap = Canvas(g)
+            g.ScaleTransform CSng(scale), CSng(scale)
+            g.PSet (20 / scale, 20 / scale), vbRed
+            Expect.AreEqual 1, Gr_CountNot(bmp, White), "the pixels that PSet changes at a scale of " & scale
+            Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 20, 20)), "the pixel of the point at a scale of " & scale
+        Next
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PSet_WithDrawWidth_DrawsADot()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As VBGraphics
+        Dim bmp As Bitmap = Canvas(g)
+        g.DrawWidth = 9
+        g.PSet (12, 12), vbRed
+        Dim first As Long, last As Long
+        Gr_Rows bmp, Red, first, last
+        Expect.IsTrue Gr_Near(9, last - first + 1, 1), "rows of a dot of DrawWidth 9: " & (last - first + 1)
+        Expect.AreEqual "........rrrrrrrrr.........", Row(bmp, 12), "the middle row of the dot"
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 8, 8)), "the corner of the square around the dot"
+        Expect.Done
+    End Sub
 
     [TestCase]
     Public Sub PSet_SetsOnlyThePixel()
@@ -173,7 +420,7 @@ Module Gr_VBGraphicsTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As VBGraphics
         Dim bmp As Bitmap = Canvas(g)
-        g.PSet (10, 10), &HFFFF0000
+        g.PSet (10, 10), vbRed
         Expect.AreEqual "FFFF0000", Gr_Hex(Gr_Px(bmp, 10, 10)), "pixel at the PSet point"
         Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 10, 11)), "pixel below the PSet point"
         Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(bmp, 10, 9)), "pixel above the PSet point"

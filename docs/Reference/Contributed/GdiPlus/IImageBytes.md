@@ -9,7 +9,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/IImageBytes
 
 The COM interface through which a stream gives GDI+ direct access to the bytes of an image in memory.
 
-When GDI+ reads an image from a stream, it asks the stream object whether it also supports **IImageBytes**. A stream that does lets GDI+ lock a range of bytes in place and read them, so that the image does not have to be copied out of the stream first. A stream object that offers the interface can be passed to [**Image**](Image#creating) or [**Bitmap**](Bitmap#creating) as the *stream* argument. The interface ID is returned by **CodecIImageBytes** ([**ImageCodec**](ImageCodec#other-ids)). It mirrors the GDI+ [IImageBytes](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/nn-gdiplusimaging-iimagebytes) interface and derives from **IUnknown**.
+When GDI+ reads an image from a stream, it asks the stream object whether it also supports **IImageBytes**. A stream that does lets GDI+ lock a range of bytes in place and read them, so that the image does not have to be copied out of the stream first. A stream object that offers the interface can be passed to [**GdiPlusImage**](GdiPlusImage#creating) or [**Bitmap**](Bitmap#creating) as the *stream* argument. The interface ID is returned by **CodecIImageBytes** ([**ImageCodec**](ImageCodec#other-ids)). It mirrors the GDI+ [IImageBytes](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/nn-gdiplusimaging-iimagebytes) interface and derives from **IUnknown**.
 
 ## Methods
 
@@ -67,6 +67,6 @@ Debug.Print bytes Is Nothing
 ## See Also
 
 - [IImageBytes](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/nn-gdiplusimaging-iimagebytes) -- Microsoft's documentation of the interface
-- [Image](Image) class
+- [GdiPlusImage](GdiPlusImage) class
 - [Bitmap](Bitmap) class
 - [ImageCodec](ImageCodec) -- the interface ID

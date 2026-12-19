@@ -10,7 +10,7 @@ has_toc: false
 
 Describes how a string is laid out when it is drawn or measured: alignment, wrapping, trimming, tab stops and more.
 
-A **StringFormat** is passed to the **DrawString** and **MeasureString** methods of [**Graphics**](Graphics), beside the [**Font**](Font) and the layout rectangle. A format that is omitted gives the default layout: the text is aligned to the top left, wraps at the edge of the rectangle, and is trimmed to a whole character. The settings of a format are independent of each other, and each is set by a property, or by a **Set...** method that names the value. The class mirrors the GDI+ [StringFormat](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusstringformat/nl-gdiplusstringformat-stringformat) class.
+A **StringFormat** is passed to the **DrawString** and **MeasureString** methods of [**Graphics**](Graphics), beside the [**GdiPlusFont**](GdiPlusFont) and the layout rectangle. A format that is omitted gives the default layout: the text is aligned to the top left, wraps at the edge of the rectangle, and is trimmed to a whole character. The settings of a format are independent of each other, and each is set by a property, or by a **Set...** method that names the value. The class mirrors the GDI+ [StringFormat](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusstringformat/nl-gdiplusstringformat-stringformat) class.
 
 * TOC
 {:toc}
@@ -46,7 +46,7 @@ Syntax: *format* **= GenericTypographicStringFormat**( )
 <!-- /test -->
 
 <!-- test: Fx_StringFormatTests.GenericDefaultStringFormat_ChangeIsSeenByEveryLaterCall, Fx_StringFormatTests.GenericDefaultStringFormat_CloneIsNotShared, Fx_StringFormatTests.GenericTypographicStringFormat_ChangeIsSeenByEveryLaterCall -->
-> [!NOTE] 0.9.45.0
+> [!NOTE] 1.0.2.0
 > Both functions return the shared generic format of GDI+, not a copy. Changing the object changes the generic format for the whole program, and a later call returns the changed format. Call [**Clone**](#clone) and change the copy instead.
 
 ```tb check_build check_run
@@ -123,22 +123,9 @@ The alignment places each line along its direction. **StringAlignmentNear** is t
 
 Syntax: *format*.**Alignment** [ **=** *alignment* ]
 
-Returns or sets the alignment.
-
-<!-- test: Fx_StringFormatTests.Alignment_GetAfterSettingCenter_ReturnsCenter, Fx_StringFormatTests.Alignment_GetAfterSettingFar_ReturnsFar, Fx_StringFormatTests.Alignment_Get_LeavesLastResultOk, Fx_StringFormatTests.IsAlignmentCenter_AfterSettingCenter_IsTrue, Fx_StringFormatTests.IsAlignmentFar_AfterSettingFar_IsTrue, Fx_StringFormatTests.Alignment_SetFar_PlacesTheTextAtTheRightEdge -->
-> [!WARNING] 0.9.45.0
-> Reading **Alignment** fails. It returns **StringAlignmentNear** (0) whatever the alignment is, and sets **LastResult** to **InvalidParameter**. The read-only properties **IsAlignmentNear**, **IsAlignmentCenter** and **IsAlignmentFar** are wrong for the same reason: **IsAlignmentNear** always returns **True**, and the other two always return **False**. Setting the alignment works, with the property or with the **SetAlignment...** methods, so keep the value in a variable if the program needs to read it back. If the error strategy is **RaiseErrors**, the read raises an error.
->
-> ```tb check_build check_run
-> Dim user As GdiPlusUser = GdiPlusUser()
->
-> Dim sf As StringFormat = StringFormat()
-> sf.Alignment = StringAlignmentCenter
-> Debug.Print sf.Alignment            ' 0
-> Debug.Print sf.LastResult           ' 2
-> Debug.Print sf.IsAlignmentNear      ' True
-> Debug.Print sf.IsAlignmentCenter    ' False
-> ```
+<!-- test: Fx_StringFormatTests.Alignment_GetAfterSettingCenter_ReturnsCenter, Fx_StringFormatTests.Alignment_GetAfterSettingFar_ReturnsFar, Fx_StringFormatTests.Alignment_Get_LeavesLastResultOk -->
+Returns or sets the alignment, a [**GpStringAlignment**](Enumerations/GpStringAlignment) value.
+<!-- /test -->
 
 ### SetAlignmentNear, SetAlignmentCenter, SetAlignmentFar
 {: .no_toc }
@@ -152,33 +139,36 @@ Each method sets the alignment to the value in its name.
 
 Syntax: *format*.**IsAlignmentNear**
 
-Each read-only property returns **True** when the alignment is the value in its name. They are unreliable: see the warning on **Alignment**.
+<!-- test: Fx_StringFormatTests.IsAlignmentCenter_AfterSettingCenter_IsTrue, Fx_StringFormatTests.IsAlignmentFar_AfterSettingFar_IsTrue, Fx_StringFormatTests.Alignment_SetFar_PlacesTheTextAtTheRightEdge -->
+Each read-only property returns **True** when the alignment is the value in its name.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(100!, 30!)
+Dim bmp As Bitmap = Bitmap(100, 30)
 Dim g As Graphics = Graphics(bmp)
-Dim f As GdiPlus.Font = Font(GenericSansSerif(), 12!)
+Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 12!)
 Dim black As SolidBrush = SolidBrush(Color(255, 0, 0, 0))
 Dim layout As GpRectF = GpRectF(0, 0, 100, 30)
 Dim sf As StringFormat = StringFormat()
 sf.SetAlignmentFar
+Debug.Print sf.Alignment & " " & sf.IsAlignmentFar    ' 2 True
 
-g.Clear White
+g.Clear Colors.White
 g.DrawString "I", f, layout, sf, black
 
 ' Find the dark pixels: with far alignment they are all in the right half.
 Dim x As Long, y As Long, inkLeft As Boolean, inkRight As Boolean
 For y = 0 To 29
     For x = 0 To 99
-        If bmp.Pixel(x, y).argb <> White Then
+        If bmp.Pixel(x, y).argb <> Colors.White.argb Then
             If x < 50 Then inkLeft = True Else inkRight = True
         End If
     Next
 Next
 Debug.Print inkLeft & " " & inkRight    ' False True
 ```
+<!-- /test -->
 
 ## Vertical alignment
 
@@ -338,7 +328,7 @@ Syntax: *tabStops* **=** *format*.**GetTabStops**( *firstTabOffset* )
 Syntax: *status* **=** *format*.**GetTabStops**( *count*, *firstTabOffset*, *tabStops* )
 
 *firstTabOffset*
-: *required* A **Single** variable that receives the first tab offset.
+: *required* A **Single** variable that receives the initial offset. The first form leaves it as it is when the format has no tab stops.
 
 *count*
 : *required* A **Long** with the number of elements to read, in the second form.
@@ -346,66 +336,57 @@ Syntax: *status* **=** *format*.**GetTabStops**( *count*, *firstTabOffset*, *tab
 *tabStops*
 : *required* In the second form, the first element of an array of **Single** values with room for *count* elements. It receives the tab stops.
 
-The first form returns the tab stops as a one-based array of **Single** values. The second form fills an array that the caller has made and returns a [**GpStatus**](Enumerations/GpStatus).
-
 <!-- test: Fx_StringFormatTests.GetTabStops_FirstForm_ReturnsTheFirstTabOffset, Fx_StringFormatTests.GetTabStops_FirstForm_ReturnsTheTabStops, Fx_StringFormatTests.GetTabStops_SecondForm_ReturnsTheFirstTabOffsetAndTheStops -->
-> [!WARNING] 0.9.45.0
-> The first form of **GetTabStops** does not return the first tab offset: the variable passed for *firstTabOffset* receives 0, whatever offset was set. The array it returns is correct. The second form returns the offset correctly, so use it when the offset is needed.
->
-> ```tb check_build check_run
-> Dim user As GdiPlusUser = GdiPlusUser()
->
-> Dim sf As StringFormat = StringFormat()
-> Dim tabs(0 To 1) As Single
-> tabs(0) = 4: tabs(1) = 8
-> Debug.Print sf.SetTabStops(5, tabs)   ' 0
->
-> Dim first As Single
-> Dim got() As Single = sf.GetTabStops(first)
-> Debug.Print first & " " & got(1) & " " & got(2)   ' 0 4 8
->
-> Dim back(0 To 1) As Single
-> Debug.Print sf.GetTabStops(2, first, back(0))     ' 0
-> Debug.Print first & " " & back(0) & " " & back(1) ' 5 4 8
-> ```
+The first form returns the tab stops as an array of **Single** values that starts at index 0. The array has no elements when no tab stops are set. The second form fills an array that the caller has made and returns a [**GpStatus**](Enumerations/GpStatus).
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim sf As StringFormat = StringFormat()
+Dim tabs(0 To 1) As Single
+tabs(0) = 4: tabs(1) = 8
+sf.SetTabStops 5, tabs
+Debug.Print sf.TabStopCount    ' 2
+
+Dim first As Single
+Dim got() As Single = sf.GetTabStops(first)
+Debug.Print first & " " & got(0) & " " & got(1)    ' 5 4 8
+```
+<!-- /test -->
 
 ## Digit substitution
 
 Digit substitution draws the digits 0 to 9 of a string with the digits of another script, such as Arabic-Indic digits. The language says which script. The methods are [**GpStringDigitSubstitute**](Enumerations/GpStringDigitSubstitute) values: **StringDigitSubstituteUser** follows the user's regional settings, **StringDigitSubstituteNone** turns the substitution off, **StringDigitSubstituteNational** uses the digits of the official language of the locale and **StringDigitSubstituteTraditional** uses the digits of the user's native script, which can be a different language. A language identifier is an **Integer**, such as 1033 for US English.
 
 <!-- test: Fx_StringFormatTests.SetDigitSubstitutionUser_KeepsTheLanguage, Fx_StringFormatTests.SetDigitSubstitutionNone_KeepsTheLanguage, Fx_StringFormatTests.SetDigitSubstitutionNational_KeepsTheLanguage, Fx_StringFormatTests.SetDigitSubstitutionTraditional_KeepsTheLanguage, Fx_StringFormatTests.DigitSubstitutionLanguage_Let_KeepsTheMethod, Fx_StringFormatTests.DigitSubstitutionMethod_Let_KeepsTheLanguage, Fx_StringFormatTests.SetDigitSubstitution_SetsLanguageAndMethodTogether -->
-> [!WARNING] 0.9.45.0
-> Setting one half of the substitution resets the other. **SetDigitSubstitutionUser**, **SetDigitSubstitutionNone**, **SetDigitSubstitutionNational** and **SetDigitSubstitutionTraditional** set the language to 0, and setting **DigitSubstitutionLanguage** sets the method to **StringDigitSubstituteUser**. To change one half and keep the other, set the method with **DigitSubstitutionMethod**, or set both with **SetDigitSubstitution**.
->
-> ```tb check_build check_run
-> Dim user As GdiPlusUser = GdiPlusUser()
->
-> Dim sf As StringFormat = StringFormat()
-> sf.SetDigitSubstitution 1031, StringDigitSubstituteNational
-> sf.SetDigitSubstitutionTraditional
-> Debug.Print sf.DigitSubstitutionLanguage & " " & sf.DigitSubstitutionMethod   ' 0 3
->
-> sf.SetDigitSubstitution 1031, StringDigitSubstituteNational
-> sf.DigitSubstitutionMethod = StringDigitSubstituteTraditional
-> Debug.Print sf.DigitSubstitutionLanguage & " " & sf.DigitSubstitutionMethod   ' 1031 3
->
-> sf.DigitSubstitutionLanguage = 1033
-> Debug.Print sf.DigitSubstitutionLanguage & " " & sf.DigitSubstitutionMethod   ' 1033 0
-> ```
+The language and the method are independent: a member that sets one keeps the other. **SetDigitSubstitution** sets both.
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim sf As StringFormat = StringFormat()
+sf.SetDigitSubstitution 1031, StringDigitSubstituteNational
+sf.SetDigitSubstitutionTraditional
+Debug.Print sf.DigitSubstitutionLanguage & " " & sf.DigitSubstitutionMethod   ' 1031 3
+
+sf.DigitSubstitutionLanguage = 1033
+Debug.Print sf.DigitSubstitutionLanguage & " " & sf.DigitSubstitutionMethod   ' 1033 3
+```
+<!-- /test -->
 
 ### DigitSubstitutionLanguage
 {: .no_toc }
 
 Syntax: *format*.**DigitSubstitutionLanguage** [ **=** *language* ]
 
-Returns or sets the language identifier. See the warning above for what setting it does.
+Returns or sets the language identifier, an **Integer**.
 
 ### DigitSubstitutionMethod
 {: .no_toc }
 
 Syntax: *format*.**DigitSubstitutionMethod** [ **=** *method* ]
 
-Returns or sets the method, a [**GpStringDigitSubstitute**](Enumerations/GpStringDigitSubstitute) value. Setting it keeps the language.
+Returns or sets the method, a [**GpStringDigitSubstitute**](Enumerations/GpStringDigitSubstitute) value.
 
 ### SetDigitSubstitution
 {: .no_toc }
@@ -425,7 +406,7 @@ Sets the language and the method together and returns a [**GpStatus**](Enumerati
 
 Syntax: *format*.**SetDigitSubstitutionNone**
 
-Each method sets the method to the value in its name. See the warning above: each also sets the language to 0.
+Each method sets the substitution method to the value in its name.
 
 ### IsDigitSubstitutionUser, IsDigitSubstitutionNone, IsDigitSubstitutionNational, IsDigitSubstitutionTraditional
 {: .no_toc }
@@ -436,11 +417,13 @@ Each function returns **True** when the method is the value in its name.
 
 ## Measurable character ranges
 
+<!-- test: Gr_GraphicsTests.MeasureCharacterRanges_ReturnsARegionForEachRange -->
 A format can name up to 32 ranges of characters in a string. [**Graphics.MeasureCharacterRanges**](Graphics) then returns one [**Region**](Region) for each range, which covers the space that the characters of the range take when the string is laid out. A range is a [**CharacterRange**](Types/CharacterRange).
+<!-- /test -->
 
 <!-- test: Fx_StringFormatTests.MeasurableCharacterRanges_MoreThan32_ReturnsValueOverflow -->
 > [!NOTE] timeless
-> GDI+ accepts at most 32 ranges. A call with more returns **ValueOverflow** and leaves the earlier ranges in place.
+> GDI+ accepts at most 32 ranges. A call with more fails with the status **ValueOverflow**, which is error 3311, and leaves the earlier ranges in place.
 
 ### MeasurableCharacterRanges
 {: .no_toc }
@@ -448,7 +431,7 @@ A format can name up to 32 ranges of characters in a string. [**Graphics.Measure
 Syntax: *format*.**MeasurableCharacterRanges** **=** *ranges*()
 
 *ranges*
-: An array of [**CharacterRange**](Types/CharacterRange) values.
+: An array of [**CharacterRange**](Types/CharacterRange) values. It may start at any index.
 
 Sets the ranges. The property is write-only: read the number of ranges with [**MeasurableCharacterRangeCount**](#measurablecharacterrangecount).
 
@@ -475,9 +458,9 @@ Returns a **Long** with the number of ranges that are set. It is 0 for a new for
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(100!, 50!)
+Dim bmp As Bitmap = Bitmap(100, 50)
 Dim g As Graphics = Graphics(bmp)
-Dim f As GdiPlus.Font = Font(GenericSansSerif(), 10!)
+Dim f As GdiPlusFont = GdiPlusFont(GenericSansSerif(), 10!)
 Dim layout As GpRectF = GpRectF(0, 0, 100, 50)
 Dim sf As StringFormat = StringFormat()
 
@@ -493,13 +476,15 @@ Debug.Print UBound(regions) - LBound(regions) + 1    ' 2
 ' The count is limited to 32.
 Dim many(0 To 32) As CharacterRange
 Debug.Print sf.SetMeasurableCharacterRanges(32, many(0)) = Ok      ' True
+GdipErrorHandlingStrategy = IgnoreErrors
 Debug.Print sf.SetMeasurableCharacterRanges(33, many(0)) = ValueOverflow    ' True
+GdipErrorHandlingStrategy = RaiseErrors
 Debug.Print sf.MeasurableCharacterRangeCount                       ' 32
 ```
 
 ## See Also
 
-- [Font](Font) class -- the font the text is drawn with
+- [GdiPlusFont](GdiPlusFont) class -- the font the text is drawn with
 - [Graphics](Graphics) class -- **DrawString**, **MeasureString** and **MeasureCharacterRanges**
 - [CharacterRange](Types/CharacterRange) type -- one range of characters
 - [Enumerations/GpStringFormatFlags](Enumerations/GpStringFormatFlags) -- the flags

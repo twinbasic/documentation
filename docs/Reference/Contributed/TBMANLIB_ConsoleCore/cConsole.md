@@ -69,7 +69,7 @@ The class checks the result of two functions only. [**EnableVirtualTerminal**](#
 | [**ReadLine**](#readline) | An empty string, at once. |
 | [**KeyAvailable**](#keyavailable), [**PeekEvent**](#peekevent) | **False**, and an empty [**ConsoleKeyInfo**](Types#consolekeyinfo). |
 | [**ReadKeyTimeout**](#readkeytimeout) | Returns the empty structure when the time is over. |
-| [**ReadKey**](#readkey), [**ReadPassword**](#readpassword) | Do not return; see [Known problems](#known-problems-in-version-1001). |
+| [**ReadKey**](#readkey), [**ReadPassword**](#readpassword) | Do not return; see [Known problems](#known-problems-in-version-1010). |
 | [**EnterFullScreenMode**](#enterfullscreenmode) | Creates the 80 by 25 [**cConsoleBuffer**](cConsoleBuffer); [**Refresh**](#refresh) writes nothing. |
 | [**IsKeyPressed**](#iskeypressed) | Works, since it does not use the console. |
 
@@ -86,10 +86,10 @@ A program that must work with redirected output writes with `WriteFile` in that 
 
 With the input read from the null device or from a file, [**ReadLine**](#readline) returns an empty string at once and [**KeyAvailable**](#keyavailable) is **False**. [**ReadKey**](#readkey) does not return.
 
-## Known problems in version 1.0.0.1
+## Known problems in version 1.0.1.0
 
 <!-- test: ReadTests.ReadKey_WithoutConsoleInput_Returns, ReadTests.ReadPassword_WithoutConsoleInput_Returns, TypesTests.ConsoleKey_NavigationAndFunctionMembersAreVirtualKeyCodes, ReadTests.ReadKey_ArrowKeys_EqualTheConsoleKeyMembers, ReadTests.ReadKey_NavigationKeys_EqualTheConsoleKeyMembers, ReadTests.ReadKey_FunctionKeys_EqualTheConsoleKeyMembers, ReadTests.ReadKey_LetterH_IsNotTheKeyCodeOfConsoleKeyKeyUp -->
-> [!WARNING] 1.0.0.1
+> [!WARNING] 1.0.1.0
 > [**ReadKey**](#readkey) and [**ReadPassword**](#readpassword) never return when the program has no console input: `ReadKey` loops until `ReadConsoleInputW` delivers a key-down event, and the call fails at once when the program has no console or its input is not a console. A comparison of a key with a member of the [**ConsoleKey**](Types#consolekey) enumeration is true for the wrong key and raises no error: [**KeyCode**](Types#consolekeyinfo) holds Windows virtual-key codes, but the arrow, navigation and function keys of **ConsoleKey** have other values, so `keyInfo.KeyCode = ConsoleKey.KeyUp` is false for the Up Arrow key (38) and true for the H key (72).
 
 <!-- test: ReadTests.KeyAvailable_KeyReleaseOnly_IsFalse, ReadTests.KeyAvailable_AfterReadKey_IsFalse, ReadTests.KeyAvailable_MouseEventOnly_IsFalse, ReadTests.KeyAvailable_FocusEventOnly_IsFalse, ReadTests.ReadKeyTimeout_OnlyAKeyReleaseInTheQueue_ReturnsWhenTheTimeIsOver, OutputTests.WriteColored_NoBackground_KeepsTheCurrentBackground, OutputTests.WriteLineColored_NoBackground_KeepsTheCurrentBackground, OutputTests.WriteAtColored_NoBackground_KeepsTheCurrentBackground, OutputTests.WriteColored_LeavesTheConsoleInTheColoursItHad, OutputTests.WriteLineColored_LeavesTheConsoleInTheColoursItHad, OutputTests.WriteAtColored_LeavesTheConsoleInTheColoursItHad, FullScreenTests.Refresh_WindowShowsAnotherPartOfTheScreenBuffer_DrawsInTheWindow, FlushTests.WriteAt_NegativeColumn_NextFlushStillDrawsTheChangedCells, compile KeyHandlerZero, compile KeyHandlerNothing, compile MouseHandlerZero, compile MouseHandlerNothing, compile ResizeHandlerZero, compile ResizeHandlerNothing, compile CtrlHandlerZero, compile CtrlHandlerNothing, EventTests.OnCtrlEvent_Restore_RemovesTheRegistration, EventTests.OnCtrlEvent_AnotherProcedure_ReplacesTheFirst, EventTests.OnResize_IsGivenTheSizeOfTheWindow -->
@@ -368,7 +368,7 @@ Reading it returns the title; a title longer than 259 characters is cut. Calls `
 <!-- /test -->
 
 <!-- test: StateTests.Title_LongTitle_IsReturnedWithAtMost259Characters -->
-> [!WARNING] 1.0.0.1
+> [!WARNING] 1.0.1.0
 > A title of 260 characters or more is returned as its first 259 characters followed by a character with code 0, so the string has 260 characters and ends in a null character.
 
 ### VirtualTerminalEnabled
@@ -791,7 +791,7 @@ Returns a [**ConsoleKeyInfo**](Types#consolekeyinfo) for the first key-down even
 While it waits, the method sets the input mode to 0 and puts the old mode back before it returns. With no mode flags the console does not echo the key, does not edit a line, and does not turn Ctrl+C into an interruption. When *intercept* is **False** the method writes **KeyChar** itself with [**WriteTo**](#writeto), even when it is the character with code 0.
 <!-- /test -->
 
-Calls `GetConsoleMode`, `SetConsoleMode` (twice) and `ReadConsoleInputW`. Without a console, or with the input redirected, `ReadConsoleInputW` fails at once and the method never returns; see [Known problems](#known-problems-in-version-1001).
+Calls `GetConsoleMode`, `SetConsoleMode` (twice) and `ReadConsoleInputW`. Without a console, or with the input redirected, `ReadConsoleInputW` fails at once and the method never returns; see [Known problems](#known-problems-in-version-1010).
 
 ```tb check_build
 Dim con As New cConsole

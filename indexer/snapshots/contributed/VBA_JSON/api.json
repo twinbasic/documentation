@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VBA_JSON",
   "project": "VBA_JSON",
-  "version": "2.3.2.1",
+  "version": "2.3.1.2",
   "types": [
     {
       "name": "Dictionary",

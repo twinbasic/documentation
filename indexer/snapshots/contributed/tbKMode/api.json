@@ -2,7 +2,7 @@
   "format": 4,
   "package": "tbKMode",
   "project": "tbKMode",
-  "version": "0.3.0.8",
+  "version": "0.3.8.0",
   "types": [
     {
       "name": "SuppressedWarnings",

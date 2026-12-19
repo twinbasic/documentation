@@ -39,7 +39,7 @@ A member that fails does not tell why, and what the caller gets depends on the t
 - **IsArrayEmpty** raises no error, and leaves `Err.Number` at 9 when it tests an array that was never sized.
 
 <!-- test: HelperTests.Base64Decode_EmptyTextRaisesUnspecifiedError, HelperTests.Base64Decode_InvalidTextRaisesUnspecifiedError, HelperTests.Base64Decode_InvalidText_LastErrorNamesTheCause, HelperTests.StringToUtf8Bytes_EmptyTextRaisesUnspecifiedError, HelperTests.ApplyPKCS7Padding_UnsizedArrayRaisesUnspecifiedError, HelperTests.RemovePKCS7Padding_RefusesALastByteOfZero, HelperTests.RemovePKCS7Padding_RefusesACountAbove16, HelperTests.RemovePKCS7Padding_RefusesACountLargerThanTheData, HelperTests.RemovePKCS7Padding_RefusesPaddingBytesThatDiffer, HelperTests.RemovePKCS7Padding_RefusesDataThatIsAllPadding, HelperTests.RemovePKCS7Padding_InvalidPadding_LastErrorNamesTheCause, HelperTests.RemoveZeroPadding_ArrayOfZeroBytesRaisesUnspecifiedError -->
-> [!NOTE] 1.0.0.4
+> [!NOTE] 1.0.4.0
 > The members that raise **Unspecified error** do so for the failures that [**cAes**](cAes) cannot recover from as well. A program that calls one of them with an input that can be empty or damaged needs an `On Error` statement, and cannot tell the causes apart by the error or by [**LastError**](#lasterror), which holds a general text and not the cause.
 
 Every member that reads an array reads its first element as the element with index 0. An array with another lower bound fails: **Base64Encode** returns an empty string with the [**LastError**](#lasterror) text `Base64 encoding exception: Subscript out of range`, and **ApplyPKCS7Padding** raises **Unspecified error**, after it has set the text `PKCS7 padding exception: Subscript out of range`.

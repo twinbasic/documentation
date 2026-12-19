@@ -26,7 +26,7 @@ The rule matters only where a path crosses itself or holds shapes inside one ano
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(30!, 30!)
+Dim bmp As Bitmap = Bitmap(30, 30)
 Dim g As Graphics = Graphics(bmp)
 
 ' Two rectangles, one inside the other, both drawn in the same direction.
@@ -34,13 +34,13 @@ Dim path As GraphicsPath = GraphicsPath(FillModeAlternate)
 path.AddRectangle(2, 2, 26, 26)
 path.AddRectangle(8, 8, 14, 14)
 
-g.Clear(White)
-g.FillPath(SolidBrush(CColor.Black), path)
+g.Clear(Colors.White)
+g.FillPath(SolidBrush(Colors.Black), path)
 Debug.Print Hex$(bmp.Pixel(4, 4).Value), Hex$(bmp.Pixel(15, 15).Value)
 
 path.FillMode = FillModeWinding
-g.Clear(White)
-g.FillPath(SolidBrush(CColor.Black), path)
+g.Clear(Colors.White)
+g.FillPath(SolidBrush(Colors.Black), path)
 Debug.Print Hex$(bmp.Pixel(4, 4).Value), Hex$(bmp.Pixel(15, 15).Value)
 ' Output:
 ' FF000000      FFFFFFFF

@@ -123,15 +123,15 @@ Assigning to an existing key replaces the current value: **Item Let/Set** remove
 <!-- /test -->
 
 <!-- test: DictionaryTests.Item_MissingKey_RaisesError5, DictionaryTests.Item_MissingKey_ScriptingDictionaryAddsTheKey -->
-> [!NOTE] 2.3.2.1
+> [!NOTE] 2.3.1.2
 > Reading a key that is not there raises run-time error 5 and adds nothing. A **Scripting.Dictionary** returns **Empty** and adds the key.
 
 <!-- test: DictionaryTests.Item_Replace_MovesTheKeyToTheEnd, DictionaryTests.Item_Replace_ScriptingDictionaryKeepsThePosition -->
-> [!NOTE] 2.3.2.1
+> [!NOTE] 2.3.1.2
 > Assigning to an existing key moves the entry to the end of the **For Each** and **Keys** order. A **Scripting.Dictionary** keeps the entry where it was, so code that writes a value back into a parsed object changes the order of the keys that **ConvertToJson** writes.
 
 <!-- test: compile Count, compile Add, compile Remove, compile Exists, compile Items, compile RemoveAll, compile CompareMode, compile Key -->
-> [!NOTE] 2.3.2.1
+> [!NOTE] 2.3.1.2
 > **Dictionary** has only the **Item** and **Keys** members. The other members of **Scripting.Dictionary**---**Count**, **Exists**, **Add**, **Remove**, **RemoveAll**, **Items**, **Key** and **CompareMode**---do not exist, and code that uses one does not compile.
 
 <!-- test: DictionaryTests.Keys_CountedByTheBoundsOfTheArray -->

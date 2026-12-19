@@ -1,17 +1,14 @@
 ' GdiPlus, ImageCodec and GpImageCodecInfo: the lists of encoders and decoders and the text
-' properties of a codec. The lists are read through the declared GDI+ functions, which work.
+' properties of a codec.
 [TestFixture]
 Module Im_CodecTests
 
-    ' Finds the encoder whose FormatDescription is "PNG" in the buffer that GetImageEncoders filled.
-    Private Function PngEncoder(info As GpImageCodecInfo, buffer() As Byte) As Boolean
-        Dim count As UINT, size As UINT
-        GetImageEncodersSize count, size
-        ReDim buffer(0 To size - 1)
-        GetImageEncoders count, size, buffer(0)
+    ' Finds the encoder whose FormatDescription is "PNG".
+    Private Function PngEncoder(info As GpImageCodecInfo) As Boolean
+        Dim encoders() As GpImageCodecInfo = GetImageEncoders()
         Dim i As Long
-        For i = 0 To count - 1
-            Im_Copy VarPtr(info), VarPtr(buffer(0)) + i * LenB(Of GpImageCodecInfo), LenB(Of GpImageCodecInfo)
+        For i = LBound(encoders) To UBound(encoders)
+            info = encoders(i)
             If Replace(info.FormatDescription, vbNullChar, "") = "PNG" Then Return True
         Next
         Return False
@@ -23,6 +20,7 @@ Module Im_CodecTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim encoders() As GpImageCodecInfo = GetImageEncoders()
         Dim n As Long = UBound(encoders) - LBound(encoders) + 1
+        Expect.AreEqual 0, LBound(encoders), "lower bound of the array that GetImageEncoders( ) returns"
         Expect.IsTrue n >= 5, "the number of elements of the array that GetImageEncoders( ) returns is at least 5 (BMP, JPEG, GIF, TIFF, PNG); it is " & n
         Dim found As Boolean
         Dim i As Long
@@ -40,6 +38,7 @@ Module Im_CodecTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim decoders() As GpImageCodecInfo = GetImageDecoders()
         Dim n As Long = UBound(decoders) - LBound(decoders) + 1
+        Expect.AreEqual 0, LBound(decoders), "lower bound of the array that GetImageDecoders( ) returns"
         Expect.IsTrue n >= 5, "the number of elements of the array that GetImageDecoders( ) returns is at least 5; it is " & n
         Dim found As Boolean
         Dim i As Long
@@ -61,11 +60,11 @@ Module Im_CodecTests
         Dim buffer() As Byte
         ReDim buffer(0 To size - 1)
         Expect.AreEqual 0, CLng(GetImageEncoders(count, size, buffer(0))), "GetImageEncoders(count, size, buffer) returns (0 is Ok)"
-        Dim info As GpImageCodecInfo
+        Dim info As GpImageCodecInfoNative
         Dim found As Boolean
         Dim i As Long
         For i = 0 To count - 1
-            Im_Copy VarPtr(info), VarPtr(buffer(0)) + i * LenB(Of GpImageCodecInfo), LenB(Of GpImageCodecInfo)
+            Im_Copy VarPtr(info), VarPtr(buffer(0)) + i * LenB(Of GpImageCodecInfoNative), LenB(Of GpImageCodecInfoNative)
             If info.Clsid.Data1 = ImageCodecPNG().Data1 Then found = True
         Next
         Expect.IsTrue found, "the buffer lists the PNG encoder"
@@ -77,9 +76,8 @@ Module Im_CodecTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim info As GpImageCodecInfo
-        Dim buffer() As Byte
-        If Not PngEncoder(info, buffer) Then
-            Expect.Fail "the buffer that GetImageEncoders filled has no encoder with the FormatDescription ""PNG"""
+        If Not PngEncoder(info) Then
+            Expect.Fail "GetImageEncoders( ) returns no encoder with the FormatDescription ""PNG"""
         Else
             Expect.IsTrue info.FormatDescription = "PNG", "FormatDescription of the PNG encoder equals ""PNG"" (its length is " & Len(info.FormatDescription) & ")"
             Expect.IsTrue info.MimeType = "image/png", "MimeType of the PNG encoder equals ""image/png"" (its length is " & Len(info.MimeType) & ")"
@@ -94,13 +92,30 @@ Module Im_CodecTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim info As GpImageCodecInfo
-        Dim buffer() As Byte
-        If Not PngEncoder(info, buffer) Then
-            Expect.Fail "the buffer that GetImageEncoders filled has no encoder with the FormatDescription ""PNG"""
+        If Not PngEncoder(info) Then
+            Expect.Fail "GetImageEncoders( ) returns no encoder with the FormatDescription ""PNG"""
         Else
             Expect.AreEqual "image/png", Replace(info.MimeType, vbNullChar, ""), "MimeType of the PNG encoder without its null characters"
             Expect.AreEqual "*.PNG", Replace(info.FilenameExtension, vbNullChar, ""), "FilenameExtension of the PNG encoder without its null characters"
             Expect.IsTrue info.IsEncoder, "IsEncoder of the PNG encoder"
+        End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SigPattern_Png_IsTheSignatureOfAPngFile()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim info As GpImageCodecInfo
+        If Not PngEncoder(info) Then
+            Expect.Fail "GetImageEncoders( ) returns no encoder with the FormatDescription ""PNG"""
+        Else
+            Expect.AreEqual "1 8", info.SigCount & " " & info.SigSize, "SigCount and SigSize of the PNG encoder"
+            Dim pattern() As Byte = info.SigPattern(0)
+            Dim mask() As Byte = info.SigMask(0)
+            Expect.AreEqual "0 7", LBound(pattern) & " " & UBound(pattern), "bounds of SigPattern(0)"
+            Expect.AreEqual "137 80 78 71 13 10 26 10", pattern(0) & " " & pattern(1) & " " & pattern(2) & " " & pattern(3) & " " & pattern(4) & " " & pattern(5) & " " & pattern(6) & " " & pattern(7), "SigPattern(0) of the PNG encoder"
+            Expect.AreEqual "255 255", mask(0) & " " & mask(7), "the first and last bytes of SigMask(0)"
         End If
         Expect.Done
     End Sub

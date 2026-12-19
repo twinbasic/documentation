@@ -6,24 +6,24 @@ exclude_from_docs:
   - CommonModule
   - LibMemory
   - LibMemoryEx
-indexed_from: 1.6.151.1
+indexed_from: 1.6.1.151
 permalink: /tB/Packages/Contributed/ArrayListLib/
 ---
 
 # ArrayListLib Package
 {: .no_toc }
 
-**Author:** R.Beltran. **Version:** 1.6.151.1. **On GitHub:** [Theadd/ArrayList](https://github.com/Theadd/ArrayList), in the folder *ArrayListLib*.
+**Author:** R.Beltran. **Version:** 1.6.1.151. **On GitHub:** [Theadd/ArrayList](https://github.com/Theadd/ArrayList), in the folder *ArrayListLib*.
 
 The **ArrayListLib** contributed package is a list class for twinBASIC, in place of the `ArrayList` class of .NET's `mscorlib` library. A VBA or VB6 program that needs a list which grows as items are added can use that class through `CreateObject("System.Collections.ArrayList")`. [**ArrayList**](ArrayList) has the members of that class which a COM client can call, under the same names, and needs no .NET Framework.
 
-This section documents version 1.6.151.1, which is the version on TWINSERV, published under the Unlicense.
+This section documents version 1.6.1.151, which is the version on TWINSERV, published under the Unlicense.
 
 <!-- test: compile Reverse_VSwapCallIsRefused, compile QuickSort_FirstVSwapCallIsRefused, compile QuickSort_SecondVSwapCallIsRefused, compile MemMoveBSTR_LSetByValCallIsRefused -->
-> [!NOTE] 1.6.151.1, BETA 1063
+> [!NOTE] 1.6.1.151, BETA 1063
 > The package does not compile, so a project that references it does not build (error TB5001, in a 32-bit and in a 64-bit build). **ArrayList** passes the addresses of two items, as **Long** values, to its private procedure **VSwap**, which declares both parameters as `ByRef` structures, in **Reverse** (`ArrayList.twin`, line 297) and in the two quicksort procedures that **Sort** calls (lines 585 and 602). **MemMoveBSTR**, a private procedure of the module **LibMemoryEx**, passes an address to **LSetByVal** in the same way (`Modules/LibMemoryEx.twin`, line 104), and **LSetByVal** declares its parameter as a `ByRef` structure that holds a string pointer. A pointer passed for a structure has to be passed `ByVal`. The behaviour described on these pages is that of the package with the two arguments of each **VSwap** call passed `ByVal`, and with **LSetByVal** taking the address as a **LongPtr** and putting it in a structure of its own. That copy builds in 32-bit and in 64-bit programs, and both give the same results.
 
-> [!WARNING] 1.6.151.1
+> [!WARNING] 1.6.1.151
 > Several members give wrong results, damage memory or never return. A **For Each** over a list with no items raises an error, and one that runs under `On Error Resume Next` never ends. A call to **GetEnumerator** after a **For Each** over the same list ran to the end ignores its arguments. **Reverse** keeps the two middle items of a run with an even number of items in place, and overwrites memory when the run has no items. **ToString** never returns for a list with no items. **Insert** at the first position fails unless the list has room for 31 more items. **Remove** with a negative **BaseIndex** removes the wrong item. A range reads released memory after a change made through it makes the list grow. See [Known problems](#known-problems).
 
 ```tb check_build

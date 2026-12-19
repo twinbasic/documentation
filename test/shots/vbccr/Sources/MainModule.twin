@@ -737,7 +737,7 @@ Module MainModule
     End Sub
 
     ' Two months down, with week numbers and Monday first. Down, not across: the page warns
-    ' that a MonthColumns of 2 or more shows one month fewer across than it says (1.8.136.0),
+    ' that a MonthColumns of 2 or more shows one month fewer across than it says (1.8.0.136),
     ' and in this program it showed as many as it says, so a picture of months across would
     ' disagree with the page either way.
     Private Sub MonthViewMonths(ByVal f As Form)
@@ -1389,7 +1389,7 @@ Module MainModule
     End Sub
 
     ' A list box in which the user selects several items, three of them selected. The items come
-    ' first: MultiSelect raises error 380 on an empty list (1.8.136.0, the page's WARNING).
+    ' first: MultiSelect raises error 380 on an empty list (1.8.0.136, the page's WARNING).
     Private Sub ListBoxMultiSelect(ByVal f As Form)
         Const FORM_W As Single = 280
         Settings f, "MultiSelect", FORM_W, 16 + 100 + 8 + 20
@@ -1413,7 +1413,7 @@ Module MainModule
     ' The control of the list box lb made as high as its list, which shows whole items only
     ' (IntegralHeight). The control sets its Extender.Height to the list's height in its Resize,
     ' and Height returns that, but its window keeps the height it was given, white below the
-    ' list (1.8.136.0, BETA 1042). A move to that height changes nothing, so the control is
+    ' list (1.8.0.136, BETA 1042). A move to that height changes nothing, so the control is
     ' first made a pixel lower.
     Private Sub FitList(ByVal lb As Object)
         Doing = "FitList"
@@ -1442,7 +1442,7 @@ Module MainModule
 
     ' A virtual combo box of 100,000 items, its list dropped down and scrolled to the 50,001st.
     ' No item is selected: when the list opens and FindVirtualItem finds the text box's text, the
-    ' text box is left with the first two characters of the item (1.8.136.0).
+    ' text box is left with the first two characters of the item (1.8.0.136).
     Private Sub VirtualComboDropped(ByVal f As Form)
         Const W As Single = 200
         Const FORM_W As Single = W + 120
@@ -1591,7 +1591,7 @@ Module MainModule
 
     ' A link label as its caption makes it, with its second link disabled, and without the
     ' underline: a row each, its setting at the right. No visited link: a link whose Visited is
-    ' True is drawn as the others are (1.8.136.0).
+    ' True is drawn as the others are (1.8.0.136).
     Private Sub LinkLabelLooks(ByVal f As Form)
         Const ROW As Single = 34
         Settings f, "LinkLabel", 520, 16 + 2 * ROW + 18 + 16
@@ -2009,7 +2009,7 @@ Module MainModule
     End Sub
 
     ' A list view in the report view with two groups: Folders, which the user can collapse, and
-    ' Files, with a footer. An item joins a group in a 32-bit program only (VBCCR18 1.8.136.0).
+    ' Files, with a footer. An item joins a group in a 32-bit program only (VBCCR18 1.8.0.136).
     Private Sub ListGroups(ByVal f As Form)
         Const W As Single = 320
         Const H As Single = 210

@@ -25,7 +25,7 @@ A matrix is built by combining simple transformations with [**Translate**](#tran
 
 Other classes take a **Matrix** to describe a transformation: [**GraphicsPath.Transform**](GraphicsPath#transform), [**Region.Transform**](Region#transform), and the **Transform** property of [**Graphics**](Graphics), [**Pen**](Pen) and the brushes.
 
-Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A property that fails records its status in **LastResult**, as every object of the package does. See [**GdiPlusBase**](GdiPlusBase).
+Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
 
 ## Creating
 {: .no_toc }
@@ -42,24 +42,44 @@ With no arguments the matrix is the identity. With six arguments, each a **Singl
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim m As Matrix = Matrix(2, 0, 0, 3, 10, 20)
 Dim e() As Single = m.Elements
-Debug.Print e(1) & " " & e(4) & " " & m.OffsetX & " " & m.OffsetY    ' 2 3 10 20
+Debug.Print e(0) & " " & e(3) & " " & m.OffsetX & " " & m.OffsetY    ' 2 3 10 20
 Dim id As Matrix = Matrix()
 Debug.Print id.IsIdentity                                           ' True
 ```
 
 Syntax: *matrix* **= Matrix(** *rect*, *point* **)**
 
+Syntax: *matrix* **= Matrix(** *rect*, *corners*() **)**
+
 *rect*
 : *required* A [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect).
 
 *point*
-: *required* A [**GpPointF**](Types/GpPointF) for a **GpRectF**, a [**GpPoint**](Types/GpPoint) for a **GpRect**.
+: *required* A [**GpPointF**](Types/GpPointF) for a **GpRectF**, a [**GpPoint**](Types/GpPoint) for a **GpRect**. It is where the top-left corner of the rectangle goes.
 
-In GDI+ this constructor maps a rectangle to a parallelogram, and the parallelogram is given by three points: the images of the top-left, top-right and bottom-left corners of the rectangle. The package takes one point where GDI+ reads three.
+*corners*
+: *required* An array of three **GpPointF** for a **GpRectF**, or of three **GpPoint** for a **GpRect**. The points are where the top-left, top-right and bottom-left corners of the rectangle go, in this order.
 
-<!-- test: Gr_MatrixTests.Matrix_RectFAndPoint_MovesTheRectangleToThePoint, Gr_MatrixTests.Matrix_RectAndPoint_MovesTheRectangleToThePoint -->
-> [!WARNING] 0.9.45.0
-> The constructors that take a rectangle and a point give a matrix whose elements depend on whatever memory follows the point. The call does not report an error. Use the six-number constructor, or build the matrix with [**Translate**](#translate), [**Scale**](#scale) and the other methods.
+<!-- test: Gr_MatrixTests.Matrix_RectFAndPoint_MovesTheRectangleToThePoint, Gr_MatrixTests.Matrix_RectAndPoint_MovesTheRectangleToThePoint, Gr_MatrixTests.Matrix_RectAndThreePoints_MapsTheCorners -->
+The form with one point gives a matrix that moves the rectangle to the point, without a change of size. The form with an array gives a matrix that maps the rectangle to a parallelogram: the three points are its corners, and the fourth corner follows from them. An array with fewer than three points is refused with **InvalidParameter**.
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim pt As GpPointF = GpPointF(10, 10)              ' the bottom-right corner of the rectangle
+Dim moved As Matrix = Matrix(GpRectF(0, 0, 10, 10), GpPointF(5, 5))
+moved.TransformPoint pt
+Debug.Print Round(pt.X, 3) & " " & Round(pt.Y, 3)  ' 15 15
+
+Dim corners(0 To 2) As GpPointF
+corners(0) = GpPointF(5, 5)                        ' top left
+corners(1) = GpPointF(25, 5)                       ' top right
+corners(2) = GpPointF(15, 35)                      ' bottom left
+Dim mapped As Matrix = Matrix(GpRectF(0, 0, 10, 10), corners)
+pt = GpPointF(10, 10)
+mapped.TransformPoint pt
+Debug.Print Round(pt.X, 3) & " " & Round(pt.Y, 3)  ' 35 35
+```
+<!-- /test -->
 
 ## Elements and offset
 
@@ -70,22 +90,25 @@ Syntax: *matrix*.**Elements** **As Single()**
 
 Syntax: *matrix*.**Elements** **=** *elts*
 
-The six elements as an array, in the order *m11*, *m12*, *m21*, *m22*, *dx*, *dy*. The array that is read has indexes 1 to 6.
+<!-- test: Gr_MatrixTests.Elements_Get_StartsAtZero, Gr_MatrixTests.Elements_Let_AnyLowerBound_SetsTheElements -->
+The six elements as an array, in the order *m11*, *m12*, *m21*, *m22*, *dx*, *dy*. The array that is read has indexes 0 to 5.
 
-To set the elements, assign an array of exactly six **Single** values; its lower bound does not matter. An array of another length leaves the matrix as it was and records **InvalidParameter** in **LastResult**.
+To set the elements, assign an array of exactly six **Single** values; its lower bound does not matter. An array of another length is refused with **InvalidParameter** and leaves the matrix as it was.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim m As Matrix = Matrix()
-Dim f(1 To 6) As Single
-f(1) = 1: f(2) = 2: f(3) = 3: f(4) = 4: f(5) = 5: f(6) = 6
+Dim f(0 To 5) As Single
+f(0) = 1: f(1) = 2: f(2) = 3: f(3) = 4: f(4) = 5: f(5) = 6
 m.Elements = f
 Dim e() As Single = m.Elements
-Debug.Print e(2) & " " & e(5)                         ' 2 5
-Dim bad(1 To 3) As Single
+Debug.Print e(1) & " " & e(4)                         ' 2 5
+Dim bad(0 To 2) As Single
+On Error Resume Next
 m.Elements = bad
-Debug.Print m.LastResult                              ' 2
+Debug.Print Err.Number & " " & m.LastResult           ' 3302 2
 ```
+<!-- /test -->
 
 ### GetElements
 {: .no_toc }
@@ -94,8 +117,9 @@ Syntax: *matrix*.**GetElements(** *elts*() **)** **As GpStatus**
 
 Syntax: *matrix*.**GetElements(** [ *m11*, *m12*, *m21*, *m22*, *dx*, *dy* ] **)** **As GpStatus**
 
+<!-- test: Gr_MatrixTests.GetElements_Array_FillsFromItsFirstElement, Gr_MatrixTests.GetElements_ArrayTooShort_IsRefused, Gr_MatrixTests.GetElements_SixNumbers_ReturnsEach -->
 *elts*
-: *required* An array of **Single** with room for six elements, starting at its lower bound. Nothing checks its size.
+: *required* An array of **Single** with at least six elements. Its first six elements receive the elements of the matrix, whatever its lower bound is. A shorter array is refused with **InvalidParameter** and is not changed.
 
 *m11* to *dy*
 : *optional* **Single** variables that receive the elements. Leave out the ones that are not wanted.
@@ -110,6 +134,7 @@ Dim g(0 To 5) As Single
 m.GetElements g
 Debug.Print g(0) & " " & g(5)                         ' 1 6
 ```
+<!-- /test -->
 
 ### SetElements
 {: .no_toc }
@@ -127,18 +152,18 @@ Syntax: *matrix*.**OffsetY** [ **=** *value* ]
 
 Syntax: *matrix*.**Offset** [ **=** *point* ]
 
-The translation elements *dx* and *dy*. **OffsetX** and **OffsetY** are **Single** values. **Offset** is a [**GpPointF**](Types/GpPointF) holding both.
-
 <!-- test: Gr_MatrixTests.OffsetX_Assign_ChangesOnlyDx, Gr_MatrixTests.OffsetY_Assign_ChangesOnlyDy, Gr_MatrixTests.Offset_Assign_ChangesBoth -->
-> [!WARNING] 0.9.45.0
-> Assigning **OffsetX** sets *dx* and sets *dy* to 0. Assigning **OffsetY** does not change *dy* to the value: it sets *dx* to the value and *dy* to 0. Reading all three properties is correct, and so is assigning **Offset**. To change one offset, assign **Offset**, or call **SetElements**.
+The translation elements *dx* and *dy*. **OffsetX** and **OffsetY** are **Single** values, and assigning one does not change the other. **Offset** is a [**GpPointF**](Types/GpPointF) holding both.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim m As Matrix = Matrix(1, 0, 0, 1, 3, 4)
-m.Offset = GpPointF(m.OffsetX, 9)
+m.OffsetY = 9
 Debug.Print m.OffsetX & " " & m.OffsetY               ' 3 9
+m.Offset = GpPointF(5, 6)
+Debug.Print m.OffsetX & " " & m.OffsetY               ' 5 6
 ```
+<!-- /test -->
 
 ### Clone
 {: .no_toc }
@@ -155,6 +180,10 @@ Syntax: *matrix*.**SetFrom(** *input* **)** **As GpStatus**
 Syntax: *matrix*.**GetTo(** *output* **)** **As GpStatus**
 
 **SetFrom** copies the elements of *input* into this matrix. **GetTo** copies the elements of this matrix into *output*, which must be an existing **Matrix**. **GetTo** is the **GetTransform** method of [**ITransformable**](ITransformable#gettransform).
+
+<!-- test: Gr_MatrixTests.SetFrom_NoMatrix_ReportsTheFailure -->
+**SetFrom** refuses **Nothing** with **InvalidParameter** and leaves the matrix as it was.
+<!-- /test -->
 
 ### IsIdentity, IsInvertible and IsEqualTo
 {: .no_toc }
@@ -200,7 +229,9 @@ Syntax: *matrix*.**Translate(** *offset*, [ *order* ] **)** **As GpStatus**
 *order*
 : *optional* A [**GpMatrixOrder**](Enumerations/GpMatrixOrder), **MatrixOrderPrepend** by default.
 
+<!-- test: Gr_GraphicsTests.PointsFromAnArray_MoveAndTest -->
 Combines a translation with the matrix.
+<!-- /test -->
 
 ### Scale
 {: .no_toc }
@@ -314,7 +345,7 @@ Debug.Print Round(pt.X, 3) & " " & Round(pt.Y, 3) ' 10 20
 
 Syntax: *matrix*.**Invert** **As GpStatus**
 
-Replaces the matrix with its inverse, which undoes the transformation. When the matrix is not invertible, the call returns **InvalidParameter** and leaves the matrix as it was.
+Replaces the matrix with its inverse, which undoes the transformation. When the matrix is not invertible, the call fails with **InvalidParameter** and leaves the matrix as it was. Read [**IsInvertible**](#isidentity-isinvertible-and-isequalto) first when that can happen.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -326,7 +357,9 @@ m.TransformPoint pt
 inv.TransformPoint pt
 Debug.Print pt.X & " " & pt.Y                     ' 10 20
 Dim z As Matrix = Matrix(0, 0, 0, 0, 0, 0)
-Debug.Print z.Invert                              ' 2
+On Error Resume Next
+z.Invert
+Debug.Print Err.Number                            ' 3302
 ```
 
 ## Transforming points
@@ -345,6 +378,10 @@ Syntax: *matrix*.**TransformPoints(** *pts*() **)** **As GpStatus**
 : *required* An array of **GpPointF** or **GpPoint**. The call replaces every element.
 
 The translation elements apply. The integer overloads round the result to whole numbers.
+
+<!-- test: Gr_MatrixTests.TransformPoints_ArrayFromFive_TransformsEveryPoint -->
+The array may start at any index.
+<!-- /test -->
 
 ### VectorTransformPoint and VectorTransformPoints
 {: .no_toc }
@@ -373,7 +410,7 @@ This example draws a rectangle turned by 45 degrees about its centre. It builds 
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(40!, 40!)
+Dim bmp As Bitmap = Bitmap(40, 40)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 

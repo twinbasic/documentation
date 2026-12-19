@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0.8",
+  "version": "0.3.8.0",
   "cases": {
     "InterlockedIncrementReturnsTheValue": {
       "win32": "pass",

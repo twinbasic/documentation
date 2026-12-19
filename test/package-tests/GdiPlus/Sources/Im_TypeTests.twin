@@ -14,6 +14,8 @@ Module Im_TypeTests
         item._address = VarPtr(v)
         Expect.IsTrue item.IsSByte, "IsSByte of an item of the type signed byte"
         Expect.AreEqual 5, item.TheSByte, "TheSByte of an item of the type signed byte that holds 5"
+        v = 251
+        Expect.AreEqual -5, item.TheSByte, "TheSByte of an item of the type signed byte that holds -5"
         Expect.Done
     End Sub
 
@@ -152,19 +154,60 @@ Module Im_TypeTests
         Expect.Done
     End Sub
 
+    ' ---- GpEncoderParameter
+
+    [TestCase]
+    Public Sub GpEncoderParameter_ValuesAreNumberedFromZero()
+        Expect.Begin
+        Dim longs(0 To 3) As Long
+        longs(0) = 7: longs(1) = 2: longs(2) = 9: longs(3) = 4
+        Dim p As GpEncoderParameter
+        p._address = VarPtr(longs(0))
+        p._type = EncoderParameterValueTypeLong
+        p._count = 4
+        Expect.AreEqual "7 4", p.Long(0) & " " & p.Long(3), "Long(0) and Long(3) of 7, 2, 9, 4"
+        Expect.AreEqual "0 0", p.Long(-1) & " " & p.Long(4), "Long(-1) and Long(4) of four values"
+        p._type = EncoderParameterValueTypeRational
+        p._count = 2
+        Expect.AreEqual "3.5 2.25", p.Rational(0) & " " & p.Rational(1), "Rational(0) and Rational(1) of 7/2, 9/4"
+        p._type = EncoderParameterValueTypeLongRange
+        Dim ends() As LongLong = p.LongRange(1)
+        Expect.AreEqual "0 1 9 4", LBound(ends) & " " & UBound(ends) & " " & ends(0) & " " & ends(1), "bounds and values of LongRange(1) of 7-2, 9-4"
+        p._type = EncoderParameterValueTypeRationalRange
+        p._count = 1
+        Dim ratios() As Double = p.RationalRange(0)
+        Expect.AreEqual "0 1 3.5 2.25", LBound(ratios) & " " & UBound(ratios) & " " & ratios(0) & " " & ratios(1), "bounds and values of RationalRange(0) of 7/2-9/4"
+        Dim parts() As LongLong
+        p.GetRationalRange 0, parts
+        Expect.AreEqual "0 3 7 4", LBound(parts) & " " & UBound(parts) & " " & parts(0) & " " & parts(3), "bounds, first and last number of GetRationalRange 0"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GpEncoderParameter_ASCII_IsOneText()
+        Expect.Begin
+        Dim text() As Byte = StrConv("four" & vbNullChar, vbFromUnicode)
+        Dim p As GpEncoderParameter
+        p._address = VarPtr(text(0))
+        p._type = EncoderParameterValueTypeASCII
+        p._count = UBound(text) + 1
+        Expect.AreEqual "four", p.ASCII, "ASCII of a parameter of five characters, the last a NUL"
+        Expect.Done
+    End Sub
+
     ' ---- ColorPalette
 
     [TestCase]
     Public Sub ColorPalette_FunctionCopiesTheColours()
         Expect.Begin
-        Dim colours(0 To 1) As Long
-        colours(0) = &HFF000000
-        colours(1) = &HFFFFFFFF
+        Dim colours(0 To 1) As Color
+        colours(0) = ColorFromARGB(&HFF000000)
+        colours(1) = ColorFromARGB(&HFFFFFFFF)
         Dim made As ColorPalette = ColorPalette(PaletteFlagsGrayScale, colours)
         Expect.AreEqual 2, made.count, "count of ColorPalette(PaletteFlagsGrayScale, colours) for two colours"
         Expect.AreEqual CLng(PaletteFlagsGrayScale), CLng(made.flags), "flags of ColorPalette(PaletteFlagsGrayScale, colours)"
-        Expect.AreEqual &HFF000000, made.entries(0), "entries(0) of ColorPalette(PaletteFlagsGrayScale, colours)"
-        Expect.AreEqual &HFFFFFFFF, made.entries(1), "entries(1) of ColorPalette(PaletteFlagsGrayScale, colours)"
+        Expect.AreEqual &HFF000000, made.entries(0).Value, "entries(0) of ColorPalette(PaletteFlagsGrayScale, colours)"
+        Expect.AreEqual &HFFFFFFFF, made.entries(1).Value, "entries(1) of ColorPalette(PaletteFlagsGrayScale, colours)"
         Expect.Done
     End Sub
 
@@ -174,10 +217,10 @@ Module Im_TypeTests
         Dim pal As ColorPalette
         pal.flags = PaletteFlagsGrayScale
         pal.count = 2
-        pal.entries(0) = &HFF000000
-        pal.entries(1) = &HFFFFFFFF
+        pal.entries(0) = ColorFromARGB(&HFF000000)
+        pal.entries(1) = ColorFromARGB(&HFFFFFFFF)
         Expect.AreEqual 2, pal.count, "count of a palette filled in by hand"
-        Expect.AreEqual &HFFFFFFFF, pal.entries(1), "entries(1) of a palette filled in by hand"
+        Expect.AreEqual &HFFFFFFFF, pal.entries(1).Value, "entries(1) of a palette filled in by hand"
         Expect.Done
     End Sub
 
@@ -186,16 +229,16 @@ Module Im_TypeTests
     [TestCase]
     Public Sub ColorMask_AlphaShiftOfTheMaskedValueIsMinusOne()
         Expect.Begin
-        Dim argb As Long = CColor.Orange
+        Dim argb As Long = Colors.Orange.Value
         Expect.AreEqual &HFF000000, AlphaMask, "AlphaMask"
         Expect.AreEqual &HFF0000, RedMask, "RedMask"
         Expect.AreEqual &HFF00&, GreenMask, "GreenMask"
         Expect.AreEqual &HFF&, BlueMask, "BlueMask"
-        Expect.AreEqual 255, (argb And RedMask) >> RedShift, "the red of CColor.Orange through RedMask and RedShift"
-        Expect.AreEqual 165, (argb And GreenMask) >> GreenShift, "the green of CColor.Orange through GreenMask and GreenShift"
-        Expect.AreEqual -1, (argb And AlphaMask) >> AlphaShift, "the alpha of CColor.Orange through AlphaMask and AlphaShift (the sign bit is copied)"
-        Expect.AreEqual 255, ((argb And AlphaMask) >> AlphaShift) And &HFF, "the alpha of CColor.Orange through AlphaMask, AlphaShift and &HFF"
-        Expect.AreEqual 255, Color(argb).Alpha, "Alpha of Color(CColor.Orange)"
+        Expect.AreEqual 255, (argb And RedMask) >> RedShift, "the red of Colors.Orange through RedMask and RedShift"
+        Expect.AreEqual 165, (argb And GreenMask) >> GreenShift, "the green of Colors.Orange through GreenMask and GreenShift"
+        Expect.AreEqual -1, (argb And AlphaMask) >> AlphaShift, "the alpha of Colors.Orange through AlphaMask and AlphaShift (the sign bit is copied)"
+        Expect.AreEqual 255, ((argb And AlphaMask) >> AlphaShift) And &HFF, "the alpha of Colors.Orange through AlphaMask, AlphaShift and &HFF"
+        Expect.AreEqual 255, ColorFromARGB(argb).Alpha, "Alpha of ColorFromARGB(Colors.Orange.Value)"
         Expect.Done
     End Sub
 

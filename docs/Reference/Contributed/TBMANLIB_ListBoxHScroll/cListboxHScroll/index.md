@@ -56,7 +56,7 @@ The scroll range is calculated from the widest item's pixel width measured with 
 <!-- /test -->
 
 <!-- test: ScrollTests.LineRight_ContentsFollowThumb, ScrollTests.LineLeft_ContentsFollowThumb, ScrollTests.PageRight_ContentsFollowThumb, ScrollTests.PageLeft_ContentsFollowThumb, ScrollTests.Right_ContentsFollowThumb, ScrollTests.ThumbTrack_ContentsFollowThumb -->
-> [!WARNING] 1.0.0.1
+> [!WARNING] 1.0.1.0
 > The thumb of the scroll bar and the contents of the list disagree after a click on a scroll arrow or in the track of the scroll bar. The subclass moves the thumb by 20 pixels for an arrow and by one page for the track, while the list box scrolls its contents by its own step, for example 9 pixels for an arrow and about two-thirds of a page for the track. After a few clicks the thumb is at a position the list does not show. Dragging the thumb, and the scroll to the start or the end, leave them equal.
 
 <!-- test: ShowTests.Show_ItemAddedLaterIsNotMeasured, ShowTests.Show_AgainMeasuresTheNewItems -->
@@ -109,7 +109,7 @@ End Sub
 **cListboxHScroll** uses window subclassing via the comctl32 `SetWindowSubclass` / `RemoveWindowSubclass` / `DefSubclassProc` API family. The subclass is identified by the constant ID `1` in every instance.
 
 <!-- test: UnShowTests.Show_TwoInstancesOneList_EachHandlesEveryMessage, UnShowTests.UnShow_TwoInstancesOneList_LeavesTheOtherInPlace -->
-> [!NOTE] 1.0.0.1
+> [!NOTE] 1.0.1.0
 > Two instances on the same **ListBox** install two subclasses, and each handles every `WM_HSCROLL` message: a click on a scroll arrow moves the thumb 40 pixels, not 20. **UnShow** of one instance removes only its own subclass. Use one instance per **ListBox**.
 
 <!-- test: UnShowTests.Show_TwoInstancesTwoLists -->

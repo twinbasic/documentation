@@ -2,6 +2,36 @@
 [TestFixture]
 Module Im_BitmapTests
 
+    ' ---- the histogram
+
+    [TestCase]
+    Public Sub GetHistogram_FourChannels_CountsThePixels()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Gr_White(4, 4)
+        bmp.Pixel(0, 0) = Color(255, 10, 20, 30)
+        Dim h() As Long = bmp.GetHistogram(HistogramFormatARGB)
+        Expect.AreEqual "0 255 0 3", LBound(h, 1) & " " & UBound(h, 1) & " " & LBound(h, 2) & " " & UBound(h, 2), "bounds of the histogram"
+        Expect.AreEqual 16, h(255, 0), "pixels of alpha 255"
+        Expect.AreEqual "1 15", h(10, 1) & " " & h(255, 1), "pixels of red 10 and 255"
+        Expect.AreEqual "1 15", h(20, 2) & " " & h(255, 2), "pixels of green 20 and 255"
+        Expect.AreEqual "1 15", h(30, 3) & " " & h(255, 3), "pixels of blue 30 and 255"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetHistogram_OneChannel_LeavesTheOthersZero()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Gr_White(4, 4)
+        Dim h() As Long
+        Expect.AreEqual 0, CLng(bmp.GetHistogram(HistogramFormatR, h)), "status of GetHistogram with HistogramFormatR"
+        Expect.AreEqual "16 0 0 0", h(255, 0) & " " & h(255, 1) & " " & h(255, 2) & " " & h(255, 3), "the last entry of the four channels"
+        Expect.Done
+    End Sub
+
+    Private Declare PtrSafe Function ZDeleteObject Lib "gdi32" Alias "DeleteObject" (ByVal h As LongPtr) As Long
+
     [TestCase]
     Public Sub New_TwoIntegerArgumentsMakeABitmap()
         Expect.Begin
@@ -58,8 +88,8 @@ Module Im_BitmapTests
         pal.count = 2
         Dim st As GpStatus = InitializePalette(pal, PaletteTypeFixedBW, 2, False)
         Expect.AreEqual 0, CLng(st), "InitializePalette of a palette of two entries with PaletteTypeFixedBW, without a bitmap, returns (0 is Ok)"
-        Expect.AreEqual "FF000000", Ty_Hex8(pal.entries(0)), "first entry of the palette after InitializePalette with PaletteTypeFixedBW (black)"
-        Expect.AreEqual "FFFFFFFF", Ty_Hex8(pal.entries(1)), "second entry of the palette after InitializePalette with PaletteTypeFixedBW (white)"
+        Expect.AreEqual "FF000000", Ty_Hex8(pal.entries(0).Value), "first entry of the palette after InitializePalette with PaletteTypeFixedBW (black)"
+        Expect.AreEqual "FFFFFFFF", Ty_Hex8(pal.entries(1).Value), "second entry of the palette after InitializePalette with PaletteTypeFixedBW (white)"
         Expect.Done
     End Sub
 
@@ -75,39 +105,70 @@ Module Im_BitmapTests
         pal.count = 16
         Dim st As GpStatus = InitializePalette(pal, PaletteTypeOptimal, 16, False, bmp)
         Expect.AreEqual 0, CLng(st), "InitializePalette of a palette of 16 entries with PaletteTypeOptimal and a bitmap returns (0 is Ok)"
-        Expect.AreEqual 16, CLng(pal.count), "count of the palette after InitializePalette with PaletteTypeOptimal and a bitmap"
+        Expect.AreEqual 1, CLng(pal.count), "count of the palette after InitializePalette with PaletteTypeOptimal and a bitmap of one colour"
+        Expect.AreEqual "FFC86432", Ty_Hex8(pal.entries(0).Value), "its one entry, the colour of the bitmap"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub ConvertFormat_FixedBWWithABlankPalette()
+    Public Sub ConvertFormat_FixedBWWithoutAPalette()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Bitmap(4!, 4!)
         Dim g As Graphics = Graphics(bmp)
         g.Clear Color(255, 255, 255, 255)
         Set g = Nothing
-        Dim blank As ColorPalette
-        Dim st As GpStatus = bmp.ConvertFormat(PixelFormat1bppIndexed, DitherTypeSolid, PaletteTypeFixedBW, blank, 0!)
-        Expect.AreEqual 0, CLng(st), "ConvertFormat to 1 bit with PaletteTypeFixedBW and a blank ColorPalette returns (0 is Ok)"
-        Expect.AreEqual &H30101, CLng(bmp.PixelFormat), "the pixel format after the conversion with PaletteTypeFixedBW and a blank palette"
-        Expect.AreEqual &HFFFFFFFF, bmp.Pixel(2, 2).argb, "the white pixel after the conversion with PaletteTypeFixedBW and a blank palette"
+        Dim st As GpStatus = bmp.ConvertFormat(PixelFormat1bppIndexed, DitherTypeSolid, PaletteTypeFixedBW)
+        Expect.AreEqual 0, CLng(st), "ConvertFormat to 1 bit with PaletteTypeFixedBW and no palette returns (0 is Ok)"
+        Expect.AreEqual &H30101, CLng(bmp.PixelFormat), "the pixel format after the conversion with PaletteTypeFixedBW and no palette"
+        Expect.AreEqual &HFFFFFFFF, bmp.Pixel(2, 2).argb, "the white pixel after the conversion with PaletteTypeFixedBW and no palette"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub ConvertFormat_OptimalWithABlankPalette()
+    Public Sub ConvertFormat_OptimalWithoutAPalette()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Bitmap(4!, 4!)
         Dim g As Graphics = Graphics(bmp)
         g.Clear Color(255, 200, 100, 50)
         Set g = Nothing
-        Dim blank As ColorPalette
-        blank.count = 16
-        Dim st As GpStatus = bmp.ConvertFormat(PixelFormat8bppIndexed, DitherTypeSolid, PaletteTypeOptimal, blank, 0!)
-        Expect.AreEqual 0, CLng(st), "ConvertFormat to 8 bits with PaletteTypeOptimal and a blank ColorPalette of 16 entries returns (0 is Ok)"
-        Expect.AreEqual &HFFC86432, bmp.Pixel(1, 1).argb, "the pixel of a bitmap of one colour after the conversion with PaletteTypeOptimal and a blank palette"
+        Dim st As GpStatus = bmp.ConvertFormat(PixelFormat8bppIndexed, DitherTypeSolid, PaletteTypeOptimal)
+        Expect.AreEqual 0, CLng(st), "ConvertFormat to 8 bits with PaletteTypeOptimal and no palette returns (0 is Ok)"
+        Expect.AreEqual &HFFC86432, bmp.Pixel(1, 1).argb, "the pixel of a bitmap of one colour after the conversion with PaletteTypeOptimal and no palette"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ConvertFormat_WithAPaletteFromInitializePalette()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Bitmap(4!, 4!)
+        Dim g As Graphics = Graphics(bmp)
+        g.Clear Color(255, 200, 100, 50)
+        Set g = Nothing
+        Dim pal As ColorPalette
+        pal.count = 256
+        Expect.AreEqual 0, CLng(InitializePalette(pal, PaletteTypeOptimal, 16, False, bmp)), "InitializePalette with PaletteTypeOptimal and a bitmap returns (0 is Ok)"
+        Expect.AreEqual 0, CLng(bmp.ConvertFormat(PixelFormat8bppIndexed, DitherTypeSolid, PaletteTypeOptimal, pal, 0!)), "ConvertFormat with the palette returns (0 is Ok)"
+        Expect.AreEqual &HFFC86432, bmp.Pixel(1, 1).argb, "the pixel of a bitmap of one colour after the conversion"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ConvertFormat_WithoutAPalette_OtherFormats()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Bitmap(4!, 4!)
+        Dim g As Graphics = Graphics(bmp)
+        g.Clear Color(255, 255, 0, 0)
+        Set g = Nothing
+        Expect.AreEqual CLng(InvalidParameter), CLng(bmp.ConvertFormat(PixelFormat8bppIndexed, DitherTypeSolid, PaletteTypeCustom)), "ConvertFormat with PaletteTypeCustom and no palette"
+        Expect.AreEqual 0, CLng(bmp.ConvertFormat(PixelFormat24bppRGB, DitherTypeNone, PaletteTypeCustom)), "ConvertFormat to a format without a palette returns (0 is Ok)"
+        Expect.AreEqual CLng(PixelFormat24bppRGB), CLng(bmp.PixelFormat), "the pixel format after it"
+        Expect.AreEqual 0, CLng(bmp.ConvertFormat(PixelFormat4bppIndexed, DitherTypeSolid, PaletteTypeFixedHalftone8)), "ConvertFormat to 4 bits with PaletteTypeFixedHalftone8 returns (0 is Ok)"
+        Expect.AreEqual &HFFFF0000, bmp.Pixel(1, 1).argb, "the red pixel after the conversion to 4 bits"
         Expect.Done
     End Sub
 
@@ -123,8 +184,8 @@ Module Im_BitmapTests
         Dim pal As ColorPalette
         pal.flags = PaletteFlagsGrayScale
         pal.count = 2
-        pal.entries(0) = &HFF000000
-        pal.entries(1) = &HFFFFFFFF
+        pal.entries(0) = ColorFromARGB(&HFF000000)
+        pal.entries(1) = ColorFromARGB(&HFFFFFFFF)
         Dim st As GpStatus = bmp.ConvertFormat(PixelFormat1bppIndexed, DitherTypeSolid, PaletteTypeFixedBW, pal, 0!)
         Expect.AreEqual 0, CLng(st), "ConvertFormat to 1 bit with PaletteTypeFixedBW and a palette of two colours returns (0 is Ok)"
         Expect.AreEqual &H30101, CLng(bmp.PixelFormat), "the pixel format after the conversion with a filled-in palette"
@@ -145,8 +206,8 @@ Module Im_BitmapTests
         Dim pal As ColorPalette
         pal.flags = PaletteFlagsGrayScale
         pal.count = 2
-        pal.entries(0) = &HFF000000
-        pal.entries(1) = &HFFFFFFFF
+        pal.entries(0) = ColorFromARGB(&HFF000000)
+        pal.entries(1) = ColorFromARGB(&HFFFFFFFF)
         Dim st As GpStatus = bmp.ConvertFormat(PixelFormat1bppIndexed, DitherTypeSolid, PaletteTypeCustom, pal, 0!)
         Expect.AreEqual 0, CLng(st), "ConvertFormat to 1 bit with PaletteTypeCustom and a palette of two colours returns (0 is Ok)"
         Expect.AreEqual &H30101, CLng(bmp.PixelFormat), "the pixel format after the conversion"
@@ -175,6 +236,59 @@ Module Im_BitmapTests
         Set loaded = Nothing
         Set bmp = Nothing
         Im_Clean
+        Expect.Done
+    End Sub
+
+    ' ---- The factories that take a handle
+
+    [TestCase]
+    Public Sub BitmapFromHBITMAP_MakesABitmapOfTheSameSize()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim source As Bitmap = Bitmap(8!, 6!)
+        Dim hbm As LongPtr
+        source.GetHBitmap Color(255, 255, 255, 255), hbm
+        Dim bmp As Bitmap = BitmapFromHBITMAP(hbm, 0)
+        Expect.AreEqual 0, CLng(bmp.LastResult), "LastResult of BitmapFromHBITMAP of an 8 by 6 bitmap (0 is Ok)"
+        Expect.AreEqual 8, CLng(bmp.Width), "Width of BitmapFromHBITMAP of an 8 by 6 bitmap"
+        Expect.AreEqual 6, CLng(bmp.Height), "Height of BitmapFromHBITMAP of an 8 by 6 bitmap"
+        Set bmp = Nothing
+        ZDeleteObject hbm
+        Expect.Done
+    End Sub
+
+    ' A bitmap 2 by 2 of 32 bits, from bottom to top. The first byte of the pixels is 0 in the first
+    ' case and not in the second: GDI+ is given the address of the pixels, never their value.
+    Private Function Im_DibPixel(ByVal firstByte As Byte) As String
+        Dim bi As GDIP_BITMAPINFO
+        bi.bmiHeader.biSize = LenB(bi.bmiHeader)
+        bi.bmiHeader.biWidth = 2
+        bi.bmiHeader.biHeight = 2
+        bi.bmiHeader.biPlanes = 1
+        bi.bmiHeader.biBitCount = 32
+        Dim px(0 To 15) As Byte
+        px(0) = firstByte: px(1) = &H33: px(2) = &H22
+        Dim bmp As Bitmap = Bitmap(bi, px(0))
+        Return bmp.LastResult & " " & bmp.Width & " " & bmp.Height & " " & Hex$(bmp.Pixel(0, 1).Value)
+    End Function
+
+    [TestCase]
+    Public Sub New_FromADib_HasItsPixels()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Expect.AreEqual "0 2 2 FF223300", Im_DibPixel(0), "LastResult, size and bottom left pixel of Bitmap(bi, px(0)), the first byte 0"
+        Expect.AreEqual "0 2 2 FF223344", Im_DibPixel(&H44), "LastResult, size and bottom left pixel of Bitmap(bi, px(0)), the first byte &H44"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub New_FromNoDirectDrawSurface_IsRefused()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim surface As GDIP_IDirectDrawSurface7
+        Dim bmp As Bitmap = Bitmap(surface)
+        Expect.IsTrue bmp.LastResult <> Ok, "Bitmap(surface) of Nothing fails"
         Expect.Done
     End Sub
 

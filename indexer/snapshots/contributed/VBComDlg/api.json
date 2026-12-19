@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VBComDlg",
   "project": "VBComDlg",
-  "version": "1.0.15.0",
+  "version": "1.0.0.15",
   "types": [
     {
       "name": "CommonDialog",

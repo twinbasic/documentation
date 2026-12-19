@@ -156,8 +156,8 @@ static void recordLock(const ULONG_PTR *lock) { lockHeldAtEntry = lock && *lock 
 
 /* --- the routines that the x86 kernel exports as __fastcall (wdm.h: FASTCALL): each records its
    name and its arguments, and returns a value the cases know. In an x64 build __fastcall is the
-   one convention, so there they are what the x64 kernel's are. Until tbKMode 0.3.0.6 the x86
-   build had naked stand-ins that popped what a Declare in the wrong convention pushed; from 0.3.0.6
+   one convention, so there they are what the x64 kernel's are. Until tbKMode 0.3.6.0 the x86
+   build had naked stand-ins that popped what a Declare in the wrong convention pushed; from 0.3.6.0
    the package declares each of these as the kernel has it, so one C routine serves both builds,
    and a Declare that changes its convention again leaves the exe's stack off. --- */
 
@@ -171,7 +171,7 @@ static void record(const char *name, ULONG_PTR a, ULONG_PTR b) {
 }
 
 /* KfAcquireSpinLock, the x86 hal.dll's __fastcall routine that the package's 32-bit KeAcquireSpinLock
-   names (the stand-in for hal.dll jumps here). It reads the lock from ECX; from tbKMode 0.3.0.8 the
+   names (the stand-in for hal.dll jumps here). It reads the lock from ECX; from tbKMode 0.3.8.0 the
    package declares it FastCall. The x64 kernel has no such routine; the x64 build exports one so
    that both builds share ntoskrnl.def. */
 UCHAR __fastcall KfAcquireSpinLock(ULONG_PTR *lock) {

@@ -3,12 +3,12 @@ title: TBMANLIB_RES Package
 parent: Contributed Packages
 has_toc: false
 permalink: /tB/Packages/Contributed/TBMANLIB_RES/
-indexed_from: 1.0.0.4
+indexed_from: 1.0.4.0
 ---
 
 # TBMANLIB_RES Package
 
-**Author:** woeoio. **Version:** 1.0.0.4
+**Author:** woeoio. **Version:** 1.0.4.0
 
 A twinBASIC package for loading binary resources embedded in a compiled executable and converting them to bytes, strings, hex, Base64, or pictures.
 

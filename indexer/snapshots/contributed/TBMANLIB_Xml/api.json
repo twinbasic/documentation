@@ -2,7 +2,7 @@
   "format": 4,
   "package": "TBMANLIB_Xml",
   "project": "TBMANLIB_Xml",
-  "version": "1.0.0.1",
+  "version": "1.0.1.0",
   "types": [
     {
       "name": "cXml",

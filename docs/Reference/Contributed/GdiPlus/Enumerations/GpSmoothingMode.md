@@ -35,7 +35,7 @@ The setting is the **SmoothingMode** property of [**Graphics**](../Graphics). A 
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(8!, 8!)
+Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
 
 g.SmoothingMode = SmoothingModeHighQuality

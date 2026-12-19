@@ -15,7 +15,7 @@ The path stores its outline as an array of points and an array of *point types*.
 
 A path is drawn with the **DrawPath** method of [**Graphics**](Graphics) and filled with **FillPath**; how a filled area is found depends on the [fill mode](#fillmode).
 
-Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A property that fails records its status in **LastResult**, as every object of the package does. See [**GdiPlusBase**](GdiPlusBase). Members that take coordinates exist in a floating-point and an integer form. The floating-point form takes **Single** values, a [**GpPointF**](Types/GpPointF) or a [**GpRectF**](Types/GpRectF). The integer form takes [**GpPoint**](Types/GpPoint) or [**GpRect**](Types/GpRect), or, where the member has four loose coordinates, is the method with the extra letter **I** in its name, such as **AddLineI**, which takes **Long** values.
+Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes. Members that take coordinates exist in a floating-point and an integer form. The floating-point form takes **Single** values, a [**GpPointF**](Types/GpPointF) or a [**GpRectF**](Types/GpRectF). The integer form takes [**GpPoint**](Types/GpPoint) or [**GpRect**](Types/GpRect), or, where the member has four loose coordinates, is the method with the extra letter **I** in its name, such as **AddLineI**, which takes **Long** values.
 
 ## Creating
 
@@ -43,11 +43,22 @@ Syntax: *path* **= GraphicsPath(** *typedPoints*() [, *fillMode* ] **)**
 
 Syntax: *path* **= GraphicsPath(** *points*(), *types*() [, *fillMode* ] **)**
 
-These forms create a path from existing point data: a [**PathData**](PathData), an array of [**TypedPoint**](Types/TypedPoint), or an array of **GpPointF** or **GpPoint** together with an array of [**PathPointType**](Types/PathPointType) of the same length.
+<!-- test: Br_PathTests.New_PathData_CreatesThePath, Br_PathTests.New_TypedPoints_CreatesThePath, Br_PathTests.New_PointsAndTypes_CreatesThePath, Br_PathTests.New_GpPointsAndTypes_CreatesThePath, Br_PathTests.New_FewerTypesThanPoints_IsRefused -->
+These forms create a path from existing point data: a [**PathData**](PathData), an array of [**TypedPoint**](Types/TypedPoint), or an array of **GpPointF** or **GpPoint** together with an array of [**PathPointType**](Types/PathPointType). The arrays *points* and *types* must have the same length: otherwise the call fails with **InvalidParameter**.
 
-<!-- test: Br_PathTests.New_PathData_CreatesThePath, Br_PathTests.New_TypedPoints_CreatesThePath, Br_PathTests.New_PointsAndTypes_CreatesThePath, Br_PathTests.New_GpPointsAndTypes_CreatesThePath, Br_PathTests.GetPoints_EmptyPath_RaisesSubscriptOutOfRange -->
-> [!WARNING] 0.9.45.0
-> The forms that take point data do not create the path they are given. The call reports no error, and the path is empty: **PointCount** is 0, and a call of **GetPoints** on it raises an error. With an array of **GpPoint** the call records **OutOfMemory** in a 64-bit program and stops a 32-bit program with an access violation. Build the path with the **Add** methods instead.
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim pts(0 To 2) As GpPointF
+pts(0) = GpPointF(0, 0): pts(1) = GpPointF(10, 0): pts(2) = GpPointF(10, 10)
+Dim ty(0 To 2) As PathPointType
+ty(0)._value = PathPointTypeStart
+ty(1)._value = PathPointTypeLine
+ty(2)._value = PathPointTypeLine Or PathPointTypeCloseSubpath
+
+Dim p As GraphicsPath = GraphicsPath(pts, ty)
+Debug.Print p.PointCount & " " & p.IsVisible(8, 2)                ' 3 True
+```
+<!-- /test -->
 
 ### Clone
 {: .no_toc }
@@ -102,7 +113,7 @@ The number of points in the path. The same number of point types exists.
 
 Syntax: *path*.**LastPoint** **As GpPointF**
 
-The last point of the path: the end of the last figure. An empty path has no last point and the property records an error in **LastResult**.
+The last point of the path: the end of the last figure. An empty path has no last point, and reading the property fails.
 
 <!-- test: Br_PathTests.LastPoint_IsTheEndOfTheLastFigure -->
 ```tb check_build check_run
@@ -119,11 +130,19 @@ Debug.Print pt.X & " " & pt.Y         ' 10 20
 
 Syntax: *path*.**PathData** **As PathData**
 
-Returns the points and point types of the path as a [**PathData**](PathData).
+<!-- test: Br_PathTests.PathData_Get_ReturnsThePoints, Br_PathTests.PathData_Get_EmptyPath_HasNoPoints -->
+Read-only. Returns a copy of the points and point types of the path as a new [**PathData**](PathData). The **PathData** of an empty path has a **Count** of 0.
 
-<!-- test: Br_PathTests.PathData_Get_ReturnsThePoints -->
-> [!NOTE] 0.9.45.0
-> The property returns **Nothing** and records **InvalidParameter** in **LastResult**, whatever the path holds. Read the points with [**GetPoints**](#getpoints) and the point types with [**GetTypes**](#gettypes).
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim p As GraphicsPath = GraphicsPath()
+p.AddRectangle 0, 0, 10, 10
+Dim d As PathData = p.PathData
+Dim third As GpPointF = d.Point(2)
+Debug.Print d.Count & " " & third.X & "," & third.Y               ' 4 10,10
+Debug.Print GraphicsPath(d).PointCount                            ' 4
+```
+<!-- /test -->
 
 ## Figures and markers
 
@@ -144,7 +163,7 @@ Dim ty() As PathPointType
 p.GetTypes ty
 Dim t As PathPointType
 Dim i As Long, s As String
-For i = 1 To UBound(ty)
+For i = 0 To UBound(ty)
     t = ty(i)
     s &= CLng(t.PointType) & IIf(t.CloseSubpath, "c", "") & IIf(t.PathMarker, "m", "") & " "
 Next
@@ -291,6 +310,7 @@ Adds a series of connected Bézier curves.
 
 <!-- test: Br_PathTests.AddBeziers_NeedsThreeNPlusOnePoints -->
 ```tb check_build check_run
+GdipErrorHandlingStrategy = IgnoreErrors   ' so that the refused call returns its status
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
 p.AddBezier 0, 0, 5, 10, 15, 10, 20, 0
@@ -302,6 +322,7 @@ Dim q As GraphicsPath = GraphicsPath()
 Debug.Print q.AddBeziers(pts) & " " & q.PointCount             ' 0 7
 Dim r(1 To 3) As GpPointF
 Debug.Print q.AddBeziers(r)                                    ' 2
+GdipErrorHandlingStrategy = RaiseErrors
 ```
 <!-- /test -->
 
@@ -319,7 +340,7 @@ Syntax: *path*.**AddCurve(** *points*(), *offset*, *numberOfSegments*, *tension*
 : *optional* A **Single** that sets how sharply the curve bends at the points. 0 gives straight lines, and the default, 0.5, a smooth curve. Larger values make the curve overshoot.
 
 *offset*
-: *required* The index of the array element at which the curve starts, counted from 0.
+: *required* The element of the array at which the curve starts, counted from 0 for the first element, whatever the lower bound of the array is.
 
 *numberOfSegments*
 : *required* The number of segments, each between two points, to draw.
@@ -511,7 +532,7 @@ Dim ty() As PathPointType
 Dim t As PathPointType
 Dim i As Long, n As Long
 p.GetTypes ty
-For i = 1 To UBound(ty)
+For i = 0 To UBound(ty)
     t = ty(i)
     If t.PointType = PathPointTypeBezier Then n += 1
 Next
@@ -519,7 +540,7 @@ Debug.Print p.PointCount & " " & n                ' 13 12
 p.Flatten
 p.GetTypes ty
 n = 0
-For i = 1 To UBound(ty)
+For i = 0 To UBound(ty)
     t = ty(i)
     If t.PointType = PathPointTypeBezier Then n += 1
 Next
@@ -575,7 +596,7 @@ Dim ty() As PathPointType
 Dim t As PathPointType
 Dim i As Long, n As Long
 p.GetTypes ty
-For i = 1 To UBound(ty)
+For i = 0 To UBound(ty)
     t = ty(i)
     If t.PointType = PathPointTypeStart Then n += 1
 Next
@@ -583,7 +604,7 @@ Debug.Print n                                     ' 2
 p.Outline
 p.GetTypes ty
 n = 0
-For i = 1 To UBound(ty)
+For i = 0 To UBound(ty)
     t = ty(i)
     If t.PointType = PathPointTypeStart Then n += 1
 Next
@@ -638,11 +659,11 @@ Debug.Print Round(b.Width, 2) & " " & Round(b.Height, 2)      ' 20 10
 Syntax: *path*.**GetPoints(** *points*() **)** **As GpStatus**
 
 *points*
-: *required* A dynamic array of **GpPointF** or **GpPoint**. The call sizes it to the number of points, with indexes 1 to **PointCount**, and fills it.
+: *required* A dynamic array of **GpPointF** or **GpPoint**. The call sizes it to the number of points, with indexes 0 to **PointCount** - 1, and fills it.
 
-<!-- test: Br_PathTests.GetPoints_EmptyPath_RaisesSubscriptOutOfRange -->
-> [!NOTE] 0.9.45.0
-> On an empty path the call raises run-time error 9, *Subscript out of range*. Check **PointCount** first.
+<!-- test: Br_PathTests.GetPoints_EmptyPath_ReturnsNoElements -->
+On an empty path the call returns **Ok** and leaves the array with no elements, also when it had some before the call.
+<!-- /test -->
 
 ### GetTypes
 {: .no_toc }
@@ -650,13 +671,15 @@ Syntax: *path*.**GetPoints(** *points*() **)** **As GpStatus**
 Syntax: *path*.**GetTypes(** *types*() **)** **As GpStatus**
 
 *types*
-: *required* A dynamic array of [**PathPointType**](Types/PathPointType). The call sizes it to the number of points, with indexes 1 to **PointCount**, and fills it.
+: *required* A dynamic array of [**PathPointType**](Types/PathPointType). The call sizes it to the number of points, with indexes 0 to **PointCount** - 1, and fills it.
 
-<!-- test: Br_PathTests.GetTypes_EmptyPath_RaisesSubscriptOutOfRange -->
-> [!NOTE] 0.9.45.0
-> On an empty path the call raises run-time error 9, *Subscript out of range*. Check **PointCount** first.
+<!-- test: Br_PathTests.GetTypes_EmptyPath_ReturnsNoElements -->
+On an empty path the array has no elements after the call, as for **GetPoints**.
+<!-- /test -->
 
-<!-- test: Br_PathTests.GetPoints_ListsThePointsFromIndexOne -->
+This example lists the points of a rectangle:
+
+<!-- test: Br_PathTests.GetPoints_ListsThePointsFromIndexZero -->
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 Dim p As GraphicsPath = GraphicsPath()
@@ -664,7 +687,7 @@ p.AddRectangle 1, 2, 10, 20
 Dim pts() As GpPointF
 p.GetPoints pts
 Dim i As Long, s As String
-For i = 1 To UBound(pts)
+For i = 0 To UBound(pts)
     s &= "(" & pts(i).X & "," & pts(i).Y & ") "
 Next
 Debug.Print s                         ' (1,2) (11,2) (11,22) (1,22)
@@ -752,7 +775,7 @@ This example fills a heart-shaped path made of two arcs and a polygon, then read
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(40!, 40!)
+Dim bmp As Bitmap = Bitmap(40, 40)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 

@@ -28,29 +28,17 @@ Each form is also available as **New ColorLUT**( ... ) with the same arguments.
 : *required* A [**ColorLUTParams**](Types/ColorLUTParams) for the parameters.
 
 *lutB*, *lutG*, *lutR*, *lutA*
-: *required* Arrays of 256 **Byte** values, any lower bound: the tables for blue, green, red and alpha. An array of another length leaves the tables unchanged.
+: *required* Arrays of 256 **Byte** values, any lower bound: the tables for blue, green, red and alpha. If one of them has another length, all four tables of the effect are filled with 0, which turns every channel to 0.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why.
-
-<!-- test: Fx_EffectTests.ColorLUT_NewWithParams_StoresTheParameters -->
-> [!WARNING] 0.9.45.0
-> The form with *params* stops the program with an access violation, in 32-bit and 64-bit programs. Create the effect without arguments and set [**Parameters**](#parameters).
-
-<!-- test: Fx_EffectTests.ColorLUT_NewWithFourArrays_TakesTheAlphaTableFromLutA, Fx_EffectTests.ColorLUT_ApplyEffectWithFourArrays_KeepsAlphaWithTheIdentityTable -->
-> [!WARNING] 0.9.45.0
-> The form with four arrays copies the alpha table from the array *lutB*, not from *lutA*, so the alpha channel is mapped through the blue table. With a blue table that inverts, as in the example below, an opaque picture becomes transparent. Fill the four tables of a [**ColorLUTParams**](Types/ColorLUTParams) yourself and set **Parameters**.
+A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
 ## Parameters
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-Syntax: *params* **=** *fx*.**Parameters**( *size* )
-
-Gets or sets the [**ColorLUTParams**](Types/ColorLUTParams).
-
-<!-- test: Fx_EffectTests.ColorLUT_ParametersGetWithoutSize_ReturnsTheParameters -->
-> [!WARNING] 0.9.45.0
-> The getter returns zeros and sets **LastResult** to 2 (**InvalidParameter**) unless it is given *size*, the size of the structure: `fx.Parameters(LenB(Of ColorLUTParams))`. See [**Effect**](Effect#parameters).
+<!-- test: Fx_EffectTests.ColorLUT_ParametersGetWithoutSize_ReturnsTheParameters, Fx_EffectTests.ColorLUT_NewWithParams_StoresTheParameters, Fx_EffectTests.ColorLUT_NewWithFourArrays_TakesTheAlphaTableFromLutA -->
+Gets or sets the [**ColorLUTParams**](Types/ColorLUTParams). An effect created with *params* or with four arrays starts with them. The value read is a copy: see [**Effect**](Effect#parameters).
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -64,9 +52,8 @@ For i = 0 To 255
     tables.lutA.b(i) = i
 Next
 
-Dim fx As ColorLUT = ColorLUT()
-fx.Parameters = tables
-Dim p As ColorLUTParams = fx.Parameters(LenB(Of ColorLUTParams))
+Dim fx As ColorLUT = ColorLUT(tables)
+Dim p As ColorLUTParams = fx.Parameters
 Debug.Print fx.LastResult & " " & p.lutB.b(10) & " " & p.lutG.b(10) & " " & p.lutA.b(10)
 ' Output:
 ' 0 245 10 10
@@ -74,32 +61,31 @@ Debug.Print fx.LastResult & " " & p.lutB.b(10) & " " & p.lutG.b(10) & " " & p.lu
 
 ## Example
 
-The example inverts the blue channel and leaves the others alone.
+<!-- test: Fx_EffectTests.ColorLUT_ApplyEffectWithFourArrays_KeepsAlphaWithTheIdentityTable -->
+The example inverts the blue channel. The other channels get a table in which each value stays as it is.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Graphics(bmp).Clear(Color(255, 200, 100, 50))
 
-Dim tables As ColorLUTParams
+Dim same(0 To 255) As Byte
+Dim inverted(0 To 255) As Byte
 Dim i As Long
 For i = 0 To 255
-    tables.lutB.b(i) = 255 - i
-    tables.lutG.b(i) = i
-    tables.lutR.b(i) = i
-    tables.lutA.b(i) = i
+    same(i) = i
+    inverted(i) = 255 - i
 Next
 
-Dim fx As ColorLUT = ColorLUT()
-fx.Parameters = tables
-
+Dim fx As ColorLUT = ColorLUT(inverted, same, same, same)
 Debug.Print bmp.ApplyEffect(fx, GpRect(0, 0, 4, 4))
 Debug.Print Hex$(bmp.Pixel(1, 1).argb)
 ' Output:
 ' 0
 ' FFC864CD
 ```
+<!-- /test -->
 
 ## See Also
 

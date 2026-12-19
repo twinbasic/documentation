@@ -1,5 +1,5 @@
 {
-  "version": "2.3.2.1",
+  "version": "2.3.1.2",
   "cases": {
     "ConvertToJsonTests.String_ThatIsNotANumber_IsQuoted": {
       "fails": "3 of 3 checks failed: 16 letters E: expected \"\"EEEEEEEEEEEEEEEE\"\", got \"EEEEEEEEEEEEEEEE\"; 16 periods: expected \"\"................\"\", got \"................\"; 16 digits with leading zeros (not a JSON number): expected \"\"0000123456789012\"\", got \"0000123456789012\""

@@ -23,44 +23,42 @@ Syntax: *fx* **= RedEyeCorrection**( *params* )
 Each form is also available as **New RedEyeCorrection**( ... ) with the same arguments.
 
 *params*
-: *required* A [**RedEyeCorrectionParams**](Types/RedEyeCorrectionParams): the number of areas and the memory that holds their rectangles.
+: *required* A [**RedEyeCorrectionParams**](Types/RedEyeCorrectionParams) with the rectangles to correct.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why.
+A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
 <!-- test: Fx_EffectTests.RedEyeCorrection_ApplyEffectWithoutAreas_ReturnsInvalidParameter -->
-The effect created without arguments has no areas, and [**Bitmap.ApplyEffect**](Bitmap#applyeffect) refuses to apply it: the call returns 2 (**InvalidParameter**).
+The effect created without arguments has no areas, and [**Bitmap.ApplyEffect**](Bitmap#applyeffect) refuses to apply it: the call fails with the status 2, **InvalidParameter**, which is error 3302.
 <!-- /test -->
-
-<!-- test: Fx_EffectTests.RedEyeCorrection_NewWithParams_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_NewKeywordWithParams_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_ParametersLet_StoresTheAreas -->
-> [!WARNING] 0.9.45.0
-> In a 64-bit program the form with *params* stops the program with an access violation. A 32-bit program is not affected. To work in both, create the effect without arguments and set [**Parameters**](#parameters), which works in both.
 
 ## Parameters
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-Syntax: *params* **=** *fx*.**Parameters**( *size* )
-
-Gets or sets the [**RedEyeCorrectionParams**](Types/RedEyeCorrectionParams). The setter creates the GDI+ effect again and sets the parameters on the new one, with the size `LenB(Of RedEyeCorrectionParams)` plus the size of the rectangles.
-
-<!-- test: Fx_EffectTests.RedEyeCorrection_ParametersGetWithoutSize_SetsNoError, Fx_EffectTests.RedEyeCorrection_ParametersGet_AfterSettingAreas_ReturnsTheAreaCount, Fx_EffectTests.RedEyeCorrection_ParametersLet_StoresTheAreas -->
-> [!WARNING] 0.9.45.0
-> The getter returns zeros and sets **LastResult** to 2 (**InvalidParameter**) unless it is given *size*. On an effect that has areas it does so even with *size*, so the areas cannot be read back: keep the **RedEyeCorrectionParams** that was set. See [**Effect**](Effect#parameters).
-
-The areas are described by a structure whose methods allocate and fill the rectangles; the page of [**RedEyeCorrectionParams**](Types/RedEyeCorrectionParams) shows them.
+<!-- test: Fx_EffectTests.RedEyeCorrection_NewWithParams_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_NewKeywordWithParams_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_ParametersLet_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_ParametersGet_AfterSettingAreas_ReturnsTheAreaCount, Fx_EffectTests.RedEyeCorrection_ParametersGetWithoutSize_SetsNoError -->
+Gets or sets the [**RedEyeCorrectionParams**](Types/RedEyeCorrectionParams). An effect created with *params* starts with them. The value read is a copy, whose array **areas** starts at 0 and has no elements when the effect has no areas: see [**Effect**](Effect#parameters).
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim fx As RedEyeCorrection = RedEyeCorrection()
-Debug.Print fx.LastResult
+Dim p As RedEyeCorrectionParams
+ReDim p.areas(0 To 1)
+p.areas(0) = GpRect(0, 0, 5, 5)
+p.areas(1) = GpRect(5, 5, 4, 4)
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim fx As RedEyeCorrection = RedEyeCorrection(p)
+Dim back As RedEyeCorrectionParams = fx.Parameters
+Debug.Print back.numberOfAreas
+Debug.Print back.areas(1).X & " " & back.areas(1).Width
+
+Dim bmp As Bitmap = Bitmap(10, 10)
 Graphics(bmp).Clear(Color(255, 220, 20, 20))
 Debug.Print bmp.ApplyEffect(fx, GpRect(0, 0, 10, 10))
 ' Output:
-' 0
 ' 2
+' 5 4
+' 0
 ```
 
 ## See Also

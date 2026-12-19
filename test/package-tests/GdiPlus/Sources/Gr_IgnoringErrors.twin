@@ -1,0 +1,16 @@
+' While an object of this class is alive, the package records a failed call in LastResult and
+' raises no error. A case that makes a call fail on purpose creates one first, with
+'     Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+' and the strategy goes back to what it was when the case ends, by an error or not.
+Class Gr_IgnoringErrors
+    Private mOld As GpErrorHandlingStrategy
+
+    Private Sub Class_Initialize()
+        mOld = GdipErrorHandlingStrategy
+        GdipErrorHandlingStrategy = IgnoreErrors
+    End Sub
+
+    Private Sub Class_Terminate()
+        GdipErrorHandlingStrategy = mOld
+    End Sub
+End Class

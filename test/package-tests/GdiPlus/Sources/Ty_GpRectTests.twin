@@ -304,4 +304,16 @@ Module Ty_GpRectTests
         Expect.Done
     End Sub
 
+    ' A Single holds whole numbers exactly up to 16777216 only.
+    [TestCase]
+    Public Sub Intersection_And_Union_AreExactForLargeCoordinates()
+        Expect.Begin
+        Dim c As GpRect
+        Dim result As Boolean = Intersection(c, GpRect(16777217, 16777217, 11, 11), GpRect(0, 0, 50000000, 50000000))
+        Expect.AreEqual "16777217,16777217,11,11", c.X & "," & c.Y & "," & c.Width & "," & c.Height, "Intersection of (16777217, 16777217, 11, 11) and (0, 0, 50000000, 50000000)"
+        result = Union(c, GpRect(16777217, 16777217, 11, 11), GpRect(16777219, 16777219, 11, 11))
+        Expect.AreEqual "16777217,16777217,13,13", c.X & "," & c.Y & "," & c.Width & "," & c.Height, "Union of (16777217, 16777217, 11, 11) and (16777219, 16777219, 11, 11)"
+        Expect.Done
+    End Sub
+
 End Module

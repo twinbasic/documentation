@@ -2,14 +2,14 @@
 title: tbKMode Package
 parent: Contributed Packages
 has_toc: false
-indexed_from: 0.3.0.8
+indexed_from: 0.3.8.0
 permalink: /tB/Packages/Contributed/tbKMode/
 ---
 
 # tbKMode Package
 {: .no_toc }
 
-**Author:** fafalone. **Version:** 0.3.0.8. **On GitHub:** [fafalone/tbKMode](https://github.com/fafalone/tbKMode).
+**Author:** fafalone. **Version:** 0.3.8.0. **On GitHub:** [fafalone/tbKMode](https://github.com/fafalone/tbKMode).
 
 Declarations for writing a Windows kernel-mode driver in twinBASIC.
 
@@ -42,7 +42,7 @@ The [Build Output Path](../../../IDE/Project-Settings#build-output-path) ends in
 **modWDM** has procedures named [**LCase**](modWDM#LCase), [**UCase**](modWDM#UCase), [**InStr**](modWDM#InStr) and [**MsgBox**](modWDM#MsgBox), as VBA's functions are. They take the addresses of null-terminated strings, since a driver works on the kernel's strings, and the package's changelog calls them overrides of VBA's.
 
 <!-- test: KernelHelperTests.BareNames_CallTheModulesProcedures, compile MsgBoxBareNameIsTheModules -->
-> [!WARNING] 0.3.0.8
+> [!WARNING] 0.3.8.0
 > A call of one of these names without a module name calls VBA's function, not the package's. `LCase(StrPtr(s))` and `UCase(StrPtr(s))` leave the string as it was, `InStr(StrPtr(a), StrPtr(b))` returns 0 when *a* holds *b*, and `MsgBox "text"` compiles as VBA's **MsgBox**. A driver writes the module name to call the package's procedures: `modWDM.LCase`, `modWDM.UCase`, `modWDM.InStr` and `modWDM.MsgBox`.
 
 ## Modules

@@ -28,20 +28,22 @@ Module Gr_LibraryTests
         Expect.Done
     End Sub
 
+    ' The arguments are for the instance that starts GDI+. The instances after it ignore theirs.
     [TestCase]
-    Public Sub GdiPlusUser_InstanceWhileRunning_WithInvalidInput_ReportsFailure()
+    Public Sub GdiPlusUser_InstanceWhileRunning_IgnoresItsInput()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim first As GdiPlusUser = GdiPlusUser()
         Expect.AreEqual 0, CLng(first.LastResult), "LastResult of the first GdiPlusUser"
         Dim bad As GdiplusStartupInput
         bad.GdiplusVersion = 99
         Dim second As GdiPlusUser = GdiPlusUser(bad)
-        Expect.AreEqual CLng(UnsupportedGdiplusVersion), CLng(second.LastResult), "LastResult of a second GdiPlusUser given GdiplusVersion 99 while the first is alive"
+        Expect.AreEqual 0, CLng(second.LastResult), "LastResult of a second GdiPlusUser given GdiplusVersion 99 while the first is alive"
         Expect.Done
     End Sub
 
     [TestCase]
-    Public Sub GdiPlusUser_ReleasingTheLastInstance_KeepsGdiPlusRunning()
+    Public Sub GdiPlusUser_ReleasingTheLastInstance_ObjectsKeepGdiPlusRunning()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(8, 8)
@@ -110,12 +112,13 @@ Module Gr_LibraryTests
     [TestCase]
     Public Sub Image_AssignedToAGdiPlusImageVariable_IsUsable()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Gr_White(4, 4)
-        Dim img As GdiPlus.Image = bmp
-        Expect.IsTrue Not (img Is Nothing), "a Bitmap assigned to a variable declared As GdiPlus.Image"
-        Dim named As GdiPlus.Image = Image(Gr_Folder() & "\no such file.png")
-        Expect.IsTrue Not (named Is Nothing), "the function Image(...) assigned to a GdiPlus.Image variable returns an object"
+        Dim img As GdiPlusImage = bmp
+        Expect.IsTrue Not (img Is Nothing), "a Bitmap assigned to a variable declared As GdiPlusImage"
+        Dim named As GdiPlusImage = GdiPlusImage(Gr_Folder() & "\no such file.png")
+        Expect.IsTrue Not (named Is Nothing), "the function GdiPlusImage(...) assigned to a GdiPlusImage variable returns an object"
         Expect.Done
     End Sub
 
@@ -132,6 +135,41 @@ Module Gr_LibraryTests
         Dim g As Graphics = Graphics(dst)
         Expect.AreEqual 0, CLng(g.DrawImage(src, 0, 0, 4, 4)), "status of DrawImage of the image that was given the abort object"
         Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(dst, 1, 1)), "pixel of the drawn image"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SetAbort_AnObjectThatAsksToStop_StopsTheDrawing()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim src As Bitmap = Gr_White(4, 4)
+        Dim stopper As Gr_AbortAlways = New Gr_AbortAlways
+        src.SetAbort stopper
+        Dim dst As Bitmap = Gr_Clear(8, 8)
+        Dim g As Graphics = Graphics(dst)
+        Expect.AreEqual CLng(Aborted), CLng(g.DrawImage(src, 0, 0, 4, 4)), "status of DrawImage of an image whose abort object asks to stop"
+        Expect.IsTrue stopper.Calls > 0, "GDI+ called Abort"
+        Expect.AreEqual 0, Gr_Px(dst, 1, 1), "nothing was drawn"
+        Expect.AreEqual 0, CLng(src.SetAbort(Nothing)), "status of SetAbort Nothing"
+        Expect.AreEqual 0, CLng(g.DrawImage(src, 0, 0, 4, 4)), "status of DrawImage after SetAbort Nothing"
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(dst, 1, 1)), "pixel of the image drawn after SetAbort Nothing"
+        Expect.Done
+    End Sub
+
+    ' GDI+ gives the abort object to the copy too, which is then all that is left.
+    [TestCase]
+    Public Sub SetAbort_ACopyThatOutlivesTheImage_IsDrawn()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim src As GdiPlusImage = Gr_White(4, 4)
+        src.SetAbort New Gr_AbortAlways
+        Dim copy As GdiPlusImage = src.Clone()
+        Set src = Nothing
+        Dim dst As Bitmap = Gr_Clear(8, 8)
+        Dim g As Graphics = Graphics(dst)
+        Expect.AreEqual 0, CLng(g.DrawImage(copy, 0, 0, 4, 4)), "status of DrawImage of the copy"
+        Expect.AreEqual "FFFFFFFF", Gr_Hex(Gr_Px(dst, 1, 1)), "pixel of the copy"
         Expect.Done
     End Sub
 
@@ -163,6 +201,73 @@ Module Gr_LibraryTests
         Expect.IsTrue Not (stream Is Nothing), "GdipCreateStreamOnFile stores a stream"
         Set stream = Nothing
         Kill path
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GdipCreateStreamOnFile_ReadStream_GivesTheMetafileHeader()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim path As String = Gr_Folder() & "\Gr_stream.emf"
+        Im_DeleteEmf Im_RedRectangleEmf(40, 30, path)
+        Dim stream As GDIP_IStream
+        Dim st As Long = GdipCreateStreamOnFile(StrPtr(path), &H80000000, stream)
+        Expect.AreEqual 0, st, "status of GdipCreateStreamOnFile for an EMF file, opened for reading"
+        Dim header As MetafileHeader
+        If Not (stream Is Nothing) Then st = GetMetafileHeader(stream, header) Else st = -1
+        Expect.AreEqual 0, st, "status of GetMetafileHeader read from the stream"
+        Expect.IsTrue header.IsEmf, "the header read from the stream is an EMF's"
+        Set stream = Nothing
+        Kill path
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GdipCreateStreamOnFile_WriteAccess_CreatesTheFileAPngIsSavedTo()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim path As String = Gr_Folder() & "\Gr_stream.png"
+        If Im_Len(path) >= 0 Then Kill path
+        Dim stream As GDIP_IStream
+        Dim st As Long = GdipCreateStreamOnFile(StrPtr(path), &H40000000, stream)
+        Expect.AreEqual 0, st, "status of GdipCreateStreamOnFile for a new file, opened for writing"
+        If Not (stream Is Nothing) Then st = Im_SavePngToStream(Gr_White(8, 8), stream) Else st = -1
+        Expect.AreEqual 0, st, "status of saving a PNG to the stream"
+        Set stream = Nothing
+        Dim signature(0 To 3) As Byte
+        If Im_Len(path) > 4 Then
+            Dim f As Integer = FreeFile
+            Open path For Binary Access Read As #f
+            Get #f, , signature
+            Close #f
+            Kill path
+        End If
+        Expect.AreEqual "89504E47", Hex$(signature(0)) & Hex$(signature(1)) & Hex$(signature(2)) & Hex$(signature(3)), "the first bytes of the file written through the stream"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GdipCreateStreamOnFile_MissingFile_ReturnsFileNotFound()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim path As String = Gr_Folder() & "\Gr_no_such_file.tmp"
+        Dim stream As GDIP_IStream
+        Dim st As Long = GdipCreateStreamOnFile(StrPtr(path), &H80000000, stream)
+        Expect.AreEqual 10, st, "status of GdipCreateStreamOnFile for a file that does not exist, opened for reading"
+        Expect.IsTrue stream Is Nothing, "no stream is stored"
+        Expect.IsTrue Im_Len(path) < 0, "no file is made"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GdipCreateStreamOnFile_NoAccess_ReturnsInvalidParameter()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim path As String = Gr_Folder() & "\Gr_stream0.tmp"
+        Dim stream As GDIP_IStream
+        Dim st As Long = GdipCreateStreamOnFile(StrPtr(path), 0, stream)
+        Expect.AreEqual 2, st, "status of GdipCreateStreamOnFile with neither read nor write access"
+        Expect.IsTrue stream Is Nothing, "no stream is stored"
         Expect.Done
     End Sub
 
@@ -226,17 +331,9 @@ Module Gr_LibraryTests
     End Sub
 
     [TestCase]
-    Public Sub GdiplusStartupParams_ReservedMembers_FollowReserved0()
-        Expect.Begin
-        Expect.AreEqual 4, CLng(GdiplusStartupReserved0), "GdiplusStartupReserved0"
-        Expect.AreEqual 5, CLng(GdiplusStartupReserved1), "GdiplusStartupReserved1, which has no value of its own"
-        Expect.AreEqual 6, CLng(GdiplusStartupReserved2), "GdiplusStartupReserved2, which has no value of its own"
-        Expect.Done
-    End Sub
-
-    [TestCase]
     Public Sub GpStatus_ImageFromMissingFile_IsInvalidParameter()
         Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim bmp As Bitmap = Bitmap(Gr_Folder() & "\no such file.png")
         Expect.AreEqual CLng(InvalidParameter), CLng(bmp.LastResult), "LastResult of a Bitmap made from a file that does not exist"

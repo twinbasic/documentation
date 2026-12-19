@@ -45,14 +45,14 @@ In memory a 24-bit or 32-bit pixel stores its channels in the order blue, green,
 
 - [**Bitmap**](../Bitmap) class: [**Clone**](../Bitmap#clone), [**CloneI**](../Bitmap#clonei), [**ConvertFormat**](../Bitmap#convertformat), [**LockBits**](../Bitmap#lockbits), [constructor](../Bitmap#creating)
 - [**BitmapData**](../Types/BitmapData) type: **PixelFormat**
-- [**Image**](../Image) class: [**PixelFormat**](../Image#pixelformat)
+- [**GdiPlusImage**](../GdiPlusImage) class: [**PixelFormat**](../GdiPlusImage#pixelformat)
 - [Helper functions](../Helpers): **CloneBitmapArea**, **CloneBitmapArea2**, **CloneBitmapArea2I**, **CloneBitmapAreaI**, **GetPixelFormatSize**, **IsAlphaPixelFormat**, **IsCanonicalPixelFormat**, **IsExtendedPixelFormat**, **IsIndexedPixelFormat**
 
 ## Example
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim bmp As Bitmap = Bitmap(4!, 4!)
+Dim bmp As Bitmap = Bitmap(4, 4)
 Dim format As PixelFormat = bmp.PixelFormat
 
 Debug.Print format = PixelFormat32bppARGB
@@ -70,4 +70,4 @@ Debug.Print (format And PixelFormatIndexed) <> 0
 
 - [Enumerations](.) -- all the enumerations of the package
 - [Bitmap](../Bitmap) class
-- [Image](../Image) class
+- [GdiPlusImage](../GdiPlusImage) class

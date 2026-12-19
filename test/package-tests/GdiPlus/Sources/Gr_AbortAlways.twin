@@ -1,0 +1,10 @@
+' An implementation of GdiPlusAbort that always asks GDI+ to stop, and counts the calls.
+Class Gr_AbortAlways
+    Implements GdiPlusAbort
+    Public Calls As Long
+
+    Private Function GdiPlusAbort_Abort() As Long Implements GdiPlusAbort.Abort
+        Calls += 1
+        Return &H80004004   ' E_ABORT
+    End Function
+End Class

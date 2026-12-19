@@ -22,16 +22,16 @@ Specifies the unit of measure of a coordinate, a size or a pen width.
 
 ## Used by
 
-- [**Font**](../Font) class: [**Unit**](../Font#unit), [constructor](../Font#creating)
+- [**GdiPlusFont**](../GdiPlusFont) class: [**Unit**](../GdiPlusFont#unit), [constructor](../GdiPlusFont#creating)
 - [**Graphics**](../Graphics) class: [**BeginContainer**](../Graphics#begincontainer), [**DrawImage**](../Graphics#drawimage), [**DrawImageI**](../Graphics#drawimagei), [**EnumerateMetaFile**](../Graphics#enumeratemetafile), [**PageUnit**](../Graphics#pageunit)
-- [**Image**](../Image) class: [**Bounds**](../Image#bounds)
+- [**GdiPlusImage**](../GdiPlusImage) class: [**Bounds**](../GdiPlusImage#bounds)
 - [**Pen**](../Pen) class: [constructor](../Pen#creating)
 
 ## See Also
 
 - [Unit](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusenums/ne-gdiplusenums-unit) -- Microsoft's documentation of the GDI+ enumeration
 - [Enumerations](.) -- all the enumerations of the package
-- [Font](../Font) class
+- [GdiPlusFont](../GdiPlusFont) class
 - [Graphics](../Graphics) class
-- [Image](../Image) class
+- [GdiPlusImage](../GdiPlusImage) class
 - [Pen](../Pen) class

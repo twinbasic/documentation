@@ -29,7 +29,7 @@ Syntax: *brush* **= TextureBrushI**( *image*, *wrapMode*, *dstX*, *dstY*, *dstWi
 Each form of **TextureBrush** can also be written with **New**: *brush* **= New TextureBrush**( ... ). The two are one thing.
 
 *image*
-: *required* The [**Image**](Image) that is the tile, a [**Bitmap**](Bitmap) for example.
+: *required* The [**GdiPlusImage**](GdiPlusImage) that is the tile, a [**Bitmap**](Bitmap) for example.
 
 *wrapMode*
 : *optional* A [**GpWrapMode**](Enumerations/GpWrapMode) value for what is drawn outside a tile. The default is **WrapModeTile**.
@@ -44,22 +44,22 @@ Each form of **TextureBrush** can also be written with **New**: *brush* **= New 
 : *optional* The [**ImageAttributes**](ImageAttributes) that are applied to the image when the brush draws. The default is none.
 
 <!-- test: Br_BrushTests.TextureBrushI_UsesTheLongRectangle, Br_BrushTests.TextureBrush_NewWithSixNumbers_IsTheSingleForm -->
-> [!NOTE] 0.9.45.0
-> The constructor with **Long** values has a seventh parameter, a **Long** that is ignored, so that a call with six numbers is read as the one with **Single** values. **TextureBrushI** is the function for it, and it is the only form without **New**.
+**TextureBrush** and **New TextureBrush** always read the four numbers as **Single** values, even when **Long** values are passed. **TextureBrushI** is the form for **Long** values. Written with **New**, that form has a seventh argument, a **Long** that is ignored.
+<!-- /test -->
 
 <!-- test: Br_BrushTests.TextureBrush_Tile_RepeatsFromTheOrigin -->
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 ' A tile of 2 by 2 pixels: red, green / blue, white
-Dim tile As Bitmap = Bitmap(2!, 2!)
+Dim tile As Bitmap = Bitmap(2, 2)
 tile.Pixel(0, 0) = Color(255, 255, 0, 0)
 tile.Pixel(1, 0) = Color(255, 0, 255, 0)
 tile.Pixel(0, 1) = Color(255, 0, 0, 255)
 tile.Pixel(1, 1) = Color(255, 255, 255, 255)
 
 Dim brush As TextureBrush = New TextureBrush(tile)
-Dim bmp As Bitmap = Bitmap(6!, 4!)
+Dim bmp As Bitmap = Bitmap(6, 4)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 6, 4)
 
@@ -72,11 +72,11 @@ For y = 0 To 1
     Next
     Debug.Print row
 Next
-Debug.Print brush.LastResult & " " & brush.Type & " " & brush.WrapMode
+Debug.Print brush.Type & " " & brush.WrapMode
 ' Output:
 ' RGRGRG
 ' BWBWBW
-' 0 2 0
+' 2 0
 ```
 <!-- /test -->
 
@@ -94,7 +94,7 @@ The example takes the 2-by-2 square at the lower right of a 4-by-4 image as the 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim image As Bitmap = Bitmap(4!, 4!)
+Dim image As Bitmap = Bitmap(4, 4)
 Dim x As Long, y As Long
 For y = 0 To 3
     For x = 0 To 3
@@ -103,7 +103,7 @@ For y = 0 To 3
 Next
 
 Dim brush As TextureBrush = New TextureBrush(image, WrapModeTile, GpRectF(2, 2, 2, 2))
-Dim bmp As Bitmap = Bitmap(4!, 2!)
+Dim bmp As Bitmap = Bitmap(4, 2)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 4, 2)
 
@@ -113,7 +113,7 @@ For x = 0 To 3
 Next
 Debug.Print row
 
-Dim whole As GdiPlus.Image = brush.Image
+Dim whole As GdiPlusImage = brush.Image
 Debug.Print whole.Width & " " & whole.Height
 ' Output:
 ' FF787800 FFB47800 FF787800 FFB47800 
@@ -125,7 +125,9 @@ Debug.Print whole.Width & " " & whole.Height
 
 Syntax: *image* **=** *brush*.**Image**
 
-Returns the tile as an [**Image**](Image): the part of the image that was chosen when the brush was made, which is the whole image when no rectangle was given. The property is read-only. A variable that holds it is declared **As GdiPlus.Image**, because **Image** alone names the VB control class.
+<!-- test: Br_BrushTests.TextureBrush_Image_AfterEarlierFailure_ReturnsTheImage -->
+Returns a copy of the tile as a [**GdiPlusImage**](GdiPlusImage): the part of the image that was chosen when the brush was made, which is the whole image when no rectangle was given. The property is read-only.
+<!-- /test -->
 
 ## Wrap mode
 
@@ -147,13 +149,13 @@ Gets or sets what the brush does outside the first tile: a [**GpWrapMode**](Enum
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim tile As Bitmap = Bitmap(2!, 2!)
+Dim tile As Bitmap = Bitmap(2, 2)
 tile.Pixel(0, 0) = Color(255, 255, 0, 0)
 tile.Pixel(1, 0) = Color(255, 0, 255, 0)
 tile.Pixel(0, 1) = Color(255, 0, 0, 255)
 tile.Pixel(1, 1) = Color(255, 255, 255, 255)
 
-Dim bmp As Bitmap = Bitmap(6!, 2!)
+Dim bmp As Bitmap = Bitmap(6, 2)
 Dim g As Graphics = Graphics(bmp)
 Dim modes(1) As GpWrapMode
 modes(0) = WrapModeTileFlipX: modes(1) = WrapModeClamp
@@ -188,11 +190,9 @@ The brush implements [**ITransformable**](ITransformable). Its transformation mo
 
 Syntax: *brush*.**Transform** [ **=** *matrix* ]
 
-Sets the transformation of the brush to a [**Matrix**](Matrix). Reading it should return a copy of the matrix.
-
 <!-- test: Br_BrushTests.TextureBrush_Transform_Get_ReturnsTheMatrix -->
-> [!NOTE] 0.9.45.0
-> Reading **Transform** always fails: it returns **Nothing** and **LastResult** becomes **InvalidParameter**. Use [**GetTransform**](#gettransform).
+Gets or sets the transformation of the brush, as a [**Matrix**](Matrix). Reading it returns a copy: assign the matrix back to change the brush.
+<!-- /test -->
 
 ### GetTransform
 
@@ -244,13 +244,15 @@ Rotates the tiles by *angle* degrees about the **GpPointF** *center*.
 
 Syntax: *brush*.**ShearTransform**( *shearX*, *shearY* [, *order*] )
 
+<!-- test: Br_BrushTests.TextureBrush_ShearTransform_ChangesTheMatrix -->
 Shears the tiles: *shearX* is the amount that x grows for each unit of y, and *shearY* the amount that y grows for each unit of x.
+<!-- /test -->
 
 <!-- test: Br_BrushTests.TextureBrush_TranslateTransform_MovesTheTiles -->
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim tile As Bitmap = Bitmap(2!, 2!)
+Dim tile As Bitmap = Bitmap(2, 2)
 tile.Pixel(0, 0) = Color(255, 255, 0, 0)
 tile.Pixel(1, 0) = Color(255, 0, 255, 0)
 tile.Pixel(0, 1) = Color(255, 0, 0, 255)
@@ -259,10 +261,10 @@ tile.Pixel(1, 1) = Color(255, 255, 255, 255)
 Dim brush As TextureBrush = New TextureBrush(tile)
 brush.TranslateTransform 1, 0
 
-Dim m As Matrix = New Matrix()
-Debug.Print brush.GetTransform(m) & " " & m.OffsetX
+Dim m As Matrix = brush.Transform
+Debug.Print m.OffsetX & " " & m.OffsetY
 
-Dim bmp As Bitmap = Bitmap(6!, 2!)
+Dim bmp As Bitmap = Bitmap(6, 2)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 6, 2)
 
@@ -276,7 +278,7 @@ For y = 0 To 1
     Debug.Print row
 Next
 ' Output:
-' 0 1
+' 1 0
 ' GRGRGR
 ' WBWBWB
 ```
@@ -296,7 +298,7 @@ Returns **BrushTypeTextureFill** ([**GpBrushType**](Enumerations/GpBrushType)). 
 - [IBrush](IBrush) interface
 - [ITransformable](ITransformable) interface
 - [HatchBrush](HatchBrush) class
-- [Image](Image) class
+- [GdiPlusImage](GdiPlusImage) class
 - [Bitmap](Bitmap) class
 - [ImageAttributes](ImageAttributes) class
 - [Matrix](Matrix) class

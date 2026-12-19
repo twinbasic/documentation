@@ -29,7 +29,7 @@ The lengths in a predefined pattern are multiples of the pen width. Setting **Da
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim p As Pen = Pen(Color(CColor.Red), 1)
+Dim p As Pen = Pen(Colors.Red, 1)
 Debug.Print p.DashStyle = DashStyleSolid
 Debug.Print p.DashPatternCount
 

@@ -59,7 +59,7 @@ Dim p As GraphicsPath = GraphicsPath()
 p.AddRectangle 0, 0, 5, 5
 Dim types() As PathPointType
 p.GetTypes types
-Dim t As PathPointType = types(4)
+Dim t As PathPointType = types(3)                         ' the fourth and last point
 Debug.Print CLng(t.PointType) & " " & t.CloseSubpath      ' 1 True
 ```
 <!-- /test -->

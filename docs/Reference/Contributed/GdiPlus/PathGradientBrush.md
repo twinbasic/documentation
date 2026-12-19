@@ -34,8 +34,8 @@ Each form can also be written with **New**: *brush* **= New PathGradientBrush**(
 A new brush has the centre point at the centroid of the path and a black centre colour. Set the colours before the brush is used.
 
 <!-- test: Br_GradientBrushTests.Path_New_SinglePoint_ReportsTheFailure, Br_GradientBrushTests.Path_New_SinglePoint_LaterCallsFailWithInvalidParameter -->
-> [!NOTE] 0.9.45.0
-> The form with points does not report a failure. A list that GDI+ cannot use, such as a single point, gives a brush whose **LastResult** is **Ok**; every later call on it fails with **InvalidParameter**.
+GDI+ cannot make a gradient from a single point, so the form with points fails for an array of one element. A program that [ignores errors](GdiPlusBase#error-handling) then has a brush that cannot be used: every later call on it fails with **InvalidParameter**.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -51,7 +51,7 @@ Dim edge(1 To 1) As Color
 edge(1) = Color(255, 0, 0, 0)
 brush.SurroundColors = edge
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 10, 10)
 
@@ -74,29 +74,19 @@ Returns a new **PathGradientBrush** with the same path, colours, blend, transfor
 
 Syntax: *brush*.**CenterColor** [ **=** *color* ]
 
-Gets or sets the colour at the centre point, as a **Color**.
-
-### CenterRGB
-
-Syntax: *brush*.**CenterRGB** = *rgb*
-
-Sets the centre colour from a **Long**, as `&H00RRGGBB`. The property cannot be read.
-
-<!-- test: Br_BrushColourTests.PathGradientBrush_CenterRGB_VBColour_UsesThatColour -->
-> [!WARNING] 0.9.45.0
-> **CenterRGB** reads its **Long** as `&H00RRGGBB`, not as a VB colour, and the alpha is always 255: `vbRed` gives blue. [**IBrush**](IBrush#colours) lists what else is not translated. Use [**CenterColor**](#centercolor).
+<!-- test: Br_BrushColourTests.PathGradientBrush_CenterColor_VBColour_UsesThatColour -->
+Gets or sets the colour at the centre point, as a [**Color**](Types/Color). [**ColorFromVB**](Types/Color#colorfromvb) makes one from a Visual Basic colour, such as `vbRed`.
+<!-- /test -->
 
 ### SurroundColors
 
-Syntax: *brush*.**SurroundColors** = *colors*
+Syntax: *brush*.**SurroundColors** [ **=** *colors* ]
 
-<!-- test: Br_GradientBrushTests.Path_SurroundColors_OneColourPaintsTheWholeBoundary, Br_GradientBrushTests.Path_SurroundColors_TooManyColours_IsRefused -->
-Sets the colours of the boundary. *colors* is an array of **Color**. One colour is used for the whole boundary. A longer array gives each point its own colour, in the order of the points the brush was made from, and the colour between two points changes along the boundary. The array must not have more elements than the path has points.
+<!-- test: Br_GradientBrushTests.Path_SurroundColors_OneColourPaintsTheWholeBoundary, Br_GradientBrushTests.Path_SurroundColors_TooManyColours_IsRefused, Br_GradientBrushTests.Path_SurroundColors_Get_ReturnsWhatWasSet -->
+Gets or sets the colours of the boundary, as an array of **Color**. One colour is used for the whole boundary. A longer array gives each point its own colour, in the order of the points the brush was made from, and the colour between two points changes along the boundary. An array with more elements than the path has points fails with **InvalidParameter**.
+
+The array read starts at index 0 and has one element for each point of the path, also when a single colour was set.
 <!-- /test -->
-
-<!-- test: Br_GradientBrushTests.Path_SurroundColors_Get_ReturnsWhatWasSet -->
-> [!WARNING] 0.9.45.0
-> Reading **SurroundColors** stops the program with a stack overflow. Keep the array that was set.
 
 ### SurroundColorCount
 
@@ -112,22 +102,24 @@ corners(0) = GpPointF(0, 0): corners(1) = GpPointF(10, 0)
 corners(2) = GpPointF(10, 10): corners(3) = GpPointF(0, 10)
 
 Dim brush As PathGradientBrush = New PathGradientBrush(corners)
-brush.CenterColor = Color(255, 255, 0, 0)
+brush.CenterColor = Colors.Red
 
-Dim edge(1 To 4) As Color
-edge(1) = Color(255, 0, 0, 0)
-edge(2) = Color(255, 0, 255, 0)
-edge(3) = Color(255, 0, 0, 255)
-edge(4) = Color(255, 255, 255, 255)
+Dim edge(0 To 3) As Color
+edge(0) = Colors.Black
+edge(1) = Colors.Lime
+edge(2) = Colors.Blue
+edge(3) = Colors.White
 brush.SurroundColors = edge
-Debug.Print brush.LastResult & " " & brush.SurroundColorCount
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim back() As Color = brush.SurroundColors
+Debug.Print brush.SurroundColorCount & " " & Hex$(back(1).argb)
+
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 10, 10)
 Debug.Print Hex$(bmp.Pixel(0, 0).argb) & " " & Hex$(bmp.Pixel(5, 5).argb)
 ' Output:
-' 0 4
+' 4 FF00FF00
 ' FF000000 FFFF0000
 ```
 
@@ -145,11 +137,11 @@ Returns the number of points of the path. For a brush made from a path, these ar
 
 Syntax: *brush*.**GraphicsPath** [ **=** *path* ]
 
-Gets or sets the path of the brush as a [**GraphicsPath**](GraphicsPath).
+The path of the brush, as a [**GraphicsPath**](GraphicsPath).
 
 <!-- test: Br_GradientBrushTests.Path_GraphicsPath_Get_IsNotImplemented, Br_GradientBrushTests.Path_GraphicsPath_Let_IsNotImplemented -->
-> [!NOTE] 0.9.45.0
-> Reading and writing fail: GDI+ answers **NotImplemented**. Reading returns **Nothing**.
+> [!NOTE] timeless
+> GDI+ does not implement this property. Reading it and setting it fail with **NotImplemented**. Keep the path that the brush was made from.
 
 ### CenterPoint, CenterPointI
 
@@ -197,7 +189,7 @@ Debug.Print brush.GetFocusScales(fx, fy) & " " & fx & " " & fy
 brush.CenterPoint = GpPointF(2, 2)
 Debug.Print brush.CenterPoint.X & " " & brush.CenterPointI.X
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 g.FillRectangle(brush, 0, 0, 10, 10)
 Debug.Print Hex$(bmp.Pixel(0, 2).R) & " " & Hex$(bmp.Pixel(1, 2).R) & " " & Hex$(bmp.Pixel(9, 2).R)
@@ -228,17 +220,38 @@ Returns the number of blend factors. A new brush has 1.
 
 Syntax: *brush*.**GetBlend**( *blendFactors*, *blendPositions* )
 
-Sizes the two **Single** arrays from 1 to **BlendCount**, fills them with the blend factors and positions, and returns a [**GpStatus**](Enumerations/GpStatus).
+Sizes the two **Single** arrays from 0 to **BlendCount** - 1, fills them with the blend factors and positions, and returns a [**GpStatus**](Enumerations/GpStatus).
 
 ### SetBlend
 
 Syntax: *brush*.**SetBlend**( *blendFactors*, *blendPositions* )
 
-Sets the blend factors, with two **Single** arrays of the same length. This is the form that [**LinearGradientBrush**](LinearGradientBrush#setblend) has with two arrays.
-
 <!-- test: Br_GradientBrushTests.Path_SetBlend_Returns -->
-> [!WARNING] 0.9.45.0
-> **SetBlend** stops the program with an access violation. Use [**SetBlendBellShape**](#setblendbellshape) or [**SetBlendTriangularShape**](#setblendtriangularshape).
+Sets the blend factors, with two **Single** arrays of the same length, which may start at any index, and returns a [**GpStatus**](Enumerations/GpStatus). A blend factor is the share of the centre colour at a position, from 0 to 1, with the rest from the surround colour. The first position must be 0 and the last 1.
+<!-- /test -->
+
+Two arrays of different lengths fail with **InvalidParameter**, and so do arrays with no elements.
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim corners(0 To 3) As GpPointF
+corners(0) = GpPointF(0, 0): corners(1) = GpPointF(10, 0)
+corners(2) = GpPointF(10, 10): corners(3) = GpPointF(0, 10)
+Dim brush As PathGradientBrush = New PathGradientBrush(corners)
+
+Dim factors(0 To 2) As Single, positions(0 To 2) As Single
+factors(0) = 0: factors(1) = 0.25: factors(2) = 1
+positions(0) = 0: positions(1) = 0.5: positions(2) = 1
+Debug.Print brush.SetBlend(factors, positions) & " " & brush.BlendCount
+
+Dim f2() As Single, p2() As Single
+brush.GetBlend f2, p2
+Debug.Print f2(1) & " " & p2(1)
+' Output:
+' 0 3
+' 0.25 0.5
+```
 
 ### InterpolationColorCount
 
@@ -251,18 +264,16 @@ Returns the number of preset colours. A brush that has none returns 0.
 Syntax: *brush*.**GetInterpolationColors**( *presetColors*, *blendPositions* )
 
 <!-- test: Br_GradientBrushTests.Path_GetInterpolationColors_WithoutPresetColours_IsWrongState -->
-Sizes a **Color** array and a **Single** array from 1 to **InterpolationColorCount**, fills them, and returns a [**GpStatus**](Enumerations/GpStatus). It returns **WrongState** when the brush has no preset colours.
+Sizes a **Color** array and a **Single** array from 0 to **InterpolationColorCount** - 1, fills them, and returns a [**GpStatus**](Enumerations/GpStatus). It fails with **WrongState** when the brush has no preset colours.
 <!-- /test -->
 
 ### SetInterpolationColors
 
 Syntax: *brush*.**SetInterpolationColors**( *presetColors*, *blendPositions* )
 
-Sets preset colours at positions, with a **Color** array and a **Single** array of the same length.
-
 <!-- test: Br_GradientBrushTests.Path_SetInterpolationColors_Returns -->
-> [!WARNING] 0.9.45.0
-> **SetInterpolationColors** stops the program with an access violation.
+Sets preset colours at positions, with a **Color** array and a **Single** array of the same length, which may start at any index. Returns a [**GpStatus**](Enumerations/GpStatus). The gradient takes the colour at each position and blends between them. The first position must be 0 and the last 1.
+<!-- /test -->
 
 ### SetBlendBellShape
 
@@ -307,7 +318,7 @@ Dim edge(1 To 1) As Color
 edge(1) = Color(255, 0, 0, 0)
 brush.SurroundColors = edge
 
-Dim bmp As Bitmap = Bitmap(30!, 10!)
+Dim bmp As Bitmap = Bitmap(30, 10)
 Dim g As Graphics = Graphics(bmp)
 Dim modes(2) As GpWrapMode
 modes(0) = WrapModeClamp: modes(1) = WrapModeTile: modes(2) = WrapModeTileFlipX
@@ -333,11 +344,9 @@ The brush implements [**ITransformable**](ITransformable). Its transformation mo
 
 Syntax: *brush*.**Transform** [ **=** *matrix* ]
 
-Sets the transformation of the brush to a [**Matrix**](Matrix). Reading it should return a copy of the matrix.
-
 <!-- test: Br_GradientBrushTests.Path_Transform_Get_ReturnsTheMatrix -->
-> [!NOTE] 0.9.45.0
-> Reading **Transform** always fails: it returns **Nothing** and **LastResult** becomes **InvalidParameter**. Use [**GetTransform**](#gettransform).
+Gets or sets the transformation of the brush, as a [**Matrix**](Matrix). Reading it returns a copy: assign the matrix back to change the brush.
+<!-- /test -->
 
 ### GetTransform
 
@@ -387,7 +396,9 @@ Rotates the gradient by *angle* degrees about the **GpPointF** *center*.
 
 Syntax: *brush*.**ShearTransform**( *shearX*, *shearY* [, *order*] )
 
+<!-- test: Br_GradientBrushTests.ShearTransform_BothGradients_ChangesTheMatrix -->
 Shears the gradient: *shearX* is the amount that x grows for each unit of y, and *shearY* the amount that y grows for each unit of x.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -398,14 +409,14 @@ corners(2) = GpPointF(10, 10): corners(3) = GpPointF(0, 10)
 Dim brush As PathGradientBrush = New PathGradientBrush(corners)
 
 brush.TranslateTransform 3, 4
-Dim m As Matrix = New Matrix()
-Debug.Print brush.GetTransform(m) & " " & m.OffsetX & " " & m.OffsetY
+Dim m As Matrix = brush.Transform
+Debug.Print m.OffsetX & " " & m.OffsetY
 
 brush.ResetTransform
 brush.GetTransform m
 Debug.Print m.OffsetX & " " & m.OffsetY
 ' Output:
-' 0 3 4
+' 3 4
 ' 0 0
 ```
 
@@ -416,10 +427,6 @@ Debug.Print m.OffsetX & " " & m.OffsetY
 Syntax: *type* **=** *brush*.**Type**
 
 Returns **BrushTypePathGradient** ([**GpBrushType**](Enumerations/GpBrushType)). The property is read-only.
-
-<!-- test: Br_BrushTests.Type_PathGradientBrush_ReturnsPathGradient -->
-> [!WARNING] 0.9.45.0
-> In a program that runs in the IDE, reading **Type** stops at an assertion that expects a linear gradient. A compiled program returns the right value.
 
 ## Example
 
@@ -432,20 +439,20 @@ Dim path As GraphicsPath = New GraphicsPath()
 path.AddEllipse 0, 0, 10, 10
 
 Dim brush As PathGradientBrush = New PathGradientBrush(path)
-Debug.Print brush.LastResult & " " & brush.PointCount
+Debug.Print brush.PointCount
 
 brush.CenterColor = Color(255, 255, 255, 255)
 Dim edge(1 To 1) As Color
 edge(1) = Color(255, 0, 0, 0)
 brush.SurroundColors = edge
 
-Dim bmp As Bitmap = Bitmap(10!, 10!)
+Dim bmp As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 0, 255)
 g.FillRectangle(brush, 0, 0, 10, 10)
 Debug.Print Hex$(bmp.Pixel(5, 5).argb) & " " & Hex$(bmp.Pixel(0, 0).argb)
 ' Output:
-' 0 13
+' 13
 ' FFEDEDED FFFF00FF
 ```
 

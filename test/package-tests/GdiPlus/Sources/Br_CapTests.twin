@@ -2,7 +2,7 @@
 [TestFixture]
 Module Br_CapTests
 
-    Private Function SmallCap(Optional ByVal BaseCap As GpLineCap = LineCapFlat, Optional ByVal BaseInset As Long = 0) As CustomLineCap
+    Private Function SmallCap(Optional ByVal BaseCap As GpLineCap = LineCapFlat, Optional ByVal BaseInset As Single = 0) As CustomLineCap
         Dim fill As GraphicsPath = New GraphicsPath()
         fill.AddRectangle -1, -1, 2, 1
         Dim noStroke As GraphicsPath

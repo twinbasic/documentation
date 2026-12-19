@@ -95,10 +95,10 @@ Debug.Print r.Left & " " & r.Top & " " & r.Right & " " & r.Bottom
 ' 0 0 9 2
 ```
 
-## Known problems in version 1.0.0.1
+## Known problems in version 1.0.1.0
 
 <!-- test: BufferTests.ScrollRegion_Down_AtTheTopEdge_MovesTheRowsByTheDistanceAsked, BufferTests.ScrollRegion_Right_AtTheLeftEdge_MovesTheColumnsByTheDistanceAsked, FlushTests.WriteAt_NegativeColumn_NextFlushStillDrawsTheChangedCells, FlushTests.WriteAt_NegativeRow_NextFlushStillDrawsTheChangedCells, FlushTests.FillRect_RectangleAboveAndLeftOfTheGrid_NextFlushStillDrawsTheChangedCells, FlushTests.CopyRegion_NegativeDestination_NextFlushStillDrawsTheCopiedCells -->
-> [!WARNING] 1.0.0.1
+> [!WARNING] 1.0.1.0
 > [**ScrollRegion**](#scrollregion) moves a region by less than the distance asked for when the region starts closer to the top or left edge than that distance, and clears the full distance, so cells are lost without an error. A [**WriteAt**](#writeat) with a negative column or row, a [**CopyRegion**](#copyregion) with a negative destination, and a [**FillRect**](#fillrect) whose right or bottom edge is negative make the next [**Flush**](#flush) draw nothing, and raise no error; see [The dirty rectangle](#the-dirty-rectangle).
 
 ## Constructor

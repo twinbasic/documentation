@@ -29,10 +29,10 @@ Syntax: *map* **= ColorMap**( *oldColor*, *newColor* )
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim map As ColorMap = ColorMap(Color(1, 2, 3, 4), Color(5, 6, 7, 8))
+Dim map As ColorMap = ColorMap(Colors.Orange, Color(0, 128, 255))
 Debug.Print Hex$(map.oldColor.argb) & " " & Hex$(map.newColor.argb)
 ' Output:
-' 1020304 5060708
+' FFFFA500 FF0080FF
 ```
 
 ## See Also

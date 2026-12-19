@@ -4,10 +4,10 @@ The contributed BigNumberLib package, documented at `docs/Reference/Contributed/
 its test project at `test/package-tests/BigNumberLib/`. This file holds what is known about the
 package and is not on its pages yet, with the reason.
 
-## Unconfirmed: AssignDivision near the library's capacity (1.0.4.0, BETA 1010)
+## Unconfirmed: AssignDivision near the library's capacity (1.0.0.4, BETA 1010)
 
 Seen by one agent only, while it confirmed the hang of `AssignModulus` and `AssignAdditionModulus`
-(the 1.0.4.0 WARNING on the BigNumber page). The owner's rule is that a defect goes on a page only
+(the 1.0.0.4 WARNING on the BigNumber page). The owner's rule is that a defect goes on a page only
 once a second, independent agent has reproduced it, so this stays here until one has.
 
 - **Corrupt quotient, no error.** In a 32-bit program `AssignDivision` of a dividend of 4300 bits

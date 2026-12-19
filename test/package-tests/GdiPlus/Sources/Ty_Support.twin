@@ -30,14 +30,6 @@ Module Ty_Support
         Return bmp.Pixel(4, 4)
     End Function
 
-    ' The pixel at (1, 1) of a 4 x 4 bitmap that was cleared with the Long overload of Graphics.Clear.
-    Public Function Ty_ClearedWithLong(ByVal Colour As Long) As Color
-        Dim bmp As Bitmap = Bitmap(4!, 4!)
-        Dim g As Graphics = Graphics(bmp)
-        g.Clear Colour
-        Return bmp.Pixel(1, 1)
-    End Function
-
     ' The pixel at (1, 1) of a 4 x 4 bitmap that was cleared with the Color overload of Graphics.Clear.
     Public Function Ty_ClearedWith(ByVal Colour As Color) As Color
         Dim bmp As Bitmap = Bitmap(4!, 4!)

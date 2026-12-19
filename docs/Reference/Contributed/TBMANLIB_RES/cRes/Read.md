@@ -28,7 +28,7 @@ Syntax: *object*.**Read**( *id*, *Type* ) **As cRes**
 > **Read** must be called before any retrieval method. The resource data is not populated at construction time; a retrieval method called without a prior **Read** will operate on an empty byte array and may raise a runtime error.
 
 <!-- test: ReadTests.Read_NoMatchingResource_RaisesError, ReadTests.Read_IdOfAnotherType_RaisesError, ReadTests.Read_FileOnDisk_RaisesError -->
-> [!NOTE] 1.0.0.4
+> [!NOTE] 1.0.4.0
 > **Read** can load only a resource that is part of the project. *Type* names a folder under **Resources** in the Project Explorer (or is the number of a standard resource type), and *id* identifies a resource in it. If no resource matches, **LoadResData** raises a run-time error.
 
 ### Example

@@ -2,7 +2,7 @@
   "format": 4,
   "package": "xCalendar",
   "project": "xCalendar",
-  "version": "1.0.17.0",
+  "version": "1.0.0.17",
   "types": [
     {
       "name": "xCalendar",

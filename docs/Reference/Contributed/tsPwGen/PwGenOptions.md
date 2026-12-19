@@ -261,7 +261,7 @@ Debug.Print PwGenError.Code          ' CannotAvoidRepeats
 <!-- /test -->
 
 <!-- test: ConsecutiveRepeatTests.SmallPool_LengthThree_AlwaysGeneratesWhenAPasswordExists, ConsecutiveRepeatTests.SmallPool_LengthFour_AlwaysGeneratesWhenAPasswordExists, ConsecutiveRepeatTests.SmallPool_WithStartsWithLetter_AlwaysGeneratesWhenAPasswordExists, ConsecutiveRepeatTests.FixedSource_DrawsThatCannotBeArranged_CannotAvoidRepeats -->
-> [!NOTE] 1.0.8.0
+> [!NOTE] 1.0.0.8
 > The shuffle only rearranges the characters that were drawn, and the property never draws them again. When the drawn characters cannot be arranged without a repeat, **Generate** returns an empty string and sets `CannotAvoidRepeats`, although other passwords of the same pool would be valid. With a small pool this happens often. From the pool `AB` and a **Length** of 3, the draws `AAA` and `BBB` cannot be arranged, and together they are one draw in four. With a **Length** of 4 the failures are about three calls in five. With [**StartsWithLetter**](#startswithletter) the first character is not moved either, which makes the failures more frequent. A call that fails can be repeated, because the next call draws again.
 >
 > ```tb check_build check_run

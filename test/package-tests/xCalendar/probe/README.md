@@ -3,9 +3,9 @@
 What the contributed package xCalendar's **xCalendar** control does at run time: a form in a built
 exe on a private desktop holds one control, the exe operates it from inside and writes every event
 and every value it reads to a file. The page `docs/Reference/Contributed/xCalendar/index.md` states
-what this probe printed, on package 1.0.17.0 and BETA 1005, in 32-bit and 64-bit builds (the two give
+what this probe printed, on package 1.0.0.17 and BETA 1005, in 32-bit and 64-bit builds (the two give
 the same output, pixel positions included). Run it again when the section's `indexed_from` moves to a
-new version of the package. The page was written from 1.0.7.0 first; 1.0.17.0 answers differently in
+new version of the package. The page was written from 1.0.0.7 first; 1.0.0.17 answers differently in
 scenarios 12x, 12y, 12z and 16 (no hang, no repaint loop), in the lists' size and place (scaled with
 the DPI), in the title's place, in the height of the title area (scenarios 14, p18 and 17), and in the
 lists of a control that loads with Enabled False (scenario 1 on the form `designer.mjs` writes);
@@ -37,7 +37,7 @@ s. Exit 1 means a run crashed, opened a box or reached the timeout. The box is t
 `12y` and `12z`: choosing a month or a year from a list that makes an impossible date (31 January to
 February, 29 February 2024 to 2025) raises run-time error 13 in the control's own handler, and the
 runtime opens its error box; the runner closes it (BM_CLICK on OK) and the run goes on, so these
-runs end with exit 1 and the box listed. In 1.0.7.0 the same keys left the exe in a loop at full
+runs end with exit 1 and the box listed. In 1.0.0.7 the same keys left the exe in a loop at full
 processor load until the timeout, which `run-exe.mjs` shows by sampling its processor time.
 `12z` and `12w` post the key to the queue: the list then takes the key as two steps (`12w`, on a date
 every month has, goes June, July, August, with two `NewMonth`), where a key sent with `SendMessage`
@@ -78,18 +78,18 @@ and the build and each run of the exe take a private desktop of their own from `
   focus, the key-up dispatched after the key-down, through `DoEvents` (`p9`). The runtime's loop makes the
   `KeyPress` and `KeyUp` events and the `Shift` argument (a modifier is held with `SetKeyboardState`,
   which `GetKeyState` reads). **A key sent with `SendMessage` straight to the picture box raises
-  `KeyDown` only** (scenario 10): the loop is part of what a key press does. **In 1.0.7.0 `DoEvents`
+  `KeyDown` only** (scenario 10): the loop is part of what a key press does. **In 1.0.0.7 `DoEvents`
   did not return while the date selectors were visible**, because the control asked for a repaint after
-  every paint; in 1.0.17.0 it returns at once (scenario 16). The probe's own `Pump` still stops after
+  every paint; in 1.0.0.17 it returns at once (scenario 16). The probe's own `Pump` still stops after
   three `WM_PAINT`, and the scenarios that use `DoEvents` still hide the selectors first, as they were
-  written for 1.0.7.0.
+  written for 1.0.0.7.
 - Pixels are read with `GetPixel` from the control's window DC, after it has painted.
 - A real mouse or keyboard cannot be used: the exe runs on a private desktop, not the input desktop.
   Windows sends no input to a disabled window, so what a click on a disabled control does is only the
   control's own code, which scenario 11 shows.
 - The sizes are device pixels at the private desktop's DPI, 144 (150%) on the machine the probe was
   written on. The control scales its two lists with `UserControl.DpiScale` (the year list is 75 wide
-  there, the month list 120); its margins and lines it does not scale. 1.0.7.0 did not scale the
+  there, the month list 120); its margins and lines it does not scale. 1.0.0.7 did not scale the
   lists either, so at that DPI its year list showed "20" of "2026". Only 144 DPI was run: that the
   factor is `DpiScale` comes from the package's source.
 - Pixels under a child window (a list, a picture box) read as -1 (`&HFFFFFFFF`) from the control's

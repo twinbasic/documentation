@@ -2,7 +2,7 @@
   "format": 4,
   "package": "tsPwGen",
   "project": "tsPwGen",
-  "version": "1.0.8.0",
+  "version": "1.0.0.8",
   "types": [
     {
       "name": "PwGen",

@@ -14,16 +14,16 @@ exclude_from_docs:
   - TestsFakeRandom
   - TestsRandom
   - TestsWordlist
-indexed_from: 1.0.8.0
+indexed_from: 1.0.0.8
 permalink: /tB/Packages/Contributed/tsPwGen/
 ---
 
 # tsPwGen Package
 {: .no_toc }
 
-**Author:** thosti. **Version:** 1.0.8.0
+**Author:** thosti. **Version:** 1.0.0.8
 
-The **tsPwGen** contributed package generates passwords, PINs, hexadecimal tokens and passphrases, and computes the entropy of a recipe before anything is generated. The package describes itself as "Passwords you can measure before you generate." This section documents version 1.0.8.0, published under the MIT licence.
+The **tsPwGen** contributed package generates passwords, PINs, hexadecimal tokens and passphrases, and computes the entropy of a recipe before anything is generated. The package describes itself as "Passwords you can measure before you generate." This section documents version 1.0.0.8, published under the MIT licence.
 
 A recipe is a [**PwGenOptions**](PwGenOptions) object. Its five presets, **Alphanumeric**, **Complex**, **Passphrase**, **Pin** and **Hex**, cover the common cases, and its properties turn a preset into any other recipe. [**PwGen.Generate**](PwGen#generate) draws a result from a recipe. [**PwGen.Entropy**](PwGen#entropy) reports the entropy of a recipe in bits without drawing anything. Entropy is the base-2 logarithm of the number of results a recipe can produce, when each result is equally likely: a recipe with 128 bits can produce about 2^128 different results.
 
@@ -125,7 +125,7 @@ A recipe can use its own list instead, through [**CustomWords**](PwGenOptions#cu
 ## Test code
 
 <!-- test: PackageCodeTests.PackageTests_RunAll_NoCheckFails, PackageCodeTests.PackageTests_FailedCheckIsCounted -->
-The package also contains its own test code, which has no pages: the modules **Tests**, **TestsCore**, **TestsRandom** and **TestsWordlist**, and the class **TestsFakeRandom**. **Tests.RunAll** runs three areas and prints the result of each check with **Debug.Print**, so the lines appear in the DEBUG CONSOLE of the IDE and nowhere else. The **Core** area (**TestsCore**) checks the constants, the presets, the guard on the predeclared **PwGenOptions** object, **Clone**, the last error and its snapshot, **TryGenerate** and an invalid mode. The **Random** area (**TestsRandom**) checks the entropy formulas, the recipes, **Alphabet**, **IncludeChars** and **ExcludeChars**, **MinPerClass**, **StartsWithLetter**, **HasNoConsecutiveRepeats**, results drawn with a fixed random source, and the error codes of random mode. The **Wordlist** area (**TestsWordlist**) checks the built-in lists, the default passphrase, **CustomWords**, **HasUniqueWords**, the separator and **Capitalize**, the entropy of passphrases and the error codes of wordlist mode. Each check prints `OK`, `FAIL` or `SKIP`, a failed check does not stop the run, and the last lines give the counts and the elapsed time and say that the tests passed or failed. In version 1.0.8.0 the run has 349 checks that pass, none that fail and 3 that are skipped, and it ends with a line that says the tests passed. The three skipped checks stand for the error codes `EmptyCharset`, `EmptyWordlist` and `InvalidRange`, which no recipe sets.
+The package also contains its own test code, which has no pages: the modules **Tests**, **TestsCore**, **TestsRandom** and **TestsWordlist**, and the class **TestsFakeRandom**. **Tests.RunAll** runs three areas and prints the result of each check with **Debug.Print**, so the lines appear in the DEBUG CONSOLE of the IDE and nowhere else. The **Core** area (**TestsCore**) checks the constants, the presets, the guard on the predeclared **PwGenOptions** object, **Clone**, the last error and its snapshot, **TryGenerate** and an invalid mode. The **Random** area (**TestsRandom**) checks the entropy formulas, the recipes, **Alphabet**, **IncludeChars** and **ExcludeChars**, **MinPerClass**, **StartsWithLetter**, **HasNoConsecutiveRepeats**, results drawn with a fixed random source, and the error codes of random mode. The **Wordlist** area (**TestsWordlist**) checks the built-in lists, the default passphrase, **CustomWords**, **HasUniqueWords**, the separator and **Capitalize**, the entropy of passphrases and the error codes of wordlist mode. Each check prints `OK`, `FAIL` or `SKIP`, a failed check does not stop the run, and the last lines give the counts and the elapsed time and say that the tests passed or failed. In version 1.0.0.8 the run has 349 checks that pass, none that fail and 3 that are skipped, and it ends with a line that says the tests passed. The three skipped checks stand for the error codes `EmptyCharset`, `EmptyWordlist` and `InvalidRange`, which no recipe sets.
 <!-- /test -->
 
 **TestsFakeRandom** implements [**PwGenRandom**](PwGenRandom) for the tests. It returns the lower bound of each interval it is given; after `SetAlwaysUpper True` it returns the upper bound, and after `SetOutOfRange True` it returns a value one above the upper bound, which makes the generator report `RngFailed`.
@@ -141,17 +141,17 @@ None of them is declared **Private**, so a project that references the package c
 Debug.Print PwGenWords.CountOf(pgwEnglish, "x")   ' 8192
 ```
 
-The names are visible to the whole project: the **Generate** and **Entropy** functions of **PwGenEngine** make an unqualified call of the functions of [**PwGen**](PwGen) ambiguous (see [Known problems](#known-problems-in-version-1080)).
+The names are visible to the whole project: the **Generate** and **Entropy** functions of **PwGenEngine** make an unqualified call of the functions of [**PwGen**](PwGen) ambiguous (see [Known problems](#known-problems-in-version-1008)).
 <!-- /test -->
 
-## Known problems in version 1.0.8.0
+## Known problems in version 1.0.0.8
 
 <!-- test: CryptoSourceTests.NextInRange_AfterAnEarlierFailure_StillReturnsANumberOfTheInterval, CryptoSourceTests.NextInRange_AfterClear_ReturnsANumberOfTheInterval, CryptoSourceTests.PwGenFunctions_AreNotAffectedByAnEarlierFailure -->
-> [!WARNING] 1.0.8.0
+> [!WARNING] 1.0.0.8
 > Called directly, the **NextInRange** method of [**PwGenCryptoSource**](PwGenCryptoSource#errors) returns 0, with no error of its own, while an earlier failure of the package is still the last error. Clear the last error first. The functions of [**PwGen**](PwGen) are not affected.
 
 <!-- test: ConsecutiveRepeatTests.SmallPool_LengthThree_AlwaysGeneratesWhenAPasswordExists, ConsecutiveRepeatTests.SmallPool_LengthFour_AlwaysGeneratesWhenAPasswordExists, ConsecutiveRepeatTests.SmallPool_WithStartsWithLetter_AlwaysGeneratesWhenAPasswordExists, compile UnqualifiedEntropy, compile UnqualifiedGenerate, PackageCodeTests.SetContinueOnFail_False_NoCheckRunsAfterTheFirstFailure, ErrorTests.UnusedCodes_NoRecipeSetsEmptyCharsetOrEmptyWordlist -->
-> [!NOTE] 1.0.8.0
+> [!NOTE] 1.0.0.8
 > The package has four more problems. None of them returns a wrong password.
 >
 > - **`HasNoConsecutiveRepeats` fails for small pools.** A recipe with [**HasNoConsecutiveRepeats**](PwGenOptions#hasnoconsecutiverepeats) returns an empty string with the error `CannotAvoidRepeats` in about one call of four for the pool `AB` and a **Length** of 3, although valid passwords exist.

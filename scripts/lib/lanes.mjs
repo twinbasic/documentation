@@ -7,6 +7,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { STOP_LINE } from "./record-lines.mjs";
 
 // The oldest Lanes release the tools run with (owner, 2026-12-14). It moves only on the owner's
 // word, not with the clone, which can be newer (WIP.md, Lanes).
@@ -94,5 +95,58 @@ export function startDroverRun({ job, logs, env = {} }) {
     env: { ...process.env, PYTHONPATH: path.join(root, "python"), ...env },
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
+  });
+}
+
+/**
+ * Relays a Drover run (`child`, as startDroverRun returns it) as this process's
+ * output: `print(line)` for each line the job's process printed and each of Drover's own,
+ * `printErr(line)` for Drover's standard error; `stdin`, this process's standard input, passes
+ * each `stop` line on. Resolves to Drover's exit code, from its `end` line.
+ */
+export function relayRun(child, { print, printErr, stdin }) {
+  let end = null;
+  const take = (line) => {
+    let o;
+    try {
+      o = JSON.parse(line);
+    } catch {
+      print(line);
+      return;
+    }
+    if (o.t === "out" || o.t === "say") print(o.text);
+    else if (o.t === "end") end = o;
+  };
+  const lines = (stream, each) => {
+    let rest = "";
+    stream.on("data", (d) => {
+      const all = (rest + d).split("\n");
+      rest = all.pop();
+      for (const line of all) each(line.replace(/\r$/, ""));
+    });
+    return () => {
+      if (rest) each(rest.replace(/\r$/, ""));
+    };
+  };
+  const outRest = lines(child.stdout, (line) => {
+    if (line.trim()) take(line);
+  });
+  const errRest = lines(child.stderr, printErr);
+  let inRest = "";
+  const passStop = (d) => {
+    const all = (inRest + d).split("\n");
+    inRest = all.pop();
+    for (const line of all)
+      if (line.replace(/\r$/, "").trim() === STOP_LINE && child.stdin?.writable) child.stdin.write(`${STOP_LINE}\n`);
+  };
+  stdin?.on("data", passStop);
+  return new Promise((resolve) => {
+    child.on("close", (exit) => {
+      stdin?.off("data", passStop);
+      stdin?.pause?.();
+      outRest();
+      errRest();
+      resolve(end?.code ?? exit ?? 2);
+    });
   });
 }

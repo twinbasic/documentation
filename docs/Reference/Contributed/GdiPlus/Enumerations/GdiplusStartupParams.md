@@ -12,11 +12,9 @@ Specifies options for the start-up of GDI+.
 
 GDI+ version 1 ignores these values. They apply when the **GdiplusVersion** of the [**GdiplusStartupInput**](../Types/GdiplusStartupInput) is 2 or higher. The default input of the **GdiPlusUser** constructor function uses **GdiplusStartupDefault**.
 
-<!-- test: Gr_LibraryTests.GdiplusStartupParams_ReservedMembers_AreSingleBits, Gr_LibraryTests.GdiplusStartupParams_ReservedMembers_FollowReserved0 -->
-> [!NOTE] 0.9.45.0
-> **GdiplusStartupReserved1** and **GdiplusStartupReserved2** have the values 5 and 6, because the package gives no value to them and they follow **GdiplusStartupReserved0**. They are not single bits.
-
+<!-- test: Gr_LibraryTests.GdiplusStartupParams_ReservedMembers_AreSingleBits -->
 The members combine with **Or**.
+<!-- /test -->
 
 | Member | Value | Description |
 |:-------|:------|:------------|
@@ -24,13 +22,13 @@ The members combine with **Or**.
 | **GdiplusStartupNoSetRound**{: #GdiplusStartupNoSetRound } | `1` | No set round for start-up. Microsoft gives no further description. |
 | **GdiplusStartupSetPSValue**{: #GdiplusStartupSetPSValue } | `2` | A pixel shader value for start-up. Microsoft gives no further description. |
 | **GdiplusStartupReserved0**{: #GdiplusStartupReserved0 } | `4` | Reserved. |
-| **GdiplusStartupReserved1**{: #GdiplusStartupReserved1 } | `5` | Reserved. |
-| **GdiplusStartupReserved2**{: #GdiplusStartupReserved2 } | `6` | Reserved. |
+| **GdiplusStartupReserved1**{: #GdiplusStartupReserved1 } | `8` | Reserved. |
+| **GdiplusStartupReserved2**{: #GdiplusStartupReserved2 } | `16` | Reserved. |
 | **GdiplusStartupTransparencyMask**{: #GdiplusStartupTransparencyMask } | `&HFF00_0000` | A transparency mask for start-up: the highest byte. |
 
 ## Used by
 
-- [**GdiplusStartupInput**](../Types/GdiplusStartupInput) type: **StartupParameters**
+- [**GdiplusStartupInput**](../Types/GdiplusStartupInput) type: **StartupParameters**, and the function **GdiplusStartupInputEx**
 - [**GdiPlusUser**](../GdiPlusUser) class: [constructor](../GdiPlusUser#creating)
 
 ## See Also

@@ -30,13 +30,9 @@ Syntax: *cap* **= New CustomLineCap**( *fillPath*, *strokePath* [, *baseCap* [, 
 : *optional* A [**GpLineCap**](Enumerations/GpLineCap) value for the shape of the line where it meets the cap. The default is **LineCapFlat**.
 
 *baseInset*
-: *optional* A **Long**: the distance between the end of the line and the base of the cap, as a multiple of the pen width. The default is 0.
+: *optional* A **Single**: the distance between the end of the line and the base of the cap, as a multiple of the pen width. The default is 0.
 
 The two forms are one thing. The paths use their own coordinate system, with its origin at the end of the line. The x axis runs across the line. The y axis runs along it: the negative y values are back along the line, towards the other end, and the positive y values lie beyond the end of the line. The cap is scaled by the width of the pen, and a pen narrower than 2 counts as 2.
-
-<!-- test: Br_CapTests.CustomLineCap_New_BaseInset_KeepsTheFraction, Br_CapTests.CustomLineCap_BaseInset_Property_TakesASingle -->
-> [!NOTE] 0.9.45.0
-> *baseInset* is a **Long**, so a fraction is rounded to a whole number. The [**BaseInset**](#baseinset) property takes a **Single**.
 
 <!-- test: Br_CapTests.CustomLineCap_EndCap_IsDrawn -->
 The example draws a line that ends in a small filled rectangle. The path is two units wide and one unit long, behind the end of the line, and the pen is 2 wide: the cap is 4 rows tall and 2 columns long. **#** is a pixel of the pen.
@@ -52,7 +48,7 @@ Dim cap As CustomLineCap = New CustomLineCap(fill, noStroke)
 Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
 linePen.CustomEndCap = cap
 
-Dim bmp As Bitmap = Bitmap(30!, 10!)
+Dim bmp As Bitmap = Bitmap(30, 10)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 g.DrawLine linePen, 2, 5, 20, 5
@@ -95,7 +91,9 @@ Gets or sets the [**GpLineCap**](Enumerations/GpLineCap) that gives the shape of
 
 Syntax: *cap*.**BaseInset** [ **=** *inset* ]
 
-Gets or sets the distance between the end of the line and the base of the cap, a **Single** that is a multiple of the pen width. A positive value ends the line earlier, so that it does not run into the cap.
+<!-- test: Br_CapTests.CustomLineCap_New_BaseInset_KeepsTheFraction, Br_CapTests.CustomLineCap_BaseInset_Property_TakesASingle -->
+Gets or sets the distance between the end of the line and the base of the cap, a **Single** that is a multiple of the pen width. It starts with the value of *baseInset*. A positive value ends the line earlier, so that it does not run into the cap.
+<!-- /test -->
 
 ### WidthScale
 
@@ -117,33 +115,27 @@ Sets the [**GpLineCap**](Enumerations/GpLineCap) of both ends of each line of th
 
 ### StartStrokeCap
 
-Syntax: *lineCap* **=** *cap*.**StartStrokeCap**
-
-Reads the [**GpLineCap**](Enumerations/GpLineCap) of the start of each line of the stroke path. The default is **LineCapFlat**.
+Syntax: *cap*.**StartStrokeCap** [ **=** *lineCap* ]
 
 <!-- test: Br_CapTests.CustomLineCap_StartStrokeCap_Let_Returns -->
-> [!WARNING] 0.9.45.0
-> Assigning **StartStrokeCap** stops the program with a stack overflow. Assign [**StrokeCap**](#strokecap) to set both ends.
+Gets or sets the [**GpLineCap**](Enumerations/GpLineCap) of the start of each line of the stroke path. The default is **LineCapFlat**.
+<!-- /test -->
 
 ### EndStrokeCap
 
-Syntax: *lineCap* **=** *cap*.**EndStrokeCap**
-
-Reads the [**GpLineCap**](Enumerations/GpLineCap) of the end of each line of the stroke path. The default is **LineCapFlat**.
+Syntax: *cap*.**EndStrokeCap** [ **=** *lineCap* ]
 
 <!-- test: Br_CapTests.CustomLineCap_EndStrokeCap_Let_Returns -->
-> [!WARNING] 0.9.45.0
-> Assigning **EndStrokeCap** stops the program with a stack overflow. Assign [**StrokeCap**](#strokecap) to set both ends.
+Gets or sets the [**GpLineCap**](Enumerations/GpLineCap) of the end of each line of the stroke path. The default is **LineCapFlat**.
+<!-- /test -->
 
 ### SetStrokeCaps
 
 Syntax: *status* **=** *cap*.**SetStrokeCaps**( [ *startCap* [, *endCap*]] )
 
-Sets the start cap and the end cap of the stroke lines separately, and returns a [**GpStatus**](Enumerations/GpStatus). A cap that is left out, or given as -1, is not changed.
-
 <!-- test: Br_CapTests.CustomLineCap_SetStrokeCaps_WithACap_Returns, Br_CapTests.CustomLineCap_SetStrokeCaps_WithNoCaps_ChangesNothing -->
-> [!WARNING] 0.9.45.0
-> **SetStrokeCaps** stops the program with a stack overflow, unless both caps are left out. Assign [**StrokeCap**](#strokecap) to set both ends.
+Sets the start cap and the end cap of the stroke lines separately, and returns a [**GpStatus**](Enumerations/GpStatus). A cap that is left out, or given as -1, is not changed.
+<!-- /test -->
 
 ### GetStrokeCaps
 
@@ -171,12 +163,13 @@ Debug.Print cap.BaseCap & " " & cap.BaseInset & " " & cap.WidthScale & " " & cap
 cap.StrokeCap = LineCapRound
 Dim startCap As GpLineCap, endCap As GpLineCap
 Debug.Print cap.GetStrokeCaps(startCap, endCap) & " " & startCap & " " & endCap
+cap.EndStrokeCap = LineCapSquare
 Debug.Print cap.StartStrokeCap & " " & cap.EndStrokeCap
 ' Output:
 ' 2 1 1 0
 ' 1 0.5 2 1
 ' 0 2 2
-' 2 2
+' 2 1
 ```
 <!-- /test -->
 
@@ -198,7 +191,7 @@ cap.BaseInset = 3
 Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
 linePen.CustomEndCap = cap
 
-Dim bmp As Bitmap = Bitmap(30!, 10!)
+Dim bmp As Bitmap = Bitmap(30, 10)
 Dim g As Graphics = Graphics(bmp)
 g.Clear Color(255, 255, 255, 255)
 g.DrawLine linePen, 2, 5, 20, 5

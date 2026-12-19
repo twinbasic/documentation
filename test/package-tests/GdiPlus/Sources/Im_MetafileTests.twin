@@ -1,16 +1,45 @@
-' GdiPlus, Metafile: the constructors that take a file name or a reference device context, and
-' ConvertToEmfPlus. A GDI call makes the metafiles that are played back.
+' GdiPlus, Metafile: the constructors that take a file name or a reference device context, the
+' factories that take a metafile handle, and ConvertToEmfPlus. A GDI call makes the metafiles that are played back.
 [TestFixture]
 Module Im_MetafileTests
+
+    Private mRecords As Long
+    Private mLimit As Long
+
+    ' The callback of EnumerateMetaFile: counts the records, and stops after mLimit of them.
+    Private Function CountRecord(ByVal nType As GpEmfPlusRecordType, ByVal dwFlags As Long, ByVal cbData As Long, ByVal data As LongPtr, ByVal callbackData As LongPtr) As GDIP_BOOL
+        mRecords += 1
+        Return If(mRecords < mLimit, 1, 0)
+    End Function
+
+    [TestCase]
+    Public Sub EnumerateMetaFile_CallsTheCallbackUntilItReturnsFalse()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
+        Dim g As Graphics = Graphics(Bitmap(60!, 50!))
+        Dim callback As EnumerateMetafileProc = AddressOf CountRecord
+        mRecords = 0
+        mLimit = 1000
+        Expect.AreEqual 0, CLng(g.EnumerateMetaFile(mf, GpPointF(0, 0), callback)), "status of EnumerateMetaFile with a callback that goes on (0 is Ok)"
+        Dim all As Long = mRecords
+        Expect.IsTrue all > 3, "the callback is called for the records of the metafile"
+        mRecords = 0
+        mLimit = 2
+        Expect.AreEqual CLng(Aborted), CLng(g.EnumerateMetaFile(mf, GpPointF(0, 0), callback)), "status of EnumerateMetaFile with a callback that stops"
+        Expect.AreEqual 2, mRecords, "number of calls of a callback that stops at the second"
+        Expect.Done
+    End Sub
 
     [TestCase]
     Public Sub New_FromEmfHandlePlaysBack()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim mf As Metafile = Metafile(Im_RedRectangleEmf(40, 30), True)
-        Expect.AreEqual 0, CLng(mf.LastResult), "LastResult of Metafile(hEmf, True) (0 is Ok)"
-        Expect.AreEqual 2, CLng(mf.Type), "Type of Metafile(hEmf, True) (2 is ImageTypeMetafile)"
-        Expect.AreEqual 40, CLng(mf.Width), "Width of Metafile(hEmf, True)"
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
+        Expect.AreEqual 0, CLng(mf.LastResult), "LastResult of MetafileFromHENHMETAFILE(hEmf, True) (0 is Ok)"
+        Expect.AreEqual 2, CLng(mf.Type), "Type of MetafileFromHENHMETAFILE(hEmf, True) (2 is ImageTypeMetafile)"
+        Expect.AreEqual 40, CLng(mf.Width), "Width of MetafileFromHENHMETAFILE(hEmf, True)"
         Dim bmp As Bitmap = Bitmap(60!, 50!)
         Dim g As Graphics = Graphics(bmp)
         g.Clear Color(255, 255, 255, 255)
@@ -31,10 +60,10 @@ Module Im_MetafileTests
         Dim cs As Long = &HCDD7& Xor &H9AC6& Xor 40 Xor 30 Xor 1440
         If cs > 32767 Then cs = cs - 65536
         h.Checksum = cs
-        Dim mf As Metafile = Metafile(Im_RectangleWmf(40, 30), h, True)
-        Expect.AreEqual 0, CLng(mf.LastResult), "LastResult of Metafile(hWmf, header, True) (0 is Ok)"
-        Expect.AreEqual 2, CLng(mf.Type), "Type of Metafile(hWmf, header, True) (2 is ImageTypeMetafile)"
-        Expect.IsTrue mf.MetafileHeader.IsWmf, "the metafile that Metafile(hWmf, header, True) makes is a WMF"
+        Dim mf As Metafile = MetafileFromHMETAFILE(Im_RectangleWmf(40, 30), h, True)
+        Expect.AreEqual 0, CLng(mf.LastResult), "LastResult of MetafileFromHMETAFILE(hWmf, header, True) (0 is Ok)"
+        Expect.AreEqual 2, CLng(mf.Type), "Type of MetafileFromHMETAFILE(hWmf, header, True) (2 is ImageTypeMetafile)"
+        Expect.IsTrue mf.MetafileHeader.IsWmf, "the metafile that MetafileFromHMETAFILE(hWmf, header, True) makes is a WMF"
         Expect.Done
     End Sub
 
@@ -120,7 +149,7 @@ Module Im_MetafileTests
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim path As String = Im_Dir() & "\converted.emf"
-        Dim mf As Metafile = Metafile(Im_RedRectangleEmf(40, 30), True)
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
         Dim bmp As Bitmap = Bitmap(10!, 10!)
         Dim g As Graphics = Graphics(bmp)
         Expect.AreEqual 0, CLng(mf.ConvertToEmfPlus(g, path)), "ConvertToEmfPlus with a file name returns (0 is Ok)"
@@ -134,7 +163,7 @@ Module Im_MetafileTests
     Public Sub ConvertToEmfPlus_WithoutFileNameOrStream()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
-        Dim mf As Metafile = Metafile(Im_RedRectangleEmf(40, 30), True)
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
         Dim bmp As Bitmap = Bitmap(10!, 10!)
         Dim g As Graphics = Graphics(bmp)
         On Error Resume Next
@@ -156,11 +185,39 @@ Module Im_MetafileTests
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim path As String = Im_Dir() & "\viaimage.emf"
         Im_DeleteEmf Im_RedRectangleEmf(40, 30, path)
-        Dim img As GdiPlus.Image = GdiPlus.Image(path)
-        Expect.AreEqual 0, CLng(img.LastResult), "LastResult of GdiPlus.Image(filename) of a metafile file (0 is Ok)"
-        Expect.AreEqual 2, CLng(img.Type), "Type of GdiPlus.Image(filename) of a metafile file (2 is ImageTypeMetafile)"
+        Dim img As GdiPlusImage = GdiPlusImage(path)
+        Expect.AreEqual 0, CLng(img.LastResult), "LastResult of GdiPlusImage(filename) of a metafile file (0 is Ok)"
+        Expect.AreEqual 2, CLng(img.Type), "Type of GdiPlusImage(filename) of a metafile file (2 is ImageTypeMetafile)"
         Set img = Nothing
         Im_Clean
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ConvertToEmfPlus_AFailedCall_IsInLastResult()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
+        Dim g As Graphics = Graphics(Bitmap(10, 10))
+        Dim st As GpStatus = mf.ConvertToEmfPlus(g, Im_Dir() & "\no-such-folder\x.emf")
+        Expect.IsTrue st <> Ok, "ConvertToEmfPlus to a file in a folder that does not exist fails"
+        Expect.AreEqual CLng(st), CLng(mf.LastResult), "LastResult after it, the status that it returned"
+        Im_Clean
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub MetafileHeader_IsDisplay_TestsTheFlag()
+        Expect.Begin
+        Dim h As MetafileHeader
+        h.Type = MetafileTypeEmfPlusOnly
+        h.EmfPlusFlags = 0
+        Expect.IsFalse h.IsDisplay, "IsDisplay of an EMF+ header without the display flag"
+        h.EmfPlusFlags = 1
+        Expect.IsTrue h.IsDisplay, "IsDisplay of an EMF+ header with the display flag"
+        h.Type = MetafileTypeEmf
+        Expect.IsFalse h.IsDisplay, "IsDisplay of an EMF header"
         Expect.Done
     End Sub
 

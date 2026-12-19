@@ -12,7 +12,7 @@ The **JsonError** object reports the last error of the package: whether there is
 
 **JsonError** is a predeclared object. It is used by its name, without a variable. The error itself is stored in the package, not in the object, and the package keeps a single last error. There is no member that sets it.
 
-The functions of the package do not raise run-time errors for bad data or bad arguments. A function that fails returns an empty result and sets the last error. A function that can fail clears the last error when it starts, so the last error belongs to the latest such call; the page of [Json](Json) lists the members that do not clear it. To keep an error across the next call, copy it with [**Snapshot**](#snapshot). A run-time error that escapes from a function of the package, such as the one that [**Json.Serialize**](Json#serialize) raises for a two-dimensional array, stops the clearing for the rest of the run; [Known problems](.#known-problems-in-version-10150) shows it.
+The functions of the package do not raise run-time errors for bad data or bad arguments. A function that fails returns an empty result and sets the last error. A function that can fail clears the last error when it starts, so the last error belongs to the latest such call; the page of [Json](Json) lists the members that do not clear it. To keep an error across the next call, copy it with [**Snapshot**](#snapshot). A run-time error that escapes from a function of the package, such as the one that [**Json.Serialize**](Json#serialize) raises for a two-dimensional array, stops the clearing for the rest of the run; [Known problems](.#known-problems-in-version-10015) shows it.
 
 ```tb check_build check_run
 Dim v As Variant = Json.Parse("[1, 2")
