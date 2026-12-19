@@ -12,7 +12,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
+import { clickAt, sleep } from "./tb-input.mjs";
+
+export { clickAt };
 
 // ------------------------------------------------------------------ finding
 
@@ -121,14 +123,6 @@ export async function pagePicture(c) {
     return `; the page as it was is in ${file}`;
   } catch {
     return "";
-  }
-}
-
-/** A real left click at a point: the pointer moves there, presses and releases. */
-export async function clickAt(c, x, y, { clickCount = 1 } = {}) {
-  await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-  for (const type of ["mousePressed", "mouseReleased"]) {
-    await c.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount });
   }
 }
 

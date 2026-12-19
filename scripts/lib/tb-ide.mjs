@@ -22,10 +22,11 @@ import { removeTree, removeTreeAsync } from "./tb-ide-copy.mjs";
 import { consoleMark, keepClears, keptClears, linesSince, readConsole } from "./tb-ide-console.mjs";
 import { unsupportedIde } from "./tb-install.mjs";
 import { timing, timingProject, timingsOn } from "./tb-timings.mjs";
+import { sleep } from "./tb-input.mjs";
 import { recordFailedWait, waitRecordLines } from "./tb-wait-record.mjs";
 import { watchCompiles } from "./tb-wire.mjs";
 
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export { sleep };
 
 // The IDE echoes projectFilePath back with whichever separators it was given.
 export const normPath = (p) => p.split("\\").join("/").toLowerCase();

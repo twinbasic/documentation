@@ -142,10 +142,7 @@ const PART_STYLES = [
   ...["top", "right", "bottom", "left"].map((s) => `margin-${s}`),
 ];
 
-/** What keeps a page still while it is taken: no animation, no transition, no caret. */
-export const QUIET_CSS =
-  "*,*::before,*::after{animation:none !important;transition:none !important;caret-color:transparent !important;scroll-behavior:auto !important}" +
-  ".monaco-editor .cursors-layer{visibility:hidden !important}";
+export { QUIET_CSS } from "./quiet.mjs";
 
 const MEASURE_ID = "tbSvgMeasure";
 const OVERLAYS = ["svg#tbShotAnnotation", "#tbShotPointer svg"];
