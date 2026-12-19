@@ -5647,6 +5647,7 @@ describe("modules usable outside Node", () => {
       "shot-change.mjs",
       "shot-settle.mjs",
       "shot-geometry.mjs",
+      "shot-theme.mjs",
       "shot-menus.mjs",
       "shot-page.mjs",
       "tb-input.mjs",
