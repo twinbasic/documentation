@@ -5643,7 +5643,14 @@ describe("modules usable outside Node", () => {
 
   test("and nothing they import, need Node", () => {
     const lib = path.join(REPO_ROOT, "scripts", "lib");
-    const shared = ["shot-change.mjs", "shot-settle.mjs", "shot-geometry.mjs", "tb-input.mjs", "../svgshot/quiet.mjs"];
+    const shared = [
+      "shot-change.mjs",
+      "shot-settle.mjs",
+      "shot-geometry.mjs",
+      "shot-page.mjs",
+      "tb-input.mjs",
+      "../svgshot/quiet.mjs",
+    ];
     const modules = modulesFrom(shared.map((f) => path.join(lib, f)));
     assert.ok(modules.has(path.join(lib, "shot-caption.mjs")), "the imports are followed");
     for (const [file, names] of modules) {
