@@ -1,5 +1,10 @@
 # GdiPlus --- the rework
 
+**1.0.0, the reworked package, is on TWINSERV since 2026-12-19. What is left is the section here**, on
+the branch `gdiplus-rework`: the steps are in the GdiPlus repository's `RESUME.md`, "The work left".
+What follows was written while the package was being changed; where it speaks of a version "not yet
+published", that is 1.0.0.
+
 The GdiPlus package is being reworked, with breaking changes (owner, 2026-12-18): the package is
 broken, and a redesign is wanted where it makes the product better overall. This file is what a
 session needs to take the work up: where things are, the owner's decisions, what is wrong with the
