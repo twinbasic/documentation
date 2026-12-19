@@ -16,10 +16,6 @@ A **Metafile** inherits every member of [**GdiPlusImage**](GdiPlusImage), so it 
 
 ## Creating
 
-Syntax: *mf* **= Metafile**( *hEmf* [ , *deleteEmf* ] )
-
-Syntax: *mf* **= Metafile**( *hWmf*, *header* [ , *deleteWmf* ] )
-
 Syntax: *mf* **= Metafile**( *filename* )
 
 Syntax: *mf* **= Metafile**( *filename*, *header* )
@@ -36,24 +32,22 @@ Syntax: *mf* **= Metafile**( *stream*, *referenceHdc* [ , ... ] )
 
 Each form is also available as **New Metafile**( ... ) with the same arguments.
 
-The first five forms play back an existing metafile:
-
-*hEmf*, *deleteEmf*
-: *required* The handle of an enhanced metafile, and a **Boolean** that is **True** when GDI+ should delete the handle together with the **Metafile**. The default is **False**.
-
-*hWmf*, *header*, *deleteWmf*
-: *required* The handle of a Windows metafile, the [**WmfPlaceableFileHeader**](Types/WmfPlaceableFileHeader) that gives its position and scale, and a **Boolean** as above.
+<!-- test: Im_MetafileTests.New_FromFileName, Im_MetafileTests.New_RecordingToFileNameWithReferenceDc, Im_MetafileTests.New_RecordingWithReferenceDcAndType, Im_MetafileTests.New_ReferenceDcAloneRecords -->
+The first three forms play back an existing metafile:
 
 *filename*, *stream*
-: *required* A **String** naming a metafile, or an **IStream** to read one from. The *header* form reads a WMF file that has no placeable header.
+: *required* A **String** naming a metafile, or an **IStream** to read one from.
+
+*header*
+: *required* The [**WmfPlaceableFileHeader**](Types/WmfPlaceableFileHeader) that gives the position and scale of a WMF file that has no such header itself.
 
 The other forms record a new metafile:
 
 *referenceHdc*
-: *required* A device context whose resolution and capabilities the metafile is recorded for.
+: *required* A **LongPtr**: a device context whose resolution and capabilities the metafile is recorded for.
 
 *frameRect*
-: *optional* A [**GpRect**](Types/GpRect) or [**GpRectF**](Types/GpRectF): the frame of the picture, in *frameUnit*. Without it, GDI+ uses the size of the device.
+: *optional* A [**GpRect**](Types/GpRect) or [**GpRectF**](Types/GpRectF): the frame of the picture, in *frameUnit*. Without it, the frame is made from what is drawn.
 
 *frameUnit*
 : *optional* A [**GpMetafileFrameUnit**](Enumerations/GpMetafileFrameUnit). The default is **MetafileFrameUnitGdi**, hundredths of a millimetre.
@@ -65,17 +59,79 @@ The other forms record a new metafile:
 : *optional* A **String** stored in the metafile.
 
 With a *filename* or a *stream* in front, the recording is written there as it is made.
+<!-- /test -->
 
-A constructor that fails creates an unusable object whose **LastResult** tells why.
+<!-- test: Im_MetafileTests.Image_LoadsAMetafileFile -->
+A metafile can also be loaded with [**GdiPlusImage**](GdiPlusImage#creating), which is the way to load a file that may be a metafile or a raster picture. Its [**Type**](GdiPlusImage#type) is then **ImageTypeMetafile**.
+<!-- /test -->
 
-<!-- test: Im_MetafileTests.New_FromFileName, Im_MetafileTests.New_RecordingToFileNameWithReferenceDc, Im_MetafileTests.New_RecordingWithReferenceDcAndType, Im_MetafileTests.New_ReferenceDcAloneRecords, Im_MetafileTests.New_FromEmfHandlePlaysBack, Im_MetafileTests.New_FromWmfHandleWithAPlaceableHeader, Im_MetafileTests.Image_LoadsAMetafileFile -->
-> [!WARNING] 0.9.45.0
-> The constructors that take a file name (`Metafile(filename)`, `Metafile(filename, header)`, and the recording forms with a file name) and the forms that record with a *referenceHdc* and a *type* raise run-time error 13 (*Type mismatch*): they pass a **String** to a GDI+ function that expects a pointer. An unhandled error ends the program. `Metafile(referenceHdc)` with nothing else does not record either: it binds to the *hEmf* form, treats the device context as a metafile handle, and returns an unusable object with **LastResult** 1 (**GenericError**). Of the constructors, the *hEmf* and *hWmf* forms work. To load a metafile from a file, use [**GdiPlusImage**](GdiPlusImage#creating): `GdiPlusImage(filename)` returns an **Image** whose [**Type**](GdiPlusImage#type) is **ImageTypeMetafile**, which can be drawn, and whose header [**GetMetafileHeader**](#metafileheader) reads.
+To record a metafile, create a [**Graphics**](Graphics) from it, draw, and release the **Graphics**, which ends the recording. The sample needs a device context, which comes from Windows:
 
-The metafile in the example comes from GDI: the module creates an enhanced metafile with a rectangle in it, and the **Metafile** plays it back.
+```tb check_build slot=file projname=gdiplus-metafile-record
+Module MetafileDC
+    Public Declare PtrSafe Function CreateCompatibleDC Lib "gdi32" (ByVal hdc As LongPtr) As LongPtr
+    Public Declare PtrSafe Function DeleteDC Lib "gdi32" (ByVal hdc As LongPtr) As Long
+End Module
+```
+
+```tb check_build check_run projname=gdiplus-metafile-record
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim dc As LongPtr = CreateCompatibleDC(0)     ' as the screen
+Dim mf As Metafile = Metafile(dc)
+
+Dim recorder As Graphics = Graphics(mf)
+recorder.FillRectangle SolidBrush(Colors.Orange), 0, 0, 40, 30
+Set recorder = Nothing                        ' ends the recording
+
+Dim bmp As Bitmap = Bitmap(200, 150)
+Dim g As Graphics = Graphics(bmp)
+g.DrawImage mf, 0, 0, 200, 150                ' five times as large
+Debug.Print mf.MetafileHeader.IsEmfPlusDual
+Debug.Print Hex$(bmp.Pixel(100, 75).argb)
+Set mf = Nothing
+DeleteDC dc
+' Output:
+' True
+' FFFFA500
+```
+
+### MetafileFromHENHMETAFILE
+
+Syntax: *mf* **= MetafileFromHENHMETAFILE**( *hEmf* [ , *deleteEmf* ] )
+
+*hEmf*
+: *required* A **LongPtr**: the handle of an enhanced metafile.
+
+*deleteEmf*
+: *optional* A **Boolean**. **True** has GDI+ delete the handle together with the **Metafile**. The default is **False**: the handle stays the property of the caller.
+
+<!-- test: Im_MetafileTests.New_FromEmfHandlePlaysBack -->
+Returns a **Metafile** that plays back the enhanced metafile.
+<!-- /test -->
+
+### MetafileFromHMETAFILE
+
+Syntax: *mf* **= MetafileFromHMETAFILE**( *hWmf*, *header* [ , *deleteWmf* ] )
+
+*hWmf*
+: *required* A **LongPtr**: the handle of a Windows metafile.
+
+*header*
+: *required* The [**WmfPlaceableFileHeader**](Types/WmfPlaceableFileHeader) that gives its position and scale.
+
+*deleteWmf*
+: *optional* A **Boolean**, as for **MetafileFromHENHMETAFILE**.
+
+<!-- test: Im_MetafileTests.New_FromWmfHandleWithAPlaceableHeader -->
+Returns a **Metafile** that plays back the Windows metafile.
+<!-- /test -->
+
+The metafile in the samples below comes from GDI. This module makes an enhanced metafile with a rectangle in it, and the **Metafile** plays it back.
 
 ```tb check_build slot=file projname=gdiplus-metafile
 Module GdiMetafile
+    Public Declare PtrSafe Function DeleteEnhMetaFile Lib "gdi32" (ByVal h As LongPtr) As Long
     Private Declare PtrSafe Function CreateEnhMetaFileW Lib "gdi32" (ByVal hdcRef As LongPtr, ByVal fileName As LongPtr, ByVal rc As LongPtr, ByVal desc As LongPtr) As LongPtr
     Private Declare PtrSafe Function CloseEnhMetaFile Lib "gdi32" (ByVal hdc As LongPtr) As LongPtr
     Private Declare PtrSafe Function Rectangle Lib "gdi32" (ByVal hdc As LongPtr, ByVal l As Long, ByVal t As Long, ByVal r As Long, ByVal b As Long) As Long
@@ -86,7 +142,7 @@ Module GdiMetafile
     ' Returns the handle of an enhanced metafile with one red rectangle.
     Public Function MakeRedRectangleEmf(ByVal width As Long, ByVal height As Long) As LongPtr
         Dim dc As LongPtr = CreateEnhMetaFileW(0, 0, 0, 0)
-        Dim brush As LongPtr = CreateSolidBrush(&HFF)        ' a COLORREF: red
+        Dim brush As LongPtr = CreateSolidBrush(vbRed)
         Dim old As LongPtr = SelectObject(dc, brush)
         Rectangle dc, 0, 0, width, height
         SelectObject dc, old
@@ -100,17 +156,17 @@ End Module
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim hemf As LongPtr = GdiMetafile.MakeRedRectangleEmf(40, 30)
-Dim mf As Metafile = Metafile(hemf, True)          ' the Metafile deletes the handle
-Debug.Print mf.LastResult & " " & mf.Type & " " & mf.Width & " " & mf.Height
+Dim mf As Metafile = MetafileFromHENHMETAFILE(hemf, True)     ' the Metafile deletes the handle
+Debug.Print mf.Type & " " & mf.Width & " " & mf.Height
 
 Dim bmp As Bitmap = Bitmap(60, 50)
 Dim g As Graphics = Graphics(bmp)
-g.Clear(Color(255, 255, 255, 255))
+g.Clear Colors.White
 g.DrawImage mf, 5, 5
 Debug.Print Hex$(bmp.Pixel(20, 20).argb)
 Debug.Print Hex$(bmp.Pixel(55, 45).argb)
 ' Output:
-' 0 2 40 30
+' 2 40 30
 ' FFFF0000
 ' FFFFFFFF
 ```
@@ -127,11 +183,13 @@ Returns a new **Metafile** that plays back the same commands.
 
 Syntax: *header* **=** *mf*.**MetafileHeader**
 
-Returns the [**MetafileHeader**](Types/MetafileHeader) of the metafile: its kind, size, resolution and bounds. The property is read-only. The functions **GetMetafileHeader**, **GetMetafileHeaderFromEmf** and **GetMetafileHeaderFromWmf** read the header of a file, a handle or a stream without making a **Metafile**.
+Returns the [**MetafileHeader**](Types/MetafileHeader) of the metafile: its kind, size, resolution and bounds. The property is read-only. The functions [**GetMetafileHeader**](Helpers#getmetafileheader), **GetMetafileHeaderFromEmf** and **GetMetafileHeaderFromWmf** read the header of a file, a stream or a handle without making a **Metafile**.
 
 ### DownLevelRasterizationLimit
 
-Syntax: *dpi* **=** *mf*.**DownLevelRasterizationLimit** [ **=** *dpi* ]
+Syntax: *dpi* **=** *mf*.**DownLevelRasterizationLimit**
+
+Syntax: *mf*.**DownLevelRasterizationLimit** **=** *dpi*
 
 Gets or sets the resolution, in dots per inch, at which GDI+ rasterizes the parts of an EMF+ metafile that a down-level reader (one that knows only EMF) cannot draw. It matters for a metafile recorded for a printer that is to be drawn on the screen: set it to the screen resolution, 96 or 120. The value 0 means the resolution of the device.
 
@@ -139,12 +197,12 @@ Gets or sets the resolution, in dots per inch, at which GDI+ rasterizes the part
 
 Syntax: *hEmf* **=** *mf*.**GetHENHMETAFILE**( )
 
-Returns a handle to an enhanced metafile with the commands of the **Metafile**. The **Metafile** is no longer usable afterwards, and the program must delete the handle with the GDI function `DeleteEnhMetaFile`.
+Returns a handle to an enhanced metafile with the commands of the **Metafile**. The **Metafile** cannot be used afterwards: its other members fail. The program must delete the handle with the GDI function `DeleteEnhMetaFile`.
 
 ```tb check_build check_run projname=gdiplus-metafile
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim mf As Metafile = Metafile(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
+Dim mf As Metafile = MetafileFromHENHMETAFILE(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
 Dim header As MetafileHeader = mf.MetafileHeader
 Debug.Print header.IsEmf & " " & header.IsEmfPlus & " " & header.IsWmf
 Debug.Print header.Width & " " & header.Height
@@ -154,13 +212,12 @@ Debug.Print copy.Width
 
 Dim hemf As LongPtr = mf.GetHENHMETAFILE()
 Debug.Print hemf <> 0
-Debug.Print mf.Width                        ' unusable now
+DeleteEnhMetaFile hemf
 ' Output:
 ' True False False
 ' 40 30
 ' 40
 ' True
-' 0
 ```
 
 ## Playing and converting
@@ -181,21 +238,23 @@ Syntax: *status* **=** *mf*.**PlayRecord**( *recordType*, *flags*, *dataSize*, *
 *data*
 : *required* The first **Byte** of the record data, passed by reference. The data must be aligned to 4 bytes for an EMF or EMF+ metafile and to 2 bytes for a WMF.
 
-Plays one record. A program calls it from the callback of [**Graphics.EnumerateMetafile**](Graphics#enumeratemetafile), which hands it each record of the metafile in turn, to draw a record or to change it first.
+<!-- test: Im_MetafileTests.EnumerateMetaFile_CallsTheCallbackUntilItReturnsFalse -->
+Plays one record. A program calls it from the callback of [**Graphics.EnumerateMetaFile**](Graphics#enumeratemetafile), to draw a record or to change it first. GDI+ calls the callback for each record of the metafile in turn. The callback returns 1 to go on and 0 to stop. When it stops, **EnumerateMetaFile** fails with the status **Aborted**.
+<!-- /test -->
 
 ### ConvertToEmfPlus
+
+Syntax: *status* **=** *mf*.**ConvertToEmfPlus**( *refGraphics* [ , *conversionFailureFlag* [ , *emfType* [ , *description* ] ] ] )
 
 Syntax: *status* **=** *mf*.**ConvertToEmfPlus**( *refGraphics*, *filename* [ , *conversionFailureFlag* [ , *emfType* [ , *description* ] ] ] )
 
 Syntax: *status* **=** *mf*.**ConvertToEmfPlus**( *refGraphics*, *stream* [ , *conversionFailureFlag* [ , *emfType* [ , *description* ] ] ] )
 
-Syntax: *status* **=** *mf*.**ConvertToEmfPlus**( *refGraphics* [ , *conversionFailureFlag* [ , *emfType* [ , *description* ] ] ] )
-
 *refGraphics*
 : *required* A [**Graphics**](Graphics) that gives the resolution to convert for.
 
 *filename*, *stream*
-: A **String** or an **IStream** that receives the converted metafile.
+: A **String** or an **IStream** that receives the converted metafile. Without either, the converted metafile is only in memory.
 
 *conversionFailureFlag*
 : *optional* A **Long** that receives a [**GpConvertToEmfPlusFlags**](Enumerations/GpConvertToEmfPlusFlags) value telling why a record could not be converted.
@@ -206,38 +265,48 @@ Syntax: *status* **=** *mf*.**ConvertToEmfPlus**( *refGraphics* [ , *conversionF
 *description*
 : *optional* A **String** stored in the metafile.
 
-Converts an EMF metafile into an EMF+ metafile. The **Metafile** itself becomes the converted one. It needs GDI+ 1.1 (Windows 7 or later).
-
 <!-- test: Im_MetafileTests.ConvertToEmfPlus_WithoutFileNameOrStream, Im_MetafileTests.ConvertToEmfPlus_WithFileName -->
-> [!WARNING] 0.9.45.0
-> The form without a file name or a stream raises run-time error 13 (*Type mismatch*), as the constructors above do. The *filename* form works.
+Converts an EMF metafile into an EMF+ metafile. The **Metafile** itself becomes the converted one. It needs GDI+ 1.1 (Windows 7 or later).
+<!-- /test -->
+
+<!-- test: sample gdiplus-converttoemfplus-failure -->
+> [!NOTE] 1.0.0.0
+> A failure of **ConvertToEmfPlus** is only in the status that it returns. It raises no error, whatever [**GdipErrorHandlingStrategy**](GdiPlusBase#gdiperrorhandlingstrategy) is, and **LastResult** does not change. Compare the returned status with **Ok**.
+
+```tb probe check_run id=gdiplus-converttoemfplus-failure projname=gdiplus-metafile
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim mf As Metafile = MetafileFromHENHMETAFILE(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
+Dim g As Graphics = Graphics(Bitmap(10, 10))
+Debug.Print mf.ConvertToEmfPlus(g, Environ$("TEMP") & "\tbdocs-no-such-folder\x.emf") <> Ok
+Debug.Print mf.LastResult = Ok
+' Output:
+' True
+' True
+```
 
 ```tb check_build check_run projname=gdiplus-metafile
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim mf As Metafile = Metafile(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
-Dim bmp As Bitmap = Bitmap(10, 10)
-Dim g As Graphics = Graphics(bmp)
-
-Dim path As String = Environ$("TEMP") & "\tbdocs-gdiplus-converted.emf"
-Debug.Print mf.ConvertToEmfPlus(g, path)
+Dim mf As Metafile = MetafileFromHENHMETAFILE(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
+Dim g As Graphics = Graphics(Bitmap(10, 10))
+Debug.Print mf.ConvertToEmfPlus(g) = Ok
 Debug.Print mf.MetafileHeader.IsEmfPlus
 ' Output:
-' 0
+' True
 ' True
 ```
 
 ## Example
 
-The example reads the header of a metafile and draws it twice, at two sizes. The metafile scales without losing its sharp edges.
+The example draws a metafile twice, at two sizes. The metafile scales without losing its sharp edges.
 
 ```tb check_build check_run projname=gdiplus-metafile
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim mf As Metafile = Metafile(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
+Dim mf As Metafile = MetafileFromHENHMETAFILE(GdiMetafile.MakeRedRectangleEmf(40, 30), True)
 Dim bmp As Bitmap = Bitmap(80, 30)
 Dim g As Graphics = Graphics(bmp)
-g.Clear(Color(255, 255, 255, 255))
+g.Clear Colors.White
 
 g.DrawImage mf, 0, 0, 40, 30         ' at its own size
 g.DrawImage mf, 42, 0, 20, 15        ' half size

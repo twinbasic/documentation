@@ -32,17 +32,11 @@ Syntax: *bmp* **= Bitmap**( *filename* [ , *useEmbeddedColorManagement* ] )
 
 Syntax: *bmp* **= Bitmap**( *stream* [ , *useEmbeddedColorManagement* ] )
 
-Syntax: *bmp* **= Bitmap**( *hbm*, *hpal* )
-
-Syntax: *bmp* **= Bitmap**( *hicon* )
-
-Syntax: *bmp* **= Bitmap**( *hInstance*, *bitmapName* )
-
 Syntax: *bmp* **= Bitmap**( *surface* )
 
 Syntax: *bmp* **= Bitmap**( *bi*, *data* )
 
-Each form is also available as **New Bitmap**( ... ) with the same arguments.
+Each form is also available as **New Bitmap**( ... ) with the same arguments. A bitmap made from a GDI handle or from a resource comes from a [function of its own](#bitmapfromhbitmap).
 
 *width*, *height*
 : *required* **Single** values for the size in pixels. GDI+ truncates them to whole pixels.
@@ -62,42 +56,27 @@ Each form is also available as **New Bitmap**( ... ) with the same arguments.
 *filename*, *stream*
 : *required* A **String** naming an image file, or an **IStream** to read one from. The file is decoded into a bitmap. *useEmbeddedColorManagement* is *optional*, as for [**GdiPlusImage**](GdiPlusImage#creating).
 
-*hbm*, *hpal*
-: *required* The handle of a GDI bitmap, and of a palette (0 for none). The handle stays the property of the caller.
-
-*hicon*
-: *required* The handle of an icon.
-
-*hInstance*, *bitmapName*
-: *required* A module handle and the name of a bitmap resource in it.
-
 *surface*, *bi*, *data*
 : *required* A DirectDraw 7 surface, or a `BITMAPINFO` structure with the pixel data that belongs to it, for the two forms that read those.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why: a resource that does not exist gives **InvalidParameter**.
-
-<!-- test: Im_BitmapTests.New_TwoIntegerArgumentsMakeABitmap, Im_BitmapTests.New_NewKeywordWithTwoIntegerArguments, Im_BitmapTests.New_SingleArgumentsMakeABitmapOfThatSize -->
-> [!WARNING] 0.9.45.0
-> Two integer arguments do not create a bitmap of that size. `Bitmap(8, 6)` binds to the form that takes a GDI bitmap handle and a palette handle, treats 8 and 6 as handles, and returns an unusable object with **LastResult** 7 (**Win32Error**), without any error being raised. Pass **Single** values: `Bitmap(8, 6)`, or give a format, as in `Bitmap(8, 6, PixelFormat32bppARGB)`. The same goes for **New Bitmap**.
+<!-- test: Im_BitmapTests.New_TwoIntegerArgumentsMakeABitmap, Im_BitmapTests.New_NewKeywordWithTwoIntegerArguments, Im_BitmapTests.New_SingleArgumentsMakeABitmapOfThatSize, Gr_LibraryTests.GdiPlusUser_BitmapOfTwoWholeNumbers_IsCreated, Gr_LibraryTests.GdiPlusUser_BitmapOfSinglesOrWithFormat_IsCreated -->
+A size of whole numbers can be given as it is: `Bitmap(8, 6)` is 8 pixels wide and 6 pixels high.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(8, 6)
-Debug.Print bmp.LastResult & " " & bmp.Width & " " & bmp.Height & " " & Hex$(bmp.PixelFormat)
-
-Dim wrong As Bitmap = Bitmap(8, 6)
-Debug.Print wrong.LastResult & " " & wrong.Width
+Debug.Print bmp.Width & " " & bmp.Height & " " & Hex$(bmp.PixelFormat)
 
 Dim rgb24 As Bitmap = Bitmap(GpSizeF(5, 4), PixelFormat24bppRGB)
 Debug.Print rgb24.Width & " " & rgb24.Height & " " & Hex$(rgb24.PixelFormat)
 
 Dim g As Graphics = Graphics(bmp)
-Dim matching As Bitmap = Bitmap(5!, 6!, g)
+Dim matching As Bitmap = Bitmap(5, 6, g)
 Debug.Print Hex$(matching.PixelFormat)
 ' Output:
-' 0 8 6 26200A
-' 7 0
+' 8 6 26200A
 ' 5 4 21808
 ' E200B
 ```
@@ -109,7 +88,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim px(0 To 15) As Byte                          ' 2 x 2 pixels of 4 bytes
 px(0) = &H44: px(1) = &H33: px(2) = &H22: px(3) = &HFF
-Dim shared As Bitmap = Bitmap(2!, 2!, 8, PixelFormat32bppARGB, px(0))
+Dim shared As Bitmap = Bitmap(2, 2, 8, PixelFormat32bppARGB, px(0))
 Debug.Print Hex$(shared.Pixel(0, 0).argb)
 
 px(0) = &H11                                     ' changes the bitmap too
@@ -118,6 +97,66 @@ Debug.Print Hex$(shared.Pixel(0, 0).argb)
 ' FF223344
 ' FF223311
 ```
+
+<!-- test: sample gdiplus-bitmap-from-dib -->
+> [!WARNING] 1.0.0.0
+> The form `Bitmap(bi, data)` does not work. It gives GDI+ the value of the first byte of *data* in place of its address. The call fails with the status **InvalidParameter** when that byte is 0, and can end the program when it is not. Use the form with *scan0*, which reads the same pixels.
+
+```tb probe check_run arch=win32,win64 id=gdiplus-bitmap-from-dib
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim bi As GDIP_BITMAPINFO
+bi.bmiHeader.biSize = LenB(bi.bmiHeader)
+bi.bmiHeader.biWidth = 2
+bi.bmiHeader.biHeight = 2
+bi.bmiHeader.biPlanes = 1
+bi.bmiHeader.biBitCount = 32
+Dim px(0 To 15) As Byte                          ' the first byte is 0
+px(1) = &H33: px(2) = &H22: px(3) = &HFF
+Dim made As GpBitmap
+Debug.Print made.CreateFromGdiDibInto(bi, VarPtr(px(0)), made)   ' with the address
+made.Dispose
+On Error Resume Next
+Dim bmp As Bitmap = Bitmap(bi, px(0))
+Debug.Print Err.Number
+' Output:
+' 0
+' 3302
+```
+
+### BitmapFromHBITMAP
+
+Syntax: *bmp* **= BitmapFromHBITMAP**( *hbm*, *hpal* )
+
+*hbm*
+: *required* A **LongPtr**: the handle of a GDI bitmap.
+
+*hpal*
+: *required* A **LongPtr**: the handle of a GDI palette, or 0 for none.
+
+<!-- test: Im_BitmapTests.BitmapFromHBITMAP_MakesABitmapOfTheSameSize -->
+Returns a **Bitmap** with the picture of a GDI bitmap. The handles stay the property of the caller, who deletes them with the GDI function `DeleteObject` after the **Bitmap** is released.
+<!-- /test -->
+
+### BitmapFromHICON
+
+Syntax: *bmp* **= BitmapFromHICON**( *hicon* )
+
+*hicon*
+: *required* A **LongPtr**: the handle of an icon.
+
+Returns a **Bitmap** with the picture of an icon. The handle stays the property of the caller. [GDI interoperability](#gdi-interoperability) has a sample.
+
+### BitmapFromResource
+
+Syntax: *bmp* **= BitmapFromResource**( *hInstance*, *bitmapName* )
+
+*hInstance*
+: *required* A **LongPtr**: the handle of the module that holds the resource, such as a DLL that the program has loaded.
+
+*bitmapName*
+: *required* A **String**: the name of a bitmap resource in that module.
+
+Returns a **Bitmap** with the picture of a bitmap resource. A resource that does not exist fails with the status **InvalidParameter**.
 
 ## Copying
 
@@ -136,11 +175,13 @@ Syntax: *copy* **=** *bmp*.**Clone**( *x*, *y*, *width*, *height*, *format* )
 *format*
 : *required* The [**PixelFormat**](Enumerations/PixelFormat) of the copy.
 
-Returns a new **Bitmap** with the pixels of that part, converted to *format*. The rectangle must lie inside the bitmap. The copy does not share memory with the original.
+<!-- test: Im_BitmapTests.Clone_WholeBitmapWithItsRectangleKeepsPixels, Im_ImageTests.Clone_WholeBitmapWithItsRectangle -->
+Returns a new **Bitmap** with the pixels of that part, converted to *format*. The rectangle must lie inside the bitmap. The rectangle of the whole bitmap copies all of it. The copy does not share memory with the original.
+<!-- /test -->
 
-<!-- test: compile ImBitmapCloneWithoutArguments, Im_BitmapTests.Clone_WholeBitmapWithItsRectangleKeepsPixels -->
-> [!NOTE] 0.9.45.0
-> The no-argument **Clone** of [**GdiPlusImage**](GdiPlusImage#clone) is hidden: `bmp.Clone()` on a **Bitmap** does not compile. Copy the whole bitmap by giving its rectangle.
+<!-- test: compile ImBitmapCloneWithoutArguments -->
+> [!NOTE] 1.0.0.0
+> `bmp.Clone()` without arguments does not compile on a **Bitmap**, because these forms hide the **Clone** of [**GdiPlusImage**](GdiPlusImage#clone).
 
 ### CloneI
 
@@ -152,7 +193,7 @@ The same with **Long** arguments.
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(4, 3)
-bmp.Pixel(1, 1) = Color(255, 60, 100, 7)
+bmp.Pixel(1, 1) = Color(60, 100, 7)
 
 Dim part As Bitmap = bmp.CloneI(1, 1, 2, 2, PixelFormat24bppRGB)
 Debug.Print part.Width & " " & part.Height & " " & Hex$(part.PixelFormat)
@@ -174,7 +215,7 @@ Syntax: *c* **=** *bmp*.**Pixel**( *x*, *y* )
 
 Syntax: *bmp*.**Pixel**( *x*, *y* ) **=** *c*
 
-Gets or sets one pixel as a [**Color**](Types/Color). **Pixel** is the default member, so `bmp(x, y)` is the same. Coordinates count from 0 at the upper left corner. A pixel outside the bitmap fails with **InvalidParameter** and leaves the bitmap alone. In a bitmap with a palette, setting a pixel is not supported.
+Gets or sets one pixel as a [**Color**](Types/Color). **Pixel** is the default member, so `bmp(x, y)` is the same. Coordinates count from 0 at the upper left corner. A pixel outside the bitmap fails with the status **InvalidParameter** and leaves the bitmap alone. In a bitmap with a palette, setting a pixel is not supported.
 
 The call goes to GDI+ for every pixel. To read or write many, use [**LockBits**](#lockbits).
 
@@ -184,13 +225,11 @@ Dim user As GdiPlusUser = GdiPlusUser()
 Dim bmp As Bitmap = Bitmap(3, 2)
 bmp.Pixel(2, 1) = Color(&H80, 1, 2, 3)
 Debug.Print Hex$(bmp(2, 1).argb)
-Debug.Print bmp.LastResult
 
 Dim c As Color = bmp.Pixel(2, 1)
 Debug.Print Hex$(c.A) & " " & Hex$(c.R) & " " & Hex$(c.G) & " " & Hex$(c.B)
 ' Output:
 ' 80010203
-' 0
 ' 80 1 2 3
 ```
 
@@ -222,29 +261,29 @@ Unlocks what **LockBits** locked and, for a lock with **ImageLockModeWrite**, co
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(4, 3)
-bmp.Pixel(0, 0) = Color(255, 0, 0, 7)
+bmp.Pixel(0, 0) = Color(0, 0, 7)
 
 Dim bd As BitmapData
-Debug.Print bmp.LockBits(GpRect(0, 0, 4, 3), ImageLockModeRead Or ImageLockModeWrite, PixelFormat32bppARGB, bd)
+bmp.LockBits GpRect(0, 0, 4, 3), ImageLockModeRead Or ImageLockModeWrite, PixelFormat32bppARGB, bd
 Debug.Print bd.Width & " " & bd.Height & " " & bd.Stride & " " & Hex$(bd.PixelFormat)
 
 Dim v As Long
 GetMem4 bd.Scan0, v                       ' the first pixel
 Debug.Print Hex$(v)
 PutMem4 bd.Scan0, &HFF112233             ' red 11, green 22... as &HAARRGGBB
-Debug.Print bmp.UnlockBits(bd)
+bmp.UnlockBits bd
 Debug.Print Hex$(bmp.Pixel(0, 0).argb)
 ' Output:
-' 0
 ' 4 3 16 26200A
 ' FF000007
-' 0
 ' FF112233
 ```
 
 ## Converting
 
 ### ConvertFormat
+
+Syntax: *status* **=** *bmp*.**ConvertFormat**( *format*, *ditherType*, *paletteType* [ , *alphaThresholdPercent* ] )
 
 Syntax: *status* **=** *bmp*.**ConvertFormat**( *format*, *ditherType*, *paletteType*, *palette*, *alphaThresholdPercent* )
 
@@ -255,41 +294,43 @@ Syntax: *status* **=** *bmp*.**ConvertFormat**( *format*, *ditherType*, *palette
 : *required* A [**DitherType**](Enumerations/DitherType) for a conversion to a format with fewer colours.
 
 *paletteType*
-: *required* A [**PaletteType**](Enumerations/PaletteType) for a conversion to an indexed format.
+: *required* A [**PaletteType**](Enumerations/PaletteType): the kind of palette for a conversion to an indexed format.
 
 *palette*
-: *required* A [**ColorPalette**](Types/ColorPalette) that supplies the colours of the converted bitmap. Fill in its **count** and **entries** whatever *paletteType* is.
+: A [**ColorPalette**](Types/ColorPalette) that supplies the colours of the converted bitmap.
 
 *alphaThresholdPercent*
-: *required* A **Single** from 0 to 100: the alpha value, in percent, below which a pixel becomes transparent in a format that has only on-off transparency.
+: A **Single** from 0 to 100: the alpha value, in percent, below which a pixel becomes transparent in a format that has only on-off transparency. The default of the first form is 0.
 
-Converts the bitmap itself, in place, to the new pixel format. It needs GDI+ 1.1 (Windows 7 or later). A conversion that GDI+ refuses returns an error and leaves the bitmap as it was.
+Converts the bitmap itself, in place, to the new pixel format. It needs GDI+ 1.1 (Windows 7 or later). A conversion that GDI+ refuses fails and leaves the bitmap as it was.
 
-<!-- test: Im_BitmapTests.ConvertFormat_FixedBWWithABlankPalette, Im_BitmapTests.ConvertFormat_OptimalWithABlankPalette, Im_BitmapTests.ConvertFormat_FixedPaletteTypeWithAFilledPalette, Im_BitmapTests.ConvertFormat_CustomPaletteFilledByTheProgram -->
-> [!WARNING] 0.9.45.0
-> The call always hands GDI+ the *palette* it is given, so *paletteType* does not make GDI+ choose the colours: **PaletteTypeFixedBW**, **PaletteTypeOptimal** and the other types work only with a palette whose **count** and **entries** the program has filled in. With a blank [**ColorPalette**](Types/ColorPalette) the call returns **Ok**, the converted bitmap has a palette with no usable colours, and its pixels come out black (**PaletteTypeFixedBW**) or transparent (**PaletteTypeOptimal**). The sample below fills in a palette of two colours for **PaletteTypeCustom**.
+<!-- test: Im_BitmapTests.ConvertFormat_FixedBWWithoutAPalette, Im_BitmapTests.ConvertFormat_OptimalWithoutAPalette, Im_BitmapTests.ConvertFormat_WithoutAPalette_OtherFormats -->
+The first form makes the palette itself when *format* is an indexed one. The palette is of the kind *paletteType*, and has as many colours as the format holds. With **PaletteTypeOptimal** the colours are chosen from those of the bitmap. An *alphaThresholdPercent* above 0 gives the palette a transparent entry. **PaletteTypeCustom** has no colours of its own, so with it this form fails with the status **InvalidParameter**, unless *format* has no palette.
+<!-- /test -->
+
+<!-- test: Im_BitmapTests.ConvertFormat_WithAPaletteFromInitializePalette, Im_BitmapTests.ConvertFormat_FixedPaletteTypeWithAFilledPalette, Im_BitmapTests.ConvertFormat_CustomPaletteFilledByTheProgram -->
+The second form takes the colours from *palette* alone, whatever *paletteType* is. The program fills in the **count** and the **entries** of the palette, or has [**InitializePalette**](Helpers#initializepalette) fill them in.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(4, 4)
 Dim g As Graphics = Graphics(bmp)
-g.Clear(Color(255, 255, 255, 255))
-bmp.Pixel(0, 0) = Color(255, 0, 0, 0)
+g.Clear Colors.Orange
+Set g = Nothing
+bmp.ConvertFormat PixelFormat8bppIndexed, DitherTypeSolid, PaletteTypeOptimal
+Debug.Print Hex$(bmp.PixelFormat) & " " & Hex$(bmp.Pixel(0, 0).argb)
 
-Dim pal As ColorPalette
-pal.flags = PaletteFlagsGrayScale
-pal.count = 2
-pal.entries(0) = &HFF000000
-pal.entries(1) = &HFFFFFFFF
-
-Debug.Print bmp.ConvertFormat(PixelFormat1bppIndexed, DitherTypeSolid, PaletteTypeCustom, pal, 0!)
-Debug.Print Hex$(bmp.PixelFormat)
-Debug.Print bmp.PaletteSize
+Dim two(0 To 1) As Color
+two(0) = Colors.Navy
+two(1) = Colors.Yellow
+Dim pal As ColorPalette = ColorPalette(0, two)
+bmp.ConvertFormat PixelFormat1bppIndexed, DitherTypeSolid, PaletteTypeCustom, pal, 0
+Debug.Print Hex$(bmp.PixelFormat) & " " & Hex$(bmp.Pixel(0, 0).argb)
 ' Output:
-' 0
-' 30101
-' 16
+' 30803 FFFFA500
+' 30101 FFFFFF00
 ```
 
 ### ApplyEffect
@@ -309,12 +350,11 @@ Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
-g.Clear(Color(255, 200, 100, 50))
+g.Clear Color(200, 100, 50)
 
-Debug.Print bmp.ApplyEffect(BrightnessContrast(50, 0), GpRect(0, 0, 8, 8))
+bmp.ApplyEffect BrightnessContrast(50, 0), GpRect(0, 0, 8, 8)
 Debug.Print Hex$(bmp.Pixel(4, 4).argb)
 ' Output:
-' 0
 ' FFFA9664
 ```
 
@@ -327,27 +367,42 @@ Syntax: *status* **=** *bmp*.**GetHistogram**( *format*, *h*( ) )
 *format*
 : *required* A [**HistogramFormat**](Enumerations/HistogramFormat) naming the channels to count.
 
-Returns the number of pixels for each value of each channel as a two-dimensional array of **UINT**: the first index runs from 1 to 256 (value + 1), the second from 1 to 4 for the four channels. With **HistogramFormatARGB** the channels are, in order, alpha, red, green and blue. The second form fills an array the program passes. It needs GDI+ 1.1.
+*h*
+: *required* A dynamic array of **Long** that receives the histogram.
+
+<!-- test: Im_BitmapTests.GetHistogram_FourChannels_CountsThePixels, Im_BitmapTests.GetHistogram_OneChannel_LeavesTheOthersZero -->
+Counts the pixels for each value of each channel. The result is a two-dimensional array of **Long**: `h(value, channel)` is the number of pixels whose channel has that value. The first index runs from 0 to [**HistogramSize**](#histogramsize) - 1, and the second from 0 to 3. With **HistogramFormatARGB** the channels are, in order, alpha, red, green and blue. A format with fewer channels fills the first ones, and the others stay 0.
+<!-- /test -->
+
+It needs GDI+ 1.1.
 
 ### HistogramSize
 
 Syntax: *n* **=** *bmp*.**HistogramSize**( *format* )
 
-Returns the number of entries in the histogram of that format, which is 256 for the formats tested.
+Returns the number of values that the histogram of that format counts, which is 256.
+
+### HistogramChannelCount
+
+Syntax: *n* **= HistogramChannelCount**( *format* )
+
+A function of the package. Returns the number of channels of a [**HistogramFormat**](Enumerations/HistogramFormat): 4, 3 or 1.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(8, 8)
 Dim g As Graphics = Graphics(bmp)
-g.Clear(Color(255, 10, 20, 30))
+g.Clear Color(10, 20, 30)
 
-Dim h() As UINT = bmp.GetHistogram(HistogramFormatARGB)
+Dim h() As Long = bmp.GetHistogram(HistogramFormatARGB)
 Debug.Print UBound(h, 1) & " " & UBound(h, 2) & " " & bmp.HistogramSize(HistogramFormatARGB)
-Debug.Print h(256, 1) & " " & h(11, 2) & " " & h(21, 3) & " " & h(31, 4)    ' 64 pixels each
+Debug.Print h(255, 0) & " " & h(10, 1) & " " & h(20, 2) & " " & h(30, 3)    ' 64 pixels each
+Debug.Print HistogramChannelCount(HistogramFormatARGB) & " " & HistogramChannelCount(HistogramFormatGray)
 ' Output:
-' 256 4 256
+' 255 3 256
 ' 64 64 64 64
+' 4 1
 ```
 
 ### SetResolution
@@ -360,21 +415,22 @@ Sets the resolution in dots per inch, as **Long** values. The pixels are not cha
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(10, 10)
-Debug.Print bmp.SetResolution(300, 150)
+bmp.SetResolution 300, 150
 Debug.Print bmp.HorizontalResolution & " " & bmp.VerticalResolution
 ' Output:
-' 0
 ' 300 150
 ```
 
 ## GDI interoperability
+
+[**BitmapFromHBITMAP**](#bitmapfromhbitmap) and [**BitmapFromHICON**](#bitmapfromhicon) convert in the other direction.
 
 ### GetHBitmap
 
 Syntax: *status* **=** *bmp*.**GetHBitmap**( *background*, *hbm* )
 
 *background*
-: *required* A **Color**. Pixels that are not opaque are blended with it, because a GDI bitmap has no alpha channel.
+: *required* A [**Color**](Types/Color). Pixels that are not opaque are blended with it, because a GDI bitmap has no alpha channel.
 
 *hbm*
 : *required* A **LongPtr** that receives the handle of a new GDI bitmap.
@@ -390,84 +446,63 @@ Syntax: *status* **=** *bmp*.**GetHIcon**( *hIcon* )
 
 The program must release the handle with the Windows function `DestroyIcon`.
 
-```tb check_build check_run
+```tb check_build slot=file projname=gdiplus-bitmap-handles
+Module BitmapHandles
+    Public Declare PtrSafe Function DeleteObject Lib "gdi32" (ByVal h As LongPtr) As Long
+    Public Declare PtrSafe Function DestroyIcon Lib "user32" (ByVal h As LongPtr) As Long
+End Module
+```
+
+```tb check_build check_run projname=gdiplus-bitmap-handles
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim bmp As Bitmap = Bitmap(8, 8)
+Dim bmp As Bitmap = Bitmap(32, 32)
 Dim g As Graphics = Graphics(bmp)
-g.Clear(Color(&H80, 10, 20, 30))             ' half transparent
+g.Clear Color(&H80, 10, 20, 30)              ' half transparent
 
 Dim hbm As LongPtr
-Debug.Print bmp.GetHBitmap(Color(255, 255, 255, 255), hbm)
-Dim flat As Bitmap = Bitmap(hbm, 0)         ' blended with white
-Debug.Print Hex$(flat.Pixel(1, 1).argb)
+bmp.GetHBitmap Colors.White, hbm
+Dim flat As Bitmap = BitmapFromHBITMAP(hbm, 0)
+Debug.Print Hex$(flat.Pixel(1, 1).argb)      ' blended with white
+Set flat = Nothing
+DeleteObject hbm
+
+Dim hicon As LongPtr
+bmp.GetHIcon hicon
+Dim icon As Bitmap = BitmapFromHICON(hicon)
+Debug.Print icon.Width & " " & icon.Height
+Set icon = Nothing
+DestroyIcon hicon
 ' Output:
-' 0
 ' FF84898E
+' 32 32
 ```
 
 ## Saving
 
-A bitmap saves with [**GdiPlusImage.Save**](GdiPlusImage#save), **SaveAdd** and **SaveAddImage**, which a **Bitmap** inherits.
-
-<!-- test: Im_ImageTests.Save_EmptyParameterArrayWritesFile, Im_ImageTests.Save_JpegQualityChangesFileSize, Im_ImageTests.Save_ParameterArrayStartingAtOneIsRefused, Im_ImageTests.SaveAdd_MultiFrameTiffHasTwoFrames -->
-> [!WARNING] 0.9.45.0
-> **Save** does not work with the encoder parameter array that it requires. In a 64-bit program the call returns **InvalidParameter** and leaves an empty file for an array of one element, and ignores the parameters of a longer one. A 32-bit program stops with an access violation. The warning at [**GdiPlusImage.Save**](GdiPlusImage#save) gives the details.
-
 <!-- test: Im_BitmapTests.Load_PngWrittenThroughTheNativeCall -->
-A picture can still be saved without parameters by passing a GDI bitmap made with [**GetHBitmap**](#gethbitmap) to GDI+ and calling its save function directly. The module below does that for a PNG. It flattens the picture over white, because the intermediate GDI bitmap has no alpha channel.
+A bitmap saves with [**GdiPlusImage.Save**](GdiPlusImage#save), **SaveAdd** and **SaveAddImage**, which a **Bitmap** inherits. `Bitmap(filename)` loads the file again. A PNG file keeps the pixels as they were drawn.
+<!-- /test -->
 
-```tb check_build slot=file projname=gdiplus-bitmap-save
-Module PngSaver
-    Private Declare PtrSafe Function FromHBitmap Lib "gdiplus" Alias "GdipCreateBitmapFromHBITMAP" (ByVal hbm As LongPtr, ByVal hpal As LongPtr, nb As LongPtr) As Long
-    Private Declare PtrSafe Function SaveImage Lib "gdiplus" Alias "GdipSaveImageToFile" (ByVal img As LongPtr, ByVal path As LongPtr, clsid As GDIP_UUID, ByVal ep As LongPtr) As Long
-    Private Declare PtrSafe Function DisposeImage Lib "gdiplus" Alias "GdipDisposeImage" (ByVal img As LongPtr) As Long
-    Private Declare PtrSafe Function DeleteObject Lib "gdi32" (ByVal h As LongPtr) As Long
-    Private Declare PtrSafe Function CreateDirectoryW Lib "kernel32" (ByVal path As LongPtr, ByVal sa As LongPtr) As Long
-
-    Public Sub MakeDir(ByVal folder As String)
-        CreateDirectoryW StrPtr(folder), 0
-    End Sub
-
-    ' Returns 0 when the file was written.
-    Public Function SavePng(bmp As Bitmap, ByVal path As String) As Long
-        Dim hbm As LongPtr, native As LongPtr
-        bmp.GetHBitmap Color(255, 255, 255, 255), hbm
-        Dim st As Long = FromHBitmap(hbm, 0, native)
-        If st = 0 Then
-            Dim clsid As GDIP_UUID = ImageCodecPNG()
-            st = SaveImage(native, StrPtr(path), clsid, 0)
-            DisposeImage native
-        End If
-        DeleteObject hbm
-        Return st
-    End Function
-End Module
-```
-
-The picture can then be loaded again as a **Bitmap**, with the pixels as they were drawn.
-
-```tb check_build check_run projname=gdiplus-bitmap-save
+```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(16, 8)
 Dim g As Graphics = Graphics(bmp)
-g.Clear(Color(255, 200, 100, 50))
+g.Clear Color(&H80, 200, 100, 50)
 
-Dim dir As String = Environ$("TEMP") & "\tbdocs-gdiplus-bitmap"
-PngSaver.MakeDir dir
-Dim path As String = dir & "\sample.png"
-Debug.Print PngSaver.SavePng(bmp, path)
+Dim path As String = Environ$("TEMP") & "\tbdocs-gdiplus-bitmap.png"
+bmp.Save path, ImageCodecPNG()
 
 Dim loaded As Bitmap = Bitmap(path)
-Debug.Print loaded.LastResult & " " & loaded.Width & " " & loaded.Height
-Debug.Print Hex$(loaded.Pixel(3, 3).argb)
+Debug.Print loaded.Width & " " & loaded.Height
+Debug.Print Hex$(loaded.Pixel(3, 3).argb) = Hex$(bmp.Pixel(3, 3).argb)
+Set loaded = Nothing                         ' closes the file
+Kill path
 ' Output:
-' 0
-' 0 16 8
-' FFC86432
+' 16 8
+' True
 ```
-<!-- /test -->
 
 ## Example
 
@@ -479,7 +514,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 Dim bmp As Bitmap = Bitmap(4, 1)
 Dim x As Long
 For x = 0 To 3
-    bmp(x, 0) = Color(255, x * 80, x * 80, x * 80)
+    bmp(x, 0) = Color(x * 80, x * 80, x * 80)
 Next
 
 Dim small As Bitmap = bmp.CloneI(1, 0, 2, 1, PixelFormat24bppRGB)
@@ -499,3 +534,4 @@ Debug.Print Hex$(small(0, 0).argb) & " " & Hex$(small(1, 0).argb)
 - [Effect](Effect) class
 - [BitmapData](Types/BitmapData) type
 - [ColorPalette](Types/ColorPalette) type
+- [InitializePalette](Helpers#initializepalette) function

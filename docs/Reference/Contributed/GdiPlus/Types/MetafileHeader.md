@@ -10,7 +10,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/MetafileHeader
 
 The header of a [**Metafile**](../Metafile): its kind, size, resolution and bounds.
 
-[**Metafile.MetafileHeader**](../Metafile#metafileheader) returns one, and so do the functions **GetMetafileHeader**, **GetMetafileHeaderFromEmf** and **GetMetafileHeaderFromWmf**, which read the header of a file, a stream or a handle. The type mirrors the GDI+ [MetafileHeader](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusmetaheader/nl-gdiplusmetaheader-metafileheader) class. Besides its fields it has properties that answer the usual questions about the kind of metafile.
+[**Metafile.MetafileHeader**](../Metafile#metafileheader) returns one, and the functions [**GetMetafileHeader**](../Helpers#getmetafileheader), **GetMetafileHeaderFromEmf** and **GetMetafileHeaderFromWmf** read the header of a file, a stream or a handle into one. The type mirrors the GDI+ [MetafileHeader](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusmetaheader/nl-gdiplusmetaheader-metafileheader) class. Besides its fields it has properties that answer the usual questions about the kind of metafile.
 
 * TOC
 {:toc}
@@ -42,7 +42,7 @@ End Module
 | **EmfPlusHeaderSize** | **Long** | The size of the EMF+ header in the file. |
 | **LogicalDpiX**, **LogicalDpiY** | **Long** | The logical resolution of the reference device context. Usually valid only for EMF+. |
 
-The structure has one more field, which holds the WMF or EMF header and is read through the properties **WmfHeader** and **EmfHeader**.
+The structure has one more field, **HeaderSpace**, which holds the WMF or EMF header and is read through the properties **WmfHeader** and **EmfHeader**.
 
 ## Properties
 
@@ -70,7 +70,25 @@ Syntax: *b* **=** *header*.**IsEmf**
 
 Syntax: *b* **=** *header*.**IsDisplay**
 
-**True** for an EMF+ metafile that was recorded for a display device context.
+Tells whether an EMF+ metafile was recorded for a display device context. It is **False** for every other kind of metafile.
+
+<!-- test: sample gdiplus-metafileheader-isdisplay -->
+> [!WARNING] 1.0.0.0
+> **IsDisplay** is **True** for every EMF+ metafile, also for one that was not recorded for a display. Test the flag itself: `(header.EmfPlusFlags And 1) <> 0`.
+
+```tb probe check_run arch=win32,win64 id=gdiplus-metafileheader-isdisplay
+Dim user As GdiPlusUser = GdiPlusUser()
+Dim h As MetafileHeader
+h.Type = MetafileTypeEmfPlusOnly
+h.EmfPlusFlags = 0                  ' not recorded for a display
+Debug.Print h.IsDisplay & " " & ((h.EmfPlusFlags And 1) <> 0)
+h.Type = MetafileTypeEmf
+h.EmfPlusFlags = 1
+Debug.Print h.IsDisplay
+' Output:
+' True False
+' False
+```
 
 ### WmfHeader
 
@@ -87,7 +105,7 @@ Returns the EMF header of an EMF or EMF+ metafile as a structure of the package 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
-Dim mf As Metafile = Metafile(HeaderEmf.MakeEmf(40, 30), True)
+Dim mf As Metafile = MetafileFromHENHMETAFILE(HeaderEmf.MakeEmf(40, 30), True)
 Dim header As MetafileHeader = mf.MetafileHeader
 
 Debug.Print header.Type

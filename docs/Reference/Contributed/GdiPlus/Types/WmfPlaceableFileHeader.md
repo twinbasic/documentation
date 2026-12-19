@@ -10,7 +10,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/WmfPlaceableFileHeader
 
 The 22-byte header of a placeable Windows metafile: the position, size and scale that the plain WMF format lacks.
 
-A Windows metafile (WMF) does not say how big it is or where it should be drawn. Many programs add this header in front of the metafile data to say so. The Windows API cannot play such a file directly, because the header has to be removed first, but GDI+ can: the [**Metafile**](../Metafile#creating) constructors for a WMF handle and for a WMF file take a **WmfPlaceableFileHeader**. The type mirrors the GDI+ [WmfPlaceableFileHeader](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusmetaheader/ns-gdiplusmetaheader-wmfplaceablefileheader) structure and is packed to 2 bytes.
+A Windows metafile (WMF) does not say how big it is or where it should be drawn. Many programs add this header in front of the metafile data to say so. The Windows API cannot play such a file directly, because the header has to be removed first, but GDI+ can. A program gives the header to GDI+ itself for a metafile that has none: [**MetafileFromHMETAFILE**](../Metafile#metafilefromhmetafile) takes a **WmfPlaceableFileHeader** with a handle, and a form of [**Metafile**](../Metafile#creating) takes one with a file name. The type mirrors the GDI+ [WmfPlaceableFileHeader](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusmetaheader/ns-gdiplusmetaheader-wmfplaceablefileheader) structure and is packed to 2 bytes.
 
 ## Fields
 

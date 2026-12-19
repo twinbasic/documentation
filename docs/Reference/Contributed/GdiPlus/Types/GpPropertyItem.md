@@ -3,6 +3,9 @@ title: GpPropertyItem
 parent: Types
 grand_parent: GdiPlus Package
 permalink: /tB/Packages/Contributed/GdiPlus/Types/GpPropertyItem
+symbols:
+  - GpPropertyItem
+  - GpPropertyItemNative
 ---
 
 # GpPropertyItem type
@@ -10,7 +13,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/GpPropertyItem
 
 One property of an image file: an identifier, a type, and a value.
 
-Image files hold properties such as the camera model, the date a photograph was taken or the delay of a GIF frame. [**GdiPlusImage.PropertyItem**](../GdiPlusImage#propertyitem) sets one, and [**GetAllPropertyItems**](../GdiPlusImage#getallpropertyitems) returns all of them. The `PropertyTag...` constants of the package name the identifiers of the common properties, and the type of the value is a [**GpPropertyTagType**](../Enumerations/GpPropertyTagType). The type mirrors the GDI+ [PropertyItem](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ns-gdiplusimaging-propertyitem) class.
+Image files hold properties such as the camera model, the date a photograph was taken or the delay of a GIF frame. [**GdiPlusImage.PropertyItem**](../GdiPlusImage#propertyitem) reads and sets one, and [**GetAllPropertyItems**](../GdiPlusImage#getallpropertyitems) returns all of them. The [`PropertyTag...` constants](../Helpers#property-tag-ids) of the package name the identifiers of the common properties, and the type of the value is a [**GpPropertyTagType**](../Enumerations/GpPropertyTagType). The type mirrors the GDI+ [PropertyItem](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusimaging/ns-gdiplusimaging-propertyitem) class.
 
 * TOC
 {:toc}
@@ -20,8 +23,24 @@ Image files hold properties such as the camera model, the date a photograph was 
 | Field | Type | Meaning |
 |:------|:-----|:--------|
 | **Id** | **Long** | The identifier of the property. |
+| **_type** | **Integer** | The type of the value, read through [**Type**](#type-tests). |
+| **_length** | **Long** | The length of the value in bytes. |
+| **_address** | **LongPtr** | The address of the value, in an item that the program describes. |
+| **_data** | **Byte** array | The value itself, in an item that the package returned. |
 
-The length of the value in bytes, the type and the address of the value are kept in fields that begin with an underscore (`_length`, `_type`, `_address`), which a program sets to describe a value it supplies. They are read through the properties below.
+An item that the package returned holds its own value. It can be copied, set on another picture, and used after the picture is released.
+
+### Describing a value
+
+To set a property, a program fills in **Id**, **_type**, **_length** and **_address** of a new item. The variable whose address is in **_address** must exist until the item is set. Text is a **Byte** array that ends with a NUL byte, which **_length** counts.
+
+Use a new variable for it. In an item that the package returned, **_address** has no effect, because the item holds a value of its own.
+
+### ValuePtr
+
+Syntax: *address* **=** *item*.**ValuePtr**( )
+
+Returns the address of the value as a **LongPtr**: that of the value the item holds, or **_address**. A program uses it to read a value with more than one number, because the properties below read only the first.
 
 ## Type tests
 
@@ -35,11 +54,13 @@ Syntax: *b* **=** *item*.**IsASCII**
 
 Syntax: *v* **=** *item*.**TheLong**
 
+<!-- test: Im_TypeTests.GpPropertyItem_TheSByteReadsASignedByte, Im_TypeTests.GpPropertyItem_TheSShortReadsASignedShort, Im_TypeTests.GpPropertyItem_TheSLongReadsASignedLong, Im_TypeTests.GpPropertyItem_TheDoubleReadsADouble, Im_TypeTests.GpPropertyItem_AsDoubleCoversTheSignedAndDoubleTypes, Im_TypeTests.GpPropertyItem_TheSRationalReadsASignedRational, Im_TypeTests.GpPropertyItem_UnsignedReadersWork -->
+
 | Property | Reads |
 |:---------|:------|
-| **TheASCII** | A **String**, from the ASCII text. |
+| **TheASCII** | A **String**: the text up to its first NUL. |
 | **TheByte** | An unsigned byte, as an **Integer**. |
-| **TheSByte** | A signed byte, as a **Byte**. |
+| **TheSByte** | A signed byte, as an **Integer**. |
 | **TheShort** | An unsigned 16-bit number, as a **Long**. |
 | **TheSShort** | A signed 16-bit number, as an **Integer**. |
 | **TheLong** | An unsigned 32-bit number, as a **LongLong**. |
@@ -50,11 +71,9 @@ Syntax: *v* **=** *item*.**TheLong**
 | **TheDouble** | A 64-bit floating-point number. |
 | **AsDouble** | Any of the byte, short, long and floating-point types, as a **Double**. |
 
-A property returns 0 when the type of the value is not the one it reads.
+<!-- /test -->
 
-<!-- test: Im_TypeTests.GpPropertyItem_TheSByteReadsASignedByte, Im_TypeTests.GpPropertyItem_TheSShortReadsASignedShort, Im_TypeTests.GpPropertyItem_TheSLongReadsASignedLong, Im_TypeTests.GpPropertyItem_TheDoubleReadsADouble, Im_TypeTests.GpPropertyItem_AsDoubleCoversTheSignedAndDoubleTypes, Im_TypeTests.GpPropertyItem_TheSRationalReadsASignedRational, Im_TypeTests.GpPropertyItem_UnsignedReadersWork -->
-> [!WARNING] 0.9.45.0
-> Several of the readers test the wrong type and so return 0 for the values they are meant to read: **TheSByte** works only for a byte (not signed), **TheSLong** only for a short, **TheSShort** only for an unsigned short, and **TheDouble** only for a single. **AsDouble** returns 0 for the signed byte, signed short, signed long and double types for the same reason. **TheSRational** and the other readers work.
+Each property reads only the type that its name gives. For another type it returns 0, and **TheASCII** returns an empty string. **AsDouble** returns 0 for text and for a rational.
 
 ### GetRational, GetSRational
 
@@ -62,11 +81,12 @@ Syntax: *item*.**GetRational**( *num*, *denom* )
 
 Syntax: *item*.**GetSRational**( *num*, *denom* )
 
-Read a rational value as its numerator and denominator without dividing: **GetRational** as unsigned numbers (**LongLong**), **GetSRational** as signed ones (**Long**).
+*num*, *denom*
+: *required* Variables that receive the numerator and the denominator: **LongLong** for **GetRational**, and **Long** for **GetSRational**.
 
 <!-- test: Im_TypeTests.GpPropertyItem_GetSRationalReadsASignedRational -->
-> [!WARNING] 0.9.45.0
-> **GetSRational** tests for an unsigned rational, so it reads nothing from a signed one.
+Read a rational value without dividing. **GetRational** reads the type with unsigned numbers, and **GetSRational** the one with signed numbers. For an item of another type the variables do not change.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -93,6 +113,17 @@ Debug.Print item.AsDouble                          ' a rational is not covered b
 ' 7/2
 ' 0
 ```
+
+## GpPropertyItemNative
+
+The structure that GDI+ itself reads and fills. The package converts between it and **GpPropertyItem**. A program needs it only to call the flat GDI+ functions, such as `GdipGetPropertyItem`, itself. GDI+ puts the value of a property behind the structure, in the same buffer, so **Address** is valid only as long as the buffer exists.
+
+| Field | Type | Meaning |
+|:------|:-----|:--------|
+| **Id** | **Long** | The identifier of the property. |
+| **Length** | **Long** | The length of the value in bytes. |
+| **Type** | **Integer** | The type of the value, a [**GpPropertyTagType**](../Enumerations/GpPropertyTagType). |
+| **Address** | **LongPtr** | The address of the value. |
 
 ## See Also
 

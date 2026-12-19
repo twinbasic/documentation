@@ -23,11 +23,9 @@ Syntax: *cached* **= New CachedBitmap**( *bitmap*, *gr* )
 *gr*
 : *required* The [**Graphics**](Graphics) whose pixel format and settings the copy is made for.
 
-A constructor that fails creates an unusable object whose **LastResult** tells why.
-
 <!-- test: Im_CachedBitmapTests.Draw_OnGraphicsOfTheSameFormat, Im_CachedBitmapTests.Draw_OnGraphicsOfAnotherFormatIsWrongState -->
-> [!NOTE] 0.9.45.0
-> A **CachedBitmap** is valid for the **Graphics** it was made for, and for another with the same pixel format. If the format of the destination changes (for example, the display resolution or colour depth changes), the cached copy has to be made again, and drawing it on a destination with another format fails with **WrongState**.
+> [!NOTE] timeless
+> A **CachedBitmap** is valid for the **Graphics** it was made for, and for another with the same pixel format. Drawing it on a destination with another format fails with the status **WrongState**. When the format of the destination changes, for example because the colour depth of the display changes, the program has to make the cached copy again.
 
 ## Drawing
 
@@ -38,20 +36,16 @@ Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim tile As Bitmap = Bitmap(4, 4)
 Dim tg As Graphics = Graphics(tile)
-tg.Clear(Color(255, 255, 0, 0))
+tg.Clear Colors.Red
 
 Dim target As Bitmap = Bitmap(10, 10)
 Dim g As Graphics = Graphics(target)
 
 Dim cached As CachedBitmap = CachedBitmap(tile, g)
-Debug.Print cached.LastResult
-
-Debug.Print g.DrawCachedBitmapI(cached, 2, 2)
+g.DrawCachedBitmapI cached, 2, 2
 Debug.Print Hex$(target.Pixel(3, 3).argb)
 Debug.Print Hex$(target.Pixel(0, 0).argb)
 ' Output:
-' 0
-' 0
 ' FFFF0000
 ' 0
 ```
@@ -65,7 +59,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim tile As Bitmap = Bitmap(2, 2)
 Dim tg As Graphics = Graphics(tile)
-tg.Clear(Color(255, 0, 128, 0))
+tg.Clear Colors.Green
 
 Dim target As Bitmap = Bitmap(8, 2)
 Dim g As Graphics = Graphics(target)

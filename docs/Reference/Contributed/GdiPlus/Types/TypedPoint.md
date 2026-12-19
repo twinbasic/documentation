@@ -10,7 +10,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/TypedPoint
 
 A point of a path together with its type.
 
-A path stores its points and their types in two arrays. A **TypedPoint** keeps one point and its type together, so that code can handle them as one value. [**PathData**](../PathData) takes an array of them, and [**TypedPoints**](TypedPoints) returns one.
+A path stores its points and their types in two arrays. A **TypedPoint** keeps one point and its type together, so that code can handle them as one value. [**GraphicsPath**](../GraphicsPath#creating) and [**PathData**](../PathData) are created from an array of them, and [**PathIterator.Enumerate**](../PathIterator#enumerate) returns one in a [**TypedPoints**](TypedPoints).
 
 ## Fields
 

@@ -1,62 +1,37 @@
 ---
-title: Image
+title: GdiPlusImage
 parent: GdiPlus Package
-permalink: /tB/Packages/Contributed/GdiPlus/Image
+permalink: /tB/Packages/Contributed/GdiPlus/GdiPlusImage
+redirect_from:
+  - /tB/Packages/Contributed/GdiPlus/Image
 ---
 
-# Image class
+# GdiPlusImage class
 {: .no_toc }
 
 The base class of [**Bitmap**](Bitmap) and [**Metafile**](Metafile): a picture loaded from a file or a stream, with its size, resolution, pixel format and properties.
 
-An **Image** holds either raster data or a recorded sequence of drawing commands. [**Bitmap**](Bitmap) and [**Metafile**](Metafile) inherit every member described here and add the members that work on one kind of picture. A program creates an **Image** directly to load a file whose kind it does not know, and uses [**Type**](#type) to find out which kind it got. The class mirrors the GDI+ [Image](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-image) class.
+A **GdiPlusImage** holds either raster data or a recorded sequence of drawing commands. [**Bitmap**](Bitmap) and [**Metafile**](Metafile) inherit every member described here and add the members that work on one kind of picture. A program creates a **GdiPlusImage** directly to load a file whose kind it does not know, and uses [**Type**](#type) to find out which kind it got. The class mirrors the GDI+ [Image](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-image) class.
 
 * TOC
 {:toc}
 
-<!-- test: compile ImBareNewImageTakesNoArguments, compile ImBareImageHasTheVbMembers, compile ImQualifiedImageHasNoVbMembers, compile ImQualifiedNewCompiles, compile ImQualifiedFunctionCompiles, Im_ImageTests.BareImage_FunctionWorksUnqualified, Im_ImageTests.BareImage_VariableCannotHoldABitmap -->
-> [!NOTE] 0.9.45.0
-> A project that references the **VB** package (every default project does) also has a VB control class named **Image**. A bare `Image` as a type, as in `Dim img As GdiPlusImage`, means the VB class: `New GdiPlusImage(filename)` does not compile, because the VB class takes no arguments, and assigning a [**Bitmap**](Bitmap) to such a variable raises error -2147467262 (*No such interface supported*) at run time. Write `GdiPlusImage` for the type, as the samples on this page do. The function **GdiPlusImage**( *filename* ) works without the prefix. [**Bitmap**](Bitmap) and [**Metafile**](Metafile) have no such clash.
-
-```tb check_build hidden
-Module ImagePageSaver
-    Private Declare PtrSafe Function ZFromHBitmap Lib "gdiplus" Alias "GdipCreateBitmapFromHBITMAP" (ByVal hbm As LongPtr, ByVal hpal As LongPtr, nb As LongPtr) As Long
-    Private Declare PtrSafe Function ZSaveImage Lib "gdiplus" Alias "GdipSaveImageToFile" (ByVal img As LongPtr, ByVal path As LongPtr, clsid As GDIP_UUID, ByVal ep As LongPtr) As Long
-    Private Declare PtrSafe Function ZDispose Lib "gdiplus" Alias "GdipDisposeImage" (ByVal img As LongPtr) As Long
-    Private Declare PtrSafe Function DeleteObject Lib "gdi32" (ByVal h As LongPtr) As Long
-    Private Declare PtrSafe Function CreateDirectoryW Lib "kernel32" (ByVal path As LongPtr, ByVal sa As LongPtr) As Long
-
-    Public Sub MakeDir(ByVal p As String)
-        CreateDirectoryW StrPtr(p), 0
-    End Sub
-
-    Public Function SavePng(bmp As Bitmap, ByVal path As String) As Long
-        Dim hbm As LongPtr, nb As LongPtr
-        bmp.GetHBitmap Color(255, 255, 255, 255), hbm
-        Dim st As Long = ZFromHBitmap(hbm, 0, nb)
-        If st = 0 Then
-            Dim clsid As GDIP_UUID = ImageCodecPNG()
-            st = ZSaveImage(nb, StrPtr(path), clsid, 0)
-            ZDispose nb
-        End If
-        DeleteObject hbm
-        Return st
-    End Function
-End Module
-```
+<!-- test: compile ImBareNewImageTakesNoArguments, compile ImBareImageHasTheVbMembers, compile ImQualifiedImageHasNoVbMembers, compile ImQualifiedNewCompiles, compile ImQualifiedFunctionCompiles, compile GrQualifiedImageCompiles, Im_ImageTests.BareImage_VariableCannotHoldABitmap -->
+> [!NOTE] 1.0.0.0
+> **Image** is not this class. It is the control class of the **VB** package, which every default project references. Assigning a [**Bitmap**](Bitmap) to a variable declared `As Image` raises error -2147467262 (*No such interface supported*).
 
 ## Creating
 
 Syntax: *img* **= GdiPlusImage**( *filename* [ , *useEmbeddedColorManagement* ] )
 
-Syntax: *img* **= New GdiPlusImage**( *filename* [ , *useEmbeddedColorManagement* ] )
-
 Syntax: *img* **= GdiPlusImage**( *stream* [ , *useEmbeddedColorManagement* ] )
 
-Syntax: *img* **= GdiPlus.FromFile**( *filename* [ , *useEmbeddedColorManagement* ] )
+Syntax: *img* **= FromFile**( *filename* [ , *useEmbeddedColorManagement* ] )
+
+Syntax: *img* **= FromFile**( *stream* [ , *useEmbeddedColorManagement* ] )
 
 *filename*
-: *required* A **String** naming an image file. GDI+ decodes the formats that [**ImageCodec**](ImageCodec) lists, and metafiles. The file stays open until the **Image** is released.
+: *required* A **String** naming an image file. GDI+ decodes the formats that [**ImageCodec**](ImageCodec) lists, and metafiles. The file stays open until the **GdiPlusImage** is released.
 
 *stream*
 : *required* An **IStream** to read the picture from.
@@ -64,52 +39,55 @@ Syntax: *img* **= GdiPlus.FromFile**( *filename* [ , *useEmbeddedColorManagement
 *useEmbeddedColorManagement*
 : *optional* A **Boolean**. **True** applies the colour profile stored in the file. The default is **False**.
 
-The three forms with the same name are one thing: the function creates the object with the same arguments as **New**. **FromFile** is another name for the function. A constructor that fails creates an unusable object whose **LastResult** tells why. Loading a missing file gives **OutOfMemory**, which is how GDI+ reports a file it cannot open.
+`New GdiPlusImage(...)` takes the same arguments as the function. **FromFile** is another name for the function.
 
-An **Image** that holds a bitmap is not a [**Bitmap**](Bitmap): it has no pixel access. To read or change pixels, load the file with [**Bitmap**](Bitmap#creating) instead.
+<!-- test: Im_ImageTests.BareImage_FunctionWorksUnqualified -->
+A file that does not exist fails with the status **OutOfMemory**, which is how GDI+ reports a file it cannot open or decode.
+<!-- /test -->
+
+A **GdiPlusImage** that holds a bitmap is not a [**Bitmap**](Bitmap): it has no pixel access. To read or change pixels, load the file with [**Bitmap**](Bitmap#creating) instead.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
+Dim path As String = Environ$("TEMP") & "\tbdocs-gdiplus-image.png"
 Dim bmp As Bitmap = Bitmap(16, 8)
-Dim g As Graphics = Graphics(bmp)
-g.Clear(Color(255, 200, 100, 50))
-
-Dim dir As String = Environ$("TEMP") & "\tbdocs-gdiplus-image"
-ImagePageSaver.MakeDir dir
-Dim path As String = dir & "\sample.png"
-Debug.Print ImagePageSaver.SavePng(bmp, path)
+bmp.Save path, ImageCodecPNG()
 
 Dim img As GdiPlusImage = GdiPlusImage(path)
-Debug.Print img.LastResult & " " & img.Width & " " & img.Height & " " & img.Type
+Debug.Print img.Width & " " & img.Height & " " & img.Type
+Set img = Nothing                             ' closes the file
+Kill path
 
-Dim missing As GdiPlusImage = GdiPlusImage(dir & "\no-such-file.png")
-Debug.Print missing.LastResult
+On Error Resume Next
+Dim missing As GdiPlusImage = GdiPlusImage(path)
+Debug.Print Err.Number                        ' 3300 + OutOfMemory
+Debug.Print missing Is Nothing
 ' Output:
-' 0
-' 0 16 8 1
-' 3
+' 16 8 1
+' 3303
+' True
 ```
 
 ### Clone
 
 Syntax: *copy* **=** *img*.**Clone**( )
 
-Returns a new **Image** that holds a copy of the picture. The copy is an **Image**, even when the original is a [**Bitmap**](Bitmap) or a [**Metafile**](Metafile).
+<!-- test: Im_ImageTests.Clone_OfABitmapIsAnImage, compile ImImageCloneWithoutArguments -->
+Returns a new **GdiPlusImage** that holds a copy of the picture. The copy is a **GdiPlusImage** even when the original is a [**Bitmap**](Bitmap) in a variable declared `As GdiPlusImage`.
+<!-- /test -->
 
-<!-- test: compile ImBitmapCloneWithoutArguments, compile ImImageCloneWithoutArguments, Im_ImageTests.Clone_OfABitmapIsAnImage, Im_ImageTests.Clone_WholeBitmapWithItsRectangle -->
-> [!NOTE] 0.9.45.0
-> [**Bitmap**](Bitmap#clone) and [**Metafile**](Metafile) declare their own **Clone**, and on a **Bitmap** the no-argument form is not available: the call does not compile. To copy a whole **Bitmap**, use [**Bitmap.Clone**](Bitmap#clone) with the full rectangle.
+[**Bitmap**](Bitmap#clone) and [**Metafile**](Metafile#clone) declare a **Clone** of their own, which returns an object of their class.
 
 ## Saving
 
-Save writes the picture to a file or a stream with one of the encoders listed by [**ImageCodec**](ImageCodec). *clsidEncoder* is the class ID of the encoder: [**ImageCodecPNG**](ImageCodec#image-codec-ids), **ImageCodecJPG** and the others are functions that return it.
+**Save** writes the picture to a file or a stream with one of the encoders listed by [**ImageCodec**](ImageCodec). The encoder decides the file format.
 
 ### Save
 
-Syntax: *status* **=** *img*.**Save**( *filename*, *clsidEncoder*, *encoderParams*( ) )
+Syntax: *status* **=** *img*.**Save**( *filename*, *clsidEncoder* [ , *encoderParams*( ) ] )
 
-Syntax: *status* **=** *img*.**Save**( *stream*, *clsidEncoder*, *encoderParams*( ) )
+Syntax: *status* **=** *img*.**Save**( *stream*, *clsidEncoder* [ , *encoderParams*( ) ] )
 
 *filename*
 : *required* A **String** naming the file to write. An existing file is replaced.
@@ -118,22 +96,100 @@ Syntax: *status* **=** *img*.**Save**( *stream*, *clsidEncoder*, *encoderParams*
 : *required* An **IStream** to write to.
 
 *clsidEncoder*
-: *required* The class ID of the encoder, which also selects the file format.
+: *required* A **GDIP_UUID**: the class ID of the encoder. The functions [**ImageCodecPNG**](ImageCodec#image-codec-ids), **ImageCodecJPG** and the others return the IDs of the built-in encoders.
 
 *encoderParams*
-: *required* An array of [**GpEncoderParameter**](Types/GpEncoderParameter). The call expects its lower bound to be 0, and element 0 to be a dummy that is not filled in; the parameters follow from element 1. In a 64-bit program, any other lower bound returns **InvalidParameter**.
+: *optional* An array of [**GpEncoderParameter**](Types/GpEncoderParameter). The array may start at any index, and each of its elements is a parameter. An array with no elements is the same as none.
 
-<!-- test: Im_ImageTests.Save_EmptyParameterArrayWritesFile, Im_ImageTests.Save_JpegQualityChangesFileSize, Im_ImageTests.Save_ParameterArrayStartingAtOneIsRefused, Im_ImageTests.SaveAdd_MultiFrameTiffHasTwoFrames -->
-> [!WARNING] 0.9.45.0
-> **Save** does not work with an encoder parameter array. The call stores the parameter count in memory that lies before the array, and gives GDI+ a pointer to that place, so GDI+ reads its parameters from memory the array does not own. In 32-bit programs every call with a parameter array raises an access violation and the program stops. In 64-bit programs, with `Dim ep(0 To 0) As GpEncoderParameter` the call returns **InvalidParameter** and leaves an empty file, and with a longer array it returns **Ok** while GDI+ ignores the parameters (a JPEG saved with a quality of 10 has the same size as one saved with 100). **SaveAdd** and **SaveAddImage** build their argument in the same way: after such a **Save** in a 64-bit program they return **Win32Error**, and no frame is added. [**Bitmap**](Bitmap#saving) shows how to write a PNG without calling **Save**.
+<!-- test: Im_ImageTests.Save_WithoutParametersWritesFile, Im_ImageTests.Save_EmptyParameterArrayWritesFile, Im_ImageTests.Save_JpegQualityChangesFileSize, Im_ImageTests.Save_ParameterArrayStartingAtOneWorks -->
+Without parameters the encoder uses its own settings. A parameter changes one of them, such as the quality of a JPEG. The parameter holds the address of its value, so the variable with the value must exist until the call returns.
 
-### SaveAdd
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim bmp As Bitmap = Bitmap(64, 64)
+Dim x As Long, y As Long
+For y = 0 To 63
+    For x = 0 To 63
+        bmp.Pixel(x, y) = Color((x * 37 + y * 91) And 255, (x * 17) And 255, (x * y) And 255)
+    Next
+Next
+
+Dim usual As String = Environ$("TEMP") & "\tbdocs-gdiplus-usual.jpg"
+Dim small As String = Environ$("TEMP") & "\tbdocs-gdiplus-small.jpg"
+bmp.Save usual, ImageCodecJPG()
+
+Dim quality As Long = 10                      ' from 0 to 100
+Dim params(0 To 0) As GpEncoderParameter
+params(0).Guid = EncoderQuality()
+params(0)._type = EncoderParameterValueTypeLong
+params(0)._count = 1
+params(0)._address = VarPtr(quality)
+bmp.Save small, ImageCodecJPG(), params
+
+Debug.Print FileLen(small) < FileLen(usual)
+Kill usual
+Kill small
+' Output:
+' True
+```
+<!-- /test -->
+
+### SaveAdd, SaveAddImage
 
 Syntax: *status* **=** *img*.**SaveAdd**( *encoderParams*( ) )
 
 Syntax: *status* **=** *img*.**SaveAddImage**( *newImage*, *encoderParams*( ) )
 
-Adds a frame to a file that an earlier **Save** started with the `EncoderSaveFlag` parameter set to multi-frame. **SaveAdd** adds the frame of the picture itself; **SaveAddImage** adds the frame of *newImage*, an **Image**. Both take *encoderParams* as **Save** does, and are subject to the same warning.
+*newImage*
+: *required* A **GdiPlusImage**: the picture to add.
+
+*encoderParams*
+: *required* An array of [**GpEncoderParameter**](Types/GpEncoderParameter), as for **Save**.
+
+Add a frame to a file with several frames, such as a TIFF with several pages. **SaveAddImage** adds the picture *newImage*, and **SaveAdd** adds the active frame of *img* itself.
+
+<!-- test: Im_ImageTests.SaveAdd_MultiFrameTiffHasTwoFrames -->
+The **EncoderSaveFlag** parameter says what each call does. Its value is a [**GpEncoderValue**](Enumerations/GpEncoderValue):
+
+1. **Save** with **EncoderValueMultiFrame** starts the file and writes the first frame.
+2. **SaveAddImage** or **SaveAdd** with **EncoderValueFrameDimensionPage** adds a page.
+3. **SaveAdd** with **EncoderValueFlush** closes the file.
+
+All the calls are made on the object that **Save** was called on.
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim path As String = Environ$("TEMP") & "\tbdocs-gdiplus-pages.tif"
+Dim first As Bitmap = Bitmap(16, 16)
+Dim second As Bitmap = Bitmap(20, 10)
+
+Dim flag As Long
+Dim params(0 To 0) As GpEncoderParameter
+params(0).Guid = EncoderSaveFlag()
+params(0)._type = EncoderParameterValueTypeLong
+params(0)._count = 1
+params(0)._address = VarPtr(flag)
+
+flag = EncoderValueMultiFrame
+first.Save path, ImageCodecTIF(), params
+flag = EncoderValueFrameDimensionPage
+first.SaveAddImage second, params
+flag = EncoderValueFlush
+first.SaveAdd params
+
+Dim img As GdiPlusImage = GdiPlusImage(path)
+Debug.Print img.FrameCount(FrameDimensionPage())
+img.SelectActiveFrame FrameDimensionPage(), 1
+Debug.Print img.Width & "x" & img.Height      ' the second page
+Set img = Nothing
+Kill path
+' Output:
+' 2
+' 20x10
+```
+<!-- /test -->
 
 ## Size and format
 
@@ -209,7 +265,7 @@ Returns a combination of [**ImageFlags**](Enumerations/ImageFlags) values as a *
 
 Syntax: *id* **=** *img*.**RawFormat**
 
-Returns the class ID of the file format the picture was loaded from, as a **UUID**. Compare it with the values that the [format functions](ImageCodec#image-format-ids) return, such as **ImageFormatPNG**. A picture created in memory has **ImageFormatMemoryBMP**.
+Returns the ID of the file format the picture was loaded from, as a **GDIP_UUID**. Compare it with the values that the [format functions](ImageCodec#image-format-ids) return, such as **ImageFormatPNG**. A picture created in memory has **ImageFormatMemoryBMP**.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -226,6 +282,8 @@ Debug.Print bmp.RawFormat.Data1 = ImageFormatMemoryBMP().Data1
 
 ## Palette
 
+A picture in an indexed format, such as **PixelFormat8bppIndexed**, stores for each pixel the number of a colour in its palette.
+
 ### PaletteSize
 
 Syntax: *n* **=** *img*.**PaletteSize**
@@ -238,11 +296,24 @@ Syntax: *pal* **=** *img*.**Palette**
 
 Syntax: *img*.**Palette** **=** *pal*
 
-The getter is meant to return the palette as an array of [**ColorPalette**](Types/ColorPalette), and the setter to take one.
+<!-- test: Im_ZStackTests.Palette_GetReturnsThePalette, Im_ZStackTests.Palette_Let_ChangesTheColours, Im_ImageTests.Palette_LetChangesThePicture -->
+Returns or sets the palette, a [**ColorPalette**](Types/ColorPalette). The returned palette is a copy. To change a colour of the picture, change the copy and assign it back: every pixel that has the number of that entry then has the new colour.
+<!-- /test -->
 
-<!-- test: Im_ZStackTests.Palette_GetReturnsThePalette, Im_ImageTests.Palette_LetChangesThePicture -->
-> [!WARNING] 0.9.45.0
-> Reading **Palette** overflows the stack, in 32-bit and 64-bit programs, and the process stops. The setter calls the GDI+ function that reads a palette, not the one that writes it, and so does not change the picture. To get a palette, use [**ImageAttributes.GetAdjustedPalette**](ImageAttributes#getadjustedpalette) or fill a [**ColorPalette**](Types/ColorPalette) yourself, and give it to [**Bitmap.ConvertFormat**](Bitmap#convertformat).
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim bmp As Bitmap = Bitmap(4, 4, PixelFormat8bppIndexed)     ' every pixel has the number 0
+Dim pal As ColorPalette = bmp.Palette
+Debug.Print bmp.PaletteSize & " " & pal.count
+
+pal.entries(0) = Colors.Orange
+bmp.Palette = pal
+Debug.Print Hex$(bmp.Pixel(2, 2).argb)
+' Output:
+' 1032 256
+' FFFFA500
+```
 
 ## Thumbnails
 
@@ -259,21 +330,21 @@ Syntax: *thumb* **=** *img*.**GetThumbnail**( *thumbWidth*, *thumbHeight* [ , *c
 : *required* **Long** values for the same size.
 
 *callback*
-: *optional* A callback that GDI+ can call to ask whether it should stop. Omit it.
+: *optional* A function of the delegate type **GetThumbnailImageAbort**, that GDI+ can call to ask whether it should stop. Omit it.
 
 *callbackData*
-: *optional* A pointer passed to *callback*. The default is 0.
+: *optional* A **LongPtr** passed to *callback*. The default is 0.
 
-Returns a new **Image** of the requested size, or **Nothing** when the call fails. The thumbnail is the embedded one when the file has one, and a scaled copy of the picture otherwise.
+Returns a new **GdiPlusImage** of the requested size. The thumbnail is the embedded one when the file has one, and a scaled copy of the picture otherwise.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(40, 20)
 Dim thumb As GdiPlusImage = bmp.GetThumbnail(10, 5)
-Debug.Print bmp.LastResult & " " & thumb.Width & " " & thumb.Height
+Debug.Print thumb.Width & " " & thumb.Height
 ' Output:
-' 0 10 5
+' 10 5
 ```
 
 ## Frames
@@ -290,14 +361,16 @@ Returns the number of frame dimensions the picture has. A bitmap created in memo
 
 Syntax: *ids* **=** *img*.**GetFrameDimensionsList**( )
 
-Returns the class IDs of the frame dimensions as an array of **UUID** that starts at 1.
+<!-- test: Im_ImageTests.GetFrameDimensionsList_StartsAtZero -->
+Returns the IDs of the frame dimensions as an array of **GDIP_UUID** that starts at 0.
+<!-- /test -->
 
 ### FrameCount
 
 Syntax: *n* **=** *img*.**FrameCount**( *dimensionID* )
 
 *dimensionID*
-: *required* The class ID of a frame dimension, such as **FrameDimensionPage**( ).
+: *required* The ID of a frame dimension, such as **FrameDimensionPage**( ).
 
 Returns the number of frames in that dimension.
 
@@ -306,7 +379,7 @@ Returns the number of frames in that dimension.
 Syntax: *status* **=** *img*.**SelectActiveFrame**( *dimensionID*, *frameIndex* )
 
 *dimensionID*
-: *required* The class ID of a frame dimension.
+: *required* The ID of a frame dimension.
 
 *frameIndex*
 : *required* The index of the frame to select, counted from 0.
@@ -319,7 +392,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 Dim bmp As Bitmap = Bitmap(4, 4)
 Debug.Print bmp.FrameDimensionsCount
 Debug.Print bmp.FrameCount(FrameDimensionPage())
-Debug.Print bmp.GetFrameDimensionsList()(1).Data1 = FrameDimensionPage().Data1
+Debug.Print bmp.GetFrameDimensionsList()(0).Data1 = FrameDimensionPage().Data1
 Debug.Print bmp.SelectActiveFrame(FrameDimensionPage(), 0)
 ' Output:
 ' 1
@@ -341,10 +414,10 @@ Rotates and flips the picture in place. A rotation is clockwise. After a rotatio
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(4, 3)
-bmp.Pixel(0, 0) = Color(255, 255, 0, 0)       ' upper left corner
+bmp.Pixel(0, 0) = Colors.Red                  ' upper left corner
 bmp.RotateFlip Rotate90FlipNone
 Debug.Print bmp.Width & " " & bmp.Height
-Debug.Print Hex$(bmp.Pixel(2, 0).argb)        ' the red pixel is now at the upper right
+Debug.Print Hex$(bmp.Pixel(2, 0).argb)        ' the red pixel is at the upper right
 bmp.RotateFlip Rotate270FlipNone
 bmp.RotateFlip RotateNoneFlipX
 Debug.Print Hex$(bmp.Pixel(3, 0).argb)        ' flipped across the vertical axis
@@ -356,7 +429,7 @@ Debug.Print Hex$(bmp.Pixel(3, 0).argb)        ' flipped across the vertical axis
 
 ## Properties of a file
 
-An image file can hold named properties: the camera model of a photograph, the time it was taken, the delay of a GIF frame. Each has a numeric ID, and the [`PropertyTag...` constants](Helpers#property-tag-ids) of the package name the IDs of the common ones. A property is a [**GpPropertyItem**](Types/GpPropertyItem).
+An image file can hold named properties: the camera model of a photograph, the time it was taken, the delay of a GIF frame. Each has a numeric ID, and the [`PropertyTag...` constants](Helpers#property-tag-ids) of the package name the IDs of the common ones. A property is a [**GpPropertyItem**](Types/GpPropertyItem), which holds its own value: it can be copied, and used after the picture is released.
 
 ### PropertyCount
 
@@ -368,21 +441,22 @@ Returns the number of properties the picture has.
 
 Syntax: *ids* **=** *img*.**PropertyIdList**
 
-Returns the IDs of the properties as an array of **Long** that starts at 1.
+<!-- test: Im_ImageTests.PropertyIdList_NoProperties_ReturnsNoElements -->
+Returns the IDs of the properties as an array of **Long** that starts at 0. The array has no elements when the picture has no properties.
+<!-- /test -->
 
 ### PropertyItem
 
-Syntax: *items* **=** *img*.**PropertyItem**( *propId* )
+Syntax: *item* **=** *img*.**PropertyItem**( *propId* )
 
 Syntax: *img*.**PropertyItem** **=** *item*
 
-<!-- test: Im_ImageTests.PropertyItem_GetReturnsTheItem -->
-The getter returns the property with the ID *propId* as an array of [**GpPropertyItem**](Types/GpPropertyItem) that holds one element, at index 1. The setter takes one **GpPropertyItem** and sets that property on the picture, adding it when it is not there. Its [**Id**](Types/GpPropertyItem), type, length and the address of its value must be filled in.
-<!-- /test -->
+*propId*
+: *required* A **Long**: the ID of a property. A property that the picture does not have fails with the status **PropertyNotFound**.
 
-<!-- test: bug udt-array-element-method-call-crash -->
-> [!WARNING] BETA 1063
-> A property of an element of the array that **PropertyItem** returns, such as `items(1).TheASCII`, stops the process with an access violation, as it does for an element of any array of a user-defined type. An element can be read as a whole or by a field: `items(1).Id` works, and so does `Dim got As GpPropertyItem = items(1)` followed by `got.TheASCII`. **GetAllPropertyItems** returns its array in the same way, and the same holds for it. The setter, **PropertyCount**, **PropertyIdList** and **RemovePropertyItem** work.
+<!-- test: Im_ImageTests.PropertyItem_GetReturnsTheItem -->
+Returns the property with that ID, a [**GpPropertyItem**](Types/GpPropertyItem), or sets a property on the picture. The setter adds the property when it is not there. It takes an item that was read from another picture, or one that the program [fills in](Types/GpPropertyItem#describing-a-value).
+<!-- /test -->
 
 ### RemovePropertyItem
 
@@ -397,8 +471,12 @@ Removes the property with that ID.
 Syntax: *items* **=** *img*.**GetAllPropertyItems**( )
 
 <!-- test: Im_ImageTests.GetAllPropertyItems_ReturnsEveryItem -->
-Returns all properties as an array of [**GpPropertyItem**](Types/GpPropertyItem). See the warning under **PropertyItem**.
+Returns all properties as an array of [**GpPropertyItem**](Types/GpPropertyItem) that starts at 0.
 <!-- /test -->
+
+<!-- test: bug udt-array-element-method-call-crash -->
+> [!WARNING] BETA 1063
+> Reading a *property* of an element of the array, such as `items(0).TheASCII`, ends the program. This is a defect of twinBASIC. Copy the element into a variable first, and read the property of the variable, as the example does. A field of an element, such as `items(0).Id`, can be read directly.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -412,31 +490,59 @@ item._type = PropertyTagTypeASCII
 item._length = UBound(text) + 1
 item._address = VarPtr(text(0))
 bmp.PropertyItem = item
-Debug.Print bmp.LastResult & " " & bmp.PropertyCount
-Debug.Print Hex$(bmp.PropertyIdList()(1))
+Debug.Print bmp.PropertyCount & " " & Hex$(bmp.PropertyIdList()(0))
 
-Debug.Print bmp.RemovePropertyItem(PropertyTagImageDescription)
+Dim items() As GpPropertyItem = bmp.GetAllPropertyItems()
+Dim i As Long
+For i = 0 To UBound(items)
+    Dim one As GpPropertyItem = items(i)
+    Debug.Print one.TheASCII
+Next
+
+bmp.RemovePropertyItem PropertyTagImageDescription
 Debug.Print bmp.PropertyCount
+
+On Error Resume Next
+one = bmp.PropertyItem(PropertyTagImageDescription)
+Debug.Print Err.Number                        ' 3300 + PropertyNotFound
 ' Output:
-' 0 1
-' 10E
+' 1 10E
+' A test picture
 ' 0
-' 0
+' 3319
 ```
 
 ### GetEncoderParameterList
 
 Syntax: *params* **=** *img*.**GetEncoderParameterList**( *clsidEncoder* )
 
-Returns the parameters that the encoder with the class ID *clsidEncoder* accepts for this picture, as an array of [**GpEncoderParameter**](Types/GpEncoderParameter).
+*clsidEncoder*
+: *required* A **GDIP_UUID**: the class ID of an encoder, as for [**Save**](#save).
 
 <!-- test: Im_ImageTests.GetEncoderParameterList_JpegListsTheQuality -->
-> [!WARNING] 0.9.45.0
-> **GetEncoderParameterList** stops the process with an access violation in 32-bit and 64-bit programs. The call hands GDI+ the address of a temporary variable in place of the buffer, so GDI+ overwrites the stack.
+Returns the parameters that the encoder accepts for this picture, as an array of [**GpEncoderParameter**](Types/GpEncoderParameter) that starts at 0. The values of each parameter say what the encoder allows. The quality of a JPEG, for example, is a range from 0 to 100.
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim bmp As Bitmap = Bitmap(4, 4)
+Dim params() As GpEncoderParameter = bmp.GetEncoderParameterList(ImageCodecJPG())
+Dim i As Long
+For i = 0 To UBound(params)
+    Dim one As GpEncoderParameter = params(i)
+    If one.Guid.Data1 = EncoderQuality().Data1 Then
+        Dim ends() As LongLong = one.LongRange(0)
+        Debug.Print "Quality from " & ends(0) & " to " & ends(1)
+    End If
+Next
+' Output:
+' Quality from 0 to 100
+```
+<!-- /test -->
 
 ## Items of image data
 
-Some formats store data beside the pixels. **FindFirstItem**, **FindNextItem** and **GetItemData** enumerate and read it, with a [**GpImageItemData**](Types/GpImageItemData) in an array of one element. These members need GDI+ 1.1 and Windows 7 or later, and only the codecs that provide such data return any. The array is built as for **PropertyItem**, and the warning under it applies.
+Some formats store data beside the pixels. **FindFirstItem**, **FindNextItem** and **GetItemData** list and read these items, each a [**GpImageItemData**](Types/GpImageItemData). The members need GDI+ 1.1 and Windows 7 or later, and work only for the codecs that provide such data.
 
 ### FindFirstItem
 
@@ -448,36 +554,67 @@ Syntax: *item* **=** *img*.**FindNextItem**( )
 
 ### GetItemData
 
-Syntax: *status* **=** *img*.**GetItemData**( *item*( ) )
+Syntax: *status* **=** *img*.**GetItemData**( *item* )
 
-**FindFirstItem** and **FindNextItem** return the first and the following item as an array of one [**GpImageItemData**](Types/GpImageItemData). **GetItemData** reads the data of the item in the array that is passed to it.
+*item*
+: *required* A [**GpImageItemData**](Types/GpImageItemData) that **FindFirstItem** or **FindNextItem** returned. Its **Data** receives the bytes.
+
+<!-- test: Im_ImageTests.FindFirstItem_AndGetItemData_ReadTheItemOfAPng, Im_ImageTests.FindFirstItem_OfAJpeg_IsNotImplemented -->
+**FindFirstItem** and **FindNextItem** return the first and the following item, with the size of the data but without the data itself. **GetItemData** reads the data of that item. **FindNextItem** fails when there is no further item.
+
+GDI+ does not implement these members for a JPEG file: **FindFirstItem** fails with the status **NotImplemented**.
+<!-- /test -->
+
+```tb check_build check_run
+Dim user As GdiPlusUser = GdiPlusUser()
+
+Dim path As String = Environ$("TEMP") & "\tbdocs-gdiplus-items.png"
+Dim bmp As Bitmap = Bitmap(16, 16)
+bmp.Save path, ImageCodecPNG()                ' GDI+ writes one item into a PNG file
+
+Dim img As GdiPlusImage = GdiPlusImage(path)
+Dim item As GpImageItemData = img.FindFirstItem()
+Debug.Print item.DataSize & " byte"
+img.GetItemData item
+Debug.Print UBound(item.Data)
+Set img = Nothing
+Kill path
+' Output:
+' 1 byte
+' 0
+```
+
+## Stopping a drawing
 
 ### SetAbort
 
-Syntax: *status* **=** *img*.**SetAbort**( *pIAbort* )
+Syntax: *status* **=** *img*.**SetAbort**( *abort* )
 
-GDI+ declares this function, but does not implement it in versions 1.0 and 1.1. The argument is a [**GdiPlusAbort**](GdiPlusAbort) object.
+*abort*
+: *required* An object that implements [**GdiPlusAbort**](GdiPlusAbort), or **Nothing**.
 
-<!-- test: Gr_LibraryTests.SetAbort_ThenDrawingTheImage_Works -->
-> [!WARNING] 0.9.45.0
-> Do not call it. An image that has been given an object with **SetAbort**, one that never asks to stop included, ends the program with an access violation in GDI+ the next time it is drawn, in a 32-bit and in a 64-bit program.
+<!-- test: Gr_LibraryTests.SetAbort_ThenDrawingTheImage_Works, Gr_LibraryTests.SetAbort_AnObjectThatAsksToStop_StopsTheDrawing, Gr_LibraryTests.SetAbort_ACopyThatOutlivesTheImage_IsDrawn -->
+Gives the picture an object that GDI+ asks, while it draws the picture or a copy of it, whether to go on. A drawing that the object stops fails with the status **Aborted**. **Nothing** takes the object away. [**GdiPlusAbort**](GdiPlusAbort) shows a class that implements the interface.
+
+The picture keeps the object until another is set or the picture is released. A copy that outlives the picture is drawn without being asked.
+<!-- /test -->
 
 ## Example
 
-The example makes a small picture, rotates and flips it, and reads the results back.
+The example makes a small picture, reads its size through a **GdiPlusImage** variable, and rotates it.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
 Dim bmp As Bitmap = Bitmap(6, 2)
 Dim g As Graphics = Graphics(bmp)
-g.Clear(Color(255, 255, 255, 255))
-bmp.Pixel(0, 0) = Color(255, 0, 0, 255)
+g.Clear Colors.White
+bmp.Pixel(0, 0) = Colors.Blue
 
-Dim copy As GdiPlusImage = bmp
-Debug.Print copy.Width & "x" & copy.Height & " " & copy.Type
+Dim img As GdiPlusImage = bmp                 ' the same picture, not a copy
+Debug.Print img.Width & "x" & img.Height & " " & img.Type
 
-bmp.RotateFlip Rotate180FlipNone
+img.RotateFlip Rotate180FlipNone
 Debug.Print Hex$(bmp.Pixel(5, 1).argb)
 ' Output:
 ' 6x2 1
@@ -493,3 +630,4 @@ Debug.Print Hex$(bmp.Pixel(5, 1).argb)
 - [ImageCodec](ImageCodec) -- encoders, decoders and the identifiers they use
 - [GpPropertyItem](Types/GpPropertyItem) type
 - [GpEncoderParameter](Types/GpEncoderParameter) type
+- [ColorPalette](Types/ColorPalette) type
