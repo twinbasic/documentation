@@ -3,6 +3,35 @@
 [TestFixture]
 Module Im_MetafileTests
 
+    Private mRecords As Long
+    Private mLimit As Long
+
+    ' The callback of EnumerateMetaFile: counts the records, and stops after mLimit of them.
+    Private Function CountRecord(ByVal nType As GpEmfPlusRecordType, ByVal dwFlags As Long, ByVal cbData As Long, ByVal data As LongPtr, ByVal callbackData As LongPtr) As GDIP_BOOL
+        mRecords += 1
+        Return If(mRecords < mLimit, 1, 0)
+    End Function
+
+    [TestCase]
+    Public Sub EnumerateMetaFile_CallsTheCallbackUntilItReturnsFalse()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
+        Dim g As Graphics = Graphics(Bitmap(60!, 50!))
+        Dim callback As EnumerateMetafileProc = AddressOf CountRecord
+        mRecords = 0
+        mLimit = 1000
+        Expect.AreEqual 0, CLng(g.EnumerateMetaFile(mf, GpPointF(0, 0), callback)), "status of EnumerateMetaFile with a callback that goes on (0 is Ok)"
+        Dim all As Long = mRecords
+        Expect.IsTrue all > 3, "the callback is called for the records of the metafile"
+        mRecords = 0
+        mLimit = 2
+        Expect.AreEqual CLng(Aborted), CLng(g.EnumerateMetaFile(mf, GpPointF(0, 0), callback)), "status of EnumerateMetaFile with a callback that stops"
+        Expect.AreEqual 2, mRecords, "number of calls of a callback that stops at the second"
+        Expect.Done
+    End Sub
+
     [TestCase]
     Public Sub New_FromEmfHandlePlaysBack()
         Expect.Begin

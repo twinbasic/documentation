@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 0.9.45.0: 606 test cases"
+        Expect.StartRun "GdiPlus 0.9.45.0: 607 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -1604,6 +1604,10 @@ Module RunAll
         Err.Clear
         Im_ImageTests.Clone_WholeBitmapWithItsRectangle
         Expect.EndCase "Im_ImageTests.Clone_WholeBitmapWithItsRectangle", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_MetafileTests.EnumerateMetaFile_CallsTheCallbackUntilItReturnsFalse
+        Expect.EndCase "Im_MetafileTests.EnumerateMetaFile_CallsTheCallbackUntilItReturnsFalse", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Im_MetafileTests.New_FromEmfHandlePlaysBack
