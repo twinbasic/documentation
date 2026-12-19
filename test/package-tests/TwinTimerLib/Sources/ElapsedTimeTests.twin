@@ -1,16 +1,17 @@
-' TwinTimerLib: the ElapsedTime argument of the Timer event. The first event passes 0, one Interval
-' after the start; the next pass the milliseconds since the first. A timer is late, never early, so
-' the lower bounds are exact within the clock's step of 16 ms and the upper ones are loose.
+' TwinTimerLib: the ElapsedTime argument of the Timer event and the ElapsedTime property. Both count
+' the milliseconds since the timer started, so the first event passes one Interval. A timer is late,
+' never early, so the lower bounds are exact within the clock's step of 16 ms and the upper ones are
+' loose.
 [TestFixture]
 Module ElapsedTimeTests
 
     [TestCase]
-    Public Sub Timer_FirstEvent_PassesZero()
+    Public Sub Timer_FirstEvent_PassesTimeSinceStart()
         Expect.Begin
         Dim s As New TimerSink
-        s.Tmr.Interval = 40
-        Expect.IsTrue Pump.UntilCount(s, 1, 1000), "a first Timer event"
-        If s.Count > 0 Then Expect.AreEqual 0, s.Value(0), "ElapsedTime of the first Timer event"
+        s.Tmr.Interval = 300
+        Expect.IsTrue Pump.UntilCount(s, 1, 2000), "a first Timer event"
+        If s.Count > 0 Then Expect.IsTrue s.Value(0) >= 280 And s.Value(0) <= 550, "ElapsedTime of the first Timer event, with Interval 300, is between 280 and 550 ms (is " & s.Value(0) & ")"
         s.Shutdown
         Expect.Done
     End Sub
@@ -39,8 +40,8 @@ Module ElapsedTimeTests
         Expect.IsTrue Pump.UntilCount(s, 5, 2000), "five Timer events"
         For k = 1 To s.Count - 1
             Expect.IsTrue s.Value(k) > s.Value(k - 1), "ElapsedTime of event " & k & " is above that of the event before (" & s.Value(k) & " after " & s.Value(k - 1) & ")"
-            Expect.IsTrue s.Value(k) >= k * 50 - 20, "ElapsedTime of event " & k & " is at least " & (k * 50 - 20) & " ms (is " & s.Value(k) & ")"
-            Expect.IsTrue s.Value(k) <= k * 50 + 250, "ElapsedTime of event " & k & " is at most " & (k * 50 + 250) & " ms (is " & s.Value(k) & ")"
+            Expect.IsTrue s.Value(k) >= (k + 1) * 50 - 20, "ElapsedTime of event " & k & " is at least " & ((k + 1) * 50 - 20) & " ms (is " & s.Value(k) & ")"
+            Expect.IsTrue s.Value(k) <= (k + 1) * 50 + 250, "ElapsedTime of event " & k & " is at most " & ((k + 1) * 50 + 250) & " ms (is " & s.Value(k) & ")"
         Next
         s.Shutdown
         Expect.Done
@@ -52,7 +53,7 @@ Module ElapsedTimeTests
         Dim s As New TimerSink
         s.Tmr.Interval = 50
         Expect.IsTrue Pump.UntilCount(s, 6, 2000), "six Timer events"
-        If s.Count >= 6 Then Expect.IsTrue s.Value(5) >= 5 * 50 - 20, "ElapsedTime of the sixth event is the total since the first, at least 230 ms (is " & s.Value(5) & ")"
+        If s.Count >= 6 Then Expect.IsTrue s.Value(5) >= 6 * 50 - 20, "ElapsedTime of the sixth event is the total since the start, at least 280 ms (is " & s.Value(5) & ")"
         s.Shutdown
         Expect.Done
     End Sub
@@ -62,11 +63,12 @@ Module ElapsedTimeTests
         Expect.Begin
         Dim s As New TimerSink
         s.Tmr.Interval = 40
-        Expect.IsTrue Pump.UntilCount(s, 3, 1000), "three Timer events"
+        Pump.ForMs 600
+        Expect.IsTrue s.Tmr.ElapsedTime >= 400, "ElapsedTime before Interval is set again is at least 400 ms (is " & s.Tmr.ElapsedTime & ")"
         s.Clear
         s.Tmr.Interval = 60
         Expect.IsTrue Pump.UntilCount(s, 1, 1000), "a Timer event after Interval is set again"
-        If s.Count > 0 Then Expect.AreEqual 0, s.Value(0), "ElapsedTime of the first event after Interval is set again"
+        If s.Count > 0 Then Expect.IsTrue s.Value(0) >= 40 And s.Value(0) <= 310, "ElapsedTime of the first event after Interval is set to 60 is between 40 and 310 ms (is " & s.Value(0) & ")"
         s.Shutdown
         Expect.Done
     End Sub
@@ -76,12 +78,13 @@ Module ElapsedTimeTests
         Expect.Begin
         Dim s As New TimerSink
         s.Tmr.Interval = 40
-        Expect.IsTrue Pump.UntilCount(s, 3, 1000), "three Timer events"
+        Pump.ForMs 600
+        Expect.IsTrue s.Tmr.ElapsedTime >= 400, "ElapsedTime before Enabled is set is at least 400 ms (is " & s.Tmr.ElapsedTime & ")"
         s.Tmr.Enabled = False
         s.Tmr.Enabled = True
         s.Clear
         Expect.IsTrue Pump.UntilCount(s, 1, 1000), "a Timer event after Enabled is set to False and True"
-        If s.Count > 0 Then Expect.AreEqual 0, s.Value(0), "ElapsedTime of the first event after Enabled is set to False and True"
+        If s.Count > 0 Then Expect.IsTrue s.Value(0) >= 20 And s.Value(0) <= 290, "ElapsedTime of the first event after Enabled is set to False and True, with Interval 40, is between 20 and 290 ms (is " & s.Value(0) & ")"
         s.Shutdown
         Expect.Done
     End Sub
@@ -97,17 +100,83 @@ Module ElapsedTimeTests
         Pump.ForMs 700
         Expect.IsTrue a.Count >= 5, "Timer events of the 40 ms timer in 700 ms: at least 5 (got " & a.Count & ")"
         Expect.IsTrue b.Count >= 3, "Timer events of the 100 ms timer in 700 ms: at least 3 (got " & b.Count & ")"
-        If a.Count > 0 Then Expect.AreEqual 0, a.Value(0), "ElapsedTime of the first event of the 40 ms timer"
-        If b.Count > 0 Then Expect.AreEqual 0, b.Value(0), "ElapsedTime of the first event of the 100 ms timer"
-        For k = 1 To a.Count - 1
+        For k = 0 To a.Count - 1
             If k > 20 Then Exit For
-            Expect.IsTrue a.Value(k) >= k * 40 - 20 And a.Value(k) <= k * 40 + 250, "ElapsedTime of event " & k & " of the 40 ms timer, with another timer running, is between " & (k * 40 - 20) & " and " & (k * 40 + 250) & " ms (is " & a.Value(k) & ")"
+            Expect.IsTrue a.Value(k) >= (k + 1) * 40 - 20 And a.Value(k) <= (k + 1) * 40 + 250, "ElapsedTime of event " & k & " of the 40 ms timer, with another timer running, is between " & ((k + 1) * 40 - 20) & " and " & ((k + 1) * 40 + 250) & " ms (is " & a.Value(k) & ")"
         Next
-        For k = 1 To b.Count - 1
-            Expect.IsTrue b.Value(k) >= k * 100 - 20 And b.Value(k) <= k * 100 + 250, "ElapsedTime of event " & k & " of the 100 ms timer, with another timer running, is between " & (k * 100 - 20) & " and " & (k * 100 + 250) & " ms (is " & b.Value(k) & ")"
+        For k = 0 To b.Count - 1
+            Expect.IsTrue b.Value(k) >= (k + 1) * 100 - 20 And b.Value(k) <= (k + 1) * 100 + 250, "ElapsedTime of event " & k & " of the 100 ms timer, with another timer running, is between " & ((k + 1) * 100 - 20) & " and " & ((k + 1) * 100 + 250) & " ms (is " & b.Value(k) & ")"
         Next
         a.Shutdown
         b.Shutdown
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ElapsedTime_DefaultsToZero()
+        Expect.Begin
+        Dim s As New TimerSink
+        Expect.AreEqual 0, s.Tmr.ElapsedTime, "ElapsedTime of a new TwinTimer"
+        s.Tmr.Interval = 300
+        Pump.ForMs 150
+        Expect.AreEqual 0, s.Count, "Timer events 150 ms after the start, with Interval 300"
+        Expect.AreEqual 0, s.Tmr.ElapsedTime, "ElapsedTime of a running timer before its first Timer event"
+        s.Shutdown
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ElapsedTime_IsThatOfTheLastEvent()
+        Expect.Begin
+        Dim s As New TimerSink
+        s.Tmr.Interval = 50
+        Expect.IsTrue Pump.UntilCount(s, 3, 2000), "three Timer events"
+        If s.Count > 0 Then
+            Expect.AreEqual s.Value(s.Count - 1), s.Tmr.ElapsedTime, "ElapsedTime after the third Timer event, against the argument of that event"
+            Pump.BlockMs 200
+            Expect.AreEqual s.Value(s.Count - 1), s.Tmr.ElapsedTime, "ElapsedTime 200 ms later with no Timer event between, against the argument of the last event"
+        End If
+        s.Shutdown
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ElapsedTime_KeptAfterTheTimerStops()
+        Expect.Begin
+        Dim s As New TimerSink
+        Dim last As LongLong
+        s.Tmr.Interval = 50
+        Expect.IsTrue Pump.UntilCount(s, 3, 2000), "three Timer events"
+        last = s.Tmr.ElapsedTime
+        Expect.IsTrue last >= 130, "ElapsedTime after three Timer events is at least 130 ms (is " & last & ")"
+        s.Tmr.Enabled = False
+        Pump.ForMs 150
+        Expect.AreEqual last, s.Tmr.ElapsedTime, "ElapsedTime 150 ms after Enabled is set to False"
+        s.Tmr.Enabled = True
+        s.Clear
+        Expect.IsTrue Pump.UntilCount(s, 2, 2000), "two Timer events after Enabled is set to True"
+        last = s.Tmr.ElapsedTime
+        s.Tmr.Interval = 0
+        Pump.ForMs 150
+        Expect.AreEqual last, s.Tmr.ElapsedTime, "ElapsedTime 150 ms after Interval is set to 0"
+        s.Shutdown
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ElapsedTime_ResetsWhenTheTimerRestarts()
+        Expect.Begin
+        Dim s As New TimerSink
+        s.Tmr.Interval = 50
+        Expect.IsTrue Pump.UntilCount(s, 2, 2000), "two Timer events"
+        s.Tmr.Enabled = False
+        s.Tmr.Enabled = True
+        Expect.AreEqual 0, s.Tmr.ElapsedTime, "ElapsedTime as soon as Enabled is set back to True"
+        s.Clear
+        Expect.IsTrue Pump.UntilCount(s, 2, 2000), "two Timer events after the restart"
+        s.Tmr.Interval = 60
+        Expect.AreEqual 0, s.Tmr.ElapsedTime, "ElapsedTime as soon as Interval is set again"
+        s.Shutdown
         Expect.Done
     End Sub
 

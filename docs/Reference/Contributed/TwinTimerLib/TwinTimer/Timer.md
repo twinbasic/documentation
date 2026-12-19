@@ -11,9 +11,9 @@ Occurs when the preset interval for a **TwinTimer** has elapsed.
 
 Syntax: *object*\_**Timer**( **ByVal** *ElapsedTime* **As LongLong** )
 
-<!-- test: ElapsedTimeTests.Timer_FirstEvent_PassesZero, ElapsedTimeTests.Timer_ElapsedTime_IsCumulative -->
+<!-- test: ElapsedTimeTests.Timer_FirstEvent_PassesTimeSinceStart, ElapsedTimeTests.Timer_ElapsedTime_IsCumulative -->
 *ElapsedTime*
-: A **LongLong** giving the total number of milliseconds that have elapsed since the first event after the timer last started or restarted. That first event passes `0`.
+: A **LongLong** giving the total number of milliseconds that have elapsed since the timer last started or restarted. The first event passes the length of the first interval, not `0`.
 <!-- /test -->
 
 ## Remarks
@@ -23,7 +23,11 @@ The **Timer** event fires on every tick of the underlying Win32 timer (`SetTimer
 <!-- /test -->
 
 <!-- test: ElapsedTimeTests.Timer_ElapsedTime_IsCumulative, ElapsedTimeTests.Timer_ElapsedTime_IsNotTheLastInterval, ElapsedTimeTests.Timer_FirstEvent_ComesAfterOneInterval, ElapsedTimeTests.Interval_Set_RestartsElapsedTime, ElapsedTimeTests.Enabled_Set_RestartsElapsedTime, ElapsedTimeTests.Timer_TwoTimers_KeepSeparateElapsedTimes -->
-*ElapsedTime* is a cumulative count, not the duration of the most recent interval. It begins at `0` on the first event after the timer starts, which comes one interval after the start, and increases monotonically. The counter restarts at `0` whenever [**Enabled**](Enabled) or [**Interval**](Interval) is set, because both properties destroy and recreate the underlying Win32 timer.
+*ElapsedTime* is a cumulative count, not the duration of the most recent interval. It counts from `0` at the start of the timer. The first event comes one interval after the start, and the count increases with each event. The counter restarts at `0` whenever [**Enabled**](Enabled) or [**Interval**](Interval) is set, because both properties destroy and recreate the underlying Win32 timer.
+<!-- /test -->
+
+<!-- test: ElapsedTimeTests.ElapsedTime_IsThatOfTheLastEvent, ElapsedTimeTests.ElapsedTime_KeptAfterTheTimerStops -->
+The [**ElapsedTime**](ElapsedTime) property returns the value that the last event passed, also after the timer stops.
 <!-- /test -->
 
 The argument is derived from the `dwTime` parameter of the Win32 timer callback (a **DWORD** tick count, wrapping at approximately 49.7 days). **TwinTimer** handles the 32-bit wrap-around internally and promotes the result to a **LongLong**, so *ElapsedTime* does not wrap during a session regardless of how long the timer has been running.
@@ -54,3 +58,4 @@ End Sub
 
 - [Enabled](Enabled) property
 - [Interval](Interval) property
+- [ElapsedTime](ElapsedTime) property

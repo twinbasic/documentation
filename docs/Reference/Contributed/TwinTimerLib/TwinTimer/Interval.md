@@ -28,9 +28,9 @@ Sets the interval in milliseconds between **Timer** events.
 
 Syntax: *object*.**Interval** **=** *milliseconds*
 
-<!-- test: PropertyTests.Interval_SetPositive_StartsTimer, PropertyTests.Interval_Zero_KeepsEnabled, PropertyTests.Interval_Negative_Raises380, ElapsedTimeTests.Interval_Set_RestartsElapsedTime -->
+<!-- test: PropertyTests.Interval_SetPositive_StartsTimer, PropertyTests.Interval_Zero_KeepsEnabled, PropertyTests.Interval_Negative_Raises380, ElapsedTimeTests.Interval_Set_RestartsElapsedTime, ElapsedTimeTests.ElapsedTime_KeptAfterTheTimerStops -->
 *milliseconds*
-: A non-negative **Long**. Setting **Interval** to `0` stops the timer without changing **Enabled**. Setting **Interval** to a positive value restarts the underlying Win32 timer with the new period and resets the elapsed-time counter, provided [**Enabled**](Enabled) is **True**. A negative value raises run-time error 380 (Invalid property value).
+: A non-negative **Long**. Setting **Interval** to `0` stops the timer without changing **Enabled** or [**ElapsedTime**](ElapsedTime). Setting **Interval** to a positive value restarts the underlying Win32 timer with the new period and resets the elapsed-time counter, provided [**Enabled**](Enabled) is **True**. A negative value raises run-time error 380 (Invalid property value).
 <!-- /test -->
 
 ### Remarks
@@ -65,4 +65,5 @@ End Sub
 ### See Also
 
 - [Enabled](Enabled) property
+- [ElapsedTime](ElapsedTime) property
 - [Timer](Timer) event
