@@ -7719,15 +7719,20 @@ const buildingShots = [
         return await modalPicture(c, "HKLM_Warning", "HKEY_LOCAL_MACHINE");
       } finally {
         if (shown) {
-          // each warning answered as it shows; the load waits for them
-          let quiet = 0;
-          for (let i = 0; i < 200 && quiet < 12; i++) {
-            if (await modalHolding(c, "HKEY_LOCAL_MACHINE")) {
-              await answerMessageBox(c, "Continue Anyway");
-              quiet = 0;
-            } else if ((await c.evaluate("licenceIsSet === true")) && !(await modals(c)).length) quiet++;
-            await sleep(250);
-          }
+          // each warning answered as it shows, until the project is open: the load waits for
+          // the answers, so once it is done no warning is still to come
+          const loaded = await waitFor(
+            c,
+            async () => {
+              if (await modalHolding(c, "HKEY_LOCAL_MACHINE")) {
+                await answerMessageBox(c, "Continue Anyway");
+                return false;
+              }
+              return (await c.evaluate(PROJECT_READY_JS)) && !(await modals(c)).length;
+            },
+            { timeout: 50000, interval: 100 },
+          );
+          if (!loaded) complain(c.shot.name, "the HKLM project did not open after its warnings were answered");
         }
         await setRecents(c, []);
         await resetUi(c);
@@ -16873,25 +16878,52 @@ const optionsShot = (name, open) => ({
   },
 });
 
+// The last of a project's going, after it is no longer loaded: the compiler's badge goes to
+// UNAVAILABLE (about 300 ms after New Project Options' Cancel) and the title bar's text is set
+// empty and then to its no-project text again (up to 900 ms after the Cancel, 30 ms after a
+// Close Project; BETA 1063). The text ends as it was, so the page is watched for the change
+// itself: `watchTitle` before the project goes, then `titleBack` until it holds.
+const watchTitle = (c) =>
+  c.evaluate(`(() => {
+  const t = document.getElementById("rootMenuText");
+  window.__tbTitleObserver?.disconnect();
+  window.__tbTitleSeen = [];
+  window.__tbTitleObserver = new MutationObserver(() => window.__tbTitleSeen.push(t.innerText));
+  window.__tbTitleObserver.observe(t, { subtree: true, childList: true, characterData: true });
+})()`);
+async function titleBack(c, what) {
+  const back = `(() => {
+  const seen = window.__tbTitleSeen ?? [];
+  const i = seen.indexOf("");
+  return i >= 0 && seen.slice(i + 1).some((s) => s !== "") && /UNAVAILABLE/.test(compilerStatusOuter.innerText);
+})()`;
+  const ok = await waitFor(c, () => c.evaluate(back), { timeout: 3000, interval: 20 });
+  await c.evaluate("window.__tbTitleObserver?.disconnect()");
+  if (!ok) complain(c.shot.name, `after ${what}, the title bar was not set again within 3 s`);
+}
+
 // Cancel on New Project Options, and what that leaves put right.
 async function cancelOptions(c) {
+  await watchTitle(c);
   await closeModal(c, "Cancel");
   await c.evaluate(`delete window.__shotAnswers.OpenProjectVBP`);
   await forgetImport(c);
   const gone = async () => !(await modals(c)).length && !(await c.evaluate("context.projectLoaded.value"));
   if (!(await waitFor(c, gone, { timeout: 15000, interval: 100 }))) throw new Error("Cancel left a project open");
-  await sleep(1000);
+  await titleBack(c, "New Project Options' Cancel");
 }
 
-// The project open and the IDE idle, and still so a second later.
-async function projectReady(c) {
-  const ready = `(() => { try {
+// The page's expression that says the project is open and the IDE idle.
+const PROJECT_READY_JS = `(() => { try {
   return Object.keys(fs.tree.rootFolder.entries).length > 0 && context.projectLoaded.value && licenceIsSet === true
     && !(lockUICount > 0) && /OPERATIONAL/.test(compilerStatusOuter.innerText);
 } catch { return false; } })()`;
+
+// The project open and the IDE idle, and still so a second later.
+async function projectReady(c) {
   let since = null;
   for (const until = Date.now() + 90000; Date.now() < until; await sleep(100)) {
-    if ((await c.evaluate(ready)) && !(await modals(c)).length) {
+    if ((await c.evaluate(PROJECT_READY_JS)) && !(await modals(c)).length) {
       since ??= Date.now();
       if (Date.now() - since >= 1000) return;
     } else since = null;
@@ -16912,13 +16944,14 @@ async function projectReady(c) {
 async function closeUnsaved(c) {
   await resetUi(c);
   if (!(await c.evaluate("context.projectLoaded.value"))) return;
+  await watchTitle(c);
   await command(c, "tbProject_Close");
   if (await waitFor(c, () => modalHolding(c, "Save now"), { timeout: 1500, interval: 100 })) {
     await clickInModal(c, "Discard Changes", ".msgBoxButton");
   }
   const gone = async () => !(await modals(c)).length && !(await c.evaluate("context.projectLoaded.value"));
   if (!(await waitFor(c, gone, { timeout: 15000, interval: 100 }))) throw new Error("the project did not close");
-  await sleep(1000);
+  await titleBack(c, "Close Project");
 }
 
 // A new project from the Standard EXE card, as a person makes one: no file, and nothing changed.
