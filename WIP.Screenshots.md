@@ -611,6 +611,13 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
 - **Licence and LIMITED states are reached only by a route that never touches the user's real
   licence**, or the old pictures stay.
 - **Byte-identical pictures are one file**, each page keeping its own alt text.
+- **The status bar is held at 27 px** (the owner's exception to the first rule, 2026-12-20), in the page only, by `STATUS_BAR_CSS` in
+  `shoot_docs.mjs`: Ln, Col is capped at the height of the bar's other items. The IDE takes Ln,
+  Col out when the code editor loses the focus, which made the bar 28 or 27 px by the moment of
+  the picture, and set off two layouts of the editor that round its width differently. 27 px is
+  what most pictures had; trying 28 changed about four times as many. The `community` setup is
+  left without the rule, since its two pictures are the bar's own badges, at 25 px with Ln, Col
+  showing.
 - `Documentation/Building.md`'s "Editing screenshots" section points at `shoot_docs.mjs`.
 
 ## The feature map

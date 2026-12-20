@@ -1148,6 +1148,33 @@ const SHOWN_TEXT = () =>
 const showRootText = (conn) => conn.evaluate(shownTextJs(SHOWN_TEXT()));
 const showRootBoxes = (conn) => conn.evaluate(shownBoxesJs(SHOWN_TEXT()));
 
+// The status bar at one height (the owner, 2026-12-20). Ln, Col is the bar's tallest item, and
+// the IDE takes it out (display: none, by `hide` or `disabledCommand`) whenever the code editor
+// loses the focus: the bar goes from 28 px to 27, the panels above it grow by a fraction, and the
+// code panel's resize handler and changedSize lay the editor out again, each rounding its width
+// its own way, so a picture showed whichever ran last (main.js, BETA 1063). Ln, Col is held to
+// the height of the bar's other items, 24 px, so the bar is 27 px whether it shows or not, as it
+// was in most of the pictures. The community setup is left without it: its pictures are the
+// status bar's own badges, taken at the bar's height with Ln, Col showing. In the page only.
+const STATUS_BAR_CSS =
+  "#statusLineCol{height:24px !important;max-height:24px !important;overflow:hidden !important;box-sizing:border-box !important}";
+const STATUS_BAR_JS = `(() => {
+  const add = () => {
+    if (document.getElementById("tbShotStatusBar")) return;
+    const s = document.createElement("style");
+    s.id = "tbShotStatusBar";
+    s.textContent = ${JSON.stringify(STATUS_BAR_CSS)};
+    document.head.appendChild(s);
+  };
+  if (document.head) add();
+  else document.addEventListener("DOMContentLoaded", add);
+})()`;
+const STATUS_BAR_FREE = new Set(["community"]);
+async function holdStatusBar(conn) {
+  await conn.send("Page.addScriptToEvaluateOnNewDocument", { source: STATUS_BAR_JS });
+  await conn.evaluate(STATUS_BAR_JS);
+}
+
 // Says so, in the job `job`'s lines, when `text`, of the picture `name`, still shows the build the
 // IDE runs or the run's folder. Not a failure: the page can name the build in text the rewrite
 // does not reach (a frozen frame of the help add-in's pages), where it is not the IDE's own, and a
@@ -19626,6 +19653,7 @@ async function runJob(job, unit = null) {
     onAttach: async (c) => {
       await waitFor(c, () => c.evaluate(`typeof TEXTtoHTML === "function"`), { timeout: 30000, interval: 20 });
       await showRootText(c);
+      if (!STATUS_BAR_FREE.has(job.setup)) await holdStatusBar(c);
     },
   });
   const state = newShotState(job.name);
