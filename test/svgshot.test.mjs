@@ -5651,6 +5651,7 @@ describe("modules usable outside Node", () => {
       "shot-shown.mjs",
       "shot-build.mjs",
       "../svgshot/quiet.mjs",
+      "../svgshot/annotate.mjs",
     ];
     const modules = modulesFrom(shared.map((f) => path.join(lib, f)));
     assert.ok(modules.has(path.join(lib, "shot-caption.mjs")), "the imports are followed");
