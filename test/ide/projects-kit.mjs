@@ -247,6 +247,14 @@ export function projectKit(getC) {
   const ideText = (p) => ev(READ_JS(p), { awaitPromise: true });
   const nodeAt = (p) => ev(NODE_AT_JS(p));
 
+  /**
+   * Wait until the tree shows the row of `p` and no Please wait box is up: a project just opened, or
+   * a compiler that restarted, draws its tree a moment later, and later still on a busy machine.
+   */
+  async function treeReady(p = P("Sources"), { timeout = 30 * 1000 } = {}) {
+    const ready = async () => !(await boxes()).some((b) => /^Please wait/.test(b.title)) && !!(await nodeAt(p));
+    assert.ok(await waitFor(c(), ready, { timeout, interval: 100 }), `the tree never showed ${p}: ${J(await boxes())}`);
+  }
   async function clickNode(p, m = {}) {
     const r = await nodeAt(p);
     assert.ok(r, `no visible row ${p}`);
@@ -442,6 +450,7 @@ export function projectKit(getC) {
     key,
     type,
     guard,
+    treeReady,
     setAnswer,
     hostCalls,
     errors,

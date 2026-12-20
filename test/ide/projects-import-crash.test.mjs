@@ -55,6 +55,7 @@ scenario("Project Explorer: importing over an open file", (lane) => {
     await k.addVia(at, "Import...");
     const lines = await k.waitForLine(m, /restarting from FILE/, { timeout: 30 * 1000 });
     await sleep(3000);
+    await k.treeReady();
     return [...lines, ...(await k.printed(m)).slice(lines.length)];
   }
 

@@ -68,6 +68,7 @@ scenario("Project Explorer: lost work and unasked saves", (lane) => {
     }
     c = await lane.open(src);
     assert.equal(await k.guard(), true);
+    await k.treeReady();
   }
   // A copy of the fixture in the work folder, changed by `change(folder)`.
   function variant(name, change) {
