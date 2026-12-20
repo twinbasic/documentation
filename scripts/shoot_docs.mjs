@@ -1158,21 +1158,28 @@ const showRootBoxes = (conn) => conn.evaluate(shownBoxesJs(SHOWN_TEXT()));
 // status bar's own badges, taken at the bar's height with Ln, Col showing. In the page only.
 const STATUS_BAR_CSS =
   "#statusLineCol{height:24px !important;max-height:24px !important;overflow:hidden !important;box-sizing:border-box !important}";
-const STATUS_BAR_JS = `(() => {
+const STATUS_BAR_FREE = new Set(["community"]);
+
+// The IDE's tooltip fades in over a second (styles.css: `transition: filter 1s ease`, from
+// opacity 0.1 to 0.95), and a picture of one waits for the fade to end: a tenth of a second
+// reaches the same last state sooner (the owner, 2026-12-20). In the page only, every setup.
+const TOOLTIP_FADE_CSS = "#hoverTooltip{transition-duration:0.1s !important}";
+
+// A style sheet `css` of our own, with the id `id`, in the page now and in every page it loads.
+async function addPageStyle(conn, id, css) {
+  const source = `(() => {
   const add = () => {
-    if (document.getElementById("tbShotStatusBar")) return;
+    if (document.getElementById(${JSON.stringify(id)})) return;
     const s = document.createElement("style");
-    s.id = "tbShotStatusBar";
-    s.textContent = ${JSON.stringify(STATUS_BAR_CSS)};
+    s.id = ${JSON.stringify(id)};
+    s.textContent = ${JSON.stringify(css)};
     document.head.appendChild(s);
   };
   if (document.head) add();
   else document.addEventListener("DOMContentLoaded", add);
 })()`;
-const STATUS_BAR_FREE = new Set(["community"]);
-async function holdStatusBar(conn) {
-  await conn.send("Page.addScriptToEvaluateOnNewDocument", { source: STATUS_BAR_JS });
-  await conn.evaluate(STATUS_BAR_JS);
+  await conn.send("Page.addScriptToEvaluateOnNewDocument", { source });
+  await conn.evaluate(source);
 }
 
 // Says so, in the job `job`'s lines, when `text`, of the picture `name`, still shows the build the
@@ -2895,42 +2902,89 @@ const FAKE_CLOCK = (iso) => `(() => {
 })()`;
 const REAL_CLOCK = "(() => { if (window.tbRealDate) window.Date = window.tbRealDate; })()";
 
+// The Caption's cell in the Properties panel, its name's next sibling.
+const CAPTION_CELL = `[...document.querySelectorAll(".propertyName")].find((e) => e.textContent.trim() === "Caption")?.nextElementSibling`;
+
+// The version of the file in the selected editor tab, which the form designer raises with each
+// change it sends to the compiler, and with it calls updateHistory (main.js, BETA 1063).
+const SELECTED_VERSION = "openEditors.selectedEditorNode?.fileNode?.ideVersionId ?? null";
+
 // A property of the form, typed into its cell in the Properties panel: `keys` pressed at the
-// end of the Caption.
-async function editCaption(c, key) {
-  const cell = await c.evaluate(`(() => {
-  const n = [...document.querySelectorAll(".propertyName")].find((e) => e.textContent.trim() === "Caption");
-  if (!n) return null;
-  const r = n.nextElementSibling.getBoundingClientRect();
-  return { x: r.x + 20, y: r.y + r.height / 2 };
-})()`);
+// end of the Caption, once the click has put the focus in the cell's text box (a click made while
+// the panel is still being filled does not), and then the form's change awaited, with the page's
+// expression `also` true as well.
+async function editCaption(c, key, also = "true") {
+  const cell = await waitFor(
+    c,
+    () =>
+      c.evaluate(`(() => {
+  const r = ${CAPTION_CELL}?.querySelector("input")?.getBoundingClientRect();
+  return r?.width ? { x: r.x + 20, y: r.y + r.height / 2 } : null;
+})()`),
+    { timeout: 10000, interval: 50 },
+  );
   if (!cell) throw new Error("the Properties panel has no Caption");
-  await clickAt(c, cell.x, cell.y);
-  await sleep(400);
+  const focused = () => c.evaluate(`document.activeElement === ${CAPTION_CELL}?.querySelector("input")`);
+  for (let i = 0; i < 5 && !(await focused()); i++) {
+    await clickAt(c, cell.x, cell.y);
+    await waitFor(c, focused, { timeout: 1000, interval: 20 });
+  }
+  if (!(await focused())) throw new Error("a click on the Caption's cell did not put the focus in it");
+  const version = await c.evaluate(SELECTED_VERSION);
   await pressKey(c, "End");
   await pressKey(c, key);
   await pressKey(c, "Enter");
-  await sleep(1200);
+  if (
+    !(await waitFor(c, () => c.evaluate(`(${SELECTED_VERSION}) > ${version} && (${also})`), {
+      timeout: 10000,
+      interval: 20,
+    }))
+  ) {
+    throw new Error(`the form's Caption edit (${key}) did not reach the History`);
+  }
+}
+
+// The page's expression that says whether a code edit made after the language request `seq` was
+// sent has been answered and its scopes taken: the IDE sends it from a setTimeout(0), and the
+// answer's decorations update the scopes, which adds the History entry (main.js, BETA 1063:
+// sendDocumentChangeToServer, parseDocumentDecorations, changedDocumentPosition). The request is
+// sent (the sequence moved on), none from `seq` on waits for its answer, and the flag that marks
+// the next scope update as an edit's is spent.
+const CODE_EDIT_IN = (seq) =>
+  `lspSocket.sequenceId > ${seq} && !Object.keys(lspSocket.requestsAwaitingResponse).some((id) => Number(id) >= ${seq}) && !nextScopeUpdateIsAnEdit`;
+
+// Whether the History holds an entry of `file` at the page's time `iso`.
+const HISTORY_AT = (file, iso) =>
+  `editorHistoryLinks.some((h) => h.path.endsWith(${JSON.stringify(file)}) && h.time.getTime() === ${new Date(iso).getTime()})`;
+
+// A code edit at the end of the line the cursor is on: `key`, then its answer awaited, with
+// `also` (a page expression) true as well.
+async function codeEdit(c, key, also = "true") {
+  const seq = await c.evaluate("lspSocket.sequenceId");
+  await pressKey(c, key);
+  if (!(await waitFor(c, () => c.evaluate(`${CODE_EDIT_IN(seq)} && (${also})`), { timeout: 10000, interval: 20 }))) {
+    throw new Error(`the compiler did not answer the edit (${key}) of the History's code`);
+  }
 }
 
 // Two entries: the code edited at 16:41 and then the form at 18:02, as the old pictures had
-// them (the list shows the newest first).
+// them (the list shows the newest first). Each edit is awaited until its entry is in, while the
+// page's clock still says its time.
 async function makeHistory(ctx) {
   if (ctx.history) return;
   const { c } = ctx;
+  const CODE_TIME = "2026-01-09T16:41:58Z";
+  const FORM_TIME = "2026-01-09T18:02:51Z";
   await c.send("Emulation.setTimezoneOverride", { timezoneId: "Europe/London" });
   try {
-    await c.evaluate(FAKE_CLOCK("2026-01-09T16:41:58Z"));
+    await c.evaluate(FAKE_CLOCK(CODE_TIME));
     await openFile(c, SAMPLE_FILE("Sources/frmMain.twin"), { line: 4, column: 1 });
     await setCursor(c, 4, 1);
-    await pressKey(c, " ");
-    await sleep(300);
-    await pressKey(c, "Backspace");
-    await sleep(1500);
-    await c.evaluate(FAKE_CLOCK("2026-01-09T18:02:51Z"));
+    await codeEdit(c, " ", HISTORY_AT("frmMain.twin", CODE_TIME));
+    await codeEdit(c, "Backspace");
+    await c.evaluate(FAKE_CLOCK(FORM_TIME));
     await openFile(c, SAMPLE_FILE("Sources/frmMain.tbform"));
-    await sleep(1200);
-    await editCaption(c, " ");
+    await editCaption(c, " ", HISTORY_AT("frmMain.tbform", FORM_TIME));
     await editCaption(c, "Backspace");
   } finally {
     await c.evaluate(REAL_CLOCK);
@@ -2971,27 +3025,40 @@ function historyShot(name, row = null) {
         });
         await mouseMove(c, tip.x - 2, tip.y);
         await mouseMove(c, tip.x, tip.y);
-        // the IDE's own tooltip, which it shows about a second after the pointer rests
-        // (the entries are listed newest first: the form's, then the code's)
+        // the IDE's own tooltip, which it shows 1.5 s after the pointer rests and then fades in
+        // (TOOLTIP_FADE_CSS), once the fade has ended (the entries are listed newest first: the
+        // form's, then the code's)
         const named = ["frmMain.tbform", "frmMain.twin"][row];
         const tooltip = await waitFor(
           c,
           async () =>
-            (await c.evaluate(
-              `document.querySelector("#hoverTooltip.visibleTooltip")?.innerText.includes(${JSON.stringify(named)})`,
-            )) && rectOf(c, "#hoverTooltip.visibleTooltip"),
-          { timeout: 6000, interval: 200 },
+            (await c.evaluate(`(() => {
+  const t = document.querySelector("#hoverTooltip.visibleTooltip");
+  return !!t?.innerText.includes(${JSON.stringify(named)}) && !t.getAnimations({ subtree: true }).length;
+})()`)) && rectOf(c, "#hoverTooltip.visibleTooltip"),
+          { timeout: 6000, interval: 50 },
         );
         if (!tooltip) throw new Error(`the History entry showed no tooltip for ${named}`);
-        await sleep(400);
         await drawPointer(c, { x: tip.x + 1, y: tip.y });
         area = union(union(box, tooltip), { x: tip.x, y: tip.y, width: 12, height: 19 });
         return await capture(c, name, snapOut(area));
       } finally {
         await removePointer(c);
-        // the tooltip logic wants the pointer to have rested elsewhere before it shows another
+        // the row's mouseleave hides the tooltip and clears its timer (unsetTooltip), unless the
+        // pointer is on the tooltip: the next shot's hover then starts its own 1.5 s timer
         await mouseMove(c, IDE_SIZE.width / 2, IDE_SIZE.height / 2);
-        await sleep(1500);
+        if (
+          !(await waitFor(
+            c,
+            () =>
+              c.evaluate(
+                `tooltipTimer === undefined && !isHoveringOnTooltip && !hoverTooltip.classList.contains("visibleTooltip")`,
+              ),
+            { timeout: 5000, interval: 50 },
+          ))
+        ) {
+          complain(c.shot.name, "the History entry's tooltip did not go when the pointer left it");
+        }
         await unfloatPanel(c, "HISTORY");
         await parkMouse(c);
       }
@@ -8401,12 +8468,13 @@ async function buildConfiguration(c, value) {
   if (!moved) throw new Error(`the editor did not grey the branch that ${value} does not compile`);
   // the compiler restarts, and the DEBUG CONSOLE says so with the path of the project, which is
   // under the Windows user's folder: its Clear button empties it, once the line is in
-  await waitFor(c, async () => /restarting from/.test(await textOf(c)), { timeout: 10000, interval: 100 });
-  for (let i = 0; i < 5 && /restarting from/.test(await textOf(c)); i++) {
+  const restarted = async () => /restarting from/.test(await textOf(c));
+  await waitFor(c, restarted, { timeout: 10000, interval: 100 });
+  for (let i = 0; i < 5 && (await restarted()); i++) {
     const b = await rectOf(c, '[title="Clear Debug Console"]');
     if (!b) throw new Error("the DEBUG CONSOLE has no Clear button");
     await clickAt(c, b.x + b.width / 2, b.y + b.height / 2);
-    await sleep(500);
+    await waitFor(c, async () => !(await restarted()), { timeout: 5000, interval: 50 });
   }
   await parkMouse(c);
   await frames(c);
@@ -19654,7 +19722,8 @@ async function runJob(job, unit = null) {
     onAttach: async (c) => {
       await waitFor(c, () => c.evaluate(`typeof TEXTtoHTML === "function"`), { timeout: 30000, interval: 20 });
       await showRootText(c);
-      if (!STATUS_BAR_FREE.has(job.setup)) await holdStatusBar(c);
+      if (!STATUS_BAR_FREE.has(job.setup)) await addPageStyle(c, "tbShotStatusBar", STATUS_BAR_CSS);
+      await addPageStyle(c, "tbShotTooltipFade", TOOLTIP_FADE_CSS);
     },
   });
   const state = newShotState(job.name);

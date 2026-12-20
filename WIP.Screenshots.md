@@ -611,6 +611,10 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
 - **Licence and LIMITED states are reached only by a route that never touches the user's real
   licence**, or the old pictures stay.
 - **Byte-identical pictures are one file**, each page keeping its own alt text.
+- **The IDE's tooltip fades in over 0.1 s, not 1 s** (the owner's exception to the first rule,
+  2026-12-20), in the page only and in every setup, by `TOOLTIP_FADE_CSS` in `shoot_docs.mjs`: the
+  fade ends where it did, at the opacity a picture shows, and a picture of a tooltip waits for its
+  end (`getAnimations`), so a shorter fade saves wall time and changes no picture.
 - **The status bar is held at 27 px** (the owner's exception to the first rule, 2026-12-20), in the page only, by `STATUS_BAR_CSS` in
   `shoot_docs.mjs`: Ln, Col is capped at the height of the bar's other items. The IDE takes Ln,
   Col out when the code editor loses the focus, which made the bar 28 or 27 px by the moment of
