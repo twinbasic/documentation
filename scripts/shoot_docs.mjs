@@ -1522,10 +1522,9 @@ async function prepareNoProject(run) {
   const { c } = run;
   run.step = "shoot";
   await fixPageSize(c);
-  // The splash, then the New / Open Project dialog the IDE starts with. The IDE goes on
-  // starting after it shows, with nothing in the page to say when it is done.
+  // The splash, then the New / Open Project dialog the IDE starts with. Nothing the page shows
+  // changes in the 3 s after it does, and the page's defaults, once set, stay set (BETA 1063).
   if (!(await waitModal(c, "New / Open", { timeout: 60000 }))) throw new Error("the IDE showed no New / Open dialog");
-  await sleep(1000);
   run.defaults = JSON.parse(await c.evaluate(PAGE_DEFAULTS));
   await closeModal(c, "Cancel");
   await ensureTheme(c, "dark");
@@ -1598,15 +1597,28 @@ async function prepareSample(run) {
 }
 
 // The Fusion references make the compiler write a line to the DEBUG CONSOLE that names
-// the temporary folder, so the console is emptied with a click on its Clear button.
+// the temporary folder ("[BUILD] failed to build Fusion server file '<the work folder>...", or
+// "successfully built" where it can be),
+// so the console is emptied with a click on its Clear button, once the line is in and the
+// project ready: nothing more is written after (BETA 1063).
+const FUSION_SERVER_JS = `(debugConsoleContent?.dataNodes ?? []).some((e) => String(e).includes("Fusion server file"))`;
 async function prepareFusion(run) {
   const ctx = await prepareSample(run);
   const { c } = run;
-  await sleep(4000);
+  if (
+    !(await waitFor(c, () => c.evaluate(`${FUSION_SERVER_JS} && ${PROJECT_READY_JS}`), {
+      timeout: 30000,
+      interval: 50,
+    }))
+  ) {
+    throw new Error("the Fusion project wrote no line about its server file, or did not become ready");
+  }
   const b = await rectOf(c, '[title="Clear Debug Console"]');
   if (!b) throw new Error("the DEBUG CONSOLE has no Clear button");
   await clickAt(c, b.x + b.width / 2, b.y + b.height / 2);
-  await sleep(500);
+  if (!(await waitFor(c, async () => !(await c.evaluate(FUSION_SERVER_JS)), { timeout: 5000, interval: 20 }))) {
+    throw new Error("the DEBUG CONSOLE's Clear button left the Fusion line");
+  }
   await parkMouse(c);
   return ctx;
 }
@@ -2788,11 +2800,30 @@ const panelShots = [
 
 const PE = panelSel("PROJECT EXPLORER");
 
-// Selects a row with a real click on its name (which toggles a folder as well).
+// Selects a row with a real click on its name (which toggles a folder as well), and waits for
+// the tree to mark it selected (treeItemSelected, main.js BETA 1063).
 async function peSelect(c, text) {
   const n = await peFind(c, text);
   await clickAt(c, n.name.x + n.name.width / 2, n.name.y + n.name.height / 2);
+  const selected = () =>
+    c.evaluate(
+      `[...${PE_SCOPE}.querySelectorAll(".itemNode")].some((e) => e.textContent.trim() === ${JSON.stringify(text)} && !!e.closest(".treeItemSelected"))`,
+    );
+  if (!(await waitFor(c, selected, { timeout: 3000, interval: 20 }))) {
+    throw new Error(`a click on "${text}" in the Project Explorer did not select it`);
+  }
   await frames(c);
+}
+
+// openFile, and then the file's tab shown whole: while the file is still loading the tab has a
+// spinner in place of its close icon (editorTabs).
+async function openFileTab(c, file) {
+  await openFile(c, file);
+  const name = file.split("/").pop();
+  const shown = async () => (await editorTabs(c)).some((t) => t.name === name && t.close);
+  if (!(await waitFor(c, shown, { timeout: 10000, interval: 20 }))) {
+    throw new Error(`the tab of ${name} still had no close icon 10 s after it opened`);
+  }
 }
 
 const peHeader = (box, c) =>
@@ -3073,8 +3104,18 @@ const DIAG_ITEM = (id) => ({ css: `${DIAG} #${id}` });
 // The Project Explorer's file view toggle, a real click on its button.
 async function toggleFileView(c) {
   const b = await rectOf(c, headerButton("PROJECT EXPLORER", "Toggle file view"));
+  const was = await c.evaluate("context.fileMode.value");
   await clickAt(c, b.x + b.width / 2, b.y + b.height / 2);
-  await sleep(900);
+  // the command switches the view at once (switchToProjectExplorerFileMode and ObjectMode, main.js
+  // BETA 1063): the mode flipped, and the view it shows with a row drawn
+  const switched = () =>
+    c.evaluate(
+      `context.fileMode.value === ${!was} && [...(${!was} ? fs.tree.rootFolder.domObject : fs.objectListOuter).querySelectorAll("*")].some((e) => e.getBoundingClientRect().height > 0 && e.textContent.trim())`,
+    );
+  if (!(await waitFor(c, switched, { timeout: 5000, interval: 20 }))) {
+    throw new Error("Toggle file view did not switch the Project Explorer's view");
+  }
+  await frames(c);
 }
 
 // ---- text of a module of the page, replaced and put back
@@ -3223,12 +3264,10 @@ const sampleShots = [
       atSize(c, 1160, IDE_SIZE.height, async () => {
         await closeTabs(c);
         for (const f of ["Sources/frmMain.twin", "Sources/frmMain.tbform", "Sources/MainModule.twin", RESOURCES[1]]) {
-          await openFile(c, SAMPLE_FILE(f));
-          await sleep(500);
+          await openFileTab(c, SAMPLE_FILE(f));
         }
         for (const folder of ["Resources", "ICON", "MANIFEST", "STRING"]) await peOpen(c, folder, true);
         await peSelect(c, "Strings.json");
-        await sleep(500);
         const ed = await c.evaluate(`(() => {
   const h = [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === "EDITOR 1");
   const r = h.closest(".toolWindowContainer").getBoundingClientRect();
@@ -3251,8 +3290,7 @@ const sampleShots = [
     async take({ c }) {
       await resetUi(c);
       await closeTabs(c);
-      await openFile(c, SAMPLE_FILE("Sources/MainModule.twin"));
-      await sleep(500);
+      await openFileTab(c, SAMPLE_FILE("Sources/MainModule.twin"));
       for (const folder of ["Resources", "ICON", "MANIFEST"]) await peOpen(c, folder, true);
       await peOpen(c, "STRING", false);
       await peOpen(c, "MESSAGETABLE", false);
