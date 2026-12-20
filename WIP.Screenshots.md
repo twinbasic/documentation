@@ -222,7 +222,11 @@ which is what changed pictures from machine to machine before.
   once), a picture of a still state is final at its first capture once the page is quiet and two
   frames are drawn. So `capture` has no rest: it
   captures back to back until one equals the file on disk or two in a row agree, and a picture
-  that has not changed costs one capture. **A picture two captures agree on that is not the file
+  that has not changed costs one capture. **A picture two captures agree on that is within the
+  picture's noise rule of the file is final too** (owner, 2026-12-20): the rule is the manifest
+  entry's whole one (`pngRule`), by which the capture is then judged, so the file stays and the
+  run reports noise. Before, 817 s of a full run's 68 minutes of IDE time went on waiting for the
+  equal one. **A picture two captures agree on that is beyond that noise
   is not kept at once** (owner): `capture` captures on at `CAPTURE_GAPS` (150 ms rising to 1.5 s)
   until one equals the file or 5.5 s have gone, and keeps the last two that agreed. Keeping it at
   once fails a second run (BETA 1010), in two ways: a raster drawn in several versions that

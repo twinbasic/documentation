@@ -1076,6 +1076,7 @@ const newShotState = (name) => ({
   reference: null,
   prefer: null,
   ignore: null,
+  noise: null, // the noise rule the picture is judged by (pngRule), which capture stops by too
   editedOriginal: null,
   svg: null,
   text: { whole: [], cut: [] },
@@ -1202,8 +1203,9 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
     // removes that (captureBeyondViewport and fromSurface:false do, but they also drop the
     // scrollbars and the alpha channel); and some states are still on their way when the
     // shot's own condition is met (a rename box's colour, a designer's readout fading in). So
-    // a picture two captures agree on that is not the file is not kept at once: the captures
-    // go on, CAPTURE_GAPS apart, until one equals a picture wanted or CAPTURE_BUDGET_MS have gone,
+    // a picture two captures agree on that is beyond noise of the file is not kept at once: the
+    // captures go on, CAPTURE_GAPS apart, until one equals a picture wanted, or two agree on one
+    // within the picture's own noise rule of it, or CAPTURE_BUDGET_MS have gone,
     // and the last two that agreed are kept; with none equal, the last two within a capture's
     // noise of each other. A picture is rewritten only when the IDE draws something else.
     // The pictures wanted are the revision's (--against) and the file's: a capture equal to
@@ -1258,6 +1260,7 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
         wants,
         prefer,
         rects: masks,
+        noise: conn.shot.noise,
         budgetMs: CAPTURE_BUDGET_MS,
         gaps: CAPTURE_GAPS,
         sleep,
@@ -19682,7 +19685,8 @@ async function runJob(job, unit = null) {
           theme === "dark" ? null : (darks.get(shot.out) ?? (existsSync(darkFile) ? readFileSync(darkFile) : null));
         state.reference = [revision?.bytes(out), existsSync(file) ? readFileSync(file) : null].filter(Boolean);
         state.prefer = dark;
-        state.ignore = pngRule(entryOf(out)).rects;
+        state.noise = pngRule(entryOf(out));
+        state.ignore = state.noise.rects;
         state.out = out;
         state.svg = null;
         state.text = { whole: [], cut: [] };
@@ -19739,6 +19743,7 @@ async function runJob(job, unit = null) {
           state.reference = null;
           state.prefer = null;
           state.ignore = null;
+          state.noise = null;
           state.out = null;
           unit?.progress(++shotsDone, total, out);
         }

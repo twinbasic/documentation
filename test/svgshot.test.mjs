@@ -3145,6 +3145,24 @@ describe("changes against a git revision", () => {
       assert.ok(got.png.equals(a));
     });
 
+    test("stops at two that agree within the picture's noise rule of one wanted, and not beyond it", async () => {
+      const noise = { levels: 16, share: 0.005, rects: [] };
+      const [file, a] = [shot(100), shot(101)];
+      const got = await settle([a, Buffer.from(a), file], { wants: [file], noise });
+      assert.equal(got.how, "near");
+      assert.ok(got.png.equals(a), "the capture's own bytes, for the run to judge");
+      assert.equal(got.taken, 2);
+      // one capture within noise is not enough: it can be on its way to the picture wanted
+      const on = await settle([a, file], { wants: [file], noise });
+      assert.equal(on.how, "wanted");
+      // beyond the rule it goes on as before, and a rule of the picture's own decides what that is
+      const far = shot(140);
+      const went = await settle([far, Buffer.from(far), file], { wants: [file], noise });
+      assert.equal(went.how, "wanted");
+      const own = { ...noise, rects: [{ x0: 7, y0: 7, x1: 13, y1: 13 }] };
+      assert.equal((await settle([far, Buffer.from(far), file], { wants: [file], noise: own })).how, "near");
+    });
+
     test("takes the last two within noise when no two in a row are equal", async () => {
       // The block flips by 1 level from capture to capture: never equal, always noise.
       const flips = [shot(100), shot(101), shot(100), shot(101), shot(100), shot(101)];

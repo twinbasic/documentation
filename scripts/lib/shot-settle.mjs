@@ -1,6 +1,6 @@
 // How shoot_docs.mjs's `capture` settles on one capture of a page: the captures go on until
-// one equals a picture wanted, or two in a row agree byte for byte, and when none have by the
-// end of the budget, the last two in a row that agree but for a capture's noise
+// one equals a picture wanted, or two in a row agree byte for byte on a picture within a wanted
+// one's noise (owner, 2026-12-20), and when none have by the end of the budget, the last two in a row that agree but for a capture's noise
 // (withinNoise) are taken instead of failing the picture (owner, 2026-12-12). The captures, the
 // clock and what decodes a PNG are the caller's, so that the rule can be tested without a page,
 // and used outside Node: test/svgshot.test.mjs ("modules usable outside Node") follows the
@@ -8,8 +8,8 @@
 
 import { inRects, withinNoise } from "./shot-change.mjs";
 
-// The pauses between captures, in milliseconds, once two agree on a picture that is not the
-// one wanted: a raster's other version turns over in the idle time between captures, not
+// The pauses between captures, in milliseconds, once two agree on a picture that is beyond noise
+// of the one wanted: a raster's other version turns over in the idle time between captures, not
 // under captures back to back, and a state still on its way settles.
 export const CAPTURE_GAPS = [150, 150, 300, 600, 1500, 1500];
 // How long `capture` goes on for a picture that has not settled, or that has settled on
@@ -48,6 +48,10 @@ export function samePixels(A, B, rects) {
  *            picture's bytes, at once
  *   prefer   with no picture wanted, a capture equal to `prefer` (the dark picture, for a new
  *            light one) while every capture since the first is within noise of it: its bytes
+ *   near     the second of two captures in a row that are equal, when it is within `noise`, the
+ *            picture's noise rule, of a picture wanted: at once. The rule is the one the capture is
+ *            judged by afterwards (pngRule), and not `rects`, so that what stops the captures here is
+ *            not found to differ there. Without `noise`, never
  *   agreed   the last of two captures in a row that are equal. With no picture wanted and
  *            nothing preferred, the first such capture, at once; else the captures go on,
  *            `gaps` apart, until one is wanted or the budget is spent, and the last agreed is
@@ -70,6 +74,7 @@ export async function settleCapture({
   wants = [],
   prefer = null,
   rects = [],
+  noise = null,
   budgetMs,
   gaps,
   now = Date.now,
@@ -100,6 +105,9 @@ export async function settleCapture({
       if (await same(last, png)) {
         agreed = png;
         if (!want && !preferred) return { png: agreed, how: "agreed" };
+        if (noise)
+          for (const w of wants)
+            if (withinNoise(await pixels(w), await pixels(png), noise)) return { png, how: "near" };
       } else {
         onDiffer(last, png, i);
         if (await isNear(last, png)) near = png;
