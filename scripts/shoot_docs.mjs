@@ -2824,10 +2824,10 @@ async function closedResources(ctx) {
   if (ctx.resourcesClosed) return;
   const { c } = ctx;
   await closeTabs(c);
-  // the list shows the last one closed first
+  // the list shows the last one closed first; openFile returns once the open has settled, and
+  // closeTabs waits for the tab's close icon
   for (const f of [...RESOURCES].reverse()) {
     await openFile(c, SAMPLE_FILE(f));
-    await sleep(400);
     await closeTabs(c);
   }
   ctx.resourcesClosed = true;
@@ -16007,7 +16007,7 @@ function helpTakes(ctx) {
     await openFile(c, DEMO_FILE, { line, column });
     await setCursor(c, line, column);
     await c.evaluate("editor.setScrollTop(0)");
-    await sleep(300);
+    await frames(c);
   }
   async function emptySearch() {
     if (!(await searchValue())) return;
