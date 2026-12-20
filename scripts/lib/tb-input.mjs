@@ -170,3 +170,10 @@ export async function waitFor(c, check, { timeout = 10 * 1000, interval = 200 } 
     await sleep(interval);
   }
 }
+
+// A right-click at a point of the page, as a person makes it: the mouse moved there first.
+export async function rightClickAt(c, x, y) {
+  await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await c.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "right", buttons: 2, clickCount: 1 });
+  await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "right", buttons: 0, clickCount: 1 });
+}

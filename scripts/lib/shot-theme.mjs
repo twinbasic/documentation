@@ -4,6 +4,7 @@
 // the page, with evaluate and send.
 
 import { IDE_SIZE, SCALE } from "./shot-geometry.mjs";
+import { resetUi } from "./shot-menus.mjs";
 import { frames, quiet } from "./shot-page.mjs";
 import { waitFor } from "./tb-input.mjs";
 
@@ -53,4 +54,17 @@ export async function fixPageSize(c) {
   await c.send("Emulation.setDeviceMetricsOverride", { ...IDE_SIZE, deviceScaleFactor: SCALE, mobile: false });
   await quiet(c);
   await frames(c);
+}
+
+// Runs `fn` with the page at another size, and puts it back.
+export async function atSize(c, width, height, fn) {
+  await resetUi(c);
+  try {
+    await c.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: SCALE, mobile: false });
+    await frames(c);
+    return await fn();
+  } finally {
+    await c.send("Emulation.setDeviceMetricsOverride", { ...IDE_SIZE, deviceScaleFactor: SCALE, mobile: false });
+    await frames(c);
+  }
 }

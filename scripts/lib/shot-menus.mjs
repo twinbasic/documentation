@@ -182,3 +182,22 @@ export async function dialogStill(
   if (r === "moving")
     report(`the ${what ?? (root === TOP_MODAL ? "dialog" : "designer")} was still changing after ${timeout / 1000} s`);
 }
+
+// Opens a dialog by its command and waits until its title is in and `settle(c)` is done, which is
+// dialogStill unless the caller has a wait of its own; `run` takes the picture, and the dialog
+// is closed with `close` however that goes.
+export async function inDialog(c, { command: id, title, close, timeout = 10000, settle = dialogStill }, run) {
+  await resetUi(c);
+  await command(c, id);
+  if (!(await waitModal(c, title, { timeout }))) throw new Error(`the dialog "${title}" did not open`);
+  await settle(c);
+  try {
+    return await run();
+  } finally {
+    await closeModal(c, close).catch(async () => {
+      const n = (await modals(c)).length;
+      await pressKey(c, "Escape");
+      await waitFor(c, async () => (await modals(c)).length < n, { timeout: 2000, interval: 50 });
+    });
+  }
+}

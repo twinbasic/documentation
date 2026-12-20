@@ -5653,6 +5653,10 @@ describe("modules usable outside Node", () => {
       "shot-page.mjs",
       "tb-input.mjs",
       "tb-editor.mjs",
+      "shot-explorer.mjs",
+      "shot-tabs.mjs",
+      "shot-code.mjs",
+      "shot-tooltip.mjs",
       "../svgshot/quiet.mjs",
     ];
     const modules = modulesFrom(shared.map((f) => path.join(lib, f)));

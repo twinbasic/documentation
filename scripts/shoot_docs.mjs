@@ -199,7 +199,7 @@
 // shadow root and the docs page in the pane's frame) is searched for it, and a
 // picture whose page holds it is refused. A native tooltip is not drawn and is not
 // read (the IDE's title tooltip holds the project's path), except the services badge's, a
-// replica drawn in the page (TOOLTIP_CSS) that is read like the rest. A program's window is
+// replica drawn in the page (lib/shot-tooltip.mjs) that is read like the rest. A program's window is
 // not a page: the texts of the window and its child windows are searched instead,
 // and what the program draws itself is the fixture's own text (see programShot).
 
@@ -256,6 +256,7 @@ import {
   command,
   dialogStill as untilStill,
   hoverItem,
+  inDialog as openedDialog,
   menuItems,
   menuOpened,
   modals,
@@ -265,8 +266,21 @@ import {
   TOP_MODAL,
   waitModal,
 } from "./lib/shot-menus.mjs";
-import { ensureTheme, fixPageSize, pageIsDark, THEME_NAME } from "./lib/shot-theme.mjs";
-import { floatPanel, panelSel, undock, unfloatPanel } from "./lib/shot-panels.mjs";
+import { atSize, ensureTheme, fixPageSize, pageIsDark, THEME_NAME } from "./lib/shot-theme.mjs";
+import {
+  defaultLayout,
+  dockedRect,
+  floatPanel,
+  panelSel,
+  toolbarRect,
+  undock,
+  unfloatPanel,
+} from "./lib/shot-panels.mjs";
+import { PE_SCOPE, peFind, peOpen, peRightClick, treeIcon } from "./lib/shot-explorer.mjs";
+import { closeTabs, editorTabs } from "./lib/shot-tabs.mjs";
+import { breakpointOn, caretOn, closeFindWidget, codePlace } from "./lib/shot-code.mjs";
+import { tooltipOff, tooltipOn } from "./lib/shot-tooltip.mjs";
+import { rightClickAt } from "./lib/tb-input.mjs";
 import { changedPictures, openRevision, planCleanup } from "./lib/shot-revision.mjs";
 import { syncSizes } from "./lib/shot-sizes.mjs";
 import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf } from "./lib/shot-apply.mjs";
@@ -383,7 +397,6 @@ import {
   setCursor,
   typeText,
   waitFor,
-  waitForEditAnswer,
 } from "./lib/tb-operate.mjs";
 import {
   alive,
@@ -2142,24 +2155,9 @@ async function dialogShot(c, name, clipOf = (m) => m, annotate = null, { unstead
 // level or two over thousands of pixels, beyond a capture's noise (owner: unsteady).
 const VIP_GOLD_SPARES = [{ on: { css: ".vipGoldX:nth-last-child(2)" } }, { on: { css: ".vipGoldX:last-child" } }];
 
-// Opens a dialog by its command and returns once its title is in and it has stopped
-// changing for `still` milliseconds; `run` takes the picture and the dialog is closed
-// with `close` however that goes.
-async function inDialog(c, { command: id, title, close, still = 250, timeout = 10000 }, run) {
-  await resetUi(c);
-  await command(c, id);
-  if (!(await waitModal(c, title, { timeout }))) throw new Error(`the dialog "${title}" did not open`);
-  await dialogStill(c, { ms: still });
-  try {
-    return await run();
-  } finally {
-    await closeModal(c, close).catch(async () => {
-      const n = (await modals(c)).length;
-      await pressKey(c, "Escape");
-      await waitFor(c, async () => (await modals(c)).length < n, { timeout: 2000, interval: 50 });
-    });
-  }
-}
+// inDialog of lib/shot-menus.mjs, its wait the one above: still for `still` milliseconds.
+const inDialog = (c, { still = 250, ...dialog }, run) =>
+  openedDialog(c, { ...dialog, settle: () => dialogStill(c, { ms: still }) }, run);
 
 // The New / Open Project dialog, with no VB6 tab (the tool's own recent lists).
 const inNewProject = (c, run) => inDialog(c, { command: "tbProject_New", title: "New / Open", close: "Cancel" }, run);
@@ -2387,19 +2385,6 @@ const dialogShots = [
 
 // ---- the window, its bars and its panels (no project)
 
-// Runs `fn` with the page at another size, and puts it back.
-async function atSize(c, width, height, fn) {
-  await resetUi(c);
-  try {
-    await c.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: SCALE, mobile: false });
-    await frames(c);
-    return await fn();
-  } finally {
-    await c.send("Emulation.setDeviceMetricsOverride", { ...IDE_SIZE, deviceScaleFactor: SCALE, mobile: false });
-    await frames(c);
-  }
-}
-
 // The status bar's last region names the command under the mouse and keeps it after
 // the menu has closed under it. Hovering File > Open Project puts tbProject_Open there;
 // the mouse then rests on the editor, which has no command of its own. (Until BETA 1045
@@ -2534,19 +2519,6 @@ const linksShot = {
     });
   },
 };
-
-// The toolbar: the first ancestor of the Preview button that spans the window.
-async function toolbarRect(c) {
-  const bar = await c.evaluate(`(() => {
-  let e = document.getElementById("toolbarPreviewBtn");
-  while (e && e.getBoundingClientRect().width < innerWidth - 2) e = e.parentElement;
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
-  if (!bar || bar.height > 60) throw new Error(`no toolbar found: ${JSON.stringify(bar)}`);
-  return bar;
-}
 
 // The toolbar at the width of its buttons, the close button of the bar at its right.
 const TOOLBAR_WIDTH = 1128;
@@ -2773,43 +2745,6 @@ const panelShots = [
 
 const PE = panelSel("PROJECT EXPLORER");
 
-// A row of the Project Explorer's tree, floating or docked: its box, its name's box, its
-// expander's box and whether it is open. With `after`, the first row named `text` below the
-// row named `after` (a package's Miscellaneous, not the project's).
-const PE_SCOPE = `(document.querySelector(${JSON.stringify(PE)}) ||
-  [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === "PROJECT EXPLORER")?.closest(".toolWindowContainer"))`;
-const peNode = (c, text, after = null) =>
-  c.evaluate(`(() => {
-  const rows = [...${PE_SCOPE}.querySelectorAll(".itemNode")];
-  const from = ${JSON.stringify(after)} === null ? 0 : rows.findIndex((e) => e.textContent.trim() === ${JSON.stringify(after)}) + 1;
-  const n = from > 0 || ${JSON.stringify(after)} === null ? rows.slice(from).find((e) => e.textContent.trim() === ${JSON.stringify(text)}) : null;
-  if (!n) return null;
-  const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
-  const icon = n.parentElement.querySelector(".treeNodeIcon");
-  return { row: box(n.parentElement), name: box(n), icon: icon && box(icon), open: !!icon && icon.className.includes("iconCollapse") };
-})()`);
-
-async function peFind(c, text, after = null) {
-  const n = await peNode(c, text, after);
-  if (!n) throw new Error(`the Project Explorer has no row "${text}"${after ? ` below "${after}"` : ""}`);
-  return n;
-}
-
-// Opens or closes a folder of the tree with a real click on its expander, and waits for
-// the tree to show it. The row has to be in the panel's view: the click lands on what is
-// drawn there. `after` as peNode takes it.
-async function peOpen(c, text, want, after = null) {
-  // the row is there once the tree has drawn
-  const n = await waitFor(c, () => peNode(c, text, after).catch(() => null), { timeout: 5000, interval: 50 });
-  if (!n) throw new Error(`the Project Explorer has no row "${text}"`);
-  if (n.open === want) return;
-  await clickAt(c, n.icon.x + n.icon.width / 2, n.icon.y + n.icon.height / 2);
-  if (!(await waitFor(c, async () => (await peFind(c, text, after)).open === want, { timeout: 3000, interval: 50 }))) {
-    throw new Error(`the click on the expander of "${text}" did not ${want ? "open" : "close"} it`);
-  }
-  await frames(c);
-}
-
 // Selects a row with a real click on its name (which toggles a folder as well).
 async function peSelect(c, text) {
   const n = await peFind(c, text);
@@ -2832,63 +2767,6 @@ const headerButton = (id, title) => `${panelSel(id)} .sectionHeader [title^="${t
 const TABS_BUTTON = ".codicon-triangle-down[title='Tabs List']";
 const SAMPLE_FILE = (rest) => `/SampleProject/${rest}`;
 const RESOURCES = ["Resources/MANIFEST/#1.xml", "Resources/STRING/Strings.json", "Resources/MESSAGETABLE/Strings.json"];
-
-// The tabs of the editor, left to right: name and the boxes of the tab and its close icon. A tab
-// whose file is loading or being saved shows a spinner in place of its close icon (the IDE gives
-// the button the class progressSpinnerIcon, and its close icon's classes back once done): its
-// `close` is null then. A module just added is such a tab for a moment.
-const editorTabs = (c) =>
-  c.evaluate(`(() => [...document.querySelectorAll(".tabItem")].map((t) => {
-    const box = (e) => e && (({ x, y, width, height }) => ({ x, y, width, height }))(e.getBoundingClientRect());
-    return { name: t.querySelector(".tabItemText").textContent.trim(), tab: box(t), close: box(t.querySelector(".tabItemIconRight")) };
-  }).filter((t) => t.tab.width))()`);
-
-// Waits, in the page, for the tab named `name` to show its close icon: a MutationObserver on the
-// tab bar settles the moment the IDE gives the button its classes back, whether a load or a save
-// cleared the spinner. True once it shows it, or the tab is gone; false after `ms`.
-const tabCloseIcon = (c, name, ms = 5000) =>
-  c.evaluate(
-    `new Promise((resolve) => {
-  const tab = [...document.querySelectorAll(".tabItem")].find((t) => t.getBoundingClientRect().width && t.querySelector(".tabItemText")?.textContent.trim() === ${JSON.stringify(name)});
-  const ready = () => !tab || !tab.isConnected || !!tab.querySelector(".tabItemIconRight");
-  if (ready()) return resolve(true);
-  const done = (value) => { obs.disconnect(); clearTimeout(timer); resolve(value); };
-  const obs = new MutationObserver(() => { if (ready()) done(true); });
-  obs.observe(tab.parentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
-  const timer = setTimeout(() => done(false), ${ms});
-})`,
-    { awaitPromise: true, timeout: ms + 5000 },
-  );
-
-// Closes the tabs whose names are not in `keep`, each with a real click on its close icon
-// (a tab that is closed any other way is not in the Tabs List's Recently Closed). With
-// `discard`, a tab that asks whether to save its changes is closed with Discard Changes: the
-// changes are the page's own (after the Format menu's pictures the designer has marked
-// frmControls changed, though no control has moved), and nothing is saved either way.
-async function closeTabs(c, keep = [], { discard = false } = {}) {
-  for (let n = 0; n < 20; n++) {
-    const tabs = await editorTabs(c);
-    const t = tabs.find((x) => !keep.includes(x.name));
-    if (!t) return;
-    // a tab still loading or saving has no close icon yet: the tabs are read again once it has
-    if (!t.close) {
-      if (!(await tabCloseIcon(c, t.name)))
-        throw new Error(`the tab ${t.name} showed no close icon in 5 s (still loading or saving)`);
-      continue;
-    }
-    await clickAt(c, t.close.x + t.close.width / 2, t.close.y + t.close.height / 2);
-    const closed = async () => (await editorTabs(c)).length < tabs.length;
-    const asked = async () => (await modals(c)).some((m) => m.title === "twinBASIC");
-    await waitFor(c, async () => (await closed()) || (discard && (await asked())), { timeout: 3000, interval: 50 });
-    if (discard && !(await closed()) && (await asked())) {
-      await closeModal(c, "Discard Changes");
-      await waitFor(c, closed, { timeout: 3000, interval: 50 });
-    }
-  }
-  const left = (await editorTabs(c)).map((t) => t.name);
-  const asked = await c.evaluate(`${TOP_MODAL}?.innerText.replace(/\\s+/g, " ") ?? ""`);
-  throw new Error(`the editor's tabs would not close: ${left.join(", ")}${asked ? `; a dialog: ${asked}` : ""}`);
-}
 
 async function openTabsList(c) {
   await resetUi(c);
@@ -3168,18 +3046,6 @@ async function restoreText(c) {
 }
 
 const PUBLISH_BUTTON = { css: `${panelSel("PACKAGE PUBLISHING")} .packageManagerPublish` };
-
-// Right click on a row of the Project Explorer, on the middle of its name or, `atEnd`, on
-// its last letters: its menu opens at the pointer.
-async function peRightClick(c, text, { atEnd = false } = {}) {
-  const n = await peFind(c, text);
-  const x = atEnd ? n.name.x + n.name.width - 6 : n.name.x + n.name.width / 2;
-  const y = n.name.y + n.name.height / 2;
-  await mouseMove(c, x, y);
-  await c.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "right", buttons: 2, clickCount: 1 });
-  await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "right", buttons: 0, clickCount: 1 });
-  if (!(await menuOpened(c))) throw new Error(`the context menu of "${text}" did not open`);
-}
 
 // Once the form designer has been shown, the page draws a border at a fractional position a
 // grey level or two differently, for good (the page's own drawing changes; the layout does
@@ -4140,24 +4006,7 @@ const glyphShot = (name, find, { prepare = null, restore = null, away = true } =
 });
 
 // The element matching `css` in the docked panel headed `title`.
-const inDocked = (title, css) => (c) =>
-  c.evaluate(`(() => {
-  const h = [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === ${JSON.stringify(title)});
-  const e = h?.closest(".toolWindowContainer")?.querySelector(${JSON.stringify(css)});
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
-
-// The icon in front of a Project Explorer row.
-const treeIcon = (text) => (c) =>
-  c.evaluate(`(() => {
-  const n = [...document.querySelectorAll(".itemNode")].find((e) => e.textContent.trim() === ${JSON.stringify(text)});
-  const e = n?.previousElementSibling;
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
+const inDocked = (title, css) => (c) => dockedRect(c, title, css);
 
 // The icon of an entry of the Add submenu (Sources > right click > Add), the mouse left on Add.
 const addMenuIcon = (text) => ({
@@ -4652,13 +4501,6 @@ async function newReport(c) {
 }
 
 // EDITOR 1's box, its header included.
-const editorPanelRect = (c) =>
-  c.evaluate(`(() => {
-  const h = [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === "EDITOR 1");
-  const r = h.closest(".toolWindowContainer").getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
-
 // The box `measure(c)` returns once two reads 100 ms apart agree: the panels are laid out
 // again a moment after the page changes size.
 async function settledBox(c, measure) {
@@ -4831,26 +4673,7 @@ async function selectControl(c, name) {
   await frames(c);
 }
 
-// The window's own layout, the default one, as Window > Panel Layouts > Default sets it (in
-// the page: the layout's name is saved through a call that does nothing).
-async function defaultLayout(c) {
-  await command(c, "tbPanels_SetActiveLayoutDefault");
-  if (!(await waitFor(c, () => c.evaluate(`isPanelIdDocked("TOOLBOX")`), { timeout: 5000, interval: 50 }))) {
-    throw new Error("the default layout did not dock the Toolbox");
-  }
-  await frames(c);
-}
-
-// The box of the element `css` matches in the docked panel headed `title`, or the panel's.
-const dockedRect = (c, title, css = null) =>
-  c.evaluate(`(() => {
-  const h = [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === ${JSON.stringify(title)});
-  const p = h?.closest(".toolWindowContainer");
-  const e = p && ${css === null ? "p" : `p.querySelector(${JSON.stringify(css)})`};
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
+const editorPanelRect = (c) => dockedRect(c, "EDITOR 1");
 
 const PROPS = panelSel("PROPERTIES");
 // A row of the floating PROPERTIES panel, by its property's name (its title starts with it,
@@ -10425,32 +10248,6 @@ const comboTexts = (c) =>
     `${JSON.stringify(COMBOS)}.map((k) => { const s = document.querySelector("select." + k); return s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text : null; })`,
   );
 
-// The line and column (1-based) of the `nth` line of the open file holding `text`, `offset`
-// characters into it; throws when there is none.
-async function codePlace(c, text, { nth = 1, offset = 0 } = {}) {
-  const at = await c.evaluate(`(() => {
-  const ls = editor.getModel().getLinesContent();
-  let k = 0;
-  for (let i = 0; i < ls.length; i++) {
-    const j = ls[i].indexOf(${JSON.stringify(text)});
-    if (j >= 0 && ++k === ${nth}) return { line: i + 1, column: j + 1 + ${offset} };
-  }
-  return null;
-})()`);
-  if (!at) throw new Error(`the open file has no line holding ${JSON.stringify(text)}`);
-  return at;
-}
-
-// The caret on `text` in the open file (see codePlace), the focus in the code, and the view
-// scrolled so that `top` is the first line shown (1 by default).
-async function caretOn(c, text, { nth = 1, offset = 0, top = 1 } = {}) {
-  const at = await codePlace(c, text, { nth, offset });
-  await setCursor(c, at.line, at.column);
-  await c.evaluate(`editor.setScrollTop(editor.getTopForLineNumber(${top}))`);
-  await frames(c);
-  return at;
-}
-
 // The box of the editor's code area (the Monaco editor: margin, code, minimap).
 const editorBox = (c) =>
   c.evaluate(`(() => {
@@ -10716,26 +10513,7 @@ async function takeCodeHints(c) {
   }
 }
 
-// A right-click at a point of the page, as a person makes it: the mouse moved there first.
-async function rightClickAt(c, x, y) {
-  await mouseMove(c, x, y);
-  await c.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "right", buttons: 2, clickCount: 1 });
-  await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "right", buttons: 0, clickCount: 1 });
-}
-
 // The chapter's files open as tabs, in this order, and no other tab.
-// Monaco's find widget closed, as Esc in it closes it (the editor is one for every file, so a
-// widget left open shows over the next file's code), and its marks with it.
-async function closeFindWidget(c) {
-  const open = `!!editor.getDomNode().querySelector(".find-widget.visible")`;
-  if (!(await c.evaluate(open))) return;
-  await c.evaluate(`editor.getContribution("editor.contrib.findController").closeFindWidget()`);
-  if (!(await waitFor(c, async () => !(await c.evaluate(open)), { timeout: 3000, interval: 50 }))) {
-    throw new Error("the find widget would not close");
-  }
-  await frames(c);
-}
-
 // With `layout`, the default layout first: a picture of DIAGNOSTICS leaves it floated and hidden.
 async function chapterTabs(c, names, { layout = true } = {}) {
   await resetUi(c);
@@ -11652,24 +11430,6 @@ async function debugReset(c) {
   await defaultLayout(c);
   await clearConsole(c);
   await frames(c);
-}
-
-// A breakpoint on the line of the open file holding `text`, set with F9 as a person sets it.
-async function breakpointOn(c, text) {
-  const { line } = await codePlace(c, text);
-  if (!(await waitForEditAnswer(c))) throw new Error("the compiler never answered the last edit");
-  await setCursor(c, line, 9);
-  await pressKey(c, "F9");
-  const set = await waitFor(
-    c,
-    () =>
-      c.evaluate(
-        `editor.getModel().getAllDecorations().some((d) => d.range.startLineNumber === ${line} && /breakpointActiveGlyph/.test(d.options.glyphMarginClassName || ""))`,
-      ),
-    { timeout: 5000, interval: 50 },
-  );
-  if (!set) throw new Error(`F9 set no breakpoint on ${JSON.stringify(text)}`);
-  return line;
 }
 
 // A watch added with Debug > Add Watch..., its expression typed and entered.
@@ -12608,57 +12368,7 @@ const aboutShot = {
   },
 };
 
-// A badge's tooltip is its plain HTML `title`, which WebView2 draws as a native Windows tooltip
-// on a real mouse hover and in no other way: no capture holds it, and no mouse the tool can
-// move reaches a private desktop (WIP.Screenshots.md, Special IDE states). So it is drawn in the page, as
-// a replica of Windows 10's tooltip holding the badge's own title, read from the IDE: the
-// owner's decision (2026-10-10). The look is calibrated against the pictures taken by hand in
-// January: Segoe UI 9 pt (12 px) in #242424 on white, a 1 px #242424 border, 16 px lines, 7 px
-// of padding at the sides, 3 above and 4 below, the box a whole number of pixels wide. It does
-// not follow the IDE's theme, so the Light pass takes the dark pass's picture and keeps no file
-// of its own. It is placed as Windows places a tooltip by the cursor, which is taken to be at
-// the badge's middle: its left edge at the cursor, 21 px below it, or above the badge when it
-// would not fit below (the status bar is at the bottom of the window), and inside the window.
-const TOOLTIP_ID = "tbShotTooltip";
-const TOOLTIP_CSS =
-  "all:initial;position:fixed;z-index:2147483647;pointer-events:none;box-sizing:border-box;" +
-  "border:1px solid #242424;background:#fff;color:#242424;white-space:pre-line;" +
-  "font:12px/16px 'Segoe UI',sans-serif;padding:3px 7px 4px 7px;display:block";
-
-// Puts the replica of the tooltip of the element `sel` into the page; returns its text and
-// its rectangle in CSS pixels. Throws when the element has no title.
-async function tooltipOn(c, sel) {
-  const r = await c.evaluate(`(() => {
-    const badge = document.querySelector(${JSON.stringify(sel)});
-    if (!badge) return { error: "no such element" };
-    const text = badge.title;
-    if (!text) return { error: "the element has no title" };
-    document.getElementById(${JSON.stringify(TOOLTIP_ID)})?.remove();
-    const e = document.createElement("div");
-    e.id = ${JSON.stringify(TOOLTIP_ID)};
-    e.style.cssText = ${JSON.stringify(TOOLTIP_CSS)};
-    e.textContent = text;
-    document.body.appendChild(e);
-    e.style.left = "0px";
-    e.style.top = "0px";
-    e.style.width = Math.ceil(e.getBoundingClientRect().width) + "px";
-    const t = e.getBoundingClientRect();
-    const b = badge.getBoundingClientRect();
-    const cursor = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    const left = Math.max(0, Math.min(window.innerWidth - t.width, Math.round(cursor.x)));
-    const below = Math.round(cursor.y) + 21;
-    const top = below + t.height <= window.innerHeight ? below : Math.round(b.y) - t.height - 2;
-    e.style.left = left + "px";
-    e.style.top = top + "px";
-    const f = e.getBoundingClientRect();
-    return { text, rect: { x: f.x, y: f.y, width: f.width, height: f.height } };
-  })()`);
-  if (r.error) throw new Error(`the tooltip of ${sel}: ${r.error}`);
-  return r;
-}
-
-const tooltipOff = (c) => c.evaluate(`document.getElementById(${JSON.stringify(TOOLTIP_ID)})?.remove()`);
-
+// A picture of a badge's tooltip is of a replica drawn in the page: lib/shot-tooltip.mjs says why.
 // The picture of the replica alone, as the January ones are.
 async function tooltipShotTake(c, name, sel) {
   const { text, rect } = await tooltipOn(c, sel);
@@ -12695,7 +12405,7 @@ const servicesShot = {
   },
 };
 
-// The tooltip of that badge, the four services each OPERATIONAL (a replica, see TOOLTIP_CSS).
+// The tooltip of that badge, the four services each OPERATIONAL (a replica, see lib/shot-tooltip.mjs).
 const servicesTooltipShot = {
   out: "IDE/Images/Services_Operational_Tooltip.png",
   setup: "project",

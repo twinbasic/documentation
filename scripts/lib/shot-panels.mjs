@@ -80,3 +80,37 @@ export async function unfloatPanel(c, id) {
   }
   await frames(c);
 }
+
+// The window's own layout, the default one, as Window > Panel Layouts > Default sets it (in
+// the page: the layout's name is saved through a call that does nothing).
+export async function defaultLayout(c) {
+  await command(c, "tbPanels_SetActiveLayoutDefault");
+  if (!(await waitFor(c, () => c.evaluate(`isPanelIdDocked("TOOLBOX")`), { timeout: 5000, interval: 50 }))) {
+    throw new Error("the default layout did not dock the Toolbox");
+  }
+  await frames(c);
+}
+
+// The box of the element `css` matches in the docked panel headed `title`, or the panel's.
+export const dockedRect = (c, title, css = null) =>
+  c.evaluate(`(() => {
+  const h = [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === ${JSON.stringify(title)});
+  const p = h?.closest(".toolWindowContainer");
+  const e = p && ${css === null ? "p" : `p.querySelector(${JSON.stringify(css)})`};
+  if (!e) return null;
+  const r = e.getBoundingClientRect();
+  return { x: r.x, y: r.y, width: r.width, height: r.height };
+})()`);
+
+// The toolbar: the first ancestor of the Preview button that spans the window.
+export async function toolbarRect(c) {
+  const bar = await c.evaluate(`(() => {
+  let e = document.getElementById("toolbarPreviewBtn");
+  while (e && e.getBoundingClientRect().width < innerWidth - 2) e = e.parentElement;
+  if (!e) return null;
+  const r = e.getBoundingClientRect();
+  return { x: r.x, y: r.y, width: r.width, height: r.height };
+})()`);
+  if (!bar || bar.height > 60) throw new Error(`no toolbar found: ${JSON.stringify(bar)}`);
+  return bar;
+}
