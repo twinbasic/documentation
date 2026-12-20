@@ -270,6 +270,7 @@ import { atSize, ensureTheme, fixPageSize, pageIsDark, THEME_NAME } from "./lib/
 import {
   defaultLayout,
   dockedRect,
+  endFlash,
   floatPanel,
   panelSel,
   toolbarRect,
@@ -3743,13 +3744,10 @@ const nameUserAsUser = (c) => nameUserAsUserIn(c, null);
 // flash for 2.5 s (tbps_applyFilter), whose class stays on the row while it lasts, animations
 // off or not: waits for it to be taken off.
 async function noFlash(c) {
-  if (
-    !(await waitFor(c, () => c.evaluate(`!document.querySelector(".tbps-highlight")`), {
-      timeout: 5000,
-      interval: 100,
-    }))
-  )
-    throw new Error("a Project Settings row stayed marked");
+  // a class that a timer takes off after 2.5 s, and nothing waits on
+  await c.evaluate(
+    `for (const e of document.querySelectorAll(".tbps-highlight")) e.classList.remove("tbps-highlight")`,
+  );
   await frames(c);
 }
 
@@ -4099,12 +4097,7 @@ async function gsShow(c, { width, height }) {
   await c.evaluate(
     `Object.assign(${GS_PANEL}.style, { left: "140px", top: "120px", width: "${width}px", height: "${height}px" })`,
   );
-  const flashing = () =>
-    c.evaluate(`(() => { const p = ${GS_PANEL}; return !!p && !!p.matches(".flashElement, :has(.flashElement)"); })()`);
-  if (!(await waitFor(c, async () => !(await flashing()), { timeout: 5000, interval: 50 }))) {
-    throw new Error("the Global Search window never stopped flashing");
-  }
-  await frames(c);
+  await endFlash(c, GS_PANEL);
   return gsPanelRect(c);
 }
 
@@ -17706,19 +17699,12 @@ async function tbIdeWindow(c) {
   await notFlashing(c, TBIDE_WINDOW);
 }
 
-// Waits until the floating or docked container of an add-in's window has stopped flashing.
-async function notFlashing(c, id) {
-  const flashing = () =>
-    c.evaluate(`(() => {
-  const h = toolWindowsById[${JSON.stringify(id)}]?.shadowDom.host;
-  const p = h?.closest(".floatingPanel") ?? h?.closest(".toolWindowContainer");
-  return !!p && !!p.matches(".flashElement, :has(.flashElement)");
-})()`);
-  if (!(await waitFor(c, async () => !(await flashing()), { timeout: 5000, interval: 50 }))) {
-    throw new Error(`the tool window ${id} never stopped flashing`);
-  }
-  await frames(c);
-}
+// Ends the flashing of the floating or docked container of an add-in's window.
+const notFlashing = (c, id) =>
+  endFlash(
+    c,
+    `((h) => h?.closest(".floatingPanel") ?? h?.closest(".toolWindowContainer"))(toolWindowsById[${JSON.stringify(id)}]?.shadowDom.host)`,
+  );
 
 // Closes an add-in's window, floating or docked, with a real click on its own close button.
 async function closeAddinWindow(c, id) {

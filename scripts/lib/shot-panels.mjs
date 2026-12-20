@@ -39,9 +39,18 @@ export function panelCommand(c, id, what) {
   return command(c, `tb${PANEL_COMMANDS[id]}_${what}Panel`);
 }
 
-// The IDE flashes a panel it shows (its flashDiv): a class for a second, whose animation
-// the quiet style sheet turns off. The panel is laid out at its size once the class has
-// gone and two frames are drawn.
+// The IDE flashes a panel it shows (its flashDiv): a class that a timer takes off after a second,
+// and whose animation the quiet style sheet turns off. Nothing else waits on the class, so it is
+// taken off here at once; the timer then finds it gone. `el` is the panel's element, as an
+// expression in the page.
+export async function endFlash(c, el) {
+  await c.evaluate(`(() => {
+  const p = ${el};
+  for (const e of p ? [p, ...p.querySelectorAll(".flashElement")] : []) e.classList.remove("flashElement");
+})()`);
+  await frames(c);
+}
+
 // Takes a panel out of the layout if it is docked there.
 export async function undock(c, id) {
   const docked = () => c.evaluate(`isPanelIdDocked(${JSON.stringify(id)})`);
@@ -63,12 +72,7 @@ export async function floatPanel(c, id, { width, height, left = 140, top = 120 }
   const p = document.querySelector(${JSON.stringify(sel)});
   Object.assign(p.style, { left: "${left}px", top: "${top}px", width: "${width}px", height: "${height}px" });
 })()`);
-  const flashing = () =>
-    c.evaluate(`!!document.querySelector(${JSON.stringify(`${sel}.flashElement, ${sel} .flashElement`)})`);
-  if (!(await waitFor(c, async () => !(await flashing()), { timeout: 5000, interval: 50 }))) {
-    throw new Error(`the ${id} panel never stopped flashing`);
-  }
-  await frames(c);
+  await endFlash(c, `document.querySelector(${JSON.stringify(sel)})`);
   return rectOf(c, sel);
 }
 
