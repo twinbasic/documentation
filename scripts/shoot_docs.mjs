@@ -9018,6 +9018,9 @@ async function sample5RibbonPicture(ctx) {
   const ours = parts.tabs[at];
   const next = parts.tabs.slice(at + 1).find((t) => t.rect && t.type === "ControlType.TabItem");
   const main = await sample5Window(ctx);
+  // the tab has the focus once it is selected, and can have Excel's own ring round it, which no UI state
+  // takes away: the focus goes to the window
+  await activated(ctx.desktop, main.hwnd, "Sample 5 in Excel");
   const p = await sampleWindowPicture(ctx, main.hwnd, "Sample 5 in Excel", sampleFile(ctx, "5-ribbon"));
   // screen coordinates to the picture's: the window's rectangle, then its frame's
   const [ox, oy] = [main.rect[0] + p.frame[0], main.rect[1] + p.frame[1]];
@@ -9928,6 +9931,7 @@ const sampleIdeShots = [
         // once it is drawn, in the state of a user of the mouse, as boxShot's are
         await windowPicture(ideDesktop, box.hwnd, "Sample_21", file, { active: true });
         await postWindowMessage(ideDesktop, box.hwnd, WM_CHANGEUISTATE, MOUSE_USER_STATE, 0);
+        await redrawWindow(ideDesktop, box.hwnd);
         return besideEachOther([await windowPicture(ideDesktop, box.hwnd, "Sample_21", file, { active: true })]);
       } finally {
         await closeRunBox(c, ideDesktop);
@@ -13711,11 +13715,13 @@ const messageBoxOf = (windows, text) => {
   return box && windows.some((w) => w.depth === 1 && w.class === "Static" && text.test(w.title)) ? box : null;
 };
 
-// The box in the state of a user of the mouse, then its picture.
+// The box in the state of a user of the mouse, then its picture. It is told to draw itself again: a
+// box that showed the focus rectangle keeps it otherwise, and has its text drawn over itself.
 async function boxShot(ctx, box, name, file) {
   // once it is drawn: a box still being made takes the state, and then sets its own
   await sampleWindowPicture(ctx, box.hwnd, name, file);
   await postWindowMessage(ctx.desktop, box.hwnd, WM_CHANGEUISTATE, MOUSE_USER_STATE, 0);
+  await redrawWindow(ctx.desktop, box.hwnd);
   return sampleShot(await sampleWindowPicture(ctx, box.hwnd, name, file));
 }
 
