@@ -6,7 +6,7 @@ tb-ide.mjs alone runs it, in two ways. Python's standard library is all it needs
                                 at launch()
   tb_windows.py                 answers requests about the windows of private desktops, until its
                                 standard input ends (desktopWindows, captureWindow,
-                                postWindowMessage and activateWindow): one for each Node process
+                                postWindowMessage, redrawWindow and activateWindow): one for each Node process
                                 that asks, staying, since a start costs more than the work
 
 A request is a line of fields parted by tabs: a number, the desktop, the operation and its
@@ -27,6 +27,8 @@ PrintWindow holds up no other request. The operations:
   post <hwnd> <msg> <w> <l>     PostMessage: a key pressed on a desktop that is not on screen
                                 reaches no window, so WM_SYSCOMMAND SC_KEYMENU with a letter opens
                                 a window's menu, as Alt and the letter do
+  redraw <hwnd>                 RedrawWindow: the window and its children draw themselves again, once
+                                they have handled the messages posted to them before
   activate <hwnd>               makes the window the active one of its desktop, as a click on it
                                 does but for the foreground, which no window of such a desktop can
                                 have; the answer says whether its caption is then drawn active
@@ -136,6 +138,7 @@ GetLayeredWindowAttributes = declare(
     user32, "GetLayeredWindowAttributes", BOOL, HWND, POINTER(DWORD), POINTER(c_ubyte), POINTER(DWORD)
 )
 PrintWindow = declare(user32, "PrintWindow", BOOL, HWND, HDC, UINT)
+RedrawWindow = declare(user32, "RedrawWindow", BOOL, HWND, c_void_p, HANDLE, UINT)
 PostMessage = declare(user32, "PostMessageW", BOOL, HWND, UINT, WPARAM, LPARAM)
 SendMessageTimeout = declare(
     user32, "SendMessageTimeoutW", c_ssize_t, HWND, UINT, WPARAM, LPARAM, UINT, UINT, c_void_p
@@ -200,6 +203,7 @@ WS_THICKFRAME = 0x40000
 FLASHW_STOP = 0
 WM_NCACTIVATE = 0x86
 SMTO_ABORTIFHUNG = 2
+RDW_INVALIDATE, RDW_ERASE, RDW_ALLCHILDREN, RDW_FRAME = 1, 4, 0x80, 0x400
 DWMWA_EXTENDED_FRAME_BOUNDS = 9
 
 
@@ -372,6 +376,12 @@ def post(_desktop, hwnd, msg, w, l):
     return {"posted": True}
 
 
+def redraw(_desktop, hwnd):
+    if not RedrawWindow(window(hwnd), None, None, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME):
+        raise failed("RedrawWindow")
+    return {"redrawn": True}
+
+
 def activate(_desktop, hwnd):
     hwnd = window(hwnd)
     them, me = GetWindowThreadProcessId(hwnd, None), GetCurrentThreadId()
@@ -390,7 +400,7 @@ def activate(_desktop, hwnd):
     return {"active": active}
 
 
-OPERATIONS = {"list": list_windows, "capture": capture, "post": post, "activate": activate}
+OPERATIONS = {"list": list_windows, "capture": capture, "post": post, "redraw": redraw, "activate": activate}
 
 
 def on_desktop(name, operation, operands):

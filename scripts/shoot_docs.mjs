@@ -342,6 +342,7 @@ import {
   launchOnDesktop,
   leaseSlot,
   postWindowMessage,
+  redrawWindow,
   readCrash,
   shutdownIde,
   sleep,
@@ -13750,6 +13751,21 @@ const sampleBoxShot = (id, text, out = SAMPLE_OUT(id)) => ({
     }),
 });
 
+// The form and its controls in the state of a user of the mouse, so that the button with the focus
+// has no dotted rectangle. Windows gives a new window the state of whoever used the machine last:
+// after a key pressed on the user's own desktop the rectangle shows, and after a click it does not.
+// Each window is sent the state itself (WM_UPDATEUISTATE). The form is captured first, so that it has stopped
+// changing (with `once`, only so that it is drawn): one still being made sets its own state after.
+async function mouseUser(ctx, hwnd, name, file, { desktop = ctx.desktop, once = false } = {}) {
+  await sampleWindowPicture(ctx, hwnd, name, file, { desktop, once });
+  const windows = await desktopWindows(desktop, { children: true });
+  for (const w of [{ hwnd }, ...childrenOf(windows, hwnd)]) {
+    await postWindowMessage(desktop, w.hwnd, WM_UPDATEUISTATE, MOUSE_USER_STATE, 0);
+  }
+  // a button takes the state and does not draw itself again for it
+  await redrawWindow(desktop, hwnd);
+}
+
 // A sample whose first form is the picture, `actions` done to it first.
 const sampleFormShot = (id, actions = async () => {}) => ({
   out: SAMPLE_OUT(id),
@@ -13761,6 +13777,7 @@ const sampleFormShot = (id, actions = async () => {}) => ({
       const name = `Sample ${id}`;
       const form = await sampleWait(ctx.desktop, program.pid, `the form of ${name}`, formOf);
       const file = sampleFile(ctx, id);
+      await mouseUser(ctx, form.hwnd, name, file, { once: actions === sampleClock });
       return sampleShot(await actions(ctx, program, form, file));
     }),
 });
@@ -13823,9 +13840,10 @@ const sample22Shot = {
         { timeout: 60000, interval: 250 },
       );
       if (!form) throw new Error("the form of Sample 22 never appeared");
-      return sampleShot(
-        await sampleWindowPicture(ctx, form.hwnd, "Sample 22", sampleFile(ctx, "22"), { desktop: ctx.ideDesktop }),
-      );
+      const file = sampleFile(ctx, "22");
+      const desktop = ctx.ideDesktop;
+      await mouseUser(ctx, form.hwnd, "Sample 22", file, { desktop });
+      return sampleShot(await sampleWindowPicture(ctx, form.hwnd, "Sample 22", file, { desktop }));
     } finally {
       await stopRun(c);
     }
@@ -13908,6 +13926,8 @@ const sampleExampleShot = (id, n) => ({
       const file = sampleFile(ctx, `${id}-${n}`);
       const pressEscape = SAMPLE_ESCAPE[id]?.includes(n) ?? false;
       const options = { moving: SAMPLE_MOVING[n], cursors: SAMPLE_CURSORS[n], pressEscape };
+      // on the others the address bar has the focus, and no button
+      if (!SAMPLE_CURSORS[n]) await mouseUser(ctx, form.hwnd, name, file, { once: true });
       return sampleShot(await sampleSettled(ctx, program, form, name, file, options));
     }),
 });
@@ -17483,7 +17503,14 @@ const troubleshootingShots = [
           width: IDE_SIZE.width - left + 12,
           height: IDE_SIZE.height - top.y + 12,
         });
-        return await capture(c, "Floating_Boxes", clip, { away: () => parkMouse(c) });
+        // CALL STACK, which shows left of the boxes, lists the main thread in some runs and not in
+        // others
+        const stack = await dockedRect(c, "CALL STACK");
+        const strip = { x: clip.x, y: stack.y, width: left - clip.x, height: stack.height };
+        return await capture(c, "Floating_Boxes", clip, {
+          away: () => parkMouse(c),
+          unsteady: [{ on: { rect: strip } }],
+        });
       } finally {
         await closeFloats(c);
       }

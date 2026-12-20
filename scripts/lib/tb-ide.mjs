@@ -736,6 +736,19 @@ export function postWindowMessage(desktop, hwnd, msg, wParam = 0, lParam = 0) {
 }
 
 /**
+ * Has a window on a private desktop and its children draw themselves again (RedrawWindow), once
+ * they have handled what was posted to them: a changed state that a control does not draw by itself
+ * is then in the next capture.
+ *
+ * @param {string} desktop
+ * @param {number} hwnd   from desktopWindows
+ * @returns {Promise<{redrawn: true}>}
+ */
+export function redrawWindow(desktop, hwnd) {
+  return onDesktopWindows(desktop, "redraw", hwnd);
+}
+
+/**
  * Makes a window on a private desktop the active window there, as a click on it does: a
  * program started on a desktop that is not on screen can be left with its caption drawn
  * inactive. Its thread's input is attached to the caller's for SetForegroundWindow,
