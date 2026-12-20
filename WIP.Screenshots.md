@@ -33,7 +33,12 @@ A run is reviewed, and its decisions overridden, with `node scripts/shot_review.
   build configuration did not settle at win32: win64"), and, each once and passing on a retake,
   `PackagePublishing` light ("never stopped flashing", the 5 s wait in `floatPanel`) and `DTPicker`
   (its window stayed inactive). The VB package's `Menu_File` ("the File menu of menu did not open")
-  failed once in a small run. None is explained.
+  failed once in a small run. None is explained, but for a part of `Safe_Mode`'s:
+  - **`Safe_Mode`**: the wait after a switch of the build passed on the old compiler (below, under
+    Building), so the second choice could be made during the restart, and one made 300 to 700 ms into
+    it is lost: the box stays at win64 and no message comes. Put right on 2026-12-20. Not explained:
+    the failure said win64 after Ctrl+F2 too, which in every try went back to win32. The take now
+    prints its own error as well as that of its way back; look at both if it fails again.
 - **`ComboEditing_DropDown`** failed once ("there is no window") on 2026-12-20 and passed since. Its
   fixture hides the edit's caret once, and the pictures still show it.
 - **`Help_Pane`** makes the run warn that the page still shows the real build, in a docs callout in
@@ -834,7 +839,9 @@ are under `docs/IDE/Building/Images/`.
   desktop) and ended with Terminate after the capture; the shot waits for the exe's end by its pid
   and the console's `exited` line, and ends it by its pid if it still runs.
 - **Safe_Mode** opens the box with a click and chooses with Down and Enter, twice (win64, then
-  safeMode, each a compiler restart), and goes back with Ctrl+F2. **Configuration_List** is the
+  safeMode, each a compiler restart), and goes back with Ctrl+F2. After a switch the box has its new
+  value at once, while `licenceIsSet` and `lockUICount` still speak of the old compiler for 0.2 to 1 s,
+  so `configSettled` is given the old compiler's pid and waits for another. **Configuration_List** is the
   toolbar's group between its splitters, the list a replica (`listClip`); the Light theme's list
   is shorter.
 - **Every ActiveX build is followed by Clean**, in a `finally`. The HKLM project's Clean shows the

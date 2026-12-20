@@ -7257,13 +7257,16 @@ const processAlive = (pid) => {
 };
 
 // The build configuration box's value, and the IDE settled after a switch: the compiler
-// has the project and nothing covers the IDE.
+// has the project and nothing covers the IDE. `before` is the pid of the compiler the switch
+// replaces: the box changes at once, and for the next second the page still says what it said
+// of the old compiler, so only another pid says that the restart has happened.
 const configValue = (c) => c.evaluate("buildConfigSelector.value");
-async function configSettled(c, value) {
+async function configSettled(c, value, before = null) {
   const ok = await waitFor(
     c,
     async () =>
       (await configValue(c)) === value &&
+      (!before || ![null, before].includes(await compilerPid(c))) &&
       (value === "nocompile" || (await c.evaluate("licenceIsSet === true && !(lockUICount > 0)"))) &&
       !(await modals(c)).some((m) => /Please wait/i.test(m.title)),
     { timeout: 90000, interval: 250 },
@@ -7523,18 +7526,27 @@ const buildingShots = [
     async take({ c }) {
       await resetUi(c);
       try {
+        const before = await compilerPid(c);
         await configDown(c);
-        await configSettled(c, "win64");
+        await configSettled(c, "win64", before);
         await configDown(c);
         if (!(await waitFor(c, () => modalHolding(c, "SafeMode is designed"), { timeout: 90000, interval: 250 }))) {
           throw new Error("safeMode showed no box");
         }
         await dialogStill(c, { ms: 500 });
         return await modalPicture(c, "Safe_Mode", "SafeMode is designed");
+      } catch (e) {
+        // said here, since an error of the way back would replace it
+        complain(c.shot.name, e.message);
+        throw e;
       } finally {
         if (await modalHolding(c, "SafeMode is designed")) await closeModal(c, "OK");
-        await pressKey(c, "F2", { ctrl: true });
-        await configSettled(c, "win32");
+        // a take that failed before its first switch has nothing to go back from
+        if ((await configValue(c)) !== "win32") {
+          const before = await compilerPid(c);
+          await pressKey(c, "F2", { ctrl: true });
+          await configSettled(c, "win32", before);
+        }
         await resetUi(c);
       }
     },
@@ -17218,8 +17230,9 @@ async function leaveSafeMode(c) {
   if (await modalHolding(c, SAFE_MODE_TEXT)) await closeModal(c, "OK");
   await closeFloats(c);
   if ((await configValue(c)) === "nocompile") {
+    const before = await compilerPid(c);
     await pressKey(c, "F2", { ctrl: true });
-    await configSettled(c, "win32");
+    await configSettled(c, "win32", before);
   }
   await projectReady(c);
   await resetUi(c);
