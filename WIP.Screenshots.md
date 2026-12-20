@@ -174,7 +174,7 @@ which is what changed pictures from machine to machine before.
 
 - **Modules usable outside Node** (owner, 2026-12-19): `shot-change.mjs`, `shot-caption.mjs`,
   `shot-settle.mjs`, `shot-geometry.mjs`, `shot-page.mjs`, `shot-menus.mjs`, `shot-theme.mjs`,
-  `shot-panels.mjs` and `tb-input.mjs` in `scripts/lib/`, `quiet.mjs` in `scripts/svgshot/`, and
+  `shot-panels.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`, `quiet.mjs` in `scripts/svgshot/`, and
   what they import, load in a web page as they are on disk. This repository's copy is the only
   one, so a change to one of them is a change for every user of it. They import only by relative
   names, written as statements, and use no `Buffer`, `process`, dynamic import, `import.meta` or
