@@ -4,6 +4,7 @@
 // the page, with evaluate and send.
 
 import { closeModal, modals, TOP_MODAL } from "./shot-menus.mjs";
+import { parkMouse } from "./shot-page.mjs";
 import { clickAt, waitFor } from "./tb-input.mjs";
 
 // The tabs of the editor, left to right: name and the boxes of the tab and its close icon. A tab
@@ -38,11 +39,18 @@ const tabCloseIcon = (c, name, ms = 5000) =>
 // `discard`, a tab that asks whether to save its changes is closed with Discard Changes: the
 // changes are the page's own (after the Format menu's pictures the designer has marked
 // frmControls changed, though no control has moved), and nothing is saved either way.
+// The pointer is parked after a click (parkMouse): left on the tab bar, it is under the next tab
+// to open there, which takes it for the pointer entering and shows its tooltip 1.5 s later in
+// whatever picture is then being taken (main.js, BETA 1063: the tab's onmouseenter, setTooltip).
 export async function closeTabs(c, keep = [], { discard = false } = {}) {
+  let clicked = false;
   for (let n = 0; n < 20; n++) {
     const tabs = await editorTabs(c);
     const t = tabs.find((x) => !keep.includes(x.name));
-    if (!t) return;
+    if (!t) {
+      if (clicked) await parkMouse(c);
+      return;
+    }
     // a tab still loading or saving has no close icon yet: the tabs are read again once it has
     if (!t.close) {
       if (!(await tabCloseIcon(c, t.name)))
@@ -50,6 +58,7 @@ export async function closeTabs(c, keep = [], { discard = false } = {}) {
       continue;
     }
     await clickAt(c, t.close.x + t.close.width / 2, t.close.y + t.close.height / 2);
+    clicked = true;
     const closed = async () => (await editorTabs(c)).length < tabs.length;
     const asked = async () => (await modals(c)).some((m) => m.title === "twinBASIC");
     await waitFor(c, async () => (await closed()) || (discard && (await asked())), { timeout: 3000, interval: 50 });
