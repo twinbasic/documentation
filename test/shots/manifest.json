@@ -168,7 +168,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "8b698da831d12f895c76baf5dd3b8e17ec2ddb08"
+          "capture": "8ede9eaaa980aa9da9b739e3be2405ea322bc41f"
         }
       }
     },
@@ -435,10 +435,22 @@
       }
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.light.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "3a72afefc216aba9bf74f6d7e7850a5df4a78095"
+        }
+      }
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "9467817b42055c8da376f0d45e6ffd03b1e9f204"
+        }
+      }
     },
     "Features/Packages/Images/f48a7254-e5c9-48c5-8099-725c0951ae5f.light.png": {
       "build": 1060
@@ -593,8 +605,8 @@
       "build": 1060,
       "png": {
         "decision": {
-          "keep": "new",
-          "capture": "9425c71b01cb9c34fccf8bcbdc2e6260478863c6"
+          "keep": "old",
+          "capture": "22bb54d4cd584d3a64ec941a8e700c517f3f59c4"
         }
       }
     },
@@ -1077,7 +1089,13 @@
       }
     },
     "IDE/Code/Images/Quick_Find.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "2f9b7a8756bb3460ab84a4267d8a9b508c1b8687"
+        }
+      }
     },
     "IDE/Code/Images/SignatureHelp.light.png": {
       "build": 1060
@@ -3004,7 +3022,13 @@
       "build": 1063
     },
     "IDE/Troubleshooting/Images/Floating_Boxes.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "301e8a752336329bd3cd8f6fcd9adf75be656d29"
+        }
+      }
     },
     "IDE/Troubleshooting/Images/Menu_Help_Trace.light.png": {
       "build": 1034,
@@ -3140,11 +3164,14 @@
       "build": 1060
     },
     "Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
+        "ignore": [
+          [1557, 709, 1744, 746]
+        ],
         "decision": {
-          "keep": "old",
-          "capture": "8799d13506ca82e02617cfd5c5ad163251f6821a"
+          "keep": "new",
+          "capture": "e4306ab70eb1f568ff215a7cb05ebb1257d23149"
         }
       }
     },
@@ -4073,6 +4100,9 @@
       "build": 1063,
       "scale": 1.5,
       "png": {
+        "ignore": [
+          [707, 50, 721, 90]
+        ],
         "decision": {
           "keep": "old",
           "capture": "f051cb4fa6353ba95698a50e2aa9bd4ea44910d0"
@@ -4085,7 +4115,12 @@
     },
     "Reference/Contributed/VBComDlg/Images/ShowFont.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "ignore": [
+          [180, 86, 192, 120]
+        ]
+      }
     },
     "Reference/Contributed/VBComDlg/Images/ShowOpen.png": {
       "build": 1052,
@@ -4133,6 +4168,9 @@
       "build": 1042,
       "scale": 1.5,
       "png": {
+        "ignore": [
+          [325, 118, 340, 148]
+        ],
         "decision": {
           "keep": "old",
           "capture": "e6af1b19e0d5d1464f561dec2aaf1b44e5fdf533"
@@ -4816,7 +4854,7 @@
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a_Example1.png": {
