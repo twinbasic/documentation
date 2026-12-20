@@ -29,17 +29,20 @@ import path from "node:path";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/addin_test.mjs [--only REGEX] [--jobs N] [--timeout S] [--ide <twinBASIC.exe>] [--show|--hide] [-h, --help]
+const USAGE = `usage: node scripts/addin_test.mjs [--only REGEX] [--jobs N] [--timeout S] [--ide <twinBASIC.exe>] [--show|--hide] [--drover] [-h, --help]
 
 Runs the IDE add-in scenarios: every lane in test/addin/lanes.mjs, each in a
 process of its own with its own IDE copy, private desktop and work folder.
 
   --only <regex>    only the lanes whose name matches
-  --jobs <n>        lanes at once (default 2)
+  --jobs <n>        lanes at once (default 2; 4 with --drover)
   --timeout <secs>  a lane still running after this long is ended (default 600)
   --ide <path>      the twinBASIC.exe to copy (default: $TB_IDE, else the
                     newest twinBASIC_IDE_BETA_* on the Desktop)
   --show, --hide    as tbbuild's
+  --drover          run under Drover (WIP.md, Lanes), as jobs/addin-test.job.json:
+                    each lane a unit, and one lane at a time on the machine
+                    that clears an add-in's saved settings
   -h, --help        print this text and exit
 
 Exit codes:

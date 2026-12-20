@@ -1720,10 +1720,18 @@ and are not checked; the report line says which pid.
 **An add-in's own settings are the runner's too.** `SaveSetting` writes under
 `HKCU\Software\VB and VBA Program Settings\<app>`, the same key as any installed copy of the
 add-in, so a lane names its add-ins' application names in `lanes.mjs` (`settings`). The
-runner records those keys before the first lane starts, deletes them before each lane that
-names them, so that the add-ins start from their defaults, and puts them back at the end.
-Two lanes that name the same application never run at once, because each deletes the key
-its add-in reads. An application key that appears during the run and that no lane named is
+runner records and deletes those keys before each lane that names them, so that the add-ins
+start from their defaults, and puts them back as the lane ends, the record in a journal
+meanwhile (`shot-journal.mjs`, under the user's own `TEMP` in `tb-lanes-journal`), from which
+the next run puts back what a killed one left. Two lanes that name the same application never
+run at once, because each deletes the key its add-in reads. **Two runs at once are kept apart
+only under Drover**: two `help-offline` lanes, of this repository and of another project, once
+cleared `tbDocsHelp` under each other, and both failed. So the wrappers pass `--drover` when the
+Lanes clone is usable (owner), and a lane with `settings` holds the machine-wide resource
+`tb-addin-settings`, declared in `jobs/addin-test.job.json` and `jobs/ide-test.job.json`; a job of
+another project that runs such lanes declares it too. The lanes are units of a process that
+speaks Droverish, not one plain unit, for two reasons: only the lanes that clear settings wait,
+and only such a process is given time to put the settings back when it is stopped (`leave`). An application key that appears during the run and that no lane named is
 reported, since it is almost certainly an add-in whose settings will stay behind; the
 report names it and leaves it. `settingsKey` refuses the IDE's own `twinBASIC_IDE`, which
 holds all of the IDE's settings and which the tidy puts back only value by value.

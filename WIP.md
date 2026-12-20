@@ -379,6 +379,11 @@ the owner's machine.
   probe goes through `node scripts/drover_one.mjs -- <command>`
   ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#drover-one)). A tool used for the GdiPlus
   work that starts an IDE or the compiler and has neither gets `--drover` before it is used.
+- **`addin-test.bat` and `ide-test.bat` run under Drover by themselves** when the clone is usable
+  (owner, 2026-12-20), as `jobs/addin-test.job.json` and `jobs/ide-test.job.json`. A lane that
+  clears an add-in's saved settings holds the machine-wide `tb-addin-settings`; **a run of
+  `addin_test.mjs` without `--drover` does not, so start the wrapper**
+  ([WIP.Harness.md](WIP.Harness.md#the-add-in-test-runner)).
 - **The clone must be at `spec-0.20.1` or later** (owner, 2026-12-14). `MIN_RELEASE` in
   `scripts/lib/lanes.mjs` says it, read against the clone's `python/lanebase/__init__.py`:
   `shoot_docs --drover` and `shot_review --drover` refuse an older clone and name its release,

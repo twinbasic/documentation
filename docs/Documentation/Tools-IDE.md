@@ -35,7 +35,7 @@ Exit codes: **0** every piece of every shipped theme loads; **1** at least one i
 {: #addin-test }
 
     node scripts/addin_test.mjs [--only <regex>] [--jobs N] [--timeout S]
-                                [--ide <path>] [--show|--hide]
+                                [--ide <path>] [--show|--hide] [--drover]
 
 Runs the add-in scenarios under `test/addin/`. Each scenario file is a `node:test` file and one **lane**, listed in `test/addin/lanes.mjs`; run it with [`addin-test.bat`](Tools#addin-testbat), because on its own a scenario skips itself. A lane runs in its own process, with its own slot from [`tbbroker`](Tools-Compiler#tbbroker) (a private desktop), work folder and private copy of the twinBASIC install, so a test add-in never loads into your own IDE and two lanes never share one. Each IDE's DevTools port is one Windows picks.
 
@@ -56,12 +56,15 @@ A scenario builds the add-ins it tests into its copy, opens a project and operat
 | Flag | Effect |
 |---|---|
 | `--only <regex>` | Run only the lanes whose name matches. A lane's name is its file's name without `.test.mjs`. |
-| `--jobs <n>` | Lanes at once. Default 2. Each lane takes its slot as it starts, and gives it back when it ends. |
+| `--jobs <n>` | Lanes at once. Default 2, or 4 with `--drover`. Each lane takes its slot as it starts, and gives it back when it ends. |
 | `--timeout <secs>` | A lane still running after this long is ended and counted as failed. Default 600. |
 | `--ide <path>` | The `twinBASIC.exe` to copy, found as for [`tbbuild.mjs`](Tools-Compiler#tbbuild). |
 | `--show` / `--hide` | As for [`tbbuild.mjs`](Tools-Compiler#tbbuild). |
+| `--drover` | Run under Drover, the job runner of Lanes, as `jobs/addin-test.job.json` (`jobs/ide-test.job.json` for `ide_test.mjs`). Each lane is a unit. [`addin-test.bat`](Tools#addin-testbat) and [`ide-test.bat`](Tools#ide-testbat) pass it when Lanes is available. |
 
-**It puts the registry back as it found it, and checks.** Every IDE a lane starts is given `--no-save-ide-settings` and `--no-update-recent-files`, so it writes none of your IDE's options, recent-projects list or remembered build targets. The runner restores the project state, the file association and your IDE's window size and place as `tbbuild` does, and its last line says how many writes each took. It also restores the settings the add-ins under test save with `SaveSetting`. Those live under `HKCU\Software\VB and VBA Program Settings\<name>`, shared with any installed copy of the same add-in, so a lane names its add-ins' application names in `lanes.mjs` (`settings`). The runner records them before the first lane, deletes them before each lane that names them (so its add-ins start from their defaults) and puts them back at the end. Two lanes that name the same one never run at once.
+**Under Drover, two runs cannot spoil each other's settings.** A lane that names `settings` in `lanes.mjs` clears the saved settings of an add-in, which the whole machine shares. Such a lane holds the resource `tb-addin-settings`, of which the machine has one, so a second run waits with its own lanes of that kind and goes on with the others. Two runs without Drover do not know of each other. A job of another project that clears the same settings declares the same resource, with `"scope": "machine"`.
+
+**It puts the registry back as it found it, and checks.** Every IDE a lane starts is given `--no-save-ide-settings` and `--no-update-recent-files`, so it writes none of your IDE's options, recent-projects list or remembered build targets. The runner restores the project state, the file association and your IDE's window size and place as `tbbuild` does, and its last line says how many writes each took. It also restores the settings the add-ins under test save with `SaveSetting`. Those live under `HKCU\Software\VB and VBA Program Settings\<name>`, shared with any installed copy of the same add-in, so a lane names its add-ins' application names in `lanes.mjs` (`settings`). The runner records and deletes them before each lane that names them, so that its add-ins start from their defaults, and puts them back as the lane ends. If the runner itself is killed, the next run puts them back from the record. Two lanes that name the same one never run at once.
 
 Afterwards it confirms that no project-state or recent-list entry and no remembered build target names a lane's folder (the last two are only read, because an IDE with the flags writes neither) and that the settings are as found, and reports any new application key that no lane named. Ctrl+C ends the lanes and still puts everything back, as does a crash of the runner once it has recorded the registry.
 
@@ -77,7 +80,7 @@ Exit codes: **0** every lane passed, and the registry is as it was found; **1** 
 {: #ide-test }
 
     node scripts/ide_test.mjs [--only <regex>] [--jobs N] [--timeout S]
-                              [--ide <path>] [--show|--hide]
+                              [--ide <path>] [--show|--hide] [--drover]
 
 Runs the IDE scenarios under `test/ide/`: the scenarios that operate the IDE itself, such as the debugger, Export Project and the Packages dialog, rather than an add-in. It is the same runner as [`addin_test.mjs`](#addin-test), with the same flags, lanes, registry handling and exit codes. Each file listed in `test/ide/lanes.mjs` is one **lane**, run by [`ide-test.bat`](Tools#ide-testbat). Run on its own, a scenario skips itself.
 

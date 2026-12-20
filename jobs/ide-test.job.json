@@ -1,0 +1,14 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "ide-test",
+  "version": "0.19",
+  "resources": [{ "name": "tb-addin-settings", "count": 1, "scope": "machine" }],
+  "processes": [
+    {
+      "name": "ide_test",
+      "cwd": "..",
+      "run": ["node", "scripts/ide_test.mjs", "--drover"],
+      "leave": 45
+    }
+  ]
+}

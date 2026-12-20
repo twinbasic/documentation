@@ -287,7 +287,9 @@ Exit codes, those of [`package_tests.mjs`](Tools-Samples#package-tests): **0** e
 
 One invocation of [`addin_test.mjs`](Tools-IDE#addin-test), with every flag passed straight through:
 
-    node scripts/addin_test.mjs [flags]
+    node scripts/addin_test.mjs [--drover] [flags]
+
+It adds `--drover` when Lanes is available: a usable clone in `modules/Warden`, of this checkout or, in a git worktree, of the main one ([`drover_one.mjs --available`](Tools-Compiler#drover-one) says so).
 
 Tests twinBASIC IDE add-ins by machine: it builds each add-in under test, loads it into an IDE, operates the IDE as a person would, and checks what the add-in did.
 
@@ -302,7 +304,9 @@ Exit codes, those of [`addin_test.mjs`](Tools-IDE#addin-test): **0** every lane 
 
 One invocation of [`ide_test.mjs`](Tools-IDE#ide-test), with every flag passed straight through:
 
-    node scripts/ide_test.mjs [flags]
+    node scripts/ide_test.mjs [--drover] [flags]
+
+It adds `--drover` when Lanes is available: a usable clone in `modules/Warden`, of this checkout or, in a git worktree, of the main one ([`drover_one.mjs --available`](Tools-Compiler#drover-one) says so).
 
 Tests the twinBASIC IDE itself by machine: it opens a project in an IDE, operates the IDE as a person would (the debugger, Export Project, the Packages dialog), and checks what the IDE did. It is [`addin-test.bat`](#addin-testbat)'s runner for scenarios that test the IDE rather than an add-in.
 

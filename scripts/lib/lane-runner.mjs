@@ -17,6 +17,7 @@
 //       --ide <path>      the twinBASIC.exe to copy (default: $TB_IDE, else the
 //                         newest %USERPROFILE%/Desktop/twinBASIC_IDE_BETA_*)
 //       --show / --hide   as tbbuild's
+//       --drover          under Drover (below); --jobs is then 4 by default
 //
 // Exit: 0 every lane passed and the registry is as it was found, 1 a lane
 // failed or the run was interrupted, 2 the harness could not run (a refused
@@ -48,10 +49,12 @@
 //   * THE LANES' SETTINGS. SaveSetting writes under HKCU\Software\VB and VBA
 //     Program Settings\<app>, the same key as any installed copy of the
 //     program that saves it. A lane names the applications its program saves
-//     settings for (`settings` in lanes.mjs); their keys are recorded before
-//     the first lane starts, deleted before each lane that names them, so that
-//     its program starts from its defaults, and put back at the end. Lanes
-//     that name the same application never run at once.
+//     settings for (`settings` in lanes.mjs); their keys are recorded and
+//     deleted before that lane starts, so that its program starts from its
+//     defaults, and put back as it ends. Lanes that name the same application
+//     never run at once. What was recorded is in a journal while the lane runs
+//     (shot-journal.mjs, in a folder of the lanes' own), so that the next run
+//     puts back what a killed one left.
 //
 //   * THE PAGE'S SIZE. Every IDE a lane opens has a page of 1600 by 1000 CSS
 //     pixels (PAGE in lib/tb-lane.mjs), so that no scenario depends on the
@@ -59,6 +62,17 @@
 //     with `page` in lanes.mjs.
 //
 // Ctrl+C ends the lanes and still puts the registry back.
+//
+// ---------------------------------------------------------------- under Drover
+//
+// With --drover (WIP.md, Lanes) the process started by hand stands in for the run: it starts
+// Drover on the tool's job file, jobs/<tool>.job.json, relays what it prints and exits with its
+// code (runUnderDrover). The job's process is the tool again, and each lane is a unit of it. A lane
+// that names `settings` holds SETTINGS_RESOURCE, of which the machine has one: no other job that
+// takes it, from any checkout or project, then runs a lane that clears those keys. Two runs outside
+// Drover know nothing of each other, and did spoil each other's lanes. When Drover ends the process
+// early it closes its standard input first (`leave` in the job file): the lanes are ended, and the
+// settings and the registry put back.
 //
 // What only the add-in tool has to say about its lanes (the add-ins' own
 // settings, %APPDATA%\twinBASIC\addins) is with its lanes, in
@@ -68,7 +82,7 @@
 // need to refuse while one is there.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -82,7 +96,10 @@ import {
   withUsageError,
 } from "../../lib/cli.mjs";
 import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { EXIT_VARIABLE, runUnderDrover, CWD_VARIABLE } from "./drover-one.mjs";
 import { checkHarness } from "./harness-settings.mjs";
+import { droverNodeModule } from "./lanes.mjs";
+import { openJournal, recoverDead } from "./shot-journal.mjs";
 import { removeTree } from "./tb-ide-copy.mjs";
 import { leaseSlot, wantShow } from "./tb-ide.mjs";
 import { buildNumber, findIde, unsupportedIde } from "./tb-install.mjs";
@@ -91,6 +108,7 @@ import {
   alive,
   deleteSettings,
   finishTidy,
+  homeTemp,
   ideLists,
   norm,
   rememberedTargets,
@@ -101,6 +119,34 @@ import {
   startTidy,
   subkeyNames,
 } from "./tb-registry.mjs";
+
+/** The resource a lane that names `settings` holds under Drover, declared in the job files. */
+export const SETTINGS_RESOURCE = "tb-addin-settings";
+/** The variable the job's process finds the tool's arguments in, a JSON array. */
+const ARGS_VARIABLE = "TB_LANES_ARGS";
+const JOURNALS = () => path.join(homeTemp(), "tb-lanes-journal");
+
+/**
+ * The units Drover is given for `lanes`: each by its name, its wall limit a minute past the
+ * lane's own, which ends it first and reports what it printed.
+ */
+export const laneUnits = (lanes, timeoutMs) =>
+  lanes.map((l) => ({
+    name: l.name,
+    wall: Math.ceil(timeoutMs / 1000) + 60,
+    ...(l.settings.length ? { needs: [SETTINGS_RESOURCE] } : {}),
+  }));
+
+// Every application name a suite's lanes save settings for: a key of one of them that appears
+// during a run is another run's lane, not a program nobody told the runner about.
+async function allSettings() {
+  const names = [];
+  for (const suite of ["addin", "ide"]) {
+    const file = path.join(REPO_ROOT, "test", suite, "lanes.mjs");
+    for (const l of (await import(pathToFileURL(file).href)).default) names.push(...(l.settings ?? []));
+  }
+  return new Set(names.map((n) => n.toLowerCase()));
+}
 
 /**
  * Parse the command line, run the suite's lanes and exit with the run's code.
@@ -114,8 +160,16 @@ import {
  * @param {string} o.subject  what a lane's scenario operates, as a noun in messages ("add-in")
  */
 export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subject }) {
+  // Started by Drover, the arguments are the ones the process started by hand was given, and a
+  // path in them is of the folder it was started in.
+  const inner = !!process.env.DROVER_SPEC && process.env[ARGS_VARIABLE] !== undefined;
+  const argv = inner ? JSON.parse(process.env[ARGS_VARIABLE]) : process.argv.slice(2);
+  if (inner) {
+    delete process.env[ARGS_VARIABLE];
+    if (process.env[CWD_VARIABLE]) process.chdir(process.env[CWD_VARIABLE]);
+  }
   const { values } = withUsageError(() =>
-    parseCli(process.argv.slice(2), {
+    parseCli(argv, {
       options: {
         only: { type: "string" },
         jobs: { type: "string" },
@@ -123,6 +177,7 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
         ide: { type: "string" },
         show: { type: "boolean", default: false },
         hide: { type: "boolean", default: false },
+        drover: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
       stopAt: ["help"],
@@ -134,10 +189,13 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
     refuseTogether(values, ["show", "hide"]);
     return {
       only: values.only ? regexOption(values.only, { option: "--only" }) : null,
-      jobs: numberOption(values.jobs ?? "2", { option: "--jobs", integer: true, min: 1 }),
+      jobs: numberOption(values.jobs ?? (values.drover ? "4" : "2"), { option: "--jobs", integer: true, min: 1 }),
       laneTimeout: numberOption(values.timeout ?? "600", { option: "--timeout", above: 0, max: 2147483 }) * 1000,
     };
   });
+  if (values.drover && !inner) {
+    await runUnderDrover(argv, { job: { file: `${tool}.job.json`, variable: ARGS_VARIABLE } });
+  }
   const show = wantShow({ show: values.show, hide: values.hide });
 
   // ---------------------------------------------------------------- refusals
@@ -216,16 +274,48 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
   const tidy = startTidy({ prefixes: lanes.map((l) => l.work) });
   if (!tidy) die(2, "could not record the registry, so the run could not put it back");
   const apps = [...new Set(lanes.flatMap((l) => l.settings))];
-  const snapshotSettings = () => (apps.length ? [].concat(snapshotKeys(apps.map(settingsKey))) : []);
-  let settingsBefore, appsBefore;
+  const snapshotOf = (l) => [].concat(snapshotKeys(l.settings.map(settingsKey)));
+  const settingsProblems = [];
+  const knownApps = await allSettings();
+  let journal, appsBefore;
   try {
-    settingsBefore = snapshotSettings();
+    if (apps.length) {
+      // before this run's own journal: what killed runs left, unless another run is alive
+      const dead = recoverDead({ dir: JOURNALS() });
+      for (const r of dead.recovered) console.log(`run ${r.pid}, which was killed: ${r.lines.join("; ")}`);
+      for (const f of dead.failed) console.error(`not put back: ${f}`);
+      journal = openJournal({ dir: JOURNALS() });
+    }
     // Only the names, to notice an application key the run creates that no lane
     // named: a program saving settings nobody told the runner about.
     appsBefore = subkeyNames(SETTINGS_ROOT).map((n) => n.toLowerCase());
   } catch (e) {
     const tidied = finishTidy(tidy);
     die(tidied ? 2 : 3, `could not record the ${subject}s' settings: ${e.message}`);
+  }
+
+  // The settings of a lane recorded and deleted as it starts, and put back as it ends; `cleared`
+  // holds the lanes whose settings are not back yet.
+  const cleared = new Map();
+  function clearSettings(l) {
+    if (!l.settings.length) return;
+    const before = snapshotOf(l);
+    cleared.set(l, { before, entry: journal.note({ kind: "settings", snapshot: before }) });
+    deleteSettings(l.settings);
+  }
+  function putSettingsBack(l) {
+    const was = cleared.get(l);
+    if (!was) return;
+    try {
+      restoreKeys(was.before);
+      if (JSON.stringify(snapshotOf(l)) !== JSON.stringify(was.before)) {
+        throw new Error("they are not as they were found");
+      }
+      journal.done(was.entry);
+      cleared.delete(l);
+    } catch (e) {
+      settingsProblems.push(`the settings of ${l.settings.join(", ")} could not be put back: ${e.message}`);
+    }
   }
 
   let interrupted = false;
@@ -274,7 +364,7 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
   // lanes' reports never interleave.
   // The lane's slot is taken as it starts, and handed to its process: the broker
   // holds it for as long as that process runs.
-  async function runLane(l) {
+  async function runLane(l, signal) {
     let slot;
     try {
       slot = await leaseSlot({ tag: `${tool} ${l.name}` });
@@ -294,11 +384,12 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
         // of one, as a timeout or Ctrl+C ends it, has usually printed nothing.
         const report = r.out.trimEnd() || "(the lane printed nothing before it ended)";
         process.stdout.write(`\n--- ${l.name} (${slot.desktop}): ${verdict} in ${secs} s\n${report}\n`);
+        putSettingsBack(l);
         slot.release();
         resolve({ ...r, lane: l });
       };
       try {
-        if (l.settings.length) deleteSettings(l.settings);
+        clearSettings(l);
       } catch (e) {
         finish({ code: null, out: `could not clear the settings of ${l.settings.join(", ")}: ${e.message}` });
         return;
@@ -315,6 +406,13 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
       });
       if (child.pid) slot.handTo(child.pid);
       children.add(child);
+      // Drover ending the process early
+      const leave = () => {
+        interrupted = true;
+        child.kill();
+      };
+      if (signal?.aborted) leave();
+      else signal?.addEventListener("abort", leave, { once: true });
       let out = "",
         timedOut = false;
       child.stdout.on("data", (d) => {
@@ -368,7 +466,26 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
     return results;
   }
 
-  const results = await runAll();
+  // Under Drover it says which lane starts when, `jobs` of them at once at most, and the
+  // resource keeps the lanes with settings apart.
+  async function serveAll() {
+    const results = [];
+    const { serve } = await import(pathToFileURL(droverNodeModule()).href);
+    const byName = new Map(lanes.map((l) => [l.name, l]));
+    await serve(
+      laneUnits(lanes, laneTimeout),
+      async (name, unit) => {
+        const r = await runLane(byName.get(name), unit.signal);
+        results.push(r);
+        if (r.code === 0) return "pass";
+        return r.timedOut ? ["error", "timed out"] : ["fail", `exit code ${r.code}`];
+      },
+      { slots: jobs },
+    );
+    return results;
+  }
+
+  const results = inner ? await serveAll() : await runAll();
   // A crash ended the lanes, so runAll returned; the crash handler puts the
   // registry back and exits, and its timer keeps the process alive until then.
   if (crashed) await new Promise(() => {});
@@ -381,15 +498,14 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
     const problems = [];
     const tidied = finishTidy(tidy);
     if (!tidied) problems.push("the IDE's registry entries could not be put back (see the warning above)");
-    try {
-      if (apps.length) restoreKeys(settingsBefore);
-    } catch (e) {
-      problems.push(`the ${subject}s' settings could not be put back: ${e.message}`);
-    }
+    // a lane puts its settings back as it ends: these are of lanes that did not, tried once more
+    settingsProblems.length = 0;
+    for (const l of [...cleared.keys()]) putSettingsBack(l);
+    problems.push(...settingsProblems);
+    journal?.close();
 
     // The check that the run left nothing: an entry naming a lane's folder in the
-    // IDE's lists, a build target remembered for one, or settings that differ
-    // from what was recorded. Only the project state is put back; the recent
+    // IDE's lists, or a build target remembered for one. Only the project state is put back; the recent
     // list and the remembered targets are not written by an IDE started with
     // IDE_FLAGS, so an entry in either means the flags did not do their work
     // (or another session's IDE, started without them, wrote it) and is read
@@ -411,15 +527,8 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
           );
         }
       }
-      const settingsAfter = snapshotSettings();
-      for (let i = 0; i < apps.length; i++) {
-        if (JSON.stringify(settingsAfter[i]) !== JSON.stringify(settingsBefore[i])) {
-          problems.push(`the settings of ${apps[i]} are not as they were found`);
-        }
-      }
-      const named = apps.map((a) => a.toLowerCase());
       const created = subkeyNames(SETTINGS_ROOT).filter(
-        (n) => !appsBefore.includes(n.toLowerCase()) && !named.includes(n.toLowerCase()),
+        (n) => !appsBefore.includes(n.toLowerCase()) && !knownApps.has(n.toLowerCase()),
       );
       if (created.length) {
         problems.push(
@@ -464,5 +573,11 @@ export async function runLanes({ tool, suite: SUITE, workDir, usage: USAGE, subj
       (failed.length ? `, ${failed.length} failed (${failed.map((r) => r.lane.name).join(", ")})` : "") +
       (interrupted ? "; interrupted" : ""),
   );
-  process.exit(problems.length ? 3 : failed.length || interrupted ? 1 : 0);
+  const exitCode = problems.length ? 3 : failed.length || interrupted ? 1 : 0;
+  if (inner && process.env[EXIT_VARIABLE]) writeFileSync(process.env[EXIT_VARIABLE], String(exitCode), "utf8");
+  // what was printed is out before the process ends: a pipe on Windows is written later
+  await new Promise((done) => process.stdout.write("", done));
+  // Drover has the lanes' results from the units, and takes any other code than 0 for a fault of the
+  // process; the code of the run is in the file
+  process.exit(inner ? 0 : exitCode);
 }
