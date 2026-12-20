@@ -96,7 +96,6 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { TOOL_ROOT } from "./shot-root.mjs";
 import { findIde } from "./tb-install.mjs";
 
 export const IDE_SETTINGS_KEY = "Software\\VB and VBA Program Settings\\twinBASIC_IDE";
@@ -527,22 +526,12 @@ function deepEnough(key) {
 // A folder prefix has to end in a separator, or tbrun's %TEMP%\tbrun\9346 would
 // also claim %TEMP%\tbrun\93460. And it has to be inside the temp folder, which
 // is the only place the harness creates projects.
-// One kind of folder outside it is allowed: shoot_docs.mjs keeps projects a picture
-// names in TOOL_ROOT (shot-root.mjs), `.claude\tbshots` in the checkout. Any checkout's
-// counts, not only this one's: a dead run's record from another worktree, or one that
-// spelt this checkout by a subst drive, names its own, and the next run to start alone
-// sweeps it. The name is the test, since a worktree that is gone has nothing else left.
-const TOOL_TAIL = path.join(path.basename(path.dirname(TOOL_ROOT)), path.basename(TOOL_ROOT)).toLowerCase();
-
 function sweepable(r) {
   for (const root of tempRoots()) {
     const rel = path.relative(root, r);
     if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) return true;
   }
-  return r
-    .toLowerCase()
-    .replace(/[\\/]+$/, "")
-    .endsWith(path.sep + TOOL_TAIL);
+  return false;
 }
 
 function asTempFolder(p) {

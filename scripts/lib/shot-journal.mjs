@@ -31,7 +31,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { removeAddedRegistration, removeNewTraces, restoreKey } from "./sample-host.mjs";
-import { TOOL_ROOT } from "./shot-root.mjs";
 import { alive, homeTemp, othersAlive, restoreKeys, snapshotKeys, tempRoots } from "./tb-registry.mjs";
 
 /** The folder the journals are in. */
@@ -128,23 +127,13 @@ function canonical(snap) {
 /** Whether two key snapshots hold the same, an empty key the same as none. */
 export const sameSnap = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
-// The tool's folder as every checkout names it, `.claude\tbshots` (shot-root.mjs): a killed run of
-// another worktree names its own, which may be gone by now.
-const TOOL_TAIL = path.join(path.basename(path.dirname(TOOL_ROOT)), path.basename(TOOL_ROOT)).toLowerCase();
-
 /**
- * Whether `p` is a folder a dead run's entry may remove: a checkout's tool folder or a folder in
- * it, or a folder inside a temp folder (not the temp folder itself). Nothing else, so that an
- * entry written wrong, or by hand, cannot take a folder of the user's.
+ * Whether `p` is a folder a dead run's entry may remove: one inside a temp folder (not the temp
+ * folder itself). Nothing else, so that an entry written wrong, or by hand, cannot take a folder of
+ * the user's.
  */
 export function removable(p, temps = tempRoots()) {
   const r = path.resolve(p);
-  const lower = r.toLowerCase();
-  const at = lower.indexOf(path.sep + TOOL_TAIL);
-  if (at >= 0) {
-    const after = lower.slice(at + 1 + TOOL_TAIL.length);
-    if (after === "" || after.startsWith(path.sep)) return true;
-  }
   return temps.some((t) => {
     const rel = path.relative(path.resolve(t), r);
     return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);

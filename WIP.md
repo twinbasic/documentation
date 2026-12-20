@@ -365,8 +365,8 @@ the owner's machine.
   the pictures are taken (job-file.md section 6d).
 - **Every run of the tools that take pictures goes under Drover** (2026-12-14, when the owner
   asked why a session's probe runs were not), probes and measurements included, with `--stage` when it is not the review session's: a run outside
-  Drover is unknown to Warden and does not take the project's `shoot-docs`, so nothing stops it
-  overlapping another run.
+  Drover is unknown to Warden and holds neither `tbdocs-office-host` nor `tb-addin-settings`, so
+  nothing keeps it apart from another run that changes the same settings or registrations.
 - **Every run of GdiPlus's tests goes under Drover, and so does every other run for the GdiPlus
   work** (owner, 2026-12-18: "For GdiPlus, I want all tests and such to run under Drover"):
   `package_tests.mjs GdiPlus --drover`, which runs `jobs/package-tests.job.json`

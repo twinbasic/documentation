@@ -3,10 +3,10 @@
   "job": "shots-load",
   "version": "0.19",
   "resources": [
-    { "name": "shoot-docs", "count": 1, "scope": "project" },
-    { "name": "tbdocs-office-host", "count": 1, "scope": "machine" }
+    { "name": "tbdocs-office-host", "count": 1, "scope": "machine" },
+    { "name": "tb-addin-settings", "count": 1, "scope": "machine" }
   ],
-  "needs": ["shoot-docs", "system-load"],
+  "needs": ["system-load"],
   "processes": [
     {
       "name": "shoot_docs",

@@ -4041,8 +4041,8 @@ describe("the tool's folder as a picture shows it (shot-root.mjs)", () => {
     assert.equal(holdsRoot("data:image/png;base64,D+Work+docs/v2/tbshots==", rootPattern("D:/Work")), false);
   });
 
-  test("the folder is in the checkout and the name shown is no real one", () => {
-    assert.equal(path.relative(REPO_ROOT, TOOL_ROOT), path.join(".claude", "tbshots"));
+  test("the folder is this process's own in the temp folder, and the name shown is no real one", () => {
+    assert.equal(path.relative(os.tmpdir(), TOOL_ROOT), path.join("tbshots", String(process.pid)));
     assert.equal(SHOWN_ROOT, SHOWN);
   });
 });

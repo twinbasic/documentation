@@ -290,6 +290,7 @@ import { sessionRun } from "./lib/shot-front.mjs";
 import { droverNodeModule, lanesRefusal, startDroverRun } from "./lib/lanes.mjs";
 import { ARGS_VARIABLE, relayDrover } from "./lib/shot-drover.mjs";
 import { openJournal, recoverDead, regexOf } from "./lib/shot-journal.mjs";
+import { SETTINGS_RESOURCE } from "./lib/lane-runner.mjs";
 import { holdsRoot, rootPattern, SHOWN_ROOT, TOOL_ROOT } from "./lib/shot-root.mjs";
 import { shownBoxesBackJs, shownBoxesJs, shownTextJs } from "./lib/shot-shown.mjs";
 import { buildPattern, SHOWN_BUILD } from "./lib/shot-build.mjs";
@@ -1924,9 +1925,19 @@ const SETUPS = {
   building: { start: (run) => startBuilding("exe", "Building")(run), prepare: prepareSample, end: endBuilding },
   "building-new": { start: startNoProject, prepare: prepareBuildingNew },
   "building-ax": {
-    start: (run) => startBuilding("ax", "BuildingActiveX")(run),
+    // it registers a class for the current user, which an Office setup beside it would find
+    async start(run) {
+      await takeOfficeTurn(run);
+      return startBuilding("ax", "BuildingActiveX")(run);
+    },
     prepare: prepareBuildingAx,
-    end: endBuilding,
+    async end(run) {
+      try {
+        await endBuilding(run);
+      } finally {
+        run.releaseOffice?.();
+      }
+    },
   },
   "building-hklm": { start: startBuildingHklm, prepare: prepareNoProject, end: endBuilding },
   "building-llvm": {
@@ -7020,8 +7031,7 @@ async function prepareBuildingAx(run) {
 
 // At a setup's end, its IDE gone: a key of the ax fixture's still in the registry is reported,
 // never removed (nothing here writes the registry), the LLVM lease is released, and the
-// setup's folder on PACKAGE_ROOT is removed (PACKAGE_ROOT itself stays when it was there before
-// the run).
+// setup's folder on PACKAGE_ROOT is removed.
 async function endBuilding(run) {
   run.lease?.release();
   if (run.buildingDir) rmSync(run.buildingDir, { recursive: true, force: true });
@@ -8904,12 +8914,20 @@ async function startSample5Excel(run) {
 // `end`, which always runs, after `closing` has put the registry back. When `start` failed after
 // its build, `closing` (which runs only once `start` has returned) has not, and `end` runs it,
 // with a desktop of its own, since the setup's has gone back by then (`run.hostDesktop`).
+// building-ax, which registers a class of its own, takes the turn too.
 let officeTurn = Promise.resolve();
+async function takeOfficeTurn(run) {
+  const previous = officeTurn;
+  officeTurn = new Promise((resolve) => {
+    run.releaseOffice = resolve;
+  });
+  await previous;
+}
 
 // What an Office setup changes, in the run's journal before each change (lib/shot-journal.mjs),
 // so that a killed run's is put back by the next; dropped once its closing has put it all back.
 // A registration is the run's when it names the setup's work folder (its build goes there), a temp
-// folder or the tool's.
+// folder or the tool's, which is in one.
 function noteOffice(run, entry, side = undefined) {
   (run.journalIds ??= []).push(journal.note(entry, side));
 }
@@ -8923,13 +8941,7 @@ function officeHostSetup(start, prepare, closing) {
   return {
     noPage: true,
     async start(run) {
-      const previous = officeTurn;
-      let release;
-      officeTurn = new Promise((resolve) => {
-        release = resolve;
-      });
-      run.releaseOffice = release;
-      await previous;
+      await takeOfficeTurn(run);
       return start(run);
     },
     prepare,
@@ -14473,10 +14485,9 @@ const memoryShot = panelShot("Memory_String", "MEMORY 1", [696, 120], {
 });
 
 // ---- package: the sample, a TWINPACK package, built (setup package), with its build path on a
-// folder of the tool's own in the checkout, PACKAGE_ROOT, which the page shows as SHOWN_ROOT: the
-// DEBUG CONSOLE names the file the build creates, and the lane's own build path is under the
-// user's profile. The folder is made by the IDE and removed at the end of the run, unless it
-// was there before it.
+// folder of the tool's own, PACKAGE_ROOT, which the page shows as SHOWN_ROOT: the DEBUG CONSOLE names
+// the file the build creates, and the lane's own build path is the run's folder, which no page text
+// is rewritten for. The folder is this run's alone, and removed at its end.
 
 const PACKAGE_ROOT = TOOL_ROOT;
 const PACKAGE_BUILD_PATH = path.join(PACKAGE_ROOT, "Build", "${ProjectName}_${Architecture}.${FileExtension}");
@@ -19127,8 +19138,10 @@ const journal = openJournal();
 const tidy = startTidy({ prefixes: [root, PACKAGE_ROOT] });
 if (!tidy) die(2, "could not record the registry, so it could not be put back afterwards");
 // The SaveSetting application names of the add-ins a setup loads. What they have saved is
-// the user's (an installed copy of the add-in reads the same key): a run starts from none,
-// and puts it back at the end.
+// the user's (an installed copy of the add-in reads the same key): such a setup starts from none,
+// and puts it back when its IDE has ended. The keys are the machine's, not the run's, so one
+// setup at a time has them: in this run by a turn (takeSettings), and against other runs and the
+// add-in tests by SETTINGS_RESOURCE, which its unit asks Warden for.
 const ADDIN_SETTINGS = {
   help: SETTINGS,
   "global-search": GS_SETTINGS,
@@ -19138,46 +19151,65 @@ const ADDIN_SETTINGS = {
   "sample-addin-15": GS_SETTINGS,
 };
 const savedApps = [...new Set(wanted.filter((name) => ADDIN_SETTINGS[name]).map((name) => ADDIN_SETTINGS[name]))];
-const settingsKeys = savedApps.map(settingsKey);
-const settingsBefore = savedApps.length ? snapshotKeys(settingsKeys) : null;
-// in the journal before they are emptied, and what the run has left in them after each job that
-// loads an add-in (leftSettings), so that a killed run's are put back by the next
-const settingsEntry = settingsBefore ? journal.note({ kind: "settings", snapshot: settingsBefore }) : null;
-if (settingsBefore) deleteSettings(savedApps);
-function leftSettings() {
-  if (settingsEntry === null) return;
+let settingsHeld = null; // what the setup that has the turn put by: { app, keys, before, entry }
+let settingsTurn = Promise.resolve();
+const settingsProblems = [];
+/** Takes the turn and empties what the add-in `app` has saved; returns what ends the turn. */
+async function takeSettings(app) {
+  const previous = settingsTurn;
+  let release;
+  settingsTurn = new Promise((resolve) => {
+    release = resolve;
+  });
+  await previous;
   try {
-    journal.update(settingsEntry, { left: snapshotKeys(settingsKeys) });
+    const keys = [settingsKey(app)];
+    const before = snapshotKeys(keys);
+    // in the journal before they are emptied, so that a killed run's are put back by the next
+    settingsHeld = { app, keys, before, entry: journal.note({ kind: "settings", snapshot: before }) };
+    deleteSettings([app]);
   } catch (e) {
-    complain("journal", `what the add-ins' settings hold now could not be recorded: ${e.message}`);
+    release();
+    throw e;
   }
+  return () => {
+    try {
+      restoreSettings();
+    } catch (e) {
+      settingsProblems.push(`the ${app} settings could not be put back: ${e.message}`);
+    }
+    release();
+  };
 }
 
-// The build folder the package and fusion setups write into, the APPDATA of the
-// package-server setup and the VB6 project the import setup stages, removed at the end unless
-// it was there before the run; the APPDATA and the project, the tool's own, are removed either way.
-// Each is in the journal first, so that a killed run's go too.
-const ownFolders = !existsSync(PACKAGE_ROOT)
-  ? [PACKAGE_ROOT]
-  : [
-      wanted.includes("package-server") && PACKAGES_APPDATA,
-      wanted.includes("import") && VBP_ROOT,
-      wanted.includes("addins") && ADDINS_DATA,
-    ].filter(Boolean);
-const folderEntries = ownFolders.map((folder) => journal.note({ kind: "remove", path: folder }));
+// The folder the setups keep their projects, builds and packages in, removed at the end. It is in
+// the journal first, so that a killed run's goes too; one of this name is a dead process's.
+const packageRootEntry = journal.note({ kind: "remove", path: PACKAGE_ROOT });
+rmSync(PACKAGE_ROOT, { recursive: true, force: true });
 function removePackageRoot() {
-  ownFolders.forEach((folder, i) => {
-    rmSync(folder, { recursive: true, force: true });
-    journal.done(folderEntries[i]);
-  });
+  rmSync(PACKAGE_ROOT, { recursive: true, force: true });
+  journal.done(packageRootEntry);
 }
 
 const running = new Set(); // the jobs with an IDE open: { lane, server }
 
+// What the setup that has the turn emptied, put back. When that fails, its entry stays in the
+// journal with what the keys hold now, so that the next run can put them back.
 function restoreSettings() {
-  if (!settingsBefore) return;
-  restoreKeys(settingsBefore);
-  journal.done(settingsEntry);
+  if (!settingsHeld) return;
+  const { keys, before, entry } = settingsHeld;
+  settingsHeld = null;
+  try {
+    restoreKeys(before);
+    journal.done(entry);
+  } catch (e) {
+    try {
+      journal.update(entry, { left: snapshotKeys(keys) });
+    } catch (e2) {
+      complain("journal", `what the add-ins' settings hold now could not be recorded: ${e2.message}`);
+    }
+    throw e;
+  }
 }
 
 exitOnCrash(() => {
@@ -19574,6 +19606,7 @@ async function runJob(job, unit = null) {
   });
   say(job.name, `starting (${job.shots.length} pictures)`);
   event("job", { job: job.name, state: "started" });
+  let giveSettings = null;
   const run = {
     name: job.name,
     step: "start",
@@ -19606,6 +19639,7 @@ async function runJob(job, unit = null) {
   const state = newShotState(job.name);
   running.add(run);
   try {
+    if (ADDIN_SETTINGS[job.setup]) giveSettings = await takeSettings(ADDIN_SETTINGS[job.setup]);
     run.c = await setup.start(run);
     run.c.shot = state;
     const ctx = await setup.prepare(run);
@@ -19730,8 +19764,7 @@ async function runJob(job, unit = null) {
     }
   }
   await endRun(run);
-  // what the add-in left in its settings, in the journal (leftSettings)
-  if (ADDIN_SETTINGS[job.setup]) leftSettings();
+  giveSettings?.();
   // what a setup checks or gives back once its IDE has ended
   if (setup.end) {
     try {
@@ -19753,11 +19786,17 @@ async function runJob(job, unit = null) {
 // Under --drover the jobs are Droverish units instead (modules/Warden/node/drover.mjs, `serve`
 // with `slots`): Drover names each when Warden gives it a lane, up to --jobs at once, and a unit's
 // lines are its own log. A unit expects its JOB_SECONDS until Warden has times of its own. The
-// setups that host a sample in Office ask for OFFICE_HOST, a resource of the machine's that
-// jobs/shots.job.json declares, so that Warden runs them one at a time, in this run and beside any
-// other: their in-process turn (officeTurn) would hold a lane idle while it waits.
+// setups that host a sample in Office, and building-ax, which registers a class as they do, ask for
+// OFFICE_HOST, and those that empty an add-in's saved settings for SETTINGS_RESOURCE: resources of
+// the machine's that the job file declares, so that Warden runs them one at a time, in this run and
+// beside any other. Their in-process turns (officeTurn, settingsTurn) would hold a lane idle while
+// they wait, and know nothing of another run.
 const OFFICE_HOST = "tbdocs-office-host";
-const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel"]);
+const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel", "building-ax"]);
+const needsOf = (setup) => [
+  ...(OFFICE_SETUPS.has(setup) ? [OFFICE_HOST] : []),
+  ...(ADDIN_SETTINGS[setup] ? [SETTINGS_RESOURCE] : []),
+];
 let droverCode = 0;
 if (droverServe) {
   const byName = new Map(jobs.map((job) => [job.name, job]));
@@ -19768,13 +19807,18 @@ if (droverServe) {
     name: job.name,
     expect: job.weight,
     wall: Math.max(600, 6 * job.weight),
-    ...(OFFICE_SETUPS.has(job.setup) ? { needs: [OFFICE_HOST] } : {}),
+    ...(needsOf(job.setup).length ? { needs: needsOf(job.setup) } : {}),
   }));
   droverCode = await droverServe(units, (name, unit) => runJob(byName.get(name), unit), { slots: jobCount });
 } else {
   const queue = [...jobs];
+  // the next job, one whose add-in settings another has only when there is nothing else
+  const next = () => {
+    const at = settingsHeld ? queue.findIndex((job) => !ADDIN_SETTINGS[job.setup]) : 0;
+    return queue.splice(Math.max(0, at), 1)[0];
+  };
   const worker = async () => {
-    for (let job = queue.shift(); job; job = queue.shift()) {
+    for (let job = next(); job; job = next()) {
       if (!stopping) await runJob(job);
       else
         for (const [theme, shots] of passes(job))
@@ -19810,11 +19854,7 @@ if (svgBrowser) {
 
 const problems = [];
 if (!finishTidy(tidy)) problems.push("the IDE's registry entries could not be put back (see the warning above)");
-try {
-  restoreSettings();
-} catch (e) {
-  problems.push(`the ${savedApps.join(" and ")} settings could not be put back: ${e.message}`);
-}
+problems.push(...settingsProblems);
 try {
   removeTree(root);
 } catch (e) {
@@ -19841,7 +19881,7 @@ if (problems.length) {
   process.exit(3);
 }
 console.log(
-  `the registry${settingsBefore ? ` and the ${savedApps.join(" and ")} settings are` : " is"} as ${settingsBefore ? "they were" : "it was"} found`,
+  `the registry${savedApps.length ? ` and the ${savedApps.join(" and ")} settings are` : " is"} as ${savedApps.length ? "they were" : "it was"} found`,
 );
 // Under --drover each unit has said its own result, and the process exits as serve says, 0 once
 // every unit named is reported (droverish.md section 4); a registry not put back is 3 above.

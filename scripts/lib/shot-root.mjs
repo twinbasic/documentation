@@ -1,17 +1,19 @@
 // The folder shoot_docs.mjs keeps its projects, builds and packages in, and the name the pictures
 // show for it. Nothing writes at a drive's root (WIP.md, "Nothing writes outside the cloned
-// repository and the temp folder"), so the real folder is in the checkout, where git ignores it,
-// and a path a picture shows is a virtual one: the page's text is rewritten at the capture.
+// repository and the temp folder"), so the real folder is in the temp folder, and a path a picture
+// shows is a virtual one: the page's text is rewritten at the capture. The folder is named for the
+// process, so that two runs never share one; under Drover the temp folder is the job's own, and is
+// emptied with the job.
 //
 // The rewrite is in shot-shown.mjs. Beside it there is a guard (holdsRoot), as for the Windows user
 // name: a picture whose page, SVG or window still holds the real folder fails.
 
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
 import { showAll } from "./shot-shown.mjs";
 
-/** The real folder. It stands for a folder at a drive's root, and it is short for that reason. */
-export const TOOL_ROOT = path.join(REPO_ROOT, ".claude", "tbshots");
+/** The real folder, this process's own. */
+export const TOOL_ROOT = path.join(tmpdir(), "tbshots", String(process.pid));
 
 /** The name a picture shows for it. No such folder exists. */
 export const SHOWN_ROOT = "C:\\tbshots";

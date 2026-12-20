@@ -438,19 +438,14 @@ try {
     "the temp folder itself is not a sweepable prefix",
   );
 
-  // One kind of folder outside the temp folder is swept, shoot_docs's in any checkout, and no
-  // other: not one beside it, not its parent, and not a folder inside it.
-  const OTHER_TOOL_ROOT = "O:\\elsewhere\\.claude\\worktrees\\gone\\.claude\\tbshots";
-  const OTHER_PROJECT = `${OTHER_TOOL_ROOT}\\Building\\project.twinproj`;
-  setValues(`${ROOT}\\ProjectState`, { [OTHER_PROJECT]: "{}" });
-  R.restoreProjects({ root: ROOT, entries: [] }, { prefixes: [OTHER_TOOL_ROOT] });
-  assert.ok(!R.ideLists({ root: ROOT }).projectState.includes(OTHER_PROJECT), "another checkout's is swept too");
+  // shoot_docs's own folder is in the temp folder: its entries are swept, and not those of another
+  // run's folder whose name starts with this one's.
   const TOOL_PROJECT = `${TOOL_ROOT}\\Building\\project.twinproj`;
   const TOOL_NEIGHBOUR = `${TOOL_ROOT}2\\Building\\project.twinproj`;
   setValues(`${ROOT}\\ProjectState`, { [TOOL_PROJECT]: "{}", [TOOL_NEIGHBOUR]: "{}" });
   R.restoreProjects({ root: ROOT, entries: [] }, { prefixes: [TOOL_ROOT] });
   const toolState = R.ideLists({ root: ROOT }).projectState;
-  assert.ok(!toolState.includes(TOOL_PROJECT), "the allowed folder's entry is swept");
+  assert.ok(!toolState.includes(TOOL_PROJECT), "the folder's entry is swept");
   assert.ok(toolState.includes(TOOL_NEIGHBOUR), "and the neighbour's is not");
   deleteValues(`${ROOT}\\ProjectState`, [TOOL_NEIGHBOUR]);
   const memoryKey = `${ROOT}\\IDESettings`;
@@ -459,9 +454,10 @@ try {
   assert.deepEqual(R.rememberedTargets([TOOL_ROOT], { root: ROOT }), [TOOL_PROJECT]);
   assert.deepEqual(R.rememberedTargets([TOOL_ROOT.toUpperCase()], { root: ROOT }), [TOOL_PROJECT], "in any case");
   deleteValues(memoryKey, ["targetArchitectureMemory"]);
-  for (const near of [`${TOOL_ROOT}2`, path.dirname(TOOL_ROOT), path.join(TOOL_ROOT, "Building")]) {
-    assert.throws(() => R.restoreProjects({ root: ROOT, entries: [] }, { prefixes: [near] }), /outside/, near);
-    assert.throws(() => R.rememberedTargets([near], { root: ROOT }), /outside/, near);
+  // no folder of a checkout is swept, its .claude included
+  for (const outside of ["O:\\elsewhere\\.claude\\tbshots", "O:\\elsewhere\\.claude"]) {
+    assert.throws(() => R.restoreProjects({ root: ROOT, entries: [] }, { prefixes: [outside] }), /outside/, outside);
+    assert.throws(() => R.rememberedTargets([outside], { root: ROOT }), /outside/, outside);
   }
 
   assert.throws(

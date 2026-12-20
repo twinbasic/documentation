@@ -264,8 +264,9 @@ which is what changed pictures from machine to machine before.
   differ says so in `themeWords`, naming them: First_Run_Options and Menu_Tools_IDEOptions show the
   theme's own name (`SHOWS_ITS_THEME`). A window taken once has no pair.
 - **The tool's folder is virtual in a picture** (owner). Nothing writes at a drive's root, so
-  `PACKAGE_ROOT` is `TOOL_ROOT`, `.claude\tbshots` in the checkout (gitignored, removed at the end
-  of a run), and every picture shows it as `SHOWN_ROOT`, `C:\tbshots`, which is never created
+  `PACKAGE_ROOT` is `TOOL_ROOT`, `%TEMP%\tbshots\<pid>` (under Drover in the job's own folder, as
+  the owner proposed, 2026-12-20; removed at the end of a run), so that two runs never share it, and
+  every picture shows it as `SHOWN_ROOT`, `C:\tbshots`, which is never created
   (`scripts/lib/shot-root.mjs`).
   `Lane`'s `onAttach` installs the rewrite before a project loads, and `capture` again, for a
   page that has reloaded: the DOM's text setters and the page's `TEXTtoHTML`, whose `&#92;` no pattern
@@ -276,11 +277,8 @@ which is what changed pictures from machine to machine before.
   it. A part that starts with a dot may have no slash before it, because Markdown, which draws
   the import log, reads `\.` as an escape. A capture fails when the real folder is in the page's
   text, its text boxes, the SVG or a window's texts: what cannot be rewritten is fixed, and the guard
-  is not relaxed. `startTidy` sweeps the folder's `ProjectState` entries; `asTempFolder` allows
-  a `.claude\tbshots` folder outside the temp folder, any checkout's, by name, so that a dead run's
-  record from another worktree, or one spelt by a subst drive, is swept by the next run to start
-  alone; a dead record naming any other folder is dropped with a note rather than blocking every
-  run after it.
+  is not relaxed. `startTidy` sweeps the folder's `ProjectState` entries; a dead run's record naming a
+  folder outside the temp folders is dropped with a note rather than blocking every run after it.
 - **Every picture shows the build as 1234** (owner, 2026-12-18), so that a picture does not
   change at a new BETA with nothing else changed: `BETA 1063` is shown `BETA 1234`, and the
   compiler's version `0.15.1063` is shown `0.15.1234` (`SHOWN_BUILD` and `buildPattern` in
@@ -438,10 +436,9 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   A dead run's journal is put back by the next run before it records anything of its own,
   unless another run is alive, and by `--recover`, which also starts and ends a registry tidy so
   that the killed run's IDE entries are swept. Kinds: `settings` (the add-ins' SaveSetting keys:
-  written back only when they hold nothing or what the run last left in them, recorded after
-  each job that loads an add-in; owner: "Restore only when empty", the `left` record making
-  that work for a run whose add-in wrote settings) and `remove` (the run's own folders; refused
-  outside a checkout's `.claude\tbshots` and outside a temp folder). The Office setups add
+  written back only when they hold nothing or what the run left in them, recorded when a run could
+  not put them back itself; owner: "Restore only when empty") and `remove` (the run's own folder;
+  refused outside a temp folder). The Office setups add
   `traces` (Office's own entries about the add-in, `removeNewTraces`), `key` (the VBA editor's
   settings, and Excel's Security key, whose `AccessVBOM` the Sample 3 setup turns on) and
   `registration`: a killed run's built DLL is gone with its folder, so `regsvr32 /u` cannot undo
@@ -481,8 +478,9 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   below). A setup is `{name, start, prepare}`, with `closing` to read what only its page can say
   before the IDE ends, `end` to check or give back what it holds after, and `noPage` for a setup with
   no IDE page, whose `start` returns a stand-in for the connection and whose shots are `once`.
-  Every add-in a setup loads has its `SaveSetting` key snapshotted, emptied and restored
-  (`tbDocsHelp`, `GlobalSearchAddIn`).
+  Every add-in a setup loads has its `SaveSetting` key (`tbDocsHelp`, `GlobalSearchAddIn`)
+  snapshotted and emptied as the setup starts and restored once its IDE has ended, one such setup at
+  a time (`takeSettings`).
 - **Jobs**: `--jobs N` (default 6) runs setups at once, each IDE in a slot of its own from
   `tbbroker` (a private desktop; the help setup's slot also carries the detached window's port)
   with a DevTools port Windows picks, and splits the big setups into parts (`PARTS`), queued
@@ -520,10 +518,14 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   `"leave": 45` gives it time: each unit's `signal` aborts, no further picture is taken, and the
   IDEs end and the registry is put back as at a stopped run's end. A copy started afresh after
   that adds to the job's stage (`stageRefusal`'s `shared`). The four
-  Office setups ask for `tbdocs-office-host`, a resource of the machine's, so that Warden runs
-  them one at a time rather than a unit holding a lane while it waits for `officeTurn`. The
-  header holds `shoot-docs`, a resource of the project's, so that two runs (two worktrees) never
-  overlap: they share the tool's folder and the journal. The process exits 0 once its units are
+  Office setups and `building-ax`, which registers a class as they do, ask for
+  `tbdocs-office-host`, a resource of the machine's, so that Warden runs them one at a time rather
+  than a unit holding a lane while it waits for `officeTurn`. The setups that empty an add-in's
+  saved settings ask for `tb-addin-settings`, which the add-in and IDE tests hold too. **Two runs may
+  overlap** (owner, 2026-12-20), from one checkout or two, and a job of another project may run the
+  tool if it declares those two resources: a run's folders are in its job's own, its journal is
+  named for its process, and what else it changes on the machine is under one of the two. A run
+  outside Drover holds neither. The process exits 0 once its units are
   reported, and 3 when the registry is not put back. Under Drover stdin is Droverish's, so no
   `stop` line is read there. Tried 2026-12-13, three setups through the stand-in, one at a time:
   a stop once the first had started let it finish, left the other two not run, reported their
