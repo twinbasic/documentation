@@ -125,17 +125,8 @@ import {
   svgRule,
   themeTextDifference,
 } from "../scripts/lib/shot-policy.mjs";
-import {
-  holdsRoot,
-  rootPattern,
-  SHOWN_ROOT,
-  showAll,
-  showRoot,
-  shownBoxesBackJs,
-  shownBoxesJs,
-  shownTextJs,
-  TOOL_ROOT,
-} from "../scripts/lib/shot-root.mjs";
+import { holdsRoot, rootPattern, SHOWN_ROOT, showRoot, TOOL_ROOT } from "../scripts/lib/shot-root.mjs";
+import { showAll, shownBoxesBackJs, shownBoxesJs, shownTextJs } from "../scripts/lib/shot-shown.mjs";
 import { buildPattern, SHOWN_BUILD } from "../scripts/lib/shot-build.mjs";
 import {
   consoleTimePattern,
@@ -5657,6 +5648,8 @@ describe("modules usable outside Node", () => {
       "shot-tabs.mjs",
       "shot-code.mjs",
       "shot-tooltip.mjs",
+      "shot-shown.mjs",
+      "shot-build.mjs",
       "../svgshot/quiet.mjs",
     ];
     const modules = modulesFrom(shared.map((f) => path.join(lib, f)));

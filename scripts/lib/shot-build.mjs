@@ -3,7 +3,7 @@
 // each from the page's tbVersionInfo, and the compiler's version, "0.15.1063", in the CALL
 // STACK and the DEBUG CONSOLE. A picture that shows it would change at every new BETA with
 // nothing else changed, so every picture shows SHOWN_BUILD in its place (owner, 2026-12-18):
-// the page's text is rewritten as the tool's folder is (shot-root.mjs, shownTextJs), from
+// the page's text is rewritten as the tool's folder is (shot-shown.mjs, shownTextJs), from
 // before a project loads, in the page only. tbVersionInfo itself is left alone, since the IDE
 // also sends it with a crash report and in a problem report it copies.
 //

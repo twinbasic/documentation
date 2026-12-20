@@ -290,15 +290,8 @@ import { sessionRun } from "./lib/shot-front.mjs";
 import { droverNodeModule, lanesRefusal, startDroverRun } from "./lib/lanes.mjs";
 import { ARGS_VARIABLE, relayDrover } from "./lib/shot-drover.mjs";
 import { openJournal, recoverDead, regexOf } from "./lib/shot-journal.mjs";
-import {
-  holdsRoot,
-  rootPattern,
-  SHOWN_ROOT,
-  shownBoxesBackJs,
-  shownBoxesJs,
-  shownTextJs,
-  TOOL_ROOT,
-} from "./lib/shot-root.mjs";
+import { holdsRoot, rootPattern, SHOWN_ROOT, TOOL_ROOT } from "./lib/shot-root.mjs";
+import { shownBoxesBackJs, shownBoxesJs, shownTextJs } from "./lib/shot-shown.mjs";
 import { buildPattern, SHOWN_BUILD } from "./lib/shot-build.mjs";
 import {
   consoleTimePattern,

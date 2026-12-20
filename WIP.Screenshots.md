@@ -175,6 +175,7 @@ which is what changed pictures from machine to machine before.
 - **Modules usable outside Node** (owner, 2026-12-19): `shot-change.mjs`, `shot-caption.mjs`,
   `shot-settle.mjs`, `shot-geometry.mjs`, `shot-page.mjs`, `shot-menus.mjs`, `shot-theme.mjs`,
   `shot-panels.mjs`, `shot-explorer.mjs`, `shot-tabs.mjs`, `shot-code.mjs`, `shot-tooltip.mjs`,
+  `shot-shown.mjs`, `shot-build.mjs`,
   `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`, `quiet.mjs` in `scripts/svgshot/`, and
   what they import, load in a web page as they are on disk. This repository's copy is the only
   one, so a change to one of them is a change for every user of it. They import only by relative
@@ -268,7 +269,7 @@ which is what changed pictures from machine to machine before.
   change at a new BETA with nothing else changed: `BETA 1063` is shown `BETA 1234`, and the
   compiler's version `0.15.1063` is shown `0.15.1234` (`SHOWN_BUILD` and `buildPattern` in
   `scripts/lib/shot-build.mjs`). It is the folder's rewrite, given a second pattern:
-  `shownTextJs` and `shownBoxesJs` in `shot-root.mjs` take a list of `{pattern, shown}`. The
+  `shownTextJs` and `shownBoxesJs` in `shot-shown.mjs` take a list of `{pattern, shown}`. The
   IDE shows the build in the title bar, the New Project dialog's badge and Help > About, each
   from the page's `tbVersionInfo`, which is left alone (the IDE also puts it in a problem
   report it copies), and in the CALL STACK and the DEBUG CONSOLE, from the compiler. Only the
