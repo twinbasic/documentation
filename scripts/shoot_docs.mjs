@@ -16339,7 +16339,10 @@ function helpTakes(ctx) {
   // layout's record is a change in the open dialog (the add-in's layouts.js keeps those apart
   // from what the add-in has saved, and they win), so nothing is saved and Save Changes stays
   // greyed out. The place is in the add-in's pixels, which are physical (at 150% here): the
-  // window is drawn over the Editor, clear of the help's selected tile.
+  // window is drawn over the Editor, clear of the help's selected tile. The add-in places it
+  // against the IDE window's own place on the screen (screenX, screenY), and a test IDE opens
+  // where the user's was last left: the page is told that it is at the screen's corner, as a
+  // maximized window is.
   const HELP_RECORD = { detached: true, left: 600, top: 200, width: 540, height: 600 };
   shoot("LayoutHelp", async () => {
     const saved = await c.evaluate("JSON.stringify(customPanelLayouts)");
@@ -16350,6 +16353,11 @@ function helpTakes(ctx) {
   column.push({ id: "ADDIN_tbDocsHelpPane", variableSize: false, size: "35%" });
   customPanelLayouts = { Mine: { layoutData: JSON.stringify(d), floatingData: "[]" } };
 })()`);
+    await c.evaluate(`for (const k of ["screenX", "screenY"]) {
+  window["__shot_" + k] = Object.getOwnPropertyDescriptor(window, k);
+  Object.defineProperty(window, k, { configurable: true, get: () => 0 });
+}
+true`);
     try {
       return await inDialog(
         c,
@@ -16390,7 +16398,9 @@ function helpTakes(ctx) {
         },
       );
     } finally {
-      await c.evaluate(`customPanelLayouts = JSON.parse(${JSON.stringify(saved)})`);
+      await c.evaluate(`customPanelLayouts = JSON.parse(${JSON.stringify(saved)});
+for (const k of ["screenX", "screenY"]) Object.defineProperty(window, k, window["__shot_" + k]);
+true`);
     }
   });
 
