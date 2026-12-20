@@ -33,7 +33,8 @@ A run is reviewed, and its decisions overridden, with `node scripts/shot_review.
   build configuration did not settle at win32: win64"), and, each once and passing on a retake,
   `PackagePublishing` light ("never stopped flashing", the 5 s wait in `floatPanel`) and `DTPicker`
   (its window stayed inactive). The VB package's `Menu_File` ("the File menu of menu did not open")
-  failed once in a small run. None is explained, but for a part of `Safe_Mode`'s:
+  failed once in a small run, and `Sample_19` the same way once in a full run of 2026-12-20. `sample5-excel`
+  failed once that day, Excel not quitting in time, in one of six takes. None is explained, but for a part of `Safe_Mode`'s:
   - **`Safe_Mode`**: the wait after a switch of the build passed on the old compiler (below, under
     Building), so the second choice could be made during the restart, and one made 300 to 700 ms into
     it is lost: the box stays at win64 and no message comes. Put right on 2026-12-20. Not explained:
