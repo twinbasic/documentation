@@ -85,6 +85,10 @@ export const IDE_FIXES = ["console-cleared-at-open", "copyevent-no-target-typeer
 // reporting on (the question's YES) stays a page of a tool.
 export function pageHook(answers, fixes = []) {
   if (!/main\.htm$/i.test(location.pathname)) return;
+  // Once a document: checkDefaults adds the script on its own connection before a reload, beside the
+  // hook's session, so a page reloaded so runs it twice, and a second run would stand in front of
+  // whatever a script between the two put on hostAppObject (ide-test's guard, starting-kit.mjs).
+  if (window.__tbDefaults) return;
   const marker = { keys: [], reports: 0, fixes: [] };
   window.__tbDefaults = marker;
   if (fixes.includes("console-cleared-at-open")) {

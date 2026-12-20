@@ -61,6 +61,28 @@ describe("the defaults hook in a page", () => {
     globalThis.fetch = saved.fetch;
   });
 
+  test("runs once a document: a second run leaves what stands in front of it in place", async () => {
+    const marker = globalThis.__tbDefaults;
+    const host = globalThis.hostAppObject;
+    // what a script between the two runs puts there, as ide-test's guard does
+    const front = { GetIDESetting: async () => "in front" };
+    Object.defineProperty(globalThis, "hostAppObject", {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: front,
+    });
+    pageHook(BLANKED_KEYS);
+    assert.equal(globalThis.__tbDefaults, marker, "the first run's marker stays");
+    assert.equal(globalThis.hostAppObject, front, "nothing new in front of it");
+    Object.defineProperty(globalThis, "hostAppObject", {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: host,
+    });
+  });
+
   test("a tool's IDE answers no to error reporting, not the user's yes", async () => {
     assert.match(await globalThis.hostAppObject.GetIDESetting("ALLOWERRORREPORTINGV3"), /^DISAGREED_/);
   });
