@@ -534,6 +534,14 @@ function sweepable(r) {
   return false;
 }
 
+// The folders the records name, less any that asTempFolder would refuse, each said in a note.
+const sweptPrefixes = (records) =>
+  [...new Set(records.flatMap((r) => r.prefixes ?? []))].filter((p) => {
+    if (sweepable(path.resolve(p))) return true;
+    console.error(`note: a run's folder is outside the temp folder and is not swept: "${p}"`);
+    return false;
+  });
+
 function asTempFolder(p) {
   const r = path.resolve(p);
   if (!sweepable(r))
@@ -625,11 +633,7 @@ export function startTidy({
       if (alone) {
         // A folder this run would refuse is left out with a note, not thrown on: a throw here
         // would keep the dead records, and every later run would meet them again.
-        const dead = [...new Set(others.flatMap((r) => r.prefixes ?? []))].filter((p) => {
-          if (sweepable(path.resolve(p))) return true;
-          console.error(`note: a dead run's folder is outside the temp folder and is not swept: "${p}"`);
-          return false;
-        });
+        const dead = sweptPrefixes(others);
         if (dead.length) restoreProjects({ root, entries: [] }, { prefixes: dead });
         for (const r of others) rmSync(r.file, { force: true });
       }
@@ -722,7 +726,8 @@ function putBackAll(tidy, all) {
   } catch {
     // no record of how the first run found it: the folders are still swept
   }
-  const prefixes = [...new Set(all.flatMap((r) => r.prefixes ?? []))];
+  // a folder another run recorded and this one would refuse does not keep the rest from going back
+  const prefixes = sweptPrefixes(all);
   const seen = new Set();
   const entries = [];
   for (const e of all.flatMap((r) => r.projects ?? [])) {

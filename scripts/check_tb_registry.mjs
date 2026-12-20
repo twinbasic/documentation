@@ -375,6 +375,15 @@ try {
   assert.ok(afterRefused, "a dead record naming a refused folder does not stop the tidy");
   assert.ok(!existsSync(refusedRecord), "and it goes");
   assert.ok(!R.finishTidy(afterRefused).deferred);
+  // Nor does one that ended while this run went on: the rest goes back as it would without it.
+  const besideRefused = R.startTidy({ root: ROOT, keys: [ASSOC] });
+  const asFound = R.snapshotKeys([ASSOC]);
+  writeFileSync(refusedRecord, JSON.stringify({ pid: 1, started: 1, prefixes: ["C:\\not-a-tool-folder"] }));
+  setValues(ASSOC, { changedByAnIde: "x" });
+  const finished = R.finishTidy(besideRefused);
+  assert.ok(finished && !finished.deferred, "a refused folder beside the run's own does not stop its end");
+  assert.deepEqual(R.snapshotKeys([ASSOC]), asFound, "the association goes back");
+  assert.ok(!existsSync(refusedRecord), "and the record goes");
 
   // ------------------------------------------------ a run under Drover
   // Its TEMP is its job's own, under Warden's root (here a drive that is not there, named by a

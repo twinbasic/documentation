@@ -18235,9 +18235,12 @@ async function saVirtualList(c, panel) {
   return { x, y, width, height: bottom - y, keep: [`[${PANEL_MARK}]`] };
 }
 
-// Sample 15: a search for "Click" in its own project.
+// Sample 15: a search for "Click" in its own project and its packages.
 async function saSearch(c) {
   const body = `toolWindowsById.${SA[15].window}.bodyElement`;
+  if (!(await c.evaluate(`${body}.querySelector("#searchBarInsidePackages").checked`))) {
+    await click(c, { toolWindow: SA[15].window, css: "#searchBarInsidePackages" });
+  }
   if ((await c.evaluate(`${body}.querySelector("#searchBarInput").value`)) !== "Click") {
     await click(c, { toolWindow: SA[15].window, css: "#searchBarInput" });
     const focused = await waitFor(c, () => c.evaluate(`${body}.getRootNode().activeElement?.id === "searchBarInput"`), {
