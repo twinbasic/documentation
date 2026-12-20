@@ -9645,9 +9645,10 @@ async function sample3ReferencesPicture(ctx) {
     const location = kids.find((w) => w.class === "Static" && w.title.toLowerCase() === run.location.toLowerCase());
     if (!location) throw new Error("the References dialog's Location is not the copy of the DLL");
     const prefix = userPrefix(location.title, USER);
-    const p = await sampleWindowPicture(ctx, dialog.hwnd, "References", sampleFile(ctx, "3-references"), {
-      blurring: prefix ? [location.title] : [],
-    });
+    const file = sampleFile(ctx, "3-references");
+    const options = { blurring: prefix ? [location.title] : [] };
+    await mouseUser(ctx, dialog.hwnd, "References", file, options);
+    const p = await sampleWindowPicture(ctx, dialog.hwnd, "References", file, options);
     if (!prefix) return sampleShot(p);
     const { widths, dpi } = await run.excel.textWidths(location.hwnd, [location.title, prefix]);
     if (dpi !== p.dpi) throw new Error(`the dialog's DPI is ${dpi} to GDI and ${p.dpi} to the capture`);
@@ -9687,7 +9688,9 @@ async function sample3BoxPicture(ctx) {
   );
   const box = messageBoxOf(windows, text);
   try {
-    return await boxShot(ctx, box, "Sample 3's box", sampleFile(ctx, "3-box"));
+    const file = sampleFile(ctx, "3-box");
+    await mouseUser(ctx, box.hwnd, "Sample 3's box", file);
+    return sampleShot(await sampleWindowPicture(ctx, box.hwnd, "Sample 3's box", file));
   } finally {
     await postWindowMessage(ctx.desktop, box.hwnd, WM_CLOSE);
   }
@@ -13754,10 +13757,12 @@ const sampleBoxShot = (id, text, out = SAMPLE_OUT(id)) => ({
 // The form and its controls in the state of a user of the mouse, so that the button with the focus
 // has no dotted rectangle. Windows gives a new window the state of whoever used the machine last:
 // after a key pressed on the user's own desktop the rectangle shows, and after a click it does not.
-// Each window is sent the state itself (WM_UPDATEUISTATE). The form is captured first, so that it has stopped
-// changing (with `once`, only so that it is drawn): one still being made sets its own state after.
-async function mouseUser(ctx, hwnd, name, file, { desktop = ctx.desktop, once = false } = {}) {
-  await sampleWindowPicture(ctx, hwnd, name, file, { desktop, once });
+// Each window is sent the state itself (WM_UPDATEUISTATE). The form is captured first, with
+// `options` for sampleWindowPicture, so that it has stopped changing (with `once`, only so that it
+// is drawn): one still being made sets its own state after. Excel's message box and the References
+// dialog of its editor are put in the state the same way, underlined keys included.
+async function mouseUser(ctx, hwnd, name, file, { desktop = ctx.desktop, ...options } = {}) {
+  await sampleWindowPicture(ctx, hwnd, name, file, { desktop, ...options });
   const windows = await desktopWindows(desktop, { children: true });
   for (const w of [{ hwnd }, ...childrenOf(windows, hwnd)]) {
     await postWindowMessage(desktop, w.hwnd, WM_UPDATEUISTATE, MOUSE_USER_STATE, 0);
