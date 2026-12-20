@@ -902,17 +902,18 @@ export function waitForExit(pid, timeoutMs) {
  * not answer `Page.enable` would not answer `Network.enable` either, and it
  * gets none.
  */
-export async function attachIde(port, { tries = 60 } = {}) {
+export async function attachIde(port, { timeout = 60 * 1000 } = {}) {
   // launchIde's port is null when the IDE never opened one.
   if (!port) return null;
-  for (let i = 0; i < tries; i++) {
-    await sleep(1000);
+  for (const until = Date.now() + timeout; Date.now() < until; ) {
     let c;
     try {
       c = await attach(port);
     } catch {
+      // still starting
+      await sleep(100);
       continue;
-    } // still starting
+    }
     c.dialogs = [];
     c.pageBlocked = false;
     const hook = defaultsHooks.get(port);
