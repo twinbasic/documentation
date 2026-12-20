@@ -9714,33 +9714,35 @@ async function sample3BrowserPicture(ctx) {
   );
   const before = mdi.rect[2] - mdi.rect[0];
   await postWindowMessage(ctx.desktop, mdi.hwnd, WM_SYSCOMMAND, SC_MAXIMIZE, 0);
-  await sampleWait(ctx.desktop, run.excel.pid, "the Object Browser maximized", (ws) =>
-    ws.find(
+  // its parts, by kind and place, waited for with the maximizing: the browser hides the details pane
+  // for 10 to 20 ms while it fills it, some 30 ms after it is maximized
+  let seen = "no browser as large as the editor";
+  const { members, details } = await sampleWait(ctx.desktop, run.excel.pid, "the Object Browser's parts", (ws) => {
+    const browser = ws.find(
       (w) => w.visible && w.class === "VbaWindow" && w.title === "Object Browser" && w.rect[2] - w.rect[0] > before,
-    ),
-  );
-  // its parts found after the maximizing, by kind and place
-  const now = (await desktopWindows(ctx.desktop, { children: true })).filter((w) => w.pid === run.excel.pid);
-  const browser = now.find((w) => w.visible && w.class === "VbaWindow" && w.title === "Object Browser");
-  if (!browser) throw new Error("the Object Browser went after it was maximized");
-  // desktopWindows lists every child of a top-level window at depth 1: the browser's own are those
-  // inside its rectangle
-  const [bl, bt, br, bb] = browser.rect;
-  const under = now.filter(
-    (w) =>
-      w.visible &&
-      w.depth > 0 &&
-      w !== browser &&
-      w.rect[0] >= bl &&
-      w.rect[1] >= bt &&
-      w.rect[2] <= br &&
-      w.rect[3] <= bb,
-  );
-  // the classes' list on the left, the members' on the right
-  const [, members] = under.filter((w) => w.class === "ListBox").sort((a, b) => a.rect[0] - b.rect[0]);
-  const details = under.find((w) => /^RichEdit/.test(w.class));
-  if (!members || !details)
-    throw new Error(`the Object Browser's parts are not all there: ${under.map((w) => w.class).join(", ")}`);
+    );
+    if (!browser) return null;
+    // desktopWindows lists every child of a top-level window at depth 1: the browser's own are those
+    // inside its rectangle
+    const [bl, bt, br, bb] = browser.rect;
+    const under = ws.filter(
+      (w) =>
+        w.visible &&
+        w.depth > 0 &&
+        w !== browser &&
+        w.rect[0] >= bl &&
+        w.rect[1] >= bt &&
+        w.rect[2] <= br &&
+        w.rect[3] <= bb,
+    );
+    seen = under.map((w) => w.class).join(", ");
+    // the classes' list on the left, the members' on the right
+    const [, members] = under.filter((w) => w.class === "ListBox").sort((a, b) => a.rect[0] - b.rect[0]);
+    const details = under.find((w) => /^RichEdit/.test(w.class));
+    return members && details ? { members, details } : null;
+  }).catch((e) => {
+    throw new Error(`${e.message}; the last look found: ${seen}`);
+  });
   await run.excel.focus(members.hwnd);
   let text = "";
   const shown = await waitFor(

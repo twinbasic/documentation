@@ -34,13 +34,6 @@ A run is reviewed, and its decisions overridden, with `node scripts/shot_review.
   `PackagePublishing` light ("never stopped flashing", the 5 s wait in `floatPanel`) and `DTPicker`
   (its window stayed inactive). The VB package's `Menu_File` ("the File menu of menu did not open")
   failed once in a small run. None is explained.
-- **`Sample_3_ObjectBrowser`, "the Object Browser's parts are not all there"**: 3 of 4 takes failed on
-  2026-12-19, in runs of few setups, so load is not its whole story. Taken alone on 2026-12-20 it
-  passed three times of three. Then both lists and the details pane were already in place at the
-  first look, 10 to 22 ms after the browser was maximized, and did not move in the 4 s after it. So
-  the plain guess, that the one look at the parts comes before they are laid out, has nothing for it
-  yet. Not tried: the picture taken with Sample 3's others, after the References dialog and the
-  message box in the same Excel.
 - **`ComboEditing_DropDown`** failed once ("there is no window") on 2026-12-20 and passed since. Its
   fixture hides the edit's caret once, and the pictures still show it.
 - **`Help_Pane`** makes the run warn that the page still shows the real build, in a docs callout in
@@ -1452,6 +1445,8 @@ of program windows at the display's 150%.
     `SC_MAXIMIZE` (the VBA object's `WindowState` leaves it as it is), the members' list given
     the focus (no caret blinking in the search box), and the details pane read back
     (`Function MultiplyByTen(A As Long)`) before the editor is taken.
+    The browser hides the details pane for 10 to 20 ms while it fills it, some 30 ms after the
+    maximizing (12 of 25 times, 2026-12-20), so its parts are waited for, never looked for once.
 - **Excel quits only once the driver holds none of its objects** (`lib/office.mjs`, 8): with a
   `VBProject` or a command-bar control left in a driver variable, Quit left Excel running, the
   driver ended it by force, and **Office started it again with `/restore` on the user's
