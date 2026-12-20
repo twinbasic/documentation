@@ -15497,14 +15497,15 @@ const importShot = {
   },
 };
 
-// Cancel ends the compiler the IDE loaded the project in, and the IDE then restarts its own:
-// once that is done, the DEBUG CONSOLE's line about it, which names the work folder, under the
-// user's, is cleared, so that the next picture's page does not hold it. A compiler that does not
-// come back is said; the next picture's user-name check fails if its line is still there.
+// The dialog cancelled. In BETA 1063 Cancel leaves the compiler as it was: the services badge
+// stays on OPERATIONAL and the DEBUG CONSOLE gets no line, for 20 s after, in both themes. An
+// earlier build restarted the compiler and wrote a line naming the work folder, under the user's;
+// that is still waited for if it comes (the badge off OPERATIONAL), and the console is cleared
+// of the user's name. A compiler that does not come back is said; a restart that starts after
+// this returns fails the next picture's user-name check.
 async function cancelImport(c) {
   if (!(await modals(c)).length) return;
   await closeModal(c, "Cancel");
-  await waitFor(c, async () => /restarting from/.test(await consoleText(c)), { timeout: 15000, interval: 200 });
   if (!(await waitFor(c, () => servicesAre(c, "servicesOK"), { timeout: 60000, interval: 250 }))) {
     complain(c.shot.name, "the compiler did not come back after the import was cancelled");
   }
