@@ -98,6 +98,27 @@ async function settledAt(c, file, place) {
   throw new Error(`the IDE was still revealing lines 10 s later, so the cursor could still move: ${file} at ${place}`);
 }
 
+// Whether the reveal of an openFile is over before its 700 ms are: the reveal
+// is the one at `t`, made after the language requests numbered from `seq` on
+// were sent. Opening a file asks the compiler for its decorations, once on
+// selecting the tab and once more when a file not open yet has been read, and
+// the answer that arrives within the 700 ms reveals the line again, which gives
+// revealedLineTime a new value. Once it has a new value and none of those
+// requests is still unanswered, no answer of the open can move the cursor; a
+// later one would come from an edit, so the time is cleared, as the IDE itself
+// does before it places the cursor (main.js, BETA 1063: the insertEvent
+// message, and an event procedure added from the form designer). Waiting for
+// the new value as well as for the answers keeps an answer that arrived before
+// the reveal from passing for one that came after it: then nothing proves the
+// reveal over, and the 700 ms decide.
+const OPEN_SETTLED_JS = (seq, t) => `(() => {
+  if (revealedLineTime === ${t}) return false;
+  const waiting = Object.keys(lspSocket.requestsAwaitingResponse).some((id) => Number(id) >= ${seq});
+  if (waiting) return false;
+  revealedLineTime = undefined;
+  return true;
+})()`;
+
 /**
  * Open a file of the project in the code editor, with the cursor at a place,
  * the way the IDE's own Find in Files results do it. The path is the file's in
@@ -107,23 +128,34 @@ async function settledAt(c, file, place) {
  * Returns once the cursor is at that place for good. A file not open yet is
  * read from the compiler first, and the IDE calls openFile's eighth argument
  * once it has been; then the IDE may still put the cursor back there for 700 ms
- * (afterReveal), which would undo a setCursor made in the meantime. Throws when
- * the IDE is still doing that 10 s later.
+ * (afterReveal), which would undo a setCursor made in the meantime. The wait
+ * ends sooner when the compiler has answered every request of the open
+ * (OPEN_SETTLED_JS says how that is known). Throws when the IDE is still
+ * revealing lines 10 s later.
  */
 export async function openFile(c, file, { line = 1, column = 1 } = {}) {
   const uri = file.startsWith("twinbasic:") ? file : `twinbasic:${file}`;
   const r = await c.evaluate(
     `new Promise((resolve) => {
     const node = fs.tree.resolvePath(${JSON.stringify(uri)});
-    if (!node) return resolve("missing");
-    setTimeout(() => resolve("timeout"), 10000);
+    if (!node) return resolve({ state: "missing" });
+    const seq = lspSocket.sequenceId;
+    setTimeout(() => resolve({ state: "timeout" }), 10000);
     openEditors.openFile(node, false, false, false, ${Number(line)}, ${Number(column)}, undefined,
-                         () => resolve("open"));
+                         () => resolve({ state: "open", seq, t: revealedLineTime }));
   })`,
     { awaitPromise: true },
   );
-  if (r === "missing") throw new Error(`the project has no file ${file}`);
-  if (r !== "open") throw new Error(`the IDE did not report ${file} open within 10 s`);
+  if (r?.state === "missing") throw new Error(`the project has no file ${file}`);
+  if (r?.state !== "open") throw new Error(`the IDE did not report ${file} open within 10 s`);
+  if (typeof r.t === "number" && r.t) {
+    const settled = await waitFor(
+      c,
+      async (cc) => (await cc.evaluate(OPEN_SETTLED_JS(r.seq, r.t))) || !(await cc.evaluate(REVEAL_LEFT_JS)),
+      { timeout: 1000, interval: 10 },
+    );
+    if (settled) return;
+  }
   await settledAt(c, file, `${line}:${column}`);
 }
 
