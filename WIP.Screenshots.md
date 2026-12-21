@@ -31,13 +31,14 @@ explained; each passed on a retake.
   `Configuration_List` (the build configuration did not settle), the light `Console_Exe`,
   `Console_Failed` and `Console_Locked` (the DEBUG CONSOLE was not cleared), `PackagePublishing` light ("never
   stopped flashing", the 5 s wait in `floatPanel`), `DTPicker` and VBFlexGrid's
-  `ComboEditing_Calendar` (the window stayed inactive), the VB package's `Menu_File` and
-  `Sample_19` ("the File menu of menu did not open"), `sample5-excel` (Excel not quitting in time).
-  On 2026-12-21 (`1e48478b`), `Safe_Mode`, `PackagePublishing`, both `DTPicker`s, the two
-  `ComboEditing` pictures, `Menu_File` and `Sample_19` passed two takes plain and three under
-  `--system-load`; one `Preview_Window` of nine said its File menu did not open, as these do,
-  beside other takes but not under `--system-load`. A menu opened by `SC_KEYMENU` that never
-  shows is still not explained; a probe that lists the program's windows after the post is next.
+  `ComboEditing_Calendar` (the window stayed inactive), `sample5-excel` (Excel not quitting in
+  time). On 2026-12-21 (`1e48478b`), `Safe_Mode`, `PackagePublishing`, both `DTPicker`s and the
+  two `ComboEditing` pictures passed two takes plain and three under `--system-load`.
+- **A program's File menu that did not open** (`Preview_Window`, the VB package's `Menu_File`,
+  `Sample_19`) is explained and recovered: the thread was in the menu bar's loop with no menu
+  dropped down, as a bare Alt leaves it, so the `f` of the posted Alt+F was lost. `openFileMenu`
+  posts Down then, and prints `[menu] ... opened only when asked again` with what the thread was
+  doing. Why the letter is lost is not known; if those lines turn up often, that is next.
   - **`Safe_Mode`**: not explained: a failure said win64 after Ctrl+F2 too, which in every try
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.

@@ -10,8 +10,9 @@ tb-ide.mjs alone runs it, in three ways. Python's standard library is all it nee
                                 at launch()
   tb_windows.py                 answers requests about the windows of private desktops, until its
                                 standard input ends (desktopWindows, captureWindow,
-                                postWindowMessage, redrawWindow and activateWindow): one for each Node process
-                                that asks, staying, since a start costs more than the work
+                                postWindowMessage, redrawWindow, activateWindow and
+                                windowThreadState): one for each Node process that asks,
+                                staying, since a start costs more than the work
 
 A request is a line of fields parted by tabs: a number, the desktop, the operation and its
 operands. The answer is a line too: the number, "ok" and the result as JSON, or "error" and the
@@ -37,6 +38,10 @@ PrintWindow holds up no other request. The operations:
   activate <hwnd>               makes the window the active one of its desktop, as a click on it
                                 does but for the foreground, which no window of such a desktop can
                                 have; the answer says whether its caption is then drawn active
+  state <hwnd>                  what the window's thread is doing, for a failure to say: its GUI
+                                state (GetGUIThreadInfo: flags, active, focus, capture and menu
+                                owner windows), whether the window is enabled and taken for hung,
+                                and whether the thread answers a message within 2 s; changes nothing
 
 The desktop is tbbroker's (WIP.Broker.md), which made it and holds it: it is opened by its name
 for each request and closed after it, so that this process keeps none alive. A request's calls are
@@ -155,6 +160,8 @@ GetLayeredWindowAttributes = declare(
 PrintWindow = declare(user32, "PrintWindow", BOOL, HWND, HDC, UINT)
 RedrawWindow = declare(user32, "RedrawWindow", BOOL, HWND, c_void_p, HANDLE, UINT)
 PostMessage = declare(user32, "PostMessageW", BOOL, HWND, UINT, WPARAM, LPARAM)
+IsWindowEnabled = declare(user32, "IsWindowEnabled", BOOL, HWND)
+IsHungAppWindow = declare(user32, "IsHungAppWindow", BOOL, HWND)
 SendMessageTimeout = declare(
     user32, "SendMessageTimeoutW", c_ssize_t, HWND, UINT, WPARAM, LPARAM, UINT, UINT, c_void_p
 )
@@ -444,7 +451,38 @@ def activate(_desktop, hwnd):
     return {"active": active}
 
 
-OPERATIONS = {"list": list_windows, "capture": capture, "post": post, "redraw": redraw, "activate": activate}
+def state(_desktop, hwnd):
+    hwnd = window(hwnd)
+    info = GUITHREADINFO(cbSize=sizeof(GUITHREADINFO))
+    known = GetGUIThreadInfo(GetWindowThreadProcessId(hwnd, None), byref(info))
+    start = time.monotonic()
+    # WM_NULL, which every window answers and none acts on
+    answered = SendMessageTimeout(hwnd, 0, 0, 0, SMTO_ABORTIFHUNG, 2000, None) != 0
+    return {
+        "gui": {
+            "flags": info.flags,
+            "active": info.hwndActive or 0,
+            "focus": info.hwndFocus or 0,
+            "capture": info.hwndCapture or 0,
+            "menuOwner": info.hwndMenuOwner or 0,
+        }
+        if known
+        else None,
+        "enabled": bool(IsWindowEnabled(hwnd)),
+        "hung": bool(IsHungAppWindow(hwnd)),
+        "answered": answered,
+        "answerMs": round((time.monotonic() - start) * 1000),
+    }
+
+
+OPERATIONS = {
+    "list": list_windows,
+    "capture": capture,
+    "post": post,
+    "redraw": redraw,
+    "activate": activate,
+    "state": state,
+}
 
 
 def on_desktop(name, operation, operands):

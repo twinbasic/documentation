@@ -346,6 +346,7 @@ import {
   leaseSlot,
   postWindowMessage,
   redrawWindow,
+  windowThreadState,
   readCrash,
   sessionColors,
   shutdownIde,
@@ -6175,9 +6176,7 @@ const formsChapterShots = [
         await pressAt(c, preview.x + preview.width / 2, preview.y + preview.height / 2);
         await parkMouse(c);
         w = await formWindow(ctx.desktop, { title: "frmMain", timeout: 60000 });
-        await postWindowMessage(ctx.desktop, w.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
-        const menu = await settledMenuWindow(ctx.desktop, w.pid);
-        if (!menu) throw new Error("the File menu of the previewed form did not open");
+        const menu = await openFileMenu(ctx.desktop, w, "the previewed form");
         const form = await windowPicture(ctx.desktop, w.hwnd, "preview", path.join(ctx.windows, "preview.png"));
         const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(ctx.windows, "menu.png"), {
           flags: MENU_PRINT,
@@ -13265,6 +13264,44 @@ async function settledMenuWindow(desktop, pid, timeout = 5000) {
   );
 }
 
+// The File menu of a program's form `w` ({hwnd, pid}) opened as Alt+F opens it (WM_SYSCOMMAND
+// SC_KEYMENU 'f' posted to the form), and returned as settledMenuWindow finds it. Now and then
+// it is not (Preview_Window, the VB package's Menu_File, Sample_19: about one take in forty-five
+// on 2026-12-21, more under --system-load, and four in a row one morning): the thread is in the
+// menu bar's loop (GetGUIThreadInfo flags 4, the form the menu's owner and the capture) with no
+// menu dropped down, as a bare Alt leaves it. The Alt of the post was taken, its 'f' was not.
+// So a menu not shown in MENU_SHOWN_MS is asked for again as a keyboard user would, at most
+// twice, each time after what the program was doing is written down (its thread's state and its
+// windows): Down when the bar is in its loop, which drops the item the bar has selected, the
+// first, File, in every program taken so; Alt+F again when it is not. The records are printed
+// when the menu then opens, and carried in the error when it does not. The Down path was proven
+// by entering the bar's loop as a bare Alt does (SC_KEYMENU with no letter), which left the very
+// state of the failure: each program's File menu then opened, under --system-load too, and its
+// picture came out unchanged.
+const MENU_SHOWN_MS = 2000;
+const GUI_INMENUMODE = 4;
+async function openFileMenu(desktop, w, name) {
+  const altF = () => postWindowMessage(desktop, w.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
+  await altF();
+  let menu = await settledMenuWindow(desktop, w.pid, MENU_SHOWN_MS);
+  const records = [];
+  for (let attempt = 0; !menu && attempt < 2; attempt++) {
+    const state = await windowThreadState(desktop, w.hwnd);
+    const windows = (await desktopWindows(desktop))
+      .filter((x) => x.pid === w.pid && x.depth === 0 && !SYSTEM_WINDOWS.test(x.class))
+      .map(({ hwnd, class: kind, title, visible, rect }) => ({ hwnd, class: kind, title, visible, rect }));
+    const inBar = (state.gui?.flags ?? 0) & GUI_INMENUMODE;
+    records.push({ posted: inBar ? "Down" : "Alt+F", form: w.hwnd, state, windows });
+    if (inBar) await postWindowMessage(desktop, w.hwnd, WM_KEYDOWN, VK_DOWN, 0);
+    else await altF();
+    menu = await settledMenuWindow(desktop, w.pid);
+  }
+  const said = JSON.stringify(records);
+  if (!menu) throw new Error(`the File menu of ${name} did not open: ${said}`);
+  if (records.length) console.log(`[menu] the File menu of ${name} opened only when asked again: ${said}`);
+  return menu;
+}
+
 // A form's picture with its menu-bar menu laid over it (withMenu), both windows listed again after
 // their pictures, in case either moved since. A menu of the menu bar opens under its item, so its
 // top left corner is inside the form: one outside it is refused rather than laid out far off.
@@ -13689,9 +13726,7 @@ const vbMenuShot = (out, scene) => ({
   take: (ctx) =>
     withProgram(ctx, scene, async (dir, w) => {
       await activated(ctx.desktop, w.hwnd, scene);
-      await postWindowMessage(ctx.desktop, w.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
-      const menu = await settledMenuWindow(ctx.desktop, w.pid);
-      if (!menu) throw new Error(`the File menu of ${scene} did not open`);
+      const menu = await openFileMenu(ctx.desktop, w, scene);
       // the form is not made active again: that would close the menu
       const form = await windowPicture(ctx.desktop, w.hwnd, scene, path.join(dir, "form.png"));
       const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(dir, "menu.png"), {
@@ -14265,10 +14300,7 @@ async function samplePopulate(ctx, program, form, file) {
 async function sampleMdiChildren(ctx, program, form, file) {
   const name = "Sample 19";
   const choose = async (down, child) => {
-    await postWindowMessage(ctx.desktop, form.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
-    if (!(await waitFor(null, () => openMenuWindow(ctx.desktop, program.pid), { timeout: 10000, interval: 100 }))) {
-      throw new Error("the File menu of Sample 19 did not open");
-    }
+    await openFileMenu(ctx.desktop, { hwnd: form.hwnd, pid: program.pid }, name);
     if (down) await postWindowMessage(ctx.desktop, form.hwnd, WM_KEYDOWN, VK_DOWN, 0);
     await postWindowMessage(ctx.desktop, form.hwnd, WM_KEYDOWN, VK_RETURN, 0);
     await sampleWait(ctx.desktop, program.pid, `the ${child} window`, (ws) =>

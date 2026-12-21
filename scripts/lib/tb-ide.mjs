@@ -788,6 +788,20 @@ export function activateWindow(desktop, hwnd) {
 }
 
 /**
+ * What the thread of a window on a private desktop is doing, for a failure to say: its GUI
+ * state (GetGUIThreadInfo; `flags` 4 is a menu's loop), whether the window is enabled and taken
+ * for hung, and whether the thread answers a message within 2 s. Changes nothing.
+ *
+ * @param {string} desktop
+ * @param {number} hwnd   from desktopWindows
+ * @returns {Promise<{gui: {flags: number, active: number, focus: number, capture: number,
+ *   menuOwner: number} | null, enabled: boolean, hung: boolean, answered: boolean, answerMs: number}>}
+ */
+export function windowThreadState(desktop, hwnd) {
+  return onDesktopWindows(desktop, "state", hwnd);
+}
+
+/**
  * What a tool prints under --keep: the kept IDE's pid, and the commands that end
  * it with every process it started (/T takes the compiler and the rest of its
  * tree), in each shell's spelling; Git Bash would read /PID as a path.
