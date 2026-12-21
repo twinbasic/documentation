@@ -6176,13 +6176,13 @@ const formsChapterShots = [
         await parkMouse(c);
         w = await formWindow(ctx.desktop, { title: "frmMain", timeout: 60000 });
         await postWindowMessage(ctx.desktop, w.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
-        const menu = await waitFor(null, () => openMenuWindow(ctx.desktop, w.pid), { timeout: 5000, interval: 100 });
+        const menu = await settledMenuWindow(ctx.desktop, w.pid);
         if (!menu) throw new Error("the File menu of the previewed form did not open");
         const form = await windowPicture(ctx.desktop, w.hwnd, "preview", path.join(ctx.windows, "preview.png"));
-        const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(ctx.windows, "menu.png"));
-        // the form's rectangle again, in case it moved since it was listed
-        const now = (await desktopWindows(ctx.desktop)).find((x) => x.hwnd === w.hwnd) ?? w;
-        return besideEachOther([withMenu(now, form, menu, drop)]);
+        const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(ctx.windows, "menu.png"), {
+          flags: MENU_PRINT,
+        });
+        return besideEachOther([await formWithMenu(ctx.desktop, w, form, menu, drop, "the previewed form")]);
       } finally {
         if (w && (await openMenuWindow(ctx.desktop, w.pid))) {
           await postWindowMessage(ctx.desktop, w.hwnd, WM_CANCELMODE);
@@ -13186,9 +13186,9 @@ function pixelsDiffering(a, b) {
 // everywhere, and none where its client area has the key colour. PW_RENDERFULLCONTENT draws
 // those pixels black, so they are read from a capture of the client area alone (flags 1),
 // which draws them in the key colour. The page is then what is under the window. `active`:
-// as stableWindow's.
-async function windowPicture(desktop, hwnd, name, file, { active = false } = {}) {
-  const { info, picture } = await stableWindow(desktop, hwnd, name, file, 2, { active });
+// as stableWindow's; `flags`: PrintWindow's for the whole window (MENU_PRINT for a menu).
+async function windowPicture(desktop, hwnd, name, file, { active = false, flags = 2 } = {}) {
+  const { info, picture } = await stableWindow(desktop, hwnd, name, file, flags, { active });
   if (info.layered) {
     const [key, alpha, lwa] = info.layered;
     const { picture: client } = await stableWindow(desktop, hwnd, name, file.replace(/\.png$/, "-client.png"), 1, {
@@ -13239,6 +13239,47 @@ function withMenu(win, winPicture, menu, menuPicture) {
 const openMenuWindow = async (desktop, pid) =>
   (await desktopWindows(desktop)).find((w) => w.depth === 0 && w.visible && w.class === "#32768" && w.pid === pid) ??
   null;
+
+// The PrintWindow flags a menu's window is taken with: 0, the menu drawing itself (WM_PRINT),
+// rather than PW_RENDERFULLCONTENT's copy of what the compositor has. That copy can be of a menu
+// still opening: on a loaded machine its first row only, the rest black or white, alike in two
+// captures in a row (Preview_Window and the VB package's Menu_File, 2026-12-21). Drawn by
+// itself, the menu came out as the committed pictures have it, byte for byte or but for noise.
+const MENU_PRINT = 0;
+
+// The open menu of the program `pid` once it is where it stays: the same window at the same
+// rectangle in two listings in a row, 100 ms apart; null when none is within `timeout` ms. A menu
+// taken where it was first listed once landed 994 by 556 px from its form, at the picture's corner
+// (Preview_Window, 2026-12-21), most likely listed before the system had moved it under its item.
+async function settledMenuWindow(desktop, pid, timeout = 5000) {
+  let last = null;
+  return waitFor(
+    null,
+    async () => {
+      const menu = await openMenuWindow(desktop, pid);
+      const same = menu && last && menu.hwnd === last.hwnd && menu.rect.join() === last.rect.join();
+      last = menu;
+      return same ? menu : null;
+    },
+    { timeout, interval: 100 },
+  );
+}
+
+// A form's picture with its menu-bar menu laid over it (withMenu), both windows listed again after
+// their pictures, in case either moved since. A menu of the menu bar opens under its item, so its
+// top left corner is inside the form: one outside it is refused rather than laid out far off.
+async function formWithMenu(desktop, w, form, menu, drop, name) {
+  const windows = await desktopWindows(desktop);
+  const now = windows.find((x) => x.hwnd === w.hwnd) ?? w;
+  const menuNow = windows.find((x) => x.hwnd === menu.hwnd) ?? menu;
+  const [l, t, r, b] = now.rect;
+  const [ml, mt] = menuNow.rect;
+  if (ml < l || ml >= r || mt < t || mt >= b)
+    throw new Error(
+      `the File menu of ${name} is at ${menuNow.rect.join(", ")}, outside its form at ${now.rect.join(", ")}`,
+    );
+  return withMenu(now, form, menuNow, drop);
+}
 
 const WM_SYSCOMMAND = 0x112;
 const SC_KEYMENU = 0xf100;
@@ -13649,13 +13690,14 @@ const vbMenuShot = (out, scene) => ({
     withProgram(ctx, scene, async (dir, w) => {
       await activated(ctx.desktop, w.hwnd, scene);
       await postWindowMessage(ctx.desktop, w.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
-      const menu = await waitFor(null, () => openMenuWindow(ctx.desktop, w.pid), { timeout: 5000, interval: 100 });
+      const menu = await settledMenuWindow(ctx.desktop, w.pid);
       if (!menu) throw new Error(`the File menu of ${scene} did not open`);
       // the form is not made active again: that would close the menu
       const form = await windowPicture(ctx.desktop, w.hwnd, scene, path.join(dir, "form.png"));
-      const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(dir, "menu.png"));
-      const now = (await desktopWindows(ctx.desktop)).find((x) => x.hwnd === w.hwnd) ?? w;
-      return besideEachOther([withMenu(now, form, menu, drop)]);
+      const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(dir, "menu.png"), {
+        flags: MENU_PRINT,
+      });
+      return besideEachOther([await formWithMenu(ctx.desktop, w, form, menu, drop, scene)]);
     }),
 });
 
