@@ -322,7 +322,7 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   light pass's title had the mark, with no modified tab open and no change in the list;
   `resyncProjectDirtyState()` cleared it (`DIRTY_BACK_JS`). Confirmed by hand on BETA 1063
   (owner, 2026-12-21): type in a file, close its tab with Discard Changes, and the project stays
-  modified. Next: a lane test (`ide-test.bat`) and an entry in BUGS-TO-REPORT.md. The fix is a call to
+  modified. Its lane test (`ide-test.bat`) and BUGS-TO-REPORT entry wait until 2027 (owner). The fix is a call to
   `resyncProjectDirtyState` once the tab is closed. **Page affected**: none.
 
 ### The IDE's themes
