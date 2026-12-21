@@ -42,9 +42,6 @@ explained; each passed on a retake.
   - **`Safe_Mode`**: not explained: a failure said win64 after Ctrl+F2 too, which in every try
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
-- **`IDE/Debugging/Images/Breakpoint_Glyphs.png` (dark) without the gutter's folding arrows** at
-  lines 21, 22 and 25, once, in the launcher work's checks; it passed on the next run. The arrows
-  show only while the pointer is over the gutter: likely a hover race in the `debugging` setup.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
 - **`f48a7254`, "OLE Guid and interface definitions stayed ticked"** (full run, 2026-12-21,
   `ae7e4007`): `untickPackage`'s click left the row ticked for its 30 s. `package-server` passed

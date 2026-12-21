@@ -11799,9 +11799,16 @@ const debugErrorPanelShot = {
   },
 };
 
+// Whether the code editor's folding arrows are drawn whole: the compiler's folding ranges in the
+// page and none asked for (a breakpoint set empties them, and the margin draws no arrow until
+// they come again; main.js, BETA 1063), and an arrow at full opacity, which the margin shows only
+// while the mouse is over it and fades in.
+const FOLDING_SHOWN_JS = `!cachedFoldingRangesPending && !!cachedFoldingRangesRaw &&
+  [...document.querySelectorAll(".monaco-editor .margin-view-overlays .codicon-folding-expanded")].some((e) => getComputedStyle(e).opacity === "1")`;
+
 // Inventory at Total with a breakpoint on the loop line and the mouse resting in the margin of
-// the line above, which shows the faint dot there; a pointer drawn at the mouse, and the two
-// dots named by labels in the empty TOOLBOX on the editor's left.
+// the line above, which shows the faint dot there and the folding arrows; a pointer drawn at the
+// mouse, and the two dots named by labels in the empty TOOLBOX on the editor's left.
 const debugBreakpointGlyphsShot = {
   out: DEBUG_IMAGE("Breakpoint_Glyphs"),
   setup: "debugging",
@@ -11825,6 +11832,11 @@ const debugBreakpointGlyphsShot = {
       await mouseMove(c, at.x, at.y);
       const ghost = await waitFor(c, () => rectOf(c, ".breakpointInactiveGlyph"), { timeout: 5000, interval: 50 });
       if (!ghost) throw new Error("the margin showed no faint dot under the mouse");
+      // The folding arrows the hover shows: a breakpoint set empties the page's folding ranges
+      // until the compiler sends them again, and the margin draws no arrow meanwhile.
+      if (!(await waitFor(c, () => c.evaluate(FOLDING_SHOWN_JS), { timeout: 15000, interval: 50 }))) {
+        throw new Error("the margin showed no folding arrows under the mouse");
+      }
       await drawPointer(c, at);
       const code = await linesBox(c, first + 3, bp + 4);
       const ed = await editorBox(c);
