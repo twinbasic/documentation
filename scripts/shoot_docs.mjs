@@ -19133,6 +19133,22 @@ async function compareMenu(c) {
     );
 }
 
+// The Hex Editor's toolbar drop-downs (<select>) each laid out again, as wide as their widest
+// option. The page now and then sizes the group drop-down before its last option, LongLong, has
+// its text, and never again: 60 CSS px wide with all four options, against 76, and the buttons
+// left of it 32 device px further right (seen in about one dark take in three, 2026-12-21; a
+// HEX_PROBE that read the widths and options). Hidden and shown again, each takes the width of
+// its options. Nothing is left changed: the style is put back as it was.
+async function hexToolbarSized(c) {
+  const widths = await inDesigner(
+    c,
+    `(root) => [...root.querySelectorAll(".hex-actions select")].map((e) => { const was = e.style.display; e.style.display = "none"; void e.offsetWidth; e.style.display = was; return e.getBoundingClientRect().width; })`,
+  );
+  if (!widths?.length || widths.some((w) => !w))
+    throw new Error(`the Hex Editor's toolbar has no drop-downs: ${widths}`);
+  await frames(c);
+}
+
 const addinsReset = async (c) => {
   await resetUi(c);
   await closeTabs(c, [], { discard: true });
@@ -19166,6 +19182,7 @@ const shippedAddinShots = [
         throw new Error(`the Hex Editor did not select 26 bytes: ${await hexStatus(c)}`);
       }
       await parkMouse(c);
+      await hexToolbarSized(c);
       return capture(c, "HexEditor", snapOut(await designerWithTabs(c)), {});
     },
   },

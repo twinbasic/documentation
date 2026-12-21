@@ -36,9 +36,6 @@ explained; each passed on a retake.
   - **`Safe_Mode`**: not explained: a failure said win64 after Ctrl+F2 too, which in every try
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
-- **`HexEditor`, dark**: the toolbar's buttons came out a few pixels further left in three runs of
-  three, since its two drop-downs, `16 B/row` and `Byte`, were wider: the very file of `a8b8e601`
-  (BETA 1060), so the picture has two states. Cause not found.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
 - **`sample` taken whole fails four light pictures** (`--timing`, or `--jobs 1`, where it is not cut
   into its parts; six runs of six on 2026-12-21, with and without `--share-ide`):
@@ -435,6 +432,11 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   `shoot_docs.mjs`: its tool window's timer ticks first after 10 ms, not 1000, and goes back to
   1000 once it has filled the "Active Project" line. A text the edit does not find once fails the
   setup.
+- **The Hex Editor's toolbar drop-downs are laid out again before its picture** (the owner's
+  exception to the first rule, 2026-12-21), in the page only, by `hexToolbarSized` in
+  `shoot_docs.mjs`: each is hidden and shown again, its style put back. The page now and then
+  sizes the group drop-down before its LongLong option has its text, and never again, so the
+  dark picture had two states.
 - **A program window's caret is left out of its comparisons** (the owner, 2026-12-21), wherever
   Windows says it is at the capture: [WIP.ShotReview.md](WIP.ShotReview.md#remembered-overrides).
 - **The IDE's tooltip fades in over 0.1 s, not 1 s** (the owner's exception to the first rule,
