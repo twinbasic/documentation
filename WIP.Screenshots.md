@@ -17,36 +17,26 @@ A run is reviewed, and its decisions overridden, with `node scripts/shot_review.
 
 ## Open from the full runs
 
-**Delete this section when its list is empty.** What the full runs of 2026-12-14 (BETA 1060) and
-2026-12-17 (BETA 1063) failed and is not below has been put right.
+**Delete this section when its list is empty.** Failures of full runs (BETA 1060, 1063) not yet
+explained; each passed on a retake.
 
 - **Sample 1b's four Examples, "no browser of it had a renderer window"**: not seen again, under
-  load or beside other setups, and not explained. The error now says what the desktop showed.
-- **The BETA 1063 run's failures passed alone.** With `--jobs 10` it failed `SignatureHelp` (no
-  signature help after `i = InStr(`), `Safe_Mode` and `Configuration_List` (the build
-  configuration did not settle), the light `Console_Exe`, `Console_Failed` and `Console_Locked`
-  (the DEBUG CONSOLE was not cleared), and the setup `sample9` (its compile settled at 11.7 s,
-  past harness.json's 10 s). A retake of those seven with `--jobs 3` (2026-12-18) passed every
-  one, unchanged. Not explained: each wait may be too short for a loaded machine. Look again if
-  the next full run fails them.
-- **The staged full run of 2026-12-19** (BETA 1063, 12 lanes) failed `Safe_Mode` again, light ("the
-  build configuration did not settle at win32: win64"), and, each once and passing on a retake,
-  `PackagePublishing` light ("never stopped flashing", the 5 s wait in `floatPanel`) and `DTPicker`
-  (its window stayed inactive). The VB package's `Menu_File` ("the File menu of menu did not open")
-  failed once in a small run, and `Sample_19` the same way once in a full run of 2026-12-20. `sample5-excel`
-  failed once that day, Excel not quitting in time, in one of six takes.
-  VBFlexGrid's `ComboEditing_Calendar` failed twice on 2026-12-20 ("the window of calendar stayed
-  inactive"), in two full runs of two different checkouts on a busy machine. None is explained, but for a part of `Safe_Mode`'s:
-  - **`Safe_Mode`**: the wait after a switch of the build passed on the old compiler (below, under
-    Building), so the second choice could be made during the restart, and one made 300 to 700 ms into
-    it is lost: the box stays at win64 and no message comes. Put right on 2026-12-20. Not explained:
-    the failure said win64 after Ctrl+F2 too, which in every try went back to win32. The take now
-    prints its own error as well as that of its way back; look at both if it fails again.
-- **`HexEditor`, dark**: the toolbar's buttons came out a few pixels further left in three runs of three on
-  2026-12-20, since its two drop-downs, `16 B/row` and `Byte`, were wider: the very file of `a8b8e601`
+  load or beside other setups. The error now says what the desktop showed.
+- **Waits that may be too short on a loaded machine** (not explained; look again if the next full
+  run fails them): `SignatureHelp` (no signature help after `i = InStr(`), `Safe_Mode` and
+  `Configuration_List` (the build configuration did not settle), the light `Console_Exe`,
+  `Console_Failed` and `Console_Locked` (the DEBUG CONSOLE was not cleared), the setup `sample9`
+  (its compile settled at 11.7 s, past harness.json's 10 s), `PackagePublishing` light ("never
+  stopped flashing", the 5 s wait in `floatPanel`), `DTPicker` and VBFlexGrid's
+  `ComboEditing_Calendar` (the window stayed inactive), the VB package's `Menu_File` and
+  `Sample_19` ("the File menu of menu did not open"), `sample5-excel` (Excel not quitting in time).
+  - **`Safe_Mode`**: not explained: a failure said win64 after Ctrl+F2 too, which in every try
+    went back to win32. The take prints its own error as well as that of its way back; look at
+    both if it fails again (the wait after a switch is under Building, below).
+- **`HexEditor`, dark**: the toolbar's buttons came out a few pixels further left in three runs of
+  three, since its two drop-downs, `16 B/row` and `Byte`, were wider: the very file of `a8b8e601`
   (BETA 1060), so the picture has two states. Cause not found.
-- **`ComboEditing_DropDown`** failed once ("there is no window") on 2026-12-20 and passed since. Its
-  fixture hides the edit's caret once, and the pictures still show it.
+- **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
 - **`Help_Pane`** makes the run warn that the page still shows the real build, in a docs callout in
   the pane's frame. The picture itself comes out equal.
 
@@ -163,28 +153,17 @@ Measured:
 
 Every page a picture is taken of is drawn with `--disable-gpu` (`NO_GPU` in `shoot_docs.mjs`:
 in `BROWSER_ARGS`, in `TB_DOCS_HELP_WINDOW_ARGS` and in the web setups' Chrome). Office's
-windows are captured as Windows draws them and are not affected. Measured on BETA 1052,
-2026-12-13 and 14, on a private desktop, with probes that are not kept (a timer round each step
-of a shot, and a probe of `Page.captureScreenshot` alone):
+windows are captured as Windows draws them and are not affected. Measured on BETA 1052
+(2026-12-13 and 14, private desktop):
 
 - **With the GPU, a capture waited for the compositor**: a 48x48 clip took 1.0 or 2.0 s, now and
-  then 20 to 60 ms, while two animation frames took 12 ms. The page was visible and focused.
-  Focus emulation, `Page.bringToFront`, the active lifecycle state, `optimizeForSpeed` and a
-  pixel changed before each capture all left the waits; `--disable-gpu-vsync
-  --disable-frame-rate-limit` removed about half of them. In `toolbox-icons`, whose shots do
-  little else, captures were 85% of the time (269 of 317 s, 1.3 s each).
+  then 20 to 60 ms, while two animation frames took 12 ms. Focus emulation,
+  `Page.bringToFront`, the active lifecycle state, `optimizeForSpeed` and a pixel changed before
+  each capture all left the waits.
 - **In software a capture takes 18 ms** (the whole page 66 ms), with no waits, and two
   captures of a still page agree at once.
-- **The pictures differ**: grey levels at the edges of text, icons and resampled bitmaps, nothing
-  in layout, colour or content (CheckMark's icon: 986 of 2,304 pixels). Of `settings` and
-  `forms-chapter`'s pictures, 57 of 62 came out updated, the rest within noise. So the switch
-  needs a full retake; until the files are software's, no capture equals its file, and every
-  picture runs the whole 5.5 s of `capture`.
-- **What it saves once the files are software's**: `settings` and `forms-chapter`'s pictures
-  took 570 s with the GPU, 236 s of it in `capture` (162 captures; the 29 pictures within noise
-  of their file ran the whole 5.5 s each). Settling at the first capture leaves about 340 s.
-  What remains is the shots' own steps (about 190 s: dialogs, menus, waits) and the SVG work
-  (about 160 s: `judgeSvg` 63 s, `sameSvgAs` 52 s, the bundle 27 s).
+- **The pictures differ** from a GPU's: grey levels at the edges of text, icons and resampled
+  bitmaps, nothing in layout, colour or content.
 
 Software drawing is not the same on every machine either: Skia picks its code by the processor,
 and the WebView2 build and the installed fonts still count. It does not depend on a driver,
@@ -221,32 +200,27 @@ which is what changed pictures from machine to machine before.
   between versions a few pixels apart by 1-14 grey levels: dialog shadow edges, the status bar's
   scaled Ko-fi bitmap, panel dividers, rounded corners. `captureBeyondViewport` and
   `fromSurface: false` are stable but drop the scrollbars and the cut-outs' alpha, so neither is
-  usable. Measured on BETA 1010 (194 shots, about 35,000 captures, alone and with six IDEs at
-  once), a picture of a still state is final at its first capture once the page is quiet and two
-  frames are drawn. So `capture` has no rest: it
+  usable. On BETA 1010 (194 shots, about 35,000 captures), a picture of a still state is final
+  at its first capture once the page is quiet and two frames are drawn. So `capture` has no rest: it
   captures back to back until one equals the file on disk or two in a row agree, and a picture
   that has not changed costs one capture. **A picture two captures agree on that is within the
   picture's noise rule of the file is final too** (owner, 2026-12-20): the rule is the manifest
   entry's whole one (`pngRule`), by which the capture is then judged, so the file stays and the
-  run reports noise. Before, 817 s of a full run's 68 minutes of IDE time went on waiting for the
-  equal one. **A picture two captures agree on that is beyond that noise
+  run reports noise. **A picture two captures agree on that is beyond that noise
   is not kept at once** (owner): `capture` captures on at `CAPTURE_GAPS` (150 ms rising to 1.5 s)
   until one equals the file or 5.5 s have gone, and keeps the last two that agreed. Keeping it at
-  once fails a second run (BETA 1010), in two ways: a raster drawn in several versions that
+  once fails a second run, in two ways: a raster drawn in several versions that
   turn over in the idle time between captures, not under captures back to back (the striped
-  ground round a designer, 47,000 pixels apart; About's gradient boxes, dithered 10,000 pixels
-  apart; a submenu's shadow corner; the splash's rounded corner, 4 pixels by many levels); and
-  a state still on its way when the shot's own condition is met (Rename_Box's box red for a
-  moment, a designer readout fading in). With no two
+  ground round a designer; About's gradient boxes; a submenu's shadow corner; the splash's rounded
+  corner); and a state still on its way when the shot's own condition is met (Rename_Box's box red
+  for a moment, a designer readout fading in). With no two
   agreeing in 5.5 s, the last two in a row within a capture's noise of each other (`withinNoise`)
-  are taken, and the run's log says so (owner, 2026-12-12): in the review sessions' runs up to
-  BETA 1055, 25 of the 32 pictures that failed as changing had only noise between their captures
-  (DataExplorer, Help_LayoutHelp, 01009879 four times). With none within noise either it fails
-  (Sample_11's running program, 2b32ab8c; a caret's one pixel at 55 levels). The settling is
+  are taken, and the run's log says so (owner, 2026-12-12). With none within noise either it
+  fails (a caret's one pixel at 55 levels). The settling is
   `settleCapture` (`scripts/lib/shot-settle.mjs`), given `decodePng` as its `decode`. So a picture is rewritten when the IDE draws something different,
   not when the noise flips, and a changed picture costs about 5.5 s.
   Under the full parallel load a run now and then settles on the other version of one or two
-  pictures (1-3 grey levels, a few pixels to a few hundred along an edge) and keeps it through
+  pictures (1-3 grey levels along an edge) and keeps it through
   every capture, so longer captures in `capture` do not help; each is unchanged when its setup
   runs alone, and which one varies from run to run. So **a picture within a capture's noise of
   its file is left as it is** (`nearly`: one size, a pixel 1 level apart no difference, no
@@ -298,31 +272,28 @@ which is what changed pictures from machine to machine before.
   third number, so a page that names another build keeps it. A capture whose page or SVG
   still shows the build is reported in the run's lines, not failed: a frame of another
   process, and one frozen into the page, is not rewritten, and its text may name the build
-  for a reason of its own. It replaces the `png.ignore` rectangles that covered the build,
-  which were removed from the manifest the same day; a new one is not drawn over the build.
+  for a reason of its own. A `png.ignore` rectangle is not drawn over the build.
 - **Every picture shows the tool's own times and the tool's own folder for the run's** (owner,
   2026-12-18), by the same rewrite (`SHOWN_TEXT` in `shoot_docs.mjs`, the patterns in
   `scripts/lib/shot-time.mjs`), for the same reason:
   - **A DEBUG CONSOLE line's time** is `SHOWN_CONSOLE_TIME`, `16:41:58.204`: a text node that is
     a time and nothing else. A shot that sets other times names them to `consoleTimePattern`
     (Native_Exception's red and yellow lines, a few milliseconds after its own line's). Until then
-    each shot set the times itself after the lines showed (`fixConsoleTimes`), and the tour did
-    not. What a CodeLens or a console run took ("time taken") differs by shot and is still set by
-    the shot (`fixTimeTaken`).
+    What a CodeLens or a console run took ("time taken") differs by shot and is set by the shot
+    (`fixTimeTaken`).
   - **The import log's start time** is `SHOWN_IMPORT_TIME`, after `Started:` on its line;
     `importStarted` waits for it.
   - **The run's folder** under the temp folder (`RUN_ROOT`, `%TEMP%\tbshoot-docs\<pid>`; under
     Drover a `C:\lt\J-...` of the job's) is **not** rewritten, and must not be: the tool reads the
     build log back from the page (`buildProject`, through the console's data, which the rewrite
-    has already changed) and starts the program it names. Rewritten, Samples 0 and 6 failed with
-    "CreateProcess failed: The directory name is invalid" (2026-12-18). The tool's folder escapes
-    this only because nothing starts a file from it that it read back. So a setup whose picture
+    has already changed) and starts the program it names: rewritten, it fails with "CreateProcess
+    failed: The directory name is invalid". The tool's folder escapes this only because nothing
+    starts a file from it that it read back. So a setup whose picture
     names its project's file opens it on a folder of the tool's own (`runFolder`, removed by
     `endBuilding`): the tour's is `C:\tbshots\Tour`. A capture that still shows the run's folder
     is noted (`noteShown`); outside Drover it holds the Windows user name, which is refused.
 
-  The tour's `png.ignore` rectangles over its console's time and path went with this. **A running
-  program's window** is drawn by Windows, which no page rewrite reaches: the samples' times are
+  **A running program's window** is drawn by Windows, which no page rewrite reaches: the samples' times are
   pinned in their exported copy instead (`pinSampleClock`, under
   [The samples' pictures: running programs](#the-samples-pictures-running-programs)).
 - **The reference is the picture at `HEAD`, then the file** (owner; `pictureFate` in
@@ -456,13 +427,9 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   other run of the harness is alive (`othersAlive`, `tb-registry.mjs`), since one may be
   registering a sample of its own into its temp folder. The classes snapshot (about 4.6 MB) goes
   in a side file beside the journal. A setup whose start failed after `tbbuild` began puts its
-  entries back at once (`journal.undo`). Tried 2026-12-13 on a scratch registration (a ProgID and
-  a CLSID whose server was in TEMP): both keys went, and the export matched the one before. Not
-  tried: a killed run of an Office setup itself. Why it exists: under Drover
-  a kill is an ordinary end (a unit's wall limit, a lost Warden), and the end-of-run restores do
-  not run then. Tried 2026-12-13 by killing a `global-search` run with its IDE up: `--recover`
-  put the add-in's key back, and the tidy pointed the association, which the run's IDE copy had
-  taken, back at the install.
+  entries back at once (`journal.undo`). Not tried: a killed run of an Office setup itself. Why
+  it exists: under Drover a kill is an ordinary end (a unit's wall limit, a lost Warden), and the
+  end-of-run restores do not run then.
 - **Setups**: one IDE each --- `no-project` (`Lane.openNoProject` with `includeProjects`: the
   menus, cut out with alpha, the dialogs that need no project, and the empty panels, each floated
   on its own, after the dialogs), `help` (builds the add-in as `try-help-addin.bat` does, opens
@@ -492,12 +459,9 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   `tbbroker` (a private desktop; the help setup's slot also carries the detached window's port)
   with a DevTools port Windows picks, and splits the big setups into parts (`PARTS`), queued
   longest first by `JOB_SECONDS`. A full run with `--svg` in both themes took 36.6 minutes on
-  BETA 1052 (2026-12-13, under Drover, `%TEMP%\full-run`): the jobs added up to 10,544 s, so six
-  IDEs need about 29 minutes however they are packed, and the longest, `forms-chapter`, took 470 s.
-  The rest was lanes Warden gave to other projects' jobs (launcher-re, the Lanes tests): twice the
-  run fell to between one and four IDEs, for about 15 minutes in all. The full run before it
-  (2026-12-04, outside Drover) took 63.5 minutes; the figure before both, 12 minutes, was BETA
-  1010's. `JOB_SECONDS` holds the 2026-12-13 run's times; measure again when a full run's
+  BETA 1052 (2026-12-13, under Drover): the jobs added up to 10,544 s, so six IDEs need about 29
+  minutes however they are packed, and the longest, `forms-chapter`, took 470 s; the rest was
+  lanes Warden gave to other projects' jobs. `JOB_SECONDS` holds that run's times; measure again when a full run's
   `result.json` shows a job far from its figure. A full run that should not wait on other
   projects is started when Warden has nothing else (`python -m drover status`).
   `--jobs 1` runs one IDE per setup in table order. Per-run
@@ -534,11 +498,10 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   named for its process, and what else it changes on the machine is under one of the two. A run
   outside Drover holds neither. The process exits 0 once its units are
   reported, and 3 when the registry is not put back. Under Drover stdin is Droverish's, so no
-  `stop` line is read there. Tried 2026-12-13, three setups through the stand-in, one at a time:
-  a stop once the first had started let it finish, left the other two not run, reported their
-  pictures skipped and exited 0; two stops ended the job at once, every picture without a
-  verdict was reported skipped with a summary saying so, exit 1, and the add-in's settings,
-  the registry and the journal were left clean within the `leave`. The Office setups' DLL copies go in the user's own `TEMP`
+  `stop` line is read there. Through the stand-in, one stop lets the running unit finish, reports
+  the unstarted ones' pictures skipped and exits 0; two stops end the job at once, every picture
+  without a verdict reported skipped, exit 1, with the add-in's settings, the registry and the
+  journal left clean within the `leave`. The Office setups' DLL copies go in the user's own `TEMP`
   (`OFFICE_TEMP`, `homeTemp`), never the job's, so that the path the dialogs show, and its blur
   through the user name, are what they are outside Drover. The tbbroker shared service of Lanes
   is not declared: its holder would start the broker from Lanes' own copy of the executable, and
@@ -592,8 +555,6 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   even after a reload": `checkDefaults` fails closed, so nothing of the user's reaches a picture.
   Retry such a setup once in a fresh IDE; if the retry fails too, stop and leave it to the owner
   (owner).
-- **The two pictures of a package as JSON are gone from the tool** (2026-12-15): BETA 1045 took a package's JSON view
-  out of the IDE, and the pages dropped them then.
 
 ## Standing rules for what a picture shows (owner)
 
@@ -1086,12 +1047,11 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
   (`WS_ACTIVECAPTION`). `activateWindow(desktop, hwnd)` makes a window the active one of its
   desktop (its thread's input attached for `BringWindowToTop`, `SetActiveWindow` and `SetFocus`) and
   says whether its caption then is.
-- **No window of a private desktop has the foreground, and one that asks for it flashes** (2026-12-15).
+- **No window of a private desktop has the foreground, and one that asks for it flashes.**
   `SetForegroundWindow` on a desktop that is not on screen is refused, and Windows flashes the window
   instead: its caption and border are drawn active and inactive in turn, 530 ms each, some seven times.
-  Left alone for 8 s, Sample 8 stayed active, and flashed once `activateWindow`, which made that call
-  then, was called; Sample 0 flashed from its opening, and so did Chromium's own window in a CEF
-  browser. What the owner does on the desktop on screen has no part in it. So the tooling never calls
+  Chromium's own window in a CEF browser does it too. What the owner does on the desktop on screen
+  has no part in it. So the tooling never calls
   `SetForegroundWindow`, and `captureWindow` with `active: true` ends the flashing (`FLASHW_STOP`, the
   window and its children with a sizing border, since it redraws another child's border differently),
   has the frame drawn active (`WM_NCACTIVATE`) and takes the picture, in one request.
@@ -1267,11 +1227,9 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
   crashes is the exe itself, so its dump has no names: run the exe under `cdb -o` on a leased
   desktop (`launchOnDesktop`) and dump with `/ma`, then match the faulting procedure's calls
   (imports, constants) against the package's source, exported with `impexp`.
-- **A browser that has not drawn.** In the GPU-less retake (2026-12-14, BETA 1060, under Drover
-  beside five other units) `CefBrowser_Page.png` came out with the control one colour,
-  `#1F1F1F` all over: CEF's ground, the page not drawn yet a second after `JsRun` returned, and
-  the run took it as "updated". Taken alone, the same code gave the committed picture byte for
-  byte. Two answers, in both fixtures (cef and webview2):
+- **A browser that has not drawn.** Under load `CefBrowser_Page.png` once came out with the
+  control one colour, `#1F1F1F` all over: CEF's ground, the page not drawn yet a second after
+  `JsRun` returned. Two answers, in both fixtures (cef and webview2):
   - **The program waits for the page to draw.** `setNote` posts `painted`
     (`window.chrome.webview.postMessage`) two animation frames after it sets the note; the form's
     JsMessage sets `Painted`, and `Main` waits for it (`WaitForPaint`, the load limit) before its
@@ -1280,9 +1238,8 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
     the signal `browser`, the control's left, top, width and height in client pixels at 96 DPI
     (as `clips` names a sheet's parts); `browserDrawn` in `scenePicture` checks that area,
     `BROWSER_INSET` (12) pixels in from each side to leave the control's 3D border out, and fails
-    the picture naming the colour. At an inset of 4 the border was in the area and the broken
-    picture passed; at 12 it is one colour in the broken picture and 524 in a good one. A program
-    that writes no `browser` is not checked.
+    the picture naming the colour (at an inset of 4 the border was in the area and a broken
+    picture passed). A program that writes no `browser` is not checked.
 - **Setup `waynes`**: `test/shots/waynes`, WaynesShots, the pictures of the CustomControls
   section, taken by `sceneShot`, or by `waynesRuns` for a picture of several runs in rows (the
   button's states, the six border styles). A form of the package is a window of class `tbForm`
@@ -1356,9 +1313,9 @@ The IDE's sample projects that run as programs are pictured by one setup each, `
 - **Sample 1a and 1b**: five pictures each, the main form (`Sample_1a`, `Sample_1b`) and each example form (`Sample_<id>_Example<n>`, owner, 2026-12-08), every example in a program of its own.
   - **The folders** (owner, 2026-12-08): Examples 2 to 4 copy their web files into Documents (`tbVirtualHostDemo`, `tbMonacoDemo`), and Sample 1b's CefBrowser takes its runtime and cache from LocalAppData. The sample and the CEF package both ask `SHGetFolderPathW` of `shfolder.dll` (a `Declare`, so the DLL is loaded by name at the call), and a changed `USERPROFILE` in the environment does not move Documents (measured with .NET's `GetFolderPath`). `shfolder.dll` is not one of the KnownDLLs, so a DLL of that name beside the exe is the one loaded: `test/shots/shfolder`, a Standard DLL built by `tbbuild` (`buildTree` in `scripts/lib/sample-host.mjs`; the lane's add-in build refuses a DLL that is no add-in), answers `CSIDL_PERSONAL` and `CSIDL_LOCAL_APPDATA` with the folders `TB_SHOT_DOCUMENTS` and `TB_SHOT_LOCALAPPDATA` name and passes every other call to shell32. `sampleEnvironment` copies it beside the exe once per setup (a program of the shot before can still hold it) and gives each program a Documents and a LocalAppData of its own in the run's signals; for 1b it links the CEF runtime the `cef` setup downloads (v145, win32, the sample's package) into that LocalAppData as `twinBASIC_CEF_Runtime\145_0_7632_160_Win32`, a junction removed on its own afterwards. WebView2's user data folder is beside the exe, under the lane's work folder.
   - **Taking an example** (`sampleExampleShot`, `sampleSettled`): `BM_CLICK` on the main form's button "Example <n>: …", then the other form of the program. Examples 2 and 3 open a box once the browser is ready, saying where they put the files; it is closed with `WM_CLOSE` as it appears, never captured (its text holds the run's path). The form is taken once each of its browsers has a `Chrome_RenderWidgetHostHWND` among the form's child windows and shows more than one colour, no box is open, and the picture has not changed for 1.5 s. Example 4 is complete by the first capture, so a change from the first picture is not a condition. Example 3's preview animates its stars for ever, so the browser furthest right is left out of that comparison, and the picture shows the stars where they happen to be. **twinbasic.com's newsletter box is closed with Escape** (owner, 2026-12-14: "We don't want that in a documentation screenshot"; `SAMPLE_ESCAPE`): the site shows it 3 s after loading, once a day by the cookie `twinbasic_upcoming_newyear_daily_2026`, until 1 Feb 2027, focused on its Name field, whose caret kept the picture from settling; its own script closes it on Escape, so `WM_KEYDOWN` and `WM_KEYUP` of Escape are posted to the browser's own window (`Chrome_WidgetWin_1`), made active first, before each capture of 1b's Example 1 once the page has stood still for a second. Each part is needed (2026-12-15): Escape stops a page that is loading, which left the browser blank; posted to `Chrome_RenderWidgetHostHWND` without the focus it was ignored in one run of three, and with the focus on that window in every run. A page still darkened behind a box is never taken (`dimmed`): the picture fails. The site's front page plays an MP4, which CEF (no proprietary codecs) draws as an empty panel; and one capture of four caught the page before its XYplorer logo (158 KB) had arrived: the picture had not changed for 3 s, which is all the tool can see of a page it cannot reach, so this page has to stay unchanged for 3 s (`SAMPLE_QUIET_LIVE`) where the others need 1.5.
-  - **Open: no renderer window** (the full run of 2026-12-14, BETA 1060): 1b's four examples each waited 90 s and no browser of theirs had a renderer window, while the main form came out right and `cef`, later in the run, ran on the same downloaded runtime. Not reproduced on 2026-12-15 (BETA 1060): Example 1 alone, all five pictures with `--system-load`, and all five beside nine setups that overlapped them. Sample 1b and the CEF package are the same in BETA 1052 and 1060, and Windows logged no crash. A take that does not settle now says what the desktop shows (`windowsShown`), boxes of the browser's own processes included, which the wait does not see.
+  - **Open: no renderer window**: see [Open from the full runs](#open-from-the-full-runs). A take that does not settle says what the desktop shows (`windowsShown`), boxes of the browser's own processes included, which the wait does not see.
   - **A CEF page is drawn at the desktop's scale by the stand-in `shfolder.dll`** (2026-12-15): Chromium finds no display on a private desktop and draws at 100%, in a form at 150%, so the pages of 1b and of `cef` came out a third too small. The package passes Chromium no switches, but its browser process looks up LocalAppData after it has read its own command line and before it starts Chromium, which reads that line again: the DLL writes `--force-device-scale-factor` there, the scale from `TB_SHOT_SCALE`. Example 4 is then, pixel for pixel, the one taken on the owner's desktop. WebView2 has the right scale by itself.
-  - **What goes on after an example's page is there** (2026-12-15), each left out of the comparison (owner: excluded rectangles): the address bar's cursor, which blinks (`SAMPLE_CURSORS`; the one in the form twinbasic.com opened over its page is below what the browser shows, at the page's right scale); and Example 3's stars, which have to be moving instead. With those out, 1.5 s unchanged is enough (`SAMPLE_QUIET`), and the picture is one with the cursor shown, as it comes to rest. The sizing border of each CEF browser's own window flashed too, for 6 to 8 s, which a capture now ends (above). The rectangles are in the picture's pixels at 144 DPI. The four examples take 20 s, where they took 40 to 130.
+  - **What goes on after an example's page is there** (2026-12-15), each left out of the comparison (owner: excluded rectangles): the address bar's cursor, which blinks (`SAMPLE_CURSORS`; the one in the form twinbasic.com opened over its page is below what the browser shows, at the page's right scale); and Example 3's stars, which have to be moving instead. With those out, 1.5 s unchanged is enough (`SAMPLE_QUIET`), and the picture is one with the cursor shown, as it comes to rest. The sizing border of each CEF browser's own window flashes too, for 6 to 8 s, which a capture ends (above). The rectangles are in the picture's pixels at 144 DPI.
   - **What changes from run to run** (owner: taken as it comes): Example 1 opens a live site, google.co.uk for 1a (Google answers with its consent page, in the language of the country its IP address is in, and in dark colours on a dark Windows theme) and twinbasic.com for 1b. Every example's event log shows the time of each event, which is `SAMPLE_NOW` in the copy (16:41:58 for every event). On this machine Windows' app theme is dark, and CEF paints a dark background behind a page that sets none while its text stays black (1b's Examples 2 and 4; a lead in [WIP.BugHunt.md](WIP.BugHunt.md)); WebView2 draws the same pages white. The pictures show what the programs draw (owner).
 - **Sample 2** (owner, 2026-12-08): its box, `Sample_2_MessageBox` (`Sample_2` is its code), lists the machine's IPv4 addresses, which never reach a picture. A stand-in `iphlpapi.dll` beside the exe, `test/shots/iphlpapi` (a Standard DLL, built by `tbbuild` as the stand-in `shfolder.dll` is, and copied by `sampleEnvironment`; `iphlpapi.dll` is not one of the KnownDLLs either), exports `GetIpAddrTable`, the one function the sample declares from it, and answers with 127.0.0.1 and 192.168.1.20. `SAMPLE_STANDINS` names each sample's stand-in. The box shows the sample's own separator after the last address, its defect in [WIP.SampleBugs.md](WIP.SampleBugs.md).
 - **Sample 17** shows several boxes in a row; the first, "Read record: 1, Hello, World1!", is taken, found by the text of its `Static` child.
@@ -2035,7 +1992,7 @@ only of a picture with a line its block clips (the miss `text-overflow of a line
 clips`), some of which may clip with no ellipsis.
 
 **A CSS zoom scales the computed lengths** (`applyZoom` in `snapshot-svg.mjs`; without it
-Designer_Zoom50's text comes out at twice its size). Chromium's snapshot gives the layout and text
+Designer_Zoom50's text is twice its size). Chromium's snapshot gives the layout and text
 boxes under a `zoom` as drawn, but the computed styles as getComputedStyle does, before the zoom,
 and each element's `zoom` as its own factor (1 below the zoomed element; a text node reports its
 element's). The converter multiplies the element's own factors down the tree and scales by the
@@ -2075,9 +2032,8 @@ wide, so everything under such a clip would go, with no word in `stats` (GitHub'
 **A disc that clips** (`round` in `clipForDescendants`): Chromium cuts what a box clips to its
 rounded corners, and uncut a round icon's ground comes out square. Only a box whose corners
 meet at the middle of each side is cut, a disc or a pill, and clips of those add up; a smaller
-radius stays square. Cutting at every radius does not pay: on the 575 bundles of 2026-11-06 it
-changed the bytes of 120 SVGs, 7 closer, 2 further by 0.001%, 110 the same, and a changed
-SVG lapses a review tied to its bytes (tB-Blue's, its pixels the same). `bench/overflow-clip.html` holds both
+radius stays square. Cutting at every radius does not pay: it changed the bytes of 120 of 575
+SVGs, 110 of them with the same pixels, and a changed SVG lapses a review tied to its bytes. `bench/overflow-clip.html` holds both
 this and the clip of one axis.
 
 **An `<embed>` of an image is drawn as an `<img>`** (`embeddedImage`): Chromium stretches the
@@ -2086,24 +2042,23 @@ image to the element's box, as for an `<img>` (checked in headless Chromium: a 1
 a `.bmp` so (Resource_Preview: the tB logo, an `<embed>` of a `data:image/bmp` URL). Only a `data:` image is taken; the
 snapshot's `currentSourceURL` is an `<img>`'s alone, so the URL is the `src` attribute.
 
-**A CSS mask is an SVG `<mask>`** (`maskDef` in `snapshot-svg.mjs`, 2026-11-22). The shipped
-add-ins (BETA 1045) draw their toolbar icons, Hex Editor's Undo and Redo and ICO Editor's four, as
-a 20 px `::before` whose background is the text colour, shown through a `mask-image` of an SVG.
-Before `mask-image` was read, each came out a square of that colour, and the picture still passed
-the bar (HexEditor.light 0.14% strongly off: two small squares are few pixels). The mask's layers
+**A CSS mask is an SVG `<mask>`** (`maskDef` in `snapshot-svg.mjs`). The shipped
+add-ins draw their toolbar icons, Hex Editor's Undo and Redo and ICO Editor's four, as
+a 20 px `::before` whose background is the text colour, shown through a `mask-image` of an SVG;
+unmasked, each is a square of that colour, which still passes the bar (a few small squares are
+few pixels). The mask's layers
 are laid out by `paintBackgroundImages` from the `mask-*` properties, origin and clip the border
 box unless they say otherwise, and kept to the clip box they name even where opaque borders
 cover a background (`exactClip`); the mask is the border box's size, and masks by alpha unless
 `mask-mode` is luminance. Its group encloses the element's filter group, as CSS applies the
 filter first. The `mask-*` styles are in `MISSABLE_STYLES`: a bundle without them draws as
 before, and has the miss `mask-image of a ::before or ::after in its own text colour` where such
-a box shows (`maskUnknown`); on the 601 bundles of 2026-11-22 that was HexEditor and IcoEditor
-alone, in both themes. `bench/mask.html` holds the idiom and the properties, 0.004% off in Edge
+a box shows (`maskUnknown`). `bench/mask.html` holds the idiom and the properties, 0.004% off in Edge
 158. Not drawn: `mask-composite` other than add, `mask-border`, and a mask under a transform
 other than a translation (reported).
 
-**An image keeps its element's `image-rendering`** (`rendering` in `snapshot-svg.mjs`,
-2026-11-22): the `<use>` that draws a canvas's picture, an `<img>` or a background tile gets
+**An image keeps its element's `image-rendering`** (`rendering` in `snapshot-svg.mjs`):
+the `<use>` that draws a canvas's picture, an `<img>` or a background tile gets
 `style="image-rendering:..."` unless the value is auto or smooth, and the `<image>` inherits it.
 ICO Editor shows its 48 px icon as a background of 100% of a 384 px box, pixelated; drawn smooth
 it came out a blur, 3% of the picture mildly off and none strongly, so the bar passed it.
@@ -2112,17 +2067,15 @@ times or more` (`renderingUnknown`): a canvas's picture, an `<img>` or a backgro
 size drawn at least twice its pixels in CSS px. A smaller scale is left out: every icon drawn at
 its size is twice its pixels at device scale 2, and the code editor's canvases are at the
 device's scale, so counting them would ask for a retake of nearly every picture with a code
-editor. On the 601 bundles of 2026-11-22 the miss was IcoEditor's alone, in both themes.
-`bench/image-rendering.html` holds a canvas pixelated, smooth and crisp, an `<img>` and a
+editor. `bench/image-rendering.html` holds a canvas pixelated, smooth and crisp, an `<img>` and a
 background, the same as Edge 158 to the pixel.
 
 **A textarea's text is set in the lines Chromium wraps it in** (`textareaBreaks` in
-`capture.mjs`, `controlPieces` in `snapshot-svg.mjs`, 2026-11-22). A textarea wraps a line wider
+`capture.mjs`, `controlPieces` in `snapshot-svg.mjs`). A textarea wraps a line wider
 than its content box (`white-space: pre-wrap` and `overflow-wrap: break-word` are Chromium's
-defaults for one), and the snapshot says nothing about where. The converter drew each line as
-one `<text>` held to its measured width by `textLength`, so Data Explorer's Connection Settings
-showed the ADO connection string squeezed into one line where the PNG has three
-(DataExplorer_Settings, 0.32% strongly off, not written). Capture now asks the page, before
+defaults for one), and the snapshot says nothing about where; a line drawn as
+one `<text>` held to its measured width by `textLength` squeezes a wrapped value into one line
+(DataExplorer_Settings). Capture asks the page, before
 `textNeeds`, for each textarea that shows text: a copy of its value in a block as wide as its
 content box less its scrollbar, with every style that decides a break, and a range over each
 character, a line starting where a box is lower than the last. The bundle keeps the offsets as
@@ -2131,21 +2084,17 @@ it ends in, which hang past the edge. A bundle without `breaks` draws as before,
 miss `the line breaks of a textarea with a line wider than it` when such a line is at or above
 the last line drawn and the textarea does not scroll across (a scroll width wider than the
 client width means it is not wrapping: the keyboard-shortcuts JSON of Help_Find and
-ManageKeyboardShortcuts, whose one long line is line 699). On the 601 bundles of 2026-11-22
-the miss was DataExplorer_Settings' alone, in both themes. `bench/textarea-wrap.html` holds a
+ManageKeyboardShortcuts, whose one long line is line 699). `bench/textarea-wrap.html` holds a
 monospace and a proportional textarea wrapped at spaces, one with a newline between wrapped
 lines, a word longer than the box, a box with a scrollbar, one with `wrap="off"`, and Data
 Explorer's own style (below): 0.025% off in Edge 158, none strongly. A value over 20,000
 characters is not read, and is drawn as its newlines break it.
 
-**A text control's half-leading above its text is floored to a whole px** (`paintTextControl`,
-2026-11-22), as Chromium's `NGLineHeightMetrics::AddLeading` does, the rest going below. Data
+**A text control's half-leading above its text is floored to a whole px** (`paintTextControl`),
+as Chromium's `NGLineHeightMetrics::AddLeading` does, the rest going below. Data
 Explorer's textareas set 13 px Consolas (15 px content area) in lines `18.85px` tall: 1 px
-above the text, not 1.925, and every line of the SVG was 1 CSS px low (0.15% strongly off after
-the wrapping fix, 0.008% with this). DOM text is not affected: its boxes come from the snapshot.
-On the 601 bundles of 2026-11-22 it changed DataExplorer_Settings and confirm-merge (its commit
-message textarea, 0.085% to 0.079% off dark, 0.042% to 0.041% light) and no other picture.
-`bench/textarea-wrap.html` fails without it (0.128% strongly).
+above the text, not 1.925; without the floor every line is 1 CSS px low. DOM text is not
+affected: its boxes come from the snapshot. `bench/textarea-wrap.html` fails without it.
 
 **Frames** (owner: cross-origin frames in general). A frame of the same site (the
 docked help pane: the documentation on another `localhost` port) is in the IDE's process, and
@@ -2368,7 +2317,7 @@ does not close it. It is also a page: a service worker has no `URL.createObjectU
 and `sidePanel`, with no host permission and no `tabs`; a capture works on those alone.
 
 **Every CDP call the capture needs answers through `chrome.debugger`** (Chrome for Testing 148,
-2026-11-06, at display scales 1, 1.25 and 1.5). GitHub's style sheets are all readable
+at display scales 1, 1.25 and 1.5). GitHub's style sheets are all readable
 (`crossorigin`), and its page has no web font file to fetch.
 
 **The display's scale is the one thing that differs from the IDE.** The IDE gets
@@ -2456,7 +2405,7 @@ in `next.json`, in the extension's own folder, which the panel reads every two s
 loaded from a checkout finds no such file. `chrome_try.mjs --follow` is what shows that this
 works in a real panel.
 
-**The signed-in pages** (2026-11-06) differ from logged-out ones. A capture holds the page's
+**The signed-in pages** differ from logged-out ones. A capture holds the page's
 whole DOM, so the anchors are read from it. `run-workflow`'s top button is a `BUTTON`, not a
 `summary`. An anchor that finds nothing asks the owner to click, and a click can take a whole
 drop-down, round which a ring, round to half its height, is a great ellipse over everything:
@@ -2473,34 +2422,19 @@ can name a side, and two anchors are there for what stood cut at a picture's edg
 box's green tile and the next workflow. A badge on the left of a link covers the
 word before it, and each mark has a `side`.
 
-**The result**, a page drawn again from the bundle against its screenshot:
+**The result**: a page drawn again from the bundle comes out 0.03% to 0.34% of its pixels off
+against its screenshot (`run-workflow` the worst, 0.110% strongly), inside the bar of 0.25%
+strongly off. Drawn again as a PNG and held to the noise rule for two captures, the render does
+not pass: 2.9% of its pixels are over 16 levels off, which is 0% once the SVG judge's shift of
+one pixel is allowed, so it is the edges of glyphs; that rule is for two captures of one state.
+`replay.mjs` draws the SVGs again byte for byte from the cached bundle, with the files removed.
+Two trims of one `compare-changes` came out the same to the byte; that a scroll leaves the area
+alone rests on its being in document coordinates, and no pair of trims of one scrolled page has
+been compared. `chrome_try --scroll` refuses a page that did not scroll, since a `scrollTo` made
+before the tab shows does nothing, and is scrolled last for that.
 
-| Page | Display | Picture | Dark, pixels off (strongly) | Light |
-|---|---|---|---|---|
-| public | 100% | whole window, 2180 by 1698 | 0.165% (0%) | |
-| public | 150% | whole window, 2166 by 1701 | 0.167% (0%) | 0.077% (0%) |
-| public | 150% | whole window, scrolled 700 px | 0.128% (0%) | 0.034% (0%) |
-| public | 150% | `compare-changes`, dragged, with its marks | 0.177% (0%) | 0.042% (0%) |
-| public | 150% | a rectangle dragged with Windows' own mouse | 0.096% (0%) | 0.035% (0%) |
-| signed in | 150% | `compare-changes` | 0.103% (0%) | 0.030% (0%) |
-| signed in | 150% | `create-pull-request` | 0.095% (0%) | 0.032% (0%) |
-| signed in | 150% | `merge-pull-request`, 1159 px down the page | 0.153% (0%) | 0.043% (0%) |
-| signed in | 150% | `run-workflow` | 0.335% (0.110%) | 0.180% (0%) |
-
-Two trims of one `compare-changes` came out the same to the byte, PNG and SVG, in both themes.
-That page is too short to scroll, so they show the area repeats. That a scroll leaves it alone
-rests on the area being in document coordinates and on the scrolled rows above; no pair of
-trims of one scrolled page has been compared. `chrome_try --scroll` refuses a page that did not
-scroll, since a `scrollTo` made before the tab shows does nothing, and is scrolled last for that.
-
-The bar is 0.25% strongly off, and each is well inside it. Drawn again as a PNG and held to the
-noise rule for two captures, the render does not pass: 2.9% of its pixels are over 16 levels off,
-which is 0% once the SVG judge's shift of one pixel is allowed, so it is the edges of glyphs, as
-with the IDE's pictures; that rule is for two captures of one state. `replay.mjs` draws the SVGs
-again byte for byte from the cached bundle, with the files removed.
-
-**Not tested by a session:** the trim of a signed-in capture from end to end, since those of
-2026-11-06 were dragged; the anchors are tested on their DOM, and the trim on public pages.
+**Not tested by a session:** the trim of a signed-in capture from end to end, since the
+signed-in captures made so far were dragged; the anchors are tested on their DOM, and the trim on public pages.
 `chrome_try` cannot drive the owner's branded Chrome, which ignores `--load-extension` since
 Chrome 137, and signs in to nothing. An anchor that finds nothing asks the owner to click the
 target, so a wrong one costs a click. Marks use `ring`, `box` and `badge`; the old pictures'

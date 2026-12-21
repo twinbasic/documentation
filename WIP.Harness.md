@@ -23,12 +23,12 @@ WIP.md states the flags, the BETA 1007 floor, ports and slots, and ending an IDE
 
 - **An install older than BETA 1007 is never a fallback.** `findIde` passes it over, and one named by `--ide` or `TB_IDE` is refused with exit 2 before an IDE starts (`MIN_BUILD`, `unsupportedIde`); there is no switch to allow it, and the control for a probe is BETA 1007 itself. An unknown `--` flag is ignored without a word, and a second positional argument opens a modal box nobody can answer.
 - **The flags stop the IDE writing its settings, and a hook stops it reading them** (`scripts/lib/tb-defaults.mjs`): every tool's IDE runs with the defaults and reports no crash. `attachIde` fails the run when the page did not run the hook; `userSettings: true`, passed by `try-help-addin` only, is the opt-out. **The hook also fixes, in the page, the IDE defects in `IDE_FIXES`**, each only where the build still has it; the lane that asserts such a defect passes `unfixed: [<slug>]`, and a retired entry's fix leaves `IDE_FIXES` with that lane's `unfixed`. Why, and what the flags leave for the tidy: [What a run leaves in the registry](#what-a-run-leaves-in-the-registry-and-putting-it-back) and [Default settings, whatever the user saved](#default-settings-whatever-the-user-saved).
-- **`tbbuild`'s exit codes are in its `--help`.** `--json` returns one object, `--keep` leaves the IDE running. **`--build` and `--llvm` (which implies it) build the project after a clean compile**, because LLVM code generation runs in a build and a compile never asks for it. They first stage a copy with an explicit build path (`%TEMP%\tbbuild\<port>\`), so the given `.twinproj` is untouched. **A tool that uses the built file after `tbbuild` has ended passes `--out <dir>`**, a folder of its own: the slot goes back as `tbbuild` ends, and the next build given it empties its folder, or fails with EPERM while a program has the file loaded (both happened in one run of `shoot_docs`, 2026-12-15). A plain `--build` is the control for an `--llvm` run. `--llvm` refuses a Community or Personal licence.
+- **`tbbuild`'s exit codes are in its `--help`.** `--json` returns one object, `--keep` leaves the IDE running. **`--build` and `--llvm` (which implies it) build the project after a clean compile**, because LLVM code generation runs in a build and a compile never asks for it. They first stage a copy with an explicit build path (`%TEMP%\tbbuild\<port>\`), so the given `.twinproj` is untouched. **A tool that uses the built file after `tbbuild` has ended passes `--out <dir>`**, a folder of its own: the slot goes back as `tbbuild` ends, and the next build given it empties its folder, or fails with EPERM while a program has the file loaded. A plain `--build` is the control for an `--llvm` run. `--llvm` refuses a Community or Personal licence.
 - **It runs the IDE on a private Windows desktop**, so it cannot seize focus. Set `TBBUILD_SHOW=1` while working interactively and leave it unset for unattended runs: a wedged IDE nobody can see is expensive to diagnose.
 - **`tbbuild` and `tbrun` start one IDE per project; `examples.bat` opens project after project in one IDE per lane** (`IdeSession`; `--fresh` starts one per project). Never switch projects with `root.loadProject` over CDP: it skips the close, and the tree keeps the old project. A project that put the IDE into Safe Mode is never opened again in that IDE. A failed switch, a harness fault (2) or a compile that never settled (3) ends the IDE by pid, and the next project starts cold ([One IDE per project, or one per lane](#one-ide-per-project-or-one-per-lane)). `shutdownIde` removes the slot's temp folder (`%TEMP%\tbbuild-tmp-<slot>`) and user-data folder (`%TEMP%\tbbuild-wv2-<slot>`, 28 MB) once the IDE has ended, and `launchIde` empties both again at the next launch in the slot; a kept IDE's stay until the next run.
 - **`tbrun` takes an exported tree, not a `.twinproj`**, because it pins `project.buildPath` in its own staged copy, to know where the built file is. The probe is a module with a `[RunAfterBuild]` Sub, and must start with `Debug.Cls`. Its exit codes are in its `--help`. **Every phase's limit is in `test/harness.json`**, with an option and a `TB_<PHASE>` variable over it: [test/harness.md](test/harness.md).
 - **A project's own unit tests: `tbrun --tests`.** It builds nothing: it runs each `[TestCase]` Sub of each `[TestFixture]` Module in the compiler's test mode, the debugger's `evaluate` request with `isTest`, which the IDE itself never sends (BETA 1010 has no test runner a person can use), and prints `PASS` or `FAIL` for each. A failed assertion, an unhandled error and an access violation each end only their case. A defect that is a diagnostic is a compile case instead, a line ending `' CASE <Name>: <codes | error | none>`. A follow-up issue's regression tests are written this way: [Running a project's test cases](#running-a-projects-test-cases).
-- **Measuring LLVM: `tbrun --llvm`** (or `--compiler-options "<s>"`) compiles the whole probe with LLVM, by setting `compiler.debugOptions` --- what a `[RunAfterBuild]` run is compiled with; `compiler.buildOptions` alone does not reach it (BETA 1010) --- and `compiler.buildOptions`, for the exe. It refuses a Community or Personal licence. `--exe` also runs the built exe on a private desktop; the exe runs `Sub Main` and prints with `TbRun.Out`, a module `tbrun` adds, because `Debug.Print` writes nothing in an exe.
+- **Measuring LLVM: `tbrun --llvm`** (or `--compiler-options "<s>"`) compiles the whole probe with LLVM, by setting `compiler.debugOptions` (what a `[RunAfterBuild]` run is compiled with; `compiler.buildOptions` alone does not reach it, BETA 1010) and `compiler.buildOptions` (the exe). It refuses a Community or Personal licence. `--exe` also runs the built exe on a private desktop; the exe runs `Sub Main` and prints with `TbRun.Out`, a module `tbrun` adds, because `Debug.Print` writes nothing in an exe ([Measuring LLVM](#measuring-llvm)).
 - **A census is evidence, not applicability.** The corpus not using an attribute somewhere does not mean the compiler refuses it there, and the reverse also holds. Only a probe settles that.
 - **The sweep is the probe for a whole attribute.** Before writing or changing an attribute's `Applicable to:` line, run `sweep_attributes.mjs --names <Name>` (a minute or a few; the once-per-project ones, `RunAfterBuild` and `RunBeforeStartupObject`, take several); it tries every declaration site, not only the ones already claimed. A clean build there means the compiler accepts the attribute, not that it does anything, and an Enum member cannot be tested at all (see [Sweeping every attribute at every site](#sweeping-every-attribute-at-every-site)).
 
@@ -68,18 +68,15 @@ the one it opens the project in: the IDE that builds the add-in stays on a priva
 ## Getting at the `.twin` sources
 
 [scripts/impexp.mjs](scripts/impexp.mjs) unpacks any `.twinproj` an install ships without
-opening the IDE (`node scripts/impexp.mjs export <some>.twinproj <out-dir>`). On BETA 1010 that yields **820 `.twin` files**: 661 from the sixteen
-packages under `packages/`, and 159 from the thirty-two sample and template projects under
-`projects/` (`addins/` holds no `.twinproj`). The compiler accepts all of this code, which
+opening the IDE (`node scripts/impexp.mjs export <some>.twinproj <out-dir>`): the packages under `packages/` and the sample and template
+projects under `projects/` (`addins/` holds no `.twinproj`). The compiler accepts all of this code, which
 makes it the strongest available evidence for what is legal syntax.
 
 The tooling unpacks and packs in process, through `unpackProject` and `packTree` in
 [scripts/lib/tb-project.mjs](scripts/lib/tb-project.mjs), which call impexp's
 `exportProject` and `importProject`: the census, `tbbuild --build`,
 `tbrun`, `check_examples`, `sweep_attributes`, `bug_repro`'s `pack`, and the add-in and IDE
-lanes. The compiler executable's `export` verb writes the same tree: the two
-unpack the install's sixteen packages and thirty-two samples to identical trees, 1,633 files
-byte for byte.
+lanes. The compiler executable's `export` verb writes the same tree (byte for byte, checked on every package and sample of BETA 1010).
 
 Only `bug_repro`'s `cli` mode, which runs a reproducer's own command line, and
 `test/ide/export.test.mjs` run the executable's `import` or `export`. The tooling does not,
@@ -137,11 +134,9 @@ node scripts/census_attributes.mjs --attr Hidden          # one attribute
 node scripts/census_attributes.mjs --attr Hidden --dump-sites sites.json
 ```
 
-Against BETA 1010: **661 files, 9,788 attribute sites, 55 distinct attributes**, and every
-one of the 55 is already in `Attributes.md` --- the "used but undocumented" section comes
-back empty. Seventeen documented attributes are used by no package. That is not a defect, but
-the census offers no evidence for their `Applicable to:` lines, and a probe is the only
-check available.
+Some documented attributes are used by no package (17 on BETA 1010, when every attribute the
+packages use was documented). The census offers no evidence for their `Applicable to:` lines,
+and a probe is the only check available.
 
 The census unpacks with impexp, which throws on a failure, so a partial export is never
 scanned as though it had finished: a package that fails is removed from the cache and left
@@ -210,8 +205,7 @@ and lays the answers against the page. Its reader-facing description is
 [Tools and Scripts](docs/Documentation/Tools-Samples.md#sweep-attributes); this is why it is built as
 it is.
 
-**Against BETA 1010: 34,648 probes in 126 builds, 189 s on four lanes, with no crash and no
-interference.** That is the whole matrix; nothing in it is slow enough to need sampling. **A run of one name is a
+**The whole matrix is cheap** (BETA 1010: 34,648 probes in 126 builds, 189 s on four lanes), so nothing needs sampling. **A run of one name is a
 minute or a few, not always one:** an attribute the compiler allows once per project
 (`[RunAfterBuild]`, `[RunBeforeStartupObject]`) goes in one probe per batch, so it needs
 about a hundred builds by itself.
@@ -335,8 +329,8 @@ compile never settled, 4 the project crashes the compiler.
 container with impexp's reader (`checkProject`, in
 [scripts/lib/tb-project.mjs](scripts/lib/tb-project.mjs)) and exits 2 within a moment,
 naming the file and the fault. Without that, the IDE gives exit 0, a clean compile with no
-rows, after the whole `--timeout` (66 s at `--timeout 60`) for an empty file, a file cut off
-halfway and a file with its first byte changed, and exit 3 for a text file. The IDE answers
+rows, after the whole `--timeout` for an empty file, a truncated file and a file with its first
+byte changed, and exit 3 for a text file. The IDE answers
 such a file with a message box, which nobody can see or answer on the private desktop. The
 status bar never settles, and a wait that ends at its deadline is read as a compile with no
 diagnostics, because `waitForCompile` does not report that it ran out of time. Only the
@@ -373,8 +367,7 @@ A project whose traffic never shows a compile ending falls back to waiting for t
 read OPERATIONAL and stand still for five seconds, and so does a page that a dialog has
 blocked. The reproducer `interface-extends-itself` is one such project: its compiler never
 reports a result at all. The traffic wait takes about five seconds less per project than the
-fallback: `tbbuild` on a one-file template takes 6 s, and a full `examples.bat` about 190 s
-(2,660 samples on four lanes, BETA 1010).
+fallback.
 
 **The mechanics are one library, [scripts/lib/tb-ide.mjs](scripts/lib/tb-ide.mjs)**:
 starting the IDE, attaching, waiting for the compile, reading the diagnostics and the DEBUG
@@ -424,8 +417,8 @@ The desktop is the one piece of the harness that cannot be JavaScript, because i
 calls ([The IDE runs inside a job](#the-ide-runs-inside-a-job)) --- and Node has no FFI
 without a native addon.
 [scripts/lib/tb_windows.py](scripts/lib/tb_windows.py) holds those calls, through Python's `ctypes`
-and its standard library alone (owner, 2026-12-15: rather Python than PowerShell, which it was until
-then, with a C# helper compiled at each start: a launch took 0.6 s and takes 0.14). `tb-ide.mjs` runs
+and its standard library alone (owner, 2026-12-15: rather Python than PowerShell with a C# helper
+compiled at each start; a launch takes 0.14 s, was 0.6 s). `tb-ide.mjs` runs
 `tb_windows.py launch <JSON>`, one process for each program: the program's job is its handle's, and
 `tbbroker` is given its pid to hold the slot for, so the two end together. The JSON is what
 `launchOnDesktop` was given: the program and its arguments, `cwd`, `stdout` and `stderr` (files for
@@ -566,15 +559,13 @@ the tree keeps the old project; the page stays responsive and shows no dialog. T
 holds about 90 `debugger;` statements, `openProject`'s callback among them: a CDP client with
 the Debugger domain enabled stops at them, which looks like a hang.
 
-**Measured** (BETA 1010, the 74 batch projects of a full `examples.bat` run, and a set of
-probe projects: errors, an embedded package, a compiler crash, `[RunAfterBuild]` runs that
-print, raise an access violation, run `End` and raise an unhandled error). Every project gave
-the same diagnostics and run output after a switch as in a fresh IDE, with the resets below. One after another, the 74 took 351 s in fresh IDEs and 213 s in one IDE; on four
-lanes at once, 134 s (the `examples.bat` run itself, 71 of them) against 72.6 s. In a switch the
-new compile starts about 1.4 s after `openProject()`. Over 74 switches the IDE's processes stayed
-at 13, its working set between 0.99 and 1.25 GB with no trend, its temp folder at 2 or 3 files; a
-`Static` in a `[RunAfterBuild]` Sub read 1 on every visit, since each project has a new
-compiler process; the registry's association, `IDESettings` and recent list were unchanged.
+**Measured** (BETA 1010, 74 batch projects and a set of probe projects: errors, an embedded
+package, a compiler crash, `[RunAfterBuild]` runs that print, raise an access violation, run
+`End` and raise an unhandled error). Every project gave the same diagnostics and run output
+after a switch as in a fresh IDE, with the resets below. The 74 took 351 s in fresh IDEs and
+213 s in one IDE (134 s against 72.6 s on four lanes). The new compile starts about 1.4 s after
+`openProject()`. Over 74 switches the IDE's processes and memory did not grow, and the registry
+was unchanged.
 
 **What a project leaves in the IDE, and the session undoes before each switch:**
 
@@ -784,11 +775,9 @@ a package that does not compile has no line of the project's to end in a comment
 staged Settings; `--compiler-options` sets any other string. Measured on BETA 1010 with no
 per-procedure attributes, one probe in four variants of Settings: **`debugOptions` is what
 the `[RunAfterBuild]` run is compiled with.** With `+llvm` there, `Debug.Assert`'s condition
-was evaluated 0 times; with it only in `buildOptions`, 1 time, as with neither. A
-200-million-step loop took 375 ms with neither, 371 ms with `buildOptions` only, 430 ms with
-`debugOptions` only and 445 ms with both, so on this build the speed of a plain loop does not
-tell the variants apart. (`+llvm` alone is not `+llvm +optimize`, which took the same loop to
-20 ms.)
+was evaluated 0 times; with it only in `buildOptions`, 1 time, as with neither. The speed of
+a plain loop does not tell the variants apart (`+llvm` alone is not `+llvm +optimize`, which
+took a 200-million-step loop from about 400 ms to 20 ms).
 
 **`+llvm` is lower case only, in the options and in an attribute.** The launcher session
 measured on BETA 1055 that `+LLVM` builds with the default compiler (`Debug.Assert`'s condition
@@ -913,15 +902,14 @@ operation waits of the lanes and `shoot_docs`.
 One compile has more than the file's limit: the build of the help add-in with its help archive,
 by the `help-offline` lane and `try-help-addin`, gets the file's `compile` plus 20 s
 (`ARCHIVE_COMPILE_MS` in `scripts/lib/tb-addin.mjs`, through `Lane.addAddin`'s `timeout`). The
-archive (90 MB on 2026-12-19) holds the compiler's start, 6 to 7 s on BETA 1063, and the wait then
+archive (90 MB) holds the compiler's start, 6 to 7 s on BETA 1063, and the wait then
 stands still for its 5 s, because a project this large is not followed on the wire (next).
 
 **A project over 75 MB costs the DevTools connection, not the IDE.** The compiler sends the page
 the whole project in one websocket frame, as base64, and `Network.enable` passes every frame on to
 us as base64 again, so the message is 16/9 of the file. Node's WebSocket closes the connection at a
 message over 128 MiB. It looks like an IDE that died: samples fail, then "the DevTools connection is
-closed", with no compile seen, while the IDE compiles the project and is OPERATIONAL (measured with
-a 91.5 MB project: one message of 155 MiB, which a client with no limit reads). So `buildAddin` turns
+closed", with no compile seen, while the IDE compiles the project and is OPERATIONAL. So `buildAddin` turns
 the Network domain off for a project over 64 MiB (`WIRE_PROJECT_MAX`), and `waitForCompile` goes by
 the page alone. `Lane.open`, `tbbuild` and `tbrun` have no such guard: nothing they open is that large.
 
@@ -953,15 +941,11 @@ whole call) and, in `check_examples`, `batch` (what the batch holds). Every line
 `tool`, `phase` and `project`, and is appended whole, so lanes and processes share one file.
 Unset, nothing is written and nothing else changes.
 
-What it showed on BETA 1010 (350 compiles: `check_examples --build` and `--llvm`, every
-`addin_test` lane, `tbbuild`/`tbrun` probes on both arches), median / p95 / max in seconds: IDE
-start to project open 2.85 / 3.46 / 4.04; the compiler's own compile, `compilationStarted` to the
-last file's diagnostics, 0.03 / 0.08 / 0.30; the whole compile wait, project load included, 3.33 / 5.34 /
-13.8, its tail the compiler's start-up for a project that embeds a large package (WinReg,
-ArrayListLib; the early path agrees for a package whose own files have errors, by adding the
-panel's rows of files the wire does not report on, `unlistedRows`); a build, Build pressed to linked, at
-most 1.0 (4.97 with LLVM); a `[RunAfterBuild]` run at most 0.83 (25.3 with LLVM, one of them
-printing for 15 s and finishing). None reached a timeout.
+Typical times on BETA 1010 (median, seconds): IDE start to project open 2.85; the compiler's own
+compile 0.03; the whole compile wait, project load included, 3.33, its tail the compiler's start-up
+for a project that embeds a large package (WinReg, ArrayListLib); a build at most 1.0 (4.97 with
+LLVM). The early path agrees for a package whose own files have errors by adding the panel's rows
+of files the wire does not report on (`unlistedRows`).
 
 **Two rules keep `waitForCompile`'s early ending from falling back to the 5 s stand-still**, both
 pinned in `test/example-batches.test.mjs` with a fake page and its traffic. The `compile` line's
@@ -984,10 +968,6 @@ neither rule concerns it.
   agreement is dated before the compile it agrees with, and the wait ends 10 ms after the last
   publish, not 300 ms.
 
-With both, Generics' compile waits on BETA 1042 (12, both arches) end `early`, each about 320 ms
-after the compile's last publish, with `waitMs` 3.2 to 8.9 s: the spread is in when the compile
-started (2.9 to 8.5 s into the wait, on a loaded machine), not in the wait.
-
 ### Building for win64
 
 **`tbrun` and `tbbuild` take `--arch win32|win64`, and set it on every run, win32
@@ -1009,8 +989,8 @@ target's own compiler, `twinBASIC_win64_noDEP.exe` for win64, and the project co
 again. A project opening with a remembered target goes through the same switch before it
 loads.
 
-**Wait for the restart by the compiler's pid, not by the clock.** Measured at
-50 ms: the status bar stays OPERATIONAL for about 250 ms after the switch, reads UNAVAILABLE
+**Wait for the restart by the compiler's pid, not by the clock.** After a switch the status bar
+stays OPERATIONAL for about 250 ms, reads UNAVAILABLE
 until the new compiler's pid appears in `g_CurrentCompilerProcessId` at about 510 ms, and
 LIMITED until OPERATIONAL at 1.4 s. A `waitForCompile` started straight after the switch can
 sample that second of downtime twice after having seen OPERATIONAL, and counts it as the
@@ -1137,10 +1117,8 @@ theme and the other options are not written, so there is nothing to check).
 `ideLists` and `rememberedTargets` only read. The lane runner calls them after the put-back
 and fails the run (exit 3) when an entry names a lane's folder, because that means the flags
 did not do their work, or an IDE started without them (another session's, an older install's)
-wrote it. A repair would hide exactly that. No test needs the recent list to change: the one that
-did, of the slots filled with copies of the last entry, was retired at BETA 1052, whose lane IDE
-writes no recent list on open, close or exit even with neither flag (a probe the owner allowed
-once, 2026-12-04).
+wrote it. A repair would hide exactly that. No test needs the recent list to change (BETA 1052's
+lane IDE writes no recent list on open, close or exit even with neither flag).
 
 **A build target is never saved by a harness IDE, and is still read.** A project opens in the
 target the IDE remembers for its path (`IDESettings\targetArchitectureMemory`, one JSON object
@@ -1342,27 +1320,23 @@ IDEs keeps the user's out ([The add-in test runner](#the-add-in-test-runner)).
 **Measured:**
 
 - **An IDE session writes nothing into its install.** A compile, a compiler crash and a
-  `tbrun` build-and-run each left every file byte-identical, down to the mtimes; on
-  BETA 1010 the install's 235 files outside the default WebView2 profile folder
-  (`bin\twinBASIC_win32_noDEP.exe.WebView2`, which the user's own IDE writes and the harness's
-  IDEs, started with their own `WEBVIEW2_USER_DATA_FOLDER`, do not) were byte-identical
-  after a `tbbuild` and a `tbrun`. A compile also left the per-user `%APPDATA%\twinBASIC` unchanged; that folder
-  holds the user's downloaded packages and empty `addins`, `locale` and `themes` folders, and
-  is shared by every install. So a compile's whole footprint outside its temp folders is the
+  `tbrun` build-and-run each left every file byte-identical (BETA 1010), apart from the
+  default WebView2 profile folder (`bin\twinBASIC_win32_noDEP.exe.WebView2`), which the user's
+  own IDE writes and the harness's IDEs, started with their own `WEBVIEW2_USER_DATA_FOLDER`, do
+  not. A compile also left the per-user `%APPDATA%\twinBASIC` unchanged (the user's downloaded
+  packages and empty `addins`, `locale` and `themes` folders, shared by every install). So a
+  compile's whole footprint outside its temp folders is the
   registry, which the flags and [the tidy](#what-a-run-leaves-in-the-registry-and-putting-it-back)
   keep as it was.
 - **The copy is isolated.** Asked which add-ins it had loaded (`loadedAddins`, below), the
-  real install's compiler answered `GlobalSearchAddIn AddIn` and the copy's answered
-  nothing. All 14 fixture cases gave the same output from the copy as from the real install,
-  and the real install was byte-identical afterwards.
+  real install's compiler answered `GlobalSearchAddIn AddIn` and the copy's answered nothing.
 - **Starting the copy re-points the `.twinproj` association at it.** The real install's IDE
-  leaves the keys alone. The tidy restores them with three writes.
+  leaves the keys alone. The tidy restores them.
 
-**A copy, not hardlinks.** The install is 235 files and 116 MB (BETA 1010, leaving out the
+**A copy, not hardlinks.** The install is about 116 MB (BETA 1010, leaving out the
 default WebView2 profile folder); leaving out `projects\` (the
-samples and New Project templates, 29 MB, which a test that opens its project on the command
-line never shows) and `addins\` (recreated), it copies in about **250 ms** (214 to 313 ms in
-five runs), that folder included. Hardlinks would save
+samples and New Project templates, which a test that opens its project on the command
+line never shows) and `addins\` (recreated), it copies in about **250 ms**. Hardlinks would save
 that at the price of sharing every file with the user's install, so that any write the IDE
 made into its own folder would land in the real one. A copy makes the question irrelevant
 instead of merely answered.
@@ -1393,9 +1367,8 @@ shows.
 compiler, and `tbbuild` ends the IDE as soon as it sees the crash. A compiler started while
 `taskkill /T` is walking the tree is not in the tree it walked, so it outlives the kill: a
 `twinBASIC_win32_noDEP.exe --compiler=...` whose parent is gone, with
-`twinBASIC_nativedbg_win32.exe` attached, still holding the install's files open (about one
-crash-fixture run in a dozen). The same race in `tbbuild` against the real install would
-leave such a process holding the real install's files.
+`twinBASIC_nativedbg_win32.exe` attached, still holding the install's files open. The same race
+in `tbbuild` against the real install would leave such a process holding the real install's files.
 
 **The fix is a job object**, the Windows primitive for "this process and everything it ever
 starts". [tb_windows.py](scripts/lib/tb_windows.py) creates one with
@@ -1404,16 +1377,15 @@ runs an instruction, and resumes it. Everything the IDE starts from then on is i
 and when the launcher's handle to the job closes, Windows ends everything still in it, at
 once and with nothing to race. The evidence is what a kill does, not an `IsProcessInJob`
 check, which cannot say *which* job a process is in and answers yes for every process this
-session starts. Killing only `tbbuild` in the middle of a compile ended all thirteen
-processes of its IDE: the shell, the page server, the compiler, the native debugger, seven
-WebView2 processes and two console hosts. WebView2 runs inside the job without complaint.
+session starts. Killing only `tbbuild` in the middle of a compile ends every process of its
+IDE, WebView2's included.
 
 **How long the launcher lives is how long the IDE lives, and Node decides that.** Node puts
 the children it spawns into a kill-on-close job of its own, so when the Node process ends,
 the launcher ends with it, closing the IDE's job. Killing only `tbbuild` in the middle of a
 compile therefore takes its whole IDE down with it. `check_examples` and `sweep_attributes`
 build in their own process (`compileProject`), so their IDEs are launched by it and go when
-it does, by the same mechanism (not measured separately).
+it does, by the same mechanism.
 
 **A kept IDE is the exception, and it gets no job.** Both other arrangements fail:
 
@@ -1448,9 +1420,6 @@ loads add-ins only as it starts, and an IDE holds one project, so:
    install.
 3. The copy starts again, on the project the test opens, and `loadedAddins` asks its
    compiler what it loaded.
-
-Sample 10 and Sample 15 each build in about nine seconds, IDE start included; the next IDE
-reports `WaynesWorld AddIn` and `GlobalSearchAddIn AddIn`.
 
 **The DLL is built into the work folder, not into `addins` as the samples' own build path
 has it**, because the IDE that builds is the lane's copy too: on a rebuild its compiler
@@ -1571,8 +1540,7 @@ The rules:
   700 ms after the IDE's last `revealLineInEditor`, `parseDocumentDecorations` calls it
   again: the cursor goes back to the opened place, and the 700 ms start over. Every edit
   brings new decorations, so a `setCursor` made in that time is undone, and text typed in it
-  goes in at the opened place, each key in front of the last: `MsgBox(` comes out `gBox(s`
-  (`xyz` typed at 3:1 0.3 s after opening at 4:9 went in as `x` at 3:1 and `zy` at 4:9).
+  goes in at the opened place, each key in front of the last: `MsgBox(` comes out `gBox(s`.
   So `openFile` waits for the IDE's own callback, `openEditors.openFile`'s eighth
   argument, and then for the 700 ms to pass --- about 0.8 s in all for a file not yet open.
   `setCursor` and `select` first wait out any time left from something else that opened a
@@ -1761,131 +1729,55 @@ from the session that ran the test has it, so a `CTRL_C_EVENT` sent with
 test through a PowerShell that first clears the setting (`SetConsoleCtrlHandler(NULL,
 FALSE)`).
 
-**The scenarios.** `sample10` and `sample15` cover Stage 1 of WIP.HelpAddin.md, and the
-others are Stage 2's probe lanes:
+**The scenarios.** Each lane's file under `test/addin/` says in its header what it asserts;
+what is not obvious from there:
 
-- [test/addin/sample10.test.mjs](test/addin/sample10.test.mjs): the add-in loads and prints
-  its five `OnProjectLoaded` lines, naming the project; its image button's message box; its
-  tool window; the three-button message box answered `button2`, then the follow-up
-  answered `ok`; a notification; a DEBUG CONSOLE line, read from a mark.
-- [test/addin/sample15.test.mjs](test/addin/sample15.test.mjs): the add-in loads; its tool
-  window opens with every option off, which also shows the runner deleted its saved
-  settings; a typed search lists all nine matches in both files of
-  [test/addin/host](test/addin/host), each with its `[line,column]`; a click on a match
-  opens `Haystack.twin` at 4:13; and Match case narrows the results to seven and is saved,
-  read back through `savedSettings`.
-- [test/addin/keys.test.mjs](test/addin/keys.test.mjs), P1 and P2: it builds its own probe
-  add-in from [test/addin/probes/keys](test/addin/probes/keys), which registers eight key
-  strings and prints a line to the DEBUG CONSOLE when one fires. It checks that they were
-  stored lowercased, then presses each key with nothing focused, followed by `q`, whose
-  shortcut always fires: once `q`'s line is back, a key that has printed nothing has fired
-  nothing. Each press waits 600 ms first, so that no press is paired with the one before
-  it; the last P1 test does the opposite on purpose. Then F1 and a letter in the code
-  editor, and F1 with signature help showing, from Ctrl+Space inside `FindTheNeedle(`.
-- [test/addin/panes.test.mjs](test/addin/panes.test.mjs), P3, P4 and P12: its probe add-in,
-  from [test/addin/probes/panes](test/addin/probes/panes), opens a tool window holding HTML
-  set through `innerHTML`, an element given `onclick` as a property, two ways of raising a
-  custom event from plain HTML, and an iframe whose `src` is `TB_PANES_URL`. The scenario
-  hands the IDE that variable through `Lane.open`'s `env`, which `Environ$` then reads in
-  the add-in (P10), and serves the pages itself, from an HTTP server of its own on both
-  loopback addresses of one port, recording each request's `sec-fetch-dest`. The server is
-  on `localhost` because the IDE's page is: the frame is then on the same site, in the
-  page's process, where `Page.getFrameTree` lists it and `Page.createIsolatedWorld` reads
-  its document without touching the page's script. A frame on another site is a DevTools
-  target of its own, type `iframe` in `/json/list`, which the parent's frame tree does not
-  list --- a check of a live site has to attach to it separately. The scenario
-  turns on `Runtime` to record page exceptions, which is how P12's `TypeError` is seen. Its
-  last test is not a numbered probe: a third button opens two tool windows given no id,
-  which are one window.
-- [test/addin/symbols.test.mjs](test/addin/symbols.test.mjs), P5: no add-in. It opens the
-  project in [test/addin/probes/symbols](test/addin/probes/symbols), which references tbIDE
-  and is never built, and asks the compiler about names in it the way the IDE's own code
-  does: hover, Go To Definition, signature help and a completion's details, each with the
-  parameters the IDE's own code sends. The page's call answers through a callback, so each
-  question is one `Runtime.evaluate` of a promise. Positions are found in the source by
-  text, so an edit to the probe project does not shift them.
-- [test/addin/ideserver.test.mjs](test/addin/ideserver.test.mjs), P13: no add-in either. It
-  writes fifteen files under `ide\p13\` in the lane's copy before the IDE starts, and one
-  more after, then fetches each from the page, relative to its base URL, and compares a
-  SHA-256 of the body with the file's. The guard before the writes checks that the folder
-  is inside the lane's own folder, since the real install's `ide\` is one wrong path away.
-- [test/addin/appdata.test.mjs](test/addin/appdata.test.mjs), P6: it builds the AppDataProbe
-  add-in from [test/addin/probes/appdata](test/addin/probes/appdata) with `Lane.buildAddin`,
-  which leaves the DLL in the work folder, and copies it into the lane's own `APPDATA`
-  rather than the copy of the install. The probe prints the file it was loaded from, found
-  with `GetModuleHandleExW` on one of its own functions, and the `APPDATA` it sees. The last
-  test points the page's `commonFolderRootPath` at a second folder and restarts the
-  compiler with the toolbar's button, so the new compiler inherits the old `APPDATA` but is
-  sent the new folder.
-- [test/addin/arch.test.mjs](test/addin/arch.test.mjs), P7: it builds the ArchProbe add-in
-  from [test/addin/probes/arch](test/addin/probes/arch) twice, with `Lane.buildAddin`'s
-  `arch` set to each target, and puts each build in both add-in folders of its bitness, the
-  copy's (`Lane.placeAddin`) and the lane's `APPDATA`'s, under two names. The probe prints
-  its bitness, from `LenB` of a `LongPtr`, the process's executable and its own file. The
-  scenario opens the host, switches it to win64 and back with `Lane.setBuildTarget`, and
-  after each checks which copies loaded.
-- [test/addin/reload.test.mjs](test/addin/reload.test.mjs), P8 and P9: it builds the
-  ReloadProbe add-in from [test/addin/probes/reload](test/addin/probes/reload) as it is and
-  again from a copy with its `BUILD` constant changed, so the two builds name themselves in
-  everything they add to the IDE. With build A loaded, it tries to overwrite and delete the
-  file, renames it aside, and restarts the compiler (`Lane.restartCompiler`); then it puts
-  build B in its place and restarts again. After each step it reads the page's toolbar
-  buttons, `addinKeys`, `toolWindowsById` with each window's body and empty body, and a
-  press of Shift+F1. Whether the add-in's `Class_Terminate` runs is written to a file,
-  `TB_RELOAD_FILE`, not to the DEBUG CONSOLE, and an object the add-in drops as it loads
-  shows that a `Class_Terminate` that does run reaches the file.
-- [test/addin/entry.test.mjs](test/addin/entry.test.mjs), P14: it builds the EntryProbe
-  add-in from [test/addin/probes/entry](test/addin/probes/entry) once, reads its exports with
-  `dllInfo`, and writes four copies with the one export name patched in place: the plain
-  name, `_v2`, `_v3` as built, and `_v4`, none longer than the original, with NULs after
-  it. The export table has one name, so its sorted order, which `GetProcAddress`
-  searches, cannot change.
-- [test/addin/env.test.mjs](test/addin/env.test.mjs), P10: it builds the EnvProbe add-in
-  from [test/addin/probes/env](test/addin/probes/env), which prints one line as the project
-  loads: `Environ$("TB_ADDIN_TEST")`, the same through `GetEnvironmentVariableW` (`(unset)`
-  when absent) and its process id. The first test asserts `1` twice and that the id is the
-  compiler's; the second restarts the compiler with `Lane.restartCompiler` and asserts `1`
-  twice and a different id; the third is the control, `closeProject` and then `Lane.open`
-  with `env: { TB_ADDIN_TEST: undefined }`, and asserts an empty `Environ$` and `(unset)`.
-  The probe opens nothing, so running an IDE without the variable is safe. The second IDE
-  takes the lane's slot once the first has been ended.
-- [test/addin/toolwindow-layouts.test.mjs](test/addin/toolwindow-layouts.test.mjs): two IDE
-  defects of BUGS-TO-REPORT.md, `toolwindow-show-suggested-size` and
-  `layout-loses-addin-toolwindow`, which the help add-in works round in `layouts.js`. Its
-  LayoutsProbe add-in ([test/addin/probes/layouts](test/addin/probes/layouts)) has one tool
-  window with a suggested size, two buttons that show and hide it, and an `OnClose` that
-  prints `closed` and makes the window again. The scenario makes layouts in
-  `customPanelLayouts`, applies them with `setActivePanelLayoutName`, resizes the floating
-  window with mouse events on its resize bars, and reads `toolWindowsById`. A floating window
-  the IDE loses stays lost through a compiler restart, so the docked case opens a second IDE.
-  About 35 s.
-- [test/addin/console-colour.test.mjs](test/addin/console-colour.test.mjs): the IDE defect
-  `printtext-colorrgb-ignored` of BUGS-TO-REPORT.md. Its ConsoleColourProbe add-in
-  ([test/addin/probes/consolecolour](test/addin/probes/consolecolour)) has two buttons: one
-  prints a line with `DebugConsole.PrintText` for no colour, 0, four RGB colours and four of the
-  five codes `event_output` reads from the compiler's own output, the other for `&HFD0000`, the
-  native-exception code. The scenario reads each line's HTML from
-  `debugConsoleContent.dataNodes` and the colour its class gives, and `g_TraceMode`. About 15 s.
+- `sample10` and `sample15` (Stage 1 of WIP.HelpAddin.md) test Samples 10 and 15 as installed.
+  Sample 15's tool window opens with every option off, which also shows the runner deleted its
+  saved settings; a click on a match opens `Haystack.twin` in [test/addin/host](test/addin/host).
+- The probe lanes (Stage 2) each build their own probe add-in from `test/addin/probes/<name>` and
+  answer one numbered probe of WIP.HelpAddin.md: `keys` (P1, P2: each key pressed after a 600 ms
+  wait so no press pairs with the one before, then `q`, whose shortcut always fires, to prove
+  that a silent key fired nothing), `panes` (P3, P4, P12: it serves its pages from an HTTP server
+  of its own on `localhost`, because the IDE's page is, so the frame is on the same site and
+  `Page.getFrameTree` lists it; a frame on another site is a DevTools target of its own, type
+  `iframe` in `/json/list`, which a check of a live site has to attach to separately; it turns
+  on `Runtime` to see P12's `TypeError`), `symbols` (P5, no add-in: hover, Go To Definition,
+  signature help and completion details asked of the compiler the way the IDE's own code asks;
+  each question is one `Runtime.evaluate` of a promise; positions are found by text),
+  `ideserver` (P13, no add-in: files written under `ide\p13\` in the lane's copy, guarded to be
+  inside the lane's own folder, fetched from the page and compared by SHA-256), `appdata` (P6:
+  the DLL is copied into the lane's `APPDATA`, not the install's copy; the last test points
+  `commonFolderRootPath` at a second folder and restarts the compiler), `arch` (P7: both
+  bitnesses built and placed in both add-in folders, `Lane.setBuildTarget` switches to win64 and
+  back), `reload` (P8, P9: overwrite, delete, rename and restart with a build A and a build B
+  that name themselves differently; whether `Class_Terminate` runs is written to
+  `TB_RELOAD_FILE`, not the DEBUG CONSOLE), `entry` (P14: the one export name patched in place to
+  the plain name, `_v2`, `_v3` and `_v4`), `env` (P10: the first test asserts `1` twice and that
+  the process id is the compiler's; the second restarts the compiler; the third is the control,
+  `Lane.open` with `env: { TB_ADDIN_TEST: undefined }`, which the probe makes safe because it opens
+  nothing; the second IDE takes the lane's slot once the first has ended).
+- `toolwindow-layouts` asserts the IDE defects `toolwindow-show-suggested-size` and
+  `layout-loses-addin-toolwindow` of BUGS-TO-REPORT.md, which the help add-in works round in
+  `layouts.js`. A floating window the IDE loses stays lost through a compiler restart, so the
+  docked case opens a second IDE.
+- `console-colour` asserts `printtext-colorrgb-ignored`: it reads each line's HTML from
+  `debugConsoleContent.dataNodes` and the colour its class gives, and `g_TraceMode`.
 - The tbIDE lanes of BETA 1045, `designers`, `menus`, `datasheet` and `ico-cur`, are described in
   [WIP.tbIDE.md](WIP.tbIDE.md#the-beta-1045-surface), with their times. The lanes `references`,
   `parent`, `widgets`, `detach`, `help` and `help-offline` are described in their files' headers.
 
-**Timing:** the lanes before BETA 1045's, other than widgets (24 s alone), take about two minutes at the default two at a time
-(the env lane is 16 s alone, the help lane 15 to 18 s, of which its cases are about 6 s). Typical lane costs: an add-in build about 10 s, a host IDE
-about 9 s, a scenario 2 s; the slowest lanes are arch (56 s: two builds and two switches of
-target) and reload (47 s: two builds and two restarts).
+**Timing:** typical lane costs are an add-in build about 10 s, a host IDE about 9 s, a scenario 2 s;
+the slowest lanes are arch (56 s) and reload (47 s).
 
 **Known gaps and behaviours:**
 
 - The runner does not compare the IDE's own `IDESettings`. Compare them by hand around a
   lane that could change them, such as the panes lane, whose floating tool window has a
-  persistence id (13 values, identical afterwards).
+  persistence id.
 - An application key a lane's add-in writes that `lanes.mjs` does not name makes the run
-  fail and name the key (tested with `GlobalSearchAddIn`); a planted extra value in a named
-  key comes back exactly.
-- An `--only` that matches nothing is refused with exit code 2. `--timeout 8` ends lanes
-  mid-build and leaves the registry as found and nothing running.
-- Exporting the samples leaves the install's `projects` folder as it was, mtimes included.
+  fail and name the key.
+- An `--only` that matches nothing is refused with exit code 2.
 
 ## Reading and patching the IDE's main.js
 
@@ -1894,10 +1786,9 @@ target) and reload (47 s: two builds and two restarts).
 [Rules](#rules) above; the usage is on
 [Tools-Defects](docs/Documentation/Tools-Defects.md#ide_jsmjs)).
 
-**What the file is.** BETA 1010's `ide/main.js` is one line of 1,263,324 bytes: 314,309
-tokens, no comment, no source map. Its top level is 979 function declarations, 46 classes
-and 793 `var`/`const` declarations, so 1,295 units (functions and class methods). It has
-9,346 locals, 9,245 of them one letter long. The minifier removed whitespace and renamed
+**What the file is.** `ide/main.js` is one line of about 1.26 MB (BETA 1010): no comment, no
+source map, about 1,300 units (functions and class methods), nearly all locals one letter long.
+The minifier removed whitespace and renamed
 locals and parameters, and nothing else: every top-level name, property and global
 survives, which is why a unit's name is the anchor of the map.
 
@@ -1914,9 +1805,7 @@ character: a fix comes back as the token diff of the unit.
 letter in another build, so a minified name keys nothing. A scope path and a place in the
 scope's declarations do not change while the code does not, and a unit's shape (its syntax
 tree with every local replaced by its key, hashed) says whether it did. From 1007 to 1010,
-1,294 of the 1,295 units have the same shape; the one that changed is `designer_PropertyPage`.
-The committed map's 13 names, named on 1007, check on 1010 as 9 exact, 1 carried and 3 for
-review, all three in `designer_PropertyPage`.
+all but one unit (`designer_PropertyPage`) have the same shape.
 
 **Why a `review` name is not applied.** A local used more or less often in a changed unit is
 probably the same variable, but may not be, and a wrong name in a view misleads more than a
@@ -1933,11 +1822,8 @@ a fix copied from the view would otherwise rewrite every literal it touches. Par
 not normalised: prettier adds them around mixed `&&` and `||`, and such a fix comes back with
 edits that add them. They change no shape, so the patch is right, just not the smallest.
 
-**The IDE does not check `main.js`.** A copy of BETA 1010 patched with the two edits of
-`export-verbose-done-escaped`'s fix (in git history) ran the export lane: the defect's test
-reported that it no longer reproduced, its two controls and the lane's other tests passed, and
-`bug_repro.mjs verify debug-print-escaped-twice` said NO LONGER REPRODUCES, where an unpatched,
-byte-identical copy reproduces it. `patch` writes that fix byte for byte the same.
+**The IDE does not check `main.js`**: a patched copy runs, so a lane's result on a patched copy
+against an unpatched one tells whether the fix works.
 
 **The packages.** eslint-scope does the scope analysis, which decides which identifiers are
 one variable: hoisting, block and class scopes and `catch` all have to be right for a rename
