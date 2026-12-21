@@ -696,8 +696,9 @@ page quotes. Pictures under `docs/IDE/Troubleshooting/Images/`.
 - **`Menu_Help_Trace`**: TRACE mode switched by `before` and back by `after`, each with its
   restart; its `check` fails the picture unless the item reads Enabled with its `codicon-check`.
 - **`Floating_Boxes`**: three messages sent by `msgBox` in the take; the boxes last 60 s, so the
-  take closes them with their own close calls. CALL STACK shows in a strip left of them with the
-  row `MAIN_THREAD [IDLE]` in some runs and not in others: the strip is `unsteady`.
+  take closes them with their own close calls. The boxes alone, cut out on a transparent ground
+  (owner, 2026-12-21): what showed behind them changed from run to run (CALL STACK's
+  `MAIN_THREAD [IDLE]` row, a panel's columns 3 px apart).
 - **`closing`** prints `__tbDefaults.reports`. The defaults hook answers `ALLOWERRORREPORTINGV3` no,
   so `postError` returns at once: anything else fails the setup, as does a request for the
   report's address (CDP's `Fetch` stops and counts it) and a JavaScript dialog. A take fails on a

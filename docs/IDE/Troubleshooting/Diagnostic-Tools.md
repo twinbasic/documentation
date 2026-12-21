@@ -105,7 +105,7 @@ The IDE says that something went wrong, and that nothing is blocked, in a messag
 - **Click** a box, and its whole text shows. A **Copy to clipboard** button appears; it puts the text on the clipboard and leaves the box open.
 - The **X** of a box closes it.
 
-![Three floating message boxes stacked above the status bar, the middle one clicked, so that its whole text and Copy to clipboard show.](Images/Floating_Boxes.png){:width="502" height="209"}
+![Three floating message boxes stacked, the middle one clicked, so that its whole text and Copy to clipboard show.](Images/Floating_Boxes.png){:width="502" height="209"}
 
 The messages that mean a failure include **Compiler crash loop detected.  Restarting in SAFE mode.**, **Invalid licence key.  Please try again.**, **Licence key invalid.** and `ERROR: LoadProject failed.  Error code ERROR_...`, which a project import raises.
 

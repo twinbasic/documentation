@@ -18010,7 +18010,8 @@ const troubleshootingShots = [
     }),
   ),
   noAlert({
-    // three boxes the IDE gives, and a real click on the middle one, with the status bar under them
+    // three boxes the IDE gives, and a real click on the middle one, cut out on a transparent
+    // ground (owner, 2026-12-21: what shows behind them is noise)
     out: TS_IMAGE("Floating_Boxes"),
     setup: "troubleshooting",
     async take({ c }) {
@@ -18028,24 +18029,18 @@ const troubleshootingShots = [
         await clickAt(c, text.x + 20, text.y + text.height / 2);
         const open = () => c.evaluate(`msgBox2Extra.style.display === "block"`);
         if (!(await waitFor(c, open, { timeout: 5000, interval: 50 }))) throw new Error("the click opened no box");
-        await communityBadge(c);
         await parkMouse(c);
         await frames(c);
-        const top = await rectOf(c, "#msgBoxInner3");
-        const left = Math.min(top.x, (await rectOf(c, "#msgBoxInner2")).x);
-        const clip = snapOut({
-          x: left - 12,
-          y: top.y - 12,
-          width: IDE_SIZE.width - left + 12,
-          height: IDE_SIZE.height - top.y + 12,
-        });
-        // CALL STACK, which shows left of the boxes, lists the main thread in some runs and not in
-        // others
-        const stack = await dockedRect(c, "CALL STACK");
-        const strip = { x: clip.x, y: stack.y, width: left - clip.x, height: stack.height };
-        return await capture(c, "Floating_Boxes", clip, {
+        const ids = [1, 2, 3].map((n) => `#msgBoxInner${n}`);
+        // the three boxes, each with its 1 px outline, which is outside its box
+        let area = null;
+        for (const id of ids) {
+          const r = await rectOf(c, id);
+          area = area ? union(area, r) : r;
+        }
+        return await capture(c, "Floating_Boxes", snapOut(grow(area, OUTLINE)), {
           away: () => parkMouse(c),
-          unsteady: [{ on: { rect: strip } }],
+          keep: ids,
         });
       } finally {
         await closeFloats(c);
