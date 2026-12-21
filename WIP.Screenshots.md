@@ -622,6 +622,13 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   before, so a tab drawn again under the pointer (the preview tab of `Tabs_States`) left timers
   that `unsetTooltip` could not clear: the next pictures of `code-chapter` showed `Helpers.twin`'s
   path, and the dark and light `Combo_Lists` failed as saying different things.
+- **Sample 4's copy is changed for its pictures** (the owner, 2026-12-21), by `SAMPLE4_EDITS` in
+  `shoot_docs.mjs`: its tool window's timer ticks first after 10 ms, not 1000, and goes back to
+  1000 once it has filled the "Active Project" line. Before, the line was blank for the window's
+  first second, and two captures `STABLE_GAP` (200 ms) apart could both take it so. A text the edit
+  does not find once fails the setup.
+- **A program window's caret is left out of its comparisons** (the owner, 2026-12-21), wherever
+  Windows says it is at the capture: [WIP.ShotReview.md](WIP.ShotReview.md#remembered-overrides).
 - **The IDE's tooltip fades in over 0.1 s, not 1 s** (the owner's exception to the first rule,
   2026-12-20), in the page only and in every setup, by `TOOLTIP_FADE_CSS` in `shoot_docs.mjs`: the
   fade ends where it did, at the opacity a picture shows, and a picture of a tooltip waits for its

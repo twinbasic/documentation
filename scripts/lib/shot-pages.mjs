@@ -8,7 +8,7 @@
 //
 // Every address the pages link to is made here (hrefs), and the server answers each.
 
-import { allowancesOf, anchor, captionsNote, chipHtml, esc, pageHtml, sizeText } from "./shot-views.mjs";
+import { allowancesOf, anchor, captionsNote, caretsNote, chipHtml, esc, pageHtml, sizeText } from "./shot-views.mjs";
 import { FILTERS, GROUPS, isWindow } from "./shot-review.mjs";
 import { pngRule, svgRule } from "./shot-policy.mjs";
 import { SURVIVES } from "./shot-queue.mjs";
@@ -804,6 +804,7 @@ export function chipsOf(p, entry = null) {
   if (allowed.png) chips.push(chipHtml("PNG: allowance", "review", allowed.png));
   if (allowed.svg) chips.push(chipHtml("SVG: allowance", "review", allowed.svg));
   if (captionsNote(entry)) chips.push(chipHtml("PNG: title text left out", "", captionsNote(entry)));
+  if (caretsNote(p.png)) chips.push(chipHtml("PNG: caret left out", "", caretsNote(p.png)));
   return chips.join("");
 }
 

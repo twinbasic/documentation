@@ -731,10 +731,13 @@ export function desktopWindows(desktop, { children = false } = {}) {
  * is drawn at the picture's top left. `layered` is a layered window's [colour key as a
  * COLORREF, alpha, LWA_ flags], else null: PW_RENDERFULLCONTENT draws the key colour's pixels
  * black and every pixel opaque, and flags 1 draws them in the key colour. `active` says whether
- * its caption is drawn as the active window's (WS_ACTIVECAPTION).
+ * its caption is drawn as the active window's (WS_ACTIVECAPTION). `carets` is where the text
+ * caret of the window's thread is, when it is in the window: a list of [left, top, right,
+ * bottom] in the picture's pixels, empty for none. The caret blinks, so the picture has it on or
+ * off by chance (an automatic allowance of shoot_docs, owner 2026-12-21).
  *
  * @param {number} [o.flags]  PrintWindow's flags (default 2)
- * @returns {Promise<{width: number, height: number, dpi: number, frame: number[], client: number[], layered: number[] | null, active: boolean, texts: string[]}>}
+ * @returns {Promise<{width: number, height: number, dpi: number, frame: number[], client: number[], layered: number[] | null, active: boolean, texts: string[], carets: number[][]}>}
  */
 export function captureWindow(desktop, hwnd, file, { flags = 2, active = false } = {}) {
   return onDesktopWindows(desktop, "capture", hwnd, flags, active ? 1 : 0, path.resolve(file));

@@ -108,6 +108,22 @@ export const entryAtScale = (entry, scale) =>
   scale && scale !== SHOT_SCALE && entry?.scale !== scale ? { ...(entry ?? {}), scale } : entry;
 
 /**
+ * `entry` (or null) with `carets` added to the PNG's rectangles left out: where a text caret of a
+ * program's window was in the capture being judged, each [x0, y0, x1, y1] in its pixels, as the
+ * capture found it (captureWindow's `carets`). The caret blinks, and a capture has it on or off by
+ * chance: an automatic allowance (owner, 2026-12-21). Nothing is stored in the manifest; the
+ * capture's verdict carries them (pngVerdict's `carets`), and a review's judging again reads them
+ * there. Else `entry` as it is.
+ *
+ * @param {object | null} entry
+ * @param {number[][] | null | undefined} carets
+ */
+export const entryWithCarets = (entry, carets) =>
+  carets?.length
+    ? { ...(entry ?? {}), png: { ...(entry?.png ?? {}), ignore: [...(entry?.png?.ignore ?? []), ...carets] } }
+    : entry;
+
+/**
  * The SVG's bar for a picture, from its entry (or null): {levels, share, rects}, `share` a
  * percentage and `rects` the rectangles left out ({x0, y0, x1, y1}).
  */

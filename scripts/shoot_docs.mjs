@@ -308,6 +308,7 @@ import {
   cleanupResets,
   decidePicture,
   entryAtScale,
+  entryWithCarets,
   pngRule,
   SVG_FAITHFUL,
   svgFollowsPng,
@@ -9465,6 +9466,7 @@ async function startSample4Access(run) {
     run.classesBefore,
   );
   const tree = run.lane.exportSample("Sample 4");
+  editSample4(tree);
   say(run.name, "building Sample 4 for win64 (registers it for the current user and for the VBA editor)");
   const work = SAMPLE4_FOLDER(run);
   mkdirSync(work, { recursive: true });
@@ -9500,6 +9502,32 @@ async function sample4Windows(ctx) {
   return { windows, main, floating };
 }
 
+// The tool window's "Active Project: Database1" is set by the add-in's timer (myToolWindow.twin,
+// Timer1), whose first tick comes a second after the window opens: its label is blank till then, and
+// two captures 200 ms apart (STABLE_GAP) took it blank (2026-12-21). The setup's copy of the sample
+// is changed, for its pictures only (owner, 2026-12-21): the timer's first tick comes after 10 ms,
+// and the tick that fills the label puts the interval back to the sample's 1000 ms. Each text it
+// replaces must be there once, so that a sample changed in a later build fails the setup rather than
+// being pictured unchanged.
+const SAMPLE4_EDITS = [
+  ["myToolWindow.tbcontrol", '"Interval": 1000,', '"Interval": 10,'],
+  [
+    "myToolWindow.twin",
+    'Me.lblActiveProject.Caption = "Active Project: " & myAddIn.GetVBE().ActiveVBProject.Name',
+    'Me.lblActiveProject.Caption = "Active Project: " & myAddIn.GetVBE().ActiveVBProject.Name: Timer1.Interval = 1000',
+  ],
+];
+function editSample4(tree) {
+  for (const [name, was, now] of SAMPLE4_EDITS) {
+    const file = path.join(tree, "Sources", name);
+    const text = readFileSync(file, "utf8");
+    const found = text.split(was).length - 1;
+    if (found !== 1)
+      throw new Error(`Sample 4's ${name} holds ${found} of ${JSON.stringify(was)}, where one was expected`);
+    writeFileSync(file, text.replace(was, now));
+  }
+}
+
 // The editor, its tool window docked.
 async function sample4EditorPicture(ctx) {
   const editor = await sample4Editor(ctx);
@@ -9516,7 +9544,9 @@ function onScreen(parts, box) {
   const width = r - l;
   const height = b - t;
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   for (const { picture: p, left, top } of parts) {
+    carets.push(...movedCarets(p.carets, left - l, top - t, width, height));
     for (let y = 0; y < p.height; y++) {
       const ty = top + y - t;
       if (ty < 0 || ty >= height) continue;
@@ -9526,7 +9556,7 @@ function onScreen(parts, box) {
       rgba.set(p.rgba.subarray((y * p.width + x0) * 4, (y * p.width + x1) * 4), (ty * width + (left + x0 - l)) * 4);
     }
   }
-  return { width, height, rgba };
+  return { width, height, rgba, carets };
 }
 
 // The editor's Add-Ins menu open, over the editor, the add-in's item highlighted: from the menu
@@ -12889,14 +12919,41 @@ async function formWindow(desktop, { pid = null, title = null, timeout = 15000 }
   return found;
 }
 
-// The pixels of a picture, `box` [left, top, right, bottom] of them.
-function crop({ width, rgba }, [left, top, right, bottom]) {
+// The pixels of a picture, `box` [left, top, right, bottom] of them. Its `carets`, where a program
+// window's text caret was (captureWindow), go with them: moved, cut to the box, and dropped
+// outside it.
+function crop({ width, rgba, carets }, [left, top, right, bottom]) {
   const w = right - left;
   const h = bottom - top;
   const out = Buffer.alloc(w * h * 4);
   for (let y = 0; y < h; y++)
     out.set(rgba.subarray(((top + y) * width + left) * 4, ((top + y) * width + right) * 4), y * w * 4);
-  return { width: w, height: h, rgba: out };
+  return { width: w, height: h, rgba: out, carets: movedCarets(carets, -left, -top, w, h) };
+}
+
+// The carets of two captures, each place once.
+const caretsOfBoth = (a, b) => [...new Map([...(a ?? []), ...(b ?? [])].map((r) => [r.join(), r])).values()];
+
+// `carets` ([x0, y0, x1, y1] each) moved by `dx`, `dy`, and cut to a picture `w` by `h`; [] for none.
+const movedCarets = (carets, dx, dy, w = Infinity, h = Infinity) =>
+  (carets ?? [])
+    .map(([x0, y0, x1, y1]) => [Math.max(0, x0 + dx), Math.max(0, y0 + dy), Math.min(w, x1 + dx), Math.min(h, y1 + dy)])
+    .filter(([x0, y0, x1, y1]) => x1 > x0 && y1 > y0);
+
+// Whether two captures of a window (PNG bytes) are the same outside `carets` ([x0, y0, x1, y1]
+// each), pixel for pixel: a blinking caret is on in one and off in the other by chance.
+function sameOutside(a, b, carets) {
+  if (a.equals(b)) return true;
+  if (!carets.length) return false;
+  const [A, B] = [decodePng(a), decodePng(b)];
+  if (A.width !== B.width || A.height !== B.height) return false;
+  const [u, v] = [A, B].map(({ rgba }) => new Uint32Array(rgba.buffer, rgba.byteOffset, rgba.length / 4));
+  for (let y = 0; y < A.height; y++)
+    for (let x = 0; x < A.width; x++) {
+      if (u[y * A.width + x] === v[y * A.width + x]) continue;
+      if (!carets.some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1)) return false;
+    }
+  return true;
 }
 
 // Makes a program's window the active one of its desktop (activateWindow): a program started on
@@ -12910,10 +12967,13 @@ async function activated(desktop, hwnd, name) {
 // holds the user name, but for the texts `blurring` names, which the caller blurs in the picture
 // and proves where (lib/shot-blur.mjs). With `drawnActive` its frame is drawn as the active window's
 // in each capture (captureWindow); with `active`, the window is made active first too, and again
-// whenever a capture finds its caption drawn inactive. The captures are STABLE_GAP ms apart, one blink
-// of a text cursor (on and off, 530 ms each), so that a blinking one is found alike in two in a row, for
-// STABLE_MS at most.
-const STABLE_GAP = 1060;
+// whenever a capture finds its caption drawn inactive. Two captures are equal when they differ only
+// where the window's text caret is in either (sameOutside, captureWindow's `carets`), which blinks
+// (530 ms on, 530 off) and is pictured on or off by chance; the picture returned carries those places
+// as its `carets`, which the capture's judging leaves out (owner, 2026-12-21: an automatic allowance).
+// The captures are STABLE_GAP ms apart, for STABLE_MS at most. Before the allowance the gap was one
+// blink, 1060 ms, so that a blinking caret was found alike in two in a row.
+const STABLE_GAP = 200;
 const STABLE_MS = 9000;
 async function stableWindow(
   desktop,
@@ -12924,11 +12984,13 @@ async function stableWindow(
   { active = false, drawnActive = active, once = false, blurring = [] } = {},
 ) {
   let last = null;
+  let lastCarets = [];
   // the last two captures in a row that differed, for the failure to say where
   let differed = null;
   if (active) await activated(desktop, hwnd, name);
   for (const end = Date.now() + STABLE_MS; Date.now() < end; ) {
     const info = await captureWindow(desktop, hwnd, file, { flags, active: drawnActive });
+    const carets = info.carets ?? [];
     refuseRoot(info.texts.join("\n"), name, "the window");
     const named = info.texts.find((t) => t.toLowerCase().includes(USER.toLowerCase()) && !blurring.includes(t));
     if (named !== undefined)
@@ -12936,12 +12998,16 @@ async function stableWindow(
     if (active && !info.active) {
       await activated(desktop, hwnd, name);
       last = null;
+      lastCarets = [];
       continue;
     }
     const png = readFileSync(file);
-    if (once || last?.equals(png)) return { info, picture: decodePng(png) };
+    const both = caretsOfBoth(lastCarets, carets);
+    if (once || (last && sameOutside(last, png, both)))
+      return { info: { ...info, carets: both }, picture: { ...decodePng(png), carets: both } };
     if (last) differed = [last, png];
     last = png;
+    lastCarets = carets;
     await sleep(STABLE_GAP);
   }
   if (!differed) throw new Error(`the window of ${name} stayed inactive: every capture found its caption so`);
@@ -13013,14 +13079,16 @@ function withMenu(win, winPicture, menu, menuPicture) {
   const width = Math.max(wx + winPicture.picture.width, mx + menuPicture.picture.width) - x0;
   const height = Math.max(wy + winPicture.picture.height, my + menuPicture.picture.height) - y0;
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   for (const [p, x, y] of [
     [winPicture.picture, wx - x0, wy - y0],
     [menuPicture.picture, mx - x0, my - y0],
   ]) {
     for (let r = 0; r < p.height; r++)
       rgba.set(p.rgba.subarray(r * p.width * 4, (r + 1) * p.width * 4), ((y + r) * width + x) * 4);
+    carets.push(...movedCarets(p.carets, x, y));
   }
-  return { picture: { width, height, rgba }, dpi: winPicture.dpi };
+  return { picture: { width, height, rgba, carets }, dpi: winPicture.dpi };
 }
 
 // The open menu of the program `pid` on `desktop` (class #32768), or null.
@@ -13041,13 +13109,15 @@ function besideEachOther(windows) {
   const width = windows.reduce((n, w) => n + w.picture.width, 0) + gap * (windows.length - 1);
   const height = Math.max(...windows.map((w) => w.picture.height));
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   let x0 = 0;
   for (const { picture: p } of windows) {
     for (let y = 0; y < p.height; y++)
       rgba.set(p.rgba.subarray(y * p.width * 4, (y + 1) * p.width * 4), (y * width + x0) * 4);
+    carets.push(...movedCarets(p.carets, x0, 0));
     x0 += p.width + gap;
   }
-  return { png: encodePng({ width, height, rgba }), scale: dpi / 96, window: true };
+  return { png: encodePng({ width, height, rgba }), scale: dpi / 96, window: true, carets };
 }
 
 // The pictures of windows in rows of `perRow`, as besideEachOther lays out one row: each row's
@@ -13062,17 +13132,19 @@ function inRows(windows, perRow) {
   const width = Math.max(...rows.map(rowWidth));
   const height = rows.reduce((n, row) => n + rowHeight(row), 0) + gap * (rows.length - 1);
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   let y0 = 0;
   for (const row of rows) {
     let x0 = 0;
     for (const { picture: p } of row) {
       for (let y = 0; y < p.height; y++)
         rgba.set(p.rgba.subarray(y * p.width * 4, (y + 1) * p.width * 4), ((y0 + y) * width + x0) * 4);
+      carets.push(...movedCarets(p.carets, x0, y0));
       x0 += p.width + gap;
     }
     y0 += rowHeight(row) + gap;
   }
-  return { png: encodePng({ width, height, rgba }), scale: dpi / 96, window: true };
+  return { png: encodePng({ width, height, rgba }), scale: dpi / 96, window: true, carets };
 }
 
 // Starts the program with `scene` on the setup's desktop, waits for its form, runs `fn` with
@@ -13216,6 +13288,7 @@ function overlaid(layers) {
   const width = Math.max(...layers.map((l, i) => corners[i][0] + l.p.picture.width)) - x0;
   const height = Math.max(...layers.map((l, i) => corners[i][1] + l.p.picture.height)) - y0;
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   layers.forEach(({ p }, i) => {
     const [x, y] = [corners[i][0] - x0, corners[i][1] - y0];
     for (let r = 0; r < p.picture.height; r++)
@@ -13223,8 +13296,9 @@ function overlaid(layers) {
         p.picture.rgba.subarray(r * p.picture.width * 4, (r + 1) * p.picture.width * 4),
         ((y + r) * width + x) * 4,
       );
+    carets.push(...movedCarets(p.picture.carets, x, y));
   });
-  return { picture: { width, height, rgba }, dpi: layers[0].p.dpi };
+  return { picture: { width, height, rgba, carets }, dpi: layers[0].p.dpi };
 }
 
 // Fails the scene when the program's browser control shows one colour: a page not drawn yet, its
@@ -13380,7 +13454,8 @@ const clipShot = (out, setup, scene, name) => ({
       Math.min(cb, ct + Math.ceil((y + h + CLIP_MARGIN) * k)),
     ];
     if (rect[2] <= rect[0] || rect[3] <= rect[1]) throw new Error(`the clip ${name} of ${scene} is outside its form`);
-    return { png: encodePng(crop(p.picture, rect)), scale: k, window: true };
+    const clipped = crop(p.picture, rect);
+    return { png: encodePng(clipped), scale: k, window: true, carets: clipped.carets };
   },
 });
 
@@ -13907,15 +13982,17 @@ async function sampleWindowPicture(ctx, hwnd, name, file, { desktop = ctx.deskto
       blurring,
     });
     const png = readFileSync(file);
-    if (!once && !(last && png.equals(last))) {
-      last = png;
+    // equal but for where the caret is in either (stableWindow)
+    const carets = caretsOfBoth(last?.carets, picture.carets);
+    if (!once && !(last && sameOutside(last.png, png, carets))) {
+      last = { png, carets: picture.carets };
       await sleep(STABLE_GAP);
       continue;
     }
     const f = Math.min(1, info.dpi / ctx.systemDpi);
     const [l, t, r, b] = info.frame;
     const box = [Math.floor(l * f), Math.floor(t * f), Math.ceil(r * f), Math.ceil(b * f)];
-    return { picture: crop(picture, box), dpi: info.dpi, frame: box, client: info.client };
+    return { picture: crop({ ...picture, carets }, box), dpi: info.dpi, frame: box, client: info.client };
   }
   throw new Error(`the window of ${name} did not stay active and unchanged`);
 }
@@ -19446,9 +19523,12 @@ const count = (theme, state) => {
 // and the lines say what was decided. Returns {kept, holds}: `kept` whether the picture was
 // written, "restored" for one put back as the revision has it, or null for a light picture
 // that is the dark one; `holds` the bytes the file holds once the verdict is applied.
-function keep(name, out, png, theme, dark, scale = SCALE) {
+function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
   const themed = themedOut(out, theme);
   const file = path.join(outRoot, themed);
+  // judged as a program window's capture is: its title text and its caret left out (entryAtScale,
+  // entryWithCarets); the verdict carries the carets for a review's judging again
+  const entry = entryWithCarets(entryAtScale(entryOf(themed), scale), carets);
   // The picture as the revision has it comes first (--against): a capture within a capture's
   // noise of it puts the file back as the revision has it, so that a picture does not drift
   // from the repository's over several runs, each within noise of the file before it.
@@ -19461,7 +19541,7 @@ function keep(name, out, png, theme, dark, scale = SCALE) {
     revision: atRevision,
     disk: was,
     near: nearly,
-    entry: entryAtScale(entryOf(themed), scale),
+    entry,
   });
   const review =
     fate.by === "decision"
@@ -19496,7 +19576,7 @@ function keep(name, out, png, theme, dark, scale = SCALE) {
       name,
       `${themed}: the dark picture's pixels, but for a capture's noise: ${removed ? "removed" : "not written"}${review}`,
     );
-    reportPicture(name, themed, png, fate, reference, [], null, scale);
+    reportPicture(name, themed, png, fate, reference, [], null, { scale, entry, carets });
     return { kept: null, holds: null };
   }
   // a run now and then settles on the other version of a capture's noise for every
@@ -19530,7 +19610,7 @@ function keep(name, out, png, theme, dark, scale = SCALE) {
     name,
     `${themed}: ${state} (${w}x${h} px, ${png.length} bytes; shown at {:width="${Math.round(w / scale)}" height="${Math.round(h / scale)}"}${other}${review})`,
   );
-  reportPicture(name, themed, png, fate, reference, diffs.filter(Boolean), applied.svg, scale);
+  reportPicture(name, themed, png, fate, reference, diffs.filter(Boolean), applied.svg, { scale, entry, carets });
   const holds = fate.write ?? was;
   if (fate.state === "restored") {
     const text = {
@@ -19551,12 +19631,25 @@ function keep(name, out, png, theme, dark, scale = SCALE) {
 // the capture and its strength map are staged and the verdict written (lib/shot-stage.mjs).
 // `diffs` names the difference pictures written, and `restoredSvg` is what becomes of the SVG
 // of a picture put back as the revision has it (restorePictures); `scale` the capture's, which
-// the review tool records with the build.
-function reportPicture(name, themed, png, fate, reference, diffs, restoredSvg = null, scale = SCALE) {
+// the review tool records with the build; `entry` the one it was judged with (keep's), and
+// `carets` where a program window's caret was in it, which the verdict carries.
+function reportPicture(
+  name,
+  themed,
+  png,
+  fate,
+  reference,
+  diffs,
+  restoredSvg = null,
+  { scale = SCALE, entry = entryOf(themed), carets = null } = {},
+) {
   if (!stageRoot && !values.events) return;
-  const review = reviewPicture(fate, png, reference, entryOf(themed));
+  const review = reviewPicture(fate, png, reference, entry);
   const files = stageRoot ? stageCapture(stageRoot, themed, png, review.strength) : null;
-  const part = { ...pngVerdict({ decision: fate, review, build: BUILD, scale, diffs, staged: files }), restoredSvg };
+  const part = {
+    ...pngVerdict({ decision: fate, review, build: BUILD, scale, carets, diffs, staged: files }),
+    restoredSvg,
+  };
   if (stageRoot) writeVerdict(stageRoot, themed, "png", part);
   event("picture", { job: name, out: themed, ...part });
 }
@@ -19929,6 +20022,7 @@ async function runJob(job, unit = null) {
             theme,
             dark,
             Buffer.isBuffer(taken) ? SCALE : taken.scale,
+            Buffer.isBuffer(taken) ? null : taken.carets,
           );
           if (shot.once) dropLight(job.name, shot.out);
           // A light picture that is the dark one is not kept, and neither is its SVG or bundle

@@ -351,6 +351,21 @@ Two kinds, which last for different times:
   cards say "PNG: title text left out". The Changed group's order, measured from a strength map
   without the pictures, still counts it.
 
+- **An automatic allowance: a program window's text caret** (owner, 2026-12-21: "The caret has
+  been a pain point. I would like an automatic allowance for it."). The caret blinks, and
+  PrintWindow pictures it on or off by chance. Each capture asks Windows where the window's caret
+  is (`GetGUIThreadInfo`, which changes nothing; `carets_of` in `scripts/lib/tb_windows.py`,
+  measured in the window's own DPI context so that a window drawn at 96 DPI lines up too), and
+  `captureWindow` answers it as `carets`. `shoot_docs.mjs` carries the places with the picture
+  through `crop` and every step that lays pictures together, the take returns them, and the
+  capture is judged with them added to the rectangles left out (`entryWithCarets` in
+  `scripts/lib/shot-policy.mjs`). Nothing is stored in the manifest: the verdict carries them
+  (`pngVerdict`'s `carets`), a review's judging again reads them there, the Changed group's order
+  leaves them out, and the card says "PNG: caret left out". Two captures in a row are equal when
+  they differ only there (`sameOutside`), so `STABLE_GAP` came down from one blink, 1060 ms, to
+  200 ms. Three manual allowances that only covered a caret were removed with it (ShowFind,
+  ShowFont, ComboEditing_DropDown).
+
 Both are kept in **the manifest**, with the build each picture was taken on. **The
 command-line tools read it too**: `shoot_docs.mjs` and `replay.mjs` judge with each picture's
 allowances and honour its decisions, so that a run from a terminal and a run from the tool

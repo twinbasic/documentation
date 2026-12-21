@@ -24,6 +24,12 @@ export const captionsNote = (entry) =>
     ? "a program's window: the title text in each window's caption is left out of the PNG's comparison, wherever it is found in either picture (shot-caption.mjs)"
     : null;
 
+/** What a capture's verdict leaves out by itself for a program window's text caret, as a chip's title, else null (pngVerdict's `carets`). */
+export const caretsNote = (verdict) =>
+  verdict?.carets?.length
+    ? `a program's window: where its text caret was is left out of the PNG's comparison (${verdict.carets.map((r) => r.join(", ")).join("; ")}), since a capture has it on or off by chance`
+    : null;
+
 /**
  * The allowances of a picture's entry in the manifest (or null), as text: {png, svg}, each the
  * rule it is judged by when an allowance changes it, else null.

@@ -93,6 +93,7 @@ import { decodePng, encodePng, pngSize } from "../scripts/lib/png.mjs";
 import { settleCapture } from "../scripts/lib/shot-settle.mjs";
 import { onStop, parseRecord, readRecords, recordLine, sendStop, STOP_LINE } from "../scripts/lib/record-lines.mjs";
 import {
+  pngVerdict,
   readStrength,
   readVerdict,
   readVerdicts,
@@ -117,6 +118,7 @@ import {
   cleanupResets,
   decidePicture,
   entryAtScale,
+  entryWithCarets,
   decideSvg,
   pngRule,
   SIZE_SLACK,
@@ -4273,6 +4275,34 @@ describe("the title text of a program's window (shot-caption.mjs)", () => {
       decidePicture({ png: b, theme: "dark", dark: null, revision: a, disk: a, near: pngsNear, entry }).state;
     assert.equal(judge(null), "updated");
     assert.equal(judge(entryAtScale(null, 1)), "noise");
+  });
+
+  test("a program window's caret, where the capture found it, is left out of its judging", () => {
+    const a = windowPicture();
+    const b = windowPicture();
+    // a caret 2 px wide and 16 tall drawn in b alone, as a blink catches it
+    for (let y = 60; y < 76; y++) for (let x = 100; x < 102; x++) b.rgba.set([0, 0, 0, 255], (y * b.width + x) * 4);
+    const [pa, pb] = [encodePng(a), encodePng(b)];
+    const judge = (entry) =>
+      decidePicture({ png: pb, theme: "dark", dark: null, revision: pa, disk: pa, near: pngsNear, entry }).state;
+    assert.equal(judge(null), "updated");
+    assert.equal(judge(entryWithCarets(null, [[100, 60, 102, 76]])), "noise");
+    // added to what the entry leaves out already, the entry itself untouched
+    const entry = { scale: 1.5, png: { ignore: [[0, 0, 4, 4]] } };
+    assert.deepEqual(entryWithCarets(entry, [[100, 60, 102, 76]]).png.ignore, [
+      [0, 0, 4, 4],
+      [100, 60, 102, 76],
+    ]);
+    assert.deepEqual(entry.png.ignore, [[0, 0, 4, 4]]);
+    // none: the entry as it is
+    assert.equal(entryWithCarets(entry, []), entry);
+    assert.equal(entryWithCarets(null, null), null);
+    // the verdict carries them, and none as null
+    const decision = { state: "noise", write: null };
+    assert.deepEqual(pngVerdict({ decision, review: null, build: 1063, carets: [[1, 2, 3, 4]] }).carets, [
+      [1, 2, 3, 4],
+    ]);
+    assert.equal(pngVerdict({ decision, review: null, build: 1063, carets: [] }).carets, null);
   });
 
   test("only a program's window, which the manifest records with a scale, is ruled so", () => {
