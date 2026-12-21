@@ -25,5 +25,9 @@
     "recheck": "4.5.0",
     "sass": "^1.0",
     "shiki": "^1.0"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.5.6": true,
+    "puppeteer@25.0.4": true
   }
 }
