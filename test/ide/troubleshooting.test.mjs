@@ -47,6 +47,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { before, test } from "node:test";
+import { listen } from "../../scripts/lib/tb-cdp.mjs";
 import { IDE_FLAGS } from "../../scripts/lib/tb-ide.mjs";
 import { click, pressKey, waitFor } from "../../scripts/lib/tb-operate.mjs";
 import { scenario } from "../addin/scenario.mjs";
@@ -303,17 +304,13 @@ scenario("When something goes wrong", (lane) => {
   async function watchReports() {
     if (!k.c.__reportWatch) {
       k.c.__reportWatch = true;
-      // the pipe launcher delivers only the events asked for (tb-ide-control.mjs); over a port, no call
-      for (const name of ["Network.requestWillBeSent", "Fetch.requestPaused"]) await k.c.subscribe?.(name);
-      k.c.on((m) => {
-        if (m.method === "Network.requestWillBeSent" && out.on && !local.test(m.params.request.url))
-          out.hosts.push(new URL(m.params.request.url).host);
-        if (m.method === "Fetch.requestPaused") {
-          out.stopped++;
-          k.c
-            .send("Fetch.failRequest", { requestId: m.params.requestId, errorReason: "BlockedByClient" })
-            .catch(() => {});
+      await listen(k.c, ["Network.requestWillBeSent", "Fetch.requestPaused"], (p, method) => {
+        if (method === "Network.requestWillBeSent") {
+          if (out.on && !local.test(p.request.url)) out.hosts.push(new URL(p.request.url).host);
+          return;
         }
+        out.stopped++;
+        k.c.send("Fetch.failRequest", { requestId: p.requestId, errorReason: "BlockedByClient" }).catch(() => {});
       });
     }
     await k.c.send("Fetch.enable", { patterns: [{ urlPattern: "*twinbasic.com*" }] });

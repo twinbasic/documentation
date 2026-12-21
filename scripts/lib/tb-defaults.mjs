@@ -21,7 +21,7 @@
 
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { connect } from "./tb-cdp.mjs";
+import { connect, listen } from "./tb-cdp.mjs";
 
 // The keys answered with no saved value, and the answer each takes. GENERAL and GENERAL2 are
 // parsed as the options' objects, and "" in their place is the first run's mark: the IDE then
@@ -329,11 +329,10 @@ export function installDefaultsHook({ profile, since, fixes = IDE_FIXES, port: c
         await client.send("Runtime.runIfWaitingForDebugger", {}, { sessionId }).catch(() => {});
       }
     };
-    client.on((m) => {
-      if (m.method !== "Target.attachedToTarget") return;
-      const { targetInfo } = m.params;
+    await listen(client, "Target.attachedToTarget", (params) => {
+      const { targetInfo } = params;
       preparing.push(
-        prepare(m.params).catch((e) => {
+        prepare(params).catch((e) => {
           if (targetInfo.type === "page") hook.failures.push(`${targetInfo.url || "a page"}: ${e.message}`);
         }),
       );

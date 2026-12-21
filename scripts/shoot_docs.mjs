@@ -329,7 +329,7 @@ import {
 import { onStop, writeRecord } from "./lib/record-lines.mjs";
 import { staleBundle, writeJudged } from "./svgshot/redraw.mjs";
 import { diffPicture } from "./lib/shot-diff.mjs";
-import { attach } from "./lib/tb-cdp.mjs";
+import { attach, listen } from "./lib/tb-cdp.mjs";
 import { consoleMark, linesSince } from "./lib/tb-ide-console.mjs";
 import { loadedAddins } from "./lib/tb-ide-addins.mjs";
 import { removeTree } from "./lib/tb-ide-copy.mjs";
@@ -17463,12 +17463,9 @@ async function prepareTroubleshooting(run) {
   await c.evaluate(`window.__shotBlocked.add("AddRecentsList");
 window.__shotBlocked.add("SaveProjectMetaState")`);
   run.reportsStopped = 0;
-  // the pipe launcher delivers only the events asked for (tb-ide-control.mjs); over a port, no call
-  await c.subscribe?.("Fetch.requestPaused");
-  c.on((m) => {
-    if (m.method !== "Fetch.requestPaused") return;
+  await listen(c, "Fetch.requestPaused", ({ requestId }) => {
     run.reportsStopped++;
-    c.send("Fetch.failRequest", { requestId: m.params.requestId, errorReason: "BlockedByClient" }).catch(() => {});
+    c.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }).catch(() => {});
   });
   await c.send("Fetch.enable", { patterns: [{ urlPattern: "*twinbasic.com/notify*" }] });
   await openFile(c, TROUBLE_FILE, { line: 1, column: 1 });
@@ -18055,10 +18052,10 @@ async function dockAboveProperties(c) {
   if (!grip || !props) throw new Error("no floating window to dock, or no docked PROPERTIES");
   const to = { x: props.x + props.width / 2, y: props.y + 12 };
   let data = null;
-  await c.subscribe?.("Input.dragIntercepted"); // only what is asked for crosses the pipe
-  c.on((m) => {
-    if (m.method === "Input.dragIntercepted" && !data) data = m.params.data;
+  const stopListening = await listen(c, "Input.dragIntercepted", (p) => {
+    data ??= p.data;
   });
+  let released = false;
   const mouse = (type, x, y, buttons) =>
     c.send("Input.dispatchMouseEvent", {
       type,
@@ -18085,8 +18082,12 @@ async function dockAboveProperties(c) {
     }
     await c.send("Input.dispatchDragEvent", { type: "drop", x: to.x, y: to.y, data });
     await mouse("mouseReleased", to.x, to.y, 0);
+    released = true;
   } finally {
+    // a drag that failed leaves no button held down for the pictures after it
+    if (!released) await mouse("mouseReleased", grip.x, grip.y, 0).catch(() => {});
     await c.send("Input.setInterceptDrags", { enabled: false });
+    await stopListening();
   }
   const docked = () =>
     c.evaluate(`(() => {

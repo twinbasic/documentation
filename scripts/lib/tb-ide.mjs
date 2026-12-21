@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { secondsText, timeoutMs } from "./harness-settings.mjs";
 import { connectBroker } from "./tb-broker.mjs";
-import { attach } from "./tb-cdp.mjs";
+import { attach, listen } from "./tb-cdp.mjs";
 import { click, pagePicture } from "./tb-click.mjs";
 import { checkDefaults, fixesWithout, installDefaultsHook } from "./tb-defaults.mjs";
 import { removeTree, removeTreeAsync } from "./tb-ide-copy.mjs";
@@ -942,9 +942,7 @@ export async function attachIde(port, { timeout = 60 * 1000 } = {}) {
     c.dialogs = [];
     c.pageBlocked = false;
     const hook = defaultsHooks.get(port);
-    c.on((m) => {
-      if (m.method !== "Page.javascriptDialogOpening") return;
-      const { type, message } = m.params;
+    await listen(c, "Page.javascriptDialogOpening", ({ type, message }) => {
       c.dialogs.push({ type, message, at: Date.now() });
       c.send("Page.handleJavaScriptDialog", { accept: type === "alert" || type === "beforeunload" }).catch(() => {
         /* already answered, or the page is gone */

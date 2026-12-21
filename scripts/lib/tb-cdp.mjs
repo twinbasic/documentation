@@ -79,7 +79,8 @@ export async function connect(wsUrl, { timeout = 30 * 1000, what = wsUrl } = {})
       pending.delete(m.id);
       m.error ? rej(new Error(JSON.stringify(m.error))) : res(m.result);
     } else if (m.method) {
-      for (const l of listeners) l(m);
+      // a copy: a listener may remove itself, or another, while the event is delivered
+      for (const l of [...listeners]) l(m);
     }
   };
   ws.onclose = () => {
@@ -137,8 +138,69 @@ export async function connect(wsUrl, { timeout = 30 * 1000, what = wsUrl } = {})
   return {
     send,
     evaluate,
-    on: (fn) => listeners.push(fn),
+    // Returns what removes `fn`; listen() is how a caller listens for protocol events.
+    on: (fn) => {
+      listeners.push(fn);
+      return () => {
+        const at = listeners.indexOf(fn);
+        if (at >= 0) listeners.splice(at, 1);
+      };
+    },
     onClose: (fn) => closeListeners.push(fn),
     close: () => ws.close(),
+  };
+}
+
+/**
+ * Listen for protocol events on a connection: a DevTools one (attach, connect) or the pipe
+ * launcher's (tb-ide-control.mjs). Every listener for protocol events goes through this, never
+ * through `c.on` alone: the pipe launcher delivers only the events asked for, and a listener that
+ * did not ask hears nothing, with no error to say so. test/listen.test.mjs refuses an event name
+ * compared outside it.
+ *
+ * A name is asked for (`c.subscribe`) when its first listener on the connection is added, and
+ * given up (`c.unsubscribe`) when its last one is removed; a connection without them, a DevTools
+ * one, delivers every event of an enabled domain anyway. The domain still has to be enabled
+ * (`Network.enable`, `Fetch.enable`, ...), as before.
+ *
+ * @param {object} c  the connection
+ * @param {string | string[]} names  the events, e.g. "Input.dragIntercepted"
+ * @param {(params: object, method: string) => void} f  called with each one's params and name
+ * The listener is added, and every request for a name sent, before this returns its promise: a
+ * caller that cannot wait (watchCompiles) still hears every event of a domain it enables
+ * afterwards, since the pipe launcher answers requests in the order they were sent.
+ *
+ * @returns {Promise<() => Promise<void>>}  what stops the listener, once the names are asked for;
+ *   a second call does nothing
+ */
+export async function listen(c, names, f) {
+  const list = [...new Set([names].flat())];
+  const counts = (c.__listening ??= new Map());
+  const asked = [];
+  for (const n of list) {
+    const k = counts.get(n) ?? 0;
+    counts.set(n, k + 1);
+    if (k === 0 && c.subscribe) asked.push(c.subscribe(n));
+  }
+  const wanted = new Set(list);
+  const remove = c.on((m) => {
+    if (wanted.has(m.method)) f(m.params, m.method);
+  });
+  await Promise.all(asked);
+  let stopped = false;
+  return async () => {
+    if (stopped) return;
+    stopped = true;
+    remove?.();
+    for (const n of list) {
+      const k = counts.get(n) - 1;
+      if (k > 0) {
+        counts.set(n, k);
+        continue;
+      }
+      counts.delete(n);
+      // a closed connection has nothing left to give up
+      await c.unsubscribe?.(n)?.catch(() => {});
+    }
   };
 }

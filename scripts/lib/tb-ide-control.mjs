@@ -14,9 +14,9 @@
 //   the defaults (tb-defaults.mjs), and the watch on the page's sockets, before it asks, so there is
 //   no hook to race the page, no second connection and no reload.
 // - `on` delivers only the protocol events subscribed to: the client subscribes at the start to
-//   those attachIde and tb-wire.mjs listen for, and `c.subscribe(name)` adds one. **Code that
-//   listens for any other event calls `await c.subscribe?.(name)` first**, or it hears nothing and
-//   no error says so; over a port `subscribe` is undefined and the call is none.
+//   those attachIde and tb-wire.mjs listen for, and `c.subscribe(name)` adds one. **Every
+//   listener for protocol events goes through `listen` (tb-cdp.mjs)**, which asks for its events
+//   and gives them up again; one added with `c.on` alone hears nothing, and no error says so.
 // - **`close()` ends the IDE**, every process it started with it. Lane.closeProject closes the
 //   connection and then ends the IDE, so nothing there changes.
 // - `c.events(since)`, `c.seq()` and `c.onEvent(f)` give what the launcher tells of the IDE (its
@@ -31,6 +31,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { listen } from "./tb-cdp.mjs";
 import { hookSource, fixesWithout } from "./tb-defaults.mjs";
 import { ADDIN_TEST_ENV, IDE_FLAGS, launchOnDesktop, leaseSlot, sleep } from "./tb-ide.mjs";
 import { unsupportedIde } from "./tb-install.mjs";
@@ -204,9 +205,7 @@ export async function attachIde(name) {
   started.delete(name);
   c.dialogs = [];
   c.pageBlocked = false;
-  c.on((m) => {
-    if (m.method !== "Page.javascriptDialogOpening") return;
-    const { type, message } = m.params;
+  await listen(c, "Page.javascriptDialogOpening", ({ type, message }) => {
     c.dialogs.push({ type, message, at: Date.now() });
     c.send("Page.handleJavaScriptDialog", { accept: type === "alert" || type === "beforeunload" }).catch(() => {
       /* already answered, or the page is gone */
