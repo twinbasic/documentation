@@ -149,7 +149,7 @@ captured as Windows draws them and are not affected.
 - **Modules usable outside Node** (owner, 2026-12-19): `shot-change.mjs`, `shot-caption.mjs`,
   `shot-settle.mjs`, `shot-geometry.mjs`, `shot-page.mjs`, `shot-menus.mjs`, `shot-theme.mjs`,
   `shot-panels.mjs`, `shot-explorer.mjs`, `shot-tabs.mjs`, `shot-code.mjs`, `shot-tooltip.mjs`,
-  `shot-shown.mjs`, `shot-build.mjs`, `shot-open.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
+  `shot-shown.mjs`, `shot-build.mjs`, `shot-open.mjs`, `png-decode.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
   `quiet.mjs` and `annotate.mjs` in `scripts/svgshot/`, and what they import, load in a web page as
   they are on disk. This repository's copy is the only one, so a change to one of them is a change for every user of it. They import only by relative
   names, written as statements, and use no `Buffer`, `process`, dynamic import, `import.meta` or
@@ -423,6 +423,13 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   launcher's own module, which `TB_PIPE_CLIENT` names and `tb-ide-control.mjs` loads), so that it
   can rerun its pictures; it tells us before changing the client. As each piece of step 3 lands,
   it loads the new export in place of its copy, reruns its pictures and reports the result.
+- **The launcher's build embeds `shot-change.mjs`, `shot-caption.mjs`, `shot-settle.mjs` and
+  `png-decode.mjs`, with their relative imports, as they are in the main checkout when it builds**
+  (owner, 2026-12-21). A change to one of them reaches the launcher at its next install, so it is
+  told to that session first, as for the modules above. `png-decode.mjs` is the async PNG decoder
+  both sides used to copy: `decodePng(bytes | ArrayBuffer | base64)`, on `DecompressionStream`,
+  for 8-bit grey, grey with alpha, RGB and RGBA, not interlaced; null for anything else.
+  `png.mjs`'s synchronous decoder stays for the rest of the tools.
 - **Its time hook anchors on `runJob`, `setup.start`, `setup.prepare` and `shot.take`** in
   `shoot_docs.mjs`: keep them, or tell that session when one moves. Its full run on BETA 1063
   (`fc84a729`) put fixed pauses at about 20% of IDE time, besides the capture loop's gaps.
