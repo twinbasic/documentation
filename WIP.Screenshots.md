@@ -33,6 +33,11 @@ explained; each passed on a retake.
   stopped flashing", the 5 s wait in `floatPanel`), `DTPicker` and VBFlexGrid's
   `ComboEditing_Calendar` (the window stayed inactive), the VB package's `Menu_File` and
   `Sample_19` ("the File menu of menu did not open"), `sample5-excel` (Excel not quitting in time).
+  On 2026-12-21 (`1e48478b`), `Safe_Mode`, `PackagePublishing`, both `DTPicker`s, the two
+  `ComboEditing` pictures, `Menu_File` and `Sample_19` passed two takes plain and three under
+  `--system-load`; one `Preview_Window` of nine said its File menu did not open, as these do,
+  beside other takes but not under `--system-load`. A menu opened by `SC_KEYMENU` that never
+  shows is still not explained; a probe that lists the program's windows after the post is next.
   - **`Safe_Mode`**: not explained: a failure said win64 after Ctrl+F2 too, which in every try
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
