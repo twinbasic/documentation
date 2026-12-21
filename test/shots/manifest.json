@@ -4100,9 +4100,6 @@
       "build": 1063,
       "scale": 1.5,
       "png": {
-        "ignore": [
-          [707, 50, 721, 90]
-        ],
         "decision": {
           "keep": "old",
           "capture": "f051cb4fa6353ba95698a50e2aa9bd4ea44910d0"
@@ -4115,12 +4112,7 @@
     },
     "Reference/Contributed/VBComDlg/Images/ShowFont.png": {
       "build": 1060,
-      "scale": 1.5,
-      "png": {
-        "ignore": [
-          [180, 86, 192, 120]
-        ]
-      }
+      "scale": 1.5
     },
     "Reference/Contributed/VBComDlg/Images/ShowOpen.png": {
       "build": 1052,
@@ -4168,9 +4160,6 @@
       "build": 1042,
       "scale": 1.5,
       "png": {
-        "ignore": [
-          [325, 118, 340, 148]
-        ],
         "decision": {
           "keep": "old",
           "capture": "e6af1b19e0d5d1464f561dec2aaf1b44e5fdf533"
