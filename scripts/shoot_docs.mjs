@@ -619,8 +619,10 @@ which takes the rule's place for those bytes only (--cleanup too).
                    Warden's priority timing, for a run whose result is a time (an A/B
                    of two ways, turn about): above normal priority, on the few lanes
                    Warden keeps for such work, and never beside system load. Its own
-                   job name keeps its times out of the usual run's history. Not with
-                   --system-load
+                   job name keeps its times out of the usual run's history. The job
+                   runs copies of the process, each one setup at a time, since a
+                   timing unit has its process to itself: --jobs is not taken, and
+                   no setup is split into parts. Not with --system-load
   --recover      start no IDE and take nothing: put back what the journals of
                    runs that were killed say, as a run does before it starts, and
                    say what was done. Takes none of the other options
@@ -745,6 +747,9 @@ if (values.systemLoad && !values.drover) die(2, "--system-load is for --drover")
 if (values.timing && !values.drover) die(2, "--timing is for --drover");
 // Warden refuses work that asks for both (job-file.md section 6f).
 if (values.timing && values.systemLoad) die(2, "--timing and --system-load shut each other out");
+// A timing unit has its process to itself (job-file.md section 6f), so the timing job runs copies
+// of the process, each listing the same units and taking one at a time (jobCount 1 below).
+if (values.timing && values.jobs !== undefined) die(2, "--timing takes no --jobs: its job runs copies, one setup each");
 
 // What the journals of runs that were killed say (lib/shot-journal.mjs), put back and said, before
 // a run changes anything of its own; true when all of it went back.
@@ -783,7 +788,7 @@ if (values.recover) {
 }
 const only = values.only === undefined ? null : withUsageError(() => regexOption(values.only, { option: "--only" }));
 const jobCount = withUsageError(() =>
-  numberOption(values.jobs ?? "6", { option: "--jobs", integer: true, min: 1, max: 16 }),
+  numberOption(values.jobs ?? (values.timing ? "1" : "6"), { option: "--jobs", integer: true, min: 1, max: 16 }),
 );
 const outRoot = path.resolve(values.out ?? DEFAULT_OUT);
 // With --stage, the run's stage (lib/shot-stage.mjs): it holds the difference pictures and the

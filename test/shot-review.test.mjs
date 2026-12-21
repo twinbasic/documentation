@@ -3965,6 +3965,45 @@ describe("a retake through Drover, as its stand-in relays it (shot-drover.mjs)",
     ]);
   });
 
+  test("the summaries of several copies come out as one, added up", async () => {
+    const child = fakeDrover();
+    const lines = [];
+    const done = relayDrover(child, { print: (l) => lines.push(l), printErr: () => {}, stdin: null });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    child.echo({ t: "out", process: "shoot_docs", text: event(RUN) });
+    const one = {
+      ...SUMMARY,
+      tally: { dark: { unchanged: 2 }, light: { unchanged: 1 } },
+      svg: { written: 0, left: 0 },
+      seconds: 30,
+      problems: [],
+    };
+    const two = {
+      ...SUMMARY,
+      tally: { dark: { unchanged: 1, updated: 1 } },
+      svg: { written: 0, left: 0 },
+      seconds: 40,
+      problems: ["x could not be removed"],
+      exit: 3,
+    };
+    child.echo({ t: "out", process: "shoot_docs", text: event(one) });
+    child.echo({ t: "out", process: "shoot_docs", text: event(two) });
+    child.end(0);
+    assert.equal(await done, 3, "the worse copy's exit");
+    assert.deepEqual(lines, [
+      event(RUN),
+      event({
+        ...SUMMARY,
+        tally: { dark: { unchanged: 3, updated: 1 }, light: { unchanged: 1 } },
+        svg: { written: 0, left: 0 },
+        seconds: 40,
+        stopped: false,
+        problems: ["x could not be removed"],
+        exit: 3,
+      }),
+    ]);
+  });
+
   test("a stop goes to Drover, and the pictures of the jobs it left unstarted are reported skipped", async () => {
     const child = fakeDrover();
     const stdin = new PassThrough();

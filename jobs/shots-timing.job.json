@@ -12,6 +12,7 @@
       "name": "shoot_docs",
       "cwd": "..",
       "run": ["node", "scripts/shoot_docs.mjs", "--drover"],
+      "copies": 4,
       "leave": 45
     }
   ]
