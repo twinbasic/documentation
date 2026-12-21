@@ -299,6 +299,18 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   one `clearTimeout` at the top of `setTooltip` (what `TOOLTIP_ONE_TIMER_JS` does in the page).
   Not yet tried by hand: a tab redrawn under a resting pointer. **Page affected**: none.
 
+### The IDE's themes
+
+- **A switch of theme leaves the old theme's properties that the new theme's file does not
+  have.** BETA 1063, `main.js`: `buildThemeData` sets `--theme<Key>` on the document's root for
+  each key of the new theme's file and removes none. Only `Light.theme` has
+  `DialogNavBarBackColor`, so after Light and back to dark, Project Settings' navigation column
+  keeps Light's background, lighter than in an IDE started in dark. Seen in `shoot_docs.mjs
+  --share-ide`, where the next setup's dark pictures came after the last one's Light pass (its
+  `backToStart` puts the root's style back). Not yet tried by hand: the Light theme, then the dark
+  one, then Project Settings. The fix is to remove the `--theme` properties before applying the
+  new ones. **Page affected**: none.
+
 ### Importing and exporting in the Project Explorer
 
 BETA 1055, the import and export calls made with the page's own functions and boxes; the host's

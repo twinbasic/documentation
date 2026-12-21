@@ -453,7 +453,54 @@ const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT} ${NO_GPU}`;
 const PORT_ONLY = new Set(["webpage", "help", "troubleshooting-box"]);
 const PORT_ONLY_LIST = [...PORT_ONLY].join(", ");
 
-const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--pipe-launcher <exe>] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
+// The setups that can share an IDE under --share-ide: each opens one project with Lane.open,
+// asks nothing of the IDE's environment, and has no `closing` or `end`, no add-in, no program
+// started outside the IDE, no Office and no first start. Checked against the table as the run
+// starts (sharedRefusal), in case a setup changes. A setup that splits into parts shares only
+// with --jobs 1, when it is one job.
+const SHARED = new Set([
+  "sample",
+  "glyphs",
+  "settings",
+  "settings-symbols",
+  "settings-version",
+  "settings-fusion",
+  "code",
+  "code-chapter",
+  "debugging",
+  "featuremap",
+  "assert",
+  "codelens",
+  "memory",
+  "projects",
+  "projects-refs",
+  "sample2",
+  "sample3",
+  "sample4",
+  "sample5",
+  "sample7",
+  "sample6",
+  "sample9",
+]);
+const SHARED_LIST = [...SHARED].join(", ");
+// `text` broken at its spaces into lines of at most `width` characters, each indented by `indent`.
+function wrapList(text, indent, width) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    if (line && indent + line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  if (line) lines.push(line);
+  return lines.map((l) => " ".repeat(indent) + l).join("\n");
+}
+// The time a group of shared setups is expected to take at most, from their JOB_SECONDS: a group
+// is one Drover unit, which packs worse the longer it is, and a crash costs all of it.
+const SHARE_SECONDS = 180;
+
+const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--pipe-launcher <exe>] [--share-ide] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
        node scripts/shoot_docs.mjs --list [--only <regex>]
        node scripts/shoot_docs.mjs --recover
@@ -548,6 +595,14 @@ which takes the rule's place for those bytes only (--cleanup too).
                    $TB_PIPE_CLIENT. With --stage only. A setup that reaches a page
                    other than the IDE's own (${PORT_ONLY_LIST}) still uses
                    the port
+  --share-ide      open several setups' projects one after another in one IDE,
+                   each through the IDE's own File > Open Project, instead of an IDE
+                   a setup, for the setups that can share one, in groups of about
+                   ${SHARE_SECONDS / 60} minutes' work, each group one job. With --stage only.
+                   Between two setups the page is put back as a new IDE has it, as
+                   far as the tool knows how; a setup that fails ends its IDE, and
+                   the next starts a new one. The setups that share:
+${wrapList(SHARED_LIST, 19, 80)}
   --svg           also write each picture as SVG beside its PNG (X.svg),
                    drawn from the page's DOM at the moment of the capture, its
                    text in subsets of the fonts the IDE drew it with (needs
@@ -671,6 +726,7 @@ const { values } = withUsageError(() =>
       jobs: { type: "string" },
       ide: { type: "string" },
       "pipe-launcher": { type: "string" },
+      "share-ide": { type: "boolean", default: false },
       svg: { type: "boolean", default: false },
       against: { type: "string" },
       "against-disk": { type: "boolean", default: false },
@@ -699,6 +755,7 @@ withUsageError(() => {
       "jobs",
       "ide",
       "pipe-launcher",
+      "share-ide",
       "svg",
       "against",
       "against-disk",
@@ -719,6 +776,7 @@ withUsageError(() => {
       "jobs",
       "ide",
       "pipe-launcher",
+      "share-ide",
       "svg",
       "against",
       "against-disk",
@@ -731,7 +789,18 @@ withUsageError(() => {
   refuseTogether(values, ["against", "against-disk"]);
   for (const other of ["diffs", "bundles"]) refuseTogether(values, ["stage", other]);
   if (values.cleanup)
-    for (const other of ["against-disk", "diffs", "bundles", "jobs", "ide", "pipe-launcher", "svg", "stage", "events"])
+    for (const other of [
+      "against-disk",
+      "diffs",
+      "bundles",
+      "jobs",
+      "ide",
+      "pipe-launcher",
+      "share-ide",
+      "svg",
+      "stage",
+      "events",
+    ])
       refuseTogether(values, ["cleanup", other]);
 });
 if (values.dryRun && !values.cleanup) die(2, "--dry-run is for --cleanup");
@@ -743,6 +812,10 @@ if (pipeLauncher) {
   if (refused) die(2, `--pipe-launcher: ${refused}`);
   if (!existsSync(pipeLauncher)) die(2, `--pipe-launcher: ${pipeLauncher} does not exist`);
 }
+// Shared IDEs are only tried on staged runs until their pictures have been compared with one IDE
+// a setup's.
+const shareIde = values.shareIde;
+if (shareIde && values.stage === undefined) die(2, "--share-ide is for --stage");
 if (values.systemLoad && !values.drover) die(2, "--system-load is for --drover");
 if (values.timing && !values.drover) die(2, "--timing is for --drover");
 // Warden refuses work that asks for both (job-file.md section 6f).
@@ -1413,8 +1486,10 @@ const themedOut = (out, theme) => (theme === "dark" ? out : out.replace(/\.png$/
 // when it maximizes the window (the window itself is left alone: maximizing it would have the
 // IDE save its place in the registry). The language is left as the IDE runs it, and so are
 // the options the schema does not list. Returns what differed from the defaults.
+// The host object is wrapped once a page: a second setup in a shared IDE (--share-ide) runs this
+// again, and the rest of it then puts back what the setup before it changed.
 const PAGE_DEFAULTS = `(() => {
-  const blocked = (window.__shotBlocked = new Set(["RemoveRecentsList"]));
+  window.__shotBlocked = new Set(["RemoveRecentsList"]);
   // The New / Open Project dialog remembers the section it was left on as the setting
   // NEWFRONTPAGE, which is never read or saved here. Its recent lists, twinBASIC's and VB6's,
   // are answered by the defaults hook (scripts/lib/tb-defaults.mjs), the outer wrapper of the
@@ -1424,17 +1499,20 @@ const PAGE_DEFAULTS = `(() => {
   window.__tbVb6Recents = "";
   window.__shotAnswers = {};
   const FRONT_PAGE = "NEWFRONTPAGE";
-  hostAppObject = new Proxy(hostAppObject, {
-    get(target, key) {
-      if (blocked.has(key)) return async () => undefined;
-      if (Object.hasOwn(window.__shotAnswers, key)) return async () => window.__shotAnswers[key];
-      const member = Reflect.get(target, key);
-      if (key === "GetIDESetting" || key === "SaveIDESetting") {
-        return (...a) => (String(a[0]) === FRONT_PAGE ? Promise.resolve("") : member(...a));
-      }
-      return member;
-    },
-  });
+  if (!window.__shotProxied) {
+    window.__shotProxied = true;
+    hostAppObject = new Proxy(hostAppObject, {
+      get(target, key) {
+        if (window.__shotBlocked.has(key)) return async () => undefined;
+        if (Object.hasOwn(window.__shotAnswers, key)) return async () => window.__shotAnswers[key];
+        const member = Reflect.get(target, key);
+        if (key === "GetIDESetting" || key === "SaveIDESetting") {
+          return (...a) => (String(a[0]) === FRONT_PAGE ? Promise.resolve("") : member(...a));
+        }
+        return member;
+      },
+    });
+  }
   const differed = [];
   for (const o of ideOptionsSchema) {
     const now = JSON.stringify(liveIDEOptions[o.name]);
@@ -19396,11 +19474,80 @@ function planJobs() {
       });
     }
   }
+  const all = shareIde ? shareJobs(jobs) : jobs;
   // the longest first, so that the last to start is a short one; one at a time, in the
   // table's order
-  return jobCount > 1 ? jobs.sort((a, b) => b.weight - a.weight) : jobs;
+  return jobCount > 1 ? all.sort((a, b) => b.weight - a.weight) : all;
+}
+
+// Why a setup of SHARED cannot share an IDE after all, or null: the table changed under it.
+function sharedRefusal(name) {
+  const s = SETUPS[name];
+  if (!s) return "is no setup";
+  for (const key of ["closing", "end", "port", "noPage"]) if (s[key]) return `has \`${key}\``;
+  if (PORT_ONLY.has(name)) return "reaches a page other than the IDE's own";
+  if (STATUS_BAR_FREE.has(name)) return "leaves the status bar as the IDE draws it, which every IDE's start decides";
+  if (ADDIN_SETTINGS[name]) return "empties an add-in's saved settings";
+  if (OFFICE_SETUPS.has(name)) return "hosts a sample in Office";
+  return null;
+}
+
+// --share-ide: the jobs of the setups that can share an IDE, whole setups only, packed in the
+// table's order into groups expected to take at most SHARE_SECONDS. A group of two or more is one
+// job of `members`, named for them; one alone stays the job it was.
+function shareJobs(jobs) {
+  const out = [];
+  let group = null;
+  for (const job of jobs) {
+    const whole = job.name === job.setup && !(jobCount > 1 && PARTS[job.setup]);
+    if (!whole || !SHARED.has(job.setup)) {
+      out.push(job);
+      continue;
+    }
+    if (!group || group.weight + job.weight > SHARE_SECONDS) {
+      group = { members: [], weight: 0 };
+      out.push(group);
+    }
+    group.members.push(job);
+    group.weight += job.weight;
+  }
+  return out.map((j) => {
+    if (!j.members) return j;
+    if (j.members.length === 1) return j.members[0];
+    return {
+      ...j,
+      name: j.members.map((m) => m.name).join("+"),
+      shots: j.members.flatMap((m) => m.shots),
+    };
+  });
+}
+
+// The SaveSetting application names of the add-ins a setup loads. What they have saved is
+// the user's (an installed copy of the add-in reads the same key): such a setup starts from none,
+// and puts it back when its IDE has ended. The keys are the machine's, not the run's, so one
+// setup at a time has them: in this run by a turn (takeSettings), and against other runs and the
+// add-in tests by SETTINGS_RESOURCE, which its unit asks Warden for.
+const ADDIN_SETTINGS = {
+  help: SETTINGS,
+  "global-search": GS_SETTINGS,
+  designer: GS_SETTINGS,
+  addins: GS_SETTINGS,
+  "projects-addins": GS_SETTINGS,
+  "sample-addin-15": GS_SETTINGS,
+};
+// The setups that host a sample in Office, and building-ax, which registers a class as they do
+// (OFFICE_HOST, below).
+const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel", "building-ax"]);
+// What --share-ide needs of the table, checked before anything starts.
+if (shareIde) {
+  for (const name of SHARED) {
+    const why = sharedRefusal(name);
+    if (why) die(2, `--share-ide: the setup ${name} ${why}, so it cannot share an IDE: take it out of SHARED`);
+  }
 }
 const jobs = planJobs();
+// A job's own jobs: a group's members, or the job itself.
+const membersOf = (job) => job.members ?? [job];
 
 // The pictures a job takes in each theme: a `once` shot in the dark pass only.
 const passes = (job) => THEMES.map((theme) => [theme, theme === "dark" ? job.shots : job.shots.filter((s) => !s.once)]);
@@ -19411,7 +19558,8 @@ event("run", {
   against: revision ? revision.short : null,
   svg: values.svg,
   stage: stageRoot,
-  jobs: jobs.map((job) => ({
+  // a group's members, each as it would be a job of its own: its events are under its own name
+  jobs: jobs.flatMap(membersOf).map((job) => ({
     name: job.name,
     setup: job.setup,
     pictures: passes(job).flatMap(([theme, shots]) => shots.map((s) => themedOut(s.out, theme))),
@@ -19470,19 +19618,7 @@ try {
 } catch (e) {
   die(2, `${e.message}, so a program's window could be drawn in colours the profile does not have`);
 }
-// The SaveSetting application names of the add-ins a setup loads. What they have saved is
-// the user's (an installed copy of the add-in reads the same key): such a setup starts from none,
-// and puts it back when its IDE has ended. The keys are the machine's, not the run's, so one
-// setup at a time has them: in this run by a turn (takeSettings), and against other runs and the
-// add-in tests by SETTINGS_RESOURCE, which its unit asks Warden for.
-const ADDIN_SETTINGS = {
-  help: SETTINGS,
-  "global-search": GS_SETTINGS,
-  designer: GS_SETTINGS,
-  addins: GS_SETTINGS,
-  "projects-addins": GS_SETTINGS,
-  "sample-addin-15": GS_SETTINGS,
-};
+// ADDIN_SETTINGS (above) names the add-ins' saved settings.
 const savedApps = [...new Set(wanted.filter((name) => ADDIN_SETTINGS[name]).map((name) => ADDIN_SETTINGS[name]))];
 let settingsHeld = null; // what the setup that has the turn put by: { app, keys, before, entry }
 let settingsTurn = Promise.resolve();
@@ -19939,11 +20075,11 @@ const t0 = Date.now();
 // Runs one job, and returns whether every picture of it came out and its setup ended cleanly.
 // `unit`, under --drover, is its Droverish unit, told how far the job is.
 async function runJob(job, unit = null) {
-  const setup = SETUPS[job.setup];
-  const started = Date.now();
-  let bad = false;
-  const total = passes(job).reduce((n, [, shots]) => n + shots.length, 0);
+  const members = membersOf(job);
+  const shared = members.length > 1;
+  const total = members.reduce((n, m) => n + passes(m).reduce((k, [, shots]) => k + shots.length, 0), 0);
   let shotsDone = 0;
+  const progress = (out) => unit?.progress(++shotsDone, total, out);
   unit?.progress(0, total);
   // Drover is ending the process (a limit, a stop that ends at once, a lost Warden: job-file.md
   // section 6h): no further picture is taken, in this job or another, and the IDEs end and the
@@ -19953,48 +20089,141 @@ async function runJob(job, unit = null) {
     stopping = true;
     console.log("Drover is ending the run: no further picture is taken");
   });
+  const first = members[0];
+  if (shared)
+    say(job.name, `one IDE for ${members.length} setups, one after another: ${members.map((m) => m.name).join(", ")}`);
+  // What the job's setups share: the slot (the IDE's private desktop, and a port when the setup
+  // needs one), the lane, and so its IDE. Each setup has a work folder of its own (runMember).
+  const base = {
+    name: job.name,
+    slot: await leaseSlot({ tag: `shoot_docs ${job.name}`, port: !!SETUPS[first.setup].port }),
+    // any more slots a setup takes (endRun gives them back)
+    more: [],
+    lane: null,
+    server: null,
+    // a shared IDE's page as it was when the IDE started, for the next setup (pageAtStart)
+    start: null,
+  };
+  base.lane = new Lane({
+    name: `shoot-${job.name}`,
+    slot: base.slot.slot,
+    desktop: base.slot.desktop,
+    work: path.join(root, first.name),
+    ide,
+    show: false,
+    browserArgs: BROWSER_ARGS,
+    projectId: DOCS_PROJECT_ID,
+    pipeLauncher: PORT_ONLY.has(first.setup) ? null : pipeLauncher,
+    share: shared,
+    // before the project loads, not at the first capture: the IDE and the shots measure what it
+    // draws, and the console's first lines are the load's. Once an IDE: a group's setups are
+    // none of STATUS_BAR_FREE (sharedRefusal).
+    onAttach: async (c) => {
+      await waitFor(c, () => c.evaluate(`typeof TEXTtoHTML === "function"`), { timeout: 30000, interval: 20 });
+      await showRootText(c);
+      if (!STATUS_BAR_FREE.has(first.setup)) await addPageStyle(c, "tbShotStatusBar", STATUS_BAR_CSS);
+      await addPageStyle(c, "tbShotTooltipFade", TOOLTIP_FADE_CSS);
+      await c.send("Page.addScriptToEvaluateOnNewDocument", { source: TOOLTIP_ONE_TIMER_JS });
+      await c.evaluate(TOOLTIP_ONE_TIMER_JS);
+    },
+  });
+  running.add(base);
+  let ok = true;
+  for (const member of members) {
+    if (stopping && member !== first) {
+      for (const [theme, shots] of passes(member))
+        for (const s of shots) notTaken(member.name, themedOut(s.out, theme), theme);
+      continue;
+    }
+    ok = (await runMember(member, base, { shared, progress })) && ok;
+  }
+  if (shared) {
+    await endRun(base);
+    say(job.name, `${base.lane.switches} of ${members.length} setups opened in an IDE already open`);
+  }
+  return ok;
+}
+
+// What a shared IDE's page holds as it starts that a setup can change and a new IDE would not
+// have: the panels' places, the Tabs List's Recently Closed, and the theme's properties on the
+// document's root. A theme sets a --theme<Key> property there for each key its file has, and the
+// switch to another never removes those the other's file has not: DialogNavBarBackColor, which
+// only Light.theme has, stays Light's in the dark theme after a switch back (BETA 1063), and Project
+// Settings' navigation column is drawn lighter than a new IDE draws it (WIP.BugHunt.md).
+const PAGE_AT_START_JS = `JSON.stringify({
+  rootStyle: document.documentElement.getAttribute("style"),
+  panels: getPanelsConfiguration(),
+  recent: typeof g_RecentlyClosedTabs === "undefined" ? null : [...g_RecentlyClosedTabs],
+})`;
+const pageAtStart = async (c) => JSON.parse(await c.evaluate(PAGE_AT_START_JS));
+
+// Before the next setup's project opens in a shared IDE: the page back to how it was when the IDE
+// started, as far as the tool knows how. Nothing open, the dark theme, and the panels and Recently
+// Closed as they were; the project itself closes with the switch (Lane.open), its tabs with it.
+// The IDE's options, the page's size and the rest of the prepared state are each setup's own
+// prepare's (PAGE_DEFAULTS, fixPageSize). Says what differed.
+async function backToStart(run, start) {
+  const { c } = run.lane;
+  await resetUi(c);
+  await ensureTheme(c, "dark");
+  const now = await pageAtStart(c);
+  const differed = [];
+  // in the dark theme a new IDE starts in, so the root's properties are the theme's
+  if (now.rootStyle !== start.rootStyle) {
+    differed.push("the theme's properties");
+    await c.evaluate(`document.documentElement.setAttribute("style", ${JSON.stringify(start.rootStyle ?? "")})`);
+    await frames(c);
+  }
+  if (JSON.stringify(now.panels) !== JSON.stringify(start.panels)) {
+    differed.push("the panels");
+    // as the page's own setActivePanelLayoutName does it
+    const ok = await c.evaluate(
+      `removeAllFloatingPanels(), restorePanelLayout(${JSON.stringify(JSON.stringify(start.panels.docked[0]))}) && restoreFloatingLayout(${JSON.stringify(JSON.stringify(start.panels.floating))})`,
+    );
+    if (!ok) throw new Error("the page refused the panels' places it started with");
+  }
+  if (start.recent && JSON.stringify(now.recent) !== JSON.stringify(start.recent)) {
+    differed.push("Recently Closed");
+    await c.evaluate(`g_RecentlyClosedTabs = ${JSON.stringify(start.recent)}`);
+  }
+  await parkMouse(c);
+  if (differed.length) say(run.name, `put back as the IDE started: ${differed.join(", ")}`);
+}
+
+// One setup's job, in the IDE of `base.lane`: a new one, or with `shared`, the one the job's last
+// setup left open. Returns whether every picture of it came out and its setup ended cleanly.
+async function runMember(job, base, { shared, progress }) {
+  const setup = SETUPS[job.setup];
+  const started = Date.now();
+  let bad = false;
   say(job.name, `starting (${job.shots.length} pictures)`);
   event("job", { job: job.name, state: "started" });
   let giveSettings = null;
   const run = {
     name: job.name,
     step: "start",
-    // the job's slot: the IDE's private desktop, and a port when the setup needs one
-    slot: await leaseSlot({ tag: `shoot_docs ${job.name}`, port: !!setup.port }),
-    // any more slots a setup takes (endRun gives them back)
-    more: [],
+    slot: base.slot,
+    more: base.more,
     work: path.join(root, job.name),
-    lane: null,
+    lane: base.lane,
     server: null,
     c: null,
   };
   mkdirSync(run.work, { recursive: true });
-  run.lane = new Lane({
-    name: `shoot-${job.name}`,
-    slot: run.slot.slot,
-    desktop: run.slot.desktop,
-    work: run.work,
-    ide,
-    show: false,
-    browserArgs: BROWSER_ARGS,
-    projectId: DOCS_PROJECT_ID,
-    pipeLauncher: PORT_ONLY.has(job.setup) ? null : pipeLauncher,
-    // before the project loads, not at the first capture: the IDE and the shots measure what it
-    // draws, and the console's first lines are the load's
-    onAttach: async (c) => {
-      await waitFor(c, () => c.evaluate(`typeof TEXTtoHTML === "function"`), { timeout: 30000, interval: 20 });
-      await showRootText(c);
-      if (!STATUS_BAR_FREE.has(job.setup)) await addPageStyle(c, "tbShotStatusBar", STATUS_BAR_CSS);
-      await addPageStyle(c, "tbShotTooltipFade", TOOLTIP_FADE_CSS);
-      await c.send("Page.addScriptToEvaluateOnNewDocument", { source: TOOLTIP_ONE_TIMER_JS });
-      await c.evaluate(TOOLTIP_ONE_TIMER_JS);
-    },
-  });
+  // the setup's projects are staged in its own folder, as in an IDE of its own
+  run.lane.work = run.work;
   const state = newShotState(job.name);
-  running.add(run);
+  if (!shared) running.add(run);
   try {
     if (ADDIN_SETTINGS[job.setup]) giveSettings = await takeSettings(ADDIN_SETTINGS[job.setup]);
+    if (shared && run.lane.c) {
+      run.step = "switch";
+      await backToStart(run, base.start);
+    }
+    const before = run.lane.run;
     run.c = await setup.start(run);
+    if (shared && run.lane.run !== before) base.start = await pageAtStart(run.c);
+    else if (shared) say(job.name, "opened in the IDE the setup before it left open");
     // only the pipe launcher's connection has its greeting
     if (run.c?.hello) say(job.name, `the IDE is reached through the pipe launcher (process ${run.c.hello.pid})`);
     run.c.shot = state;
@@ -20096,7 +20325,7 @@ async function runJob(job, unit = null) {
           state.ignore = null;
           state.noise = null;
           state.out = null;
-          unit?.progress(++shotsDone, total, out);
+          progress(out);
         }
       }
     }
@@ -20122,7 +20351,20 @@ async function runJob(job, unit = null) {
       bad = true;
     }
   }
-  await endRun(run);
+  if (!shared) await endRun(run);
+  else if (bad) {
+    // the next setup in an IDE of its own: what this one left in the page is not known
+    say(job.name, "its IDE is ended: the next setup starts a new one");
+    await run.lane.closeProject().catch((e) => complain(job.name, e.message));
+  } else if (run.lane.c?.dialogs.length) {
+    // what closeProject says of an IDE that ends, said of the setup that saw it
+    const dialogs = run.lane.c.dialogs.splice(0);
+    complain(
+      job.name,
+      `the IDE opened ${dialogs.length} javascript dialog(s): ` +
+        dialogs.map((d) => `${d.type} ${JSON.stringify(d.message)}`).join("; "),
+    );
+  }
   giveSettings?.();
   // what a setup checks or gives back once its IDE has ended
   if (setup.end) {
@@ -20151,7 +20393,6 @@ async function runJob(job, unit = null) {
 // beside any other. Their in-process turns (officeTurn, settingsTurn) would hold a lane idle while
 // they wait, and know nothing of another run.
 const OFFICE_HOST = "tbdocs-office-host";
-const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel", "building-ax"]);
 const needsOf = (setup) => [
   ...(OFFICE_SETUPS.has(setup) ? [OFFICE_HOST] : []),
   ...(ADDIN_SETTINGS[setup] ? [SETTINGS_RESOURCE] : []),
@@ -20166,7 +20407,7 @@ if (droverServe) {
     name: job.name,
     expect: job.weight,
     wall: Math.max(600, 6 * job.weight),
-    ...(needsOf(job.setup).length ? { needs: needsOf(job.setup) } : {}),
+    ...(needsOf(job.setup).length ? { needs: needsOf(job.setup) } : {}), // a group has none (sharedRefusal)
   }));
   droverCode = await droverServe(units, (name, unit) => runJob(byName.get(name), unit), { slots: jobCount });
 } else {
@@ -20180,8 +20421,9 @@ if (droverServe) {
     for (let job = next(); job; job = next()) {
       if (!stopping) await runJob(job);
       else
-        for (const [theme, shots] of passes(job))
-          for (const s of shots) notTaken(job.name, themedOut(s.out, theme), theme);
+        for (const member of membersOf(job))
+          for (const [theme, shots] of passes(member))
+            for (const s of shots) notTaken(member.name, themedOut(s.out, theme), theme);
     }
   };
   await Promise.all(Array.from({ length: Math.min(jobCount, jobs.length) }, worker));
