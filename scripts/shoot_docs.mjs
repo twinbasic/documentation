@@ -474,7 +474,7 @@ const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT} ${NO_GPU}`;
 const PORT_ONLY = new Set(["webpage", "help", "troubleshooting-box"]);
 const PORT_ONLY_LIST = [...PORT_ONLY].join(", ");
 
-// The setups that can share an IDE under --share-ide: each opens one project with Lane.open,
+// The setups that can share an IDE (a staged run's default; --no-share-ide): each opens one project with Lane.open,
 // asks nothing of the IDE's environment, and has no `closing` or `end`, no add-in, no program
 // started outside the IDE, no Office and no first start. Checked against the table as the run
 // starts (sharedRefusal), in case a setup changes. A setup that splits into parts shares only
@@ -521,7 +521,7 @@ function wrapList(text, indent, width) {
 // is one Drover unit, which packs worse the longer it is, and a crash costs all of it.
 const SHARE_SECONDS = 180;
 
-const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--pipe-launcher <exe>] [--share-ide] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
+const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--pipe-launcher <exe>] [--no-share-ide] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
        node scripts/shoot_docs.mjs --list [--only <regex>]
        node scripts/shoot_docs.mjs --recover
@@ -616,14 +616,17 @@ which takes the rule's place for those bytes only (--cleanup too).
                    $TB_PIPE_CLIENT. With --stage only. A setup that reaches a page
                    other than the IDE's own (${PORT_ONLY_LIST}) still uses
                    the port
-  --share-ide      open several setups' projects one after another in one IDE,
-                   each through the IDE's own File > Open Project, instead of an IDE
-                   a setup, for the setups that can share one, in groups of about
-                   ${SHARE_SECONDS / 60} minutes' work, each group one job. With --stage only.
+  --no-share-ide   an IDE for each setup. Without it, a run with --stage opens
+                   several setups' projects one after another in one IDE, each
+                   through the IDE's own File > Open Project, for the setups that
+                   can share one, in groups of about ${SHARE_SECONDS / 60} minutes' work, each
+                   group one job; a run without --stage always has an IDE a setup.
                    Between two setups the page is put back as a new IDE has it, as
                    far as the tool knows how; a setup that fails ends its IDE, and
                    the next starts a new one. The setups that share:
 ${wrapList(SHARED_LIST, 19, 80)}
+  --share-ide      does nothing: sharing is the default (kept for older command
+                   lines)
   --svg           also write each picture as SVG beside its PNG (X.svg),
                    drawn from the page's DOM at the moment of the capture, its
                    text in subsets of the fonts the IDE drew it with (needs
@@ -748,6 +751,7 @@ const { values } = withUsageError(() =>
       ide: { type: "string" },
       "pipe-launcher": { type: "string" },
       "share-ide": { type: "boolean", default: false },
+      "no-share-ide": { type: "boolean", default: false },
       svg: { type: "boolean", default: false },
       against: { type: "string" },
       "against-disk": { type: "boolean", default: false },
@@ -777,6 +781,7 @@ withUsageError(() => {
       "ide",
       "pipe-launcher",
       "share-ide",
+      "no-share-ide",
       "svg",
       "against",
       "against-disk",
@@ -798,6 +803,7 @@ withUsageError(() => {
       "ide",
       "pipe-launcher",
       "share-ide",
+      "no-share-ide",
       "svg",
       "against",
       "against-disk",
@@ -818,11 +824,13 @@ withUsageError(() => {
       "ide",
       "pipe-launcher",
       "share-ide",
+      "no-share-ide",
       "svg",
       "stage",
       "events",
     ])
       refuseTogether(values, ["cleanup", other]);
+  refuseTogether(values, ["share-ide", "no-share-ide"]);
 });
 if (values.dryRun && !values.cleanup) die(2, "--dry-run is for --cleanup");
 // The launcher is only tried on staged runs until its pictures have been compared with the port's.
@@ -833,10 +841,11 @@ if (pipeLauncher) {
   if (refused) die(2, `--pipe-launcher: ${refused}`);
   if (!existsSync(pipeLauncher)) die(2, `--pipe-launcher: ${pipeLauncher} does not exist`);
 }
-// Shared IDEs are only tried on staged runs until their pictures have been compared with one IDE
-// a setup's.
-const shareIde = values.shareIde;
-if (shareIde && values.stage === undefined) die(2, "--share-ide is for --stage");
+// Shared IDEs are the default of a staged run (owner, 2026-12-21, after a full review run with
+// them changed no picture), and a run that writes elsewhere has an IDE a setup. --no-share-ide
+// gives a staged run an IDE a setup; --share-ide is kept, and does nothing, for the command lines
+// written before (owner).
+const shareIde = values.stage !== undefined && !values.noShareIde;
 if (values.systemLoad && !values.drover) die(2, "--system-load is for --drover");
 if (values.timing && !values.drover) die(2, "--timing is for --drover");
 // Warden refuses work that asks for both (job-file.md section 6f).
@@ -19204,7 +19213,7 @@ function sharedRefusal(name) {
   return null;
 }
 
-// --share-ide: the jobs of the setups that can share an IDE, whole setups only, packed in the
+// Shared IDEs: the jobs of the setups that can share an IDE, whole setups only, packed in the
 // table's order into groups expected to take at most SHARE_SECONDS. A group of two or more is one
 // job of `members`, named for them; one alone stays the job it was.
 function shareJobs(jobs) {
@@ -19250,11 +19259,15 @@ const ADDIN_SETTINGS = {
 // The setups that host a sample in Office, and building-ax, which registers a class as they do
 // (OFFICE_HOST, below).
 const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel", "building-ax"]);
-// What --share-ide needs of the table, checked before anything starts.
+// What shared IDEs need of the table, checked before anything starts.
 if (shareIde) {
   for (const name of SHARED) {
     const why = sharedRefusal(name);
-    if (why) die(2, `--share-ide: the setup ${name} ${why}, so it cannot share an IDE: take it out of SHARED`);
+    if (why)
+      die(
+        2,
+        `shared IDEs: the setup ${name} ${why}, so it cannot share an IDE: take it out of SHARED (or run with --no-share-ide)`,
+      );
   }
 }
 const jobs = planJobs();

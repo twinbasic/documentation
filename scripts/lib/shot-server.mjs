@@ -562,9 +562,10 @@ export function createReviewServer({
   const newestRetake = () => [...runs.values()].findLast((r) => r.record.tool === "shoot_docs");
   const throughDrover = () =>
     drover.available && (drover.checked || !!newestRetake()?.record.args.includes("--drover"));
-  // So too a shared IDE (--share-ide) and the pipe launcher (--pipe-launcher), each when the
-  // session's newest retake had it; the pipe only while an install is found.
-  const sharingIde = () => !!newestRetake()?.record.args.includes("--share-ide");
+  // So too an IDE a setup (--no-share-ide; shared IDEs are the default) and the pipe launcher
+  // (--pipe-launcher), each when the session's newest retake had it; the pipe only while an
+  // install is found.
+  const sharingIde = () => !newestRetake()?.record.args.includes("--no-share-ide");
   const throughPipe = () =>
     pipe.available && (pipe.checked || !!newestRetake()?.record.args.includes("--pipe-launcher"));
   // A run the runs page asks for: its IDE named by its build, which is looked up among the installs.
@@ -577,7 +578,7 @@ export function createReviewServer({
     }
     const retake = body.kind === "retake";
     const through = body.drover ?? (retake && throughDrover());
-    const shareIde = body.shareIde ?? (retake && sharingIde());
+    const shareIde = retake ? (body.shareIde ?? sharingIde()) : undefined;
     const viaPipe = body.pipe ?? (retake && throughPipe());
     if (viaPipe && !pipe.available) throw new Error(`no pipe launcher: ${pipe.refusal}`);
     return start(
@@ -787,7 +788,7 @@ export function createReviewServer({
     };
     // What "Retake what failed" retakes of a retake that has ended: the pictures it failed on
     // (failedOf), with its --svg, through Drover if it went through it (said only where the Lanes
-    // clone is there to go through), with --share-ide if it had it, through the pipe launcher if it
+    // clone is there to go through), with --no-share-ide if it had it, through the pipe launcher if it
     // went through it (said only while an install is found; the one found now), and its IDE, by the build it is among the installs found
     // (missing: no longer found). A run that named no IDE ran on the newest install then, whose
     // build its run event records: that build, not the newest install now. Of a replay that has
@@ -824,7 +825,7 @@ export function createReviewServer({
         pictures,
         svg: r.record.args.includes("--svg"),
         ...(drover.available ? { drover: r.record.args.includes("--drover") } : {}),
-        shareIde: r.record.args.includes("--share-ide"),
+        shareIde: !r.record.args.includes("--no-share-ide"),
         ...(pipe.available ? { pipe: r.record.args.includes("--pipe-launcher") } : {}),
         ide: found?.build ?? null,
         missing: found ? null : exe ? exe : build ? `BETA ${build}` : null,

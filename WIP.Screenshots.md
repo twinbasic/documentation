@@ -345,8 +345,11 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   run that should not wait on other projects is started when Warden has nothing else
   (`python -m drover status`). `--jobs 1` runs one IDE per setup in table order. Per-run state
   lives on the connection (`c.shot`), never in module variables.
-- **Shared IDEs, `--share-ide`** (step B of the launcher work; owner, 2026-12-21: over the port and
-  the pipe alike, capped groups, opt-in until a full run's verdicts match): the setups of `SHARED`,
+- **Shared IDEs, the default of a staged run** (step B of the launcher work; owner, 2026-12-21:
+  over the port and the pipe alike, capped groups; made the default after the full review run of
+  `b43350e4` with them changed no picture). `--no-share-ide` gives each setup an IDE; a run
+  without `--stage` always does; `--share-ide`, once the opt-in, is kept and does nothing (owner).
+  The setups of `SHARED`,
   whole ones only, go in groups of at most `SHARE_SECONDS` of `JOB_SECONDS`, a group one job and
   one Drover unit. `Lane`'s `share` opens the next project the page's way (`switchProject` in
   `tb-session.mjs`). `backToStart` puts the page back as the IDE started before each later

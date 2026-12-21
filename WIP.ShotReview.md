@@ -196,9 +196,10 @@ The session's runs, newest first, each with its kind, options, the command line 
 - **Drover**: that one, and **Retake this picture**, go through Drover when the tool was started
   with `--drover` or the session's newest retake went through it; the form's box is then ticked,
   and a box ticked once stays ticked.
-- **Share IDEs** (`--share-ide`) and **Through the pipe launcher** (`--pipe-launcher`) are two
-  more boxes of the retake form, set from the web page only, never from the command line
-  (owner, 2026-12-21). They are never ticked at the start, then follow the session's newest
+- **Share IDEs** (unticked, `--no-share-ide`) and **Through the pipe launcher**
+  (`--pipe-launcher`) are two more boxes of the retake form, set from the web page only, never
+  from the command line (owner, 2026-12-21). Share IDEs is ticked at the start, shared IDEs
+  being `shoot_docs.mjs`'s default; the pipe is not. Then each follows the session's newest
   retake as Drover's box does, and Retake what failed keeps the failed run's. The launcher is the
   installed tblaunch, found by `scripts/lib/tblaunch-install.mjs`: the newest contract, 50 or
   later, under the main checkout's `.claude/*/out/launcher/installed.json`, with the client module

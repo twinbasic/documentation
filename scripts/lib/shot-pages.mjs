@@ -1760,7 +1760,7 @@ function removeButton(r, busy) {
 }
 
 // Retake what failed, for a retake that has ended with pictures it failed on: a new retake of
-// exactly those, with the run's --svg, --share-ide and IDE, and through Drover and the pipe
+// exactly those, with the run's --svg, --no-share-ide and IDE, and through Drover and the pipe
 // launcher if the run was. They have no
 // verdict of the failed run, so the new run's are their only ones. For a replay that has ended
 // with pictures it failed on or could not draw again from their bundles: a retake of those, with
@@ -1786,7 +1786,7 @@ function retakeFailedButton(r, busy) {
         disabled: f.missing ? `the IDE run ${r.n} used, ${f.missing}, is no longer found` : busyText(busy),
         title: `a new retake of the ${n === 1 ? "picture" : `${n} pictures`} run ${r.n} ${
           r.tool === "replay" ? "failed on or could not draw again" : "failed on"
-        }${f.ide ? `, on BETA ${f.ide}` : ""}${f.drover ? ", through Drover" : ""}${f.shareIde ? ", sharing IDEs" : ""}${
+        }${f.ide ? `, on BETA ${f.ide}` : ""}${f.drover ? ", through Drover" : ""}${f.shareIde === false ? ", an IDE a setup" : ""}${
           f.pipe ? ", through the pipe launcher" : ""
         }:\n${f.pictures.join("\n")}`,
       },
@@ -1826,7 +1826,8 @@ ${awaitHtml(r)}${progressHtml(r)}${note}${buttons.length ? actionsHtml(buttons) 
  * under way ({commit: true, message, at}), or null.
  * A form for each kind of run, whose pictures are a pattern or those selected on the overview.
  * `drover`, {available, checked}: the retake's box for a run through Drover, shown only when
- * the Lanes clone is there; `shareIde`, {checked}, its box for --share-ide; `pipe`, {available,
+ * the Lanes clone is there; `shareIde`, {checked}, its box for shared IDEs, unticked
+ * --no-share-ide; `pipe`, {available,
  * version, checked} or {available: false, refusal}: its box for the installed pipe launcher,
  * shown disabled with the reason when none is found.
  */
@@ -1836,7 +1837,7 @@ export function runsHtml({
   ides,
   busy,
   drover = { available: false, checked: false },
-  shareIde = { checked: false },
+  shareIde = { checked: true },
   pipe = { available: false, checked: false },
 }) {
   const disabled = busy ? ` disabled title="${esc(busyText(busy))}"` : "";
@@ -1873,7 +1874,7 @@ ${fields.join("\n")}
               `<label><input type="checkbox" name="drover"${drover.checked ? " checked" : ""}> Through Drover, which shares the processors with other projects' runs (<code>--drover</code>)</label>`,
             ]
           : []),
-        `<label><input type="checkbox" name="shareIde"${shareIde.checked ? " checked" : ""}> Share IDEs: the setups that can open their projects one after another in one IDE (<code>--share-ide</code>)</label>`,
+        `<label><input type="checkbox" name="shareIde"${shareIde.checked ? " checked" : ""}> Share IDEs: the setups that can open their projects one after another in one IDE (unticked, <code>--no-share-ide</code>)</label>`,
         pipe.available
           ? `<label><input type="checkbox" name="pipe"${pipe.checked ? " checked" : ""}> Through the pipe launcher, tblaunch ${esc(pipe.version)}, instead of a DevTools port (<code>--pipe-launcher</code>)</label>`
           : `<label title="${esc(pipe.refusal ?? "")}"><input type="checkbox" name="pipe" disabled> Through the pipe launcher: ${esc(pipe.refusal ?? "none found")}</label>`,

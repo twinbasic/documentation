@@ -21,7 +21,7 @@ import { openFile } from "./tb-editor.mjs";
 // when it maximizes the window (the window itself is left alone: maximizing it would have the
 // IDE save its place in the registry). The language is left as the IDE runs it, and so are
 // the options the schema does not list. Evaluates to what differed from the defaults, as JSON.
-// The host object is wrapped once a page: a second setup in a shared IDE (--share-ide) runs this
+// The host object is wrapped once a page: a second setup in a shared IDE (shoot_docs's default) runs this
 // again, and the rest of it then puts back what the setup before it changed.
 export const PAGE_DEFAULTS_JS = `(() => {
   window.__shotBlocked = new Set(["RemoveRecentsList"]);

@@ -88,12 +88,13 @@ new commit.
                     open one (give it another --port)
   -h, --help        print this text and exit
 
-The runs page's retake form also has a box for --share-ide and one for the
-installed pipe launcher (shoot_docs.mjs --pipe-launcher), the newest tblaunch
-of contract 50 or later found under the main checkout's .claude/*/out/launcher,
-its client module beside it (lib/tblaunch-install.mjs); the box says why when
-none is found. Neither is ticked at the start; once a retake has used one, the
-next retake does too until the box is unticked, as the Drover box does.
+The runs page's retake form also has a box for shared IDEs, ticked at the start
+(unticked, shoot_docs.mjs --no-share-ide), and one for the installed pipe
+launcher (shoot_docs.mjs --pipe-launcher), the newest tblaunch of contract 50 or
+later found under the main checkout's .claude/*/out/launcher, its client module
+beside it (lib/tblaunch-install.mjs); that box says why when none is found, and
+is unticked at the start. Then each box does as the session's newest retake
+did, as the Drover box does.
 
 A retake of a picture taken in a browser is a browser retake, whichever page asked
 for it: the tool brings the extension up to date, opens the picture's page in the

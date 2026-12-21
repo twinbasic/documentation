@@ -253,7 +253,7 @@ describe("the screenshot review's session (shot-session.mjs)", () => {
       [{ kind: "retake", pictures: [] }, /no picture was given/],
       [{ kind: "replay", drover: true }, /a replay takes no --drover/],
       [{ kind: "cleanup", drover: true }, /a clean-up takes no --drover/],
-      [{ kind: "replay", shareIde: true }, /a replay takes no --share-ide/],
+      [{ kind: "replay", shareIde: false }, /a replay takes no --no-share-ide/],
       [{ kind: "cleanup", pipeLauncher: "C:/l/tblaunch64.exe" }, /a clean-up takes no --pipe-launcher/],
     ])
       assert.throws(() => runOf(request, base), refusal);
@@ -261,9 +261,17 @@ describe("the screenshot review's session (shot-session.mjs)", () => {
       tool: "shoot_docs",
       args: ["--against", h, "--drover"],
     });
-    assert.deepEqual(runOf({ kind: "retake", svg: false, shareIde: true, pipeLauncher: "C:/l/tblaunch64.exe" }, base), {
+    assert.deepEqual(
+      runOf({ kind: "retake", svg: false, shareIde: false, pipeLauncher: "C:/l/tblaunch64.exe" }, base),
+      {
+        tool: "shoot_docs",
+        args: ["--against", h, "--no-share-ide", "--pipe-launcher", "C:/l/tblaunch64.exe"],
+      },
+    );
+    // shared IDEs are shoot_docs's default, so a retake that shares says nothing of it
+    assert.deepEqual(runOf({ kind: "retake", svg: false, shareIde: true }, base), {
       tool: "shoot_docs",
-      args: ["--against", h, "--share-ide", "--pipe-launcher", "C:/l/tblaunch64.exe"],
+      args: ["--against", h],
     });
   });
 });
@@ -2477,14 +2485,14 @@ onStop(process.stdin, () => {
       // a failed picture counts as done, and the job says how many failed
       assert.match(runsPage, /<code>j<\/code> <progress[^>]*><\/progress>2 of 2, <span class="fail">1 failed<\/span>/);
       // Retake what failed: a new retake of the picture run 1 failed on, with its --svg (none) and
-      // its --share-ide (none)
+      // its shared IDEs (no --no-share-ide)
       const retake =
         /<button type="button" data-url="\/api\/runs" data-act="([^"]*)"[^>]*>Retake what failed \(1\)<\/button>/.exec(
           runsPage,
         );
       assert.ok(retake, "run 1 offers Retake what failed");
       const act = JSON.parse(retake[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
-      assert.deepEqual(act, { kind: "retake", pictures: [B], svg: false, shareIde: false });
+      assert.deepEqual(act, { kind: "retake", pictures: [B], svg: false, shareIde: true });
       assert.deepEqual(runOf(act, { hash: "a".repeat(40) }), {
         tool: "shoot_docs",
         args: ["--only", onlyOf([B]), "--against", "a".repeat(40)],
@@ -2801,7 +2809,7 @@ onStop(process.stdin, () => {
           const { runs } = JSON.parse(await (await fetch(`${base}/api/state`)).text());
           const args = runs.at(-1).args;
           return [
-            args.includes("--share-ide"),
+            !args.includes("--no-share-ide"),
             args.includes("--pipe-launcher") ? args[args.indexOf("--pipe-launcher") + 1] : null,
           ];
         };
@@ -2814,17 +2822,15 @@ onStop(process.stdin, () => {
       const pipe = { available: true, launcher, version: "52.0", checked: false };
       await opened(pipe, async ({ ticked, retake, page }) => {
         assert.match(await page(), /tblaunch 52\.0/);
+        // shared IDEs ticked at the start, the pipe not
+        assert.deepEqual([await ticked("shareIde"), await ticked("pipe"), await retake()], [true, false, [true, null]]);
+        assert.deepEqual(await retake({ shareIde: false, pipe: true }), [false, launcher]);
         assert.deepEqual(
           [await ticked("shareIde"), await ticked("pipe"), await retake()],
-          [false, false, [false, null]],
+          [false, true, [false, launcher]],
         );
-        assert.deepEqual(await retake({ shareIde: true, pipe: true }), [true, launcher]);
-        assert.deepEqual(
-          [await ticked("shareIde"), await ticked("pipe"), await retake()],
-          [true, true, [true, launcher]],
-        );
-        assert.deepEqual(await retake({ shareIde: false, pipe: false }), [false, null]);
-        assert.deepEqual([await ticked("shareIde"), await ticked("pipe")], [false, false]);
+        assert.deepEqual(await retake({ shareIde: true, pipe: false }), [true, null]);
+        assert.deepEqual([await ticked("shareIde"), await ticked("pipe")], [true, false]);
       });
       // with no install found the box is shown disabled with the reason, and no retake goes through the pipe
       await opened(
@@ -2834,7 +2840,7 @@ onStop(process.stdin, () => {
             await page(),
             /name="pipe" disabled> Through the pipe launcher: no installed tblaunch was found/,
           );
-          assert.deepEqual(await retake({ shareIde: true }), [true, null]);
+          assert.deepEqual(await retake({ shareIde: false }), [false, null]);
         },
       );
     } finally {
