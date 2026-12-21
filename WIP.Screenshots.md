@@ -29,8 +29,7 @@ explained; each passed on a retake.
 - **Waits that may be too short on a loaded machine** (not explained; look again if the next full
   run fails them): `SignatureHelp` (no signature help after `i = InStr(`), `Safe_Mode` and
   `Configuration_List` (the build configuration did not settle), the light `Console_Exe`,
-  `Console_Failed` and `Console_Locked` (the DEBUG CONSOLE was not cleared), the setup `sample9`
-  (its compile settled at 11.7 s, past harness.json's 10 s), `PackagePublishing` light ("never
+  `Console_Failed` and `Console_Locked` (the DEBUG CONSOLE was not cleared), `PackagePublishing` light ("never
   stopped flashing", the 5 s wait in `floatPanel`), `DTPicker` and VBFlexGrid's
   `ComboEditing_Calendar` (the window stayed inactive), the VB package's `Menu_File` and
   `Sample_19` ("the File menu of menu did not open"), `sample5-excel` (Excel not quitting in time).

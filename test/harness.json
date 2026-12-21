@@ -123,7 +123,7 @@
     "handshake": 20,
     "load": 20,
     "setup": 10,
-    "compile": 10,
+    "compile": 20,
     "licence": 10,
     "build": 10,
     "compilerRun": 10,

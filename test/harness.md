@@ -183,16 +183,19 @@ All in seconds, decimals allowed. Each runs from a start event to an end event:
 Small fixed waits are internal and outside the file (tblaunch's 2 s crash grace and 5 s for the
 compiler's exit, the documentation harness's polls).
 
-Every limit but `compilerRunQuiet`, `handshake` and `load` is 10 s (owner); those two are 20 s, for
-a loaded machine ([Version 1](#version-1-2026-10-17)). A compiler that is not done in seconds is
+Every limit but `compilerRunQuiet`, `handshake`, `load` and `compile` is 10 s (owner).
+`compilerRunQuiet` is 8 s; `handshake`, `load` and `compile` are 20 s, for a loaded machine
+([Version 1](#version-1-2026-10-17)). A compiler that is not done in seconds is
 wedged and does not recover, and a sample's run takes seconds too. The values rest on BETA 1010:
 a clean batch's whole trip through tblaunch (start, compile, build, the IDE run and the exe run;
 plain, exe and LLVM exe, win32 and win64, four lanes at once) takes at most 6.4 s, about 2.5 s at
 the median; the compiler's own compile at most 0.30 s under the IDE and 1.27 s under tblaunch,
 cold start included; IDE start to project open at most 4.04 s; a build at most 1.0 s, 4.97 s with
-LLVM; a compiler run at most 0.83 s without LLVM. What 10 s cuts off is known and accepted: the
-documentation harness's compile wait for the WinReg batches (12.5--13.8 s, project load
-included; WinReg's samples are no longer marked `check_build`, so none is compiled) and one TBMANLIB_Aes LLVM run that printed for 15 s, both Experimental packages.
+LLVM; a compiler run at most 0.83 s without LLVM. What 10 s cuts off is known and accepted: one
+TBMANLIB_Aes LLVM run that printed for 15 s, an Experimental package. The WinReg batches' compile
+wait in the documentation harness (12.5--13.8 s, project load included) is within the 20 s
+`compile`, and WinReg has 30 s of its own besides (`packageTimeouts`); its samples are no longer
+marked `check_build`, so none is compiled.
 `check_examples` reports a batch whose compile meets its limit, or that the IDE never reports
 open, as one finding ("was not judged"), against its first sample, and goes on with the other
 batches; a canary batch that meets it is a finding of its canary.
@@ -304,4 +307,8 @@ values the file holds. `load` is 20 s (owner: "Raise to 20s."): the phase takes 
 quiet machine and over 5.8 s on one loaded past its lane budget, where plain LoadLibrary
 baselines ran out of time the same way, so the time is the machine's, not the compiler's.
 `handshake` is 20 s, at tblaunch's request: on a loaded machine a healthy compiler has taken 10 s
-to send its handshake. tblaunch's built-in defaults equal the file's values.
+to send its handshake. `compile` is 20 s (owner, 2026-12-21: "change the compile timeout to 20s
+across the board"): on a busy machine, with many IDEs at once, the documentation harness's compile
+wait ran 1 to 2 s past 10 s for projects that compile in about a second on a quiet one (the
+screenshot tool's `projects`, `code-chapter-3`, `smp-0` and `settings-symbols` setups, and once
+through `tbrun`). tblaunch's built-in defaults equal the file's values.

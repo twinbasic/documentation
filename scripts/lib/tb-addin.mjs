@@ -60,8 +60,8 @@ const WIRE_PROJECT_MAX = 64 * 2 ** 20;
  * with BETA 1063's documentation) holds the compiler's start, 6 to 7 s from the
  * IDE's start to the compiler ready on a busy machine, and a project this large
  * is not followed on the wire (WIRE_PROJECT_MAX), so waitForCompile then waits
- * its 5 s stand-still. The sum is over test/harness.json's 10 s compile, which
- * every other compile meets with room (test/harness.md, Timeouts).
+ * its 5 s stand-still. It is added to test/harness.json's compile, which every
+ * other compile meets with room (test/harness.md, Timeouts).
  */
 export const ARCHIVE_COMPILE_MS = 20 * 1000;
 
