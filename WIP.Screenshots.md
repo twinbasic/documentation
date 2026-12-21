@@ -423,8 +423,9 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   it loads the new export in place of its copy, reruns its pictures and reports the result.
 - **The launcher's build embeds `shot-change.mjs`, `shot-caption.mjs`, `shot-settle.mjs` and
   `png-decode.mjs`, with their relative imports, as they are in the main checkout when it builds**
-  (owner, 2026-12-21). A change to one of them reaches the launcher at its next install, so it is
-  told to that session first, as for the modules above. `png-decode.mjs` is the async PNG decoder
+  (owner, 2026-12-21). A change to one of them reaches the launcher at its next install, and the
+  pipe's client (`TB_PIPE_CLIENT`) at once, since it reads them from the main checkout as each
+  connection is made; so it is told to that session first, as for the modules above. `png-decode.mjs` is the async PNG decoder
   both sides used to copy: `decodePng(bytes | ArrayBuffer | base64)`, on `DecompressionStream`,
   for 8-bit grey, grey with alpha, RGB and RGBA, not interlaced; null for anything else.
   `png.mjs`'s synchronous decoder stays for the rest of the tools.
