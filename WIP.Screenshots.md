@@ -42,6 +42,9 @@ explained; each passed on a retake.
   - **`Safe_Mode`**: not explained: a failure said win64 after Ctrl+F2 too, which in every try
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
+- **`IDE/Debugging/Images/Breakpoint_Glyphs.png` (dark) without the gutter's folding arrows** at
+  lines 21, 22 and 25, once, in the launcher work's checks; it passed on the next run. The arrows
+  show only while the pointer is over the gutter: likely a hover race in the `debugging` setup.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
 - **`f48a7254`, "OLE Guid and interface definitions stayed ticked"** (full run, 2026-12-21,
   `ae7e4007`): `untickPackage`'s click left the row ticked for its 30 s. `package-server` passed
@@ -407,6 +410,36 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   made the defaults: its page ran no hook, even after a reload": `checkDefaults` fails closed, so
   nothing of the user's reaches a picture. Retry such a setup once in a fresh IDE; if the retry
   fails too, stop and leave it to the owner (owner).
+
+## The page code another runner loads (the launcher work)
+
+- **This repository is canonical for the screenshot code** (owner, 2026-12-19). The launcher
+  work's in-page script runner loads `scripts/lib` modules unchanged, from a `blob:` URL, and keeps
+  no copy of what is a module. **A module it loads keeps its page-facing code free of Node-only
+  imports.** It loads `tb-input`, `shot-page`, `shot-menus`, `shot-theme`, `shot-panels`,
+  `shot-build`, `shot-shown`, `svgshot/annotate`, `shot-explorer`, `shot-tabs`, `tb-editor`,
+  `shot-code`, `shot-change`, `shot-settle`, `shot-geometry` and `png`. **Tell the launcher session
+  before changing any of them, or how `tb-ide-control.mjs` calls the pipe's client** (the
+  launcher's own module, which `TB_PIPE_CLIENT` names and `tb-ide-control.mjs` loads), so that it
+  can rerun its pictures; it tells us before changing the client. As each piece of step 3 lands,
+  it loads the new export in place of its copy, reruns its pictures and reports the result.
+- **Its time hook anchors on `runJob`, `setup.start`, `setup.prepare` and `shot.take`** in
+  `shoot_docs.mjs`: keep them, or tell that session when one moves. Its full run on BETA 1063
+  (`fc84a729`) put fixed pauses at about 20% of IDE time, besides the capture loop's gaps.
+- **Step 3** (owner, 2026-12-20: the control channel, waits for events instead of fixed pauses,
+  and page code into the shared modules, in close coordination with the launcher session):
+  1. Done: the control channel as a second way in (`--pipe-launcher`, `2eb54eeb..7095ed8b`) and
+     shared IDEs (`--share-ide`, `d674d886`).
+  2. Partly done: the fixed pauses in `shoot_docs.mjs` and `scripts/lib` become waits for events;
+     **every edit there is made here.** Done so far: the capture rule (`57bcecb5`) and the compile
+     wait's race (`9a3210d1`).
+  3. Not started since `9189a341`: the page code still private to `shoot_docs.mjs` moves into
+     `scripts/lib` exports, which the other runner then loads in place of its copies. In this
+     order: the project openers (`prepareSample`, `prepareProject`, `prepareNoProject`); the
+     debugging states (`debugReset`, `pausedForMenu`, `runningForMenu`) with the console, run and
+     stop helpers around them; then the shot recipes (`menuShot`, `glyphShot`, `glyphShots`,
+     `linksShot`, `dialogShot`, `settingsShot`, `annotatedPanelShot`). The docs pictures no longer
+     depend on it: the other side's picture checks run `shoot_docs.mjs` itself.
 
 ## Standing rules for what a picture shows (owner)
 
