@@ -1400,10 +1400,17 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
       const text = await textOf(conn, frame);
       refuseUserName(text, name, "the page as captured");
       refuseRoot(text, name, "the page as captured");
-      noteShown(text, conn.shot.name, name, "the page as captured");
       const read = await conn.evaluate(TEXT_IN_CLIP(clip));
       conn.shot.text.whole.push(...(read?.whole ?? []));
       conn.shot.text.cut.push(...(read?.cut ?? []));
+      // Noted only for what the picture shows: the page's text in the clip, and the frame's in
+      // its own view. A docs page in the help pane names builds in callouts further down
+      // (MsgBox's "BETA 1063"), which its body's text holds and the picture does not. A
+      // composite has no reading of the clip, and is noted from the whole page.
+      const framed = frame ? await inFrame(conn, frame, TEXT_IN_CLIP(null)).catch(() => null) : null;
+      const inPicture =
+        read && (!frame || framed) ? [read, framed].flatMap((r) => [...(r?.whole ?? []), ...(r?.cut ?? [])]) : null;
+      noteShown(inPicture ? inPicture.join("\n") : text, conn.shot.name, name, "the page as captured");
       if (frame) conn.shot.text.whole.push(await inFrame(conn, frame, "document.body.innerText"));
       if (values.svg) {
         const [width, height] = pngSize(png);
@@ -8688,6 +8695,20 @@ function constantsShot(out, name, build) {
   return editor.getDomNode().getBoundingClientRect().y + p.top + p.height + 2;
 })()`);
         const clip = { x: panel.x, y: bar.y, width: 700, height: bottom - bar.y };
+        // The toolbar's four text-formatting buttons are enabled while the code editor has the
+        // text focus (their commands' context, focusedTextEditorInput), and the picture shows
+        // them disabled. The Clear click above takes the focus only when the restart's line
+        // was there to clear, so the focus is taken here: J-3738 caught them enabled.
+        await c.evaluate("document.activeElement?.blur()");
+        const unfocused = await waitFor(
+          c,
+          () =>
+            c.evaluate(
+              `!editor.hasTextFocus() && [commentIcon, uncommentIcon, indentIcon, unindentIcon].every((e) => e.classList.contains("disabledCommand"))`,
+            ),
+          { timeout: 5000, interval: 50 },
+        );
+        if (!unfocused) throw new Error("the text-formatting buttons stayed enabled after the editor lost the focus");
         return await capture(c, name, snapOut(clip), { away: () => parkMouse(c) });
       } finally {
         await buildConfiguration(c, "win32");
@@ -18553,6 +18574,64 @@ async function saResize(c, n, width, height) {
   return addinPanelRect(c, SA[n].window);
 }
 
+// How many of sample `n`'s list rows in view are cut short, once its window's style sheets are
+// in. A tool window's shadow root loads the IDE's styles.css through a <link>, which arrives
+// after the add-in's rows now and then (one take in six or so under load), and the sample's
+// icons have the IDE's class `icon`, whose 5 px margins that sheet sets. The listview measures
+// each row as it is added and caps it at that height (max-height), and measures again only at
+// another width, and only the rows it draws (createListView, main.js, BETA 1063): rows measured
+// before the sheet came stay 10 px short, and the window shows three more of them (J-3471). A
+// resize would measure the rows in view and leave the others' heights, and the scrollbar's
+// thumb with them, as they were; the window opened again is the sample's own state.
+async function saRowsShort(c, n) {
+  const win = `toolWindowsById[${JSON.stringify(SA[n].window)}]`;
+  const sheets = () =>
+    c.evaluate(`[...${win}.shadowDom.querySelectorAll("link[rel=stylesheet]")].every((l) => l.sheet)`);
+  if (!(await waitFor(c, sheets, { timeout: 10000, interval: 50 }))) {
+    throw new Error(`the window of Sample ${n} never loaded its style sheets`);
+  }
+  return c.evaluate(`(() => {
+  const b = ${win}.bodyElement, v = b.getBoundingClientRect();
+  // a row is cut short when it is lower than its tallest child's margin box and its own padding
+  // and border: scrollHeight does not count a flex item's margins
+  const range = document.createRange();
+  const need = (e) => {
+    const s = getComputedStyle(e);
+    const edge = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((t, k) => t + parseFloat(s[k]), 0);
+    const kids = [...e.childNodes].map((k) => {
+      if (k.nodeType === 1) {
+        const ks = getComputedStyle(k);
+        return k.getBoundingClientRect().height + parseFloat(ks.marginTop) + parseFloat(ks.marginBottom);
+      }
+      range.selectNodeContents(k);
+      return range.getBoundingClientRect().height;
+    });
+    return edge + Math.max(0, ...kids);
+  };
+  return [...b.querySelectorAll(".listitem")].filter((e) => {
+    const r = e.getBoundingClientRect();
+    return r.height > 0 && r.bottom > v.top && r.top < v.bottom && r.height < need(e) - 0.5;
+  }).length;
+})()`);
+}
+
+// Sample `n`'s window with its rows at their full height (saRowsShort): opened again by the
+// add-in's button while they are not, at most three times.
+async function saRowsMeasured(c, n) {
+  for (let attempt = 1; ; attempt++) {
+    const short = await saRowsShort(c, n);
+    if (!short) return undefined;
+    if (attempt === 3) throw new Error(`Sample ${n}'s window drew ${short} rows cut short in three tries`);
+    say(
+      c.shot.name,
+      `Sample ${n}: ${short} rows measured before the IDE's styles.css came: the window is opened again`,
+    );
+    await closeAddinWindow(c, SA[n].window);
+    await saShow(c, n);
+    await parkMouse(c);
+  }
+}
+
 // The text of sample `n`'s window once it has not changed for `ms`.
 async function saTextStill(c, n, ms = 1500) {
   const text = () => c.evaluate(`toolWindowsById[${JSON.stringify(SA[n].window)}].bodyElement.innerText`);
@@ -18691,7 +18770,7 @@ async function saTodos(c) {
 const sampleAddinShots = [
   sampleAddinShot(11, saSettleChart, { keep: true }),
   sampleAddinShot(12, (c) => saResize(c, 12, 640, 130)),
-  sampleAddinShot(13),
+  sampleAddinShot(13, (c) => saRowsMeasured(c, 13)),
   sampleAddinShot(14, saVirtualList),
   sampleAddinShot(15, saSearch),
   sampleAddinShot(16, saTodos),

@@ -40,19 +40,12 @@ explained; each passed on a retake.
   three, since its two drop-downs, `16 B/row` and `Byte`, were wider: the very file of `a8b8e601`
   (BETA 1060), so the picture has two states. Cause not found.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
-- **`oHpCiV1`, dark, through the pipe** (J-3738, and a staged run on 2026-12-21): the toolbar's
-  four text-formatting buttons are drawn brighter than over the port, all four alike, so not a
-  hover: they look enabled, as if the editor or the window had the focus. Over the port it comes
-  out equal. Cause not found; a probe that reads the buttons' state and `document.hasFocus()`
-  before the capture, both ways, would settle it.
 - **`sample` taken whole fails four light pictures** (`--timing`, or `--jobs 1`, where it is not cut
   into its parts; six runs of six on 2026-12-21, with and without `--share-ide`):
   `97cc8655` and `71ddde83` light show more editor tabs than dark (`CHANGELOG.md`, `LICENCE.md`),
   and `History_1` and `History_3` light an entry with the run's own time. What the dark pass of
   the later shots leaves is not undone by `backToPrepared` for the light pass. Cut into parts, as
   every full run is, they pass.
-- **`Help_Pane`** makes the run warn that the page still shows the real build, in a docs callout in
-  the pane's frame. The picture itself comes out equal.
 
 ## What there is to retake
 
@@ -215,7 +208,9 @@ captured as Windows draws them and are not affected.
   `scripts/lib/shot-build.mjs`). The page's `tbVersionInfo` is left alone (the IDE puts it in a
   problem report it copies). Only the build the IDE runs is rewritten, and only after `BETA` or
   as a version's third number, so a page that names another build keeps it. A capture whose page
-  or SVG still shows the build is reported in the run's lines, not failed. A `png.ignore`
+  or SVG still shows the build is reported in the run's lines, not failed; the page's text is
+  read in the clip, and a frame's in its own view, since a help page in the pane names builds in
+  callouts below what the picture shows (MsgBox's). A `png.ignore`
   rectangle is not drawn over the build.
 - **Every picture shows the tool's own times and the tool's own folder for the run's** (owner,
   2026-12-18), by the same rewrite (`SHOWN_TEXT` in `shoot_docs.mjs`, the patterns in
@@ -343,7 +338,8 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   theme's root properties are put back too: the IDE's theme switch leaves `DialogNavBarBackColor`
   from Light (WIP.BugHunt.md, "The IDE's themes"), which made Project Settings' dark pictures
   differ. With that, 2026-12-21: every one of `SHARED`'s 258 pictures byte-identical to one IDE a
-  setup's, over the port, and through the pipe but `oHpCiV1` (the pipe's own lead, under *Open from the full runs*).
+  setup's, over the port, and through the pipe but `oHpCiV1`, whose shot now sets the editor's
+  focus itself (`constantsShot`).
   Timed with `shot_ab --compare share` over the port, every `SHARED` setup, three rounds each way
   (2026-12-21, BETA 1063): IDE time 10.3 to 10.7 min one IDE a setup, 9.9 to 10.4 shared; wall
   168 to 178 s against 158 to 166; the compiles' own time 49 to 56 s against 41 to 45.
@@ -1106,6 +1102,13 @@ the lane's copy (the samples' own build path resolves to the copy, never the ins
   draws, and draws its copy again on each take, since a switch of theme clears the canvas. The
   window stays open between the two themes (`keep`), so that Light draws the same 30 numbers. The
   setup empties the console first.
+- **Sample 13 (ListView)**: its rows are 51 px only once the IDE's `styles.css` is in the tool
+  window (the sheet's `.icon` margin; the sample's icons have the class), and that sheet's `<link>`
+  arrives after the rows about one take in six under load. The listview caps each row at the
+  height it measured, so those rows stay 41 px and the window shows three more (J-3471, and
+  `--system-load` runs on 2026-12-21). `saRowsMeasured` opens the window again while a row in
+  view is cut short; a resize would leave the rows out of view, and the scrollbar's thumb, as
+  measured.
 - **Sample 14 (VirtualListView)**: every row reads `[object Promise]`, since the sample is broken
   ([WIP.SampleBugs.md](WIP.SampleBugs.md)), and the picture shows it, as what the sample does for
   now (owner, 2026-12-16). The shot takes the new `ClickedItem:` line in the console for the click.

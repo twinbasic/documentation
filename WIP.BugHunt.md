@@ -299,6 +299,19 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   one `clearTimeout` at the top of `setTooltip` (what `TOOLTIP_ONE_TIMER_JS` does in the page).
   Not yet tried by hand: a tab redrawn under a resting pointer. **Page affected**: none.
 
+### The IDE's tool windows
+
+- **An add-in's list rows can stay short of their height for good.** BETA 1063, `main.js`:
+  `createToolWindowById` gives each tool window's shadow root a `<link>` to `styles.css`, which
+  loads asynchronously, and `createListView`'s `onAsyncGetItemHeight` caches each row's
+  `offsetHeight` by the list's width, the row capped at it (`max-height`), and measures again only
+  at another width. Rows added before the sheet loads keep the height they had without it. Seen in
+  Sample 13 about one take in six under `--system-load`: its icons have the class `icon`, which the
+  sheet gives 5 px margins, so the rows stayed 41 px instead of 51 (`saRowsMeasured` in
+  `shoot_docs.mjs`). Not narrowed: a reproducer would add rows to a list in a new tool window
+  before its `styles.css` has loaded, and compare their heights with those of a list made after.
+  **Page affected**: none.
+
 ### The IDE's themes
 
 - **A switch of theme leaves the old theme's properties that the new theme's file does not
