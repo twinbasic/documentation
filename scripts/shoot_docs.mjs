@@ -346,6 +346,7 @@ import {
   postWindowMessage,
   redrawWindow,
   readCrash,
+  sessionColors,
   shutdownIde,
   sleep,
   waitForCompile,
@@ -19317,6 +19318,20 @@ recoverKilled();
 const journal = openJournal();
 const tidy = startTidy({ prefixes: [root, PACKAGE_ROOT] });
 if (!tidy) die(2, "could not record the registry, so it could not be put back afterwards");
+// A program's window draws in the session's system colours, and a program can set those without
+// saving them: the menu highlight of Preview_Window was 51,153,255 for days while the profile said
+// 0,120,215, until Windows loaded the saved ones again on a wake (the owner, 2026-12-21: put the
+// defaults back). The colours the profile has saved are set again for the session, and said.
+try {
+  const colours = await sessionColors({ putBack: true });
+  for (const d of colours.differed) {
+    console.log(
+      `the system colour ${d.name} was ${d.now.join(",")} in this session: put back to the saved ${d.saved.join(",")}`,
+    );
+  }
+} catch (e) {
+  die(2, `${e.message}, so a program's window could be drawn in colours the profile does not have`);
+}
 // The SaveSetting application names of the add-ins a setup loads. What they have saved is
 // the user's (an installed copy of the add-in reads the same key): such a setup starts from none,
 // and puts it back when its IDE has ended. The keys are the machine's, not the run's, so one

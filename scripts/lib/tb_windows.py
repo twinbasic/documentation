@@ -1,6 +1,10 @@
 """The Win32 calls Node cannot make without a native addon: programs on private desktops, and their windows.
 
-tb-ide.mjs alone runs it, in two ways. Python's standard library is all it needs.
+tb-ide.mjs alone runs it, in three ways. Python's standard library is all it needs.
+
+  tb_windows.py syscolors [1]   the session's system colours that differ from the profile's saved
+                                ones, and with 1 the saved ones set again (sessionColors; below, at
+                                syscolors)
 
   tb_windows.py launch <JSON>   starts one program on a private desktop, for launchOnDesktop; below,
                                 at launch()
@@ -576,7 +580,60 @@ def launch(exe, desktop, arg="", args="", job=True, cwd=None, stdout=None, stder
     say(f"exit {code.value}")
 
 
-if __name__ == "__main__" and sys.argv[1:2] == ["launch"]:
+# The system colours by their names under HKCU\Control Panel\Colors, each with its COLOR_ index.
+SYS_COLORS = {
+    "Scrollbar": 0, "Background": 1, "ActiveTitle": 2, "InactiveTitle": 3, "Menu": 4, "Window": 5,
+    "WindowFrame": 6, "MenuText": 7, "WindowText": 8, "TitleText": 9, "ActiveBorder": 10,
+    "InactiveBorder": 11, "AppWorkspace": 12, "Hilight": 13, "HilightText": 14, "ButtonFace": 15,
+    "ButtonShadow": 16, "GrayText": 17, "ButtonText": 18, "InactiveTitleText": 19, "ButtonHilight": 20,
+    "ButtonDkShadow": 21, "ButtonLight": 22, "InfoText": 23, "InfoWindow": 24, "ButtonAlternateFace": 25,
+    "HotTrackingColor": 26, "GradientActiveTitle": 27, "GradientInactiveTitle": 28, "MenuHilight": 29,
+    "MenuBar": 30,
+}
+
+
+def syscolors(put_back):
+    """The system colours the session uses that differ from the ones saved in the user's profile,
+    which Windows loads them from at sign-in: a program can set the session's (SetSysColors) without
+    saving them, and they stay so until Windows loads the saved ones again. With put_back, the saved
+    ones are set again, for the session only: the profile is not written. Prints
+    {"differed": [{name, now, saved}], "putBack": bool}, each colour as [r, g, b]."""
+    import winreg
+
+    user32.GetSysColor.restype = DWORD
+    user32.GetSysColor.argtypes = [c_int]
+    rgb = lambda v: [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF]
+    differed = []
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\Colors") as key:
+        for name, index in SYS_COLORS.items():
+            try:
+                text, _ = winreg.QueryValueEx(key, name)
+                saved = [int(x) for x in str(text).split()]
+            except (OSError, ValueError):
+                continue
+            if len(saved) != 3:
+                continue
+            now = rgb(user32.GetSysColor(index))
+            if now != saved:
+                differed.append({"name": name, "index": index, "now": now, "saved": saved})
+    put = False
+    if put_back and differed:
+        n = len(differed)
+        indexes = (c_int * n)(*[d["index"] for d in differed])
+        values = (DWORD * n)(*[d["saved"][0] | (d["saved"][1] << 8) | (d["saved"][2] << 16) for d in differed])
+        if not user32.SetSysColors(n, indexes, values):
+            raise failed("SetSysColors")
+        put = True
+    print(json.dumps({"differed": [{k: d[k] for k in ("name", "now", "saved")} for d in differed], "putBack": put}))
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["syscolors"]:
+    try:
+        syscolors(sys.argv[2:3] == ["1"])
+    except Exception as e:
+        sys.stderr.buffer.write(f"{e}\n".encode())
+        sys.exit(1)
+elif __name__ == "__main__" and sys.argv[1:2] == ["launch"]:
     try:
         launch(**json.loads(sys.argv[2]))
     except Exception as e:

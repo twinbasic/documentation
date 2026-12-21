@@ -558,6 +558,28 @@ function pythonExe() {
   return python;
 }
 
+/**
+ * The session's system colours that differ from the ones saved in the user's profile
+ * (HKCU\Control Panel\Colors), which Windows loads at sign-in and loads again at times (a wake from
+ * sleep): a program can set the session's without saving them, and a program's window drawn then
+ * shows them (a menu's highlight). With `putBack`, the saved ones are set again, for the session
+ * only. Answers `{differed: [{name, now, saved}], putBack}`, each colour `[r, g, b]`.
+ */
+export async function sessionColors({ putBack = false } = {}) {
+  const exe = await pythonExe();
+  return new Promise((resolve, reject) => {
+    execFile(
+      exe,
+      ["-I", "-S", WINDOWS_PY, "syscolors", putBack ? "1" : "0"],
+      { encoding: "utf8", windowsHide: true },
+      (e, out, err) => {
+        if (e) return reject(new Error(`the system colours could not be read: ${err?.trim() || e.message}`));
+        resolve(JSON.parse(out));
+      },
+    );
+  });
+}
+
 async function startOnDesktop({ exe, arg = "", args, desktop, job, env, cwd, stdout, stderr, dialogs }) {
   const spec = { exe, arg, args: args?.length ? args.map(quoteArg).join(" ") : "", desktop, job: !!job };
   Object.assign(spec, { cwd: cwd || null, stdout: stdout || null, stderr: stderr || null, dialogs: dialogs || null });
