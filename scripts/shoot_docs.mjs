@@ -416,6 +416,7 @@ import {
   setCursor,
   typeText,
   waitFor,
+  waitForEditAnswer,
 } from "./lib/tb-operate.mjs";
 import {
   alive,
@@ -10376,7 +10377,13 @@ function signatureShot(name, { after, nth = 1, call, sigs, expand = false }) {
             },
             { timeout: 10000, interval: 100 },
           );
-          if (!open) throw new Error(`typing ( after ${call} showed no signature help with ${sigs} signatures`);
+          if (!open) {
+            const s = await c.evaluate(SIGNATURE);
+            const text = await c.evaluate(`editor.getModel().getLineContent(${line})`);
+            throw new Error(
+              `typing ( after ${call} showed no signature help with ${sigs} signatures: ${JSON.stringify({ on: s.on, shown: s.shown, sigs: s.sigs, line: text })}`,
+            );
+          }
           const marked = await waitFor(
             c,
             () =>
@@ -11510,11 +11517,53 @@ const debugErrorPanelShot = {
 };
 
 // Whether the code editor's folding arrows are drawn whole: the compiler's folding ranges in the
-// page and none asked for (a breakpoint set empties them, and the margin draws no arrow until
-// they come again; main.js, BETA 1063), and an arrow at full opacity, which the margin shows only
-// while the mouse is over it and fades in.
+// page and none asked for (opening a file empties them, and the margin draws no arrow until they
+// come again; main.js, BETA 1063), and an arrow at full opacity, which the margin shows only while
+// the mouse is over it and fades in.
 const FOLDING_SHOWN_JS = `!cachedFoldingRangesPending && !!cachedFoldingRangesRaw &&
   [...document.querySelectorAll(".monaco-editor .margin-view-overlays .codicon-folding-expanded")].some((e) => getComputedStyle(e).opacity === "1")`;
+
+// What FOLDING_SHOWN_JS tests, part by part, for a failure's message.
+const FOLDING_STATE_JS = `(() => {
+  const a = [...document.querySelectorAll(".monaco-editor .margin-view-overlays .codicon-folding-expanded")];
+  return JSON.stringify({ pending: cachedFoldingRangesPending, raw: !!cachedFoldingRangesRaw,
+    monacoRanges: (cachedFoldingRanges || []).length, arrows: a.length,
+    opacities: [...new Set(a.map((e) => getComputedStyle(e).opacity))] });
+})()`;
+
+// Whether the page's folding ranges are lost: none in the page and none asked for. The editor
+// can ask the compiler for a version's folding ranges before it sends that version, and a
+// compiler that has not had the version yet never answers; the page asks again only after the
+// next edit (main.js, BETA 1063; WIP.BugHunt.md, "The IDE's requests to the compiler").
+const FOLDING_LOST_JS = `!cachedFoldingRangesPending && !cachedFoldingRangesRaw`;
+
+// The folding arrows of the open file, as the mouse over the margin shows them. When the page's
+// folding ranges are lost, a space put at the end of the first line and taken out again makes
+// the editor ask for them again, as any edit of a person's would; at most three times.
+async function foldingShown(c) {
+  for (let asked = 0; ; asked++) {
+    if (await waitFor(c, () => c.evaluate(FOLDING_SHOWN_JS), { timeout: 3000, interval: 50 })) return;
+    if (asked === 3 || !(await c.evaluate(FOLDING_LOST_JS))) break;
+    console.log(`[folding] the folding ranges were lost; asked again by an edit undone (${asked + 1})`);
+    const version = await c.evaluate("editor.getModel().getAlternativeVersionId()");
+    await c.evaluate(`(() => {
+  const m = editor.getModel();
+  const end = m.getLineMaxColumn(1);
+  editor.executeEdits("shoot_docs", [{ range: new monaco.Range(1, end, 1, end), text: " " }]);
+})()`);
+    if (!(await waitForEditAnswer(c))) throw new Error("the compiler never answered the edit that asks for folding");
+    const back = await c.evaluate(`(() => {
+  const m = editor.getModel();
+  for (let i = 0; i < 10 && m.getAlternativeVersionId() !== ${version} && m.canUndo(); i++) editor.trigger("shoot_docs", "undo");
+  return m.getAlternativeVersionId() === ${version};
+})()`);
+    if (!back) throw new Error("the edit that asks for folding could not be undone");
+    if (!(await waitForEditAnswer(c))) throw new Error("the compiler never answered the undo that asks for folding");
+  }
+  if (!(await waitFor(c, () => c.evaluate(FOLDING_SHOWN_JS), { timeout: 12000, interval: 50 }))) {
+    throw new Error(`the margin showed no folding arrows under the mouse: ${await c.evaluate(FOLDING_STATE_JS)}`);
+  }
+}
 
 // Inventory at Total with a breakpoint on the loop line and the mouse resting in the margin of
 // the line above, which shows the faint dot there and the folding arrows; a pointer drawn at the
@@ -11542,11 +11591,9 @@ const debugBreakpointGlyphsShot = {
       await mouseMove(c, at.x, at.y);
       const ghost = await waitFor(c, () => rectOf(c, ".breakpointInactiveGlyph"), { timeout: 5000, interval: 50 });
       if (!ghost) throw new Error("the margin showed no faint dot under the mouse");
-      // The folding arrows the hover shows: a breakpoint set empties the page's folding ranges
+      // The folding arrows the hover shows: opening the file empties the page's folding ranges
       // until the compiler sends them again, and the margin draws no arrow meanwhile.
-      if (!(await waitFor(c, () => c.evaluate(FOLDING_SHOWN_JS), { timeout: 15000, interval: 50 }))) {
-        throw new Error("the margin showed no folding arrows under the mouse");
-      }
+      await foldingShown(c);
       await drawPointer(c, at);
       const code = await linesBox(c, first + 3, bp + 4);
       const ed = await editorBox(c);

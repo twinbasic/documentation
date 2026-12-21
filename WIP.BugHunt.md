@@ -312,6 +312,27 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   before its `styles.css` has loaded, and compare their heights with those of a list made after.
   **Page affected**: none.
 
+### The IDE's requests to the compiler
+
+- **The IDE asks about a version before sending it**, and the compiler answers such a request
+  empty or not at all. BETA 1063, `main.js`: `ourChangeContentHandler` sends each edit
+  (`textDocument/didChangeV2`, the file's new `ideVersionId`) from a `setTimeout(0)`, but a key
+  that triggers intellisense sends `textDocument/completion` for that version at once, and
+  Monaco's folding provider sends `textDocument/foldingRange` from its own timer. When the edit
+  reaches the compiler within about 10 ms, it waits and answers normally. When the edit arrives
+  later, it answers `completion` with no result, so no signature help opens. It never answers
+  `foldingRange`, and since opening a file empties `cachedFoldingRangesRaw`
+  (`getSemanticTokensForCurrentFile`), the margin draws no folding arrows until the next edit asks
+  again. Seen in `shoot_docs.mjs` through the pipe launcher under `--system-load`, 2026-12-21:
+  `SignatureHelp` (the line held `i = InStr()`, `completion` sent 1 ms before its edit, answered
+  empty 12 ms later, the edit answered 160 ms later) and `Breakpoint_Glyphs` (`foldingRange` and
+  its edit sent in the same millisecond, the edit answered, the folding never). Over the port the
+  folding request went out 50 to 120 ms after the edit in every trace, and both passed; through
+  the pipe it went out in the same millisecond, sometimes first. `Breakpoint_Glyphs` asks again
+  by an edit undone (`foldingShown`); `SignatureHelp` does not retry. Not narrowed: a reproducer
+  would send a request for a version before the edit that makes it, with the compiler busy. The
+  fix is to send the pending edit before any request about its version. **Page affected**: none.
+
 ### The IDE's modified mark
 
 - **The title keeps its "• " after the only modified file is closed with Discard Changes.**

@@ -27,7 +27,7 @@ explained; each passed on a retake.
 - **Sample 1b's four Examples, "no browser of it had a renderer window"**: not seen again, under
   load or beside other setups. The error now says what the desktop showed.
 - **Waits that may be too short on a loaded machine** (not explained; look again if the next full
-  run fails them): `SignatureHelp` (no signature help after `i = InStr(`), `Safe_Mode` and
+  run fails them): `Safe_Mode` and
   `Configuration_List` (the build configuration did not settle), the light `Console_Exe`,
   `Console_Failed` and `Console_Locked` (the DEBUG CONSOLE was not cleared), `PackagePublishing` light ("never
   stopped flashing", the 5 s wait in `floatPanel`), `DTPicker` and VBFlexGrid's
@@ -42,6 +42,12 @@ explained; each passed on a retake.
   - **`Safe_Mode`**: not explained: a failure said win64 after Ctrl+F2 too, which in every try
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
+- **`SignatureHelp` and `SignatureHelp_Expanded`, no signature help after the `(`** (through the
+  pipe under `--system-load`, three runs in ten, 2026-12-21): explained, not retried (owner). The
+  IDE asks for completion before sending the edit that the `(` makes, and a compiler that gets
+  the edit late answers empty ([WIP.BugHunt.md](WIP.BugHunt.md), "The IDE's requests to the
+  compiler"). `Breakpoint_Glyphs`, which lost its folding ranges the same way, asks again by an
+  edit undone (`foldingShown`).
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
 - **`f48a7254`, "OLE Guid and interface definitions stayed ticked"** (full run, 2026-12-21,
   `ae7e4007`): `untickPackage`'s click left the row ticked for its 30 s. `package-server` passed
