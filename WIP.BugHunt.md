@@ -320,8 +320,9 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   `projectIsDirty` when no tab is modified and `g_SessionFilesystemTransactions` is empty. Seen in
   `shoot_docs.mjs`'s `sample` setup taken whole: after the dark pass's edits were discarded, the
   light pass's title had the mark, with no modified tab open and no change in the list;
-  `resyncProjectDirtyState()` cleared it (`DIRTY_BACK_JS`). Not yet tried by hand: type in a
-  file, close its tab with Discard Changes, and look at the title. The fix is a call to
+  `resyncProjectDirtyState()` cleared it (`DIRTY_BACK_JS`). Confirmed by hand on BETA 1063
+  (owner, 2026-12-21): type in a file, close its tab with Discard Changes, and the project stays
+  modified. Next: a lane test (`ide-test.bat`) and an entry in BUGS-TO-REPORT.md. The fix is a call to
   `resyncProjectDirtyState` once the tab is closed. **Page affected**: none.
 
 ### The IDE's themes
