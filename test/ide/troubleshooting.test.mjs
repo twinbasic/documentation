@@ -303,6 +303,8 @@ scenario("When something goes wrong", (lane) => {
   async function watchReports() {
     if (!k.c.__reportWatch) {
       k.c.__reportWatch = true;
+      // the pipe launcher delivers only the events asked for (tb-ide-control.mjs); over a port, no call
+      for (const name of ["Network.requestWillBeSent", "Fetch.requestPaused"]) await k.c.subscribe?.(name);
       k.c.on((m) => {
         if (m.method === "Network.requestWillBeSent" && out.on && !local.test(m.params.request.url))
           out.hosts.push(new URL(m.params.request.url).host);

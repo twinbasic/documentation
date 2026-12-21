@@ -179,6 +179,8 @@ scenario("The datasheet element in a tool window", (lane) => {
     await lane.addAddin(PROBE);
     c = await lane.open(HOST);
     await c.send("Runtime.enable");
+    // the pipe launcher delivers only the events asked for (tb-ide-control.mjs); over a port, no call
+    for (const name of ["Runtime.exceptionThrown", "Debugger.paused"]) await c.subscribe?.(name);
     c.on((m) => {
       if (m.method === "Runtime.exceptionThrown") {
         const d = m.params.exceptionDetails;

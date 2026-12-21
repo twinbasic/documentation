@@ -17463,6 +17463,8 @@ async function prepareTroubleshooting(run) {
   await c.evaluate(`window.__shotBlocked.add("AddRecentsList");
 window.__shotBlocked.add("SaveProjectMetaState")`);
   run.reportsStopped = 0;
+  // the pipe launcher delivers only the events asked for (tb-ide-control.mjs); over a port, no call
+  await c.subscribe?.("Fetch.requestPaused");
   c.on((m) => {
     if (m.method !== "Fetch.requestPaused") return;
     run.reportsStopped++;
@@ -18053,6 +18055,7 @@ async function dockAboveProperties(c) {
   if (!grip || !props) throw new Error("no floating window to dock, or no docked PROPERTIES");
   const to = { x: props.x + props.width / 2, y: props.y + 12 };
   let data = null;
+  await c.subscribe?.("Input.dragIntercepted"); // only what is asked for crosses the pipe
   c.on((m) => {
     if (m.method === "Input.dragIntercepted" && !data) data = m.params.data;
   });

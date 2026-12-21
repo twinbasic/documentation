@@ -14,7 +14,9 @@
 //   the defaults (tb-defaults.mjs), and the watch on the page's sockets, before it asks, so there is
 //   no hook to race the page, no second connection and no reload.
 // - `on` delivers only the protocol events subscribed to: the client subscribes at the start to
-//   those attachIde and tb-wire.mjs listen for, and `c.subscribe(name)` adds one.
+//   those attachIde and tb-wire.mjs listen for, and `c.subscribe(name)` adds one. **Code that
+//   listens for any other event calls `await c.subscribe?.(name)` first**, or it hears nothing and
+//   no error says so; over a port `subscribe` is undefined and the call is none.
 // - **`close()` ends the IDE**, every process it started with it. Lane.closeProject closes the
 //   connection and then ends the IDE, so nothing there changes.
 // - `c.events(since)`, `c.seq()` and `c.onEvent(f)` give what the launcher tells of the IDE (its

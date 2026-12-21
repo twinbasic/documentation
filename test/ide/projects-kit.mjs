@@ -360,6 +360,7 @@ export function projectKit(getC) {
     assert.ok(a && b, `drag: no visible row ${a ? to : from}`);
     await c().send("Input.setInterceptDrags", { enabled: true });
     let data = null;
+    await c().subscribe?.("Input.dragIntercepted"); // only what is asked for crosses the pipe
     c().on((m) => {
       if (m.method === "Input.dragIntercepted" && !data) data = m.params.data;
     });

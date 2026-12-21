@@ -107,6 +107,8 @@ export async function guard(c) {
     c.__serverRequests = [];
     await c.send("Network.enable");
     await c.send("Network.setBlockedURLs", { urls: ["*everythingaccess*"] });
+    // the pipe launcher delivers only the events asked for (tb-ide-control.mjs); over a port, no call
+    await c.subscribe?.("Network.requestWillBeSent");
     c.on((m) => {
       if (m.method === "Network.requestWillBeSent" && SERVER.test(m.params.request.url))
         c.__serverRequests.push(m.params.request.url.replace(/\?.*/, "?..."));

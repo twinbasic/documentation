@@ -117,6 +117,7 @@ scenario("P3, P4 and P12: HTML and a web page in a tool window", (lane) => {
     // window can make it, the tool window floats over the probe's toolbar buttons.
     c = await lane.open(HOST, { env: { TB_PANES_URL: `${origin}a.html` } });
     await c.send("Runtime.enable");
+    await c.subscribe?.("Runtime.exceptionThrown"); // only what is asked for crosses the pipe
     c.on((m) => {
       if (m.method !== "Runtime.exceptionThrown") return;
       const d = m.params.exceptionDetails;
