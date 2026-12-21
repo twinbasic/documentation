@@ -45,6 +45,12 @@ explained; each passed on a retake.
   hover: they look enabled, as if the editor or the window had the focus. Over the port it comes
   out equal. Cause not found; a probe that reads the buttons' state and `document.hasFocus()`
   before the capture, both ways, would settle it.
+- **`sample` taken whole fails four light pictures** (`--timing`, or `--jobs 1`, where it is not cut
+  into its parts; six runs of six on 2026-12-21, with and without `--share-ide`):
+  `97cc8655` and `71ddde83` light show more editor tabs than dark (`CHANGELOG.md`, `LICENCE.md`),
+  and `History_1` and `History_3` light an entry with the run's own time. What the dark pass of
+  the later shots leaves is not undone by `backToPrepared` for the light pass. Cut into parts, as
+  every full run is, they pass.
 - **`Help_Pane`** makes the run warn that the page still shows the real build, in a docs callout in
   the pane's frame. The picture itself comes out equal.
 
@@ -338,6 +344,9 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   from Light (WIP.BugHunt.md, "The IDE's themes"), which made Project Settings' dark pictures
   differ. With that, 2026-12-21: every one of `SHARED`'s 258 pictures byte-identical to one IDE a
   setup's, over the port, and through the pipe but `oHpCiV1` (the pipe's own lead, under *Open from the full runs*).
+  Timed with `shot_ab --compare share` over the port, every `SHARED` setup, three rounds each way
+  (2026-12-21, BETA 1063): IDE time 10.3 to 10.7 min one IDE a setup, 9.9 to 10.4 shared; wall
+  168 to 178 s against 158 to 166; the compiles' own time 49 to 56 s against 41 to 45.
 - **Under Drover** (owner, 2026-12-13; [WIP.md, Lanes](WIP.md#lanes)): `jobs/shots.job.json` runs
   `shoot_docs.mjs --drover`, its command line in `SHOOT_DOCS_ARGS` (as the job's parameters it
   would key Warden's history of each unit by the selection). **`--drover` has two sides.** Started
