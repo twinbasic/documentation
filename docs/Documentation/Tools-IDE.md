@@ -312,6 +312,17 @@ Keeps the `staging` branch free of screenshots that [`shot_review.mjs`](#shot-re
 
 Exit codes: **0** nothing is listed, or `record` recorded it; **1** something is listed (with `--hook`, the branch does not move); **2** a refused command line, a revision that is not a commit, or a crash.
 
+## shot_ab.mjs
+{: #shot-ab }
+
+    node scripts/shot_ab.mjs --out <dir> --setups <a,b,...> --pipe-launcher <exe> [--rounds <n>] [--hook <module>]
+
+Times the screenshot runs two ways, turn about: with each IDE reached over its DevTools port, and through the named pipe of a launcher program ([`shoot_docs.mjs`](#shoot-docs)'s `--pipe-launcher`). Every run is `shoot_docs.mjs --drover --timing`, staged, on the named setups, so the job runner gives it priority for work whose result is a time. Round 1 runs the port first, round 2 the pipe first, and so on.
+
+Each run is `<side>-<round>` in `<dir>`: its stage, the job runner's logs beside it, and what it printed. `--hook` preloads a module into every run and names a folder for its records in `SHOT_TIME_OUT`. `runs.jsonl` gets a line as each run ends, and the summary gives each side's wall times. `TB_PIPE_CLIENT` names the pipe's client module, as `--pipe-launcher` needs.
+
+Exit codes: **0** every run exited 0; **1** a run did not, or the tool was stopped; **2** a refused command line, or a crash.
+
 ## imagestrip
 {: #imagestrip }
 
