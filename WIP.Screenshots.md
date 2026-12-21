@@ -149,7 +149,7 @@ captured as Windows draws them and are not affected.
 - **Modules usable outside Node** (owner, 2026-12-19): `shot-change.mjs`, `shot-caption.mjs`,
   `shot-settle.mjs`, `shot-geometry.mjs`, `shot-page.mjs`, `shot-menus.mjs`, `shot-theme.mjs`,
   `shot-panels.mjs`, `shot-explorer.mjs`, `shot-tabs.mjs`, `shot-code.mjs`, `shot-tooltip.mjs`,
-  `shot-shown.mjs`, `shot-build.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
+  `shot-shown.mjs`, `shot-build.mjs`, `shot-open.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
   `quiet.mjs` and `annotate.mjs` in `scripts/svgshot/`, and what they import, load in a web page as
   they are on disk. This repository's copy is the only one, so a change to one of them is a change for every user of it. They import only by relative
   names, written as statements, and use no `Buffer`, `process`, dynamic import, `import.meta` or
@@ -433,9 +433,11 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   2. Partly done: the fixed pauses in `shoot_docs.mjs` and `scripts/lib` become waits for events;
      **every edit there is made here.** Done so far: the capture rule (`57bcecb5`) and the compile
      wait's race (`9a3210d1`).
-  3. Not started since `9189a341`: the page code still private to `shoot_docs.mjs` moves into
-     `scripts/lib` exports, which the other runner then loads in place of its copies. In this
-     order: the project openers (`prepareSample`, `prepareProject`, `prepareNoProject`); the
+  3. Under way: the page code still private to `shoot_docs.mjs` moves into `scripts/lib`
+     exports, which the other runner then loads in place of its copies. In this order: the
+     project openers, done (`shot-open.mjs`: `prepareSamplePage`, `prepareProjectPage`,
+     `prepareNoProjectPage`, `pageDefaults`; `shoot_docs.mjs`'s `prepareSample`,
+     `prepareProject` and `prepareNoProject` call them and set `run.step` and `run.defaults`); the
      debugging states (`debugReset`, `pausedForMenu`, `runningForMenu`) with the console, run and
      stop helpers around them; then the shot recipes (`menuShot`, `glyphShot`, `glyphShots`,
      `linksShot`, `dialogShot`, `settingsShot`, `annotatedPanelShot`). The docs pictures no longer
