@@ -40,6 +40,11 @@ explained; each passed on a retake.
   three, since its two drop-downs, `16 B/row` and `Byte`, were wider: the very file of `a8b8e601`
   (BETA 1060), so the picture has two states. Cause not found.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
+- **`oHpCiV1`, dark, through the pipe** (J-3738, and a staged run on 2026-12-21): the toolbar's
+  four text-formatting buttons are drawn brighter than over the port, all four alike, so not a
+  hover: they look enabled, as if the editor or the window had the focus. Over the port it comes
+  out equal. Cause not found; a probe that reads the buttons' state and `document.hasFocus()`
+  before the capture, both ways, would settle it.
 - **`Help_Pane`** makes the run warn that the page still shows the real build, in a docs callout in
   the pane's frame. The picture itself comes out equal.
 
@@ -323,6 +328,16 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   run that should not wait on other projects is started when Warden has nothing else
   (`python -m drover status`). `--jobs 1` runs one IDE per setup in table order. Per-run state
   lives on the connection (`c.shot`), never in module variables.
+- **Shared IDEs, `--share-ide`** (step B of the launcher work; owner, 2026-12-21: over the port and
+  the pipe alike, capped groups, opt-in until a full run's verdicts match): the setups of `SHARED`,
+  whole ones only, go in groups of at most `SHARE_SECONDS` of `JOB_SECONDS`, a group one job and
+  one Drover unit. `Lane`'s `share` opens the next project the page's way (`switchProject` in
+  `tb-session.mjs`). `backToStart` puts the page back as the IDE started before each later
+  setup; `sharedRefusal` refuses the run if a setup of `SHARED` gains what cannot share. The
+  theme's root properties are put back too: the IDE's theme switch leaves `DialogNavBarBackColor`
+  from Light (WIP.BugHunt.md, "The IDE's themes"), which made Project Settings' dark pictures
+  differ. With that, 2026-12-21: every one of `SHARED`'s 258 pictures byte-identical to one IDE a
+  setup's, over the port, and through the pipe but `oHpCiV1` (the pipe's own lead, under *Open from the full runs*).
 - **Under Drover** (owner, 2026-12-13; [WIP.md, Lanes](WIP.md#lanes)): `jobs/shots.job.json` runs
   `shoot_docs.mjs --drover`, its command line in `SHOOT_DOCS_ARGS` (as the job's parameters it
   would key Warden's history of each unit by the selection). **`--drover` has two sides.** Started
