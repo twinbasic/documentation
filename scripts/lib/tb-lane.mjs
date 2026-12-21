@@ -36,6 +36,12 @@
 // for a single IDE; fixPageSize changes it while the IDE is open. A Lane made
 // outside the runner (try_help_addin, shoot_docs) leaves the page alone unless
 // it is given a `page`.
+//
+// A lane given `share` keeps its IDE between projects: open() with a project already open
+// switches to the new one the page's way (File > Open Project, switchProject in tb-session.mjs)
+// when the new one asks for the same IDE (the same environment, flags, page size and fixes), and
+// starts a new IDE only when it does not. What the old project leaves in the page beyond what
+// switchProject undoes is the caller's to put back. onAttach runs once an IDE.
 
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -55,8 +61,11 @@ import {
   waitForCompile,
 } from "./tb-ide.mjs";
 import { checkAddinsRoot } from "./tb-ide-addins.mjs";
+import * as pipeIde from "./tb-ide-control.mjs";
 import { restartCompiler } from "./tb-operate.mjs";
 import { laneProjectId, stageProject, unpackProject } from "./tb-project.mjs";
+import { switchProject } from "./tb-session.mjs";
+import { timing } from "./tb-timings.mjs";
 
 /** The environment variable the runner hands a lane to its scenario file in. */
 export const LANE_ENV = "TB_ADDIN_LANE";
@@ -103,6 +112,10 @@ export class Lane {
    *   gives one id for all, since a picture can show it
    * @param {((c: object) => Promise<void>) | null} [o.onAttach]  called with each IDE's
    *   connection as the lane attaches to it, before the project has loaded
+   * @param {string | null} [o.pipeLauncher]  a launcher program that starts each IDE and opens a
+   *   named pipe to it, which the lane reaches the IDE through instead of a DevTools port
+   *   (tb-ide-control.mjs); null, the default, is the port. The lane's `port` is then the pipe's name
+   * @param {boolean} [o.share]  keep the IDE from one project to the next (see the top of this file)
    */
   constructor({
     name,
@@ -116,9 +129,15 @@ export class Lane {
     userSettings = false,
     projectId = null,
     onAttach = null,
+    pipeLauncher = null,
+    share = false,
   }) {
     Object.assign(this, { name, slot, desktop, work, ide, show, browserArgs, page, userSettings, projectId, onAttach });
-    this.port = null; // the open IDE's DevTools port
+    this.pipeLauncher = pipeLauncher;
+    this.share = share;
+    this.asked = null; // what the open IDE was started for, as sameIde compares it (share)
+    this.switches = 0; // projects opened by a switch rather than an IDE of their own
+    this.port = null; // the open IDE's DevTools port, or its pipe's name (pipeLauncher)
     this.lease = null; // the slot, as launchIde takes it (leased())
     this.exe = null; // the lane's copy of the install, made on first use
     this.run = null; // the open IDE, from launchIde
@@ -129,6 +148,16 @@ export class Lane {
     // The APPDATA every IDE of the lane is started with; the IDE makes
     // twinBASIC\{addins\win32,addins\win64,packages,themes,locale} in it.
     this.appdata = path.join(work, "appdata");
+  }
+
+  // How the lane starts and reaches an IDE: through the pipe launcher when it was given one, or
+  // over a DevTools port.
+  async launch(o) {
+    return this.pipeLauncher ? pipeIde.launchIde({ launcher: this.pipeLauncher, ...o }) : launchIde(o);
+  }
+
+  attach(port) {
+    return this.pipeLauncher ? pipeIde.attachIde(port) : attachIde(port);
   }
 
   // The lane's slot: the runner's, or one leased the first time an IDE needs it,
@@ -298,11 +327,16 @@ export class Lane {
     src,
     { timeout, env = {}, folder = this.work, buildPath = null, flags, page = this.page, unfixed = [] } = {},
   ) {
-    if (this.run) throw new Error(`lane ${this.name} has a project open already: one IDE at a time`);
+    const asked = JSON.stringify({ env, flags: flags ?? null, page, unfixed });
+    if (this.run && !this.share) throw new Error(`lane ${this.name} has a project open already: one IDE at a time`);
+    const project = path.join(folder, "project.twinproj");
+    if (this.run && this.asked !== asked) await this.closeProject();
+    if (this.run && path.resolve(project) === path.resolve(this.project)) {
+      throw new Error(`lane ${this.name}: ${project} is open already; give each project a folder of its own`);
+    }
     const exe = this.copy();
     const slot = await this.leased();
     mkdirSync(folder, { recursive: true });
-    const project = path.join(folder, "project.twinproj");
     stageProject({
       src,
       stage: path.join(this.work, "project-src"),
@@ -313,7 +347,8 @@ export class Lane {
       }),
     });
     const appdata = this.appdataDir();
-    this.run = await launchIde({
+    if (this.run) return this.switchTo(src, project, { timeout, page });
+    this.run = await this.launch({
       exe,
       project,
       slot,
@@ -324,9 +359,9 @@ export class Lane {
       userSettings: this.userSettings,
       unfixed,
     });
-    Object.assign(this, { src, project, port: this.run.port });
-    this.c = await attachIde(this.port);
-    if (!this.c) throw new Error(`lane ${this.name}: the IDE never exposed a debug port`);
+    Object.assign(this, { src, project, port: this.run.port, asked });
+    this.c = await this.attach(this.port);
+    if (!this.c) throw new Error(`lane ${this.name}: the IDE could not be reached`);
     await this.onAttach?.(this.c);
     if (page) await fixPageSize(this.c, page);
     this.checkCompile(await waitForCompile(this.c, { project, timeout }), src);
@@ -337,6 +372,26 @@ export class Lane {
         throw new Error(`lane ${this.name}: ${e.message}`);
       });
     }
+    return this.c;
+  }
+
+  // open() in the IDE already open (share): the staged project opened the page's way, and its
+  // compile waited for from a mark taken before the switch, since a small project's can end before
+  // the wait starts. The IDE's add-ins folder was checked when it started, and it has not changed.
+  async switchTo(src, project, { timeout, page }) {
+    const t0 = Date.now();
+    const since = this.c.wire?.mark();
+    let done;
+    try {
+      done = await switchProject(this.c, project);
+    } catch (e) {
+      throw new Error(`lane ${this.name}: switching to ${project} failed: ${e.message}`);
+    }
+    Object.assign(this, { src, project });
+    if (page) await fixPageSize(this.c, page);
+    this.checkCompile(await waitForCompile(this.c, { project, timeout, since }), src);
+    this.switches++;
+    timing("laneSwitch", { project, ms: Date.now() - t0, ...done });
     return this.c;
   }
 
@@ -354,7 +409,7 @@ export class Lane {
   async openNoProject({ env = {}, page = this.page, unfixed = [] } = {}) {
     if (this.run) throw new Error(`lane ${this.name} has an IDE open already: one IDE at a time`);
     const exe = this.copy();
-    this.run = await launchIde({
+    this.run = await this.launch({
       exe,
       slot: await this.leased(),
       show: this.show,
@@ -363,9 +418,9 @@ export class Lane {
       userSettings: this.userSettings,
       unfixed,
     });
-    Object.assign(this, { src: null, project: null, port: this.run.port });
-    this.c = await attachIde(this.port);
-    if (!this.c) throw new Error(`lane ${this.name}: the IDE never exposed a debug port`);
+    Object.assign(this, { src: null, project: null, port: this.run.port, asked: null });
+    this.c = await this.attach(this.port);
+    if (!this.c) throw new Error(`lane ${this.name}: the IDE could not be reached`);
     await this.onAttach?.(this.c);
     if (page) await fixPageSize(this.c, page);
     return this.c;

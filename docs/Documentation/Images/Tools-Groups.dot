@@ -175,9 +175,9 @@ digraph tools_groups {
         i7 [label="svgshot/replay"] i10 [label="shot_review"]
         i11 [label="svgshot/chromeshot"]
         i12 [label="svgshot/chrome_try"]
-        i13 [label="shot_ledger"]
+        i13 [label="shot_ledger"]       i14 [label="shot_ab"]
         i1 -> i3 -> i5 -> i7 -> i12 -> i13
-        i2 -> i4 -> i8 -> i10 -> i11
+        i2 -> i4 -> i8 -> i10 -> i11 -> i14
         { rank=same; i3 i4 }
         { rank=same; i5 i8 }
         { rank=same; i7 i10 }
@@ -420,6 +420,8 @@ digraph tools_groups {
          tooltip="Turns what the svgshot Chrome extension saved into a picture: its PNG, its SVG and the bundle a replay draws from, refused when it shows a private word."]
     i13 [URL="Tools-IDE#shot-ledger"
          tooltip="Lists the screenshots a move of the staging branch would bring in that the review tool did not commit; the git hook that refuses such a move runs it."]
+    i14 [URL="Tools-IDE#shot-ab"
+         tooltip="Times the screenshot runs over the DevTools port and through a launcher's pipe, turn about, each as a timing job of the job runner."]
     i12 [URL="Tools-IDE#chrome-try"
          tooltip="Takes a public page through the Chrome extension in a Chrome of its own, signed in to nothing, to show that the extension still works."]
 

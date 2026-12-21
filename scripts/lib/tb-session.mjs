@@ -100,6 +100,59 @@ export const IDE_DRIVER = {
 // How long a close may take before the IDE is given up: measured at 0.22 to 0.34 s.
 const CLOSE_MS = 10 * 1000;
 
+/**
+ * Close the project the page holds, and wait for the close to finish. Discards a changed
+ * project's changes. Throws when the project is still open after CLOSE_MS.
+ *
+ * @param {object} c  the connection
+ * @param {object} [driver]  IDE_DRIVER, or a probe's
+ */
+export async function closeOpenProject(c, driver = IDE_DRIVER) {
+  let s = await driver.state(c);
+  if (!s.p) return;
+  await driver.closeProject(c);
+  if (s.dirty) await driver.discard(c);
+  const until = Date.now() + CLOSE_MS;
+  for (;;) {
+    s = await driver.state(c);
+    if (!s.p && !s.closing) return;
+    if (Date.now() > until) throw new Error(`the project was still open ${CLOSE_MS / 1000} s after File > Close`);
+    await driver.sleep(100);
+  }
+}
+
+/**
+ * Undo what a project leaves in the page that the next would inherit: Safe Mode (the project
+ * is closed and the build box set back to win32) and TRACE-MODE.
+ *
+ * @returns {Promise<{safeMode: boolean, trace: boolean}>} what was undone
+ */
+export async function resetProjectState(c, driver = IDE_DRIVER) {
+  const s = await driver.state(c);
+  const out = { safeMode: s.target === "nocompile", trace: s.trace };
+  if (out.safeMode) {
+    await closeOpenProject(c, driver);
+    await driver.resetTarget(c);
+  }
+  if (s.trace) await driver.traceOff(c);
+  return out;
+}
+
+/**
+ * Open `project` in the IDE the connection reaches, the page's own way (File > Open Project,
+ * the file dialog answered with the path), after resetProjectState. Returns once the page has
+ * asked for the path; the caller waits for the compile. Throws when the page did not ask.
+ *
+ * @returns {Promise<{safeMode: boolean, trace: boolean, dirty: boolean}>}
+ */
+export async function switchProject(c, project, driver = IDE_DRIVER) {
+  const reset = await resetProjectState(c, driver);
+  const r = await driver.switchTo(c, project);
+  if (!r.asked) throw new Error("openProject() did not ask for a path");
+  if (r.dirty) await driver.discard(c);
+  return { ...reset, dirty: !!r.dirty };
+}
+
 export class IdeSession {
   /**
    * @param {object} o
@@ -136,14 +189,10 @@ export class IdeSession {
       return this.#cold(project);
     }
     const t0 = Date.now();
-    let reset = {};
     try {
-      reset = await this.#reset();
-      const r = await this.driver.switchTo(this.c, project);
-      if (!r.asked) throw new Error("openProject() did not ask for a path");
-      if (r.dirty) await this.driver.discard(this.c);
+      const done = await switchProject(this.c, project, this.driver);
       this.switches++;
-      timing("switch", { project, ms: Date.now() - t0, dirty: !!r.dirty, ...reset });
+      timing("switch", { project, ms: Date.now() - t0, ...done });
       return { c: this.c, handle: this.handle, how: "switch" };
     } catch (e) {
       await this.end(`a switch failed (${e.message})`);
@@ -165,8 +214,8 @@ export class IdeSession {
     // The crashed project is closed now, so that its compiler stops restarting,
     // and is never opened again in this IDE.
     try {
-      await this.#close();
-      await this.#reset();
+      await closeOpenProject(this.c, this.driver);
+      await resetProjectState(this.c, this.driver);
     } catch (e) {
       await this.end(`the crashed project did not close (${e.message})`);
     }
@@ -202,32 +251,5 @@ export class IdeSession {
     this.c = c;
     this.starts++;
     return { c, handle, how: "cold" };
-  }
-
-  // Close the project the page holds, and wait for the close to finish.
-  async #close() {
-    let s = await this.driver.state(this.c);
-    if (!s.p) return;
-    await this.driver.closeProject(this.c);
-    if (s.dirty) await this.driver.discard(this.c);
-    const until = Date.now() + CLOSE_MS;
-    for (;;) {
-      s = await this.driver.state(this.c);
-      if (!s.p && !s.closing) return;
-      if (Date.now() > until) throw new Error(`the project was still open ${CLOSE_MS / 1000} s after File > Close`);
-      await this.driver.sleep(100);
-    }
-  }
-
-  // Undo what a project leaves in the page: Safe Mode and TRACE-MODE.
-  async #reset() {
-    const s = await this.driver.state(this.c);
-    const out = { safeMode: s.target === "nocompile", trace: s.trace };
-    if (out.safeMode) {
-      await this.#close();
-      await this.driver.resetTarget(this.c);
-    }
-    if (s.trace) await this.driver.traceOff(this.c);
-    return out;
   }
 }

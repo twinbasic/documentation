@@ -1,0 +1,19 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "shots-timing",
+  "version": "0.19",
+  "priority": "timing",
+  "resources": [
+    { "name": "tbdocs-office-host", "count": 1, "scope": "machine" },
+    { "name": "tb-addin-settings", "count": 1, "scope": "machine" }
+  ],
+  "processes": [
+    {
+      "name": "shoot_docs",
+      "cwd": "..",
+      "run": ["node", "scripts/shoot_docs.mjs", "--drover"],
+      "copies": 4,
+      "leave": 45
+    }
+  ]
+}

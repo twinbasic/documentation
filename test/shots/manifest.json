@@ -439,7 +439,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "3a72afefc216aba9bf74f6d7e7850a5df4a78095"
+          "capture": "b80cce30a44b2f6dd266253d691fe879106d25f8"
         }
       }
     },
@@ -3060,11 +3060,8 @@
     "IDE/Troubleshooting/Images/Crash_Loop.png": {
       "build": 1063
     },
-    "IDE/Troubleshooting/Images/Floating_Boxes.light.png": {
-      "build": 1063
-    },
     "IDE/Troubleshooting/Images/Floating_Boxes.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
         "decision": {
           "keep": "old",
@@ -3200,7 +3197,7 @@
       "build": 1063
     },
     "Miscellaneous/Images/8611d12a-d7a6-48cc-9544-cb27c5299aa5.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Miscellaneous/Images/8611d12a-d7a6-48cc-9544-cb27c5299aa5.png": {
       "build": 1060

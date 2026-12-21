@@ -28,6 +28,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { listen } from "../../scripts/lib/tb-cdp.mjs";
 import { sleep } from "../../scripts/lib/tb-ide.mjs";
 import { consoleMark, linesSince } from "../../scripts/lib/tb-ide-console.mjs";
 import { answerMessageBox, click, clickAt, messageBoxes, waitFor } from "../../scripts/lib/tb-operate.mjs";
@@ -107,9 +108,8 @@ export async function guard(c) {
     c.__serverRequests = [];
     await c.send("Network.enable");
     await c.send("Network.setBlockedURLs", { urls: ["*everythingaccess*"] });
-    c.on((m) => {
-      if (m.method === "Network.requestWillBeSent" && SERVER.test(m.params.request.url))
-        c.__serverRequests.push(m.params.request.url.replace(/\?.*/, "?..."));
+    await listen(c, "Network.requestWillBeSent", ({ request }) => {
+      if (SERVER.test(request.url)) c.__serverRequests.push(request.url.replace(/\?.*/, "?..."));
     });
   }
 }

@@ -29,20 +29,24 @@ explained; each passed on a retake.
 - **Waits that may be too short on a loaded machine** (not explained; look again if the next full
   run fails them): `SignatureHelp` (no signature help after `i = InStr(`), `Safe_Mode` and
   `Configuration_List` (the build configuration did not settle), the light `Console_Exe`,
-  `Console_Failed` and `Console_Locked` (the DEBUG CONSOLE was not cleared), the setup `sample9`
-  (its compile settled at 11.7 s, past harness.json's 10 s), `PackagePublishing` light ("never
+  `Console_Failed` and `Console_Locked` (the DEBUG CONSOLE was not cleared), `PackagePublishing` light ("never
   stopped flashing", the 5 s wait in `floatPanel`), `DTPicker` and VBFlexGrid's
-  `ComboEditing_Calendar` (the window stayed inactive), the VB package's `Menu_File` and
-  `Sample_19` ("the File menu of menu did not open"), `sample5-excel` (Excel not quitting in time).
+  `ComboEditing_Calendar` (the window stayed inactive), `sample5-excel` (Excel not quitting in
+  time). On 2026-12-21 (`1e48478b`), `Safe_Mode`, `PackagePublishing`, both `DTPicker`s and the
+  two `ComboEditing` pictures passed two takes plain and three under `--system-load`.
+- **A program's File menu that did not open** (`Preview_Window`, the VB package's `Menu_File`,
+  `Sample_19`) is explained and recovered: the thread was in the menu bar's loop with no menu
+  dropped down, as a bare Alt leaves it, so the `f` of the posted Alt+F was lost. `openFileMenu`
+  posts Down then, and prints `[menu] ... opened only when asked again` with what the thread was
+  doing. Why the letter is lost is not known; if those lines turn up often, that is next.
   - **`Safe_Mode`**: not explained: a failure said win64 after Ctrl+F2 too, which in every try
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
-- **`HexEditor`, dark**: the toolbar's buttons came out a few pixels further left in three runs of
-  three, since its two drop-downs, `16 B/row` and `Byte`, were wider: the very file of `a8b8e601`
-  (BETA 1060), so the picture has two states. Cause not found.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
-- **`Help_Pane`** makes the run warn that the page still shows the real build, in a docs callout in
-  the pane's frame. The picture itself comes out equal.
+- **`f48a7254`, "OLE Guid and interface definitions stayed ticked"** (full run, 2026-12-21,
+  `ae7e4007`): `untickPackage`'s click left the row ticked for its 30 s. `package-server` passed
+  two takes whole beside each other right after. If it fails again, print the rows
+  (`packageRows`) and where the click landed.
 
 ## What there is to retake
 
@@ -205,7 +209,9 @@ captured as Windows draws them and are not affected.
   `scripts/lib/shot-build.mjs`). The page's `tbVersionInfo` is left alone (the IDE puts it in a
   problem report it copies). Only the build the IDE runs is rewritten, and only after `BETA` or
   as a version's third number, so a page that names another build keeps it. A capture whose page
-  or SVG still shows the build is reported in the run's lines, not failed. A `png.ignore`
+  or SVG still shows the build is reported in the run's lines, not failed; the page's text is
+  read in the clip, and a frame's in its own view, since a help page in the pane names builds in
+  callouts below what the picture shows (MsgBox's). A `png.ignore`
   rectangle is not drawn over the build.
 - **Every picture shows the tool's own times and the tool's own folder for the run's** (owner,
   2026-12-18), by the same rewrite (`SHOWN_TEXT` in `shoot_docs.mjs`, the patterns in
@@ -324,6 +330,20 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   run that should not wait on other projects is started when Warden has nothing else
   (`python -m drover status`). `--jobs 1` runs one IDE per setup in table order. Per-run state
   lives on the connection (`c.shot`), never in module variables.
+- **Shared IDEs, `--share-ide`** (step B of the launcher work; owner, 2026-12-21: over the port and
+  the pipe alike, capped groups, opt-in until a full run's verdicts match): the setups of `SHARED`,
+  whole ones only, go in groups of at most `SHARE_SECONDS` of `JOB_SECONDS`, a group one job and
+  one Drover unit. `Lane`'s `share` opens the next project the page's way (`switchProject` in
+  `tb-session.mjs`). `backToStart` puts the page back as the IDE started before each later
+  setup; `sharedRefusal` refuses the run if a setup of `SHARED` gains what cannot share. The
+  theme's root properties are put back too: the IDE's theme switch leaves `DialogNavBarBackColor`
+  from Light (WIP.BugHunt.md, "The IDE's themes"), which made Project Settings' dark pictures
+  differ. With that, 2026-12-21: every one of `SHARED`'s 258 pictures byte-identical to one IDE a
+  setup's, over the port, and through the pipe but `oHpCiV1`, whose shot now sets the editor's
+  focus itself (`constantsShot`).
+  Timed with `shot_ab --compare share` over the port, every `SHARED` setup, three rounds each way
+  (2026-12-21, BETA 1063): IDE time 10.3 to 10.7 min one IDE a setup, 9.9 to 10.4 shared; wall
+  168 to 178 s against 158 to 166; the compiles' own time 49 to 56 s against 41 to 45.
 - **Under Drover** (owner, 2026-12-13; [WIP.md, Lanes](WIP.md#lanes)): `jobs/shots.job.json` runs
   `shoot_docs.mjs --drover`, its command line in `SHOOT_DOCS_ARGS` (as the job's parameters it
   would key Warden's history of each unit by the selection). **`--drover` has two sides.** Started
@@ -416,6 +436,11 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   `shoot_docs.mjs`: its tool window's timer ticks first after 10 ms, not 1000, and goes back to
   1000 once it has filled the "Active Project" line. A text the edit does not find once fails the
   setup.
+- **The Hex Editor's toolbar drop-downs are laid out again before its picture** (the owner's
+  exception to the first rule, 2026-12-21), in the page only, by `hexToolbarSized` in
+  `shoot_docs.mjs`: each is hidden and shown again, its style put back. The page now and then
+  sizes the group drop-down before its LongLong option has its text, and never again, so the
+  dark picture had two states.
 - **A program window's caret is left out of its comparisons** (the owner, 2026-12-21), wherever
   Windows says it is at the capture: [WIP.ShotReview.md](WIP.ShotReview.md#remembered-overrides).
 - **The IDE's tooltip fades in over 0.1 s, not 1 s** (the owner's exception to the first rule,
@@ -675,8 +700,9 @@ page quotes. Pictures under `docs/IDE/Troubleshooting/Images/`.
 - **`Menu_Help_Trace`**: TRACE mode switched by `before` and back by `after`, each with its
   restart; its `check` fails the picture unless the item reads Enabled with its `codicon-check`.
 - **`Floating_Boxes`**: three messages sent by `msgBox` in the take; the boxes last 60 s, so the
-  take closes them with their own close calls. CALL STACK shows in a strip left of them with the
-  row `MAIN_THREAD [IDLE]` in some runs and not in others: the strip is `unsteady`.
+  take closes them with their own close calls. The boxes alone, cut out on a transparent ground
+  (owner, 2026-12-21): what showed behind them changed from run to run (CALL STACK's
+  `MAIN_THREAD [IDLE]` row, a panel's columns 3 px apart).
 - **`closing`** prints `__tbDefaults.reports`. The defaults hook answers `ALLOWERRORREPORTINGV3` no,
   so `postError` returns at once: anything else fails the setup, as does a request for the
   report's address (CDP's `Fetch` stops and counts it) and a JavaScript dialog. A take fails on a
@@ -1083,6 +1109,13 @@ the lane's copy (the samples' own build path resolves to the copy, never the ins
   draws, and draws its copy again on each take, since a switch of theme clears the canvas. The
   window stays open between the two themes (`keep`), so that Light draws the same 30 numbers. The
   setup empties the console first.
+- **Sample 13 (ListView)**: its rows are 51 px only once the IDE's `styles.css` is in the tool
+  window (the sheet's `.icon` margin; the sample's icons have the class), and that sheet's `<link>`
+  arrives after the rows about one take in six under load. The listview caps each row at the
+  height it measured, so those rows stay 41 px and the window shows three more (J-3471, and
+  `--system-load` runs on 2026-12-21). `saRowsMeasured` opens the window again while a row in
+  view is cut short; a resize would leave the rows out of view, and the scrollbar's thumb, as
+  measured.
 - **Sample 14 (VirtualListView)**: every row reads `[object Promise]`, since the sample is broken
   ([WIP.SampleBugs.md](WIP.SampleBugs.md)), and the picture shows it, as what the sample does for
   now (owner, 2026-12-16). The shot takes the new `ClickedItem:` line in the console for the click.

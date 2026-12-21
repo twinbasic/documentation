@@ -41,6 +41,31 @@ export function exitOf(code, own) {
 }
 
 /**
+ * The summary of two copies of the inner process as one: their tallies and SVG counts added, the
+ * longer time, either stopped, both problems, the worse exit.
+ */
+export function addSummaries(a, b) {
+  const tally = {};
+  for (const t of [a.tally, b.tally])
+    for (const [theme, states] of Object.entries(t ?? {}))
+      for (const [state, n] of Object.entries(states)) {
+        tally[theme] ??= {};
+        tally[theme][state] = (tally[theme][state] ?? 0) + n;
+      }
+  const svg = {};
+  for (const s of [a.svg, b.svg]) for (const [k, n] of Object.entries(s ?? {})) svg[k] = (svg[k] ?? 0) + n;
+  return {
+    ...a,
+    tally,
+    svg,
+    seconds: Math.max(a.seconds ?? 0, b.seconds ?? 0),
+    stopped: !!(a.stopped || b.stopped),
+    problems: [...(a.problems ?? []), ...(b.problems ?? [])],
+    exit: Math.max(a.exit ?? 0, b.exit ?? 0),
+  };
+}
+
+/**
  * Relays a Drover run (`child`, as startDroverRun returns it) as this process's own output:
  * `print(line)` for a line of stdout, `printErr(line)` for one of stderr; `stdin`, this process's
  * stdin, passes each `stop` line on. Resolves to the run's exit code (exitOf).
@@ -72,8 +97,9 @@ export function relayDrover(child, { print, printErr, stdin }) {
         if (run) return;
         run = record.value;
       }
+      // a job of several copies (the timing job) has a summary from each: they are added up
       if (record?.value.type === "summary") {
-        summary = record.value;
+        summary = summary ? addSummaries(summary, record.value) : record.value;
         return;
       }
       if (["picture", "failed", "skipped"].includes(record?.value.type)) reported.add(record.value.out);

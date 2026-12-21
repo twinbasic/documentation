@@ -437,6 +437,19 @@ Unit tests for `wisdom/extract/merger.mjs`, which grafts the drafts of an extrac
 
 Exit codes: **0** every test passed, **1** a test failed.
 
+## listen.test.mjs
+{: #listen-test }
+
+    node --test test/listen.test.mjs
+
+Unit tests for `listen` in `scripts/lib/tb-cdp.mjs`, through which every tool hears the protocol events of an IDE's page. A tool can reach the IDE in a second way, through a named pipe a launcher program opens, and the pipe carries only the events a connection asked for. A listener added without asking hears nothing there, and no error says so. `listen` asks for an event when its first listener is added and gives it up when its last one is removed. The tests check that on a stand-in connection, and that `listen` works on a connection that cannot ask, as a DevTools port's cannot.
+
+The file also reads the tooling's JavaScript and fails on a protocol event's name compared anywhere, since such a comparison is a listener written around `listen`. Two tests whose stand-in pages check the commands they were sent, not events, are allowed by name.
+
+No IDE, no browser, no built tree, well under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
 ## check_page_baseline.mjs
 {: #check-page-baseline }
 

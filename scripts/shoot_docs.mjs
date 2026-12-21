@@ -277,7 +277,15 @@ import {
   undock,
   unfloatPanel,
 } from "./lib/shot-panels.mjs";
-import { PE_SCOPE, peFind, peOpen, peRightClick, treeIcon } from "./lib/shot-explorer.mjs";
+import {
+  PE_SCOPE,
+  peFind,
+  peFolderStates,
+  peFolderStatesBack,
+  peOpen,
+  peRightClick,
+  treeIcon,
+} from "./lib/shot-explorer.mjs";
 import { closeTabs, editorTabs } from "./lib/shot-tabs.mjs";
 import { breakpointOn, caretOn, closeFindWidget, codePlace } from "./lib/shot-code.mjs";
 import { tooltipOff, tooltipOn } from "./lib/shot-tooltip.mjs";
@@ -329,7 +337,7 @@ import {
 import { onStop, writeRecord } from "./lib/record-lines.mjs";
 import { staleBundle, writeJudged } from "./svgshot/redraw.mjs";
 import { diffPicture } from "./lib/shot-diff.mjs";
-import { attach } from "./lib/tb-cdp.mjs";
+import { attach, listen } from "./lib/tb-cdp.mjs";
 import { consoleMark, linesSince } from "./lib/tb-ide-console.mjs";
 import { loadedAddins } from "./lib/tb-ide-addins.mjs";
 import { removeTree } from "./lib/tb-ide-copy.mjs";
@@ -346,6 +354,7 @@ import {
   leaseSlot,
   postWindowMessage,
   redrawWindow,
+  windowThreadState,
   readCrash,
   sessionColors,
   shutdownIde,
@@ -383,6 +392,7 @@ import { guard, presentKeys, press, serverRequests } from "../test/ide/building-
 import { layout } from "../test/ide/starting-kit.mjs";
 import { checkHarness } from "./lib/harness-settings.mjs";
 import { buildNumber, findIde, unsupportedIde } from "./lib/tb-install.mjs";
+import { pipeRefusal } from "./lib/tb-ide-control.mjs";
 import { Lane } from "./lib/tb-lane.mjs";
 import {
   answerMessageBox,
@@ -446,7 +456,60 @@ const LCD_TEXT = "--disable-lcd-text";
 const NO_GPU = "--disable-gpu";
 const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT} ${NO_GPU}`;
 
-const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
+// The setups that reach a page other than the IDE's own, by a DevTools port, and so keep the port
+// under --pipe-launcher: the Webpage pane's page, the help add-in's detached window (`port`), and
+// the shipped IDE's own box (`noPage`), which only the install's launcher shows.
+const PORT_ONLY = new Set(["webpage", "help", "troubleshooting-box"]);
+const PORT_ONLY_LIST = [...PORT_ONLY].join(", ");
+
+// The setups that can share an IDE under --share-ide: each opens one project with Lane.open,
+// asks nothing of the IDE's environment, and has no `closing` or `end`, no add-in, no program
+// started outside the IDE, no Office and no first start. Checked against the table as the run
+// starts (sharedRefusal), in case a setup changes. A setup that splits into parts shares only
+// with --jobs 1, when it is one job.
+const SHARED = new Set([
+  "sample",
+  "glyphs",
+  "settings",
+  "settings-symbols",
+  "settings-version",
+  "settings-fusion",
+  "code",
+  "code-chapter",
+  "debugging",
+  "featuremap",
+  "assert",
+  "codelens",
+  "memory",
+  "projects",
+  "projects-refs",
+  "sample2",
+  "sample3",
+  "sample4",
+  "sample5",
+  "sample7",
+  "sample6",
+  "sample9",
+]);
+const SHARED_LIST = [...SHARED].join(", ");
+// `text` broken at its spaces into lines of at most `width` characters, each indented by `indent`.
+function wrapList(text, indent, width) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    if (line && indent + line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  if (line) lines.push(line);
+  return lines.map((l) => " ".repeat(indent) + l).join("\n");
+}
+// The time a group of shared setups is expected to take at most, from their JOB_SECONDS: a group
+// is one Drover unit, which packs worse the longer it is, and a crash costs all of it.
+const SHARE_SECONDS = 180;
+
+const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--pipe-launcher <exe>] [--share-ide] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
        node scripts/shoot_docs.mjs --list [--only <regex>]
        node scripts/shoot_docs.mjs --recover
@@ -534,7 +597,22 @@ which takes the rule's place for those bytes only (--cleanup too).
                    setup runs in one IDE, one after another, in the table's order
   --ide <path>     the twinBASIC.exe to copy (default: $TB_IDE, else the
                    newest twinBASIC_IDE_BETA_* on the Desktop)
-  --svg            also write each picture as SVG beside its PNG (X.svg),
+  --pipe-launcher <path>
+                   start each IDE with this launcher program, which opens a named
+                   pipe the run reaches the IDE through instead of a DevTools port
+                   (scripts/lib/tb-ide-control.mjs); its client module is named by
+                   $TB_PIPE_CLIENT. With --stage only. A setup that reaches a page
+                   other than the IDE's own (${PORT_ONLY_LIST}) still uses
+                   the port
+  --share-ide      open several setups' projects one after another in one IDE,
+                   each through the IDE's own File > Open Project, instead of an IDE
+                   a setup, for the setups that can share one, in groups of about
+                   ${SHARE_SECONDS / 60} minutes' work, each group one job. With --stage only.
+                   Between two setups the page is put back as a new IDE has it, as
+                   far as the tool knows how; a setup that fails ends its IDE, and
+                   the next starts a new one. The setups that share:
+${wrapList(SHARED_LIST, 19, 80)}
+  --svg           also write each picture as SVG beside its PNG (X.svg),
                    drawn from the page's DOM at the moment of the capture, its
                    text in subsets of the fonts the IDE drew it with (needs
                    Python with fontTools: scripts/subset_font.py); each is
@@ -601,7 +679,15 @@ which takes the rule's place for those bytes only (--cleanup too).
                    kept busy by Warden while the pictures are taken, for a fault that
                    shows only on a busy machine. Its own job name keeps its times out
                    of the usual run's history
-  --recover       start no IDE and take nothing: put back what the journals of
+  --timing         with --drover: the run is jobs/shots-timing.job.json's, of
+                   Warden's priority timing, for a run whose result is a time (an A/B
+                   of two ways, turn about): above normal priority, on the few lanes
+                   Warden keeps for such work, and never beside system load. Its own
+                   job name keeps its times out of the usual run's history. The job
+                   runs copies of the process, each one setup at a time, since a
+                   timing unit has its process to itself: --jobs is not taken, and
+                   no setup is split into parts. Not with --system-load
+  --recover      start no IDE and take nothing: put back what the journals of
                    runs that were killed say, as a run does before it starts, and
                    say what was done. Takes none of the other options
   -h, --help       print this text and exit
@@ -648,6 +734,8 @@ const { values } = withUsageError(() =>
       bundles: { type: "string" },
       jobs: { type: "string" },
       ide: { type: "string" },
+      "pipe-launcher": { type: "string" },
+      "share-ide": { type: "boolean", default: false },
       svg: { type: "boolean", default: false },
       against: { type: "string" },
       "against-disk": { type: "boolean", default: false },
@@ -659,6 +747,7 @@ const { values } = withUsageError(() =>
       recover: { type: "boolean", default: false },
       drover: { type: "boolean", default: false },
       "system-load": { type: "boolean", default: false },
+      timing: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
     stopAt: ["help"],
@@ -674,6 +763,8 @@ withUsageError(() => {
       "bundles",
       "jobs",
       "ide",
+      "pipe-launcher",
+      "share-ide",
       "svg",
       "against",
       "against-disk",
@@ -693,6 +784,8 @@ withUsageError(() => {
       "bundles",
       "jobs",
       "ide",
+      "pipe-launcher",
+      "share-ide",
       "svg",
       "against",
       "against-disk",
@@ -705,11 +798,40 @@ withUsageError(() => {
   refuseTogether(values, ["against", "against-disk"]);
   for (const other of ["diffs", "bundles"]) refuseTogether(values, ["stage", other]);
   if (values.cleanup)
-    for (const other of ["against-disk", "diffs", "bundles", "jobs", "ide", "svg", "stage", "events"])
+    for (const other of [
+      "against-disk",
+      "diffs",
+      "bundles",
+      "jobs",
+      "ide",
+      "pipe-launcher",
+      "share-ide",
+      "svg",
+      "stage",
+      "events",
+    ])
       refuseTogether(values, ["cleanup", other]);
 });
 if (values.dryRun && !values.cleanup) die(2, "--dry-run is for --cleanup");
+// The launcher is only tried on staged runs until its pictures have been compared with the port's.
+const pipeLauncher = values.pipeLauncher === undefined ? null : path.resolve(values.pipeLauncher);
+if (pipeLauncher) {
+  if (values.stage === undefined) die(2, "--pipe-launcher is for --stage");
+  const refused = pipeRefusal(pipeLauncher);
+  if (refused) die(2, `--pipe-launcher: ${refused}`);
+  if (!existsSync(pipeLauncher)) die(2, `--pipe-launcher: ${pipeLauncher} does not exist`);
+}
+// Shared IDEs are only tried on staged runs until their pictures have been compared with one IDE
+// a setup's.
+const shareIde = values.shareIde;
+if (shareIde && values.stage === undefined) die(2, "--share-ide is for --stage");
 if (values.systemLoad && !values.drover) die(2, "--system-load is for --drover");
+if (values.timing && !values.drover) die(2, "--timing is for --drover");
+// Warden refuses work that asks for both (job-file.md section 6f).
+if (values.timing && values.systemLoad) die(2, "--timing and --system-load shut each other out");
+// A timing unit has its process to itself (job-file.md section 6f), so the timing job runs copies
+// of the process, each listing the same units and taking one at a time (jobCount 1 below).
+if (values.timing && values.jobs !== undefined) die(2, "--timing takes no --jobs: its job runs copies, one setup each");
 
 // What the journals of runs that were killed say (lib/shot-journal.mjs), put back and said, before
 // a run changes anything of its own; true when all of it went back.
@@ -748,7 +870,7 @@ if (values.recover) {
 }
 const only = values.only === undefined ? null : withUsageError(() => regexOption(values.only, { option: "--only" }));
 const jobCount = withUsageError(() =>
-  numberOption(values.jobs ?? "6", { option: "--jobs", integer: true, min: 1, max: 16 }),
+  numberOption(values.jobs ?? (values.timing ? "1" : "6"), { option: "--jobs", integer: true, min: 1, max: 16 }),
 );
 const outRoot = path.resolve(values.out ?? DEFAULT_OUT);
 // With --stage, the run's stage (lib/shot-stage.mjs): it holds the difference pictures and the
@@ -919,11 +1041,16 @@ await sessionRun({ tool: "shoot_docs", writes: writesDocs });
 
 // --drover outside Drover: the run is jobs/shots.job.json's, through Drover, and this process
 // stands in for it (lib/shot-drover.mjs) with this command line. With --system-load it is
-// jobs/shots-load.job.json's, the same job holding Warden's system-load. Drover's logs and
+// jobs/shots-load.job.json's, the same job holding Warden's system-load; with --timing,
+// jobs/shots-timing.job.json's, the same job of Warden's priority timing. Drover's logs and
 // result.json go beside the stage, or in the temp folder. A Ctrl+C reaches Drover too, which
 // ends the job and gives its process its `leave`: this one waits for that.
 if (values.drover && !INNER) {
-  const jobFile = values.systemLoad ? "shots-load.job.json" : "shots.job.json";
+  const jobFile = values.systemLoad
+    ? "shots-load.job.json"
+    : values.timing
+      ? "shots-timing.job.json"
+      : "shots.job.json";
   const logs = stageRoot
     ? `${stageRoot}.drover`
     : path.join(tmpdir(), "tbshoot-docs-drover", `${process.pid}-${Date.now()}`);
@@ -1282,10 +1409,17 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
       const text = await textOf(conn, frame);
       refuseUserName(text, name, "the page as captured");
       refuseRoot(text, name, "the page as captured");
-      noteShown(text, conn.shot.name, name, "the page as captured");
       const read = await conn.evaluate(TEXT_IN_CLIP(clip));
       conn.shot.text.whole.push(...(read?.whole ?? []));
       conn.shot.text.cut.push(...(read?.cut ?? []));
+      // Noted only for what the picture shows: the page's text in the clip, and the frame's in
+      // its own view. A docs page in the help pane names builds in callouts further down
+      // (MsgBox's "BETA 1063"), which its body's text holds and the picture does not. A
+      // composite has no reading of the clip, and is noted from the whole page.
+      const framed = frame ? await inFrame(conn, frame, TEXT_IN_CLIP(null)).catch(() => null) : null;
+      const inPicture =
+        read && (!frame || framed) ? [read, framed].flatMap((r) => [...(r?.whole ?? []), ...(r?.cut ?? [])]) : null;
+      noteShown(inPicture ? inPicture.join("\n") : text, conn.shot.name, name, "the page as captured");
       if (frame) conn.shot.text.whole.push(await inFrame(conn, frame, "document.body.innerText"));
       if (values.svg) {
         const [width, height] = pngSize(png);
@@ -1368,8 +1502,10 @@ const themedOut = (out, theme) => (theme === "dark" ? out : out.replace(/\.png$/
 // when it maximizes the window (the window itself is left alone: maximizing it would have the
 // IDE save its place in the registry). The language is left as the IDE runs it, and so are
 // the options the schema does not list. Returns what differed from the defaults.
+// The host object is wrapped once a page: a second setup in a shared IDE (--share-ide) runs this
+// again, and the rest of it then puts back what the setup before it changed.
 const PAGE_DEFAULTS = `(() => {
-  const blocked = (window.__shotBlocked = new Set(["RemoveRecentsList"]));
+  window.__shotBlocked = new Set(["RemoveRecentsList"]);
   // The New / Open Project dialog remembers the section it was left on as the setting
   // NEWFRONTPAGE, which is never read or saved here. Its recent lists, twinBASIC's and VB6's,
   // are answered by the defaults hook (scripts/lib/tb-defaults.mjs), the outer wrapper of the
@@ -1379,17 +1515,20 @@ const PAGE_DEFAULTS = `(() => {
   window.__tbVb6Recents = "";
   window.__shotAnswers = {};
   const FRONT_PAGE = "NEWFRONTPAGE";
-  hostAppObject = new Proxy(hostAppObject, {
-    get(target, key) {
-      if (blocked.has(key)) return async () => undefined;
-      if (Object.hasOwn(window.__shotAnswers, key)) return async () => window.__shotAnswers[key];
-      const member = Reflect.get(target, key);
-      if (key === "GetIDESetting" || key === "SaveIDESetting") {
-        return (...a) => (String(a[0]) === FRONT_PAGE ? Promise.resolve("") : member(...a));
-      }
-      return member;
-    },
-  });
+  if (!window.__shotProxied) {
+    window.__shotProxied = true;
+    hostAppObject = new Proxy(hostAppObject, {
+      get(target, key) {
+        if (window.__shotBlocked.has(key)) return async () => undefined;
+        if (Object.hasOwn(window.__shotAnswers, key)) return async () => window.__shotAnswers[key];
+        const member = Reflect.get(target, key);
+        if (key === "GetIDESetting" || key === "SaveIDESetting") {
+          return (...a) => (String(a[0]) === FRONT_PAGE ? Promise.resolve("") : member(...a));
+        }
+        return member;
+      },
+    });
+  }
   const differed = [];
   for (const o of ideOptionsSchema) {
     const now = JSON.stringify(liveIDEOptions[o.name]);
@@ -6045,14 +6184,12 @@ const formsChapterShots = [
         await pressAt(c, preview.x + preview.width / 2, preview.y + preview.height / 2);
         await parkMouse(c);
         w = await formWindow(ctx.desktop, { title: "frmMain", timeout: 60000 });
-        await postWindowMessage(ctx.desktop, w.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
-        const menu = await waitFor(null, () => openMenuWindow(ctx.desktop, w.pid), { timeout: 5000, interval: 100 });
-        if (!menu) throw new Error("the File menu of the previewed form did not open");
+        const menu = await openFileMenu(ctx.desktop, w, "the previewed form");
         const form = await windowPicture(ctx.desktop, w.hwnd, "preview", path.join(ctx.windows, "preview.png"));
-        const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(ctx.windows, "menu.png"));
-        // the form's rectangle again, in case it moved since it was listed
-        const now = (await desktopWindows(ctx.desktop)).find((x) => x.hwnd === w.hwnd) ?? w;
-        return besideEachOther([withMenu(now, form, menu, drop)]);
+        const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(ctx.windows, "menu.png"), {
+          flags: MENU_PRINT,
+        });
+        return besideEachOther([await formWithMenu(ctx.desktop, w, form, menu, drop, "the previewed form")]);
       } finally {
         if (w && (await openMenuWindow(ctx.desktop, w.pid))) {
           await postWindowMessage(ctx.desktop, w.hwnd, WM_CANCELMODE);
@@ -8565,6 +8702,20 @@ function constantsShot(out, name, build) {
   return editor.getDomNode().getBoundingClientRect().y + p.top + p.height + 2;
 })()`);
         const clip = { x: panel.x, y: bar.y, width: 700, height: bottom - bar.y };
+        // The toolbar's four text-formatting buttons are enabled while the code editor has the
+        // text focus (their commands' context, focusedTextEditorInput), and the picture shows
+        // them disabled. The Clear click above takes the focus only when the restart's line
+        // was there to clear, so the focus is taken here: J-3738 caught them enabled.
+        await c.evaluate("document.activeElement?.blur()");
+        const unfocused = await waitFor(
+          c,
+          () =>
+            c.evaluate(
+              `!editor.hasTextFocus() && [commentIcon, uncommentIcon, indentIcon, unindentIcon].every((e) => e.classList.contains("disabledCommand"))`,
+            ),
+          { timeout: 5000, interval: 50 },
+        );
+        if (!unfocused) throw new Error("the text-formatting buttons stayed enabled after the editor lost the focus");
         return await capture(c, name, snapOut(clip), { away: () => parkMouse(c) });
       } finally {
         await buildConfiguration(c, "win32");
@@ -13042,9 +13193,9 @@ function pixelsDiffering(a, b) {
 // everywhere, and none where its client area has the key colour. PW_RENDERFULLCONTENT draws
 // those pixels black, so they are read from a capture of the client area alone (flags 1),
 // which draws them in the key colour. The page is then what is under the window. `active`:
-// as stableWindow's.
-async function windowPicture(desktop, hwnd, name, file, { active = false } = {}) {
-  const { info, picture } = await stableWindow(desktop, hwnd, name, file, 2, { active });
+// as stableWindow's; `flags`: PrintWindow's for the whole window (MENU_PRINT for a menu).
+async function windowPicture(desktop, hwnd, name, file, { active = false, flags = 2 } = {}) {
+  const { info, picture } = await stableWindow(desktop, hwnd, name, file, flags, { active });
   if (info.layered) {
     const [key, alpha, lwa] = info.layered;
     const { picture: client } = await stableWindow(desktop, hwnd, name, file.replace(/\.png$/, "-client.png"), 1, {
@@ -13095,6 +13246,85 @@ function withMenu(win, winPicture, menu, menuPicture) {
 const openMenuWindow = async (desktop, pid) =>
   (await desktopWindows(desktop)).find((w) => w.depth === 0 && w.visible && w.class === "#32768" && w.pid === pid) ??
   null;
+
+// The PrintWindow flags a menu's window is taken with: 0, the menu drawing itself (WM_PRINT),
+// rather than PW_RENDERFULLCONTENT's copy of what the compositor has. That copy can be of a menu
+// still opening: on a loaded machine its first row only, the rest black or white, alike in two
+// captures in a row (Preview_Window and the VB package's Menu_File, 2026-12-21). Drawn by
+// itself, the menu came out as the committed pictures have it, byte for byte or but for noise.
+const MENU_PRINT = 0;
+
+// The open menu of the program `pid` once it is where it stays: the same window at the same
+// rectangle in two listings in a row, 100 ms apart; null when none is within `timeout` ms. A menu
+// taken where it was first listed once landed 994 by 556 px from its form, at the picture's corner
+// (Preview_Window, 2026-12-21), most likely listed before the system had moved it under its item.
+async function settledMenuWindow(desktop, pid, timeout = 5000) {
+  let last = null;
+  return waitFor(
+    null,
+    async () => {
+      const menu = await openMenuWindow(desktop, pid);
+      const same = menu && last && menu.hwnd === last.hwnd && menu.rect.join() === last.rect.join();
+      last = menu;
+      return same ? menu : null;
+    },
+    { timeout, interval: 100 },
+  );
+}
+
+// The File menu of a program's form `w` ({hwnd, pid}) opened as Alt+F opens it (WM_SYSCOMMAND
+// SC_KEYMENU 'f' posted to the form), and returned as settledMenuWindow finds it. Now and then
+// it is not (Preview_Window, the VB package's Menu_File, Sample_19: about one take in forty-five
+// on 2026-12-21, more under --system-load, and four in a row one morning): the thread is in the
+// menu bar's loop (GetGUIThreadInfo flags 4, the form the menu's owner and the capture) with no
+// menu dropped down, as a bare Alt leaves it. The Alt of the post was taken, its 'f' was not.
+// So a menu not shown in MENU_SHOWN_MS is asked for again as a keyboard user would, at most
+// twice, each time after what the program was doing is written down (its thread's state and its
+// windows): Down when the bar is in its loop, which drops the item the bar has selected, the
+// first, File, in every program taken so; Alt+F again when it is not. The records are printed
+// when the menu then opens, and carried in the error when it does not. The Down path was proven
+// by entering the bar's loop as a bare Alt does (SC_KEYMENU with no letter), which left the very
+// state of the failure: each program's File menu then opened, under --system-load too, and its
+// picture came out unchanged.
+const MENU_SHOWN_MS = 2000;
+const GUI_INMENUMODE = 4;
+async function openFileMenu(desktop, w, name) {
+  const altF = () => postWindowMessage(desktop, w.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
+  await altF();
+  let menu = await settledMenuWindow(desktop, w.pid, MENU_SHOWN_MS);
+  const records = [];
+  for (let attempt = 0; !menu && attempt < 2; attempt++) {
+    const state = await windowThreadState(desktop, w.hwnd);
+    const windows = (await desktopWindows(desktop))
+      .filter((x) => x.pid === w.pid && x.depth === 0 && !SYSTEM_WINDOWS.test(x.class))
+      .map(({ hwnd, class: kind, title, visible, rect }) => ({ hwnd, class: kind, title, visible, rect }));
+    const inBar = (state.gui?.flags ?? 0) & GUI_INMENUMODE;
+    records.push({ posted: inBar ? "Down" : "Alt+F", form: w.hwnd, state, windows });
+    if (inBar) await postWindowMessage(desktop, w.hwnd, WM_KEYDOWN, VK_DOWN, 0);
+    else await altF();
+    menu = await settledMenuWindow(desktop, w.pid);
+  }
+  const said = JSON.stringify(records);
+  if (!menu) throw new Error(`the File menu of ${name} did not open: ${said}`);
+  if (records.length) console.log(`[menu] the File menu of ${name} opened only when asked again: ${said}`);
+  return menu;
+}
+
+// A form's picture with its menu-bar menu laid over it (withMenu), both windows listed again after
+// their pictures, in case either moved since. A menu of the menu bar opens under its item, so its
+// top left corner is inside the form: one outside it is refused rather than laid out far off.
+async function formWithMenu(desktop, w, form, menu, drop, name) {
+  const windows = await desktopWindows(desktop);
+  const now = windows.find((x) => x.hwnd === w.hwnd) ?? w;
+  const menuNow = windows.find((x) => x.hwnd === menu.hwnd) ?? menu;
+  const [l, t, r, b] = now.rect;
+  const [ml, mt] = menuNow.rect;
+  if (ml < l || ml >= r || mt < t || mt >= b)
+    throw new Error(
+      `the File menu of ${name} is at ${menuNow.rect.join(", ")}, outside its form at ${now.rect.join(", ")}`,
+    );
+  return withMenu(now, form, menuNow, drop);
+}
 
 const WM_SYSCOMMAND = 0x112;
 const SC_KEYMENU = 0xf100;
@@ -13504,14 +13734,13 @@ const vbMenuShot = (out, scene) => ({
   take: (ctx) =>
     withProgram(ctx, scene, async (dir, w) => {
       await activated(ctx.desktop, w.hwnd, scene);
-      await postWindowMessage(ctx.desktop, w.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
-      const menu = await waitFor(null, () => openMenuWindow(ctx.desktop, w.pid), { timeout: 5000, interval: 100 });
-      if (!menu) throw new Error(`the File menu of ${scene} did not open`);
+      const menu = await openFileMenu(ctx.desktop, w, scene);
       // the form is not made active again: that would close the menu
       const form = await windowPicture(ctx.desktop, w.hwnd, scene, path.join(dir, "form.png"));
-      const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(dir, "menu.png"));
-      const now = (await desktopWindows(ctx.desktop)).find((x) => x.hwnd === w.hwnd) ?? w;
-      return besideEachOther([withMenu(now, form, menu, drop)]);
+      const drop = await windowPicture(ctx.desktop, menu.hwnd, "its File menu", path.join(dir, "menu.png"), {
+        flags: MENU_PRINT,
+      });
+      return besideEachOther([await formWithMenu(ctx.desktop, w, form, menu, drop, scene)]);
     }),
 });
 
@@ -14079,10 +14308,7 @@ async function samplePopulate(ctx, program, form, file) {
 async function sampleMdiChildren(ctx, program, form, file) {
   const name = "Sample 19";
   const choose = async (down, child) => {
-    await postWindowMessage(ctx.desktop, form.hwnd, WM_SYSCOMMAND, SC_KEYMENU, "f".charCodeAt(0));
-    if (!(await waitFor(null, () => openMenuWindow(ctx.desktop, program.pid), { timeout: 10000, interval: 100 }))) {
-      throw new Error("the File menu of Sample 19 did not open");
-    }
+    await openFileMenu(ctx.desktop, { hwnd: form.hwnd, pid: program.pid }, name);
     if (down) await postWindowMessage(ctx.desktop, form.hwnd, WM_KEYDOWN, VK_DOWN, 0);
     await postWindowMessage(ctx.desktop, form.hwnd, WM_KEYDOWN, VK_RETURN, 0);
     await sampleWait(ctx.desktop, program.pid, `the ${child} window`, (ws) =>
@@ -15015,10 +15241,11 @@ async function applyChanges({ c, lane }) {
   // checkCompile reads is the DEBUG CONSOLE's, so a crash an earlier Apply met is not counted
   // against this one. One does now and then: an ACCESS_VIOLATION in the compiler, BETA 1005.
   await c.evaluate("clearDebugConsole()");
+  const since = c.wire?.mark();
   await clickInModal(c, "Apply Changes");
   await awaitNewCompiler(c, before, { why: "Apply Changes" });
   try {
-    lane.checkCompile(await waitForCompile(c, { project: lane.project }), "the sample");
+    lane.checkCompile(await waitForCompile(c, { project: lane.project, since }), "the sample");
   } catch (e) {
     // the DEBUG CONSOLE's lines about a crash, which the message only counts
     const lines = await c.evaluate(
@@ -17438,10 +17665,9 @@ async function prepareTroubleshooting(run) {
   await c.evaluate(`window.__shotBlocked.add("AddRecentsList");
 window.__shotBlocked.add("SaveProjectMetaState")`);
   run.reportsStopped = 0;
-  c.on((m) => {
-    if (m.method !== "Fetch.requestPaused") return;
+  await listen(c, "Fetch.requestPaused", ({ requestId }) => {
     run.reportsStopped++;
-    c.send("Fetch.failRequest", { requestId: m.params.requestId, errorReason: "BlockedByClient" }).catch(() => {});
+    c.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }).catch(() => {});
   });
   await c.send("Fetch.enable", { patterns: [{ urlPattern: "*twinbasic.com/notify*" }] });
   await openFile(c, TROUBLE_FILE, { line: 1, column: 1 });
@@ -17784,7 +18010,8 @@ const troubleshootingShots = [
     }),
   ),
   noAlert({
-    // three boxes the IDE gives, and a real click on the middle one, with the status bar under them
+    // three boxes the IDE gives, and a real click on the middle one, cut out on a transparent
+    // ground (owner, 2026-12-21: what shows behind them is noise)
     out: TS_IMAGE("Floating_Boxes"),
     setup: "troubleshooting",
     async take({ c }) {
@@ -17802,24 +18029,18 @@ const troubleshootingShots = [
         await clickAt(c, text.x + 20, text.y + text.height / 2);
         const open = () => c.evaluate(`msgBox2Extra.style.display === "block"`);
         if (!(await waitFor(c, open, { timeout: 5000, interval: 50 }))) throw new Error("the click opened no box");
-        await communityBadge(c);
         await parkMouse(c);
         await frames(c);
-        const top = await rectOf(c, "#msgBoxInner3");
-        const left = Math.min(top.x, (await rectOf(c, "#msgBoxInner2")).x);
-        const clip = snapOut({
-          x: left - 12,
-          y: top.y - 12,
-          width: IDE_SIZE.width - left + 12,
-          height: IDE_SIZE.height - top.y + 12,
-        });
-        // CALL STACK, which shows left of the boxes, lists the main thread in some runs and not in
-        // others
-        const stack = await dockedRect(c, "CALL STACK");
-        const strip = { x: clip.x, y: stack.y, width: left - clip.x, height: stack.height };
-        return await capture(c, "Floating_Boxes", clip, {
+        const ids = [1, 2, 3].map((n) => `#msgBoxInner${n}`);
+        // the three boxes, each with its 1 px outline, which is outside its box
+        let area = null;
+        for (const id of ids) {
+          const r = await rectOf(c, id);
+          area = area ? union(area, r) : r;
+        }
+        return await capture(c, "Floating_Boxes", snapOut(grow(area, OUTLINE)), {
           away: () => parkMouse(c),
-          unsteady: [{ on: { rect: strip } }],
+          keep: ids,
         });
       } finally {
         await closeFloats(c);
@@ -18028,9 +18249,10 @@ async function dockAboveProperties(c) {
   if (!grip || !props) throw new Error("no floating window to dock, or no docked PROPERTIES");
   const to = { x: props.x + props.width / 2, y: props.y + 12 };
   let data = null;
-  c.on((m) => {
-    if (m.method === "Input.dragIntercepted" && !data) data = m.params.data;
+  const stopListening = await listen(c, "Input.dragIntercepted", (p) => {
+    data ??= p.data;
   });
+  let released = false;
   const mouse = (type, x, y, buttons) =>
     c.send("Input.dispatchMouseEvent", {
       type,
@@ -18057,8 +18279,12 @@ async function dockAboveProperties(c) {
     }
     await c.send("Input.dispatchDragEvent", { type: "drop", x: to.x, y: to.y, data });
     await mouse("mouseReleased", to.x, to.y, 0);
+    released = true;
   } finally {
+    // a drag that failed leaves no button held down for the pictures after it
+    if (!released) await mouse("mouseReleased", grip.x, grip.y, 0).catch(() => {});
     await c.send("Input.setInterceptDrags", { enabled: false });
+    await stopListening();
   }
   const docked = () =>
     c.evaluate(`(() => {
@@ -18425,6 +18651,64 @@ async function saResize(c, n, width, height) {
   return addinPanelRect(c, SA[n].window);
 }
 
+// How many of sample `n`'s list rows in view are cut short, once its window's style sheets are
+// in. A tool window's shadow root loads the IDE's styles.css through a <link>, which arrives
+// after the add-in's rows now and then (one take in six or so under load), and the sample's
+// icons have the IDE's class `icon`, whose 5 px margins that sheet sets. The listview measures
+// each row as it is added and caps it at that height (max-height), and measures again only at
+// another width, and only the rows it draws (createListView, main.js, BETA 1063): rows measured
+// before the sheet came stay 10 px short, and the window shows three more of them (J-3471). A
+// resize would measure the rows in view and leave the others' heights, and the scrollbar's
+// thumb with them, as they were; the window opened again is the sample's own state.
+async function saRowsShort(c, n) {
+  const win = `toolWindowsById[${JSON.stringify(SA[n].window)}]`;
+  const sheets = () =>
+    c.evaluate(`[...${win}.shadowDom.querySelectorAll("link[rel=stylesheet]")].every((l) => l.sheet)`);
+  if (!(await waitFor(c, sheets, { timeout: 10000, interval: 50 }))) {
+    throw new Error(`the window of Sample ${n} never loaded its style sheets`);
+  }
+  return c.evaluate(`(() => {
+  const b = ${win}.bodyElement, v = b.getBoundingClientRect();
+  // a row is cut short when it is lower than its tallest child's margin box and its own padding
+  // and border: scrollHeight does not count a flex item's margins
+  const range = document.createRange();
+  const need = (e) => {
+    const s = getComputedStyle(e);
+    const edge = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((t, k) => t + parseFloat(s[k]), 0);
+    const kids = [...e.childNodes].map((k) => {
+      if (k.nodeType === 1) {
+        const ks = getComputedStyle(k);
+        return k.getBoundingClientRect().height + parseFloat(ks.marginTop) + parseFloat(ks.marginBottom);
+      }
+      range.selectNodeContents(k);
+      return range.getBoundingClientRect().height;
+    });
+    return edge + Math.max(0, ...kids);
+  };
+  return [...b.querySelectorAll(".listitem")].filter((e) => {
+    const r = e.getBoundingClientRect();
+    return r.height > 0 && r.bottom > v.top && r.top < v.bottom && r.height < need(e) - 0.5;
+  }).length;
+})()`);
+}
+
+// Sample `n`'s window with its rows at their full height (saRowsShort): opened again by the
+// add-in's button while they are not, at most three times.
+async function saRowsMeasured(c, n) {
+  for (let attempt = 1; ; attempt++) {
+    const short = await saRowsShort(c, n);
+    if (!short) return undefined;
+    if (attempt === 3) throw new Error(`Sample ${n}'s window drew ${short} rows cut short in three tries`);
+    say(
+      c.shot.name,
+      `Sample ${n}: ${short} rows measured before the IDE's styles.css came: the window is opened again`,
+    );
+    await closeAddinWindow(c, SA[n].window);
+    await saShow(c, n);
+    await parkMouse(c);
+  }
+}
+
 // The text of sample `n`'s window once it has not changed for `ms`.
 async function saTextStill(c, n, ms = 1500) {
   const text = () => c.evaluate(`toolWindowsById[${JSON.stringify(SA[n].window)}].bodyElement.innerText`);
@@ -18563,7 +18847,7 @@ async function saTodos(c) {
 const sampleAddinShots = [
   sampleAddinShot(11, saSettleChart, { keep: true }),
   sampleAddinShot(12, (c) => saResize(c, 12, 640, 130)),
-  sampleAddinShot(13),
+  sampleAddinShot(13, (c) => saRowsMeasured(c, 13)),
   sampleAddinShot(14, saVirtualList),
   sampleAddinShot(15, saSearch),
   sampleAddinShot(16, saTodos),
@@ -18884,6 +19168,22 @@ async function compareMenu(c) {
     );
 }
 
+// The Hex Editor's toolbar drop-downs (<select>) each laid out again, as wide as their widest
+// option. The page now and then sizes the group drop-down before its last option, LongLong, has
+// its text, and never again: 60 CSS px wide with all four options, against 76, and the buttons
+// left of it 32 device px further right (seen in about one dark take in three, 2026-12-21; a
+// HEX_PROBE that read the widths and options). Hidden and shown again, each takes the width of
+// its options. Nothing is left changed: the style is put back as it was.
+async function hexToolbarSized(c) {
+  const widths = await inDesigner(
+    c,
+    `(root) => [...root.querySelectorAll(".hex-actions select")].map((e) => { const was = e.style.display; e.style.display = "none"; void e.offsetWidth; e.style.display = was; return e.getBoundingClientRect().width; })`,
+  );
+  if (!widths?.length || widths.some((w) => !w))
+    throw new Error(`the Hex Editor's toolbar has no drop-downs: ${widths}`);
+  await frames(c);
+}
+
 const addinsReset = async (c) => {
   await resetUi(c);
   await closeTabs(c, [], { discard: true });
@@ -18917,6 +19217,7 @@ const shippedAddinShots = [
         throw new Error(`the Hex Editor did not select 26 bytes: ${await hexStatus(c)}`);
       }
       await parkMouse(c);
+      await hexToolbarSized(c);
       return capture(c, "HexEditor", snapOut(await designerWithTabs(c)), {});
     },
   },
@@ -19346,11 +19647,80 @@ function planJobs() {
       });
     }
   }
+  const all = shareIde ? shareJobs(jobs) : jobs;
   // the longest first, so that the last to start is a short one; one at a time, in the
   // table's order
-  return jobCount > 1 ? jobs.sort((a, b) => b.weight - a.weight) : jobs;
+  return jobCount > 1 ? all.sort((a, b) => b.weight - a.weight) : all;
+}
+
+// Why a setup of SHARED cannot share an IDE after all, or null: the table changed under it.
+function sharedRefusal(name) {
+  const s = SETUPS[name];
+  if (!s) return "is no setup";
+  for (const key of ["closing", "end", "port", "noPage"]) if (s[key]) return `has \`${key}\``;
+  if (PORT_ONLY.has(name)) return "reaches a page other than the IDE's own";
+  if (STATUS_BAR_FREE.has(name)) return "leaves the status bar as the IDE draws it, which every IDE's start decides";
+  if (ADDIN_SETTINGS[name]) return "empties an add-in's saved settings";
+  if (OFFICE_SETUPS.has(name)) return "hosts a sample in Office";
+  return null;
+}
+
+// --share-ide: the jobs of the setups that can share an IDE, whole setups only, packed in the
+// table's order into groups expected to take at most SHARE_SECONDS. A group of two or more is one
+// job of `members`, named for them; one alone stays the job it was.
+function shareJobs(jobs) {
+  const out = [];
+  let group = null;
+  for (const job of jobs) {
+    const whole = job.name === job.setup && !(jobCount > 1 && PARTS[job.setup]);
+    if (!whole || !SHARED.has(job.setup)) {
+      out.push(job);
+      continue;
+    }
+    if (!group || group.weight + job.weight > SHARE_SECONDS) {
+      group = { members: [], weight: 0 };
+      out.push(group);
+    }
+    group.members.push(job);
+    group.weight += job.weight;
+  }
+  return out.map((j) => {
+    if (!j.members) return j;
+    if (j.members.length === 1) return j.members[0];
+    return {
+      ...j,
+      name: j.members.map((m) => m.name).join("+"),
+      shots: j.members.flatMap((m) => m.shots),
+    };
+  });
+}
+
+// The SaveSetting application names of the add-ins a setup loads. What they have saved is
+// the user's (an installed copy of the add-in reads the same key): such a setup starts from none,
+// and puts it back when its IDE has ended. The keys are the machine's, not the run's, so one
+// setup at a time has them: in this run by a turn (takeSettings), and against other runs and the
+// add-in tests by SETTINGS_RESOURCE, which its unit asks Warden for.
+const ADDIN_SETTINGS = {
+  help: SETTINGS,
+  "global-search": GS_SETTINGS,
+  designer: GS_SETTINGS,
+  addins: GS_SETTINGS,
+  "projects-addins": GS_SETTINGS,
+  "sample-addin-15": GS_SETTINGS,
+};
+// The setups that host a sample in Office, and building-ax, which registers a class as they do
+// (OFFICE_HOST, below).
+const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel", "building-ax"]);
+// What --share-ide needs of the table, checked before anything starts.
+if (shareIde) {
+  for (const name of SHARED) {
+    const why = sharedRefusal(name);
+    if (why) die(2, `--share-ide: the setup ${name} ${why}, so it cannot share an IDE: take it out of SHARED`);
+  }
 }
 const jobs = planJobs();
+// A job's own jobs: a group's members, or the job itself.
+const membersOf = (job) => job.members ?? [job];
 
 // The pictures a job takes in each theme: a `once` shot in the dark pass only.
 const passes = (job) => THEMES.map((theme) => [theme, theme === "dark" ? job.shots : job.shots.filter((s) => !s.once)]);
@@ -19361,7 +19731,8 @@ event("run", {
   against: revision ? revision.short : null,
   svg: values.svg,
   stage: stageRoot,
-  jobs: jobs.map((job) => ({
+  // a group's members, each as it would be a job of its own: its events are under its own name
+  jobs: jobs.flatMap(membersOf).map((job) => ({
     name: job.name,
     setup: job.setup,
     pictures: passes(job).flatMap(([theme, shots]) => shots.map((s) => themedOut(s.out, theme))),
@@ -19420,19 +19791,7 @@ try {
 } catch (e) {
   die(2, `${e.message}, so a program's window could be drawn in colours the profile does not have`);
 }
-// The SaveSetting application names of the add-ins a setup loads. What they have saved is
-// the user's (an installed copy of the add-in reads the same key): such a setup starts from none,
-// and puts it back when its IDE has ended. The keys are the machine's, not the run's, so one
-// setup at a time has them: in this run by a turn (takeSettings), and against other runs and the
-// add-in tests by SETTINGS_RESOURCE, which its unit asks Warden for.
-const ADDIN_SETTINGS = {
-  help: SETTINGS,
-  "global-search": GS_SETTINGS,
-  designer: GS_SETTINGS,
-  addins: GS_SETTINGS,
-  "projects-addins": GS_SETTINGS,
-  "sample-addin-15": GS_SETTINGS,
-};
+// ADDIN_SETTINGS (above) names the add-ins' saved settings.
 const savedApps = [...new Set(wanted.filter((name) => ADDIN_SETTINGS[name]).map((name) => ADDIN_SETTINGS[name]))];
 let settingsHeld = null; // what the setup that has the turn put by: { app, keys, before, entry }
 let settingsTurn = Promise.resolve();
@@ -19858,13 +20217,41 @@ async function endRun(run) {
   for (const slot of [run.slot, ...run.more]) await slot.release();
 }
 
+// The History's entries are objects of the page: those a setup was prepared with are kept on
+// the page, and the entries added since are removed as the page's own truncateHistoryBeforeAddition
+// removes one (main.js BETA 1063): its bookmark, its row, and the entry.
+const HISTORY_KEEP_JS = `typeof editorHistoryLinks === "undefined" ? false : (window.tbShotHistory = [...editorHistoryLinks], true)`;
+const HISTORY_BACK_JS = `(() => {
+  const added = editorHistoryLinks.filter((e) => !window.tbShotHistory.includes(e));
+  for (const e of added) {
+    if (e.bookmark) e.bookmark = deltaDecorationsSafe(editor, e.bookmark, []);
+    if (e.domNode) {
+      historyPanel.tree.rootFolder.removeItem(e.domNode);
+      e.domNode.historyNode = undefined;
+      e.domNode = undefined;
+    }
+  }
+  editorHistoryLinks = editorHistoryLinks.filter((e) => window.tbShotHistory.includes(e));
+  return added.length;
+})()`;
+
+// The title's "• ", the project's modified mark (syncTitleBar, main.js BETA 1063), worked out
+// again by the page's own resyncProjectDirtyState: a tab closed with Discard Changes
+// (closeFileNow) leaves the mark set with no modified tab open and no change kept
+// (WIP.BugHunt.md, "The IDE's modified mark").
+const DIRTY_BACK_JS = `typeof resyncProjectDirtyState === "function" && resyncProjectDirtyState()`;
+
 // What a setup's page holds once it is prepared and that its shots change: the editor's
-// tabs, the Tabs List's Recently Closed, and the context's own keys (a take that does
-// something once records it there, as closedResources does).
+// tabs, the Tabs List's Recently Closed, the Project Explorer's folders, the History's entries
+// (kept on the page), and the context's own keys (a take that does something once records it
+// there, as closedResources does). Not the panels' places: putting them back as backToStart
+// does drops an add-in's tool window (the help add-in's pane came back untitled).
 async function setupState(c, ctx) {
   return {
     tabs: (await editorTabs(c)).map((t) => t.name),
     recent: await c.evaluate("typeof g_RecentlyClosedTabs === 'undefined' ? null : [...g_RecentlyClosedTabs]"),
+    folders: await peFolderStates(c),
+    history: await c.evaluate(HISTORY_KEEP_JS),
     keys: Object.keys(ctx),
   };
 }
@@ -19872,11 +20259,17 @@ async function setupState(c, ctx) {
 // Between the two themes' passes: the setup back to the state it was prepared in, as near
 // as the page allows, so that the second pass's shots start where the first's did. Nothing
 // open; the tabs opened since closed with their changes discarded (the page's own: nothing
-// is saved), Recently Closed as it was, and what the takes recorded in the context dropped.
+// is saved), Recently Closed, the Project Explorer's folders and the History as they were, the title's modified mark worked out again, and what the takes recorded in the
+// context dropped. A shot later in the table that folds a folder (packLicenceFiles) or edits a
+// file (the History has an entry at the run's own time, the title its "• ") otherwise shows in
+// the light pass of a shot before it, when the setup is taken whole (--timing, --jobs 1).
 async function backToPrepared(c, ctx, was) {
   await resetUi(c);
   await closeTabs(c, was.tabs, { discard: true });
   if (was.recent) await c.evaluate(`g_RecentlyClosedTabs = ${JSON.stringify(was.recent)}`);
+  await peFolderStatesBack(c, was.folders);
+  if (was.history) await c.evaluate(HISTORY_BACK_JS);
+  await c.evaluate(DIRTY_BACK_JS);
   for (const k of Object.keys(ctx)) if (!was.keys.includes(k)) delete ctx[k];
   await parkMouse(c);
 }
@@ -19889,11 +20282,11 @@ const t0 = Date.now();
 // Runs one job, and returns whether every picture of it came out and its setup ended cleanly.
 // `unit`, under --drover, is its Droverish unit, told how far the job is.
 async function runJob(job, unit = null) {
-  const setup = SETUPS[job.setup];
-  const started = Date.now();
-  let bad = false;
-  const total = passes(job).reduce((n, [, shots]) => n + shots.length, 0);
+  const members = membersOf(job);
+  const shared = members.length > 1;
+  const total = members.reduce((n, m) => n + passes(m).reduce((k, [, shots]) => k + shots.length, 0), 0);
   let shotsDone = 0;
+  const progress = (out) => unit?.progress(++shotsDone, total, out);
   unit?.progress(0, total);
   // Drover is ending the process (a limit, a stop that ends at once, a lost Warden: job-file.md
   // section 6h): no further picture is taken, in this job or another, and the IDEs end and the
@@ -19903,47 +20296,143 @@ async function runJob(job, unit = null) {
     stopping = true;
     console.log("Drover is ending the run: no further picture is taken");
   });
+  const first = members[0];
+  if (shared)
+    say(job.name, `one IDE for ${members.length} setups, one after another: ${members.map((m) => m.name).join(", ")}`);
+  // What the job's setups share: the slot (the IDE's private desktop, and a port when the setup
+  // needs one), the lane, and so its IDE. Each setup has a work folder of its own (runMember).
+  const base = {
+    name: job.name,
+    slot: await leaseSlot({ tag: `shoot_docs ${job.name}`, port: !!SETUPS[first.setup].port }),
+    // any more slots a setup takes (endRun gives them back)
+    more: [],
+    lane: null,
+    server: null,
+    // a shared IDE's page as it was when the IDE started, for the next setup (pageAtStart)
+    start: null,
+  };
+  base.lane = new Lane({
+    name: `shoot-${job.name}`,
+    slot: base.slot.slot,
+    desktop: base.slot.desktop,
+    work: path.join(root, first.name),
+    ide,
+    show: false,
+    browserArgs: BROWSER_ARGS,
+    projectId: DOCS_PROJECT_ID,
+    pipeLauncher: PORT_ONLY.has(first.setup) ? null : pipeLauncher,
+    share: shared,
+    // before the project loads, not at the first capture: the IDE and the shots measure what it
+    // draws, and the console's first lines are the load's. Once an IDE: a group's setups are
+    // none of STATUS_BAR_FREE (sharedRefusal).
+    onAttach: async (c) => {
+      await waitFor(c, () => c.evaluate(`typeof TEXTtoHTML === "function"`), { timeout: 30000, interval: 20 });
+      await showRootText(c);
+      if (!STATUS_BAR_FREE.has(first.setup)) await addPageStyle(c, "tbShotStatusBar", STATUS_BAR_CSS);
+      await addPageStyle(c, "tbShotTooltipFade", TOOLTIP_FADE_CSS);
+      await c.send("Page.addScriptToEvaluateOnNewDocument", { source: TOOLTIP_ONE_TIMER_JS });
+      await c.evaluate(TOOLTIP_ONE_TIMER_JS);
+    },
+  });
+  running.add(base);
+  let ok = true;
+  for (const member of members) {
+    if (stopping && member !== first) {
+      for (const [theme, shots] of passes(member))
+        for (const s of shots) notTaken(member.name, themedOut(s.out, theme), theme);
+      continue;
+    }
+    ok = (await runMember(member, base, { shared, progress })) && ok;
+  }
+  if (shared) {
+    await endRun(base);
+    say(job.name, `${base.lane.switches} of ${members.length} setups opened in an IDE already open`);
+  }
+  return ok;
+}
+
+// What a shared IDE's page holds as it starts that a setup can change and a new IDE would not
+// have: the panels' places, the Tabs List's Recently Closed, and the theme's properties on the
+// document's root. A theme sets a --theme<Key> property there for each key its file has, and the
+// switch to another never removes those the other's file has not: DialogNavBarBackColor, which
+// only Light.theme has, stays Light's in the dark theme after a switch back (BETA 1063), and Project
+// Settings' navigation column is drawn lighter than a new IDE draws it (WIP.BugHunt.md).
+const PAGE_AT_START_JS = `JSON.stringify({
+  rootStyle: document.documentElement.getAttribute("style"),
+  panels: getPanelsConfiguration(),
+  recent: typeof g_RecentlyClosedTabs === "undefined" ? null : [...g_RecentlyClosedTabs],
+})`;
+const pageAtStart = async (c) => JSON.parse(await c.evaluate(PAGE_AT_START_JS));
+
+// Before the next setup's project opens in a shared IDE: the page back to how it was when the IDE
+// started, as far as the tool knows how. Nothing open, the dark theme, and the panels and Recently
+// Closed as they were; the project itself closes with the switch (Lane.open), its tabs with it.
+// The IDE's options, the page's size and the rest of the prepared state are each setup's own
+// prepare's (PAGE_DEFAULTS, fixPageSize). Says what differed.
+async function backToStart(run, start) {
+  const { c } = run.lane;
+  await resetUi(c);
+  await ensureTheme(c, "dark");
+  const now = await pageAtStart(c);
+  const differed = [];
+  // in the dark theme a new IDE starts in, so the root's properties are the theme's
+  if (now.rootStyle !== start.rootStyle) {
+    differed.push("the theme's properties");
+    await c.evaluate(`document.documentElement.setAttribute("style", ${JSON.stringify(start.rootStyle ?? "")})`);
+    await frames(c);
+  }
+  if (JSON.stringify(now.panels) !== JSON.stringify(start.panels)) {
+    differed.push("the panels");
+    // as the page's own setActivePanelLayoutName does it
+    const ok = await c.evaluate(
+      `removeAllFloatingPanels(), restorePanelLayout(${JSON.stringify(JSON.stringify(start.panels.docked[0]))}) && restoreFloatingLayout(${JSON.stringify(JSON.stringify(start.panels.floating))})`,
+    );
+    if (!ok) throw new Error("the page refused the panels' places it started with");
+  }
+  if (start.recent && JSON.stringify(now.recent) !== JSON.stringify(start.recent)) {
+    differed.push("Recently Closed");
+    await c.evaluate(`g_RecentlyClosedTabs = ${JSON.stringify(start.recent)}`);
+  }
+  await parkMouse(c);
+  if (differed.length) say(run.name, `put back as the IDE started: ${differed.join(", ")}`);
+}
+
+// One setup's job, in the IDE of `base.lane`: a new one, or with `shared`, the one the job's last
+// setup left open. Returns whether every picture of it came out and its setup ended cleanly.
+async function runMember(job, base, { shared, progress }) {
+  const setup = SETUPS[job.setup];
+  const started = Date.now();
+  let bad = false;
   say(job.name, `starting (${job.shots.length} pictures)`);
   event("job", { job: job.name, state: "started" });
   let giveSettings = null;
   const run = {
     name: job.name,
     step: "start",
-    // the job's slot: the IDE's private desktop, and a port when the setup needs one
-    slot: await leaseSlot({ tag: `shoot_docs ${job.name}`, port: !!setup.port }),
-    // any more slots a setup takes (endRun gives them back)
-    more: [],
+    slot: base.slot,
+    more: base.more,
     work: path.join(root, job.name),
-    lane: null,
+    lane: base.lane,
     server: null,
     c: null,
   };
   mkdirSync(run.work, { recursive: true });
-  run.lane = new Lane({
-    name: `shoot-${job.name}`,
-    slot: run.slot.slot,
-    desktop: run.slot.desktop,
-    work: run.work,
-    ide,
-    show: false,
-    browserArgs: BROWSER_ARGS,
-    projectId: DOCS_PROJECT_ID,
-    // before the project loads, not at the first capture: the IDE and the shots measure what it
-    // draws, and the console's first lines are the load's
-    onAttach: async (c) => {
-      await waitFor(c, () => c.evaluate(`typeof TEXTtoHTML === "function"`), { timeout: 30000, interval: 20 });
-      await showRootText(c);
-      if (!STATUS_BAR_FREE.has(job.setup)) await addPageStyle(c, "tbShotStatusBar", STATUS_BAR_CSS);
-      await addPageStyle(c, "tbShotTooltipFade", TOOLTIP_FADE_CSS);
-      await c.send("Page.addScriptToEvaluateOnNewDocument", { source: TOOLTIP_ONE_TIMER_JS });
-      await c.evaluate(TOOLTIP_ONE_TIMER_JS);
-    },
-  });
+  // the setup's projects are staged in its own folder, as in an IDE of its own
+  run.lane.work = run.work;
   const state = newShotState(job.name);
-  running.add(run);
+  if (!shared) running.add(run);
   try {
     if (ADDIN_SETTINGS[job.setup]) giveSettings = await takeSettings(ADDIN_SETTINGS[job.setup]);
+    if (shared && run.lane.c) {
+      run.step = "switch";
+      await backToStart(run, base.start);
+    }
+    const before = run.lane.run;
     run.c = await setup.start(run);
+    if (shared && run.lane.run !== before) base.start = await pageAtStart(run.c);
+    else if (shared) say(job.name, "opened in the IDE the setup before it left open");
+    // only the pipe launcher's connection has its greeting
+    if (run.c?.hello) say(job.name, `the IDE is reached through the pipe launcher (process ${run.c.hello.pid})`);
     run.c.shot = state;
     const ctx = await setup.prepare(run);
     if (run.defaults) {
@@ -20043,7 +20532,7 @@ async function runJob(job, unit = null) {
           state.ignore = null;
           state.noise = null;
           state.out = null;
-          unit?.progress(++shotsDone, total, out);
+          progress(out);
         }
       }
     }
@@ -20069,7 +20558,20 @@ async function runJob(job, unit = null) {
       bad = true;
     }
   }
-  await endRun(run);
+  if (!shared) await endRun(run);
+  else if (bad) {
+    // the next setup in an IDE of its own: what this one left in the page is not known
+    say(job.name, "its IDE is ended: the next setup starts a new one");
+    await run.lane.closeProject().catch((e) => complain(job.name, e.message));
+  } else if (run.lane.c?.dialogs.length) {
+    // what closeProject says of an IDE that ends, said of the setup that saw it
+    const dialogs = run.lane.c.dialogs.splice(0);
+    complain(
+      job.name,
+      `the IDE opened ${dialogs.length} javascript dialog(s): ` +
+        dialogs.map((d) => `${d.type} ${JSON.stringify(d.message)}`).join("; "),
+    );
+  }
   giveSettings?.();
   // what a setup checks or gives back once its IDE has ended
   if (setup.end) {
@@ -20098,7 +20600,6 @@ async function runJob(job, unit = null) {
 // beside any other. Their in-process turns (officeTurn, settingsTurn) would hold a lane idle while
 // they wait, and know nothing of another run.
 const OFFICE_HOST = "tbdocs-office-host";
-const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel", "building-ax"]);
 const needsOf = (setup) => [
   ...(OFFICE_SETUPS.has(setup) ? [OFFICE_HOST] : []),
   ...(ADDIN_SETTINGS[setup] ? [SETTINGS_RESOURCE] : []),
@@ -20113,7 +20614,7 @@ if (droverServe) {
     name: job.name,
     expect: job.weight,
     wall: Math.max(600, 6 * job.weight),
-    ...(needsOf(job.setup).length ? { needs: needsOf(job.setup) } : {}),
+    ...(needsOf(job.setup).length ? { needs: needsOf(job.setup) } : {}), // a group has none (sharedRefusal)
   }));
   droverCode = await droverServe(units, (name, unit) => runJob(byName.get(name), unit), { slots: jobCount });
 } else {
@@ -20127,8 +20628,9 @@ if (droverServe) {
     for (let job = next(); job; job = next()) {
       if (!stopping) await runJob(job);
       else
-        for (const [theme, shots] of passes(job))
-          for (const s of shots) notTaken(job.name, themedOut(s.out, theme), theme);
+        for (const member of membersOf(job))
+          for (const [theme, shots] of passes(member))
+            for (const s of shots) notTaken(member.name, themedOut(s.out, theme), theme);
     }
   };
   await Promise.all(Array.from({ length: Math.min(jobCount, jobs.length) }, worker));

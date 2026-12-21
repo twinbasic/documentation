@@ -20,6 +20,7 @@
 
 import assert from "node:assert/strict";
 import { readProject } from "../../scripts/impexp.mjs";
+import { listen } from "../../scripts/lib/tb-cdp.mjs";
 import { sleep } from "../../scripts/lib/tb-ide.mjs";
 import { consoleMark, linesSince } from "../../scripts/lib/tb-ide-console.mjs";
 import { pressKey, typeText, waitFor } from "../../scripts/lib/tb-operate.mjs";
@@ -360,8 +361,8 @@ export function projectKit(getC) {
     assert.ok(a && b, `drag: no visible row ${a ? to : from}`);
     await c().send("Input.setInterceptDrags", { enabled: true });
     let data = null;
-    c().on((m) => {
-      if (m.method === "Input.dragIntercepted" && !data) data = m.params.data;
+    const stopListening = await listen(c(), "Input.dragIntercepted", (p) => {
+      data ??= p.data;
     });
     await c().send("Input.dispatchMouseEvent", { type: "mouseMoved", x: a.x, y: a.y });
     await c().send("Input.dispatchMouseEvent", {
@@ -384,6 +385,7 @@ export function projectKit(getC) {
     }
     await sleep(200);
     await c().send("Input.setInterceptDrags", { enabled: false });
+    await stopListening();
     if (!data) {
       await c().send("Input.dispatchMouseEvent", {
         type: "mouseReleased",

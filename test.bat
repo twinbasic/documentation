@@ -167,6 +167,13 @@ node --test test/build-speed.test.mjs
 @rem the temp folder, well under a second.
 node --test test/wisdom-merge.test.mjs
 @if errorlevel 1 goto :fail
+@rem listen (scripts/lib/tb-cdp.mjs), through which every listener for an
+@rem IDE's protocol events goes: the pipe launcher delivers only the events
+@rem asked for, and a listener around it hears nothing there. Its unit tests,
+@rem and a scan that refuses an event's name compared outside it. Well under
+@rem a second.
+node --test test/listen.test.mjs
+@if errorlevel 1 goto :fail
 @rem A regex that backtracks exponentially is a hang waiting for the
 @rem right input, and nothing that reads the site can see it: the corpus
 @rem passes until some page happens to contain the trigger, and then the

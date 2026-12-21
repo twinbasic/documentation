@@ -20,6 +20,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { before, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { listen } from "../../scripts/lib/tb-cdp.mjs";
 import { sleep } from "../../scripts/lib/tb-ide.mjs";
 import { loadedAddins } from "../../scripts/lib/tb-ide-addins.mjs";
 import { consoleMark, linesSince } from "../../scripts/lib/tb-ide-console.mjs";
@@ -179,9 +180,9 @@ scenario("The datasheet element in a tool window", (lane) => {
     await lane.addAddin(PROBE);
     c = await lane.open(HOST);
     await c.send("Runtime.enable");
-    c.on((m) => {
-      if (m.method === "Runtime.exceptionThrown") {
-        const d = m.params.exceptionDetails;
+    await listen(c, ["Runtime.exceptionThrown", "Debugger.paused"], (p, method) => {
+      if (method === "Runtime.exceptionThrown") {
+        const d = p.exceptionDetails;
         exceptions.push({
           text: d.text,
           description: (d.exception?.description ?? "").split("\n")[0],
@@ -189,8 +190,8 @@ scenario("The datasheet element in a tool window", (lane) => {
           url: d.url,
           line: d.lineNumber,
         });
-      } else if (m.method === "Debugger.paused") {
-        paused.push({ reason: m.params.reason, fn: m.params.callFrames?.[0]?.functionName ?? "" });
+      } else {
+        paused.push({ reason: p.reason, fn: p.callFrames?.[0]?.functionName ?? "" });
         c.send("Debugger.resume").catch(() => {});
       }
     });

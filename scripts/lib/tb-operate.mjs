@@ -184,7 +184,8 @@ export async function openedUrls(c, { since = null } = {}) {
 export async function restartCompiler(c, { project, timeout }) {
   const before = await compilerPid(c);
   if (!before) throw new Error("the IDE has no compiler process to restart");
+  const since = c.wire?.mark();
   await click(c, "restartIcon");
   const pid = await awaitNewCompiler(c, before, { why: "clicking the restart button" });
-  return { pid, waited: await waitForCompile(c, { project, timeout }) };
+  return { pid, waited: await waitForCompile(c, { project, timeout, since }) };
 }

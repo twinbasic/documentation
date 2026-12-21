@@ -1,6 +1,8 @@
 // The IDE page's compiles, followed through CDP's Network domain. Used by
 // attachIde and waitForCompile in tb-ide.mjs.
 
+import { listen } from "./tb-cdp.mjs";
+
 export function watchCompiles(c) {
   let gen = 0;
   let cur = null;
@@ -50,20 +52,22 @@ export function watchCompiles(c) {
       if (!was && (complete(expected) || !expected.includes(p.uri))) wake();
     }
   };
-  c.on((m) => {
-    const p = m.params;
-    if (m.method === "Network.webSocketCreated") {
+  // Not waited for: listen asks for the names before it returns, ahead of the Network.enable
+  // the caller sends next. A failure is a closed connection, which the caller meets anyway.
+  const names = ["Network.webSocketCreated", "Network.webSocketClosed", "Network.webSocketFrameReceived"];
+  listen(c, names, (p, method) => {
+    if (method === "Network.webSocketCreated") {
       if (/\/(root|fs|language|debugger)$/.test(p?.url ?? "")) {
         socks.add(p.requestId);
         gen++;
       }
-    } else if (m.method === "Network.webSocketClosed") {
+    } else if (method === "Network.webSocketClosed") {
       if (socks.delete(p?.requestId)) gen++;
-    } else if (m.method === "Network.webSocketFrameReceived") {
+    } else {
       const r = p?.response;
       if (r?.payloadData) for (const o of objects(r)) take(o, p.requestId);
     }
-  });
+  }).catch(() => {});
   return {
     expect(uris) {
       expected = Array.isArray(uris) ? uris : [];

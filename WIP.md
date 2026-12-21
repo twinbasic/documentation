@@ -363,6 +363,11 @@ the owner's machine.
   Warden's `system-load` in its `needs` and a job name of its own, `shots-load`, which keeps its
   times out of the usual run's history. Warden then keeps the machine's processors busy while
   the pictures are taken (job-file.md section 6d).
+- **A run whose result is a time is a `timing` job** (owner, 2026-12-21): `shoot_docs --drover
+  --timing` runs `jobs/shots-timing.job.json`, the shots job of Warden's priority `timing`, with
+  a job name of its own, `shots-timing`. Its units run above normal priority on the few lanes
+  Warden keeps for such work, never beside system load (job-file.md section 6f). An A/B runs
+  both sides this way, turn about. Any other timing job of ours says `"priority": "timing"` too.
 - **Every run of the tools that take pictures goes under Drover** (2026-12-14, when the owner
   asked why a session's probe runs were not), probes and measurements included, with `--stage` when it is not the review session's: a run outside
   Drover is unknown to Warden and holds neither `tbdocs-office-host` nor `tb-addin-settings`, so
