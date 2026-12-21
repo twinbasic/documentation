@@ -43,6 +43,10 @@ explained; each passed on a retake.
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
+- **`f48a7254`, "OLE Guid and interface definitions stayed ticked"** (full run, 2026-12-21,
+  `ae7e4007`): `untickPackage`'s click left the row ticked for its 30 s. `package-server` passed
+  two takes whole beside each other right after. If it fails again, print the rows
+  (`packageRows`) and where the click landed.
 
 ## What there is to retake
 
