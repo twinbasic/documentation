@@ -1,7 +1,7 @@
 // Phase 7 WRITE OFFLINE: mirror the rendered _site/ tree into
 // _site-offline/, rewriting every URL so the tree opens cleanly under
-// file:// with no HTTP server. See builder/PLAN-7.md for the full spec
-// and docs/_plugins/offlinify.rb for the canonical Jekyll reference.
+// file:// with no HTTP server. docs/_plugins/offlinify.rb is the
+// canonical Jekyll reference.
 //
 // One entry point: writeOffline(staticFiles, site, destRoot,
 // { auxStats, sitePaths, onlineSitePaths }). The render workers derive each
@@ -115,7 +115,7 @@ export async function writeOffline(
   await writeOfflineNavJs(site, deps);
   subT?.lap("navJs");
 
-  // PLAN-9 §5.7: per-branch timing. The three Promise.all branches
+  // Per-branch timing. The three Promise.all branches
   // overlap, so each branch's reported duration is the await time
   // inside its own .then() callback; they sum to more than the
   // wall-clock total. The "(concurrent)" suffix is informational only
@@ -277,8 +277,8 @@ export function enumerateVendoredThemeAssets() {
 // The "Patched by _plugins/offlinify.rb" comment strings are kept
 // verbatim from the Ruby Offlinify constants so the patched JS is
 // byte-identical to Jekyll's _site-offline/assets/js/just-the-docs.js.
-// Don't rename to "offline.mjs" without first updating the byte-parity
-// matrix in PLAN-7 §10.
+// Changing them changes the offline output, which is expected to match
+// Jekyll's offlinify byte for byte.
 const JTD_NAVLINK_REPLACEMENT = `function navLink() {
   // Patched by _plugins/offlinify.rb for file:// compatibility.
   // Compare resolved a.href against window.location.href so the

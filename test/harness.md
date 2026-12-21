@@ -13,6 +13,9 @@ to the file are made in one commit.
 
 ## The file
 
+The file's shape, with its first entries (`test/harness.json` itself is the list of what is
+excluded, and is not repeated here):
+
 ```json
 {
   "version": 2,
@@ -28,108 +31,6 @@ to the file are made in one commit.
         "compiler-run": [
           "Reference/Contributed/BigNumberLib/BigNumber.md#4",
           "Reference/Contributed/BigNumberLib/BigNumber.md#7"
-        ]
-      },
-      "console": {
-        "compiler-run": [
-          "Reference/COM-Interfaces/IErrorInfo.md#4"
-        ]
-      },
-      "Fmt": {
-        "compiler-run": [
-          "Reference/Contributed/Fmt/FormerEntryPoint/FormerStringFormat.md#3",
-          "Reference/Contributed/Fmt/IStringFormatIdentifier.md#2",
-          "Reference/Contributed/Fmt/NumericPaddingSFI.md#1",
-          "Reference/Contributed/Fmt/PublicEntryPoints/StringFormat.md#8"
-        ]
-      },
-      "form": {
-        "compiler-run": [
-          "Reference/Core/Graphics-Methods.md#4"
-        ]
-      },
-      "TBMANLIB": {
-        "compiler-run": [
-          "Reference/Contributed/TBMANLIB/ToolsArray.md#11",
-          "Reference/Contributed/TBMANLIB/ToolsDic.md#3",
-          "Reference/Contributed/TBMANLIB/cJson.md#4",
-          "Reference/Contributed/TBMANLIB/cJson.md#5",
-          "Reference/Contributed/TBMANLIB/cJson.md#6",
-          "Reference/Contributed/TBMANLIB/cLogs.md#2",
-          "Reference/Contributed/TBMANLIB/cTimers.md#1",
-          "Reference/Contributed/TBMANLIB/cToolsStr.md#6",
-          "Reference/Contributed/TBMANLIB/cToolsStream.md#2"
-        ]
-      },
-      "TBMANLIB_Aes": {
-        "compiler-run": [
-          "Reference/Contributed/TBMANLIB_Aes/cAes.md#4",
-          "Reference/Contributed/TBMANLIB_Aes/cAes.md#13",
-          "Reference/Contributed/TBMANLIB_Aes/cAes.md#15",
-          "Reference/Contributed/TBMANLIB_Aes/cAes.md#19",
-          "Reference/Contributed/TBMANLIB_Aes/cAesHelper.md#2"
-        ]
-      },
-      "TBMANLIB_Diagnostic": {
-        "compiler-run": [
-          "Reference/Contributed/TBMANLIB_Diagnostic/DiagnosticEngine.md#4",
-          "Reference/Contributed/TBMANLIB_Diagnostic/Dictionary.md#1",
-          "Reference/Contributed/TBMANLIB_Diagnostic/List.md#3",
-          "Reference/Contributed/TBMANLIB_Diagnostic/List.md#5"
-        ]
-      },
-      "TBMANLIB_Dialog": {
-        "compiler-run": [
-          "Reference/Contributed/TBMANLIB_Dialog/cDialogFindReplace.md#7",
-          "Reference/Contributed/TBMANLIB_Dialog/cDialogPrint.md#12"
-        ]
-      },
-      "TBMANLIB_Xml": {
-        "compiler-run": [
-          "Reference/Contributed/TBMANLIB_Xml/cXml.md#19",
-          "Reference/Contributed/TBMANLIB_Xml/cXml.md#41",
-          "Reference/Contributed/TBMANLIB_Xml/cXml.md#46",
-          "Reference/Contributed/TBMANLIB_Xml/mXPath.md#6"
-        ]
-      },
-      "tbFileSysTools": {
-        "compiler-run": [
-          "Reference/Contributed/tbFileSysTools/Drive.md#1",
-          "Reference/Contributed/tbFileSysTools/Drives.md#2",
-          "Reference/Contributed/tbFileSysTools/Drives.md#3",
-          "Reference/Contributed/tbFileSysTools/File.md#1",
-          "Reference/Contributed/tbFileSysTools/FileSystemObject.md#1",
-          "Reference/Contributed/tbFileSysTools/FileSystemTools.md#11",
-          "Reference/Contributed/tbFileSysTools/FileSystemTools.md#12",
-          "Reference/Contributed/tbFileSysTools/FileSystemTools.md#18",
-          "Reference/Contributed/tbFileSysTools/FileSystemTools.md#21",
-          "Reference/Contributed/tbFileSysTools/FileSystemTools.md#22",
-          "Reference/Contributed/tbFileSysTools/FileSystemTools.md#24",
-          "Reference/Contributed/tbFileSysTools/Files.md#2",
-          "Reference/Contributed/tbFileSysTools/Folder.md#2",
-          "Reference/Contributed/tbFileSysTools/Folders.md#2",
-          "Reference/Contributed/tbFileSysTools/TextStream.md#4",
-          "Reference/Contributed/tbFileSysTools/TextStream.md#5",
-          "Reference/Contributed/tbFileSysTools/index.md#3"
-        ]
-      },
-      "tsJson": {
-        "compiler-run": [
-          "Reference/Contributed/tsJson/Json.md#8",
-          "Reference/Contributed/tsJson/Json.md#17",
-          "Reference/Contributed/tsJson/Json.md#19",
-          "Reference/Contributed/tsJson/Json.md#28",
-          "Reference/Contributed/tsJson/JsonArray.md#1",
-          "Reference/Contributed/tsJson/JsonArray.md#5",
-          "Reference/Contributed/tsJson/JsonOptions.md#2",
-          "Reference/Contributed/tsJson/index.md#10",
-          "Reference/Contributed/tsJson/index.md#12"
-        ]
-      },
-      "tsPwGen": {
-        "compiler-run": [
-          "Reference/Contributed/tsPwGen/PwGenOptions.md#2",
-          "Reference/Contributed/tsPwGen/PwGenRandom.md#6"
         ]
       }
     }
@@ -357,25 +258,19 @@ own: what it embeds, or what its cases do.
 
 - **Generics** `compile`, 30 s: its compile cases (`test/package-tests/Generics/compile/`) embed
   the package, which embeds WinDevLib 8.9.518.0 through WinDevLibImpl. On BETA 1042 their
-  compile waits took 8.0--9.1 s (nine runs, win32 and win64, `TB_TIMINGS`), and a run of every
-  package's tests met the file's 10 s once, which ended the run. 5 s of each wait was
-  `waitForCompile`'s stand-still, because its early ending never agreed for this project
-  ([WIP.Harness.md](../WIP.Harness.md#timing-each-phase-tb_timings), fixed 2026-11-14). The waits
-  then took 3.2--8.9 s (12 waits, on a machine loaded by other runs), the compile settling up to
+  compile waits took 3.2--8.9 s on a machine loaded by other runs, the compile settling up to
   7.5 s after the project opened; the time is the compiler's start, before the compile itself
   (a few ms).
 - **WinReg** `compile`, 30 s: WinReg 1.0.1.1 does not compile on BETA 1042, so it has no test
   project, and its compile cases (`test/package-tests/WinReg/compile/`) are the whole run. The
-  project embeds the package, which embeds WinDevLib twice. On a machine loaded by other runs, its
-  compile settled 6.2--20.7 s after the project opened (six waits, win32 and win64, `TB_TIMINGS`,
-  run with `TB_COMPILE_TIMEOUT=60`), the compile itself 1--5 ms, and two runs with the file's
-  10 s ended at it.
-- **VBCCR18** `build`, 30 s: the VBCCR18 package's LLVM build takes longer than the default limit
-  when several LLVM builds run at once. An LLVM build of its sample batches took 7.6 s (win32) and
-  6.7 s (win64) cold and 3 s warm; when several LLVM builds shared the LLVM cache server, every
-  batch met the file's 10 s build limit, so its samples never ran under LLVM. 30 s is about four
-  times the cold build. Its plain builds take 3--5 s, so the entry, which applies to every mode,
-  changes nothing for them.
+  project embeds the package, which embeds WinDevLib twice. On a loaded machine its compile
+  settled 6.2--20.7 s after the project opened (`TB_TIMINGS`, run with `TB_COMPILE_TIMEOUT=60`),
+  the compile itself 1--5 ms.
+- **VBCCR18** `build`, 30 s: the package's LLVM build takes longer than the default limit when
+  several LLVM builds share the LLVM cache server: 7.6 s (win32) and 6.7 s (win64) cold, 3 s
+  warm, so its samples never ran under LLVM at 10 s. 30 s is about four times the cold build.
+  Its plain builds take 3--5 s, so the entry, which applies to every mode, changes nothing for
+  them.
 
 ## Versions
 
@@ -390,8 +285,7 @@ version any more, and the removal says so here.
 
 Adds `packageTimeouts` ([Per-package timeouts](#per-package-timeouts)), optional, keyed by
 package, each entry setting some of the five phases a person can override; a file of version 1
-that holds it is refused. Asked for by the owner, when Generics' compile cases outran the 10 s
-compile limit in a run of every package's tests on BETA 1042. A reader of version 1 refuses a
+that holds it is refused. A reader of version 1 refuses a
 file of version 2 (exit 2). tblaunch reads both versions from its contract 18 (tblaunch 18.0,
 2026-11-14), which adds `--package <name>` to name the package whose entry applies; tblaunch 17
 and older read version 1 only, so their `--harness` is given a file of version 1 or left out
@@ -400,26 +294,14 @@ and older read version 1 only, so their `--harness` is given a file of version 1
 ### Version 1 (2026-10-17)
 
 The first version, agreed between the documentation's tools and tblaunch and approved by the
-owner. It replaces `test/example-exclusions.json`, which had no version and held only the
-exclusions (`mode -> package -> stage`), with `version`, `exclusions` and `timeouts`. It decides:
-an LLVM refusal is always a `build` failure (owner); the build's lines end at `[BUILD] Executing`;
-`compiler-run` and `exe-run` are runtime failures only; the exclusions under `llvm` are GdiPlus and
-tbRegExp at `build`; the timeouts and their overrides as above (owner's approval of the values;
-`handshake` added at tblaunch's request), and 60 samples at `compiler-run` that end silently,
-fault or hang under LLVM (owner).
+owner: `version`, `exclusions` and `timeouts`. It decides: an LLVM refusal is always a `build`
+failure (owner); the build's lines end at `[BUILD] Executing`; `compiler-run` and `exe-run` are
+runtime failures only; the timeouts and their overrides as above (owner's approval of the
+values).
 
-On 2026-10-18 the limits' values changed within version 1, the keys unchanged: `projectOpen`
-15 → 10, `load` 120 → 10, `setup` 30 → 10, `compile` 30 → 10, `licence` 60 → 10, `build` 15 → 10,
-`compilerRun` 60 → 10, `exeRun` 60 → 10 (owner, at tblaunch's request with its timings; tblaunch's
-built-in defaults move to the same values in its contract version 5). A reader of version 1 takes
-whatever values the file holds, so no version was raised.
-
-On 2026-12-09 `load` went 10 → 20 (owner: "Raise to 20s."), the keys and the version unchanged.
-Measured by launcher-re's Linux client, whose phase table mirrors this file: the load phase takes
-about 0.16 s on a quiet machine, and over 5.8 s on a machine loaded past its lane budget, where
-plain LoadLibrary baselines ran out of time the same way, so the time is the machine's, not the
-compiler's. Every other limit is unchanged.
-
-On 2026-12-11 `handshake` went 10 → 20, at tblaunch's request, the keys and the version unchanged: on
-a loaded machine a healthy compiler has taken 10 s to send its handshake. tblaunch's built-in default
-moves to the same value in its contract version 31. Every other limit is unchanged.
+A change of a limit's value alone does not raise the version, since a reader takes whatever
+values the file holds. `load` is 20 s (owner: "Raise to 20s."): the phase takes about 0.16 s on a
+quiet machine and over 5.8 s on one loaded past its lane budget, where plain LoadLibrary
+baselines ran out of time the same way, so the time is the machine's, not the compiler's.
+`handshake` is 20 s, at tblaunch's request: on a loaded machine a healthy compiler has taken 10 s
+to send its handshake. tblaunch's built-in defaults equal the file's values.

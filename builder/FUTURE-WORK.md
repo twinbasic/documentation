@@ -1,9 +1,6 @@
 # Future Work
 
-Open follow-up tasks for the tbdocs builder. Phases 1-12 are shipped.
-
-Phase 12 ([PLAN-12.md](PLAN-12.md)) shipped `--serve` watch mode, closing
-the no-watch-mode deferrals from PLAN-10 §7.D4 and §7.D11.
+Open follow-up tasks for the tbdocs builder.
 
 When picking up a divergence-investigation entry: re-run the discovery
 step listed under "Reproduce" before assuming the symptom is still
@@ -14,7 +11,7 @@ since the entry was written.
 
 ## B. Deferred enhancements
 
-### B6. Linkify exception list (PLAN-3 §15 / §D10) — dropped
+### B6. Linkify exception list — dropped
 
 **Routing**: → **drop** (2026-Q2). Postponed indefinitely; the
 content convention of "wrap every URL in explicit `[text](url)`"
@@ -30,9 +27,9 @@ inside tables / code spans, on in prose) would handle the bare-URL
 case but adds plugin complexity. Re-evaluate if the content
 convention changes.
 
-### B18. Phase 8 streaming write of book.html (PLAN-8 §13) — dropped
+### B18. Phase 8 streaming write of book.html — dropped
 
-**Routing**: → **drop** ([PLAN-9.md §8.2](PLAN-9.md)). The trigger
+**Routing**: → **drop**. The trigger
 is "a future book size where the in-memory string causes GC
 pressure"; the current scale (~5 MB) is two orders of magnitude
 below that threshold and the book hasn't grown materially in years.
@@ -42,6 +39,35 @@ The current implementation builds the full ~5.5 MB book.html string
 in memory and writes in one shot. A streaming write (Node's
 `createWriteStream` + chunked `bookHtml.slice(...)` per article)
 would reduce the peak memory footprint but add complexity.
+
+### B20. Book polish not yet done — open
+
+**Trigger**: work on the PDF book's reading experience. Found absent from
+`builder/book.mjs` and `docs/assets/css/print.css` when the old book plan
+was deleted; check the rendered book before starting each.
+
+- **Global contents page.** The book has no contents page between the title
+  page and the first part. Shape: a `<nav class="book-toc">` of parts and
+  chapters linking to the `ch-` / `pt-` anchors, page numbers from
+  `target-counter(attr(href url), page)` with a `leader()`. Page numbers are
+  right without a second pass, since PagedJS counts them after pagination.
+  The chapter dividers' `chd-` ids are a separate namespace from `ch-`
+  and a contents page that links to a divider must use them.
+- **A page's own `{:toc}` list** (`<ul id="markdown-toc">`, e.g. on
+  `HtmlElement` and `SerializeInfo`) is redundant in the book: hide it in
+  `print.css`, after checking nothing else uses the id.
+- **Colophon** (copyright, the VBA-Docs CC-BY-4.0 notice once for the book,
+  build commit and date) is not a separate page.
+- **Front matter numbered in Roman numerals**, Arabic from Part I: optional,
+  matters only for citation.
+- **Wide tables** (one long description column) may overflow A4; audit the
+  tables of `Partition` and the `Waynes…` controls. Options: smaller table
+  font, `word-wrap: break-word` in cells, a scoped landscape `@page`.
+- **Part order**: the three winlibs could sit together and `tbIDE` (the add-in
+  SDK, not a runtime) last.
+- **Outline width**: `--outline-tags h1,h2,h3,h4` makes a long bookmark tree;
+  `h1,h2` is the one-flag fallback. Source headings at h5 and deeper (a member
+  page's `## Example`) are deliberately left out of it.
 
 ### B19. Theme layer: refactor to CSS custom properties — deferred
 

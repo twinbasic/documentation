@@ -1,8 +1,7 @@
 // Phase 3 of tbdocs: render each page's markdown / HTML body to an HTML
-// fragment stored on page.renderedContent. See builder/PLAN-3.md for the
-// full spec.
+// fragment stored on page.renderedContent.
 //
-// What this phase does NOT do (per PLAN-3 §3):
+// What this phase does NOT do:
 //   - wrap in <html> / layout / sidebar / footer / scripts (Phase 4)
 //   - inject <a class="anchor-heading"> next to <hN id> (Phase 4 -- has
 //     to see auto-generated heading IDs)
@@ -330,7 +329,8 @@ export { initHighlighter };
 export function createMarkdownIt(ctx) {
   const md = new MarkdownIt({
     // kramdown parse_block_html + parse_span_html; recursion handled by
-    // blockHtmlRecursionPlugin (PLAN-3 §5.12).
+    // blockHtmlRecursionPlugin: a body set off by blank lines is already
+    // parsed as markdown, so the plugin only strips markdown="1".
     html: true,
     // kramdown emits self-closing <br /> / <hr /> (XHTML form); CommonMark
     // default is HTML5 <br>. Match kramdown.
@@ -342,7 +342,8 @@ export function createMarkdownIt(ctx) {
     // prose. Off matches current rendered output.
     linkify: false,
     // -- -> en-dash, --- -> em-dash, ASCII quotes -> curly. Matches
-    // kramdown smart_quotes; see PLAN-3 §5.9 for divergences.
+    // kramdown smart_quotes; kramdownDashesPlugin closes the gaps (dashes
+    // beside spaces, << and >>, a possessive after punctuation).
     typographer: true,
     quotes: "“”‘’",
     highlight: ctx.highlighter ? (code, lang) => ctx.highlighter.render(code, lang) : undefined,

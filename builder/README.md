@@ -59,22 +59,19 @@ drains SSE clients).
 
 ## Documentation
 
-- [PLAN.md](PLAN.md) -- architecture overview and the 12-phase pipeline.
-- [PLAN-1.md](PLAN-1.md) .. [PLAN-13.md](PLAN-13.md) -- per-phase
-  specs (inputs, outputs, edge cases, acceptance checklists). Phases
-  1-8 are the build itself; Phase 9 was the QoL consolidation pass;
-  Phase 10 was the Jekyll cutover; Phase 11 is the output-changing
-  parity update; Phase 12 adds `--serve` watch mode; Phase 13 is
-  build-time SVG inlining with the zoom / export controls.
+- [PLAN.md](PLAN.md) -- architecture overview. The per-stage specs of
+  the original port are in git history.
 - [PLAN-sab-pull-scheduler.md](PLAN-sab-pull-scheduler.md) -- **the
-  shipped scheduler**, and maintained reference rather than a frozen
-  design record: pull model, SAB layout, Phases 5-18, and worked
-  examples that are corrected when the code moves -- most recently to
-  the landed `registerBarrier` form in [tbdocs.mjs](tbdocs.mjs). It
-  names pipeline tasks throughout; read them as current.
+  shipped scheduler**, maintained as a reference that describes the
+  code as it is: the pull model, the SAB layout, the task definition
+  format and the worker loop, with a short entry for each later
+  feature (idle execution, the render environment, per-worker flush,
+  the persistent pool, and the rest).
   [PLAN-scheduler.md](PLAN-scheduler.md) is the superseded push-based
-  design, and [PLAN-scheduler-offline.md](PLAN-scheduler-offline.md)
-  covers moving the offline rewrite into the render workers.
+  design, kept for the reasoning that still holds and the decisions it
+  made, and [PLAN-scheduler-offline.md](PLAN-scheduler-offline.md)
+  records the decisions behind moving the offline rewrite into the
+  render workers.
 - [PLAN-checks.md](PLAN-checks.md) -- folding the link checker into
   the build's task graph; Phase A shipped, the axe follow-ons are
   designed but not implemented.

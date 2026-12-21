@@ -1,7 +1,6 @@
 // Phase 5 WRITE ONLINE: materialise the in-memory page set, the vendored
 // just-the-docs JS, and the static-file inventory onto disk under the
-// configured destination root. See builder/PLAN-5.md for the full spec.
-//
+// configured destination root.//
 // One entry point: writePhase(pages, staticFiles, { destRoot, dryRun }).
 // Three write surfaces in parallel after a clean-then-write prepare:
 //

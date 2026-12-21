@@ -5,7 +5,7 @@
 // collapses every run of whitespace to a single space (Ruby's awk-mode
 // `split(" ").join(" ")`, character-for-character).
 //
-// See builder/PLAN-4.md §5.14. Matching the upstream behaviour (Jekyll's)
+// Matching the upstream behaviour (Jekyll's)
 // is not a reason to collapse whitespace inside inline `<code>`, which
 // destroys real content: **Partition** returns fixed-width, space-padded
 // range strings, its reference page documents exactly that padding in

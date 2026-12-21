@@ -1,5 +1,5 @@
 // The strftime formatter behind the footer's "Page last modified" line
-// (template.mjs's renderFooterLegal; PLAN-4.md §6.4).
+// (template.mjs's renderFooterLegal).
 
 const STRFTIME_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const STRFTIME_DAYS_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

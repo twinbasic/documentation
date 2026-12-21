@@ -5,8 +5,7 @@
 // Entries are sorted alphabetically by absolute URL so a re-run produces
 // byte-identical output (§7.D3).
 //
-// See builder/PLAN-6.md §5.2 + §6.3 + §7.D10. Writes two files into
-// destRoot/.
+// Writes two files into destRoot/.
 
 import path from "node:path";
 

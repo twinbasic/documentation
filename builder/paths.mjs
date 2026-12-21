@@ -8,8 +8,7 @@
 // A leading slash is stripped first; inputs without a leading slash
 // (defensive) get the same treatment.
 //
-// Imported by discover.mjs (Phase 1) and redirects.mjs (Phase 6). See
-// PLAN-6.md §6.1.
+// Imported by discover.mjs (Phase 1) and redirects.mjs (Phase 6).
 
 const HTMLISH_EXT = /\.(html?|xml)$/i;
 

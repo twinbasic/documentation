@@ -793,7 +793,7 @@ These four are not kept in step with each other: a task can be named in a member
 A grep for a task name also hits `builder/`, which holds design documents at three life stages. [`builder/README.md`](https://github.com/twinbasic/documentation/blob/main/builder/README.md)'s Documentation list says which is which, and marks two classes as not maintained reference:
 
 - **`REVIEW-*.md` and `PLAN-REVIEW-*.md`** --- frozen audit snapshots of a commit range. Editing one to match a later change destroys its value.
-- **`PLAN-scheduler.md`** --- the superseded push-based scheduler design, kept for its reasoning. `PLAN-sab-pull-scheduler.md` is the current one, and it does need updating.
+- **`PLAN-scheduler.md`** --- the superseded push-based scheduler design, kept for its reasoning. `PLAN-sab-pull-scheduler.md` is the current one.
 
 Read the README entry for a `builder/` file before editing it.
 

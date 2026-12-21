@@ -1,9 +1,8 @@
 # twinBASIC Documentation — Site search design notes
 
-Why a search for a member such as `PaintPicture` needs the design below, what
-was measured, and the design. Companion to
-[builder/PLAN-6.md](builder/PLAN-6.md) §5.3, which describes the search-data
-generator.
+Why a search for a member such as `PaintPicture` needs the design below, and the
+design. Companion to [builder/search.mjs](builder/search.mjs), whose header
+describes the search-data generator.
 
 Like WIP.md, this file is not rendered through tbdocs, so literal dashes are fine here.
 
@@ -12,44 +11,29 @@ Like WIP.md, this file is not rendered through tbdocs, so literal dashes are fin
 Everything needed to continue is in this file and in `eval/`.
 
 **Where it stands.** No decision is open; the user picks the next work from
-"Next".
+"Next". Current figures: `node eval/search_quality.mjs` (ground truth
+`intent-6`). Categories under [Ground truth sets](#ground-truth-sets); the
+weakest are name and kind (about 92% at rank 1) and labels (about 90%).
 
-**The eval** (`node eval/search_quality.mjs`, ground truth `intent-6`,
-11,714 queries): 97.4% at rank 1, 99.1% in the top 10.
-
-| category | hit@1 | n | what it types |
-|---|---|---|---|
-| bare names | 99.1% | 2,915 | `PaintPicture`, judged by reader intent (tiers) |
-| qualified names | 99.2% | 5,159 | `Printer.Fonts` |
-| name and kind | 92.0% | 1,815 | `MaxHeight property` |
-| prose | 97.2% | 318 | hand-picked (`late binding`, `immediate window`, `ByVal`) |
-| page titles | 95.1% | 223 | `Return Syntax` |
-| page plus section | 96.8% | 908 | `DTPicker Properties` |
-| labels | 89.6% | 376 | `Copy Path`, an IDE label typed whole ([Term entries](#term-entries)) |
-
-Six bare names are out of tier order, and every prose query's `behind` page is
-within the top 3 (42 of 42). The "Known misses" below were counted on
-`intent-5`, not on these figures.
-
-**Known misses (185 at rank 1)**, each recorded where it was diagnosed:
-- 158 name-and-kind queries, mostly properties; not diagnosed yet
+**Known misses at rank 1**, each recorded where it was diagnosed:
+- Name-and-kind queries, mostly properties; not diagnosed yet
   ([Kind words](#kind-words)).
-- 10 bare names: 7 enum constants, 2 members, and `MidB$`
+- A few bare names: enum constants, two members, and `MidB$`
   ([Ground truth sets](#ground-truth-sets)).
-- 3 page titles and 10 page-plus-section queries, each at rank 2 or 3
+- Three page titles and ten page-plus-section queries, each at rank 2 or 3
   ([Known misses and limits](#known-misses-and-limits)).
-- 1 page title, `Input #`, at 2 behind the `Input` function: the query trims
-  to `input`, and the title set skips one-word titles.
-- 3 prose queries, `declaration`, `comment` and `default property`, whose
+- `Input #`, at 2 behind the `Input` function: the query trims to `input`, and
+  the title set skips one-word titles.
+- Prose queries `declaration`, `comment` and `default property`, whose
   Glossary definitions are 2nd, 5th and 5th, which the user's ruling counts.
   An entry would reorder the bare names `Declare` and `Comments`, and one for
   `default property` would put it above CommandButton's `Default`
   ([Index entry decisions](#index-entry-decisions)).
 
 **Next**, for the user to choose from:
-1. **The 158 name-and-kind misses.** Diagnose them as the whole-title probes
+1. **The name-and-kind misses.** Diagnose them as the whole-title probes
    were: group by cause, measure a knob, ship only what makes nothing worse.
-   93 aren't in the top 50 at all.
+   Most aren't in the top 50 at all.
 2. **The cost of one-letter words**: "Cost left" under
    [lunr patches](#lunr-patches).
 3. **More content and index entries**, under the rules below: `COM interop`
@@ -90,25 +74,18 @@ page for words it doesn't contain. So authors mark index entries by hand
 - A term may be written with bracket groups: `hide [a|the] panel` is `hide
   panel`, `hide a panel` and `hide the panel`. This is authoring shorthand only:
   `parseIndexTerms` (`search.mjs`) writes the terms out before anything else
-  sees them, so the entries, `phraseKey`, `indexTermKey`, the client and the
-  replica are as if the terms were written out by hand, and **each spelling a
-  reader types is still its own term**. Whole words only (`customi[s|z]e` is
-  refused), two groups at most, no nesting, no empty group or alternative, a
-  word outside the groups; each fails the build, naming the page and the term
-  as written. `checkIndexTerms` compares each expanded form, and says which term
-  it was written as (`indexWritten`, kept on the entry for that message only and
-  not in the output). In front matter a term that starts with a bracket must be
-  quoted: unquoted, YAML reads it as a list and the page fails to parse. The
-  heading attribute (`{: index="hide [a|the] panel" }`) and the code guard leave
-  brackets and the pipe alone.
+  sees them, so **each spelling a reader types is still its own term**. Whole
+  words only (`customi[s|z]e` is refused), two groups at most, no nesting, no
+  empty group or alternative, a word outside the groups; each fails the build.
+  In front matter a term that starts with a bracket must be quoted: unquoted,
+  YAML reads it as a list and the page fails to parse.
 - A bold label on an IDE page needs no mark: its page gets an entry for it
   ([Term entries](#term-entries)). A mark is for the reader's own words, not
   for a label, and a label that is a main term gets no entry of its own.
 - A term whose stem is a bare name's reorders that name (`declaration` and
   `Declare`). A secondary entry can overtake a page that ranks first only on
   its own text, so that page takes a main entry for the term too. A one-word
-  term matches every query holding the word, page titles included. The eval
-  shows all three.
+  term matches every query holding the word, page titles included.
 
 **The user's criteria**, which govern every decision here:
 - A reader either finds what they want or doesn't. A small regression is
@@ -143,7 +120,7 @@ page for words it doesn't contain. So authors mark index entries by hand
 - `node eval/search_quality.mjs --compare eval/search_baseline.json --worst 20`
   measures a build against the saved baseline; `--save eval/search_baseline.json`
   updates it (it needs the file name); `--failures N` lists what misses rank
-  1, by category and tier. The baseline records its ground truth (`intent-6`).
+  1, by category and tier. The baseline records its ground truth.
 - The eval's symbol queries are one word each; its page-title and
   page-plus-section sets are its only multi-word queries. So for any change
   to the all-words pass, also rank every qualified symbol written as two
@@ -164,30 +141,27 @@ page for words it doesn't contain. So authors mark index entries by hand
   `docs-serve` (port 4001) and `docs-offline` (port 4002; build without
   `--no-offline` first). The client runs `update()` on `keyup`, so browser
   tools that insert text without key events don't trigger search; setting the
-  box's value and dispatching a `keyup` from script does, and is the quick
-  way to compare many queries with the replica. A hidden pane pauses
-  `requestAnimationFrame`; the client has a timer fallback for that.
-- The browser pane's console keeps messages from earlier pages. Check an
-  error's line numbers against the served file before chasing it.
+  box's value and dispatching a `keyup` from script does. A hidden pane pauses
+  `requestAnimationFrame`; the client has a timer fallback for that. The
+  pane's console keeps messages from earlier pages: check an error's line
+  numbers against the served file before chasing it.
 - A twinBASIC sample on a page: mark it `check_build` and compile it with
   `node scripts/check_examples.mjs --only "^Reference/Core/Sub\.md"`. To
-  confirm what it prints, put the code
-  in a source tree with a `[RunAfterBuild]` Sub that starts with `Debug.Cls`,
-  and run `node scripts/tbrun.mjs <tree>`; `--keep` on `check_examples` leaves
-  a project whose `Settings` and `tbxMain.twin` make a starting tree. No
+  confirm what it prints, put the code in a source tree with a
+  `[RunAfterBuild]` Sub that starts with `Debug.Cls`, and run
+  `node scripts/tbrun.mjs <tree>`; `--keep` on `check_examples` leaves a
+  project whose `Settings` and `tbxMain.twin` make a starting tree. No
   `MsgBox` in a probe: it hangs invisibly.
 - Every title as a query: load `eval/site_search.mjs` from a throwaway script
   with an absolute site path (a relative one breaks `loadLunr`) and search
-  each distinct entry title; a result's `ref` is its key in `ctx.docs`.
-  Currently: no throws, 9 empty, 2 not in the top 50.
+  each distinct entry title; a result's `ref` is its key in `ctx.docs`. None
+  may throw.
 - `test.bat` stops at `check_axe_patch_equiv.mjs` in a worktree without
-  `node_modules`. Run `npm install` first for the full suite.
+  `node_modules`: run `npm install` first.
 - In some agent shells `cmd` reports `test.bat` and `check.bat` as "not
-  recognized", even from the worktree, and from PowerShell too. Their gates
-  are plain `node` commands; run them in order, and rebuild the way
-  `build.bat` does first (`node builder/tbdocs.mjs --src docs
-  --check-audit-index`), since `check_tree_fresh.mjs` refuses a tree older
-  than any edited file.
+  recognized". Their gates are plain `node` commands; run them in order, and
+  rebuild the way `build.bat` does first, since `check_tree_fresh.mjs` refuses
+  a tree older than any edited file.
 - Rewriting WIP.Search.md with a script: pass replacement text as a function,
   never as a string. In a string, `$` followed by a backtick means
   "everything before the match", so a sentence containing `MidB$` pastes the
@@ -212,8 +186,7 @@ page for words it doesn't contain. So authors mark index entries by hand
   the query trims the same way. A name that must keep them (`#If`, `<>`) has
   to spell them as word characters.
 - A REQUIRED clause names every field too, so it scores in helper fields such
-  as `exact` unless it is given the text fields (the passes under "Query
-  construction" show what that leak does).
+  as `exact` unless it is given the text fields.
 - A REQUIRED clause matches if the term is in *any* of its fields, and it
   scores as well. To require a word without scoring it in some field, give
   the REQUIRED clause boost 0 (its terms enter the query vector at zero
@@ -225,20 +198,16 @@ page for words it doesn't contain. So authors mark index entries by hand
   at 1 (`pinIndexFieldLengths`).
 - Every field costs a slot on every term of the whole index, not just on the
   entries that use it: `add()` creates an empty object per field for each new
-  term (heap measured under "Hand-marked index entries"). Prefer encoding a
-  variant inside one field (secondary entries carry one more `_`) to adding a
-  field.
+  term. Prefer encoding a variant inside one field (secondary entries carry
+  one more `_`) to adding a field.
 - A trailing wildcard completes a plain word to every token it begins,
   including whole qualified names: `form*` reaches every `form.*` in
   `qualified`. Harmless at a low field boost, it lifts a container by its
   member count at a high one.
-- lunr 2.3.9's token set can invent words and lose real ones: its
-  minimisation keys nodes by `TokenSet#toString()`, which runs edge labels
-  into child ids (`{1 -> 656}` and `{1 -> 6, 5 -> 6}` are both `01656`).
-  Whether it happens depends on the whole term set, so any content or field
-  change can start it. Patched; see "lunr patches". Check a
-  candidate change with every title as a query, not only the eval, since the
-  eval never types `a`.
+- lunr 2.3.9's token set can invent words and lose real ones; patched, see
+  "lunr patches". Whether it happens depends on the whole term set, so any
+  content or field change can start it. Check a candidate change with every
+  title as a query, not only the eval, since the eval never types `a`.
 - The search data must keep the page's HTML entities, so they are decoded
   inside the index, per token, after the tokenizer splits; see "lunr
   patches".
@@ -248,11 +217,9 @@ page for words it doesn't contain. So authors mark index entries by hand
 
 ## The problem
 
-`PaintPicture` is documented on six classes (Form, PictureBox, Printer,
-PropertyPage, Report, UserControl), each under `### PaintPicture` inside
-`## Methods`. Every member documented at `###` (`Line`, `Print`, `Cls`, the
-Assert methods, and about 2,700 others) shares the situation. Three things
-make such a member hard to find, and each shapes the design:
+`PaintPicture` is documented on six classes, each under `### PaintPicture`
+inside `## Methods`. Every member documented at `###` shares the situation.
+Three things make such a member hard to find, and each shapes the design:
 
 1. **Granularity.** [builder/search.mjs](builder/search.mjs) splits a page into
    one entry per heading up to `search.heading_level`. At level 2 a `###`
@@ -267,46 +234,32 @@ make such a member hard to find, and each shapes the design:
    nowhere. Splitting on `.` is therefore part of query construction (Design §3).
 
 The render step `headingLevelNormalizePlugin` ([builder/render.mjs](builder/render.mjs))
-matters here. On a page with `#` and `###` but no `##` (405 of 912 pages,
-mostly `Reference/Core`), it promotes `###` to `##`. Counts below are after
-this step, which is what search sees.
-
-## The corpus
-
-After normalisation: 909 h1, 2,549 h2, 3,820 h3 (on 222 pages), 31 h4, no h5
-or h6. Of the raw h3 headings, 2,761 are API members, 799 are generic
-sections and 1,056 are prose. The generic ones are mostly `See Also` (412) and
-`Example` (379). Nearly every h4 is an `Example` under a member. Generic
-headings appear in two layouts:
-
-- next to the members, as on `ICustomControl`: `## Methods > ### Initialize, ### Destroy, ### See Also`;
-- under a member, as on `NamedPipeServer`: `### PipeName > #### Example`.
-
-No page sets a heading id by hand. `uniqueSlug` handles the 33 pages that
-repeat a heading, by adding `-1`, `-2` and so on.
+matters here: on a page with `#` and `###` but no `##` (mostly
+`Reference/Core`), it promotes `###` to `##`. Search sees the promoted form.
+No page sets a heading id by hand; `uniqueSlug` suffixes repeated headings
+(`-1`, `-2`). Generic headings (`See Also`, `Example`) appear next to the
+members (`## Methods > ### Initialize, ### See Also`) or under a member
+(`### PipeName > #### Example`).
 
 ## Measurement
 
 A harness replays the client's search in Node: the same lunr build, boosts,
 query construction and capped fuzzy fallback, against a built
-`search-data.json`. The base ground truth is `tB/symbols.json`:
+`search-data.json`. It is [eval/search_quality.mjs](eval/search_quality.mjs);
+its baseline is [eval/search_baseline.json](eval/search_baseline.json) (how to
+run it: Tools, above). The base ground truth is `tB/symbols.json`:
 
 - bare names (`PaintPicture`). A result counts as correct if it is any
-  URL that documents a symbol of that name, since 18% of names exist on many
-  classes.
+  URL that documents a symbol of that name.
 - qualified names (`Form.PaintPicture`). Only that class's URL counts.
 - hand-picked prose queries ("late binding", "Option Explicit" and so on).
 
-The figures under "Why the design is what it is" are on 8,012 such queries:
-2,884 bare, 5,108 qualified, 20 prose.
-
 Further ground truths: reader-intent tiers, page titles, page plus
-section, name and kind, labels, and a larger prose set. The harness reports hit@1/5/10,
-MRR (capped at rank 20), results by symbol kind, cost (size raw and gzipped,
-index build time in the browser, heap) and the queries that changed rank
-between two configurations. It is [eval/search_quality.mjs](eval/search_quality.mjs);
-its baseline is [eval/search_baseline.json](eval/search_baseline.json) (how
-to run it: Tools, above).
+section, name and kind, labels, and a larger prose set
+([Ground truth sets](#ground-truth-sets)). The harness reports hit@1/5/10,
+MRR (capped at rank 20), results by symbol kind, cost (size, index build time
+in the browser, heap) and the queries that changed rank between two
+configurations.
 
 ### Why the design is what it is
 
@@ -314,28 +267,22 @@ Measured against the base ground truth:
 
 - **h4 adds nothing.** From h3 to h4, no query changes rank.
 - **Splitting creates short competitors.** At h3, `vbSolid` falls from rank 1
-  to about 12. Its page, `DrawStyleConstants`, is 483 characters. The
-  per-property entries such as `DrawStyle` (171 characters) mention the
-  constant once and outscore it. Titles play no part; every hit is on
-  content. Tuning `b` down to 0.25 leaves `vbSolid` at 12, and only `b` = 0
-  fixes it, so BM25 tuning is not the answer.
-- **Most misses at h3 are enum values that live in table rows.** Of the
-  444 bare names outside the top 10 at h3: 410 have a page whose title
-  is not the symbol's name, mostly enum tables (`KeyCodeConstants` 100,
-  `MenuAccelConstants` 75, `ShortcutConstants` 49); 24 are operators; 10 are
-  common words (`And`, `Is`, `Not`, `With`). A symbols field fixes the first
-  group.
+  to about 12: its page, `DrawStyleConstants`, is 483 characters, and
+  per-property entries such as `DrawStyle` mention the constant once and
+  outscore it. Tuning `b` down to 0.25 leaves it at 12, and only `b` = 0 fixes
+  it, so BM25 tuning is not the answer.
+- **Most misses at h3 are enum values that live in table rows** (the page
+  title is not the symbol's name). A symbols field fixes them.
 - **The symbols field generalises.** Built from a random 50% of symbols, it
   raises the other 50% from 82.4% to 87.3% in the top 10. At boost 200
   it starts to beat real prose answers (prose drops from 80% to 75%); at 50
   prose is unchanged.
 - **Splitting on every `.` has two costs.** `Debug.Print` falls from rank 1 to
-  61, because `debug` and `print` are both common words and the exact token
-  no longer counts. And `1.0`, `e.g.` and `i.e.` turn into single-character
-  tokens that match letter-index pages. The smart split (Design §3) avoids
-  both and keeps every qualified-name gain.
+  61, because the exact token no longer counts. And `1.0`, `e.g.` and `i.e.`
+  turn into single-character tokens that match letter-index pages. The smart
+  split (Design §3) avoids both.
 - **Generic sections:** folding them into the entry before them is a small,
-  free gain. Retitling them ("PaintPicture — Example") gains nothing.
+  free gain. Retitling them gains nothing.
 
 ## Design
 
@@ -345,12 +292,9 @@ Measured against the base ground truth:
 - In `extractSections`, after the split, append any section whose title is a
   generic section name to the section before it on the same page, rather than
   giving it its own entry. The list lives in config as
-  `search.fold_headings`: `See Also`, `Example`, `Examples`, `Remarks`,
-  `Parameters`, `Return value`, `Syntax`, `Notes`. It is matched without
-  regard to case.
+  `search.fold_headings` (matched without regard to case).
 - Folding applies at every level, including the h2 `Example` and `See Also`
-  on normalised `Reference/Core` pages. Measured separately, that is neutral
-  to slightly positive (hit@10 21.0% against 20.5%, at h2).
+  on normalised `Reference/Core` pages.
 - A page whose first section is generic keeps it as its own entry, since
   there is nothing before it to fold into.
 - The order of entries stays fixed. `discover.mjs` orders pages
@@ -374,8 +318,6 @@ single boost:
 - In the build, `searchEntries` waits for `symbolPlace`. Both run on the
   main thread after `renderJoin`. `symbolPlace` returns its symbols, and
   `searchEntries` joins them by URL (`joinSymbolsToEntries` in `search.mjs`).
-  Workers derive sections; the join is a map lookup per entry. `searchData`
-  writes the file afterwards.
 - `renderEntryString` adds `names` / `qualified` only when non-empty, so a
   page with no symbols produces the same bytes as without the join.
 
@@ -387,15 +329,12 @@ In the client's `update()`, for each token the tokenizer produces:
   `.` sits between identifier characters on both sides (found by
   `/([A-Za-z_]\w*)\.(?=[A-Za-z_])/g`, not a lookbehind, which Safari before
   16.4 can't parse), also add the parts as extra terms, with the same boost
-  and trailing wildcard as ordinary tokens. Drop parts of one character. So
-  `1.0`, `3.9`, `e.g.` and `i.e.` add nothing, and `Debug.Print` still
-  matches its exact entry first. Making the parts required (lunr's
-  `presence.REQUIRED`) is rejected: qualified hit@10 falls from 97.9% to
-  88.6%.
+  and trailing wildcard as ordinary tokens. Drop parts of one character.
+  Not making the parts required (`presence.REQUIRED`): qualified hit@10 falls
+  from 97.9% to 88.6%.
 - **Asterisk guard.** A token made only of `*` is dropped, and a query left
   with none shows no results; otherwise `*` or `**` throws inside lunr's
-  query engine and search stops working. Trimming query tokens ("Query
-  construction") does this.
+  query engine. Trimming query tokens ("Query construction") does this.
 
 ### 4. The index's one definition, and the two copies of the client
 
@@ -426,10 +365,10 @@ unchanged, so it inherits query changes.
   `lunr.tokenizer.separator` (without it the replica tokenises with lunr's
   default `/[\s\-]+/` and cannot show the `*` crash) and every field and
   query rule.
-- The harness lives in `eval/`, next to `site_search.mjs`, sharing its index
-  and query code. The ground-truth derivation and the prose queries are
-  committed; the built data files are not. `scripts/` does not fit, because
-  its tools are checks that pass or fail.
+- The harness lives in `eval/`, sharing the replica's index and query code.
+  The ground-truth derivation and the prose queries are committed; the built
+  data files are not. `scripts/` does not fit, because its tools are checks
+  that pass or fail.
 
 ## Known regressions and remaining gaps
 
@@ -454,26 +393,21 @@ which describes the mechanism; what follows is what that list does not say.
 
 lunr's index pipeline drops stop words (`do`, `for`, `if`, `is`, `on`,
 `with`, `each`) and its search pipeline does not, so with the filter every
-keyword query misses its own entry (`Do` ranks 18th, `For` 17th, `With`
-55th, `Is` 177th). `configure()` in `builder/search-index.mjs` removes it
-(`pipeline.remove(lunr.stopWordFilter)`). Every keyword query is then at rank
-1, and the fix isn't specific to twinBASIC's keyword list. The cost: a few
-short, extremely common tokens (mostly other `vbXxx` constant name prefixes
-and `Index`/`Lock`/`Column`/`Time$`) crowd into more results; see "Known
+keyword query misses its own entry. `configure()` in `builder/search-index.mjs`
+removes it (`pipeline.remove(lunr.stopWordFilter)`). The cost: a few
+short, extremely common tokens crowd into more results; see "Known
 regressions" above.
 
 ### B. Split runs of two or more dots
 
-Titles like `Do...Loop`, `For Each...Next` and `If...Then...Else` would
-otherwise tokenise as one token (`do...loop`), and a `\.{2,}` alternative in
-the separator can never match (see "How lunr behaves here"). A wrapper around
-`lunr.tokenizer` turns every run of two or more dots into as many spaces,
-not nothing, so that highlight offsets stay valid, then runs the original;
-non-string input (arrays, `null`), which lunr also passes its tokenizer,
-goes through unchanged. The wrapper carries `separator` itself, set to the
-client's `/[\s\-\/]+/`, so `/` still splits (`a/b` → `a`, `b`). It runs on
-the shared global `lunr`, so it applies to the index build and every query
-alike.
+Titles like `Do...Loop` and `If...Then...Else` would otherwise tokenise as
+one token, and a `\.{2,}` alternative in the separator can never match (see
+"How lunr behaves here"). A wrapper around `lunr.tokenizer` turns every run
+of two or more dots into as many spaces, not nothing, so that highlight
+offsets stay valid, then runs the original; non-string input (arrays,
+`null`) goes through unchanged. The wrapper carries `separator` itself, set to
+the client's `/[\s\-\/]+/`, so `/` still splits. It runs on the shared global
+`lunr`, so it applies to the index build and every query alike.
 
 ### C. Load the index lazily, on the first keystroke, with visible feedback
 
@@ -492,9 +426,9 @@ list:
   `loadIndexNow()`); a keystroke mid-load updates `currentInput` and returns
   from `update()`, and `finishLoad()` searches what is in the box when the
   load ends.
-- A load fails on a bad XHR status, a parse error, an index of another build
-  or an exception loading it; it shows "Search is unavailable" and leaves the
-  index `null`, so the next keystroke retries from scratch.
+- A failed load (bad XHR status, parse error, an index of another build, an
+  exception) shows "Search is unavailable" and leaves the index `null`, so the
+  next keystroke retries from scratch.
 - `update()` keeps its prefix (the dedup check, the `search-active` class,
   the iOS scroll workaround) and its keyboard/focus/blur listeners. The query
   part is `doSearch(input)`, gated behind
@@ -505,17 +439,17 @@ list:
 ## The pre-built index
 
 **Decided (owner, 2026-10-29).** A page that builds the index itself builds
-it again at every page's first search. The owner chose the pre-built index
-now and a compact index format as the eventual fix ("Future work"). Not
-chosen:
+it again at every page's first search (3.0 to 3.2 s, +293 MB heap). The owner
+chose the pre-built index now (0.75 s, +143 MB, 2.2 + 8.2 MB gzipped
+download) and a compact index format as the eventual fix ("Future work").
+Positions are kept (owner): they place each result's preview and its
+highlighting. Not chosen:
 
 - **Keeping the index between pages.** No browser storage helps: the
   index's cost is not its format but making lunr's object graph, and
-  `sessionStorage` (a window's own) holds about 5 MB. IndexedDB is the
-  origin's, and its read is a structured clone, measured slower than
-  `JSON.parse` of the same index (1.8 to 2.5 s against 0.4 s, in Node).
-  The download itself is the HTTP cache's: GitHub Pages sends
-  `max-age=600` and an ETag.
+  `sessionStorage` holds about 5 MB. IndexedDB's read is a structured clone,
+  slower than `JSON.parse` of the same index. The download itself is the HTTP
+  cache's.
 - **Keeping the page alive** (navigating by fetching the next page and
   swapping its content): the one way to build the index once per tab;
   touches navigation, scroll, focus and accessibility.
@@ -533,82 +467,40 @@ the page on the first keystroke; it has no `search-data.js` at all.
 
 **One file, not two (owner, 2026-10-29).** An index's entries are numbers
 into the search entries, so the page must never hold the entries of one
-build beside the index of another. As two files, fetched together, they
-could still come from two deploys: a deploy between the two requests, a CDN
-edge serving the two URLs from different deploys for a few seconds after its
-purge, or a browser evicting the 38 MB index from its cache and not the
-entries, then fetching a new index beside the old entries within their ten
-minutes. One file makes the mismatch impossible, rather than the live page
-checking the build (a count and a digest of the entries, a second fetch past
-the cache). `search-data.json` stays in the online tree
-for its other readers: the build's link check (every page in the search
-index), `eval/site_search.mjs` for a snapshot without `search-index.json`,
-and the evaluation rounds' snapshots. So the online tree holds the entries
-twice (9.8 MB more, 2 MB gzipped), which no reader downloads twice; the
-offline tree and the help archive hold them once.
-
-**Measured** in headless Chrome against the built site, median of 5, from
-the first keystroke to an index that answers:
-
-| | time | heap | download (gzipped) |
-|---|---|---|---|
-| built in the page | 3.0 to 3.2 s | +293 MB | 2.2 MB |
-| pre-built, all positions | 0.75 s | +143 MB | 2.2 + 8.2 MB |
-| pre-built, title and content positions only | 0.71 s | +139 MB | 2.2 + 8.0 MB |
-| pre-built, no positions | 0.54 s | +94 MB | 2.2 + 4.9 MB |
-
-Of the 0.75 s, about 0.2 s is the download (on localhost), 0.3 s
-`JSON.parse` and 0.2 s `Index.load`. Positions are kept (owner): they place
-each result's preview and its highlighting, and only content's are many. The
-serialised index is 38 MB raw, and the file with the entries 47 MB (10.4 MB
-gzipped). With the one file, the page shows results 0.86 to 0.99 s after
-the keystroke, the typing and the drawing included, as with two; offline,
-2.1 to 2.2 s (1.6 s with two scripts, the entries then an object literal).
+build beside the index of another. As two files they could come from two
+deploys (a deploy between the requests, a CDN edge serving the two URLs from
+different deploys, or a browser evicting only the index from its cache). One
+file makes the mismatch impossible, rather than the live page checking the
+build. `search-data.json` stays in the online tree for its other readers: the
+build's link check, `eval/site_search.mjs` for a snapshot without
+`search-index.json`, and the evaluation rounds' snapshots. So the online tree
+holds the entries twice, which no reader downloads twice; the offline tree and
+the help archive hold them once.
 
 **The build makes it in slices, on its lanes** (`builder/search-index.mjs`;
 the tasks `indexSlices`, `indexAdd:i`, `indexMerge`, `indexTerms`,
-`indexVectors:i` and `searchIndex` in `tbdocs.mjs`). On one thread lunr takes
-3.6 to 4.8 s: `add()` 76% of it, the field vectors 13%, the token set 6%
-(never needed here: it is not in the JSON, and `Index.load` makes it), the
-average lengths and the fields' preparation the rest. lunr cannot merge two
+`indexVectors:i` and `searchIndex` in `tbdocs.mjs`). lunr cannot merge two
 indexes, but `add()` is independent per entry, so each slice, a contiguous
-run of the entries, is added to a builder of its own on a lane;
-`indexMerge` merges their postings, numbers every term in the order a single
-build first meets it (a slice's terms in its own order, the slices in
-entry order; never in key order, which puts number-like terms first), sums
-each term's document count and each field's length, computes `lunr.idf` and
-the averages (the `index` field's pinned at 1), and each slice's lane makes its
-entries' vectors with lunr's own `createFieldVectors`, `lunr.idf` answering
-from those totals. The JSON is written as `toJSON` writes it. The result is
-byte for byte `JSON.stringify(lunr(config))` for any number of slices, on
-the site (`compare_trees` against the build that made it on threads of its
-own) and on `test/search-index.test.mjs`'s fixture, which fails when the
-pinned average or the term order is broken.
+run of the entries, is added to a builder of its own on a lane; `indexMerge`
+merges their postings, numbers every term in the order a single build first
+meets it (a slice's terms in its own order, the slices in entry order; **never
+in key order, which puts number-like terms first**), sums each term's document
+count and each field's length, computes `lunr.idf` and the averages (the
+`index` field's pinned at 1), and each slice's lane makes its entries' vectors
+with lunr's own `createFieldVectors`. The result is byte for byte
+`JSON.stringify(lunr(config))` for any number of slices, checked on the site
+(`compare_trees`) and by `test/search-index.test.mjs`'s fixture, which fails
+when the pinned average or the term order is broken.
 
-**It was once made on threads the task started itself**, half the machine's
-and at most eight, which the Gantt chart did not show and which left the lanes
-idle beside them; no task starts a thread now (WIP.Build.md, "No task starts a
-thread"). The slices are of about equal text, not of equal entries, since
-adding an entry costs about what its text is long: of eight slices the
-longest then takes 0.71 s and the shortest 0.54 s. There are two for each
-lane, so that a lane which finishes early takes another while a lane busy
-with the PDF tree catches up, and one for every 500 entries at most. The
-total does not grow with the slices: 6.1 s of CPU as one slice, 4.5 to 5.2 s
-as 2 to 32, on the dev box.
+The slices are of about equal text, not of equal entries, since adding an
+entry costs about what its text is long. There are two for each lane, so that
+a lane which finishes early takes another, and one for every 500 entries at
+most.
 
-**Adding the entries during render was considered and not done** (owner asked,
-2026-11-17). An entry has its final form only once every page is rendered:
-its number depends on every entry before it and on the term entries
-`settleLabels` drops, its `names`, `qualified` and `primary` come from the
-symbol index, `qualified` needs the stem twins of all entries, and its index
-terms and the words appended to its content come from `settleLabels` too. The
-fields known at render time (title, content, page, URL) could be indexed then
-under provisional numbers, in a builder of their own, and patched afterwards.
-It would not shorten a build on a 4-core runner: every lane is busy for the
-whole of render, so the index's CPU would lengthen render by what it took off
-the tail. The only idle time it could use is the ragged end of render, up to
-0.3 s on some of 16 lanes, and one slice for each of the render chunks would be
-about five times the builders.
+**Adding the entries during render: not done** (owner asked, 2026-11-17). An
+entry has its final form only once every page is rendered. It would not
+shorten a build on a 4-core runner: every lane is busy for the whole of
+render, so the index's CPU would lengthen render by what it took off the tail.
 
 **What the lanes wait for after the last render chunk** is three main-thread
 tasks, `symbolPlace`, `searchEntries` and `indexSlices`, with every lane idle,
@@ -617,32 +509,18 @@ chunk to the search index's slices"). The rule for anything added there: what
 one page or one entry decides is done by the lane that renders it, what is
 known from the start is read during render, and what only writes a file comes
 after `indexSlices`. So the render lanes read the headings of the pages the
-symbol index reads, work out each entry's settle keys (`entryKeys`: the
-normalising was most of `settleLabels`), and pack each chunk's entries as the
-head and tail of their text in `search-data.json` into a SharedArrayBuffer
-(`packSearchEntries`). The index's lanes read their entries from those
-buffers, and a slice's payload holds only where its entries are and the fields
-decided since (`planIndexSegments`); `searchData` copies the same bytes into
-the file around each entry's number and late fields. Before, the entries went
-to the lanes a second time, as JSON the main thread wrote from a parse of the
-file it had just written.
-
-Measured on the dev box (16 threads), from the end of the last render chunk
-to the end of `indexSlices`: 0.25 to 0.32 s before and 0.09 to 0.15 s after
-in a full build, 0.37 to 0.38 s and 0.15 to 0.25 s on 4 CPUs, 0.26 to 0.31 s
-and 0.08 to 0.12 s in a serve rebuild. What is left, by a CPU profile of the
-main thread: `deriveSymbolIndex` about 45 ms, `settleLabels` and the join about
-35 ms, the stem twins about 20 ms, the plan and its payload about 20 ms. Not
-done: making `deriveSymbolIndex` faster (`placeOwnPages` goes through every
-page of a folder for every type), and the stem twins on a lane while the main
-thread settles the entries (they need only the symbols and which URLs an entry
-matched). An entry's settle keys go beside the entries, not on them:
-`delete` of a property on each of 13,500 entries took 11 ms.
+symbol index reads, work out each entry's settle keys (`entryKeys`), and pack
+each chunk's entries into a SharedArrayBuffer (`packSearchEntries`); the
+index's lanes read their entries from those buffers (`planIndexSegments`).
+An entry's settle keys go beside the entries, not on them: `delete` of a
+property on each of 13,500 entries took 11 ms. Not done: making
+`deriveSymbolIndex` faster (`placeOwnPages` goes through every page of a
+folder for every type), and the stem twins on a lane while the main thread
+settles the entries.
 
 **What it costs the build.** About 5 s of CPU, spread over the lanes after
 `indexSlices`, and about 0.6 s on the main thread for `indexMerge`,
-`indexTerms` and the writing. `archiveLate` waits for it, and deflates
-`search-index.js` for the help archive in pieces on the lanes. The index adds
+`indexTerms` and the writing. `archiveLate` waits for it. The index adds
 about 8.4 MB to the help archive and to the add-in's project download (owner:
 fine, for now). The build time is the price of the index (owner).
 
@@ -693,12 +571,11 @@ member. Prose queries expect the dedicated page, not a summary section that
 only links to it.
 
 The script lists the bare names whose expectation is doubtful: mostly
-statements with several pages (`For` has For...Next and For Each...Next;
-`GoSub`, `On`, `Input`), plus `Line` and `Timer`, where a type outranks a
-same-named statement or enum and either could be argued.
+statements with several pages (`For`, `GoSub`, `On`, `Input`), plus `Line` and
+`Timer`, where a type outranks a same-named statement or enum and either could
+be argued.
 
-The tiers are `eval/search_quality.mjs`'s primary ground truth; the
-experiments' copy is
+The experiments' copy of the tiers is
 [eval/search-experiments/intent/intent_gt.mjs](eval/search-experiments/intent/intent_gt.mjs).
 
 ### Ground truth sets
@@ -711,14 +588,13 @@ a changed ranking. Each set below names the label it counts under.
   names** (only that symbol's URL counts), both derived from
   `tB/symbols.json`.
 - **Same-page sections count** (`intent-3`). Where a symbol's URL is a page,
-  not a section of one, any section of that page counts for it too. `DefInt`
-  is documented by the Deftype page, and its section headed `DefBool, DefByte,
-  DefInt, ...` lands the reader on the same definition; so do
-  `Chr#chr-chrb-chrw` for `ChrB` and `Left#left-leftb` for `LeftB`. It applies
-  to bare, qualified and name-and-kind queries, not to prose, which already
-  matches by path. `MidB$` stays a miss, rightly: its first result is the
-  `MidB =` statement (`/tB/Core/MidB-equals`), a different page, and the Mid
-  function it names is second.
+  not a section of one, any section of that page counts for it too (`DefInt`
+  is documented by the Deftype page, whose section is headed `DefBool, DefByte,
+  DefInt, ...`; so `Chr#chr-chrb-chrw` for `ChrB`). It applies to bare,
+  qualified and name-and-kind queries, not to prose, which already matches by
+  path. `MidB$` stays a miss, rightly: its first result is the `MidB =`
+  statement (`/tB/Core/MidB-equals`), a different page, and the Mid function it
+  names is second.
 - **Page titles** (`intent-4`): every page's own title of two or more words,
   as the reader sees it (entities decoded: the data holds `&lt;&lt;`); any
   entry of that page counts. Titles with no letter or digit (the operator
@@ -743,21 +619,17 @@ a changed ranking. Each set below names the label it counts under.
   the replica, so the eval and `probes/kinds.mjs` build the set from the list
   the replica searches with.
 - **Labels** (`intent-6`): IDE labels typed whole; see [Term entries](#term-entries).
-- **Prose** (`intent-2`): the hand-picked
-  queries in `eval/search_prose_queries.json`, each with a
-  maintainer-judged expected page, matched by path only. The expectations for
-  `64-bit compilation`, `Fusion`, `symbol index` and `array bounds checks` are
-  right, so a miss on them is a ranking problem. A query may name
-  `behind` pages that should be found right behind the expected one, within
-  the top 3 (`BEHIND_WITHIN`). For `conditional compilation` the user chose
-  `/tB/Core/Topic-Preprocessor` (the `#If`/`#Const` page), with
-  `/Reference/Compiler-Constants` right behind. For `symbol index` the user
-  ruled that Permanent-Links' definition counts as well as Building's
-  section, and the definition ranks first on its own text, so it needs no
-  index entry.
-
-The multi-word queries the eval lacks are covered by the probe scripts; see
-Tools above.
+- **Prose** (`intent-2`): the hand-picked queries in
+  `eval/search_prose_queries.json`, each with a maintainer-judged expected
+  page, matched by path only. The expectations for `64-bit compilation`,
+  `Fusion`, `symbol index` and `array bounds checks` are right, so a miss on
+  them is a ranking problem. A query may name `behind` pages that should be
+  found right behind the expected one, within the top 3 (`BEHIND_WITHIN`). For
+  `conditional compilation` the user chose `/tB/Core/Topic-Preprocessor` (the
+  `#If`/`#Const` page), with `/Reference/Compiler-Constants` right behind. For
+  `symbol index` the user ruled that Permanent-Links' definition counts as
+  well as Building's section, and the definition ranks first on its own text,
+  so it needs no index entry.
 
 ### Where each piece lives
 
@@ -771,50 +643,34 @@ copies (client, replica).
 
 `test/search.test.mjs` has one guard per topic below (reader intent,
 qualified names and stem twins, index marks and the index terms, token-set
-keys, whole titles, entities, set union, kind words). Each
-compares the online client, the offline copy where it has its own, and the
-replica, by pattern or by behaviour, so a change to one copy fails until the
-others agree. A guard's mutations (a boost changed, a clause dropped) are
-meant to fail it. What each asserts:
+keys, whole titles, entities, set union, kind words). Each compares the online
+client, the offline copy where it has its own, and the replica, by pattern or
+by behaviour, so a change to one copy fails until the others agree. A guard's
+mutations (a boost changed, a clause dropped) are meant to fail it; read the
+test for what each asserts. The rules a change must keep:
 
 - **Reader intent:** all three derive `exact` with `exactName()` and `page`
-  from `doc`; the client and the replica write names and kind words alike,
-  build the same query and compare kind words as typed.
+  from `doc`; the client and the replica write names and kind words alike and
+  compare kind words as typed.
 - **Qualified names:** the client keeps plain words off `qualified` as the
-  replica does, and the replica ranks the member a qualified name names first.
-  These mutations each fail it: boost 50, plain words completing in
-  `qualified`, no word pairs, the REQUIRED clause scoring in `qualified` or
-  dropped off it.
-- **Stem twins:** all three fill `qualified` through `qualifiedField()` and
-  both queries match a whole name there; the client's `stemTwins()` and
-  `qualifiedField()` equal the replica's by behaviour; the replica ranks twins
-  apart in a small index, typed with a dot or as two words.
-- **Index marks:** the path from page to entry (front matter to the page's
-  entry, a heading's mark by id, terms trimmed and kept once regardless of
-  case, a main term not also secondary; a value that isn't a term or a list,
-  or a heading no entry holds, fails the build), `render.mjs` lifting the
-  attributes off headings (a pinned id is the key; any other element fails),
-  one main entry per term (case and hyphens ignored; a secondary entry
-  elsewhere is fine), all three filling `index` and the content and pinning
-  the average length, a term written alike by the client and the replica, and
-  the replica ranking a marked entry first and its secondary entry next.
+  replica does. Boost 50, plain words completing in `qualified`, no word
+  pairs, and the REQUIRED clause scoring in `qualified` or dropped off it each
+  fail the guard.
+- **Index marks:** a main term not also secondary; a value that isn't a term
+  or a list, or a heading no entry holds, fails the build; `render.mjs` lifts
+  the attributes off headings (a pinned id is the key; any other element
+  fails); one main entry per term (case and hyphens ignored); all three fill
+  `index` and the content and pin the average length.
 - **Token-set keys:** lunr's own keys still invent and lose words for the
-  fixture; the client's and the replica's keep it exact; all three install
-  them when they build the index.
+  fixture; all three install the fix when they build the index.
 - **Whole titles:** both copies boost the same results by the same factor and
-  apply it to the final results; the replica ranks a fixture like the site
-  (`DTPicker Properties` behind the class heading without the boost).
+  apply it to the final results.
 - **Entities:** all three wrappers call the decoder; the client and the
-  replica decode alike and keep each token's position; the replica finds
-  `&H80004005` and highlights it where it is written.
-- **Set union:** both copies' `union` against lunr's own on a chain of sets
-  (same elements and length at every step, inputs untouched, the running total
-  added to in place); the replica ranks exactly as with lunr's own; all three
-  install it.
-- **Kind words:** both copies' `namesTheThing()` agree on the same results and
-  both fall back only when nothing found names the thing; the replica finds a
-  member its section doesn't call a property (`MaxHeight`) and keeps a titled
-  match (`Mid`).
+  replica decode alike and keep each token's position.
+- **Set union:** both copies' `union` equal lunr's on a chain of sets (same
+  elements and length at every step, inputs untouched).
+- **Kind words:** both copies' `namesTheThing()` agree and both fall back only
+  when nothing found names the thing.
 
 ### Index fields
 
@@ -836,31 +692,24 @@ and its hex code, and appends `_` (`#if` → `_23if_`, `time$` → `time_24_`,
 would turn `#If` into `if` and `<>` into nothing; spelled out, they survive,
 so `#If`, `Time$` and `Error$` stay distinct from `If`, `Time` and the `Error`
 statement, and the operators are findable. The final `_` keeps a whole-name
-query off every longer name that starts with it (`Node` against `Nodes`,
-`ListItem` against `ListItems`, `vbForm` against `vbFormCode`): the trimmer
-keeps `_` as a word character, and every Porter stemmer rule anchors on the
-end of the word, so a trailing `_` passes through untouched.
+query off every longer name that starts with it (`Node` against `Nodes`): the
+trimmer keeps `_` as a word character, and every Porter stemmer rule anchors on
+the end of the word, so a trailing `_` passes through untouched.
 
 **Why `primary` exists.** Same-name entries of different tiers tie on
 `exact`, and BM25's length normalisation then favours the short member
-entries: `Left`, `Right`, `BorderStyle`, `WindowState`, `Next`, `Default`,
-`Month`, `Print`, `Lock`. An enum page loses further, since its `exact` also
-holds every constant's name. `primary` lists only the names that are types or
-language elements and weighs them at 1000, so a type or language element
-comes before a member of the same name.
+entries (`Left`, `Right`, `Default`, `Print`, `Lock`). An enum page loses
+further, since its `exact` also holds every constant's name. `primary` lists
+only the names that are types or language elements and weighs them at 1000,
+so a type or language element comes before a member of the same name.
 
 **Boosts come from the fields.** A clause alone on a field has its boost
 divided back out (see "How lunr behaves here"), so the exact-name clause
-carries none and the field boosts decide. Boosts of 50 to 1000 on `exact`
-measured the same.
+carries none and the field boosts decide.
 
-**Measured, and rejected:**
-- `primary` at boost 200 left 9 names out of tier order, at 500 left 2; 1000
-  leaves none.
-- `page` at boost 10 or 20 puts the `Folder` page above `Folder.Parent` and
-  `Folder.Path`, which are documented on `FileSystemItem`; 10, 20 and 50 each
-  also move `Pointer` from 6 to 7 (50 also `MidB$` from 2 to 3). Boost 5
-  keeps both.
+Not chosen: `primary` at 200 or 500 (leaves names out of tier order; 1000
+leaves none); `page` at 10, 20 or 50 (puts the `Folder` page above
+`Folder.Parent` and moves `Pointer` from 6 to 7; 5 keeps both).
 
 ### Query construction
 
@@ -879,14 +728,11 @@ query.
    not a lookbehind.
 3. **What the query names.** A query names one thing if it has one
    whitespace word, or one word besides words that name a kind
-   (`KIND_WORDS`: `operator`, `statement`, `attribute`, `keyword`,
-   `directive`, `class`, `method`, `property`, `module`, `function`,
-   `constant`, `enum`, `object`, `member`, `sub`, `package`, `interface`,
-   `control`, `event`, `type`, `field`; the kinds in `tB/symbols.json` less
-   `enumvalue`, which nobody types). `With statement` names `With`; `error
-   handling` names nothing, since `error` alone isn't what the reader named.
-   Only the singular counts, compared as typed: `Delegate Types` and `New
-   Functions` name a topic, not the one thing `Delegate` or `New`.
+   (`KIND_WORDS`: the kinds in `tB/symbols.json` less `enumvalue`, which
+   nobody types). `With statement` names `With`; `error handling` names
+   nothing, since `error` alone isn't what the reader named. Only the
+   singular counts, compared as typed: `Delegate Types` and `New Functions`
+   name a topic, not the one thing `Delegate` or `New`.
 
 The any-words query (`anyWords()`) holds these clauses. The text fields are
 `title`, `content`, `names`, `qualified`, `page` and `relUrl`; the plain-word
@@ -919,14 +765,10 @@ at a high field boost lifts that container by its member count.
    fields, or the text fields for a token with a split dot. The any-words
    clauses are in this query too, so they score. Taking `qualified` out of
    the REQUIRED clause altogether loses entries that name their container
-   nowhere else (`_HiddenModule Input`, `CefEnvironmentOptions LogFilePath`),
-   hence the split between presence and score; lunr ORs a REQUIRED clause's
-   fields and adds boost-0 terms to the query vector at zero weight, so the
-   split changes no presence and no other score. The REQUIRED clause is also
-   restricted to the text fields because it would otherwise score in `exact`,
-   which puts the wrong page first for `With statement` and pushes others down
-   for `error handling`; `With statement` gets its rank 1 properly, from the
-   exact-name clause for the one thing it names.
+   nowhere else (`_HiddenModule Input`), hence the split between presence and
+   score. The REQUIRED clause is restricted to the text fields because it
+   would otherwise score in `exact`, which puts the wrong page first for `With
+   statement` and pushes others down for `error handling`.
 2. **Kind words optional**, when the query names one thing in two or more
    words and no entry the first pass found matched the name (see "Kind
    words"). The result replaces the first pass's only if it is not empty.
@@ -935,37 +777,35 @@ at a high field boost lifts that container by its member count.
    but its exact-name clause can still match).
 4. **Fuzzy**, when still empty, the input is longer than 2 characters and has
    tokens: the tokens under 20 characters, at an edit distance of at most 2
-   (`min(2, round(sqrt(length / 2 - 1)))`), per word. lunr's fuzzy expansion
-   grows exponentially with the distance, so a distance from the whole query's
-   length (upstream's rule) freezes the page: three unindexed API names (49
-   characters, distance 5) for 5 s at 1.6 GB, and four (70, distance 6) for
-   over a minute.
+   (`min(2, round(sqrt(length / 2 - 1)))`), per word. **Never derive the
+   distance from the whole query's length** (upstream's rule): lunr's fuzzy
+   expansion grows exponentially with it, and three unindexed API names
+   froze the page for 5 s at 1.6 GB.
 
 The results then go through `boostWholeTitles()` ("Whole titles").
 
-**Measured, and rejected:**
+Not chosen:
 - Requiring each raw whitespace word, neither lowercased nor split like the
-  index, makes every capitalised or hyphenated phrase silently fall back to
-  the plain query. Lowercased properly, `AddressOf operator` and `64-bit
-  compilation` vanish, because `operator*` can't match the stem `oper`. So
-  each lunr token is required as its stem plus a trailing wildcard.
-- The exact-name clause on every query lets `Error` take `error handling`'s
+  index: every capitalised or hyphenated phrase silently falls back to the
+  plain query, and lowercased properly `operator*` can't match the stem
+  `oper`. Each lunr token is required as its stem plus a trailing wildcard.
+- The exact-name clause on every query: `Error` takes `error handling`'s
   rank 1, so it runs only for a query that names one thing.
-- The all-words pass is the only fix for `symbol index` (rank 39 to 3): the
-  `Index` property pages never contain "symbol".
+- The all-words pass is the only fix for `symbol index`: the `Index`
+  property pages never contain "symbol".
 
 ### Kind words
 
 A query naming one thing and its kind (`MaxHeight property`, `Continue
-statement`, `VbTriState enum`) fails when the all-words pass
-requires the kind word and a member's section rarely says "property",
-"method" or "event" (`Continue`'s page never says "statement").
+statement`, `VbTriState enum`) fails when the all-words pass requires the kind
+word and a member's section rarely says "property", "method" or "event"
+(`Continue`'s page never says "statement").
 
 `namesTheThing()` tells whether a result matched the name: in `exact` or
 `primary`, or every word of it in `title` of an entry whose `page` matched too
-(the thing's own page). For a query naming one thing in
-two or more words, if no entry the all-words pass found matched the name, the
-pass runs again with the kind words not required (they still score).
+(the thing's own page). For a query naming one thing in two or more words, if
+no entry the all-words pass found matched the name, the pass runs again with
+the kind words not required (they still score).
 
 Where requiring the word works, it keeps a different kind of the same name
 out: `Mid function` finds a section of the Mid page, titled `Mid`; with the
@@ -976,23 +816,16 @@ section carries no names, so the title counts as well.
 **A section merely headed with the name does not name the thing.** The title
 counts only when the page is titled with the name too (`Mid`'s section is on
 the Mid page). Otherwise a contributed package's member page
-(`TBMANLIB_Diagnostic`'s `AddItem`, `cDialog`'s `ReadOnly`), which is headed
-with the name, says the kind word and has no `names` join, passes the title
-test, is found by the kind-required pass and cancels the fallback: `AddItem
-method` puts it first and never reaches ComboBox's `AddItem`, which does not
-say "method". The page condition lifts name and kind from 89.1% to 92.0%
-(1,669 to 1,724 of 1,874 in the probe), 65 queries better and none worse; the
-eval 63 better, 0 worse.
+(`TBMANLIB_Diagnostic`'s `AddItem`), which is headed with the name, says the
+kind word and has no `names` join, passes the title test, is found by the
+kind-required pass and cancels the fallback: `AddItem method` puts it first
+and never reaches ComboBox's `AddItem`.
 
-**Measured, and rejected** (name-and-kind hit@1 over every symbol written as
-its name and kind, before the page condition above):
-- Kind words never required: 93.9%, but 22 queries worse (`Mid function`,
-  `Line statement`, `Timer event`), `Loop Control` 1 to 2 in the eval, and 3
-  worse among qualified names typed as two words (`File Type`).
-- Optional only when no result has the exact name: 94.7%, 4 worse (`Mid
-  function`, `Stop method`).
-- Optional only when no result has the name in its title or as its exact
-  name: 91.1%, none worse. This is the rule in use, with the page condition.
+Not chosen: kind words never required (22 queries worse: `Mid function`, `Line
+statement`, `Timer event`, and qualified names typed as two words); optional
+only when no result has the exact name (4 worse: `Mid function`, `Stop
+method`). The rule in use: optional only when no result has the name in its
+title (on its page) or as its exact name.
 
 ### Whole titles
 
@@ -1005,22 +838,17 @@ a page titled with both words: `Return Syntax` loses to `Return`, `DTPicker
 Properties` to the DTPicker class heading (the class heading has `DTPicker`
 in its title at 200, the section only in `page` at 5). It adds no index term
 and no field. Each entry's two keys are computed once, on its first
-appearance in a result, about 100 ms on the first multi-word query after the
-index is built and nothing measurable after.
+appearance in a result.
 
 `boostWholeTitles()` is at the end of `doSearch()`, which is outside
 `initSearch()`, so the offline copy shares it. The replica needs `docs`
 (`load()` returns it, and the test fixtures pass it too), so that it cannot
 quietly skip the re-rank the client applies.
 
-**Measured, and rejected** (page-title hit@1, page-plus-section hit@1):
-- Whole title x1.5: 90.6%, 55.7%. x2: 91.9%, 85.0%. x3: 91.9%, 95.0%.
-- x5 and x10: 94.0%, 96.7%, but 21 and 23 of the qualified names typed as two
-  words get worse (99.59% and 99.55% against 100%). At x5 `_App Comments`
-  lifts the `App` page's Comments section, since the trimmer drops the
-  leading `_`. x3 leaves a margin.
-- With singular-only kind words (see "Query construction") and x3 together,
-  page-title hit@1 is 94.0% and page-plus-section 96.0%, with nothing worse.
+Not chosen: x1.5 and x2 (page-plus-section hit@1 only 55.7% and 85.0%); x5 and
+x10 (21 and 23 qualified names typed as two words get worse: at x5 `_App
+Comments` lifts the `App` page's Comments section, since the trimmer drops the
+leading `_`). x3 leaves a margin, with singular-only kind words.
 
 ### Qualified names and stem twins
 
@@ -1041,24 +869,12 @@ The qualified-name rules, all in the query table above:
 - The REQUIRED clause is split into presence and score, as under "Query
   construction".
 
-**Measured, and rejected:**
-
-| `qualified` boost | plain words complete in `qualified` | hit@1 | worse |
-|---|---|---|---|
-| 50 | yes | 94.18% | |
-| 200 | yes | 98.83% | 1 (`vbFile` 1 to 2) |
-| 1000 | yes | 99.41% | 4 (`error handling` 1 to 3, `System`, `TextAlign`, `vbFile`) |
-| 300 | no | 98.93% | 0 |
-| 500, 700, 1000 | no | 99.46% | 0 |
-
-Every regression came from one mechanism: a plain word completing in
-`qualified` by the trailing wildcard (`vbfile*` to all of
-`vbfileattribute.*`), which at boost 500 pulls a container up by its member
-count. For two-word queries, the boost alone lost a good section from the top
-three on five probes (`form*` completing to every `form.*` in the REQUIRED
-clauses). Taking `qualified` out of the REQUIRED clauses (96.93% spaced, 45
-worse) lost entries that name their container nowhere else; the presence and
-score split, plus the word pairs, gives 99.82% spaced with none worse.
+Not chosen: plain words completing in `qualified` at any boost of 200 or more
+(every regression came from the trailing wildcard pulling a container up by its
+member count: `vbfile*` to all of `vbfileattribute.*`); taking `qualified` out
+of the REQUIRED clauses (loses entries that name their container nowhere
+else). Boost 500, 700 and 1000 without plain-word completion measured alike;
+500 is in use.
 
 **Stem twins.** `Printer.Font` and `Printer.Fonts` both stem to
 `printer.font`, so without help they tie in `qualified` and everywhere else a
@@ -1066,24 +882,16 @@ query for either reaches (`Printer.Fonts` second; so are `Collection.Item`,
 `Global.Printers`, `OLE.Update`, `Report.Page` and both
 `WebView2*Headers.GetHeaders`). `exact` fixes this for bare names but holds
 only bare names. `stemTwins()` finds the qualified names whose stem another
-qualified name shares (104 names under 50 stems, mostly a function and its
-`$` form: `strings.left` / `strings.left$`), and `qualifiedField()` appends
-each twin an entry holds to its `qualified` field as `exactName()` writes it
-(`printer_2efonts_`). The query's whole-qualified clause (a word with a dot,
-or two adjacent words joined with one, as `exactName()` writes them) matches
-it. A whole name that isn't a twin is in no field, so the clause matches
-nothing for it.
+qualified name shares (mostly a function and its `$` form: `strings.left` /
+`strings.left$`), and `qualifiedField()` appends each twin an entry holds to
+its `qualified` field as `exactName()` writes it (`printer_2efonts_`). The
+query's whole-qualified clause matches it. A whole name that isn't a twin is in
+no field, so the clause matches nothing for it.
 
-**Measured, and rejected** (on every qualified name typed as two words):
-- Every qualified name whole in `exact`: 19 MB more heap (293 to 312 MB) for
-  14 queries.
-- Only the twins whole in `exact`: makes the entries holding them longer in
-  the field bare names are ranked by, so `InStrB` falls from 1 to 2, behind
-  its own section `Strings/InStr#instr-instrb`, and `MidB$` from 2 to 3 (BM25
-  length normalisation).
-- The twins whole in `qualified` (the rule in use): the bare-name ranking
-  can't move, and the result holds at clause boosts from 1 to 100. Clause
-  boost 10; heap 293.1 MB.
+Not chosen: every qualified name whole in `exact` (19 MB more heap for 14
+queries); only the twins whole in `exact` (makes those entries longer in the
+field bare names are ranked by, so `InStrB` falls from 1 to 2 and `MidB$` from
+2 to 3). The twins whole in `qualified` can't move the bare-name ranking.
 
 ### lunr patches
 
@@ -1095,16 +903,15 @@ behaves here".
 - **The tokenizer wrapper** splits runs of two or more dots (Design §5 B) and
   decodes entities.
 - **`separateTokenSetKeys()`** replaces `TokenSet#toString()` with a key that
-  has a `,` after each child id. lunr 2.3.9's key makes two different nodes
-  collide, so the token set holds words no entry has (`amp;h80004001010`) and
-  loses real ones; a trailing-wildcard clause reaching an invented word throws,
-  which any query with the word `a` can do. Whether keys collide depends on the
-  whole term set, so any content change can start it; check a candidate change
-  with every page and section title as a query (none may throw).
-  `toString()` is used only for these keys. The guard takes lunr's own
-  `toString()` from `lunr.min.js` and checks that a 494-word fixture built from
-  id 3 still collides with it, so the test says when a lunr upgrade changes
-  this.
+  has a `,` after each child id. lunr 2.3.9's key runs edge labels into child
+  ids, so two different nodes collide, and the token set holds words no entry
+  has (`amp;h80004001010`) and loses real ones; a trailing-wildcard clause
+  reaching an invented word throws, which any query with the word `a` can do.
+  Whether keys collide depends on the whole term set, so any content change
+  can start it; check a candidate change with every page and section title as
+  a query (none may throw). `toString()` is used only for these keys. The guard
+  checks that a 494-word fixture built from id 3 still collides with lunr's
+  own `toString()`, so the test says when a lunr upgrade changes this.
 - **`accumulateSetUnions()`** replaces `Set#union` with one that, once it has
   made a set, adds the next set into it in place. lunr's `Index#query` unions
   once per expanded term and field of a REQUIRED clause, copying both sets
@@ -1113,36 +920,28 @@ behaves here".
   replace, so nothing sees the change. It keeps lunr's own `length` (the first
   set's elements plus the second's, an element in both counting twice), which
   `intersect()` uses to choose the set it walks, so even the order of a set's
-  elements is lunr's. Results, refs and scores are unchanged, checked over
-  10,292 queries, one per page or section title; they take 86 s in the
-  replica (7 over 200 ms, worst 331 ms), and `a page` takes 87 ms. The token-set guard's install
-  check allows a second install after `separateTokenSetKeys()`.
+  elements is lunr's. Results, refs and scores are unchanged. The token-set
+  guard's install check allows a second install after `separateTokenSetKeys()`.
 - **`pinIndexFieldLengths()`** pins the `index` field's average length at 1.
 
-**Entities.** The search data keeps the page's HTML entities (`&amp;`,
-`&gt;`, `&lt;`, `&#45;`), so undecoded the index would hold `amp;h80004005`
-while a query trims to `h80004005`, and `&H80004005` would find none of the
-five pages that mention it. The data can't decode them: the client inserts `doc.title`,
-`doc.doc` and slices of `doc.content` with `innerHTML` and highlights by
-lunr's character positions in that text, so a decoded `&lt;Object&gt;` would
-become a tag in the results panel and every highlight after an entity would
-shift. Instead the tokenizer wrapper passes each token through
-`decodeTokenEntities()`, which decodes `&amp;`, `&lt;`, `&gt;`, `&quot;`,
-`&apos;`, `&nbsp;` and decimal and hexadecimal references, lowercased like the
-rest of the token. `Token#update` keeps the token's position, which still
-spans the escaped text, so the highlight covers `(&amp;H80004005)` and shows
-`(&H80004005)`. The same wrapper runs on queries, where it changes nothing a
-reader types. Limits: a decoded separator doesn't split its token
-(`per&#45;lane` indexes as `per-lane`, which a query splits into two words);
-punctuation inside a token still blocks a match (`Emit(&amp;Hb8,` indexes as
-`emit(&hb8`), as for any text; and the operator characters the entities spell
-(`<`, `>`) still trim away, so operators stay with their exact names (see
-"Operators").
+**Entities.** The search data keeps the page's HTML entities, so undecoded
+the index would hold `amp;h80004005` while a query trims to `h80004005`. The
+data can't decode them: the client inserts `doc.title`, `doc.doc` and slices of
+`doc.content` with `innerHTML` and highlights by lunr's character positions in
+that text, so a decoded `&lt;Object&gt;` would become a tag in the results
+panel and every highlight after an entity would shift. Instead the tokenizer
+wrapper passes each token through `decodeTokenEntities()`, which decodes
+`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, `&nbsp;` and decimal and
+hexadecimal references. `Token#update` keeps the token's position, which still
+spans the escaped text. The same wrapper runs on queries, where it changes
+nothing a reader types. Limits: a decoded separator doesn't split its token
+(`per&#45;lane` indexes as `per-lane`); punctuation inside a token still blocks
+a match; and the operator characters the entities spell (`<`, `>`) still trim
+away, so operators stay with their exact names (see "Operators").
 
 **Cost left.** The remaining cost of a one-letter word (`a p` about 250 ms, a
-single letter 80–110 ms, in the replica) is lunr's own work (43% in
-`Index#query` itself): each one-letter word
-expands to thousands of terms in three clauses. Making it cheaper means
+single letter 80–110 ms, in the replica) is lunr's own work: each one-letter
+word expands to thousands of terms in three clauses. Making it cheaper means
 changing the query, for instance not completing a one-letter word, and so the
 ranking; that needs its own measurement and the user's call (Next, item 2).
 
@@ -1157,18 +956,16 @@ answer. Documented for authors in `docs/Documentation/Authoring.md`, "Index
 entries for the site search".
 
 **Build.** `render.mjs`'s `searchIndexMarksPlugin` runs after `header-id`,
-takes both attributes off every heading into `env.searchIndexMarks` as
-`{ id, index, index_also }`, and throws on either attribute anywhere else,
-since it would be published and do nothing. `search.mjs` gives each section
-the ids of every heading it holds (its own, deeper ones and folded ones),
-attaches heading marks by id (an error if no entry holds that heading) and
-frontmatter marks to the page's own entry, keeps terms in the order written,
-once each regardless of case, drops a main term from the same entry's
-secondary ones, and emits `index` / `index_also` as JSON lists. On main,
-`checkIndexTerms` throws when two entries claim one term as `index` (compared
-without case, a hyphen counting as a space). The client also stems, so `late
-bindings` and `late binding` would still collide there without failing the
-build: keep terms in their plain form.
+takes both attributes off every heading into `env.searchIndexMarks`, and
+throws on either attribute anywhere else, since it would be published and do
+nothing. `search.mjs` attaches heading marks by id (an error if no entry holds
+that heading) and frontmatter marks to the page's own entry, keeps terms in
+the order written, once each regardless of case, drops a main term from the
+same entry's secondary ones, and emits `index` / `index_also` as JSON lists. On
+main, `checkIndexTerms` throws when two entries claim one term as `index`
+(compared without case, a hyphen counting as a space). The client also stems,
+so `late bindings` and `late binding` would still collide there without
+failing the build: keep terms in their plain form.
 
 **Client**:
 - One lunr field `index`, boost 1000. Each term is one token: its words
@@ -1184,24 +981,17 @@ build: keep terms in their plain form.
   marked entry.
 - `pinIndexFieldLengths` sets the field's average length to 1. `index` is
   empty on nearly every entry, so otherwise a marked entry would look a
-  thousand times too long (see "How lunr behaves here").
+  thousand times too long.
 
 The boosts sit in the code beside every other boost, not in
 `docs/_config.yml`: the client reads no site config.
 
-**Measured, and rejected:**
-- Two fields (main, secondary) with no length pin: the first three entries
-  barely moved (`late binding` 5 to 2, the other two unchanged). With the pin
-  all three went to rank 1.
-- Boosts, main/secondary: 1000/200 and 200/50 both put them at rank 1, but
-  only 1000/200 keeps CreateObject right behind Data-Types for `late
-  binding` (at 200/50 the `Bind` method comes between). 100/20 left `late
-  binding` at 2; 50/10 and 20/5 fixed nothing.
-- Weighting longer word runs higher changed nothing.
-- Heap: two fields plus a words field cost 24 MB (288 to 312 MB); the words
-  in `content` brought that to 10 MB, and one field for both levels to 5 MB,
-  with identical results. Hence one field, with the secondary level encoded
-  as one more `_`.
+Not chosen: two fields (main, secondary) with no length pin (entries barely
+moved; hence the pin); boosts main/secondary of 200/50 or lower (the `Bind`
+method comes between `late binding` and CreateObject; 1000/200 is in use);
+weighting longer word runs higher (changed nothing); two fields plus a words
+field (24 MB of heap, against 5 MB for one field with the secondary level
+encoded as one more `_`, with identical results).
 
 ### Term entries
 
@@ -1210,11 +1000,8 @@ Without term entries a title word beats the label: an entry with one query word
 in its heading outranks the entry that holds the whole label in its text
 (`Copy Path` finds Diagnostics' `Copy Problems` first, `Select All` finds
 Finding's `Select All Matches`). `title` has boost 200 and `content` 2, and
-nothing rewards adjacent words. Of the 866 bold labels in `docs/IDE` that are
-not symbol names, the page that defines or shows the label was first for 30.9%
-and in the top 3 for 52.2% without them. A label is not only a definition term:
-of the 505 in a defining position, 268 are definition terms, 148 lead a list
-item and 181 a table row (some are more than one); 572 are in prose only.
+nothing rewards adjacent words. A label is not only a definition term: it can
+lead a list item or a table row, or sit in prose only.
 
 **What the build does** (`search.term_entries` in `docs/_config.yml`, the
 permalink prefixes; today `/tB/IDE`).
@@ -1230,7 +1017,7 @@ permalink prefixes; today `/tB/IDE`).
   word. The id is also the deep link: `:target` is that element.
 - `boldLabels` / `settleLabels` make every other bold span of two to four words
   a secondary index term of the entry that holds it, unless a heading, a page
-  title, a term entry or a hand mark already answers it (without that rule 13
+  title, a term entry or a hand mark already answers it (without that rule
   page titles lose rank 1). A term entry titled with a main term is dropped:
   the hand mark says where the term goes. `cpu-worker.mjs` must pass `labels`
   to the main thread, and nothing fails when it does not.
@@ -1239,59 +1026,48 @@ permalink prefixes; today `/tB/IDE`).
   none), and a leading `how do I`, `how to` and the like is dropped
   (`QUESTION_LEAD`).
 - The generated Keyboard Shortcuts tables put each command in `code`, not bold,
-  and make no entry: 523 rows, none.
+  and make no entry.
 - `symbols.json` is unchanged (`headingsOf()` reads `<hN` only), and the book
   prefixes every ` id="`.
 
-**Measured** (BETA tree at 3f5e0aaa, online tree only):
+Without term entries the page that defines or shows a label was first for 30.9%
+of the IDE labels; with them and the label terms, 63.4% (against BETA tree,
+`eval/search_quality.mjs`'s labels set). The trade accepted, by the eval
+against a baseline made from the same tree: nine queries worse, one better,
+none of them a label. The three OLE queries (`DTPicker.OLEStartDrag`,
+`MonthView.OLEStartDrag`, `TreeView.OLEDragOver`) are a tie between a heading
+naming six members and 20 controls' single `OLEStartDrag`; new entries move the
+average title length and the tie flips, and any change to the entry count can
+do it again. `For statement`, `#Else directive` and `WebView2 control` are the
+same kind of shift. `watches` and `DPI awareness` have a hand mark each. `call
+stack` has none (owner): `Inspecting#call-stack` is third, behind the
+Debugging page's **CALL STACK** row and a Breakpoints term.
 
-| | entries | raw | gzip |
-|---|---|---|---|
-| without term entries | 12,251 | 50.94 MB | 11.05 MB |
-| with term entries and label terms | 12,766 | 51.95 MB | |
-
-| (866 labels / 373 wordings / 80 held-out) | labels @1 / @3 | wordings @1 / @3 / none | held-out @1 / @3 |
-|---|---|---|---|
-| without | 30.9% / 52.2% | 124 / 209 / 86 | 19 / 42 |
-| term entries, label terms, question lead | 63.4% / 78.4% | 125 / 215 / 79 | 20 / 45 |
-
-The trade accepted, by `eval/search_quality.mjs` against a baseline made from
-the same tree: nine queries worse, one better, none of them a label. The three
-OLE queries (`DTPicker.OLEStartDrag`, `MonthView.OLEStartDrag` 2 to 22,
-`TreeView.OLEDragOver` 21 to 22) are a tie between a heading naming six members
-and 20 controls' single `OLEStartDrag` (719.1 against 716.9); new entries move
-the average title length and the tie flips, and any change to the entry count
-can do it again. `For statement` 9 to 10, `#Else directive` 2 to 3 and `WebView2
-control` 4 to 5 are the same kind of shift. `watches` and `DPI awareness` have a
-hand mark each. `call stack` has none (owner): `Inspecting#call-stack` is third,
-behind the Debugging page's **CALL STACK** row and a Breakpoints term.
-
-**Rejected:**
+**Not chosen:**
 
 | option | why not |
 |---|---|
 | Label terms alone, no term entries | no deep link; `DPI awareness` and `Library Symbols` lost rank 1 |
 | Term entries for `<dt>` only | misses list items and table rows (`PROCESS`, `Sort Lines Ascending`) |
 | Phrase re-rank in the client | 439 queries worse, 412 lost rank 1 (`Default property` 1 to 31) |
-| Hand marks for every label | 866 labels, someone must remember each new one |
+| Hand marks for every label | someone must remember each new one |
 | A label's words in `title` | BM25 discounts a long title; the term entry does it without the cost |
-| Moving the text out of the section | 0.4 MB smaller, and 4 more wordings find nothing (the trap under "Placing a section") |
-| Weighing term entries less (document boost) | labels @1 63.5 to 58.7 at 0.7 |
-| Whole-title lift for headings only | labels @1 62.2 to 59.5 |
+| Moving the text out of the section | 4 more wordings find nothing (the trap under "Placing a section") |
+| Weighing term entries less (document boost) | labels @1 falls |
+| Whole-title lift for headings only | labels @1 falls |
 | Synonym table | finds more, ranks no higher, one more hand-kept list |
 | Articles left out of index keys | touches `phraseKey` in two copies, undoes a documented rule |
 | Filler words optional in the all-words pass | +1 wording for a wider change to the pass |
 | `#:~:text=` links in place of ids | more client code; a failed fragment lands at the top |
 
 A hand mark fixes the spelling it names and little else: an unlisted wording is
-right first about a third of the time. The labels are fixed by mechanism and
-that figure generalises; the wordings are not. A term's id follows its label, so
+right first about a third of the time. A term's id follows its label, so
 `term:` URLs are outside the Permanent Links promise.
 
 ### Index entry decisions
 
 The rules for writing entries are under "Rules for index entries" above. The
-decisions behind them, and what the measurements ruled out:
+decisions behind them:
 
 - **A Glossary definition counts as a right answer for its term, within the
   top 5** (the user's criteria), so a term whose Glossary definition already
@@ -1300,11 +1076,10 @@ decisions behind them, and what the measurements ruled out:
   entry for it.** `declaration` (stem `declar`) puts `Declare` 2nd; `comment`
   puts the `Comments` property 2nd; their Glossary definitions are 2nd and 5th
   without an entry, which the ruling counts. `array` and `delegates`: an
-  index term shares its stem with the bare name (`deleg_`; the stem can't tell
-  singular from plural), so an entry for `arrays` or `delegates` makes the
-  concept page first and the element second for `array`, `Array`, `arrays`,
-  `delegate`, `Delegate` and `delegates`, and makes the eval 2 worse (bare
-  `Array` and `Delegate`, 1 to 2).
+  index term shares its stem with the bare name (the stem can't tell singular
+  from plural), so an entry for `arrays` or `delegates` makes the concept page
+  first and the element second for `array`, `Array`, `arrays`, `delegate`,
+  `Delegate` and `delegates`.
 - **`pointers` is a secondary entry** ("at a lower priority"): the Pointers
   page goes 3 to 1 and bare `Pointer` is untouched (a main entry costs it 6 to
   7), but `Pointer field` goes 3 to 4, kept at the user's request.
@@ -1324,34 +1099,27 @@ decisions behind them, and what the measurements ruled out:
   pages, then the Packages page; `twinpack` to Creating-TWINPACK, then the
   other package pages; `standard exe` and `create an ActiveX DLL` to the New
   Project dialog's options (main entry), with Project Settings' *Build Type*
-  and Project-Types as secondary entries (Project-Types covers types "beyond
-  the traditional EXE and ActiveX DLL/Control").
+  and Project-Types as secondary entries.
 - **`default property`.** A VB6 reader means a class's default member, which
   `[DefaultMember]` sets (Attributes). An entry there, main or secondary
   alike, puts it above CommandButton's `Default` property for the
   name-and-kind query `Default property` (1 to 2); search ignores case, so
   the two are one query. A Glossary definition headed *default property*
-  matches the whole query, takes rank 1 at x3 and pushes `Default` to 2, the
-  same trade. The user chose a Glossary definition headed *default member*,
-  with *default property* as the other name and a link to `[DefaultMember]`:
-  it lands at 5, where a Glossary definition counts, with nothing worse.
+  matches the whole query and pushes `Default` to 2, the same trade. The user
+  chose a Glossary definition headed *default member*, with *default property*
+  as the other name and a link to `[DefaultMember]`: it lands at 5, where a
+  Glossary definition counts, with nothing worse.
 - **Placing a section can move words between entries.** A section placed
   before a page's folded `Example` takes the Example into its own entry
   instead of the page's top entry, which loses its words (a *Named arguments*
   section before Call's *Example* takes `statement` away: `Call statement`
   falls 1 to 5). New sections go after the Example.
 - **A survey's "already fine" list is rechecked** before it is used as
-  guards: such a list can be wrong (`optional parameters` lands on
-  Compiler-Options).
-- **A term that is not a symbol reorders no bare name.** `ByRef` and `ByVal`
-  are not symbols, so their entries are safe.
+  guards: such a list can be wrong.
+- **A term that is not a symbol reorders no bare name** (`ByRef`, `ByVal`).
 - **Terms with no entry, because the right page is already first or in the
-  top 3:** `continue statement` (found by the kind-word fallback),
-  `packages`, `inline assembly`, `import a vbp project` and `breakpoints`.
-- **Prose guards, not added:** 53 queries already at rank 1 (41 jargon, 12
-  glossary: `generics`, `multithreading`, `static linking`, `migrate from
-  VB6`, `unit testing`, `data type`, `date literal`, `control array`) could
-  join the prose set. They don't discriminate, but would catch a regression.
+  top 3:** `continue statement`, `packages`, `inline assembly`, `import a vbp
+  project` and `breakpoints`.
 
 ### Section entries
 
@@ -1364,31 +1132,26 @@ decisions behind them, and what the measurements ruled out:
   `Shape.Shape` and `Timer.Timer` are found.
 - A page whose first heading does not read as its title, or whose prose comes
   before its first heading, gets a prefix entry beside its first section (the
-  page's URL, the text before the first heading, often empty).
-  The first-heading rule matters for Shape, Timer, and two prose pages whose
-  h1 differs from the title and whose second heading repeats it
+  page's URL, the text before the first heading, often empty). The
+  first-heading rule matters for Shape, Timer, and two prose pages whose h1
+  differs from the title and whose second heading repeats it
   (`Features/Standard-Library/New-Functions`, `Challenges/1`).
 
 ### Rejected: tier-specific exact fields (X1t)
 
 Splitting `exact` into `exact1`/`exact2`/`exact3` by symbol kind, with
-descending boosts, is not needed: the `primary` field, which uses field
-boosts, brings tier-order violations to zero. A first measurement of X1t (no
-better than flat `exact`, 90.0% against 90.1% hit@1, and 48 violating queries
-against 42) was not a fair test, because a lone clause's boost cancels out; the
-tiers need field boosts. X1t would also need the build's join to emit each
-symbol's kind. Don't rebuild it without a new idea.
+descending boosts, is not needed: the `primary` field brings tier-order
+violations to zero. (An earlier X1t measurement that showed no gain was not a
+fair test, because a lone clause's boost cancels out.) X1t would also need the
+build's join to emit each symbol's kind. Don't rebuild it without a new idea.
 
 CheckBox against `DTPicker › CheckBox` is a content difference, not a `names`
 difference: both entries' `names` are the single word `CheckBox`. The CheckBox
-page's top entry (`/tB/Packages/VB/CheckBox/`) has 1 character, since a
-class's introduction sits under its own heading (`#checkbox-class`), while
-`DTPicker › CheckBox` has 467 characters that mention "checkbox" several
-times.
+page's top entry has 1 character, since a class's introduction sits under its
+own heading (`#checkbox-class`), while `DTPicker › CheckBox` has 467 characters
+that mention "checkbox" several times.
 
 ### Known misses and limits
-
-The counts are in "Resuming this work"; the diagnoses are here.
 
 - **Three page titles and ten page-plus-section queries**, each at rank 2 or
   3:
@@ -1396,18 +1159,11 @@ The counts are in "Resuming this work"; the diagnoses are here.
     Mid function (tier 1 for `Mid`) comes before the `Mid =` statement. An
     operator-like title, like those left out of the set. `Input #` is the
     same.
-  - `Compiler and IDE Features`: the Features page's section of the same
-    title, then the page. Both read the same as the query.
-  - `WebView2 Package`: `/tB/Packages/WebView2/WebView2`, then the package
-    page.
-  - Sections behind a page whose name contains or stems like theirs:
-    `Printers Properties` behind `Printer#properties`; the six `Html*` pages
-    (`HtmlElement Properties` behind the same page's second Properties
-    section, which documents the `HtmlElement.Properties` member, so the set
-    leaves it out, and behind `HtmlElements#properties`); `UpDown Properties`
-    behind `DTPicker#updown`; `ParentControls Members` behind
-    `UserControl#parentcontrols`; `Timer Properties` behind the Timer
-    function.
+  - `Compiler and IDE Features` and `WebView2 Package`: another page or
+    section reads the same as the query and ranks first.
+  - Sections behind a page whose name contains or stems like theirs
+    (`Printers Properties`, the `Html*` pages, `UpDown Properties`,
+    `ParentControls Members`, `Timer Properties`).
   - None is a reader's likely query in a form the bare-name or qualified sets
     don't already cover, and each would need its own tweak.
 - **Name and kind**: the misses are mostly properties and not diagnosed
@@ -1457,15 +1213,11 @@ the page as it is.
 
 ### Operators
 
-Every operator symbol (`<` `<=` `<>` `=` `>` `>=` `&` `&=` `/` `/=` `^` `^=`
-`\` `\=` `<<` `<<=` `-` `-=` `*` `*=` `+` `+=` `>>` `>>=`) are at rank 1,
-through exact names that spell non-word characters (`<>` → `_3c_3e_`). The
-causes, which explain why operators need exact names:
+Every operator symbol is at rank 1, through exact names that spell non-word
+characters (`<>` → `_3c_3e_`). Why operators need exact names:
 
 - **Content.** `stripHtml` leaves `<` and `>` as the entities `&lt;` and
-  `&gt;`, so the literal character never reaches the index. (Entities are
-  decoded per token, see "lunr patches"; the trimming below
-  still applies.)
+  `&gt;`, so the literal character never reaches the index.
 - **Trimming.** lunr's trimmer strips non-word characters from both ends of
   every token, in the index and in the query. An operator token trims to
   nothing.

@@ -12,7 +12,7 @@
 // section whose title is in `search.fold_headings` (e.g. "See Also",
 // "Example") is folded into the section before it instead of getting an
 // entry of its own -- see `extractSections` and WIP.Search.md's "Design"
-// §1 for why. See also builder/PLAN-6.md §5.3 + §7.D4 + §7.D5.
+// §1 for why.
 //
 // Two extra fields, `names` and `qualified`, are joined in from the
 // symbol index (`tB/symbols.json`'s in-memory form) once both it and the

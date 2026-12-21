@@ -157,7 +157,9 @@ button.copy-code { display: none; }
 /* Page 1 of the document is the title page (book.html emits it before any
    article). Suppress both the running header and the page number on it --
    traditional title-page convention. `:first` here is the document's first
-   page, not the first page of each chapter. */
+   page, not the first page of each chapter. A named page (`page: title`)
+   would not work here: Paged.js opens page 1 before it reads the first
+   element of <body>, so a `page:` on that element is ignored. */
 @page :first {
   @top-right    { content: ""; }
   @bottom-right { content: ""; }

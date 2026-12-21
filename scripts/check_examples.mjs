@@ -1057,8 +1057,8 @@ function census(fences) {
  *
  * This is the "where is the next lever" question, and it was answered by hand
  * three times over this arc -- each time by a throwaway script, and once by one
- * whose regex the shell had eaten (WIP.ExamplesBuild.md records the 444
- * unclassifiable fences that were really 32). It reads a saved `--propose
+ * whose regex the shell had eaten (it reported 444 unclassifiable fences that
+ * were really 32). It reads a saved `--propose
  * --json` survey rather than compiling, so the expensive run happens once and
  * the grouping is the part that can be iterated on.
  */

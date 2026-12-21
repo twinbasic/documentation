@@ -9,33 +9,21 @@ then the reasons.
 
 ## Why there is one
 
-**Desktops leak in DWM.** On Windows 10 22H2 (19045) every `CreateDesktop` leaves composition
-objects in `dwm.exe` that are never freed after the desktop is gone (about two handles per
-desktop), and DWM walks that state on every window change. Two days of tests with one desktop
-per launch left DWM at 23,000 handles and 1 GB (a fresh DWM: about 2,000), and dragging a window
-took seconds; restarting DWM cured it. Measured on BETA 1007, 2026-10-16:
-
-| | DWM handles |
-|---|---|
-| 8 IDEs one after another, each from a new `tb_windows.py`, on **one desktop another process held** | 2082 → 2082 |
-| releasing that desktop afterwards | +2, once |
-| 8 IDEs, each on a **desktop of its own** | +2 per launch, for good |
-
-So a desktop is made once and held for as long as the broker runs, and handed from one launch to
-the next.
+**Desktops leak in DWM.** On Windows 10 22H2 every `CreateDesktop` leaves composition objects in
+`dwm.exe` that are never freed after the desktop is gone (about two handles per desktop), and DWM
+walks that state on every window change; two days of one desktop per launch left DWM slow
+enough that dragging a window took seconds, and only restarting DWM cured it (BETA 1007). So a
+desktop is made once and held for as long as the broker runs, and handed from one launch to the
+next.
 
 **Fixed ports collide.** Lock files among the tools cannot protect a fixed port per tool:
-nothing outside those tools (launcher-re included) knows the locks, and on the dev box the
-TCP dynamic port range is 1024--65535 (the Windows default is 49152--65535; `netsh int ipv4 show
-dynamicport tcp`), so every port Windows picks for anyone --- each compiler's six listening
-sockets, the page server's, every loopback WebSocket the IDE page opens, any program's outgoing
-connection --- can land on a tool's fixed port.
-
-So ports are mostly not chosen: **WebView2 given `--remote-debugging-port=0`**
-(after the IDE's own `=<port>` argument; the last one wins) binds a port Windows picks and writes
-it to `<user data folder>\EBWebView\DevToolsActivePort`, as `"48752\n/devtools/browser/<id>"`,
-and attaching on that port works (BETA 1007, 2026-10-16). A broker port is for what must be
-chosen before it is bound.
+nothing outside those tools (launcher-re included) knows the locks, and the dev box's TCP dynamic
+port range is 1024--65535 (`netsh int ipv4 show dynamicport tcp`), so every port Windows picks
+for anyone can land on a tool's fixed port. So ports are mostly not chosen: **WebView2 given
+`--remote-debugging-port=0`** (after the IDE's own `=<port>` argument; the last one wins) binds a
+port Windows picks and writes it to `<user data folder>\EBWebView\DevToolsActivePort`, as
+`"48752\n/devtools/browser/<id>"`, and attaching on that port works. A broker port is for what
+must be chosen before it is bound.
 
 ## Where it lives
 
@@ -44,19 +32,19 @@ chosen before it is bound.
 | `scripts/broker/src/` | the program, an exported tree, laid out as `scripts/imagestrip/` is |
 | `scripts/broker/tbbroker.twinproj` | packed from `src/`; pack it again after a change: `node scripts/impexp.mjs import scripts/broker/tbbroker.twinproj scripts/broker/src --overwrite` |
 | `%LOCALAPPDATA%\tbbroker\tbbroker.exe` | the installed broker, where every client looks for it; `node scripts/tbbroker.mjs install` builds and puts it there |
-| `%LOCALAPPDATA%\tbbroker\tbbroker.log` | its log: each connection, lease, hold, end and desktop state, cut over to `.log.1` at 1 MB |
+| `%LOCALAPPDATA%\tbbroker\tbbroker.log` | its log, cut over to `.log.1` at 1 MB |
 | `scripts/lib/tb-broker.mjs` | the Node client |
 | `test/broker.test.mjs` | its tests, skipped unless `TBBROKER_EXE` names a built broker |
 
-It is a twinBASIC program because the owner chose so (2026-10-16): its most important clients
-include `tblaunch`, a twinBASIC program, and it needs the Win32 calls (desktops, process handles,
+It is a twinBASIC program because the owner chose so: its most important clients include
+`tblaunch`, a twinBASIC program, and it needs Win32 calls (desktops, process handles,
 overlapped pipes) that Node cannot make without a native addon. Its source carries nothing of
 launcher-re's and nothing of the compiler's protocol, so it may live in this repository.
 
 No gate builds it, as none builds `scripts/imagestrip/`: after a change to `src/`, pack it, run
 `node scripts/tbbroker.mjs install` (which builds through `tbbuild`), and run the tests with
-`TBBROKER_EXE` set to `%LOCALAPPDATA%\tbbroker\tbbroker.exe`. The build is the one IDE launch that
-does not go through the broker, so building it never needs it.
+`TBBROKER_EXE` set to the installed exe (`node --test test/broker.test.mjs`). The build is the
+one IDE launch that does not go through the broker, so building it never needs it.
 
 ## Running it
 
@@ -81,24 +69,22 @@ broker already serves the pipe, 4 status and stop: no broker runs.
 the pool is made once per logon. `tbbroker stop` ends it, and every lease with it; a running
 broker goes on running the exe it was started from after an install, until it is stopped.
 
-`start` starts `tbbroker --serve` as a process of its own and exits once the pipe answers, so the
-broker is out of the starter's process tree (`taskkill /T` on a client never reaches it). It is
-created with `CREATE_BREAKAWAY_FROM_JOB`, so it leaves a job that allows that (Node's does:
-libuv's job has `BREAKAWAY_OK`; checked: a broker started by a Node client outlives it); in a job
-that does not, it lives as long as the job. Its working folder is its own, never a worktree.
-The pipe is made with `FILE_FLAG_FIRST_PIPE_INSTANCE`, so of two brokers started at once one
-serves and the other exits 3; `start` then reports the one that serves.
+`start` starts `tbbroker --serve` as a process of its own with `CREATE_BREAKAWAY_FROM_JOB` and
+exits once the pipe answers, so the broker is out of the starter's process tree (`taskkill /T`
+on a client never reaches it) and leaves a job that allows breakaway (Node's does); in a job
+that does not, it lives as long as the job. Its working folder is its own, never a worktree. The
+pipe is made with `FILE_FLAG_FIRST_PIPE_INSTANCE`, so of two brokers started at once one serves
+and the other exits 3; `start` then reports the one that serves.
 
 The broker is a Windows-subsystem program with no window, so nothing flashes when a GUI client
-starts it; `status` and `stop` write to the caller's standard output, or attach to its console.
-Do not start it elevated: its desktops and pipe would carry an elevated DACL.
+starts it. **Do not start it elevated**: its desktops and pipe would carry an elevated DACL.
 
 ## Concepts
 
 - **Slot** --- a number from 1 to `--max`, unique among live leases. It is what a client names its
   own things by: the IDE's temp folder and WebView2 profile, the ids of the projects it stages
-  (`laneProjectId`). A slot is free again once its lease ends, and is then reused, so a client
-  empties what it names by the slot before using it, as `launchIde` empties its folders.
+  (`laneProjectId`). A slot is reused once its lease ends, so a client empties what it names by
+  the slot before using it, as `launchIde` empties its folders.
 - **Desktop** --- slot *n* is always the desktop `<prefix>n` (`tbpool-3`), in the window station
   `WinSta0`. The broker makes it the first time a lease needs it and holds it open until it ends.
   A client starts its processes on it by name (`STARTUPINFO.lpDesktop`); `CreateDesktop` with an
@@ -109,15 +95,12 @@ Do not start it elevated: its desktops and pipe would carry an elevated DACL.
   cannot keep a lease alive.
 - **Dirty** --- a desktop whose lease has ended while windows are still on it. It is not handed
   out until the windows have gone (checked four times a second). A broker that starts while a
-  desktop of its pool still exists --- one that ended while something ran on it --- holds that
-  desktop and treats it as dirty until it is empty, so it never hands out a desktop in use.
+  desktop of its pool still exists holds it and treats it as dirty until it is empty, so it never
+  hands out a desktop in use.
 - **Port** --- the lowest port of `--ports` that no live lease has and that a bind on 127.0.0.1
   with `SO_EXCLUSIVEADDRUSE` accepts. It is checked when the lease is taken; nothing reserves it
   after that, so bind it soon. The default range, 48000--48199, is below Windows' default dynamic
-  range, so on a machine left at the default Windows never picks those ports by itself. (The dev
-  box's 50000--50059 is an *administered exclusion* --- a range reserved with `netsh int ipv4 add
-  excludedportrange`, which Windows never picks but a program may bind --- set up by some
-  installed program; the broker leaves it alone.)
+  range, so on a machine left at the default Windows never picks those ports by itself.
 
 ## The protocol
 
@@ -170,8 +153,7 @@ dropped. A lease with `port` that finds no port fails `no-port` at once rather t
    --- `TBBROKER_EXE`, else `%LOCALAPPDATA%\tbbroker\tbbroker.exe` --- wait for it to exit (0 means
    the broker answers), and connect again: on ENOENT or EBUSY, again at a random 50 to 150 ms
    for up to 5 s, since clients that start the broker at once can find the pipe with no
-   instance waiting for a moment (seen on 2026-10-22: four clients, all ENOENT). Send `hello`
-   and check `protocol` is 1.
+   instance waiting for a moment. Send `hello` and check `protocol` is 1.
 3. **Before starting a program**: `lease` with a `tag` that says what it is (`"tbbuild 9333"`,
    `"lane help-2"`). Start the program on `desktop`, and name its folders and ids by `slot`.
 4. **Hand the lease to the process that lives as long as the program**: `hold` the launcher's pid
@@ -193,29 +175,18 @@ dropped. A lease with `port` that finds no port fails `no-port` at once rather t
    `CloseDesktop` on a handle the broker gave out --- it gives out names, not handles; a client's
    own handle from `OpenDesktop`/`CreateDesktop` is the client's to close.
 
-The Node client, `scripts/lib/tb-broker.mjs`:
-
-```js
-import { connectBroker } from "./lib/tb-broker.mjs";
-const broker = await connectBroker({ client: "tbbuild" });   // starts the broker if need be
-const { lease, slot, desktop } = await broker.lease({ tag: `tbbuild ${project}` });
-const run = await launchOnDesktop({ exe, desktop, ... });    // tb_windows.py opens the desktop
-await broker.hold(lease, run.launcher.pid);                  // the launcher lives as long as the job
-// ... and at the end, broker.release(lease), or nothing: the lease ends with the launcher and
-// this process's connection.
-```
-
-`connectBroker({pipe, client, start, exe, args})` resolves to a `Broker` with `lease({port, tag,
-wait})`, `hold(lease, pid)`, `release(lease)`, `status()`, `stop()`, `close()`, `request(obj)`
-and `onLost`; a refused request rejects with a `BrokerError` whose `code` is the error code.
+The Node client is `scripts/lib/tb-broker.mjs`: `connectBroker({pipe, client, start, exe,
+args})` starts the broker if need be and resolves to a `Broker` with `lease({port, tag, wait})`,
+`hold(lease, pid)`, `release(lease)`, `status()`, `stop()`, `close()`, `request(obj)` and
+`onLost`; a refused request rejects with a `BrokerError` whose `code` is the error code.
 
 ## How it is built inside
 
 - **One thread.** Every pipe instance is tied to one I/O completion port; the loop waits on it for
   a quarter of a second at a time and between packets looks at the held processes
   (`WaitForSingleObject(h, 0)`), the dirty desktops (`EnumDesktopWindows`) and the waiters. No
-  thread of the twinBASIC runtime is involved (its thread safety is undocumented),
-  and there is no limit of 64 handles to wait on.
+  thread of the twinBASIC runtime is involved (its thread safety is undocumented), and there is
+  no limit of 64 handles to wait on.
 - **Reads** go to the completion port; **writes** go to an event (its handle with the low bit set
   keeps them off the port) and are waited for, 5 s at most.
 - The OVERLAPPED structures and read buffers are `HeapAlloc`'d, so they never move while the
@@ -224,44 +195,21 @@ and `onLost`; a refused request rejects with a `BrokerError` whose `code` is the
 - The broker never attaches a thread to a desktop of its pool, so it never stops one from being
   freed, and never closes one while it runs.
 
-## Tests
-
-`test/broker.test.mjs` (about 7 s, in `test.bat`) starts brokers on pipes and desktop
-names of its own and checks: one broker per pipe, `start`/`status`/`stop` and their exit codes,
-the client starting the broker; slots made once and handed out again, a lease ending with its
-connection, a held process keeping it until it ends, release with a held process, the refusals,
-`full` and waiting, ports skipping leased and listened-on ones; a desktop left with a window
-(Notepad, through `launchOnDesktop`) staying dirty until the window goes; and a restarted broker
-finding a desktop still in use and waiting for it. Run it with
-`TBBROKER_EXE=%LOCALAPPDATA%\tbbroker\tbbroker.exe node --test test/broker.test.mjs`.
-
 ## How this repository's tools use it
 
-Every tool here takes its desktops and slots through `scripts/lib/tb-ide.mjs`, which holds one
-broker connection per process:
+Every tool takes its desktops and slots through `scripts/lib/tb-ide.mjs` (`leaseSlot`,
+`launchOnDesktop`, `launchIde`), which holds one broker connection per process; its comments say
+how each hands a lease on. What binds a new tool:
 
-- **`leaseSlot({tag, port})`** returns `{slot, desktop, port, handTo(pid), release()}`; it waits
-  while every slot is taken. `handTo` holds the lease for a process and lets go of the
-  connection's claim, so the lease ends with that process.
-- **`launchOnDesktop`** without a `desktop` leases a slot of its own and hands it to the launcher
-  (or, with no job, to the program); its result's `desktop` is what `desktopWindows` and
-  `captureWindow` take while the program runs. With a `desktop`, the caller's slot is used.
-- **`launchIde`** with a caller's `slot` (a lane, a tool's run) uses its desktop and names the
-  IDE's temp folder and WebView2 profile by its number (`tbbuild-tmp-<slot>`,
-  `tbbuild-wv2-<slot>`); without one it leases its own and hands it on as `launchOnDesktop`
-  does (to the IDE itself under `keep`). The DevTools port is 0 unless the caller gives one,
-  and the result's `port` is read from `EBWebView\DevToolsActivePort`, accepted only when written
-  since the launch.
-- **Tools that name work folders** lease first and key them by the slot (`tbbuild`, `tbrun`,
-  `probe_build_twice`, `try_help_addin`, `svgshot/probe`), or by their own pid when lanes come
-  and go (`lane-runner`, `check_examples`, `shoot_docs`, `sweep_attributes`, `package_tests`,
-  the package-test probes), removing the folders of runs whose process has ended.
+- **Tools that name work folders** lease first and key them by the slot, or by their own pid when
+  lanes come and go (`lane-runner`, `check_examples`, `shoot_docs`, `sweep_attributes`,
+  `package_tests`), removing the folders of runs whose process has ended.
 - **The lane runners** lease a lane's slot as the lane starts and hand it to the lane's process
   (`TB_ADDIN_LANE` carries `slot` and `desktop`); a `Lane` made outside a runner leases its own on
   first use and releases it in `close()`.
 - **A port chosen in advance** is a slot's `port`: the help add-in's detached window
-  (`TB_DOCS_HELP_WINDOW_PORT`, in `help.test.mjs` and `shoot_docs`'s help setup). shoot_docs' web
-  setup starts Chrome with port 0 too, and reads `DevToolsActivePort` from its profile.
+  (`TB_DOCS_HELP_WINDOW_PORT`). shoot_docs' web setup starts Chrome with port 0 and reads
+  `DevToolsActivePort` from its profile.
 - **`TB_BROKER=off`** does without the broker (a desktop of its own for each launch, named
   `tbnobroker-<pid>-<n>`), for `node scripts/tbbroker.mjs install`'s own build only.
 
