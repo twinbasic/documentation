@@ -43,6 +43,7 @@ import { PassThrough } from "node:stream";
 import { registrationPlan, registrationRoot } from "../scripts/lib/sample-host.mjs";
 import { fileHolders, holderText } from "../scripts/lib/file-holders.mjs";
 import { strengthOf } from "../scripts/lib/shot-change.mjs";
+import { findTblaunch, MIN_CONTRACT, tblaunchInstalls } from "../scripts/lib/tblaunch-install.mjs";
 import { changeMap, strengthPicture } from "../scripts/lib/shot-change-png.mjs";
 import {
   acquireLock,
@@ -252,11 +253,17 @@ describe("the screenshot review's session (shot-session.mjs)", () => {
       [{ kind: "retake", pictures: [] }, /no picture was given/],
       [{ kind: "replay", drover: true }, /a replay takes no --drover/],
       [{ kind: "cleanup", drover: true }, /a clean-up takes no --drover/],
+      [{ kind: "replay", shareIde: true }, /a replay takes no --share-ide/],
+      [{ kind: "cleanup", pipeLauncher: "C:/l/tblaunch64.exe" }, /a clean-up takes no --pipe-launcher/],
     ])
       assert.throws(() => runOf(request, base), refusal);
     assert.deepEqual(runOf({ kind: "retake", svg: false, drover: true }, base), {
       tool: "shoot_docs",
       args: ["--against", h, "--drover"],
+    });
+    assert.deepEqual(runOf({ kind: "retake", svg: false, shareIde: true, pipeLauncher: "C:/l/tblaunch64.exe" }, base), {
+      tool: "shoot_docs",
+      args: ["--against", h, "--share-ide", "--pipe-launcher", "C:/l/tblaunch64.exe"],
     });
   });
 });
@@ -2469,14 +2476,15 @@ onStop(process.stdin, () => {
       const runsPage = await (await fetch(base2 + hrefs.runs)).text();
       // a failed picture counts as done, and the job says how many failed
       assert.match(runsPage, /<code>j<\/code> <progress[^>]*><\/progress>2 of 2, <span class="fail">1 failed<\/span>/);
-      // Retake what failed: a new retake of the picture run 1 failed on, with its --svg (none)
+      // Retake what failed: a new retake of the picture run 1 failed on, with its --svg (none) and
+      // its --share-ide (none)
       const retake =
         /<button type="button" data-url="\/api\/runs" data-act="([^"]*)"[^>]*>Retake what failed \(1\)<\/button>/.exec(
           runsPage,
         );
       assert.ok(retake, "run 1 offers Retake what failed");
       const act = JSON.parse(retake[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
-      assert.deepEqual(act, { kind: "retake", pictures: [B], svg: false });
+      assert.deepEqual(act, { kind: "retake", pictures: [B], svg: false, shareIde: false });
       assert.deepEqual(runOf(act, { hash: "a".repeat(40) }), {
         tool: "shoot_docs",
         args: ["--only", onlyOf([B]), "--against", "a".repeat(40)],
@@ -2753,6 +2761,82 @@ onStop(process.stdin, () => {
       await opened({ available: false, checked: false }, async ({ ticked, retake }) => {
         assert.deepEqual([await ticked(), await retake()], [false, false]);
       });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a retake that says nothing of a shared IDE or the pipe goes as the newest retake went", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-review-share-"));
+    const docs = path.join(root, "docs");
+    fs.mkdirSync(docs);
+    const script = path.join(root, "tool.mjs");
+    fs.writeFileSync(script, "process.exit(0);\n");
+    const revision = stubRevision("a", {});
+    const launcher = path.join(root, "tblaunch64.exe");
+    const make = (pipe) =>
+      createReviewServer({
+        session: openSession(root, () => ({ hash: revision.hash, short: revision.short, build: 1500 })),
+        revision,
+        manifest: () => openManifest(path.join(root, "manifest.json")),
+        docsRoot: docs,
+        command: { script },
+        pipe,
+      });
+    const opened = async (pipe, act) => {
+      const app = make(pipe);
+      try {
+        const base = `http://127.0.0.1:${await app.listen(0)}`;
+        const page = async () => (await (await fetch(base + hrefs.runs)).text()).replace(/&quot;/g, '"');
+        const ticked = async (name) => new RegExp(`name="${name}" checked`).test(await page());
+        // starts a retake, and gives the options of its command line this test is about
+        const retake = async (more = {}) => {
+          const res = await fetch(base + hrefs.startRun, {
+            method: "POST",
+            headers: { origin: base, "content-type": "application/json" },
+            body: JSON.stringify({ kind: "retake", pictures: [A], ...more }),
+          });
+          assert.equal(res.status, 200);
+          await until("the run's end", () => !app.live().length);
+          const { runs } = JSON.parse(await (await fetch(`${base}/api/state`)).text());
+          const args = runs.at(-1).args;
+          return [
+            args.includes("--share-ide"),
+            args.includes("--pipe-launcher") ? args[args.indexOf("--pipe-launcher") + 1] : null,
+          ];
+        };
+        await act({ ticked, retake, page });
+      } finally {
+        await app.close();
+      }
+    };
+    try {
+      const pipe = { available: true, launcher, version: "52.0", checked: false };
+      await opened(pipe, async ({ ticked, retake, page }) => {
+        assert.match(await page(), /tblaunch 52\.0/);
+        assert.deepEqual(
+          [await ticked("shareIde"), await ticked("pipe"), await retake()],
+          [false, false, [false, null]],
+        );
+        assert.deepEqual(await retake({ shareIde: true, pipe: true }), [true, launcher]);
+        assert.deepEqual(
+          [await ticked("shareIde"), await ticked("pipe"), await retake()],
+          [true, true, [true, launcher]],
+        );
+        assert.deepEqual(await retake({ shareIde: false, pipe: false }), [false, null]);
+        assert.deepEqual([await ticked("shareIde"), await ticked("pipe")], [false, false]);
+      });
+      // with no install found the box is shown disabled with the reason, and no retake goes through the pipe
+      await opened(
+        { available: false, refusal: "no installed tblaunch was found", checked: false },
+        async ({ page, retake }) => {
+          assert.match(
+            await page(),
+            /name="pipe" disabled> Through the pipe launcher: no installed tblaunch was found/,
+          );
+          assert.deepEqual(await retake({ shareIde: true }), [true, null]);
+        },
+      );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -4057,5 +4141,53 @@ describe("a retake through Drover, as its stand-in relays it (shot-drover.mjs)",
     assert.equal(exitOf(5, null), 1, "stopped with no summary");
     assert.equal(exitOf(3, 0), 2, "Warden lost");
     assert.equal(exitOf(2, 3), 3, "the registry was not put back");
+  });
+});
+
+// A fake checkout under `root`'s .claude/<name>, as the pipe launcher's install is: its install
+// record, program and client module as `parts` says ({record, exe, client}, each on unless false).
+function fakeLauncher(root, name, contract, parts = {}) {
+  const top = path.join(root, ".claude", name);
+  const dir = path.join(top, "out", "launcher");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.join(top, "tools"), { recursive: true });
+  if (parts.record !== false)
+    fs.writeFileSync(path.join(dir, "installed.json"), JSON.stringify({ version: `${contract}.0`, contract }));
+  if (parts.exe !== false) fs.writeFileSync(path.join(dir, "tblaunch64.exe"), "");
+  if (parts.client !== false) fs.writeFileSync(path.join(top, "tools", "tb-control.mjs"), "");
+  return { exe: path.join(dir, "tblaunch64.exe"), client: path.join(top, "tools", "tb-control.mjs") };
+}
+
+describe("the installed pipe launcher a retake can go through (tblaunch-install.mjs)", () => {
+  test("is the newest contract whose program and client are both there", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "tblaunch-install-"));
+    try {
+      fakeLauncher(root, "old", MIN_CONTRACT - 1);
+      const mid = fakeLauncher(root, "mid", MIN_CONTRACT + 1);
+      fakeLauncher(root, "noclient", MIN_CONTRACT + 5, { client: false });
+      fakeLauncher(root, "noexe", MIN_CONTRACT + 6, { exe: false });
+      fakeLauncher(root, "norecord", MIN_CONTRACT + 7, { record: false });
+      const found = findTblaunch([root]);
+      assert.equal(found.exe, mid.exe);
+      assert.equal(found.client, mid.client);
+      assert.equal(found.version, `${MIN_CONTRACT + 1}.0`);
+      assert.deepEqual(
+        tblaunchInstalls([root]).map((i) => i.contract),
+        [MIN_CONTRACT + 1, MIN_CONTRACT - 1],
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("is refused, with the reason, when none is found or the newest is too old", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "tblaunch-install-"));
+    try {
+      assert.match(findTblaunch([root]).refusal, /no installed tblaunch was found/);
+      fakeLauncher(root, "old", MIN_CONTRACT - 1);
+      assert.match(findTblaunch([root]).refusal, new RegExp(`older than contract ${MIN_CONTRACT}`));
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

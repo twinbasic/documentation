@@ -31,6 +31,8 @@ import { baselineAt as baselineInRepo, startGitReader } from "./lib/shot-git-wor
 import { defaultBundleCache } from "./svgshot/bundle.mjs";
 import { announceServer } from "./lib/shot-front.mjs";
 import { lanesRefusal } from "./lib/lanes.mjs";
+import { findTblaunch } from "./lib/tblaunch-install.mjs";
+import { PIPE_CLIENT_ENV } from "./lib/tb-ide-control.mjs";
 import { browserTable, listShots, runOf } from "./lib/shot-runs.mjs";
 import { createReviewServer } from "./lib/shot-server.mjs";
 import { acquireLock, archiveRoot, listArchived, openSession, REVIEW_ROOT, sessionPaths } from "./lib/shot-session.mjs";
@@ -86,6 +88,13 @@ new commit.
                     open one (give it another --port)
   -h, --help        print this text and exit
 
+The runs page's retake form also has a box for --share-ide and one for the
+installed pipe launcher (shoot_docs.mjs --pipe-launcher), the newest tblaunch
+of contract 50 or later found under the main checkout's .claude/*/out/launcher,
+its client module beside it (lib/tblaunch-install.mjs); the box says why when
+none is found. Neither is ticked at the start; once a retake has used one, the
+next retake does too until the box is unticked, as the Drover box does.
+
 A retake of a picture taken in a browser is a browser retake, whichever page asked
 for it: the tool brings the extension up to date, opens the picture's page in the
 default browser, says on its runs page what to set up, and takes in the capture
@@ -140,6 +149,14 @@ for (const other of ["retake", "replay", "browser", "jobs", "ide", "drover", "ca
 const droverRefusal = lanesRefusal();
 const drover = { available: !droverRefusal, checked: values.drover };
 if (values.drover && droverRefusal) die(2, `shot_review: --drover: ${droverRefusal}`);
+// Retakes through the installed pipe launcher (lib/tblaunch-install.mjs): offered when one is
+// found, never ticked at the start. Its client module goes to the runs in PIPE_CLIENT_ENV, which
+// they inherit, so that the program and the client always come from one install.
+const launcher = findTblaunch();
+const pipe = launcher.refusal
+  ? { available: false, refusal: launcher.refusal, checked: false }
+  : { available: true, launcher: launcher.exe, version: launcher.version, checked: false };
+if (!launcher.refusal) process.env[PIPE_CLIENT_ENV] = launcher.client;
 const port = withUsageError(() =>
   numberOption(values.port ?? String(DEFAULT_PORT), { option: "--port", integer: true, min: 1, max: 65535 }),
 );
@@ -236,6 +253,7 @@ if (values.archived !== undefined) {
     shots: async () => [...(await listShots()), ...browserTable()],
     browser,
     drover,
+    pipe,
   });
   const applied = app.applyPending();
   if (applied) console.log(`applied ${applied} verdicts the session's runs had reported and were not applied`);

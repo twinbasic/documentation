@@ -125,13 +125,26 @@ function browserRun({ only, pictures }, baseline, { captures, extension, noOpen 
  * baseline, `dryRun` for the list of what it would put back); the pictures `only`, a pattern, or
  * `pictures`, their paths under docs/, or neither for every picture; `svg` a retake's --svg (on
  * unless false), `jobs` its or a replay's --jobs, `ide` a retake's twinBASIC.exe, `drover` a
- * retake's --drover (through Drover, WIP.md, Lanes), and `recheck`
- * a replay's. A retake of pictures taken in a browser is "browser", whatever asked for it, since
+ * retake's --drover (through Drover, WIP.md, Lanes), `shareIde` its --share-ide, `pipeLauncher`
+ * its --pipe-launcher (the launcher program; its client module is TB_PIPE_CLIENT, which the run
+ * inherits), and `recheck` a replay's. A retake of pictures taken in a browser is "browser", whatever asked for it, since
  * the IDE cannot take them (`browser`, as browserRun has it, says where). Throws, with a message
  * for a person, on a request that is not one.
  */
 export function runOf(
-  { kind, only, pictures, svg = true, jobs, ide, recheck = false, dryRun = false, drover = false },
+  {
+    kind,
+    only,
+    pictures,
+    svg = true,
+    jobs,
+    ide,
+    recheck = false,
+    dryRun = false,
+    drover = false,
+    shareIde = false,
+    pipeLauncher,
+  },
   baseline,
   browser = {},
 ) {
@@ -146,6 +159,8 @@ export function runOf(
   refuse("--recheck", kind === "replay" || !recheck);
   refuse("--dry-run", kind === "cleanup" || !dryRun);
   refuse("--drover", kind === "retake" || !drover);
+  refuse("--share-ide", kind === "retake" || !shareIde);
+  refuse("--pipe-launcher", kind === "retake" || empty(pipeLauncher));
   refuse("--jobs", kind !== "cleanup" || empty(jobs));
   if (!empty(only) && pictures !== undefined) throw new Error("give a pattern or the pictures, not both");
   let pattern = null;
@@ -172,6 +187,8 @@ export function runOf(
         ...jobArgs,
         ...(empty(ide) ? [] : ["--ide", ide]),
         ...(drover ? ["--drover"] : []),
+        ...(shareIde ? ["--share-ide"] : []),
+        ...(empty(pipeLauncher) ? [] : ["--pipe-launcher", pipeLauncher]),
       ],
     };
   if (kind === "replay")

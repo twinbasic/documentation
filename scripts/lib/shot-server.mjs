@@ -201,7 +201,10 @@ export function kept(read, fallback, onChange) {
  * of shots, a promise of [{out, setup, once, window}] (shot-runs.mjs's listShots), or null for
  * no page of every picture; `readOnly` serves an archived session: nothing may be changed; and
  * `drover`, {available, checked}, whether a retake may go through Drover (the Lanes clone is
- * there, lib/lanes.mjs) and whether the runs page offers that ticked.
+ * there, lib/lanes.mjs) and whether the runs page offers that ticked; `pipe`, {available,
+ * launcher, version, checked} or {available: false, refusal}, whether a retake may reach its IDEs
+ * through the installed pipe launcher (lib/tblaunch-install.mjs; its client module is in the
+ * tool's environment, which the runs inherit), and through which program.
  * Returns {server, listen(port, host), start({tool, args}), live(), committing(), close(), model(),
  * applyPending(), session()}: `listen` resolves to the port it listens on; `start` starts a run
  * (runOf's), and returns startRun's handle, or throws while another runs or a commit is under
@@ -232,6 +235,7 @@ export function createReviewServer({
   shots = null,
   readOnly = false,
   drover = { available: false, checked: false },
+  pipe = { available: false, checked: false },
 }) {
   const newestIde = ides[0]?.build ?? null;
   // a ping every 5 s, by which a page tells a stream that runs from one that has stopped (shot-pages.mjs)
@@ -555,10 +559,14 @@ export function createReviewServer({
   // session's newest retake went through it, so that a box ticked once stays ticked. The runs page's
   // box is drawn so, and a retake that says nothing of Drover (Retake this picture, and what a replay
   // failed on) goes so.
-  const throughDrover = () => {
-    const newest = [...runs.values()].findLast((r) => r.record.tool === "shoot_docs");
-    return drover.available && (drover.checked || !!newest?.record.args.includes("--drover"));
-  };
+  const newestRetake = () => [...runs.values()].findLast((r) => r.record.tool === "shoot_docs");
+  const throughDrover = () =>
+    drover.available && (drover.checked || !!newestRetake()?.record.args.includes("--drover"));
+  // So too a shared IDE (--share-ide) and the pipe launcher (--pipe-launcher), each when the
+  // session's newest retake had it; the pipe only while an install is found.
+  const sharingIde = () => !!newestRetake()?.record.args.includes("--share-ide");
+  const throughPipe = () =>
+    pipe.available && (pipe.checked || !!newestRetake()?.record.args.includes("--pipe-launcher"));
   // A run the runs page asks for: its IDE named by its build, which is looked up among the installs.
   function startRequest(body) {
     let ide;
@@ -567,8 +575,18 @@ export function createReviewServer({
       if (!found) throw new Error(`no install of BETA ${body.ide} was found`);
       ide = found.exe;
     }
-    const through = body.drover ?? (body.kind === "retake" && throughDrover());
-    return start(runOf({ ...body, ide, drover: through }, session.data.baseline, browser));
+    const retake = body.kind === "retake";
+    const through = body.drover ?? (retake && throughDrover());
+    const shareIde = body.shareIde ?? (retake && sharingIde());
+    const viaPipe = body.pipe ?? (retake && throughPipe());
+    if (viaPipe && !pipe.available) throw new Error(`no pipe launcher: ${pipe.refusal}`);
+    return start(
+      runOf(
+        { ...body, ide, drover: through, shareIde, pipeLauncher: viaPipe ? pipe.launcher : undefined },
+        session.data.baseline,
+        browser,
+      ),
+    );
   }
   // Stop asks a run to stop (its own stop: its IDEs end and the registry is put back); kill ends
   // its process, and is offered only once a stop has been asked for.
@@ -769,7 +787,8 @@ export function createReviewServer({
     };
     // What "Retake what failed" retakes of a retake that has ended: the pictures it failed on
     // (failedOf), with its --svg, through Drover if it went through it (said only where the Lanes
-    // clone is there to go through), and its IDE, by the build it is among the installs found
+    // clone is there to go through), with --share-ide if it had it, through the pipe launcher if it
+    // went through it (said only while an install is found; the one found now), and its IDE, by the build it is among the installs found
     // (missing: no longer found). A run that named no IDE ran on the newest install then, whose
     // build its run event records: that build, not the newest install now. Of a replay that has
     // ended: the pictures it failed on and those it says need a retake, with their SVGs, on the
@@ -805,6 +824,8 @@ export function createReviewServer({
         pictures,
         svg: r.record.args.includes("--svg"),
         ...(drover.available ? { drover: r.record.args.includes("--drover") } : {}),
+        shareIde: r.record.args.includes("--share-ide"),
+        ...(pipe.available ? { pipe: r.record.args.includes("--pipe-launcher") } : {}),
         ide: found?.build ?? null,
         missing: found ? null : exe ? exe : build ? `BETA ${build}` : null,
       };
@@ -820,6 +841,8 @@ export function createReviewServer({
       ides: ides.map(({ build }) => build),
       busy: busyRun(),
       drover: { ...drover, checked: throughDrover() },
+      shareIde: { checked: sharingIde() },
+      pipe: { ...pipe, checked: throughPipe() },
     });
   }
   // `wanted` the filter the page was opened from, `pinned` the group it was opened in (the
