@@ -2,14 +2,14 @@
 title: CTimerLib Package
 parent: Contributed Packages
 has_toc: false
-indexed_from: 1.0.0.0
+indexed_from: 1.0.0.5
 permalink: /tB/Packages/Contributed/CTimerLib/
 ---
 
 # CTimerLib Package
 {: .no_toc }
 
-**Author:** Krool. **Version:** 1.0.0.0. **On GitHub:** [Kr00l/CTimer](https://github.com/Kr00l/CTimer), in the folder *twinBASIC Package/CTimerLib*.
+**Author:** Krool. **Version:** 1.0.0.5. **On GitHub:** [Kr00l/CTimer](https://github.com/Kr00l/CTimer), in the folder *twinBASIC Package/CTimerLib*.
 
 The **CTimerLib** contributed package provides a timer class, **CTimer**, that needs no form. Instead of raising an event, a **CTimer** calls a method of the object that owns it, through the **ITimer** interface.
 

@@ -29,18 +29,46 @@ Module CreateTests
     End Sub
 
     [TestCase]
-    Public Sub Create_BeforeInterval_ReturnsFalseAndIntervalStarts()
+    Public Sub Create_IntervalZero_Raises5()
         Expect.Begin
         Dim o As New TimerOwner
         Dim t As New CTimer
-        Expect.IsFalse t.Create(o, "a"), "Create with Interval 0"
-        Expect.AreEqual 0, t.ID, "ID after Create with Interval 0"
-        Pump.ForMs 100
-        Expect.AreEqual 0, o.Count, "calls in 100 ms with Interval 0"
+        On Error Resume Next
+        t.Create o, "a"
+        Expect.AreEqual 5, Err.Number, "run-time error raised by Create with Interval 0"
+        Err.Clear
+        t.Create Nothing
+        Expect.AreEqual 5, Err.Number, "run-time error raised by Create with Interval 0 and Nothing as the owner"
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual 0, t.ID, "ID after the refused Create"
+        Expect.AreEqual "", t.Key, "Key after the refused Create"
         t.Interval = 30
-        Expect.IsTrue t.ID <> 0, "ID is not 0 after Interval is set to 30"
-        Expect.IsTrue Pump.UntilCount(o, 2, 2000), "two calls after Interval is set"
-        If o.Count > 0 Then Expect.AreEqual "a", o.Key(0), "Key of the first call"
+        Expect.AreEqual 0, t.ID, "ID after Interval is set to 30: the refused Create stored no owner"
+        Pump.ForMs 150
+        Expect.AreEqual 0, o.Count, "calls in 150 ms after Interval is set to 30"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Create_AfterIntervalZero_Raises5AndKeepsTheOwner()
+        Expect.Begin
+        Dim a As New TimerOwner
+        Dim b As New TimerOwner
+        Dim t As New CTimer
+        t.Interval = 30
+        t.Create a, "a"
+        t.Interval = 0
+        On Error Resume Next
+        t.Create b, "b"
+        Expect.AreEqual 5, Err.Number, "run-time error raised by Create after Interval is set to 0"
+        Err.Clear
+        On Error GoTo 0
+        Expect.AreEqual "a", t.Key, "Key after the refused Create"
+        a.Clear
+        t.Interval = 30
+        Expect.IsTrue Pump.UntilCount(a, 2, 2000), "two calls of the first owner after Interval is set to 30 again"
+        Expect.AreEqual 0, b.Count, "calls of the second owner"
         t.Terminate
         Expect.Done
     End Sub
@@ -77,17 +105,20 @@ Module CreateTests
     End Sub
 
     [TestCase]
-    Public Sub Create_WhileStopped_ReplacesOwnerAndKey()
+    Public Sub Create_AfterTerminate_ReplacesOwnerAndKey()
         Expect.Begin
         Dim a As New TimerOwner
         Dim b As New TimerOwner
         Dim t As New CTimer
-        t.Create a, "a"
-        t.Create b, "b"
-        Expect.AreEqual "b", t.Key, "Key after a second Create with Interval 0"
         t.Interval = 30
+        t.Create a, "a"
+        Expect.IsTrue Pump.UntilCount(a, 1, 2000), "a call of the first owner"
+        t.Terminate
+        a.Clear
+        Expect.IsTrue t.Create(b, "b"), "Create after Terminate"
+        Expect.AreEqual "b", t.Key, "Key after the second Create"
         Expect.IsTrue Pump.UntilCount(b, 2, 2000), "two calls of the second owner"
-        Expect.AreEqual 0, a.Count, "calls of the first owner"
+        Expect.AreEqual 0, a.Count, "calls of the first owner after the second Create"
         If b.Count > 0 Then Expect.AreEqual "b", b.Key(0), "Key of the first call"
         t.Terminate
         Expect.Done
