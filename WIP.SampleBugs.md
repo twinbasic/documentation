@@ -29,9 +29,7 @@ defects in the samples' own code. **They are kept apart from defects in twinBASI
   ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#patch-twinproj)), which replaces the
   named entries only, each keeping its own line endings, and refuses a project that does not
   round-trip byte for byte. Then export the original and the result and diff them: only the
-  change may differ. Measured on 2026-12-07: from `main`'s file and the branch's sources, it
-  gives the committed project of `sample18-fixes` and of `sample16-todo` (three entries
-  replaced, two dropped) byte for byte.
+  change may differ.
 - **A fix is checked by running it** (`tbrun`, or `tbbuild` for a library), in win32 and win64,
   and the description says how. A sample that registers anything (3, 4, 5, 9) is unregistered
   after, and the registry checked (WIP.Harness.md).
@@ -41,16 +39,10 @@ defects in the samples' own code. **They are kept apart from defects in twinBASI
   Trusted Location in Access (its subfolders are not included), and runs the checks there on
   a leased private desktop. A session never changes an Office security setting.
   - **`CreateControl` cannot place an ActiveX control**, trusted location or not: the control
-    has no object (error 2683, "There is no object in this control"). The text Access saves for
-    such a form shows why: the fifth argument is the control's `ControlSource`, not its class,
-    and the block has no `OLEClass`, `Class` or `OleData`. The documented way, `CreateControl`
-    with no ControlSource and then `ctl.Class = "<ProgID>"`, was tried too (2026-12-07, win64
-    registered, form in Design view; `node scripts/vba_host_test.mjs probe-class`, which also
-    tried a saved form reopened in Design view and a pause between the calls): the assignment
-    itself raises 2683 "There is no object in this control", the property then reads back the
-    ProgID, the form is saved without `Class`, `OLEClass` or `OleData`, and the reopened control
-    has an empty `Class`. Microsoft's `Shell.Explorer.2` behaves the same, and `OLEClass` is
-    read-only (error 2167). So no fixture-less route is known. A form saved after the owner
+    has no object (error 2683, "There is no object in this control"). The documented way,
+    `CreateControl` with no ControlSource and then `ctl.Class = "<ProgID>"`, fails the same way
+    (`node scripts/vba_host_test.mjs probe-class`), as does Microsoft's `Shell.Explorer.2`, and
+    `OLEClass` is read-only (error 2167). So no fixture-less route is known. A form saved after the owner
     placed the control by hand (**ActiveX Controls...**) holds `OLEClass`, `Class` and an
     `OleData` of 3592 bytes (an OLE storage that names the control's CLSID twice), and
     `LoadFromText` of it gives a control that works.
@@ -67,17 +59,14 @@ defects in the samples' own code. **They are kept apart from defects in twinBASI
     creating the WebView2 controller", from the control's own **Error** handler: the control is
     created twice without a window, at load and in design view. The tool answers them, and the
     control works in Form view.
-  - **The picture of the hosted control** (`Tutorials/Samples/Images/Sample_9.png`, 2026-12-07) is
+  - **The picture of the hosted control** (`Tutorials/Samples/Images/Sample_9.png`) is
     taken by `shoot_docs`'s setup `sample9-access` from the same module and fixture: Sample9.bas
     holds the form open on a `hold.txt` until a `release.txt` appears. Hosting needs no change to
     the sample but the one `dataPath` line, moved under `%TEMP%` in the build the picture uses.
-    Registering Sample 9 for win64 and unregistering it with `regsvr32 /u` leaves the registry's
-    `NewProject.*` and `{EAEAEAEA-...}` keys as they were, both views (0 lines differ; the
-    template's `NewProject.MyClass` key is there before and after).
-  - The first run on the fixture, against the sample's own control (BETA 1052 sample, win64):
-    form, `MonacoReady`, `SetMonacoData` then `GetMonacoData`, and `MonacoContentChanged`
-    after each of two `SetMonacoData` calls all PASS. The event also fires for a change made
-    through `SetMonacoData`, so no user edit is needed.
+    `regsvr32 /u` after the run leaves the registry's `NewProject.*` and `{EAEAEAEA-...}` keys
+    as they were.
+  - `MonacoContentChanged` also fires for a change made through `SetMonacoData`, so the test
+    needs no user edit.
 - **When a fix is merged upstream and ships in a BETA**, the tutorial page's note about the
   defect is updated, and the entry here removed.
 

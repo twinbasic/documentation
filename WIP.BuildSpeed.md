@@ -174,7 +174,6 @@ CPUs and in a serve build it does not arise: the main thread is done long before
   if ever wanted is in WIP.Search.md.
 - **`prepDest`** is on no critical path; it is long in a cold serve build only because it
   wipes the previous tree (owner: no action).
-- **`nav`**: `computeNav` is three times faster alone than it was and unchanged in a build.
 
 ## Owner's decisions
 
