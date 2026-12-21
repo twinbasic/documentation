@@ -10,7 +10,7 @@ w3m, links and ELinks found the page text fine and these problems in the page fu
 4. The footer links run together.
 5. Nothing checks any of this.
 
-Nothing is built. The owner paused item 1 on 2026-11-17, with its recommendation below not yet
+Nothing is built. The owner paused item 1 (2026-11-17), with its recommendation below not yet
 approved. Items 2 to 5 are surveyed, not decided: [Items 2 to 5](#items-2-to-5).
 
 ## The benchmark (owner)
@@ -93,13 +93,11 @@ How it was measured:
 
 - **Pages:** `Features/Compiler-IDE/IDE-Features.html` (5 pairs), `FAQ.html` (9 pairs, in
   `<details>`) and `Documentation/Development/Building.html` (6 pairs).
-- **Accessibility tree:** Chrome through puppeteer 25, `page.accessibility.snapshot()`.
-- **axe:** axe-core 4.13, once with the gate's options (`AXE_RUN_OPTIONS`) and once with
+- **Accessibility tree:** Chrome through puppeteer, `page.accessibility.snapshot()`.
+- **axe:** axe-core, once with the gate's options (`AXE_RUN_OPTIONS`) and once with
   `presentation-role-conflict`, `image-alt`, `role-img-alt`, `image-redundant-alt`,
   `aria-allowed-attr`, `aria-prohibited-attr` and `aria-allowed-role`.
-- **Fetches:** no candidate fetched any of the other theme's pictures. Every shown picture was
-  confirmed fetched for today's markup, A2, R1 and R2 on all three pages, and for A, B, W and
-  L on IDE-Features only.
+- **Fetches:** no candidate fetched any of the other theme's pictures.
 - **Layout:** for R1 and R2, each figure's, container's and shown image's box was identical to
   today's in both themes. A2 differs as described below.
 
@@ -166,7 +164,7 @@ on the other.
 ## A link to a picture
 
 `themePairPlugin` pairs a link to a picture the same way (the "Full size" link it was written
-for). The built site has no such link today (0 on 2026-11-17), but one prints twice in all four
+for). The built site has no such link today, but one prints twice in all four
 browsers: `Full sizeFull size`.
 
 - **A link with text:** the dark link needs no text of its own, only `aria-label`. That printed
@@ -201,10 +199,8 @@ What misleads a measurement:
 
 ## Items 2 to 5
 
-Surveyed on 2026-11-16 by dumping these pages of `docs/_site` in all four browsers:
-`index.html`, `tB/Modules/Strings/Left.html`, `Features/Compiler-IDE/IDE-Features.html`,
-`Documentation/Development/index.html`, `Downloads.html`, `Videos.html`, `nav.html` and
-`FAQ.html`.
+Surveyed by dumping a spread of pages of `docs/_site` (the home page, a reference page, a
+figure-heavy page, the Downloads page, the nav page, the FAQ) in all four browsers.
 
 ### What is already fine
 
@@ -248,23 +244,9 @@ The build writes each of these into the HTML, and each does nothing without its 
 ### Item 3: inline diagrams
 
 An inline Graphviz diagram (`builder/inline-diagram.mjs`) prints its node and cluster labels in
-source order, as one run of words. On 2026-11-16 the pages with one (`class="graph"` in the
-built HTML) were:
-
-- `Documentation/Development/index`
-- `Builder`
-- `PDF-Generation`
-- `Tools`
-- `Tutorials/CEF/Driving-Monaco`
-
-From the first of those:
-
-```
-docs/ source tree *.md + _config.yml + _book.yml serve.bat _serve/ local web browser build.bat
-tbdocs.mjs _site/ online HTML _site-offline/ file:// mirror ...
-```
-
-ELinks also numbers the boxes that link as links.
+source order, as one run of words (`docs/ source tree *.md + _config.yml + _book.yml serve.bat
+_serve/ local web browser build.bat ...`). The pages with one carry `class="graph"` in the
+built HTML. ELinks also numbers the boxes that link as links.
 
 A small test page, dumped in w3m, lynx and links2, showed:
 

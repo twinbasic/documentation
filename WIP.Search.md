@@ -314,15 +314,13 @@ Measured against the base ground truth:
 
 - **h4 adds nothing.** From h3 to h4, no query changes rank.
 - **Splitting creates short competitors.** At h3, `vbSolid` falls from rank 1
-  to about 12. Its page, `DrawStyleConstants`, is 483 characters. The
+  to about 12: its page, `DrawStyleConstants`, is 483 characters, and
   per-property entries such as `DrawStyle` (171 characters) mention the
-  constant once and outscore it. Titles play no part; every hit is on
-  content. Tuning `b` down to 0.25 leaves `vbSolid` at 12, and only `b` = 0
-  fixes it, so BM25 tuning is not the answer.
+  constant once and outscore it, on content. Tuning `b` down to 0.25 leaves
+  `vbSolid` at 12, and only `b` = 0 fixes it, so BM25 tuning is not the answer.
 - **Most misses at h3 are enum values that live in table rows.** Of the
   444 bare names outside the top 10 at h3: 410 have a page whose title
-  is not the symbol's name, mostly enum tables (`KeyCodeConstants` 100,
-  `MenuAccelConstants` 75, `ShortcutConstants` 49); 24 are operators; 10 are
+  is not the symbol's name, mostly enum tables; 24 are operators; 10 are
   common words (`And`, `Is`, `Not`, `With`). A symbols field fixes the first
   group.
 - **The symbols field generalises.** Built from a random 50% of symbols, it
@@ -333,7 +331,7 @@ Measured against the base ground truth:
   61, because `debug` and `print` are both common words and the exact token
   no longer counts. And `1.0`, `e.g.` and `i.e.` turn into single-character
   tokens that match letter-index pages. The smart split (Design §3) avoids
-  both and keeps every qualified-name gain.
+  both.
 - **Generic sections:** folding them into the entry before them is a small,
   free gain. Retitling them ("PaintPicture — Example") gains nothing.
 
@@ -533,19 +531,16 @@ the page on the first keystroke; it has no `search-data.js` at all.
 
 **One file, not two (owner, 2026-10-29).** An index's entries are numbers
 into the search entries, so the page must never hold the entries of one
-build beside the index of another. As two files, fetched together, they
-could still come from two deploys: a deploy between the two requests, a CDN
-edge serving the two URLs from different deploys for a few seconds after its
-purge, or a browser evicting the 38 MB index from its cache and not the
-entries, then fetching a new index beside the old entries within their ten
-minutes. One file makes the mismatch impossible, rather than the live page
-checking the build (a count and a digest of the entries, a second fetch past
-the cache). `search-data.json` stays in the online tree
-for its other readers: the build's link check (every page in the search
-index), `eval/site_search.mjs` for a snapshot without `search-index.json`,
-and the evaluation rounds' snapshots. So the online tree holds the entries
-twice (9.8 MB more, 2 MB gzipped), which no reader downloads twice; the
-offline tree and the help archive hold them once.
+build beside the index of another. As two files they could come from two
+deploys (a deploy between the requests, a CDN edge serving the two URLs from
+different deploys after a purge, or a browser evicting only the 38 MB index
+from its cache). One file makes the mismatch impossible, rather than the live
+page checking the build. `search-data.json` stays in the online tree for its
+other readers: the build's link check (every page in the search index),
+`eval/site_search.mjs` for a snapshot without `search-index.json`, and the
+evaluation rounds' snapshots. So the online tree holds the entries twice (9.8
+MB more, 2 MB gzipped), which no reader downloads twice; the offline tree and
+the help archive hold them once.
 
 **Measured** in headless Chrome against the built site, median of 5, from
 the first keystroke to an index that answers:
@@ -561,9 +556,7 @@ Of the 0.75 s, about 0.2 s is the download (on localhost), 0.3 s
 `JSON.parse` and 0.2 s `Index.load`. Positions are kept (owner): they place
 each result's preview and its highlighting, and only content's are many. The
 serialised index is 38 MB raw, and the file with the entries 47 MB (10.4 MB
-gzipped). With the one file, the page shows results 0.86 to 0.99 s after
-the keystroke, the typing and the drawing included, as with two; offline,
-2.1 to 2.2 s (1.6 s with two scripts, the entries then an object literal).
+gzipped). Offline, results show 2.1 to 2.2 s after the keystroke.
 
 **The build makes it in slices, on its lanes** (`builder/search-index.mjs`;
 the tasks `indexSlices`, `indexAdd:i`, `indexMerge`, `indexTerms`,
@@ -581,34 +574,23 @@ the averages (the `index` field's pinned at 1), and each slice's lane makes its
 entries' vectors with lunr's own `createFieldVectors`, `lunr.idf` answering
 from those totals. The JSON is written as `toJSON` writes it. The result is
 byte for byte `JSON.stringify(lunr(config))` for any number of slices, on
-the site (`compare_trees` against the build that made it on threads of its
-own) and on `test/search-index.test.mjs`'s fixture, which fails when the
-pinned average or the term order is broken.
+the site (`compare_trees`) and on `test/search-index.test.mjs`'s fixture,
+which fails when the pinned average or the term order is broken.
 
-**It was once made on threads the task started itself**, half the machine's
-and at most eight, which the Gantt chart did not show and which left the lanes
-idle beside them; no task starts a thread now (WIP.Build.md, "No task starts a
-thread"). The slices are of about equal text, not of equal entries, since
-adding an entry costs about what its text is long: of eight slices the
-longest then takes 0.71 s and the shortest 0.54 s. There are two for each
-lane, so that a lane which finishes early takes another while a lane busy
-with the PDF tree catches up, and one for every 500 entries at most. The
-total does not grow with the slices: 6.1 s of CPU as one slice, 4.5 to 5.2 s
-as 2 to 32, on the dev box.
+The slices are of about equal text, not of equal entries, since adding an
+entry costs about what its text is long. There are two for each lane, so that
+a lane which finishes early takes another while a lane busy with the PDF tree
+catches up, and one for every 500 entries at most. The total does not grow
+with the slices: 6.1 s of CPU as one slice, 4.5 to 5.2 s as 2 to 32, on the
+dev box.
 
-**Adding the entries during render was considered and not done** (owner asked,
-2026-11-17). An entry has its final form only once every page is rendered:
-its number depends on every entry before it and on the term entries
-`settleLabels` drops, its `names`, `qualified` and `primary` come from the
-symbol index, `qualified` needs the stem twins of all entries, and its index
-terms and the words appended to its content come from `settleLabels` too. The
-fields known at render time (title, content, page, URL) could be indexed then
-under provisional numbers, in a builder of their own, and patched afterwards.
-It would not shorten a build on a 4-core runner: every lane is busy for the
-whole of render, so the index's CPU would lengthen render by what it took off
-the tail. The only idle time it could use is the ragged end of render, up to
-0.3 s on some of 16 lanes, and one slice for each of the render chunks would be
-about five times the builders.
+**Adding the entries during render: not done** (owner asked, 2026-11-17). An
+entry has its final form only once every page is rendered (its number, its
+`names`, `qualified` and `primary`, the stem twins, its index terms and the
+words from `settleLabels`). It would not shorten a build on a 4-core runner:
+every lane is busy for the whole of render, so the index's CPU would lengthen
+render by what it took off the tail, and the only idle time is the ragged end
+of render, up to 0.3 s on some of 16 lanes.
 
 **What the lanes wait for after the last render chunk** is three main-thread
 tasks, `symbolPlace`, `searchEntries` and `indexSlices`, with every lane idle,
@@ -617,20 +599,16 @@ chunk to the search index's slices"). The rule for anything added there: what
 one page or one entry decides is done by the lane that renders it, what is
 known from the start is read during render, and what only writes a file comes
 after `indexSlices`. So the render lanes read the headings of the pages the
-symbol index reads, work out each entry's settle keys (`entryKeys`: the
-normalising was most of `settleLabels`), and pack each chunk's entries as the
-head and tail of their text in `search-data.json` into a SharedArrayBuffer
-(`packSearchEntries`). The index's lanes read their entries from those
-buffers, and a slice's payload holds only where its entries are and the fields
-decided since (`planIndexSegments`); `searchData` copies the same bytes into
-the file around each entry's number and late fields. Before, the entries went
-to the lanes a second time, as JSON the main thread wrote from a parse of the
-file it had just written.
+symbol index reads, work out each entry's settle keys (`entryKeys`), and pack
+each chunk's entries as the head and tail of their text in `search-data.json`
+into a SharedArrayBuffer (`packSearchEntries`). The index's lanes read their
+entries from those buffers, and a slice's payload holds only where its
+entries are and the fields decided since (`planIndexSegments`); `searchData`
+copies the same bytes into the file around each entry's number and late
+fields.
 
-Measured on the dev box (16 threads), from the end of the last render chunk
-to the end of `indexSlices`: 0.25 to 0.32 s before and 0.09 to 0.15 s after
-in a full build, 0.37 to 0.38 s and 0.15 to 0.25 s on 4 CPUs, 0.26 to 0.31 s
-and 0.08 to 0.12 s in a serve rebuild. What is left, by a CPU profile of the
+That stretch takes 0.09 to 0.15 s in a full build on the dev box (16
+threads), 0.15 to 0.25 s on 4 CPUs. What is left, by a CPU profile of the
 main thread: `deriveSymbolIndex` about 45 ms, `settleLabels` and the join about
 35 ms, the stem twins about 20 ms, the plan and its payload about 20 ms. Not
 done: making `deriveSymbolIndex` faster (`placeOwnPages` goes through every
@@ -1016,11 +994,11 @@ quietly skip the re-rank the client applies.
 **Measured, and rejected** (page-title hit@1, page-plus-section hit@1):
 - Whole title x1.5: 90.6%, 55.7%. x2: 91.9%, 85.0%. x3: 91.9%, 95.0%.
 - x5 and x10: 94.0%, 96.7%, but 21 and 23 of the qualified names typed as two
-  words get worse (99.59% and 99.55% against 100%). At x5 `_App Comments`
-  lifts the `App` page's Comments section, since the trimmer drops the
-  leading `_`. x3 leaves a margin.
+  words get worse. At x5 `_App Comments` lifts the `App` page's Comments
+  section, since the trimmer drops the leading `_`. x3 leaves a margin.
 - With singular-only kind words (see "Query construction") and x3 together,
-  page-title hit@1 is 94.0% and page-plus-section 96.0%, with nothing worse.
+  page-title hit@1 is 94.0% and page-plus-section 96.0%, with nothing worse
+  (the rule in use).
 
 ### Qualified names and stem twins
 
@@ -1054,9 +1032,7 @@ The qualified-name rules, all in the query table above:
 Every regression came from one mechanism: a plain word completing in
 `qualified` by the trailing wildcard (`vbfile*` to all of
 `vbfileattribute.*`), which at boost 500 pulls a container up by its member
-count. For two-word queries, the boost alone lost a good section from the top
-three on five probes (`form*` completing to every `form.*` in the REQUIRED
-clauses). Taking `qualified` out of the REQUIRED clauses (96.93% spaced, 45
+count. Taking `qualified` out of the REQUIRED clauses (96.93% spaced, 45
 worse) lost entries that name their container nowhere else; the presence and
 score split, plus the word pairs, gives 99.82% spaced with none worse.
 
@@ -1114,9 +1090,9 @@ behaves here".
   set's elements plus the second's, an element in both counting twice), which
   `intersect()` uses to choose the set it walks, so even the order of a set's
   elements is lunr's. Results, refs and scores are unchanged, checked over
-  10,292 queries, one per page or section title; they take 86 s in the
-  replica (7 over 200 ms, worst 331 ms), and `a page` takes 87 ms. The token-set guard's install
-  check allows a second install after `separateTokenSetKeys()`.
+  10,292 queries, one per page or section title (86 s in the replica, worst
+  331 ms). The token-set guard's install check allows a second install after
+  `separateTokenSetKeys()`.
 - **`pinIndexFieldLengths()`** pins the `index` field's average length at 1.
 
 **Entities.** The search data keeps the page's HTML entities (`&amp;`,
@@ -1190,18 +1166,15 @@ The boosts sit in the code beside every other boost, not in
 `docs/_config.yml`: the client reads no site config.
 
 **Measured, and rejected:**
-- Two fields (main, secondary) with no length pin: the first three entries
-  barely moved (`late binding` 5 to 2, the other two unchanged). With the pin
-  all three went to rank 1.
-- Boosts, main/secondary: 1000/200 and 200/50 both put them at rank 1, but
-  only 1000/200 keeps CreateObject right behind Data-Types for `late
-  binding` (at 200/50 the `Bind` method comes between). 100/20 left `late
-  binding` at 2; 50/10 and 20/5 fixed nothing.
+- Two fields (main, secondary) with no length pin: the entries barely moved;
+  with the pin they went to rank 1. Hence the pin.
+- Boosts, main/secondary: 1000/200 keeps CreateObject right behind Data-Types
+  for `late binding`; at 200/50 the `Bind` method comes between, and 100/20 or
+  lower fixed nothing.
 - Weighting longer word runs higher changed nothing.
-- Heap: two fields plus a words field cost 24 MB (288 to 312 MB); the words
-  in `content` brought that to 10 MB, and one field for both levels to 5 MB,
-  with identical results. Hence one field, with the secondary level encoded
-  as one more `_`.
+- Heap: two fields plus a words field cost 24 MB; the words in `content`
+  brought that to 10 MB, and one field for both levels to 5 MB, with identical
+  results. Hence one field, with the secondary level encoded as one more `_`.
 
 ### Term entries
 
@@ -1243,12 +1216,9 @@ permalink prefixes; today `/tB/IDE`).
 - `symbols.json` is unchanged (`headingsOf()` reads `<hN` only), and the book
   prefixes every ` id="`.
 
-**Measured** (BETA tree at 3f5e0aaa, online tree only):
-
-| | entries | raw | gzip |
-|---|---|---|---|
-| without term entries | 12,251 | 50.94 MB | 11.05 MB |
-| with term entries and label terms | 12,766 | 51.95 MB | |
+**Measured** (a BETA tree, online tree only): term entries and label terms
+add 515 entries (12,251 to 12,766) and 1 MB raw (50.94 to 51.95 MB; 11.05 MB
+gzipped before).
 
 | (866 labels / 373 wordings / 80 held-out) | labels @1 / @3 | wordings @1 / @3 / none | held-out @1 / @3 |
 |---|---|---|---|
@@ -1257,14 +1227,14 @@ permalink prefixes; today `/tB/IDE`).
 
 The trade accepted, by `eval/search_quality.mjs` against a baseline made from
 the same tree: nine queries worse, one better, none of them a label. The three
-OLE queries (`DTPicker.OLEStartDrag`, `MonthView.OLEStartDrag` 2 to 22,
-`TreeView.OLEDragOver` 21 to 22) are a tie between a heading naming six members
-and 20 controls' single `OLEStartDrag` (719.1 against 716.9); new entries move
-the average title length and the tie flips, and any change to the entry count
-can do it again. `For statement` 9 to 10, `#Else directive` 2 to 3 and `WebView2
-control` 4 to 5 are the same kind of shift. `watches` and `DPI awareness` have a
-hand mark each. `call stack` has none (owner): `Inspecting#call-stack` is third,
-behind the Debugging page's **CALL STACK** row and a Breakpoints term.
+OLE queries (`DTPicker.OLEStartDrag`, `MonthView.OLEStartDrag`,
+`TreeView.OLEDragOver`) are a tie between a heading naming six members and 20
+controls' single `OLEStartDrag` (719.1 against 716.9); new entries move the
+average title length and the tie flips, and any change to the entry count can
+do it again. `For statement`, `#Else directive` and `WebView2 control` are the
+same kind of shift. `watches` and `DPI awareness` have a hand mark each. `call
+stack` has none (owner): `Inspecting#call-stack` is third, behind the
+Debugging page's **CALL STACK** row and a Breakpoints term.
 
 **Rejected:**
 
@@ -1373,11 +1343,10 @@ decisions behind them, and what the measurements ruled out:
 
 Splitting `exact` into `exact1`/`exact2`/`exact3` by symbol kind, with
 descending boosts, is not needed: the `primary` field, which uses field
-boosts, brings tier-order violations to zero. A first measurement of X1t (no
-better than flat `exact`, 90.0% against 90.1% hit@1, and 48 violating queries
-against 42) was not a fair test, because a lone clause's boost cancels out; the
-tiers need field boosts. X1t would also need the build's join to emit each
-symbol's kind. Don't rebuild it without a new idea.
+boosts, brings tier-order violations to zero. (An earlier X1t measurement
+that showed no gain was not a fair test, because a lone clause's boost
+cancels out.) X1t would also need the build's join to emit each symbol's
+kind. Don't rebuild it without a new idea.
 
 CheckBox against `DTPicker › CheckBox` is a content difference, not a `names`
 difference: both entries' `names` are the single word `CheckBox`. The CheckBox

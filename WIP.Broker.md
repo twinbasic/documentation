@@ -13,7 +13,7 @@ then the reasons.
 objects in `dwm.exe` that are never freed after the desktop is gone (about two handles per
 desktop), and DWM walks that state on every window change. Two days of tests with one desktop
 per launch left DWM at 23,000 handles and 1 GB (a fresh DWM: about 2,000), and dragging a window
-took seconds; restarting DWM cured it. Measured on BETA 1007, 2026-10-16:
+took seconds; restarting DWM cured it. Measured on BETA 1007:
 
 | | DWM handles |
 |---|---|
@@ -34,7 +34,7 @@ connection --- can land on a tool's fixed port.
 So ports are mostly not chosen: **WebView2 given `--remote-debugging-port=0`**
 (after the IDE's own `=<port>` argument; the last one wins) binds a port Windows picks and writes
 it to `<user data folder>\EBWebView\DevToolsActivePort`, as `"48752\n/devtools/browser/<id>"`,
-and attaching on that port works (BETA 1007, 2026-10-16). A broker port is for what must be
+and attaching on that port works (BETA 1007). A broker port is for what must be
 chosen before it is bound.
 
 ## Where it lives
@@ -48,7 +48,7 @@ chosen before it is bound.
 | `scripts/lib/tb-broker.mjs` | the Node client |
 | `test/broker.test.mjs` | its tests, skipped unless `TBBROKER_EXE` names a built broker |
 
-It is a twinBASIC program because the owner chose so (2026-10-16): its most important clients
+It is a twinBASIC program because the owner chose so: its most important clients
 include `tblaunch`, a twinBASIC program, and it needs the Win32 calls (desktops, process handles,
 overlapped pipes) that Node cannot make without a native addon. Its source carries nothing of
 launcher-re's and nothing of the compiler's protocol, so it may live in this repository.
@@ -170,7 +170,7 @@ dropped. A lease with `port` that finds no port fails `no-port` at once rather t
    --- `TBBROKER_EXE`, else `%LOCALAPPDATA%\tbbroker\tbbroker.exe` --- wait for it to exit (0 means
    the broker answers), and connect again: on ENOENT or EBUSY, again at a random 50 to 150 ms
    for up to 5 s, since clients that start the broker at once can find the pipe with no
-   instance waiting for a moment (seen on 2026-10-22: four clients, all ENOENT). Send `hello`
+   instance waiting for a moment (four clients at once all got ENOENT). Send `hello`
    and check `protocol` is 1.
 3. **Before starting a program**: `lease` with a `tag` that says what it is (`"tbbuild 9333"`,
    `"lane help-2"`). Start the program on `desktop`, and name its folders and ids by `slot`.
@@ -226,13 +226,10 @@ and `onLost`; a refused request rejects with a `BrokerError` whose `code` is the
 
 ## Tests
 
-`test/broker.test.mjs` (about 7 s, in `test.bat`) starts brokers on pipes and desktop
-names of its own and checks: one broker per pipe, `start`/`status`/`stop` and their exit codes,
-the client starting the broker; slots made once and handed out again, a lease ending with its
-connection, a held process keeping it until it ends, release with a held process, the refusals,
-`full` and waiting, ports skipping leased and listened-on ones; a desktop left with a window
-(Notepad, through `launchOnDesktop`) staying dirty until the window goes; and a restarted broker
-finding a desktop still in use and waiting for it. Run it with
+`test/broker.test.mjs` (in `test.bat`) starts brokers on pipes and desktop names of its own
+and checks the behaviour described above: one broker per pipe, the commands and exit codes, the
+client starting the broker, leases and holds, the refusals, waiting, ports, a dirty desktop,
+and a restarted broker finding a desktop in use. Run it with
 `TBBROKER_EXE=%LOCALAPPDATA%\tbbroker\tbbroker.exe node --test test/broker.test.mjs`.
 
 ## How this repository's tools use it

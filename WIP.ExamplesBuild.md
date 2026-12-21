@@ -11,9 +11,8 @@ compiles](docs/Documentation/Authoring.md) in Authoring.md.
 ## State
 
 `examples.bat --census` gives the current figures: how many `tb` fences there are, and how many
-of them are marked `check_build` (and of those, how many also `check_run`), `inert` with a recorded reason (most of those signatures, most
-OLEGuids' methods), still undecided, or an `excerpt`. Every marked fence compiles. The run takes
-about three minutes on four lanes.
+of them are marked `check_build` (and of those, how many also `check_run`), `inert` with a recorded reason, still
+undecided, or an `excerpt`. Every marked fence compiles. The run takes about three minutes on four lanes.
 
 New marked samples should come from editing pages, not from marking: the unmarked fences
 that are left are not programs (see [What cannot be marked](#what-cannot-be-marked)).
@@ -41,16 +40,15 @@ site).
 
 ## Opt-in, because the corpus says so
 
-`check_examples.mjs --census` prints the live version of this table:
+`check_examples.mjs --census` prints the fences by slot, which says what is generated around a
+sample:
 
-| slot | count | share |
-|---|---:|---:|
-| `file` --- a whole `Class` / `Module` / `Interface`; becomes its own `.twin` | 132 | 10.6% |
-| `module` --- procedures and module-level declarations; a `Module tbx_<hash>` | 408 | 32.7% |
-| `sub` --- loose statements; a `Module` and a `Private Sub` in it | 632 | 50.6% |
-| `class` --- class code-behind, declarations; a `Class` | 57 | 4.6% |
-| `method` --- class code-behind, statements; a `Class` and a `Private Sub` | 12 | 1.0% |
-| fragment --- no wrapper rescues it | 8 | 0.6% |
+- `file` --- a whole `Class` / `Module` / `Interface`; becomes its own `.twin`;
+- `module` --- procedures and module-level declarations; a `Module tbx_<hash>`;
+- `sub` --- loose statements; a `Module` and a `Private Sub` in it;
+- `class` --- class code-behind, declarations; a `Class`;
+- `method` --- class code-behind, statements; a `Class` and a `Private Sub`;
+- fragment --- no wrapper rescues it.
 
 The census also prints the fences by template and the inert fences by reason, and **which
 classifiable fences carry no marker, by section and by page**. That last list is what the
@@ -354,9 +352,9 @@ the repository's to commit: some ship no licence file, and WinReg embeds WinDevL
 folder: `%LOCALAPPDATA%\tb-twinserv`. `check_examples`, `package_tests`, `shoot_docs` and the
 xCalendar probe call its `ensurePackage`; the tblaunch repository's run check reads the folder
 and never fills it. It is outside the repository and TEMP by the owner's exception of
-2026-12-18 (WIP.md's Don'ts): every checkout and tblaunch share it, and on 2026-12-17 Windows'
-Storage Sense emptied 18 of its trees in `%TEMP%`, keeping their folders, so their batches were
-skipped until a run filled it again. For each package version `<key>`
+2026-12-18 (WIP.md's Don'ts): every checkout and tblaunch share it, and Windows' Storage Sense
+empties trees in `%TEMP%` (keeping their folders), so their batches were skipped until a run
+filled it again. For each package version `<key>`
 (`<GUID>_<a.b.c.d>`, `embeddedPackages`' key) it holds:
 
 - `<key>.twinpack`, downloaded from TWINSERV once;
@@ -368,9 +366,8 @@ skipped until a run filled it again. For each package version `<key>`
 
 **A tree is used only when it is complete**: its manifest is there and the tree's files are
 exactly the ones it lists, each of the size it lists (`treeComplete`: one directory walk and a
-stat a file, no file read). Before 2026-12-18 a tree counted as there when its `Settings` was,
-which an age-based cleaner that deletes some files and keeps `Settings` would pass. A tree that
-fails is unpacked again from the `.twinpack` into a folder of its own and moved into place, the
+stat a file, no file read). Testing for `Settings` alone is not enough: an age-based cleaner can
+delete some files and keep it. A tree that fails is unpacked again from the `.twinpack` into a folder of its own and moved into place, the
 manifest written last; a `.twinpack` that is gone, or does not unpack, is downloaded again. A
 reader that does not fill the cache, as tblaunch's run check, treats a tree that fails the check
 as missing. The indexer's own download cache, `indexer/.packages/downloads/`, is a separate one.
@@ -469,15 +466,13 @@ how many projects were opened in one already running.
 
 **A batch that meets its limit is a finding, not the end of the run.** Its samples are not
 judged, and it is not split: a slow template's batches meet the `compile` limit with no samples
-in them, because the time is the template's load (WinReg's did on an earlier build, and its
-samples were left unmarked until BETA 1052 loaded it in time). The run goes on, so one slow template cannot cost the
+in them, because the time is the template's load. The run goes on, so one slow template cannot cost the
 other batches their result.
 The template built with no samples (`ownRowsOf`, which tells the template's own rows from
 a batch's) is built once more when it meets the limit; met twice, the batch that asked is not
 judged and the template is forgotten, so the next batch asks again. An empty read is not a
 clean template: taken as one, it blames every sample of a package that does not compile on its
-own for the package's own rows (17 ArrayListLib samples for its TB5001 rows, in a shared
-`--fresh` run).
+own for the package's own rows.
 
 **Fill the lanes, not the batches.** Filling each batch to `--batch` before opening another
 would put 120, 55, 4 and 3 samples on four lanes, and a run takes as long as its biggest
@@ -639,8 +634,7 @@ sample's forms before the end marker, as the twinBASIC dispatcher does, because 
 VB6 exe running after `Main` returns. `Declare PtrSafe` is not VB6: `declaresForVb6` drops `PtrSafe`
 and reads `LongPtr` as `Long` on a Declare statement's lines (and its continuations) and touches
 nothing else, which is what lets a page's `Declare` module build. Checked on BETA 1010
-and in VB6: both form samples print what the pages say (`Graphics-Methods.md`'s three lines, and
-the Form page's `True`).
+and in VB6.
 
 ### What a batch runner must do
 
@@ -654,17 +648,17 @@ the Form page's `True`).
   parsing, which for a sample is its generated module. So the unit holding it is built alone
   and the rest of the batch without it: two builds, paid only on failure. With no sample
   named, split and recurse: O(log n) extra builds. On a page of nine samples with the crash
-  fixture fifth, halving took 7 builds and 48 s and the named start 3 builds and 22 s, with
-  the same finding and the other eight still reporting.
+  fixture fifth, halving took 7 builds (48 s) and the named start 3 (22 s), with the same
+  finding.
 - **A batch that reports nothing is not a clean batch: a canary rides in every one.**
   `waitForCompile` reads the IDE's window --- the status counters and the Problems panel of
   the open project --- once the compiler status is OPERATIONAL and either the page's traffic
   shows the compile has ended and the window agrees with it, or five one-second samples
   match. It waits for no build. An IDE under load can sit OPERATIONAL with an empty panel
   before it has published anything, and every sample of that batch then reads as compiling,
-  with nothing to tell it from a batch that has no errors. (One build in 136 of a full
-  `sweep_attributes` run drew `ACCEPT` for all three of its canaries, including the invented
-  name that can only draw an error. The cause is not established.)
+  with nothing to tell it from a batch that has no errors. (Seen in a full
+  `sweep_attributes` run: one build in 136 drew `ACCEPT` for all three of its canaries. The
+  cause is not established.)
   Each batch carries `tbxCanary`, a module with `[EnforceWarnings(TB0005)]` and a `#Warning`
   directive, which must draw the warning TB0005. Its rows are taken out, at any severity,
   before anything else reads them.
@@ -706,12 +700,7 @@ the Form page's `True`).
   memoised for the whole run, and a silent read believed there would leave `own` empty, so
   every batch with a template-own row would bisect to single samples and blame each one.
 
-  The fake-lane probes cover: an early read answered by one build; a sample that hides it,
-  with no errors of its own, found and named; the same sample with errors of its own taken as
-  read in one build, with the note; a group with only some members failing taken as read in
-  one build; the hiding sample with only the template's own row named; two that hide it only
-  together separated by halving; a batch that never reports; the empty template read again,
-  refused when it never reports, and believed in one read when it has rows of its own.
+  Fake-lane probes in `test/example-batches.test.mjs` cover each of these cases.
 - **A crash that needs two samples must not vanish.** Halving separates any pair by the time
   it reaches single samples; both halves then build clean, and every sample in the batch
   would count as compiling. So when neither part of a crashing batch crashes on its own (the
@@ -842,9 +831,9 @@ LLVM refusal is isolated, and its samples reported as failing the build, as any 
 ## Traps
 
 - **A project that crashes the compiler can look like a clean build**, and every number in
-  this file depends on `tbbuild` catching it. A 275-fence project shows `0
-  errors, 0 warnings` and exit 0 while its quarters report 129, 0, 294 and 448 errors. The
-  quarter that reported zero held three `NATIVE EXCEPTION: ACCESS_VIOLATION` lines and three
+  this file depends on `tbbuild` catching it. A 275-fence project showed `0
+  errors, 0 warnings` and exit 0 while its quarters reported errors; the quarter that reported
+  zero held three `NATIVE EXCEPTION: ACCESS_VIOLATION` lines and three
   `restarting from MEMORY`. A crash-restart cycle takes about 1.3 s, shorter than a 1 Hz
   status sample can see; after the third restart the IDE gives up and leaves the status at
   OPERATIONAL with the counters at zero, byte-identical to a clean build. `tbbuild`
@@ -899,7 +888,7 @@ LLVM refusal is isolated, and its samples reported as failing the build, as any 
 
 **Count diagnostics, then try the fix.** A guess from counting diagnostics is not a result.
 "`[Me]` wants a fourth slot" (27 samples, TB5025): a bare `Class`
-wrapper fixes **5**, because `Me` becoming legal does not make `Me.Caption` resolve: the
+wrapper fixed only 5, because `Me` becoming legal does not make `Me.Caption` resolve: the
 wrapper has no `Caption` (`TB5027 [tbx_…] does not contain 'Caption'`).
 
 ### The Class row, and why it needs a base
@@ -983,9 +972,6 @@ Language rules:
   diagnostic "expects" the signature already written (BUGS-TO-REPORT.md has the
   two-declaration reproduction). Examples do not put the attribute on an implemented member,
   and both pages that describe the attribute say why.
-- **Confirmed by compiling:** `For Each` over a `WebView2RequestHeaders` or
-  `WebView2ResponseHeaders` works as the pages say, and `AsyncWrite` accepts a
-  `PropertyBag.Contents` **Variant** for its `Data() As Byte`.
 - **An Assert call needs both qualifiers.** A package's members are reached through its
   namespace symbol, as `VB`'s are, so the form that compiles is `Assert.Exact.AreEqual`.
   `Assert.` is the package namespace; `Exact.` is there because each module carries

@@ -207,15 +207,13 @@ once, silently, in a commit about the scanner.
   else from its GitHub release by tag. The packages no section documents (the two spare CEF
   builds) follow the newest build. `derive` reads the pinned build, and refuses sections pinned
   at more than one, since it writes one file of one build.
-- **TWINSERV keeps old versions**: on 2026-11-16 it listed every pinned version, the oldest
-  pin among them. A version it drops can still be read from the store or the cache; with
-  neither, `sync` fails that package, which is the right answer for a section documenting a
-  version that can no longer be had.
+- **TWINSERV keeps old versions.** A version it drops can still be read from the store or the
+  cache; with neither, `sync` fails that package, which is the right answer for a section
+  documenting a version that can no longer be had.
 - **`sync --query` lists what changed upstream and writes nothing** (owner, 2026-11-17),
   contributed packages by default, the built-in ones with `--builtin`. The built-in ones are
   compared by content because their only version is the build's, and a new build usually
-  leaves most of them byte for byte the same: between BETA 1034 and 1042, VB alone differed.
-  The comparison reports sources and public API apart, since a changed source with the same
+  leaves most of them byte for byte the same. The comparison reports sources and public API apart, since a changed source with the same
   API (a fix inside a procedure) is no documentation work, and the API is that of the stored
   sources indexed by this scanner, so that a scanner change is never reported as an upstream
   one. Contributed packages are compared by version only: comparing their content would mean
@@ -289,9 +287,8 @@ cache.
   declare one API, or `derive` exits 2.
 - **It stays committed.** It is a build input `check_tree_fresh.mjs` watches, and CI has no
   packages to derive it from. `derive --check` is outside every gate for the same reason.
-- **A scanner change can change it**, as it can the snapshots. The `[ ]` Enum member (a
-  bracket group alone on a line is a member) gives VB's `ReportBaseCtl.ReportSizeConstants`
-  its 17 values at BETA 1010, the first named `" "`.
+- **A scanner change can change it**, as it can the snapshots (the `[ ]` Enum member rule
+  changes the values of VB's `ReportBaseCtl.ReportSizeConstants`).
 
 ## `draft` and the doc-draft workflow
 
@@ -304,21 +301,14 @@ cache.
   inline, or `_App/_App.md`. One rule for every path (`<module>/<symbol>.md`, `<symbol>.md`) matches no
   section exactly. Every rule in
   `draft-plan.mjs` is a majority over the section's own pages.
-- **How well it places, checked by leaving each symbol out** of every section with a store
-  package (the thirteen built-in and default ones, and nine contributed ones) and planning
-  it again: 994 of 998 members land on the file
-  the section has them on, with its parent and permalink; 138 of 156 types; and the landing
-  page of each contributed section, planned from the other eight, matches in all nine. The 18
-  types that miss are layout choices no API shows: six that are the only type of their kind
-  in their package, with nothing to follow (`AutoComplete.md`, not `AutoComplete/index.md`;
-  `_App/_App.md`); seven controls laid out unlike their package's other controls; two
-  `...State` classes kept in their control's folder; CustomControls' `Constants` module, at
-  the root while its other modules are in `Framework/`; and two collections whose owner's
-  folder the check had itself taken away. The four members that miss are documented unlike
-  the others of their kind in their type, or not at all. The rule that places a type in the
-  folder of the type returning it is limited to folders that already keep a type, because
-  without that limit it would move Printer under Printers, Dictionary under JsonConverter and
-  eight others that the sections keep at their roots.
+- **How well it places** was checked by leaving each symbol out of every section with a store
+  package and planning it again: nearly every member lands on the file the section has it
+  on, and most types. The types that miss are layout choices no API shows (a lone type of its
+  kind, a control laid out unlike its package's others, a `...State` class kept in its
+  control's folder). The rule that places a type in the folder of the type returning it is
+  limited to folders that already keep a type, because without that limit it would move
+  Printer under Printers, Dictionary under JsonConverter and eight others that the sections
+  keep at their roots.
 - **A new section borrows its model pages from its group.** Its pages have no sibling of
   their kind to follow, so the plan of the first package drafted into a new section would
   give every task `model: null`, and the agents would invent a page layout. A page of a kind its section lacks takes a model from the group's largest
@@ -351,10 +341,8 @@ cache.
   as doubts as well.
 - **The agents are Sonnet**; the drafts are read against the sources before they are
   committed, which no model choice replaces.
-- **A batch of 28 pages in 5 batches takes about 7 agents, 7 minutes and 0.96 M subagent
-  tokens** (tbRegExp 1.0.0.5), and its samples compile and run on the first Check. The
-  review still finds what no compile finds: the drafts state only what the code says, so
-  where the package differs from the object it replaces (VBScript's **RegExp**, run under
+- **The review still finds what no compile finds**: the drafts state only what the code says,
+  so where the package differs from the object it replaces (VBScript's **RegExp**, run under
   `cscript`) nothing says so, and claims read from the code but never run (`$0`, a lone `$`)
   need a probe page. Running the doubts is the Check agent's (above).
 - **It is not in the published docs.** `draft` is (Tools-Build), because its plans serve a

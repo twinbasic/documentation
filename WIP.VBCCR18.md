@@ -121,14 +121,13 @@ The section (twinbasic/documentation#27) has a page for every control, and docum
   lowercased in UTF-16, and the value (I2 and BOOL 2 bytes, I4 4, BSTR a Long count of
   characters and the characters); each entry padded to 4 bytes. `bag.mjs --self-test` checks
   the encoder against what `PropertyBag.Contents` returned for eleven bags.
-- Found by the pictures, and now on the pages:
-  - **A built program needs the visual-styles manifest** (the landing page, *Adding a control
-    to a form*). Without it `ComCtlsSupportLevel` is 0, LinkLabel and CommandLink make no window
-    and draw a hatch. No case can show it: the IDE's process, where the cases run, has the
-    manifest.
-  - **CommandLink's `GetIdealHeight` gives the height of a note on one line**, whatever the
-    control's width (the package sends `BCM_GETIDEALSIZE` with a width of 0): a NOTE on its
-    page, checked by `CommandLinkTests.GetIdealHeight_NoteThatWraps_IsHigher`.
+- **A built program needs the visual-styles manifest** (the landing page, *Adding a control
+  to a form*). Without it `ComCtlsSupportLevel` is 0, LinkLabel and CommandLink make no window
+  and draw a hatch. No case can show it: the IDE's process, where the cases run, has the
+  manifest.
+- **CommandLink's `GetIdealHeight` gives the height of a note on one line**, whatever the
+  control's width (the package sends `BCM_GETIDEALSIZE` with a width of 0): a NOTE on its
+  page, checked by `CommandLinkTests.GetIdealHeight_NoteThatWraps_IsHigher`.
 
 ## Samples and test cases
 
@@ -152,15 +151,12 @@ The section (twinbasic/documentation#27) has a page for every control, and docum
 - **`package_tests` gives this package a new IDE every 120 cases** (`CASES_PER_IDE` in
   `lib/package-tests.mjs`). A process that has loaded about ten thousand of the package's
   controls does not return from the next load (WIP.BugHunt.md, *UserControl*), and each case
-  loads a HostForm, which has one of every control: the limit is near the 275th case. Before
-  the setting, a run of 276 cases had one of its last cases (WindowedLabelTests, the last
-  fixture) "not return" on win32 in some runs, a different one each time. A case that loads
-  HostForm many times itself counts against the same limit.
+  loads a HostForm, which has one of every control: the limit is near the 275th case. A case
+  that loads HostForm many times itself counts against the same limit.
 - **`HotKeyTests.SetRules_KeyWithAnInvalidCombination_GetsTheDefaultModifiers` can fail once
   on win64 with modifiers 4 (`vbAltMask`)**, a modifier the case never sends: the control
-  reads the keyboard's state, which a key held elsewhere changes. Seen once in three runs of
-  1.8.0.142, whose HotKey is unchanged from 1.8.0.141; it passed on the run after. Before
-  `--update` records it, run win64 again.
+  reads the keyboard's state, which a key held elsewhere changes. Before `--update` records
+  it, run win64 again.
 - **A case does not read `Err.Number` after an assignment that succeeds**: twinBASIC leaves 438
   there (WIP.BugHunt.md, *UserControl*). It checks the value the property then has. A case
   assigns directly, not through `CallByName`, which reports another error number.

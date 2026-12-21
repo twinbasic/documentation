@@ -1,7 +1,6 @@
 # GdiPlus
 
-The section documents 1.0.2.0. The package was reworked for 1.0.0 with breaking changes, and
-graduated from Experimental to Contributed with this section (owner, 2026-12-19). The rules for
+The section documents 1.0.2.0. GdiPlus is Contributed, not Experimental (owner, 2026-12-19). The rules for
 every contributed package are in [WIP.Contributed.md](WIP.Contributed.md#rules). What to watch for in the
 package's own code is in its repository's `RESUME.md`.
 

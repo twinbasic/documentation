@@ -28,7 +28,6 @@ about the package beyond its pages; the rules for every contributed package are 
 - **Callouts** are labelled with the package version (`0.3.8.0`) or `timeless`, each backed by
   cases or the probe; the one about twinBASIC itself, under *Building a driver*, is labelled `BETA
   1042` and names its reproducer, `bugs/declare-fastcall-static-binding-32bit`.
-- The owner reviewed the 0.3.5.0 pages, the verifier's included (2026-11-17).
 - **A page holds every Module of its file** (0.3.8.0): ImageMachineType moved into a Module
   SuppressedWarnings of modImage.twin, under `[IgnoreWarnings(TB0012)]`, so the writer and
   `wdk/api.mjs` take a module's names from every Module whose file is `<Module>.twin`, and
@@ -58,8 +57,7 @@ about the package beyond its pages; the rules for every contributed package are 
 2026-11-17: generated from sources, documented after the verifier's page, `Writer.md`): each from
 its folder's `frame.md`, `names.json` and, for modWDM, `procedures.md`. Edit those, never the
 page, then run the writer; `--check` says whether a page differs. Its README says how. The landing
-page, `Verifier.md` and `Writer.md` are written by hand. The writer's sources were extracted from
-the pages as they were reviewed (2026-11-17); the earlier per-module scripts are deleted. **No
+page, `Verifier.md` and `Writer.md` are written by hand. **No
 gate runs `writer.mjs --check`** (owner, 2026-11-17): the package is small and the owner alone
 maintains its section. It needs only the repository's files, so it can join `test.bat` once others
 edit the section.
@@ -85,8 +83,8 @@ package*). Each folder's README says how.
   FastCall). **A 32-bit exe ends at its first FastCall case** (twinBASIC BETA 1042,
   `bugs/declare-fastcall-static-binding-32bit`): those cases are last in the file and record *no
   result*; the cases that call no FastCall Declare come before them. The first of them,
-  KeAcquireSpinLock_PassesTheLock, passes on 0.3.8.0 (two runs): ECX holds the lock's address at the
-  call, but the call leaves the stack 4 bytes off, and the next case ends the exe.
+  KeAcquireSpinLock_PassesTheLock, passes (ECX holds the lock's address), but the call leaves the
+  stack 4 bytes off, and the next case ends the exe.
 - `probe/`: builds small drivers with `tbbuild --build` and judges their import tables with the
   verifier's `checkDriver`; it backs the landing page's warning on the package's own settings.
 - `verifier/`: published as `tbKMode-verifier.zip` (its page, `Verifier.md`). `check` checks each
@@ -137,12 +135,8 @@ and each file's `#Const` (an undefined constant is Empty).
 ## Upstream
 
 Issues for fafalone's repository are drafted in the main checkout's `.claude/drafts/`; the owner
-posts them. #1 (modFltMgr, modDisk) and #2 (modSysInfo) were answered by 0.3.5.0 (comment for #2:
-`tbkmode-issue-2-comment.md`). #3 (the package's Settings) and #4 (the declarations of modWDM and modImage) are filed
-(2026-11-17), from `tbkmode-issue-3.md` and `tbkmode-issue-4.md`. 0.3.6.0 answered #3 (its Settings
-set the five) and most of #4; fafalone's replies on #2 and #4 decided the conventions above. The
-reply to #4 on 0.3.6.0 is drafted in `tbkmode-issue-4-comment.md`. 0.3.8.0 fixed every item of
-its list (1-12); what is left is IO_DRIVER_CREATE_CONTEXT.SiloContext, KUSER_SHARED_DATA (fine as it
+posts them. fafalone's replies on #2 and #4 decided the conventions above. 0.3.8.0 fixed every
+reported item; what is left is IO_DRIVER_CREATE_CONTEXT.SiloContext, KUSER_SHARED_DATA (fine as it
 is) and the names shared with VBA.
 
 ## Leads, not on the pages

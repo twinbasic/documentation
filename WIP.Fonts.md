@@ -88,19 +88,16 @@ Pinned at `opsz` 11, Source Serif's `A` is drawn with its
 ink reaching x=720 --- matching fontTools to 2 units --- inside an advance of 664, the
 `opsz` 20 value. The glyph overhangs its own advance by 56/1000 em, so letters collide.
 
-The evidence:
-
-| control | result |
-|---|---|
-| HarfBuzz's **shaper** (`harfbuzz.wasm`, `hb_font_set_variations` + `hb_font_get_glyph_h_advance`) on the same font at the same location | disagrees with the subsetter's output on **7 of 7** sampled codepoints; fontTools agrees with the shaper to the unit |
-| Same subsetter, **glyf/gvar** font (Inter), `opsz`→16 and `wght`→700 | correct, 317/317 --- and Inter's `opsz` *does* move advances, so this is not a blind test |
-| Other axis, other API (`set_axis_range`), **full** pin | same fault every time |
-| **Other CFF2 fonts** --- HarfBuzz's own `AdobeVFPrototype.otf` test font, Source Sans 3 VF | same fault, 201/201 and 319/319 advances stale; Roboto Flex (glyf, 13 axes) as a second control: 318/318 correct |
-| **Official `hb-subset.exe` 14.5.0** (win64 release, same HarfBuzz version) on the same bytes with equivalent flags | **correct** on every codepoint, partial and full pin, both axes. Its `CFF2` table is **byte-identical** to the WASM's; only `hmtx` differs |
-| Preprocess the real `hb-config.hh` with harfbuzzjs's real emcc flags | `update_instance_metrics_map_from_cff2()` is **compiled out** of the subset WASM and compiled in everywhere else |
-
-So this is not a HarfBuzz logic bug. The upstream code is present and right; the WASM does
-not contain it.
+The evidence: HarfBuzz's own shaper disagrees with the subsetter's advances on 7 of 7 sampled
+codepoints (fontTools agrees with the shaper to the unit); the same subsetter on a glyf/gvar
+font (Inter) is correct (317/317, and Inter's `opsz` does move advances); the fault is the same
+for either axis, either API and a full pin; other CFF2 fonts (`AdobeVFPrototype.otf`, Source
+Sans 3 VF) show it, and a glyf font with 13 axes does not; the official `hb-subset.exe` 14.5.0
+is correct on the same bytes, with a `CFF2` table byte-identical to the WASM's and only `hmtx`
+different; and preprocessing the real `hb-config.hh` with harfbuzzjs's emcc flags shows
+`update_instance_metrics_map_from_cff2()` compiled out of the subset WASM and in everywhere
+else. So this is not a HarfBuzz logic bug: the upstream code is right, and the WASM does not
+contain it.
 
 **Root cause.** `plan->hmtx_map` --- the map `hmtx::subset()` reads to emit instanced
 advances --- has two writers. Glyf fonts fill it from phantom points, unguarded. CFF2 fonts
@@ -129,17 +126,13 @@ There is a secondary design point for upstream HarfBuzz --- a subsetter that can
 CFF2 instance metrics should refuse rather than emit a font with mismatched outlines and an
 invalid `head` --- but the actionable report is harfbuzzjs's.
 
-**Not yet reported upstream.** A sweep of both trackers (open issues and PRs, closed-issue
-term searches, Discussions, and the `subset-font` / `subfont` / `cn-font-split` wrappers)
-found nothing. Two look-alikes are different bugs: #6068
-(HVAR advances frozen on partial instancing; fixed) and the open #4029 (glyf `hhea` bounds
-not recomputed when the metrics map is empty --- the same shape, a different table). Both
-repos' `main` carried the defect when last checked.
+**Not yet reported upstream.** A sweep of both trackers found nothing; the look-alikes #6068
+(fixed) and #4029 (open; glyf `hhea` bounds) are different bugs. Both repos' `main` carried the
+defect when last checked.
 
 **Status.** Decided: wait for the harfbuzzjs fix rather than take the Pyodide route or
-leave the script Python for good. harfbuzzjs 1.6.2 is a pure HarfBuzz 14.5.0 bump
-(byte-identical WASM to what was tested), so the first release that can help is whatever
-comes after it. The report is drafted at `.claude/harfbuzzjs-issue.md`, for the owner to
+leave the script Python for good. harfbuzzjs 1.6.2 is byte-identical in its WASM to what was
+tested, so the first release that can help is whatever comes after it. The report is drafted at `.claude/harfbuzzjs-issue.md`, for the owner to
 file; once it is, put the issue number here so a later reader can check whether a fixed
 release exists before starting the port.
 
@@ -160,10 +153,8 @@ built by fontTools and are correct. When the port happens:
 - There is no HarfBuzz-free JS route. Surveyed against these requirements (read the
   release archives, *partial* instancing of both gvar and CFF2, subsetting that keeps
   GSUB/GPOS remapped, whole `name` table, WOFF2 out, `npm install` only): fontkit,
-  opentype.js, fonteditor-core, samsa-core, lib-font, Typr, allsorts, skera/klippa,
-  skeravar, slice-web, cn-font-split all fail partial instancing or layout retention or
-  both, most by a wide margin and each verified in their source rather than their README.
-  The only thing that meets all of them is fontTools itself under Pyodide (`@web-alchemy/
+  opentype.js, fonteditor-core and the other pure-JS tools all fail partial instancing or
+  layout retention or both. The only thing that meets all of them is fontTools itself under Pyodide (`@web-alchemy/
   fonttools`, ~15 MB, pinned to a stale 4.56.0) --- CPython in WASM, which satisfies "no
   Python" as a technicality and nothing more.
 - One workaround is **declined**: stop pinning `opsz` on Source Serif, keep

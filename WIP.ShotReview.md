@@ -19,17 +19,13 @@ Two decisions are made by fixed thresholds, and neither threshold holds for ever
 - **Did the PNG change?** `withinNoise` (`scripts/lib/shot-change.mjs`): no channel more than
   16 levels off (48 in the band 4 device pixels wide along the picture's edges), and no more
   than 0.5% of the pixels more than 1 level off; a pixel 1 level off is no difference at all
-  (owner, 2026-12-12: the rule for every comparison of a capture with a picture). On BETA 1055
-  the shipped IDE's Help > About, a box whose edges fall between device pixels, came out in
-  versions up to 20,628 pixels apart with the dialog unchanged: inside the picture every one
-  1 level, the raster's rounding, and up to 48 along its 1-px border, blended with what lies
-  behind it. Re-judged from the strength maps of the review sessions' runs, the rule turned 103
-  of 852 "updated" verdicts into noise and no other: none had a pixel away from the band more than
-  14 levels off, and the band's most was 38. 48 is About's own most, with no margin; a picture
-  that needs more names its own (`png.noise`). A channel's difference is as
+  (owner, 2026-12-12: the rule for every comparison of a capture with a picture). The band along
+  the edges exists because a box whose edges fall between device pixels (BETA 1055's Help >
+  About) differs by the raster's rounding inside and up to 48 levels along its 1-px border with
+  the dialog unchanged; 48 is About's own most, with no margin, and a picture that needs more
+  names its own (`png.noise`). A channel's difference is as
   seen over black and over white (`pixelDiff`), so a cut-out's shadow edge, its colour at
-  alpha 1 being rounding, is 1 level off, not 255 (on the BETA 1010 retake that takes
-  Properties_ColourPicker's pixels beyond noise from about 3,900 to 33). A pixel more than 16
+  alpha 1 being rounding, is 1 level off, not 255. A pixel more than 16
   levels off fails it at once, so a real change ("Foo" to "Bar") is always caught, at any size.
   It fails the other way: one caret or clock pixel in a large window makes it "changed". So the
   usual override here is *take new → keep old*; *keep old → take new* is for a faint change
@@ -113,8 +109,8 @@ has it). Grouped, in this order:
    `shot-server.mjs`). A card opens the plain page, with **Retake this picture**; a run's
    verdict takes the picture into the group it gives, a failure's included.
    A picture a run reported that the table no longer names, with no file under docs, is left out
-   of every group and of **Retake what failed** (owner, 2026-12-17: run 4 failed on two shots removed
-   the next day, and a retake of them could only be refused). One changed outside the runs stays.
+   of every group and of **Retake what failed** (owner, 2026-12-17: a retake of it could only be
+   refused). One changed outside the runs stays.
 4. **Changed**, most changed first.
 5. **Only noise**: the capture was within noise of `HEAD`'s and the file stays.
 6. **Unchanged**, collapsed.
@@ -283,11 +279,9 @@ no core without it and ten regions with it). A region survives with a core of 16
 (`SURVIVES`): where two fringes cross, the closing leaves 1 to 15. A PNG's regions count every
 pixel that differs at all, not only those beyond noise: a retake on a new build often shifts a
 colour by a few levels over a whole window, which counted beyond noise leaves nothing and reads
-as noise (294 of the 361 pictures the BETA 1010 retake changed at their old size; 23 at any
-difference). A capture kept as within noise counts the pixels 2 levels off or more instead
-(`FAINT_LEVEL`, owner, 2026-10-31): its own noise is often a row of text one level off
-(Menu_File_Project.light on BETA 1034: every one of its 1,258 differing pixels 1 level off, and
-cores of 37 to 96 px surviving at level 1, none at 2). An SVG's regions count the pixels at its
+as noise. A capture kept as within noise counts the pixels 2 levels off or more instead
+(`FAINT_LEVEL`, owner, 2026-10-31): its own noise is often a row of text one level off, whose
+cores survive at level 1 and not at 2. An SVG's regions count the pixels at its
 bar's levels. A picture is in **Needs a look** when:
 
 - **PNG**: the tool took the new capture, but nothing survives (most likely noise: a caret, a
@@ -303,14 +297,9 @@ bar's levels. A picture is in **Needs a look** when:
 A decision a review made about other bytes of the picture sends it back too, whatever the
 regions. "Small" is at most two surviving regions (`WORD_BLOCKS`) of at most 1,200 px of core
 each (`WORD_CORE`): a version number changing in the call stack leaves 224 to 265, a name 127 px
-wide 781. On the SVGs of the 476 bundles of 2026-10-31 the rules put 10 in the queue: 8
-accepted with a part surviving, among them two that are wrong (Menu_Help's SVG lacks the
-menu's cup icon, IDE-FeatureMap.light's draws in full a text the IDE cuts off with
-an ellipsis), and tB-Blue's two, refused for 4 pixels of 1,024. The same regions give the
+wide 781. The same regions give the
 loupes. The closing, the erosion and "small" are constants of the tool (`scripts/lib/shot-queue.mjs`),
-not of the decisions. The constants were chosen from the pictures: each stage drawn over 8 SVGs
-and 5 retaken PNGs (the changed pixels, what the closing adds, the core, the boxes), and the
-counts over every SVG and the PNGs of the BETA 1010 and 1033 retakes.
+not of the decisions.
 
 ## Remembered overrides
 
@@ -341,13 +330,10 @@ Two kinds, which last for different times:
   `shoot_docs.mjs`'s `keep` and the applier's judging again), not only the manifest's: judging
   again first puts back what the picture held, the manifest's build and scale with it, and a held
   entry with no build has its scale cleared too (`unhold`), so that
-  `Features/Images/021f6cbf`, the one program window whose entry had no build, was judged as a
-  page picture and stayed "updated" for its title text alone (2026-12-18). The cause is fixed
-  too: putting back a held entry with no build now puts its scale back alone
-  (`openManifest(...).setScale`); before, the scale went with the build, the next hold recorded
-  none, and a capture kept as noise wrote nothing that would set it again, so the retake's commit
-  lost 021f6cbf's scale and the tool resized its page to a page picture's size. The entry was put
-  back by hand, through `setScale`. The review page's change regions leave it out too (`reviewPicture`), and the
+  a program window's picture whose entry had no build was judged as a page picture. Putting back
+  a held entry with no build puts its scale back alone (`openManifest(...).setScale`), so that a
+  capture kept as noise does not lose the scale and the tool does not resize the page to a page
+  picture's size. The review page's change regions leave it out too (`reviewPicture`), and the
   cards say "PNG: title text left out". The Changed group's order, measured from a strength map
   without the pictures, still counts it.
 
@@ -363,8 +349,7 @@ Two kinds, which last for different times:
   (`pngVerdict`'s `carets`), a review's judging again reads them there, the Changed group's order
   leaves them out, and the card says "PNG: caret left out". Two captures in a row are equal when
   they differ only there (`sameOutside`), so `STABLE_GAP` came down from one blink, 1060 ms, to
-  200 ms. Three manual allowances that only covered a caret were removed with it (ShowFind,
-  ShowFont, ComboEditing_DropDown).
+  200 ms. A manual allowance that only covers a caret is not needed.
 
 Both are kept in **the manifest**, with the build each picture was taken on. **The
 command-line tools read it too**: `shoot_docs.mjs` and `replay.mjs` judge with each picture's
@@ -419,9 +404,8 @@ worktree's folder under `.git/worktrees/`), and the archive and the ledger are t
 folder's. `reviewRoots` in `lib/shot-session.mjs` reads it from the checkout's `.git`.
 **Why:** the worktree workflow of WIP.md removes the worktree once `staging` has its commits.
 While each worktree kept its `.shot-review/` inside itself, removing it deleted the session, its
-runs, its verdicts and its archive. Between 2026-11-14 and 2026-11-19, 268 picture files reached
-`staging` that way, and the main checkout's session, opened on 2026-11-11, could only list them as
-changed outside its runs, with nothing to show of their review.
+runs, its verdicts and its archive, and pictures reached `staging` with nothing to show of their
+review.
 
 ## The ledger
 
@@ -601,11 +585,11 @@ The tool's own parts, besides the shared modules under [Factoring](#factoring).
 
 | Part | Where it is |
 |---|---|
-| Applying the verdicts | `createApplier({session, docsRoot, bundlesRoot, revision(), manifest()})` in `scripts/lib/shot-verdicts.mjs`: `arrive(n, out, part)` applies a part of a run's verdict as its event arrives, as the run decided it (the server queues each arrival and applies one per turn of its event loop, so that it answers between them: a replay's arrivals, each 0.1 s or more for its bundle copied into the cache, would otherwise hold every request up for as long as the replay runs, owner, 2026-11-01; a run that has exited stays live until its arrivals are applied, and `close()` applies what is left); `pending()` applies what was reported and not applied (the tool opened again); `rejudge(out, from)` applies every layer of a picture again from the run `from` on, judged anew with the manifest as it is and against the baseline; `reviewed(n, out)`, `heldPng(n, out)`, `errors`. Its header has the rules. An error whose code says another process may hold the file (UNKNOWN, EBUSY, EPERM, EACCES) names the processes that hold it, from Windows' Restart Manager (`holderText` and `fileHolders` in `scripts/lib/file-holders.mjs`, owner, 2026-12-04): a write of packLicenceFiles.light failed with UNKNOWN on every try in one server process and went through at once in a fresh one. What it applied is the stage's `review/` (`readReviewed`, `writeReviewed`, `reviewedFiles` in `shot-stage.mjs`), which the server shows in place of the run's own verdicts; a verdict judged again whose reference changed has its strength map measured again into `review/maps/` |
+| Applying the verdicts | `createApplier({session, docsRoot, bundlesRoot, revision(), manifest()})` in `scripts/lib/shot-verdicts.mjs`: `arrive(n, out, part)` applies a part of a run's verdict as its event arrives, as the run decided it (the server queues each arrival and applies one per turn of its event loop, so that it answers between them: a replay's arrivals, each 0.1 s or more for its bundle copied into the cache, would otherwise hold every request up for as long as the replay runs, owner, 2026-11-01; a run that has exited stays live until its arrivals are applied, and `close()` applies what is left); `pending()` applies what was reported and not applied (the tool opened again); `rejudge(out, from)` applies every layer of a picture again from the run `from` on, judged anew with the manifest as it is and against the baseline; `reviewed(n, out)`, `heldPng(n, out)`, `errors`. Its header has the rules. An error whose code says another process may hold the file (UNKNOWN, EBUSY, EPERM, EACCES) names the processes that hold it, from Windows' Restart Manager (`holderText` and `fileHolders` in `scripts/lib/file-holders.mjs`, owner, 2026-12-04). What it applied is the stage's `review/` (`readReviewed`, `writeReviewed`, `reviewedFiles` in `shot-stage.mjs`), which the server shows in place of the run's own verdicts; a verdict judged again whose reference changed has its strength map measured again into `review/maps/` |
 | What a picture held | before a run's verdict on a picture is applied, `holdPicture(dir, outRoot, out, bundlesRoot, build)` keeps its PNG, SVG, bundle and manifest build in `runs/<n>/held/`; `unholdPicture` puts them back (each removed that was not there) and returns the build; `heldOf`. Putting a picture back as its first layer found it undoes that layer and every later one, which is how a decision is applied and a run removed (`heldPictures(dir)` lists what a run held) |
 | The actions | POSTs of JSON to `/api/picture/<out>` (`hrefs.act`), `{action}`: `png` (`keep` "old", "new" or null), `svg` (`accept` true, false or null), `allowance` (`png` and `svg`, each `{levels, share, ignore}`, empty for the default), `rule` (the picture's decisions removed: "Back to the tool's verdicts"), `judge`; `/api/baseline` (`hrefs.moveBaseline`); and `/api/judge` (`hrefs.judgeAll`), `{scope}`, which judges again every picture with a verdict of the session (`"all"`) or every program window's (`"windows"`, a rule with `captions`), one at a time as each one's `judge` does, naming any that fail and going on (`judgeAll`, owner, 2026-12-18: after the tool's rules change, without a retake); the overview has a button for each. Each changes the manifest, then `rejudge`s from the run the verdict is about. A POST is refused unless its Origin is the server's own and its body JSON, since a page of any origin can send a form to the loopback address. The detail page's PNG and SVG rows have the choices, an Allowances form (a rectangle is drawn by dragging on the picture, in device pixels) and Judge again; the page's script sends them and says "applying..." or the error beside the buttons |
 | Changed outside the runs | the server's `changed()` (`changedPictures(..., {svgs: true})` against the baseline: each picture whose PNG or SVG differs, `{out, status, parts}`, an SVG counted when its PNG is under docs or among the changed, `pictureChanges`); `reviewPictures(runs, {outside, outsideKept})` marks each file no layer wrote (`wroteOf`: a PNG written, put back or removed takes its SVG with it; an SVG written or removed) as `outsideParts`, whether a run reported the picture or not, in the group `outside`, between Only noise and Unchanged; `outsideHtml` (no run reported it) compares HEAD's picture with the file when its PNG changed, its map `/map/outside/<out>` drawn by `changeMap`, and `detailHtml` takes `outside` for one a run reported; both show `outsideSectionHtml`, which compares the SVG at HEAD with the file's. Every comparison of a page is `compareHtml`'s, side by side, a swipe, blinking and a map (owner, 2026-11-09: without them a change is almost impossible to see), each driven by the page's script on its own; an SVG's map is drawn by the page (`canvas.diffmap`, `drawDiff`: both SVGs drawn at the picture's device size, coloured as `changeMap` colours), since the server cannot draw an SVG. `outsideSectionHtml` has **Keep it as it is** (`{action: "keep-outside"}`: `session.keepOutside(out, {png, svg})`, the files' hashes, `"absent"` for one removed, in `session.json`'s `outside`; it holds while the files hold those bytes, the server's `outsideKept`) and **Put back the baseline's** (`{action: "put-back"}`: the applier's `putBack(out, parts)`, which writes the baseline's file (an SVG through `git restore`) or removes it, gives the first layer on the picture the baseline's file as what it found (`setHeldPart`), and applies every layer again from there) |
-| Moving to HEAD | `session.moveBaseline(baseline)` (`moved: {at, from}`); the server's `head()` and `revisionAt(hash)`; HEAD is read again at most once a second, so the notice follows a commit made while the tool is open. Each verdict as applied records the baseline it was judged against (`baseline`, a run's `--against` on arrival), and `reviewPictures(runs, {baseline, stale})` gives one judged against the revision of another baseline the look `baseline` until it is judged again, when `stale(out, hash)` says the picture differs between that commit and the baseline: the server's `changedBetween(a, b)`, one `git diff --name-only` per pair of commits, kept (judged by the baseline alone, a move to a commit that changed only code left 543 of 559 verdicts needing a look). A move changes no file, so it is undone by moving back: `moved` records `fromHash`, and the overview's notice offers **Move back to `<from>`** (`{action: "back"}`, the server's `baselineOf(rev)`) |
+| Moving to HEAD | `session.moveBaseline(baseline)` (`moved: {at, from}`); the server's `head()` and `revisionAt(hash)`; HEAD is read again at most once a second, so the notice follows a commit made while the tool is open. Each verdict as applied records the baseline it was judged against (`baseline`, a run's `--against` on arrival), and `reviewPictures(runs, {baseline, stale})` gives one judged against the revision of another baseline the look `baseline` until it is judged again, when `stale(out, hash)` says the picture differs between that commit and the baseline: the server's `changedBetween(a, b)`, one `git diff --name-only` per pair of commits, kept (judged by the baseline alone, a move to a commit that changed only code would send nearly every verdict back to the queue). A move changes no file, so it is undone by moving back: `moved` records `fromHash`, and the overview's notice offers **Move back to `<from>`** (`{action: "back"}`, the server's `baselineOf(rev)`) |
 | A retake's revision | `shot_review.mjs --retake` passes `--against <baseline>`, so that a run judges against the session's baseline whatever HEAD is (`againstOf(run)`) |
 
 **Runs:**

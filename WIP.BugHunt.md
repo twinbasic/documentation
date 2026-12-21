@@ -147,24 +147,18 @@ narrowed to a UserControl of our own.
   `UpDown.SyncBuddy = True` with a TextBoxW buddy and no BuddyProperty raises 380: its Let calls
   `CallByName BuddyControl, "", vbGet` on `Dim BuddyControl As Control` (UpDown.ctl.twin 834-860)
   and tests `Err.Number`. Since BETA 1052 a named property of the buddy's own class (`Text`) is
-  reached that way; the default member is not. One run of the package's cases on 1052 (the
-  recheck's) passed the case on win32 and win64, and the two after it (win64; win32 and win64)
-  failed it, so something
-  that varies between runs decides. NOTE and failing case on UpDown.md
+  reached that way; the default member is not. The case passed in one run on 1052 and failed in
+  the next two, so something that varies between runs decides. NOTE and failing case on UpDown.md
   (`UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy`). Not narrowed to a UserControl
   of our own; VB6 not checked.
 - **A process stops returning after about ten thousand loads of a VBCCR18 control.** A form with
   one control (ToolBar, LabelW), made with `New`, loaded, unloaded and set to Nothing in a loop
-  inside one `[TestCase]`, runs at a steady speed (about 3 to 5 ms a load) and does not return
-  from a load between the 9,000th and the 9,500th, win32; the test project's HostForm, with one
-  of every control, stops between its 270th and 280th. The same loop over a form with a VB
-  Label or CommandButton runs 30,000 times. In the LabelW loop, which stops between its 9,140th
-  and 9,160th load, nothing counted runs out: GDI objects stay at 26 (peak 32), USER objects at
-  116 (peak 119), kernel handles at 664, and the atoms of the table that window classes and
-  window properties share at 1,015. Two things do grow: private memory, by about 30 KB a load
-  (545 MB to 826 MB, in a 32-bit process), and the time of a load, linearly (500 loads take
-  0.84 s at first and 2.2 s at the end), so each load leaves something on a list that a later
-  load goes through. Not narrowed: a UserControl of our own (twinBASIC's or the
+  inside one `[TestCase]`, does not return from a load after about 9,000 to 9,500 loads, win32;
+  the test project's HostForm, with one of every control, stops after about 270. The same loop
+  over a form with a VB Label or CommandButton runs 30,000 times. Nothing counted runs out
+  (GDI and USER objects, kernel handles, atoms stay flat). Two things do grow: private memory,
+  by about 30 KB a load, and the time of a load, linearly, so each load leaves something on a
+  list that a later load goes through. Not narrowed: a UserControl of our own (twinBASIC's or the
   package's), win64, a built exe, where the process waits. `package_tests` avoids it with
   `CASES_PER_IDE` (`lib/package-tests.mjs`).
 - **Some VBCCR18 controls leave handles behind at each load and unload** of their form (win32,
@@ -174,8 +168,6 @@ narrowed to a UserControl of our own.
   VB6.
 - **`Visible` reads False** for a control on a form that is loaded and not shown
   (`Extender.Visible`).
-- **`CallByName Control, "FontQuality", VbLet, 7`** gives -2147352567 where the property raises
-  380, the direct assignment's error.
 - **A control named through its form is not `Is` its own object.** The sub-objects' `Tag`
   setters refuse their own control with `If Value Is Shadow<Control> Then Err.Raise 35700`
   (`LvwListItem.cls` 111-118, `ImcComboItem.cls` 85, the same in TvwNode, ImlListImage and the
@@ -199,11 +191,6 @@ narrowed to a UserControl of our own.
   print error 438. Found from VBCCR18's Pager: `BuddyControl = <a Collection>` hangs in
   `ControlIsValid`'s `Control.Container`. VB6, expected to raise 438, not checked; a reproducer under
   `bugs/` is the next step (WIP.BugHunt.md's steps).
-- **`CallByName obj, "", VbGet`** (the default member, by an empty name) raises 438. Found from
-  VBCCR18's `UpDown.SyncBuddy = True`, which reads the buddy's default property so
-  (UpDown.ctl.twin 831-866) and raises 380; NOTE and failing case on UpDown.md
-  (`UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy`). Whether VB6 accepts an empty
-  name is not checked: that decides whether this is a defect.
 
 ### WinNativeCommonCtls
 
@@ -363,24 +350,12 @@ Seen on BETA 1052 by `tbrun --arch win32` on Sample 18 (`tbLibDeflate`, exported
 ### User-defined types (from the GdiPlus work)
 
 Seen on BETA 1005, 32-bit, by the agents documenting GdiPlus; not seen again since. Check on
-the newest BETA first: each may be gone. The GdiPlus samples avoid every form below.
+the newest BETA first: each may be gone. The GdiPlus samples avoid both forms below.
 
-- **An element of a UDT array passed as a `ByVal` UDT argument** never returns:
-  `pts(1).Diff(pts(2))`, `g.DrawLine p, pts(1), pts(2)`, with `pts` a `GpPointF` array and no
-  GDI+ call involved.
-- **A property read on an element of a UDT array** never returns: `types(1).CloseSubpath`,
-  with `types` a `PathPointType` array. Copying the element to a local first works. Another
-  agent got an access violation for the same read on a local array. Probably the same cause
-  as the lead above.
 - **`m.Scale(2, 3)` as a statement**, with parentheses and no `Call`, does nothing and raises
   nothing, on any class with a `Scale` method (also on a test class of its own).
 - **`p.Scale(2)`** is a syntax error on `GpPointF` and `GpSizeF`; `p.Scale 2` compiles.
   Probably related to the lead above.
-- **GdiPlus's `PathIterator.NextSubpathPath`** gives a LINKER code generation error for any
-  project that uses `PathIterator`, though `tbbuild --build` still makes an exe.
-- **Some UDT members do not link** ("compilation (codegen) error in Types.X"):
-  `GpPointF.Normalized`, and `OffsetBy`, `OffsetByPt`, `InflatedBy` and `InflatedByPt` on
-  `GpRect` and `GpRectF`.
 
 ### Declare calls in 64-bit LLVM (from the Variant argument work)
 

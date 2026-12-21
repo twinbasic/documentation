@@ -109,9 +109,6 @@ checkout, never in place: under `core.autocrlf` a file a tool has rewritten hold
 LF where a fresh checkout writes CRLF, so every file the build copies verbatim
 would differ.
 
-Measured on the dev box: the online build takes about 2 s; the offline pass adds about 700 ms,
-the PDF pass about 150 ms, and `--check` about 1.7 s.
-
 ### No task starts a thread
 
 **The lanes are the build's only threads** (owner, 2026-11-17: "That's what the lanes
@@ -130,12 +127,9 @@ So a task never:
   `node:crypto`. File reads and writes may use the pool: that is I/O.
 
 **Why.** A thread a task starts is one the scheduler cannot place and the Gantt chart
-does not show. The search index once built on threads of its own: two on a 4-core CI
-runner (half the machine), beside lanes that had nothing to do, and the chart showed one
-bar on one lane for the whole of it. The help archive deflated on the thread pool, so its
-one bar hid a 55 MB file deflating on a single thread for most of its length. As lane
-tasks, the index runs on every lane, the archive is deflated while the index is built,
-and each piece is a bar on the lane that ran it.
+does not show: it competes with idle lanes for the machine, and one bar hides all its
+work. As lane tasks, the work runs on every lane and each piece is a bar on the lane that
+ran it.
 
 **The gate is `check_lint.mjs`**, through `noRestrictedImports` in `biome.jsonc`:
 `builder/` may not import `worker_threads`, `cluster` or `child_process`, and `builder/`
@@ -154,17 +148,12 @@ deflates on the thread pool (`book/lib/parallel-deflate.mjs`), and has no lanes.
 
 ### The source tree is read on the lanes
 
-`discover` was one main-thread task: a glob, then every page read and its frontmatter
-parsed, every static file sized and every picture pair's two headers read, all through
-the asynchronous file calls. On a four-CPU CI runner it took about 1.0 s, as a fifth
-thread beside four lanes that were booting, and everything up to the first render waits
-for it. It is three steps now (`builder/discover.mjs`): `discoverList` lists the tree on
-the main thread and cuts the listing into pieces, each `discoverRead:i` does a piece on
-a lane (`builder/discover-read.mjs`, every file opened there, synchronously), and
-`discover` puts the results together. `discover()` is the same code in one piece, for
-the tools.
-
-What makes it worth doing, and what to keep when changing it:
+`discover` is three steps (`builder/discover.mjs`): `discoverList` lists the tree on the
+main thread and cuts the listing into pieces, each `discoverRead:i` reads a piece on a
+lane (`builder/discover-read.mjs`, every file opened there, synchronously), and `discover`
+puts the results together. `discover()` is the same code in one piece, for the tools.
+Everything up to the first render waits for it, so on a four-CPU CI runner (where one
+main-thread task took about 1.0 s) it was worth splitting. What to keep when changing it:
 
 - **A lane boots in two stages** (`builder/cpu-worker.mjs`). The first loads the
   scheduler and what `discoverRead` needs, and the lane is in the pull loop after it. The
@@ -184,45 +173,20 @@ What makes it worth doing, and what to keep when changing it:
   2026-11-18). On four CPUs the other two lanes compile the stylesheets meanwhile; with
   four pieces there `dot` and `packTests` queued behind the reads and `dispatch`, which
   waits for `dot`, started late. With eight lanes or more, four of them reading leave
-  lanes for the rest. On the dev box (16 CPUs) `discover` ended at 0.10 to 0.11 s in a
-  serve rebuild with four pieces, 0.14 to 0.19 s with two; in a one-off build at 0.23 to
-  0.38 s against 0.32 to 0.46 s.
+  lanes for the rest.
 - **The reads are synchronous.** Asynchronous calls from every lane queue on libuv's one
   pool of four threads; synchronous ones on two lanes are two reads at a time, and the
-  lane has nothing else to do. Alone, every page read on one thread takes 67 ms on the
-  dev box, 40 ms on two and 23 ms on four.
+  lane has nothing else to do.
 
-Measured, each `discover` ending at:
-
-| | before | two pieces |
-|---|---|---|
-| CI (Linux, four CPUs): one run before, two after | 1.05 s | 0.26 s, 0.38 s |
-| dev box (Windows, 16 CPUs), one-off build | 0.48 to 0.50 s | 0.43 to 0.51 s |
-| dev box, four CPUs (`start /affinity F`) | 0.51 to 0.59 s | 0.35 to 0.46 s |
-| dev box, serve rebuild | 0.16 to 0.22 s | 0.14 to 0.16 s |
-
-On CI the first render started at about 1.2 s in the first run after and about 1.65 s in
-the second, where it had started at 2.05 s. The first run's runner was about a quarter
-faster than the one before (render itself took 10 s against 13 s); the second's was as
-slow as it (render 14 s), so about 0.4 s is the change. `dispatch` ended at 1.45 s in the
-second run against 2.0 s. The whole build's time did not change beyond what the runners
-differ by (24.6 s against 24.2 s on the two slow ones). **On Windows a one-off build gains nothing**:
-while the other lanes boot, a lane's piece takes 0.2 to 0.3 s for half the tree, where
-the same reads alone take 40 ms, and `markdownInit` and `dispatch` then run beside
-every lane's second stage and `warmInit` and take longer than they did. The first
-render started at 1.15 to 1.28 s against 0.96 to 0.99 s in the prototype's runs, on a
-machine that was not quiet; not measured again since. The change is for CI and for
-serve rebuilds.
+**On Windows a one-off build gains nothing** (the lanes are booting while a piece reads,
+so a piece takes 0.2 to 0.3 s where the same reads alone take 40 ms); the split is for CI
+(the first render started about 0.4 s earlier) and for serve rebuilds.
 
 ### The pages' text does not go through the main thread's JSON
 
-`dispatch.submit` packed every page into the render chunks' payloads as JSON
-(`packPayloads`): 12 MB, nearly all of it the pages' text, 50 to 60 ms on the main thread
-of the dev box between the end of `dispatch` and the lanes' first look at a chunk. The
-timing line's `dispatch=` does not count a `submit`; in the chart it is the gap between
-`dispatch`'s bar and `prepDest`'s.
-
-The text is now packed where it is read. Each `discoverRead:i` lane writes its pages'
+Packing every page into the render chunks' payloads as JSON cost the main thread 50 to 60 ms
+(12 MB, nearly all page text) between `dispatch` and the lanes' first look at a chunk. So the
+text is packed where it is read. Each `discoverRead:i` lane writes its pages'
 `rawContent` as UTF-8 into one SharedArrayBuffer (`packPageText`,
 `builder/discover-read.mjs`) and returns it beside the pages; a shared buffer is not
 copied on the way back. `discover` broadcasts the buffers (`"pageText:<piece>"`) and
@@ -241,63 +205,21 @@ What to keep when changing it:
   added later still renders.
 - **The gap is a `submit`'s**, so it is on the main thread whatever the lanes do.
 
-Measured on the dev box, from the end of `dispatch`'s bar to the start of `prepDest`'s:
-0.05 to 0.13 s before, 0.01 to 0.02 s since, in one-off builds on sixteen CPUs and on
-four. In a serve rebuild the first render started at 0.27 to 0.35 s before and at 0.23
-to 0.27 s since (builds 2 to 5 on one pool). A one-off build's first render is within
-the noise of the runs (0.78 to 0.88 s against 0.82 to 0.84 s): the lanes are still
-loading their second stage and Shiki then. `discover` ends when it did. Not measured: CI.
-
 ### dispatch does not wait for buildInfo
 
-`buildInfo` is two `git` processes, and only the book's title page states what they
-return (`book.mjs`, `renderTitlePage`). `dispatch` listed it in `expected` and put its
-result in the shared payload, from when every lane held the whole site object; no render
-reads it. On Windows a process takes long to start while every lane boots: `buildInfo`
-took 0.34 to 0.61 s in a one-off build on the dev box (0.15 s in the best run of eight),
-ended later than `markdownInit` did, and `dispatch` started only then, 0.1 to 0.25 s
-late. In a serve rebuild it took 0.03 to 0.3 s, with the same effect. On CI's Linux it
-was done long before.
-
-`bookPayload` waits for it now, which reads `state.site.buildInfo` and runs after the
-render; the shared payload and the lanes' site object hold it no longer. (`buildInfo`
-was a lane task then; it is a main-thread task now, see the next section.)
-
-Measured on the dev box, with four pieces of the source tree as well (the two changes
-were measured together), the first render starting at:
-
-| | before | since |
-|---|---|---|
-| serve rebuild (builds 2 to 5 on one pool) | 0.25 to 0.27 s | 0.16 to 0.20 s |
-| one-off build, 16 CPUs (4 runs) | 0.76 to 0.87 s | 0.66 to 0.78 s |
-| one-off build, 4 CPUs (8 runs) | 0.91 to 1.20 s | 0.79 to 1.17 s |
-
-On four CPUs nothing changes: the lanes are not up before `dispatch` ends either way,
-and `dispatch` there still waits a few hundredths of a second for `dot` in some runs.
-Not measured: CI, where neither change should show (four CPUs, and `git` is quick).
-
-**`nav` was looked at and gains nothing in a build.** `computeNav` sorted every page's
-children twice and built a map for each page's levels; it now sorts once and the walk
-carries the levels, which takes 6 ms alone on its first call where it took 19 to 24 ms.
-In a build the task still reads 29 to 69 ms (28 to 64 ms before): its time there is
-not its own work but the main thread's share of a machine whose lanes are all booting.
+Only the book's title page states what `buildInfo`'s `git` process returns (`book.mjs`,
+`renderTitlePage`); no render reads it. On Windows a process takes long to start while every
+lane boots, so `dispatch` waiting for it started late. `bookPayload` waits for it instead
+(`state.site.buildInfo`, read after the render); the shared payload and the lanes' site
+object do not hold it.
 
 ### git is started by the main thread and awaited where it is needed
 
-On Windows a `git` process takes 0.15 to 1.0 s to start and answer, alone on a quiet
-machine, and up to 2.3 s while the lanes boot. The build asks `git` two things, and both
-waited for it in the wrong place:
-
-- **`buildInfo` was a lane task.** A lane that awaits a process does no other work, so
-  one lane was out of the build for 0.47 to 0.88 s on sixteen CPUs and 0.50 to 2.33 s on
-  four, where render starts at about 1.5 s. It was also two processes
-  (`rev-parse --short HEAD` and `log -1 --format=%cs`) where `log -1 --format="%h %cs"`
-  answers both.
-- **`addinProject` listed the add-in's files at the very end of the build**, two
-  `git ls-files` after `helpArchive`, with nothing else left to run: 0.21 to 1.55 s in
-  a one-off build, 0.22 to 0.55 s in a serve rebuild.
-
-Both are now main-thread tasks that start one process and return: `buildInfo` keeps
+On Windows a `git` process takes 0.15 to 1.0 s to start and answer on a quiet machine, and
+up to 2.3 s while the lanes boot. A lane that awaits a process does no other work, and a
+task at the end of the build that waits for `git` has nothing else to run. The build asks
+`git` two things (one process each, `log -1 --format="%h %cs"` and `ls-files`), and both
+are now main-thread tasks that start one process and return: `buildInfo` keeps
 the promise in `state.buildInfoPending` and `bookPayload` awaits it; `addinFiles`
 keeps `state.addinListing` (`listAddinFiles`: one `git ls-files -t --cached --others`,
 where `?` marks a file git does not track) and `addinProject` awaits it. By then each
@@ -320,52 +242,27 @@ has long answered. What to keep:
 - `compare_trees` replaces the title page's build line, so check the commit there by
   reading `_site-pdf/book.html` after a change to `build-info.mjs`.
 
-Measured on the dev box, three runs of each, base against branch in the same session:
-
-| | before | since |
-|---|---|---|
-| `addinProject`, one-off, 16 CPUs | 0.48 to 0.64 s | 0.08 to 0.09 s |
-| `addinProject`, one-off, 4 CPUs | 0.21 to 1.55 s | 0.09 to 0.10 s |
-| `addinProject`, serve rebuild (builds 2 to 5) | 0.22 to 0.55 s | 0.01 to 0.02 s |
-| first render, one-off, 16 CPUs | 0.81 to 0.95 s | 0.70 to 0.88 s |
-| first render, one-off, 4 CPUs | 1.38 to 1.69 s | 1.07 to 1.34 s |
-| whole build, 16 CPUs | 9.2 to 10.8 s | 8.6 to 9.4 s |
-| whole build, serve rebuild (builds 2 to 5) | 3.96 to 4.66 s | 3.55 to 4.27 s |
-
-The whole build on four CPUs is within the runs' noise (15.2 to 18.2 s against 15.5 to
-17.3 s). Not measured: CI, where `git` is quick and little should show.
-
 ### What markdownInit is made of
 
-Every render waits for `markdownInit`. On the dev box it took 117 to 151 ms in a one-off
-build, of which `checkPlaceholders` was 70 to 80 ms and `deriveCounts` 20 to 48 ms; the
-link tables, the parser, the SEO constants and the rest are a few milliseconds each.
-Both are scans of page source that need a block parse, and they are the first block
-parses of the build, so they run before the engine has compiled the parser: alone and
-warm, the same two take about 15 ms and 3 ms.
+Every render waits for `markdownInit` (about 80 to 110 ms in a one-off build on the dev
+box). Its two costly parts, `checkPlaceholders` and `deriveCounts`, are scans of page source
+that need a block parse, and they are the first block parses of the build, so they run
+before the engine has compiled the parser. What to keep:
 
-- **`findCountRefs` cuts into code spans only the lines that hold a placeholder.** It
-  called `maskCode` on the whole of each page that holds one, and those are the longest
-  pages of the site (the developer pages: 0.6 MB in all). A placeholder cannot span
-  lines, so a line of a fence is skipped and any other line with a placeholder is cut
-  with `splitCodeSpans`. The block parse remains: it is what says where the fences are.
-  `checkPlaceholders` is 30 to 43 ms since, and `markdownInit` 78 to 109 ms.
+- **`findCountRefs` cuts into code spans only the lines that hold a placeholder.** A
+  placeholder cannot span lines, so a line of a fence is skipped and any other line with a
+  placeholder is cut with `splitCodeSpans`; `maskCode` over the whole of the longest pages
+  (the developer pages) was the cost. The block parse remains: it says where the fences are.
 - **`maskCode` finds line ends and backticks with a regular expression and `indexOf`**
-  (`lib/markdown.mjs`: `splitLines`, `splitCodeSpans`), where it read one character at a
-  time. Over every page it took about 200 ms on one thread and takes about 115 ms, of
-  which the block parse is 80 ms. The render lanes call it on every page
-  (`applyPreRenderRewrites`), so that is about 85 ms of CPU off the render, shared among
-  the lanes. Old and new were compared over every page of the site: the same masked
-  text, the same segments of every line, the same placeholders.
-- **The package tests' folders are listed once.** `packageTestRels` is a few dozen
-  synchronous file calls (5 to 20 ms); `markdownInit` keeps its result
-  (`state.site.packageTestRels`) for `dispatch`, which made the listing again.
+  (`lib/markdown.mjs`: `splitLines`, `splitCodeSpans`), not one character at a time. The
+  render lanes call it on every page (`applyPreRenderRewrites`).
+- **The package tests' folders are listed once.** `markdownInit` keeps the result
+  (`state.site.packageTestRels`) for `dispatch`.
 
-What is left is the two cold block parses: of `Reference/Attributes.md` and
-`Reference/Enumerations.md` in `deriveCounts`, and of the pages with a placeholder in
-`checkPlaceholders`. Giving them to a lane would need the site's parser there, which is
-the second stage of a lane's boot: on Windows a one-off build's lanes are still loading
-it when `markdownInit` runs, so it would wait for them. Not done.
+Open: the two cold block parses (of `Reference/Attributes.md` and `Reference/Enumerations.md`
+in `deriveCounts`, and of the pages with a placeholder in `checkPlaceholders`) could go to a
+lane, but that needs the site's parser there, which is the second stage of a lane's boot: on
+Windows a one-off build's lanes are still loading it when `markdownInit` runs.
 
 ### A hung build times out and says where it hung
 
@@ -889,12 +786,8 @@ browser does, then `pageAtSitePath`: a page's URL, its `redirect_from:` alias, o
 `byUrl` leaves out (its key would be "", which `resolveLink` must not match). A link table entry
 carries its page's copy across to the workers (`serializeLinkTables`: `[key, permalink,
 markdownUrl]`). A link to a file is the HTML's URL; a pure fragment stays, since the copy is the
-same document. Measured 2026-11-16, markdown-it's links in each copy, against those of the
-same copy with its links as written, gave on 1,538 pages: 19,783 to the
-copy of the page the HTML reaches, 9,358 to where the HTML's go (in-page fragments, other sites,
-484 files), none wrong. The link scan finds `](dest)` and `[label]: dest`, not a footnote's
-`[^1]: text`; markdown-it finds the same links on every page but those inside comments, which the
-copy drops first. A destination with white space in it is not looked for, since no page has one;
+same document. The link scan finds `](dest)` and `[label]: dest`, not a footnote's
+`[^1]: text`. A destination with white space in it is not looked for, since no page has one;
 `encodeSpacesInMediaUrls` would be the model if one appears.
 
 The copies cost about 13 MB in the online tree and nothing in the offline tree or the help archive:
@@ -919,11 +812,9 @@ The copies and `llms.txt` are made by `builder/markdown-copy.mjs` and `builder/l
 own branch. Online, the whole tree is `/nav.html`, a page of its own that `writeAux` writes, which
 `docs/assets/js/nav-tree.js` grafts in once the page has loaded and the "Contents" link after the
 nav opens; offline it is `assets/js/nav.js`. **Never put the whole tree back into the online
-pages**: measured on 2026-11-16, it was 223 KB of `InStr.html`'s 247 KB (19 of its 25 KB
-gzipped, 1,539 links), all before `<main>` (byte 236,127), and agents' fetch tools ignore
-`<link rel="alternate">`, convert the HTML and cut it at a budget, so they saw the nav and not
-the page. With its part only, `InStr.html` is 38 KB (7 KB gzipped), `<main>` at byte 27,522,
-and the link check reads 195,476 link occurrences in the online tree, not 2,463,234.
+pages**: it was 223 KB of `InStr.html`'s 247 KB, all before `<main>`, and agents' fetch tools
+ignore `<link rel="alternate">`, convert the HTML and cut it at a budget, so they saw the nav
+and not the page. It also multiplied the link check's work by more than ten.
 
 A page of its own online, rather than a `nav.js` as offline, is the owner's choice:
 
@@ -1321,8 +1212,8 @@ The decisions, each with what it rules out:
   `--check-audit-index` reports the file as indexed but not on disk.
 - **The pack is `impexp.mjs`'s `packFiles`, in process and in memory.** It packs the
   files as `importProject` packs them from a folder (`test/addin-project.test.mjs` pins
-  the two to the same bytes), with no copy through `%TEMP%`: staging the 53 MB there
-  took 200 ms to 1.9 s on a busy disk, against about 100 ms in memory. `builder/` may not import
+  the two to the same bytes), with no copy through `%TEMP%` (staging the 53 MB there
+  was slower and varied with the disk). `builder/` may not import
   `scripts/` (`biome.jsonc`), because `check_tree_fresh.mjs` would not see a change to
   what the build imports. `impexp.mjs` is the one exception, by name in the rule: it
   imports nothing, the build already publishes it through `bundle_extra`, and
@@ -1348,7 +1239,7 @@ and the reader builds it. `test/addin-project.test.mjs` is the gate.
 
 ### The help archive
 
-- **The help archive is made by tasks of the build's graph, its deflating on the lanes.** `builder/help-archive-step.mjs` writes `add-in/Resources/HELP/site.zip` from `docs/_site-offline` through `lib/help-archive.mjs`, **before** the Gantt injection. `archivePlan` runs once `flushJoin`, `scss` and `writeOffline` have finished, lists the tree less `LATE_FILES` (`search-index.js`) and deals the deflating into one group of units for each lane (`archiveDeflate:i`), so the tree is deflated while the search index is built. `archiveLate` does the same for `search-index.js` once `searchIndex` has written it (`archiveLateDeflate:i`), and `helpArchive` writes the zip from every group. A unit is a whole file or one 1 MB piece of a larger one; a large file's pieces are one deflate stream, each ending with a sync flush and primed with the 32 KB before it (pigz's method), so the bytes depend only on the piece size. Measured on the 55 MB `search-index.js` at level 9: 3.2 s as one stream, 0.8 s as pieces on four threads, at the same size to within 0.02%. **A piece is deflated at level 6, a whole file at level 9** (owner, 2026-11-18): the pieces are `search-index.js`'s, the last file the build writes, so their deflating is on the way to the build's end. Measured on the dev box, three builds each, from the end of `searchIndex` to the start of `helpArchive`: 0.60 to 0.63 s at level 9 and 0.13 to 0.16 s at level 6 on sixteen CPUs, 1.17 to 1.29 s and 0.37 to 0.41 s on four; the whole build 8.6 to 9.4 s and 7.7 to 8.3 s, 15.5 to 17.3 s and 14.5 to 15.0 s. The archive is 206 KB larger (77.66 MB, 77.87 MB). Not measured: CI. Each unit inflates what it deflated and compares it with the bytes it read; the zip is read back and compared with what was assembled. **The archive leaves out `HELP_ARCHIVE_SKIP`** (`builder/help-archive-step.mjs`): the Documentation Development section (`BuildInfo.html` and `assets/images/gantt.svg` with it, so the chart never reaches the zip), Videos and their poster frames, Challenges, and **every download, which stays online** (owner): a file readers download goes in a `downloads` folder beside its page, and the step fails the build when the Downloads page offers a file the archive would hold. The add-in's server redirects any file the archive lacks to the website, because pages link to all of these; a new entry needs nothing else. A mismatch fails the build (exit 1). After the Gantt injection `recheckHelpArchive` checks that the offline tree on disk lists the same files as the archive and differs from it, in size or CRC-32, only in `BuildInfo.html` and `gantt.svg`; a task that wrote into the offline tree late fails the build there. The help add-in embeds the zip as a resource and serves the pages from it with its own server; a build of the add-in without it uses the live site. The file is gitignored (about 86 MB, 14 MB of it the search index's `search-index.js`, deflated), so a build of the add-in from a clean clone is the online one until `build.bat` has run. The download carries the same zip ([The help add-in's project file](#the-help-add-ins-project-file)). **`--no-help-archive` turns the step off, and neither CI workflow may pass it** (`check_ci_workflows.mjs` refuses it, in `ALLOWED.forbiddenBuildFlags`), because CI's published download would then hold no archive. It runs only for the guarded source tree (`docs`) built into the default `docs/_site-offline` (not another `--dest`, so `compare_trees` and `check_links_diff` leave it alone), never under `--serve` or `--dry-run`, never without an offline tree, and not keyed on `$CI`. There is no command-line tool for the archive: the `help-offline` lane makes its own with `writeHelpArchive`. The zip's format is fixed by the add-in's reader, which does no inflating ([WIP.HelpAddin.md](WIP.HelpAddin.md), Stage 4, increment 5).
+- **The help archive is made by tasks of the build's graph, its deflating on the lanes.** `builder/help-archive-step.mjs` writes `add-in/Resources/HELP/site.zip` from `docs/_site-offline` through `lib/help-archive.mjs`, **before** the Gantt injection. `archivePlan` runs once `flushJoin`, `scss` and `writeOffline` have finished, lists the tree less `LATE_FILES` (`search-index.js`) and deals the deflating into one group of units for each lane (`archiveDeflate:i`), so the tree is deflated while the search index is built. `archiveLate` does the same for `search-index.js` once `searchIndex` has written it (`archiveLateDeflate:i`), and `helpArchive` writes the zip from every group. A unit is a whole file or one 1 MB piece of a larger one; a large file's pieces are one deflate stream, each ending with a sync flush and primed with the 32 KB before it (pigz's method), so the bytes depend only on the piece size. **A piece is deflated at level 6, a whole file at level 9** (owner, 2026-11-18): the pieces are `search-index.js`'s, the last file the build writes, so their deflating is on the way to the build's end; level 6 is about 0.5 s faster on sixteen CPUs and 0.8 s on four, for an archive 206 KB larger. Each unit inflates what it deflated and compares it with the bytes it read; the zip is read back and compared with what was assembled. **The archive leaves out `HELP_ARCHIVE_SKIP`** (`builder/help-archive-step.mjs`): the Documentation Development section (`BuildInfo.html` and `assets/images/gantt.svg` with it, so the chart never reaches the zip), Videos and their poster frames, Challenges, and **every download, which stays online** (owner): a file readers download goes in a `downloads` folder beside its page, and the step fails the build when the Downloads page offers a file the archive would hold. The add-in's server redirects any file the archive lacks to the website, because pages link to all of these; a new entry needs nothing else. A mismatch fails the build (exit 1). After the Gantt injection `recheckHelpArchive` checks that the offline tree on disk lists the same files as the archive and differs from it, in size or CRC-32, only in `BuildInfo.html` and `gantt.svg`; a task that wrote into the offline tree late fails the build there. The help add-in embeds the zip as a resource and serves the pages from it with its own server; a build of the add-in without it uses the live site. The file is gitignored (about 86 MB, 14 MB of it the search index's `search-index.js`, deflated), so a build of the add-in from a clean clone is the online one until `build.bat` has run. The download carries the same zip ([The help add-in's project file](#the-help-add-ins-project-file)). **`--no-help-archive` turns the step off, and neither CI workflow may pass it** (`check_ci_workflows.mjs` refuses it, in `ALLOWED.forbiddenBuildFlags`), because CI's published download would then hold no archive. It runs only for the guarded source tree (`docs`) built into the default `docs/_site-offline` (not another `--dest`, so `compare_trees` and `check_links_diff` leave it alone), never under `--serve` or `--dry-run`, never without an offline tree, and not keyed on `$CI`. There is no command-line tool for the archive: the `help-offline` lane makes its own with `writeHelpArchive`. The zip's format is fixed by the add-in's reader, which does no inflating ([WIP.HelpAddin.md](WIP.HelpAddin.md), Stage 4, increment 5).
 
 ### Build-time counts as named values
 
@@ -1679,15 +1570,8 @@ SVGs: online and book do, offline (and so the help archive) does not. Why:
   patterns, and `dispatch` tests every path of both trees against the list, so the list is
   compiled once (`matchesAny`, [builder/fnmatch.mjs](builder/fnmatch.mjs), which
   `offlineExcluded` and `check-tree.mjs` both call): the patterns with no wildcard in a `Set`,
-  the others as regular expressions. Testing each path against each pattern, with a regular
-  expression made for every test, was most of `dispatch`: 0.32 to 0.39 s on four CPUs
-  (`start /affinity F`), 0.07 to 0.12 s since; 0.14 s and 0.05 s on sixteen. On CI (one run
-  each, the second on a faster runner: 16.5 s against 24 s in all) about 0.6 s became about
-  0.1 s, and the first render started near 0.9 s where it had started near 1.5 s. What is left in
-  `dispatch` is the JSON of the shared payload (about 10 ms); its `submit` is the subject of
-  [The pages' text does not go through the main thread's JSON](#the-pages-text-does-not-go-through-the-main-threads-json).
-  The archive is a stored zip, 37 MB without
-  the SVGs, and the 310 of them would add 18 MB.
+  the others as regular expressions. Making a regular expression for every test was most of
+  `dispatch`'s time. The archive is a stored zip, 37 MB without the SVGs; they would add 18 MB.
 - **A picture's SVG is never inlined.** `figurePlugin` inlines a diagram's SVG in its figure; a
   picture's (`isPictureSvg`: an `.svg` with its `.png` beside it) stays an `<img>` in the
   figure's container, and `tbdocs.mjs` does not put it in the `svgContentsMap` the workers

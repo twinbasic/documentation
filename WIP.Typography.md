@@ -224,18 +224,9 @@ stale but correct SVG beats a freshly wrong one.
 The rule is `.fig-container > svg { width: auto; max-width: 100% }`. A
 `width: 100%` rule would stretch every diagram to the column whatever its own
 size, and label size would become an accident of how wide Graphviz drew the
-diagram. Label size against 16px body text in a 736px column under `width: 100%`:
-
-| diagram | natural | rendered | label vs body |
-|---------|--------:|---------:|--------------:|
-| toolchain-overview | 636px | 736px | **1.16x** |
-| pdf-render-pipeline | 767px | 736px | 0.96x |
-| WebView2 Monaco | 981px | 736px | 0.75x |
-| scheduler-dag | 1048px | 736px | 0.70x |
-| CEF Monaco | 1259px | 736px | 0.58x |
-
-That is a 2x spread with no typographic intent, and one diagram set larger than
-the prose beside it. With `width: auto`, `toolchain-overview` stays at 636px and
+diagram: against 16px body text in a 736px column, labels would run from 0.58x
+(CEF Monaco, 1259px natural) to 1.16x (toolchain-overview, 636px natural), a 2x spread
+with no typographic intent. With `width: auto`, `toolchain-overview` stays at 636px and
 1.00x.
 
 **Natural size is the correct target, and not by luck.** Graphviz writes labels
@@ -269,31 +260,16 @@ is 15.6px with such a rule and 1.4px without.
 
 It is also unnecessary. `max-width: 100%` scales any diagram wider than the
 170mm text column down to fit, and that scales its labels too --- which is four
-of the five. Label size against 10.5pt body text:
-
-| diagram | natural width | label | vs body |
-|---------|--------------:|------:|--------:|
-| CEF Monaco | 944pt | 6.1pt | 0.58x |
-| WebView2 Monaco | 736pt | 7.9pt | 0.75x |
-| scheduler-dag | 786pt | 7.4pt | 0.70x |
-| pdf-render-pipeline | 575pt | 10.1pt | 0.96x |
-| toolchain-overview | 477pt | 12.0pt | 1.14x |
+of the five (labels 0.58x to 0.96x of the 10.5pt body text).
 
 Only `toolchain-overview` sits above body size, because at 477pt it is the one
 diagram that fits the column at natural size. Graphviz authors labels at 12pt;
 on the web that *is* the 16px body size, but the book sets body text at 10.5pt,
-so that diagram comes out at **1.14x the prose**. The other four are already
-scaled down to fit and land below body size on their own.
+so that diagram comes out at **1.14x the prose**.
 
-`print.css` sets `zoom: 0.875`, which is 10.5/12 exactly:
-
-| diagram | no `zoom` | with `zoom` | with `max-width: 87.5%` |
-|---------|----------:|------------:|------------------------:|
-| toolchain-overview | 1.14x | **1.00x** | 1.01x |
-| pdf-render-pipeline | 0.96x | unchanged | 0.84x |
-| WebView2 Monaco | 0.75x | unchanged | 0.65x |
-| scheduler-dag | 0.70x | unchanged | 0.61x |
-| CEF Monaco | 0.58x | unchanged | 0.51x |
+`print.css` sets `zoom: 0.875`, which is 10.5/12 exactly: `toolchain-overview` goes to 1.00x
+and the four others are unchanged. `max-width: 87.5%` would also fix the first but shrink the
+others to 0.51x--0.84x.
 
 **`zoom`, not `max-width` and not `transform`.** A `max-width` percentage is
 relative to the column, so it shrinks the four diagrams that were already
