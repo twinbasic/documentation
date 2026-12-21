@@ -314,24 +314,26 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
 
 ### The IDE's requests to the compiler
 
-- **The IDE asks about a version before sending it**, and the compiler answers such a request
-  empty or not at all. BETA 1063, `main.js`: `ourChangeContentHandler` sends each edit
-  (`textDocument/didChangeV2`, the file's new `ideVersionId`) from a `setTimeout(0)`, but a key
-  that triggers intellisense sends `textDocument/completion` for that version at once, and
-  Monaco's folding provider sends `textDocument/foldingRange` from its own timer. When the edit
-  reaches the compiler within about 10 ms, it waits and answers normally. When the edit arrives
-  later, it answers `completion` with no result, so no signature help opens. It never answers
-  `foldingRange`, and since opening a file empties `cachedFoldingRangesRaw`
-  (`getSemanticTokensForCurrentFile`), the margin draws no folding arrows until the next edit asks
-  again. Seen in `shoot_docs.mjs` through the pipe launcher under `--system-load`, 2026-12-21:
-  `SignatureHelp` (the line held `i = InStr()`, `completion` sent 1 ms before its edit, answered
-  empty 12 ms later, the edit answered 160 ms later) and `Breakpoint_Glyphs` (`foldingRange` and
-  its edit sent in the same millisecond, the edit answered, the folding never). Over the port the
-  folding request went out 50 to 120 ms after the edit in every trace, and both passed; through
-  the pipe it went out in the same millisecond, sometimes first. `Breakpoint_Glyphs` asks again
-  by an edit undone (`foldingShown`); `SignatureHelp` does not retry. Not narrowed: a reproducer
-  would send a request for a version before the edit that makes it, with the compiler busy. The
-  fix is to send the pending edit before any request about its version. **Page affected**: none.
+- **A request about a version sent just before the edit that makes it can be answered empty or
+  not at all, seen only under `tblaunch --pipe`**, which hosts the compiler itself. BETA 1063,
+  `main.js`: `ourChangeContentHandler` sends each edit (`textDocument/didChangeV2`, the file's new
+  `ideVersionId`) from a `setTimeout(0)`, but a key that triggers intellisense sends
+  `textDocument/completion` for that version at once, and Monaco's folding provider sends
+  `textDocument/foldingRange` from its own timer. Seen in `shoot_docs.mjs` through the pipe
+  launcher under `--system-load`, 2026-12-21, six runs in ten: `SignatureHelp` (the line held
+  `i = InStr()`, `completion` sent 1 ms before its edit and answered empty 12 ms later, the edit
+  answered 160 ms later; no signature help opened) and `Breakpoint_Glyphs` (`foldingRange` and
+  its edit sent in the same millisecond, the edit answered, the folding never). Since opening a
+  file empties `cachedFoldingRangesRaw` (`getSemanticTokensForCurrentFile`), an unanswered
+  folding request leaves the margin without arrows until the next edit asks again. Over the
+  port, two runs passed, and the folding request went out 50 to 120 ms after the edit in every
+  trace; through the pipe it went out in the same millisecond, sometimes first. **The order
+  alone is harmless on the stock IDE** (tbdocs-10, BETA 1063, an `ide-test` lane over the port):
+  with the edit held back 1 s after `(`, the compiler held `completion` and `foldingRange` until
+  the edit came and answered both normally. Not narrowed: the near-simultaneous case with a busy
+  compiler is untested on the stock IDE, so the fault may be the tblaunch host's (passed to the
+  launcher session). `Breakpoint_Glyphs` asks again by an edit undone (`foldingShown`);
+  `SignatureHelp` does not retry. **Page affected**: none.
 
 ### The IDE's modified mark
 

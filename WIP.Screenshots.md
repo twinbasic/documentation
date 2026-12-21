@@ -43,11 +43,12 @@ explained; each passed on a retake.
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
 - **`SignatureHelp` and `SignatureHelp_Expanded`, no signature help after the `(`** (through the
-  pipe under `--system-load`, three runs in ten, 2026-12-21): explained, not retried (owner). The
-  IDE asks for completion before sending the edit that the `(` makes, and a compiler that gets
-  the edit late answers empty ([WIP.BugHunt.md](WIP.BugHunt.md), "The IDE's requests to the
-  compiler"). `Breakpoint_Glyphs`, which lost its folding ranges the same way, asks again by an
-  edit undone (`foldingShown`).
+  pipe under `--system-load`, three runs in ten, 2026-12-21): not explained, not retried
+  (owner). The completion sent on `(` went out 1 ms before its edit and came back empty; the
+  stock IDE handles that order even with the edit 1 s late, so the fault may be the tblaunch
+  host's ([WIP.BugHunt.md](WIP.BugHunt.md), "The IDE's requests to the compiler").
+  `Breakpoint_Glyphs`, whose folding request went unanswered the same way, asks again by an edit
+  undone (`foldingShown`).
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
 - **`f48a7254`, "OLE Guid and interface definitions stayed ticked"** (full run, 2026-12-21,
   `ae7e4007`): `untickPackage`'s click left the row ticked for its 30 s. `package-server` passed
