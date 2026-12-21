@@ -2,7 +2,7 @@
 // it: the DEBUG CONSOLE puts one before every line, and the import log's first line says when the
 // import started. A picture that shows a real one would change at every retake with nothing else
 // changed, so every picture shows a time of the tool's own in its place (owner, 2026-12-18), by the
-// page rewrite that shows the tool's folder and the build (shot-root.mjs, shownTextJs), from before
+// page rewrite that shows the tool's folder and the build (shot-shown.mjs, shownTextJs), from before
 // a project loads, in the page only.
 //
 // A shot that wants other times in the console sets them itself, and names them to

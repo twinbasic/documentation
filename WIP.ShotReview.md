@@ -351,6 +351,21 @@ Two kinds, which last for different times:
   cards say "PNG: title text left out". The Changed group's order, measured from a strength map
   without the pictures, still counts it.
 
+- **An automatic allowance: a program window's text caret** (owner, 2026-12-21: "The caret has
+  been a pain point. I would like an automatic allowance for it."). The caret blinks, and
+  PrintWindow pictures it on or off by chance. Each capture asks Windows where the window's caret
+  is (`GetGUIThreadInfo`, which changes nothing; `carets_of` in `scripts/lib/tb_windows.py`,
+  measured in the window's own DPI context so that a window drawn at 96 DPI lines up too), and
+  `captureWindow` answers it as `carets`. `shoot_docs.mjs` carries the places with the picture
+  through `crop` and every step that lays pictures together, the take returns them, and the
+  capture is judged with them added to the rectangles left out (`entryWithCarets` in
+  `scripts/lib/shot-policy.mjs`). Nothing is stored in the manifest: the verdict carries them
+  (`pngVerdict`'s `carets`), a review's judging again reads them there, the Changed group's order
+  leaves them out, and the card says "PNG: caret left out". Two captures in a row are equal when
+  they differ only there (`sameOutside`), so `STABLE_GAP` came down from one blink, 1060 ms, to
+  200 ms. Three manual allowances that only covered a caret were removed with it (ShowFind,
+  ShowFont, ComboEditing_DropDown).
+
 Both are kept in **the manifest**, with the build each picture was taken on. **The
 command-line tools read it too**: `shoot_docs.mjs` and `replay.mjs` judge with each picture's
 allowances and honour its decisions, so that a run from a terminal and a run from the tool
@@ -513,7 +528,7 @@ command-line tools, and reads and writes through modules they call too:
 
 | What | Where it is |
 |---|---|
-| The noise rule | `withinNoise(A, B, {levels, share, rects, floor, rim, rimLevels})`, defaulting to `NOISE_LEVELS`, `NOISE_SHARE`, `NOISE_FLOOR`, `NOISE_RIM` and `NOISE_RIM_LEVELS`, `scripts/lib/shot-change.mjs`; `pngsNear(a, b, rule)` over files, `shoot_docs.mjs`'s `nearly`; `strengthWithinNoise(strength, rule)` the same rule from a strength map |
+| The noise rule | `withinNoise(A, B, {levels, share, rects, floor, rim, rimLevels})`, defaulting to `NOISE_LEVELS`, `NOISE_SHARE`, `NOISE_FLOOR`, `NOISE_RIM` and `NOISE_RIM_LEVELS`, `scripts/lib/shot-change.mjs`; `pngsNear(a, b, rule)` over files, `shoot_docs.mjs`'s `nearly`, in `shot-change-png.mjs`; `strengthWithinNoise(strength, rule)` the same rule from a strength map |
 | A PNG's verdict | `decidePicture({png, theme, dark, revision, disk, near, entry})` in `scripts/lib/shot-policy.mjs`, with `SIZE_SLACK`: pictureFate's states plus `too-far` and `dark` (a light picture with the dark one's pixels), and `by` ("decision" or "rule") and `earlier` (a decision about other bytes). `near(a, b, rule)` takes `pngRule(entry)`; `cleanupResets` is `--cleanup`'s verdict, with the path passed through `planCleanup` |
 | An SVG's verdict | `decideSvg(strength, {entry, svg, png})` in `shot-policy.mjs`, with `SVG_FAITHFUL` and `svgRule(entry)` (`{levels, share, rects}`): `{faithful, by, share, earlier}`, `share` counted on the strength map at the bar's levels with its rectangles left out, `earlier` a review's decision about another SVG or PNG (`earlierSvgDecision`). `judgeSvg(browser, svg, png, stats, entry)` asks it |
 | The SVG with its PNG | `svgFollowsPng({written, svgOnDisk})` in `shot-policy.mjs`, which `shoot_docs.mjs`'s `keepSvg` and the applier both ask. With `--stage`, `keepSvg` judges and stages the SVG of a picture whose PNG is not written too ("unchanged", `why` its reason, no look), and of one restored or the dark one's, so that a review that takes the capture can write the SVG as judged; the lines printed are the same |

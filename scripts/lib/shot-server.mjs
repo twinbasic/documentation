@@ -30,7 +30,8 @@ import { createSseChannel } from "../../lib/sse.mjs";
 import { readBundle } from "../svgshot/bundle.mjs";
 import { decodePng, pngSize } from "./png.mjs";
 import { svgOf } from "./shot-apply.mjs";
-import { changeMap, shareOff, strengthPicture } from "./shot-change.mjs";
+import { shareOff } from "./shot-change.mjs";
+import { changeMap, strengthPicture } from "./shot-change-png.mjs";
 import { recordPictures } from "./shot-ledger.mjs";
 import { hashOf } from "./shot-manifest.mjs";
 import {
@@ -43,7 +44,7 @@ import {
   plainHtml,
   runsHtml,
 } from "./shot-pages.mjs";
-import { pngRule, svgRule } from "./shot-policy.mjs";
+import { entryWithCarets, pngRule, svgRule } from "./shot-policy.mjs";
 import { commitPaths, workingChanges } from "./shot-revision.mjs";
 import { referenceIndex, shownSizeOfFile, withShownSizes } from "./shot-sizes.mjs";
 import { createApplier } from "./shot-verdicts.mjs";
@@ -307,7 +308,7 @@ export function createReviewServer({
     if (!measures.has(key)) {
       let m = p.svg?.share ?? p.svg?.stats?.pct96 ?? 0;
       if (p.png?.state === "updated" && p.png.strength) {
-        const rule = pngRule(entry(p.out));
+        const rule = pngRule(entryWithCarets(entry(p.out), p.png.carets));
         try {
           m = shareOff(readStrength(stageFile(p.png.run, p.png.strength)), {
             level: rule.levels + 1,

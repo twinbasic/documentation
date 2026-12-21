@@ -40,4 +40,11 @@ Module Symbols
             .Add 2
         End With
     End Sub
+
+    ' Members of one class from each interface of its default interface's chain.
+    Public Sub Probe4(ByVal tw As ToolWindow)
+        tw.Close
+        Debug.Print tw.GetChildElementById("x") Is Nothing
+        tw.BringToFront
+    End Sub
 End Module

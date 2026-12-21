@@ -29,6 +29,26 @@ A run is reviewed, and its decisions overridden, with `node scripts/shot_review.
   past harness.json's 10 s). A retake of those seven with `--jobs 3` (2026-12-18) passed every
   one, unchanged. Not explained: each wait may be too short for a loaded machine. Look again if
   the next full run fails them.
+- **The staged full run of 2026-12-19** (BETA 1063, 12 lanes) failed `Safe_Mode` again, light ("the
+  build configuration did not settle at win32: win64"), and, each once and passing on a retake,
+  `PackagePublishing` light ("never stopped flashing", the 5 s wait in `floatPanel`) and `DTPicker`
+  (its window stayed inactive). The VB package's `Menu_File` ("the File menu of menu did not open")
+  failed once in a small run, and `Sample_19` the same way once in a full run of 2026-12-20. `sample5-excel`
+  failed once that day, Excel not quitting in time, in one of six takes.
+  VBFlexGrid's `ComboEditing_Calendar` failed twice on 2026-12-20 ("the window of calendar stayed
+  inactive"), in two full runs of two different checkouts on a busy machine. None is explained, but for a part of `Safe_Mode`'s:
+  - **`Safe_Mode`**: the wait after a switch of the build passed on the old compiler (below, under
+    Building), so the second choice could be made during the restart, and one made 300 to 700 ms into
+    it is lost: the box stays at win64 and no message comes. Put right on 2026-12-20. Not explained:
+    the failure said win64 after Ctrl+F2 too, which in every try went back to win32. The take now
+    prints its own error as well as that of its way back; look at both if it fails again.
+- **`HexEditor`, dark**: the toolbar's buttons came out a few pixels further left in three runs of three on
+  2026-12-20, since its two drop-downs, `16 B/row` and `Byte`, were wider: the very file of `a8b8e601`
+  (BETA 1060), so the picture has two states. Cause not found.
+- **`ComboEditing_DropDown`** failed once ("there is no window") on 2026-12-20 and passed since. Its
+  fixture hides the edit's caret once, and the pictures still show it.
+- **`Help_Pane`** makes the run warn that the page still shows the real build, in a docs callout in
+  the pane's frame. The picture itself comes out equal.
 
 ## What there is to retake
 
@@ -172,6 +192,19 @@ which is what changed pictures from machine to machine before.
 
 ### The clip and the capture
 
+- **Modules usable outside Node** (owner, 2026-12-19): `shot-change.mjs`, `shot-caption.mjs`,
+  `shot-settle.mjs`, `shot-geometry.mjs`, `shot-page.mjs`, `shot-menus.mjs`, `shot-theme.mjs`,
+  `shot-panels.mjs`, `shot-explorer.mjs`, `shot-tabs.mjs`, `shot-code.mjs`, `shot-tooltip.mjs`,
+  `shot-shown.mjs`, `shot-build.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
+  `quiet.mjs` and `annotate.mjs` in `scripts/svgshot/`, and what they import, load in a web page as
+  they are on disk. This repository's copy is the only one, so a change to one of them is a change for every user of it. They import only by relative
+  names, written as statements, and use no `Buffer`, `process`, dynamic import, `import.meta` or
+  top-level `await`; what needs Node is passed in (`settleCapture`'s `decode` and `sleep`) or is
+  in a module beside it (`shot-change-png.mjs`). `inDialog` takes the caller's own wait for the
+  dialog as `settle`. A connection `c` given to one has
+  `evaluate(expression, {awaitPromise, timeout})`, which returns the value and throws what the
+  page throws, and `send(method, params)`, which returns the DevTools result.
+  `test/svgshot.test.mjs` follows their imports and refuses the rest.
 - **Opaque clip**: `Page.captureScreenshot` with a clip, snapped outward to whole device pixels
   (`floor(v*2)/2`, `ceil((v+w)*2)/2`). Dialogs clip `.modalDialogContainer` (its 40 px shadow
   falls outside).
@@ -192,7 +225,11 @@ which is what changed pictures from machine to machine before.
   once), a picture of a still state is final at its first capture once the page is quiet and two
   frames are drawn. So `capture` has no rest: it
   captures back to back until one equals the file on disk or two in a row agree, and a picture
-  that has not changed costs one capture. **A picture two captures agree on that is not the file
+  that has not changed costs one capture. **A picture two captures agree on that is within the
+  picture's noise rule of the file is final too** (owner, 2026-12-20): the rule is the manifest
+  entry's whole one (`pngRule`), by which the capture is then judged, so the file stays and the
+  run reports noise. Before, 817 s of a full run's 68 minutes of IDE time went on waiting for the
+  equal one. **A picture two captures agree on that is beyond that noise
   is not kept at once** (owner): `capture` captures on at `CAPTURE_GAPS` (150 ms rising to 1.5 s)
   until one equals the file or 5.5 s have gone, and keeps the last two that agreed. Keeping it at
   once fails a second run (BETA 1010), in two ways: a raster drawn in several versions that
@@ -206,7 +243,7 @@ which is what changed pictures from machine to machine before.
   BETA 1055, 25 of the 32 pictures that failed as changing had only noise between their captures
   (DataExplorer, Help_LayoutHelp, 01009879 four times). With none within noise either it fails
   (Sample_11's running program, 2b32ab8c; a caret's one pixel at 55 levels). The settling is
-  `settleCapture` (`scripts/lib/shot-settle.mjs`). So a picture is rewritten when the IDE draws something different,
+  `settleCapture` (`scripts/lib/shot-settle.mjs`), given `decodePng` as its `decode`. So a picture is rewritten when the IDE draws something different,
   not when the noise flips, and a changed picture costs about 5.5 s.
   Under the full parallel load a run now and then settles on the other version of one or two
   pictures (1-3 grey levels, a few pixels to a few hundred along an edge) and keeps it through
@@ -234,8 +271,9 @@ which is what changed pictures from machine to machine before.
   differ says so in `themeWords`, naming them: First_Run_Options and Menu_Tools_IDEOptions show the
   theme's own name (`SHOWS_ITS_THEME`). A window taken once has no pair.
 - **The tool's folder is virtual in a picture** (owner). Nothing writes at a drive's root, so
-  `PACKAGE_ROOT` is `TOOL_ROOT`, `.claude\tbshots` in the checkout (gitignored, removed at the end
-  of a run), and every picture shows it as `SHOWN_ROOT`, `C:\tbshots`, which is never created
+  `PACKAGE_ROOT` is `TOOL_ROOT`, `%TEMP%\tbshots\<pid>` (under Drover in the job's own folder, as
+  the owner proposed, 2026-12-20; removed at the end of a run), so that two runs never share it, and
+  every picture shows it as `SHOWN_ROOT`, `C:\tbshots`, which is never created
   (`scripts/lib/shot-root.mjs`).
   `Lane`'s `onAttach` installs the rewrite before a project loads, and `capture` again, for a
   page that has reloaded: the DOM's text setters and the page's `TEXTtoHTML`, whose `&#92;` no pattern
@@ -246,16 +284,13 @@ which is what changed pictures from machine to machine before.
   it. A part that starts with a dot may have no slash before it, because Markdown, which draws
   the import log, reads `\.` as an escape. A capture fails when the real folder is in the page's
   text, its text boxes, the SVG or a window's texts: what cannot be rewritten is fixed, and the guard
-  is not relaxed. `startTidy` sweeps the folder's `ProjectState` entries; `asTempFolder` allows
-  a `.claude\tbshots` folder outside the temp folder, any checkout's, by name, so that a dead run's
-  record from another worktree, or one spelt by a subst drive, is swept by the next run to start
-  alone; a dead record naming any other folder is dropped with a note rather than blocking every
-  run after it.
+  is not relaxed. `startTidy` sweeps the folder's `ProjectState` entries; a dead run's record naming a
+  folder outside the temp folders is dropped with a note rather than blocking every run after it.
 - **Every picture shows the build as 1234** (owner, 2026-12-18), so that a picture does not
   change at a new BETA with nothing else changed: `BETA 1063` is shown `BETA 1234`, and the
   compiler's version `0.15.1063` is shown `0.15.1234` (`SHOWN_BUILD` and `buildPattern` in
   `scripts/lib/shot-build.mjs`). It is the folder's rewrite, given a second pattern:
-  `shownTextJs` and `shownBoxesJs` in `shot-root.mjs` take a list of `{pattern, shown}`. The
+  `shownTextJs` and `shownBoxesJs` in `shot-shown.mjs` take a list of `{pattern, shown}`. The
   IDE shows the build in the title bar, the New Project dialog's badge and Help > About, each
   from the page's `tbVersionInfo`, which is left alone (the IDE also puts it in a problem
   report it copies), and in the CALL STACK and the DEBUG CONSOLE, from the compiler. Only the
@@ -408,10 +443,9 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   A dead run's journal is put back by the next run before it records anything of its own,
   unless another run is alive, and by `--recover`, which also starts and ends a registry tidy so
   that the killed run's IDE entries are swept. Kinds: `settings` (the add-ins' SaveSetting keys:
-  written back only when they hold nothing or what the run last left in them, recorded after
-  each job that loads an add-in; owner: "Restore only when empty", the `left` record making
-  that work for a run whose add-in wrote settings) and `remove` (the run's own folders; refused
-  outside a checkout's `.claude\tbshots` and outside a temp folder). The Office setups add
+  written back only when they hold nothing or what the run left in them, recorded when a run could
+  not put them back itself; owner: "Restore only when empty") and `remove` (the run's own folder;
+  refused outside a temp folder). The Office setups add
   `traces` (Office's own entries about the add-in, `removeNewTraces`), `key` (the VBA editor's
   settings, and Excel's Security key, whose `AccessVBOM` the Sample 3 setup turns on) and
   `registration`: a killed run's built DLL is gone with its folder, so `regsvr32 /u` cannot undo
@@ -451,8 +485,9 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   below). A setup is `{name, start, prepare}`, with `closing` to read what only its page can say
   before the IDE ends, `end` to check or give back what it holds after, and `noPage` for a setup with
   no IDE page, whose `start` returns a stand-in for the connection and whose shots are `once`.
-  Every add-in a setup loads has its `SaveSetting` key snapshotted, emptied and restored
-  (`tbDocsHelp`, `GlobalSearchAddIn`).
+  Every add-in a setup loads has its `SaveSetting` key (`tbDocsHelp`, `GlobalSearchAddIn`)
+  snapshotted and emptied as the setup starts and restored once its IDE has ended, one such setup at
+  a time (`takeSettings`).
 - **Jobs**: `--jobs N` (default 6) runs setups at once, each IDE in a slot of its own from
   `tbbroker` (a private desktop; the help setup's slot also carries the detached window's port)
   with a DevTools port Windows picks, and splits the big setups into parts (`PARTS`), queued
@@ -490,10 +525,14 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   `"leave": 45` gives it time: each unit's `signal` aborts, no further picture is taken, and the
   IDEs end and the registry is put back as at a stopped run's end. A copy started afresh after
   that adds to the job's stage (`stageRefusal`'s `shared`). The four
-  Office setups ask for `tbdocs-office-host`, a resource of the machine's, so that Warden runs
-  them one at a time rather than a unit holding a lane while it waits for `officeTurn`. The
-  header holds `shoot-docs`, a resource of the project's, so that two runs (two worktrees) never
-  overlap: they share the tool's folder and the journal. The process exits 0 once its units are
+  Office setups and `building-ax`, which registers a class as they do, ask for
+  `tbdocs-office-host`, a resource of the machine's, so that Warden runs them one at a time rather
+  than a unit holding a lane while it waits for `officeTurn`. The setups that empty an add-in's
+  saved settings ask for `tb-addin-settings`, which the add-in and IDE tests hold too. **Two runs may
+  overlap** (owner, 2026-12-20), from one checkout or two, and a job of another project may run the
+  tool if it declares those two resources: a run's folders are in its job's own, its journal is
+  named for its process, and what else it changes on the machine is under one of the two. A run
+  outside Drover holds neither. The process exits 0 once its units are
   reported, and 3 when the registry is not put back. Under Drover stdin is Droverish's, so no
   `stop` line is read there. Tried 2026-12-13, three setups through the stand-in, one at a time:
   a stop once the first had started let it finish, left the other two not run, reported their
@@ -572,6 +611,35 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
 - **Licence and LIMITED states are reached only by a route that never touches the user's real
   licence**, or the old pictures stay.
 - **Byte-identical pictures are one file**, each page keeping its own alt text.
+- **A run puts back the system colours the profile has saved** (the owner, 2026-12-21), for the
+  session only, before its first setup (`sessionColors` in `tb-ide.mjs`, `tb_windows.py
+  syscolors`), and prints each it put back. A program can set the session's colours without
+  saving them: `Preview_Window`'s menu highlight was taken in 51,153,255 for days while the profile
+  said 0,120,215, until a wake from sleep loaded the saved ones and the picture changed.
+- **The IDE's `setTooltip` clears the timer it replaces** (the owner's exception to the first
+  rule, 2026-12-21), in the page only and in every setup, by `TOOLTIP_ONE_TIMER_JS` in
+  `shoot_docs.mjs`. The IDE starts a 1.5 s timer on each `mouseenter` without clearing the one
+  before, so a tab drawn again under the pointer (the preview tab of `Tabs_States`) left timers
+  that `unsetTooltip` could not clear: the next pictures of `code-chapter` showed `Helpers.twin`'s
+  path, and the dark and light `Combo_Lists` failed as saying different things.
+- **Sample 4's copy is changed for its pictures** (the owner, 2026-12-21), by `SAMPLE4_EDITS` in
+  `shoot_docs.mjs`: its tool window's timer ticks first after 10 ms, not 1000, and goes back to
+  1000 once it has filled the "Active Project" line. Before, the line was blank for the window's
+  first second, and two captures `STABLE_GAP` (200 ms) apart could both take it so. A text the edit
+  does not find once fails the setup.
+- **A program window's caret is left out of its comparisons** (the owner, 2026-12-21), wherever
+  Windows says it is at the capture: [WIP.ShotReview.md](WIP.ShotReview.md#remembered-overrides).
+- **The IDE's tooltip fades in over 0.1 s, not 1 s** (the owner's exception to the first rule,
+  2026-12-20), in the page only and in every setup, by `TOOLTIP_FADE_CSS` in `shoot_docs.mjs`: the
+  fade ends where it did, at the opacity a picture shows, and a picture of a tooltip waits for its
+  end (`getAnimations`), so a shorter fade saves wall time and changes no picture.
+- **The status bar is held at 27 px** (the owner's exception to the first rule, 2026-12-20), in the page only, by `STATUS_BAR_CSS` in
+  `shoot_docs.mjs`: Ln, Col is capped at the height of the bar's other items. The IDE takes Ln,
+  Col out when the code editor loses the focus, which made the bar 28 or 27 px by the moment of
+  the picture, and set off two layouts of the editor that round its width differently. 27 px is
+  what most pictures had; trying 28 changed about four times as many. The `community` setup is
+  left without the rule, since its two pictures are the bar's own badges, at 25 px with Ln, Col
+  showing.
 - `Documentation/Building.md`'s "Editing screenshots" section points at `shoot_docs.mjs`.
 
 ## The feature map
@@ -812,7 +880,9 @@ are under `docs/IDE/Building/Images/`.
   desktop) and ended with Terminate after the capture; the shot waits for the exe's end by its pid
   and the console's `exited` line, and ends it by its pid if it still runs.
 - **Safe_Mode** opens the box with a click and chooses with Down and Enter, twice (win64, then
-  safeMode, each a compiler restart), and goes back with Ctrl+F2. **Configuration_List** is the
+  safeMode, each a compiler restart), and goes back with Ctrl+F2. After a switch the box has its new
+  value at once, while `licenceIsSet` and `lockUICount` still speak of the old compiler for 0.2 to 1 s,
+  so `configSettled` is given the old compiler's pid and waits for another. **Configuration_List** is the
   toolbar's group between its splitters, the list a replica (`listClip`); the Light theme's list
   is shorter.
 - **Every ActiveX build is followed by Clean**, in a `finally`. The HKLM project's Clean shows the
@@ -930,7 +1000,9 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 - **`Floating_Boxes`**: three messages the IDE gives, sent by `msgBox` in the take. The middle
   one, `msgBox2` (`msgBox1` is the newest, at the bottom), is the IDE's *Backend compiler seems to be
   busy* message, the only one here long enough for a click to change what shows; it gets a real
-  click. The boxes last 60 s, so the take closes them with their own close calls.
+  click. The boxes last 60 s, so the take closes them with their own close calls. CALL STACK shows
+  in a strip left of them, with the row `MAIN_THREAD [IDLE]` in some runs and not in others (it can
+  stay away for 20 s): the strip is `unsteady`.
 - **`closing`** prints `__tbDefaults.reports`. The defaults hook answers `ALLOWERRORREPORTINGV3` no, so
   `postError` returns at once and the exceptions explain 0: anything else fails the setup, as does
   a request for the report's address, which CDP's `Fetch` stops and counts, and a JavaScript dialog.
@@ -1275,12 +1347,13 @@ line the page quotes. Its pictures are under `docs/IDE/Troubleshooting/Images/`.
 
 The IDE's sample projects that run as programs are pictured by one setup each, `smp-0`, `smp-1`, `smp-1a`, `smp-1b`, `smp-2`, `smp-6`, `smp-8`, `smp-17`, `smp-19`, `smp-20` and `smp-22` (section `// ---- samples: running programs` of `shoot_docs.mjs`), to `Tutorials/Samples/Images/Sample_<id>.png`. Each setup exports the sample from the install (`lane.exportSample`), opens and builds it in the IDE as `programs` does, starts the exe on a private desktop and takes its window (Sample 0 has three shots, its form and its two reports). **The exported copy has one change: each `Now` is `SAMPLE_NOW`, the date literal `#1/9/2026 4:41:58 PM#`** (owner, 2026-12-18; `pinSampleClock` in `scripts/lib/shot-time.mjs`), so that a time the program shows is the same at every retake: in the code, outside its strings and comments, and in a designer's computed value (a `.tbreport`'s `DataField` of `="Printed: " & Now()`). It reaches Sample 0's report headers, Sample 6's clock and the event logs of Samples 1a and 1b, whose `png.ignore` rectangles over those times went the same day. The install is never changed, and the samples' pages show its code. Each picture is `once`. The samples do not write the signal files the other fixtures do, so a take finds the window itself and settles by what it can see.
 
+- **The focus rectangle** (`mouseUser`, 2026-12-20). Windows gives a new window the state of whoever used the machine last, so a sample's button with the focus had its dotted rectangle after a key pressed on the owner's desktop and not after a click. The form, once drawn, and each of its controls are sent the mouse user's state (`WM_UPDATEUISTATE`), then told to draw themselves again (`redrawWindow`): without that the button keeps the rectangle. Not Examples 1 to 3 of Samples 1a and 1b, whose address bar has the focus: the redraw could leave its cursor out. Sample 3's message box and References dialog in Excel are done the same way (2026-12-20). The other message boxes keep `boxShot`'s way, `WM_CHANGEUISTATE` to the box alone, and are redrawn too (2026-12-20): put in a keyboard user's state first, the boxes of Samples 1, 2 and 17 kept the rectangle or had their text drawn over itself without the redraw, and came out the same from either state with it. Excel's ribbon draws a ring of its own round the tab that has the focus, which no UI state takes away: `Sample_5_Ribbon` makes Excel's window active first, which takes the focus off the tab.
 - **Settling.** `sampleWindowPicture` captures until two captures in a row are equal, each with the frame drawn active (`captureWindow`'s `active`, above). A message box is let settle once before it is told anything (`boxShot`): one still being made was pictured with its text drawn twice and its focus rectangle shown.
 - **A message box of a program that is not DPI aware** (Sample 1: no `forceDpiAwarenessAtStartup`; Sample 17 says SYSTEM_DPI_AWARE and its box still behaves so): the window's rectangle is the 150% size, but `PrintWindow` draws the box at 96 DPI in the top left of that bitmap, and `info.dpi` says 96. The picture is the frame scaled by `info.dpi / systemDpi`, taken from that corner (`unaware` path of `sampleWindowPicture`); `systemDpi` is the largest DPI a window of the IDE reports, 144 here. `__COMPAT_LAYER=HIGHDPIAWARE` in the program's environment changes nothing. The box is put in a mouse user's state (`WM_CHANGEUISTATE`) as the `vb` boxes are.
 - **Clicking.** A button of the VB package (Sample 0, 1a, 1b, 20) is a window of class `ThunderRT6CommandButton`: `BM_CLICK` posted to it works. A menu item is chosen as a keyboard user does: `SC_KEYMENU` with the item's letter, then `WM_KEYDOWN` of Down and Return posted to the form, which the menu's loop reads (Sample 19: File, Return adds ChildRed; File, Down, Return adds ChildBlue). **A control of the CustomControls package (Samples 6 and 8) cannot be clicked on a private desktop**: the form is a `tbForm` whose controls are drawn by the package and read the mouse button from the hardware (the `waynes` setup's note), and posted `WM_LBUTTONDOWN`/`UP`, `WM_KEYDOWN` of Tab, Space and Return after `activateWindow` did nothing. So Sample 8 is taken as it opens, with its grid empty, and Sample 6's first form is the picture.
 - **Sample 0**: three pictures, the main form (`Sample_0`) and each report's preview window (`Sample_0_CountryReport`, `Sample_0_CustomReport`; owner, 2026-12-08), each in a program of its own. `sampleReportShot` posts `BM_CLICK` to the report's button and takes the top-level window with the report's caption ("Country Populate Preview", "Custom Recordset Example"), a `ThunderRT6Form`. The page header prints the time the report was opened (`Now()`, `SAMPLE_NOW` in the copy) in the machine's date format; the window does not change after it is drawn, so the capture settles. The footer reads "1 of 999": **Pages** starts at 999 and the first page is drawn before the count is known (the Report reference says so, and so does the sample's page).
 - **Sample 6** shows the time and sets it again every second, `SAMPLE_NOW` in the copy, so every capture shows the same time. It is still taken once (`once` in `sampleWindowPicture`), as it was while the clock ticked.
-- **Sample 1a and 1b**: five pictures each, the main form (`Sample_1a`, `Sample_1b`) and each example form (`Sample_<id>_Example<n>`, owner, 2026-12-08), every example in a program of its own. Sample 1a's first button draws a dotted focus rectangle in some runs and the blue one in others (the first button holds the focus).
+- **Sample 1a and 1b**: five pictures each, the main form (`Sample_1a`, `Sample_1b`) and each example form (`Sample_<id>_Example<n>`, owner, 2026-12-08), every example in a program of its own.
   - **The folders** (owner, 2026-12-08): Examples 2 to 4 copy their web files into Documents (`tbVirtualHostDemo`, `tbMonacoDemo`), and Sample 1b's CefBrowser takes its runtime and cache from LocalAppData. The sample and the CEF package both ask `SHGetFolderPathW` of `shfolder.dll` (a `Declare`, so the DLL is loaded by name at the call), and a changed `USERPROFILE` in the environment does not move Documents (measured with .NET's `GetFolderPath`). `shfolder.dll` is not one of the KnownDLLs, so a DLL of that name beside the exe is the one loaded: `test/shots/shfolder`, a Standard DLL built by `tbbuild` (`buildTree` in `scripts/lib/sample-host.mjs`; the lane's add-in build refuses a DLL that is no add-in), answers `CSIDL_PERSONAL` and `CSIDL_LOCAL_APPDATA` with the folders `TB_SHOT_DOCUMENTS` and `TB_SHOT_LOCALAPPDATA` name and passes every other call to shell32. `sampleEnvironment` copies it beside the exe once per setup (a program of the shot before can still hold it) and gives each program a Documents and a LocalAppData of its own in the run's signals; for 1b it links the CEF runtime the `cef` setup downloads (v145, win32, the sample's package) into that LocalAppData as `twinBASIC_CEF_Runtime\145_0_7632_160_Win32`, a junction removed on its own afterwards. WebView2's user data folder is beside the exe, under the lane's work folder.
   - **Taking an example** (`sampleExampleShot`, `sampleSettled`): `BM_CLICK` on the main form's button "Example <n>: …", then the other form of the program. Examples 2 and 3 open a box once the browser is ready, saying where they put the files; it is closed with `WM_CLOSE` as it appears, never captured (its text holds the run's path). The form is taken once each of its browsers has a `Chrome_RenderWidgetHostHWND` among the form's child windows and shows more than one colour, no box is open, and the picture has not changed for 1.5 s. Example 4 is complete by the first capture, so a change from the first picture is not a condition. Example 3's preview animates its stars for ever, so the browser furthest right is left out of that comparison, and the picture shows the stars where they happen to be. **twinbasic.com's newsletter box is closed with Escape** (owner, 2026-12-14: "We don't want that in a documentation screenshot"; `SAMPLE_ESCAPE`): the site shows it 3 s after loading, once a day by the cookie `twinbasic_upcoming_newyear_daily_2026`, until 1 Feb 2027, focused on its Name field, whose caret kept the picture from settling; its own script closes it on Escape, so `WM_KEYDOWN` and `WM_KEYUP` of Escape are posted to the browser's own window (`Chrome_WidgetWin_1`), made active first, before each capture of 1b's Example 1 once the page has stood still for a second. Each part is needed (2026-12-15): Escape stops a page that is loading, which left the browser blank; posted to `Chrome_RenderWidgetHostHWND` without the focus it was ignored in one run of three, and with the focus on that window in every run. A page still darkened behind a box is never taken (`dimmed`): the picture fails. The site's front page plays an MP4, which CEF (no proprietary codecs) draws as an empty panel; and one capture of four caught the page before its XYplorer logo (158 KB) had arrived: the picture had not changed for 3 s, which is all the tool can see of a page it cannot reach, so this page has to stay unchanged for 3 s (`SAMPLE_QUIET_LIVE`) where the others need 1.5.
   - **Open: no renderer window** (the full run of 2026-12-14, BETA 1060): 1b's four examples each waited 90 s and no browser of theirs had a renderer window, while the main form came out right and `cef`, later in the run, ran on the same downloaded runtime. Not reproduced on 2026-12-15 (BETA 1060): Example 1 alone, all five pictures with `--system-load`, and all five beside nine setups that overlapped them. Sample 1b and the CEF package are the same in BETA 1052 and 1060, and Windows logged no crash. A take that does not settle now says what the desktop shows (`windowsShown`), boxes of the browser's own processes included, which the wait does not see.
@@ -1420,6 +1493,8 @@ of program windows at the display's 150%.
     `SC_MAXIMIZE` (the VBA object's `WindowState` leaves it as it is), the members' list given
     the focus (no caret blinking in the search box), and the details pane read back
     (`Function MultiplyByTen(A As Long)`) before the editor is taken.
+    The browser hides the details pane for 10 to 20 ms while it fills it, some 30 ms after the
+    maximizing (12 of 25 times, 2026-12-20), so its parts are waited for, never looked for once.
 - **Excel quits only once the driver holds none of its objects** (`lib/office.mjs`, 8): with a
   `VBProject` or a command-bar control left in a driver variable, Quit left Excel running, the
   driver ended it by force, and **Office started it again with `/restore` on the user's

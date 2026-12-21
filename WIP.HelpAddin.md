@@ -368,8 +368,10 @@ offline site itself instead (Stage 4, increment 5), so this route is not taken.
   The heading gives the package and the module for a function (`VBA.Interaction`,
   `VBA.Conversion`, `SymbolsProbe.Symbols` for the project's own), and the package and the
   **interface** for a class's member: `c.Add` is `in VBA._Collection`, and
-  `Host.ToolWindows.Add` `in tbIDE.IToolWindowsV1`. Those are the classes' default
-  interfaces, not the names the documentation's pages have; hover over the class itself
+  `Host.ToolWindows.Add` `in tbIDE.IToolWindowsV1`. It is the interface that **declares** the
+  member, which can be one the class's default interface extends: `ToolWindow`'s default is
+  `IToolWindowV3` (BETA 1063), and its `Close` is `in tbIDE.IToolWindowV1`. Those are the
+  classes' interfaces, not the names the documentation's pages have; hover over the class itself
   says `*class* **Collection** ... in package VBA` and lists `*[default]* VBA._Collection`.
   Other kinds have forms of their own, with `in` after the name on the first line: an
   enumeration `*enum* **VbMsgBoxStyle** ... \`in component VBA.Constants\``, its value
@@ -715,7 +717,11 @@ WinNativeCommonCtls' 738, 294 --- inherited members that pages name in a sentenc
   - **The default-interface map comes from CoClasses:** `interfaces` maps `VBA._Collection`
     to `VBA.Collection` and `tbIDE.IToolWindowsV1` to `tbIDE.ToolWindows`, which
     is P5's hover answer turned into a lookup. A lookup that takes the compiler's word has
-    to map `_Collection` to `Collection`.
+    to map `_Collection` to `Collection`. The interfaces a default one extends are mapped to
+    the class as well (`mapBaseInterfaces` in `builder/symbols.mjs`), except one that is
+    another class's default (`IEditorV1`) and one two classes share. With the default alone, a
+    new `V2` took the `V1` members' mapping away: F1 on a `ToolWindow`'s `Close` listed every
+    `Close` of tbIDE instead of showing its page (the `help` lane's case).
 - **Regenerate** `package-api.json` with `node indexer/twin-index.mjs derive` when the
   reference is re-indexed against a newer build, and commit it with the pages and the
   indexer's snapshots.

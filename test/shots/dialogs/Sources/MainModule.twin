@@ -205,6 +205,9 @@ Module MainModule
     Private Sub KeepDialog(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal Id As LongPtr, ByVal Time As Long)
         Dim box As LongPtr = FindWindowW(StrPtr("#32770"), StrPtr(DialogTitle))
         If box = 0 Then Exit Sub
+        ' A blinking caret would show or not in the capture: this runs on the dialog's thread, whose
+        ' caret it hides, again at each tick, since a box that takes the focus makes a new one.
+        HideCaret 0
         ' The Open and Save As dialogs show their access keys again after the first change, at a
         ' time of their own: the change is made at every tick, and the picture waits ten ticks.
         Static Ticks As Long

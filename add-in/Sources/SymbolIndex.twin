@@ -2,9 +2,9 @@
 ' Permanent Links page documents: "symbols" is an array of
 ' { name, package, container, kind, url }, package and container null for the
 ' language itself; "packages" maps each documented package's project name to
-' the name its pages use; "interfaces" maps a class's default interface, the
-' name the compiler gives the class's members by, to the class. Other
-' top-level keys, and other keys in an entry, are skipped, so a later format
+' the name its pages use; "interfaces" maps a class's default interface and
+' those it extends, the names the compiler gives the class's members by, to the
+' class. Other top-level keys, and other keys in an entry, are skipped, so a later format
 ' that adds some still loads.
 Private Class SymbolIndex
     Private Names() As String          ' lowercased, for matching

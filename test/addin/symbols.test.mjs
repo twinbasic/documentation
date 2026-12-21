@@ -134,13 +134,32 @@ scenario("P5: what the compiler says about the name under the cursor", (lane) =>
     }
   });
 
-  test("hover on a class names its package and its default interface, which is what its members are named by", async () => {
+  test("hover on a class names its package, its default interface and the interfaces that one extends", async () => {
     const collection = await hover(c, "New Collection", "Collection");
     assert.match(collection, /^\*class\* \*\*Collection\*\* [^\r\n]*`in package VBA`/);
     assert.match(collection, /\*\[default\]\* VBA\._Collection\b/);
     const toolWindow = await hover(c, "As ToolWindow", "ToolWindow");
     assert.match(toolWindow, /^\*class\* \*\*ToolWindow\*\* [^\r\n]*`in package tbIDE`/);
-    assert.match(toolWindow, /\*\[default\]\* tbIDE\.IToolWindowV1\b/);
+    // V2 came in BETA 1046 and V3 in BETA 1053, each extending the one before.
+    assert.match(
+      toolWindow,
+      /\*\[default\]\* tbIDE\.IToolWindowV3\s+\S+ tbIDE\.IToolWindowV2 \S+ tbIDE\.IToolWindowV1\b/,
+    );
+  });
+
+  // So the symbol index's `interfaces` maps every interface of the chain to the
+  // class, not the default one alone (mapBaseInterfaces in builder/symbols.mjs).
+  test("hover names a class's member by the interface that declares it, which can be one its default interface extends", async () => {
+    const cases = [
+      ["tw.Close", "Close", "Sub Close (", "tbIDE.IToolWindowV1"],
+      ["tw.GetChildElementById", "GetChildElementById", "Function GetChildElementById (", "tbIDE.IToolWindowV2"],
+      ["tw.BringToFront", "BringToFront", "Sub BringToFront (", "tbIDE.IToolWindowV3"],
+    ];
+    for (const [text, word, kind, where] of cases) {
+      const h = await hover(c, text, word);
+      assert.ok(firstLine(h).startsWith(kind), `${word} in ${text}: ${JSON.stringify(h)}`);
+      assert.equal(declaredIn(h), where, `${word} in ${text}: ${JSON.stringify(h)}`);
+    }
   });
 
   test("hover on an enumeration, its value and a constant names where each is declared in forms of their own", async () => {

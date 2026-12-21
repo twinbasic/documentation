@@ -375,6 +375,15 @@ try {
   assert.ok(afterRefused, "a dead record naming a refused folder does not stop the tidy");
   assert.ok(!existsSync(refusedRecord), "and it goes");
   assert.ok(!R.finishTidy(afterRefused).deferred);
+  // Nor does one that ended while this run went on: the rest goes back as it would without it.
+  const besideRefused = R.startTidy({ root: ROOT, keys: [ASSOC] });
+  const asFound = R.snapshotKeys([ASSOC]);
+  writeFileSync(refusedRecord, JSON.stringify({ pid: 1, started: 1, prefixes: ["C:\\not-a-tool-folder"] }));
+  setValues(ASSOC, { changedByAnIde: "x" });
+  const finished = R.finishTidy(besideRefused);
+  assert.ok(finished && !finished.deferred, "a refused folder beside the run's own does not stop its end");
+  assert.deepEqual(R.snapshotKeys([ASSOC]), asFound, "the association goes back");
+  assert.ok(!existsSync(refusedRecord), "and the record goes");
 
   // ------------------------------------------------ a run under Drover
   // Its TEMP is its job's own, under Warden's root (here a drive that is not there, named by a
@@ -438,19 +447,14 @@ try {
     "the temp folder itself is not a sweepable prefix",
   );
 
-  // One kind of folder outside the temp folder is swept, shoot_docs's in any checkout, and no
-  // other: not one beside it, not its parent, and not a folder inside it.
-  const OTHER_TOOL_ROOT = "O:\\elsewhere\\.claude\\worktrees\\gone\\.claude\\tbshots";
-  const OTHER_PROJECT = `${OTHER_TOOL_ROOT}\\Building\\project.twinproj`;
-  setValues(`${ROOT}\\ProjectState`, { [OTHER_PROJECT]: "{}" });
-  R.restoreProjects({ root: ROOT, entries: [] }, { prefixes: [OTHER_TOOL_ROOT] });
-  assert.ok(!R.ideLists({ root: ROOT }).projectState.includes(OTHER_PROJECT), "another checkout's is swept too");
+  // shoot_docs's own folder is in the temp folder: its entries are swept, and not those of another
+  // run's folder whose name starts with this one's.
   const TOOL_PROJECT = `${TOOL_ROOT}\\Building\\project.twinproj`;
   const TOOL_NEIGHBOUR = `${TOOL_ROOT}2\\Building\\project.twinproj`;
   setValues(`${ROOT}\\ProjectState`, { [TOOL_PROJECT]: "{}", [TOOL_NEIGHBOUR]: "{}" });
   R.restoreProjects({ root: ROOT, entries: [] }, { prefixes: [TOOL_ROOT] });
   const toolState = R.ideLists({ root: ROOT }).projectState;
-  assert.ok(!toolState.includes(TOOL_PROJECT), "the allowed folder's entry is swept");
+  assert.ok(!toolState.includes(TOOL_PROJECT), "the folder's entry is swept");
   assert.ok(toolState.includes(TOOL_NEIGHBOUR), "and the neighbour's is not");
   deleteValues(`${ROOT}\\ProjectState`, [TOOL_NEIGHBOUR]);
   const memoryKey = `${ROOT}\\IDESettings`;
@@ -459,9 +463,10 @@ try {
   assert.deepEqual(R.rememberedTargets([TOOL_ROOT], { root: ROOT }), [TOOL_PROJECT]);
   assert.deepEqual(R.rememberedTargets([TOOL_ROOT.toUpperCase()], { root: ROOT }), [TOOL_PROJECT], "in any case");
   deleteValues(memoryKey, ["targetArchitectureMemory"]);
-  for (const near of [`${TOOL_ROOT}2`, path.dirname(TOOL_ROOT), path.join(TOOL_ROOT, "Building")]) {
-    assert.throws(() => R.restoreProjects({ root: ROOT, entries: [] }, { prefixes: [near] }), /outside/, near);
-    assert.throws(() => R.rememberedTargets([near], { root: ROOT }), /outside/, near);
+  // no folder of a checkout is swept, its .claude included
+  for (const outside of ["O:\\elsewhere\\.claude\\tbshots", "O:\\elsewhere\\.claude"]) {
+    assert.throws(() => R.restoreProjects({ root: ROOT, entries: [] }, { prefixes: [outside] }), /outside/, outside);
+    assert.throws(() => R.rememberedTargets([outside], { root: ROOT }), /outside/, outside);
   }
 
   assert.throws(

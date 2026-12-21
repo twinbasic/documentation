@@ -355,11 +355,14 @@ Exit codes: **0** done --- it runs (`start`), answered (`status`) or has stopped
 {: #drover-one }
 
     node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>]] -- <program> [<arg> ...]
+    node scripts/drover_one.mjs --available
 
 Runs one command under Drover, the job runner of Lanes, which shares the machine's processors among several projects' builds and tests. It is for a probe that no tool's own `--drover` covers. The command is the one unit of `jobs/one.job.json`. The tool prints what the command prints, and exits with the command's own exit code. A `stop` line on its standard input stops the job, as Drover's own standard input does.
 
 `--wide` takes `jobs/one-wide.job.json` instead, for a command that runs several IDEs at once. That job asks for a width of the processors, and the command's option for how many it runs at once is set to at most the width given: `--jobs` unless `--jobs-option` names another, with `--jobs-default` as its value when the command gives none (default 1).
 
 [`tbbuild.mjs`](#tbbuild), [`tbrun.mjs`](#tbrun), [`bug_repro.mjs`](Tools-Defects#bug-repro) and [`check_examples.mjs`](Tools-Samples#check-examples) take `--drover`, which runs the same command line through this tool, the two that run several IDEs at once with `--wide`. Drover's logs and `result.json` go to a folder under `%TEMP%\tb-drover-one`, which the first line names. Without Lanes the option, and the tool, are refused.
+
+`--available` runs nothing. It prints `--drover` when a tool started now can run under Drover, and nothing when it cannot: there is no usable Lanes clone, or a Drover job started the tool. [`addin-test.bat`](Tools#addin-testbat) and [`ide-test.bat`](Tools#ide-testbat) pass on what it prints.
 
 Exit codes: the command's own; **2** when Drover could not run it (no Lanes clone, a fault of the job or of the runner), when it was stopped, or a refused command line.

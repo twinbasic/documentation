@@ -1795,10 +1795,17 @@ const api = {
       types: [
         { name: "IEditorV1", kind: "interface", members: { Close: "sub", Path: "property" } },
         { name: "ICodeEditorV1", kind: "interface", extends: "tbIDE.IEditorV1", members: { Text: "property" } },
+        { name: "INodeV1", kind: "interface", members: {} },
         { name: "IHtmlElementV1", kind: "interface", members: { Properties: "property", Name: "property" } },
+        { name: "IHtmlElementV2", kind: "interface", extends: "tbIDE.IHtmlElementV1", members: {} },
+        { name: "IHtmlElementV3", kind: "interface", extends: "tbIDE.IHtmlElementV2", members: {} },
+        { name: "IFileV1", kind: "interface", extends: "tbIDE.INodeV1", members: {} },
+        { name: "IFolderV1", kind: "interface", extends: "tbIDE.INodeV1", members: {} },
         { name: "Editor", kind: "coclass", default: "IEditorV1" },
         { name: "CodeEditor", kind: "coclass", default: "ICodeEditorV1" },
-        { name: "HtmlElement", kind: "coclass", default: "IHtmlElementV1" },
+        { name: "HtmlElement", kind: "coclass", default: "IHtmlElementV3" },
+        { name: "File", kind: "coclass", default: "IFileV1" },
+        { name: "Folder", kind: "coclass", default: "IFolderV1" },
       ],
     },
   },
@@ -1830,6 +1837,8 @@ const pages = [
   page("Reference/Built-In/tbIDE/HtmlElement.md", "/tB/Packages/tbIDE/HtmlElement", "HtmlElement", "tbIDE Package",
     [h(1, "HtmlElement class", "htmlelement-class"), h(2, "Name", "name"), h(2, "Properties", "properties"),
       h(3, "Name", "name-1"), h(3, "Properties", "properties-1")]),
+  page("Reference/Built-In/tbIDE/File.md", "/tB/Packages/tbIDE/File", "File", "tbIDE Package", [h(1, "File class", "file-class")]),
+  page("Reference/Built-In/tbIDE/Folder.md", "/tB/Packages/tbIDE/Folder", "Folder", "tbIDE Package", [h(1, "Folder class", "folder-class")]),
   page("Reference/Core/Do-Loop.md", "/tB/Core/Do-Loop", "Do...Loop", "Statements", [h(1, "Do…Loop")]),
   page("Reference/Core/If-Then-Else.md", "/tB/Core/If-Then-Else", "If", "Statements", [h(1, "If…Then…Else")]),
   page("Reference/Core/Comparison-Operators.md", "/tB/Core/Comparison-Operators", "Comparison", "Operators",
@@ -1941,6 +1950,18 @@ check(
 check(
   "a CoClass's default interface maps to it",
   r.interfaces["tbIDE.ICodeEditorV1"] === "tbIDE.CodeEditor" && r.interfaces["VBA._Collection"] === "VBA.Collection",
+  show(r.interfaces),
+);
+check(
+  "every interface a CoClass's default interface extends maps to it",
+  ["IHtmlElementV1", "IHtmlElementV2", "IHtmlElementV3"].every(
+    (i) => r.interfaces[`tbIDE.${i}`] === "tbIDE.HtmlElement",
+  ),
+  show(r.interfaces),
+);
+check(
+  "an extended interface that is another CoClass's default stays that one's, and one two CoClasses share maps to neither",
+  r.interfaces["tbIDE.IEditorV1"] === "tbIDE.Editor" && !("tbIDE.INodeV1" in r.interfaces),
   show(r.interfaces),
 );
 check(

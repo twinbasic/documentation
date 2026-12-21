@@ -35,7 +35,8 @@ import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { serveLoopback } from "../test/addin/pages.mjs";
 import { removeTree } from "./lib/tb-ide-copy.mjs";
 import { leaseSlot, shutdownIde } from "./lib/tb-ide.mjs";
-import { checkHarness } from "./lib/harness-settings.mjs";
+import { checkHarness, timeoutMs } from "./lib/harness-settings.mjs";
+import { ARCHIVE_COMPILE_MS } from "./lib/tb-addin.mjs";
 import { findIde, unsupportedIde } from "./lib/tb-install.mjs";
 import { Lane } from "./lib/tb-lane.mjs";
 import { alive, finishTidy, restoreKeys, settingsKey, snapshotKeys, startTidy } from "./lib/tb-registry.mjs";
@@ -178,7 +179,8 @@ try {
   const origin = `http://localhost:${server.port}`;
   step = "build";
   console.log(`building ${path.relative(REPO_ROOT, ADDIN)} into a copy of ${ide}`);
-  await lane.addAddin(ADDIN, { show: false });
+  // build.bat leaves the help archive in the add-in's Resources.
+  await lane.addAddin(ADDIN, { show: false, timeout: timeoutMs("compile") + ARCHIVE_COMPILE_MS });
   if (!stopping) {
     step = "open";
     console.log(`opening ${project}`);

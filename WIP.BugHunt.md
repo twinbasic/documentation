@@ -307,6 +307,19 @@ BETA 1052: met in its update, running `test/addin/integration.test.mjs`.
   more of the start. Its `HandleSearchSelectAll` is the likely place. Not yet tried by hand.
   **Page affected**: GlobalSearch.md says nothing of Ctrl+A.
 
+### The IDE's tooltips
+
+- **A tooltip shows by itself, with the text of the last hover, 1.5 s after an element got
+  `mouseenter` twice.** BETA 1063, `main.js`: `setTooltip` sets `tooltipTimer =
+  setTimeout(showTooltipNow, 1500)` without clearing the timer already there, and `unsetTooltip`
+  clears only the last one. Logged in `shoot_docs.mjs`'s `code-chapter` setup (2026-12-21): the
+  preview tab `Ev.twin` got three `mouseenter` events with no `mouseleave` between, two timers were
+  lost, and each fired `showTooltipNow` exactly 1.5 s after it was set, showing another tab's path
+  over the next picture; it stayed until the pointer entered and left the tooltip. The fix is one
+  `clearTimeout` at the top of `setTooltip` (what `TOOLTIP_ONE_TIMER_JS` does in the page). Not
+  yet tried by hand: a tab redrawn under a resting pointer (Single-Click Preview, click a file in
+  the Project Explorer with the pointer then left on the tab strip). **Page affected**: none.
+
 ### Importing and exporting in the Project Explorer
 
 BETA 1055: met driving the IDE's page by machine, the import and export calls made with the

@@ -64,7 +64,7 @@ import {
   takeRefusal,
   tellPanel,
 } from "../scripts/svgshot/chrome-take.mjs";
-import { extensionFiles, extensionModules } from "../scripts/svgshot/extension-files.mjs";
+import { extensionFiles, extensionModules, modulesFrom } from "../scripts/svgshot/extension-files.mjs";
 import {
   AVATAR,
   captureBlob,
@@ -93,6 +93,7 @@ import { decodePng, encodePng, pngSize } from "../scripts/lib/png.mjs";
 import { settleCapture } from "../scripts/lib/shot-settle.mjs";
 import { onStop, parseRecord, readRecords, recordLine, sendStop, STOP_LINE } from "../scripts/lib/record-lines.mjs";
 import {
+  pngVerdict,
   readStrength,
   readVerdict,
   readVerdicts,
@@ -117,6 +118,7 @@ import {
   cleanupResets,
   decidePicture,
   entryAtScale,
+  entryWithCarets,
   decideSvg,
   pngRule,
   SIZE_SLACK,
@@ -125,17 +127,8 @@ import {
   svgRule,
   themeTextDifference,
 } from "../scripts/lib/shot-policy.mjs";
-import {
-  holdsRoot,
-  rootPattern,
-  SHOWN_ROOT,
-  showAll,
-  showRoot,
-  shownBoxesBackJs,
-  shownBoxesJs,
-  shownTextJs,
-  TOOL_ROOT,
-} from "../scripts/lib/shot-root.mjs";
+import { holdsRoot, rootPattern, SHOWN_ROOT, showRoot, TOOL_ROOT } from "../scripts/lib/shot-root.mjs";
+import { showAll, shownBoxesBackJs, shownBoxesJs, shownTextJs } from "../scripts/lib/shot-shown.mjs";
 import { buildPattern, SHOWN_BUILD } from "../scripts/lib/shot-build.mjs";
 import {
   consoleTimePattern,
@@ -159,12 +152,10 @@ import {
   svgDecision,
 } from "../scripts/lib/shot-manifest.mjs";
 import {
-  changeMap,
   changeRegions,
   NOISE_LEVELS,
   NOISE_SHARE,
   pixelDiff,
-  pngsNear,
   regionMasks,
   shareOff,
   strengthOf,
@@ -172,6 +163,7 @@ import {
   withCaptions,
   withinNoise,
 } from "../scripts/lib/shot-change.mjs";
+import { changeMap, pngsNear } from "../scripts/lib/shot-change-png.mjs";
 import { allowancesOf, captionsNote } from "../scripts/lib/shot-views.mjs";
 import { captionTextRects, windowsOf } from "../scripts/lib/shot-caption.mjs";
 import {
@@ -3118,6 +3110,7 @@ describe("changes against a git revision", () => {
           t += 1000;
           return captures[Math.min(taken++, captures.length - 1)];
         },
+        decode: decodePng,
         now: () => t,
         sleep: async () => {},
         budgetMs: 5500,
@@ -3154,6 +3147,24 @@ describe("changes against a git revision", () => {
       assert.ok(got.png.equals(a));
     });
 
+    test("stops at two that agree within the picture's noise rule of one wanted, and not beyond it", async () => {
+      const noise = { levels: 16, share: 0.005, rects: [] };
+      const [file, a] = [shot(100), shot(101)];
+      const got = await settle([a, Buffer.from(a), file], { wants: [file], noise });
+      assert.equal(got.how, "near");
+      assert.ok(got.png.equals(a), "the capture's own bytes, for the run to judge");
+      assert.equal(got.taken, 2);
+      // one capture within noise is not enough: it can be on its way to the picture wanted
+      const on = await settle([a, file], { wants: [file], noise });
+      assert.equal(on.how, "wanted");
+      // beyond the rule it goes on as before, and a rule of the picture's own decides what that is
+      const far = shot(140);
+      const went = await settle([far, Buffer.from(far), file], { wants: [file], noise });
+      assert.equal(went.how, "wanted");
+      const own = { ...noise, rects: [{ x0: 7, y0: 7, x1: 13, y1: 13 }] };
+      assert.equal((await settle([far, Buffer.from(far), file], { wants: [file], noise: own })).how, "near");
+    });
+
     test("takes the last two within noise when no two in a row are equal", async () => {
       // The block flips by 1 level from capture to capture: never equal, always noise.
       const flips = [shot(100), shot(101), shot(100), shot(101), shot(100), shot(101)];
@@ -3174,6 +3185,34 @@ describe("changes against a git revision", () => {
       const got = await settle([shot(40), shot(240)], { rects });
       assert.equal(got.how, "agreed");
       assert.equal(got.differ, 0);
+    });
+
+    test("takes plain Uint8Arrays and a decoder that answers later, each file decoded once", async () => {
+      const plain = (png) => new Uint8Array(png);
+      let decoded = 0;
+      const decode = async (png) => {
+        assert.ok(!Buffer.isBuffer(png));
+        decoded++;
+        await new Promise((done) => setImmediate(done));
+        return decodePng(png);
+      };
+      const flips = [100, 101, 100, 101, 100, 101].map((v) => plain(shot(v)));
+      const noise = await settle(flips, { decode });
+      assert.equal(noise.how, "noise");
+      assert.equal(noise.png, flips[5]);
+      assert.equal(decoded, 6);
+      const rects = [{ x0: 7, y0: 7, x1: 13, y1: 13 }];
+      const file = plain(shot(40));
+      const wanted = await settle([plain(shot(240))], {
+        decode,
+        rects,
+        wants: [plain(encodePng(image(20, 20))), file],
+      });
+      assert.equal(wanted.how, "wanted");
+      // Equal bytes need no pixels.
+      decoded = 0;
+      assert.equal((await settle([plain(shot(1)), plain(shot(1))], { decode })).how, "agreed");
+      assert.equal(decoded, 0);
     });
 
     test("takes the dark picture for a new light one while the captures are within noise of it", async () => {
@@ -4022,8 +4061,8 @@ describe("the tool's folder as a picture shows it (shot-root.mjs)", () => {
     assert.equal(holdsRoot("data:image/png;base64,D+Work+docs/v2/tbshots==", rootPattern("D:/Work")), false);
   });
 
-  test("the folder is in the checkout and the name shown is no real one", () => {
-    assert.equal(path.relative(REPO_ROOT, TOOL_ROOT), path.join(".claude", "tbshots"));
+  test("the folder is this process's own in the temp folder, and the name shown is no real one", () => {
+    assert.equal(path.relative(os.tmpdir(), TOOL_ROOT), path.join("tbshots", String(process.pid)));
     assert.equal(SHOWN_ROOT, SHOWN);
   });
 });
@@ -4236,6 +4275,34 @@ describe("the title text of a program's window (shot-caption.mjs)", () => {
       decidePicture({ png: b, theme: "dark", dark: null, revision: a, disk: a, near: pngsNear, entry }).state;
     assert.equal(judge(null), "updated");
     assert.equal(judge(entryAtScale(null, 1)), "noise");
+  });
+
+  test("a program window's caret, where the capture found it, is left out of its judging", () => {
+    const a = windowPicture();
+    const b = windowPicture();
+    // a caret 2 px wide and 16 tall drawn in b alone, as a blink catches it
+    for (let y = 60; y < 76; y++) for (let x = 100; x < 102; x++) b.rgba.set([0, 0, 0, 255], (y * b.width + x) * 4);
+    const [pa, pb] = [encodePng(a), encodePng(b)];
+    const judge = (entry) =>
+      decidePicture({ png: pb, theme: "dark", dark: null, revision: pa, disk: pa, near: pngsNear, entry }).state;
+    assert.equal(judge(null), "updated");
+    assert.equal(judge(entryWithCarets(null, [[100, 60, 102, 76]])), "noise");
+    // added to what the entry leaves out already, the entry itself untouched
+    const entry = { scale: 1.5, png: { ignore: [[0, 0, 4, 4]] } };
+    assert.deepEqual(entryWithCarets(entry, [[100, 60, 102, 76]]).png.ignore, [
+      [0, 0, 4, 4],
+      [100, 60, 102, 76],
+    ]);
+    assert.deepEqual(entry.png.ignore, [[0, 0, 4, 4]]);
+    // none: the entry as it is
+    assert.equal(entryWithCarets(entry, []), entry);
+    assert.equal(entryWithCarets(null, null), null);
+    // the verdict carries them, and none as null
+    const decision = { state: "noise", write: null };
+    assert.deepEqual(pngVerdict({ decision, review: null, build: 1063, carets: [[1, 2, 3, 4]] }).carets, [
+      [1, 2, 3, 4],
+    ]);
+    assert.equal(pngVerdict({ decision, review: null, build: 1063, carets: [] }).carets, null);
   });
 
   test("only a program's window, which the manifest records with a scale, is ruled so", () => {
@@ -5594,5 +5661,75 @@ describe("the private words", () => {
     assert.equal(privateEntries(example).length, 3);
     const ignored = spawnSync("git", ["check-ignore", "-q", "scripts/svgshot/private.json"], { cwd: REPO_ROOT });
     assert.equal(ignored.status, 0);
+  });
+});
+
+describe("modules usable outside Node", () => {
+  // What a module says that a web page has no answer for, or that a loader which rewrites the
+  // import statements cannot follow: a list of what is wrong, none when it is usable.
+  function nodeOnly(text) {
+    const code = text.replace(/^\s*(?:\/\/|\/?\*).*$/gm, "").replace(/[ \t]\/\/ .*$/gm, "");
+    return [
+      ...[...code.matchAll(/(?<![\w.$])(?:Buffer|process|require|__dirname|global|setImmediate)\b(?!\s*:)/g)].map(
+        (m) => m[0],
+      ),
+      ...[...code.matchAll(/\bimport\s*(?:\(|\.\s*meta\b)/g)].map((m) => m[0]),
+      ...[...code.matchAll(/^(?:(?:export )?(?:const|let) [^=]*= )?await\b/gm)].map(() => "a top-level await"),
+      // import "x" and import("x") have no `from`, which is what modulesFrom follows.
+      ...[...code.matchAll(/^import\s+["'].*$/gm)].map((m) => m[0]),
+    ];
+  }
+
+  test("and nothing they import, need Node", () => {
+    const lib = path.join(REPO_ROOT, "scripts", "lib");
+    const shared = [
+      "shot-change.mjs",
+      "shot-settle.mjs",
+      "shot-geometry.mjs",
+      "shot-panels.mjs",
+      "shot-theme.mjs",
+      "shot-menus.mjs",
+      "shot-page.mjs",
+      "tb-input.mjs",
+      "tb-editor.mjs",
+      "shot-explorer.mjs",
+      "shot-tabs.mjs",
+      "shot-code.mjs",
+      "shot-tooltip.mjs",
+      "shot-shown.mjs",
+      "shot-build.mjs",
+      "../svgshot/quiet.mjs",
+      "../svgshot/annotate.mjs",
+    ];
+    const modules = modulesFrom(shared.map((f) => path.join(lib, f)));
+    assert.ok(modules.has(path.join(lib, "shot-caption.mjs")), "the imports are followed");
+    for (const [file, names] of modules) {
+      const name = path.relative(REPO_ROOT, file);
+      for (const n of names) assert.match(n, /^\.\.?\/.*\.mjs$/, `${name} imports ${n}`);
+      assert.deepEqual(nodeOnly(fs.readFileSync(file, "utf8")), [], name);
+    }
+  });
+
+  test("a module that needs Node is told from one that does not", () => {
+    for (const bad of [
+      "const a = Buffer.from(b);",
+      "if (process.env.X) f();",
+      "const m = await import(name);",
+      "const here = import.meta.url;",
+      "export const a = await f();",
+      'import "./other.mjs";',
+    ])
+      assert.ok(nodeOnly(bad).length, bad);
+    for (const good of [
+      "// a Buffer",
+      " * as a Buffer",
+      "f(); // the process",
+      "async () => {\n  await f();\n};",
+      "x.process()",
+    ])
+      assert.deepEqual(nodeOnly(good), [], good);
+    // An import of a package or of Node's own is in what modulesFrom reads.
+    const png = path.join(REPO_ROOT, "scripts", "lib", "png.mjs");
+    assert.ok(modulesFrom([png]).get(png).includes("node:zlib"));
   });
 });

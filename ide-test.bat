@@ -20,10 +20,17 @@ rem   ide-test.bat --only export         just that lane
 rem   ide-test.bat --port 9700           lanes on ports 9700, 9701, ...
 rem   ide-test.bat --jobs 1              one lane at a time
 rem
+rem With the Lanes clone in modules\Warden, here or in the main checkout, the
+rem run goes under Drover (WIP.md, Lanes): drover_one.mjs --available prints
+rem --drover then, and nothing otherwise. node scripts\ide_test.mjs runs
+rem without it.
+rem
 rem Exit: 0 every lane passed and the registry is as it was found, 1 a lane
 rem failed, 2 the harness could not run, 3 the registry or a work folder was
 rem not put back.
-node scripts/ide_test.mjs %*
+@set "DROVER_OPTION="
+@for /f "delims=" %%F in ('node scripts/drover_one.mjs --available') do @set "DROVER_OPTION=%%F"
+node scripts/ide_test.mjs %DROVER_OPTION% %*
 @rem popd resets ERRORLEVEL, so capture it first -- otherwise a failing lane
 @rem would report success to whatever called ide-test.bat.
 @set "IDE_TEST_ERR=%ERRORLEVEL%"

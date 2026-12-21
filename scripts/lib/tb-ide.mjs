@@ -22,10 +22,11 @@ import { removeTree, removeTreeAsync } from "./tb-ide-copy.mjs";
 import { consoleMark, keepClears, keptClears, linesSince, readConsole } from "./tb-ide-console.mjs";
 import { unsupportedIde } from "./tb-install.mjs";
 import { timing, timingProject, timingsOn } from "./tb-timings.mjs";
+import { sleep } from "./tb-input.mjs";
 import { recordFailedWait, waitRecordLines } from "./tb-wait-record.mjs";
 import { watchCompiles } from "./tb-wire.mjs";
 
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export { sleep };
 
 // The IDE echoes projectFilePath back with whichever separators it was given.
 export const normPath = (p) => p.split("\\").join("/").toLowerCase();
@@ -557,6 +558,28 @@ function pythonExe() {
   return python;
 }
 
+/**
+ * The session's system colours that differ from the ones saved in the user's profile
+ * (HKCU\Control Panel\Colors), which Windows loads at sign-in and loads again at times (a wake from
+ * sleep): a program can set the session's without saving them, and a program's window drawn then
+ * shows them (a menu's highlight). With `putBack`, the saved ones are set again, for the session
+ * only. Answers `{differed: [{name, now, saved}], putBack}`, each colour `[r, g, b]`.
+ */
+export async function sessionColors({ putBack = false } = {}) {
+  const exe = await pythonExe();
+  return new Promise((resolve, reject) => {
+    execFile(
+      exe,
+      ["-I", "-S", WINDOWS_PY, "syscolors", putBack ? "1" : "0"],
+      { encoding: "utf8", windowsHide: true },
+      (e, out, err) => {
+        if (e) return reject(new Error(`the system colours could not be read: ${err?.trim() || e.message}`));
+        resolve(JSON.parse(out));
+      },
+    );
+  });
+}
+
 async function startOnDesktop({ exe, arg = "", args, desktop, job, env, cwd, stdout, stderr, dialogs }) {
   const spec = { exe, arg, args: args?.length ? args.map(quoteArg).join(" ") : "", desktop, job: !!job };
   Object.assign(spec, { cwd: cwd || null, stdout: stdout || null, stderr: stderr || null, dialogs: dialogs || null });
@@ -708,10 +731,13 @@ export function desktopWindows(desktop, { children = false } = {}) {
  * is drawn at the picture's top left. `layered` is a layered window's [colour key as a
  * COLORREF, alpha, LWA_ flags], else null: PW_RENDERFULLCONTENT draws the key colour's pixels
  * black and every pixel opaque, and flags 1 draws them in the key colour. `active` says whether
- * its caption is drawn as the active window's (WS_ACTIVECAPTION).
+ * its caption is drawn as the active window's (WS_ACTIVECAPTION). `carets` is where the text
+ * caret of the window's thread is, when it is in the window: a list of [left, top, right,
+ * bottom] in the picture's pixels, empty for none. The caret blinks, so the picture has it on or
+ * off by chance (an automatic allowance of shoot_docs, owner 2026-12-21).
  *
  * @param {number} [o.flags]  PrintWindow's flags (default 2)
- * @returns {Promise<{width: number, height: number, dpi: number, frame: number[], client: number[], layered: number[] | null, active: boolean, texts: string[]}>}
+ * @returns {Promise<{width: number, height: number, dpi: number, frame: number[], client: number[], layered: number[] | null, active: boolean, texts: string[], carets: number[][]}>}
  */
 export function captureWindow(desktop, hwnd, file, { flags = 2, active = false } = {}) {
   return onDesktopWindows(desktop, "capture", hwnd, flags, active ? 1 : 0, path.resolve(file));
@@ -732,6 +758,19 @@ export function captureWindow(desktop, hwnd, file, { flags = 2, active = false }
  */
 export function postWindowMessage(desktop, hwnd, msg, wParam = 0, lParam = 0) {
   return onDesktopWindows(desktop, "post", hwnd, msg, wParam, lParam);
+}
+
+/**
+ * Has a window on a private desktop and its children draw themselves again (RedrawWindow), once
+ * they have handled what was posted to them: a changed state that a control does not draw by itself
+ * is then in the next capture.
+ *
+ * @param {string} desktop
+ * @param {number} hwnd   from desktopWindows
+ * @returns {Promise<{redrawn: true}>}
+ */
+export function redrawWindow(desktop, hwnd) {
+  return onDesktopWindows(desktop, "redraw", hwnd);
 }
 
 /**
@@ -888,17 +927,18 @@ export function waitForExit(pid, timeoutMs) {
  * not answer `Page.enable` would not answer `Network.enable` either, and it
  * gets none.
  */
-export async function attachIde(port, { tries = 60 } = {}) {
+export async function attachIde(port, { timeout = 60 * 1000 } = {}) {
   // launchIde's port is null when the IDE never opened one.
   if (!port) return null;
-  for (let i = 0; i < tries; i++) {
-    await sleep(1000);
+  for (const until = Date.now() + timeout; Date.now() < until; ) {
     let c;
     try {
       c = await attach(port);
     } catch {
+      // still starting
+      await sleep(100);
       continue;
-    } // still starting
+    }
     c.dialogs = [];
     c.pageBlocked = false;
     const hook = defaultsHooks.get(port);

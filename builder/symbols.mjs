@@ -389,6 +389,7 @@ function placeFolder({ folder, projects, pages, models, add, gaps, interfaces })
   });
 
   for (const s of states) placeOwnPages(s, { pages, names, typePages, models, add, used, interfaces });
+  for (const s of states) mapBaseInterfaces(s, interfaces);
   for (const s of states) placeInherited(s);
   placeByDeclarer(states, { pages, names, typePages, used });
   placeObjects(states[0], { pages, typePages, folderIndex, add, used });
@@ -453,6 +454,29 @@ function placeOwnPages(s, { pages, names, typePages, models, add, used, interfac
         put(t, m.name, page.url);
     }
   }
+}
+
+// The compiler names a member by the interface that declares it, which can be
+// one a class's default interface extends: ToolWindow's is IToolWindowV3, and
+// hover on its Close says `in tbIDE.IToolWindowV1`. So each interface of that
+// chain maps to the class too, unless it is another class's default interface
+// (IEditorV1 is Editor's, and CodeEditor's extends it) or two classes' chains
+// hold it, where the name alone does not say which class is meant.
+function mapBaseInterfaces({ pr, model, typePage }, interfaces) {
+  const claims = new Map();
+  for (const t of typePage.keys()) {
+    if (t.kind !== "coclass" || !t.default) continue;
+    const seen = new Set();
+    let base = model.byName.get(t.default.toLowerCase());
+    while (base?.extends && !seen.has(base)) {
+      seen.add(base);
+      const ref = base.extends.startsWith(`${pr}.`) ? base.extends.slice(pr.length + 1) : base.extends;
+      base = model.byName.get(ref.toLowerCase());
+      if (base) claims.set(base.name, (claims.get(base.name) ?? new Set()).add(t.name));
+    }
+  }
+  for (const [name, classes] of claims)
+    if (classes.size === 1) interfaces[`${pr}.${name}`] ??= `${pr}.${[...classes][0]}`;
 }
 
 // An inherited member documented on the page of the type that declares it --

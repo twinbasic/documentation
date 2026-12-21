@@ -134,16 +134,19 @@ const regionsOf = (regions) =>
  * decidePicture decided (`decision`, its `write` left out), the regions and the look
  * reviewPicture found (`review`), the build the capture was taken on and its scale (the
  * device pixels to a CSS pixel: 2 for a page, the display's DPI over 96 for a program's window;
- * null when not said), the difference pictures written (their names in the diffs folder), and
- * the files staged (stageCapture), or null.
+ * null when not said), where a program window's text caret was in it (`carets`, each [x0, y0,
+ * x1, y1] in its pixels, left out of its judging: entryWithCarets in shot-policy.mjs; null for
+ * none), the difference pictures written (their names in the diffs folder), and the files staged
+ * (stageCapture), or null.
  */
-export function pngVerdict({ decision, review, build, scale = null, diffs = [], staged = null }) {
+export function pngVerdict({ decision, review, build, scale = null, carets = null, diffs = [], staged = null }) {
   const { write, ...rest } = decision;
   return {
     ...rest,
     writes: write !== null && write !== undefined,
     build,
     scale,
+    carets: carets?.length ? carets : null,
     look: review?.look ?? null,
     ...regionsOf(review?.regions ?? null),
     diffs,

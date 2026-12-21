@@ -199,7 +199,7 @@
 // shadow root and the docs page in the pane's frame) is searched for it, and a
 // picture whose page holds it is refused. A native tooltip is not drawn and is not
 // read (the IDE's title tooltip holds the project's path), except the services badge's, a
-// replica drawn in the page (TOOLTIP_CSS) that is read like the rest. A program's window is
+// replica drawn in the page (lib/shot-tooltip.mjs) that is read like the rest. A program's window is
 // not a page: the texts of the window and its child windows are searched instead,
 // and what the program draws itself is the fixture's own text (see programShot).
 
@@ -244,8 +244,44 @@ import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
-import { inRects, pngsNear, withinNoise } from "./lib/shot-change.mjs";
-import { settleCapture } from "./lib/shot-settle.mjs";
+import { inRects, withinNoise } from "./lib/shot-change.mjs";
+import { pngsNear } from "./lib/shot-change-png.mjs";
+import { clamp, grow, IDE_SIZE, inside, SCALE, snapOut, union, unsteadyRects } from "./lib/shot-geometry.mjs";
+import { CAPTURE_BUDGET_MS, CAPTURE_GAPS, settleCapture } from "./lib/shot-settle.mjs";
+import { cutoutOff, cutoutOn, frames, mouseMove, parkMouse, quiet, rectOf } from "./lib/shot-page.mjs";
+import {
+  clickInModal,
+  closeMenus,
+  closeModal,
+  command,
+  dialogStill as untilStill,
+  hoverItem,
+  inDialog as openedDialog,
+  menuItems,
+  menuOpened,
+  modals,
+  openMenu,
+  resetUi,
+  TOP,
+  TOP_MODAL,
+  waitModal,
+} from "./lib/shot-menus.mjs";
+import { atSize, ensureTheme, fixPageSize, pageIsDark, THEME_NAME } from "./lib/shot-theme.mjs";
+import {
+  defaultLayout,
+  dockedRect,
+  endFlash,
+  floatPanel,
+  panelSel,
+  toolbarRect,
+  undock,
+  unfloatPanel,
+} from "./lib/shot-panels.mjs";
+import { PE_SCOPE, peFind, peOpen, peRightClick, treeIcon } from "./lib/shot-explorer.mjs";
+import { closeTabs, editorTabs } from "./lib/shot-tabs.mjs";
+import { breakpointOn, caretOn, closeFindWidget, codePlace } from "./lib/shot-code.mjs";
+import { tooltipOff, tooltipOn } from "./lib/shot-tooltip.mjs";
+import { rightClickAt } from "./lib/tb-input.mjs";
 import { changedPictures, openRevision, planCleanup } from "./lib/shot-revision.mjs";
 import { syncSizes } from "./lib/shot-sizes.mjs";
 import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf } from "./lib/shot-apply.mjs";
@@ -255,15 +291,9 @@ import { sessionRun } from "./lib/shot-front.mjs";
 import { droverNodeModule, lanesRefusal, startDroverRun } from "./lib/lanes.mjs";
 import { ARGS_VARIABLE, relayDrover } from "./lib/shot-drover.mjs";
 import { openJournal, recoverDead, regexOf } from "./lib/shot-journal.mjs";
-import {
-  holdsRoot,
-  rootPattern,
-  SHOWN_ROOT,
-  shownBoxesBackJs,
-  shownBoxesJs,
-  shownTextJs,
-  TOOL_ROOT,
-} from "./lib/shot-root.mjs";
+import { SETTINGS_RESOURCE } from "./lib/lane-runner.mjs";
+import { holdsRoot, rootPattern, SHOWN_ROOT, TOOL_ROOT } from "./lib/shot-root.mjs";
+import { shownBoxesBackJs, shownBoxesJs, shownTextJs } from "./lib/shot-shown.mjs";
 import { buildPattern, SHOWN_BUILD } from "./lib/shot-build.mjs";
 import {
   consoleTimePattern,
@@ -278,6 +308,7 @@ import {
   cleanupResets,
   decidePicture,
   entryAtScale,
+  entryWithCarets,
   pngRule,
   SVG_FAITHFUL,
   svgFollowsPng,
@@ -314,7 +345,9 @@ import {
   launchOnDesktop,
   leaseSlot,
   postWindowMessage,
+  redrawWindow,
   readCrash,
+  sessionColors,
   shutdownIde,
   sleep,
   waitForCompile,
@@ -362,7 +395,6 @@ import {
   setCursor,
   typeText,
   waitFor,
-  waitForEditAnswer,
 } from "./lib/tb-operate.mjs";
 import {
   alive,
@@ -405,10 +437,8 @@ const SITE = path.join(REPO_ROOT, "docs", "_site");
 const DEFAULT_OUT = path.join(REPO_ROOT, "docs");
 const DEFAULT_BUNDLES = BUNDLE_CACHE;
 
-// The IDE page's size in CSS pixels, and the detached window's. Both at 2x.
-const IDE_SIZE = { width: 1280, height: 880 };
+// The detached window's size in CSS pixels, drawn at SCALE as the IDE's page is.
 const WINDOW_SIZE = { width: 900, height: 700 };
-const SCALE = 2;
 // Every IDE lays its page out at 100% whatever the display's scaling, and draws its text in
 // grey levels, never ClearType (LCD_TEXT).
 const LCD_TEXT = "--disable-lcd-text";
@@ -921,59 +951,7 @@ if (values.drover && !INNER) {
 const USER = userInfo().username;
 const USER_PATTERN = USER.replace(/[.*+?^$|()[\]{}\\]/g, "\\$&");
 
-// ---------------------------------------------------------------- geometry
-
-const clamp = (r, vw, vh) => {
-  const x0 = Math.max(0, Math.floor(r.x));
-  const y0 = Math.max(0, Math.floor(r.y));
-  const x1 = Math.min(vw, Math.ceil(r.x + r.width));
-  const y1 = Math.min(vh, Math.ceil(r.y + r.height));
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
-};
-// The whole CSS pixels inside a rectangle: a capture of the pane's own box, with
-// none of what is under its fractional edge (a few pixels of it change with the timing).
-const inside = (r) => {
-  const x0 = Math.ceil(r.x);
-  const y0 = Math.ceil(r.y);
-  return { x: x0, y: y0, width: Math.floor(r.x + r.width) - x0, height: Math.floor(r.y + r.height) - y0 };
-};
-const grow = (r, m) => ({ x: r.x - m, y: r.y - m, width: r.width + 2 * m, height: r.height + 2 * m });
-const union = (a, b) => {
-  const x0 = Math.min(a.x, b.x);
-  const y0 = Math.min(a.y, b.y);
-  const x1 = Math.max(a.x + a.width, b.x + b.width);
-  const y1 = Math.max(a.y + a.height, b.y + b.height);
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
-};
-// A rectangle snapped outward to whole device pixels (a CSS pixel is SCALE of them),
-// inside the page: the capture is then exactly SCALE times the rectangle's size.
-const snapOut = (r, vw = IDE_SIZE.width, vh = IDE_SIZE.height) => {
-  const x0 = Math.max(0, Math.floor(r.x * SCALE) / SCALE);
-  const y0 = Math.max(0, Math.floor(r.y * SCALE) / SCALE);
-  const x1 = Math.min(vw, Math.ceil((r.x + r.width) * SCALE) / SCALE);
-  const y1 = Math.min(vh, Math.ceil((r.y + r.height) * SCALE) / SCALE);
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
-};
-
 // ---------------------------------------------------------------- capturing
-
-// Gives the document and every shadow root in it the quiet style sheet, once each.
-const quiet = (conn) =>
-  conn.evaluate(`(() => {
-  const css = ${JSON.stringify(QUIET_CSS)};
-  const add = (root) => {
-    if (root.querySelector("#tbShotQuiet")) return;
-    const s = document.createElement("style");
-    s.id = "tbShotQuiet";
-    s.textContent = css;
-    (root.head || root).appendChild(s);
-  };
-  const walk = (root) => {
-    add(root);
-    for (const e of root.querySelectorAll("*")) if (e.shadowRoot) walk(e.shadowRoot);
-  };
-  walk(document);
-})()`);
 
 // The visible text of a page: the document's and each shadow root's, where an
 // element's innerText leaves out what is not drawn, and the values of its text boxes,
@@ -1086,43 +1064,6 @@ async function textOf(conn, withFrame) {
   return text;
 }
 
-// A cut-out: the page's own background and everything but the `keep` selectors
-// (and what is inside them) transparent. The page's default background is cleared
-// too, which is what shows through at the corners. With `solid`, a CSS colour, the
-// page is that colour instead and nothing is transparent: a floating panel is then
-// on a plain ground of the IDE's own colour, without the shadow it casts, and the
-// clip can reach beyond it to hold annotations.
-const CUT_CSS = (keep, solid) =>
-  `html,body,#bodyInner{background:${solid ?? "transparent"} !important;background-image:none !important}` +
-  "body *{visibility:hidden !important}" +
-  `${keep.map((k) => `${k},${k} *`).join(",")}{visibility:visible !important}` +
-  (solid ? ".floatingPanel{box-shadow:none !important}" : "");
-
-// Resolves once the page has drawn two more frames: a change made before it (a style
-// sheet, a class, a mouse move and the hover look it ends) is then on the screen.
-const frames = (conn) =>
-  conn.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", {
-    awaitPromise: true,
-  });
-
-async function cutoutOn(conn, keep, solid = null) {
-  await conn.evaluate(`(() => {
-    document.getElementById("tbCut")?.remove();
-    const s = document.createElement("style");
-    s.id = "tbCut";
-    s.textContent = ${JSON.stringify(CUT_CSS(keep, solid))};
-    document.head.appendChild(s);
-  })()`);
-  if (!solid) await conn.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
-  await frames(conn);
-}
-
-async function cutoutOff(conn) {
-  await conn.evaluate(`document.getElementById("tbCut")?.remove()`);
-  await conn.send("Emulation.setDefaultBackgroundColorOverride", {});
-  await frames(conn);
-}
-
 // What one running setup keeps, on its connection as `c.shot` (the detached window's
 // connection shares it): `name` the setup's, for its lines; `reference` the bytes of the
 // picture the running shot writes as the revision has it (--against) and as its file holds
@@ -1138,6 +1079,7 @@ const newShotState = (name) => ({
   reference: null,
   prefer: null,
   ignore: null,
+  noise: null, // the noise rule the picture is judged by (pngRule), which capture stops by too
   editedOriginal: null,
   svg: null,
   text: { whole: [], cut: [] },
@@ -1171,37 +1113,6 @@ function writeDiff(name, out, before, after, { suffix = "", labels } = {}) {
 // `rule` is withinNoise's: its limits, and `rects` the pixels left out (unsteadyRects, or a
 // picture's entry in the manifest, pngRule).
 const nearly = pngsNear;
-
-// Where in a capture of `clip` the page draws differently from frame to frame of its own accord,
-// which no comparison of captures counts: a shot's `unsteady` regions, each `{on, pad}`, an
-// annotation anchor (svgshot/annotate.mjs) and how far round its box, in CSS pixels (1 by
-// default, an edge's anti-aliasing), as device-pixel rects of the capture. A clip is in the
-// document's coordinates; a capture of the whole window, in the window's.
-async function unsteadyRects(conn, clip, unsteady) {
-  if (!unsteady?.length) return [];
-  const boxes = await resolveAnchors(conn, Object.fromEntries(unsteady.map((u, k) => [`u${k}`, u.on])));
-  const scroll = clip ? await conn.evaluate("({ x: scrollX, y: scrollY })") : { x: 0, y: 0 };
-  const ox = (clip?.x ?? 0) - scroll.x;
-  const oy = (clip?.y ?? 0) - scroll.y;
-  return unsteady.map((u, k) => {
-    const b = boxes[`u${k}`];
-    const pad = u.pad ?? 1;
-    return {
-      x0: Math.floor((b.x - pad - ox) * SCALE),
-      y0: Math.floor((b.y - pad - oy) * SCALE),
-      x1: Math.ceil((b.x + b.width + pad - ox) * SCALE),
-      y1: Math.ceil((b.y + b.height + pad - oy) * SCALE),
-    };
-  });
-}
-
-// The pauses between captures, in milliseconds, once two agree on a picture that is not the
-// one wanted: a raster's other version turns over in the idle time between captures, not
-// under captures back to back, and a state still on its way settles.
-const CAPTURE_GAPS = [150, 150, 300, 600, 1500, 1500];
-// How long `capture` goes on for a picture that has not settled, or that has settled on
-// another picture than the one wanted.
-const CAPTURE_BUDGET_MS = 5500;
 
 // Fails the picture `name` when `text` holds the Windows user name, quoting where.
 function refuseUserName(text, name, what) {
@@ -1238,6 +1149,61 @@ const SHOWN_TEXT = () =>
   ]);
 const showRootText = (conn) => conn.evaluate(shownTextJs(SHOWN_TEXT()));
 const showRootBoxes = (conn) => conn.evaluate(shownBoxesJs(SHOWN_TEXT()));
+
+// The status bar at one height (the owner, 2026-12-20). Ln, Col is the bar's tallest item, and
+// the IDE takes it out (display: none, by `hide` or `disabledCommand`) whenever the code editor
+// loses the focus: the bar goes from 28 px to 27, the panels above it grow by a fraction, and the
+// code panel's resize handler and changedSize lay the editor out again, each rounding its width
+// its own way, so a picture showed whichever ran last (main.js, BETA 1063). Ln, Col is held to
+// the height of the bar's other items, 24 px, so the bar is 27 px whether it shows or not, as it
+// was in most of the pictures. The community setup is left without it: its pictures are the
+// status bar's own badges, taken at the bar's height with Ln, Col showing. In the page only.
+const STATUS_BAR_CSS =
+  "#statusLineCol{height:24px !important;max-height:24px !important;overflow:hidden !important;box-sizing:border-box !important}";
+const STATUS_BAR_FREE = new Set(["community"]);
+
+// The IDE's tooltip fades in over a second (styles.css: `transition: filter 1s ease`, from
+// opacity 0.1 to 0.95), and a picture of one waits for the fade to end: a tenth of a second
+// reaches the same last state sooner (the owner, 2026-12-20). In the page only, every setup.
+const TOOLTIP_FADE_CSS = "#hoverTooltip{transition-duration:0.1s !important}";
+
+// The IDE's setTooltip starts a 1.5 s timer for the tooltip without clearing the one before
+// (main.js, BETA 1063), so an element that gets mouseenter twice with no mouseleave between (an
+// editor tab drawn again under the pointer: a preview tab, in Tabs_States) leaves a timer that
+// unsetTooltip cannot clear, and the tooltip shows 1.5 s later in whatever picture is being taken,
+// with the text of the last hover. setTooltip is made to clear the timer it replaces, in the page
+// only, every setup: the IDE then does what its unsetTooltip assumes.
+const TOOLTIP_ONE_TIMER_JS = `(() => {
+  const patch = () => {
+    if (typeof setTooltip !== "function" || setTooltip.tbShotOneTimer) return;
+    const own = setTooltip;
+    window.setTooltip = function (...a) {
+      if (tooltipTimer) clearTimeout(tooltipTimer);
+      tooltipTimer = undefined;
+      return own.apply(this, a);
+    };
+    window.setTooltip.tbShotOneTimer = true;
+  };
+  patch();
+  window.addEventListener("load", patch);
+})()`;
+
+// A style sheet `css` of our own, with the id `id`, in the page now and in every page it loads.
+async function addPageStyle(conn, id, css) {
+  const source = `(() => {
+  const add = () => {
+    if (document.getElementById(${JSON.stringify(id)})) return;
+    const s = document.createElement("style");
+    s.id = ${JSON.stringify(id)};
+    s.textContent = ${JSON.stringify(css)};
+    document.head.appendChild(s);
+  };
+  if (document.head) add();
+  else document.addEventListener("DOMContentLoaded", add);
+})()`;
+  await conn.send("Page.addScriptToEvaluateOnNewDocument", { source });
+  await conn.evaluate(source);
+}
 
 // Says so, in the job `job`'s lines, when `text`, of the picture `name`, still shows the build the
 // IDE runs or the run's folder. Not a failure: the page can name the build in text the rewrite
@@ -1295,8 +1261,9 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
     // removes that (captureBeyondViewport and fromSurface:false do, but they also drop the
     // scrollbars and the alpha channel); and some states are still on their way when the
     // shot's own condition is met (a rename box's colour, a designer's readout fading in). So
-    // a picture two captures agree on that is not the file is not kept at once: the captures
-    // go on, CAPTURE_GAPS apart, until one equals a picture wanted or CAPTURE_BUDGET_MS have gone,
+    // a picture two captures agree on that is beyond noise of the file is not kept at once: the
+    // captures go on, CAPTURE_GAPS apart, until one equals a picture wanted, or two agree on one
+    // within the picture's own noise rule of it, or CAPTURE_BUDGET_MS have gone,
     // and the last two that agreed are kept; with none equal, the last two within a capture's
     // noise of each other. A picture is rewritten only when the IDE draws something else.
     // The pictures wanted are the revision's (--against) and the file's: a capture equal to
@@ -1347,9 +1314,11 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
           const { data } = await conn.send("Page.captureScreenshot", params);
           return Buffer.from(data, "base64");
         },
+        decode: decodePng,
         wants,
         prefer,
         rects: masks,
+        noise: conn.shot.noise,
         budgetMs: CAPTURE_BUDGET_MS,
         gaps: CAPTURE_GAPS,
         sleep,
@@ -1376,161 +1345,6 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
   }
 }
 
-// ---------------------------------------------------------------- operating the IDE's own menus and dialogs
-
-const TOP = {
-  File: "rootMenuFile",
-  Edit: "rootMenuEdit",
-  View: "rootMenuView",
-  Project: "rootMenuProject",
-  Format: "rootMenuFormat",
-  Debug: "rootMenuDebug",
-  Run: "rootMenuRun",
-  Tools: "rootMenuTools",
-  "Add-Ins": "rootMenuAddins",
-  Window: "rootMenuWindows",
-  Help: "rootMenuHelp",
-};
-
-const rectOf = (c, sel) =>
-  c.evaluate(`(() => {
-  const e = document.querySelector(${JSON.stringify(sel)});
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return r.width && r.height ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
-})()`);
-
-const mouseMove = (c, x, y) => c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-// The page's lower left corner: no control is there, and no menu or dialog reaches it.
-const parkMouse = (c) => mouseMove(c, 2, IDE_SIZE.height - 10);
-
-// Items of the open drop-down (or of its submenu): text, rectangle.
-const menuItems = (c, sub = false) =>
-  c.evaluate(`(() => [...document.querySelectorAll(${JSON.stringify(sub ? "#contextMenuSUB > *" : "#contextMenu > *")})].map((e) => {
-    const r = e.getBoundingClientRect();
-    return { tag: e.tagName, text: e.innerText.trim(), x: r.x, y: r.y, width: r.width, height: r.height };
-  }))()`);
-
-async function closeMenus(c) {
-  if (await rectOf(c, "#contextMenu")) {
-    await pressKey(c, "Escape");
-    // a closed menu leaves its box in the page, 2 by 8 pixels and empty: the menu is
-    // closed once it holds no item
-    await waitFor(c, async () => (await menuItems(c)).length === 0, { timeout: 2000, interval: 50 });
-  }
-  await parkMouse(c);
-  await frames(c);
-}
-
-// Waits for a menu to open (the box a closed one leaves holds no item), and for it to be
-// drawn; false when none opened.
-async function menuOpened(c) {
-  if (!(await waitFor(c, async () => (await menuItems(c)).length > 0, { timeout: 5000, interval: 50 }))) return false;
-  await frames(c);
-  return true;
-}
-
-// Opens a top-level menu with a real press on its title (the IDE opens on mousedown). With
-// `close: false` the Escape that closeMenus may press is left out, for a state Escape would
-// undo (a selection in the designer); the caller has closed every menu.
-async function openMenu(c, name, { close = true } = {}) {
-  if (close) await closeMenus(c);
-  const r = await rectOf(c, `#${TOP[name]}`);
-  if (!r) throw new Error(`there is no ${name} menu`);
-  await clickAt(c, r.x + r.width / 2, r.y + r.height / 2);
-  if (!(await menuOpened(c))) throw new Error(`the ${name} menu did not open`);
-  return rectOf(c, "#contextMenu");
-}
-
-// Moves the mouse onto an item of the open drop-down and waits until its submenu
-// is showing: the IDE opens it 500 ms after the hover, and until its items are in,
-// #contextMenuSUB is an empty box. Returns the submenu's rectangle.
-async function hoverItem(c, text) {
-  const items = await menuItems(c);
-  const it = items.find((i) => i.text === text || i.text.startsWith(text));
-  if (!it) throw new Error(`no menu item "${text}" in ${JSON.stringify(items.map((i) => i.text))}`);
-  await mouseMove(c, it.x + 8, it.y + it.height / 2);
-  await mouseMove(c, it.x + it.width / 2, it.y + it.height / 2);
-  const sub = await waitFor(
-    c,
-    async () => {
-      const n = await c.evaluate(`document.querySelectorAll("#contextMenuSUB > .contextMenuItem").length`);
-      return n > 0 ? rectOf(c, "#contextMenuSUB") : null;
-    },
-    { timeout: 4000, interval: 100 },
-  );
-  if (!sub) {
-    const seen = await c.evaluate(`(() => {
-  const m = document.getElementById("contextMenuSUB");
-  return {
-    submenu: m ? [...m.children].map((e) => e.className + ": " + e.innerText.trim()).slice(0, 8) : null,
-    selected: typeof fs === "undefined" ? null : (fs.tree?.selectedItem?.name ?? null),
-  };
-})()`);
-    throw new Error(`the submenu of "${text}" did not open: ${JSON.stringify(seen)}`);
-  }
-  await frames(c);
-  return sub;
-}
-
-// Every modal dialog showing, top one last.
-const modals = (c) =>
-  c.evaluate(`(() => [...document.querySelectorAll(".modalDialogContainer")].map((m) => {
-    const r = m.getBoundingClientRect();
-    const bar = m.querySelector(".modalTitleBar");
-    return { title: bar ? bar.innerText.trim() : "", x: r.x, y: r.y, width: r.width, height: r.height };
-  }).filter((m) => m.width && m.height))()`);
-
-// Runs an IDE command as the menu does.
-const command = (c, id) => c.evaluate(`executeIdeCommand(${JSON.stringify(id)})`);
-
-// Waits for a modal whose title contains `title`; returns its rectangle.
-const waitModal = (c, title, { timeout = 10000 } = {}) =>
-  waitFor(c, async () => (await modals(c)).filter((m) => m.title.includes(title)).pop() ?? null, {
-    timeout,
-    interval: 150,
-  });
-
-// A real click on the smallest element of the top modal whose text is `text`
-// (and that matches `selector`).
-async function clickInModal(c, text, selector = "*") {
-  const p = await c.evaluate(`(() => {
-    const ms = [...document.querySelectorAll(".modalDialogContainer")].filter((m) => m.getBoundingClientRect().width);
-    const m = ms[ms.length - 1];
-    if (!m) return null;
-    const area = (e) => e.getBoundingClientRect().width * e.getBoundingClientRect().height;
-    const e = [...m.querySelectorAll(${JSON.stringify(selector)})]
-      .filter((e) => e.textContent.trim() === ${JSON.stringify(text)} && e.getBoundingClientRect().width)
-      .sort((a, b) => area(a) - area(b))[0];
-    if (!e) return null;
-    const r = e.getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-  })()`);
-  if (!p) throw new Error(`nothing in the top dialog reads "${text}"`);
-  await clickAt(c, p.x, p.y);
-}
-
-// Closes the top modal with a real click on a button.
-async function closeModal(c, caption) {
-  const before = (await modals(c)).length;
-  if (!before) return;
-  await clickInModal(c, caption, ".msgBoxButton");
-  if (!(await waitFor(c, async () => (await modals(c)).length < before, { timeout: 5000, interval: 100 }))) {
-    throw new Error(`the dialog did not close on "${caption}"`);
-  }
-  await frames(c);
-}
-
-// Nothing open: no menu, no dialog, the mouse out of the way.
-async function resetUi(c) {
-  await closeMenus(c);
-  for (let n = (await modals(c)).length; n > 0; n--) {
-    await pressKey(c, "Escape");
-    await waitFor(c, async () => (await modals(c)).length < n, { timeout: 2000, interval: 50 });
-  }
-  await parkMouse(c);
-}
-
 // ---------------------------------------------------------------- the IDE's page
 
 // Every picture is taken in the IDE's dark theme and again in its Light one (not Classic):
@@ -1538,58 +1352,11 @@ async function resetUi(c) {
 // one for its own theme (builder/theme-pictures.mjs). A setup takes its pictures in dark,
 // is switched to Light and takes them again.
 const THEMES = ["dark", "light"];
-const THEME_COMMAND = { dark: "tbTheme_SwitchToDarkMode", light: "tbTheme_SwitchToLightMode" };
-const THEME_NAME = { dark: "dark", light: "Light" };
 // A shot's `themeWords`: the words its two themes must differ by, for themeTextDifference. A shot
 // that shows the list of colour themes shows the theme it is taken in.
 const SHOWS_ITS_THEME = { dark: ["Dark"], light: ["Light"] };
 // The path of a picture in a theme: the dark one is the path the shot table gives.
 const themedOut = (out, theme) => (theme === "dark" ? out : out.replace(/\.png$/, ".light.png"));
-
-// Whether the IDE's page is in a dark theme: its panels' colour is dark.
-const pageIsDark = (c) =>
-  c.evaluate(`(() => {
-  const p = document.createElement("div");
-  p.style.background = "var(--themeGeneralPanelBackColor)";
-  document.body.appendChild(p);
-  const [r, g, b] = getComputedStyle(p).backgroundColor.match(/\\d+/g).map(Number);
-  p.remove();
-  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
-})()`);
-
-// The IDE in `theme` (dark or light), switched by its own command as the Window menu's
-// Theme submenu switches it, once the page shows it: the panels' colour, the page's images
-// and its fonts loaded, and two frames on. The page's call that would save the theme is
-// one PAGE_DEFAULTS has made do nothing.
-async function ensureTheme(c, theme) {
-  const want = theme === "dark";
-  if ((await pageIsDark(c)) === want) return;
-  await c.evaluate(`executeIdeCommand(${JSON.stringify(THEME_COMMAND[theme])})`);
-  if (!(await waitFor(c, async () => (await pageIsDark(c)) === want, { timeout: 10000 }))) {
-    throw new Error(`the IDE did not switch to the ${THEME_NAME[theme]} theme`);
-  }
-  const loaded = `document.fonts.status === "loaded" && [...document.images].every((i) => i.complete)`;
-  if (!(await waitFor(c, () => c.evaluate(loaded), { timeout: 10000, interval: 100 }))) {
-    throw new Error(`the page's images did not load in the ${THEME_NAME[theme]} theme`);
-  }
-  await frames(c);
-}
-
-// The page at its fixed size and density, IDE_SIZE at SCALE. The page names its scale in a
-// class of the body, scale100 at 100%, once, when it has loaded, and draws some icons
-// from it (New Project's tiles take 32 px ones at scale100, 48 px ones else): so the
-// density changes only once the class is there, and the class must be scale100. An IDE
-// opened with no project is attached to before the page has loaded.
-async function fixPageSize(c) {
-  const scale = await waitFor(c, () => c.evaluate(`document.body?.className.match(/\\bscale\\d+\\b/)?.[0] ?? null`), {
-    timeout: 60000,
-    interval: 100,
-  });
-  if (scale !== "scale100") throw new Error(`the IDE's page is at ${scale ?? "no scale"}, not scale100`);
-  await c.send("Emulation.setDeviceMetricsOverride", { ...IDE_SIZE, deviceScaleFactor: SCALE, mobile: false });
-  await quiet(c);
-  await frames(c);
-}
 
 // Keeps the user's machine out of the pictures, in the IDE's page only. The IDE
 // is started with IDE_FLAGS, so it saves no setting and adds nothing to the
@@ -1778,10 +1545,9 @@ async function prepareNoProject(run) {
   const { c } = run;
   run.step = "shoot";
   await fixPageSize(c);
-  // The splash, then the New / Open Project dialog the IDE starts with. The IDE goes on
-  // starting after it shows, with nothing in the page to say when it is done.
+  // The splash, then the New / Open Project dialog the IDE starts with. Nothing the page shows
+  // changes in the 3 s after it does, and the page's defaults, once set, stay set (BETA 1063).
   if (!(await waitModal(c, "New / Open", { timeout: 60000 }))) throw new Error("the IDE showed no New / Open dialog");
-  await sleep(1000);
   run.defaults = JSON.parse(await c.evaluate(PAGE_DEFAULTS));
   await closeModal(c, "Cancel");
   await ensureTheme(c, "dark");
@@ -1854,15 +1620,28 @@ async function prepareSample(run) {
 }
 
 // The Fusion references make the compiler write a line to the DEBUG CONSOLE that names
-// the temporary folder, so the console is emptied with a click on its Clear button.
+// the temporary folder ("[BUILD] failed to build Fusion server file '<the work folder>...", or
+// "successfully built" where it can be),
+// so the console is emptied with a click on its Clear button, once the line is in and the
+// project ready: nothing more is written after (BETA 1063).
+const FUSION_SERVER_JS = `(debugConsoleContent?.dataNodes ?? []).some((e) => String(e).includes("Fusion server file"))`;
 async function prepareFusion(run) {
   const ctx = await prepareSample(run);
   const { c } = run;
-  await sleep(4000);
+  if (
+    !(await waitFor(c, () => c.evaluate(`${FUSION_SERVER_JS} && ${PROJECT_READY_JS}`), {
+      timeout: 30000,
+      interval: 50,
+    }))
+  ) {
+    throw new Error("the Fusion project wrote no line about its server file, or did not become ready");
+  }
   const b = await rectOf(c, '[title="Clear Debug Console"]');
   if (!b) throw new Error("the DEBUG CONSOLE has no Clear button");
   await clickAt(c, b.x + b.width / 2, b.y + b.height / 2);
-  await sleep(500);
+  if (!(await waitFor(c, async () => !(await c.evaluate(FUSION_SERVER_JS)), { timeout: 5000, interval: 20 }))) {
+    throw new Error("the DEBUG CONSOLE's Clear button left the Fusion line");
+  }
   await parkMouse(c);
   return ctx;
 }
@@ -2219,9 +1998,19 @@ const SETUPS = {
   building: { start: (run) => startBuilding("exe", "Building")(run), prepare: prepareSample, end: endBuilding },
   "building-new": { start: startNoProject, prepare: prepareBuildingNew },
   "building-ax": {
-    start: (run) => startBuilding("ax", "BuildingActiveX")(run),
+    // it registers a class for the current user, which an Office setup beside it would find
+    async start(run) {
+      await takeOfficeTurn(run);
+      return startBuilding("ax", "BuildingActiveX")(run);
+    },
     prepare: prepareBuildingAx,
-    end: endBuilding,
+    async end(run) {
+      try {
+        await endBuilding(run);
+      } finally {
+        run.releaseOffice?.();
+      }
+    },
   },
   "building-hklm": { start: startBuildingHklm, prepare: prepareNoProject, end: endBuilding },
   "building-llvm": {
@@ -2415,40 +2204,8 @@ const menuBarShot = {
   },
 };
 
-const TOP_MODAL = `[...document.querySelectorAll(".modalDialogContainer")].filter((m) => m.getBoundingClientRect().width).pop()`;
-
-// Waits until nothing in the top dialog has changed for `ms` milliseconds, its images are
-// decoded and the page's fonts loaded, and two frames are drawn: a dialog that fills itself
-// in (Project Settings asks the compiler for its lists) is then done. Says so when the
-// dialog was still changing after `timeout`, and goes on. `root`, an expression for another
-// element, waits for that one instead, and `what` names it.
-async function dialogStill(c, { ms = 250, timeout = 5000, root = TOP_MODAL, what = null } = {}) {
-  const r = await c.evaluate(
-    `(async () => {
-  const root = ${root};
-  if (!root) return "gone";
-  const r = await new Promise((done) => {
-    let quiet;
-    const finish = (v) => { obs.disconnect(); clearTimeout(quiet); clearTimeout(cap); done(v); };
-    const obs = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(() => finish("still"), ${ms}); });
-    obs.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
-    quiet = setTimeout(() => finish("still"), ${ms});
-    const cap = setTimeout(() => finish("moving"), ${timeout});
-  });
-  await document.fonts.ready;
-  await Promise.all([...root.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  return r;
-})()`,
-    { awaitPromise: true, timeout: timeout + 10000 },
-  );
-  if (r === "moving") {
-    say(
-      c.shot.name,
-      `  the ${what ?? (root === TOP_MODAL ? "dialog" : "designer")} was still changing after ${timeout / 1000} s`,
-    );
-  }
-}
+// dialogStill of lib/shot-menus.mjs, which says in the setup's lines when it gives up.
+const dialogStill = (c, options = {}) => untilStill(c, { report: (text) => say(c.shot.name, `  ${text}`), ...options });
 
 // The top dialog's box, opaque (its shadow falls outside), or `clipOf(box)` of it.
 // `annotate`, a shot's list of primitives (svgshot/annotate.mjs), is drawn over
@@ -2476,24 +2233,9 @@ async function dialogShot(c, name, clipOf = (m) => m, annotate = null, { unstead
 // level or two over thousands of pixels, beyond a capture's noise (owner: unsteady).
 const VIP_GOLD_SPARES = [{ on: { css: ".vipGoldX:nth-last-child(2)" } }, { on: { css: ".vipGoldX:last-child" } }];
 
-// Opens a dialog by its command and returns once its title is in and it has stopped
-// changing for `still` milliseconds; `run` takes the picture and the dialog is closed
-// with `close` however that goes.
-async function inDialog(c, { command: id, title, close, still = 250, timeout = 10000 }, run) {
-  await resetUi(c);
-  await command(c, id);
-  if (!(await waitModal(c, title, { timeout }))) throw new Error(`the dialog "${title}" did not open`);
-  await dialogStill(c, { ms: still });
-  try {
-    return await run();
-  } finally {
-    await closeModal(c, close).catch(async () => {
-      const n = (await modals(c)).length;
-      await pressKey(c, "Escape");
-      await waitFor(c, async () => (await modals(c)).length < n, { timeout: 2000, interval: 50 });
-    });
-  }
-}
+// inDialog of lib/shot-menus.mjs, its wait the one above: still for `still` milliseconds.
+const inDialog = (c, { still = 250, ...dialog }, run) =>
+  openedDialog(c, { ...dialog, settle: () => dialogStill(c, { ms: still }) }, run);
 
 // The New / Open Project dialog, with no VB6 tab (the tool's own recent lists).
 const inNewProject = (c, run) => inDialog(c, { command: "tbProject_New", title: "New / Open", close: "Cancel" }, run);
@@ -2721,19 +2463,6 @@ const dialogShots = [
 
 // ---- the window, its bars and its panels (no project)
 
-// Runs `fn` with the page at another size, and puts it back.
-async function atSize(c, width, height, fn) {
-  await resetUi(c);
-  try {
-    await c.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: SCALE, mobile: false });
-    await frames(c);
-    return await fn();
-  } finally {
-    await c.send("Emulation.setDeviceMetricsOverride", { ...IDE_SIZE, deviceScaleFactor: SCALE, mobile: false });
-    await frames(c);
-  }
-}
-
 // The status bar's last region names the command under the mouse and keeps it after
 // the menu has closed under it. Hovering File > Open Project puts tbProject_Open there;
 // the mouse then rests on the editor, which has no command of its own. (Until BETA 1045
@@ -2869,19 +2598,6 @@ const linksShot = {
   },
 };
 
-// The toolbar: the first ancestor of the Preview button that spans the window.
-async function toolbarRect(c) {
-  const bar = await c.evaluate(`(() => {
-  let e = document.getElementById("toolbarPreviewBtn");
-  while (e && e.getBoundingClientRect().width < innerWidth - 2) e = e.parentElement;
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
-  if (!bar || bar.height > 60) throw new Error(`no toolbar found: ${JSON.stringify(bar)}`);
-  return bar;
-}
-
 // The toolbar at the width of its buttons, the close button of the bar at its right.
 const TOOLBAR_WIDTH = 1128;
 const toolbarShot = {
@@ -2894,80 +2610,6 @@ const toolbarShot = {
       }),
     ),
 };
-
-// A panel shows as a floating window when it is not in the layout, as View > <panel> does
-// it. A docked one is hidden first so that it floats too: the picture is then the panel
-// on its own, with its border, whatever the layout. Floating panels are 300 by 500 until
-// sized, and the one just shown flashes for a second.
-const panelSel = (id) => `.floatingPanel[id="${id}"]`;
-const PANEL_COMMANDS = {
-  "PROJECT EXPLORER": "ProjectExplorer",
-  "OPEN EDITORS": "OpenEditors",
-  HISTORY: "History",
-  OUTLINE: "Outline",
-  VARIABLES: "Variables",
-  WATCHES: "Watches",
-  "DEBUG CONSOLE": "DebugConsole",
-  "CALL STACK": "CallStack",
-  TOOLBOX: "Toolbox",
-  PROBLEMS: "Problems",
-  "PACKAGE PUBLISHING": "PackagePublishing",
-  PROPERTIES: "Properties",
-};
-
-// "Show" or "Hide". The Memory pane has no command of its own: its View entry runs showToolWindow.
-function panelCommand(c, id, what) {
-  if (id === "MEMORY 1") {
-    return c.evaluate(
-      what === "Show"
-        ? "showToolWindow(hexEditorPanel)"
-        : "closePanelBySectionHeader(hexEditorPanel._this.sectionHeader)",
-    );
-  }
-  return command(c, `tb${PANEL_COMMANDS[id]}_${what}Panel`);
-}
-
-// The IDE flashes a panel it shows (its flashDiv): a class for a second, whose animation
-// the quiet style sheet turns off. The panel is laid out at its size once the class has
-// gone and two frames are drawn.
-// Takes a panel out of the layout if it is docked there.
-async function undock(c, id) {
-  const docked = () => c.evaluate(`isPanelIdDocked(${JSON.stringify(id)})`);
-  if (!(await docked())) return;
-  await panelCommand(c, id, "Hide");
-  if (!(await waitFor(c, async () => !(await docked()), { timeout: 5000, interval: 50 }))) {
-    throw new Error(`the ${id} panel would not leave the layout`);
-  }
-}
-
-async function floatPanel(c, id, { width, height, left = 140, top = 120 }) {
-  await undock(c, id);
-  await panelCommand(c, id, "Show");
-  const sel = panelSel(id);
-  if (!(await waitFor(c, () => rectOf(c, sel), { timeout: 5000, interval: 50 }))) {
-    throw new Error(`the ${id} panel did not appear`);
-  }
-  await c.evaluate(`(() => {
-  const p = document.querySelector(${JSON.stringify(sel)});
-  Object.assign(p.style, { left: "${left}px", top: "${top}px", width: "${width}px", height: "${height}px" });
-})()`);
-  const flashing = () =>
-    c.evaluate(`!!document.querySelector(${JSON.stringify(`${sel}.flashElement, ${sel} .flashElement`)})`);
-  if (!(await waitFor(c, async () => !(await flashing()), { timeout: 5000, interval: 50 }))) {
-    throw new Error(`the ${id} panel never stopped flashing`);
-  }
-  await frames(c);
-  return rectOf(c, sel);
-}
-
-async function unfloatPanel(c, id) {
-  const sel = panelSel(id);
-  if (await rectOf(c, sel)) {
-    await panelCommand(c, id, "Hide");
-    await waitFor(c, async () => !(await rectOf(c, sel)), { timeout: 5000, interval: 50 });
-  }
-  await frames(c);
-}
 
 // A panel on its own, sized to hold its title bar and the start of its body. With a
 // project open (`setup: "sample"`), `before(c)` brings the IDE to a state before the panel
@@ -3181,48 +2823,30 @@ const panelShots = [
 
 const PE = panelSel("PROJECT EXPLORER");
 
-// A row of the Project Explorer's tree, floating or docked: its box, its name's box, its
-// expander's box and whether it is open. With `after`, the first row named `text` below the
-// row named `after` (a package's Miscellaneous, not the project's).
-const PE_SCOPE = `(document.querySelector(${JSON.stringify(PE)}) ||
-  [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === "PROJECT EXPLORER")?.closest(".toolWindowContainer"))`;
-const peNode = (c, text, after = null) =>
-  c.evaluate(`(() => {
-  const rows = [...${PE_SCOPE}.querySelectorAll(".itemNode")];
-  const from = ${JSON.stringify(after)} === null ? 0 : rows.findIndex((e) => e.textContent.trim() === ${JSON.stringify(after)}) + 1;
-  const n = from > 0 || ${JSON.stringify(after)} === null ? rows.slice(from).find((e) => e.textContent.trim() === ${JSON.stringify(text)}) : null;
-  if (!n) return null;
-  const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
-  const icon = n.parentElement.querySelector(".treeNodeIcon");
-  return { row: box(n.parentElement), name: box(n), icon: icon && box(icon), open: !!icon && icon.className.includes("iconCollapse") };
-})()`);
-
-async function peFind(c, text, after = null) {
-  const n = await peNode(c, text, after);
-  if (!n) throw new Error(`the Project Explorer has no row "${text}"${after ? ` below "${after}"` : ""}`);
-  return n;
-}
-
-// Opens or closes a folder of the tree with a real click on its expander, and waits for
-// the tree to show it. The row has to be in the panel's view: the click lands on what is
-// drawn there. `after` as peNode takes it.
-async function peOpen(c, text, want, after = null) {
-  // the row is there once the tree has drawn
-  const n = await waitFor(c, () => peNode(c, text, after).catch(() => null), { timeout: 5000, interval: 50 });
-  if (!n) throw new Error(`the Project Explorer has no row "${text}"`);
-  if (n.open === want) return;
-  await clickAt(c, n.icon.x + n.icon.width / 2, n.icon.y + n.icon.height / 2);
-  if (!(await waitFor(c, async () => (await peFind(c, text, after)).open === want, { timeout: 3000, interval: 50 }))) {
-    throw new Error(`the click on the expander of "${text}" did not ${want ? "open" : "close"} it`);
+// Selects a row with a real click on its name (which toggles a folder as well), and waits for
+// the tree to mark it selected (treeItemSelected, main.js BETA 1063).
+async function peSelect(c, text) {
+  const n = await peFind(c, text);
+  await clickAt(c, n.name.x + n.name.width / 2, n.name.y + n.name.height / 2);
+  const selected = () =>
+    c.evaluate(
+      `[...${PE_SCOPE}.querySelectorAll(".itemNode")].some((e) => e.textContent.trim() === ${JSON.stringify(text)} && !!e.closest(".treeItemSelected"))`,
+    );
+  if (!(await waitFor(c, selected, { timeout: 3000, interval: 20 }))) {
+    throw new Error(`a click on "${text}" in the Project Explorer did not select it`);
   }
   await frames(c);
 }
 
-// Selects a row with a real click on its name (which toggles a folder as well).
-async function peSelect(c, text) {
-  const n = await peFind(c, text);
-  await clickAt(c, n.name.x + n.name.width / 2, n.name.y + n.name.height / 2);
-  await frames(c);
+// openFile, and then the file's tab shown whole: while the file is still loading the tab has a
+// spinner in place of its close icon (editorTabs).
+async function openFileTab(c, file) {
+  await openFile(c, file);
+  const name = file.split("/").pop();
+  const shown = async () => (await editorTabs(c)).some((t) => t.name === name && t.close);
+  if (!(await waitFor(c, shown, { timeout: 10000, interval: 20 }))) {
+    throw new Error(`the tab of ${name} still had no close icon 10 s after it opened`);
+  }
 }
 
 const peHeader = (box, c) =>
@@ -3241,63 +2865,6 @@ const TABS_BUTTON = ".codicon-triangle-down[title='Tabs List']";
 const SAMPLE_FILE = (rest) => `/SampleProject/${rest}`;
 const RESOURCES = ["Resources/MANIFEST/#1.xml", "Resources/STRING/Strings.json", "Resources/MESSAGETABLE/Strings.json"];
 
-// The tabs of the editor, left to right: name and the boxes of the tab and its close icon. A tab
-// whose file is loading or being saved shows a spinner in place of its close icon (the IDE gives
-// the button the class progressSpinnerIcon, and its close icon's classes back once done): its
-// `close` is null then. A module just added is such a tab for a moment.
-const editorTabs = (c) =>
-  c.evaluate(`(() => [...document.querySelectorAll(".tabItem")].map((t) => {
-    const box = (e) => e && (({ x, y, width, height }) => ({ x, y, width, height }))(e.getBoundingClientRect());
-    return { name: t.querySelector(".tabItemText").textContent.trim(), tab: box(t), close: box(t.querySelector(".tabItemIconRight")) };
-  }).filter((t) => t.tab.width))()`);
-
-// Waits, in the page, for the tab named `name` to show its close icon: a MutationObserver on the
-// tab bar settles the moment the IDE gives the button its classes back, whether a load or a save
-// cleared the spinner. True once it shows it, or the tab is gone; false after `ms`.
-const tabCloseIcon = (c, name, ms = 5000) =>
-  c.evaluate(
-    `new Promise((resolve) => {
-  const tab = [...document.querySelectorAll(".tabItem")].find((t) => t.getBoundingClientRect().width && t.querySelector(".tabItemText")?.textContent.trim() === ${JSON.stringify(name)});
-  const ready = () => !tab || !tab.isConnected || !!tab.querySelector(".tabItemIconRight");
-  if (ready()) return resolve(true);
-  const done = (value) => { obs.disconnect(); clearTimeout(timer); resolve(value); };
-  const obs = new MutationObserver(() => { if (ready()) done(true); });
-  obs.observe(tab.parentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
-  const timer = setTimeout(() => done(false), ${ms});
-})`,
-    { awaitPromise: true, timeout: ms + 5000 },
-  );
-
-// Closes the tabs whose names are not in `keep`, each with a real click on its close icon
-// (a tab that is closed any other way is not in the Tabs List's Recently Closed). With
-// `discard`, a tab that asks whether to save its changes is closed with Discard Changes: the
-// changes are the page's own (after the Format menu's pictures the designer has marked
-// frmControls changed, though no control has moved), and nothing is saved either way.
-async function closeTabs(c, keep = [], { discard = false } = {}) {
-  for (let n = 0; n < 20; n++) {
-    const tabs = await editorTabs(c);
-    const t = tabs.find((x) => !keep.includes(x.name));
-    if (!t) return;
-    // a tab still loading or saving has no close icon yet: the tabs are read again once it has
-    if (!t.close) {
-      if (!(await tabCloseIcon(c, t.name)))
-        throw new Error(`the tab ${t.name} showed no close icon in 5 s (still loading or saving)`);
-      continue;
-    }
-    await clickAt(c, t.close.x + t.close.width / 2, t.close.y + t.close.height / 2);
-    const closed = async () => (await editorTabs(c)).length < tabs.length;
-    const asked = async () => (await modals(c)).some((m) => m.title === "twinBASIC");
-    await waitFor(c, async () => (await closed()) || (discard && (await asked())), { timeout: 3000, interval: 50 });
-    if (discard && !(await closed()) && (await asked())) {
-      await closeModal(c, "Discard Changes");
-      await waitFor(c, closed, { timeout: 3000, interval: 50 });
-    }
-  }
-  const left = (await editorTabs(c)).map((t) => t.name);
-  const asked = await c.evaluate(`${TOP_MODAL}?.innerText.replace(/\\s+/g, " ") ?? ""`);
-  throw new Error(`the editor's tabs would not close: ${left.join(", ")}${asked ? `; a dialog: ${asked}` : ""}`);
-}
-
 async function openTabsList(c) {
   await resetUi(c);
   const b = await rectOf(c, TABS_BUTTON);
@@ -3311,10 +2878,10 @@ async function closedResources(ctx) {
   if (ctx.resourcesClosed) return;
   const { c } = ctx;
   await closeTabs(c);
-  // the list shows the last one closed first
+  // the list shows the last one closed first; openFile returns once the open has settled, and
+  // closeTabs waits for the tab's close icon
   for (const f of [...RESOURCES].reverse()) {
     await openFile(c, SAMPLE_FILE(f));
-    await sleep(400);
     await closeTabs(c);
   }
   ctx.resourcesClosed = true;
@@ -3389,42 +2956,89 @@ const FAKE_CLOCK = (iso) => `(() => {
 })()`;
 const REAL_CLOCK = "(() => { if (window.tbRealDate) window.Date = window.tbRealDate; })()";
 
+// The Caption's cell in the Properties panel, its name's next sibling.
+const CAPTION_CELL = `[...document.querySelectorAll(".propertyName")].find((e) => e.textContent.trim() === "Caption")?.nextElementSibling`;
+
+// The version of the file in the selected editor tab, which the form designer raises with each
+// change it sends to the compiler, and with it calls updateHistory (main.js, BETA 1063).
+const SELECTED_VERSION = "openEditors.selectedEditorNode?.fileNode?.ideVersionId ?? null";
+
 // A property of the form, typed into its cell in the Properties panel: `keys` pressed at the
-// end of the Caption.
-async function editCaption(c, key) {
-  const cell = await c.evaluate(`(() => {
-  const n = [...document.querySelectorAll(".propertyName")].find((e) => e.textContent.trim() === "Caption");
-  if (!n) return null;
-  const r = n.nextElementSibling.getBoundingClientRect();
-  return { x: r.x + 20, y: r.y + r.height / 2 };
-})()`);
+// end of the Caption, once the click has put the focus in the cell's text box (a click made while
+// the panel is still being filled does not), and then the form's change awaited, with the page's
+// expression `also` true as well.
+async function editCaption(c, key, also = "true") {
+  const cell = await waitFor(
+    c,
+    () =>
+      c.evaluate(`(() => {
+  const r = ${CAPTION_CELL}?.querySelector("input")?.getBoundingClientRect();
+  return r?.width ? { x: r.x + 20, y: r.y + r.height / 2 } : null;
+})()`),
+    { timeout: 10000, interval: 50 },
+  );
   if (!cell) throw new Error("the Properties panel has no Caption");
-  await clickAt(c, cell.x, cell.y);
-  await sleep(400);
+  const focused = () => c.evaluate(`document.activeElement === ${CAPTION_CELL}?.querySelector("input")`);
+  for (let i = 0; i < 5 && !(await focused()); i++) {
+    await clickAt(c, cell.x, cell.y);
+    await waitFor(c, focused, { timeout: 1000, interval: 20 });
+  }
+  if (!(await focused())) throw new Error("a click on the Caption's cell did not put the focus in it");
+  const version = await c.evaluate(SELECTED_VERSION);
   await pressKey(c, "End");
   await pressKey(c, key);
   await pressKey(c, "Enter");
-  await sleep(1200);
+  if (
+    !(await waitFor(c, () => c.evaluate(`(${SELECTED_VERSION}) > ${version} && (${also})`), {
+      timeout: 10000,
+      interval: 20,
+    }))
+  ) {
+    throw new Error(`the form's Caption edit (${key}) did not reach the History`);
+  }
+}
+
+// The page's expression that says whether a code edit made after the language request `seq` was
+// sent has been answered and its scopes taken: the IDE sends it from a setTimeout(0), and the
+// answer's decorations update the scopes, which adds the History entry (main.js, BETA 1063:
+// sendDocumentChangeToServer, parseDocumentDecorations, changedDocumentPosition). The request is
+// sent (the sequence moved on), none from `seq` on waits for its answer, and the flag that marks
+// the next scope update as an edit's is spent.
+const CODE_EDIT_IN = (seq) =>
+  `lspSocket.sequenceId > ${seq} && !Object.keys(lspSocket.requestsAwaitingResponse).some((id) => Number(id) >= ${seq}) && !nextScopeUpdateIsAnEdit`;
+
+// Whether the History holds an entry of `file` at the page's time `iso`.
+const HISTORY_AT = (file, iso) =>
+  `editorHistoryLinks.some((h) => h.path.endsWith(${JSON.stringify(file)}) && h.time.getTime() === ${new Date(iso).getTime()})`;
+
+// A code edit at the end of the line the cursor is on: `key`, then its answer awaited, with
+// `also` (a page expression) true as well.
+async function codeEdit(c, key, also = "true") {
+  const seq = await c.evaluate("lspSocket.sequenceId");
+  await pressKey(c, key);
+  if (!(await waitFor(c, () => c.evaluate(`${CODE_EDIT_IN(seq)} && (${also})`), { timeout: 10000, interval: 20 }))) {
+    throw new Error(`the compiler did not answer the edit (${key}) of the History's code`);
+  }
 }
 
 // Two entries: the code edited at 16:41 and then the form at 18:02, as the old pictures had
-// them (the list shows the newest first).
+// them (the list shows the newest first). Each edit is awaited until its entry is in, while the
+// page's clock still says its time.
 async function makeHistory(ctx) {
   if (ctx.history) return;
   const { c } = ctx;
+  const CODE_TIME = "2026-01-09T16:41:58Z";
+  const FORM_TIME = "2026-01-09T18:02:51Z";
   await c.send("Emulation.setTimezoneOverride", { timezoneId: "Europe/London" });
   try {
-    await c.evaluate(FAKE_CLOCK("2026-01-09T16:41:58Z"));
+    await c.evaluate(FAKE_CLOCK(CODE_TIME));
     await openFile(c, SAMPLE_FILE("Sources/frmMain.twin"), { line: 4, column: 1 });
     await setCursor(c, 4, 1);
-    await pressKey(c, " ");
-    await sleep(300);
-    await pressKey(c, "Backspace");
-    await sleep(1500);
-    await c.evaluate(FAKE_CLOCK("2026-01-09T18:02:51Z"));
+    await codeEdit(c, " ", HISTORY_AT("frmMain.twin", CODE_TIME));
+    await codeEdit(c, "Backspace");
+    await c.evaluate(FAKE_CLOCK(FORM_TIME));
     await openFile(c, SAMPLE_FILE("Sources/frmMain.tbform"));
-    await sleep(1200);
-    await editCaption(c, " ");
+    await editCaption(c, " ", HISTORY_AT("frmMain.tbform", FORM_TIME));
     await editCaption(c, "Backspace");
   } finally {
     await c.evaluate(REAL_CLOCK);
@@ -3465,27 +3079,40 @@ function historyShot(name, row = null) {
         });
         await mouseMove(c, tip.x - 2, tip.y);
         await mouseMove(c, tip.x, tip.y);
-        // the IDE's own tooltip, which it shows about a second after the pointer rests
-        // (the entries are listed newest first: the form's, then the code's)
+        // the IDE's own tooltip, which it shows 1.5 s after the pointer rests and then fades in
+        // (TOOLTIP_FADE_CSS), once the fade has ended (the entries are listed newest first: the
+        // form's, then the code's)
         const named = ["frmMain.tbform", "frmMain.twin"][row];
         const tooltip = await waitFor(
           c,
           async () =>
-            (await c.evaluate(
-              `document.querySelector("#hoverTooltip.visibleTooltip")?.innerText.includes(${JSON.stringify(named)})`,
-            )) && rectOf(c, "#hoverTooltip.visibleTooltip"),
-          { timeout: 6000, interval: 200 },
+            (await c.evaluate(`(() => {
+  const t = document.querySelector("#hoverTooltip.visibleTooltip");
+  return !!t?.innerText.includes(${JSON.stringify(named)}) && !t.getAnimations({ subtree: true }).length;
+})()`)) && rectOf(c, "#hoverTooltip.visibleTooltip"),
+          { timeout: 6000, interval: 50 },
         );
         if (!tooltip) throw new Error(`the History entry showed no tooltip for ${named}`);
-        await sleep(400);
         await drawPointer(c, { x: tip.x + 1, y: tip.y });
         area = union(union(box, tooltip), { x: tip.x, y: tip.y, width: 12, height: 19 });
         return await capture(c, name, snapOut(area));
       } finally {
         await removePointer(c);
-        // the tooltip logic wants the pointer to have rested elsewhere before it shows another
+        // the row's mouseleave hides the tooltip and clears its timer (unsetTooltip), unless the
+        // pointer is on the tooltip: the next shot's hover then starts its own 1.5 s timer
         await mouseMove(c, IDE_SIZE.width / 2, IDE_SIZE.height / 2);
-        await sleep(1500);
+        if (
+          !(await waitFor(
+            c,
+            () =>
+              c.evaluate(
+                `tooltipTimer === undefined && !isHoveringOnTooltip && !hoverTooltip.classList.contains("visibleTooltip")`,
+              ),
+            { timeout: 5000, interval: 50 },
+          ))
+        ) {
+          complain(c.shot.name, "the History entry's tooltip did not go when the pointer left it");
+        }
         await unfloatPanel(c, "HISTORY");
         await parkMouse(c);
       }
@@ -3500,8 +3127,18 @@ const DIAG_ITEM = (id) => ({ css: `${DIAG} #${id}` });
 // The Project Explorer's file view toggle, a real click on its button.
 async function toggleFileView(c) {
   const b = await rectOf(c, headerButton("PROJECT EXPLORER", "Toggle file view"));
+  const was = await c.evaluate("context.fileMode.value");
   await clickAt(c, b.x + b.width / 2, b.y + b.height / 2);
-  await sleep(900);
+  // the command switches the view at once (switchToProjectExplorerFileMode and ObjectMode, main.js
+  // BETA 1063): the mode flipped, and the view it shows with a row drawn
+  const switched = () =>
+    c.evaluate(
+      `context.fileMode.value === ${!was} && [...(${!was} ? fs.tree.rootFolder.domObject : fs.objectListOuter).querySelectorAll("*")].some((e) => e.getBoundingClientRect().height > 0 && e.textContent.trim())`,
+    );
+  if (!(await waitFor(c, switched, { timeout: 5000, interval: 20 }))) {
+    throw new Error("Toggle file view did not switch the Project Explorer's view");
+  }
+  await frames(c);
 }
 
 // ---- text of a module of the page, replaced and put back
@@ -3577,18 +3214,6 @@ async function restoreText(c) {
 
 const PUBLISH_BUTTON = { css: `${panelSel("PACKAGE PUBLISHING")} .packageManagerPublish` };
 
-// Right click on a row of the Project Explorer, on the middle of its name or, `atEnd`, on
-// its last letters: its menu opens at the pointer.
-async function peRightClick(c, text, { atEnd = false } = {}) {
-  const n = await peFind(c, text);
-  const x = atEnd ? n.name.x + n.name.width - 6 : n.name.x + n.name.width / 2;
-  const y = n.name.y + n.name.height / 2;
-  await mouseMove(c, x, y);
-  await c.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "right", buttons: 2, clickCount: 1 });
-  await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "right", buttons: 0, clickCount: 1 });
-  if (!(await menuOpened(c))) throw new Error(`the context menu of "${text}" did not open`);
-}
-
 // Once the form designer has been shown, the page draws a border at a fractional position a
 // grey level or two differently, for good (the page's own drawing changes; the layout does
 // not). A picture of the sample taken after the first that opens the form, in the table's
@@ -3662,12 +3287,10 @@ const sampleShots = [
       atSize(c, 1160, IDE_SIZE.height, async () => {
         await closeTabs(c);
         for (const f of ["Sources/frmMain.twin", "Sources/frmMain.tbform", "Sources/MainModule.twin", RESOURCES[1]]) {
-          await openFile(c, SAMPLE_FILE(f));
-          await sleep(500);
+          await openFileTab(c, SAMPLE_FILE(f));
         }
         for (const folder of ["Resources", "ICON", "MANIFEST", "STRING"]) await peOpen(c, folder, true);
         await peSelect(c, "Strings.json");
-        await sleep(500);
         const ed = await c.evaluate(`(() => {
   const h = [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === "EDITOR 1");
   const r = h.closest(".toolWindowContainer").getBoundingClientRect();
@@ -3690,8 +3313,7 @@ const sampleShots = [
     async take({ c }) {
       await resetUi(c);
       await closeTabs(c);
-      await openFile(c, SAMPLE_FILE("Sources/MainModule.twin"));
-      await sleep(500);
+      await openFileTab(c, SAMPLE_FILE("Sources/MainModule.twin"));
       for (const folder of ["Resources", "ICON", "MANIFEST"]) await peOpen(c, folder, true);
       await peOpen(c, "STRING", false);
       await peOpen(c, "MESSAGETABLE", false);
@@ -4277,13 +3899,10 @@ const nameUserAsUser = (c) => nameUserAsUserIn(c, null);
 // flash for 2.5 s (tbps_applyFilter), whose class stays on the row while it lasts, animations
 // off or not: waits for it to be taken off.
 async function noFlash(c) {
-  if (
-    !(await waitFor(c, () => c.evaluate(`!document.querySelector(".tbps-highlight")`), {
-      timeout: 5000,
-      interval: 100,
-    }))
-  )
-    throw new Error("a Project Settings row stayed marked");
+  // a class that a timer takes off after 2.5 s, and nothing waits on
+  await c.evaluate(
+    `for (const e of document.querySelectorAll(".tbps-highlight")) e.classList.remove("tbps-highlight")`,
+  );
   await frames(c);
 }
 
@@ -4548,24 +4167,7 @@ const glyphShot = (name, find, { prepare = null, restore = null, away = true } =
 });
 
 // The element matching `css` in the docked panel headed `title`.
-const inDocked = (title, css) => (c) =>
-  c.evaluate(`(() => {
-  const h = [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === ${JSON.stringify(title)});
-  const e = h?.closest(".toolWindowContainer")?.querySelector(${JSON.stringify(css)});
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
-
-// The icon in front of a Project Explorer row.
-const treeIcon = (text) => (c) =>
-  c.evaluate(`(() => {
-  const n = [...document.querySelectorAll(".itemNode")].find((e) => e.textContent.trim() === ${JSON.stringify(text)});
-  const e = n?.previousElementSibling;
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
+const inDocked = (title, css) => (c) => dockedRect(c, title, css);
 
 // The icon of an entry of the Add submenu (Sources > right click > Add), the mouse left on Add.
 const addMenuIcon = (text) => ({
@@ -4650,12 +4252,7 @@ async function gsShow(c, { width, height }) {
   await c.evaluate(
     `Object.assign(${GS_PANEL}.style, { left: "140px", top: "120px", width: "${width}px", height: "${height}px" })`,
   );
-  const flashing = () =>
-    c.evaluate(`(() => { const p = ${GS_PANEL}; return !!p && !!p.matches(".flashElement, :has(.flashElement)"); })()`);
-  if (!(await waitFor(c, async () => !(await flashing()), { timeout: 5000, interval: 50 }))) {
-    throw new Error("the Global Search window never stopped flashing");
-  }
-  await frames(c);
+  await endFlash(c, GS_PANEL);
   return gsPanelRect(c);
 }
 
@@ -5060,13 +4657,6 @@ async function newReport(c) {
 }
 
 // EDITOR 1's box, its header included.
-const editorPanelRect = (c) =>
-  c.evaluate(`(() => {
-  const h = [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === "EDITOR 1");
-  const r = h.closest(".toolWindowContainer").getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
-
 // The box `measure(c)` returns once two reads 100 ms apart agree: the panels are laid out
 // again a moment after the page changes size.
 async function settledBox(c, measure) {
@@ -5239,26 +4829,7 @@ async function selectControl(c, name) {
   await frames(c);
 }
 
-// The window's own layout, the default one, as Window > Panel Layouts > Default sets it (in
-// the page: the layout's name is saved through a call that does nothing).
-async function defaultLayout(c) {
-  await command(c, "tbPanels_SetActiveLayoutDefault");
-  if (!(await waitFor(c, () => c.evaluate(`isPanelIdDocked("TOOLBOX")`), { timeout: 5000, interval: 50 }))) {
-    throw new Error("the default layout did not dock the Toolbox");
-  }
-  await frames(c);
-}
-
-// The box of the element `css` matches in the docked panel headed `title`, or the panel's.
-const dockedRect = (c, title, css = null) =>
-  c.evaluate(`(() => {
-  const h = [...document.querySelectorAll(".sectionHeaderInner")].find((e) => e.textContent === ${JSON.stringify(title)});
-  const p = h?.closest(".toolWindowContainer");
-  const e = p && ${css === null ? "p" : `p.querySelector(${JSON.stringify(css)})`};
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
+const editorPanelRect = (c) => dockedRect(c, "EDITOR 1");
 
 const PROPS = panelSel("PROPERTIES");
 // A row of the floating PROPERTIES panel, by its property's name (its title starts with it,
@@ -7611,8 +7182,7 @@ async function prepareBuildingAx(run) {
 
 // At a setup's end, its IDE gone: a key of the ax fixture's still in the registry is reported,
 // never removed (nothing here writes the registry), the LLVM lease is released, and the
-// setup's folder on PACKAGE_ROOT is removed (PACKAGE_ROOT itself stays when it was there before
-// the run).
+// setup's folder on PACKAGE_ROOT is removed.
 async function endBuilding(run) {
   run.lease?.release();
   if (run.buildingDir) rmSync(run.buildingDir, { recursive: true, force: true });
@@ -7848,13 +7418,16 @@ const processAlive = (pid) => {
 };
 
 // The build configuration box's value, and the IDE settled after a switch: the compiler
-// has the project and nothing covers the IDE.
+// has the project and nothing covers the IDE. `before` is the pid of the compiler the switch
+// replaces: the box changes at once, and for the next second the page still says what it said
+// of the old compiler, so only another pid says that the restart has happened.
 const configValue = (c) => c.evaluate("buildConfigSelector.value");
-async function configSettled(c, value) {
+async function configSettled(c, value, before = null) {
   const ok = await waitFor(
     c,
     async () =>
       (await configValue(c)) === value &&
+      (!before || ![null, before].includes(await compilerPid(c))) &&
       (value === "nocompile" || (await c.evaluate("licenceIsSet === true && !(lockUICount > 0)"))) &&
       !(await modals(c)).some((m) => /Please wait/i.test(m.title)),
     { timeout: 90000, interval: 250 },
@@ -8114,18 +7687,27 @@ const buildingShots = [
     async take({ c }) {
       await resetUi(c);
       try {
+        const before = await compilerPid(c);
         await configDown(c);
-        await configSettled(c, "win64");
+        await configSettled(c, "win64", before);
         await configDown(c);
         if (!(await waitFor(c, () => modalHolding(c, "SafeMode is designed"), { timeout: 90000, interval: 250 }))) {
           throw new Error("safeMode showed no box");
         }
         await dialogStill(c, { ms: 500 });
         return await modalPicture(c, "Safe_Mode", "SafeMode is designed");
+      } catch (e) {
+        // said here, since an error of the way back would replace it
+        complain(c.shot.name, e.message);
+        throw e;
       } finally {
         if (await modalHolding(c, "SafeMode is designed")) await closeModal(c, "OK");
-        await pressKey(c, "F2", { ctrl: true });
-        await configSettled(c, "win32");
+        // a take that failed before its first switch has nothing to go back from
+        if ((await configValue(c)) !== "win32") {
+          const before = await compilerPid(c);
+          await pressKey(c, "F2", { ctrl: true });
+          await configSettled(c, "win32", before);
+        }
         await resetUi(c);
       }
     },
@@ -8198,15 +7780,20 @@ const buildingShots = [
         return await modalPicture(c, "HKLM_Warning", "HKEY_LOCAL_MACHINE");
       } finally {
         if (shown) {
-          // each warning answered as it shows; the load waits for them
-          let quiet = 0;
-          for (let i = 0; i < 200 && quiet < 12; i++) {
-            if (await modalHolding(c, "HKEY_LOCAL_MACHINE")) {
-              await answerMessageBox(c, "Continue Anyway");
-              quiet = 0;
-            } else if ((await c.evaluate("licenceIsSet === true")) && !(await modals(c)).length) quiet++;
-            await sleep(250);
-          }
+          // each warning answered as it shows, until the project is open: the load waits for
+          // the answers, so once it is done no warning is still to come
+          const loaded = await waitFor(
+            c,
+            async () => {
+              if (await modalHolding(c, "HKEY_LOCAL_MACHINE")) {
+                await answerMessageBox(c, "Continue Anyway");
+                return false;
+              }
+              return (await c.evaluate(PROJECT_READY_JS)) && !(await modals(c)).length;
+            },
+            { timeout: 50000, interval: 100 },
+          );
+          if (!loaded) complain(c.shot.name, "the HKLM project did not open after its warnings were answered");
         }
         await setRecents(c, []);
         await resetUi(c);
@@ -8947,12 +8534,13 @@ async function buildConfiguration(c, value) {
   if (!moved) throw new Error(`the editor did not grey the branch that ${value} does not compile`);
   // the compiler restarts, and the DEBUG CONSOLE says so with the path of the project, which is
   // under the Windows user's folder: its Clear button empties it, once the line is in
-  await waitFor(c, async () => /restarting from/.test(await textOf(c)), { timeout: 10000, interval: 100 });
-  for (let i = 0; i < 5 && /restarting from/.test(await textOf(c)); i++) {
+  const restarted = async () => /restarting from/.test(await textOf(c));
+  await waitFor(c, restarted, { timeout: 10000, interval: 100 });
+  for (let i = 0; i < 5 && (await restarted()); i++) {
     const b = await rectOf(c, '[title="Clear Debug Console"]');
     if (!b) throw new Error("the DEBUG CONSOLE has no Clear button");
     await clickAt(c, b.x + b.width / 2, b.y + b.height / 2);
-    await sleep(500);
+    await waitFor(c, async () => !(await restarted()), { timeout: 5000, interval: 50 });
   }
   await parkMouse(c);
   await frames(c);
@@ -9483,12 +9071,20 @@ async function startSample5Excel(run) {
 // `end`, which always runs, after `closing` has put the registry back. When `start` failed after
 // its build, `closing` (which runs only once `start` has returned) has not, and `end` runs it,
 // with a desktop of its own, since the setup's has gone back by then (`run.hostDesktop`).
+// building-ax, which registers a class of its own, takes the turn too.
 let officeTurn = Promise.resolve();
+async function takeOfficeTurn(run) {
+  const previous = officeTurn;
+  officeTurn = new Promise((resolve) => {
+    run.releaseOffice = resolve;
+  });
+  await previous;
+}
 
 // What an Office setup changes, in the run's journal before each change (lib/shot-journal.mjs),
 // so that a killed run's is put back by the next; dropped once its closing has put it all back.
 // A registration is the run's when it names the setup's work folder (its build goes there), a temp
-// folder or the tool's.
+// folder or the tool's, which is in one.
 function noteOffice(run, entry, side = undefined) {
   (run.journalIds ??= []).push(journal.note(entry, side));
 }
@@ -9502,13 +9098,7 @@ function officeHostSetup(start, prepare, closing) {
   return {
     noPage: true,
     async start(run) {
-      const previous = officeTurn;
-      let release;
-      officeTurn = new Promise((resolve) => {
-        release = resolve;
-      });
-      run.releaseOffice = release;
-      await previous;
+      await takeOfficeTurn(run);
       return start(run);
     },
     prepare,
@@ -9597,6 +9187,9 @@ async function sample5RibbonPicture(ctx) {
   const ours = parts.tabs[at];
   const next = parts.tabs.slice(at + 1).find((t) => t.rect && t.type === "ControlType.TabItem");
   const main = await sample5Window(ctx);
+  // the tab has the focus once it is selected, and can have Excel's own ring round it, which no UI state
+  // takes away: the focus goes to the window
+  await activated(ctx.desktop, main.hwnd, "Sample 5 in Excel");
   const p = await sampleWindowPicture(ctx, main.hwnd, "Sample 5 in Excel", sampleFile(ctx, "5-ribbon"));
   // screen coordinates to the picture's: the window's rectangle, then its frame's
   const [ox, oy] = [main.rect[0] + p.frame[0], main.rect[1] + p.frame[1]];
@@ -9873,6 +9466,7 @@ async function startSample4Access(run) {
     run.classesBefore,
   );
   const tree = run.lane.exportSample("Sample 4");
+  editSample4(tree);
   say(run.name, "building Sample 4 for win64 (registers it for the current user and for the VBA editor)");
   const work = SAMPLE4_FOLDER(run);
   mkdirSync(work, { recursive: true });
@@ -9908,6 +9502,32 @@ async function sample4Windows(ctx) {
   return { windows, main, floating };
 }
 
+// The tool window's "Active Project: Database1" is set by the add-in's timer (myToolWindow.twin,
+// Timer1), whose first tick comes a second after the window opens: its label is blank till then, and
+// two captures 200 ms apart (STABLE_GAP) took it blank (2026-12-21). The setup's copy of the sample
+// is changed, for its pictures only (owner, 2026-12-21): the timer's first tick comes after 10 ms,
+// and the tick that fills the label puts the interval back to the sample's 1000 ms. Each text it
+// replaces must be there once, so that a sample changed in a later build fails the setup rather than
+// being pictured unchanged.
+const SAMPLE4_EDITS = [
+  ["myToolWindow.tbcontrol", '"Interval": 1000,', '"Interval": 10,'],
+  [
+    "myToolWindow.twin",
+    'Me.lblActiveProject.Caption = "Active Project: " & myAddIn.GetVBE().ActiveVBProject.Name',
+    'Me.lblActiveProject.Caption = "Active Project: " & myAddIn.GetVBE().ActiveVBProject.Name: Timer1.Interval = 1000',
+  ],
+];
+function editSample4(tree) {
+  for (const [name, was, now] of SAMPLE4_EDITS) {
+    const file = path.join(tree, "Sources", name);
+    const text = readFileSync(file, "utf8");
+    const found = text.split(was).length - 1;
+    if (found !== 1)
+      throw new Error(`Sample 4's ${name} holds ${found} of ${JSON.stringify(was)}, where one was expected`);
+    writeFileSync(file, text.replace(was, now));
+  }
+}
+
 // The editor, its tool window docked.
 async function sample4EditorPicture(ctx) {
   const editor = await sample4Editor(ctx);
@@ -9924,7 +9544,9 @@ function onScreen(parts, box) {
   const width = r - l;
   const height = b - t;
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   for (const { picture: p, left, top } of parts) {
+    carets.push(...movedCarets(p.carets, left - l, top - t, width, height));
     for (let y = 0; y < p.height; y++) {
       const ty = top + y - t;
       if (ty < 0 || ty >= height) continue;
@@ -9934,7 +9556,7 @@ function onScreen(parts, box) {
       rgba.set(p.rgba.subarray((y * p.width + x0) * 4, (y * p.width + x1) * 4), (ty * width + (left + x0 - l)) * 4);
     }
   }
-  return { width, height, rgba };
+  return { width, height, rgba, carets };
 }
 
 // The editor's Add-Ins menu open, over the editor, the add-in's item highlighted: from the menu
@@ -10236,9 +9858,10 @@ async function sample3ReferencesPicture(ctx) {
     const location = kids.find((w) => w.class === "Static" && w.title.toLowerCase() === run.location.toLowerCase());
     if (!location) throw new Error("the References dialog's Location is not the copy of the DLL");
     const prefix = userPrefix(location.title, USER);
-    const p = await sampleWindowPicture(ctx, dialog.hwnd, "References", sampleFile(ctx, "3-references"), {
-      blurring: prefix ? [location.title] : [],
-    });
+    const file = sampleFile(ctx, "3-references");
+    const options = { blurring: prefix ? [location.title] : [] };
+    await mouseUser(ctx, dialog.hwnd, "References", file, options);
+    const p = await sampleWindowPicture(ctx, dialog.hwnd, "References", file, options);
     if (!prefix) return sampleShot(p);
     const { widths, dpi } = await run.excel.textWidths(location.hwnd, [location.title, prefix]);
     if (dpi !== p.dpi) throw new Error(`the dialog's DPI is ${dpi} to GDI and ${p.dpi} to the capture`);
@@ -10278,7 +9901,9 @@ async function sample3BoxPicture(ctx) {
   );
   const box = messageBoxOf(windows, text);
   try {
-    return await boxShot(ctx, box, "Sample 3's box", sampleFile(ctx, "3-box"));
+    const file = sampleFile(ctx, "3-box");
+    await mouseUser(ctx, box.hwnd, "Sample 3's box", file);
+    return sampleShot(await sampleWindowPicture(ctx, box.hwnd, "Sample 3's box", file));
   } finally {
     await postWindowMessage(ctx.desktop, box.hwnd, WM_CLOSE);
   }
@@ -10302,33 +9927,35 @@ async function sample3BrowserPicture(ctx) {
   );
   const before = mdi.rect[2] - mdi.rect[0];
   await postWindowMessage(ctx.desktop, mdi.hwnd, WM_SYSCOMMAND, SC_MAXIMIZE, 0);
-  await sampleWait(ctx.desktop, run.excel.pid, "the Object Browser maximized", (ws) =>
-    ws.find(
+  // its parts, by kind and place, waited for with the maximizing: the browser hides the details pane
+  // for 10 to 20 ms while it fills it, some 30 ms after it is maximized
+  let seen = "no browser as large as the editor";
+  const { members, details } = await sampleWait(ctx.desktop, run.excel.pid, "the Object Browser's parts", (ws) => {
+    const browser = ws.find(
       (w) => w.visible && w.class === "VbaWindow" && w.title === "Object Browser" && w.rect[2] - w.rect[0] > before,
-    ),
-  );
-  // its parts found after the maximizing, by kind and place
-  const now = (await desktopWindows(ctx.desktop, { children: true })).filter((w) => w.pid === run.excel.pid);
-  const browser = now.find((w) => w.visible && w.class === "VbaWindow" && w.title === "Object Browser");
-  if (!browser) throw new Error("the Object Browser went after it was maximized");
-  // desktopWindows lists every child of a top-level window at depth 1: the browser's own are those
-  // inside its rectangle
-  const [bl, bt, br, bb] = browser.rect;
-  const under = now.filter(
-    (w) =>
-      w.visible &&
-      w.depth > 0 &&
-      w !== browser &&
-      w.rect[0] >= bl &&
-      w.rect[1] >= bt &&
-      w.rect[2] <= br &&
-      w.rect[3] <= bb,
-  );
-  // the classes' list on the left, the members' on the right
-  const [, members] = under.filter((w) => w.class === "ListBox").sort((a, b) => a.rect[0] - b.rect[0]);
-  const details = under.find((w) => /^RichEdit/.test(w.class));
-  if (!members || !details)
-    throw new Error(`the Object Browser's parts are not all there: ${under.map((w) => w.class).join(", ")}`);
+    );
+    if (!browser) return null;
+    // desktopWindows lists every child of a top-level window at depth 1: the browser's own are those
+    // inside its rectangle
+    const [bl, bt, br, bb] = browser.rect;
+    const under = ws.filter(
+      (w) =>
+        w.visible &&
+        w.depth > 0 &&
+        w !== browser &&
+        w.rect[0] >= bl &&
+        w.rect[1] >= bt &&
+        w.rect[2] <= br &&
+        w.rect[3] <= bb,
+    );
+    seen = under.map((w) => w.class).join(", ");
+    // the classes' list on the left, the members' on the right
+    const [, members] = under.filter((w) => w.class === "ListBox").sort((a, b) => a.rect[0] - b.rect[0]);
+    const details = under.find((w) => /^RichEdit/.test(w.class));
+    return members && details ? { members, details } : null;
+  }).catch((e) => {
+    throw new Error(`${e.message}; the last look found: ${seen}`);
+  });
   await run.excel.focus(members.hwnd);
   let text = "";
   const shown = await waitFor(
@@ -10502,6 +10129,7 @@ const sampleIdeShots = [
         // once it is drawn, in the state of a user of the mouse, as boxShot's are
         await windowPicture(ideDesktop, box.hwnd, "Sample_21", file, { active: true });
         await postWindowMessage(ideDesktop, box.hwnd, WM_CHANGEUISTATE, MOUSE_USER_STATE, 0);
+        await redrawWindow(ideDesktop, box.hwnd);
         return besideEachOther([await windowPicture(ideDesktop, box.hwnd, "Sample_21", file, { active: true })]);
       } finally {
         await closeRunBox(c, ideDesktop);
@@ -10833,32 +10461,6 @@ const comboTexts = (c) =>
     `${JSON.stringify(COMBOS)}.map((k) => { const s = document.querySelector("select." + k); return s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text : null; })`,
   );
 
-// The line and column (1-based) of the `nth` line of the open file holding `text`, `offset`
-// characters into it; throws when there is none.
-async function codePlace(c, text, { nth = 1, offset = 0 } = {}) {
-  const at = await c.evaluate(`(() => {
-  const ls = editor.getModel().getLinesContent();
-  let k = 0;
-  for (let i = 0; i < ls.length; i++) {
-    const j = ls[i].indexOf(${JSON.stringify(text)});
-    if (j >= 0 && ++k === ${nth}) return { line: i + 1, column: j + 1 + ${offset} };
-  }
-  return null;
-})()`);
-  if (!at) throw new Error(`the open file has no line holding ${JSON.stringify(text)}`);
-  return at;
-}
-
-// The caret on `text` in the open file (see codePlace), the focus in the code, and the view
-// scrolled so that `top` is the first line shown (1 by default).
-async function caretOn(c, text, { nth = 1, offset = 0, top = 1 } = {}) {
-  const at = await codePlace(c, text, { nth, offset });
-  await setCursor(c, at.line, at.column);
-  await c.evaluate(`editor.setScrollTop(editor.getTopForLineNumber(${top}))`);
-  await frames(c);
-  return at;
-}
-
 // The box of the editor's code area (the Monaco editor: margin, code, minimap).
 const editorBox = (c) =>
   c.evaluate(`(() => {
@@ -11124,26 +10726,7 @@ async function takeCodeHints(c) {
   }
 }
 
-// A right-click at a point of the page, as a person makes it: the mouse moved there first.
-async function rightClickAt(c, x, y) {
-  await mouseMove(c, x, y);
-  await c.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "right", buttons: 2, clickCount: 1 });
-  await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "right", buttons: 0, clickCount: 1 });
-}
-
 // The chapter's files open as tabs, in this order, and no other tab.
-// Monaco's find widget closed, as Esc in it closes it (the editor is one for every file, so a
-// widget left open shows over the next file's code), and its marks with it.
-async function closeFindWidget(c) {
-  const open = `!!editor.getDomNode().querySelector(".find-widget.visible")`;
-  if (!(await c.evaluate(open))) return;
-  await c.evaluate(`editor.getContribution("editor.contrib.findController").closeFindWidget()`);
-  if (!(await waitFor(c, async () => !(await c.evaluate(open)), { timeout: 3000, interval: 50 }))) {
-    throw new Error("the find widget would not close");
-  }
-  await frames(c);
-}
-
 // With `layout`, the default layout first: a picture of DIAGNOSTICS leaves it floated and hidden.
 async function chapterTabs(c, names, { layout = true } = {}) {
   await resetUi(c);
@@ -12060,24 +11643,6 @@ async function debugReset(c) {
   await defaultLayout(c);
   await clearConsole(c);
   await frames(c);
-}
-
-// A breakpoint on the line of the open file holding `text`, set with F9 as a person sets it.
-async function breakpointOn(c, text) {
-  const { line } = await codePlace(c, text);
-  if (!(await waitForEditAnswer(c))) throw new Error("the compiler never answered the last edit");
-  await setCursor(c, line, 9);
-  await pressKey(c, "F9");
-  const set = await waitFor(
-    c,
-    () =>
-      c.evaluate(
-        `editor.getModel().getAllDecorations().some((d) => d.range.startLineNumber === ${line} && /breakpointActiveGlyph/.test(d.options.glyphMarginClassName || ""))`,
-      ),
-    { timeout: 5000, interval: 50 },
-  );
-  if (!set) throw new Error(`F9 set no breakpoint on ${JSON.stringify(text)}`);
-  return line;
 }
 
 // A watch added with Debug > Add Watch..., its expression typed and entered.
@@ -13016,57 +12581,7 @@ const aboutShot = {
   },
 };
 
-// A badge's tooltip is its plain HTML `title`, which WebView2 draws as a native Windows tooltip
-// on a real mouse hover and in no other way: no capture holds it, and no mouse the tool can
-// move reaches a private desktop (WIP.Screenshots.md, Special IDE states). So it is drawn in the page, as
-// a replica of Windows 10's tooltip holding the badge's own title, read from the IDE: the
-// owner's decision (2026-10-10). The look is calibrated against the pictures taken by hand in
-// January: Segoe UI 9 pt (12 px) in #242424 on white, a 1 px #242424 border, 16 px lines, 7 px
-// of padding at the sides, 3 above and 4 below, the box a whole number of pixels wide. It does
-// not follow the IDE's theme, so the Light pass takes the dark pass's picture and keeps no file
-// of its own. It is placed as Windows places a tooltip by the cursor, which is taken to be at
-// the badge's middle: its left edge at the cursor, 21 px below it, or above the badge when it
-// would not fit below (the status bar is at the bottom of the window), and inside the window.
-const TOOLTIP_ID = "tbShotTooltip";
-const TOOLTIP_CSS =
-  "all:initial;position:fixed;z-index:2147483647;pointer-events:none;box-sizing:border-box;" +
-  "border:1px solid #242424;background:#fff;color:#242424;white-space:pre-line;" +
-  "font:12px/16px 'Segoe UI',sans-serif;padding:3px 7px 4px 7px;display:block";
-
-// Puts the replica of the tooltip of the element `sel` into the page; returns its text and
-// its rectangle in CSS pixels. Throws when the element has no title.
-async function tooltipOn(c, sel) {
-  const r = await c.evaluate(`(() => {
-    const badge = document.querySelector(${JSON.stringify(sel)});
-    if (!badge) return { error: "no such element" };
-    const text = badge.title;
-    if (!text) return { error: "the element has no title" };
-    document.getElementById(${JSON.stringify(TOOLTIP_ID)})?.remove();
-    const e = document.createElement("div");
-    e.id = ${JSON.stringify(TOOLTIP_ID)};
-    e.style.cssText = ${JSON.stringify(TOOLTIP_CSS)};
-    e.textContent = text;
-    document.body.appendChild(e);
-    e.style.left = "0px";
-    e.style.top = "0px";
-    e.style.width = Math.ceil(e.getBoundingClientRect().width) + "px";
-    const t = e.getBoundingClientRect();
-    const b = badge.getBoundingClientRect();
-    const cursor = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    const left = Math.max(0, Math.min(window.innerWidth - t.width, Math.round(cursor.x)));
-    const below = Math.round(cursor.y) + 21;
-    const top = below + t.height <= window.innerHeight ? below : Math.round(b.y) - t.height - 2;
-    e.style.left = left + "px";
-    e.style.top = top + "px";
-    const f = e.getBoundingClientRect();
-    return { text, rect: { x: f.x, y: f.y, width: f.width, height: f.height } };
-  })()`);
-  if (r.error) throw new Error(`the tooltip of ${sel}: ${r.error}`);
-  return r;
-}
-
-const tooltipOff = (c) => c.evaluate(`document.getElementById(${JSON.stringify(TOOLTIP_ID)})?.remove()`);
-
+// A picture of a badge's tooltip is of a replica drawn in the page: lib/shot-tooltip.mjs says why.
 // The picture of the replica alone, as the January ones are.
 async function tooltipShotTake(c, name, sel) {
   const { text, rect } = await tooltipOn(c, sel);
@@ -13103,7 +12618,7 @@ const servicesShot = {
   },
 };
 
-// The tooltip of that badge, the four services each OPERATIONAL (a replica, see TOOLTIP_CSS).
+// The tooltip of that badge, the four services each OPERATIONAL (a replica, see lib/shot-tooltip.mjs).
 const servicesTooltipShot = {
   out: "IDE/Images/Services_Operational_Tooltip.png",
   setup: "project",
@@ -13404,14 +12919,41 @@ async function formWindow(desktop, { pid = null, title = null, timeout = 15000 }
   return found;
 }
 
-// The pixels of a picture, `box` [left, top, right, bottom] of them.
-function crop({ width, rgba }, [left, top, right, bottom]) {
+// The pixels of a picture, `box` [left, top, right, bottom] of them. Its `carets`, where a program
+// window's text caret was (captureWindow), go with them: moved, cut to the box, and dropped
+// outside it.
+function crop({ width, rgba, carets }, [left, top, right, bottom]) {
   const w = right - left;
   const h = bottom - top;
   const out = Buffer.alloc(w * h * 4);
   for (let y = 0; y < h; y++)
     out.set(rgba.subarray(((top + y) * width + left) * 4, ((top + y) * width + right) * 4), y * w * 4);
-  return { width: w, height: h, rgba: out };
+  return { width: w, height: h, rgba: out, carets: movedCarets(carets, -left, -top, w, h) };
+}
+
+// The carets of two captures, each place once.
+const caretsOfBoth = (a, b) => [...new Map([...(a ?? []), ...(b ?? [])].map((r) => [r.join(), r])).values()];
+
+// `carets` ([x0, y0, x1, y1] each) moved by `dx`, `dy`, and cut to a picture `w` by `h`; [] for none.
+const movedCarets = (carets, dx, dy, w = Infinity, h = Infinity) =>
+  (carets ?? [])
+    .map(([x0, y0, x1, y1]) => [Math.max(0, x0 + dx), Math.max(0, y0 + dy), Math.min(w, x1 + dx), Math.min(h, y1 + dy)])
+    .filter(([x0, y0, x1, y1]) => x1 > x0 && y1 > y0);
+
+// Whether two captures of a window (PNG bytes) are the same outside `carets` ([x0, y0, x1, y1]
+// each), pixel for pixel: a blinking caret is on in one and off in the other by chance.
+function sameOutside(a, b, carets) {
+  if (a.equals(b)) return true;
+  if (!carets.length) return false;
+  const [A, B] = [decodePng(a), decodePng(b)];
+  if (A.width !== B.width || A.height !== B.height) return false;
+  const [u, v] = [A, B].map(({ rgba }) => new Uint32Array(rgba.buffer, rgba.byteOffset, rgba.length / 4));
+  for (let y = 0; y < A.height; y++)
+    for (let x = 0; x < A.width; x++) {
+      if (u[y * A.width + x] === v[y * A.width + x]) continue;
+      if (!carets.some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1)) return false;
+    }
+  return true;
 }
 
 // Makes a program's window the active one of its desktop (activateWindow): a program started on
@@ -13425,10 +12967,13 @@ async function activated(desktop, hwnd, name) {
 // holds the user name, but for the texts `blurring` names, which the caller blurs in the picture
 // and proves where (lib/shot-blur.mjs). With `drawnActive` its frame is drawn as the active window's
 // in each capture (captureWindow); with `active`, the window is made active first too, and again
-// whenever a capture finds its caption drawn inactive. The captures are STABLE_GAP ms apart, one blink
-// of a text cursor (on and off, 530 ms each), so that a blinking one is found alike in two in a row, for
-// STABLE_MS at most.
-const STABLE_GAP = 1060;
+// whenever a capture finds its caption drawn inactive. Two captures are equal when they differ only
+// where the window's text caret is in either (sameOutside, captureWindow's `carets`), which blinks
+// (530 ms on, 530 off) and is pictured on or off by chance; the picture returned carries those places
+// as its `carets`, which the capture's judging leaves out (owner, 2026-12-21: an automatic allowance).
+// The captures are STABLE_GAP ms apart, for STABLE_MS at most. Before the allowance the gap was one
+// blink, 1060 ms, so that a blinking caret was found alike in two in a row.
+const STABLE_GAP = 200;
 const STABLE_MS = 9000;
 async function stableWindow(
   desktop,
@@ -13439,11 +12984,13 @@ async function stableWindow(
   { active = false, drawnActive = active, once = false, blurring = [] } = {},
 ) {
   let last = null;
+  let lastCarets = [];
   // the last two captures in a row that differed, for the failure to say where
   let differed = null;
   if (active) await activated(desktop, hwnd, name);
   for (const end = Date.now() + STABLE_MS; Date.now() < end; ) {
     const info = await captureWindow(desktop, hwnd, file, { flags, active: drawnActive });
+    const carets = info.carets ?? [];
     refuseRoot(info.texts.join("\n"), name, "the window");
     const named = info.texts.find((t) => t.toLowerCase().includes(USER.toLowerCase()) && !blurring.includes(t));
     if (named !== undefined)
@@ -13451,12 +12998,16 @@ async function stableWindow(
     if (active && !info.active) {
       await activated(desktop, hwnd, name);
       last = null;
+      lastCarets = [];
       continue;
     }
     const png = readFileSync(file);
-    if (once || last?.equals(png)) return { info, picture: decodePng(png) };
+    const both = caretsOfBoth(lastCarets, carets);
+    if (once || (last && sameOutside(last, png, both)))
+      return { info: { ...info, carets: both }, picture: { ...decodePng(png), carets: both } };
     if (last) differed = [last, png];
     last = png;
+    lastCarets = carets;
     await sleep(STABLE_GAP);
   }
   if (!differed) throw new Error(`the window of ${name} stayed inactive: every capture found its caption so`);
@@ -13528,14 +13079,16 @@ function withMenu(win, winPicture, menu, menuPicture) {
   const width = Math.max(wx + winPicture.picture.width, mx + menuPicture.picture.width) - x0;
   const height = Math.max(wy + winPicture.picture.height, my + menuPicture.picture.height) - y0;
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   for (const [p, x, y] of [
     [winPicture.picture, wx - x0, wy - y0],
     [menuPicture.picture, mx - x0, my - y0],
   ]) {
     for (let r = 0; r < p.height; r++)
       rgba.set(p.rgba.subarray(r * p.width * 4, (r + 1) * p.width * 4), ((y + r) * width + x) * 4);
+    carets.push(...movedCarets(p.carets, x, y));
   }
-  return { picture: { width, height, rgba }, dpi: winPicture.dpi };
+  return { picture: { width, height, rgba, carets }, dpi: winPicture.dpi };
 }
 
 // The open menu of the program `pid` on `desktop` (class #32768), or null.
@@ -13556,13 +13109,15 @@ function besideEachOther(windows) {
   const width = windows.reduce((n, w) => n + w.picture.width, 0) + gap * (windows.length - 1);
   const height = Math.max(...windows.map((w) => w.picture.height));
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   let x0 = 0;
   for (const { picture: p } of windows) {
     for (let y = 0; y < p.height; y++)
       rgba.set(p.rgba.subarray(y * p.width * 4, (y + 1) * p.width * 4), (y * width + x0) * 4);
+    carets.push(...movedCarets(p.carets, x0, 0));
     x0 += p.width + gap;
   }
-  return { png: encodePng({ width, height, rgba }), scale: dpi / 96, window: true };
+  return { png: encodePng({ width, height, rgba }), scale: dpi / 96, window: true, carets };
 }
 
 // The pictures of windows in rows of `perRow`, as besideEachOther lays out one row: each row's
@@ -13577,17 +13132,19 @@ function inRows(windows, perRow) {
   const width = Math.max(...rows.map(rowWidth));
   const height = rows.reduce((n, row) => n + rowHeight(row), 0) + gap * (rows.length - 1);
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   let y0 = 0;
   for (const row of rows) {
     let x0 = 0;
     for (const { picture: p } of row) {
       for (let y = 0; y < p.height; y++)
         rgba.set(p.rgba.subarray(y * p.width * 4, (y + 1) * p.width * 4), ((y0 + y) * width + x0) * 4);
+      carets.push(...movedCarets(p.carets, x0, y0));
       x0 += p.width + gap;
     }
     y0 += rowHeight(row) + gap;
   }
-  return { png: encodePng({ width, height, rgba }), scale: dpi / 96, window: true };
+  return { png: encodePng({ width, height, rgba }), scale: dpi / 96, window: true, carets };
 }
 
 // Starts the program with `scene` on the setup's desktop, waits for its form, runs `fn` with
@@ -13731,6 +13288,7 @@ function overlaid(layers) {
   const width = Math.max(...layers.map((l, i) => corners[i][0] + l.p.picture.width)) - x0;
   const height = Math.max(...layers.map((l, i) => corners[i][1] + l.p.picture.height)) - y0;
   const rgba = Buffer.alloc(width * height * 4);
+  const carets = [];
   layers.forEach(({ p }, i) => {
     const [x, y] = [corners[i][0] - x0, corners[i][1] - y0];
     for (let r = 0; r < p.picture.height; r++)
@@ -13738,8 +13296,9 @@ function overlaid(layers) {
         p.picture.rgba.subarray(r * p.picture.width * 4, (r + 1) * p.picture.width * 4),
         ((y + r) * width + x) * 4,
       );
+    carets.push(...movedCarets(p.picture.carets, x, y));
   });
-  return { picture: { width, height, rgba }, dpi: layers[0].p.dpi };
+  return { picture: { width, height, rgba, carets }, dpi: layers[0].p.dpi };
 }
 
 // Fails the scene when the program's browser control shows one colour: a page not drawn yet, its
@@ -13895,7 +13454,8 @@ const clipShot = (out, setup, scene, name) => ({
       Math.min(cb, ct + Math.ceil((y + h + CLIP_MARGIN) * k)),
     ];
     if (rect[2] <= rect[0] || rect[3] <= rect[1]) throw new Error(`the clip ${name} of ${scene} is outside its form`);
-    return { png: encodePng(crop(p.picture, rect)), scale: k, window: true };
+    const clipped = crop(p.picture, rect);
+    return { png: encodePng(clipped), scale: k, window: true, carets: clipped.carets };
   },
 });
 
@@ -14398,11 +13958,13 @@ const messageBoxOf = (windows, text) => {
   return box && windows.some((w) => w.depth === 1 && w.class === "Static" && text.test(w.title)) ? box : null;
 };
 
-// The box in the state of a user of the mouse, then its picture.
+// The box in the state of a user of the mouse, then its picture. It is told to draw itself again: a
+// box that showed the focus rectangle keeps it otherwise, and has its text drawn over itself.
 async function boxShot(ctx, box, name, file) {
   // once it is drawn: a box still being made takes the state, and then sets its own
   await sampleWindowPicture(ctx, box.hwnd, name, file);
   await postWindowMessage(ctx.desktop, box.hwnd, WM_CHANGEUISTATE, MOUSE_USER_STATE, 0);
+  await redrawWindow(ctx.desktop, box.hwnd);
   return sampleShot(await sampleWindowPicture(ctx, box.hwnd, name, file));
 }
 
@@ -14420,15 +13982,17 @@ async function sampleWindowPicture(ctx, hwnd, name, file, { desktop = ctx.deskto
       blurring,
     });
     const png = readFileSync(file);
-    if (!once && !(last && png.equals(last))) {
-      last = png;
+    // equal but for where the caret is in either (stableWindow)
+    const carets = caretsOfBoth(last?.carets, picture.carets);
+    if (!once && !(last && sameOutside(last.png, png, carets))) {
+      last = { png, carets: picture.carets };
       await sleep(STABLE_GAP);
       continue;
     }
     const f = Math.min(1, info.dpi / ctx.systemDpi);
     const [l, t, r, b] = info.frame;
     const box = [Math.floor(l * f), Math.floor(t * f), Math.ceil(r * f), Math.ceil(b * f)];
-    return { picture: crop(picture, box), dpi: info.dpi, frame: box, client: info.client };
+    return { picture: crop({ ...picture, carets }, box), dpi: info.dpi, frame: box, client: info.client };
   }
   throw new Error(`the window of ${name} did not stay active and unchanged`);
 }
@@ -14455,6 +14019,23 @@ const sampleBoxShot = (id, text, out = SAMPLE_OUT(id)) => ({
     }),
 });
 
+// The form and its controls in the state of a user of the mouse, so that the button with the focus
+// has no dotted rectangle. Windows gives a new window the state of whoever used the machine last:
+// after a key pressed on the user's own desktop the rectangle shows, and after a click it does not.
+// Each window is sent the state itself (WM_UPDATEUISTATE). The form is captured first, with
+// `options` for sampleWindowPicture, so that it has stopped changing (with `once`, only so that it
+// is drawn): one still being made sets its own state after. Excel's message box and the References
+// dialog of its editor are put in the state the same way, underlined keys included.
+async function mouseUser(ctx, hwnd, name, file, { desktop = ctx.desktop, ...options } = {}) {
+  await sampleWindowPicture(ctx, hwnd, name, file, { desktop, ...options });
+  const windows = await desktopWindows(desktop, { children: true });
+  for (const w of [{ hwnd }, ...childrenOf(windows, hwnd)]) {
+    await postWindowMessage(desktop, w.hwnd, WM_UPDATEUISTATE, MOUSE_USER_STATE, 0);
+  }
+  // a button takes the state and does not draw itself again for it
+  await redrawWindow(desktop, hwnd);
+}
+
 // A sample whose first form is the picture, `actions` done to it first.
 const sampleFormShot = (id, actions = async () => {}) => ({
   out: SAMPLE_OUT(id),
@@ -14466,6 +14047,7 @@ const sampleFormShot = (id, actions = async () => {}) => ({
       const name = `Sample ${id}`;
       const form = await sampleWait(ctx.desktop, program.pid, `the form of ${name}`, formOf);
       const file = sampleFile(ctx, id);
+      await mouseUser(ctx, form.hwnd, name, file, { once: actions === sampleClock });
       return sampleShot(await actions(ctx, program, form, file));
     }),
 });
@@ -14528,9 +14110,10 @@ const sample22Shot = {
         { timeout: 60000, interval: 250 },
       );
       if (!form) throw new Error("the form of Sample 22 never appeared");
-      return sampleShot(
-        await sampleWindowPicture(ctx, form.hwnd, "Sample 22", sampleFile(ctx, "22"), { desktop: ctx.ideDesktop }),
-      );
+      const file = sampleFile(ctx, "22");
+      const desktop = ctx.ideDesktop;
+      await mouseUser(ctx, form.hwnd, "Sample 22", file, { desktop });
+      return sampleShot(await sampleWindowPicture(ctx, form.hwnd, "Sample 22", file, { desktop }));
     } finally {
       await stopRun(c);
     }
@@ -14613,6 +14196,8 @@ const sampleExampleShot = (id, n) => ({
       const file = sampleFile(ctx, `${id}-${n}`);
       const pressEscape = SAMPLE_ESCAPE[id]?.includes(n) ?? false;
       const options = { moving: SAMPLE_MOVING[n], cursors: SAMPLE_CURSORS[n], pressEscape };
+      // on the others the address bar has the focus, and no button
+      if (!SAMPLE_CURSORS[n]) await mouseUser(ctx, form.hwnd, name, file, { once: true });
       return sampleShot(await sampleSettled(ctx, program, form, name, file, options));
     }),
 });
@@ -15133,10 +14718,9 @@ const memoryShot = panelShot("Memory_String", "MEMORY 1", [696, 120], {
 });
 
 // ---- package: the sample, a TWINPACK package, built (setup package), with its build path on a
-// folder of the tool's own in the checkout, PACKAGE_ROOT, which the page shows as SHOWN_ROOT: the
-// DEBUG CONSOLE names the file the build creates, and the lane's own build path is under the
-// user's profile. The folder is made by the IDE and removed at the end of the run, unless it
-// was there before it.
+// folder of the tool's own, PACKAGE_ROOT, which the page shows as SHOWN_ROOT: the DEBUG CONSOLE names
+// the file the build creates, and the lane's own build path is the run's folder, which no page text
+// is rewritten for. The folder is this run's alone, and removed at its end.
 
 const PACKAGE_ROOT = TOOL_ROOT;
 const PACKAGE_BUILD_PATH = path.join(PACKAGE_ROOT, "Build", "${ProjectName}_${Architecture}.${FileExtension}");
@@ -16123,14 +15707,15 @@ const importShot = {
   },
 };
 
-// Cancel ends the compiler the IDE loaded the project in, and the IDE then restarts its own:
-// once that is done, the DEBUG CONSOLE's line about it, which names the work folder, under the
-// user's, is cleared, so that the next picture's page does not hold it. A compiler that does not
-// come back is said; the next picture's user-name check fails if its line is still there.
+// The dialog cancelled. In BETA 1063 Cancel leaves the compiler as it was: the services badge
+// stays on OPERATIONAL and the DEBUG CONSOLE gets no line, for 20 s after, in both themes. An
+// earlier build restarted the compiler and wrote a line naming the work folder, under the user's;
+// that is still waited for if it comes (the badge off OPERATIONAL), and the console is cleared
+// of the user's name. A compiler that does not come back is said; a restart that starts after
+// this returns fails the next picture's user-name check.
 async function cancelImport(c) {
   if (!(await modals(c)).length) return;
   await closeModal(c, "Cancel");
-  await waitFor(c, async () => /restarting from/.test(await consoleText(c)), { timeout: 15000, interval: 200 });
   if (!(await waitFor(c, () => servicesAre(c, "servicesOK"), { timeout: 60000, interval: 250 }))) {
     complain(c.shot.name, "the compiler did not come back after the import was cancelled");
   }
@@ -16397,12 +15982,23 @@ async function pageClip(c, r, width) {
 const WV2_HEADING = `[...document.querySelectorAll("h2")].find((h) => /Download the WebView2 Runtime/.test(h.textContent))`;
 const WV2_CARD = { css: "h3", text: "Evergreen Standalone Installer" };
 const WV2_WIDTH = 1280;
+const WV2_ICONS = ["#version .px-dropdown__icon", "#architecture .px-dropdown__icon"];
 const webView2Shot = {
   out: "Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d.png",
   setup: "web",
   once: true,
   async take({ c }) {
     await webPage(c, "https://developer.microsoft.com/en-us/microsoft-edge/webview2", WV2_WIDTH);
+    // The lists' arrows are not in the page as served: its scripts add them, after the load on a
+    // busy machine, and the capture below names them (J-3666, 2026-12-21: "annotation finds no
+    // element"). Awaited before the scroll, whose wait for a still page then covers their coming.
+    if (
+      !(await waitFor(c, () => c.evaluate(`${WV2_ICONS.map((s) => `!!document.querySelector("${s}")`).join(" && ")}`), {
+        timeout: 30000,
+        interval: 100,
+      }))
+    )
+      throw new Error(`the page never showed ${WV2_ICONS.join(" and ")}`);
     const heading = await scrolledTo(c, WV2_HEADING, 100);
     const cards = await c.evaluate(`(() => {
   const r = document.querySelector(".block-webview2").getBoundingClientRect();
@@ -16423,7 +16019,7 @@ const webView2Shot = {
       // than a capture's noise from frame to frame, with animations and transitions off (the
       // Architecture one too since 2026-11-11, when it alone failed every retake).
       return await capture(c, "webview2", await pageClip(c, union(area, box), WV2_WIDTH), {
-        unsteady: [{ on: { css: "#version .px-dropdown__icon" } }, { on: { css: "#architecture .px-dropdown__icon" } }],
+        unsteady: WV2_ICONS.map((css) => ({ on: { css } })),
       });
     } finally {
       await unannotate(c);
@@ -16559,7 +16155,7 @@ function helpTakes(ctx) {
     await openFile(c, DEMO_FILE, { line, column });
     await setCursor(c, line, column);
     await c.evaluate("editor.setScrollTop(0)");
-    await sleep(300);
+    await frames(c);
   }
   async function emptySearch() {
     if (!(await searchValue())) return;
@@ -17044,7 +16640,10 @@ function helpTakes(ctx) {
   // layout's record is a change in the open dialog (the add-in's layouts.js keeps those apart
   // from what the add-in has saved, and they win), so nothing is saved and Save Changes stays
   // greyed out. The place is in the add-in's pixels, which are physical (at 150% here): the
-  // window is drawn over the Editor, clear of the help's selected tile.
+  // window is drawn over the Editor, clear of the help's selected tile. The add-in places it
+  // against the IDE window's own place on the screen (screenX, screenY), and a test IDE opens
+  // where the user's was last left: the page is told that it is at the screen's corner, as a
+  // maximized window is.
   const HELP_RECORD = { detached: true, left: 600, top: 200, width: 540, height: 600 };
   shoot("LayoutHelp", async () => {
     const saved = await c.evaluate("JSON.stringify(customPanelLayouts)");
@@ -17055,6 +16654,11 @@ function helpTakes(ctx) {
   column.push({ id: "ADDIN_tbDocsHelpPane", variableSize: false, size: "35%" });
   customPanelLayouts = { Mine: { layoutData: JSON.stringify(d), floatingData: "[]" } };
 })()`);
+    await c.evaluate(`for (const k of ["screenX", "screenY"]) {
+  window["__shot_" + k] = Object.getOwnPropertyDescriptor(window, k);
+  Object.defineProperty(window, k, { configurable: true, get: () => 0 });
+}
+true`);
     try {
       return await inDialog(
         c,
@@ -17095,7 +16699,9 @@ function helpTakes(ctx) {
         },
       );
     } finally {
-      await c.evaluate(`customPanelLayouts = JSON.parse(${JSON.stringify(saved)})`);
+      await c.evaluate(`customPanelLayouts = JSON.parse(${JSON.stringify(saved)});
+for (const k of ["screenX", "screenY"]) Object.defineProperty(window, k, window["__shot_" + k]);
+true`);
     }
   });
 
@@ -17420,25 +17026,52 @@ const optionsShot = (name, open) => ({
   },
 });
 
+// The last of a project's going, after it is no longer loaded: the compiler's badge goes to
+// UNAVAILABLE (about 300 ms after New Project Options' Cancel) and the title bar's text is set
+// empty and then to its no-project text again (up to 900 ms after the Cancel, 30 ms after a
+// Close Project; BETA 1063). The text ends as it was, so the page is watched for the change
+// itself: `watchTitle` before the project goes, then `titleBack` until it holds.
+const watchTitle = (c) =>
+  c.evaluate(`(() => {
+  const t = document.getElementById("rootMenuText");
+  window.__tbTitleObserver?.disconnect();
+  window.__tbTitleSeen = [];
+  window.__tbTitleObserver = new MutationObserver(() => window.__tbTitleSeen.push(t.innerText));
+  window.__tbTitleObserver.observe(t, { subtree: true, childList: true, characterData: true });
+})()`);
+async function titleBack(c, what) {
+  const back = `(() => {
+  const seen = window.__tbTitleSeen ?? [];
+  const i = seen.indexOf("");
+  return i >= 0 && seen.slice(i + 1).some((s) => s !== "") && /UNAVAILABLE/.test(compilerStatusOuter.innerText);
+})()`;
+  const ok = await waitFor(c, () => c.evaluate(back), { timeout: 3000, interval: 20 });
+  await c.evaluate("window.__tbTitleObserver?.disconnect()");
+  if (!ok) complain(c.shot.name, `after ${what}, the title bar was not set again within 3 s`);
+}
+
 // Cancel on New Project Options, and what that leaves put right.
 async function cancelOptions(c) {
+  await watchTitle(c);
   await closeModal(c, "Cancel");
   await c.evaluate(`delete window.__shotAnswers.OpenProjectVBP`);
   await forgetImport(c);
   const gone = async () => !(await modals(c)).length && !(await c.evaluate("context.projectLoaded.value"));
   if (!(await waitFor(c, gone, { timeout: 15000, interval: 100 }))) throw new Error("Cancel left a project open");
-  await sleep(1000);
+  await titleBack(c, "New Project Options' Cancel");
 }
 
-// The project open and the IDE idle, and still so a second later.
-async function projectReady(c) {
-  const ready = `(() => { try {
+// The page's expression that says the project is open and the IDE idle.
+const PROJECT_READY_JS = `(() => { try {
   return Object.keys(fs.tree.rootFolder.entries).length > 0 && context.projectLoaded.value && licenceIsSet === true
     && !(lockUICount > 0) && /OPERATIONAL/.test(compilerStatusOuter.innerText);
 } catch { return false; } })()`;
+
+// The project open and the IDE idle, and still so a second later.
+async function projectReady(c) {
   let since = null;
   for (const until = Date.now() + 90000; Date.now() < until; await sleep(100)) {
-    if ((await c.evaluate(ready)) && !(await modals(c)).length) {
+    if ((await c.evaluate(PROJECT_READY_JS)) && !(await modals(c)).length) {
       since ??= Date.now();
       if (Date.now() - since >= 1000) return;
     } else since = null;
@@ -17459,13 +17092,14 @@ async function projectReady(c) {
 async function closeUnsaved(c) {
   await resetUi(c);
   if (!(await c.evaluate("context.projectLoaded.value"))) return;
+  await watchTitle(c);
   await command(c, "tbProject_Close");
   if (await waitFor(c, () => modalHolding(c, "Save now"), { timeout: 1500, interval: 100 })) {
     await clickInModal(c, "Discard Changes", ".msgBoxButton");
   }
   const gone = async () => !(await modals(c)).length && !(await c.evaluate("context.projectLoaded.value"));
   if (!(await waitFor(c, gone, { timeout: 15000, interval: 100 }))) throw new Error("the project did not close");
-  await sleep(1000);
+  await titleBack(c, "Close Project");
 }
 
 // A new project from the Standard EXE card, as a person makes one: no file, and nothing changed.
@@ -17886,8 +17520,9 @@ async function leaveSafeMode(c) {
   if (await modalHolding(c, SAFE_MODE_TEXT)) await closeModal(c, "OK");
   await closeFloats(c);
   if ((await configValue(c)) === "nocompile") {
+    const before = await compilerPid(c);
     await pressKey(c, "F2", { ctrl: true });
-    await configSettled(c, "win32");
+    await configSettled(c, "win32", before);
   }
   await projectReady(c);
   await resetUi(c);
@@ -18178,7 +17813,14 @@ const troubleshootingShots = [
           width: IDE_SIZE.width - left + 12,
           height: IDE_SIZE.height - top.y + 12,
         });
-        return await capture(c, "Floating_Boxes", clip, { away: () => parkMouse(c) });
+        // CALL STACK, which shows left of the boxes, lists the main thread in some runs and not in
+        // others
+        const stack = await dockedRect(c, "CALL STACK");
+        const strip = { x: clip.x, y: stack.y, width: left - clip.x, height: stack.height };
+        return await capture(c, "Floating_Boxes", clip, {
+          away: () => parkMouse(c),
+          unsteady: [{ on: { rect: strip } }],
+        });
       } finally {
         await closeFloats(c);
       }
@@ -18334,19 +17976,12 @@ async function tbIdeWindow(c) {
   await notFlashing(c, TBIDE_WINDOW);
 }
 
-// Waits until the floating or docked container of an add-in's window has stopped flashing.
-async function notFlashing(c, id) {
-  const flashing = () =>
-    c.evaluate(`(() => {
-  const h = toolWindowsById[${JSON.stringify(id)}]?.shadowDom.host;
-  const p = h?.closest(".floatingPanel") ?? h?.closest(".toolWindowContainer");
-  return !!p && !!p.matches(".flashElement, :has(.flashElement)");
-})()`);
-  if (!(await waitFor(c, async () => !(await flashing()), { timeout: 5000, interval: 50 }))) {
-    throw new Error(`the tool window ${id} never stopped flashing`);
-  }
-  await frames(c);
-}
+// Ends the flashing of the floating or docked container of an add-in's window.
+const notFlashing = (c, id) =>
+  endFlash(
+    c,
+    `((h) => h?.closest(".floatingPanel") ?? h?.closest(".toolWindowContainer"))(toolWindowsById[${JSON.stringify(id)}]?.shadowDom.host)`,
+  );
 
 // Closes an add-in's window, floating or docked, with a real click on its own close button.
 async function closeAddinWindow(c, id) {
@@ -18866,9 +18501,12 @@ async function saVirtualList(c, panel) {
   return { x, y, width, height: bottom - y, keep: [`[${PANEL_MARK}]`] };
 }
 
-// Sample 15: a search for "Click" in its own project.
+// Sample 15: a search for "Click" in its own project and its packages.
 async function saSearch(c) {
   const body = `toolWindowsById.${SA[15].window}.bodyElement`;
+  if (!(await c.evaluate(`${body}.querySelector("#searchBarInsidePackages").checked`))) {
+    await click(c, { toolWindow: SA[15].window, css: "#searchBarInsidePackages" });
+  }
   if ((await c.evaluate(`${body}.querySelector("#searchBarInput").value`)) !== "Click") {
     await click(c, { toolWindow: SA[15].window, css: "#searchBarInput" });
     const focused = await waitFor(c, () => c.evaluate(`${body}.getRootNode().activeElement?.id === "searchBarInput"`), {
@@ -19768,9 +19406,25 @@ recoverKilled();
 const journal = openJournal();
 const tidy = startTidy({ prefixes: [root, PACKAGE_ROOT] });
 if (!tidy) die(2, "could not record the registry, so it could not be put back afterwards");
+// A program's window draws in the session's system colours, and a program can set those without
+// saving them: the menu highlight of Preview_Window was 51,153,255 for days while the profile said
+// 0,120,215, until Windows loaded the saved ones again on a wake (the owner, 2026-12-21: put the
+// defaults back). The colours the profile has saved are set again for the session, and said.
+try {
+  const colours = await sessionColors({ putBack: true });
+  for (const d of colours.differed) {
+    console.log(
+      `the system colour ${d.name} was ${d.now.join(",")} in this session: put back to the saved ${d.saved.join(",")}`,
+    );
+  }
+} catch (e) {
+  die(2, `${e.message}, so a program's window could be drawn in colours the profile does not have`);
+}
 // The SaveSetting application names of the add-ins a setup loads. What they have saved is
-// the user's (an installed copy of the add-in reads the same key): a run starts from none,
-// and puts it back at the end.
+// the user's (an installed copy of the add-in reads the same key): such a setup starts from none,
+// and puts it back when its IDE has ended. The keys are the machine's, not the run's, so one
+// setup at a time has them: in this run by a turn (takeSettings), and against other runs and the
+// add-in tests by SETTINGS_RESOURCE, which its unit asks Warden for.
 const ADDIN_SETTINGS = {
   help: SETTINGS,
   "global-search": GS_SETTINGS,
@@ -19780,46 +19434,65 @@ const ADDIN_SETTINGS = {
   "sample-addin-15": GS_SETTINGS,
 };
 const savedApps = [...new Set(wanted.filter((name) => ADDIN_SETTINGS[name]).map((name) => ADDIN_SETTINGS[name]))];
-const settingsKeys = savedApps.map(settingsKey);
-const settingsBefore = savedApps.length ? snapshotKeys(settingsKeys) : null;
-// in the journal before they are emptied, and what the run has left in them after each job that
-// loads an add-in (leftSettings), so that a killed run's are put back by the next
-const settingsEntry = settingsBefore ? journal.note({ kind: "settings", snapshot: settingsBefore }) : null;
-if (settingsBefore) deleteSettings(savedApps);
-function leftSettings() {
-  if (settingsEntry === null) return;
+let settingsHeld = null; // what the setup that has the turn put by: { app, keys, before, entry }
+let settingsTurn = Promise.resolve();
+const settingsProblems = [];
+/** Takes the turn and empties what the add-in `app` has saved; returns what ends the turn. */
+async function takeSettings(app) {
+  const previous = settingsTurn;
+  let release;
+  settingsTurn = new Promise((resolve) => {
+    release = resolve;
+  });
+  await previous;
   try {
-    journal.update(settingsEntry, { left: snapshotKeys(settingsKeys) });
+    const keys = [settingsKey(app)];
+    const before = snapshotKeys(keys);
+    // in the journal before they are emptied, so that a killed run's are put back by the next
+    settingsHeld = { app, keys, before, entry: journal.note({ kind: "settings", snapshot: before }) };
+    deleteSettings([app]);
   } catch (e) {
-    complain("journal", `what the add-ins' settings hold now could not be recorded: ${e.message}`);
+    release();
+    throw e;
   }
+  return () => {
+    try {
+      restoreSettings();
+    } catch (e) {
+      settingsProblems.push(`the ${app} settings could not be put back: ${e.message}`);
+    }
+    release();
+  };
 }
 
-// The build folder the package and fusion setups write into, the APPDATA of the
-// package-server setup and the VB6 project the import setup stages, removed at the end unless
-// it was there before the run; the APPDATA and the project, the tool's own, are removed either way.
-// Each is in the journal first, so that a killed run's go too.
-const ownFolders = !existsSync(PACKAGE_ROOT)
-  ? [PACKAGE_ROOT]
-  : [
-      wanted.includes("package-server") && PACKAGES_APPDATA,
-      wanted.includes("import") && VBP_ROOT,
-      wanted.includes("addins") && ADDINS_DATA,
-    ].filter(Boolean);
-const folderEntries = ownFolders.map((folder) => journal.note({ kind: "remove", path: folder }));
+// The folder the setups keep their projects, builds and packages in, removed at the end. It is in
+// the journal first, so that a killed run's goes too; one of this name is a dead process's.
+const packageRootEntry = journal.note({ kind: "remove", path: PACKAGE_ROOT });
+rmSync(PACKAGE_ROOT, { recursive: true, force: true });
 function removePackageRoot() {
-  ownFolders.forEach((folder, i) => {
-    rmSync(folder, { recursive: true, force: true });
-    journal.done(folderEntries[i]);
-  });
+  rmSync(PACKAGE_ROOT, { recursive: true, force: true });
+  journal.done(packageRootEntry);
 }
 
 const running = new Set(); // the jobs with an IDE open: { lane, server }
 
+// What the setup that has the turn emptied, put back. When that fails, its entry stays in the
+// journal with what the keys hold now, so that the next run can put them back.
 function restoreSettings() {
-  if (!settingsBefore) return;
-  restoreKeys(settingsBefore);
-  journal.done(settingsEntry);
+  if (!settingsHeld) return;
+  const { keys, before, entry } = settingsHeld;
+  settingsHeld = null;
+  try {
+    restoreKeys(before);
+    journal.done(entry);
+  } catch (e) {
+    try {
+      journal.update(entry, { left: snapshotKeys(keys) });
+    } catch (e2) {
+      complain("journal", `what the add-ins' settings hold now could not be recorded: ${e2.message}`);
+    }
+    throw e;
+  }
 }
 
 exitOnCrash(() => {
@@ -19850,9 +19523,12 @@ const count = (theme, state) => {
 // and the lines say what was decided. Returns {kept, holds}: `kept` whether the picture was
 // written, "restored" for one put back as the revision has it, or null for a light picture
 // that is the dark one; `holds` the bytes the file holds once the verdict is applied.
-function keep(name, out, png, theme, dark, scale = SCALE) {
+function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
   const themed = themedOut(out, theme);
   const file = path.join(outRoot, themed);
+  // judged as a program window's capture is: its title text and its caret left out (entryAtScale,
+  // entryWithCarets); the verdict carries the carets for a review's judging again
+  const entry = entryWithCarets(entryAtScale(entryOf(themed), scale), carets);
   // The picture as the revision has it comes first (--against): a capture within a capture's
   // noise of it puts the file back as the revision has it, so that a picture does not drift
   // from the repository's over several runs, each within noise of the file before it.
@@ -19865,7 +19541,7 @@ function keep(name, out, png, theme, dark, scale = SCALE) {
     revision: atRevision,
     disk: was,
     near: nearly,
-    entry: entryAtScale(entryOf(themed), scale),
+    entry,
   });
   const review =
     fate.by === "decision"
@@ -19900,7 +19576,7 @@ function keep(name, out, png, theme, dark, scale = SCALE) {
       name,
       `${themed}: the dark picture's pixels, but for a capture's noise: ${removed ? "removed" : "not written"}${review}`,
     );
-    reportPicture(name, themed, png, fate, reference, [], null, scale);
+    reportPicture(name, themed, png, fate, reference, [], null, { scale, entry, carets });
     return { kept: null, holds: null };
   }
   // a run now and then settles on the other version of a capture's noise for every
@@ -19934,7 +19610,7 @@ function keep(name, out, png, theme, dark, scale = SCALE) {
     name,
     `${themed}: ${state} (${w}x${h} px, ${png.length} bytes; shown at {:width="${Math.round(w / scale)}" height="${Math.round(h / scale)}"}${other}${review})`,
   );
-  reportPicture(name, themed, png, fate, reference, diffs.filter(Boolean), applied.svg, scale);
+  reportPicture(name, themed, png, fate, reference, diffs.filter(Boolean), applied.svg, { scale, entry, carets });
   const holds = fate.write ?? was;
   if (fate.state === "restored") {
     const text = {
@@ -19955,12 +19631,25 @@ function keep(name, out, png, theme, dark, scale = SCALE) {
 // the capture and its strength map are staged and the verdict written (lib/shot-stage.mjs).
 // `diffs` names the difference pictures written, and `restoredSvg` is what becomes of the SVG
 // of a picture put back as the revision has it (restorePictures); `scale` the capture's, which
-// the review tool records with the build.
-function reportPicture(name, themed, png, fate, reference, diffs, restoredSvg = null, scale = SCALE) {
+// the review tool records with the build; `entry` the one it was judged with (keep's), and
+// `carets` where a program window's caret was in it, which the verdict carries.
+function reportPicture(
+  name,
+  themed,
+  png,
+  fate,
+  reference,
+  diffs,
+  restoredSvg = null,
+  { scale = SCALE, entry = entryOf(themed), carets = null } = {},
+) {
   if (!stageRoot && !values.events) return;
-  const review = reviewPicture(fate, png, reference, entryOf(themed));
+  const review = reviewPicture(fate, png, reference, entry);
   const files = stageRoot ? stageCapture(stageRoot, themed, png, review.strength) : null;
-  const part = { ...pngVerdict({ decision: fate, review, build: BUILD, scale, diffs, staged: files }), restoredSvg };
+  const part = {
+    ...pngVerdict({ decision: fate, review, build: BUILD, scale, carets, diffs, staged: files }),
+    restoredSvg,
+  };
   if (stageRoot) writeVerdict(stageRoot, themed, "png", part);
   event("picture", { job: name, out: themed, ...part });
 }
@@ -20216,6 +19905,7 @@ async function runJob(job, unit = null) {
   });
   say(job.name, `starting (${job.shots.length} pictures)`);
   event("job", { job: job.name, state: "started" });
+  let giveSettings = null;
   const run = {
     name: job.name,
     step: "start",
@@ -20243,11 +19933,16 @@ async function runJob(job, unit = null) {
     onAttach: async (c) => {
       await waitFor(c, () => c.evaluate(`typeof TEXTtoHTML === "function"`), { timeout: 30000, interval: 20 });
       await showRootText(c);
+      if (!STATUS_BAR_FREE.has(job.setup)) await addPageStyle(c, "tbShotStatusBar", STATUS_BAR_CSS);
+      await addPageStyle(c, "tbShotTooltipFade", TOOLTIP_FADE_CSS);
+      await c.send("Page.addScriptToEvaluateOnNewDocument", { source: TOOLTIP_ONE_TIMER_JS });
+      await c.evaluate(TOOLTIP_ONE_TIMER_JS);
     },
   });
   const state = newShotState(job.name);
   running.add(run);
   try {
+    if (ADDIN_SETTINGS[job.setup]) giveSettings = await takeSettings(ADDIN_SETTINGS[job.setup]);
     run.c = await setup.start(run);
     run.c.shot = state;
     const ctx = await setup.prepare(run);
@@ -20287,7 +19982,8 @@ async function runJob(job, unit = null) {
           theme === "dark" ? null : (darks.get(shot.out) ?? (existsSync(darkFile) ? readFileSync(darkFile) : null));
         state.reference = [revision?.bytes(out), existsSync(file) ? readFileSync(file) : null].filter(Boolean);
         state.prefer = dark;
-        state.ignore = pngRule(entryOf(out)).rects;
+        state.noise = pngRule(entryOf(out));
+        state.ignore = state.noise.rects;
         state.out = out;
         state.svg = null;
         state.text = { whole: [], cut: [] };
@@ -20326,6 +20022,7 @@ async function runJob(job, unit = null) {
             theme,
             dark,
             Buffer.isBuffer(taken) ? SCALE : taken.scale,
+            Buffer.isBuffer(taken) ? null : taken.carets,
           );
           if (shot.once) dropLight(job.name, shot.out);
           // A light picture that is the dark one is not kept, and neither is its SVG or bundle
@@ -20344,6 +20041,7 @@ async function runJob(job, unit = null) {
           state.reference = null;
           state.prefer = null;
           state.ignore = null;
+          state.noise = null;
           state.out = null;
           unit?.progress(++shotsDone, total, out);
         }
@@ -20372,8 +20070,7 @@ async function runJob(job, unit = null) {
     }
   }
   await endRun(run);
-  // what the add-in left in its settings, in the journal (leftSettings)
-  if (ADDIN_SETTINGS[job.setup]) leftSettings();
+  giveSettings?.();
   // what a setup checks or gives back once its IDE has ended
   if (setup.end) {
     try {
@@ -20395,11 +20092,17 @@ async function runJob(job, unit = null) {
 // Under --drover the jobs are Droverish units instead (modules/Warden/node/drover.mjs, `serve`
 // with `slots`): Drover names each when Warden gives it a lane, up to --jobs at once, and a unit's
 // lines are its own log. A unit expects its JOB_SECONDS until Warden has times of its own. The
-// setups that host a sample in Office ask for OFFICE_HOST, a resource of the machine's that
-// jobs/shots.job.json declares, so that Warden runs them one at a time, in this run and beside any
-// other: their in-process turn (officeTurn) would hold a lane idle while it waits.
+// setups that host a sample in Office, and building-ax, which registers a class as they do, ask for
+// OFFICE_HOST, and those that empty an add-in's saved settings for SETTINGS_RESOURCE: resources of
+// the machine's that the job file declares, so that Warden runs them one at a time, in this run and
+// beside any other. Their in-process turns (officeTurn, settingsTurn) would hold a lane idle while
+// they wait, and know nothing of another run.
 const OFFICE_HOST = "tbdocs-office-host";
-const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel"]);
+const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel", "building-ax"]);
+const needsOf = (setup) => [
+  ...(OFFICE_SETUPS.has(setup) ? [OFFICE_HOST] : []),
+  ...(ADDIN_SETTINGS[setup] ? [SETTINGS_RESOURCE] : []),
+];
 let droverCode = 0;
 if (droverServe) {
   const byName = new Map(jobs.map((job) => [job.name, job]));
@@ -20410,13 +20113,18 @@ if (droverServe) {
     name: job.name,
     expect: job.weight,
     wall: Math.max(600, 6 * job.weight),
-    ...(OFFICE_SETUPS.has(job.setup) ? { needs: [OFFICE_HOST] } : {}),
+    ...(needsOf(job.setup).length ? { needs: needsOf(job.setup) } : {}),
   }));
   droverCode = await droverServe(units, (name, unit) => runJob(byName.get(name), unit), { slots: jobCount });
 } else {
   const queue = [...jobs];
+  // the next job, one whose add-in settings another has only when there is nothing else
+  const next = () => {
+    const at = settingsHeld ? queue.findIndex((job) => !ADDIN_SETTINGS[job.setup]) : 0;
+    return queue.splice(Math.max(0, at), 1)[0];
+  };
   const worker = async () => {
-    for (let job = queue.shift(); job; job = queue.shift()) {
+    for (let job = next(); job; job = next()) {
       if (!stopping) await runJob(job);
       else
         for (const [theme, shots] of passes(job))
@@ -20452,11 +20160,7 @@ if (svgBrowser) {
 
 const problems = [];
 if (!finishTidy(tidy)) problems.push("the IDE's registry entries could not be put back (see the warning above)");
-try {
-  restoreSettings();
-} catch (e) {
-  problems.push(`the ${savedApps.join(" and ")} settings could not be put back: ${e.message}`);
-}
+problems.push(...settingsProblems);
 try {
   removeTree(root);
 } catch (e) {
@@ -20483,7 +20187,7 @@ if (problems.length) {
   process.exit(3);
 }
 console.log(
-  `the registry${settingsBefore ? ` and the ${savedApps.join(" and ")} settings are` : " is"} as ${settingsBefore ? "they were" : "it was"} found`,
+  `the registry${savedApps.length ? ` and the ${savedApps.join(" and ")} settings are` : " is"} as ${savedApps.length ? "they were" : "it was"} found`,
 );
 // Under --drover each unit has said its own result, and the process exits as serve says, 0 once
 // every unit named is reported (droverish.md section 4); a registry not put back is 3 above.

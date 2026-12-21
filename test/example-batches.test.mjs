@@ -20,6 +20,7 @@ import { EventEmitter } from "node:events";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { runProbes } from "../scripts/lib/example-batches.mjs";
@@ -47,6 +48,7 @@ import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
 import { embeddedFolders, settingsVersion, stageLocalPackage } from "../scripts/lib/local-package.mjs";
 import { exitOf as droverOneExit, innerCommand } from "../scripts/lib/drover-one.mjs";
+import { laneUnits, SETTINGS_RESOURCE } from "../scripts/lib/lane-runner.mjs";
 import { relayRun } from "../scripts/lib/lanes.mjs";
 import { exitOf as packageTestsExit, fileSafe } from "../scripts/lib/package-tests-drover.mjs";
 import {
@@ -700,6 +702,25 @@ test("package_tests under Drover: the relay and the exit code", async () => {
   assert.deepEqual(lines, ["under Warden as J-1", "  420 of 420 as documented", "not JSON"]);
   assert.deepEqual(errs, ["a warning", "part"]);
   assert.deepEqual(sent, ["stop\n"], "only a stop line goes to Drover");
+});
+
+// The lanes of addin-test and ide-test under Drover (scripts/lib/lane-runner.mjs).
+test("a lane that clears saved settings, and no other, holds the machine's one settings resource", () => {
+  const lanes = [
+    { name: "keys", settings: [] },
+    { name: "help", settings: ["tbDocsHelp"] },
+  ];
+  assert.deepEqual(laneUnits(lanes, 600_000), [
+    { name: "keys", wall: 660 },
+    { name: "help", wall: 660, needs: [SETTINGS_RESOURCE] },
+  ]);
+  for (const tool of ["addin", "ide"]) {
+    const job = JSON.parse(readFileSync(path.join(REPO_ROOT, "jobs", `${tool}-test.job.json`), "utf8"));
+    assert.deepEqual(job.resources, [{ name: SETTINGS_RESOURCE, count: 1, scope: "machine" }], tool);
+    const [p] = job.processes;
+    assert.deepEqual(p.run, ["node", `scripts/${tool}_test.mjs`, "--drover"], tool);
+    assert.ok(p.leave >= 30, `${tool}: time to put the settings and the registry back`);
+  }
 });
 
 // One command under Drover (scripts/lib/drover-one.mjs): a tool's --drover and drover_one.mjs.

@@ -338,7 +338,7 @@ runner that runs a *job file* under it. A test program takes part by speaking **
 flag of its own. Its repository is `D:\OCP\wc\test-resources`, closed source; it is reached only on
 the owner's machine.
 
-- **`modules/Warden` is a plain clone at a release tag, `spec-0.21.10` now**, and git ignores it,
+- **`modules/Warden` is a plain clone at a release tag, `spec-0.24.3` now**, and git ignores it,
   since this repository is public. It is not a submodule. **Moving it to another tag is the
   owner's word**, and nothing in it is edited from here: a fault or a wish goes to the Lanes
   session (its name in `ListAgents`, "Test resource allocation" when this was written), which
@@ -365,8 +365,8 @@ the owner's machine.
   the pictures are taken (job-file.md section 6d).
 - **Every run of the tools that take pictures goes under Drover** (2026-12-14, when the owner
   asked why a session's probe runs were not), probes and measurements included, with `--stage` when it is not the review session's: a run outside
-  Drover is unknown to Warden and does not take the project's `shoot-docs`, so nothing stops it
-  overlapping another run.
+  Drover is unknown to Warden and holds neither `tbdocs-office-host` nor `tb-addin-settings`, so
+  nothing keeps it apart from another run that changes the same settings or registrations.
 - **Every run of GdiPlus's tests goes under Drover, and so does every other run for the GdiPlus
   work** (owner, 2026-12-18: "For GdiPlus, I want all tests and such to run under Drover"):
   `package_tests.mjs GdiPlus --drover`, which runs `jobs/package-tests.job.json`
@@ -379,6 +379,11 @@ the owner's machine.
   probe goes through `node scripts/drover_one.mjs -- <command>`
   ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#drover-one)). A tool used for the GdiPlus
   work that starts an IDE or the compiler and has neither gets `--drover` before it is used.
+- **`addin-test.bat` and `ide-test.bat` run under Drover by themselves** when the clone is usable
+  (owner, 2026-12-20), as `jobs/addin-test.job.json` and `jobs/ide-test.job.json`. A lane that
+  clears an add-in's saved settings holds the machine-wide `tb-addin-settings`; **a run of
+  `addin_test.mjs` without `--drover` does not, so start the wrapper**
+  ([WIP.Harness.md](WIP.Harness.md#the-add-in-test-runner)).
 - **The clone must be at `spec-0.20.1` or later** (owner, 2026-12-14). `MIN_RELEASE` in
   `scripts/lib/lanes.mjs` says it, read against the clone's `python/lanebase/__init__.py`:
   `shoot_docs --drover` and `shot_review --drover` refuse an older clone and name its release,

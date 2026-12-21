@@ -96,7 +96,6 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { TOOL_ROOT } from "./shot-root.mjs";
 import { findIde } from "./tb-install.mjs";
 
 export const IDE_SETTINGS_KEY = "Software\\VB and VBA Program Settings\\twinBASIC_IDE";
@@ -527,23 +526,21 @@ function deepEnough(key) {
 // A folder prefix has to end in a separator, or tbrun's %TEMP%\tbrun\9346 would
 // also claim %TEMP%\tbrun\93460. And it has to be inside the temp folder, which
 // is the only place the harness creates projects.
-// One kind of folder outside it is allowed: shoot_docs.mjs keeps projects a picture
-// names in TOOL_ROOT (shot-root.mjs), `.claude\tbshots` in the checkout. Any checkout's
-// counts, not only this one's: a dead run's record from another worktree, or one that
-// spelt this checkout by a subst drive, names its own, and the next run to start alone
-// sweeps it. The name is the test, since a worktree that is gone has nothing else left.
-const TOOL_TAIL = path.join(path.basename(path.dirname(TOOL_ROOT)), path.basename(TOOL_ROOT)).toLowerCase();
-
 function sweepable(r) {
   for (const root of tempRoots()) {
     const rel = path.relative(root, r);
     if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) return true;
   }
-  return r
-    .toLowerCase()
-    .replace(/[\\/]+$/, "")
-    .endsWith(path.sep + TOOL_TAIL);
+  return false;
 }
+
+// The folders the records name, less any that asTempFolder would refuse, each said in a note.
+const sweptPrefixes = (records) =>
+  [...new Set(records.flatMap((r) => r.prefixes ?? []))].filter((p) => {
+    if (sweepable(path.resolve(p))) return true;
+    console.error(`note: a run's folder is outside the temp folder and is not swept: "${p}"`);
+    return false;
+  });
 
 function asTempFolder(p) {
   const r = path.resolve(p);
@@ -636,11 +633,7 @@ export function startTidy({
       if (alone) {
         // A folder this run would refuse is left out with a note, not thrown on: a throw here
         // would keep the dead records, and every later run would meet them again.
-        const dead = [...new Set(others.flatMap((r) => r.prefixes ?? []))].filter((p) => {
-          if (sweepable(path.resolve(p))) return true;
-          console.error(`note: a dead run's folder is outside the temp folder and is not swept: "${p}"`);
-          return false;
-        });
+        const dead = sweptPrefixes(others);
         if (dead.length) restoreProjects({ root, entries: [] }, { prefixes: dead });
         for (const r of others) rmSync(r.file, { force: true });
       }
@@ -733,7 +726,8 @@ function putBackAll(tidy, all) {
   } catch {
     // no record of how the first run found it: the folders are still swept
   }
-  const prefixes = [...new Set(all.flatMap((r) => r.prefixes ?? []))];
+  // a folder another run recorded and this one would refuse does not keep the rest from going back
+  const prefixes = sweptPrefixes(all);
   const seen = new Set();
   const entries = [];
   for (const e of all.flatMap((r) => r.projects ?? [])) {

@@ -9,6 +9,12 @@
 // that says how many (--jobs-option, default --jobs) is set to at most the width Warden gives
 // (lib/drover-one.mjs). A `stop` line on standard input stops the job, as Drover's own does.
 //
+//     node scripts/drover_one.mjs --available
+//
+// prints --drover when a tool started now can run under Drover, and nothing when it cannot: there is
+// no usable Lanes clone (lanesRefusal), or a Drover job is what started it. The wrappers addin-test.bat
+// and ide-test.bat pass on what it prints.
+//
 // Started by Drover, the same script is the job's process: it runs the command it finds in
 // DROVER_ONE_ARGS, in DROVER_ONE_CWD, with an empty standard input, and writes its exit code to the
 // file DROVER_ONE_EXIT names. A program that is a .cmd or .bat is started through cmd.exe.
@@ -24,8 +30,10 @@ import {
   JOBS_VARIABLE,
   runUnderDrover,
 } from "./lib/drover-one.mjs";
+import { lanesRefusal } from "./lib/lanes.mjs";
 
 const USAGE = `usage: node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>]] -- <program> [<arg> ...]
+       node scripts/drover_one.mjs --available
 
 Runs one command under Drover, as the one unit of jobs/one.job.json, prints what
 it prints and exits with its exit code (2 when Drover could not run it).
@@ -37,6 +45,8 @@ it prints and exits with its exit code (2 when Drover could not run it).
                          (default --jobs)
   --jobs-default <n>     with --wide: its value when the command gives none
                          (default 1)
+  --available            run nothing: print --drover when a tool can run under
+                         Drover here, and nothing when it cannot
   -h, --help             print this text and exit`;
 
 exitOnCrash();
@@ -68,6 +78,11 @@ if (process.env.DROVER_SPEC && process.env[ARGS_VARIABLE] !== undefined) {
   const command = dash < 0 ? [] : argv.slice(dash + 1);
   if (own.includes("-h") || own.includes("--help")) {
     console.log(USAGE);
+    process.exit(0);
+  }
+  if (own.includes("--available")) {
+    if (argv.length > 1) die(2, `--available takes nothing else\n${USAGE}`);
+    if (!process.env.DROVER_SPEC && !lanesRefusal()) console.log("--drover");
     process.exit(0);
   }
   let wide = false;

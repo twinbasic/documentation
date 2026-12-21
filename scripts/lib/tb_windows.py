@@ -1,12 +1,16 @@
 """The Win32 calls Node cannot make without a native addon: programs on private desktops, and their windows.
 
-tb-ide.mjs alone runs it, in two ways. Python's standard library is all it needs.
+tb-ide.mjs alone runs it, in three ways. Python's standard library is all it needs.
+
+  tb_windows.py syscolors [1]   the session's system colours that differ from the profile's saved
+                                ones, and with 1 the saved ones set again (sessionColors; below, at
+                                syscolors)
 
   tb_windows.py launch <JSON>   starts one program on a private desktop, for launchOnDesktop; below,
                                 at launch()
   tb_windows.py                 answers requests about the windows of private desktops, until its
                                 standard input ends (desktopWindows, captureWindow,
-                                postWindowMessage and activateWindow): one for each Node process
+                                postWindowMessage, redrawWindow and activateWindow): one for each Node process
                                 that asks, staying, since a start costs more than the work
 
 A request is a line of fields parted by tabs: a number, the desktop, the operation and its
@@ -22,11 +26,14 @@ PrintWindow holds up no other request. The operations:
                                 PW_RENDERFULLCONTENT, without which what a WebView2 or any other
                                 DirectComposition content draws is left out. The answer gives its
                                 size, DPI, visible frame and client area, a layered window's colour
-                                key and alpha, and the texts of the window and its child windows,
-                                for the caller to search for the user name
+                                key and alpha, the texts of the window and its child windows,
+                                for the caller to search for the user name, and where its text
+                                caret is (carets_of)
   post <hwnd> <msg> <w> <l>     PostMessage: a key pressed on a desktop that is not on screen
                                 reaches no window, so WM_SYSCOMMAND SC_KEYMENU with a letter opens
                                 a window's menu, as Alt and the letter do
+  redraw <hwnd>                 RedrawWindow: the window and its children draw themselves again, once
+                                they have handled the messages posted to them before
   activate <hwnd>               makes the window the active one of its desktop, as a click on it
                                 does but for the foreground, which no window of such a desktop can
                                 have; the answer says whether its caption is then drawn active
@@ -63,6 +70,13 @@ class WINDOWINFO(ctypes.Structure):
         ("cbSize", DWORD), ("rcWindow", RECT), ("rcClient", RECT), ("dwStyle", DWORD), ("dwExStyle", DWORD),
         ("dwWindowStatus", DWORD), ("cxWindowBorders", UINT), ("cyWindowBorders", UINT),
         ("atomWindowType", WORD), ("wCreatorVersion", WORD),
+    ]  # fmt: skip
+
+
+class GUITHREADINFO(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", DWORD), ("flags", DWORD), ("hwndActive", HWND), ("hwndFocus", HWND), ("hwndCapture", HWND),
+        ("hwndMenuOwner", HWND), ("hwndMoveSize", HWND), ("hwndCaret", HWND), ("rcCaret", RECT),
     ]  # fmt: skip
 
 
@@ -132,10 +146,14 @@ GetWindowLong = declare(user32, "GetWindowLongW", LONG, HWND, c_int)
 GetWindow = declare(user32, "GetWindow", HWND, HWND, UINT)
 GetDpiForWindow = declare(user32, "GetDpiForWindow", UINT, HWND)
 GetWindowInfo = declare(user32, "GetWindowInfo", BOOL, HWND, POINTER(WINDOWINFO))
+GetGUIThreadInfo = declare(user32, "GetGUIThreadInfo", BOOL, DWORD, POINTER(GUITHREADINFO))
+GetWindowDpiAwarenessContext = declare(user32, "GetWindowDpiAwarenessContext", c_void_p, HWND)
+IsChild = declare(user32, "IsChild", BOOL, HWND, HWND)
 GetLayeredWindowAttributes = declare(
     user32, "GetLayeredWindowAttributes", BOOL, HWND, POINTER(DWORD), POINTER(c_ubyte), POINTER(DWORD)
 )
 PrintWindow = declare(user32, "PrintWindow", BOOL, HWND, HDC, UINT)
+RedrawWindow = declare(user32, "RedrawWindow", BOOL, HWND, c_void_p, HANDLE, UINT)
 PostMessage = declare(user32, "PostMessageW", BOOL, HWND, UINT, WPARAM, LPARAM)
 SendMessageTimeout = declare(
     user32, "SendMessageTimeoutW", c_ssize_t, HWND, UINT, WPARAM, LPARAM, UINT, UINT, c_void_p
@@ -200,6 +218,7 @@ WS_THICKFRAME = 0x40000
 FLASHW_STOP = 0
 WM_NCACTIVATE = 0x86
 SMTO_ABORTIFHUNG = 2
+RDW_INVALIDATE, RDW_ERASE, RDW_ALLCHILDREN, RDW_FRAME = 1, 4, 0x80, 0x400
 DWMWA_EXTENDED_FRAME_BOUNDS = 9
 
 
@@ -321,6 +340,33 @@ def pixels_of(hwnd, width, height, flags):
         DeleteDC(dc)
 
 
+def carets_of(hwnd, width, height):
+    """Where the text caret of the window's thread is, when it is in the window or one of its
+    children: [[left, top, right, bottom]] in the picture's pixels, else [].
+
+    The caret blinks, and the system draws it into the window, so PrintWindow pictures it on or off
+    by chance. Read with GetGUIThreadInfo, which changes nothing. The rectangles are measured in the
+    window's own DPI context, as PrintWindow draws it: a window that is not DPI aware is drawn at
+    96 DPI in the picture's top left, and its caret's place is then in those pixels too.
+    """
+    info = GUITHREADINFO(cbSize=sizeof(GUITHREADINFO))
+    if not GetGUIThreadInfo(GetWindowThreadProcessId(hwnd, None), byref(info)):
+        return []
+    caret = info.hwndCaret
+    if not caret or (caret != hwnd and not IsChild(hwnd, caret)):
+        return []
+    before = SetThreadDpiAwarenessContext(GetWindowDpiAwarenessContext(hwnd))
+    try:
+        r, box = RECT(), info.rcCaret
+        GetWindowRect(hwnd, byref(r))
+        MapWindowPoints(caret, None, byref(box), 2)
+    finally:
+        SetThreadDpiAwarenessContext(before)
+    left, top = max(0, box.left - r.left), max(0, box.top - r.top)
+    right, bottom = min(width, box.right - r.left), min(height, box.bottom - r.top)
+    return [[left, top, right, bottom]] if right > left and bottom > top else []
+
+
 def capture(_desktop, hwnd, flags, active, file):
     hwnd = window(hwnd)
     r = RECT()
@@ -331,6 +377,7 @@ def capture(_desktop, hwnd, flags, active, file):
     if active == "1":
         draw_active(hwnd)
     data = png(width, height, pixels_of(hwnd, width, height, int(flags)))
+    carets = carets_of(hwnd, width, height)
     with open(file, "wb") as f:
         f.write(data)
     texts = [text_of(GetWindowText, hwnd, 4096)]
@@ -356,6 +403,7 @@ def capture(_desktop, hwnd, flags, active, file):
         "layered": [key.value, alpha.value, layered.value] if is_layered else None,
         "active": is_active(hwnd),
         "texts": texts,
+        "carets": carets,
     }
 
 
@@ -370,6 +418,12 @@ def post(_desktop, hwnd, msg, w, l):
     if not PostMessage(window(hwnd), int(msg), int(w), int(l)):
         raise failed("PostMessage")
     return {"posted": True}
+
+
+def redraw(_desktop, hwnd):
+    if not RedrawWindow(window(hwnd), None, None, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME):
+        raise failed("RedrawWindow")
+    return {"redrawn": True}
 
 
 def activate(_desktop, hwnd):
@@ -390,7 +444,7 @@ def activate(_desktop, hwnd):
     return {"active": active}
 
 
-OPERATIONS = {"list": list_windows, "capture": capture, "post": post, "activate": activate}
+OPERATIONS = {"list": list_windows, "capture": capture, "post": post, "redraw": redraw, "activate": activate}
 
 
 def on_desktop(name, operation, operands):
@@ -566,7 +620,60 @@ def launch(exe, desktop, arg="", args="", job=True, cwd=None, stdout=None, stder
     say(f"exit {code.value}")
 
 
-if __name__ == "__main__" and sys.argv[1:2] == ["launch"]:
+# The system colours by their names under HKCU\Control Panel\Colors, each with its COLOR_ index.
+SYS_COLORS = {
+    "Scrollbar": 0, "Background": 1, "ActiveTitle": 2, "InactiveTitle": 3, "Menu": 4, "Window": 5,
+    "WindowFrame": 6, "MenuText": 7, "WindowText": 8, "TitleText": 9, "ActiveBorder": 10,
+    "InactiveBorder": 11, "AppWorkspace": 12, "Hilight": 13, "HilightText": 14, "ButtonFace": 15,
+    "ButtonShadow": 16, "GrayText": 17, "ButtonText": 18, "InactiveTitleText": 19, "ButtonHilight": 20,
+    "ButtonDkShadow": 21, "ButtonLight": 22, "InfoText": 23, "InfoWindow": 24, "ButtonAlternateFace": 25,
+    "HotTrackingColor": 26, "GradientActiveTitle": 27, "GradientInactiveTitle": 28, "MenuHilight": 29,
+    "MenuBar": 30,
+}
+
+
+def syscolors(put_back):
+    """The system colours the session uses that differ from the ones saved in the user's profile,
+    which Windows loads them from at sign-in: a program can set the session's (SetSysColors) without
+    saving them, and they stay so until Windows loads the saved ones again. With put_back, the saved
+    ones are set again, for the session only: the profile is not written. Prints
+    {"differed": [{name, now, saved}], "putBack": bool}, each colour as [r, g, b]."""
+    import winreg
+
+    user32.GetSysColor.restype = DWORD
+    user32.GetSysColor.argtypes = [c_int]
+    rgb = lambda v: [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF]
+    differed = []
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\Colors") as key:
+        for name, index in SYS_COLORS.items():
+            try:
+                text, _ = winreg.QueryValueEx(key, name)
+                saved = [int(x) for x in str(text).split()]
+            except (OSError, ValueError):
+                continue
+            if len(saved) != 3:
+                continue
+            now = rgb(user32.GetSysColor(index))
+            if now != saved:
+                differed.append({"name": name, "index": index, "now": now, "saved": saved})
+    put = False
+    if put_back and differed:
+        n = len(differed)
+        indexes = (c_int * n)(*[d["index"] for d in differed])
+        values = (DWORD * n)(*[d["saved"][0] | (d["saved"][1] << 8) | (d["saved"][2] << 16) for d in differed])
+        if not user32.SetSysColors(n, indexes, values):
+            raise failed("SetSysColors")
+        put = True
+    print(json.dumps({"differed": [{k: d[k] for k in ("name", "now", "saved")} for d in differed], "putBack": put}))
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["syscolors"]:
+    try:
+        syscolors(sys.argv[2:3] == ["1"])
+    except Exception as e:
+        sys.stderr.buffer.write(f"{e}\n".encode())
+        sys.exit(1)
+elif __name__ == "__main__" and sys.argv[1:2] == ["launch"]:
     try:
         launch(**json.loads(sys.argv[2]))
     except Exception as e:

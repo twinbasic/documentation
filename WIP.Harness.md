@@ -910,12 +910,20 @@ phase keep their numbers in the code: the licence and overlay before a press (`p
 a crash's file name (`awaitCrashName`, 5 s), `waitForCompile`'s 5 s stand-still and 300 ms
 early quiet, the two seconds a failure line is given before a build is taken as failed, and the
 operation waits of the lanes and `shoot_docs`.
-One compile has more than the file's limit: the `help-offline` lane's build of the help add-in,
-which embeds the ~60 MB help archive, gets the file's `compile` plus 20 s (`ARCHIVE_COMPILE_MS`
-in `test/addin/help.test.mjs`, through `Lane.addAddin`'s `timeout`). The archive holds the
-compiler's start: on BETA 1042 that compile settled 8.0 to 9.7 s after the project opened (the
-compile itself 6 ms), the add-in without it 1 to 2 s, so the 10 s limit would fail the lane now
-and then ("did not settle within 10 s").
+One compile has more than the file's limit: the build of the help add-in with its help archive,
+by the `help-offline` lane and `try-help-addin`, gets the file's `compile` plus 20 s
+(`ARCHIVE_COMPILE_MS` in `scripts/lib/tb-addin.mjs`, through `Lane.addAddin`'s `timeout`). The
+archive (90 MB on 2026-12-19) holds the compiler's start, 6 to 7 s on BETA 1063, and the wait then
+stands still for its 5 s, because a project this large is not followed on the wire (next).
+
+**A project over 75 MB costs the DevTools connection, not the IDE.** The compiler sends the page
+the whole project in one websocket frame, as base64, and `Network.enable` passes every frame on to
+us as base64 again, so the message is 16/9 of the file. Node's WebSocket closes the connection at a
+message over 128 MiB. It looks like an IDE that died: samples fail, then "the DevTools connection is
+closed", with no compile seen, while the IDE compiles the project and is OPERATIONAL (measured with
+a 91.5 MB project: one message of 155 MiB, which a client with no limit reads). So `buildAddin` turns
+the Network domain off for a project over 64 MiB (`WIRE_PROJECT_MAX`), and `waitForCompile` goes by
+the page alone. `Lane.open`, `tbbuild` and `tbrun` have no such guard: nothing they open is that large.
 
 ### What a wait that met its limit records
 
@@ -1690,7 +1698,9 @@ over the toolbar's buttons and most of the code editor, and a scenario that clic
 there passes on one machine and fails on another. A lane in `lanes.mjs` names another size
 with `page` (`null` keeps the window's own), `Lane.open` takes `page` for one IDE (the help
 lane's 800 by 600 case), and `fixPageSize(c, size)` changes it while the IDE is open (the
-help lane's short page for its hover case). Only a runner's lane has the size by default
+help lane's short page for its hover case). The window keeps the user's position too, so a screen
+coordinate is not the page's: a scenario that checks one adds the page's `screenX` and `screenY`
+(`datasheet`; 92 and 47 px for a window at 128, 70 and 150%). Only a runner's lane has the size by default
 (`addinLane`): a `Lane` made elsewhere (`try_help_addin`, whose IDE is on the user's desktop;
 `shoot_docs` and `svgshot/probe`, which set 1280 by 880 at 2x themselves) leaves the page
 alone unless it is given `page`.
@@ -1710,10 +1720,18 @@ and are not checked; the report line says which pid.
 **An add-in's own settings are the runner's too.** `SaveSetting` writes under
 `HKCU\Software\VB and VBA Program Settings\<app>`, the same key as any installed copy of the
 add-in, so a lane names its add-ins' application names in `lanes.mjs` (`settings`). The
-runner records those keys before the first lane starts, deletes them before each lane that
-names them, so that the add-ins start from their defaults, and puts them back at the end.
-Two lanes that name the same application never run at once, because each deletes the key
-its add-in reads. An application key that appears during the run and that no lane named is
+runner records and deletes those keys before each lane that names them, so that the add-ins
+start from their defaults, and puts them back as the lane ends, the record in a journal
+meanwhile (`shot-journal.mjs`, under the user's own `TEMP` in `tb-lanes-journal`), from which
+the next run puts back what a killed one left. Two lanes that name the same application never
+run at once, because each deletes the key its add-in reads. **Two runs at once are kept apart
+only under Drover**: two `help-offline` lanes, of this repository and of another project, once
+cleared `tbDocsHelp` under each other, and both failed. So the wrappers pass `--drover` when the
+Lanes clone is usable (owner), and a lane with `settings` holds the machine-wide resource
+`tb-addin-settings`, declared in `jobs/addin-test.job.json` and `jobs/ide-test.job.json`; a job of
+another project that runs such lanes declares it too. The lanes are units of a process that
+speaks Droverish, not one plain unit, for two reasons: only the lanes that clear settings wait,
+and only such a process is given time to put the settings back when it is stopped (`leave`). An application key that appears during the run and that no lane named is
 reported, since it is almost certainly an add-in whose settings will stay behind; the
 report names it and leaves it. `settingsKey` refuses the IDE's own `twinBASIC_IDE`, which
 holds all of the IDE's settings and which the tidy puts back only value by value.

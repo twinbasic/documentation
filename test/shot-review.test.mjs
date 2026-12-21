@@ -42,7 +42,8 @@ import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { registrationPlan, registrationRoot } from "../scripts/lib/sample-host.mjs";
 import { fileHolders, holderText } from "../scripts/lib/file-holders.mjs";
-import { changeMap, strengthOf, strengthPicture } from "../scripts/lib/shot-change.mjs";
+import { strengthOf } from "../scripts/lib/shot-change.mjs";
+import { changeMap, strengthPicture } from "../scripts/lib/shot-change-png.mjs";
 import {
   acquireLock,
   appendEvent,
@@ -3803,15 +3804,13 @@ describe("what a killed run of shoot_docs leaves, put back by the next (shot-jou
     assert.ok(ops.folders.has("T:\\tool\\b"), "the run's own is not");
   });
 
-  test("a dead run may remove a checkout's tool folder or a folder in a temp folder, and nothing else", () => {
+  test("a dead run may remove a folder in a temp folder, and nothing else", () => {
     const temp = path.join(os.tmpdir(), "shot-journal-temp");
     const checkout = path.join(os.tmpdir(), "elsewhere", "wt");
-    const tool = path.join(checkout, ".claude", "tbshots");
     for (const [p, ok] of [
-      [tool, true],
-      [path.join(tool, "AppData", "Roaming"), true],
-      [`${tool}2`, false],
+      [path.join(checkout, ".claude", "tbshots"), false],
       [path.join(checkout, ".claude"), false],
+      [path.join(temp, "tbshots", "4120"), true],
       [path.join(temp, "tbshots", "MyCOMAddin"), true],
       [temp, false],
       [path.dirname(temp), false],

@@ -168,7 +168,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "8b698da831d12f895c76baf5dd3b8e17ec2ddb08"
+          "capture": "8ede9eaaa980aa9da9b739e3be2405ea322bc41f"
         }
       }
     },
@@ -348,14 +348,14 @@
       "build": 1060
     },
     "Features/Packages/Images/9eeffbcf-d73e-4a92-bce5-811ed60aba98.light.png": {
-      "build": 1060
+      "build": 1063
     },
     "Features/Packages/Images/9eeffbcf-d73e-4a92-bce5-811ed60aba98.png": {
       "build": 1060,
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "f48ad9f91eef6b3e3a2a8cd724cd20dce0a7d123"
+          "capture": "10a88f5be02a5b8d9d73530c9f43170027776f8c"
         }
       }
     },
@@ -435,10 +435,22 @@
       }
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.light.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "3a72afefc216aba9bf74f6d7e7850a5df4a78095"
+        }
+      }
     },
     "Features/Packages/Images/e749e10f-e361-4f15-a977-d756fcb3b5dd.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "9467817b42055c8da376f0d45e6ffd03b1e9f204"
+        }
+      }
     },
     "Features/Packages/Images/f48a7254-e5c9-48c5-8099-725c0951ae5f.light.png": {
       "build": 1060
@@ -593,8 +605,8 @@
       "build": 1060,
       "png": {
         "decision": {
-          "keep": "new",
-          "capture": "9425c71b01cb9c34fccf8bcbdc2e6260478863c6"
+          "keep": "old",
+          "capture": "22bb54d4cd584d3a64ec941a8e700c517f3f59c4"
         }
       }
     },
@@ -624,7 +636,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "c95f2da354a745cfc61c47109e5b10592b9c25a8"
+          "capture": "2744c4716eabf2d686140c614eb3e413daafeb1b"
         }
       }
     },
@@ -633,7 +645,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "f007dd647551914751c1f7c8922e69006d856953"
+          "capture": "32e8c8437eb276ddcc1a57472f42caacd31c85d8"
         }
       }
     },
@@ -919,7 +931,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "c755d20111edf57d7e899443e389425682d3862d"
+          "capture": "fac31e0f651c7c104432a04db789a139213280b4"
         }
       }
     },
@@ -945,13 +957,19 @@
       "build": 1060
     },
     "IDE/Code/Images/Command_Palette.png": {
-      "build": 1052
+      "build": 1063
     },
     "IDE/Code/Images/Context_Menu.light.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "4db814167d58a426e7be696c37a931d4486d3d04"
+        }
+      }
     },
     "IDE/Code/Images/Context_Menu.png": {
-      "build": 1060
+      "build": 1063
     },
     "IDE/Code/Images/Diagnostics_Menu.light.png": {
       "build": 1060
@@ -982,7 +1000,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "97dedd47eac36705c60e53be8d3da8dfb8a088cd"
+          "capture": "9302cf17643ed2d6de58bd85448555e1c1b8b508"
         }
       }
     },
@@ -991,7 +1009,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "28f69f165e74cc61e5bb2cf8a2ff331fdebc7312"
+          "capture": "17ff8cc9e8b3057e32d9929dbb05f06b964dd0e4"
         }
       }
     },
@@ -1077,7 +1095,13 @@
       }
     },
     "IDE/Code/Images/Quick_Find.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "2f9b7a8756bb3460ab84a4267d8a9b508c1b8687"
+        }
+      }
     },
     "IDE/Code/Images/SignatureHelp.light.png": {
       "build": 1060
@@ -1153,10 +1177,22 @@
       }
     },
     "IDE/Debugging/Images/CallStack_Frames.light.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "260a0a0a3f5eb598cc5f00caf8813c8d8031f857"
+        }
+      }
     },
     "IDE/Debugging/Images/CallStack_Frames.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "18b3126674da81e6c6d3eb62fa3a13c686450fdd"
+        }
+      }
     },
     "IDE/Debugging/Images/Console_Menu.light.png": {
       "build": 1060,
@@ -1183,10 +1219,22 @@
       "build": 1060
     },
     "IDE/Debugging/Images/Error_Panel.light.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "d9f7a2c964b129d9a889ed5a738033f497dc67d0"
+        }
+      }
     },
     "IDE/Debugging/Images/Error_Panel.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "da52ab4e1d3785de74836c7634c67c4e709685cb"
+        }
+      }
     },
     "IDE/Debugging/Images/Hover_Paused.light.png": {
       "build": 1060
@@ -1201,10 +1249,22 @@
       "build": 1060
     },
     "IDE/Debugging/Images/Paused_Line.light.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "374ec3daa423a78ff91656cced3ca6be2c76cea5"
+        }
+      }
     },
     "IDE/Debugging/Images/Paused_Line.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "541ca3ea67898579feb6212e10f2278efa38c8b7"
+        }
+      }
     },
     "IDE/Debugging/Images/Paused_Panels.light.png": {
       "build": 1063
@@ -1442,7 +1502,7 @@
       "build": 1060
     },
     "IDE/Forms/Images/Preview_Window.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "IDE/Forms/Images/Properties_ColourPicker.light.png": {
@@ -3004,7 +3064,13 @@
       "build": 1063
     },
     "IDE/Troubleshooting/Images/Floating_Boxes.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "301e8a752336329bd3cd8f6fcd9adf75be656d29"
+        }
+      }
     },
     "IDE/Troubleshooting/Images/Menu_Help_Trace.light.png": {
       "build": 1034,
@@ -3140,11 +3206,14 @@
       "build": 1060
     },
     "Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d.png": {
-      "build": 1060,
+      "build": 1063,
       "png": {
+        "ignore": [
+          [1557, 709, 1744, 746]
+        ],
         "decision": {
-          "keep": "old",
-          "capture": "8799d13506ca82e02617cfd5c5ad163251f6821a"
+          "keep": "new",
+          "capture": "e4306ab70eb1f568ff215a7cb05ebb1257d23149"
         }
       }
     },
@@ -4075,7 +4144,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "f051cb4fa6353ba95698a50e2aa9bd4ea44910d0"
+          "capture": "6bce149cd8f0af2bef3a7095f2e7a2019debc52f"
         }
       }
     },
@@ -4085,14 +4154,20 @@
     },
     "Reference/Contributed/VBComDlg/Images/ShowFont.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "23790dd21566c7e73b30b29cdd00c87d00736c5e"
+        }
+      }
     },
     "Reference/Contributed/VBComDlg/Images/ShowOpen.png": {
       "build": 1052,
       "scale": 1.5
     },
     "Reference/Contributed/VBComDlg/Images/ShowPageSetup.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Reference/Contributed/VBFLXGRD18/VBFlexGrid/Images/Appearance_GridLines.png": {
@@ -4121,7 +4196,7 @@
       "png": {
         "decision": {
           "keep": "old",
-          "capture": "2d5572589badfffda7a6d7fae74cca9c5357fc59"
+          "capture": "f4ce47e8d591bf5fa6041a119a43b4d4e6a3baa5"
         }
       }
     },
@@ -4208,15 +4283,15 @@
       "scale": 1.5
     },
     "Reference/Default/VB/MDIForm/Images/MDIForm_Cascade.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Reference/Default/VB/MDIForm/Images/MDIForm_TileHorizontal.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Reference/Default/VB/MDIForm/Images/MDIForm_TileVertical.png": {
-      "build": 1060,
+      "build": 1063,
       "scale": 1.5
     },
     "Reference/Default/VB/Menu/Images/Menu_File.png": {
@@ -4282,7 +4357,7 @@
       "scale": 1.5
     },
     "Reference/Default/VBRUN/Constants/Images/SystemColorConstants.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1.5,
       "png": {
         "decision": {
@@ -4744,10 +4819,22 @@
       "build": 1063
     },
     "Tutorials/Images/Assert_Failed.light.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "43ec606eb7cd79d63d34ff7282ef23bca1957ca2"
+        }
+      }
     },
     "Tutorials/Images/Assert_Failed.png": {
-      "build": 1063
+      "build": 1063,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "4e96086ab60eafb745f2bd22f041a75207d4601e"
+        }
+      }
     },
     "Tutorials/Samples/Images/Sample_0.png": {
       "build": 1063,
@@ -4799,7 +4886,13 @@
       "build": 1060
     },
     "Tutorials/Samples/Images/Sample_16.png": {
-      "build": 1060
+      "build": 1060,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "826553f68aa6bd385b2cb0f7b42d4e66ab6a40fe"
+        }
+      }
     },
     "Tutorials/Samples/Images/Sample_17.png": {
       "build": 1063,
@@ -4813,10 +4906,16 @@
     },
     "Tutorials/Samples/Images/Sample_19.png": {
       "build": 1060,
-      "scale": 1.5
+      "scale": 1.5,
+      "png": {
+        "decision": {
+          "keep": "old",
+          "capture": "7cdbebba686ad0fc9efc90ae5e6038d83b3a68a7"
+        }
+      }
     },
     "Tutorials/Samples/Images/Sample_1a.png": {
-      "build": 1052,
+      "build": 1063,
       "scale": 1.5
     },
     "Tutorials/Samples/Images/Sample_1a_Example1.png": {

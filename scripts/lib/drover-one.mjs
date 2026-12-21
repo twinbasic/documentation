@@ -65,15 +65,17 @@ export function exitOf(code, own) {
 /**
  * Runs `command` (program and arguments) under Drover and exits with its exit code: the stand-in.
  * `jobs`, for a command that runs several IDEs at once: `{option, default}`, which takes the wide
- * job. Refused (exit 2, on stderr) without a usable Lanes clone. Never returns.
+ * job. `job`, for a tool with a job file of its own, names the file and the variable its process
+ * finds `command` in: `{file, variable}`; that process writes its exit code itself. Refused (exit
+ * 2, on stderr) without a usable Lanes clone. Never returns.
  */
-export async function runUnderDrover(command, { jobs, cwd = process.cwd(), print = console.log } = {}) {
+export async function runUnderDrover(command, { jobs, job, cwd = process.cwd(), print = console.log } = {}) {
   const refusal = lanesRefusal();
   if (refusal) {
     console.error(`--drover: ${refusal}`);
     process.exit(2);
   }
-  const jobFile = jobs ? "one-wide.job.json" : "one.job.json";
+  const jobFile = job?.file ?? (jobs ? "one-wide.job.json" : "one.job.json");
   const logs = path.join(tmpdir(), "tb-drover-one", `${process.pid}-${Date.now()}`);
   mkdirSync(logs, { recursive: true });
   const exitFile = path.join(logs, "exit-code");
@@ -85,7 +87,7 @@ export async function runUnderDrover(command, { jobs, cwd = process.cwd(), print
       job: path.join(REPO_ROOT, "jobs", jobFile),
       logs,
       env: {
-        [ARGS_VARIABLE]: JSON.stringify(command),
+        [job?.variable ?? ARGS_VARIABLE]: JSON.stringify(command),
         [CWD_VARIABLE]: cwd,
         [EXIT_VARIABLE]: exitFile,
         ...(jobs ? { [JOBS_VARIABLE]: JSON.stringify(jobs) } : {}),

@@ -42,4 +42,9 @@ Module Cases
         Dim s As String = String(5, "x")
         Dim d As Date = Date
     End Sub
+
+    ' Close is on IToolWindowV1, which ToolWindow's default interface extends.
+    Public Sub Inherited(ByVal w As ToolWindow)
+        w.Close
+    End Sub
 End Module
