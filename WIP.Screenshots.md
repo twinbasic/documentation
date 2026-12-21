@@ -611,6 +611,11 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
 - **Licence and LIMITED states are reached only by a route that never touches the user's real
   licence**, or the old pictures stay.
 - **Byte-identical pictures are one file**, each page keeping its own alt text.
+- **A run puts back the system colours the profile has saved** (the owner, 2026-12-21), for the
+  session only, before its first setup (`sessionColors` in `tb-ide.mjs`, `tb_windows.py
+  syscolors`), and prints each it put back. A program can set the session's colours without
+  saving them: `Preview_Window`'s menu highlight was taken in 51,153,255 for days while the profile
+  said 0,120,215, until a wake from sleep loaded the saved ones and the picture changed.
 - **The IDE's `setTooltip` clears the timer it replaces** (the owner's exception to the first
   rule, 2026-12-21), in the page only and in every setup, by `TOOLTIP_ONE_TIMER_JS` in
   `shoot_docs.mjs`. The IDE starts a 1.5 s timer on each `mouseenter` without clearing the one
