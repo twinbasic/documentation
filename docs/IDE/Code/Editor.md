@@ -349,7 +349,7 @@ The key beside an action in the palette is the key Monaco gives it. It is not al
 > [!ADDIN] With the Help Add-In
 > <kbd>F1</kbd> opens the page of this documentation that describes the name at the cursor: see [F1 and the help pane](../AddIns/Help#f1-and-the-help-pane).
 
-![The command palette open at the top of the editor, over the code. Its box holds only the prompt character, and the list under it starts with Add Cursor Above, Add Cursor Below, Add Cursors To Bottom and Add Cursors to Line Ends.](Images/Command_Palette.png){:width="736" height="235"}
+![The command palette open at the top of the editor, over the code. Its box holds only the prompt character, and the list under it starts with Add Cursor Above, Add Cursor Below, Add Cursors To Bottom and Add Cursors to Line Ends.](Images/Command_Palette.png){:width="735" height="235"}
 
 ## Save often
 
