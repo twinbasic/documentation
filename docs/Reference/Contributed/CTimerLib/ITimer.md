@@ -51,12 +51,12 @@ Syntax: **Private Sub ITimer_Timer**( **ByVal** *Key* **As String**, **ByVal** *
 : A **Currency** giving the number of milliseconds since the timer started, always a whole number. It is the total since the start, not the length of the last interval. The first call comes one interval after the start and passes the length of that interval.
 <!-- /test -->
 
-<!-- test: DeliveryTests.Timer_TerminateInTheMethod_StopsTheTimer, DeliveryTests.Timer_IntervalInTheMethod_RestartsTheTimer -->
-The method can stop its own timer with [**Terminate**](CTimer#terminate), or restart it by setting [**Interval**](CTimer#interval). It must not release the timer: see [Releasing a timer](CTimer#releasing-a-timer).
+<!-- test: DeliveryTests.Timer_TerminateInTheMethod_StopsTheTimer, DeliveryTests.Timer_IntervalInTheMethod_RestartsTheTimer, DeliveryTests.Release_InTheTimerMethod_StopsTheTimer -->
+The method can stop its own timer with [**Terminate**](CTimer#terminate), restart it by setting [**Interval**](CTimer#interval), or release it ([Releasing a timer](CTimer#releasing-a-timer)).
 <!-- /test -->
 
 <!-- test: ErrorTests.Timer_ErrorInTheMethod_IsDiscarded -->
-> [!NOTE] 1.0.0.0
+> [!NOTE] 1.0.0.5
 > In a built program, a run-time error that the **Timer** method does not handle is discarded. The method ends at the error, nothing is reported, and the timer goes on to its next call. In the IDE, the program stops at the error. Handle errors inside the method to learn of them in a built program.
 
 ## See Also

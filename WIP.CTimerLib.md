@@ -10,15 +10,15 @@ calls the owner's `Timer` through slot 7 of its vtable. The commented assembler 
 repository, in *Assembler Source Code*. Three behaviours the pages state follow from it:
 
 - **The owner is held by its address alone** (`ObjPtr`), with no reference, so a timer can outlive
-  its owner. A built 64-bit exe then ends with 0xC0000005; a 32-bit one went on. No case pumps
-  messages with a dead owner, since what happens is undefined: `Create_DoesNotKeepTheOwner` shows
+  its owner. The weak reference is intended, for several reasons (Kr00l, 2026-12-21), so the
+  WARNING stays as it is. A built 64-bit exe then ends with 0xC0000005; a 32-bit one went on.
+  No case pumps messages with a dead owner, since what happens is undefined: `Create_DoesNotKeepTheOwner` shows
   that the owner ends while the timer runs, and stops the timer.
-- **`Class_Terminate` frees the thunk**, so releasing the CTimer inside `ITimer_Timer` makes the
-  method return to freed memory. The access violation happens every time, in 32-bit and 64-bit
-  builds (counted with a vectored exception handler). Windows often discards an exception of a timer
-  procedure, and the program goes on: a 64-bit exe ended when the release came in the second call
-  and went on when it came in the first. The case releases in the second, so it is the one defect in
-  `expect.json`, on win64 only. A fix would free the thunk only once the call has returned.
+- **The thunk counts how deep it is in calls to the owner** (1.0.0.5). `Class_Terminate` frees it
+  at once only when no call is in progress; otherwise it sets a flag, and the thunk frees itself
+  (a tail jump to `VirtualFree`) once the call has returned. Up to 1.0.0.0 `Class_Terminate` freed
+  it at once, so releasing the CTimer inside `ITimer_Timer` made the method return to freed memory,
+  and a 64-bit exe could end. `Release_InTheTimerMethod_StopsTheTimer` checks the fix.
 - **The HRESULT of the call is not read**, so an error in the method is lost in a built exe. The IDE
   stops at the error, so the case is in `exe/`.
 
@@ -28,5 +28,7 @@ nothing in twinBASIC.
 Both classes have `VB_Exposed = False`, and a project that references the package can use them all
 the same (BETA 1063).
 
-The section is under Contributed, not Experimental: the defect has a way round that the page gives
-(call `Terminate`, release later), as tsJson's do.
+**`Create` refuses an `Interval` of 0** (1.0.0.5), with error 5, before it checks the owner, so
+it can no longer change the owner and key of a timer that is stopped (Kr00l: by intention). A
+timer stopped by `Interval = 0` keeps its owner; one stopped by `Terminate` takes a new one.
+The errors no longer pass `"CTimer"` as their source.

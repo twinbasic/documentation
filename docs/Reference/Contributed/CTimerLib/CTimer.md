@@ -48,7 +48,7 @@ The calls come through the message pump of the thread that started the timer. Wh
 > The Win32 `SetTimer` function raises an interval below 10 ms to 10 ms, and delivers its timer messages at the resolution of the system clock, typically 15--16 ms on standard Windows configurations. A short interval therefore does not give sub-15 ms accuracy.
 
 <!-- test: DeliveryTests.Create_DoesNotKeepTheOwner -->
-> [!WARNING] 1.0.0.0
+> [!WARNING] 1.0.0.5
 > A **CTimer** does not keep its owner alive. If the owner ends while the timer runs, the timer goes on and calls an object that no longer exists, which can end the program with an access violation. Keep the **CTimer** in a variable of the owner, so that the two end together, or call [**Terminate**](#terminate) before the owner is released.
 
 ## Releasing a timer
@@ -58,8 +58,8 @@ A timer stops when the last reference to its **CTimer** is released.
 <!-- /test -->
 
 <!-- test: DeliveryTests.Release_InTheTimerMethod_StopsTheTimer -->
-> [!WARNING] 1.0.0.0
-> Releasing a **CTimer** inside the **Timer** method that it is calling causes an access violation when the method returns. Windows often discards the violation and the program goes on, but it can also end the program, above all a 64-bit one. This happens when the method sets the last reference to the **CTimer** to **Nothing**, or releases the last reference to the owner that holds it. To stop a timer from its own **Timer** method, call [**Terminate**](#terminate), and release the **CTimer** after the method has returned.
+The **Timer** method can release the **CTimer** that is calling it: it can set the last reference to the **CTimer** to **Nothing**, or release the last reference to the owner that holds it. The timer stops, and the **CTimer** frees its timer procedure after the method has returned.
+<!-- /test -->
 
 ## Properties
 
@@ -96,7 +96,7 @@ Syntax: *object*.**ID**
 
 The number of milliseconds between calls to the owner. **Long**. Default: `0`.
 
-<!-- test: CreateTests.Create_BeforeInterval_ReturnsFalseAndIntervalStarts, CreateTests.Interval_Zero_StopsAndKeepsTheOwner, CreateTests.Terminate_ForgetsTheOwner, ElapsedTimeTests.Interval_Set_RestartsElapsedTime -->
+<!-- test: CreateTests.Create_IntervalZero_Raises5, CreateTests.Interval_Zero_StopsAndKeepsTheOwner, CreateTests.Create_AfterIntervalZero_Raises5AndKeepsTheOwner, CreateTests.Terminate_ForgetsTheOwner, ElapsedTimeTests.Interval_Set_RestartsElapsedTime -->
 Once the timer has an owner, setting **Interval** to a value above `0` starts the timer, or restarts it when it is running. Setting it to `0` stops the timer. The timer keeps its owner, so a later value above `0` starts it again. Before **Create** and after **Terminate** the timer has no owner, and setting **Interval** only stores the value.
 <!-- /test -->
 
@@ -112,7 +112,7 @@ Syntax: *object*.**Interval** [ = *milliseconds* ]
 
 The key that was passed to [**Create**](#create). **String**. Read-only.
 
-<!-- test: CreateTests.NewTimer_Defaults, CreateTests.Terminate_StopsTheTimer, CreateTests.Create_WhileStopped_ReplacesOwnerAndKey -->
+<!-- test: CreateTests.NewTimer_Defaults, CreateTests.Terminate_StopsTheTimer, CreateTests.Create_AfterTerminate_ReplacesOwnerAndKey -->
 The value is kept after the timer stops, until the next call to **Create**.
 <!-- /test -->
 
@@ -123,7 +123,7 @@ Syntax: *object*.**Key**
 ### Create
 {: .no_toc }
 
-Gives the timer its owner and key, and starts it when [**Interval**](#interval) is greater than `0`.
+Gives the timer its owner and key, and starts it. Set [**Interval**](#interval) to a value above `0` first.
 
 Syntax: *object*.**Create(** *Owner* [, *Key* ] **)** **As Boolean**
 
@@ -133,12 +133,12 @@ Syntax: *object*.**Create(** *Owner* [, *Key* ] **)** **As Boolean**
 *Key*
 : *optional* A **String** that the timer passes with every call. Default: an empty string.
 
-<!-- test: CreateTests.Create_AfterInterval_StartsAndReturnsTrue, CreateTests.Create_BeforeInterval_ReturnsFalseAndIntervalStarts, CreateTests.Create_WhileStopped_ReplacesOwnerAndKey -->
-The method returns **True** when the timer is running. It returns **False** when **Interval** is `0`; the owner and the key are stored all the same, and the timer starts when **Interval** is set. While the timer is stopped, another call to **Create** replaces the owner and the key.
+<!-- test: CreateTests.Create_AfterInterval_StartsAndReturnsTrue, CreateTests.Create_AfterTerminate_ReplacesOwnerAndKey -->
+The method returns **True** when the timer is running, and **False** when Windows could not create the timer. After [**Terminate**](#terminate), another call to **Create** gives the timer a new owner and key.
 <!-- /test -->
 
-<!-- test: CreateTests.Create_WhileRunning_Raises5, CreateTests.Create_OwnerIsNothing_Raises380 -->
-Calling **Create** while the timer is running raises run-time error 5, with the text *Timer already created*. Passing **Nothing** as *Owner* raises run-time error 380, with the text *Required argument is missing*.
+<!-- test: CreateTests.Create_WhileRunning_Raises5, CreateTests.Create_IntervalZero_Raises5, CreateTests.Create_AfterIntervalZero_Raises5AndKeepsTheOwner, CreateTests.Create_OwnerIsNothing_Raises380 -->
+Calling **Create** while the timer is running raises run-time error 5, with the text *Timer already created*. Calling it while **Interval** is `0` raises run-time error 5, with the text *Interval must be greater than zero*. This includes a timer that was stopped by setting **Interval** to `0`: it keeps its owner and key, and starts again with them when **Interval** is set above `0`. Passing **Nothing** as *Owner* raises run-time error 380, with the text *Required argument is missing*. When more than one of these applies, the error is the first one in this list. A refused call changes neither the owner nor the key.
 <!-- /test -->
 
 ### Terminate

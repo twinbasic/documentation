@@ -1,11 +1,4 @@
 {
-  "version": "1.0.0.0",
-  "cases": {
-    "DeliveryTests.Release_InTheTimerMethod_StopsTheTimer": {
-      "win32": "pass",
-      "win64": {
-        "fails": "(runtime error -2147467259: NATIVE EXCEPTION: ACCESS_VIOLATION)"
-      }
-    }
-  }
+  "version": "1.0.0.5",
+  "cases": {}
 }
