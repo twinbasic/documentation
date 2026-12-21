@@ -1165,6 +1165,27 @@ const STATUS_BAR_FREE = new Set(["community"]);
 // reaches the same last state sooner (the owner, 2026-12-20). In the page only, every setup.
 const TOOLTIP_FADE_CSS = "#hoverTooltip{transition-duration:0.1s !important}";
 
+// The IDE's setTooltip starts a 1.5 s timer for the tooltip without clearing the one before
+// (main.js, BETA 1063), so an element that gets mouseenter twice with no mouseleave between (an
+// editor tab drawn again under the pointer: a preview tab, in Tabs_States) leaves a timer that
+// unsetTooltip cannot clear, and the tooltip shows 1.5 s later in whatever picture is being taken,
+// with the text of the last hover. setTooltip is made to clear the timer it replaces, in the page
+// only, every setup: the IDE then does what its unsetTooltip assumes.
+const TOOLTIP_ONE_TIMER_JS = `(() => {
+  const patch = () => {
+    if (typeof setTooltip !== "function" || setTooltip.tbShotOneTimer) return;
+    const own = setTooltip;
+    window.setTooltip = function (...a) {
+      if (tooltipTimer) clearTimeout(tooltipTimer);
+      tooltipTimer = undefined;
+      return own.apply(this, a);
+    };
+    window.setTooltip.tbShotOneTimer = true;
+  };
+  patch();
+  window.addEventListener("load", patch);
+})()`;
+
 // A style sheet `css` of our own, with the id `id`, in the page now and in every page it loads.
 async function addPageStyle(conn, id, css) {
   const source = `(() => {
@@ -19795,6 +19816,8 @@ async function runJob(job, unit = null) {
       await showRootText(c);
       if (!STATUS_BAR_FREE.has(job.setup)) await addPageStyle(c, "tbShotStatusBar", STATUS_BAR_CSS);
       await addPageStyle(c, "tbShotTooltipFade", TOOLTIP_FADE_CSS);
+      await c.send("Page.addScriptToEvaluateOnNewDocument", { source: TOOLTIP_ONE_TIMER_JS });
+      await c.evaluate(TOOLTIP_ONE_TIMER_JS);
     },
   });
   const state = newShotState(job.name);

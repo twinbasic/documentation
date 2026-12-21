@@ -611,6 +611,12 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
 - **Licence and LIMITED states are reached only by a route that never touches the user's real
   licence**, or the old pictures stay.
 - **Byte-identical pictures are one file**, each page keeping its own alt text.
+- **The IDE's `setTooltip` clears the timer it replaces** (the owner's exception to the first
+  rule, 2026-12-21), in the page only and in every setup, by `TOOLTIP_ONE_TIMER_JS` in
+  `shoot_docs.mjs`. The IDE starts a 1.5 s timer on each `mouseenter` without clearing the one
+  before, so a tab drawn again under the pointer (the preview tab of `Tabs_States`) left timers
+  that `unsetTooltip` could not clear: the next pictures of `code-chapter` showed `Helpers.twin`'s
+  path, and the dark and light `Combo_Lists` failed as saying different things.
 - **The IDE's tooltip fades in over 0.1 s, not 1 s** (the owner's exception to the first rule,
   2026-12-20), in the page only and in every setup, by `TOOLTIP_FADE_CSS` in `shoot_docs.mjs`: the
   fade ends where it did, at the opacity a picture shows, and a picture of a tooltip waits for its
