@@ -430,15 +430,15 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   for 8-bit grey, grey with alpha, RGB and RGBA, not interlaced; null for anything else.
   `png.mjs`'s synchronous decoder stays for the rest of the tools.
 - **Its time hook anchors on `runJob`, `setup.start`, `setup.prepare` and `shot.take`** in
-  `shoot_docs.mjs`: keep them, or tell that session when one moves. Its full run on BETA 1063
-  (`fc84a729`) put fixed pauses at about 20% of IDE time, besides the capture loop's gaps.
+  `shoot_docs.mjs`: keep them, or tell that session when one moves.
 - **Step 3** (owner, 2026-12-20: the control channel, waits for events instead of fixed pauses,
   and page code into the shared modules, in close coordination with the launcher session):
   1. Done: the control channel as a second way in (`--pipe-launcher`, `2eb54eeb..7095ed8b`) and
      shared IDEs (`--share-ide`, `d674d886`).
-  2. Partly done: the fixed pauses in `shoot_docs.mjs` and `scripts/lib` become waits for events;
-     **every edit there is made here.** Done so far: the capture rule (`57bcecb5`) and the compile
-     wait's race (`9a3210d1`).
+  2. Done for 2026 (owner, 2026-12-21): the fixed pauses in `shoot_docs.mjs` and `scripts/lib`
+     became waits for events, among them the capture rule (`57bcecb5`) and the compile wait's race
+     (`9a3210d1`); **every edit there is made here.** `press(build)`'s 2 s quiet
+     (`test/ide/building-kit.mjs`) is left for 2027 (owner).
   3. Done: the page code that was private to `shoot_docs.mjs` moved into `scripts/lib`
      exports, which the other runner loads in place of its copies. In this order: the
      project openers, done (`shot-open.mjs`: `prepareSamplePage`, `prepareProjectPage`,
