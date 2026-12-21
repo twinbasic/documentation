@@ -615,7 +615,13 @@ which takes the rule's place for those bytes only (--cleanup too).
                    kept busy by Warden while the pictures are taken, for a fault that
                    shows only on a busy machine. Its own job name keeps its times out
                    of the usual run's history
-  --recover       start no IDE and take nothing: put back what the journals of
+  --timing         with --drover: the run is jobs/shots-timing.job.json's, of
+                   Warden's priority timing, for a run whose result is a time (an A/B
+                   of two ways, turn about): above normal priority, on the few lanes
+                   Warden keeps for such work, and never beside system load. Its own
+                   job name keeps its times out of the usual run's history. Not with
+                   --system-load
+  --recover      start no IDE and take nothing: put back what the journals of
                    runs that were killed say, as a run does before it starts, and
                    say what was done. Takes none of the other options
   -h, --help       print this text and exit
@@ -674,6 +680,7 @@ const { values } = withUsageError(() =>
       recover: { type: "boolean", default: false },
       drover: { type: "boolean", default: false },
       "system-load": { type: "boolean", default: false },
+      timing: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
     stopAt: ["help"],
@@ -735,6 +742,9 @@ if (pipeLauncher) {
   if (!existsSync(pipeLauncher)) die(2, `--pipe-launcher: ${pipeLauncher} does not exist`);
 }
 if (values.systemLoad && !values.drover) die(2, "--system-load is for --drover");
+if (values.timing && !values.drover) die(2, "--timing is for --drover");
+// Warden refuses work that asks for both (job-file.md section 6f).
+if (values.timing && values.systemLoad) die(2, "--timing and --system-load shut each other out");
 
 // What the journals of runs that were killed say (lib/shot-journal.mjs), put back and said, before
 // a run changes anything of its own; true when all of it went back.
@@ -944,11 +954,16 @@ await sessionRun({ tool: "shoot_docs", writes: writesDocs });
 
 // --drover outside Drover: the run is jobs/shots.job.json's, through Drover, and this process
 // stands in for it (lib/shot-drover.mjs) with this command line. With --system-load it is
-// jobs/shots-load.job.json's, the same job holding Warden's system-load. Drover's logs and
+// jobs/shots-load.job.json's, the same job holding Warden's system-load; with --timing,
+// jobs/shots-timing.job.json's, the same job of Warden's priority timing. Drover's logs and
 // result.json go beside the stage, or in the temp folder. A Ctrl+C reaches Drover too, which
 // ends the job and gives its process its `leave`: this one waits for that.
 if (values.drover && !INNER) {
-  const jobFile = values.systemLoad ? "shots-load.job.json" : "shots.job.json";
+  const jobFile = values.systemLoad
+    ? "shots-load.job.json"
+    : values.timing
+      ? "shots-timing.job.json"
+      : "shots.job.json";
   const logs = stageRoot
     ? `${stageRoot}.drover`
     : path.join(tmpdir(), "tbshoot-docs-drover", `${process.pid}-${Date.now()}`);
