@@ -47,6 +47,50 @@ export async function peOpen(c, text, want, after = null) {
   await frames(c);
 }
 
+// Whether the Project Explorer is shown, docked or floating.
+const PE_SHOWN = `(() => { const s = ${PE_SCOPE}; return !!s && s.getBoundingClientRect().width > 0; })()`;
+
+// The folders the Project Explorer shows, top to bottom: each row with an expander, its name,
+// which of the rows of that name it is, and whether it is open. Null when the panel is not shown.
+const FOLDER_ROWS = `(() => {
+  if (!${PE_SHOWN}) return null;
+  const scope = ${PE_SCOPE};
+  const seen = {};
+  return [...scope.querySelectorAll(".itemNode")].flatMap((n) => {
+    const text = n.textContent.trim();
+    const nth = (seen[text] = (seen[text] ?? -1) + 1);
+    const icon = n.parentElement.querySelector(".treeNodeIcon");
+    return icon ? [{ text, nth, open: icon.className.includes("iconCollapse") }] : [];
+  });
+})()`;
+export const peFolderStates = (c) => c.evaluate(FOLDER_ROWS);
+
+// The folders as `peFolderStates` reads them, each opened or closed again with a click on its
+// expander, top to bottom: a folder opened again shows the rows below it that the list holds.
+// Nothing when the panel is not shown now: its folders show in no picture until a shot shows
+// it, and such a shot sets the folders it shows (the panel was gone after sample6's dark pass).
+export async function peFolderStatesBack(c, folders) {
+  if (!folders || !(await c.evaluate(PE_SHOWN))) return;
+  for (const f of folders) {
+    const where = `(() => {
+  const n = [...${PE_SCOPE}.querySelectorAll(".itemNode")].filter((e) => e.textContent.trim() === ${JSON.stringify(f.text)})[${f.nth}];
+  const icon = n?.parentElement.querySelector(".treeNodeIcon");
+  if (!icon) return null;
+  icon.scrollIntoView({ block: "nearest" });
+  const r = icon.getBoundingClientRect();
+  return { x: r.x, y: r.y, width: r.width, height: r.height, open: icon.className.includes("iconCollapse") };
+})()`;
+    const n = await waitFor(c, () => c.evaluate(where), { timeout: 5000, interval: 50 });
+    if (!n) throw new Error(`the Project Explorer has no folder "${f.text}" (${f.nth + 1}) to put back`);
+    if (n.open === f.open) continue;
+    await clickAt(c, n.x + n.width / 2, n.y + n.height / 2);
+    if (!(await waitFor(c, async () => (await c.evaluate(where))?.open === f.open, { timeout: 3000, interval: 50 }))) {
+      throw new Error(`the click on the expander of "${f.text}" did not ${f.open ? "open" : "close"} it`);
+    }
+  }
+  await frames(c);
+}
+
 // Right click on a row of the Project Explorer, on the middle of its name or, `atEnd`, on
 // its last letters: its menu opens at the pointer.
 export async function peRightClick(c, text, { atEnd = false } = {}) {

@@ -312,6 +312,18 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   before its `styles.css` has loaded, and compare their heights with those of a list made after.
   **Page affected**: none.
 
+### The IDE's modified mark
+
+- **The title keeps its "• " after the only modified file is closed with Discard Changes.**
+  BETA 1063, `main.js`: `closeFile`'s Discard Changes calls `closeFileNow(e, false)`, which
+  removes the tab and never calls `resyncProjectDirtyState`, the one function that clears
+  `projectIsDirty` when no tab is modified and `g_SessionFilesystemTransactions` is empty. Seen in
+  `shoot_docs.mjs`'s `sample` setup taken whole: after the dark pass's edits were discarded, the
+  light pass's title had the mark, with no modified tab open and no change in the list;
+  `resyncProjectDirtyState()` cleared it (`DIRTY_BACK_JS`). Not yet tried by hand: type in a
+  file, close its tab with Discard Changes, and look at the title. The fix is a call to
+  `resyncProjectDirtyState` once the tab is closed. **Page affected**: none.
+
 ### The IDE's themes
 
 - **A switch of theme leaves the old theme's properties that the new theme's file does not

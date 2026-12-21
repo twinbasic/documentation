@@ -43,12 +43,6 @@ explained; each passed on a retake.
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
-- **`sample` taken whole fails four light pictures** (`--timing`, or `--jobs 1`, where it is not cut
-  into its parts; six runs of six on 2026-12-21, with and without `--share-ide`):
-  `97cc8655` and `71ddde83` light show more editor tabs than dark (`CHANGELOG.md`, `LICENCE.md`),
-  and `History_1` and `History_3` light an entry with the run's own time. What the dark pass of
-  the later shots leaves is not undone by `backToPrepared` for the light pass. Cut into parts, as
-  every full run is, they pass.
 
 ## What there is to retake
 

@@ -277,7 +277,15 @@ import {
   undock,
   unfloatPanel,
 } from "./lib/shot-panels.mjs";
-import { PE_SCOPE, peFind, peOpen, peRightClick, treeIcon } from "./lib/shot-explorer.mjs";
+import {
+  PE_SCOPE,
+  peFind,
+  peFolderStates,
+  peFolderStatesBack,
+  peOpen,
+  peRightClick,
+  treeIcon,
+} from "./lib/shot-explorer.mjs";
 import { closeTabs, editorTabs } from "./lib/shot-tabs.mjs";
 import { breakpointOn, caretOn, closeFindWidget, codePlace } from "./lib/shot-code.mjs";
 import { tooltipOff, tooltipOn } from "./lib/shot-tooltip.mjs";
@@ -20214,13 +20222,41 @@ async function endRun(run) {
   for (const slot of [run.slot, ...run.more]) await slot.release();
 }
 
+// The History's entries are objects of the page: those a setup was prepared with are kept on
+// the page, and the entries added since are removed as the page's own truncateHistoryBeforeAddition
+// removes one (main.js BETA 1063): its bookmark, its row, and the entry.
+const HISTORY_KEEP_JS = `typeof editorHistoryLinks === "undefined" ? false : (window.tbShotHistory = [...editorHistoryLinks], true)`;
+const HISTORY_BACK_JS = `(() => {
+  const added = editorHistoryLinks.filter((e) => !window.tbShotHistory.includes(e));
+  for (const e of added) {
+    if (e.bookmark) e.bookmark = deltaDecorationsSafe(editor, e.bookmark, []);
+    if (e.domNode) {
+      historyPanel.tree.rootFolder.removeItem(e.domNode);
+      e.domNode.historyNode = undefined;
+      e.domNode = undefined;
+    }
+  }
+  editorHistoryLinks = editorHistoryLinks.filter((e) => window.tbShotHistory.includes(e));
+  return added.length;
+})()`;
+
+// The title's "• ", the project's modified mark (syncTitleBar, main.js BETA 1063), worked out
+// again by the page's own resyncProjectDirtyState: a tab closed with Discard Changes
+// (closeFileNow) leaves the mark set with no modified tab open and no change kept
+// (WIP.BugHunt.md, "The IDE's modified mark").
+const DIRTY_BACK_JS = `typeof resyncProjectDirtyState === "function" && resyncProjectDirtyState()`;
+
 // What a setup's page holds once it is prepared and that its shots change: the editor's
-// tabs, the Tabs List's Recently Closed, and the context's own keys (a take that does
-// something once records it there, as closedResources does).
+// tabs, the Tabs List's Recently Closed, the Project Explorer's folders, the History's entries
+// (kept on the page), and the context's own keys (a take that does something once records it
+// there, as closedResources does). Not the panels' places: putting them back as backToStart
+// does drops an add-in's tool window (the help add-in's pane came back untitled).
 async function setupState(c, ctx) {
   return {
     tabs: (await editorTabs(c)).map((t) => t.name),
     recent: await c.evaluate("typeof g_RecentlyClosedTabs === 'undefined' ? null : [...g_RecentlyClosedTabs]"),
+    folders: await peFolderStates(c),
+    history: await c.evaluate(HISTORY_KEEP_JS),
     keys: Object.keys(ctx),
   };
 }
@@ -20228,11 +20264,17 @@ async function setupState(c, ctx) {
 // Between the two themes' passes: the setup back to the state it was prepared in, as near
 // as the page allows, so that the second pass's shots start where the first's did. Nothing
 // open; the tabs opened since closed with their changes discarded (the page's own: nothing
-// is saved), Recently Closed as it was, and what the takes recorded in the context dropped.
+// is saved), Recently Closed, the Project Explorer's folders and the History as they were, the title's modified mark worked out again, and what the takes recorded in the
+// context dropped. A shot later in the table that folds a folder (packLicenceFiles) or edits a
+// file (the History has an entry at the run's own time, the title its "• ") otherwise shows in
+// the light pass of a shot before it, when the setup is taken whole (--timing, --jobs 1).
 async function backToPrepared(c, ctx, was) {
   await resetUi(c);
   await closeTabs(c, was.tabs, { discard: true });
   if (was.recent) await c.evaluate(`g_RecentlyClosedTabs = ${JSON.stringify(was.recent)}`);
+  await peFolderStatesBack(c, was.folders);
+  if (was.history) await c.evaluate(HISTORY_BACK_JS);
+  await c.evaluate(DIRTY_BACK_JS);
   for (const k of Object.keys(ctx)) if (!was.keys.includes(k)) delete ctx[k];
   await parkMouse(c);
 }
