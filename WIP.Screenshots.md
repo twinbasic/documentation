@@ -49,6 +49,13 @@ explained; each passed on a retake.
   host's ([WIP.BugHunt.md](WIP.BugHunt.md), "The IDE's requests to the compiler").
   `Breakpoint_Glyphs`, whose folding request went unanswered the same way, asks again by an edit
   undone (`foldingShown`).
+- **`CefBrowser_Page`, "the page had not drawn its note after 20 s; events: Create Ready
+  DOMContentLoaded"** (full review run with `--drover --share-ide`, 2026-12-21, `b43350e4`, the
+  machine shared with another session's jobs): no `JsMessage` came, so the page's
+  `postMessage('painted')`, sent from two nested `requestAnimationFrame` calls after `setNote`
+  (`test/shots/cef`), never arrived. Passed on the retake. Not explained; a guess is that Chromium
+  held the animation frames back while it took the page for hidden. If it fails again, have
+  `frmCef` record whether `JsRun` returned and the page's `document.visibilityState`.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
 - **`f48a7254`, "OLE Guid and interface definitions stayed ticked"** (full run, 2026-12-21,
   `ae7e4007`): `untickPackage`'s click left the row ticked for its 30 s. `package-server` passed
