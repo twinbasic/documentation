@@ -1249,6 +1249,12 @@ export function unlistedRows(rows, src) {
  *   open, from the call, is the file's `projectOpen`, which has no override.
  * @param {number} [o.recordMs]       milliseconds to follow the IDE after a limit
  *   ended the wait, for `record` (default: tb-wait-record.mjs's)
+ * @param {object} [o.since]          `c.wire.mark()` taken before the action whose compile
+ *   is waited for, in place of the mark the wait takes as it begins. After a restart of the
+ *   compiler, awaitNewCompiler sees the new pid up to 250 ms late, and the new compiler's
+ *   compile of a small project can have ended by then: marked as the wait began, that compile
+ *   did not count, and the wait stood still for five seconds (troubleshooting's restarts
+ *   through a launcher's pipe, every time, 2026-12-21)
  * @returns {Promise<{loaded: boolean, crash: object | null, safe: boolean, drops: number,
  *                    last: string | null, blocked: boolean, early: boolean,
  *                    timedOut: "projectOpen" | "compile" | null, limitMs: number,
@@ -1261,12 +1267,12 @@ export function unlistedRows(rows, src) {
  *   IDE was doing and whether it finished afterwards (recordFailedWait in
  *   tb-wait-record.mjs), which compileOutcome prints and which changes no verdict
  */
-export async function waitForCompile(c, { project, timeout = timeoutMs("compile"), recordMs }) {
+export async function waitForCompile(c, { project, timeout = timeoutMs("compile"), recordMs, since }) {
   const want = normPath(path.resolve(project));
   const openLimit = timeoutMs("projectOpen");
   const t0 = Date.now();
   const wire = c.wire ?? null;
-  const before = wire?.mark();
+  const before = wire ? (since ?? wire.mark()) : undefined;
   let last = null,
     stableSince = 0,
     loaded = false,
@@ -1645,12 +1651,13 @@ export async function setBuildTarget(c, arch, { project, timeout }) {
   }
   if (!before.pid) throw new Error("the IDE has no compiler process to restart for another target");
   const t0 = Date.now();
+  const since = c.wire?.mark();
   await c.evaluate(`buildConfigSelector.value = ${JSON.stringify(arch)}; buildConfigSelector.onchange()`);
   await awaitNewCompiler(c, before.pid, { why: `switching the build target to ${arch}` });
   timing("target", { arch, from: before.value, restartMs: Date.now() - t0 }, c);
   const now = await read();
   if (now?.value !== arch) throw new Error(`the build target went back to ${now?.value} after the switch`);
-  return { from: before.value, waited: await waitForCompile(c, { project, timeout }) };
+  return { from: before.value, waited: await waitForCompile(c, { project, timeout, since }) };
 }
 
 /** The process id of the compiler the page is talking to, or null while there is none. */

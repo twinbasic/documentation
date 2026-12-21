@@ -15060,10 +15060,11 @@ async function applyChanges({ c, lane }) {
   // checkCompile reads is the DEBUG CONSOLE's, so a crash an earlier Apply met is not counted
   // against this one. One does now and then: an ACCESS_VIOLATION in the compiler, BETA 1005.
   await c.evaluate("clearDebugConsole()");
+  const since = c.wire?.mark();
   await clickInModal(c, "Apply Changes");
   await awaitNewCompiler(c, before, { why: "Apply Changes" });
   try {
-    lane.checkCompile(await waitForCompile(c, { project: lane.project }), "the sample");
+    lane.checkCompile(await waitForCompile(c, { project: lane.project, since }), "the sample");
   } catch (e) {
     // the DEBUG CONSOLE's lines about a crash, which the message only counts
     const lines = await c.evaluate(
