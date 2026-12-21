@@ -1,7 +1,6 @@
 // Phase 8 WRITE PDF: produce the sparse `<destRoot>-pdf/` tree that
-// pagedjs-cli consumes when rendering the PDF book. See builder/PLAN-8.md
-// for the full spec and docs/_plugins/pdfify.rb for the canonical
-// Jekyll reference.
+// pagedjs-cli consumes when rendering the PDF book. docs/_plugins/pdfify.rb
+// is the canonical Jekyll reference.
 //
 // One entry point: writePdf(pages, staticFiles, site, destRoot,
 // { tolerateMissingImages }). Its pure-compute half, deriveBookOutputs,
@@ -88,17 +87,17 @@ export async function writePdf(
   return counters;
 }
 
-// PLAN-8 §4 deps assembly: pure-compute helper. Returns the assembled
+// Deps assembly: pure-compute helper. Returns the assembled
 // book.html string + the list of relative image paths it references.
 //
-// PLAN-9 §5.9: image-path collection is folded into the assembly
+// Image-path collection is folded into the assembly
 // itself (book.mjs's emitChapter populates a Set as it goes), so there
 // is no separate pass over book.html looking for images.
 function deriveBookOutputs(pages, site, staticFiles) {
   return assembleBook(site, pages, staticFiles);
 }
 
-// PLAN-8 §5.1: locate the one `layout: book-combined` page. Throws on
+// Locate the one `layout: book-combined` page. Throws on
 // zero or multiple matches. Held for assertion only -- the actual
 // assembly walks `site.bookData` directly.
 function resolveBookPage(pages) {
@@ -122,7 +121,7 @@ function resolveBookPage(pages) {
 // §D  Copy pass
 // ---------------------------------------------------------------------------
 
-// PLAN-8 §5.5: write the assembled book.html.
+// Write the assembled book.html.
 async function writePdfBook(bookHtml, pdfRoot, counters) {
   const dest = path.join(pdfRoot, "book.html");
   await writeFileMkdirp(dest, bookHtml);
@@ -193,7 +192,7 @@ async function copyPdfFonts(requiredFonts, staticByDestRel, pdfRoot, counters) {
   });
 }
 
-// PLAN-8 §5.7: copy every image referenced from book.html to its
+// Copy every image referenced from book.html to its
 // mirrored location under <pdfRoot>/. Missing source paths land in
 // missingPaths for the strict-mode reporter.
 async function copyPdfImages(imagePaths, staticByDestRel, pdfRoot, counters, missingPaths) {
@@ -215,10 +214,10 @@ async function copyPdfImages(imagePaths, staticByDestRel, pdfRoot, counters, mis
 // §E  Missing-image reporting (port of pdfify.rb's strict mode)
 // ---------------------------------------------------------------------------
 
-// PLAN-8 §5.8: per-path error log, then throw if !tolerateMissingImages.
+// Per-path error log, then throw if !tolerateMissingImages.
 // Mirrors pdfify.rb's strict mode -- `jekyll build` aborts on a non-zero
 // missing count, `jekyll serve` warns only. `--tolerate-missing-images`
-// (PLAN-12 §7.D5) flips the throw to a warning for iterative work.
+// flips the throw to a warning for iterative work.
 function reportMissingImages(missingPaths, tolerateMissingImages, counters) {
   counters.missing = missingPaths.length;
   for (const rel of missingPaths) {

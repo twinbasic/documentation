@@ -5,7 +5,6 @@
 // JS module lets the substeps reuse that state instead of rebuilding it
 // six times the way each Jekyll Generator did in isolation.
 //
-// See builder/PLAN-2.md §5.1-§5.6 + §6 for the full spec.
 // Ports: _plugins/nav-path.rb, nav-integrity-check.rb,
 //        nav-tree-precompute.rb, nav-levels-precompute.rb,
 //        breadcrumbs-precompute.rb, children-precompute.rb.

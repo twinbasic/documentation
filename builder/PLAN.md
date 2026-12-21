@@ -12,8 +12,7 @@ The detail lives next to the code and in the developer pages:
 [Pipeline-Stages.md](../docs/Documentation/Pipeline-Stages.md) the stage-by-stage
 reference; [WIP.Build.md](../WIP.Build.md) gives the rules and why each gate
 exists. The scheduler is [PLAN-sab-pull-scheduler.md](PLAN-sab-pull-scheduler.md).
-`PLAN-1.md` to `PLAN-13.md` are the per-stage specs of the original port (inputs,
-outputs, edge cases) and describe the stages as they were designed.
+The per-stage specs of the original port are in git history.
 [FUTURE-WORK.md](FUTURE-WORK.md) lists open follow-ups.
 
 ## Output

@@ -1,5 +1,5 @@
 // Phase 12 SERVE: long-lived dev server with watcher + rebuild queue +
-// SSE live-reload. See builder/PLAN-12.md for the full spec.
+// SSE live-reload.
 //
 // One entry point: runServe(opts). Composes:
 //   §A  HTTP server, answering with static-files.mjs

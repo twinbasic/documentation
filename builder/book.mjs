@@ -7,7 +7,7 @@
 // as `_chapters` on the entry. Pre-resolves landing_page / foreword_page
 // URL lookups in the same pass so Phase 8 has no pages-walk left to do.
 //
-// See builder/PLAN-2.md §5.8 + §6.4. Ports:
+// Ports:
 //   _plugins/book-resolve-chapters.rb (resolver)
 //   _plugins/book-sort.rb            (sortByNavOrder)
 //
@@ -17,7 +17,7 @@
 //
 // Phase 8 surface (§B-§F): assembleBook + bookChapterTransform +
 // chapterAnchorFromUrl + rewriteBookHrefs. Builds the full book.html
-// string for the sparse PDF tree. See builder/PLAN-8.md. Ports:
+// string for the sparse PDF tree. Ports:
 //   docs/book.html                       (Liquid walker)
 //   docs/_layouts/book-combined.html     (head + title page wrapper)
 //   docs/_includes/book-chapter-body.html (per-chapter article wrapper)
@@ -190,7 +190,7 @@ function sortWithinGroup(members) {
 // §B  Chapter anchor + URL helpers
 // ---------------------------------------------------------------------------
 
-// PLAN-8 §6.1: URL -> `ch-...` slug. Mirrors book-href-rewrite.rb's
+// URL -> `ch-...` slug. Mirrors book-href-rewrite.rb's
 // `chapter_anchor` -- replace every `/` with `-`, strip a leading or
 // trailing `-`, and prepend `ch-`. The root URL `/` collapses to an
 // empty seed; fall back to a slug of `fallbackTitle` so it reads
@@ -217,7 +217,7 @@ function chapterDividerId(chEntry) {
   return `chd-${idSeed}`;
 }
 
-// PLAN-8 §6.2: parent URL for relative-href resolution. Folder-style
+// Parent URL for relative-href resolution. Folder-style
 // URLs (`/tB/Core/`) are their own parent; single-file URLs
 // (`/tB/Core/Const`) drop the trailing segment.
 function parentUrlOf(url) {
@@ -234,7 +234,7 @@ function parentUrlOf(url) {
 // documenting this builder are the ones whose code samples hold `id="`,
 // `href="#` and `src="/`.
 
-// PLAN-8 §6.3 / book-chapter-transform.rb WHITESPACE_PATTERNS. Longest
+// Mirrors book-chapter-transform.rb WHITESPACE_PATTERNS. Longest
 // first; reordering would change the post-transform body and break
 // byte-parity. The 12 patterns wrap inter-span whitespace in
 // `<span class="w">...</span>` so pagedjs's page splitter doesn't
@@ -297,7 +297,7 @@ const SUMMARY_OPEN_WITH_ID = /<summary\b[^>]*\bid="([^"]+)"[^>]*>/gi;
 const SUMMARY_OPEN_RE = /<summary[^>]*>/gi;
 const HEADING_SHIFT_RE = /<(\/?)h([1-6])\b/g;
 
-// PLAN-8 §6.3 / book-chapter-transform.rb#book_chapter_transform. Five
+// Mirrors book-chapter-transform.rb#book_chapter_transform. Five
 // logical passes, after step 0 reduces a picture in two themes to its light one,
 // and a sixth of tbdocs's own, which puts each line of a code block in a block
 // element of its own (codeLines, below):
@@ -437,7 +437,7 @@ function codeLines(body) {
 // §D  Article wrapper assembly (port of book-chapter-body.html)
 // ---------------------------------------------------------------------------
 
-// PLAN-9 §5.9: per-chapter image-path collector. Three top-level
+// Per-chapter image-path collector. Three top-level
 // alternatives: <code>/<pre> (consumed atomically so src= inside code
 // samples doesn't count), then a real page-relative `src="..."`
 // attribute. The code/pre branches leave m[1] (the quote char)
@@ -475,7 +475,7 @@ function decodeUrlPath(p) {
   }
 }
 
-// PLAN-8 §6.4: per-chapter article wrap. Sub-page detection + kind/name
+// Per-chapter article wrap. Sub-page detection + kind/name
 // capture (1.6a/1.6c), heading-shift level computation, chapter anchor
 // derivation, body transform, then <article>...</article> emit.
 //
@@ -524,7 +524,7 @@ function emitChapter(out, chapter, opts, subPageState, baseurl, imagePaths) {
   body = bookChapterTransform(body, baseurl, n, chapterAnchor);
   if (!body.trim()) return;
 
-  // PLAN-9 §5.9: collect image paths inline so the post-assembly regex
+  // Collect image paths inline so the post-assembly regex
   // sweep in pdf.mjs's deriveBookOutputs can be dropped. The body has
   // already had its `src="<baseurl>/" prefix stripped by step 1 of
   // bookChapterTransform, so URLs match the page-relative shape
@@ -630,7 +630,7 @@ const MONTH_NAMES = [
   "December",
 ];
 
-// PLAN-8 §5.2 / PLAN-9 §5.9: assembleBook. Walks site.bookData and
+// assembleBook. Walks site.bookData and
 // emits the title page + every <article>, runs the cross-ref rewrite +
 // landing-strip pass, runs html-compress. Pure compute; no I/O. The
 // returned `imagePaths` is an array of every page-relative `<img
@@ -673,7 +673,7 @@ export function assembleBook(site, pages, staticFiles = null) {
   return { bookHtml, imagePaths: [...imagePaths] };
 }
 
-// PLAN-8 §6.9: head matches book-combined.html lines 1-8 byte-for-byte
+// Head matches book-combined.html lines 1-8 byte-for-byte
 // pre-compress. The two `<link>` elements don't carry `/>` self-closing
 // (Jekyll emits without it).
 function renderBookHead(lang, siteTitle) {
@@ -687,11 +687,11 @@ function renderBookHead(lang, siteTitle) {
 </head>`;
 }
 
-// PLAN-8 §6.9: title page matches book.html lines 41-60. The book title
+// Title page matches book.html lines 41-60. The book title
 // + subtitle are hardcoded in source HTML, not parameterised through
 // the manifest; mirror verbatim.
 //
-// PLAN-9 §5.8 (B15): the build-date is the build's wall-clock time
+// The build-date is the build's wall-clock time
 // (matching Jekyll's `site.time` semantics), not the commitDate. The
 // commitDate still appears in parentheses for reference; the headline
 // `Built X` date is when the PDF was actually generated. Closes the
@@ -728,7 +728,7 @@ function renderTitlePage(site) {
 </section>`;
 }
 
-// PLAN-9 §5.8 (B15): build-date is the build's wall-clock time, the
+// Build-date is the build's wall-clock time, the
 // same shape Jekyll's `site.time | date: "%-d %B %Y"` produces.
 // Formatted in the local timezone (matching `getDate()` / `getMonth()`
 // / `getFullYear()` semantics).
@@ -737,7 +737,7 @@ function formatBuildDateNow() {
   return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-// PLAN-8 §6.9: part divider matches book.html lines 102-117. Order of
+// Part divider matches book.html lines 102-117. Order of
 // optional pieces: title (H1 or silent <p>) -> subtitle -> intro.
 function renderPartDivider(part, partNum, site) {
   // landing_is_target: the part title heading moves to the landing page
@@ -786,7 +786,7 @@ export function prerenderPartText(bookData, md) {
   for (const part of bookData?.parts ?? []) part._rendered = renderPartText(part, md);
 }
 
-// PLAN-8 §6.9: chapter divider matches book.html lines 218-227.
+// Chapter divider matches book.html lines 218-227.
 function renderChapterDivider(chEntry) {
   const dividerId = chapterDividerId(chEntry);
   // landing_is_target: the chapter title heading moves to the landing page
@@ -946,7 +946,7 @@ function chapteredFlags(part, chEntry) {
 
 const EXTERNAL_PREFIXES = ["http://", "https://", "mailto:", "#"];
 
-// PLAN-8 §6.6: walk each <article id="ch-..."> block, resolve relative
+// Walk each <article id="ch-..."> block, resolve relative
 // hrefs, rewrite in-book targets to `#ch-...` anchors, point every other
 // site link at the page on the website, strip the redundant landing-page
 // heading.
@@ -1011,7 +1011,7 @@ function rewriteBodyHrefs(body, parentUrl, urlToAnchor, baseurl, siteUrl) {
   });
 }
 
-// PLAN-8 §6.6 / book-href-rewrite.rb#resolve_href. Uses Web URL +
+// Mirrors book-href-rewrite.rb#resolve_href. Uses Web URL +
 // dummy origin so RFC-3986 path normalisation is handled by the
 // stdlib.
 function resolveHref(href, parentUrl) {
@@ -1038,7 +1038,7 @@ function stripBaseurl(p, baseurl) {
   return p;
 }
 
-// PLAN-8 §6.7: which `<article>` anchors carry a "strip the first HN
+// Which `<article>` anchors carry a "strip the first HN
 // heading" instruction, and at what heading level. Mirrors
 // book-href-rewrite.rb#build_landing_strip_targets.
 function buildLandingStripTargets(bookData) {
@@ -1093,7 +1093,7 @@ function augmentWithRedirectStubs(pages) {
   return out;
 }
 
-// PLAN-8 §6.8: iterate every book-yml entry that contributes one or
+// Iterate every book-yml entry that contributes one or
 // more pages to the book. Mirrors book-href-rewrite.rb#book_entries.
 function bookEntries(bookData) {
   if (!bookData) return [];
@@ -1111,7 +1111,7 @@ function bookEntries(bookData) {
   return entries;
 }
 
-// PLAN-8 §6.8: pages selected by one entry. Mirrors
+// Pages selected by one entry. Mirrors
 // book-href-rewrite.rb#entry_pages. Uses a Set to dedup.
 function entryPages(entry, pages) {
   const out = new Set();
@@ -1148,7 +1148,7 @@ function entryPages(entry, pages) {
   return [...out];
 }
 
-// PLAN-8 §6.8: permalink -> chapter-anchor map. Folder-style indexes
+// Permalink -> chapter-anchor map. Folder-style indexes
 // get an alt entry without the trailing slash; .html-suffixed
 // permalinks get an alt entry without .html; bare permalinks get an
 // alt entry with .html appended. Smooths over the live-site's server-

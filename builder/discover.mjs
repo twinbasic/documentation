@@ -1,6 +1,5 @@
 // Phase 1 of tbdocs: walk the source tree once and produce a normalized
-// inventory that every later phase consumes. See builder/PLAN-1.md for the
-// full spec, design decisions, and edge-case handling.
+// inventory that every later phase consumes.
 //
 // It is three steps, so that the build can give the middle one to its lanes
 // (tbdocs.mjs: discoverList, discoverRead:i, discover): listSources and

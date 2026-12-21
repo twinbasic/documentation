@@ -40,7 +40,7 @@ What the investigation produced besides:
 
 ## Version: line numbers are pinned, and why
 
-Roughly fifty citations in this file are line numbers into `axe.js`, so `package.json` pins
+Many citations in this file are line numbers into `axe.js`, so `package.json` pins
 `"axe-core": "4.13.0"` exactly, with no caret, as it does `puppeteer` and `pdf-lib`, the other
 packages reasoned about at source level. If `node -p "require('axe-core/package.json').version"`
 says otherwise, treat every line number as approximate and re-locate by symbol name.

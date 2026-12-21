@@ -2,8 +2,8 @@
 
 Why a search for a member such as `PaintPicture` needs the design below, what
 was measured, and the design. Companion to
-[builder/PLAN-6.md](builder/PLAN-6.md) §5.3, which describes the search-data
-generator.
+[builder/search.mjs](builder/search.mjs), whose header describes the
+search-data generator.
 
 Like WIP.md, this file is not rendered through tbdocs, so literal dashes are fine here.
 

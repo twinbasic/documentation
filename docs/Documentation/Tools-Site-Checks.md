@@ -239,7 +239,7 @@ Exit codes: **0** every fingerprint is identical, or `--list` printed the scheme
 ### Upgrading axe-core
 {: #upgrading-axe-core }
 
-`package.json` pins `axe-core` exactly, with no caret, because the source patches are pinned to the bundle's current text and roughly fifty line citations in `builder/PLAN-axe-perf.md` to its current layout. A bump needs **both** gates, and neither implies the other. Each needs Chromium and an up-to-date `_site-offline/`:
+`package.json` pins `axe-core` exactly, with no caret, because the source patches are pinned to the bundle's current text and the line citations in `builder/PLAN-axe-perf.md` to its current layout. A bump needs **both** gates, and neither implies the other. Each needs Chromium and an up-to-date `_site-offline/`:
 
     node scripts/check_a11y_fingerprint.mjs --patches plain-color-fields
     node scripts/check_axe_patch_equiv.mjs

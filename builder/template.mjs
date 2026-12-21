@@ -1,6 +1,6 @@
 // Phase 4 TEMPLATE: wrap each page's renderedContent in the just-the-docs
 // layout chrome. Direct string concatenation replaces Liquid; HTML
-// compression replaces vendor/compress.html. See builder/PLAN-4.md.
+// compression replaces vendor/compress.html.
 //
 // Inputs: each page's Phase 1/2/3 fields (frontmatter, permalink, srcRel,
 // renderedContent, navPath, breadcrumbs, children, navLevels, seoTitle,
@@ -153,7 +153,8 @@ function renderHead(page, site, init) {
   // early script, theme-toggle.js (deferred), font preloads, CSS combined,
   // CSS head-nav, activation <style>, GA snippet, lunr.min.js (when search on),
   // just-the-docs.js, viewport, head_seo, head_custom (favicon link).
-  // The favicon AFTER head_seo is intentional (D2 of PLAN-4).
+  // The favicon AFTER head_seo is intentional: the project's head_custom.html
+  // supplies it, and Jekyll's head.html includes that after head_seo.html.
   // The `<meta IE=Edge>` is directly followed by `<script>` (no
   // whitespace) because head.html has `{%- comment -%}...{%- endcomment -%}`
   // between them that strips surrounding whitespace.
@@ -610,8 +611,8 @@ function renderSiteTitle(config) {
 // literal in Jekyll. Mirror that here so byte parity holds.
 //
 // A trailing `\n` after the recursive call's `</ul>` comes from the
-// included file's trailing newline (survives Liquid trim semantics --
-// see test in PLAN-4 §5.4 notes). Compress collapses to one space,
+// included file's trailing newline (it survives Liquid's trim
+// semantics). Compress collapses to one space,
 // producing `</ul> </li>` rather than `</ul></li>`.
 //
 // `open`, when given, renders only part of the tree: the 1-based positions

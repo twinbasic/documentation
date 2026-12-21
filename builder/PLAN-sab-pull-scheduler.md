@@ -470,7 +470,7 @@ last task) fell from a median of 2,235 ms to 1,478 ms (five interleaved builds e
 16-lane machine); `bookPayload` costs ~95 ms on main. The remaining critical paths are
 `writeOffline` to `helpArchive` to `addinProject` (main) and `bookPayload` to `writePdf` to
 `checkBook`. That overlapping main tasks gains nothing is in
-[PLAN-scheduler.md](PLAN-scheduler.md), §Tail of the graph.
+[PLAN-scheduler.md](PLAN-scheduler.md), in its "Main-thread tasks do not overlap each other" entry.
 
 ### Phase 15: generic dynamic tasks and per-chunk flush
 

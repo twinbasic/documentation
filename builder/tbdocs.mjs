@@ -2198,8 +2198,9 @@ export async function runBuild(opts) {
   console.log(scheduler.summary());
   console.log(pc.dim(`gantt-inject=${injectMs}ms`));
 
-  // Drift guard from PLAN-1.md §1, against a committed baseline rather than
-  // the literal 836 it was written with -- see page-baseline.mjs for why a
+  // Drift guard: a drop in the page count means the exclusion logic
+  // regressed or content was deleted. It compares against a committed
+  // baseline rather than a literal floor -- see page-baseline.mjs for why a
   // floor could not do the job.
   // Repo-relative and forward-slashed, so it matches GUARDED_SRC however the
   // build was invoked. tbdocs also runs over test/fixtures/check-src, which

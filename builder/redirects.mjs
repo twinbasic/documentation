@@ -7,7 +7,7 @@
 // `<link rel="canonical">` and `<meta name="robots" content="noindex">`
 // keep crawlers focused on the real URL.
 //
-// See builder/PLAN-6.md §5.1 + §6.6 + §7.D2. Reads:
+// Reads:
 //   - page.frontmatter.redirect_from -- string or string[]; absent on
 //     most pages.
 //   - page.permalink -- the canonical destination.
@@ -89,7 +89,7 @@ export function deriveRedirectStubs(pages, site) {
   return stubs;
 }
 
-// Stub template (PLAN-6 §2.Redirect-stubs). The target URL appears at
+// Stub template. The target URL appears at
 // four positions: canonical link, JS location, meta refresh, and the
 // visible <a>. The href in the meta refresh content attribute is bare
 // (no quotes); the others use double-quoted attribute syntax.

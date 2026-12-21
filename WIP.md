@@ -276,7 +276,7 @@ about running the tool: [WIP.Wisdom.md](WIP.Wisdom.md).
 
 The site builds via [builder/](builder/), a custom Node.js static site generator (`tbdocs`). See [builder/PLAN.md](builder/PLAN.md) for the architecture overview, [builder/README.md](builder/README.md) for the quickstart, and the [tbdocs Internals](docs/Documentation/Builder.md) site page for the high-level tour.
 
-The task-graph scheduler and parallelisation are described in [builder/PLAN-scheduler.md](builder/PLAN-scheduler.md). A task that never finishes fails the build after `--stall-timeout` seconds ([WIP.Build.md](WIP.Build.md#a-hung-build-times-out-and-says-where-it-hung)).
+The task-graph scheduler and parallelisation are described in [builder/PLAN-sab-pull-scheduler.md](builder/PLAN-sab-pull-scheduler.md). A task that never finishes fails the build after `--stall-timeout` seconds ([WIP.Build.md](WIP.Build.md#a-hung-build-times-out-and-says-where-it-hung)).
 
 **No task of the build starts a thread** (owner): the lanes are its only threads. Work that should run in parallel is split into lane tasks with `fanOut` (`builder/fan-out.mjs`), so that the scheduler places it and the Gantt chart shows it. A task starts no worker thread and no process for its work, and puts no CPU work on Node's thread pool, which zlib's functions without `Sync` in their name do. `check_lint.mjs` refuses the imports; the reasons and the exceptions are in [WIP.Build.md](WIP.Build.md#no-task-starts-a-thread).
 
@@ -388,14 +388,9 @@ the owner's machine.
   `scripts/lib/lanes.mjs` says it, read against the clone's `python/lanebase/__init__.py`:
   `shoot_docs --drover` and `shot_review --drover` refuse an older clone and name its release,
   and the review tool offers no Drover box for one. **`MIN_RELEASE` moves only on the owner's
-  word, not with the clone**: the clone went to `spec-0.20.2` and `MIN_RELEASE` stayed at 0.20.1
-  (owner, 2026-12-14).
-  What the earlier releases lacked: before 0.19.1 Drover's output to a pipe came in
-  blocks, so a `stop` sent on seeing a line acted too late; before 0.20.0 what a process printed
-  while it left (a run ended at once) reached neither the echo nor its log, so its summary and its
-  clean-up lines were lost. Since 0.20.0 they come through, tagged with the process. Tried
-  2026-12-13: a run ended at once said "the registry and the GlobalSearchAddIn settings are as
-  they were found" and sent its own summary.
+  word, not with the clone** (owner, 2026-12-14). Why 0.20.1: before 0.19.1 Drover's output to a
+  pipe came in blocks, so a `stop` sent on seeing a line acted too late, and before 0.20.0 what a
+  process printed while it left (its summary, its clean-up lines) was lost.
 - **A run can be stopped from any terminal:** `python -m drover stop J-<n>` (graceful; `--now`, or a
   second one, at once), with the job's number from `python -m drover status`, under a Warden of
   0.20.0 or later. It is taken as the stand-in's `stop` is.
@@ -533,12 +528,10 @@ they are.
   specifically to prevent wasting time when Claude submits a long command line of chained processes. A
   typo in the middle of the line can destroy the previous work's results, for example. So that rule gets
   changed to: if you need to run things one after another, just write a jobfile, not play with fancy
-  command line pipe chains." A job file is what Drover runs: the shared runner being designed in
-  `O:\wc\test-resources` (`topics/design-runner.md`, sections 4 and 4a). It lists the processes to run
-  and their order, is checked whole before anything starts, keeps each step's result as it ends, and can
-  take a failed run up where it stopped. Drover does not exist yet (design drafts, not approved, as of
-  2026-11-28). Until it can be used here, the rule stands as written above: things that run one after
-  another run from a committed, tested script, and never from a chained command line.
+  command line pipe chains." A job file is what Drover runs (see [Lanes](#lanes)): it lists the
+  processes to run and their order, is checked whole before anything starts, keeps each step's result
+  as it ends, and can take a failed run up where it stopped. So things that run one after another go in
+  a job file under `jobs/`, or a committed, tested script, and never in a chained command line.
 - Don't push or force-push without explicit user request.
 - **Use `gh` read-only.** Viewing, listing and searching are fine: `gh issue view`, `gh pr view`,
   `gh run list`, `gh search`, `gh api` with GET. Anything that writes to GitHub is the owner's

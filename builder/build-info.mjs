@@ -7,7 +7,7 @@
 // start, more while the lanes boot. `%h` is the abbreviation `rev-parse
 // --short HEAD` prints.
 //
-// See builder/PLAN-2.md §5.9. Ports: _plugins/build-info.rb.
+// Ports:_plugins/build-info.rb.
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";

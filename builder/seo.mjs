@@ -10,7 +10,7 @@
 // (`&, &=` and `\, \=` via Concat.md / LineContinuation analogues) get
 // the same `<p>...</p>` wrap-and-strip as Jekyll produces.
 //
-// See builder/PLAN-2.md §5.7 + §6.3. Ports: _plugins/seo-precompute.rb.
+// Ports:_plugins/seo-precompute.rb.
 
 import { absoluteUrl } from "./url.mjs";
 import { isNonEmpty } from "./nav.mjs";
