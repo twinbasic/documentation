@@ -254,9 +254,7 @@ import {
   closeMenus,
   closeModal,
   command,
-  dialogStill as untilStill,
   hoverItem,
-  inDialog as openedDialog,
   menuItems,
   menuOpened,
   modals,
@@ -268,6 +266,7 @@ import {
 } from "./lib/shot-menus.mjs";
 import { atSize, ensureTheme, fixPageSize, pageIsDark, THEME_NAME } from "./lib/shot-theme.mjs";
 import { prepareNoProjectPage, prepareProjectPage, prepareSamplePage } from "./lib/shot-open.mjs";
+import { CHANGED_COUNT, noFlash, OUTLINE, shotRecipes, shownRect, userAsUserJs } from "./lib/shot-recipes.mjs";
 import {
   addWatch,
   CHAPTER_FILE,
@@ -297,15 +296,7 @@ import {
   undock,
   unfloatPanel,
 } from "./lib/shot-panels.mjs";
-import {
-  PE_SCOPE,
-  peFind,
-  peFolderStates,
-  peFolderStatesBack,
-  peOpen,
-  peRightClick,
-  treeIcon,
-} from "./lib/shot-explorer.mjs";
+import { PE_SCOPE, peFind, peFolderStates, peFolderStatesBack, peOpen, peRightClick } from "./lib/shot-explorer.mjs";
 import { closeTabs, editorTabs } from "./lib/shot-tabs.mjs";
 import { breakpointOn, caretOn, closeFindWidget, codePlace } from "./lib/shot-code.mjs";
 import { tooltipOff, tooltipOn } from "./lib/shot-tooltip.mjs";
@@ -2208,51 +2199,12 @@ const SETUPS = {
 
 // ---------------------------------------------------------------- the shots of the no-project setup
 
-// A menu, as a cut-out: the bar item and its drop-down, and the submenu of an
-// item when one is hovered. The menus carry a 1 px outline outside their
-// border box, so the clip is grown by it, which is also what rounds their
-// corners: the outline's corner is what fills the pixel the border's curve leaves.
-const OUTLINE = 1;
-// `before(c)` brings the IDE to the state the menu is shown in, after every menu is closed,
-// and `after(c)`, when given, takes it out of that state once the menu is closed. `check(c)`,
-// when given, runs with the menu open and fails the picture by throwing. `out` is the picture's
-// path when it is not the Menu pages' folder.
-function menuShot(
-  name,
-  top,
-  item = null,
-  { subOnly = false, setup = "no-project", before = null, after = null, check = null, out = null } = {},
-) {
-  return {
-    out: out ?? `IDE/Menu/Images/${name}.png`,
-    setup,
-    async take({ c }) {
-      await resetUi(c);
-      try {
-        if (before) await before(c);
-        const drop = await openMenu(c, top, { close: !before });
-        const title = await rectOf(c, `#${TOP[top]}`);
-        const sub = item ? await hoverItem(c, item) : null;
-        if (check) await check(c);
-        let area;
-        let keep;
-        if (subOnly) {
-          area = grow(sub, OUTLINE);
-          keep = ["#contextMenuSUB"];
-        } else {
-          const u = sub ? union(union(title, drop), sub) : union(title, drop);
-          // the outline is outside the sides and the bottom; the bar is above
-          area = { x: u.x - OUTLINE, y: u.y, width: u.width + 2 * OUTLINE, height: u.height + OUTLINE };
-          keep = [`#${TOP[top]}`, "#contextMenu", ...(sub ? ["#contextMenuSUB"] : [])];
-        }
-        return await capture(c, name, snapOut(area), { keep });
-      } finally {
-        await closeMenus(c);
-        if (after) await after(c);
-      }
-    },
-  };
-}
+// The shot recipes (scripts/lib/shot-recipes.mjs), taking their pictures with this tool's capture:
+// menuShot, dialogShot, inDialog (its wait reported in the setup's lines), annotatedPanelShot,
+// settingsShot (the user's name named "User" in the dialog), and the shots linksShot and
+// glyphShots (glyphShot's).
+const { menuShot, dialogStill, inDialog, dialogShot, linksShot, annotatedPanelShot, settingsShot, glyphShots } =
+  shotRecipes({ capture, report: (c, text) => say(c.shot.name, `  ${text}`), userPattern: USER_PATTERN });
 
 // The menu bar on its own, at a width that puts the window buttons beside the titles.
 const menuBarShot = {
@@ -2279,38 +2231,10 @@ const menuBarShot = {
   },
 };
 
-// dialogStill of lib/shot-menus.mjs, which says in the setup's lines when it gives up.
-const dialogStill = (c, options = {}) => untilStill(c, { report: (text) => say(c.shot.name, `  ${text}`), ...options });
-
-// The top dialog's box, opaque (its shadow falls outside), or `clipOf(box)` of it.
-// `annotate`, a shot's list of primitives (svgshot/annotate.mjs), is drawn over
-// the page for the capture and taken off again however that goes; the clip grows to
-// hold what it drew.
-async function dialogShot(c, name, clipOf = (m) => m, annotate = null, { unsteady = null } = {}) {
-  await c.evaluate("document.activeElement?.blur?.()");
-  await frames(c);
-  const box = (await modals(c)).pop();
-  if (!box) throw new Error(`no dialog is open for ${name}`);
-  let area = await clipOf(box);
-  try {
-    if (annotate) {
-      const { box: drawn } = await annotateOver(c, annotate);
-      if (drawn) area = union(area, drawn);
-    }
-    return await capture(c, name, snapOut(area), { away: () => parkMouse(c), unsteady });
-  } finally {
-    if (annotate) await unannotate(c);
-  }
-}
-
 // The two "See your logo here!" boxes of the VIP Gold supporters on About and the splash, the
 // last two of the logos: their gradient is dithered differently from capture to capture, by a
 // level or two over thousands of pixels, beyond a capture's noise (owner: unsteady).
 const VIP_GOLD_SPARES = [{ on: { css: ".vipGoldX:nth-last-child(2)" } }, { on: { css: ".vipGoldX:last-child" } }];
-
-// inDialog of lib/shot-menus.mjs, its wait the one above: still for `still` milliseconds.
-const inDialog = (c, { still = 250, ...dialog }, run) =>
-  openedDialog(c, { ...dialog, settle: () => dialogStill(c, { ms: still }) }, run);
 
 // The New / Open Project dialog, with no VB6 tab (the tool's own recent lists).
 const inNewProject = (c, run) => inDialog(c, { command: "tbProject_New", title: "New / Open", close: "Cancel" }, run);
@@ -2658,21 +2582,6 @@ const statusBarShot = {
     }),
 };
 
-// The four community icons at the right of the services and licence badges.
-const linksShot = {
-  out: "IDE/Images/Links.png",
-  setup: "no-project",
-  async take({ c }) {
-    await resetUi(c);
-    const bar = await rectOf(c, "#rootStatusBar");
-    const icons = await rectOf(c, "#findUsOnline");
-    if (!bar || !icons) throw new Error("the status bar has no community icons");
-    return capture(c, "Links", snapOut({ x: icons.x, y: bar.y, width: icons.width, height: bar.height }), {
-      away: () => parkMouse(c),
-    });
-  },
-};
-
 // The toolbar at the width of its buttons, the close button of the bar at its right.
 const TOOLBAR_WIDTH = 1128;
 const toolbarShot = {
@@ -2722,74 +2631,6 @@ const panelShot = (
     }
   },
 });
-
-// A panel with annotations: the panel (and the menu `open` shows, if any) on a plain ground
-// of the colour of its own body, the annotations drawn over, and the clip as large as they
-// need. Labels sit on the ground at the panel's left; the primitives are those of
-// svgshot/annotate.mjs. With none, it is the panel and its menu on that ground; `away:
-// false` leaves the mouse where `open` put it, for a menu item's hover look.
-function annotatedPanelShot(
-  name,
-  id,
-  size,
-  {
-    open = null,
-    annotate = [],
-    setup = "no-project",
-    out = `IDE/Images/${name}.png`,
-    before = null,
-    after = null,
-    away = true,
-  },
-) {
-  return {
-    out,
-    setup,
-    async take({ c }) {
-      await resetUi(c);
-      const sel = panelSel(id);
-      try {
-        const box = await floatPanel(c, id, { ...size, left: 280 });
-        if (before) await before(c);
-        // the body's colour, as the first of it and its ancestors that is not transparent
-        const ground = await c.evaluate(`(() => {
-  // the Toolbox has no sectionBody: the panel's own then
-  const body = document.querySelector(${JSON.stringify(`${sel} .sectionBody`)}) ?? document.querySelector(${JSON.stringify(sel)});
-  for (let e = body; e; e = e.parentElement) {
-    const k = getComputedStyle(e).backgroundColor;
-    if (!/^rgba\\(.*, 0\\)$/.test(k) && k !== "transparent") return k;
-  }
-  return null;
-})()`);
-        if (!ground) throw new Error(`the ${id} panel has no background colour`);
-        if (open) await open(c);
-        const menu = open ? await rectOf(c, "#contextMenu") : null;
-        // an empty submenu leaves a box of a few pixels in the page
-        const submenu = open && (await menuItems(c, true)).length ? await rectOf(c, "#contextMenuSUB") : null;
-        let area = menu ? union(box, menu) : box;
-        if (submenu) area = union(area, submenu);
-        try {
-          const { box: drawn } = annotate.length ? await annotateOver(c, annotate) : { box: null };
-          area = grow(drawn ? union(area, drawn) : area, 8);
-          return await capture(c, name, snapOut(area), {
-            away: away ? () => parkMouse(c) : null,
-            // the menus only when they are open: a closed one leaves its box in the page, 2
-            // by 8 pixels and empty, where it last was, which a kept one draws over the panel
-            // (a sliver beside packLicenceFiles' Sources row, after 2b32ab8c's menu)
-            keep: [sel, ...(menu ? ["#contextMenu"] : []), ...(submenu ? ["#contextMenuSUB"] : []), `#${LAYER_ID}`],
-            solid: ground,
-          });
-        } finally {
-          await unannotate(c);
-          await closeMenus(c);
-        }
-      } finally {
-        if (after) await after(c);
-        await unfloatPanel(c, id);
-      }
-    },
-  };
-}
 
 // The Debug Console's header buttons and its input row, with its Options menu open: the menu
 // opens where the mouse is pressed, so the press is at the button's lower left.
@@ -3929,15 +3770,6 @@ async function settingsFilter(c, text) {
 // The section of the group shown in the pane, as a rectangle.
 const settingsSection = (c) => shownRect(c, `${SETTINGS_PANE} .tbps-groupSection`);
 
-// The first element matching `css` that is drawn, as a rectangle.
-const shownRect = (c, css) =>
-  c.evaluate(`(() => {
-  const e = [...document.querySelectorAll(${JSON.stringify(css)})].find((x) => x.getBoundingClientRect().width > 0);
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
-
 // Scrolls the pane until the row of `key`, which it shows, is `below` pixels under its top edge.
 async function scrollToSetting(c, key, below = 6) {
   const done = await c.evaluate(`(() => {
@@ -3957,65 +3789,10 @@ const settingRow = (c, key) => shownRect(c, settingRowCss(key));
 // A path in the dialog that holds the Windows user name (the build path the lane stages the
 // project with, a library registered under the profile folder) names the user "User"
 // instead, in the page only, in its text and in its text boxes. nameUserAsUserIn does it in
-// each element `css` selects.
-const nameUserAsUserIn = (c, css) =>
-  c.evaluate(`(() => {
-  const re = new RegExp(${JSON.stringify(USER_PATTERN)}, "gi");
-  const roots = ${css ? `[...document.querySelectorAll(${JSON.stringify(css)})]` : `[[...document.querySelectorAll(".modalDialogContainer")].pop()]`};
-  for (const m of roots) {
-    const walk = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) n.nodeValue = n.nodeValue.replace(re, "User");
-    for (const i of m.querySelectorAll("input, textarea")) i.value = i.value.replace(re, "User");
-  }
-})()`);
+// each element `css` selects (userAsUserJs, scripts/lib/shot-recipes.mjs, whose settingsShot does
+// it for its dialog).
+const nameUserAsUserIn = (c, css) => c.evaluate(userAsUserJs(USER_PATTERN, css));
 const nameUserAsUser = (c) => nameUserAsUserIn(c, null);
-
-// Project > References filters the dialog to the library references and marks their row with a
-// flash for 2.5 s (tbps_applyFilter), whose class stays on the row while it lasts, animations
-// off or not: waits for it to be taken off.
-async function noFlash(c) {
-  // a class that a timer takes off after 2.5 s, and nothing waits on
-  await c.evaluate(
-    `for (const e of document.querySelectorAll(".tbps-highlight")) e.classList.remove("tbps-highlight")`,
-  );
-  await frames(c);
-}
-
-// The dialog of Project > Project Settings (or Project > References, which filters it to the
-// library references), picture `out` of it, Cancel to close it. `prepare(c)` chooses a group
-// or scrolls; `clipOf(box, c)` takes a part of the dialog; `unsteady`, capture's. The settings
-// setups stage the project with the build path the templates have (startSettings), so no row
-// shows a path under the user's folder.
-const settingsShot = (
-  out,
-  {
-    setup = "settings",
-    command: id = "tbProject_ShowSettings",
-    prepare = null,
-    clipOf = (m) => m,
-    annotate = null,
-    unsteady = null,
-  },
-) => ({
-  out,
-  setup,
-  take: ({ c }) =>
-    inDialog(c, { command: id, title: "Project Settings", close: "Cancel", still: 500 }, async () => {
-      await noFlash(c);
-      await nameUserAsUser(c);
-      if (prepare) await prepare(c);
-      // the count's box has no height until the dialog has counted, which can be after it is still
-      if (unsteady?.includes(CHANGED_COUNT)) {
-        await waitFor(c, () => rectOf(c, CHANGED_COUNT.on.css), { timeout: 5000, interval: 100 });
-      }
-      return dialogShot(c, out, (m) => clipOf(m, c), annotate, { unsteady });
-    }),
-});
-
-// The count of changed settings in the dialog's footer, an `unsteady` region of every picture
-// that holds the footer (owner): BETA 1033 counts a setting changed as the dialog opens, and
-// what it counts is no matter to the reader.
-const CHANGED_COUNT = { on: { css: ".tbps-changedCount" } };
 
 const LIBRARY_REFERENCES = "tbProject_ShowReferences";
 
@@ -4221,73 +3998,6 @@ async function referencesListClip(_m, c) {
   const x = label.x - 12;
   return { x, y: label.y - 12, width: list.x + list.width + 12 - x, height: bottom + 12 - (label.y - 12) };
 }
-
-// ---- the IDE's own icons, as the pages show them inline
-
-// An icon clipped to its element's box: `find(c)` returns the rectangle.
-const glyphShot = (name, find, { prepare = null, restore = null, away = true } = {}) => ({
-  out: `IDE/Images/${name}.png`,
-  setup: "glyphs",
-  async take({ c }) {
-    await resetUi(c);
-    try {
-      if (prepare) await prepare(c);
-      const r = await find(c);
-      if (!r) throw new Error(`no element for the ${name} icon`);
-      return await capture(c, name, snapOut(r), { away: away ? () => parkMouse(c) : null });
-    } finally {
-      if (restore) await restore(c);
-    }
-  },
-});
-
-// The element matching `css` in the docked panel headed `title`.
-const inDocked = (title, css) => (c) => dockedRect(c, title, css);
-
-// The icon of an entry of the Add submenu (Sources > right click > Add), the mouse left on Add.
-const addMenuIcon = (text) => ({
-  find: (c) =>
-    c.evaluate(`(() => {
-  const row = [...document.querySelectorAll("#contextMenuSUB > .contextMenuItem")].find((e) => e.innerText.trim().startsWith(${JSON.stringify(text)}));
-  const e = row?.querySelector(".contextMenuItemIcon");
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`),
-  options: {
-    away: false,
-    async prepare(c) {
-      await peOpen(c, "Sources", true);
-      await peRightClick(c, "Sources");
-      await hoverItem(c, "Add");
-    },
-    restore: closeMenus,
-  },
-});
-
-const sourcesOpen = (c) => peOpen(c, "Sources", true);
-
-const glyphShots = [
-  glyphShot("Settings", inDocked("PROJECT EXPLORER", '[title="Project Settings"]')),
-  glyphShot("Toggle", inDocked("PROJECT EXPLORER", '[title^="Toggle file view"]')),
-  glyphShot("Add", inDocked("PROJECT EXPLORER", '[title="Add..."]')),
-  glyphShot("Folder", treeIcon("Sources"), { prepare: sourcesOpen }),
-  glyphShot("File-Green", treeIcon("CHANGELOG.md"), { prepare: sourcesOpen }),
-  glyphShot("tB-Green", treeIcon("frmMain.tbform"), { prepare: sourcesOpen }),
-  glyphShot("tB-Red", treeIcon("MainModule.twin"), { prepare: sourcesOpen }),
-  glyphShot("tB-Blue", addMenuIcon("Add Module (.BAS)").find, addMenuIcon("Add Module (.BAS)").options),
-  glyphShot("tB-Orange", addMenuIcon("Add Class (.CLS)").find, addMenuIcon("Add Class (.CLS)").options),
-  glyphShot("DebugConsole_AutoScroll", inDocked("DEBUG CONSOLE", '[title="Auto Scroll"]')),
-  glyphShot("DebugConsole_Clear", inDocked("DEBUG CONSOLE", '[title="Clear Debug Console"]')),
-  glyphShot("DebugConsole_Options", inDocked("DEBUG CONSOLE", ".ellipsesIcon2")),
-  glyphShot("DebugConsole_Input", inDocked("DEBUG CONSOLE", ".debugConsoleEntryMarker")),
-  glyphShot("Clear", (c) => shownRect(c, `${panelSel("WATCHES")} [title="Clear Watches"]`), {
-    async prepare(c) {
-      await floatPanel(c, "WATCHES", { width: 300, height: 76 });
-    },
-    restore: (c) => unfloatPanel(c, "WATCHES"),
-  }),
-];
 
 // ---- the Global Search add-in that the install ships, with Sample 15's project open
 

@@ -146,11 +146,12 @@ captured as Windows draws them and are not affected.
 - **Modules usable outside Node** (owner, 2026-12-19): `shot-change.mjs`, `shot-caption.mjs`,
   `shot-settle.mjs`, `shot-geometry.mjs`, `shot-page.mjs`, `shot-menus.mjs`, `shot-theme.mjs`,
   `shot-panels.mjs`, `shot-explorer.mjs`, `shot-tabs.mjs`, `shot-code.mjs`, `shot-tooltip.mjs`,
-  `shot-shown.mjs`, `shot-build.mjs`, `shot-open.mjs`, `shot-debug.mjs`, `png-decode.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
+  `shot-shown.mjs`, `shot-build.mjs`, `shot-open.mjs`, `shot-debug.mjs`, `shot-recipes.mjs`, `png-decode.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
   `quiet.mjs` and `annotate.mjs` in `scripts/svgshot/`, and what they import, load in a web page as
   they are on disk. This repository's copy is the only one, so a change to one of them is a change for every user of it. They import only by relative
   names, written as statements, and use no `Buffer`, `process`, dynamic import, `import.meta` or
-  top-level `await`; what needs Node is passed in (`settleCapture`'s `decode` and `sleep`) or is
+  top-level `await`; what needs Node is passed in (`settleCapture`'s `decode` and `sleep`,
+  `shotRecipes`' `capture`, `report` and `userPattern`) or is
   in a module beside it (`shot-change-png.mjs`). `inDialog` takes the caller's own wait for the
   dialog as `settle`. A connection `c` given to one has
   `evaluate(expression, {awaitPromise, timeout})`, which returns the value and throws what the
@@ -437,17 +438,21 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   2. Partly done: the fixed pauses in `shoot_docs.mjs` and `scripts/lib` become waits for events;
      **every edit there is made here.** Done so far: the capture rule (`57bcecb5`) and the compile
      wait's race (`9a3210d1`).
-  3. Under way: the page code still private to `shoot_docs.mjs` moves into `scripts/lib`
-     exports, which the other runner then loads in place of its copies. In this order: the
+  3. Done: the page code that was private to `shoot_docs.mjs` moved into `scripts/lib`
+     exports, which the other runner loads in place of its copies. In this order: the
      project openers, done (`shot-open.mjs`: `prepareSamplePage`, `prepareProjectPage`,
      `prepareNoProjectPage`, `pageDefaults`; `shoot_docs.mjs`'s `prepareSample`,
      `prepareProject` and `prepareNoProject` call them and set `run.step` and `run.defaults`); the
      debugging states, done (`shot-debug.mjs`: `debugReset`, `pausedInTotal`, `pausedForMenu`,
      `runningForMenu`, and around them `startRun`, `stopRun`, `codeExecuting`, `isPaused`,
      `waitStop`, `treeValue`, `addWatch`, `consoleText`, `clearConsole`, `consoleRun`,
-     `fixTimeTaken`, with the `debugging` setup's `CHAPTER_FILE` and `LOOP_LINE`); then the shot recipes (`menuShot`, `glyphShot`, `glyphShots`,
-     `linksShot`, `dialogShot`, `settingsShot`, `annotatedPanelShot`). The docs pictures no longer
-     depend on it: the other side's picture checks run `shoot_docs.mjs` itself.
+     `fixTimeTaken`, with the `debugging` setup's `CHAPTER_FILE` and `LOOP_LINE`); then the shot
+     recipes, done (`shot-recipes.mjs`: `shotRecipes({capture, report, userPattern})` makes
+     `menuShot`, `dialogShot`, `dialogStill`, `inDialog`, `annotatedPanelShot`, `settingsShot`,
+     `glyphShot`, `linksShot` and `glyphShots`, each taking its pictures with the runner's own
+     `capture`; `OUTLINE`, `CHANGED_COUNT`, `shownRect`, `noFlash`, `inDocked` and `userAsUserJs`
+     are exported as they are). The docs pictures do not depend on it: the other side's picture
+     checks run `shoot_docs.mjs` itself.
 
 ## Standing rules for what a picture shows (owner)
 
