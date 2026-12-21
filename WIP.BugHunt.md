@@ -360,3 +360,96 @@ Seen on BETA 1063, win64 with LLVM only. Not narrowed, the probe not kept.
   handler, works (`bugs/filed/win64-variant-byref-declare-truncated/`). May be the truncated
   Variant address of that entry, the error handler, or the stack argument. **Page affected**:
   none.
+
+### Runtime (met building and running programs outside the docs tools)
+
+Each was seen on the build named and none has been checked on the newest; none is narrowed to a
+reproducer unless it says so, and the probes behind them were not kept.
+
+- **`Debug.TracePrint` in a built exe writes the runtime's own pieces of a line as UTF-16 into
+  its UTF-8 trace file**: the padding of `,` print zones, `Tab`, `Spc`, the spaces around a
+  number, `Null` and a date's space each come out as a character followed by a NUL byte, on win32
+  and win64, with and without LLVM. With the NULs removed, the `,` zones from the second on pad to
+  the wrong column (13 spaces then 14, 11 where 13 is due, 10 for 12). In the compiler's own run
+  the trace matches `Debug.Print`, except that a trailing `;` or `,` does not join the next
+  statement. BETA 1005, `compiler.traceFlags` 32. VB6 has no `TracePrint`.
+- **`TakeD ByVal 0#` for a `ByRef Double` parameter** of a twinBASIC procedure ends a plain win32
+  exe at once with c0000005. `ByVal 0&` for a `Long`, and `ByVal 0` for an `Integer` or a `Byte`,
+  are fine. BETA 1010; win64 not tried. VB6 refuses `ByVal` for a `ByRef` parameter of its own
+  procedure, so this may be a call twinBASIC should refuse too.
+- **An error raised in a procedure Windows calls, with no handler, is lost**: a `TIMERPROC` given
+  to `SetTimer` shows no box and the program goes on. The box comes only on `Main`'s own call
+  chain. BETA 997. VB6 not checked.
+- **Setting a maximized form's `Caption` makes the maximized rectangle the one Restore goes back
+  to**, so the form keeps the screen's size after a restore. BETA 1063, win32 and win64, in a
+  program's own form; `SetWindowTextW` on the form's window does not do it. Not narrowed to a small
+  project; VB6 not checked.
+- **Error 5 raised by one `Collection.Add` in a generic class on an auto-instantiated local**
+  (`Dim a As New MyList(Of String)`) reads *Automation error* in the 32-bit compiler run only; the
+  exe, the 64-bit run and VB6 say *Invalid procedure call or argument*. The number is 5 everywhere.
+  BETA 1005 and 1007. The reproducer is here already, `bugs/list-error5-automation-text/`, with no
+  entry in BUGS-TO-REPORT.md. **Page affected**: none since `TBMANLIB_Diagnostic/List.md#3` prints
+  only `Err.Number`.
+
+### LLVM (met building and running programs outside the docs tools)
+
+Same terms as the section above.
+
+- **A comment for the filed twinbasic/twinbasic#2513**: `ByVal <numeric literal>` for a `ByRef`
+  parameter of a twinBASIC procedure is an LLVM codegen error (*Call parameter type does not match
+  function signature!*) in a constructor too, and for a `Byte`, `Integer`, `Long`, `Double` or
+  `Object` (`ByVal Nothing`) parameter. The build exits 0 and writes the exe; the compiler's own run
+  ends before `Main`; the exe faults on entering the procedure that makes the call. A class whose
+  `Sub New(w)` calls `Impl w, ByVal 0` is enough. On win32 `ByVal vbNullPtr` for a `ByRef Byte` does
+  it too; on win64 that is TB5001. BETA 1010, win32 and win64. GdiPlus 0.9.45.0's `Bitmap.New`
+  does this (`NewImpl2(..., ByVal 0)` for `scan0 As Byte`), which is why the harness excludes
+  GdiPlus under LLVM.
+- **Wrong results in LLVM exes**, right in a plain exe: TBMANLIB `cCsv.md#1` and `#4` (`0` for `3`,
+  `1` for `x,y`, `[1]` for `[]`; no `GoSub` in them), and GdiPlus `Types/GpRect.md#3` (`2,3,10,20`
+  for `2,2,10,20`), `GpRectF.md#3` (`2,3,4,5` for `2,2,4,4`), `GpSize.md#1` and `GpSizeF.md#3`
+  (`3,4` for `2,4`). BETA 1005 to 1010.
+- **`Single.md#4` (and `#1`) end a win32 LLVM exe with an unhandled *Overflow*, c0000005, only after
+  other samples in the same project**: 9 builds of 9; alone it passes. The smallest set found is 16
+  samples of the Data Types pages (`Integer.md#5`, `Long.md#1-4` and `#6`, `LongLong.md#1-5`,
+  `LongPtr.md#1`, `Object.md#1` and `#3`, `Single.md#2` and `#4`); both samples that die compare
+  `Single` values. Not `Double.md#7`'s overflow (twinbasic/twinbasic#2477). Something adding up
+  from sample to sample (the x87 stack, say) is a guess. BETA 1063.
+- **After an LLVM build that is refused** (*a feature used in your code is not yet supported*), a
+  compiler kept open for later work writes `NATIVE EXCEPTION: ACCESS_VIOLATION` (at 0 or
+  0x200000000) some time later, in the next edit, the next run, or between: 91 rounds of 160 of
+  refuse, edit to right code, run, on win32 and win64 alike. The same texts edited in and never
+  built: none in 200 rounds. BETA 1063. Not tried in the IDE, which keeps its compiler too.
+- **The LLVM cache server repeats its first work for each build that asks at once**: four first
+  builds of VBCCR18 on a fresh server took 16.4 to 17.6 s each and 50 s of its CPU, against 6.5 s
+  and 18.7 s for one alone; every later build took 1.2 to 4.2 s. A small project with the same
+  references costs a fresh server nothing, so the repeated work is the package's own code. An
+  inefficiency, not a hang: the silent LLVM builds seen on BETA 995 were not reproduced. BETA 1055.
+- **Several editor features asked for at once crashed a win32 LLVM compiler** with a native
+  exception, 8 runs of 8: folding ranges, decorations, semantic colouring, hover, go to definition,
+  signature help and the object list's range, all as a compile ended, for a file the compiler had
+  not been told was open, with guessed arguments. May be misuse; which one does it is not known.
+  BETA 1007.
+
+### The IDE (met driving the IDE's page by machine)
+
+Same terms as the sections above.
+
+- **The WEBPAGE panel's site stays hidden after something covered it very briefly**: when a cover
+  goes within about 50 ms of the panel's picture arriving, the page's timer hides the site though
+  nothing covers it, until the panel is covered and uncovered again. The timer is not cancelled on
+  uncovering. BETA 1063, read in `main.js` and seen with the page in a test host; not yet seen in
+  the shipped IDE.
+- **The command `tbWebpage_FocusPanel` only throws**: it reads `webpagePanel.tree`, which the panel
+  does not have. BETA 1063, `main.js`.
+- **Of two project exports started at once only one is written**, and both are reported as done;
+  which one is written changes from run to run. The page's own export function called twice
+  without waiting. BETA 1055 and 1063.
+- **The IDE's page server and compilers listen on any port Windows gives**, one a browser refuses
+  included (the Fetch standard's bad ports, 3659 say). The page then never loads, or about 5 s is
+  lost for each such compiler. Only on a machine whose dynamic port range starts low: the default,
+  49152, is above them all. Seen on BETA 1052 with the install's page server and page; not tried in
+  the shipped IDE.
+- **The DEBUG CONSOLE refuses a single-line `If`, and a `For ... Next` on one line**, which VBA's
+  Immediate window runs. BETA 995.
+- **Typing block statements key by key into `Main` in the code editor crashed the compiler** once.
+  BETA 995.
