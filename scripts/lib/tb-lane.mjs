@@ -55,6 +55,7 @@ import {
   waitForCompile,
 } from "./tb-ide.mjs";
 import { checkAddinsRoot } from "./tb-ide-addins.mjs";
+import * as pipeIde from "./tb-ide-control.mjs";
 import { restartCompiler } from "./tb-operate.mjs";
 import { laneProjectId, stageProject, unpackProject } from "./tb-project.mjs";
 
@@ -103,6 +104,9 @@ export class Lane {
    *   gives one id for all, since a picture can show it
    * @param {((c: object) => Promise<void>) | null} [o.onAttach]  called with each IDE's
    *   connection as the lane attaches to it, before the project has loaded
+   * @param {string | null} [o.pipeLauncher]  a launcher program that starts each IDE and opens a
+   *   named pipe to it, which the lane reaches the IDE through instead of a DevTools port
+   *   (tb-ide-control.mjs); null, the default, is the port. The lane's `port` is then the pipe's name
    */
   constructor({
     name,
@@ -116,9 +120,11 @@ export class Lane {
     userSettings = false,
     projectId = null,
     onAttach = null,
+    pipeLauncher = null,
   }) {
     Object.assign(this, { name, slot, desktop, work, ide, show, browserArgs, page, userSettings, projectId, onAttach });
-    this.port = null; // the open IDE's DevTools port
+    this.pipeLauncher = pipeLauncher;
+    this.port = null; // the open IDE's DevTools port, or its pipe's name (pipeLauncher)
     this.lease = null; // the slot, as launchIde takes it (leased())
     this.exe = null; // the lane's copy of the install, made on first use
     this.run = null; // the open IDE, from launchIde
@@ -129,6 +135,16 @@ export class Lane {
     // The APPDATA every IDE of the lane is started with; the IDE makes
     // twinBASIC\{addins\win32,addins\win64,packages,themes,locale} in it.
     this.appdata = path.join(work, "appdata");
+  }
+
+  // How the lane starts and reaches an IDE: through the pipe launcher when it was given one, or
+  // over a DevTools port.
+  async launch(o) {
+    return this.pipeLauncher ? pipeIde.launchIde({ launcher: this.pipeLauncher, ...o }) : launchIde(o);
+  }
+
+  attach(port) {
+    return this.pipeLauncher ? pipeIde.attachIde(port) : attachIde(port);
   }
 
   // The lane's slot: the runner's, or one leased the first time an IDE needs it,
@@ -313,7 +329,7 @@ export class Lane {
       }),
     });
     const appdata = this.appdataDir();
-    this.run = await launchIde({
+    this.run = await this.launch({
       exe,
       project,
       slot,
@@ -325,8 +341,8 @@ export class Lane {
       unfixed,
     });
     Object.assign(this, { src, project, port: this.run.port });
-    this.c = await attachIde(this.port);
-    if (!this.c) throw new Error(`lane ${this.name}: the IDE never exposed a debug port`);
+    this.c = await this.attach(this.port);
+    if (!this.c) throw new Error(`lane ${this.name}: the IDE could not be reached`);
     await this.onAttach?.(this.c);
     if (page) await fixPageSize(this.c, page);
     this.checkCompile(await waitForCompile(this.c, { project, timeout }), src);
@@ -354,7 +370,7 @@ export class Lane {
   async openNoProject({ env = {}, page = this.page, unfixed = [] } = {}) {
     if (this.run) throw new Error(`lane ${this.name} has an IDE open already: one IDE at a time`);
     const exe = this.copy();
-    this.run = await launchIde({
+    this.run = await this.launch({
       exe,
       slot: await this.leased(),
       show: this.show,
@@ -364,8 +380,8 @@ export class Lane {
       unfixed,
     });
     Object.assign(this, { src: null, project: null, port: this.run.port });
-    this.c = await attachIde(this.port);
-    if (!this.c) throw new Error(`lane ${this.name}: the IDE never exposed a debug port`);
+    this.c = await this.attach(this.port);
+    if (!this.c) throw new Error(`lane ${this.name}: the IDE could not be reached`);
     await this.onAttach?.(this.c);
     if (page) await fixPageSize(this.c, page);
     return this.c;

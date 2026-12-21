@@ -383,6 +383,7 @@ import { guard, presentKeys, press, serverRequests } from "../test/ide/building-
 import { layout } from "../test/ide/starting-kit.mjs";
 import { checkHarness } from "./lib/harness-settings.mjs";
 import { buildNumber, findIde, unsupportedIde } from "./lib/tb-install.mjs";
+import { pipeRefusal } from "./lib/tb-ide-control.mjs";
 import { Lane } from "./lib/tb-lane.mjs";
 import {
   answerMessageBox,
@@ -446,7 +447,13 @@ const LCD_TEXT = "--disable-lcd-text";
 const NO_GPU = "--disable-gpu";
 const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT} ${NO_GPU}`;
 
-const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
+// The setups that reach a page other than the IDE's own, by a DevTools port, and so keep the port
+// under --pipe-launcher: the Webpage pane's page, the help add-in's detached window (`port`), and
+// the shipped IDE's own box (`noPage`), which only the install's launcher shows.
+const PORT_ONLY = new Set(["webpage", "help", "troubleshooting-box"]);
+const PORT_ONLY_LIST = [...PORT_ONLY].join(", ");
+
+const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--pipe-launcher <exe>] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
        node scripts/shoot_docs.mjs --list [--only <regex>]
        node scripts/shoot_docs.mjs --recover
@@ -534,7 +541,14 @@ which takes the rule's place for those bytes only (--cleanup too).
                    setup runs in one IDE, one after another, in the table's order
   --ide <path>     the twinBASIC.exe to copy (default: $TB_IDE, else the
                    newest twinBASIC_IDE_BETA_* on the Desktop)
-  --svg            also write each picture as SVG beside its PNG (X.svg),
+  --pipe-launcher <path>
+                   start each IDE with this launcher program, which opens a named
+                   pipe the run reaches the IDE through instead of a DevTools port
+                   (scripts/lib/tb-ide-control.mjs); its client module is named by
+                   $TB_PIPE_CLIENT. With --stage only. A setup that reaches a page
+                   other than the IDE's own (${PORT_ONLY_LIST}) still uses
+                   the port
+  --svg           also write each picture as SVG beside its PNG (X.svg),
                    drawn from the page's DOM at the moment of the capture, its
                    text in subsets of the fonts the IDE drew it with (needs
                    Python with fontTools: scripts/subset_font.py); each is
@@ -648,6 +662,7 @@ const { values } = withUsageError(() =>
       bundles: { type: "string" },
       jobs: { type: "string" },
       ide: { type: "string" },
+      "pipe-launcher": { type: "string" },
       svg: { type: "boolean", default: false },
       against: { type: "string" },
       "against-disk": { type: "boolean", default: false },
@@ -674,6 +689,7 @@ withUsageError(() => {
       "bundles",
       "jobs",
       "ide",
+      "pipe-launcher",
       "svg",
       "against",
       "against-disk",
@@ -693,6 +709,7 @@ withUsageError(() => {
       "bundles",
       "jobs",
       "ide",
+      "pipe-launcher",
       "svg",
       "against",
       "against-disk",
@@ -705,10 +722,18 @@ withUsageError(() => {
   refuseTogether(values, ["against", "against-disk"]);
   for (const other of ["diffs", "bundles"]) refuseTogether(values, ["stage", other]);
   if (values.cleanup)
-    for (const other of ["against-disk", "diffs", "bundles", "jobs", "ide", "svg", "stage", "events"])
+    for (const other of ["against-disk", "diffs", "bundles", "jobs", "ide", "pipe-launcher", "svg", "stage", "events"])
       refuseTogether(values, ["cleanup", other]);
 });
 if (values.dryRun && !values.cleanup) die(2, "--dry-run is for --cleanup");
+// The launcher is only tried on staged runs until its pictures have been compared with the port's.
+const pipeLauncher = values.pipeLauncher === undefined ? null : path.resolve(values.pipeLauncher);
+if (pipeLauncher) {
+  if (values.stage === undefined) die(2, "--pipe-launcher is for --stage");
+  const refused = pipeRefusal(pipeLauncher);
+  if (refused) die(2, `--pipe-launcher: ${refused}`);
+  if (!existsSync(pipeLauncher)) die(2, `--pipe-launcher: ${pipeLauncher} does not exist`);
+}
 if (values.systemLoad && !values.drover) die(2, "--system-load is for --drover");
 
 // What the journals of runs that were killed say (lib/shot-journal.mjs), put back and said, before
@@ -19928,6 +19953,7 @@ async function runJob(job, unit = null) {
     show: false,
     browserArgs: BROWSER_ARGS,
     projectId: DOCS_PROJECT_ID,
+    pipeLauncher: PORT_ONLY.has(job.setup) ? null : pipeLauncher,
     // before the project loads, not at the first capture: the IDE and the shots measure what it
     // draws, and the console's first lines are the load's
     onAttach: async (c) => {
@@ -19944,6 +19970,8 @@ async function runJob(job, unit = null) {
   try {
     if (ADDIN_SETTINGS[job.setup]) giveSettings = await takeSettings(ADDIN_SETTINGS[job.setup]);
     run.c = await setup.start(run);
+    // only the pipe launcher's connection has its greeting
+    if (run.c?.hello) say(job.name, `the IDE is reached through the pipe launcher (process ${run.c.hello.pid})`);
     run.c.shot = state;
     const ctx = await setup.prepare(run);
     if (run.defaults) {
