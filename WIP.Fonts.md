@@ -1,165 +1,90 @@
 # twinBASIC Documentation — Font subsetting notes
 
-Companion to [WIP.Typography.md](WIP.Typography.md). This file covers
-*producing* the committed `.woff2` files under `docs/assets/fonts/`: the generator, why
-the Unicode coverage and the axis pinning are what they are, and the JavaScript port of the
-generator, which is blocked on a harfbuzzjs build defect documented here in full. Everything
-about *using* the faces --- the `@font-face` wiring, the dark-theme specificity trap, the
-PDF's font handling, the diagram width tables --- is in
-[WIP.Typography.md](WIP.Typography.md).
+Companion to [WIP.Typography.md](WIP.Typography.md), which covers *using* the faces. This file
+covers *producing* the committed `.woff2` files under `docs/assets/fonts/`: the generator, why
+the Unicode coverage and the axis pinning are what they are, and why the generator is still
+Python.
 
 ## Regenerating the fonts
 
-[scripts/build_fonts.py](scripts/build_fonts.py) downloads the pinned upstream
-releases (SHA-256 verified), pins the optical-size axis, subsets, and writes
-`docs/assets/fonts/`. It is dev tooling --- `build.bat` needs neither Python nor
-a network connection, exactly like the committed DOT SVGs.
+[scripts/build_fonts.py](scripts/build_fonts.py) downloads the pinned upstream releases
+(SHA-256 verified), pins the optical-size axis, subsets, and writes `docs/assets/fonts/`. It is
+dev tooling: `build.bat` needs neither Python nor a network connection.
 
 ```sh
 python -m pip install "fonttools[woff]"
 python scripts/build_fonts.py
 ```
 
-**Regenerating Inter means regenerating the diagram metrics too.**
-`builder/inter-metrics.json` is Inter's advance widths, measured from these
-exact `.woff2` files and handed to Graphviz so it can size diagram boxes
-correctly --- so a new subset with different advances leaves it stale:
+**Regenerating Inter means regenerating the diagram metrics too**: `builder/inter-metrics.json`
+is measured from these exact `.woff2` files, so a new subset leaves it stale.
 
 ```sh
 node scripts/build_dot_metrics.mjs      # or --check, which fails if stale
 ```
 
-Forgetting is not silent. Stale widths move the boxes, and
-`scripts/check_dot_fit.mjs` --- in `check.bat` and in the PR checks workflow (`checks.yml`, though not the deploy workflow) --- fails as soon as a
-label outgrows one. See [Teaching Graphviz what Inter
-measures](WIP.Typography.md#teaching-graphviz-what-inter-measures).
+Stale widths move the boxes, and `scripts/check_dot_fit.mjs` (in `check.bat` and the PR checks
+workflow, not the deploy workflow) fails as soon as a label outgrows one. See [Teaching Graphviz
+what Inter measures](WIP.Typography.md#teaching-graphviz-what-inter-measures).
 
-`opsz` is pinned and `wght` is not. Keeping the optical-size axis costs ~70 KB
-per face in `gvar`/`CFF2` delta data --- more than trimming the character set
-would save --- and buys a subtle refinement at display sizes. Keeping `wght`
-variable is what lets the vendored `layout.scss` and `navigation.scss` go on asking
-for `font-weight: 350` (one occurrence each) and get a real 350 rather than a
-browser-dependent snap to 300 or 400. It is the *vendored* theme sources that
-ask, not `custom/custom.scss`, which declares no `font-weight` at all
-(`_fonts.scss`'s own comment gets this wrong).
-
-The subset is specified as whole Unicode blocks rather than the exact character
-census, deliberately: an uncovered codepoint falls back to a system font, which
-is the precise inconsistency this whole exercise removes, so the blocks carry
-headroom for pages not yet written. Emoji are excluded --- a colour emoji font is
-several megabytes and every platform ships one --- and the stacks end with
-`"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"` to make that fallback
-deterministic rather than leaving it to each UA's last-resort lookup.
+- **`opsz` is pinned and `wght` is not.** Keeping the optical-size axis costs ~70 KB per face,
+  more than trimming the character set would save. Keeping `wght` variable is what lets the
+  vendored `layout.scss` and `navigation.scss` go on asking for `font-weight: 350` and get a
+  real 350. (The vendored theme asks, not `custom/custom.scss`; `_fonts.scss`'s own comment
+  gets this wrong.)
+- **The subset is whole Unicode blocks, not the exact character census**, so that pages not yet
+  written have headroom: an uncovered codepoint falls back to a system font, the inconsistency
+  this exercise removes. Emoji are excluded (a colour emoji font is megabytes and every platform
+  ships one); the stacks end with `"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"` to
+  make that fallback deterministic.
 
 Content rules that follow from the coverage audit; do not revert them:
 
-- Use U+2713 CHECK MARK, not U+2714 HEAVY CHECK MARK. No text face in the stack
-  carries U+2714, so it renders from the platform emoji font --- coloured on
-  Windows, monochrome elsewhere.
-- Do not put U+22EE VERTICAL ELLIPSIS inside a box-drawing ASCII diagram (use `:`).
-  Cascadia has no U+22EE, and a fallback glyph of a different advance width shears
-  the box borders.
+- Use U+2713 CHECK MARK, not U+2714 HEAVY CHECK MARK. No text face in the stack carries U+2714,
+  so it renders from the platform emoji font.
+- Do not put U+22EE VERTICAL ELLIPSIS inside a box-drawing ASCII diagram (use `:`). Cascadia has
+  no U+22EE, and a fallback glyph of a different advance width shears the box borders.
 
 ## `build_fonts.py` is blocked on a harfbuzzjs build defect, not on Python
 
-The JS stack for this exists and nearly works: `harfbuzzjs`'s `hb-subset` WASM for the
-subsetting and the axis pinning, a WOFF2 codec, and a small ZIP reader. Measured against all
-six committed faces it lands within **±1.2%** of fontTools on output size, and for the four
-TrueType faces --- Inter roman and italic, Cascadia Mono roman and italic --- it is *exactly*
-equivalent: same axes, same 1,103-codepoint cmap, same glyph count, same 20 tables, the OFL
-notice intact, and **zero advance-width differences**.
+The JS stack (`harfbuzzjs`'s `hb-subset` WASM, a WOFF2 codec, a small ZIP reader) is exactly
+equivalent to fontTools for the four TrueType faces (Inter, Cascadia Mono) but **instances the
+two CFF2 faces (Source Serif) wrongly**: `harfbuzz-subset.wasm` in harfbuzzjs 1.5.0--1.6.2
+(HarfBuzz 14.3.0--14.5.0) applies a pinned axis location to the **charstrings but not to
+`hmtx`**, leaves `head`'s bounding box at its sentinel (`xMin > xMax`, invalid) and
+`hhea.advanceWidthMax` at 0, and both subset APIs report success. Pinned at `opsz` 11, glyphs
+overhang their advances and letters collide.
 
-`hb_subset_input_keep_everything()` is the wrong control for this (+56.9%, because it
-retains glyph names). The right one is `hb_subset_input_set_flags(input, NOTDEF_OUTLINE)`
-plus clear-and-invert on the `NAME_ID`, `NAME_LANG_ID` and `LAYOUT_FEATURE_TAG` sets, which
-is what fontTools' `--name-IDs=*` and `--layout-features=*` mean.
+**Root cause.** `plan->hmtx_map` is filled for CFF2 by `update_instance_metrics_map_from_cff2()`
+(`hb-subset-plan-var.cc`), which is wrapped in `#if !defined(HB_NO_VAR) && !defined(HB_NO_OT_FONT_CFF)`.
+harfbuzzjs builds with `-DHB_TINY`, which implies `HB_NO_DRAW`, and `hb-config.hh` derives
+`HB_NO_OT_FONT_CFF` from it at line 141, **after** the per-build override is included at line
+112, so `config-override-subset.h`'s `#undef HB_NO_OT_FONT_CFF` is a no-op. The shaping build's
+`config-override.h` carries `#undef HB_NO_DRAW` and escapes. With the map empty, `hmtx::subset()`
+copies the source advances verbatim. So the upstream code is right and the WASM does not contain
+it; the official `hb-subset.exe` 14.5.0 is correct on the same bytes.
 
-**The two Source Serif faces are CFF2, and harfbuzzjs's subsetter instances them wrongly:**
+**The fix is one line in harfbuzzjs**: `#undef HB_NO_DRAW` in `config-override-subset.h` (or
+`-DHB_CONFIG_OVERRIDE_LAST_H`, which harfbuzzjs 1.2.0 builds with). **Not yet reported upstream**
+(a sweep of both trackers found nothing; #6068 and #4029 are different bugs); the report is
+drafted at `.claude/harfbuzzjs-issue.md`, for the owner to file. Once filed, put the issue number
+here so a later reader can check whether a fixed release exists before starting the port.
 
-> `harfbuzz-subset.wasm` as shipped in harfbuzzjs 1.5.0--1.6.2 (HarfBuzz 14.3.0--14.5.0)
-> applies a pinned axis location to a CFF2 font's **charstrings but not to its `hmtx`**.
-> `hmtx` keeps the default-instance advances, `head`'s bounding box is left at the
-> accumulator's sentinel `(32767, 32767, -32767, -32767)` --- `xMin > xMax`, invalid by
-> spec --- and `hhea.advanceWidthMax` is 0. `HVAR` is kept on a partial pin (restricted to
-> the surviving axes) and dropped on a full one, correctly in both cases; it just no longer
-> has anything to reconcile. Both subset APIs return success.
+**Status.** Decided: wait for the harfbuzzjs fix rather than take the Pyodide route or leave the
+script Python for good. `build_fonts.py` keeps its Python until a fixed harfbuzzjs ships; it runs
+about once a year and needs a network connection regardless. Nothing shipped is affected. When
+the port happens:
 
-Pinned at `opsz` 11, Source Serif's `A` is drawn with its
-ink reaching x=720 --- matching fontTools to 2 units --- inside an advance of 664, the
-`opsz` 20 value. The glyph overhangs its own advance by 56/1000 em, so letters collide.
-
-The evidence: HarfBuzz's own shaper disagrees with the subsetter's advances on 7 of 7 sampled
-codepoints (fontTools agrees with the shaper to the unit); the same subsetter on a glyf/gvar
-font (Inter) is correct (317/317, and Inter's `opsz` does move advances); the fault is the same
-for either axis, either API and a full pin; other CFF2 fonts (`AdobeVFPrototype.otf`, Source
-Sans 3 VF) show it, and a glyf font with 13 axes does not; the official `hb-subset.exe` 14.5.0
-is correct on the same bytes, with a `CFF2` table byte-identical to the WASM's and only `hmtx`
-different; and preprocessing the real `hb-config.hh` with harfbuzzjs's emcc flags shows
-`update_instance_metrics_map_from_cff2()` compiled out of the subset WASM and in everywhere
-else. So this is not a HarfBuzz logic bug: the upstream code is right, and the WASM does not
-contain it.
-
-**Root cause.** `plan->hmtx_map` --- the map `hmtx::subset()` reads to emit instanced
-advances --- has two writers. Glyf fonts fill it from phantom points, unguarded. CFF2 fonts
-have no phantom points, so theirs is filled by `update_instance_metrics_map_from_cff2()`
-(`hb-subset-plan-var.cc:673`, called at `hb-subset-plan.cc:792`), which needs the CFF2
-*outline* accelerator for extents and is therefore wrapped in
-`#if !defined(HB_NO_VAR) && !defined(HB_NO_OT_FONT_CFF)`. harfbuzzjs builds with
-`-DHB_TINY`, which implies `HB_NO_DRAW`, and `hb-config.hh`'s closure block derives
-`HB_NO_OT_FONT_CFF` from `HB_NO_DRAW` at line 141 --- **after** the per-build override is
-included at line 112. `config-override-subset.h` does say `#undef HB_NO_OT_FONT_CFF`; at
-that point the macro is not yet defined, so the undef is a no-op and line 141 defines it
-anyway. The shaping build's `config-override.h` carries `#undef HB_NO_DRAW` and escapes; the
-subset build's does not. When the map is empty, `hmtx::subset()` copies the source advance
-verbatim (`hb-ot-hmtx-table.hh:235`), with no diagnostic --- which is why both APIs report
-success, and why the same missing function also leaves `head`'s bbox at its sentinel and
-`advanceWidthMax` at 0: those are its other two outputs.
-
-Why upstream does not catch it: HarfBuzz *has* a regression test for exactly this
-(`instantiate_cff2_update_metrics.tests`, PR #4189), but its CFF2 goldens are copied from
-hb-subset's own output (`no_fonttools`), and the suite never runs an `HB_NO_DRAW` build.
-harfbuzzjs's tests do not exercise pinning at all.
-
-**The fix is one line in harfbuzzjs**: `#undef HB_NO_DRAW` in `config-override-subset.h`
-(or `-DHB_CONFIG_OVERRIDE_LAST_H`, which harfbuzzjs 1.2.0 builds with, and is correct).
-There is a secondary design point for upstream HarfBuzz --- a subsetter that cannot compute
-CFF2 instance metrics should refuse rather than emit a font with mismatched outlines and an
-invalid `head` --- but the actionable report is harfbuzzjs's.
-
-**Not yet reported upstream.** A sweep of both trackers found nothing; the look-alikes #6068
-(fixed) and #4029 (open; glyf `hhea` bounds) are different bugs. Both repos' `main` carried the
-defect when last checked.
-
-**Status.** Decided: wait for the harfbuzzjs fix rather than take the Pyodide route or
-leave the script Python for good. harfbuzzjs 1.6.2 is byte-identical in its WASM to what was
-tested, so the first release that can help is whatever comes after it. The report is drafted at `.claude/harfbuzzjs-issue.md`, for the owner to
-file; once it is, put the issue number here so a later reader can check whether a fixed
-release exists before starting the port.
-
-**Consequences here.** `build_fonts.py` keeps its Python until a fixed harfbuzzjs ships. That
-costs little: it runs about once a year and needs a network connection regardless (see
-[Regenerating the fonts](#regenerating-the-fonts)). **Nothing currently shipped is affected** --- the committed faces were
-built by fontTools and are correct. When the port happens:
-
-- It is `harfbuzzjs` + **`woff2-encoder`** + a ~70-line ZIP reader. Not `wawoff2`: it
-  produces byte-identical output but has been unmaintained since 2022 and fails
-  deterministically when decompress and compress interleave (its issue #11, closed unfixed).
-  `ttf2woff2` cannot encode CFF2 at all (0 bytes out). `woff2-encoder` also *decodes*, so
-  the `.woff2` archive members stay usable as input.
-- **It must carry its own post-condition**: shape the source at the pinned location and
-  the output at its default, through `harfbuzz.wasm`, and refuse to write if any advance
-  differs; assert `head.xMin <= head.xMax` while there. A subset build that has regressed
-  in this way would otherwise pass every other gate in the repository.
-- There is no HarfBuzz-free JS route. Surveyed against these requirements (read the
-  release archives, *partial* instancing of both gvar and CFF2, subsetting that keeps
-  GSUB/GPOS remapped, whole `name` table, WOFF2 out, `npm install` only): fontkit,
-  opentype.js, fonteditor-core and the other pure-JS tools all fail partial instancing or
-  layout retention or both. The only thing that meets all of them is fontTools itself under Pyodide (`@web-alchemy/
-  fonttools`, ~15 MB, pinned to a stale 4.56.0) --- CPython in WASM, which satisfies "no
-  Python" as a technicality and nothing more.
-- One workaround is **declined**: stop pinning `opsz` on Source Serif, keep
-  the axis, and have `print.css` ask for `font-variation-settings: "opsz" 11`. It would
-  sidestep the bug and cost ~70 KB in a PDF-only face, but it changes what the generator
-  produces to suit a tool defect. Do not re-propose it; the pin stays. Switching Source
-  Serif to the glyf `.ttf` cut its Desktop zip also ships is the same category and is
-  declined for the same reason.
+- It is `harfbuzzjs` + **`woff2-encoder`** + a ~70-line ZIP reader. Not `wawoff2` (unmaintained
+  since 2022, fails when decompress and compress interleave); `ttf2woff2` cannot encode CFF2.
+- **It must carry its own post-condition**: shape the source at the pinned location and the
+  output at its default through `harfbuzz.wasm`, refuse to write if any advance differs, and
+  assert `head.xMin <= head.xMax`. A subset build that regressed this way would otherwise pass
+  every other gate.
+- There is no HarfBuzz-free JS route: fontkit, opentype.js, fonteditor-core and the other
+  pure-JS tools fail partial instancing or layout retention. fontTools under Pyodide
+  (`@web-alchemy/fonttools`, ~15 MB, stale) meets them but is CPython in WASM, "no Python" as a
+  technicality only.
+- **Declined; do not re-propose**: stop pinning `opsz` on Source Serif and have `print.css` ask
+  for `font-variation-settings: "opsz" 11`, or switch Source Serif to its glyf `.ttf` cut. Either
+  changes what the generator produces to suit a tool defect; the pin stays.
