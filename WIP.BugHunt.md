@@ -453,3 +453,7 @@ Same terms as the sections above.
   Immediate window runs. BETA 995.
 - **Typing block statements key by key into `Main` in the code editor crashed the compiler** once.
   BETA 995.
+- **An Apply that embeds a package with no Packages folder restarted the compiler twice**, where
+  it restarts it once: two `restarting from FILE` lines, no crash, no Safe Mode. Once in three
+  takes of `ide-test`'s `packages` lane (2026-12-21, BETA 1063, a full run with every lane at
+  once); its two takes alone passed. The lane's test is twinbasic#2442's.
