@@ -15905,12 +15905,23 @@ async function pageClip(c, r, width) {
 const WV2_HEADING = `[...document.querySelectorAll("h2")].find((h) => /Download the WebView2 Runtime/.test(h.textContent))`;
 const WV2_CARD = { css: "h3", text: "Evergreen Standalone Installer" };
 const WV2_WIDTH = 1280;
+const WV2_ICONS = ["#version .px-dropdown__icon", "#architecture .px-dropdown__icon"];
 const webView2Shot = {
   out: "Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d.png",
   setup: "web",
   once: true,
   async take({ c }) {
     await webPage(c, "https://developer.microsoft.com/en-us/microsoft-edge/webview2", WV2_WIDTH);
+    // The lists' arrows are not in the page as served: its scripts add them, after the load on a
+    // busy machine, and the capture below names them (J-3666, 2026-12-21: "annotation finds no
+    // element"). Awaited before the scroll, whose wait for a still page then covers their coming.
+    if (
+      !(await waitFor(c, () => c.evaluate(`${WV2_ICONS.map((s) => `!!document.querySelector("${s}")`).join(" && ")}`), {
+        timeout: 30000,
+        interval: 100,
+      }))
+    )
+      throw new Error(`the page never showed ${WV2_ICONS.join(" and ")}`);
     const heading = await scrolledTo(c, WV2_HEADING, 100);
     const cards = await c.evaluate(`(() => {
   const r = document.querySelector(".block-webview2").getBoundingClientRect();
@@ -15931,7 +15942,7 @@ const webView2Shot = {
       // than a capture's noise from frame to frame, with animations and transitions off (the
       // Architecture one too since 2026-11-11, when it alone failed every retake).
       return await capture(c, "webview2", await pageClip(c, union(area, box), WV2_WIDTH), {
-        unsteady: [{ on: { css: "#version .px-dropdown__icon" } }, { on: { css: "#architecture .px-dropdown__icon" } }],
+        unsteady: WV2_ICONS.map((css) => ({ on: { css } })),
       });
     } finally {
       await unannotate(c);
