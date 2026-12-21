@@ -44,9 +44,10 @@ explained; each passed on a retake.
     both if it fails again.
 - **`SignatureHelp` and `SignatureHelp_Expanded`, no signature help after the `(`** (through the
   pipe under `--system-load`, three runs in ten, 2026-12-21): not explained, not retried
-  (owner). The completion sent on `(` went out 1 ms before its edit and came back empty; the
-  stock IDE handles that order even with the edit 1 s late, so the fault may be the tblaunch
-  host's ([WIP.BugHunt.md](WIP.BugHunt.md), "The IDE's requests to the compiler").
+  (owner). The completion sent on `(` went out 1 ms before its edit and came back empty. The
+  shipped IDE failed once too, under heavy load; the compiler seems to answer against the old text
+  when the completion and its edit arrive in one read ([WIP.BugHunt.md](WIP.BugHunt.md), "The
+  IDE's requests to the compiler").
   `Breakpoint_Glyphs`, whose folding request went unanswered the same way, asks again by an edit
   undone (`foldingShown`).
 - **`CefBrowser_Page`, "the page had not drawn its note after 20 s; events: Create Ready

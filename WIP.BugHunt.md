@@ -315,7 +315,7 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
 ### The IDE's requests to the compiler
 
 - **A request about a version sent just before the edit that makes it can be answered empty or
-  not at all, seen only under `tblaunch --pipe`**, which hosts the compiler itself. BETA 1063,
+  not at all**, seen mostly under `tblaunch --pipe`, which hosts the compiler itself. BETA 1063,
   `main.js`: `ourChangeContentHandler` sends each edit (`textDocument/didChangeV2`, the file's new
   `ideVersionId`) from a `setTimeout(0)`, but a key that triggers intellisense sends
   `textDocument/completion` for that version at once, and Monaco's folding provider sends
@@ -330,10 +330,15 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   trace; through the pipe it went out in the same millisecond, sometimes first. **The order
   alone is harmless on the stock IDE** (tbdocs-10, BETA 1063, an `ide-test` lane over the port):
   with the edit held back 1 s after `(`, the compiler held `completion` and `foldingRange` until
-  the edit came and answered both normally. Not narrowed: the near-simultaneous case with a busy
-  compiler is untested on the stock IDE, so the fault may be the tblaunch host's (passed to the
-  launcher session). `Breakpoint_Glyphs` asks again by an edit undone (`foldingShown`);
-  `SignatureHelp` does not retry. **Page affected**: none.
+  the edit came and answered both normally. **The shipped IDE failed too**, once
+  (`SignatureHelp_Expanded.light`, the launcher session's 20 `code-chapter` units side by side
+  under system load, 2026-12-21). The launcher session's capture of the messages, in its relay:
+  the compiler answered a completion against the old text only when the completion and its edit
+  arrived in the same read; when they arrived in separate reads, even 0.2 ms apart, it waited for
+  the edit, 69 pairs of 69. Its relay made the same read more likely through the pipe, which it is
+  fixing on its side. Not narrowed: the launcher session is writing a reproducer at the protocol
+  level. `Breakpoint_Glyphs` asks again by an edit undone (`foldingShown`); `SignatureHelp` does
+  not retry. **Page affected**: none.
 
 ### The IDE's modified mark
 
