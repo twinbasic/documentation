@@ -5700,6 +5700,7 @@ describe("modules usable outside Node", () => {
       "shot-build.mjs",
       "shot-open.mjs",
       "png-decode.mjs",
+      "shot-debug.mjs",
       "../svgshot/quiet.mjs",
       "../svgshot/annotate.mjs",
     ];

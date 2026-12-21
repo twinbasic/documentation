@@ -269,6 +269,25 @@ import {
 import { atSize, ensureTheme, fixPageSize, pageIsDark, THEME_NAME } from "./lib/shot-theme.mjs";
 import { prepareNoProjectPage, prepareProjectPage, prepareSamplePage } from "./lib/shot-open.mjs";
 import {
+  addWatch,
+  CHAPTER_FILE,
+  clearConsole,
+  codeExecuting,
+  consoleRun,
+  consoleText,
+  debugReset,
+  fixTimeTaken,
+  isPaused,
+  LOOP_LINE,
+  pausedForMenu,
+  pausedInTotal,
+  runningForMenu,
+  startRun,
+  stopRun,
+  treeValue,
+  waitStop,
+} from "./lib/shot-debug.mjs";
+import {
   defaultLayout,
   dockedRect,
   endFlash,
@@ -4447,26 +4466,6 @@ const searchToolbarShot = (name, setup, before, after = null) => ({
     }
   },
 });
-
-// Whether the IDE is running the project (Start pressed, not yet ended).
-const codeExecuting = (c) => c.evaluate("!!context.codeExecuting?.value");
-
-// The project run, as Start does, once the IDE says it is running; and ended, as Stop does.
-async function startRun(c) {
-  await command(c, "tbDebug_StartOrContinue");
-  if (!(await waitFor(c, () => codeExecuting(c), { timeout: 60000, interval: 100 }))) {
-    throw new Error("the IDE never started running the project");
-  }
-  await frames(c);
-}
-async function stopRun(c) {
-  if (!(await codeExecuting(c))) return;
-  await command(c, "tbDebug_Stop");
-  if (!(await waitFor(c, async () => !(await codeExecuting(c)), { timeout: 30000, interval: 100 }))) {
-    throw new Error("the IDE did not stop running the project");
-  }
-  await frames(c);
-}
 
 const globalSearchShots = [
   {
@@ -10510,7 +10509,6 @@ async function takeFeatureMap({ c }) {
 
 // ---- the "Writing code" chapter (setup code-chapter): FeatureTour with test/shots/codechapter
 
-const CHAPTER_FILE = (name) => `/FeatureTour/Sources/${name}`;
 const CHAPTER_IMAGE = (name) => `IDE/Code/Images/${name}.png`;
 // The editor's three navigation combo boxes, native selects named by their class, left to
 // right, and the bar that holds them.
@@ -11655,19 +11653,10 @@ const codeChapterShots = [
 // Every picture starts from nothing running, no breakpoint, no watch, an empty DEBUG CONSOLE and
 // the default layout (debugReset), and leaves it so. The DEBUG CONSOLE's line times and the time
 // a line took change from run to run: they are set in the page once the real ones are shown, as
-// the CodeLens pictures' are.
+// the CodeLens pictures' are. The states the pictures start from, and the run, stop and console
+// helpers, are in scripts/lib/shot-debug.mjs.
 
 const DEBUG_IMAGE = (name) => `IDE/Debugging/Images/${name}.png`;
-const LOOP_LINE = "subtotal = subtotal + items(i).Quantity * price";
-const isPaused = (c) => c.evaluate("!!context.atBreakpoint?.value");
-
-// The value a panel's tree shows for the row at `names` (from the top), or null.
-const treeValue = (c, panel, names) =>
-  c.evaluate(`(() => {
-  let f = ${panel}.tree.rootFolder;
-  for (const n of ${JSON.stringify(names)}) f = f && Object.values(f.entries || {}).find((e) => e.name === n);
-  return f ? ((f.customRenderData || {}).value ?? null) : null;
-})()`);
 
 // The text of the WATCHES panel: each row's expression, value and type on lines of their own.
 const watchesText = (c) =>
@@ -11683,95 +11672,6 @@ const fixObjectAddresses = (c) =>
     if (n.nodeValue.includes("{object: ")) n.nodeValue = n.nodeValue.replace(/\{object: \d+\}/g, "{object: ${OBJECT_ADDRESS}}");
   }
 })()`);
-
-// The DEBUG CONSOLE emptied with its own button.
-async function clearConsole(c) {
-  if (await c.evaluate("debugConsoleContent.dataNodes.length === 0")) return;
-  const clear = await rectOf(c, '[title="Clear Debug Console"]');
-  if (!clear) throw new Error("the DEBUG CONSOLE has no Clear button");
-  await clickAt(c, clear.x + clear.width / 2, clear.y + clear.height / 2);
-  if (!(await waitFor(c, () => c.evaluate("debugConsoleContent.dataNodes.length === 0"), { timeout: 5000 }))) {
-    throw new Error("the DEBUG CONSOLE was not cleared");
-  }
-  await parkMouse(c);
-}
-
-// Nothing running, no breakpoint, no watch, no tab, the default layout and an empty console.
-async function debugReset(c) {
-  await resetUi(c);
-  await removePointer(c);
-  for (let i = 0; i < 3 && (await codeExecuting(c)); i++) {
-    await command(c, "tbDebug_Stop");
-    await waitFor(c, async () => !(await codeExecuting(c)), { timeout: 15000, interval: 100 });
-  }
-  if (await codeExecuting(c)) throw new Error("the program would not end");
-  await command(c, "tbDebug_BreakpointsClear");
-  await command(c, "tbWatches_Clear");
-  await closeTabs(c, [], { discard: true });
-  await defaultLayout(c);
-  await clearConsole(c);
-  await frames(c);
-}
-
-// A watch added with Debug > Add Watch..., its expression typed and entered.
-async function addWatch(c, expression) {
-  await command(c, "tbWatches_Add");
-  const box = await waitFor(c, () => c.evaluate(`document.activeElement?.placeholder === "Expression to watch"`), {
-    timeout: 5000,
-    interval: 50,
-  });
-  if (!box) throw new Error("Add Watch... opened no box");
-  await typeText(c, expression);
-  await pressKey(c, "Enter");
-  const added = await waitFor(
-    c,
-    () =>
-      c.evaluate(
-        `Object.values(watchPanel.tree.rootFolder.entries || {}).some((e) => e.name === ${JSON.stringify(expression)})`,
-      ),
-    { timeout: 5000, interval: 50 },
-  );
-  if (!added) throw new Error(`the watch ${expression} was not added`);
-}
-
-// Waits for the program to be paused with `test` true; throws naming `what` otherwise.
-async function waitStop(c, test, what) {
-  const ok = await waitFor(c, async () => (await isPaused(c)) && (await test()), { timeout: 60000, interval: 150 });
-  if (!ok) throw new Error(`the program did not stop ${what}`);
-  await frames(c);
-}
-
-// Main run with a breakpoint on Total's loop line (and on `also`, if given), stopped there on
-// the loop's first pass (`pass` 1, i = 0) or its second (`pass` 2, i = 1), when the first has
-// printed its line. Inventory is open; `before` runs before Start.
-async function pausedInTotal(c, { pass = 1, also = null, before = null } = {}) {
-  await openFile(c, CHAPTER_FILE("Inventory.twin"));
-  await breakpointOn(c, LOOP_LINE);
-  if (also) await breakpointOn(c, also);
-  if (before) await before(c);
-  await clearConsole(c);
-  await startRun(c);
-  const iIs = (v) => async () => (await treeValue(c, "variablesPanel", ["Locals", "i"])) === v;
-  await waitStop(c, iIs("0"), "at the breakpoint in Total");
-  if (pass === 2) {
-    await command(c, "tbDebug_StartOrContinue");
-    // the console's text, whether or not the layout shows it
-    const printed = async () =>
-      (await c.evaluate(`document.querySelector(".debugConsoleOuter")?.textContent ?? ""`)).includes(": Widget") &&
-      (await iIs("1")());
-    await waitStop(c, printed, "on the loop's second pass");
-  }
-  // the panels fill in turn: wait for the call stack's two frames
-  const frames2 = await waitFor(
-    c,
-    () =>
-      c.evaluate(
-        `Object.values(liveStackTraceInfo).some((t) => Object.values(t || {}).filter((f) => f && f.name).length >= 2)`,
-      ),
-    { timeout: 10000, interval: 100 },
-  );
-  if (!frames2) throw new Error("the Call Stack never showed Total and Main");
-}
 
 // A layout set in the page and saved nowhere.
 async function useLayout(c, layout) {
@@ -12003,20 +11903,6 @@ async function toggleRow(c, panel, names, open = true) {
     await waitFor(c, there, { timeout: 3000, interval: 50 });
   }
   throw new Error(`four clicks did not ${open ? "expand" : "collapse"} ${names.join(" > ")}`);
-}
-
-// A line typed into the DEBUG CONSOLE's input row and entered, once the console shows the
-// time it took. The text is put in the row whole: a space typed while the row's completion
-// list is open accepts the list's first entry.
-async function consoleRun(c, line) {
-  const taken = async () => ((await consoleText(c)).match(/\(time taken: /g) || []).length;
-  const before = await taken();
-  await c.evaluate(`(() => { const i = debugConsoleEntry; i.focus(); i.value = ${JSON.stringify(line)}; })()`);
-  await pressKey(c, "Enter");
-  if (!(await waitFor(c, async () => (await taken()) > before, { timeout: 15000, interval: 100 }))) {
-    throw new Error(`the console never finished ${JSON.stringify(line)}`);
-  }
-  await frames(c);
 }
 
 // Inventory paused at its loop line on the loop's first pass, with a second breakpoint on the
@@ -12500,26 +12386,6 @@ const debugConsoleMenuShot = {
     }
   },
 };
-
-// The Debug and Run menus as they are while a program is paused and while one runs: Total
-// paused, the caret in the code; Checks' WaitAWhile run with F6, a loop of a minute at most.
-async function pausedForMenu(c) {
-  await debugReset(c);
-  await pausedInTotal(c);
-  const top = (await codePlace(c, "Public Function Total")).line;
-  await caretOn(c, LOOP_LINE, { offset: 4, top });
-  if (!(await c.evaluate("editor.hasTextFocus()"))) throw new Error("the code editor does not have the focus");
-}
-async function runningForMenu(c) {
-  await debugReset(c);
-  await openFile(c, CHAPTER_FILE("Checks.twin"));
-  await caretOn(c, "started = Timer", { offset: 4 });
-  await command(c, "tbDebug_RunOrPreview");
-  if (!(await waitFor(c, () => codeExecuting(c), { timeout: 30000, interval: 100 }))) {
-    throw new Error("F6 never started WaitAWhile");
-  }
-  await frames(c);
-}
 
 const debuggingShots = [
   debugPausedPanelsShot,
@@ -14701,9 +14567,6 @@ async function startCodeLens(run) {
   return run.lane.open(CODELENS);
 }
 
-// The text of the DEBUG CONSOLE.
-const consoleText = (c) => c.evaluate(`document.querySelector(".debugConsoleOuter")?.innerText ?? ""`);
-
 // The CodeLens bar of `file`, which runs `procedure` (as the bar names it), clicked, and the
 // editor down to the end of the file with the DEBUG CONSOLE below it, once the console holds
 // each of `lines` ([text, how many times], once by default) and the time taken. `size` is the page's; the picture is `width` wide from
@@ -14867,16 +14730,6 @@ const memoryShot = panelShot("Memory_String", "MEMORY 1", [696, 120], {
 
 const PACKAGE_ROOT = TOOL_ROOT;
 const PACKAGE_BUILD_PATH = path.join(PACKAGE_ROOT, "Build", "${ProjectName}_${Architecture}.${FileExtension}");
-
-// Sets the time a run took, which the DEBUG CONSOLE's "time taken" line gives, to `taken`, in the
-// page. Each shot gives a time of its own, so the page rewrite (SHOWN_TEXT) does not do it.
-const fixTimeTaken = (c, taken) =>
-  c.evaluate(`(() => {
-  const walk = document.createTreeWalker(document.querySelector(".debugConsoleOuter"), NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    n.nodeValue = n.nodeValue.replace(/time taken: [\\d.]+s/, ${JSON.stringify(`time taken: ${taken}`)});
-  }
-})()`);
 
 // ---- fusion: test/shots/fusion, FusionDemo, a Standard EXE referencing the 32-bit Microsoft
 // Windows Common Controls 6.0 (MSCOMCTL.OCX, which has to be registered on the machine) with

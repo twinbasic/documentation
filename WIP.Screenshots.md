@@ -149,7 +149,7 @@ captured as Windows draws them and are not affected.
 - **Modules usable outside Node** (owner, 2026-12-19): `shot-change.mjs`, `shot-caption.mjs`,
   `shot-settle.mjs`, `shot-geometry.mjs`, `shot-page.mjs`, `shot-menus.mjs`, `shot-theme.mjs`,
   `shot-panels.mjs`, `shot-explorer.mjs`, `shot-tabs.mjs`, `shot-code.mjs`, `shot-tooltip.mjs`,
-  `shot-shown.mjs`, `shot-build.mjs`, `shot-open.mjs`, `png-decode.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
+  `shot-shown.mjs`, `shot-build.mjs`, `shot-open.mjs`, `shot-debug.mjs`, `png-decode.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
   `quiet.mjs` and `annotate.mjs` in `scripts/svgshot/`, and what they import, load in a web page as
   they are on disk. This repository's copy is the only one, so a change to one of them is a change for every user of it. They import only by relative
   names, written as statements, and use no `Buffer`, `process`, dynamic import, `import.meta` or
@@ -445,8 +445,10 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
      project openers, done (`shot-open.mjs`: `prepareSamplePage`, `prepareProjectPage`,
      `prepareNoProjectPage`, `pageDefaults`; `shoot_docs.mjs`'s `prepareSample`,
      `prepareProject` and `prepareNoProject` call them and set `run.step` and `run.defaults`); the
-     debugging states (`debugReset`, `pausedForMenu`, `runningForMenu`) with the console, run and
-     stop helpers around them; then the shot recipes (`menuShot`, `glyphShot`, `glyphShots`,
+     debugging states, done (`shot-debug.mjs`: `debugReset`, `pausedInTotal`, `pausedForMenu`,
+     `runningForMenu`, and around them `startRun`, `stopRun`, `codeExecuting`, `isPaused`,
+     `waitStop`, `treeValue`, `addWatch`, `consoleText`, `clearConsole`, `consoleRun`,
+     `fixTimeTaken`, with the `debugging` setup's `CHAPTER_FILE` and `LOOP_LINE`); then the shot recipes (`menuShot`, `glyphShot`, `glyphShots`,
      `linksShot`, `dialogShot`, `settingsShot`, `annotatedPanelShot`). The docs pictures no longer
      depend on it: the other side's picture checks run `shoot_docs.mjs` itself.
 
