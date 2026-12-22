@@ -47,6 +47,7 @@ import {
 import { entryWithCarets, pngRule, svgRule } from "./shot-policy.mjs";
 import { commitPaths, workingChanges } from "./shot-revision.mjs";
 import { referenceIndex, shownSizeOfFile, withShownSizes } from "./shot-sizes.mjs";
+import { pruneDecisions } from "./shot-prune.mjs";
 import { createApplier } from "./shot-verdicts.mjs";
 import {
   allPictures,
@@ -770,6 +771,8 @@ export function createReviewServer({
       entry,
       archived: readOnly ? (session.data.closed ?? {}) : null,
       committing: committing ? { message: committing.message, at: committing.at } : null,
+      decisions: readOnly ? 0 : decisionCount(),
+      pruned: lastPrune,
     });
   }
   // What keeps a new run from starting, as the pages say so: the run that is running, {n,
@@ -1081,6 +1084,39 @@ export function createReviewServer({
     return { judged: outs.length - failed.length, failed };
   }
 
+  // Removes the manifest's review decisions that can no longer apply (shot-prune.mjs), over this
+  // session's captures and then the archived sessions', the newest first; then judges again each
+  // picture of the session whose decision went, so that its "decided before, other bytes" goes
+  // with it (owner, 2026-12-22: from the overview rather than the command line). Refused while a
+  // commit is under way. A run under way is no reason: a capture it has reported is its picture's
+  // last, so a decision a review made about it stays. Returns {removed, kept, at, failed:
+  // [{out, error}]}.
+  let lastPrune = null;
+  function pruneStale() {
+    refuseWhileCleaning();
+    if (committing) throw new Error("the session is being committed");
+    const here = path.resolve(session.root);
+    const roots = [
+      session.root,
+      ...archived().flatMap((a) => (a.root && path.resolve(a.root) !== here ? [a.root] : [])),
+    ];
+    const { stale, kept } = pruneDecisions(manifest(), { docsRoot, roots });
+    const gone = new Set(stale.map((s) => s.out));
+    const failed = [];
+    for (const p of model().pictures)
+      if (gone.has(p.out) && !p.untaken && (p.png || p.svg))
+        try {
+          act(p.out, { action: "judge" });
+        } catch (e) {
+          failed.push({ out: p.out, error: e.message });
+        }
+    lastPrune = { removed: stale.length, kept, at: new Date().toISOString(), failed };
+    return lastPrune;
+  }
+  // How many PNG decisions the manifest holds now.
+  const decisionCount = () =>
+    Object.values(JSON.parse(manifest().text()).pictures).filter((e) => e?.png?.decision).length;
+
   // Moves the session to HEAD: the new baseline's picture is what a capture is judged against.
   // The session moved to the baseline `b` ({hash, short, build}). Nothing under docs/ changes:
   // what changes is the pictures the verdicts are compared with, so a move is undone by moving
@@ -1337,6 +1373,15 @@ export function createReviewServer({
             error: `${done.judged} judged again; not ${done.failed.length}: ${done.failed.map((f) => `${f.out}: ${f.error}`).join("; ")}`,
           });
         return sendJson(res, 200, { ok: true, judged: done.judged });
+      }
+      if (url.pathname === hrefs.pruneDecisions) {
+        const done = pruneStale();
+        sse.send("update", { outs: model().pictures.map((p) => p.out), runs: false });
+        if (done.failed.length)
+          return sendJson(res, 500, {
+            error: `${done.removed} removed; not judged again: ${done.failed.map((f) => `${f.out}: ${f.error}`).join("; ")}`,
+          });
+        return sendJson(res, 200, { ok: true, removed: done.removed, kept: done.kept });
       }
       if (url.pathname === hrefs.commit) {
         const done = await commit(body);

@@ -434,6 +434,7 @@ headers has its API and rules:
 | The noise rule (`withinNoise`, its constants, regions: `strengthOf`, `shareOff`, `changeRegions`) | `scripts/lib/shot-change.mjs`; `pngsNear` in `shot-change-png.mjs` |
 | A PNG's and an SVG's verdict (`decidePicture`, `decideSvg`, `svgFollowsPng`, `pngRule`, `svgRule`, `SVG_FAITHFUL`) | `scripts/lib/shot-policy.mjs` |
 | The queue's rules (`pngLook`, `svgLook`, `reviewPicture`, `reviewSvg`, the queue constants) | `scripts/lib/shot-queue.mjs` |
+| The review decisions that can no longer apply (`staleDecisions`, `pruneDecisions`), for the overview's button and `shot_prune_decisions.mjs` | `scripts/lib/shot-prune.mjs` |
 | A run's stage, events and verdict shapes | `scripts/lib/shot-stage.mjs`; stop protocol in `record-lines.mjs` |
 | The manifest | `scripts/lib/shot-manifest.mjs` |
 | Writing a verdict (`applyPicture`, `applySvg`, `restorePictures`, `dropPicture`) | `scripts/lib/shot-apply.mjs` |
@@ -666,11 +667,14 @@ The archive has no such case. `scripts/shot_rule_eval.mjs` scores candidate rule
 archived sessions ([Tools-IDE](docs/Documentation/Tools-IDE.md#shot-rule-eval)); its row "rule as
 shipped" is the rule as `pngRule` gives it, and agrees with A2L below case for case.
 
-**Stale decisions** are removed by `scripts/shot_prune_decisions.mjs`
-([Tools-IDE](docs/Documentation/Tools-IDE.md#shot-prune-decisions)): a PNG decision whose capture
-is neither the file nor the picture's last archived capture never applies again, and sends its
-picture to Needs a look as `earlier` the next time it changes. Run it after a retake on a new
-build is committed. On 2026-12-22 it removed 271 of 362 (240 *keep old*, mostly naming BETA 1052
+**Stale decisions** are removed by the overview's **Remove stale decisions** button (owner,
+2026-12-22: the web interface rather than the command line), or by
+`scripts/shot_prune_decisions.mjs` ([Tools-IDE](docs/Documentation/Tools-IDE.md#shot-prune-decisions));
+both use `scripts/lib/shot-prune.mjs`. A PNG decision whose capture is neither the file nor the
+picture's last capture in a session (the open one, then the archived ones) never applies again,
+and sends its picture to Needs a look as `earlier` the next time it changes. The button judges
+again each picture of the session whose decision went. Use it after a retake on a new build is
+committed, and commit the manifest from the commit page. On 2026-12-22 it removed 271 of 362 (240 *keep old*, mostly naming BETA 1052
 captures, and 31 *keep new*); 91 remain.
 
 **The owner's measure** (2026-12-22): churn in git is best avoided. A picture is kept as long as

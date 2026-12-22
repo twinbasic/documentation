@@ -3054,6 +3054,20 @@ onStop(process.stdin, () => {
       assert.notEqual(badStatus, 200);
       assert.match(bad.error, /scope must be/);
 
+      // stale decisions removed from the overview (shot-prune.mjs): A's is about the session's own
+      // last capture of it, so it stays; one about bytes no session holds goes, and only it
+      assert.match((await get("/")).text, /The manifest holds 1 review decision /);
+      assert.deepEqual(await post(hrefs.pruneDecisions, {}), [200, { ok: true, removed: 0, kept: 1 }]);
+      assert.match((await get("/")).text, /No review decision was stale, at [^;]+; 1 kept\./);
+      const stale = openManifest(manifestFile);
+      stale.setPart("Other.png", "png", "decision", { keep: "old", capture: "0".repeat(40) });
+      stale.setPart("Other.png", "png", "ignore", [[0, 0, 2, 2]]);
+      stale.save();
+      assert.deepEqual(await post(hrefs.pruneDecisions, {}), [200, { ok: true, removed: 1, kept: 1 }]);
+      assert.deepEqual(openManifest(manifestFile).entry("Other.png"), { png: { ignore: [[0, 0, 2, 2]] } });
+      assert.deepEqual(openManifest(manifestFile).entry(A).png.decision, { keep: "old", capture: hashOf(capture) });
+      assert.match((await get("/")).text, /Removed 1 review decision that could no longer apply, at [^;]+; 1 kept\./);
+
       // an allowance refused, then applied; back to the defaults and to the rule
       const [status, refused] = await post(hrefs.act(A), { action: "allowance", png: { levels: "300" } });
       assert.equal(status, 400);

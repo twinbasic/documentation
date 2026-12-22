@@ -63,6 +63,8 @@ export const hrefs = {
   moveBaseline: "/api/baseline",
   /** POST: every picture with a verdict of the session judged again ({scope: "windows" | "all"}; shot-server.mjs's judgeAll). */
   judgeAll: "/api/judge",
+  /** POST: the manifest's review decisions that can no longer apply removed (shot-prune.mjs; shot-server.mjs's pruneStale). */
+  pruneDecisions: "/api/prune-decisions",
   /** POST: a run started (shot-runs.mjs's runOf takes the body). */
   startRun: "/api/runs",
   /** POST: the run `n` stopped or ended ({action: "stop" | "kill"}). */
@@ -935,7 +937,8 @@ const pickedBar = (more) =>
  * for the queue's place, or null, and `resumeUpdated` the same for the queue of PNGs updated; `exists(path)` whether a file is under docs/; `entry(out)` a
  * picture's entry in the manifest, or null; `archived` the commit that closed the session
  * ({short, message}) when it is an archived one, else null; `committing` the commit under way
- * ({message, at}), or null.
+ * ({message, at}), or null; `decisions` how many PNG decisions the manifest holds, and `pruned`
+ * what the last Remove stale decisions did ({removed, kept, at}), or null.
  */
 export function overviewHtml({
   groups,
@@ -952,6 +955,8 @@ export function overviewHtml({
   entry = () => null,
   archived = null,
   committing = null,
+  decisions = 0,
+  pruned = null,
 }) {
   const shown = groups.filter((g) => g.pictures.length);
   const filters = FILTERS.map(
@@ -991,6 +996,29 @@ export function overviewHtml({
         [
           actionButton("Judge the program windows again", hrefs.judgeAll, { scope: "windows" }),
           actionButton("Judge every picture again", hrefs.judgeAll, { scope: "all" }),
+        ],
+      )}`,
+    );
+  // the review decisions that can no longer apply (shot-prune.mjs): after a retake on a new build
+  if (pruned)
+    notices.push(
+      pruned.removed
+        ? `Removed ${pruned.removed} review decision${pruned.removed === 1 ? "" : "s"} that could no longer apply, at ${esc(pruned.at)}; ${pruned.kept} kept. The manifest is committed from <a href="${hrefs.commitPage}">the commit page</a>.`
+        : `No review decision was stale, at ${esc(pruned.at)}; ${pruned.kept} kept.`,
+    );
+  if (!archived && !committing && decisions)
+    notices.push(
+      `The manifest holds ${decisions} review decision${decisions === 1 ? "" : "s"} about one capture's bytes each. One whose capture is neither the file nor the picture's last capture in a session never applies again, and marks the picture "decided before, other bytes" when it next changes.${actionsHtml(
+        [
+          actionButton(
+            "Remove stale decisions",
+            hrefs.pruneDecisions,
+            {},
+            {
+              confirm:
+                "Remove from test/shots/manifest.json every review decision whose capture is neither the file under docs nor the picture's last capture in a session? The commit page then commits the manifest.",
+            },
+          ),
         ],
       )}`,
     );

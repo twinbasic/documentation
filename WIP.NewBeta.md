@@ -31,8 +31,9 @@ only puts them in order. None of it runs in a gate or in CI: every step needs th
 7. **Check the published samples**: compare `git hash-object` of each `.twinproj` in the install's `projects` folder with the blob sha of the same file in twinbasic/samples ([WIP.IDE.md, Where the facts come from](WIP.IDE.md#where-the-facts-come-from)). A sample that differs gets its page under `docs/Tutorials/Samples/` checked against the new export. The service pages (Samples 21 and 22, and `docs/Tutorials/Services/`) are also checked on running services: `node test/services/build.mjs`, then `run.mjs` from a prompt started as administrator, which only the owner can run ([test/services/README.md](test/services/README.md)).
 8. **Retake the IDE screenshots** that the new build changed, through the review tool
    ([WIP.ShotReview.md](WIP.ShotReview.md), [WIP.Screenshots.md](WIP.Screenshots.md#rules)).
-   Once the retake is committed, `node scripts/shot_prune_decisions.mjs --write` removes the
-   review decisions about captures the new build no longer draws; commit the manifest.
+   Once the retake is committed, the overview's **Remove stale decisions** removes the review
+   decisions about captures the new build no longer draws; commit the manifest from the commit
+   page (or `node scripts/shot_prune_decisions.mjs --write` with the tool closed).
 
 A statement about the compiler in a contributed package's section names the newest build
 ([WIP.Contributed.md](WIP.Contributed.md#rules)), so step 2's relabelling covers it; one written
