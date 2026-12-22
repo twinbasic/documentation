@@ -23,8 +23,7 @@ The writer writes the pages of the six modules: [modWDM](modWDM), [modFltMgr](mo
 - `names.json` --- a description of each public name of the module, one line each, by section: Declares, Types, Enumerations, Constants and the others.
 - `procedures.md` --- for modWDM only, a section for each procedure with a body.
 
-The writer takes the rest from the package and the repository. The names of each kind, the value of each constant and the type of each alias come from the package's declarations. A name's link goes to its page on Microsoft Learn, where Microsoft documents it. The comment above each table lists the test cases that check the table, the cases of the [test project](.#test-cases) that pass.
-
+The writer takes the rest from the package and the repository. The names of each kind, the value of each constant and the type of each alias come from the package's declarations. A name's link goes to its page on Microsoft Learn, where Microsoft documents it.
 Each table lists its names in alphabetical order. A page is never edited itself: a change goes in the module's folder, and the writer writes the page again.
 
 ## Running it
@@ -43,7 +42,6 @@ When this section moves to a new version of tbKMode, the writer finds what the v
 
 - A name the version adds has no description yet. The writer leaves it off the page and lists it: its description goes in `names.json`.
 - A name the version removes or renames still has a description. The writer stops and names it: its description goes, or takes the new name.
-- A test case that fails with the new version stops the writer until a callout of the page names it in its test marker, the callout that says what is wrong.
 
 The writer's README, in its folder, describes each placeholder.
 

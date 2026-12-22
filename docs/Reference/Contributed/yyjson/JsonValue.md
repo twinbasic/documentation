@@ -21,7 +21,7 @@ Debug.Print doc.ToJson()                        ' {"user":{"name":"Ann","age":32
 ```
 
 <!-- test: compile ConcatenateJsonValue, compile AssignJsonValueToString, compile AssignJsonValueToLong, compile PrintJsonValue -->
-A **JsonValue** is not converted to a string or a number by itself. Read it with the member for the type that is wanted, such as [**AsString**](#asstring) or [**AsLong**](#aslong). `s = doc("name")` and `"Name: " & doc("name")` are compile error TB5103, *Too few arguments*. `Debug.Print doc("name")` compiles and raises a run-time error.
+A **JsonValue** is not converted to a string or a number by itself. Read it with the member for the type that is wanted, such as [**AsString**](#asstring) or [**AsLong**](#aslong). `s = doc("name")` and `"Name: " & doc("name")` are compile error TB5103, *Too few arguments*. `Debug.Print doc("name")` compiles.
 <!-- /test -->
 
 <!-- test: ValueTests.New_JsonValue_RaisesJsonErrUninitialized -->

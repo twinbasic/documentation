@@ -8,7 +8,7 @@ has_toc: false
 # cRes class
 {: .no_toc }
 
-A helper class that loads a binary resource from the compiled executable and converts it to bytes, a string, hex, Base64, or a picture.
+A helper class that loads a binary resource of the project (a file under **Resources** in the Project Explorer) and converts it to bytes, a string, hex, Base64, or a picture.
 
 Call [**Read**](#read) to load a resource by ID and type; it returns the same **cRes** instance so further conversion calls can be chained immediately. The loaded bytes are held internally and can be retrieved in multiple formats without reloading the resource.
 
@@ -21,32 +21,14 @@ Debug.Print res.ReturnHex(" ")
 * TOC
 {:toc}
 
-## Enum: Base64Prefix
-
-Controls the data-URI prefix prepended to the Base64 string returned by [**ReturnBase64**](#returnbase64). Pass a member to **ReturnBase64** when the result will be used directly in an HTML `src` or CSS `url()` attribute.
-
-| Member | Data-URI prefix |
-|---|---|
-| **Base64Prefix_None** | *(none --- raw Base64 only)* |
-| **Base64Prefix_ImagePNG** | `data:image/png;base64,` |
-| **Base64Prefix_ImageJPEG** | `data:image/jpeg;base64,` |
-| **Base64Prefix_ImageGIF** | `data:image/gif;base64,` |
-| **Base64Prefix_ImageBMP** | `data:image/bmp;base64,` |
-| **Base64Prefix_ImageICO** | `data:image/x-icon;base64,` |
-| **Base64Prefix_ImageWebP** | `data:image/webp;base64,` |
-| **Base64Prefix_VideoMP4** | `data:video/mp4;base64,` |
-| **Base64Prefix_VideoWebM** | `data:video/webm;base64,` |
-| **Base64Prefix_VideoOGG** | `data:video/ogg;base64,` |
-| **Base64Prefix_AudioMP3** | `data:audio/mpeg;base64,` |
-| **Base64Prefix_AudioWAV** | `data:audio/wav;base64,` |
-| **Base64Prefix_AudioOGG** | `data:audio/ogg;base64,` |
+The class declares the [**Base64Prefix**](../Base64Prefix) enumeration, which selects the data-URI prefix that [**ReturnBase64**](#returnbase64) puts in front of its result. Pass a member to **ReturnBase64** when the result will be used directly in an HTML `src` or CSS `url()` attribute.
 
 ## Methods
 
 ### Read
 {: .no_toc }
 
-Loads resource bytes from the compiled executable.
+Loads the bytes of a resource of the project.
 
 Syntax: *object*.**Read** ( *id*, *Type* ) **As cRes**
 
@@ -64,7 +46,7 @@ Dim png As String
 png = r.Read(101, "PNG").ReturnBase64(Base64Prefix_ImagePNG)
 ```
 
-The bytes are loaded with the **LoadResData** function. If no resource in the compiled binary matches the ID and type, **LoadResData** raises a run-time error.
+The bytes are loaded with the **LoadResData** function. If no resource of the project matches the ID and type, **LoadResData** raises a run-time error.
 
 ### ReturnBytes
 {: .no_toc }
@@ -92,7 +74,7 @@ Pass **vbFromUTF8** for a resource that holds UTF-8 text. **vbFromUnicode** conv
 
 Returns the loaded bytes as a hex string.
 
-Syntax: *object*.**ReturnHex** ( [ *Separator* [, *LineBreak* ] ] ) **As String**
+Syntax: *object*.**ReturnHex** ( [ *Separator* ] [ **,** *LineBreak* ] ) **As String**
 
 *Separator*
 : *optional* A **String** inserted between each byte's two-character hex value --- for example, `" "` for space-separated output or `"-"` for hyphen-separated. Default: `""` (no separator).
@@ -100,7 +82,7 @@ Syntax: *object*.**ReturnHex** ( [ *Separator* [, *LineBreak* ] ] ) **As String*
 *LineBreak*
 : *optional* A **Long** specifying the number of bytes per line. After every *LineBreak* bytes a `vbCrLf` is appended instead of *Separator*. Default: `0` (no line breaks).
 
-Each byte is formatted as a two-character uppercase hex string (zero-padded). When both *Separator* and *LineBreak* are non-zero, the *LineBreak* threshold takes precedence at the end of each line.
+Each byte is formatted as a two-character uppercase hex string (zero-padded). When *Separator* is not empty and *LineBreak* is above 0, *Separator* goes between the bytes of a line and `vbCrLf` replaces it at the end of each line.
 
 ```tb check_build
 ' Print 16 bytes per line, space-separated.
@@ -116,7 +98,7 @@ Returns the loaded bytes encoded as a Base64 string, with an optional data-URI p
 Syntax: *object*.**ReturnBase64** ( [ *Prefix* ] ) **As String**
 
 *Prefix*
-: *optional* A member of the [**Base64Prefix**](#enum-base64prefix) enumeration. Default: **Base64Prefix_None** (raw Base64 with no prefix).
+: *optional* A member of the [**Base64Prefix**](../Base64Prefix) enumeration. Default: **Base64Prefix_None** (raw Base64 with no prefix).
 
 Base64 encoding is performed via the MSXML2 DOM: an XML element is created, its `DataType` is set to `"bin.base64"`, the byte array is assigned to `nodeTypedValue`, and the resulting text is read back. This requires `MSXML2.DOMDocument` to be available on the target machine. MSXML puts a line feed (`vbLf`) after every 72 characters of Base64, and **ReturnBase64** does not remove them.
 

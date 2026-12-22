@@ -8,7 +8,7 @@ has_toc: false
 # cXmlNode class
 {: .no_toc }
 
-A **cXmlNode** is one node of an XML document held by a [**cXml**](cXml) object: the document itself, an element, a piece of text, a CDATA section or a comment. It has six public fields, a property that returns the node's text, and nine methods. The fields hold the node's name, kind and value, its attributes, its child nodes and its parent; the methods read and change the attributes, find child nodes by name, and find nodes by an XPath expression.
+A **cXmlNode** is one node of an XML document held by a [**cXml**](cXml) object: the document itself, an element, a piece of text, a CDATA section or a comment. It has public fields for the node's name, kind and value, its attributes, its child nodes and its parent, a property that returns the node's text, and methods. The methods read and change the attributes, find child nodes by name, and find nodes by an XPath expression.
 
 A **cXml** object creates the nodes when it parses text or when [**AddElement**](cXml#addelement) adds an element, and returns them from [**SelectElement**](cXml#selectelement), [**SelectElements**](cXml#selectelements), [**RootElement**](cXml#rootelement) and [**Document**](cXml#document). A program can also create a node with `New cXmlNode` and add it to a node's **ChildNodes**.
 
@@ -205,7 +205,7 @@ Syntax: *node*.**Text** **As String**
 : *required* An object expression that evaluates to a **cXmlNode**.
 
 <!-- test: NodeTests.Text_ReturnsTheTextAndCDataOfTheChildren -->
-Read-only. Returns the values of the text nodes and CDATA sections among the node's [**ChildNodes**](#childnodes), one after the other, with nothing between them. Child elements and comments add nothing, and neither does the text inside a child element, which [**GetElementText**](cXml#getelementtext) of a **cXml** includes. A node that has no text node or CDATA section among its children, a text node itself among them, gives an empty string.
+Read-only. Returns the values of the text nodes and CDATA sections among the node's [**ChildNodes**](#childnodes), one after the other, with nothing between them. Child elements and comments add nothing, and neither does the text inside a child element, which [**GetElementText**](cXml#getelementtext) of a **cXml** includes. A node with no text node or CDATA section among its children gives an empty string, and so does a text node itself, which has no children.
 <!-- /test -->
 
 ```tb check_build check_run

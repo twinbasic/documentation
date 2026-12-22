@@ -27,8 +27,8 @@ The module has no state and no settings. Options for one call are a [**JsonOptio
 <!-- /test -->
 
 <!-- test: ErrorStateTests.PointerExists_MissingPlace_IsFalseWithNoError, ErrorStateTests.PointerTryGet_MissingPlace_IsFalseWithNoError, ErrorStateTests.Query_NothingMatches_IsEmptyWithNoError, ErrorStateTests.QueryOne_NothingMatches_IsEmptyWithNoError, ErrorStateTests.TryQueryOne_NothingMatches_IsFalseWithNoError, ErrorStateTests.Parse_Null_ReturnsNullAndNoError, ErrorStateTests.Parse_Failure_ReturnsEmptyAndSetsTheError -->
-> [!NOTE] timeless
-> A function that finds nothing is not an error when its name says so (**PointerExists**, **PointerTryGet**, the `Try` functions and the JSONPath queries). The `Try` functions return **False**, and a JSONPath query that matches nothing returns an empty result with no error. Check [**JsonError.HasError**](JsonError#haserror), not **IsEmpty**, after a function that can return a JSON null: [**Parse**](#parse) returns **Null** for the text `null`, and **Empty** only for a failure.
+A function that finds nothing is not an error when its name says so (**PointerExists**, **PointerTryGet**, the `Try` functions and the JSONPath queries). The `Try` functions return **False**, and a JSONPath query that matches nothing returns an empty result with no error. Check [**JsonError.HasError**](JsonError#haserror), not **IsEmpty**, after a function that can return a JSON null: [**Parse**](#parse) returns **Null** for the text `null`, and **Empty** only for a failure.
+<!-- /test -->
 
 * TOC
 {:toc}
@@ -340,7 +340,7 @@ Returns the text, or an empty string and the last error when the value cannot be
 - **Numbers** of every numeric type are converted to **Decimal** and written as the text of that value, with a decimal point whatever the regional settings are and without an exponent. A **Double** is converted to **Decimal** first, so it keeps 15 significant digits: `1 / 3` is written as `0.333333333333333`, and `0.1 + 0.2` as `0.3`. A **Double** of 1E+20 is written as `100000000000000000000`.
 - **Strings** are written between double quotes. The characters `"` and `\` and the control characters are escaped: `\b`, `\t`, `\n`, `\f` and `\r` where JSON has a short form, and `\u00xx` with lowercase hexadecimal digits for the other control characters. The solidus `/` is written as it is unless [**EscapesSolidus**](JsonOptions#escapessolidus) is **True**. Other characters are written as they are unless [**EnsuresAscii**](JsonOptions#ensuresascii) is **True**, which writes each UTF-16 code unit above U+007F as `\uxxxx`. The character U+007F is not escaped.
 - **A Date** is written as a string by [**FormatIso8601**](#formatiso8601), in local time without a zone.
-- **A Variant array** is written as a JSON array. An empty or unbound array is `[]`. Only one-dimensional arrays are supported: a two-dimensional array raises run-time error -2147467259, *Unspecified error*, and leaves the last error of the package stuck (see [Known problems](.#known-problems-in-version-10015)).
+- **A Variant array** is written as a JSON array. An empty or unbound array is `[]`. Only one-dimensional arrays are supported: a two-dimensional array raises run-time error -2147467259, *Unspecified error*, and leaves the last error of the package set (see [Known problems](.#known-problems-in-version-10015)).
 - **Objects** keep their order, unless [**SortsKeys**](JsonOptions#sortskeys) is **True**, which orders the keys by UTF-16 code unit.
 - **Layout.** With [**Indent**](JsonOptions#indent) of 0 or more, each member and element is on its own line, indented by that many spaces for each level, with a space after each colon; [**Newline**](JsonOptions#newline) ends the lines. With **Indent** below 0 the text has no white space. An empty object or array is `{}` or `[]` in both layouts.
 
@@ -829,7 +829,7 @@ Returns a [**JsonPathQuery**](JsonPathQuery), or **Nothing** and the error `Inva
 
 <!-- test: PathTests.CompilePath_FilterNestedMoreThan1000Levels_IsDepthLimitExceeded, PathTests.CompilePath_FilterNested999Levels_Compiles -->
 > [!WARNING] 1.0.0.15
-> In a 64-bit program, a filter that nests parentheses more than about 800 levels deep overflows the stack and ends the program, before the limit of 1000 levels is reached. A 32-bit program reaches the limit and gets the error. Limit the length of a path that comes from outside before it is compiled.
+> In a 64-bit program, a filter that nests parentheses deeply overflows the stack and ends the program, well before the limit of 1000 levels is reached. A 32-bit program reaches the limit and gets the error. Limit the length of a path that comes from outside before it is compiled.
 
 ```tb check_build check_run
 Dim q As JsonPathQuery = Json.CompilePath("$.store.book[0]")

@@ -10,7 +10,7 @@ has_toc: false
 
 A **CTimer** is a timer that calls the [**Timer**](ITimer#timer) method of its owner at a repeating interval. The owner is an object that implements the [**ITimer**](ITimer) interface. The timer is a Windows timer made with `SetTimer`, and needs no form or window.
 
-To start a timer, set [**Interval**](#interval) and call [**Create**](#create) with the owner. This class counts down from five and then stops its timer.
+To start a timer, set [**Interval**](#interval) and call [**Create**](#create) with the owner. In the sample, the owner prints 4 to 0 on five successive calls and then stops the timer.
 
 ```tb check_build slot=file
 Class Countdown

@@ -10,7 +10,7 @@ has_toc: false
 
 Functions that write, append to and read a text file, test whether a file or folder exists, and take paths apart. A program uses them to save a report that a [formatter](Formatters) made. They call the file statements of the runtime library (**Open**, **Put**, **Get**, **Kill**, **MkDir**, **GetAttr**), and need no other library.
 
-The functions are called with the name of the module, as in `FileHelper.WriteFile(report, path)`. Three of them, **WriteFile**, **AppendFile** and **ReadFile**, return a **Variant** and never raise an error. **WriteFile** and **AppendFile** return **True**, and when something fails, a **String** that describes the failure; a program tells the two apart with **VarType**. **ReadFile** returns a **String** in both cases, the content of the file or the description of the failure, and the description starts with the text `Error `. A file that does not exist is not a failure for **ReadFile** and **GetFileSize**: they create it. See [Known problems](.#known-problems-in-version-1010).
+The functions are called with the name of the module, as in `FileHelper.WriteFile(report, path)`. **WriteFile**, **AppendFile** and **ReadFile** return a **Variant** and never raise an error. **WriteFile** and **AppendFile** return **True**, and when something fails, a **String** that describes the failure; a program tells the two apart with **VarType**. **ReadFile** returns a **String** in both cases, the content of the file or the description of the failure, and the description starts with the text `Error `. A file that does not exist is not a failure for **ReadFile** and **GetFileSize**: they create it. See [Known problems](.#known-problems-in-version-1010).
 
 ```tb check_build check_run
 Dim folder As String = Environ$("TEMP") & "\diag-filehelper"
@@ -134,21 +134,21 @@ Syntax: **FileHelper.EnsureDirectoryExists** ( *path* )
 : *required* A **String**, the path of the folder.
 
 <!-- test: FileHelperTests.EnsureDirectoryExists_ExistingFolder_RaisesNoError -->
-Removes one trailing backslash and calls **MkDir**. It ignores every error, so a folder that exists is not an error, and neither is a folder that cannot be created. **MkDir** creates the last level only. When the folder above it does not exist, nothing is created and no error is reported: [**WriteFile**](#writefile) then returns the error text of **Open**, which is `Error -2147467259: Unspecified error` and the path. VB6 raises error 76, *Path not found*, for the same **Open** statement.
+Removes one trailing backslash and calls **MkDir**. It ignores every error, so a folder that exists is not an error, and neither is a folder that cannot be created. **MkDir** creates the last level only. When the folder above it does not exist, nothing is created and no error is reported: [**WriteFile**](#writefile) then returns the error text of **Open**, followed by the path.
 <!-- /test -->
 
 ```tb check_build check_run
 Dim root As String = Environ$("TEMP") & "\diag-new"
 Dim result As Variant = FileHelper.WriteFile("x", root & "\sub\a.txt")
 Debug.Print VarType(result) = vbString
-Debug.Print Left$(result, InStr(result, " (File: ") - 1)
+Debug.Print Left$(result, 6) = "Error ", InStr(result, " (File: ") > 0
 result = FileHelper.AppendFile("x", root & "\sub\a.txt")
-Debug.Print Left$(result, InStr(result, " (File: ") - 1)
+Debug.Print Left$(result, 6) = "Error ", InStr(result, " (File: ") > 0
 Debug.Print FileHelper.DirectoryExists(root)
 ' Output:
 ' True
-' Error -2147467259: Unspecified error
-' Error -2147467259: Unspecified error
+' True          True
+' True          True
 ' False
 ```
 

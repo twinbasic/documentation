@@ -64,7 +64,7 @@ Reads the pairs of a `name=value&name=value` text into a dictionary.
 Syntax: **ToolsDic.FromWwwFormUrlencoded** ( *Content* **,** *Dic* ) **As Boolean**
 
 *Content*
-: *required* A **String**, the text. It is split at each `&`, and each piece is split at its first `=`.
+: *required* A **String**, the text. It is split at each `&`, and in each piece the name ends at the first `=`, and the value at the next one.
 
 *Dic*
 : *required* A **Scripting.Dictionary** that receives the pairs. A name that it already holds gets the new value, and the other entries stay.

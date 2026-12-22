@@ -8,9 +8,9 @@ has_toc: false
 # IDiagnosticCollector interface
 {: .no_toc }
 
-The contract of a collector: an object that finds one kind of information, such as the memory or the disks, and returns it as a [**DiagnosticResult**](DiagnosticResult). A [**DiagnosticEngine**](DiagnosticEngine) runs objects of this type. The eleven classes of [Collectors](Collectors) implement it, and a class of a program can implement it too.
+The contract of a collector: an object that finds one kind of information, such as the memory or the disks, and returns it as a [**DiagnosticResult**](DiagnosticResult). A [**DiagnosticEngine**](DiagnosticEngine) runs objects of this type. The classes of [Collectors](Collectors) implement it, and a class of a program can implement it too.
 
-The interface has five properties that describe the collector and two methods that collect.
+The interface has properties that describe the collector and methods that collect.
 
 ```tb check_build slot=file projname=diag-collector
 Class ToolCollector
@@ -151,5 +151,5 @@ Returns a result with the most important items only. A collector that supports i
 - [DiagnosticEngine](DiagnosticEngine) class -- registers and runs collectors
 - [DiagnosticResult](DiagnosticResult) class -- what a collector returns
 - [RefreshMode](RefreshMode) enumeration -- the type of **RefreshMode**
-- [Collectors](Collectors) -- the eleven collectors of the package
+- [Collectors](Collectors) -- the collectors of the package
 - [**Implements**](../../../Core/Implements) statement -- how a class takes on an interface

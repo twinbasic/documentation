@@ -8,7 +8,7 @@ has_toc: false
 # TBMANLIB_ConsoleCore types
 {: .no_toc }
 
-The enumerations, structures, helper functions and handler types that [**cConsole**](cConsole) and [**cConsoleBuffer**](cConsoleBuffer) use in their parameters and results. They are declared in two modules, **mConsoleTypes** and **mConsoleDelegates**, and are public: a member of an enumeration is written with its enumeration, as in `ConsoleColor.Red`, a structure is used by its name, and the four functions are written with the name of the module or without it.
+The enumerations, structures, helper functions and handler types that [**cConsole**](cConsole) and [**cConsoleBuffer**](cConsoleBuffer) use in their parameters and results. They are declared in two modules, **mConsoleTypes** and **mConsoleDelegates**, and are public: a member of an enumeration is written with its enumeration, as in `ConsoleColor.Red`, a structure is used by its name, and the [functions](#functions) are written with the name of the module or without it.
 
 ```tb check_build check_run
 Dim r As ConsoleRect
@@ -82,6 +82,8 @@ For these keys, compare with the constants of Visual Basic:
 
 ```tb check_build slot=module
 Public Sub OnKey(ByRef keyInfo As ConsoleKeyInfo, ByRef handled As Boolean)
+    ' The package does not read handled: a program that acts on a key
+    ' sets a variable of its own here, as the EnterFullScreenMode sample does.
     Select Case keyInfo.KeyCode
         Case vbKeyUp, vbKeyDown
             handled = True            ' the navigation keys
@@ -170,7 +172,7 @@ A mouse event, as the handler of [**OnMouseClick**](cConsole#onmouseclick) recei
 |---|---|---|
 | **Col**, **Row** | **Long** | The character cell under the pointer, counted from the top left of the screen buffer. |
 | **Button** | **Long** | The `dwButtonState` value of the Windows event: a bit mask of the buttons that are down, 1 for the left button, 2 for the right button and 4 for the second button from the left, and 0 when none is down. For a turn of the wheel, Windows puts the direction and the distance of the turn in the upper 16 bits. |
-| **IsDoubleClick** | **Boolean** | The event carries the double-click flag. |
+| **IsDoubleClick** | **Boolean** | The event has the double-click flag set. |
 <!-- /test -->
 
 ### ConsolePosition
@@ -181,7 +183,7 @@ A position: **Col** and **Row**, both **Long**, counted from 0. [**GetCursorPosi
 ### ConsoleRect
 {: .no_toc }
 
-A rectangle of cells: **Left**, **Top**, **Right** and **Bottom**, all **Long**. The edges are inclusive, so the rectangle is `Right - Left + 1` cells wide and `Bottom - Top + 1` high. [**CenterRect**](cConsole#centerrect) and [**GetDirtyRect**](cConsoleBuffer#getdirtyrect) return one, and the layout members of the ConsoleComponents package use it.
+A rectangle of cells: **Left**, **Top**, **Right** and **Bottom**, all **Long**. The edges are inclusive, so the rectangle is `Right - Left + 1` cells wide and `Bottom - Top + 1` high. [**CenterRect**](cConsole#centerrect) and [**GetDirtyRect**](cConsoleBuffer#getdirtyrect) return one. The layout members of the ConsoleComponents package return a **ConsoleRect** of their own copy of this package, which a program that references this package cannot read; see [The two packages](../TBMANLIB_ConsoleComponents/#the-two-packages).
 
 ### ConsoleSize
 {: .no_toc }
@@ -251,7 +253,7 @@ Returns `rect.Right - rect.Left + 1`.
 
 ## Handler types
 
-The six types of the module **mConsoleDelegates** are delegates: the type of the address of a procedure. A program passes `AddressOf` and the name of a procedure of a module whose parameters match the type exactly. Four of them are the types of the handler properties of [**cConsole**](cConsole); the other two are not used by any member of the package.
+The types of the module **mConsoleDelegates** are delegates: the type of the address of a procedure. A program passes `AddressOf` and the name of a procedure of a module whose parameters match the type exactly. **ConsoleCtrlHandler**, **ConsoleKeyHandler**, **ConsoleMouseHandler** and **ConsoleResizeHandler** are the types of the handler properties of [**cConsole**](cConsole); **ConsoleRenderCallback** and **ConsoleTimerCallback** are not used by any member of the package.
 
 ### ConsoleCtrlHandler
 {: .no_toc }

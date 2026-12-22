@@ -9,7 +9,7 @@ has_toc: false
 
 Converts a VBA value to its JSON string representation.
 
-Syntax: **ConvertToJson** ( *JsonValue* [ **,** *Whitespace* ] )
+Syntax: **ConvertToJson** ( *JsonValue* [ **,** *Whitespace* ] ) **As String**
 
 *JsonValue*
 : *required* The value to convert. Accepts a **Dictionary** (converted to a JSON object), a **Collection** or VBA array (converted to a JSON array), or any scalar value (**String**, **Boolean**, numeric types, **Date**, **Null**, **Empty**).
@@ -19,7 +19,7 @@ Syntax: **ConvertToJson** ( *JsonValue* [ **,** *Whitespace* ] )
 
 The function returns a **String** containing the JSON representation of *JsonValue*.
 
-### Remarks
+## Remarks
 
 The following table summarises how each VBA type maps to JSON:
 
@@ -70,7 +70,7 @@ The solidus (`/`) is not escaped by default. Set `JsonConverter.JsonOptions.Esca
 
 The `json_CurrentIndentation` parameter in the full signature is for internal recursive use. Do not pass it directly.
 
-### Example
+## Example
 
 This example converts a **Dictionary** to a compact JSON string and then to a pretty-printed one.
 
@@ -121,7 +121,7 @@ JsonStr = ConvertToJson(Doc, 4)
 ' }
 ```
 
-### See Also
+## See Also
 
 - [ParseJson](ParseJson) function -- parses a JSON string into a **Dictionary** or **Collection**
 - [JsonConverter](.) module -- package module overview

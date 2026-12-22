@@ -16,7 +16,7 @@ Syntax: **ParseUtc** ( *utc_UtcDate* ) **As Date**
 
 Returns a **Date** representing the same instant adjusted to the local time zone configured on the machine.
 
-### Remarks
+## Remarks
 
 <!-- test: DatesTests.ParseUtc_AppliesTheZoneRulesInForceOnThatDate, DatesTests.ConvertToUtc_AndParseUtc_AreInverses, DatesTests.ParseUtc_FractionOfASecond_IsRoundedToTheNearestSecond -->
 On Windows, **ParseUtc** calls the Win32 `GetTimeZoneInformation` and `SystemTimeToTzSpecificLocalTime` APIs. The adjustment applies the machine's current time-zone rules, as `GetTimeZoneInformation` reports them, to the date and time given by *utc_UtcDate*, so whether daylight saving time is in effect at the time of the call does not matter. The conversion works in whole seconds: a fraction of a second in *utc_UtcDate* is rounded to the nearest second.
@@ -27,13 +27,11 @@ On Windows, **ParseUtc** calls the Win32 `GetTimeZoneInformation` and `SystemTim
 > A **Date** before 30 December 1899 gets the wrong day and time, and one before 1 January 1601 gives a meaningless date, with no error: Windows cannot convert it, and the function returns a date that bears no relation to the argument. Run-time error 10011 is not raised for it.
 
 
-On macOS, **ParseUtc** invokes the system `date` command via a shell to perform the equivalent conversion.
-
 An error during the conversion raises run-time error 10011 ("UTC parsing error") with the source `UtcConverter.ParseUtc`.
 
 [**ParseIso**](ParseIso) calls **ParseUtc** internally after it parses the date and time components of an ISO 8601 string.
 
-### Example
+## Example
 
 This example reads a UTC date, converts it to local time, and prints both values.
 
@@ -48,7 +46,7 @@ Debug.Print "UTC:   " & utcDate
 Debug.Print "Local: " & localDate
 ```
 
-### See Also
+## See Also
 
 - [ConvertToUtc](ConvertToUtc) function -- converts a local date to UTC
 - [ParseIso](ParseIso) function -- parses an ISO 8601 string to a local date

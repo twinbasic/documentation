@@ -7,7 +7,7 @@ has_toc: false
 # Read
 {: .no_toc }
 
-Loads a resource from the compiled executable into the **cRes** instance.
+Loads a resource of the project into the **cRes** instance.
 
 Syntax: *object*.**Read**( *id*, *Type* ) **As cRes**
 
@@ -31,7 +31,7 @@ Syntax: *object*.**Read**( *id*, *Type* ) **As cRes**
 > [!NOTE] 1.0.4.0
 > **Read** can load only a resource that is part of the project. *Type* names a folder under **Resources** in the Project Explorer (or is the number of a standard resource type), and *id* identifies a resource in it. If no resource matches, **LoadResData** raises a run-time error.
 
-### Example
+## Example
 
 This example loads a custom binary resource by name and retrieves it as a byte array, then loads an image resource by integer ID and assigns it to a **PictureBox**.
 
@@ -49,7 +49,7 @@ Private Sub Form_Load()
 End Sub
 ```
 
-### See Also
+## See Also
 
 - [ReturnBytes](ReturnBytes) method
 - [ReturnString](ReturnString) method

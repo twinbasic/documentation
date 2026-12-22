@@ -144,7 +144,7 @@ The screen buffer of the full-screen mode. A [**cConsoleBuffer**](cConsoleBuffer
 Syntax: *object*.**Buffer**
 
 <!-- test: FullScreenTests.EnterFullScreenMode_MakesABufferOfTheWindowSize_HidesTheCursor_AndTurnsOnWindowInput, FullScreenTests.ExitFullScreenMode_ReleasesTheBuffer_ShowsTheCursor_AndPutsBackTheInputMode -->
-Returns the buffer that [**EnterFullScreenMode**](#enterfullscreenmode) made, and **Nothing** when the object is not in full-screen mode. A component object of the [ConsoleComponents](../TBMANLIB_ConsoleComponents/) package keeps the buffer that this property returned when it was created, so it must be created after **EnterFullScreenMode**.
+Returns the buffer that [**EnterFullScreenMode**](#enterfullscreenmode) made, and **Nothing** when the object is not in full-screen mode. The components **cProgressBar**, **cSparkline**, **cVBar** and **cDataGrid** of the [ConsoleComponents](../TBMANLIB_ConsoleComponents/) package keep the buffer that this property returned when they were created, so they must be created after **EnterFullScreenMode**. Those components cannot be given a **cConsole** of this package as published; see [The two packages](../TBMANLIB_ConsoleComponents/#the-two-packages).
 <!-- /test -->
 
 ### CursorSize
@@ -296,7 +296,8 @@ Syntax: *object*.**OnKeyPress** **=** *handler*
 ```tb check_build slot=module
 Public Sub OnKey(ByRef keyInfo As ConsoleKeyInfo, ByRef handled As Boolean)
     If keyInfo.IsCtrlPressed And keyInfo.KeyCode = vbKeyQ Then
-        handled = True
+        handled = True          ' not read by the package: set a variable of the
+                                ' program's own to act on the key
     End If
 End Sub
 
@@ -318,7 +319,7 @@ Syntax: *object*.**OnMouseClick** **=** *handler*
 <!-- test: EventTests.OnMouseClick_Set_TurnsOnMouseInputAndExtendedFlagsAndTurnsOffQuickEdit, FullScreenTests.ExitFullScreenMode_ReleasesTheBuffer_ShowsTheCursor_AndPutsBackTheInputMode, StateTests.DisableVirtualTerminal_AlsoUndoesOtherChangesOfTheInputMode, EventTests.OnMouseClick_HandlerIsCalledForEveryMouseEvent, EventTests.ProcessEvents_MouseEventWithNoHandler_IsTakenAndDropped, compile MouseHandlerZero, compile MouseHandlerNothing -->
 Setting a handler also changes the input mode of the console: it turns on mouse input, turns on the extended flags, and turns off quick-edit mode, so that the console passes mouse events to the program instead of selecting text with them. [**DisableVirtualTerminal**](#disablevirtualterminal) and [**Restore**](#restore) put the original mode back, and so does [**ExitFullScreenMode**](#exitfullscreenmode) while the full-screen mode is on.
 
-Despite the name, the procedure is called for every mouse event: a move, a button press, a button release and a turn of the wheel, as well as a double click. *mouseInfo* holds the position in **Col** and **Row**, the buttons that are down in **Button** (a bit mask of the Windows `dwButtonState` field: 1 for the left button, 2 for the right button, and 0 when none is down), and **IsDoubleClick**, which is true when the event carries the double-click flag. The program has to compare **Button** with its previous value to find a click.
+Despite the name, the procedure is called for every mouse event: a move, a button press, a button release and a turn of the wheel, as well as a double click. *mouseInfo* holds the position in **Col** and **Row**, the buttons that are down in **Button** (a bit mask of the Windows `dwButtonState` field: 1 for the left button, 2 for the right button, and 0 when none is down), and **IsDoubleClick**, which is true when the event has the double-click flag set. The program has to compare **Button** with its previous value to find a click.
 <!-- /test -->
 
 ### OnResize
@@ -553,7 +554,7 @@ Syntax: *object*.**DrawProgressBar** ( *col* , *row* , *width* , *percent* [ , *
 : *optional* A [**ConsoleColor**](Types#consolecolor), the colour of the empty part. The default is **DarkGray**.
 
 <!-- test: OutputTests.DrawProgressBar_DrawsTheBarAndThePercentage, OutputTests.DrawProgressBar_UsesTheColoursGiven, OutputTests.DrawProgressBar_PercentIsKeptBetween0And100, OutputTests.DrawProgressBar_NegativeWidth_Raises5 -->
-Writes `[`, then `CLng(percent / 100 * width)` full blocks (U+2588) in *usedColor*, then the rest as light-shade blocks (U+2591) in *freeColor*, and then `] ` and the percentage rounded to a whole number with a percent sign. The brackets and the percentage are in the current colour attributes of the console; the blocks have a black background. The whole line is *width* + 4 cells plus the digits of the percentage. A negative *width* raises error 5. The cursor is left after the text. The conversion rounds half to even: a width of 10 and 25 percent gives 2 blocks.
+Writes `[`, then `CLng(percent / 100 * width)` full blocks (U+2588) in *usedColor*, then the rest as light-shade blocks (U+2591) in *freeColor*, and then `] ` and the percentage rounded to a whole number with a percent sign. The `[` is in the current colour attributes of the console. The blocks have a black background. The closing `] ` and the percentage are in the colours that the object tracks, since each coloured write puts those back (see [The colours of the Write members](#known-problems-in-version-1010)), so the two brackets differ when the console started in other colours. The whole line is *width* + 4 cells plus the digits of the percentage. A negative *width* raises error 5. The cursor is left after the text. The conversion rounds half to even: a width of 10 and 25 percent gives 2 blocks.
 <!-- /test -->
 
 Calls `SetConsoleCursorPosition` and `WriteConsoleW`. Without a console, nothing is drawn.
@@ -640,7 +641,7 @@ Ends the full-screen mode.
 Syntax: *object*.**ExitFullScreenMode**
 
 <!-- test: FullScreenTests.ExitFullScreenMode_ReleasesTheBuffer_ShowsTheCursor_AndPutsBackTheInputMode, FullScreenTests.ExitFullScreenMode_WhenOff_DoesNothing, FullScreenTests.ExitFullScreenMode_LeavesTheLastPictureOnTheScreen -->
-The method does nothing when the mode is off. It releases the buffer, so that [**Buffer**](#buffer) returns **Nothing** again, shows the cursor, and sets the input mode to the one saved when the object was created, which also turns off the mouse input that [**OnMouseClick**](#onmouseclick) turned on. An object that was made with the old buffer, such as a component of the ConsoleComponents package, still holds it, and the console no longer shows it. The screen is not cleared. Calls `SetConsoleMode` and `SetConsoleCursorInfo`.
+The method does nothing when the mode is off. It releases the buffer, so that [**Buffer**](#buffer) returns **Nothing** again, shows the cursor, and sets the input mode to the one saved when the object was created, which also turns off the mouse input that [**OnMouseClick**](#onmouseclick) turned on. An object that was made with the old buffer, such as a **cProgressBar** of the ConsoleComponents package (see [Buffer](#buffer)), still holds it, and the console no longer shows it. The screen is not cleared. Calls `SetConsoleMode` and `SetConsoleCursorInfo`.
 <!-- /test -->
 
 ### FlushInput
@@ -817,7 +818,7 @@ Syntax: *object*.**ReadKeyTimeout** ( *timeoutMs* [ , *intercept* ] ) **As Conso
 : *optional* A **Boolean**, as for [**ReadKey**](#readkey).
 
 <!-- test: ReadTests.ReadKeyTimeout_NothingPressed_ReturnsTheEmptyStructureWhenTheTimeIsOver, ReadTests.ReadKeyTimeout_KeyPressed_ReturnsItAtOnce, ReadTests.ReadKeyTimeout_OnlyAKeyReleaseInTheQueue_ReturnsWhenTheTimeIsOver, NoConsoleTests.ReadKeyTimeout_WithoutHandles_ReturnsTheEmptyStructureWhenTheTimeIsOver -->
-The method asks [**KeyAvailable**](#keyavailable) every millisecond (it calls `Sleep` between the asks) until the time is over. As soon as the queue holds any event it returns [**ReadKey**](#readkey). When the time is over it returns an empty structure, with **KeyCode** 0.
+The method asks [**KeyAvailable**](#keyavailable) in a loop, with `Sleep 1` between the asks, until the time is over. As soon as the queue holds any event it returns [**ReadKey**](#readkey). When the time is over it returns an empty structure, with **KeyCode** 0.
 
 Since **KeyAvailable** is true for any event, a pending event that is not a key press, such as a key release, makes **ReadKey** wait for the next key press with no time limit. Calls `GetNumberOfConsoleInputEvents`, `Sleep`, `GetTickCount` and the functions of **ReadKey**. Without a console, it returns the empty structure after the time.
 <!-- /test -->
@@ -1117,6 +1118,9 @@ Calls [**WriteColored**](#writecolored) with the text and a line feed, so the li
 Writes text with numbered placeholders, and a line feed.
 
 Syntax: *object*.**WriteLineF** ( *format* , *args* ... )
+
+*format*, *args*
+: As for [**WriteF**](#writef).
 
 <!-- test: OutputTests.WriteLineF_ReplacesThePlaceholdersAndEndsTheLine -->
 Replaces the placeholders as [**WriteF**](#writef) does and writes the result with [**WriteLine**](#writeline).

@@ -67,17 +67,18 @@ Syntax: **FilePropertyExplorer**.**OpenFile** ( *FilePath* [, *WriteSupport* ] )
 Dim Props As FileProperties
 Set Props = FilePropertyExplorer.OpenFile("C:\Pictures\photo.jpg")
 
-If Not Props Is Nothing Then
-    Debug.Print "File: " & Props.FilePath
-    Debug.Print "Property count: " & Props.Count
+Debug.Print "File: " & Props.FilePath
+Debug.Print "Property count: " & Props.Count
 
-    ' Look up a specific property by system name:
-    Dim Prop As FileProperty
-    Set Prop = Props.Item("System.Photo.CameraModel")
-    If Not Prop Is Nothing Then
-        Debug.Print "Camera: " & Prop.ValueDesc
-    End If
+' Look up a specific property by system name.
+' Item raises an error when the collection has no property of that name.
+Dim Prop As FileProperty
+On Error Resume Next
+Set Prop = Props.Item("System.Photo.CameraModel")
+If Err.Number = 0 Then
+    Debug.Print "Camera: " & Prop.ValueDesc
 End If
+On Error GoTo 0
 ```
 
 ## Remarks
@@ -86,9 +87,7 @@ End If
 
 The shell property handler infrastructure requires Windows 2000 or later. If the memory for the native code cannot be allocated when the class is created, the class raises error 7 (*Out of memory*).
 
-<!-- test: WriteTests.Value_Let_Title_IsStored, WriteTests.Value_Let_Rating_IsStored, WriteTests.Value_Let_Array_IsStoredAsMultiValue -->
-> [!NOTE] timeless
-> Write support for [**FileProperty.Value**](../FileProperty/Value) requires Windows Vista or newer.
+Write support for [**FileProperty.Value**](../FileProperty/Value) requires Windows Vista or newer.
 
 <!-- test: ExplorerTests.OpenFile_FullPath_ReturnsCollection, ExplorerTests.OpenFile_MissingFile_RaisesFileNotFound -->
 **OpenFile** raises run-time error -2147212790 (*File not found or is not accessible*) when the file does not exist. It never returns **Nothing**.

@@ -10,7 +10,7 @@ has_toc: false
 
 A **PwGenOptions** object is a recipe for [**PwGen.Generate**](PwGen#generate) and [**PwGen.Entropy**](PwGen#entropy): the mode, the characters or words to draw from, the constraints on the result, and the random source.
 
-A recipe is created from a preset. The predeclared object **PwGenOptions**, written without a variable, is a factory: its five preset properties, [**Alphanumeric**](#alphanumeric), [**Complex**](#complex), [**Hex**](#hex), [**Passphrase**](#passphrase) and [**Pin**](#pin), each return a new recipe with every property set, and [**Clone**](#clone) copies one.
+A recipe is created from a preset. The predeclared object **PwGenOptions**, written without a variable, is a factory: its preset properties, [**Alphanumeric**](#alphanumeric), [**Complex**](#complex), [**Hex**](#hex), [**Passphrase**](#passphrase) and [**Pin**](#pin), each return a new recipe with every property set, and [**Clone**](#clone) copies one.
 
 ```tb check_build check_run
 Dim o As PwGenOptions = PwGenOptions.Complex

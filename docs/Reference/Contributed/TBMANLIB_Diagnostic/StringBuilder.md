@@ -8,7 +8,7 @@ has_toc: false
 # StringBuilder class
 {: .no_toc }
 
-Builds a long string from many parts. The text is kept in a buffer that grows as needed, so appending does not copy the whole string each time. The three [formatters](Formatters) build their reports with it. Most of its methods return the builder, so the calls can be chained.
+Builds a long string from many parts. The text is kept in a buffer that grows as needed, so appending does not copy the whole string each time. The [formatters](Formatters) of the package build their reports with it. Most of its methods return the builder, so the calls can be chained.
 
 ```tb check_build check_run
 Dim sb As New StringBuilder

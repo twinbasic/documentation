@@ -8,7 +8,7 @@ has_toc: false
 # cAes class
 {: .no_toc }
 
-Encrypts and decrypts text and byte arrays with AES, in one of six cipher modes, with a key of 128, 192 or 256 bits.
+Encrypts and decrypts text and byte arrays with AES, in one of the cipher modes ECB, CBC, CFB, OFB, CTR and GCM, with a key of 128, 192 or 256 bits.
 
 A **cAes** keeps a [**Key**](#key), an [**IV**](#iv), a [**CipherMode**](#ciphermode) and a [**PaddingMode**](#paddingmode). [**EncryptString**](#encryptstring) and [**EncryptBytes**](#encryptbytes) encrypt with them, and [**DecryptString**](#decryptstring) and [**DecryptBytes**](#decryptbytes) decrypt. In the GCM mode, [**GcmTag**](#gcmtag) and [**GcmAAD**](#gcmaad) take part as well.
 
@@ -263,7 +263,7 @@ What the standard decryption returns is the data followed by the padding that [*
 ### Data that is not checked
 
 <!-- test: FailureTests.DecryptString_WrongKeyWithNoPadding_ReturnsOtherText -->
-None of the modes but **GCM** checks that the data is the data that was encrypted. A decryption with a wrong key, a wrong IV or damaged bytes gives other bytes, and nothing reports it. With the **PKCS7** padding of the default, the padding check rejects most of these results, about 255 of 256, and the decryption fails; the rest pass as data. With **NoPadding** or **ISO10126** there is no check, and [**DecryptString**](#decryptstring) returns whatever text the bytes decode to.
+None of the modes but **GCM** checks that the data is the data that was encrypted. A decryption with a wrong key, a wrong IV or damaged bytes gives other bytes, and nothing reports it. With the **PKCS7** padding of the default, the padding check rejects most of these results, about 255 of 256, and the decryption fails; the rest pass as data. In the CNG modes **CFB**, **OFB** and **CTR**, with **NoPadding** or **ISO10126** there is no check, and [**DecryptString**](#decryptstring) returns whatever text the bytes decode to. In **ECB** and **CBC**, Windows checks and removes its own PKCS #5 padding at every decryption, whatever **PaddingMode** is (see [The Crypto API modes](#the-crypto-api-modes)), so most of these decryptions fail there even with **NoPadding**.
 
 ```tb check_build check_run
 Dim writer As New cAes
@@ -723,7 +723,7 @@ Syntax: *object*.**DecryptString** ( *cipherText* ) **As String**
 
 Returns the plaintext as a **String**. The method decodes the Base64 text, calls [**DecryptBytes**](#decryptbytes), and reads the bytes as UTF-8. Bytes that are not valid UTF-8 become the character U+FFFD, with no error.
 
-The method returns an empty string, and raises no error, when *cipherText* is empty or is not Base64 text, and whenever **DecryptBytes** fails. It prints a line `DecryptString error: ` and the description with `Debug.Print`, which the Debug Console of the IDE shows. Text that is not valid Base64 sets [**LastError**](#lasterror) to `Base64 decoding exception: Unspecified error`. Only the GCM mode verifies the data; [Data that is not checked](#data-that-is-not-checked) says what a wrong key gives in the others.
+The method returns an empty string, and raises no error, when *cipherText* is empty or is not Base64 text, and whenever **DecryptBytes** fails. It prints a line `DecryptString error: ` and the description with `Debug.Print`, which the Debug Console of the IDE shows. Text that is not valid Base64 sets [**LastError**](#lasterror) to `Base64 decoding exception: Unspecified error`. Only the GCM mode verifies the data; [Data that is not checked](#data-that-is-not-checked) says what a wrong key gives in each of the others.
 
 ```tb check_build check_run
 Dim aes As New cAes

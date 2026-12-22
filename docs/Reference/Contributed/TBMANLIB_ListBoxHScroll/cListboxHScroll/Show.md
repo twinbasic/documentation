@@ -31,14 +31,14 @@ After **Show** returns, the **ListBox** scrolls horizontally when any item is wi
 > The thumb of the scroll bar and the contents of the list disagree after a click on a scroll arrow or in the track of the scroll bar. The subclass moves the thumb by 20 pixels for an arrow and by one page for the track, while the list box scrolls its contents by its own step, for example 9 pixels for an arrow and about two-thirds of a page for the track. After a few clicks the thumb is at a position the list does not show. Dragging the thumb, and the scroll to the start or the end, leave them equal.
 
 <!-- test: ShowTests.Show_ItemAddedLaterIsNotMeasured, ShowTests.Show_AgainMeasuresTheNewItems -->
-> [!IMPORTANT] timeless
-> **Show** must be called after the **ListBox** has been populated. If items are added or removed after the call, the horizontal extent is not updated automatically. Call **Show** again on the same control to recalculate the extent for the updated item list.
+**Show** measures the items at the moment it is called, so it is called after the **ListBox** has been populated. If items are added or removed after the call, the horizontal extent is not updated automatically. Call **Show** again on the same control to recalculate the extent for the updated item list.
+<!-- /test -->
 
 <!-- test: UnShowTests.Terminate_RemovesTheSubclass, UnShowTests.UnShow_RemovesTheSubclass -->
-> [!NOTE] timeless
-> The subclass installed by **Show** is removed automatically when the class instance is destroyed (`Class_Terminate`). It can also be removed explicitly by calling [**UnShow**](UnShow).
+The subclass installed by **Show** is removed automatically when the class instance is destroyed (`Class_Terminate`). It can also be removed explicitly by calling [**UnShow**](UnShow).
+<!-- /test -->
 
-### Example
+## Example
 
 This example attaches a horizontal scroll bar to a **ListBox** named `List1` after filling it with items.
 
@@ -58,6 +58,6 @@ Private Sub Form_Unload(Cancel As Integer)
 End Sub
 ```
 
-### See Also
+## See Also
 
 - [UnShow](UnShow) method

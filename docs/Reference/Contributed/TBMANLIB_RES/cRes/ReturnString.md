@@ -23,7 +23,7 @@ Syntax: *object*.**ReturnString** ( [ *Conversion* ] ) **As String**
 > [!NOTE] timeless
 > The right value for *Conversion* depends on the encoding of the resource data. For ANSI text, use the default **vbUnicode**. For UTF-8 text, pass **vbFromUTF8**. **vbFromUnicode** converts in the opposite direction (a **String** to the ANSI code page), so it does not suit a byte array. **ReturnString** has no option for UTF-16 LE text: assign the array from [**ReturnBytes**](ReturnBytes) to a **String** variable instead. A constant that does not match the encoding of the resource gives the wrong characters.
 
-### Example
+## Example
 
 This example loads an ANSI text resource by ID, converts it to a **String**, and displays it in a message box.
 
@@ -36,7 +36,7 @@ s = r.Read(101, "TEXT").ReturnString()
 MsgBox s
 ```
 
-### See Also
+## See Also
 
 - [Read](Read) method
 - [ReturnBytes](ReturnBytes) method

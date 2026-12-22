@@ -8,7 +8,7 @@ has_toc: false
 # TBMAN module
 {: .no_toc }
 
-The module that gives the package its name. It holds one ready-made instance of eight of the package's classes, as public variables, and a **Version** property. A program can use them without a `New`, and every part of the program shares the same instance of each.
+The module that gives the package its name. It holds one ready-made instance of each of several of the package's classes, as public variables, and a **Version** property. A program can use them without a `New`, and every part of the program shares the same instance of each.
 
 ```tb check_build check_run
 TBMAN.Json.Clear

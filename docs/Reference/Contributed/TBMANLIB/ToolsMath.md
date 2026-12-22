@@ -8,7 +8,7 @@ has_toc: false
 # ToolsMath module
 {: .no_toc }
 
-Two number functions: **Ceil** rounds up to a chosen number of decimal places, and **GetRandRange** returns a random whole number in a range. The module needs no other component. [**ToolsStr.GetRandStr**](cToolsStr#getrandstr) uses **GetRandRange**.
+Number functions: **Ceil** rounds up to a chosen number of decimal places, and **GetRandRange** returns a random whole number in a range. The module needs no other component. [**ToolsStr.GetRandStr**](cToolsStr#getrandstr) uses **GetRandRange**.
 
 ```tb check_build check_run
 Debug.Print ToolsMath.Ceil(1.231, 2)

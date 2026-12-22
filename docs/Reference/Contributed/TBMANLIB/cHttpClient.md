@@ -94,7 +94,7 @@ A **Long**, the seconds that a synchronous request waits for the answer. It is 5
 ### RequestHeaders
 {: .no_toc }
 
-A **Scripting.Dictionary** of the request headers: the keys are the header names, compared without regard to letter case, and the items are their text. It is created with the object, and it is the only setting that is not emptied after a request, so a header, a cookie or an API key stays on every request of the object. Write `Http.RequestHeaders.Item("X-Key") = "1"`; an item whose text is the empty string is not sent. To stop sending a header, remove the key or empty the dictionary with `RemoveAll`.
+A **Scripting.Dictionary** of the request headers: the keys are the header names, compared without regard to letter case, and the items are their text. It is created with the object, and it is the only dictionary of settings that is not emptied after a request, so a header, a cookie or an API key stays on every request of the object. Write `Http.RequestHeaders.Item("X-Key") = "1"`; an item whose text is the empty string is not sent. To stop sending a header, remove the key or empty the dictionary with `RemoveAll`.
 
 ### RequestDataForm
 {: .no_toc }
@@ -108,8 +108,8 @@ A **Scripting.Dictionary** of the values of a form: the keys are the field names
 ### RequestDataJson
 {: .no_toc }
 
-<!-- test: HttpRequestTests.RequestDataJson_NonAsciiText_IsSentAsUtf8Characters, HttpRequestTests.RequestDataJson_ValueWithBackslashU_IsSent, HttpRequestTests.RequestDataJson_EmptyDocument_SendsNoBody -->
-A [**cJson**](cJson), the document that is sent when the content type is exactly `application/json` and the call gives no body. It is encoded with the characters themselves and not as `\uXXXX` escapes (the *FromUnicode* argument of [**cJson.Encode**](cJson#encode) is **True**), so the warning on that argument applies: a text value with a backslash followed by `u` raises error 13. The document is emptied after each request.
+<!-- test: HttpRequestTests.RequestDataJson_NonAsciiText_IsSentAsUtf8Characters, HttpRequestTests.RequestDataJson_EmptyDocument_SendsNoBody -->
+A [**cJson**](cJson), the document that is sent when the content type is exactly `application/json` and the call gives no body. It is encoded with the characters themselves and not as `\uXXXX` escapes (the *FromUnicode* argument of [**cJson.Encode**](cJson#encode) is **True**), so the warning on that argument applies to the document. The document is emptied after each request.
 
 If the document is empty, the request has no body and goes with `Content-Length: 0`.
 <!-- /test -->

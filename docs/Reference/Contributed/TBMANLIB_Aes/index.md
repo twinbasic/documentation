@@ -15,7 +15,7 @@ permalink: /tB/Packages/Contributed/TBMANLIB_Aes/
 
 **Author:** woeoio. **Version:** 1.0.4.0
 
-The **TBMANLIB_Aes** contributed package encrypts and decrypts text and byte arrays with AES. Its class [**cAes**](cAes) has six cipher modes, named ECB, CBC, CFB, OFB, CTR and GCM, four padding modes, and keys of 128, 192 and 256 bits. The package calls two interfaces of Windows. The older Crypto API (`advapi32.dll`) does the modes named ECB and CBC, and Cryptography API: Next Generation, CNG (`bcrypt.dll`), does the other four. A second class, [**cAesHelper**](cAesHelper), holds the Base64, UTF-8 and padding functions that **cAes** uses, and the module [**mAesConstants**](mAesConstants) holds the enumerations and the constants. This section documents version 1.0.4.0, published on TWINSERV under the MIT licence. The package describes itself as "TBMAN: A crypto library contains AES (ECB/CBC/CFB/OFB/CTR/GCM)".
+The **TBMANLIB_Aes** contributed package encrypts and decrypts text and byte arrays with AES. Its class [**cAes**](cAes) has the cipher modes ECB, CBC, CFB, OFB, CTR and GCM, the padding modes PKCS7, ZeroPadding, NoPadding and ISO10126, and keys of 128, 192 and 256 bits. The package calls two interfaces of Windows. The older Crypto API (`advapi32.dll`) does the modes named ECB and CBC, and Cryptography API: Next Generation, CNG (`bcrypt.dll`), does the others. A second class, [**cAesHelper**](cAesHelper), holds the Base64, UTF-8 and padding functions that **cAes** uses, and the module [**mAesConstants**](mAesConstants) holds the enumerations and the constants. This section documents version 1.0.4.0, published on TWINSERV under the MIT licence. The package describes itself as "TBMAN: A crypto library contains AES (ECB/CBC/CFB/OFB/CTR/GCM)".
 
 Add the package to the project as [Importing a package from TWINSERV](../../../../Features/Packages/Importing-TWINSERV) describes. The classes are then created with `New`.
 
@@ -55,7 +55,7 @@ The text that **EncryptString** returns is Base64 of the ciphertext alone. The p
 | ECB, CBC | Crypto API | `CryptAcquireContext`, `CryptCreateHash`, `CryptHashData`, `CryptDeriveKey`, `CryptSetKeyParam`, `CryptEncrypt`, `CryptDecrypt` |
 | CFB, OFB, CTR, GCM | CNG | `BCryptOpenAlgorithmProvider`, `BCryptSetProperty`, `BCryptGenerateSymmetricKey`, `BCryptEncrypt`, `BCryptDecrypt` |
 
-The conversion of text to Base64 and back uses `CryptBinaryToStringW` and `CryptStringToBinaryW` of `crypt32.dll`, and the conversion to UTF-8 and back uses `WideCharToMultiByte` and `MultiByteToWideChar` of `kernel32.dll`. The four CNG modes need CNG, which Windows has had since Windows Vista; the sources name Vista as the oldest version.
+The conversion of text to Base64 and back uses `CryptBinaryToStringW` and `CryptStringToBinaryW` of `crypt32.dll`, and the conversion to UTF-8 and back uses `WideCharToMultiByte` and `MultiByteToWideChar` of `kernel32.dll`. The CNG modes need CNG, which Windows has had since Windows Vista; the sources name Vista as the oldest version.
 
 ## Known problems in version 1.0.4.0
 
@@ -114,32 +114,32 @@ The conversion of text to Base64 and back uses `CryptBinaryToStringW` and `Crypt
 
 Two more public modules hold Windows declarations. They have no page of their own, since a program does not need them, but a project that references the package can call their members.
 
-**mWin32CNG** declares the CNG functions of `bcrypt.dll` that **cAes** calls, and others: `BCryptOpenAlgorithmProvider`, `BCryptCloseAlgorithmProvider`, `BCryptGetProperty`, `BCryptSetProperty`, `BCryptGenerateSymmetricKey`, `BCryptImportKey`, `BCryptDestroyKey`, `BCryptEncrypt` and `BCryptDecrypt`. Their parameters are `LongPtr` and `Long`, as in the C declarations. The module also holds the names of the algorithm, the chaining modes and the properties as **String** constants (`BCRYPT_AES_ALGORITHM` is `AES`, and `BCRYPT_CHAIN_MODE_GCM` is `ChainingModeGCM`), the type `BCRYPT_AUTH_MODE_INFO` that GCM needs, and five status codes (`STATUS_SUCCESS` and four errors). Three procedures belong to it:
+**mWin32CNG** declares the CNG functions of `bcrypt.dll` that **cAes** calls, and others: `BCryptOpenAlgorithmProvider`, `BCryptCloseAlgorithmProvider`, `BCryptGetProperty`, `BCryptSetProperty`, `BCryptGenerateSymmetricKey`, `BCryptImportKey`, `BCryptDestroyKey`, `BCryptEncrypt` and `BCryptDecrypt`. Their parameters are `LongPtr` and `Long`, as in the C declarations. The module also holds the names of the algorithm, the chaining modes and the properties as **String** constants (`BCRYPT_AES_ALGORITHM` is `AES`, and `BCRYPT_CHAIN_MODE_GCM` is `ChainingModeGCM`), the type `BCRYPT_AUTH_MODE_INFO` that GCM needs, and the status codes `STATUS_SUCCESS`, `STATUS_INVALID_HANDLE`, `STATUS_INVALID_PARAMETER`, `STATUS_BUFFER_TOO_SMALL` and `STATUS_NOT_SUPPORTED`. These procedures belong to it:
 
 - **IsCNGAvailable** returns **True** when Windows opens the AES algorithm provider.
-- **CNGErrorMessage** returns a message for a status code. For four of the status codes the message is a Chinese phrase followed by the English name in parentheses, and for any other code it is a short Chinese label and the code in hexadecimal.
+- **CNGErrorMessage** returns a message for a status code. For each of the error codes above the message is a Chinese phrase followed by the English name in parentheses, and for any other code it is a short Chinese label and the code in hexadecimal.
 - **InitGcmModeInfo** fills a `BCRYPT_AUTH_MODE_INFO` from the arrays of a nonce, additional data and a tag. **cAes** does not call it.
 
 **mWin32CryptoAPI** holds the Crypto API functions that **cAes** needs, and the UTF-8 conversions. The declarations of `advapi32.dll` and `crypt32.dll` are `Private`; the module exposes each through a `Public` function with the prefix `AES_`, such as `AES_CryptDeriveKey` and `AES_CryptEncrypt`, that passes its arguments on. `AES_CopyMemory` and `AES_ZeroMemory` do the same for `RtlMoveMemory` and `RtlZeroMemory`. The constant `CP_UTF8` is 65001, and `WideStringToUtf8Bytes` and `Utf8BytesToWideString` are the functions that [**StringToUtf8Bytes**](cAesHelper#stringtoutf8bytes) and [**Utf8BytesToString**](cAesHelper#utf8bytestostring) call.
 
 ## The usage examples
 
-The module **mAesUsage** holds ten `Public Sub` procedures that show the package, and `RunAllExamples`, which calls them in the order below with an empty line between. They print with [`Debug.Print`](../../../Modules/Debug), so the text appears in the Debug Console of the IDE and a built program writes nothing. All use the key `MySecretKey12345`, set with **SetKeyFromString**, except **Example_KeySizes**, which uses `TestKeyForEncryption1234567890`. **Example_CFB**, **Example_OFB**, **Example_CTR** and **Example_GCM** call **GenerateRandomIV**, so their Base64 text changes from run to run. The Base64 text of the others stays the same from run to run, since neither of the two Crypto API modes uses the IV; **Example_CBC_Basic** and **Example_ECB** use the same key and text, and their two Base64 texts begin with the same block.
+The module **mAesUsage** holds the `Public Sub` procedures in the table below, which show the package, and `RunAllExamples`, which calls them in the order of the table with an empty line between. They print with [`Debug.Print`](../../../Modules/Debug), so the text appears in the Debug Console of the IDE and a built program writes nothing. The examples that encrypt use the key `MySecretKey12345`, set with **SetKeyFromString**, except **Example_KeySizes**, which uses `TestKeyForEncryption1234567890`. Every example except **Example_ECB** and **Example_API_Info** calls **GenerateRandomIV**. Only the Base64 text of the CNG examples, **Example_CFB**, **Example_OFB**, **Example_CTR** and **Example_GCM**, changes from run to run because of it. The Base64 text of the others stays the same from run to run, since neither of the two Crypto API modes uses the IV; **Example_CBC_Basic** and **Example_ECB** use the same key and text, and their two Base64 texts begin with the same block.
 
 | Procedure | Prints |
 |---|---|
 | **Example_CBC_Basic** | `=== Example 1: CBC Mode (CryptoAPI) ===`, the Base64 text of `Hello, AES Encryption!` after `Encrypted: `, and the decrypted text after `Decrypted: ` |
 | **Example_ECB** | `=== Example 2: ECB Mode (CryptoAPI) ===` and the same two lines for the mode ECB, which has no IV set |
 | **Example_CFB** | `=== Example 3: CFB Mode (CNG) ===` and the two lines for `Hello, AES CFB Mode!`; when CNG is not available, `CNG not available (requires Vista or later)` instead |
-| **Example_OFB** | `=== Example 4: OFB Mode (CNG) ===` and the two lines for `Hello, AES OFB Mode!` |
-| **Example_CTR** | `=== Example 5: CTR Mode (CNG) ===` and the two lines for `Hello, AES CTR Mode!` |
-| **Example_GCM** | `=== Example 6: GCM Mode (CNG - Authenticated Encryption) ===`, the Base64 text, `Auth Tag: ` and 32 hexadecimal digits, and the decrypted text; the example sets the additional data `Additional authenticated data` |
+| **Example_OFB** | `=== Example 4: OFB Mode (CNG) ===` and the two lines for `Hello, AES OFB Mode!`; when CNG is not available, the same `CNG not available` line instead |
+| **Example_CTR** | `=== Example 5: CTR Mode (CNG) ===` and the two lines for `Hello, AES CTR Mode!`; when CNG is not available, the same `CNG not available` line instead |
+| **Example_GCM** | `=== Example 6: GCM Mode (CNG - Authenticated Encryption) ===`, the Base64 text, `Auth Tag: ` and 32 hexadecimal digits, and the decrypted text; the example sets the additional data `Additional authenticated data`; when CNG is not available, the same `CNG not available` line instead |
 | **Example_KeySizes** | `=== Example 7: Different Key Sizes ===` and the Base64 text of `Test message for AES-128`, `AES-192` and `AES-256`, one line each, after the label `AES-128: ` and so on |
 | **Example_PaddingModes** | `=== Example 8: Different Padding Modes ===`, then `PKCS7: OK - Test message`, and the same line with `Zero`, `None` and `ISO10126` in place of `PKCS7` |
 | **Example_BinaryData** | `=== Example 9: Binary Data Encryption ===`, `Encrypted bytes: 48`, `Decrypted bytes: 16` and `Data matches: True` for 16 bytes of data |
 | **Example_API_Info** | `=== Example 10: API Backend Information ===`, `CNG Available: ` and **True** or **False**, `Mode -> API Backend:`, and six lines that name ECB and CBC as the Crypto API and the other four modes as CNG |
 
-**Example_PaddingModes** prints `OK` for all four padding modes, since **ISO10126** works as **NoPadding**. **Example_API_Info** prints the assignment of interfaces in the table [above](#which-windows-function-does-what), and it does not say which mode runs; see [Which mode runs](cAes#which-mode-runs).
+**Example_PaddingModes** prints `OK` for every padding mode, since **ISO10126** works as **NoPadding**. **Example_API_Info** prints the assignment of interfaces in the table [above](#which-windows-function-does-what), and it does not say which mode runs; see [Which mode runs](cAes#which-mode-runs).
 
 ## See Also
 

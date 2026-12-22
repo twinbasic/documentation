@@ -30,9 +30,9 @@ It differs from [**StringFormat**](../PublicEntryPoints/StringFormat) in these w
 
 - **N** is understood. `{0:N}` writes a number with thousands separators and no decimal places, and `{0:N2}` with two decimal places. **StringFormat** does not know the identifier.
 - A few custom number formats are passed to **Format$**, for example `{0:0.00}`.
-- **G** without a precision takes the count of digits after the decimal point in the value as its precision. `{0:G}` of `123.456` gives `123.46` here and `1.23456E2` in **StringFormat**.
+- **G** without a precision uses the count of digits after the decimal point in the value to choose between fixed-point and exponential notation. Fixed-point notation then has two decimal places. `{0:G}` of `123.456` gives `123.46` here and `1.23456E2` in **StringFormat**.
 - **X** writes the prefix `&H` in upper case whatever the case of the identifier. `{0:x4}` of `255` gives `&H00ff` here and `&h00ff` in **StringFormat**.
-- The escape sequence `\xHH` is not expanded. `\x41` stays as written, where **StringFormat** gives `A`. The simple sequences and `\ooo` are expanded as in **StringFormat**.
+- The escape sequence `\xHH` is not expanded. `\x41` stays as written, where **StringFormat** gives `A`. The simple sequences are expanded as in **StringFormat**, and `\ooo` is expanded where it is written in the format string.
 - A non-numeric value with a numeric identifier raises error `-2147212501` (`vbObjectError Or 9003`), *Invalid number argument*. **StringFormat** raises *Invalid format string*. `{0:E0}` raises *Invalid format string* here, where **StringFormat** treats `E0` as `E`.
 - Its errors have the source `FormerStringFormat`. The error for a wrong count of values has the same number, `-2147212503`, and the same text as **StringFormat**.
 

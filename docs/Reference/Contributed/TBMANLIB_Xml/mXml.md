@@ -53,7 +53,7 @@ The parser creates nodes of the kinds **Document**, **Element**, **Text**, **CDa
 ### ParseOption
 {: .no_toc }
 
-Four flags whose names describe options of a parser.
+Flags whose names describe options of a parser.
 
 | Member | Value |
 |:-------|------:|

@@ -61,7 +61,7 @@ If Len(result) > 0 Then Debug.Print "Chosen: " & result
 | [**PickFolders**](#pickfolders) | selects the folder dialog | ignored | ignored |
 | the icon ([**SetSystemIcon**](#setsystemicon), [**SetCustomIcon**](#setcustomicon)) | yes | yes | yes |
 
-Every method catches its errors: it writes a line that starts with the name of the method to the debug console (`Debug.Print`) and returns an empty string. A dialog that Windows cannot create gives an empty string in the same way, so an empty result means a cancel or a failure.
+The three Show methods catch their errors. An error writes a line to the debug console (`Debug.Print`) that names the private procedure in which it happened, `ShowFileOpenDialog`, `ShowFileSaveDialog` or `ShowFolderDialog`, and the method returns an empty string. A dialog that Windows cannot create gives an empty string in the same way, so an empty result means a cancel or a failure. [**ShowSave**](#showsave) also writes a line when Windows cannot create the dialog and when the dialog is not confirmed, so a cancel writes a line too.
 <!-- /test -->
 
 ## Differences from cDialog
@@ -119,7 +119,7 @@ Returns or sets the file name that the dialogs show when they open, and holds th
 
 Syntax: *object*.**FileName** [ = *string* ]
 
-A **String**. The default is an empty string. [**ShowOpen**](#showopen) and [**ShowSave**](#showsave) write a non-empty value into the File name box when the dialog opens. A confirmed dialog stores its result here: the name of the file (see the first warning above), the first name of several files from [**ShowOpen**](#showopen), or the name of the folder. A cancelled dialog leaves **FileName** as it was. The folder dialog does not read it. Because a confirmed dialog stores its result, the next dialog opens with that name in the box; set **FileName** to an empty string, or call [**Reset**](#reset), to start without it.
+A **String**. The default is an empty string. [**ShowOpen**](#showopen) and [**ShowSave**](#showsave) write a non-empty value into the File name box when the dialog opens. A confirmed dialog stores its result here: the name of the file (see the first warning above), the first name of several files from [**ShowOpen**](#showopen), or the name of the folder. A cancelled dialog leaves **FileName** as it was. The folder dialog does not read it. Because a confirmed dialog stores its result, the next [**ShowOpen**](#showopen) or [**ShowSave**](#showsave) opens with that name in the box, a folder name that [**ShowBrowseForFolder**](#showbrowseforfolder) stored included; set **FileName** to an empty string, or call [**Reset**](#reset), to start without it.
 
 ### Filter
 {: .no_toc }
@@ -164,7 +164,7 @@ Returns or sets whether the dialogs leave the current folder of the program alon
 
 Syntax: *object*.**NoChangeDir** [ = *boolean* ]
 
-A **Boolean**. The default is **False**. With **True** the class sets `FOS_NOCHANGEDIR` for all three dialogs. The current folder of the program stayed the same after each dialog with the property **False** and **True**.
+A **Boolean**. The default is **False**. With **True** the class sets `FOS_NOCHANGEDIR` for all three dialogs. The item dialogs do not change the current folder of the program, whether the property is **False** or **True**, so the property has no visible effect.
 
 ### OverwritePrompt
 {: .no_toc }

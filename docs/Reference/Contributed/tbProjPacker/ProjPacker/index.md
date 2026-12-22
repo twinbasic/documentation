@@ -10,7 +10,7 @@ has_toc: false
 
 Unpacks a twinBASIC project file into a folder of source files, packs a folder into a project file, and runs the package's own tests.
 
-The class has three methods and no properties or events. It holds no data, so one instance serves any number of calls. The class is not predeclared: create an instance with **New**, then call a method.
+The class has the methods **Unpack**, **Pack** and **Test**, and no properties or events. It holds no data, so one instance serves any number of calls. The class is not predeclared: create an instance with **New**, then call a method.
 
 ```tb check_build
 Dim pp As New ProjPacker
@@ -37,7 +37,7 @@ Each method returns a **Boolean**: **True** when it did its work, **False** when
 
 **Pack** and **Unpack** print a summary line when they succeed. When they fail they print one line, `Pack failed: ` or `Unpack failed: ` and the reason. [**Test**](Test) prints a line for each test.
 
-The lines are printed with **Debug.Print** when the program runs in the IDE (when [**App.IsInIDE**](../../../AppGlobalClassObject/_App/IsInIDE) is **True**), so they appear in the [Debug Console](../../../../IDE/Project/DebugConsole). A compiled program prints nothing. Pass *logFile* when the program needs the lines outside the IDE.
+The lines are printed with **Debug.Print** when the program runs in the IDE (when [**App.IsInIDE**](../../../AppGlobalClassObject/_App/IsInIDE) is **True**), so they appear in the [Debug Console](../../../../IDE/Debugging/Debug-Console). A compiled program prints nothing. Pass *logFile* when the program needs the lines outside the IDE.
 <!-- /test -->
 
 ## The log file

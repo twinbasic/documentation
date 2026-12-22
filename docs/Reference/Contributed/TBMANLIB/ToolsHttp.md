@@ -8,7 +8,7 @@ has_toc: false
 # ToolsHttp module
 {: .no_toc }
 
-The helpers of HTTP requests: two enumerations that name the request methods and the content types, URL encoding and decoding, and functions that write and read the `name=value` text of forms and headers. [**cHttpClient**](cHttpClient) uses the enumerations and four of the functions; a program can call all of them.
+The helpers of HTTP requests: two enumerations that name the request methods and the content types, URL encoding and decoding, and functions that write and read the `name=value` text of forms and headers. [**cHttpClient**](cHttpClient) uses the enumerations and the functions **AddToQueryString**, **MakeContent**, **MapMethodName** and **ParseKeyValue**; a program can call all of them.
 
 ```tb check_build check_run
 Dim Form As New Scripting.Dictionary
@@ -30,7 +30,7 @@ Debug.Print ToolsHttp.MapMethodName(ReqPut)
 ## Constants
 
 <!-- test: SharedInstanceTests.Consts_HoldsTheMediaTypesAndHeaderNames -->
-The eight constants repeat the ones in [**Consts**](Consts) under shorter names. All are **String**.
+The constants repeat the ones in [**Consts**](Consts) under shorter names. All are **String**.
 <!-- /test -->
 
 ### C_CONTENT_TYPE_FORM_MULTIPART
@@ -176,7 +176,7 @@ Syntax: **ToolsHttp.ParseContent** ( *Content* **,** *Obj* ) **As Boolean**
 : *required* A **Scripting.Dictionary**. It receives the pairs; an earlier item of the same key is replaced and the other items stay.
 
 <!-- test: HttpToolsTests.ParseContent_ReadsPairsIntoTheDictionary -->
-Each pair is cut at its first `=` and both parts are trimmed. A pair without `=` gets an empty value, and a pair whose name is empty is skipped. The text is not decoded: `%20` stays as it is.
+In each pair the name ends at the first `=`, and the value at the next one, and both are trimmed. A pair without `=` gets an empty value, and a pair whose name is empty is skipped. The text is not decoded: `%20` stays as it is.
 <!-- /test -->
 
 <!-- test: HttpToolsTests.ParseContent_ReturnsTrueWhenThePairsAreRead -->
@@ -259,7 +259,7 @@ Meant to encode a text as UTF-8 escapes. The name is spelled with one *e* less t
 
 Syntax: **ToolsHttp.UrlEncodUtf8** ( *szInput* ) **As String**
 
-*szInput* is a **String** (a **Variant**). A character below hex 80 is copied as it is, so a space, `&` and `=` stay: only the other characters are escaped. A character from hex 1000 up becomes three escapes, `%E4%B8%AD` for the character U+4E2D. The function returns an empty string for an empty text.
+*szInput* is a **Variant** that holds the text. A character below hex 80 is copied as it is, so a space, `&` and `=` stay: only the other characters are escaped. A character from hex 1000 up becomes three escapes, `%E4%B8%AD` for the character U+4E2D. The function returns an empty string for an empty text.
 
 <!-- test: HttpToolsTests.UrlEncodUtf8_CharactersAbove7F_AreWrittenAsPercentEscapes -->
 > [!WARNING] 1.0.29.0

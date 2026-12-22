@@ -9,7 +9,7 @@ has_toc: false
 
 Parses a JSON string and returns the result as a **Dictionary** or **Collection** object.
 
-Syntax: **ParseJson** ( *JsonString* )
+Syntax: **ParseJson** ( *JsonString* ) **As Object**
 
 *JsonString*
 : *required* A **String** containing a valid JSON text. The root value must be a JSON object (`{...}`) or a JSON array (`[...]`).
@@ -22,7 +22,7 @@ Returns an **Object** --- a **Dictionary** when the root JSON value is an object
 All carriage returns, line feeds, and tab characters are removed from *JsonString* before parsing, including any inside string values, so formatted (pretty-printed) JSON is accepted without pre-processing.
 <!-- /test -->
 
-### Remarks
+## Remarks
 
 <!-- test: ParseJsonTests.Strings_NewlineEscape_IsALineFeed -->
 > [!WARNING] 2.3.1.2
@@ -49,14 +49,14 @@ The parser does not check for commas between items, and it ignores any text afte
 > An entry whose key is the empty string, as in `{"":1}`, is lost: the **Dictionary** that **ParseJson** returns does not list the key in **Keys**, and reading it raises run-time error 5. The cause is a defect of twinBASIC's **Collection**, which the **Dictionary** keeps its entries in.
 
 <!-- test: ParseJsonTests.LargeNumbers_16CharactersOrMore_AreStrings, ParseJsonTests.LargeNumbers_WithADecimalPoint_NeedSeventeenCharacters, OptionsTests.UseDoubleForLargeNumbers_True_ParseGivesDoubles -->
-Large numbers in JSON (a number whose text is 16 or more characters long; 17 or more when it contains a decimal point) are returned as **String** by default to avoid the 15-significant-digit limit of **Double**. Set `JsonConverter.JsonOptions.UseDoubleForLargeNumbers = True` to force all numbers to **Double** regardless of length.
+Large numbers in JSON (a number whose text is 16 or more characters long; 17 or more when it contains a decimal point) are returned as **String** by default because a **Double** keeps only about 15 significant digits exactly. Set `JsonConverter.JsonOptions.UseDoubleForLargeNumbers = True` to force all numbers to **Double** regardless of length.
 <!-- /test -->
 
 <!-- test: ParseJsonTests.Error_UnquotedKey_Raises10001, OptionsTests.AllowUnquotedKeys_True_ParseAcceptsThem, OptionsTests.AllowUnquotedKeys_False_ParseRefusesThem, OptionsTests.EscapeSolidus_ParseReadsAnEscapedSolidusWhateverTheOption -->
 Object keys must be quoted (single or double quotes) unless `JsonConverter.JsonOptions.AllowUnquotedKeys` is set to **True**.
 <!-- /test -->
 
-### Example
+## Example
 
 This example parses a JSON object and a JSON array, then reads values from each result.
 
@@ -82,7 +82,7 @@ Set Json = ParseJson(Pretty)
 Debug.Print Json("status")   ' ok
 ```
 
-### See Also
+## See Also
 
 - [ConvertToJson](ConvertToJson) function
 - [JsonConverter Module](.) module

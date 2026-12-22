@@ -22,7 +22,7 @@ The property returns a **Variant** containing an array of **String** values, one
 > [!NOTE] 2.3.1.2
 > Assigning to an existing key moves the entry to the end of the order. A **Scripting.Dictionary** keeps the entry where it was.
 
-### Example
+## Example
 
 This example iterates over the keys of a dictionary.
 
@@ -41,6 +41,6 @@ Next k
 '   age => 30
 ```
 
-### See Also
+## See Also
 
 - [Item](Item) property

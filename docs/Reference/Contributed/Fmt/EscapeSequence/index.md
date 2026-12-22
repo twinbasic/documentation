@@ -17,7 +17,7 @@ An escape sequence is either plain or ASCII:
 - A **plain** sequence replaces every occurrence of a fixed text with a fixed replacement. `\n` and `\t` are plain.
 - An **ASCII** sequence is a regular expression with one capture group. The group captures the digits of a character code, which are read in octal or hexadecimal ([**AsciiEscapeBase**](../AsciiEscapeBase)), and each match is replaced with the character that has that code. `\xHH` and `\ooo` are ASCII.
 
-**EscapeSequence** is predeclared. [**Create**](Create) is called on the class name and returns a configured instance, and [**Execute**](Execute) applies the sequence to a string. [**StringHelper**](../StringHelper) creates the ten sequences that **StringFormat** expands; the [package overview](../#escape-sequences) lists them.
+**EscapeSequence** is predeclared. [**Create**](Create) is called on the class name and returns a configured instance, and [**Execute**](Execute) applies the sequence to a string. [**StringHelper**](../StringHelper) creates the sequences that **StringFormat** expands; the [package overview](../#escape-sequences) lists them.
 
 ```tb check_build check_run
 Dim esc As EscapeSequence

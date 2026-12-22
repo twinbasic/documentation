@@ -123,7 +123,7 @@ A handler is written for a variable declared with **WithEvents**. A timer that b
 
 ## The registry of timers
 
-The class keeps every running timer in a collection of the module **mTimer**, by the number that Windows gives the timer, and the callback that Windows calls, **mTimer.TimerProc**, finds the object there and raises its event. The module belongs to the package's internal code and has no page; a program does not call it.
+The class keeps every running timer in a collection of the module **mTimer**, by the number that Windows gives the timer, and the callback that Windows calls, **mTimer.TimerProc**, finds the object there and raises its event through **RaiseTimer_Event**, a public method of the class that is hidden from the object browser and raises **Timer** at once. The module belongs to the package's internal code and has no page; a program does not call it.
 
 <!-- test: TimerTests.cTimer_EnabledTimerReleased_IsDestroyed, TimerTests.cTimer_NeverEnabledTimerReleased_IsDestroyed -->
 > [!NOTE] 1.0.29.0

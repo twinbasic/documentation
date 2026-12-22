@@ -16,7 +16,7 @@ Returns a **Byte()** containing every byte of the resource data loaded by the pr
 <!-- /test -->
 
 
-### Remarks
+## Remarks
 
 **ReturnBytes** is the lowest-level retrieval method on **cRes**. The other retrieval methods---[**ReturnString**](ReturnString), [**ReturnHex**](ReturnHex), [**ReturnBase64**](ReturnBase64), and [**ReturnPicture**](ReturnPicture)---all derive their output from the same internal byte array that **ReturnBytes** exposes directly.
 
@@ -25,7 +25,7 @@ The returned array is a copy of the internal storage; modifying it does not affe
 <!-- /test -->
 
 
-### Example
+## Example
 
 This example loads a binary resource and writes it to a file.
 
@@ -43,7 +43,7 @@ Put #fileNum, , b
 Close #fileNum
 ```
 
-### See Also
+## See Also
 
 - [Read](Read) method
 - [ReturnString](ReturnString) method

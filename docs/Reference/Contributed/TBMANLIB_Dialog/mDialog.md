@@ -8,11 +8,11 @@ has_toc: false
 # mDialog module
 {: .no_toc }
 
-Holds the constants, the four structure types and the eight conversion functions that the dialog classes of the package share. The conversions change between inches, millimetres, points and twips, and between an HTML colour text and its red, green and blue parts.
+Holds the constants, the structure types and the conversion functions that the dialog classes of the package share. The conversions change between inches, millimetres, points and twips, and between an HTML colour text and its red, green and blue parts.
 
 **Functions:** [HtmlToRGB](#htmltorgb), [InchesToMM](#inchestomm), [InchesToPoints](#inchestopoints), [InchesToTwips](#inchestotwips), [MMToInches](#mmtoinches), [PointsToInches](#pointstoinches), [RGBToHtml](#rgbtohtml), [TwipsToInches](#twipstoinches).
 
-**Constants:** [MM_PER_INCH](#constants), [POINTS_PER_INCH](#constants), [TWIPS_PER_INCH](#constants) and the eight [paper sizes](#paper-sizes).
+**Constants:** [MM_PER_INCH](#constants), [POINTS_PER_INCH](#constants), [TWIPS_PER_INCH](#constants) and the [paper sizes](#paper-sizes).
 
 **Types:** [COMDLG_FILTERSPEC](#types), [GUID](#types), [POINT](#types), [RECT](#types).
 

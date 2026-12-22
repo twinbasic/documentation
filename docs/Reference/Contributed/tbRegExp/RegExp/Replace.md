@@ -36,11 +36,13 @@ A `$` in *replaceString* starts a substitution item. Any other text is copied as
 | `$`*n* or `$`*nn* | The text of numbered group *n*, counting from 1. Two digits are read as the number when the pattern has a group with that number, otherwise one. It is an empty string when the group matched nothing. When the pattern has no group *n*, the `$` is copied, and so are the digits: `$0` and `$00` are never items, and `$3` in a pattern of two groups is the text `$3`. |
 | `$<`*name*`>` | The text of the group written `(?<name>...)`. It is an empty string when the group matched nothing or no group has the name. When the pattern has no named group, or the `>` is missing, or the name is empty, the `$` is copied. |
 
-A `$` that starts no item raises no error, so a replacement string can hold a literal `$` as it is, at the end or before any other character. Before a character that would make an item, write `$$`: `$$$&` inserts a `$` and then the matched text, as the last example does.
+<!-- test: ReplaceTests.Replace_TildeItemIsCopied -->
+A `$` that starts no item raises no error, so a replacement string can hold a literal `$` as it is, at the end or before any other character. A `$~` is copied into the result, as VBScript copies it. Before a character that would make an item, write `$$`: `$$$&` inserts a `$` and then the matched text, as the last example does.
+<!-- /test -->
 
-<!-- test: ReplaceTests.Replace_MatchAndContextItems, ReplaceTests.Replace_NumberedGroupItems, ReplaceTests.Replace_DollarThatStartsNoItemIsCopied, ReplaceTests.Replace_GroupThatTookNoPartIsEmpty, ReplaceTests.Replace_NamedGroupItem, ReplaceTests.Replace_TildeItemIsCopied -->
+<!-- test: ReplaceTests.Replace_MatchAndContextItems, ReplaceTests.Replace_NumberedGroupItems, ReplaceTests.Replace_DollarThatStartsNoItemIsCopied, ReplaceTests.Replace_GroupThatTookNoPartIsEmpty, ReplaceTests.Replace_NamedGroupItem -->
 > [!NOTE] 1.9.0.0
-> Items are read as in VBScript's **RegExp**, with one difference: `$<`*name*`>` is an addition of this package. A `$~`, which earlier versions dropped, is copied into the result as VBScript copies it.
+> Items are read as in VBScript's **RegExp**, with one difference: `$<`*name*`>` is an addition of this package. VBScript copies it as text, and this package replaces it with the text of the named group.
 
 ## Remarks
 

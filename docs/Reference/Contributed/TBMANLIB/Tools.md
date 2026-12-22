@@ -9,7 +9,7 @@ has_toc: false
 {: .no_toc }
 
 <!-- test: SharedInstanceTests.Tools_HoldsTheSharedInstancesOfCToolsStrAndCToolsStream -->
-The module that holds the shared instances **ToolsStr** and **ToolsStream**. Its two public variables let a program write `ToolsStr.TrimEx(...)` and `ToolsStream.LoadFileAsText(...)` with no `New`, as it could when these two were modules of the package. The module has no procedures.
+The module that holds the shared instances **ToolsStr** and **ToolsStream**. Its public variables let a program write `ToolsStr.TrimEx(...)` and `ToolsStream.LoadFileAsText(...)` with no `New`. The module has no procedures.
 
 ```tb check_build check_run
 Debug.Print TypeName(ToolsStr)

@@ -9,7 +9,7 @@ has_toc: false
 {: .no_toc }
 
 <!-- test: SharedInstanceTests.Consts_HoldsTheMediaTypesAndHeaderNames -->
-Constants for HTTP requests: media types for the `Content-Type` header and the names of two header fields. [**cHttpClient**](cHttpClient) uses them; a program can use them to set the headers of a request. Eight constants, all **String**.
+Constants for HTTP requests: media types for the `Content-Type` header and the names of header fields. [**cHttpClient**](cHttpClient) uses them; a program can use them to set the headers of a request. All the constants are **String**.
 <!-- /test -->
 
 ```tb check_build check_run

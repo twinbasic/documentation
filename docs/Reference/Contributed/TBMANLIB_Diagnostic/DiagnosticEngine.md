@@ -29,7 +29,7 @@ Next i
 ' Uptime: True
 ```
 
-The result of every collector has the type [**DiagnosticResult**](DiagnosticResult)(Of [**KeyValuePair**](KeyValuePair)(Of String, String)), so a list of results has the type `List(Of DiagnosticResult(Of KeyValuePair(Of String, String)))`. The syntax lines on this page write the type out. The collectors are classes that implement [**IDiagnosticCollector**](IDiagnosticCollector); the package has [eleven of them](Collectors), and a program can add its own.
+The result of every collector has the type [**DiagnosticResult**](DiagnosticResult)(Of [**KeyValuePair**](KeyValuePair)(Of String, String)), so a list of results has the type `List(Of DiagnosticResult(Of KeyValuePair(Of String, String)))`. The syntax lines on this page write the type out. The collectors are classes that implement [**IDiagnosticCollector**](IDiagnosticCollector); the package has [a set of them](Collectors), and a program can add its own.
 
 * TOC
 {:toc}
@@ -192,7 +192,7 @@ Whether a run is in progress.
 Syntax: *engine*.**IsRunning** **As Boolean**
 
 <!-- test: EngineTests.IsRunning_BeforeAndAfterARun_IsFalse -->
-Read-only. [**RunAll**](#runall) and [**RunByRefreshMode**](#runbyrefreshmode) set it to **True** when they start and to **False** when their loop over the collectors ends. It is therefore **True** in the handlers of **CollectorStarted**, **Error**, **CollectorCompleted** and the **Progress** events that come before a collector, and **False** in the last **Progress** event (100, `Complete`) and in **AllCompleted**. [**RunCategory**](#runcategory) sets it to **False** before it raises **CollectorCompleted**. A run that a handler starts sets it to **False** when that run ends, while the outer run goes on.
+Read-only. [**RunAll**](#runall) and [**RunByRefreshMode**](#runbyrefreshmode) set it to **True** when they start and to **False** when their loop over the collectors ends. It is therefore **True** in the handlers of **CollectorStarted**, **Error**, **CollectorCompleted** and the **Progress** events that come before a collector, and **False** in the last **Progress** event (100, `Complete`) and in **AllCompleted**. [**RunCategory**](#runcategory) sets it to **True** before it raises **CollectorStarted**, so it is **True** in the handlers of **CollectorStarted** and **Error** of that call too, and sets it back to **False** before it raises **CollectorCompleted**. For a name that no collector has, **RunCategory** does not change it. A run that a handler starts sets it to **False** when that run ends, while the outer run goes on.
 <!-- /test -->
 
 ### OnCollectorCompleted
@@ -556,7 +556,7 @@ Syntax: **Event** **Progress** ( *percent*, *message* )
 
 ## Delegates
 
-The three delegate types are declared in a module of the package, **DelegatesModule**, which has no page of its own. They are the types of the callback properties. A procedure for a callback is written with the same arguments, and passed with **AddressOf**.
+The delegate types of the callback properties are declared in a module of the package, **DelegatesModule**, which has no page of its own. The module also declares [**FormatterFactoryDelegate**](FormatterFactory#formatterfactorydelegate). A procedure for a callback is written with the same arguments, and passed with **AddressOf**.
 
 ### DiagnosticCompleteHandler
 {: .no_toc }
@@ -588,7 +588,7 @@ The arguments are those of [**Progress**](#progress).
 ## See Also
 
 - [IDiagnosticCollector](IDiagnosticCollector) interface -- the contract of a collector
-- [Collectors](Collectors) -- the eleven collectors of the package
+- [Collectors](Collectors) -- the collectors of the package
 - [DiagnosticResult](DiagnosticResult) class -- what a collector returns
 - [RefreshMode](RefreshMode) enumeration -- the modes that **RunByRefreshMode** selects by
 - [FormatterFactory](FormatterFactory) module -- turns a list of results into text

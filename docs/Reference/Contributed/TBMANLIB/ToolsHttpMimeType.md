@@ -8,7 +8,7 @@ has_toc: false
 # ToolsHttpMimeType module
 {: .no_toc }
 
-Returns the media type (MIME type) for a file name. The module has one function, **MapMimeType**, with a built-in table of 99 file extensions. The code is taken from the *VbWebserver* project of Jason Peter Brown, which is published under the MIT licence (Copyright (c) 2017 Jason Peter Brown), and was changed by the author of TBMANLIB.
+Returns the media type (MIME type) for a file name. The module has the function **MapMimeType**, with a built-in table of file extensions. The code is taken from the *VbWebserver* project of Jason Peter Brown, which is published under the MIT licence (Copyright (c) 2017 Jason Peter Brown), and was changed by the author of TBMANLIB.
 
 ```tb check_build check_run
 Debug.Print ToolsHttpMimeType.MapMimeType("report.pdf")

@@ -8,7 +8,7 @@ has_toc: false
 # ToolsUtf8 module
 {: .no_toc }
 
-Converts between a **String** and an array of bytes in UTF-8, with the Windows functions **MultiByteToWideChar** and **WideCharToMultiByte** and the code page 65001. The module has three functions and needs no other component.
+Converts between a **String** and an array of bytes in UTF-8, with the Windows functions **MultiByteToWideChar** and **WideCharToMultiByte** and the code page 65001. The module needs no other component.
 
 ```tb check_build check_run
 Dim Bytes() As Byte

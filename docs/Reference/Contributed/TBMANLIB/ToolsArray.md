@@ -27,7 +27,7 @@ Debug.Print ToolsStr.ToString(P)
 
 The functions that copy or split a **Byte** or **Long** array work on arrays whose lower bound is 0: they use the position they are given as an index, without adding the lower bound. Positions are counted from 0, and an end position is included in the slice.
 
-The module also holds four procedures that the author wrote to try the functions: **Test**, **TestSliceArray**, **TestSliceArray2** and **TestSplitArrayByKeyword**. They take no arguments and write to the Debug Console. A program has no use for them.
+The module also holds procedures that the author wrote to try the functions: **Test**, **TestSliceArray**, **TestSliceArray2** and **TestSplitArrayByKeyword**. They take no arguments and write to the Debug Console. A program has no use for them.
 
 * TOC
 {:toc}
@@ -84,10 +84,10 @@ Syntax: **ToolsArray.FindByteArray** ( *Arr* **,** *Keyword* ) **As Long**
 : *required* A **Byte** array, the bytes to search.
 
 *Keyword*
-: *required* A **Byte** array, the bytes to find.
+: *required* A **Byte** array, the bytes to find. Its lower bound must be 0: the function compares `Keyword(j)` with `Arr(i + j)`, so for a lower bound of 1 it looks for the keyword one byte after the index it returns.
 
 <!-- test: ArrayTests.FindByteArray_ReturnsThePositionOrMinusOne -->
-Returns the position of the first place in *Arr* where all the bytes of *Keyword* follow one another, counted from the lower bound of *Arr*. Returns -1 if there is no such place. The comparison is exact, byte by byte.
+Returns the index in *Arr* at which the first run of all the bytes of *Keyword*, one after another, starts. Returns -1 if there is no such place. The comparison is exact, byte by byte.
 <!-- /test -->
 
 ```tb check_build check_run

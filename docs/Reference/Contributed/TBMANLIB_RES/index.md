@@ -10,11 +10,11 @@ indexed_from: 1.0.4.0
 
 **Author:** woeoio. **Version:** 1.0.4.0
 
-A twinBASIC package for loading binary resources embedded in a compiled executable and converting them to bytes, strings, hex, Base64, or pictures.
+A twinBASIC package for loading the binary resources of a project (the files under **Resources** in the Project Explorer) and converting them to bytes, strings, hex, Base64, or pictures.
 
 ## Classes
 
-- [cRes](cRes/) -- loads a binary resource from the compiled executable and converts it to bytes, a string, hex, Base64, or a picture.
+- [cRes](cRes/) -- loads a binary resource of the project and converts it to bytes, a string, hex, Base64, or a picture.
 
 ## Modules
 
@@ -26,7 +26,7 @@ A twinBASIC package for loading binary resources embedded in a compiled executab
 
 ## Methods (cRes)
 
-- [Read](cRes/Read) -- loads a resource from the compiled executable into the `cRes` instance.
+- [Read](cRes/Read) -- loads a resource of the project into the `cRes` instance.
 - [ReturnBase64](cRes/ReturnBase64) -- returns the resource bytes as a Base64-encoded string, with an optional MIME-type data-URI prefix.
 - [ReturnBytes](cRes/ReturnBytes) -- returns the raw byte array loaded from the resource file.
 - [ReturnHex](cRes/ReturnHex) -- returns the loaded resource bytes as an uppercase hex string, with an optional separator between each byte and an optional line-break interval.

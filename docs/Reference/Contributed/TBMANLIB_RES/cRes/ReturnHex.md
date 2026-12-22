@@ -9,7 +9,7 @@ has_toc: false
 
 Returns the loaded resource bytes as an uppercase hex string, with an optional separator between each byte and an optional line-break interval.
 
-Syntax: *object*.**ReturnHex** ( [ *Separator* ] [ **,** *LineBreak* ] )
+Syntax: *object*.**ReturnHex** ( [ *Separator* ] [ **,** *LineBreak* ] ) **As String**
 
 <!-- test: ReturnHexTests.ReturnHex_Default_TwoUppercaseDigitsForEachByte, ReturnHexTests.ReturnHex_Separator_IsBetweenBytesNotAfterTheLast, ReturnHexTests.ReturnHex_LineBreak_AddsCrLfAfterEveryGroup, ReturnHexTests.ReturnHex_LineBreak_NoBreakAfterTheLastByte, ReturnHexTests.ReturnHex_LineBreakAndSeparator_SeparatorInsideEachLine -->
 *Separator*
@@ -27,7 +27,7 @@ When *LineBreak* is greater than `0`, it takes precedence over *Separator*: the 
 > [!NOTE] timeless
 > **ReturnHex** raises a run-time error if no resource has been loaded. Call [**Read**](Read) before calling **ReturnHex**.
 
-### Example
+## Example
 
 This example loads a binary resource, prints it as a compact hex string, then as a space-separated string, and finally as 16-bytes-per-line blocks.
 
@@ -45,7 +45,7 @@ Debug.Print res.ReturnHex(" ")
 Debug.Print res.ReturnHex(" ", 16)
 ```
 
-### See Also
+## See Also
 
 - [Read](Read) method
 - [ReturnBytes](ReturnBytes) method

@@ -8,9 +8,9 @@ has_toc: false
 # cToolsStr class
 {: .no_toc }
 
-String functions: trimming and testing, searching and cutting out a part, the conversions to `%XX` and `\uXXXX` escapes, the splitting of text into lines, conversion between strings and bytes, and random text and identifiers. Twenty-eight functions, in six groups. Most use nothing but the language; [**GetGUID**](#getguid) uses the Windows object `Scriptlet.TypeLib`.
+String functions: trimming and testing, searching and cutting out a part, the conversions to `%XX` and `\uXXXX` escapes, the splitting of text into lines, conversion between strings and bytes, and random text and identifiers. Most use nothing but the language; [**GetGUID**](#getguid) uses the Windows object `Scriptlet.TypeLib`.
 
-The class has no fields. The package keeps one instance of it, named **ToolsStr**, in the module [**Tools**](Tools), so a program writes `ToolsStr.TrimEx(...)` without a `New`, and the syntax lines below use that name. In the package's earlier versions **ToolsStr** was a module, and the calls are the same. A program that wants an object of its own writes `Dim S As New cToolsStr`.
+The class has no fields. The package keeps one instance of it, named **ToolsStr**, in the module [**Tools**](Tools), so a program writes `ToolsStr.TrimEx(...)` without a `New`, and the syntax lines below use that name. A program that wants an object of its own writes `Dim S As New cToolsStr`.
 
 ```tb check_build check_run
 Debug.Print ToolsStr.TrimEx(vbTab & "  a b " & vbCrLf)
@@ -343,7 +343,7 @@ The separator is placed between groups, and not after the last one: `InsertSpan(
 
 Joins strings with a separator.
 
-Syntax: **ToolsStr.JoinStr** ( *Span* **,** *Strings* )
+Syntax: **ToolsStr.JoinStr** ( *Span* **,** *Strings* ) **As String**
 
 *Span*
 : *required* A **String**, the separator. It comes first, before the strings.
