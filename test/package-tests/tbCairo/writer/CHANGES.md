@@ -44,3 +44,38 @@ The first version, for tbCairo 0.18.4.0.
 - **Additions.** Each page names the package's modules that declare its names, says where it is
   derived from and under which licence, and some pages end with text written for the package
   (`extra/<page>.md`).
+
+## 2026-12-22, after a review
+
+- **Markup.** gtk-doc's escapes `\%`, `\@` and `\#` are written as the characters; PostScript's DSC
+  comments (`%%IncludeFeature`) in code font. A heading inside a section's own text is a heading of
+  the page, `##`, with gtk-doc's id as its anchor, and the table of contents comes before that text;
+  gtk-doc's `[text][id]` links point at it. A line of the body that starts `@NAME:`, and lines that
+  each hold one constant after a colon, are lists. The tab after a comment's `*` is no longer kept.
+  The section's `@See_Also` names are a See Also list at the end of the page.
+- **Names.** `@NAME` of a member the pages document is a link, as is a name in backticks; a name
+  the pages do not document (a C macro, a backend Windows does not have) is in code font, not bold.
+  Names that the pages written by hand document (`HDC`, `tagLOGFONTW`, `FT_Face`) are linked.
+- **twinBASIC's terms.** Where Cairo allows `NULL` for a parameter that the package passes by
+  reference, the page says `ByVal vbNullPtr`. A parameter that takes an array says to pass its first
+  element; one through which Cairo writes an address says to pass a **LongPtr** variable; a user data
+  key says it has to keep its address. Bytes (`unsigned char *`) are no longer described as text.
+  A function that returns a structure Cairo allocated names the function that frees it; the
+  `_allocate` functions say the program fills the array. A callback shows its tB declaration, with
+  each parameter **ByVal** or **ByRef** as the package declares it.
+- **Sentences.** "Returns" is no longer put before a return text that is a sentence of its own, and
+  an article after it is lowered; no full stop follows a colon. The summary above a Syntax line
+  skips a "Note:" paragraph, and keeps a formula or sample that its colon introduces. A field's
+  description that starts with the field's name keeps its case.
+- **Versions.** Every form of a member's version is left out: "(Since 1.2)", "(Since: 1.17.2)",
+  ", since 1.0", and "(Since 1.6, " before a longer note.
+- **Feature macros.** The text of each `CAIRO_HAS_` macro starts "Set to 1: in the Cairo that the
+  package was made from,", and the sentence about compiling code conditionally is left out whole.
+- **Corrections.** `replacements.json` corrects Cairo's own slips that would mislead a reader: the
+  reference function of `cairo_scaled_font_get_font_face`, the object and the parameter named by the
+  `_set_user_data` functions, the parameters named by `cairo_rel_move_to`,
+  `cairo_surface_create_observer` and `cairo_script_surface_create_for_target`, the type named by
+  `cairo_path_data_type_t`, and the result of the Win32 surface functions on failure. It writes
+  C's calls with arguments as twinBASIC statements, and says what a `cairo_bool_t`, a version
+  array, MIME data and the clusters of a user font are in twinBASIC. The *format* of
+  `cairo_format_stride_for_width`, which said only that it is a format, says which format it is.

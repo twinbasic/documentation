@@ -41,16 +41,16 @@ dates.
 
 Microsoft Windows surface support.
 
+The package declares the names of this page in its **cairo_features** and **cairo_win32** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
+
+* TOC
+{:toc}
+
 The Microsoft Windows surface is used to render cairo graphics to Microsoft Windows windows, bitmaps, and printing device contexts.
 
 The surface returned by [**cairo_win32_printing_surface_create**](#cairo_win32_printing_surface_create) is of surface type [**CAIRO_SURFACE_TYPE_WIN32_PRINTING**](Surfaces#CAIRO_SURFACE_TYPE_WIN32_PRINTING) and is a multi-page vector surface type.
 
 The surface returned by the other win32 constructors is of surface type [**CAIRO_SURFACE_TYPE_WIN32**](Surfaces#CAIRO_SURFACE_TYPE_WIN32) and is a raster surface type.
-
-The package declares the names of this page in its **cairo_features** and **cairo_win32** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
-
-* TOC
-{:toc}
 
 ## Functions
 
@@ -62,9 +62,9 @@ Creates a cairo surface that targets the given DC.  The DC will be queried for i
 Syntax: **cairo_win32_surface_create**( *hdc* )
 
 *hdc*
-: *required* A **HDC**: the DC to create a surface for.
+: *required* An [**HDC**](Platform-Types#HDC): the DC to create a surface for.
 
-Returns the newly created surface, `0` on failure.
+Returns the newly created surface; on failure, a "nil" surface, whose [**cairo_surface_status**](Surfaces#cairo_surface_status) is the error, never `0`.
 
 ### cairo_win32_surface_create_with_dib
 {: #cairo_win32_surface_create_with_dib }
@@ -92,7 +92,7 @@ Creates a device-dependent-bitmap surface not associated with any particular exi
 Syntax: **cairo_win32_surface_create_with_ddb**( *hdc*, *format*, *width*, *height* )
 
 *hdc*
-: *required* A **HDC**: a DC compatible with the surface to create.
+: *required* An [**HDC**](Platform-Types#HDC): a DC compatible with the surface to create.
 
 *format*
 : *required* A [**cairo_format_t**](Image-Surfaces#cairo_format_t): format of pixels in the surface to create.
@@ -113,14 +113,17 @@ Creates a cairo surface that targets the given DC.  The DC will be queried for i
 Syntax: **cairo_win32_surface_create_with_format**( *hdc*, *format* )
 
 *hdc*
-: *required* A **HDC**: the DC to create a surface for.
+: *required* An [**HDC**](Platform-Types#HDC): the DC to create a surface for.
 
 *format*
 : *required* A [**cairo_format_t**](Image-Surfaces#cairo_format_t): format of pixels in the surface to create.
 
-Returns the newly created surface, `0` on failure.
+Returns the newly created surface; on failure, a "nil" surface, whose [**cairo_surface_status**](Surfaces#cairo_surface_status) is the error, never `0`.
 
-Supported formats are: [**CAIRO_FORMAT_ARGB32**](Image-Surfaces#CAIRO_FORMAT_ARGB32) [**CAIRO_FORMAT_RGB24**](Image-Surfaces#CAIRO_FORMAT_RGB24)
+Supported formats are:
+
+- [**CAIRO_FORMAT_ARGB32**](Image-Surfaces#CAIRO_FORMAT_ARGB32)
+- [**CAIRO_FORMAT_RGB24**](Image-Surfaces#CAIRO_FORMAT_RGB24)
 
 Note: *format* only tells cairo how to draw on the surface, not what the format of the surface is. Namely, cairo does not (and cannot) check that *hdc* actually supports alpha-transparency.
 
@@ -132,7 +135,7 @@ Creates a cairo surface that targets the given DC.  The DC will be queried for i
 Syntax: **cairo_win32_printing_surface_create**( *hdc* )
 
 *hdc*
-: *required* A **HDC**: the DC to create a surface for.
+: *required* An [**HDC**](Platform-Types#HDC): the DC to create a surface for.
 
 Returns the newly created surface.
 
@@ -170,4 +173,8 @@ Returns a [**cairo_surface_t**](Surfaces#cairo_surface_t) (owned by the win32 [*
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_WIN32_SURFACE**{: #CAIRO_HAS_WIN32_SURFACE } | `1` | Set to 1: the Microsoft Windows surface backend is available. |
+| **CAIRO_HAS_WIN32_SURFACE**{: #CAIRO_HAS_WIN32_SURFACE } | `1` | Set to 1: in the Cairo that the package was made from, the Microsoft Windows surface backend is available. |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

@@ -53,12 +53,12 @@ dates.
 
 Font face at particular size and options.
 
-[**cairo_scaled_font_t**](#cairo_scaled_font_t) represents a realization of a font face at a particular size and transformation and a certain set of font options.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+[**cairo_scaled_font_t**](#cairo_scaled_font_t) represents a realization of a font face at a particular size and transformation and a certain set of font options.
 
 ## Functions
 
@@ -161,7 +161,7 @@ Syntax: **cairo_scaled_font_glyph_extents** *scaled_font*, *glyphs*, *num_glyphs
 : *required* A [**cairo_scaled_font_t**](#cairo_scaled_font_t): a [**cairo_scaled_font_t**](#cairo_scaled_font_t).
 
 *glyphs*
-: *required* A [**cairo_glyph_t**](Text#cairo_glyph_t), passed by reference: an array of glyph IDs with X and Y offsets.
+: *required* A [**cairo_glyph_t**](Text#cairo_glyph_t), passed by reference: an array of glyph IDs with X and Y offsets. Pass the first element of an array, such as `glyphs(0)`, or `ByVal` the address of an array that Cairo returned.
 
 *num_glyphs*
 : *required* A **Long**: the number of glyphs in the *glyphs* array.
@@ -194,25 +194,25 @@ Syntax: **cairo_scaled_font_text_to_glyphs**( *scaled_font*, *x*, *y*, *utf8*, *
 : *required* A **Long**: length of *utf8* in bytes, or -1 if it is NUL-terminated.
 
 *glyphs*
-: *required* A **LongPtr**, passed by reference: pointer to array of glyphs to fill.
+: *required* A **LongPtr**, passed by reference: pointer to array of glyphs to fill. Pass a **LongPtr** variable: Cairo writes an address into it.
 
 *num_glyphs*
-: *required* A **Long**, passed by reference: pointer to number of glyphs.
+: *required* A **Long**, passed by reference: the number of glyphs.
 
 *clusters*
-: *required* A **LongPtr**, passed by reference: pointer to array of cluster mapping information to fill, or `0`.
+: *required* A **LongPtr**, passed by reference: pointer to array of cluster mapping information to fill, or `ByVal vbNullPtr`. Pass a **LongPtr** variable: Cairo writes an address into it.
 
 *num_clusters*
-: *required* A **Long**, passed by reference: pointer to number of clusters, or `0`.
+: *required* A **Long**, passed by reference: the number of clusters, or `ByVal vbNullPtr`.
 
 *cluster_flags*
-: *required* A [**cairo_text_cluster_flags_t**](Text#cairo_text_cluster_flags_t), passed by reference: pointer to location to store cluster flags corresponding to the output *clusters*, or `0`.
+: *required* A [**cairo_text_cluster_flags_t**](Text#cairo_text_cluster_flags_t), passed by reference: the cluster flags corresponding to the output *clusters*, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) upon success, or an error status if the input values are wrong or if conversion failed.  If the input values are correct but the conversion failed, the error status is also set on *scaled_font*.
 
-If *glyphs* initially points to a nonzero value, that array is used as a glyph buffer, and *num_glyphs* should point to the number of glyph entries available there.  If the provided glyph array is too short for the conversion, a new glyph array is allocated using [**cairo_glyph_allocate**](Text#cairo_glyph_allocate) and placed in *glyphs*.  Upon return, *num_glyphs* always contains the number of generated glyphs.  If the value *glyphs* points to has changed after the call, the user is responsible for freeing the allocated glyph array using [**cairo_glyph_free**](Text#cairo_glyph_free).  This may happen even if the provided array was large enough.
+If *glyphs* initially holds a nonzero address, that array is used as a glyph buffer, and *num_glyphs* should hold the number of glyph entries available there.  If the provided glyph array is too short for the conversion, a new glyph array is allocated using [**cairo_glyph_allocate**](Text#cairo_glyph_allocate) and placed in *glyphs*.  Upon return, *num_glyphs* always contains the number of generated glyphs.  If *glyphs* holds another address after the call, the user is responsible for freeing the allocated glyph array using [**cairo_glyph_free**](Text#cairo_glyph_free).  This may happen even if the provided array was large enough.
 
-If *clusters* is not `0`, *num_clusters* and *cluster_flags* should not be `0`, and cluster mapping will be computed. The semantics of how cluster array allocation works is similar to the glyph array.  That is, if *clusters* initially points to a nonzero value, that array is used as a cluster buffer, and *num_clusters* should point to the number of cluster entries available there.  If the provided cluster array is too short for the conversion, a new cluster array is allocated using [**cairo_text_cluster_allocate**](Text#cairo_text_cluster_allocate) and placed in *clusters*.  Upon return, *num_clusters* always contains the number of generated clusters.  If the value *clusters* points at has changed after the call, the user is responsible for freeing the allocated cluster array using [**cairo_text_cluster_free**](Text#cairo_text_cluster_free).  This may happen even if the provided array was large enough.
+If *clusters* is passed, not as `ByVal vbNullPtr`, *num_clusters* and *cluster_flags* are passed too, and cluster mapping will be computed. The semantics of how cluster array allocation works is similar to the glyph array.  That is, if *clusters* initially holds a nonzero address, that array is used as a cluster buffer, and *num_clusters* should hold the number of cluster entries available there.  If the provided cluster array is too short for the conversion, a new cluster array is allocated using [**cairo_text_cluster_allocate**](Text#cairo_text_cluster_allocate) and placed in *clusters*.  Upon return, *num_clusters* always contains the number of generated clusters.  If *clusters* holds another address after the call, the user is responsible for freeing the allocated cluster array using [**cairo_text_cluster_free**](Text#cairo_text_cluster_free).  This may happen even if the provided array was large enough.
 
 In the simplest case, *glyphs* and *clusters* can point to `0` initially and a suitable array will be allocated.  In code:
 
@@ -251,7 +251,7 @@ If status = CAIRO_STATUS_SUCCESS Then
 End If
 ```
 
-If stack-based glyph and cluster arrays are to be used for small arrays:
+If the program's own small glyph and cluster arrays are to be used:
 
 ```tb check_build
 Dim cr As cairo_t, scaled_font As cairo_scaled_font_t, x As Double, y As Double
@@ -290,7 +290,7 @@ Syntax: **cairo_scaled_font_get_font_face**( *scaled_font* )
 *scaled_font*
 : *required* A [**cairo_scaled_font_t**](#cairo_scaled_font_t): a [**cairo_scaled_font_t**](#cairo_scaled_font_t).
 
-Returns The [**cairo_font_face_t**](Font-Faces#cairo_font_face_t) with which *scaled_font* was created.  This object is owned by cairo. To keep a reference to it, you must call [**cairo_scaled_font_reference**](#cairo_scaled_font_reference).
+Returns the [**cairo_font_face_t**](Font-Faces#cairo_font_face_t) with which *scaled_font* was created.  This object is owned by cairo. To keep a reference to it, you must call [**cairo_font_face_reference**](Font-Faces#cairo_font_face_reference).
 
 ### cairo_scaled_font_get_font_options
 {: #cairo_scaled_font_get_font_options }
@@ -354,7 +354,7 @@ Syntax: **cairo_scaled_font_get_type**( *scaled_font* )
 *scaled_font*
 : *required* A [**cairo_scaled_font_t**](#cairo_scaled_font_t): a [**cairo_scaled_font_t**](#cairo_scaled_font_t).
 
-Returns The type of *scaled_font*.
+Returns the type of *scaled_font*.
 
 ### cairo_scaled_font_get_reference_count
 {: #cairo_scaled_font_get_reference_count }
@@ -371,7 +371,7 @@ Returns the current reference count of *scaled_font*.  If the object is a nil ob
 ### cairo_scaled_font_set_user_data
 {: #cairo_scaled_font_set_user_data }
 
-Attach user data to *scaled_font*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *data*.
+Attach user data to *scaled_font*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_scaled_font_set_user_data**( *scaled_font*, *key*, *user_data*, *destroy* )
 
@@ -379,13 +379,13 @@ Syntax: **cairo_scaled_font_set_user_data**( *scaled_font*, *key*, *user_data*, 
 : *required* A [**cairo_scaled_font_t**](#cairo_scaled_font_t): a [**cairo_scaled_font_t**](#cairo_scaled_font_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 *user_data*
 : *required* A **LongPtr**: the user data to attach to the [**cairo_scaled_font_t**](#cairo_scaled_font_t).
 
 *destroy*
-: *required* A [**cairo_destroy_func_t**](Types#cairo_destroy_func_t): a [**cairo_destroy_func_t**](Types#cairo_destroy_func_t) which will be called when the [**cairo_t**](Context#cairo_t) is destroyed or when new user data is attached using the same key.
+: *required* A [**cairo_destroy_func_t**](Types#cairo_destroy_func_t): a [**cairo_destroy_func_t**](Types#cairo_destroy_func_t) which will be called when the object the data is attached to is destroyed or when new user data is attached using the same key.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) or [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY) if a slot could not be allocated for the user data.
 
@@ -400,7 +400,7 @@ Syntax: **cairo_scaled_font_get_user_data**( *scaled_font*, *key* )
 : *required* A [**cairo_scaled_font_t**](#cairo_scaled_font_t): a [**cairo_scaled_font_t**](#cairo_scaled_font_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 Returns the user data previously attached or `0`.
 
@@ -422,7 +422,7 @@ The package declares **cairo_scaled_font_t** as an alias of **LongPtr**: a point
 
 The [**cairo_font_extents_t**](#cairo_font_extents_t) structure stores metric information for a font. Values are given in the current user-space coordinate system.
 
-Because font metrics are in user-space coordinates, they are mostly, but not entirely, independent of the current transformation matrix. If you call `cairo_scale(cr, 2.0, 2.0)`, text will be drawn twice as big, but the reported text extents will not be doubled. They will change slightly due to hinting (so you can't assume that metrics are independent of the transformation matrix), but otherwise will remain unchanged.
+Because font metrics are in user-space coordinates, they are mostly, but not entirely, independent of the current transformation matrix. If you call `cairo_scale cr, 2, 2`, text will be drawn twice as big, but the reported text extents will not be doubled. They will change slightly due to hinting (so you can't assume that metrics are independent of the transformation matrix), but otherwise will remain unchanged.
 
 | Field | Type | Description |
 |:------|:-----|:------------|
@@ -435,13 +435,19 @@ Because font metrics are in user-space coordinates, they are mostly, but not ent
 ### cairo_text_extents_t
 {: #cairo_text_extents_t }
 
-The [**cairo_text_extents_t**](#cairo_text_extents_t) structure stores the extents of a single glyph or a string of glyphs in user-space coordinates. Because text extents are in user-space coordinates, they are mostly, but not entirely, independent of the current transformation matrix. If you call `cairo_scale(cr, 2.0, 2.0)`, text will be drawn twice as big, but the reported text extents will not be doubled. They will change slightly due to hinting (so you can't assume that metrics are independent of the transformation matrix), but otherwise will remain unchanged.
+The [**cairo_text_extents_t**](#cairo_text_extents_t) structure stores the extents of a single glyph or a string of glyphs in user-space coordinates. Because text extents are in user-space coordinates, they are mostly, but not entirely, independent of the current transformation matrix. If you call `cairo_scale cr, 2, 2`, text will be drawn twice as big, but the reported text extents will not be doubled. They will change slightly due to hinting (so you can't assume that metrics are independent of the transformation matrix), but otherwise will remain unchanged.
 
 | Field | Type | Description |
 |:------|:-----|:------------|
 | **x_bearing** | **Double** | The horizontal distance from the origin to the leftmost part of the glyphs as drawn. Positive if the glyphs lie entirely to the right of the origin. |
 | **y_bearing** | **Double** | The vertical distance from the origin to the topmost part of the glyphs as drawn. Positive only if the glyphs lie completely below the origin; will usually be negative. |
-| **width** | **Double** | Width of the glyphs as drawn |
-| **height** | **Double** | Height of the glyphs as drawn |
+| **width** | **Double** | width of the glyphs as drawn |
+| **height** | **Double** | height of the glyphs as drawn |
 | **x_advance** | **Double** | Distance to advance in the X direction after drawing these glyphs |
 | **y_advance** | **Double** | Distance to advance in the Y direction after drawing these glyphs. Will typically be zero except for vertical text layout as found in East-Asian languages. |
+
+## See Also
+
+- [**cairo_font_face_t**](Font-Faces#cairo_font_face_t)
+- [**cairo_matrix_t**](Matrices#cairo_matrix_t)
+- [**cairo_font_options_t**](Font-Options#cairo_font_options_t)

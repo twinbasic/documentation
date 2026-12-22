@@ -62,12 +62,12 @@ dates.
 
 How a font should be rendered.
 
-The font options specify how fonts should be rendered.  Most of the time the font options implied by a surface are just right and do not need any changes, but for pixel-based targets tweaking font options may result in superior output on a particular display.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The font options specify how fonts should be rendered.  Most of the time the font options implied by a surface are just right and do not need any changes, but for pixel-based targets tweaking font options may result in superior output on a particular display.
 
 ## Functions
 
@@ -112,7 +112,7 @@ Syntax: **cairo_font_options_status**( *options* )
 *options*
 : *required* A [**cairo_font_options_t**](#cairo_font_options_t): a [**cairo_font_options_t**](#cairo_font_options_t).
 
-Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY), or *	[**CAIRO_STATUS_NULL_POINTER**](Errors#CAIRO_STATUS_NULL_POINTER).
+Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY), or [**CAIRO_STATUS_NULL_POINTER**](Errors#CAIRO_STATUS_NULL_POINTER).
 
 ### cairo_font_options_merge
 {: #cairo_font_options_merge }
@@ -137,7 +137,7 @@ Syntax: **cairo_font_options_hash**( *options* )
 *options*
 : *required* A [**cairo_font_options_t**](#cairo_font_options_t): a [**cairo_font_options_t**](#cairo_font_options_t).
 
-Returns the hash value for the font options object. The return value can be cast to a 32-bit type if a 32-bit hash value is needed.
+Returns the hash value for the font options object. The package declares it as a **Long**: a value above `&H7FFFFFFF` reads as a negative number.
 
 ### cairo_font_options_equal
 {: #cairo_font_options_equal }
@@ -152,7 +152,7 @@ Syntax: **cairo_font_options_equal**( *options*, *other* )
 *other*
 : *required* A [**cairo_font_options_t**](#cairo_font_options_t): another [**cairo_font_options_t**](#cairo_font_options_t).
 
-Returns `1` if all fields of the two font options objects match. *	Note that this function will return `0` if either object is in *	error.
+Returns `1` if all fields of the two font options objects match. Note that this function will return `0` if either object is in error.
 
 ### cairo_font_options_set_antialias
 {: #cairo_font_options_set_antialias }
@@ -391,7 +391,7 @@ Syntax: **cairo_font_options_get_custom_palette_color**( *options*, *index*, *re
 *alpha*
 : *required* A **Double**, passed by reference: return location for alpha component of color.
 
-Returns `CAIRO_STATUS_SUCCESS` if a custom palette color is returned, `CAIRO_STATUS_INVALID_INDEX` if no custom color exists for the color index.
+Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) if a custom palette color is returned, [**CAIRO_STATUS_INVALID_INDEX**](Errors#CAIRO_STATUS_INVALID_INDEX) if no custom color exists for the color index.
 
 ## Types and Values
 
@@ -415,11 +415,11 @@ The package declares it as **Enum _cairo_subpixel_order**, with **cairo_subpixel
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_SUBPIXEL_ORDER_DEFAULT**{: #CAIRO_SUBPIXEL_ORDER_DEFAULT } | 0 | Use the default subpixel order for for the target device, since 1.0 |
-| **CAIRO_SUBPIXEL_ORDER_RGB**{: #CAIRO_SUBPIXEL_ORDER_RGB } | 1 | Subpixel elements are arranged horizontally with red at the left, since 1.0 |
-| **CAIRO_SUBPIXEL_ORDER_BGR**{: #CAIRO_SUBPIXEL_ORDER_BGR } | 2 | Subpixel elements are arranged horizontally with blue at the left, since 1.0 |
-| **CAIRO_SUBPIXEL_ORDER_VRGB**{: #CAIRO_SUBPIXEL_ORDER_VRGB } | 3 | Subpixel elements are arranged vertically with red at the top, since 1.0 |
-| **CAIRO_SUBPIXEL_ORDER_VBGR**{: #CAIRO_SUBPIXEL_ORDER_VBGR } | 4 | Subpixel elements are arranged vertically with blue at the top, since 1.0 |
+| **CAIRO_SUBPIXEL_ORDER_DEFAULT**{: #CAIRO_SUBPIXEL_ORDER_DEFAULT } | 0 | Use the default subpixel order for for the target device |
+| **CAIRO_SUBPIXEL_ORDER_RGB**{: #CAIRO_SUBPIXEL_ORDER_RGB } | 1 | Subpixel elements are arranged horizontally with red at the left |
+| **CAIRO_SUBPIXEL_ORDER_BGR**{: #CAIRO_SUBPIXEL_ORDER_BGR } | 2 | Subpixel elements are arranged horizontally with blue at the left |
+| **CAIRO_SUBPIXEL_ORDER_VRGB**{: #CAIRO_SUBPIXEL_ORDER_VRGB } | 3 | Subpixel elements are arranged vertically with red at the top |
+| **CAIRO_SUBPIXEL_ORDER_VBGR**{: #CAIRO_SUBPIXEL_ORDER_VBGR } | 4 | Subpixel elements are arranged vertically with blue at the top |
 
 ### cairo_hint_style_t
 {: #cairo_hint_style_t }
@@ -432,11 +432,11 @@ The package declares it as **Enum _cairo_hint_style**, with **cairo_hint_style_t
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_HINT_STYLE_DEFAULT**{: #CAIRO_HINT_STYLE_DEFAULT } | 0 | Use the default hint style for font backend and target device, since 1.0 |
-| **CAIRO_HINT_STYLE_NONE**{: #CAIRO_HINT_STYLE_NONE } | 1 | Do not hint outlines, since 1.0 |
-| **CAIRO_HINT_STYLE_SLIGHT**{: #CAIRO_HINT_STYLE_SLIGHT } | 2 | Hint outlines slightly to improve contrast while retaining good fidelity to the original shapes, since 1.0 |
-| **CAIRO_HINT_STYLE_MEDIUM**{: #CAIRO_HINT_STYLE_MEDIUM } | 3 | Hint outlines with medium strength giving a compromise between fidelity to the original shapes and contrast, since 1.0 |
-| **CAIRO_HINT_STYLE_FULL**{: #CAIRO_HINT_STYLE_FULL } | 4 | Hint outlines to maximize contrast, since 1.0 |
+| **CAIRO_HINT_STYLE_DEFAULT**{: #CAIRO_HINT_STYLE_DEFAULT } | 0 | Use the default hint style for font backend and target device |
+| **CAIRO_HINT_STYLE_NONE**{: #CAIRO_HINT_STYLE_NONE } | 1 | Do not hint outlines |
+| **CAIRO_HINT_STYLE_SLIGHT**{: #CAIRO_HINT_STYLE_SLIGHT } | 2 | Hint outlines slightly to improve contrast while retaining good fidelity to the original shapes |
+| **CAIRO_HINT_STYLE_MEDIUM**{: #CAIRO_HINT_STYLE_MEDIUM } | 3 | Hint outlines with medium strength giving a compromise between fidelity to the original shapes and contrast |
+| **CAIRO_HINT_STYLE_FULL**{: #CAIRO_HINT_STYLE_FULL } | 4 | Hint outlines to maximize contrast |
 
 ### cairo_hint_metrics_t
 {: #cairo_hint_metrics_t }
@@ -447,9 +447,9 @@ The package declares it as **Enum _cairo_hint_metrics**, with **cairo_hint_metri
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_HINT_METRICS_DEFAULT**{: #CAIRO_HINT_METRICS_DEFAULT } | 0 | Hint metrics in the default manner for the font backend and target device, since 1.0 |
-| **CAIRO_HINT_METRICS_OFF**{: #CAIRO_HINT_METRICS_OFF } | 1 | Do not hint font metrics, since 1.0 |
-| **CAIRO_HINT_METRICS_ON**{: #CAIRO_HINT_METRICS_ON } | 2 | Hint font metrics, since 1.0 |
+| **CAIRO_HINT_METRICS_DEFAULT**{: #CAIRO_HINT_METRICS_DEFAULT } | 0 | Hint metrics in the default manner for the font backend and target device |
+| **CAIRO_HINT_METRICS_OFF**{: #CAIRO_HINT_METRICS_OFF } | 1 | Do not hint font metrics |
+| **CAIRO_HINT_METRICS_ON**{: #CAIRO_HINT_METRICS_ON } | 2 | Hint font metrics |
 
 ### cairo_color_mode_t
 {: #cairo_color_mode_t }
@@ -460,12 +460,16 @@ The package declares it as **Enum _cairo_color_mode**, with **cairo_color_mode_t
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_COLOR_MODE_DEFAULT**{: #CAIRO_COLOR_MODE_DEFAULT } | 0 | Use the default color mode for font backend and target device, since 1.18. |
-| **CAIRO_COLOR_MODE_NO_COLOR**{: #CAIRO_COLOR_MODE_NO_COLOR } | 1 | Disable rendering color glyphs. Glyphs are always rendered as outline glyphs, since 1.18. |
-| **CAIRO_COLOR_MODE_COLOR**{: #CAIRO_COLOR_MODE_COLOR } | 2 | Enable rendering color glyphs. If the font contains a color presentation for a glyph, and when supported by the font backend, the glyph will be rendered in color, since 1.18. |
+| **CAIRO_COLOR_MODE_DEFAULT**{: #CAIRO_COLOR_MODE_DEFAULT } | 0 | Use the default color mode for font backend and target device. |
+| **CAIRO_COLOR_MODE_NO_COLOR**{: #CAIRO_COLOR_MODE_NO_COLOR } | 1 | Disable rendering color glyphs. Glyphs are always rendered as outline glyphs. |
+| **CAIRO_COLOR_MODE_COLOR**{: #CAIRO_COLOR_MODE_COLOR } | 2 | Enable rendering color glyphs. If the font contains a color presentation for a glyph, and when supported by the font backend, the glyph will be rendered in color. |
 
 ## Constants
 
 | Name | Value | Description |
 |:-----|:------|:------------|
 | **CAIRO_COLOR_PALETTE_DEFAULT**{: #CAIRO_COLOR_PALETTE_DEFAULT } | `0` | The default color palette index. |
+
+## See Also
+
+- [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t)

@@ -38,12 +38,12 @@ dates.
 
 Redirect input to multiple surfaces.
 
-The "tee" surface supports redirecting all its input to multiple surfaces.
-
 The package declares the names of this page in its **cairo_features** and **cairo_tee** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The "tee" surface supports redirecting all its input to multiple surfaces.
 
 ## Functions
 
@@ -71,7 +71,7 @@ Adds a new target surface to the list of replicas of a tee surface.
 Syntax: **cairo_tee_surface_add** *abstract_surface*, *target*
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_tee_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_tee_surface_t`.
 
 *target*
 : *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): the surface to add.
@@ -84,14 +84,14 @@ Retrieves the replica surface at the given index.
 Syntax: **cairo_tee_surface_index**( *abstract_surface*, *index* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_tee_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_tee_surface_t`.
 
 *index*
 : *required* A **Long**: the index of the replica to retrieve.
 
 Returns the surface at the given index.
 
-The primary surface used to create the **cairo_tee_surface_t** is always set at the zero index.
+The primary surface used to create the `cairo_tee_surface_t` is always set at the zero index.
 
 ### cairo_tee_surface_remove
 {: #cairo_tee_surface_remove }
@@ -101,7 +101,7 @@ Removes the given surface from the list of replicas of a tee surface.
 Syntax: **cairo_tee_surface_remove** *abstract_surface*, *target*
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_tee_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_tee_surface_t`.
 
 *target*
 : *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): the surface to remove.
@@ -110,4 +110,8 @@ Syntax: **cairo_tee_surface_remove** *abstract_surface*, *target*
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_TEE_SURFACE**{: #CAIRO_HAS_TEE_SURFACE } | `1` | Set to 1: the tee surface backend is available. |
+| **CAIRO_HAS_TEE_SURFACE**{: #CAIRO_HAS_TEE_SURFACE } | `1` | Set to 1: in the Cairo that the package was made from, the tee surface backend is available. |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

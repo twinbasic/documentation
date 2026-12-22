@@ -53,6 +53,11 @@ dates.
 
 Interface to underlying rendering system.
 
+The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
+
+* TOC
+{:toc}
+
 Devices are the abstraction Cairo employs for the rendering system used by a [**cairo_surface_t**](Surfaces#cairo_surface_t). You can get the device of a surface using [**cairo_surface_get_device**](Surfaces#cairo_surface_get_device).
 
 Devices are created using custom functions specific to the rendering system you want to use. See the documentation for the surface types for those functions.
@@ -83,11 +88,6 @@ End Sub
 ```
 
 Please refer to the documentation of each backend for additional usage requirements, guarantees provided, and interactions with existing surface API of the device functions for surfaces of that type.
-
-The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
-
-* TOC
-{:toc}
 
 ## Functions
 
@@ -165,7 +165,7 @@ Syntax: **cairo_device_get_type**( *device* )
 *device*
 : *required* A [**cairo_device_t**](#cairo_device_t): a [**cairo_device_t**](#cairo_device_t).
 
-Returns The type of *device*.
+Returns the type of *device*.
 
 ### cairo_device_get_reference_count
 {: #cairo_device_get_reference_count }
@@ -182,7 +182,7 @@ Returns the current reference count of *device*.  If the object is a nil object,
 ### cairo_device_set_user_data
 {: #cairo_device_set_user_data }
 
-Attach user data to *device*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *data*.
+Attach user data to *device*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_device_set_user_data**( *device*, *key*, *user_data*, *destroy* )
 
@@ -190,13 +190,13 @@ Syntax: **cairo_device_set_user_data**( *device*, *key*, *user_data*, *destroy* 
 : *required* A [**cairo_device_t**](#cairo_device_t): a [**cairo_device_t**](#cairo_device_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 *user_data*
 : *required* A **LongPtr**: the user data to attach to the [**cairo_device_t**](#cairo_device_t).
 
 *destroy*
-: *required* A [**cairo_destroy_func_t**](Types#cairo_destroy_func_t): a [**cairo_destroy_func_t**](Types#cairo_destroy_func_t) which will be called when the [**cairo_t**](Context#cairo_t) is destroyed or when new user data is attached using the same key.
+: *required* A [**cairo_destroy_func_t**](Types#cairo_destroy_func_t): a [**cairo_destroy_func_t**](Types#cairo_destroy_func_t) which will be called when the object the data is attached to is destroyed or when new user data is attached using the same key.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) or [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY) if a slot could not be allocated for the user data.
 
@@ -211,7 +211,7 @@ Syntax: **cairo_device_get_user_data**( *device*, *key* )
 : *required* A [**cairo_device_t**](#cairo_device_t): a [**cairo_device_t**](#cairo_device_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 Returns the user data previously attached or `0`.
 
@@ -353,7 +353,7 @@ The package declares **cairo_device_t** as an alias of **LongPtr**: a pointer to
 
 The device type can be queried with [**cairo_device_get_type**](#cairo_device_get_type)
 
-The various [**cairo_device_t**](#cairo_device_t) functions can be used with devices of any type, but some backends also provide type-specific functions that must only be called with a device of the appropriate type. These functions have names that begin with `cairo_type_device` such as **cairo_xcb_device_debug_cap_xrender_version**.
+The various [**cairo_device_t**](#cairo_device_t) functions can be used with devices of any type, but some backends also provide type-specific functions that must only be called with a device of the appropriate type. These functions have names that begin with cairo\_*type*\_device such as `cairo_xcb_device_debug_cap_xrender_version`.
 
 The behavior of calling a type-specific function with a device of the wrong type is undefined.
 
@@ -363,12 +363,16 @@ The package declares it as **Enum _cairo_device_type**, with **cairo_device_type
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_DEVICE_TYPE_DRM**{: #CAIRO_DEVICE_TYPE_DRM } | 0 | The device is of type Direct Render Manager, since 1.10 |
-| **CAIRO_DEVICE_TYPE_GL**{: #CAIRO_DEVICE_TYPE_GL } | 1 | The device is of type OpenGL, since 1.10 |
-| **CAIRO_DEVICE_TYPE_SCRIPT**{: #CAIRO_DEVICE_TYPE_SCRIPT } | 2 | The device is of type script, since 1.10 |
-| **CAIRO_DEVICE_TYPE_XCB**{: #CAIRO_DEVICE_TYPE_XCB } | 3 | The device is of type xcb, since 1.10 |
-| **CAIRO_DEVICE_TYPE_XLIB**{: #CAIRO_DEVICE_TYPE_XLIB } | 4 | The device is of type xlib, since 1.10 |
-| **CAIRO_DEVICE_TYPE_XML**{: #CAIRO_DEVICE_TYPE_XML } | 5 | The device is of type XML, since 1.10 |
-| **CAIRO_DEVICE_TYPE_COGL**{: #CAIRO_DEVICE_TYPE_COGL } | 6 | The device is of type cogl, since 1.12 |
-| **CAIRO_DEVICE_TYPE_WIN32**{: #CAIRO_DEVICE_TYPE_WIN32 } | 7 | The device is of type win32, since 1.12 |
-| **CAIRO_DEVICE_TYPE_INVALID**{: #CAIRO_DEVICE_TYPE_INVALID } | -1 | The device is invalid, since 1.10 |
+| **CAIRO_DEVICE_TYPE_DRM**{: #CAIRO_DEVICE_TYPE_DRM } | 0 | The device is of type Direct Render Manager |
+| **CAIRO_DEVICE_TYPE_GL**{: #CAIRO_DEVICE_TYPE_GL } | 1 | The device is of type OpenGL |
+| **CAIRO_DEVICE_TYPE_SCRIPT**{: #CAIRO_DEVICE_TYPE_SCRIPT } | 2 | The device is of type script |
+| **CAIRO_DEVICE_TYPE_XCB**{: #CAIRO_DEVICE_TYPE_XCB } | 3 | The device is of type xcb |
+| **CAIRO_DEVICE_TYPE_XLIB**{: #CAIRO_DEVICE_TYPE_XLIB } | 4 | The device is of type xlib |
+| **CAIRO_DEVICE_TYPE_XML**{: #CAIRO_DEVICE_TYPE_XML } | 5 | The device is of type XML |
+| **CAIRO_DEVICE_TYPE_COGL**{: #CAIRO_DEVICE_TYPE_COGL } | 6 | The device is of type cogl |
+| **CAIRO_DEVICE_TYPE_WIN32**{: #CAIRO_DEVICE_TYPE_WIN32 } | 7 | The device is of type win32 |
+| **CAIRO_DEVICE_TYPE_INVALID**{: #CAIRO_DEVICE_TYPE_INVALID } | -1 | The device is invalid |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

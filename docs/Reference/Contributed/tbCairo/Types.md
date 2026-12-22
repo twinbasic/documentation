@@ -37,19 +37,19 @@ dates.
 
 Generic data types.
 
-This section lists generic data types used in the cairo API.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+This section lists generic data types used in the cairo API.
 
 ## Types and Values
 
 ### cairo_bool_t
 {: #cairo_bool_t }
 
-[**cairo_bool_t**](#cairo_bool_t) is used for boolean values. Returns of type [**cairo_bool_t**](#cairo_bool_t) will always be either 0 or 1, but testing against these values explicitly is not encouraged; just use the value as a boolean condition.
+[**cairo_bool_t**](#cairo_bool_t) is used for boolean values. Returns of type [**cairo_bool_t**](#cairo_bool_t) will always be either 0 or 1, but testing against these values explicitly is not encouraged; just use the value as a boolean condition. In twinBASIC a **cairo_bool_t** is a **Long**: test it with `If value Then` or `If value = 0 Then`. Never compare it with **True**, which is -1, and never apply **Not** to it: `Not 1` is -2, which is true too.
 
 ```tb check_build
 Dim cr As cairo_t, x As Double, y As Double
@@ -64,7 +64,7 @@ The package declares **cairo_bool_t** as an alias of **Long**.
 ### cairo_user_data_key_t
 {: #cairo_user_data_key_t }
 
-[**cairo_user_data_key_t**](#cairo_user_data_key_t) is used for attaching user data to cairo data structures.  The actual contents of the structure are never used, and there is no need to initialize the object; only the unique address of a **cairo_data_key_t** object is used.  Typically, you would just use the address of a static **cairo_data_key_t** object.
+[**cairo_user_data_key_t**](#cairo_user_data_key_t) is used for attaching user data to cairo data structures.  The actual contents of the structure are never used, and there is no need to initialize the object; only the unique address of a **cairo_user_data_key_t** variable is used. A program declares the key at module level, or **Static**, where its address stays the same while the program runs; a local variable's does not.
 
 The package declares it as **Type _cairo_user_data_key**, with **cairo_user_data_key_t** an alias of it.
 
@@ -77,12 +77,15 @@ The package declares it as **Type _cairo_user_data_key**, with **cairo_user_data
 
 [**cairo_destroy_func_t**](#cairo_destroy_func_t) the type of function which is called when a data element is destroyed. It is passed the pointer to the data element and should free any memory and resources allocated for it.
 
-Syntax: **Sub** *procedure* **CDecl**( *data* )
+```tb
+Private Sub MyDestroyFunc CDecl(ByVal data As LongPtr)
+End Sub
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *data*
-: *required* A **LongPtr**: The data element being destroyed.
+: *required* A **LongPtr**, passed by value (**ByVal**): The data element being destroyed.
 
 ### cairo_rectangle_int_t
 {: #cairo_rectangle_int_t }
@@ -95,5 +98,5 @@ The package declares it as **Type _cairo_rectangle_int**, with **cairo_rectangle
 |:------|:-----|:------------|
 | **x** | **Long** | X coordinate of the left side of the rectangle |
 | **y** | **Long** | Y coordinate of the top side of the rectangle |
-| **width** | **Long** | Width of the rectangle |
-| **height** | **Long** | Height of the rectangle |
+| **width** | **Long** | width of the rectangle |
+| **height** | **Long** | height of the rectangle |

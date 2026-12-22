@@ -57,12 +57,12 @@ dates.
 
 Creating paths and manipulating path data.
 
-Paths are the most basic drawing tools and are primarily used to implicitly generate simple masks.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+Paths are the most basic drawing tools and are primarily used to implicitly generate simple masks.
 
 ## Functions
 
@@ -78,7 +78,7 @@ Syntax: **cairo_copy_path**( *cr* )
 
 Returns the copy of the current path. The caller owns the returned object and should call [**cairo_path_destroy**](#cairo_path_destroy) when finished with it.
 
-The package declares the result as a **LongPtr**: the address of a [**cairo_path_t**](#cairo_path_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, and passes the address itself, `ByVal`, to the function that frees it.
+The package declares the result as a **LongPtr**: the address of a [**cairo_path_t**](#cairo_path_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory), and passes the address itself, `ByVal`, to [**cairo_path_destroy**](#cairo_path_destroy).
 
 This function will always return a valid pointer, but the result will have no data (its **data** is `0` and its **num_data** is `0`), if either of the following conditions hold:
 
@@ -97,7 +97,7 @@ Syntax: **cairo_copy_path_flat**( *cr* )
 
 Returns the copy of the current path. The caller owns the returned object and should call [**cairo_path_destroy**](#cairo_path_destroy) when finished with it.
 
-The package declares the result as a **LongPtr**: the address of a [**cairo_path_t**](#cairo_path_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, and passes the address itself, `ByVal`, to the function that frees it.
+The package declares the result as a **LongPtr**: the address of a [**cairo_path_t**](#cairo_path_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory), and passes the address itself, `ByVal`, to [**cairo_path_destroy**](#cairo_path_destroy).
 
 This function is like [**cairo_copy_path**](#cairo_copy_path) except that any curves in the path will be approximated with piecewise-linear approximations, (accurate to within the current tolerance value). That is, the result is guaranteed to not have any elements of type [**CAIRO_PATH_CURVE_TO**](#CAIRO_PATH_CURVE_TO) which will instead be replaced by a series of [**CAIRO_PATH_LINE_TO**](#CAIRO_PATH_LINE_TO) elements.
 
@@ -236,7 +236,7 @@ If there is a current point, an initial line segment will be added to the path t
 
 Angles are measured in radians. An angle of 0.0 is in the direction of the positive X axis (in user space). An angle of π/2 radians (90 degrees) is in the direction of the positive Y axis (in user space). Angles increase in the direction from the positive X axis toward the positive Y axis. So with the default transformation matrix, angles increase in a clockwise direction.
 
-(To convert from degrees to radians, use `degrees * (PI / 180)`, where **PI** is π, `3.14159265358979`.)
+(To convert from degrees to radians, use `degrees * (PI / 180)`, where `PI` is a constant the program declares: `Const PI As Double = 3.14159265358979`.)
 
 This function gives the arc in the direction of increasing angles; see [**cairo_arc_negative**](#cairo_arc_negative) to get the arc in the direction of decreasing angles.
 
@@ -308,7 +308,7 @@ Syntax: **cairo_curve_to** *cr*, *x1*, *y1*, *x2*, *y2*, *x3*, *y3*
 *y3*
 : *required* A **Double**: the Y coordinate of the end of the curve.
 
-If there is no current point before the call to [**cairo_curve_to**](#cairo_curve_to) this function will behave as if preceded by a call to cairo_move_to(*cr*, *x1*, *y1*).
+If there is no current point before the call to [**cairo_curve_to**](#cairo_curve_to) this function will behave as if preceded by a call to `cairo_move_to cr, x1, y1`.
 
 ### cairo_line_to
 {: #cairo_line_to }
@@ -326,7 +326,7 @@ Syntax: **cairo_line_to** *cr*, *x*, *y*
 *y*
 : *required* A **Double**: the Y coordinate of the end of the new line.
 
-If there is no current point before the call to [**cairo_line_to**](#cairo_line_to) this function will behave as cairo_move_to(*cr*, *x*, *y*).
+If there is no current point before the call to [**cairo_line_to**](#cairo_line_to) this function will behave as `cairo_move_to cr, x, y`.
 
 ### cairo_move_to
 {: #cairo_move_to }
@@ -389,7 +389,7 @@ Syntax: **cairo_glyph_path** *cr*, *glyphs*, *num_glyphs*
 : *required* A [**cairo_t**](Context#cairo_t): a cairo context.
 
 *glyphs*
-: *required* A [**cairo_glyph_t**](Text#cairo_glyph_t), passed by reference: array of glyphs to show.
+: *required* A [**cairo_glyph_t**](Text#cairo_glyph_t), passed by reference: array of glyphs to show. Pass the first element of an array, such as `glyphs(0)`, or `ByVal` the address of an array that Cairo returned.
 
 *num_glyphs*
 : *required* A **Long**: number of glyphs to show.
@@ -441,7 +441,7 @@ Syntax: **cairo_rel_curve_to** *cr*, *dx1*, *dy1*, *dx2*, *dy2*, *dx3*, *dy3*
 *dy3*
 : *required* A **Double**: the Y offset to the end of the curve.
 
-Given a current point of (x, y), cairo_rel_curve_to(*cr*, *dx1*, *dy1*, *dx2*, *dy2*, *dx3*, *dy3*) is logically equivalent to cairo_curve_to(*cr*, x+*dx1*, y+*dy1*, x+*dx2*, y+*dy2*, x+*dx3*, y+*dy3*).
+Given a current point of (x, y), `cairo_rel_curve_to cr, dx1, dy1, dx2, dy2, dx3, dy3` is logically equivalent to `cairo_curve_to cr, x + dx1, y + dy1, x + dx2, y + dy2, x + dx3, y + dy3`.
 
 It is an error to call this function with no current point. Doing so will cause *cr* to shutdown with a status of [**CAIRO_STATUS_NO_CURRENT_POINT**](Errors#CAIRO_STATUS_NO_CURRENT_POINT).
 
@@ -461,14 +461,14 @@ Syntax: **cairo_rel_line_to** *cr*, *dx*, *dy*
 *dy*
 : *required* A **Double**: the Y offset to the end of the new line.
 
-Given a current point of (x, y), cairo_rel_line_to(*cr*, *dx*, *dy*) is logically equivalent to cairo_line_to(*cr*, x + *dx*, y + *dy*).
+Given a current point of (x, y), `cairo_rel_line_to cr, dx, dy` is logically equivalent to `cairo_line_to cr, x + dx, y + dy`.
 
 It is an error to call this function with no current point. Doing so will cause *cr* to shutdown with a status of [**CAIRO_STATUS_NO_CURRENT_POINT**](Errors#CAIRO_STATUS_NO_CURRENT_POINT).
 
 ### cairo_rel_move_to
 {: #cairo_rel_move_to }
 
-Begin a new sub-path. After this call the current point will offset by (*x*, *y*).
+Begin a new sub-path. After this call the current point will be offset by (*dx*, *dy*).
 
 Syntax: **cairo_rel_move_to** *cr*, *dx*, *dy*
 
@@ -481,7 +481,7 @@ Syntax: **cairo_rel_move_to** *cr*, *dx*, *dy*
 *dy*
 : *required* A **Double**: the Y offset.
 
-Given a current point of (x, y), cairo_rel_move_to(*cr*, *dx*, *dy*) is logically equivalent to cairo_move_to(*cr*, x + *dx*, y + *dy*).
+Given a current point of (x, y), `cairo_rel_move_to cr, dx, dy` is logically equivalent to `cairo_move_to cr, x + dx, y + dy`.
 
 It is an error to call this function with no current point. Doing so will cause *cr* to shutdown with a status of [**CAIRO_STATUS_NO_CURRENT_POINT**](Errors#CAIRO_STATUS_NO_CURRENT_POINT).
 
@@ -553,34 +553,40 @@ The semantics and ordering of the coordinate values are consistent with [**cairo
 Here is sample code for iterating through a [**cairo_path_t**](#cairo_path_t):
 
 ```tb check_build
-Dim cr As cairo_t
-Dim path As cairo_path_t, data As cairo_path_data_t
-Dim header As _cairo_path_data_t_header, point As _cairo_path_data_t_point
-Dim i As Long
+Private Sub PrintPathElements(ByVal cr As cairo_t)
+    Dim path As cairo_path_t, data As cairo_path_data_t
+    Dim header As _cairo_path_data_t_header, point As _cairo_path_data_t_point
+    Dim i As Long, k As Long
 
-' cairo_copy_path returns the address of the path; copy the structure to read it.
-Dim p As LongPtr = cairo_copy_path(cr)
-Utf8.RtlMoveMemory VarPtr(path), p, LenB(path)
+    ' cairo_copy_path returns the address of the path; copy the structure to read it.
+    Dim p As LongPtr = cairo_copy_path(cr)
+    Utf8.RtlMoveMemory VarPtr(path), p, LenB(path)
 
-Do While i < path.num_data
-    ' Copy the element into a variable before reading its header or a point.
-    Utf8.RtlMoveMemory VarPtr(data), path.data + i * LenB(data), LenB(data)
-    header = data.header
-    Select Case header.type
-        Case CAIRO_PATH_MOVE_TO, CAIRO_PATH_LINE_TO
-            Utf8.RtlMoveMemory VarPtr(data), path.data + (i + 1) * LenB(data), LenB(data)
-            point = data.point
-            Debug.Print IIf(header.type = CAIRO_PATH_MOVE_TO, "move to", "line to"), point.x, point.y
-        Case CAIRO_PATH_CURVE_TO
-            ' The elements i + 1, i + 2 and i + 3 hold the curve's three points.
-            Debug.Print "curve to"
-        Case CAIRO_PATH_CLOSE_PATH
-            Debug.Print "close path"
-    End Select
-    i = i + header.length
-Loop
+    Do While i < path.num_data
+        ' Copy each element into a variable before reading its header or a point.
+        Utf8.RtlMoveMemory VarPtr(data), path.data + i * LenB(data), LenB(data)
+        header = data.header
+        Select Case header.type
+            Case CAIRO_PATH_MOVE_TO, CAIRO_PATH_LINE_TO
+                Utf8.RtlMoveMemory VarPtr(data), path.data + (i + 1) * LenB(data), LenB(data)
+                point = data.point
+                Debug.Print IIf(header.type = CAIRO_PATH_MOVE_TO, "move to", "line to"), point.x, point.y
+            Case CAIRO_PATH_CURVE_TO
+                Debug.Print "curve to";
+                For k = 1 To 3
+                    Utf8.RtlMoveMemory VarPtr(data), path.data + (i + k) * LenB(data), LenB(data)
+                    point = data.point
+                    Debug.Print " ("; point.x; ","; point.y; ")";
+                Next
+                Debug.Print
+            Case CAIRO_PATH_CLOSE_PATH
+                Debug.Print "close path"
+        End Select
+        i = i + header.length
+    Loop
 
-cairo_path_destroy ByVal p
+    cairo_path_destroy ByVal p
+End Sub
 ```
 
 As of cairo 1.4, cairo does not mind if there are more elements in a portion of the path than needed.  Such elements can be used by users of the cairo API to hold extra values in the path data structure.  For this reason, it is recommended that applications always use the **length** of each element's **header** to iterate over the path data, instead of hardcoding the number of elements for each element type.
@@ -596,13 +602,13 @@ The Type **_cairo_path_data_t_point** has the fields **x** (**Double**) and **y*
 ### cairo_path_data_type_t
 {: #cairo_path_data_type_t }
 
-[**cairo_path_data_t**](#cairo_path_data_t) is used to describe the type of one portion of a path when represented as a [**cairo_path_t**](#cairo_path_t). See [**cairo_path_data_t**](#cairo_path_data_t) for details.
+[**cairo_path_data_type_t**](#cairo_path_data_type_t) is used to describe the type of one portion of a path when represented as a [**cairo_path_t**](#cairo_path_t). See [**cairo_path_data_t**](#cairo_path_data_t) for details.
 
 The package declares it as **Enum _cairo_path_data_type**, with **cairo_path_data_type_t** an alias of it.
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_PATH_MOVE_TO**{: #CAIRO_PATH_MOVE_TO } | 0 | A move-to operation, since 1.0 |
-| **CAIRO_PATH_LINE_TO**{: #CAIRO_PATH_LINE_TO } | 1 | A line-to operation, since 1.0 |
-| **CAIRO_PATH_CURVE_TO**{: #CAIRO_PATH_CURVE_TO } | 2 | A curve-to operation, since 1.0 |
-| **CAIRO_PATH_CLOSE_PATH**{: #CAIRO_PATH_CLOSE_PATH } | 3 | A close-path operation, since 1.0 |
+| **CAIRO_PATH_MOVE_TO**{: #CAIRO_PATH_MOVE_TO } | 0 | A move-to operation |
+| **CAIRO_PATH_LINE_TO**{: #CAIRO_PATH_LINE_TO } | 1 | A line-to operation |
+| **CAIRO_PATH_CURVE_TO**{: #CAIRO_PATH_CURVE_TO } | 2 | A curve-to operation |
+| **CAIRO_PATH_CLOSE_PATH**{: #CAIRO_PATH_CLOSE_PATH } | 3 | A close-path operation |

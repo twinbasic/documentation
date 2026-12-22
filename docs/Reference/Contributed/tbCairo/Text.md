@@ -62,21 +62,21 @@ dates.
 
 Rendering text and glyphs.
 
-The functions with *text* in their name form cairo's *toy* text API.  The toy API takes UTF-8 encoded text and is limited in its functionality to rendering simple left-to-right text with no advanced features.  That means for example that most complex scripts like Hebrew, Arabic, and Indic scripts are out of question.  No kerning or correct positioning of diacritical marks either.  The font selection is pretty limited too and doesn't handle the case that the selected font does not cover the characters in the text. This set of functions are really that, a toy text API, for testing and demonstration purposes.  Any serious application should avoid them.
-
-The functions with *glyphs* in their name form cairo's *low-level* text API.  The low-level API relies on the user to convert text to a set of glyph indexes and positions.  This is a very hard problem and is best handled by external libraries, like the pangocairo that is part of the Pango text layout and rendering library. Pango is available from [http://www.pango.org/](http://www.pango.org/).
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The functions with *text* in their name form cairo's *toy* text API.  The toy API takes UTF-8 encoded text and is limited in its functionality to rendering simple left-to-right text with no advanced features.  That means for example that most complex scripts like Hebrew, Arabic, and Indic scripts are out of question.  No kerning or correct positioning of diacritical marks either.  The font selection is pretty limited too and doesn't handle the case that the selected font does not cover the characters in the text. This set of functions are really that, a toy text API, for testing and demonstration purposes.  Any serious application should avoid them.
+
+The functions with *glyphs* in their name form cairo's *low-level* text API.  The low-level API relies on the user to convert text to a set of glyph indexes and positions.  This is a very hard problem and is best handled by external libraries, like the pangocairo that is part of the Pango text layout and rendering library. Pango is available from [http://www.pango.org/](http://www.pango.org/).
 
 ## Functions
 
 ### cairo_select_font_face
 {: #cairo_select_font_face }
 
-Note: The [**cairo_select_font_face**](#cairo_select_font_face) function call is part of what the cairo designers call the "toy" text API. It is convenient for short demos and simple programs, but it is not expected to be adequate for serious text-using applications.
+Selects a family and style of font from a simplified description as a family name, slant and weight. Cairo provides no operation to list available family names on the system (this is a "toy", remember), but the standard CSS2 generic family names, ("serif", "sans-serif", "cursive", "fantasy", "monospace"), are likely to work as expected.
 
 Syntax: **cairo_select_font_face** *cr*, *family*, *slant*, *weight*
 
@@ -92,9 +92,9 @@ Syntax: **cairo_select_font_face** *cr*, *family*, *slant*, *weight*
 *weight*
 : *required* A [**cairo_font_weight_t**](#cairo_font_weight_t): the weight for the font.
 
-Selects a family and style of font from a simplified description as a family name, slant and weight. Cairo provides no operation to list available family names on the system (this is a "toy", remember), but the standard CSS2 generic family names, ("serif", "sans-serif", "cursive", "fantasy", "monospace"), are likely to work as expected.
+Note: The [**cairo_select_font_face**](#cairo_select_font_face) function call is part of what the cairo designers call the "toy" text API. It is convenient for short demos and simple programs, but it is not expected to be adequate for serious text-using applications.
 
-If *family* starts with the string "\*cairo*:", or if no native font backends are compiled in, cairo will use an internal font family. The internal font family recognizes many modifiers in the *family* string, most notably, it recognizes the string "monospace".  That is, the family name "\*cairo*:monospace" will use the monospace version of the internal font family.
+If *family* starts with the string "@cairo:", or if no native font backends are compiled in, cairo will use an internal font family. The internal font family recognizes many modifiers in the *family* string, most notably, it recognizes the string "monospace".  That is, the family name "@cairo:monospace" will use the monospace version of the internal font family.
 
 For "real" font selection, see the font-backend-specific font_face_create functions for the font backend you are using. (For example, if you are using the freetype-based cairo-ft font backend, see [**cairo_ft_font_face_create_for_ft_face**](FreeType-Fonts#cairo_ft_font_face_create_for_ft_face) or [**cairo_ft_font_face_create_for_pattern**](FreeType-Fonts#cairo_ft_font_face_create_for_pattern).) The resulting font face could then be used with [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create) and [**cairo_set_scaled_font**](#cairo_set_scaled_font).
 
@@ -257,7 +257,7 @@ Syntax: **cairo_show_glyphs** *cr*, *glyphs*, *num_glyphs*
 : *required* A [**cairo_t**](Context#cairo_t): a cairo context.
 
 *glyphs*
-: *required* A [**cairo_glyph_t**](#cairo_glyph_t), passed by reference: array of glyphs to show.
+: *required* A [**cairo_glyph_t**](#cairo_glyph_t), passed by reference: array of glyphs to show. Pass the first element of an array, such as `glyphs(0)`, or `ByVal` the address of an array that Cairo returned.
 
 *num_glyphs*
 : *required* A **Long**: number of glyphs to show.
@@ -279,13 +279,13 @@ Syntax: **cairo_show_text_glyphs** *cr*, *utf8*, *utf8_len*, *glyphs*, *num_glyp
 : *required* A **Long**: length of *utf8* in bytes, or -1 if it is NUL-terminated.
 
 *glyphs*
-: *required* A [**cairo_glyph_t**](#cairo_glyph_t), passed by reference: array of glyphs to show.
+: *required* A [**cairo_glyph_t**](#cairo_glyph_t), passed by reference: array of glyphs to show. Pass the first element of an array, such as `glyphs(0)`, or `ByVal` the address of an array that Cairo returned.
 
 *num_glyphs*
 : *required* A **Long**: number of glyphs to show.
 
 *clusters*
-: *required* A [**cairo_text_cluster_t**](#cairo_text_cluster_t), passed by reference: array of cluster mapping information.
+: *required* A [**cairo_text_cluster_t**](#cairo_text_cluster_t), passed by reference: array of cluster mapping information. Pass the first element of an array, such as `clusters(0)`, or `ByVal` the address of an array that Cairo returned.
 
 *num_clusters*
 : *required* A **Long**: number of clusters in the mapping.
@@ -341,7 +341,7 @@ Syntax: **cairo_glyph_extents** *cr*, *glyphs*, *num_glyphs*, *extents*
 : *required* A [**cairo_t**](Context#cairo_t): a [**cairo_t**](Context#cairo_t).
 
 *glyphs*
-: *required* A [**cairo_glyph_t**](#cairo_glyph_t), passed by reference: an array of [**cairo_glyph_t**](#cairo_glyph_t) objects.
+: *required* A [**cairo_glyph_t**](#cairo_glyph_t), passed by reference: an array of [**cairo_glyph_t**](#cairo_glyph_t) objects. Pass the first element of an array, such as `glyphs(0)`, or `ByVal` the address of an array that Cairo returned.
 
 *num_glyphs*
 : *required* A **Long**: the number of elements in *glyphs*.
@@ -383,7 +383,7 @@ Syntax: **cairo_toy_font_face_get_family**( *font_face* )
 *font_face*
 : *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): A toy font face.
 
-Returns The family name.  This string is owned by the font face and remains valid as long as the font face is alive (referenced). Read the text with [**Utf8.FromUtf8**](Utf8#FromUtf8).
+Returns the family name.  This string is owned by the font face and remains valid as long as the font face is alive (referenced). Read the text with [**Utf8.FromUtf8**](Utf8#FromUtf8).
 
 ### cairo_toy_font_face_get_slant
 {: #cairo_toy_font_face_get_slant }
@@ -395,7 +395,7 @@ Syntax: **cairo_toy_font_face_get_slant**( *font_face* )
 *font_face*
 : *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): A toy font face.
 
-Returns The slant value.
+Returns the slant value.
 
 ### cairo_toy_font_face_get_weight
 {: #cairo_toy_font_face_get_weight }
@@ -407,7 +407,7 @@ Syntax: **cairo_toy_font_face_get_weight**( *font_face* )
 *font_face*
 : *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): A toy font face.
 
-Returns The weight value.
+Returns the weight value.
 
 ### cairo_glyph_allocate
 {: #cairo_glyph_allocate }
@@ -421,7 +421,7 @@ Syntax: **cairo_glyph_allocate**( *num_glyphs* )
 
 Returns the newly allocated array of glyphs that should be freed using [**cairo_glyph_free**](#cairo_glyph_free).
 
-The package declares the result as a **LongPtr**: the address of a [**cairo_glyph_t**](#cairo_glyph_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, and passes the address itself, `ByVal`, to the function that frees it.
+The package declares the result as a **LongPtr**: the address of an array of [**cairo_glyph_t**](#cairo_glyph_t) that Cairo allocated, with as many elements as were asked for. The program writes the elements into it, for example from an array of its own with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory), and gives the address back to Cairo.
 
 This function returns `0` if *num_glyphs* is not positive, or if out of memory.  That means, the `0` return value signals out-of-memory only if *num_glyphs* was positive.
 
@@ -433,7 +433,7 @@ Frees an array of [**cairo_glyph_t**](#cairo_glyph_t)'s allocated using [**cairo
 Syntax: **cairo_glyph_free** *glyphs*
 
 *glyphs*
-: *required* A [**cairo_glyph_t**](#cairo_glyph_t), passed by reference: array of glyphs to free, or `0`. Pass `ByVal` the address that Cairo returned, never a copy of the structure.
+: *required* A [**cairo_glyph_t**](#cairo_glyph_t), passed by reference: array of glyphs to free, or `ByVal vbNullPtr`. Pass `ByVal` the address that Cairo returned, never a copy of the structure.
 
 ### cairo_text_cluster_allocate
 {: #cairo_text_cluster_allocate }
@@ -447,26 +447,26 @@ Syntax: **cairo_text_cluster_allocate**( *num_clusters* )
 
 Returns the newly allocated array of text clusters that should be freed using [**cairo_text_cluster_free**](#cairo_text_cluster_free).
 
-The package declares the result as a **LongPtr**: the address of a [**cairo_text_cluster_t**](#cairo_text_cluster_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, and passes the address itself, `ByVal`, to the function that frees it.
+The package declares the result as a **LongPtr**: the address of an array of [**cairo_text_cluster_t**](#cairo_text_cluster_t) that Cairo allocated, with as many elements as were asked for. The program writes the elements into it, for example from an array of its own with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory), and gives the address back to Cairo.
 
 This function returns `0` if *num_clusters* is not positive, or if out of memory.  That means, the `0` return value signals out-of-memory only if *num_clusters* was positive.
 
 ### cairo_text_cluster_free
 {: #cairo_text_cluster_free }
 
-Frees an array of **cairo_text_cluster**'s allocated using [**cairo_text_cluster_allocate**](#cairo_text_cluster_allocate). This function is only useful to free text cluster array returned by [**cairo_scaled_font_text_to_glyphs**](Scaled-Fonts#cairo_scaled_font_text_to_glyphs) where cairo returns an array of text clusters that the user will free. For all other uses, user can use their own allocation method for text clusters.
+Frees an array of [**cairo_text_cluster_t**](#cairo_text_cluster_t) allocated using [**cairo_text_cluster_allocate**](#cairo_text_cluster_allocate). This function is only useful to free text cluster array returned by [**cairo_scaled_font_text_to_glyphs**](Scaled-Fonts#cairo_scaled_font_text_to_glyphs) where cairo returns an array of text clusters that the user will free. For all other uses, user can use their own allocation method for text clusters.
 
 Syntax: **cairo_text_cluster_free** *clusters*
 
 *clusters*
-: *required* A [**cairo_text_cluster_t**](#cairo_text_cluster_t), passed by reference: array of text clusters to free, or `0`. Pass `ByVal` the address that Cairo returned, never a copy of the structure.
+: *required* A [**cairo_text_cluster_t**](#cairo_text_cluster_t), passed by reference: array of text clusters to free, or `ByVal vbNullPtr`. Pass `ByVal` the address that Cairo returned, never a copy of the structure.
 
 ## Types and Values
 
 ### cairo_glyph_t
 {: #cairo_glyph_t }
 
-The [**cairo_glyph_t**](#cairo_glyph_t) structure holds information about a single glyph when drawing or measuring text. A font is (in simple terms) a collection of shapes used to draw text. A glyph is one of these shapes. There can be multiple glyphs for a single character (alternates to be used in different contexts, for example), or a glyph can be a *ligature* of multiple characters. Cairo doesn't expose any way of converting input text into glyphs, so in order to use the Cairo interfaces that take arrays of glyphs, you must directly access the appropriate underlying font system.
+The [**cairo_glyph_t**](#cairo_glyph_t) structure holds information about a single glyph when drawing or measuring text. A font is (in simple terms) a collection of shapes used to draw text. A glyph is one of these shapes. There can be multiple glyphs for a single character (alternates to be used in different contexts, for example), or a glyph can be a *ligature* of multiple characters. Cairo's simple text functions keep their glyphs to themselves, but [**cairo_scaled_font_text_to_glyphs**](Scaled-Fonts#cairo_scaled_font_text_to_glyphs) converts text into glyphs. Otherwise, in order to use the Cairo interfaces that take arrays of glyphs, you must directly access the appropriate underlying font system.
 
 Note that the offsets given by *x* and *y* are not cumulative. When drawing or measuring text, each glyph is individually positioned with respect to the overall origin
 
@@ -485,9 +485,9 @@ The package declares it as **Enum _cairo_font_slant**, with **cairo_font_slant_t
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_FONT_SLANT_NORMAL**{: #CAIRO_FONT_SLANT_NORMAL } | 0 | Upright font style, since 1.0 |
-| **CAIRO_FONT_SLANT_ITALIC**{: #CAIRO_FONT_SLANT_ITALIC } | 1 | Italic font style, since 1.0 |
-| **CAIRO_FONT_SLANT_OBLIQUE**{: #CAIRO_FONT_SLANT_OBLIQUE } | 2 | Oblique font style, since 1.0 |
+| **CAIRO_FONT_SLANT_NORMAL**{: #CAIRO_FONT_SLANT_NORMAL } | 0 | Upright font style |
+| **CAIRO_FONT_SLANT_ITALIC**{: #CAIRO_FONT_SLANT_ITALIC } | 1 | Italic font style |
+| **CAIRO_FONT_SLANT_OBLIQUE**{: #CAIRO_FONT_SLANT_OBLIQUE } | 2 | Oblique font style |
 
 ### cairo_font_weight_t
 {: #cairo_font_weight_t }
@@ -498,8 +498,8 @@ The package declares it as **Enum _cairo_font_weight**, with **cairo_font_weight
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_FONT_WEIGHT_NORMAL**{: #CAIRO_FONT_WEIGHT_NORMAL } | 0 | Normal font weight, since 1.0 |
-| **CAIRO_FONT_WEIGHT_BOLD**{: #CAIRO_FONT_WEIGHT_BOLD } | 1 | Bold font weight, since 1.0 |
+| **CAIRO_FONT_WEIGHT_NORMAL**{: #CAIRO_FONT_WEIGHT_NORMAL } | 0 | Normal font weight |
+| **CAIRO_FONT_WEIGHT_BOLD**{: #CAIRO_FONT_WEIGHT_BOLD } | 1 | Bold font weight |
 
 ### cairo_text_cluster_t
 {: #cairo_text_cluster_t }
@@ -525,3 +525,10 @@ The package declares it as **Enum _cairo_text_cluster_flags**, with **cairo_text
 | Member | Value | Description |
 |:-------|------:|:------------|
 | **CAIRO_TEXT_CLUSTER_FLAG_BACKWARD**{: #CAIRO_TEXT_CLUSTER_FLAG_BACKWARD } | 1 | The clusters in the cluster array map to glyphs in the glyph array from end to start. |
+
+## See Also
+
+- [**cairo_font_face_t**](Font-Faces#cairo_font_face_t)
+- [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t)
+- [**cairo_text_path**](Paths#cairo_text_path)
+- [**cairo_glyph_path**](Paths#cairo_glyph_path)

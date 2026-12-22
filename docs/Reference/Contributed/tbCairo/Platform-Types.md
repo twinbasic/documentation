@@ -11,7 +11,7 @@ has_toc: false
 
 The types of Windows, the C runtime library and fontconfig that Cairo's functions take.
 
-The package declares each in a module named for the header it comes from: **windef**, **wingdi**, **corecrt_wstdio** and **fontconfig**.
+The package declares each in a file named for the header it comes from: `windef.twin`, `wingdi.twin`, `corecrt_wstdio.twin` and `fontconfig.twin`. A structure is in the file's module, a handle at the file's level.
 
 * TOC
 {:toc}
@@ -25,7 +25,7 @@ Windows' [**LOGFONTW**](https://learn.microsoft.com/en-us/windows/win32/api/wing
 
 | Field | Type | Description |
 |:------|:-----|:------------|
-| **lfHeight** | **Long** | The height of the font's cells, or with a negative value of its characters, in logical units. |
+| **lfHeight** | **Long** | The height, in logical units: a positive value is the height of the character cells, a negative value the height of the characters, and 0 a default height. |
 | **lfWidth** | **Long** | The average width of its characters, or 0 for the width that matches the height. |
 | **lfEscapement** | **Long** | The angle of a line of text, in tenths of a degree. |
 | **lfOrientation** | **Long** | The angle of each character's base line, in tenths of a degree. |
@@ -43,23 +43,27 @@ Windows' [**LOGFONTW**](https://learn.microsoft.com/en-us/windows/win32/api/wing
 A program copies the name into **lfFaceName** from a string:
 
 ```tb check_build
-Dim lf As tagLOGFONTW
-Dim face As String = "Segoe UI"
-lf.lfHeight = -16
-Utf8.RtlMoveMemory VarPtr(lf.lfFaceName(0)), StrPtr(face), LenB(face)
-Dim font_face As cairo_font_face_t = cairo_win32_font_face_create_for_logfontw(lf)
+Private Sub ShowInSegoeUI(ByVal cr As cairo_t)
+    Dim lf As tagLOGFONTW
+    Dim face As String = "Segoe UI"
+    lf.lfHeight = -16
+    Utf8.RtlMoveMemory VarPtr(lf.lfFaceName(0)), StrPtr(face), LenB(face)
+    Dim font_face As cairo_font_face_t = cairo_win32_font_face_create_for_logfontw(lf)
+    cairo_set_font_face cr, font_face
+    cairo_font_face_destroy font_face   ' the context keeps a reference of its own
+End Sub
 ```
 
 ## Handles
 
 Each handle is an alias of **LongPtr**.
 
-| Name | Module | Description |
-|:-----|:-------|:------------|
-| **HDC**{: #HDC } | **windef** | A Windows device context, such as the **hDC** of a **Form** or a **PictureBox**, or one from **GetDC** or **CreateCompatibleDC**. |
-| **HFONT**{: #HFONT } | **windef** | A Windows font, such as one from **CreateFontIndirectW**. |
-| **FILE**{: #FILE } | **corecrt_wstdio** | A stream of the C runtime library, which the C runtime's own functions open. A program passes the one that the DLL's C runtime opened. |
-| **FcPattern**{: #FcPattern } | **fontconfig** | A pattern of fontconfig, the font-matching library that Cairo's FreeType backend uses. |
+| Name | File | Description |
+|:-----|:-----|:------------|
+| **HDC**{: #HDC } | `windef.twin` | A Windows device context, such as the **hDC** of a **Form** or a **PictureBox**, or one from **GetDC** or **CreateCompatibleDC**. |
+| **HFONT**{: #HFONT } | `windef.twin` | A Windows font, such as one from **CreateFontIndirectW**. |
+| **FILE**{: #FILE } | `corecrt_wstdio.twin` | A stream of the C runtime library. It must come from the C runtime that the DLL uses: for Cairo built with vcpkg, the Universal C Runtime (`ucrtbase.dll`), not `msvcrt.dll`. |
+| **FcPattern**{: #FcPattern } | `fontconfig.twin` | A pattern of fontconfig, the font-matching library that Cairo's FreeType backend uses. |
 
 ## See Also
 

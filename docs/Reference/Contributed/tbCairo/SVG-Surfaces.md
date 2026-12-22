@@ -43,12 +43,12 @@ dates.
 
 Rendering SVG documents.
 
-The SVG surface is used to render cairo graphics to SVG files and is a multi-page vector surface backend.
-
 The package declares the names of this page in its **cairo_features** and **cairo_svg** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The SVG surface is used to render cairo graphics to SVG files and is a multi-page vector surface backend.
 
 ## Functions
 
@@ -161,7 +161,7 @@ Used to retrieve the list of supported versions. See [**cairo_svg_surface_restri
 Syntax: **cairo_svg_get_versions** *versions*, *num_versions*
 
 *versions*
-: *required* A **LongPtr**, passed by reference: supported version list.
+: *required* A **LongPtr**, passed by reference: the supported versions: Cairo writes the address of an array of *num_versions* of them, each a **Long**, which belongs to Cairo and is never freed. Copy it with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory): `ReDim v(num_versions - 1)`, then `Utf8.RtlMoveMemory VarPtr(v(0)), versions, num_versions * 4`. Pass a **LongPtr** variable: Cairo writes an address into it.
 
 *num_versions*
 : *required* A **Long**, passed by reference: list length.
@@ -222,4 +222,8 @@ The package declares it as **Enum _cairo_svg_unit**, with **cairo_svg_unit_t** a
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_SVG_SURFACE**{: #CAIRO_HAS_SVG_SURFACE } | `1` | Set to 1: the SVG surface backend is available. |
+| **CAIRO_HAS_SVG_SURFACE**{: #CAIRO_HAS_SVG_SURFACE } | `1` | Set to 1: in the Cairo that the package was made from, the SVG surface backend is available. |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

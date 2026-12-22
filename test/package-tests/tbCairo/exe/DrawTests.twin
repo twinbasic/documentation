@@ -169,4 +169,45 @@ Module DrawTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub Dash_NullArrayByValVbNullPtr_TurnsDashingOff()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2, 2)
+        Dim cr As cairo_t = cairo_create(s)
+        Dim d(1) As Double
+        d(0) = 4
+        d(1) = 2
+        cairo_set_dash cr, d(0), 2, 0
+        cairo_set_dash cr, ByVal vbNullPtr, 0, 0
+        Expect.AreEqual 0, cairo_get_dash_count(cr), "cairo_get_dash_count after cairo_set_dash cr, ByVal vbNullPtr, 0, 0"
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_status(cr)), "the context's status"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub MarkDirty_ChangedPixelsAreDrawn()
+        Expect.Begin
+        Dim src As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2, 2)
+        Dim cr As cairo_t = cairo_create(src)
+        cairo_set_source_rgb cr, 1, 0, 0
+        cairo_paint cr
+        cairo_destroy cr
+        cairo_surface_flush src
+        Dim green As Long = &HFF00FF00
+        Help.Copy cairo_image_surface_get_data(src), VarPtr(green), 4
+        cairo_surface_mark_dirty src
+        Dim dst As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2, 2)
+        cr = cairo_create(dst)
+        cairo_set_source_surface cr, src, 0, 0
+        cairo_paint cr
+        cairo_destroy cr
+        Expect.AreEqual &HFF00FF00, Help.Pixel(dst, 0, 0), "the pixel the program changed, then marked dirty, drawn on another surface"
+        Expect.AreEqual &HFFFF0000, Help.Pixel(dst, 1, 1), "a pixel it did not change"
+        cairo_surface_destroy dst
+        cairo_surface_destroy src
+        Expect.Done
+    End Sub
+
 End Module

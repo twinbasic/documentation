@@ -103,14 +103,14 @@ dates.
 
 The cairo drawing context.
 
-[**cairo_t**](#cairo_t) is the main object used when drawing with cairo. To draw with cairo, you create a [**cairo_t**](#cairo_t), set the target surface, and drawing options for the [**cairo_t**](#cairo_t), create shapes with functions like [**cairo_move_to**](Paths#cairo_move_to) and [**cairo_line_to**](Paths#cairo_line_to), and then draw shapes with [**cairo_stroke**](#cairo_stroke) or [**cairo_fill**](#cairo_fill).
-
-[**cairo_t**](#cairo_t)'s can be pushed to a stack via [**cairo_save**](#cairo_save). They may then safely be changed, without losing the current state. Use [**cairo_restore**](#cairo_restore) to restore to the saved state.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+[**cairo_t**](#cairo_t) is the main object used when drawing with cairo. To draw with cairo, you create a [**cairo_t**](#cairo_t), set the target surface, and drawing options for the [**cairo_t**](#cairo_t), create shapes with functions like [**cairo_move_to**](Paths#cairo_move_to) and [**cairo_line_to**](Paths#cairo_line_to), and then draw shapes with [**cairo_stroke**](#cairo_stroke) or [**cairo_fill**](#cairo_fill).
+
+[**cairo_t**](#cairo_t)'s can be pushed to a stack via [**cairo_save**](#cairo_save). They may then safely be changed, without losing the current state. Use [**cairo_restore**](#cairo_restore) to restore to the saved state.
 
 ## Functions
 
@@ -124,7 +124,7 @@ Syntax: **cairo_create**( *target* )
 *target*
 : *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): target surface for the context.
 
-Returns a newly allocated [**cairo_t**](#cairo_t) with a reference count of 1. The initial reference count should be released with [**cairo_destroy**](#cairo_destroy) when you are done using the [**cairo_t**](#cairo_t). This function never returns `0`. If memory cannot be allocated, a special [**cairo_t**](#cairo_t) object will be returned on which [**cairo_status**](#cairo_status) returns [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY). If you attempt to target a surface which does not support writing (such as **cairo_mime_surface_t**) then a [**CAIRO_STATUS_WRITE_ERROR**](Errors#CAIRO_STATUS_WRITE_ERROR) will be raised.  You can use this object normally, but no drawing will be done.
+Returns a newly allocated [**cairo_t**](#cairo_t) with a reference count of 1. The initial reference count should be released with [**cairo_destroy**](#cairo_destroy) when you are done using the [**cairo_t**](#cairo_t). This function never returns `0`. If memory cannot be allocated, a special [**cairo_t**](#cairo_t) object will be returned on which [**cairo_status**](#cairo_status) returns [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY). If you attempt to target a surface which does not support writing (such as `cairo_mime_surface_t`) then a [**CAIRO_STATUS_WRITE_ERROR**](Errors#CAIRO_STATUS_WRITE_ERROR) will be raised.  You can use this object normally, but no drawing will be done.
 
 This function references *target*, so you can immediately call [**cairo_surface_destroy**](Surfaces#cairo_surface_destroy) on it if you don't need to maintain a separate reference to it.
 
@@ -198,7 +198,7 @@ Syntax: **cairo_get_target**( *cr* )
 
 Returns the target surface. This object is owned by cairo. To keep a reference to it, you must call [**cairo_surface_reference**](Surfaces#cairo_surface_reference).
 
-This function will always return a valid pointer, but the result can be a "nil" surface if *cr* is already in an error state, (ie. [**cairo_status**](#cairo_status) `!=` [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS)). A nil surface is indicated by [**cairo_surface_status**](Surfaces#cairo_surface_status) `!=` [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS).
+This function will always return a valid pointer, but the result can be a "nil" surface if *cr* is already in an error state, (ie. [**cairo_status**](#cairo_status) `<>` [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS)). A nil surface is indicated by [**cairo_surface_status**](Surfaces#cairo_surface_status) `<>` [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS).
 
 ### cairo_push_group
 {: #cairo_push_group }
@@ -297,7 +297,7 @@ Syntax: **cairo_get_group_target**( *cr* )
 
 Returns the target surface. This object is owned by cairo. To keep a reference to it, you must call [**cairo_surface_reference**](Surfaces#cairo_surface_reference).
 
-This function will always return a valid pointer, but the result can be a "nil" surface if *cr* is already in an error state, (ie. [**cairo_status**](#cairo_status) `!=` [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS)). A nil surface is indicated by [**cairo_surface_status**](Surfaces#cairo_surface_status) `!=` [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS).
+This function will always return a valid pointer, but the result can be a "nil" surface if *cr* is already in an error state, (ie. [**cairo_status**](#cairo_status) `<>` [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS)). A nil surface is indicated by [**cairo_surface_status**](Surfaces#cairo_surface_status) `<>` [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS).
 
 ### cairo_set_source_rgb
 {: #cairo_set_source_rgb }
@@ -320,7 +320,7 @@ Syntax: **cairo_set_source_rgb** *cr*, *red*, *green*, *blue*
 
 The color components are floating point numbers in the range 0 to 1. If the values passed in are outside that range, they will be clamped.
 
-The default source pattern is opaque black, (that is, it is equivalent to cairo_set_source_rgb(cr, 0.0, 0.0, 0.0)).
+The default source pattern is opaque black, (that is, it is equivalent to `cairo_set_source_rgb cr, 0, 0, 0`).
 
 ### cairo_set_source_rgba
 {: #cairo_set_source_rgba }
@@ -365,7 +365,7 @@ Syntax: **cairo_set_source** *cr*, *source*
 
 Note: The pattern's transformation matrix will be locked to the user space in effect at the time of [**cairo_set_source**](#cairo_set_source). This means that further modifications of the current transformation matrix will not affect the source pattern. See [**cairo_pattern_set_matrix**](Patterns#cairo_pattern_set_matrix).
 
-The default source pattern is a solid pattern that is opaque black, (that is, it is equivalent to cairo_set_source_rgb(cr, 0.0, 0.0, 0.0)).
+The default source pattern is a solid pattern that is opaque black, (that is, it is equivalent to `cairo_set_source_rgb cr, 0, 0, 0`).
 
 ### cairo_set_source_surface
 {: #cairo_set_source_surface }
@@ -440,7 +440,7 @@ Syntax: **cairo_set_dash** *cr*, *dashes*, *num_dashes*, *offset*
 : *required* A [**cairo_t**](#cairo_t): a cairo context.
 
 *dashes*
-: *required* A **Double**, passed by reference: an array specifying alternate lengths of on and off stroke portions.
+: *required* A **Double**, passed by reference: an array specifying alternate lengths of on and off stroke portions. Pass the first element of an array, such as `dashes(0)`, or `ByVal` the address of an array that Cairo returned.
 
 *num_dashes*
 : *required* A **Long**: the length of the dashes array.
@@ -483,10 +483,10 @@ Syntax: **cairo_get_dash** *cr*, *dashes*, *offset*
 : *required* A [**cairo_t**](#cairo_t): a [**cairo_t**](#cairo_t).
 
 *dashes*
-: *required* A **Double**, passed by reference: return value for the dash array, or `0`.
+: *required* A **Double**, passed by reference: return value for the dash array, or `ByVal vbNullPtr`. Pass the first element of an array, such as `dashes(0)`, or `ByVal` the address of an array that Cairo returned.
 
 *offset*
-: *required* A **Double**, passed by reference: return value for the current dash offset, or `0`.
+: *required* A **Double**, passed by reference: return value for the current dash offset, or `ByVal vbNullPtr`.
 
 ### cairo_set_fill_rule
 {: #cairo_set_fill_rule }
@@ -759,7 +759,7 @@ Syntax: **cairo_in_clip**( *cr*, *x*, *y* )
 *y*
 : *required* A **Double**: Y coordinate of the point to test.
 
-Returns A non-zero value if the point is inside, or zero if outside.
+Returns a non-zero value if the point is inside, or zero if outside.
 
 See [**cairo_clip**](#cairo_clip), and [**cairo_clip_preserve**](#cairo_clip_preserve).
 
@@ -797,7 +797,7 @@ Syntax: **cairo_copy_clip_rectangle_list**( *cr* )
 
 Returns the current clip region as a list of rectangles in user coordinates, which should be destroyed using [**cairo_rectangle_list_destroy**](#cairo_rectangle_list_destroy).
 
-The package declares the result as a **LongPtr**: the address of a [**cairo_rectangle_list_t**](#cairo_rectangle_list_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, and passes the address itself, `ByVal`, to the function that frees it.
+The package declares the result as a **LongPtr**: the address of a [**cairo_rectangle_list_t**](#cairo_rectangle_list_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory), and passes the address itself, `ByVal`, to [**cairo_rectangle_list_destroy**](#cairo_rectangle_list_destroy).
 
 The status in the list may be [**CAIRO_STATUS_CLIP_NOT_REPRESENTABLE**](Errors#CAIRO_STATUS_CLIP_NOT_REPRESENTABLE) to indicate that the clip region cannot be represented as a list of user-space rectangles. The status may have other values to indicate other errors.
 
@@ -867,7 +867,7 @@ Syntax: **cairo_in_fill**( *cr*, *x*, *y* )
 *y*
 : *required* A **Double**: Y coordinate of the point to test.
 
-Returns A non-zero value if the point is inside, or zero if outside.
+Returns a non-zero value if the point is inside, or zero if outside.
 
 See [**cairo_fill**](#cairo_fill), [**cairo_set_fill_rule**](#cairo_set_fill_rule) and [**cairo_fill_preserve**](#cairo_fill_preserve).
 
@@ -1000,7 +1000,7 @@ Syntax: **cairo_in_stroke**( *cr*, *x*, *y* )
 *y*
 : *required* A **Double**: Y coordinate of the point to test.
 
-Returns A non-zero value if the point is inside, or zero if outside.
+Returns a non-zero value if the point is inside, or zero if outside.
 
 See [**cairo_stroke**](#cairo_stroke), [**cairo_set_line_width**](#cairo_set_line_width), [**cairo_set_line_join**](#cairo_set_line_join), [**cairo_set_line_cap**](#cairo_set_line_cap), [**cairo_set_dash**](#cairo_set_dash), and [**cairo_stroke_preserve**](#cairo_stroke_preserve).
 
@@ -1043,7 +1043,7 @@ Returns the current reference count of *cr*.  If the object is a nil object, 0 w
 ### cairo_set_user_data
 {: #cairo_set_user_data }
 
-Attach user data to *cr*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *data*.
+Attach user data to *cr*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_set_user_data**( *cr*, *key*, *user_data*, *destroy* )
 
@@ -1051,7 +1051,7 @@ Syntax: **cairo_set_user_data**( *cr*, *key*, *user_data*, *destroy* )
 : *required* A [**cairo_t**](#cairo_t): a [**cairo_t**](#cairo_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 *user_data*
 : *required* A **LongPtr**: the user data to attach to the [**cairo_t**](#cairo_t).
@@ -1072,7 +1072,7 @@ Syntax: **cairo_get_user_data**( *cr*, *key* )
 : *required* A [**cairo_t**](#cairo_t): a [**cairo_t**](#cairo_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 Returns the user data previously attached or `0`.
 
@@ -1128,23 +1128,27 @@ The package declares **cairo_t** as an alias of **LongPtr**: a pointer to Cairo'
 
 Specifies the type of antialiasing to do when rendering text or shapes.
 
-As it is not necessarily clear from the above what advantages a particular antialias method provides, since 1.12, there is also a set of hints: *CAIRO_ANTIALIAS_FAST*: Allow the backend to degrade raster quality for speed *CAIRO_ANTIALIAS_GOOD*: A balance between speed and quality *CAIRO_ANTIALIAS_BEST*: A high-fidelity, but potentially slow, raster mode
+As it is not necessarily clear from the above what advantages a particular antialias method provides, since 1.12, there is also a set of hints:
 
-These make no guarantee on how the backend will perform its rasterisation (if it even rasterises!), nor that they have any differing effect other than to enable some form of antialiasing. In the case of glyph rendering, *CAIRO_ANTIALIAS_FAST* and *CAIRO_ANTIALIAS_GOOD* will be mapped to *CAIRO_ANTIALIAS_GRAY*, with *CAIRO_ANTALIAS_BEST* being equivalent to *CAIRO_ANTIALIAS_SUBPIXEL*.
+- [**CAIRO_ANTIALIAS_FAST**](#CAIRO_ANTIALIAS_FAST): Allow the backend to degrade raster quality for speed
+- [**CAIRO_ANTIALIAS_GOOD**](#CAIRO_ANTIALIAS_GOOD): A balance between speed and quality
+- [**CAIRO_ANTIALIAS_BEST**](#CAIRO_ANTIALIAS_BEST): A high-fidelity, but potentially slow, raster mode
 
-The interpretation of *CAIRO_ANTIALIAS_DEFAULT* is left entirely up to the backend, typically this will be similar to *CAIRO_ANTIALIAS_GOOD*.
+These make no guarantee on how the backend will perform its rasterisation (if it even rasterises!), nor that they have any differing effect other than to enable some form of antialiasing. In the case of glyph rendering, [**CAIRO_ANTIALIAS_FAST**](#CAIRO_ANTIALIAS_FAST) and [**CAIRO_ANTIALIAS_GOOD**](#CAIRO_ANTIALIAS_GOOD) will be mapped to [**CAIRO_ANTIALIAS_GRAY**](#CAIRO_ANTIALIAS_GRAY), with [**CAIRO_ANTIALIAS_BEST**](#CAIRO_ANTIALIAS_BEST) being equivalent to [**CAIRO_ANTIALIAS_SUBPIXEL**](#CAIRO_ANTIALIAS_SUBPIXEL).
+
+The interpretation of [**CAIRO_ANTIALIAS_DEFAULT**](#CAIRO_ANTIALIAS_DEFAULT) is left entirely up to the backend, typically this will be similar to [**CAIRO_ANTIALIAS_GOOD**](#CAIRO_ANTIALIAS_GOOD).
 
 The package declares it as **Enum _cairo_antialias**, with **cairo_antialias_t** an alias of it.
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_ANTIALIAS_DEFAULT**{: #CAIRO_ANTIALIAS_DEFAULT } | 0 | Use the default antialiasing for the subsystem and target device, since 1.0 |
-| **CAIRO_ANTIALIAS_NONE**{: #CAIRO_ANTIALIAS_NONE } | 1 | Use a bilevel alpha mask, since 1.0 |
-| **CAIRO_ANTIALIAS_GRAY**{: #CAIRO_ANTIALIAS_GRAY } | 2 | Perform single-color antialiasing (using shades of gray for black text on a white background, for example), since 1.0 |
-| **CAIRO_ANTIALIAS_SUBPIXEL**{: #CAIRO_ANTIALIAS_SUBPIXEL } | 3 | Perform antialiasing by taking advantage of the order of subpixel elements on devices such as LCD panels, since 1.0 |
-| **CAIRO_ANTIALIAS_FAST**{: #CAIRO_ANTIALIAS_FAST } | 4 | Hint that the backend should perform some antialiasing but prefer speed over quality, since 1.12 |
-| **CAIRO_ANTIALIAS_GOOD**{: #CAIRO_ANTIALIAS_GOOD } | 5 | The backend should balance quality against performance, since 1.12 |
-| **CAIRO_ANTIALIAS_BEST**{: #CAIRO_ANTIALIAS_BEST } | 6 | Hint that the backend should render at the highest quality, sacrificing speed if necessary, since 1.12 |
+| **CAIRO_ANTIALIAS_DEFAULT**{: #CAIRO_ANTIALIAS_DEFAULT } | 0 | Use the default antialiasing for the subsystem and target device |
+| **CAIRO_ANTIALIAS_NONE**{: #CAIRO_ANTIALIAS_NONE } | 1 | Use a bilevel alpha mask |
+| **CAIRO_ANTIALIAS_GRAY**{: #CAIRO_ANTIALIAS_GRAY } | 2 | Perform single-color antialiasing (using shades of gray for black text on a white background, for example) |
+| **CAIRO_ANTIALIAS_SUBPIXEL**{: #CAIRO_ANTIALIAS_SUBPIXEL } | 3 | Perform antialiasing by taking advantage of the order of subpixel elements on devices such as LCD panels |
+| **CAIRO_ANTIALIAS_FAST**{: #CAIRO_ANTIALIAS_FAST } | 4 | Hint that the backend should perform some antialiasing but prefer speed over quality |
+| **CAIRO_ANTIALIAS_GOOD**{: #CAIRO_ANTIALIAS_GOOD } | 5 | The backend should balance quality against performance |
+| **CAIRO_ANTIALIAS_BEST**{: #CAIRO_ANTIALIAS_BEST } | 6 | Hint that the backend should render at the highest quality, sacrificing speed if necessary |
 
 ### cairo_fill_rule_t
 {: #cairo_fill_rule_t }
@@ -1235,7 +1239,7 @@ The package declares it as **Enum _cairo_operator**, with **cairo_operator_t** a
 | **CAIRO_OPERATOR_HSL_HUE**{: #CAIRO_OPERATOR_HSL_HUE } | 25 | Creates a color with the hue of the source and the saturation and luminosity of the target. |
 | **CAIRO_OPERATOR_HSL_SATURATION**{: #CAIRO_OPERATOR_HSL_SATURATION } | 26 | Creates a color with the saturation of the source and the hue and luminosity of the target. Painting with this mode onto a gray area produces no change. |
 | **CAIRO_OPERATOR_HSL_COLOR**{: #CAIRO_OPERATOR_HSL_COLOR } | 27 | Creates a color with the hue and saturation of the source and the luminosity of the target. This preserves the gray levels of the target and is useful for coloring monochrome images or tinting color images. |
-| **CAIRO_OPERATOR_HSL_LUMINOSITY**{: #CAIRO_OPERATOR_HSL_LUMINOSITY } | 28 | Creates a color with the luminosity of the source and the hue and saturation of the target. This produces an inverse effect to *CAIRO_OPERATOR_HSL_COLOR*. |
+| **CAIRO_OPERATOR_HSL_LUMINOSITY**{: #CAIRO_OPERATOR_HSL_LUMINOSITY } | 28 | Creates a color with the luminosity of the source and the hue and saturation of the target. This produces an inverse effect to [**CAIRO_OPERATOR_HSL_COLOR**](#CAIRO_OPERATOR_HSL_COLOR). |
 
 ### cairo_rectangle_t
 {: #cairo_rectangle_t }
@@ -1248,8 +1252,8 @@ The package declares it as **Type _cairo_rectangle**, with **cairo_rectangle_t**
 |:------|:-----|:------------|
 | **x** | **Double** | X coordinate of the left side of the rectangle |
 | **y** | **Double** | Y coordinate of the top side of the rectangle |
-| **width** | **Double** | Width of the rectangle |
-| **height** | **Double** | Height of the rectangle |
+| **width** | **Double** | width of the rectangle |
+| **height** | **Double** | height of the rectangle |
 
 ### cairo_rectangle_list_t
 {: #cairo_rectangle_list_t }
@@ -1261,5 +1265,9 @@ The package declares it as **Type _cairo_rectangle_list**, with **cairo_rectangl
 | Field | Type | Description |
 |:------|:-----|:------------|
 | **status** | [**cairo_status_t**](Errors#cairo_status_t) | Error status of the rectangle list |
-| **rectangles** | **LongPtr** | Array containing the rectangles |
+| **rectangles** | **LongPtr** | The address of an array of *num_rectangles* [**cairo_rectangle_t**](#cairo_rectangle_t), which the program copies with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory) |
 | **num_rectangles** | **Long** | Number of rectangles in this list |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

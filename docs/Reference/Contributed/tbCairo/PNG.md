@@ -40,14 +40,14 @@ dates.
 
 Reading and writing PNG images.
 
-The PNG functions allow reading PNG images into image surfaces, and writing any surface to a PNG file.
-
-It is a toy API. It only offers very simple support for reading and writing PNG files, which is sufficient for testing and demonstration purposes. Applications which need more control over the generated PNG file should access the pixel data directly, using [**cairo_image_surface_get_data**](Image-Surfaces#cairo_image_surface_get_data) or a backend-specific access function, and process it with another library, e.g. gdk-pixbuf or libpng.
-
 The package declares the names of this page in its **cairo** and **cairo_features** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The PNG functions allow reading PNG images into image surfaces, and writing any surface to a PNG file.
+
+It is a toy API. It only offers very simple support for reading and writing PNG files, which is sufficient for testing and demonstration purposes. Applications which need more control over the generated PNG file should access the pixel data directly, using [**cairo_image_surface_get_data**](Image-Surfaces#cairo_image_surface_get_data) or a backend-specific access function, and process it with another library, e.g. gdk-pixbuf or libpng.
 
 ## Functions
 
@@ -61,9 +61,12 @@ Syntax: **cairo_image_surface_create_from_png**( *filename* )
 *filename*
 : *required* A **LongPtr**: name of PNG file to load. On Windows this filename is encoded in UTF-8. Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.
 
-Returns a new [**cairo_surface_t**](Surfaces#cairo_surface_t) initialized with the contents of the PNG file, or a "nil" surface if any error occurred. A nil surface can be checked for with cairo_surface_status(surface) which may return one of the following values:.
+Returns a new [**cairo_surface_t**](Surfaces#cairo_surface_t) initialized with the contents of the PNG file, or a "nil" surface if any error occurred. A nil surface can be checked for with [**cairo_surface_status**](Surfaces#cairo_surface_status), which may return one of the following values:
 
-*	[**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY) *	[**CAIRO_STATUS_FILE_NOT_FOUND**](Errors#CAIRO_STATUS_FILE_NOT_FOUND) *	[**CAIRO_STATUS_READ_ERROR**](Errors#CAIRO_STATUS_READ_ERROR) *	[**CAIRO_STATUS_PNG_ERROR**](Errors#CAIRO_STATUS_PNG_ERROR)
+- [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY)
+- [**CAIRO_STATUS_FILE_NOT_FOUND**](Errors#CAIRO_STATUS_FILE_NOT_FOUND)
+- [**CAIRO_STATUS_READ_ERROR**](Errors#CAIRO_STATUS_READ_ERROR)
+- [**CAIRO_STATUS_PNG_ERROR**](Errors#CAIRO_STATUS_PNG_ERROR)
 
 Alternatively, you can allow errors to propagate through the drawing operations and check the status on the context upon completion using [**cairo_status**](Context#cairo_status).
 
@@ -80,9 +83,11 @@ Syntax: **cairo_image_surface_create_from_png_stream**( *read_func*, *closure* )
 *closure*
 : *required* A **LongPtr**: data to pass to *read_func*.
 
-Returns a new [**cairo_surface_t**](Surfaces#cairo_surface_t) initialized with the contents of the PNG file or a "nil" surface if the data read is not a valid PNG image or memory could not be allocated for the operation.  A nil surface can be checked for with cairo_surface_status(surface) which may return one of the following values:.
+Returns a new [**cairo_surface_t**](Surfaces#cairo_surface_t) initialized with the contents of the PNG file or a "nil" surface if the data read is not a valid PNG image or memory could not be allocated for the operation.  A nil surface can be checked for with [**cairo_surface_status**](Surfaces#cairo_surface_status), which may return one of the following values:
 
-*	[**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY) *	[**CAIRO_STATUS_READ_ERROR**](Errors#CAIRO_STATUS_READ_ERROR) *	[**CAIRO_STATUS_PNG_ERROR**](Errors#CAIRO_STATUS_PNG_ERROR)
+- [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY)
+- [**CAIRO_STATUS_READ_ERROR**](Errors#CAIRO_STATUS_READ_ERROR)
+- [**CAIRO_STATUS_PNG_ERROR**](Errors#CAIRO_STATUS_PNG_ERROR)
 
 Alternatively, you can allow errors to propagate through the drawing operations and check the status on the context upon completion using [**cairo_status**](Context#cairo_status).
 
@@ -126,18 +131,21 @@ Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) if the PNG file 
 
 [**cairo_read_func_t**](#cairo_read_func_t) is the type of function which is called when a backend needs to read data from an input stream.  It is passed the closure which was specified by the user at the time the read function was registered, the buffer to read the data into and the length of the data in bytes.  The read function should return [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) if all the data was successfully read, [**CAIRO_STATUS_READ_ERROR**](Errors#CAIRO_STATUS_READ_ERROR) otherwise.
 
-Syntax: **Function** *procedure* **CDecl**( *closure*, *data*, *length* ) **As** [**cairo_status_t**](Errors#cairo_status_t)
+```tb
+Private Function MyReadFunc CDecl(ByVal closure As LongPtr, ByVal data As LongPtr, ByVal length As Long) As cairo_status_t
+End Function
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *closure*
-: *required* A **LongPtr**: the input closure.
+: *required* A **LongPtr**, passed by value (**ByVal**): the input closure.
 
 *data*
-: *required* A **LongPtr**: the buffer into which to read the data.
+: *required* A **LongPtr**, passed by value (**ByVal**): the buffer into which to read the data.
 
 *length*
-: *required* A **Long**: the amount of data to read.
+: *required* A **Long**, passed by value (**ByVal**): the amount of data to read.
 
 Returns the status code of the read operation.
 
@@ -146,18 +154,21 @@ Returns the status code of the read operation.
 
 [**cairo_write_func_t**](#cairo_write_func_t) is the type of function which is called when a backend needs to write data to an output stream.  It is passed the closure which was specified by the user at the time the write function was registered, the data to write and the length of the data in bytes.  The write function should return [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) if all the data was successfully written, [**CAIRO_STATUS_WRITE_ERROR**](Errors#CAIRO_STATUS_WRITE_ERROR) otherwise.
 
-Syntax: **Function** *procedure* **CDecl**( *closure*, *data*, *length* ) **As** [**cairo_status_t**](Errors#cairo_status_t)
+```tb
+Private Function MyWriteFunc CDecl(ByVal closure As LongPtr, ByVal data As LongPtr, ByVal length As Long) As cairo_status_t
+End Function
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *closure*
-: *required* A **LongPtr**: the output closure.
+: *required* A **LongPtr**, passed by value (**ByVal**): the output closure.
 
 *data*
-: *required* A **LongPtr**: the buffer containing the data to write.
+: *required* A **LongPtr**, passed by value (**ByVal**): the buffer containing the data to write.
 
 *length*
-: *required* A **Long**: the amount of data to write.
+: *required* A **Long**, passed by value (**ByVal**): the amount of data to write.
 
 Returns the status code of the write operation.
 
@@ -165,4 +176,8 @@ Returns the status code of the write operation.
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_PNG_FUNCTIONS**{: #CAIRO_HAS_PNG_FUNCTIONS } | `1` | Set to 1: the PNG functions are available. |
+| **CAIRO_HAS_PNG_FUNCTIONS**{: #CAIRO_HAS_PNG_FUNCTIONS } | `1` | Set to 1: in the Cairo that the package was made from, the PNG functions are available. |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

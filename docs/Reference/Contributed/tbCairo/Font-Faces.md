@@ -42,14 +42,14 @@ dates.
 
 Base class for font faces.
 
-[**cairo_font_face_t**](#cairo_font_face_t) represents a particular font at a particular weight, slant, and other characteristic but no size, transformation, or size.
-
-Font faces are created using *font-backend*-specific constructors, typically of the form cairo_*backend*_font_face_create(), or implicitly using the *toy* text API by way of [**cairo_select_font_face**](Text#cairo_select_font_face).  The resulting face can be accessed using [**cairo_get_font_face**](Text#cairo_get_font_face).
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+[**cairo_font_face_t**](#cairo_font_face_t) represents a particular font at a particular weight, slant, and other characteristic but no size, transformation, or size.
+
+Font faces are created using *font-backend*-specific constructors, typically of the form cairo_*backend*_font_face_create(), or implicitly using the *toy* text API by way of [**cairo_select_font_face**](Text#cairo_select_font_face).  The resulting face can be accessed using [**cairo_get_font_face**](Text#cairo_get_font_face).
 
 ## Functions
 
@@ -99,7 +99,7 @@ Syntax: **cairo_font_face_get_type**( *font_face* )
 *font_face*
 : *required* A [**cairo_font_face_t**](#cairo_font_face_t): a font face.
 
-Returns The type of *font_face*.
+Returns the type of *font_face*.
 
 ### cairo_font_face_get_reference_count
 {: #cairo_font_face_get_reference_count }
@@ -116,7 +116,7 @@ Returns the current reference count of *font_face*.  If the object is a nil obje
 ### cairo_font_face_set_user_data
 {: #cairo_font_face_set_user_data }
 
-Attach user data to *font_face*.  To remove user data from a font face, call this function with the key that was used to set it and `0` for *data*.
+Attach user data to *font_face*.  To remove user data from a font face, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_font_face_set_user_data**( *font_face*, *key*, *user_data*, *destroy* )
 
@@ -124,7 +124,7 @@ Syntax: **cairo_font_face_set_user_data**( *font_face*, *key*, *user_data*, *des
 : *required* A [**cairo_font_face_t**](#cairo_font_face_t): a [**cairo_font_face_t**](#cairo_font_face_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 *user_data*
 : *required* A **LongPtr**: the user data to attach to the font face.
@@ -145,7 +145,7 @@ Syntax: **cairo_font_face_get_user_data**( *font_face*, *key* )
 : *required* A [**cairo_font_face_t**](#cairo_font_face_t): a [**cairo_font_face_t**](#cairo_font_face_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 Returns the user data previously attached or `0`.
 
@@ -186,14 +186,18 @@ The package declares it as **Enum _cairo_font_type**, with **cairo_font_type_t**
 | **CAIRO_FONT_TYPE_TOY**{: #CAIRO_FONT_TYPE_TOY } | 0 | The font was created using cairo's toy font api |
 | **CAIRO_FONT_TYPE_FT**{: #CAIRO_FONT_TYPE_FT } | 1 | The font is of type FreeType |
 | **CAIRO_FONT_TYPE_WIN32**{: #CAIRO_FONT_TYPE_WIN32 } | 2 | The font is of type Win32 |
-| **CAIRO_FONT_TYPE_QUARTZ**{: #CAIRO_FONT_TYPE_QUARTZ } | 3 | The font is of type Quartz (Since: 1.6, in 1.2 and 1.4 it was named CAIRO_FONT_TYPE_ATSUI) |
+| **CAIRO_FONT_TYPE_QUARTZ**{: #CAIRO_FONT_TYPE_QUARTZ } | 3 | The font is of type Quartz (in 1.2 and 1.4 it was named [**CAIRO_FONT_TYPE_ATSUI**](#CAIRO_FONT_TYPE_ATSUI)) |
 | **CAIRO_FONT_TYPE_USER**{: #CAIRO_FONT_TYPE_USER } | 4 | The font was create using cairo's user font api |
 | **CAIRO_FONT_TYPE_DWRITE**{: #CAIRO_FONT_TYPE_DWRITE } | 5 | The font is of type Win32 DWrite |
 
 ## Deprecated Constants
 
-The package's **cairo_deprecated** module declares one constant of Cairo's `cairo-deprecated.h`:
+The package's **cairo_deprecated** module declares the constant of Cairo's `cairo-deprecated.h`:
 
 | Name | Value | Description |
 |:-----|:------|:------------|
 | **CAIRO_FONT_TYPE_ATSUI**{: #CAIRO_FONT_TYPE_ATSUI } | `3` | The earlier name of [**CAIRO_FONT_TYPE_QUARTZ**](#CAIRO_FONT_TYPE_QUARTZ), a Quartz font on macOS. |
+
+## See Also
+
+- [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t)

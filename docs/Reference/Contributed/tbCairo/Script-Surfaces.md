@@ -43,12 +43,12 @@ dates.
 
 Rendering to replayable scripts.
 
-The script surface provides the ability to render to a native script that matches the cairo drawing model. The scripts can be replayed using tools under the util/cairo-script directory, or with cairo-perf-trace.
-
 The package declares the names of this page in its **cairo_features** and **cairo_script** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The script surface provides the ability to render to a native script that matches the cairo drawing model. The scripts can be replayed with the [script interpreter](Script-Interpreter), which the package declares, or with the tools under the util/cairo-script directory of Cairo's sources, or with cairo-perf-trace.
 
 ## Functions
 
@@ -149,7 +149,7 @@ This function always returns a valid pointer, but it will return a pointer to a 
 ### cairo_script_surface_create_for_target
 {: #cairo_script_surface_create_for_target }
 
-Create a pxoy surface that will render to *target* and record the operations to *device*.
+Create a proxy surface that will render to *target* and record the operations to *script*.
 
 Syntax: **cairo_script_surface_create_for_target**( *script*, *target* )
 
@@ -177,7 +177,7 @@ Syntax: **cairo_script_write_comment** *script*, *comment*, *len*
 : *required* A **LongPtr**: the string to emit. Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.
 
 *len*
-: *required* A **Long**: the length of the string to write, or -1 to use strlen().
+: *required* A **Long**: the length of the text in bytes, or -1 for all of it, up to its NUL byte.
 
 ## Types and Values
 
@@ -195,4 +195,8 @@ A set of script output variants.
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_SCRIPT_SURFACE**{: #CAIRO_HAS_SCRIPT_SURFACE } | `1` | Set to 1: the script surface backend is available. The script surface backend is always built in since 1.12. |
+| **CAIRO_HAS_SCRIPT_SURFACE**{: #CAIRO_HAS_SCRIPT_SURFACE } | `1` | Set to 1: in the Cairo that the package was made from, the script surface backend is available. The script surface backend is always built in since 1.12. |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

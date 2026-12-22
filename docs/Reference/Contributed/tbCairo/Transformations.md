@@ -44,12 +44,12 @@ dates.
 
 Manipulating the current transformation matrix.
 
-The current transformation matrix, *ctm*, is a two-dimensional affine transformation that maps all coordinates and other drawing instruments from the *user space* into the surface's canonical coordinate system, also known as the *device space*.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The current transformation matrix, *ctm*, is a two-dimensional affine transformation that maps all coordinates and other drawing instruments from the *user space* into the surface's canonical coordinate system, also known as the *device space*.
 
 ## Functions
 
@@ -210,3 +210,7 @@ Syntax: **cairo_device_to_user_distance** *cr*, *dx*, *dy*
 
 *dy*
 : *required* A **Double**, passed by reference: Y component of a distance vector (in/out parameter).
+
+## See Also
+
+- [**cairo_matrix_t**](Matrices#cairo_matrix_t)

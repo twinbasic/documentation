@@ -42,53 +42,53 @@ dates.
 
 Font support for Microsoft Windows.
 
-The Microsoft Windows font backend is primarily used to render text on Microsoft Windows systems.
-
-Note: Win32 GDI fonts do not support color fonts. Use DWrite fonts if color font support is required.
-
 The package declares the names of this page in its **cairo_features** and **cairo_win32** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The Microsoft Windows font backend is primarily used to render text on Microsoft Windows systems.
+
+Note: Win32 GDI fonts do not support color fonts. Use DWrite fonts if color font support is required.
 
 ## Functions
 
 ### cairo_win32_font_face_create_for_logfontw
 {: #cairo_win32_font_face_create_for_logfontw }
 
-Creates a new font for the Win32 font backend based on a **LOGFONT**. This font can then be used with [**cairo_set_font_face**](Text#cairo_set_font_face) or [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create). The [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) returned from [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create) is also for the Win32 backend and can be used with functions such as [**cairo_win32_scaled_font_select_font**](#cairo_win32_scaled_font_select_font).
+Creates a new font for the Win32 font backend based on a `LOGFONT`. This font can then be used with [**cairo_set_font_face**](Text#cairo_set_font_face) or [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create). The [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) returned from [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create) is also for the Win32 backend and can be used with functions such as [**cairo_win32_scaled_font_select_font**](#cairo_win32_scaled_font_select_font).
 
 Syntax: **cairo_win32_font_face_create_for_logfontw**( *logfont* )
 
 *logfont*
-: *required* A **tagLOGFONTW**, passed by reference: A **LOGFONTW** structure specifying the font to use. The lfHeight, lfWidth, lfOrientation and lfEscapement fields of this structure are ignored.
+: *required* A [**tagLOGFONTW**](Platform-Types#tagLOGFONTW), passed by reference: A `LOGFONTW` structure specifying the font to use. The lfHeight, lfWidth, lfOrientation and lfEscapement fields of this structure are ignored.
 
 Returns a newly created [**cairo_font_face_t**](Font-Faces#cairo_font_face_t). Free with [**cairo_font_face_destroy**](Font-Faces#cairo_font_face_destroy) when you are done using it.
 
 ### cairo_win32_font_face_create_for_hfont
 {: #cairo_win32_font_face_create_for_hfont }
 
-Creates a new font for the Win32 font backend based on a **HFONT**. This font can then be used with [**cairo_set_font_face**](Text#cairo_set_font_face) or [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create). The [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) returned from [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create) is also for the Win32 backend and can be used with functions such as [**cairo_win32_scaled_font_select_font**](#cairo_win32_scaled_font_select_font).
+Creates a new font for the Win32 font backend based on a [**HFONT**](Platform-Types#HFONT). This font can then be used with [**cairo_set_font_face**](Text#cairo_set_font_face) or [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create). The [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) returned from [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create) is also for the Win32 backend and can be used with functions such as [**cairo_win32_scaled_font_select_font**](#cairo_win32_scaled_font_select_font).
 
 Syntax: **cairo_win32_font_face_create_for_hfont**( *font* )
 
 *font*
-: *required* A **HFONT**: An **HFONT** structure specifying the font to use.
+: *required* An [**HFONT**](Platform-Types#HFONT): An [**HFONT**](Platform-Types#HFONT) structure specifying the font to use.
 
 Returns a newly created [**cairo_font_face_t**](Font-Faces#cairo_font_face_t). Free with [**cairo_font_face_destroy**](Font-Faces#cairo_font_face_destroy) when you are done using it.
 
 ### cairo_win32_font_face_create_for_logfontw_hfont
 {: #cairo_win32_font_face_create_for_logfontw_hfont }
 
-Creates a new font for the Win32 font backend based on a **LOGFONT**. This font can then be used with [**cairo_set_font_face**](Text#cairo_set_font_face) or [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create). The [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) returned from [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create) is also for the Win32 backend and can be used with functions such as [**cairo_win32_scaled_font_select_font**](#cairo_win32_scaled_font_select_font).
+Creates a new font for the Win32 font backend based on a `LOGFONT`. This font can then be used with [**cairo_set_font_face**](Text#cairo_set_font_face) or [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create). The [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) returned from [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create) is also for the Win32 backend and can be used with functions such as [**cairo_win32_scaled_font_select_font**](#cairo_win32_scaled_font_select_font).
 
 Syntax: **cairo_win32_font_face_create_for_logfontw_hfont**( *logfont*, *font* )
 
 *logfont*
-: *required* A **tagLOGFONTW**, passed by reference: A **LOGFONTW** structure specifying the font to use. If *font* is `0` then the lfHeight, lfWidth, lfOrientation and lfEscapement fields of this structure are ignored. Otherwise lfWidth, lfOrientation and lfEscapement must be zero.
+: *required* A [**tagLOGFONTW**](Platform-Types#tagLOGFONTW), passed by reference: A `LOGFONTW` structure specifying the font to use. If *font* is `ByVal vbNullPtr` then the lfHeight, lfWidth, lfOrientation and lfEscapement fields of this structure are ignored. Otherwise lfWidth, lfOrientation and lfEscapement must be zero.
 
 *font*
-: *required* A **HFONT**: An **HFONT** that can be used when the font matrix is a scale by -lfHeight and the CTM is identity.
+: *required* An [**HFONT**](Platform-Types#HFONT): An [**HFONT**](Platform-Types#HFONT) that can be used when the font matrix is a scale by -lfHeight and the CTM is identity.
 
 Returns a newly created [**cairo_font_face_t**](Font-Faces#cairo_font_face_t). Free with [**cairo_font_face_destroy**](Font-Faces#cairo_font_face_destroy) when you are done using it.
 
@@ -103,7 +103,7 @@ Syntax: **cairo_win32_scaled_font_select_font**( *scaled_font*, *hdc* )
 : *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t): A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) from the Win32 font backend. Such an object can be created with [**cairo_win32_font_face_create_for_logfontw**](#cairo_win32_font_face_create_for_logfontw).
 
 *hdc*
-: *required* A **HDC**: a device context.
+: *required* An [**HDC**](Platform-Types#HDC): a device context.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) if the operation succeeded. otherwise an error such as [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY) and the device context is unchanged.
 
@@ -163,4 +163,8 @@ Syntax: **cairo_win32_scaled_font_get_device_to_logical** *scaled_font*, *device
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_WIN32_FONT**{: #CAIRO_HAS_WIN32_FONT } | `1` | Set to 1: the Microsoft Windows font backend is available. |
+| **CAIRO_HAS_WIN32_FONT**{: #CAIRO_HAS_WIN32_FONT } | `1` | Set to 1: in the Cairo that the package was made from, the Microsoft Windows font backend is available. |
+
+## See Also
+
+- [**cairo_font_face_t**](Font-Faces#cairo_font_face_t)

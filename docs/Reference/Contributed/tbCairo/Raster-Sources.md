@@ -49,14 +49,14 @@ dates.
 
 Supplying arbitrary image data.
 
-The raster source provides the ability to supply arbitrary pixel data whilst rendering. The pixels are queried at the time of rasterisation by means of user callback functions, allowing for the ultimate flexibility. For example, in handling compressed image sources, you may keep a MRU cache of decompressed images and decompress sources on the fly and discard old ones to conserve memory.
-
-For the raster source to be effective, you must at least specify the acquire and release callbacks which are used to retrieve the pixel data for the region of interest and demark when it can be freed afterwards. Other callbacks are provided for when the pattern is copied temporarily during rasterisation, or more permanently as a snapshot in order to keep the pixel data available for printing.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The raster source provides the ability to supply arbitrary pixel data whilst rendering. The pixels are queried at the time of rasterisation by means of user callback functions, allowing for the ultimate flexibility. For example, in handling compressed image sources, you may keep a MRU cache of decompressed images and decompress sources on the fly and discard old ones to conserve memory.
+
+For the raster source to be effective, you must at least specify the acquire and release callbacks which are used to retrieve the pixel data for the region of interest and demark when it can be freed afterwards. Other callbacks are provided for when the pattern is copied temporarily during rasterisation, or more permanently as a snapshot in order to keep the pixel data available for printing.
 
 ## Functions
 
@@ -224,18 +224,21 @@ Returns the current finish callback.
 
 [**cairo_raster_source_acquire_func_t**](#cairo_raster_source_acquire_func_t) is the type of function which is called when a pattern is being rendered from. It should create a surface that provides the pixel data for the region of interest as defined by extents, though the surface itself does not have to be limited to that area. For convenience the surface should probably be of image type, created with [**cairo_surface_create_similar_image**](Surfaces#cairo_surface_create_similar_image) for the target (which enables the number of copies to be reduced during transfer to the device). Another option, might be to return a similar surface to the target for explicit handling by the application of a set of cached sources on the device. The region of sample data provided should be defined using [**cairo_surface_set_device_offset**](Surfaces#cairo_surface_set_device_offset) to specify the top-left corner of the sample data (along with width and height of the surface).
 
-Syntax: **Function** *procedure* **CDecl**( *pattern*, *callback_data*, *target*, *extents* ) **As** [**cairo_surface_t**](Surfaces#cairo_surface_t)
+```tb
+Private Function MyRasterSourceAcquireFunc CDecl(ByVal pattern As cairo_pattern_t, ByVal callback_data As LongPtr, ByVal target As cairo_surface_t, ByRef extents As cairo_rectangle_int_t) As cairo_surface_t
+End Function
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *pattern*
-: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t): the pattern being rendered from.
+: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t), passed by value (**ByVal**): the pattern being rendered from.
 
 *callback_data*
-: *required* A **LongPtr**: the user data supplied during creation.
+: *required* A **LongPtr**, passed by value (**ByVal**): the user data supplied during creation.
 
 *target*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): the rendering target surface.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t), passed by value (**ByVal**): the rendering target surface.
 
 *extents*
 : *required* A [**cairo_rectangle_int_t**](Types#cairo_rectangle_int_t), passed by reference: rectangular region of interest in pixels in sample space.
@@ -247,67 +250,83 @@ Returns a [**cairo_surface_t**](Surfaces#cairo_surface_t).
 
 [**cairo_raster_source_release_func_t**](#cairo_raster_source_release_func_t) is the type of function which is called when the pixel data is no longer being access by the pattern for the rendering operation. Typically this function will simply destroy the surface created during acquire.
 
-Syntax: **Sub** *procedure* **CDecl**( *pattern*, *callback_data*, *surface* )
+```tb
+Private Sub MyRasterSourceReleaseFunc CDecl(ByVal pattern As cairo_pattern_t, ByVal callback_data As LongPtr, ByVal surface As cairo_surface_t)
+End Sub
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *pattern*
-: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t): the pattern being rendered from.
+: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t), passed by value (**ByVal**): the pattern being rendered from.
 
 *callback_data*
-: *required* A **LongPtr**: the user data supplied during creation.
+: *required* A **LongPtr**, passed by value (**ByVal**): the user data supplied during creation.
 
 *surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): the surface created during acquire.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t), passed by value (**ByVal**): the surface created during acquire.
 
 ### cairo_raster_source_snapshot_func_t
 {: #cairo_raster_source_snapshot_func_t }
 
 [**cairo_raster_source_snapshot_func_t**](#cairo_raster_source_snapshot_func_t) is the type of function which is called when the pixel data needs to be preserved for later use during printing. This pattern will be accessed again later, and it is expected to provide the pixel data that was current at the time of snapshotting.
 
-Syntax: **Function** *procedure* **CDecl**( *pattern*, *callback_data* ) **As** [**cairo_status_t**](Errors#cairo_status_t)
+```tb
+Private Function MyRasterSourceSnapshotFunc CDecl(ByVal pattern As cairo_pattern_t, ByVal callback_data As LongPtr) As cairo_status_t
+End Function
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *pattern*
-: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t): the pattern being rendered from.
+: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t), passed by value (**ByVal**): the pattern being rendered from.
 
 *callback_data*
-: *required* A **LongPtr**: the user data supplied during creation.
+: *required* A **LongPtr**, passed by value (**ByVal**): the user data supplied during creation.
 
-Returns CAIRO_STATUS_SUCCESS on success, or one of the [**cairo_status_t**](Errors#cairo_status_t) error codes for failure.
+Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) on success, or one of the [**cairo_status_t**](Errors#cairo_status_t) error codes for failure.
 
 ### cairo_raster_source_copy_func_t
 {: #cairo_raster_source_copy_func_t }
 
 [**cairo_raster_source_copy_func_t**](#cairo_raster_source_copy_func_t) is the type of function which is called when the pattern gets copied as a normal part of rendering.
 
-Syntax: **Function** *procedure* **CDecl**( *pattern*, *callback_data*, *other* ) **As** [**cairo_status_t**](Errors#cairo_status_t)
+```tb
+Private Function MyRasterSourceCopyFunc CDecl(ByVal pattern As cairo_pattern_t, ByVal callback_data As LongPtr, ByVal other As cairo_pattern_t) As cairo_status_t
+End Function
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *pattern*
-: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t): the [**cairo_pattern_t**](Patterns#cairo_pattern_t) that was copied to.
+: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t), passed by value (**ByVal**): the [**cairo_pattern_t**](Patterns#cairo_pattern_t) that was copied to.
 
 *callback_data*
-: *required* A **LongPtr**: the user data supplied during creation.
+: *required* A **LongPtr**, passed by value (**ByVal**): the user data supplied during creation.
 
 *other*
-: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t): the [**cairo_pattern_t**](Patterns#cairo_pattern_t) being used as the source for the copy.
+: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t), passed by value (**ByVal**): the [**cairo_pattern_t**](Patterns#cairo_pattern_t) being used as the source for the copy.
 
-Returns CAIRO_STATUS_SUCCESS on success, or one of the [**cairo_status_t**](Errors#cairo_status_t) error codes for failure.
+Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) on success, or one of the [**cairo_status_t**](Errors#cairo_status_t) error codes for failure.
 
 ### cairo_raster_source_finish_func_t
 {: #cairo_raster_source_finish_func_t }
 
 [**cairo_raster_source_finish_func_t**](#cairo_raster_source_finish_func_t) is the type of function which is called when the pattern (or a copy thereof) is no longer required.
 
-Syntax: **Sub** *procedure* **CDecl**( *pattern*, *callback_data* )
+```tb
+Private Sub MyRasterSourceFinishFunc CDecl(ByVal pattern As cairo_pattern_t, ByVal callback_data As LongPtr)
+End Sub
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *pattern*
-: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t): the pattern being rendered from.
+: *required* A [**cairo_pattern_t**](Patterns#cairo_pattern_t), passed by value (**ByVal**): the pattern being rendered from.
 
 *callback_data*
-: *required* A **LongPtr**: the user data supplied during creation.
+: *required* A **LongPtr**, passed by value (**ByVal**): the user data supplied during creation.
+
+## See Also
+
+- [**cairo_pattern_t**](Patterns#cairo_pattern_t)

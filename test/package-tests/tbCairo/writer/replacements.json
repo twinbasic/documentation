@@ -1,19 +1,70 @@
 {
-  "comment": "Exact text of the converted reference, and what the page says instead: C put in twinBASIC's terms. writer.mjs lists an entry that matches nothing, and the text that still reads as C.",
+  "comment": "Exact text of the converted reference, and what the page says instead: C put in twinBASIC's terms, and Cairo's own slips (a wrong name, a wrong object) corrected. writer.mjs lists an entry that matches nothing, and the text that still reads as C.",
   "replacements": [
-    { "from": "`data->header.length`", "to": "the **length** of each element's **header**" },
-    { "from": "(ie. length == 1 + # of points)", "to": "(that is, the **length** is 1 plus the number of points)" },
-    { "from": "(`data==%NULL` and `num_data==0`)", "to": "(its **data** is `0` and its **num_data** is `0`)" },
-    { "from": "`path->status`", "to": "the path's **status**" },
-    { "from": "`2*M_PI`", "to": "2π" },
-    { "from": "`M_PI/2.0` radians", "to": "π/2 radians" },
-    { "from": "`degrees * (M_PI / 180.)`", "to": "`degrees * (PI / 180)`, where **PI** is π, `3.14159265358979`" },
-    { "from": "an empty string or NULL", "to": "an empty string or `0`" },
-    { "from": "If *value* is NULL or an empty string", "to": "If *value* is `0` or an empty string" },
-    { "from": "the newly created surface, NULL on failure", "to": "the newly created surface, `0` on failure" },
-    { "from": "(1 point == 1/72.0 inch)", "to": "(a point is 1/72 inch)" },
-    { "from": "The actual contents of the struct is never used", "to": "The actual contents of the structure are never used" },
-    { "from": "Unused symbol, always defined.", "to": "Unused." },
+    {
+      "from": "but testing against these values explicitly is not encouraged; just use the value as a boolean condition.",
+      "to": "but testing against these values explicitly is not encouraged; just use the value as a boolean condition. In twinBASIC a **cairo_bool_t** is a **Long**: test it with `If value Then` or `If value = 0 Then`. Never compare it with **True**, which is -1, and never apply **Not** to it: `Not 1` is -2, which is true too."
+    },
+    {
+      "from": "The scripts can be replayed using tools under the util/cairo-script directory, or with cairo-perf-trace.",
+      "to": "The scripts can be replayed with the [script interpreter](Script-Interpreter), which the package declares, or with the tools under the util/cairo-script directory of Cairo's sources, or with cairo-perf-trace."
+    },
+    {
+      "from": "`data->header.length`",
+      "to": "the **length** of each element's **header**"
+    },
+    {
+      "from": "(ie. length == 1 + # of points)",
+      "to": "(that is, the **length** is 1 plus the number of points)"
+    },
+    {
+      "from": "(`data==%NULL` and `num_data==0`)",
+      "to": "(its **data** is `0` and its **num_data** is `0`)"
+    },
+    {
+      "from": "`path->status`",
+      "to": "the path's **status**"
+    },
+    {
+      "from": "`2*M_PI`",
+      "to": "2π"
+    },
+    {
+      "from": "`M_PI/2.0` radians",
+      "to": "π/2 radians"
+    },
+    {
+      "from": "`degrees * (M_PI / 180.)`",
+      "to": "`degrees * (PI / 180)`, where `PI` is a constant the program declares: `Const PI As Double = 3.14159265358979`"
+    },
+    {
+      "from": "an empty string or NULL",
+      "to": "an empty string or `0`"
+    },
+    {
+      "from": "If *value* is NULL or an empty string",
+      "to": "If *value* is `0` or an empty string"
+    },
+    {
+      "from": "the newly created surface, NULL on failure",
+      "to": "the newly created surface; on failure, a \"nil\" surface, whose [**cairo_surface_status**](Surfaces#cairo_surface_status) is the error, never `0`"
+    },
+    {
+      "from": "(1 point == 1/72.0 inch)",
+      "to": "(a point is 1/72 inch)"
+    },
+    {
+      "from": "only the unique address of a `cairo_data_key_t` object is used.  Typically, you would just use the address of a static `cairo_data_key_t` object.",
+      "to": "only the unique address of a **cairo_user_data_key_t** variable is used. A program declares the key at module level, or **Static**, where its address stays the same while the program runs; a local variable's does not."
+    },
+    {
+      "from": "The actual contents of the struct is never used",
+      "to": "The actual contents of the structure are never used"
+    },
+    {
+      "from": "Unused symbol, always defined.",
+      "to": "Unused."
+    },
     {
       "from": "Cairo also provides the macro CAIRO_VERSION_ENCODE() to perform the encoding.",
       "to": "C's headers also provide the macro `CAIRO_VERSION_ENCODE()` to perform the encoding, which the package does not declare: the encoded form of *major*.*minor*.*micro* is `major * 10000 + minor * 100 + micro`."
@@ -23,9 +74,228 @@
       "to": "CAIRO_VERSION_MAJOR    The numbers of the version\nCAIRO_VERSION_MINOR    the package was made from,\nCAIRO_VERSION_MICRO    in cairo_version_h"
     },
     {
+      "from": "encoded in a single integer as per `CAIRO_VERSION_ENCODE`.",
+      "to": "encoded in a single integer, `major * 10000 + minor * 100 + micro`."
+    },
+    {
+      "from": "as well as the compile-time equivalents `CAIRO_VERSION` and `CAIRO_VERSION_STRING`.",
+      "to": "as well as the constants [**CAIRO_VERSION_MAJOR**](#CAIRO_VERSION_MAJOR), [**CAIRO_VERSION_MINOR**](#CAIRO_VERSION_MINOR) and [**CAIRO_VERSION_MICRO**](#CAIRO_VERSION_MICRO), the version the package was made from."
+    },
+    {
+      "from": "as well as the compile-time equivalents `CAIRO_VERSION_STRING` and `CAIRO_VERSION`.",
+      "to": "as well as the constants [**CAIRO_VERSION_MAJOR**](#CAIRO_VERSION_MAJOR), [**CAIRO_VERSION_MINOR**](#CAIRO_VERSION_MINOR) and [**CAIRO_VERSION_MICRO**](#CAIRO_VERSION_MICRO), the version the package was made from."
+    },
+    {
+      "from": "of the version of cairo available at compile-time.",
+      "to": "of the version of cairo that the package was made from."
+    },
+    {
       "from": "See Tags and Links Description for the list of tags and attributes.",
       "to": "See the beginning of [Tags and Links](Tags-and-Links) for the list of tags and attributes."
     },
-    { "from": "(for example, a pointer returned by malloc)", "to": "(for example, the address of the first element of a **Byte** or **Long** array that the program keeps while the surface exists)" }
+    {
+      "from": "(for example, a pointer returned by malloc)",
+      "to": "(for example, the address of the first element of a **Byte** or **Long** array that the program keeps while the surface exists)"
+    },
+    {
+      "from": "`!=`",
+      "to": "`<>`"
+    },
+    {
+      "from": "can be checked for with cairo_surface_status(surface) which may return one of the following values:",
+      "to": "can be checked for with [**cairo_surface_status**](Surfaces#cairo_surface_status), which may return one of the following values:"
+    },
+    {
+      "from": "the length of the string to write, or -1 to use strlen()",
+      "to": "the length of the text in bytes, or -1 for all of it, up to its NUL byte"
+    },
+    {
+      "from": "Create a pxoy surface that will render to *target* and record the operations to *device*.",
+      "to": "Create a proxy surface that will render to *target* and record the operations to *script*."
+    },
+    {
+      "from": "the users using cairo*_status() calls.",
+      "to": "the users using their `_status` functions: [**cairo_status**](Context#cairo_status), [**cairo_surface_status**](Surfaces#cairo_surface_status) and the others."
+    },
+    {
+      "from": "invalid value for an input Visual*",
+      "to": "invalid value for an input Visual, a type of X11"
+    },
+    {
+      "from": "To keep a reference to it, you must call [**cairo_scaled_font_reference**](#cairo_scaled_font_reference).",
+      "to": "To keep a reference to it, you must call [**cairo_font_face_reference**](Font-Faces#cairo_font_face_reference)."
+    },
+    {
+      "from": "which will be called when the [**cairo_t**](Context#cairo_t) is destroyed",
+      "to": "which will be called when the object the data is attached to is destroyed"
+    },
+    {
+      "from": "and `0` for *data*.",
+      "to": "and `0` for *user_data*."
+    },
+    {
+      "from": "Cairo doesn't expose any way of converting input text into glyphs, so in order to use",
+      "to": "Cairo's simple text functions keep their glyphs to themselves, but [**cairo_scaled_font_text_to_glyphs**](Scaled-Fonts#cairo_scaled_font_text_to_glyphs) converts text into glyphs. Otherwise, in order to use"
+    },
+    {
+      "from": "`cairo_scale(cr, 2.0, 2.0)`",
+      "to": "`cairo_scale cr, 2, 2`"
+    },
+    {
+      "from": "a call to cairo_move_to(*cr*, *x1*, *y1*).",
+      "to": "a call to `cairo_move_to cr, x1, y1`."
+    },
+    {
+      "from": "will behave as cairo_move_to(*cr*, *x*, *y*).",
+      "to": "will behave as `cairo_move_to cr, x, y`."
+    },
+    {
+      "from": "cairo_rel_curve_to(*cr*, *dx1*, *dy1*, *dx2*, *dy2*, *dx3*, *dy3*) is logically equivalent to cairo_curve_to(*cr*, x+*dx1*, y+*dy1*, x+*dx2*, y+*dy2*, x+*dx3*, y+*dy3*).",
+      "to": "`cairo_rel_curve_to cr, dx1, dy1, dx2, dy2, dx3, dy3` is logically equivalent to `cairo_curve_to cr, x + dx1, y + dy1, x + dx2, y + dy2, x + dx3, y + dy3`."
+    },
+    {
+      "from": "cairo_rel_line_to(*cr*, *dx*, *dy*) is logically equivalent to cairo_line_to(*cr*, x + *dx*, y + *dy*).",
+      "to": "`cairo_rel_line_to cr, dx, dy` is logically equivalent to `cairo_line_to cr, x + dx, y + dy`."
+    },
+    {
+      "from": "cairo_rel_move_to(*cr*, *dx*, *dy*) is logically equivalent to cairo_move_to(*cr*, x + *dx*, y + *dy*).",
+      "to": "`cairo_rel_move_to cr, dx, dy` is logically equivalent to `cairo_move_to cr, x + dx, y + dy`."
+    },
+    {
+      "from": "the current point will offset by (*x*, *y*).",
+      "to": "the current point will be offset by (*dx*, *dy*)."
+    },
+    {
+      "from": "[**cairo_path_data_t**](#cairo_path_data_t) is used to describe the type of one portion of a path",
+      "to": "[**cairo_path_data_type_t**](#cairo_path_data_type_t) is used to describe the type of one portion of a path"
+    },
+    {
+      "from": "will behave as cairo_mesh_pattern_move_to(*pattern*, *x*, *y*).",
+      "to": "will behave as `cairo_mesh_pattern_move_to pattern, x, y`."
+    },
+    {
+      "from": "a call to cairo_mesh_pattern_move_to(*pattern*, *x1*, *y1*).",
+      "to": "a call to `cairo_mesh_pattern_move_to pattern, x1, y1`."
+    },
+    {
+      "from": "- Note that you might want to control filtering",
+      "to": "Note that you might want to control filtering"
+    },
+    {
+      "from": "Frees an array of `cairo_text_cluster`'s allocated",
+      "to": "Frees an array of [**cairo_text_cluster_t**](#cairo_text_cluster_t) allocated"
+    },
+    {
+      "from": "(in 1.2 and 1.4 it was named CAIRO_FONT_TYPE_ATSUI)",
+      "to": "(in 1.2 and 1.4 it was named [**CAIRO_FONT_TYPE_ATSUI**](#CAIRO_FONT_TYPE_ATSUI))"
+    },
+    {
+      "from": "If stack-based glyph and cluster arrays are to be used for small arrays:",
+      "to": "If the program's own small glyph and cluster arrays are to be used:"
+    },
+    {
+      "from": "*CAIRO_ANTALIAS_BEST*",
+      "to": "[**CAIRO_ANTIALIAS_BEST**](#CAIRO_ANTIALIAS_BEST)"
+    },
+    {
+      "from": "cairo_set_source_rgb(cr, 0.0, 0.0, 0.0)",
+      "to": "`cairo_set_source_rgb cr, 0, 0, 0`"
+    },
+    {
+      "from": "Array containing the rectangles",
+      "to": "The address of an array of *num_rectangles* [**cairo_rectangle_t**](#cairo_rectangle_t), which the program copies with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory)"
+    },
+    {
+      "from": "CAIRO_STATUS_SUCCESS on success, or one",
+      "to": "[**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) on success, or one"
+    },
+    {
+      "from": "The return value can be cast to a 32-bit type if a 32-bit hash value is needed.",
+      "to": "The package declares it as a **Long**: a value above `&H7FFFFFFF` reads as a negative number."
+    },
+    {
+      "from": "50% transparent red is 0x80800000, not 0x80ff0000.",
+      "to": "50% transparent red is `&H80800000`, not `&H80FF0000`."
+    },
+    {
+      "from": "`cairo_Surface_t`",
+      "to": "[**cairo_surface_t**](#cairo_surface_t)"
+    },
+    {
+      "from": "the image data to attach to the surface",
+      "to": "the image data to attach to the surface. Cairo keeps this address, not a copy: the bytes stay in place until Cairo calls *destroy*, as those of a module-level array do, or of memory the program frees in *destroy*"
+    },
+    {
+      "from": "the image data to attached to the surface",
+      "to": "the image data attached to the surface, which belongs to the surface: the program copies *length* bytes from the address Cairo writes, with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory)"
+    },
+    {
+      "from": "such as `FT_LOAD_VERTICAL_LAYOUT`, and `FT_LOAD_FORCE_AUTOHINT` are useful.",
+      "to": "such as FreeType's `FT_LOAD_VERTICAL_LAYOUT` (`&H10`) and `FT_LOAD_FORCE_AUTOHINT` (`&H20`) are useful; the package does not declare them."
+    },
+    {
+      "from": "such as `FT_LOAD_TARGET_LIGHT`.",
+      "to": "such as FreeType's `FT_LOAD_TARGET_LIGHT` (`&H10000`)."
+    },
+    {
+      "from": "If *glyphs* initially points to a nonzero value, that array is used as a glyph buffer, and *num_glyphs* should point to the number of glyph entries available there.",
+      "to": "If *glyphs* initially holds a nonzero address, that array is used as a glyph buffer, and *num_glyphs* should hold the number of glyph entries available there."
+    },
+    {
+      "from": "If the value *glyphs* points to has changed after the call,",
+      "to": "If *glyphs* holds another address after the call,"
+    },
+    {
+      "from": "If the value *glyphs* points at has changed after the call,",
+      "to": "If *glyphs* holds another address after the call,"
+    },
+    {
+      "from": "If the value *clusters* points at has changed after the call,",
+      "to": "If *clusters* holds another address after the call,"
+    },
+    {
+      "from": "If *clusters* is not `0`, *num_clusters* and *cluster_flags* should not be `0`, and cluster mapping will be computed.",
+      "to": "If *clusters* is passed, not as `ByVal vbNullPtr`, *num_clusters* and *cluster_flags* are passed too, and cluster mapping will be computed."
+    },
+    {
+      "from": "if *clusters* initially points to a nonzero value, that array is used as a cluster buffer, and *num_clusters* should point to the number",
+      "to": "if *clusters* initially holds a nonzero address, that array is used as a cluster buffer, and *num_clusters* should hold the number"
+    },
+    {
+      "from": "If *clusters* is not `0`, *num_clusters* and *cluster_flags* are also nonzero, and cluster mapping should be computed.",
+      "to": "When Cairo needs no cluster mapping it passes a null reference for *clusters*, *num_clusters* and *cluster_flags*: the callback tests `If VarPtr(clusters) <> 0 Then` before it reads or writes any of the three. When they are passed, cluster mapping should be computed."
+    },
+    {
+      "from": "if *clusters* initially points to a nonzero value, that array may be used as a cluster buffer, and *num_clusters* points to the number",
+      "to": "if *clusters* initially holds a nonzero address, that array may be used as a cluster buffer, and *num_clusters* holds the number"
+    },
+    {
+      "from": "pointer to number of glyphs",
+      "to": "the number of glyphs"
+    },
+    {
+      "from": "pointer to number of clusters",
+      "to": "the number of clusters"
+    },
+    {
+      "from": "pointer to location to store cluster flags corresponding to the output *clusters*",
+      "to": "the cluster flags corresponding to the output *clusters*"
+    },
+    {
+      "from": "if *other* is already in an error state",
+      "to": "if *target* is already in an error state"
+    },
+    {
+      "from": "supported version list",
+      "to": "the supported versions: Cairo writes the address of an array of *num_versions* of them, each a **Long**, which belongs to Cairo and is never freed. Copy it with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory): `ReDim v(num_versions - 1)`, then `Utf8.RtlMoveMemory VarPtr(v(0)), versions, num_versions * 4`"
+    },
+    {
+      "from": "supported level list",
+      "to": "the supported levels: Cairo writes the address of an array of *num_levels* of them, each a **Long**, which belongs to Cairo and is never freed. Copy it with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory): `ReDim v(num_levels - 1)`, then `Utf8.RtlMoveMemory VarPtr(v(0)), levels, num_levels * 4`"
+    },
+    {
+      "from": "A [**cairo_format_t**](#cairo_format_t) value",
+      "to": "The pixel format of an image surface to be created"
+    }
   ]
 }

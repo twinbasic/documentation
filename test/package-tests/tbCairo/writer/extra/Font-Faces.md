@@ -1,6 +1,6 @@
 ## Deprecated Constants
 
-The package's **cairo_deprecated** module declares one constant of Cairo's `cairo-deprecated.h`:
+The package's **cairo_deprecated** module declares the constant of Cairo's `cairo-deprecated.h`:
 
 | Name | Value | Description |
 |:-----|:------|:------------|

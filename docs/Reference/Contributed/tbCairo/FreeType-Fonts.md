@@ -44,12 +44,12 @@ dates.
 
 Font support for FreeType.
 
-The FreeType font backend is primarily used to render text on GNU/Linux systems, but can be used on other platforms too.
-
 The package declares the names of this page in its **cairo_features** and **cairo_ft** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The FreeType font backend is primarily used to render text on GNU/Linux systems, but can be used on other platforms too.
 
 ## Functions
 
@@ -61,10 +61,10 @@ Creates a new font face for the FreeType font backend from a pre-opened FreeType
 Syntax: **cairo_ft_font_face_create_for_ft_face**( *face*, *load_flags* )
 
 *face*
-: *required* A **FT_Face**: A FreeType face object, already opened. This must be kept around until the face's ref_count drops to zero and it is freed. Since the face may be referenced internally to Cairo, the best way to determine when it is safe to free the face is to pass a [**cairo_destroy_func_t**](Types#cairo_destroy_func_t) to [**cairo_font_face_set_user_data**](Font-Faces#cairo_font_face_set_user_data).
+: *required* An [**FT_Face**](FreeType-Types#FT_Face): A FreeType face object, already opened. This must be kept around until the face's ref_count drops to zero and it is freed. Since the face may be referenced internally to Cairo, the best way to determine when it is safe to free the face is to pass a [**cairo_destroy_func_t**](Types#cairo_destroy_func_t) to [**cairo_font_face_set_user_data**](Font-Faces#cairo_font_face_set_user_data).
 
 *load_flags*
-: *required* A **Long**: flags to pass to FT_Load_Glyph when loading glyphs from the font. These flags are OR'ed together with the flags derived from the [**cairo_font_options_t**](Font-Options#cairo_font_options_t) passed to [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create), so only a few values such as **FT_LOAD_VERTICAL_LAYOUT**, and **FT_LOAD_FORCE_AUTOHINT** are useful. You should not pass any of the flags affecting the load target, such as **FT_LOAD_TARGET_LIGHT**.
+: *required* A **Long**: flags to pass to FT_Load_Glyph when loading glyphs from the font. These flags are OR'ed together with the flags derived from the [**cairo_font_options_t**](Font-Options#cairo_font_options_t) passed to [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create), so only a few values such as FreeType's `FT_LOAD_VERTICAL_LAYOUT` (`&H10`) and `FT_LOAD_FORCE_AUTOHINT` (`&H20`) are useful; the package does not declare them. You should not pass any of the flags affecting the load target, such as FreeType's `FT_LOAD_TARGET_LIGHT` (`&H10000`).
 
 Returns a newly created [**cairo_font_face_t**](Font-Faces#cairo_font_face_t). Free with [**cairo_font_face_destroy**](Font-Faces#cairo_font_face_destroy) when you are done using it.
 
@@ -99,11 +99,11 @@ Creates a new font face for the FreeType font backend based on a fontconfig patt
 Syntax: **cairo_ft_font_face_create_for_pattern**( *pattern* )
 
 *pattern*
-: *required* A **FcPattern**: A fontconfig pattern.  Cairo makes a copy of the pattern if it needs to.  You are free to modify or free *pattern* after this call.
+: *required* An [**FcPattern**](Platform-Types#FcPattern): A fontconfig pattern.  Cairo makes a copy of the pattern if it needs to.  You are free to modify or free *pattern* after this call.
 
 Returns a newly created [**cairo_font_face_t**](Font-Faces#cairo_font_face_t). Free with [**cairo_font_face_destroy**](Font-Faces#cairo_font_face_destroy) when you are done using it.
 
-Font rendering options are represented both here and when you call [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create). Font options that have a representation in a **FcPattern** must be passed in here; to modify **FcPattern** appropriately to reflect the options in a [**cairo_font_options_t**](Font-Options#cairo_font_options_t), call [**cairo_ft_font_options_substitute**](#cairo_ft_font_options_substitute).
+Font rendering options are represented both here and when you call [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create). Font options that have a representation in a [**FcPattern**](Platform-Types#FcPattern) must be passed in here; to modify [**FcPattern**](Platform-Types#FcPattern) appropriately to reflect the options in a [**cairo_font_options_t**](Font-Options#cairo_font_options_t), call [**cairo_ft_font_options_substitute**](#cairo_ft_font_options_substitute).
 
 The pattern's FC_FT_FACE element is inspected first and if that is set, that will be the FreeType font face associated with the returned cairo font face.  Otherwise the FC_FILE element is checked.  If it's set, that and the value of the FC_INDEX element (defaults to zero) of *pattern* are used to load a font face from file.
 
@@ -114,7 +114,7 @@ If the FC_FT_FACE element of *pattern* is set, the user is responsible for makin
 ### cairo_ft_font_options_substitute
 {: #cairo_ft_font_options_substitute }
 
-Add options to a **FcPattern** based on a [**cairo_font_options_t**](Font-Options#cairo_font_options_t) font options object. Options that are already in the pattern, are not overridden, so you should call this function after calling FcConfigSubstitute() (the user's settings should override options based on the surface type), but before calling FcDefaultSubstitute().
+Add options to a [**FcPattern**](Platform-Types#FcPattern) based on a [**cairo_font_options_t**](Font-Options#cairo_font_options_t) font options object. Options that are already in the pattern, are not overridden, so you should call this function after calling FcConfigSubstitute() (the user's settings should override options based on the surface type), but before calling FcDefaultSubstitute().
 
 Syntax: **cairo_ft_font_options_substitute** *options*, *pattern*
 
@@ -122,19 +122,19 @@ Syntax: **cairo_ft_font_options_substitute** *options*, *pattern*
 : *required* A [**cairo_font_options_t**](Font-Options#cairo_font_options_t): a [**cairo_font_options_t**](Font-Options#cairo_font_options_t) object.
 
 *pattern*
-: *required* A **FcPattern**: an existing **FcPattern**.
+: *required* An [**FcPattern**](Platform-Types#FcPattern): an existing [**FcPattern**](Platform-Types#FcPattern).
 
 ### cairo_ft_scaled_font_lock_face
 {: #cairo_ft_scaled_font_lock_face }
 
-[**cairo_ft_scaled_font_lock_face**](#cairo_ft_scaled_font_lock_face) gets the **FT_Face** object from a FreeType backend font and scales it appropriately for the font and applies OpenType font variations if applicable. You must release the face with [**cairo_ft_scaled_font_unlock_face**](#cairo_ft_scaled_font_unlock_face) when you are done using it.  Since the **FT_Face** object can be shared between multiple [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) objects, you must not lock any other font objects until you unlock this one. A count is kept of the number of times [**cairo_ft_scaled_font_lock_face**](#cairo_ft_scaled_font_lock_face) is called. [**cairo_ft_scaled_font_unlock_face**](#cairo_ft_scaled_font_unlock_face) must be called the same number of times.
+[**cairo_ft_scaled_font_lock_face**](#cairo_ft_scaled_font_lock_face) gets the [**FT_Face**](FreeType-Types#FT_Face) object from a FreeType backend font and scales it appropriately for the font and applies OpenType font variations if applicable. You must release the face with [**cairo_ft_scaled_font_unlock_face**](#cairo_ft_scaled_font_unlock_face) when you are done using it.  Since the [**FT_Face**](FreeType-Types#FT_Face) object can be shared between multiple [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) objects, you must not lock any other font objects until you unlock this one. A count is kept of the number of times [**cairo_ft_scaled_font_lock_face**](#cairo_ft_scaled_font_lock_face) is called. [**cairo_ft_scaled_font_unlock_face**](#cairo_ft_scaled_font_unlock_face) must be called the same number of times.
 
 Syntax: **cairo_ft_scaled_font_lock_face**( *scaled_font* )
 
 *scaled_font*
 : *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t): A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) from the FreeType font backend. Such an object can be created by calling [**cairo_scaled_font_create**](Scaled-Fonts#cairo_scaled_font_create) on a FreeType backend font face (see [**cairo_ft_font_face_create_for_pattern**](#cairo_ft_font_face_create_for_pattern), [**cairo_ft_font_face_create_for_ft_face**](#cairo_ft_font_face_create_for_ft_face)).
 
-Returns The **FT_Face** object for *font*, scaled appropriately, or `0` if *scaled_font* is in an error state (see [**cairo_scaled_font_status**](Scaled-Fonts#cairo_scaled_font_status)) or there is insufficient memory.
+Returns the [**FT_Face**](FreeType-Types#FT_Face) object for *font*, scaled appropriately, or `0` if *scaled_font* is in an error state (see [**cairo_scaled_font_status**](Scaled-Fonts#cairo_scaled_font_status)) or there is insufficient memory.
 
 You must be careful when using this function in a library or in a threaded application, because freetype's design makes it unsafe to call freetype functions simultaneously from multiple threads, (even if using distinct FT_Face objects). Because of this, application code that acquires an FT_Face object with this call must add its own locking to protect any use of that object, (and which also must protect any other calls into cairo as almost any cairo function might result in a call into the freetype library).
 
@@ -156,7 +156,7 @@ See [**cairo_ft_synthesize_t**](#cairo_ft_synthesize_t).
 Syntax: **cairo_ft_font_face_get_synthesize**( *font_face* )
 
 *font_face*
-: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The **cairo_ft_font_face_t** object to query.
+: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The `cairo_ft_font_face_t` object to query.
 
 Returns the current set of synthesis options.
 
@@ -168,7 +168,7 @@ FreeType provides the ability to synthesize different glyphs from a base font, w
 Syntax: **cairo_ft_font_face_set_synthesize** *font_face*, *synth_flags*
 
 *font_face*
-: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The **cairo_ft_font_face_t** object to modify.
+: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The `cairo_ft_font_face_t` object to modify.
 
 *synth_flags*
 : *required* A **Long**: the set of synthesis options to enable.
@@ -181,7 +181,7 @@ See [**cairo_ft_font_face_set_synthesize**](#cairo_ft_font_face_set_synthesize).
 Syntax: **cairo_ft_font_face_unset_synthesize** *font_face*, *synth_flags*
 
 *font_face*
-: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The **cairo_ft_font_face_t** object to modify.
+: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The `cairo_ft_font_face_t` object to modify.
 
 *synth_flags*
 : *required* A **Long**: the set of synthesis options to disable.
@@ -193,7 +193,7 @@ Syntax: **cairo_ft_font_face_unset_synthesize** *font_face*, *synth_flags*
 
 A set of synthesis options to control how FreeType renders the glyphs for a particular font face.
 
-Individual synthesis features of a **cairo_ft_font_face_t** can be set using [**cairo_ft_font_face_set_synthesize**](#cairo_ft_font_face_set_synthesize), or disabled using [**cairo_ft_font_face_unset_synthesize**](#cairo_ft_font_face_unset_synthesize). The currently enabled set of synthesis options can be queried with [**cairo_ft_font_face_get_synthesize**](#cairo_ft_font_face_get_synthesize).
+Individual synthesis features of a `cairo_ft_font_face_t` can be set using [**cairo_ft_font_face_set_synthesize**](#cairo_ft_font_face_set_synthesize), or disabled using [**cairo_ft_font_face_unset_synthesize**](#cairo_ft_font_face_unset_synthesize). The currently enabled set of synthesis options can be queried with [**cairo_ft_font_face_get_synthesize**](#cairo_ft_font_face_get_synthesize).
 
 Note: that when synthesizing glyphs, the font metrics returned will only be estimates.
 
@@ -206,5 +206,9 @@ Note: that when synthesizing glyphs, the font metrics returned will only be esti
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_FT_FONT**{: #CAIRO_HAS_FT_FONT } | `1` | Set to 1: the FreeType font backend is available. |
-| **CAIRO_HAS_FC_FONT**{: #CAIRO_HAS_FC_FONT } | `1` | Set to 1: the Fontconfig-specific functions of the FreeType font backend are available. |
+| **CAIRO_HAS_FT_FONT**{: #CAIRO_HAS_FT_FONT } | `1` | Set to 1: in the Cairo that the package was made from, the FreeType font backend is available. |
+| **CAIRO_HAS_FC_FONT**{: #CAIRO_HAS_FC_FONT } | `1` | Set to 1: in the Cairo that the package was made from, the Fontconfig-specific functions of the FreeType font backend are available. |
+
+## See Also
+
+- [**cairo_font_face_t**](Font-Faces#cairo_font_face_t)

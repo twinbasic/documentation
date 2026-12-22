@@ -46,24 +46,25 @@ dates.
 
 Rendering PostScript documents.
 
+The package declares the names of this page in its **cairo_features** and **cairo_ps** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
+
+* TOC
+{:toc}
+
 The PostScript surface is used to render cairo graphics to Adobe PostScript files and is a multi-page vector surface backend.
 
 The following mime types are supported on source patterns: [**CAIRO_MIME_TYPE_JPEG**](Surfaces#CAIRO_MIME_TYPE_JPEG), [**CAIRO_MIME_TYPE_UNIQUE_ID**](Surfaces#CAIRO_MIME_TYPE_UNIQUE_ID), [**CAIRO_MIME_TYPE_CCITT_FAX**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX), [**CAIRO_MIME_TYPE_CCITT_FAX_PARAMS**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX_PARAMS), [**CAIRO_MIME_TYPE_EPS**](Surfaces#CAIRO_MIME_TYPE_EPS), [**CAIRO_MIME_TYPE_EPS_PARAMS**](Surfaces#CAIRO_MIME_TYPE_EPS_PARAMS).
 
 Source surfaces used by the PostScript surface that have a [**CAIRO_MIME_TYPE_UNIQUE_ID**](Surfaces#CAIRO_MIME_TYPE_UNIQUE_ID) mime type will be stored in PostScript printer memory for the duration of the print job. [**CAIRO_MIME_TYPE_UNIQUE_ID**](Surfaces#CAIRO_MIME_TYPE_UNIQUE_ID) should only be used for small frequently used sources.
 
-The [**CAIRO_MIME_TYPE_CCITT_FAX**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX) and [**CAIRO_MIME_TYPE_CCITT_FAX_PARAMS**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX_PARAMS) mime types are documented in CCITT Fax Images.
+The [**CAIRO_MIME_TYPE_CCITT_FAX**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX) and [**CAIRO_MIME_TYPE_CCITT_FAX_PARAMS**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX_PARAMS) mime types are documented in [CCITT Fax Images](PDF-Surfaces#ccitt).
 
-**Embedding EPS files**
+## Embedding EPS files
+{: #eps }
 
 Encapsulated PostScript files can be embedded in the PS output by setting the CAIRO_MIME_TYPE_EPS mime data on a surface to the EPS data and painting the surface.  The EPS will be scaled and translated to the extents of the surface the EPS data is attached to.
 
-The [**CAIRO_MIME_TYPE_EPS**](Surfaces#CAIRO_MIME_TYPE_EPS) mime type requires the [**CAIRO_MIME_TYPE_EPS_PARAMS**](Surfaces#CAIRO_MIME_TYPE_EPS_PARAMS) mime data to also be provided in order to specify the embeddding parameters.  [**CAIRO_MIME_TYPE_EPS_PARAMS**](Surfaces#CAIRO_MIME_TYPE_EPS_PARAMS) mime data must contain a string of the form "bbox=[llx lly urx ury]" that specifies the bounding box (in PS coordinates) of the EPS graphics. The parameters are: lower left x, lower left y, upper right x, upper right y. Normally the bbox data is identical to the \%\%\**BoundingBox** data in the EPS file.
-
-The package declares the names of this page in its **cairo_features** and **cairo_ps** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
-
-* TOC
-{:toc}
+The [**CAIRO_MIME_TYPE_EPS**](Surfaces#CAIRO_MIME_TYPE_EPS) mime type requires the [**CAIRO_MIME_TYPE_EPS_PARAMS**](Surfaces#CAIRO_MIME_TYPE_EPS_PARAMS) mime data to also be provided in order to specify the embeddding parameters.  [**CAIRO_MIME_TYPE_EPS_PARAMS**](Surfaces#CAIRO_MIME_TYPE_EPS_PARAMS) mime data must contain a string of the form "bbox=[llx lly urx ury]" that specifies the bounding box (in PS coordinates) of the EPS graphics. The parameters are: lower left x, lower left y, upper right x, upper right y. Normally the bbox data is identical to the `%%BoundingBox` data in the EPS file.
 
 ## Functions
 
@@ -137,7 +138,7 @@ Used to retrieve the list of supported levels. See [**cairo_ps_surface_restrict_
 Syntax: **cairo_ps_get_levels** *levels*, *num_levels*
 
 *levels*
-: *required* A **LongPtr**, passed by reference: supported level list.
+: *required* A **LongPtr**, passed by reference: the supported levels: Cairo writes the address of an array of *num_levels* of them, each a **Long**, which belongs to Cairo and is never freed. Copy it with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory): `ReDim v(num_levels - 1)`, then `Utf8.RtlMoveMemory VarPtr(v(0)), levels, num_levels * 4`. Pass a **LongPtr** variable: Cairo writes an address into it.
 
 *num_levels*
 : *required* A **Long**, passed by reference: list length.
@@ -240,9 +241,9 @@ Syntax: **cairo_ps_surface_dsc_comment** *surface*, *comment*
 *comment*
 : *required* A **LongPtr**: a comment string to be emitted into the PostScript output. Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.
 
-The comment is expected to conform to the PostScript Language Document Structuring Conventions (DSC). Please see that manual for details on the available comments and their meanings. In particular, the \%\**IncludeFeature** comment allows a device-independent means of controlling printer device features. So the PostScript Printer Description Files Specification will also be a useful reference.
+The comment is expected to conform to the PostScript Language Document Structuring Conventions (DSC). Please see that manual for details on the available comments and their meanings. In particular, the `%%IncludeFeature` comment allows a device-independent means of controlling printer device features. So the PostScript Printer Description Files Specification will also be a useful reference.
 
-The comment string must begin with a percent character (\%) and the total length of the string (including any initial percent characters) must not exceed 255 characters. Violating either of these conditions will place *surface* into an error state. But beyond these two conditions, this function will not enforce conformance of the comment with any particular specification.
+The comment string must begin with a percent character (`%`) and the total length of the string (including any initial percent characters) must not exceed 255 characters. Violating either of these conditions will place *surface* into an error state. But beyond these two conditions, this function will not enforce conformance of the comment with any particular specification.
 
 The comment string must not contain any newline characters.
 
@@ -258,13 +259,13 @@ Note that it is only necessary to call [**cairo_ps_surface_dsc_begin_page_setup*
 
 As a final note, cairo automatically generates several comments on its own. As such, applications must not manually generate any of the following comments:
 
-Header section: \%!PS-Adobe-3.0, \%\**Creator**, \%\**CreationDate**, \%\**Pages**, \%\**BoundingBox**, \%\**DocumentData**, \%\**LanguageLevel**, \%\**EndComments**.
+Header section: `%!PS-Adobe-3.0`, `%%Creator`, `%%CreationDate`, `%%Pages`, `%%BoundingBox`, `%%DocumentData`, `%%LanguageLevel`, `%%EndComments`.
 
-Setup section: \%\**BeginSetup**, \%\**EndSetup**
+Setup section: `%%BeginSetup`, `%%EndSetup`
 
-PageSetup section: \%\**BeginPageSetup**, \%\**PageBoundingBox**, \%\**EndPageSetup**.
+PageSetup section: `%%BeginPageSetup`, `%%PageBoundingBox`, `%%EndPageSetup`.
 
-Other sections: \%\**BeginProlog**, \%\**EndProlog**, \%\**Page**, \%\**Trailer**, \%\**EOF**
+Other sections: `%%BeginProlog`, `%%EndProlog`, `%%Page`, `%%Trailer`, `%%EOF`
 
 Here is an example sequence showing how this function might be used:
 
@@ -319,4 +320,8 @@ The package declares it as **Enum _cairo_ps_level**, with **cairo_ps_level_t** a
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_PS_SURFACE**{: #CAIRO_HAS_PS_SURFACE } | `1` | Set to 1: the PostScript surface backend is available. |
+| **CAIRO_HAS_PS_SURFACE**{: #CAIRO_HAS_PS_SURFACE } | `1` | Set to 1: in the Cairo that the package was made from, the PostScript surface backend is available. |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

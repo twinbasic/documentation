@@ -49,35 +49,41 @@ dates.
 
 Rendering PDF documents.
 
+The package declares the names of this page in its **cairo_features** and **cairo_pdf** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
+
+* TOC
+{:toc}
+
 The PDF surface is used to render cairo graphics to Adobe PDF files and is a multi-page vector surface backend.
 
 The following mime types are supported on source patterns: [**CAIRO_MIME_TYPE_JPEG**](Surfaces#CAIRO_MIME_TYPE_JPEG), [**CAIRO_MIME_TYPE_JP2**](Surfaces#CAIRO_MIME_TYPE_JP2), [**CAIRO_MIME_TYPE_UNIQUE_ID**](Surfaces#CAIRO_MIME_TYPE_UNIQUE_ID), [**CAIRO_MIME_TYPE_JBIG2**](Surfaces#CAIRO_MIME_TYPE_JBIG2), [**CAIRO_MIME_TYPE_JBIG2_GLOBAL**](Surfaces#CAIRO_MIME_TYPE_JBIG2_GLOBAL), [**CAIRO_MIME_TYPE_JBIG2_GLOBAL_ID**](Surfaces#CAIRO_MIME_TYPE_JBIG2_GLOBAL_ID), [**CAIRO_MIME_TYPE_CCITT_FAX**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX), [**CAIRO_MIME_TYPE_CCITT_FAX_PARAMS**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX_PARAMS).
 
-**JBIG2 Images**
+## JBIG2 Images
 
 JBIG2 data in PDF must be in the embedded format as described in ISO/IEC 11544. Image specific JBIG2 data must be in [**CAIRO_MIME_TYPE_JBIG2**](Surfaces#CAIRO_MIME_TYPE_JBIG2).  Any global segments in the JBIG2 data (segments with page association field set to 0) must be in [**CAIRO_MIME_TYPE_JBIG2_GLOBAL**](Surfaces#CAIRO_MIME_TYPE_JBIG2_GLOBAL). The global data may be shared by multiple images. All images sharing the same global data must set [**CAIRO_MIME_TYPE_JBIG2_GLOBAL_ID**](Surfaces#CAIRO_MIME_TYPE_JBIG2_GLOBAL_ID) to a unique identifier. At least one of the images must provide the global data using [**CAIRO_MIME_TYPE_JBIG2_GLOBAL**](Surfaces#CAIRO_MIME_TYPE_JBIG2_GLOBAL). The global data will only be embedded once and shared by all JBIG2 images with the same [**CAIRO_MIME_TYPE_JBIG2_GLOBAL_ID**](Surfaces#CAIRO_MIME_TYPE_JBIG2_GLOBAL_ID).
 
-**CCITT Fax Images**
+## CCITT Fax Images
+{: #ccitt }
 
 The [**CAIRO_MIME_TYPE_CCITT_FAX**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX) mime data requires a number of decoding parameters These parameters are specified using [**CAIRO_MIME_TYPE_CCITT_FAX_PARAMS**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX_PARAMS).
 
 [**CAIRO_MIME_TYPE_CCITT_FAX_PARAMS**](Surfaces#CAIRO_MIME_TYPE_CCITT_FAX_PARAMS) mime data must contain a string of the form "param1=value1 param2=value2 ...".
 
-*Columns*: [required] An integer specifying the width of the image in pixels.
+- *Columns*: [required] An integer specifying the width of the image in pixels.
 
-*Rows*: [required] An integer specifying the height of the image in scan lines.
+- *Rows*: [required] An integer specifying the height of the image in scan lines.
 
-*K*: [optional] An integer identifying the encoding scheme used. < 0 is 2 dimensional Group 4, = 0 is Group3 1 dimensional, > 0 is mixed 1 and 2 dimensional encoding. Default is 0.
+- *K*: [optional] An integer identifying the encoding scheme used. < 0 is 2 dimensional Group 4, = 0 is Group3 1 dimensional, > 0 is mixed 1 and 2 dimensional encoding. Default is 0.
 
-*EndOfLine*: [optional] If true end-of-line bit patterns are present. Default is false.
+- *EndOfLine*: [optional] If true end-of-line bit patterns are present. Default is false.
 
-*EncodedByteAlign*: [optional] If true the end of line is padded with 0 bits so the next line begins on a byte boundary. Default is false.
+- *EncodedByteAlign*: [optional] If true the end of line is padded with 0 bits so the next line begins on a byte boundary. Default is false.
 
-*EndOfBlock*: [optional] If true the data contains an end-of-block pattern. Default is true.
+- *EndOfBlock*: [optional] If true the data contains an end-of-block pattern. Default is true.
 
-*BlackIs1*: [optional] If true 1 bits are black pixels. Default is false.
+- *BlackIs1*: [optional] If true 1 bits are black pixels. Default is false.
 
-*DamagedRowsBeforeError*: [optional] An integer specifying the number of damages rows tolerated before an error occurs. Default is 0.
+- *DamagedRowsBeforeError*: [optional] An integer specifying the number of damages rows tolerated before an error occurs. Default is 0.
 
 Boolean values may be "true" or "false", or 1 or 0.
 
@@ -88,11 +94,6 @@ An example [**CAIRO_MIME_TYPE_CCITT_FAX_PARAMS**](Surfaces#CAIRO_MIME_TYPE_CCITT
 ```
 Columns=10230 Rows=40000 K=1 EndOfLine=true EncodedByteAlign=1 BlackIs1=false
 ```
-
-The package declares the names of this page in its **cairo_features** and **cairo_pdf** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
-
-* TOC
-{:toc}
 
 ## Functions
 
@@ -162,7 +163,7 @@ Used to retrieve the list of supported versions. See [**cairo_pdf_surface_restri
 Syntax: **cairo_pdf_get_versions** *versions*, *num_versions*
 
 *versions*
-: *required* A **LongPtr**, passed by reference: supported version list.
+: *required* A **LongPtr**, passed by reference: the supported versions: Cairo writes the address of an array of *num_versions* of them, each a **Long**, which belongs to Cairo and is never freed. Copy it with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory): `ReDim v(num_versions - 1)`, then `Utf8.RtlMoveMemory VarPtr(v(0)), versions, num_versions * 4`. Pass a **LongPtr** variable: Cairo writes an address into it.
 
 *num_versions*
 : *required* A **Long**, passed by reference: list length.
@@ -200,7 +201,7 @@ This function should only be called before any drawing operations have been perf
 ### cairo_pdf_surface_add_outline
 {: #cairo_pdf_surface_add_outline }
 
-Add an item to the document outline hierarchy with the name *utf8* that links to the location specified by *link_attribs*. Link attributes have the same keys and values as the Link Tag, excluding the "rect" attribute. The item will be a child of the item with id *parent_id*. Use [**CAIRO_PDF_OUTLINE_ROOT**](#CAIRO_PDF_OUTLINE_ROOT) as the parent id of top level items.
+Add an item to the document outline hierarchy with the name *utf8* that links to the location specified by *link_attribs*. Link attributes have the same keys and values as the [Link Tag](Tags-and-Links#link), excluding the "rect" attribute. The item will be a child of the item with id *parent_id*. Use [**CAIRO_PDF_OUTLINE_ROOT**](#CAIRO_PDF_OUTLINE_ROOT) as the parent id of top level items.
 
 Syntax: **cairo_pdf_surface_add_outline**( *surface*, *parent_id*, *utf8*, *link_attribs*, *flags* )
 
@@ -355,5 +356,9 @@ The package declares it as **Enum _cairo_pdf_version**, with **cairo_pdf_version
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_PDF_SURFACE**{: #CAIRO_HAS_PDF_SURFACE } | `1` | Set to 1: the PDF surface backend is available. |
+| **CAIRO_HAS_PDF_SURFACE**{: #CAIRO_HAS_PDF_SURFACE } | `1` | Set to 1: in the Cairo that the package was made from, the PDF surface backend is available. |
 | **CAIRO_PDF_OUTLINE_ROOT**{: #CAIRO_PDF_OUTLINE_ROOT } | `0` | The root outline item in [**cairo_pdf_surface_add_outline**](#cairo_pdf_surface_add_outline). |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

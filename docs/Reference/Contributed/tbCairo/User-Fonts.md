@@ -51,12 +51,12 @@ dates.
 
 Font support with font data provided by the user.
 
-The user-font feature allows the cairo user to provide drawings for glyphs in a font.  This is most useful in implementing fonts in non-standard formats, like SVG fonts and Flash fonts, but can also be used by games and other application to draw "funky" fonts.
-
 The package declares the names of this page in its **cairo** and **cairo_features** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The user-font feature allows the cairo user to provide drawings for glyphs in a font.  This is most useful in implementing fonts in non-standard formats, like SVG fonts and Flash fonts, but can also be used by games and other application to draw "funky" fonts.
 
 ## Functions
 
@@ -98,7 +98,7 @@ Syntax: **cairo_user_font_face_get_init_func**( *font_face* )
 *font_face*
 : *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): A user font face.
 
-Returns The init callback of *font_face* or `0` if none set or an error has occurred.
+Returns the init callback of *font_face* or `0` if none set or an error has occurred.
 
 ### cairo_user_font_face_set_render_glyph_func
 {: #cairo_user_font_face_set_render_glyph_func }
@@ -129,7 +129,7 @@ Syntax: **cairo_user_font_face_get_render_glyph_func**( *font_face* )
 *font_face*
 : *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): A user font face.
 
-Returns The render_glyph callback of *font_face* or `0` if none set or an error has occurred.
+Returns the render_glyph callback of *font_face* or `0` if none set or an error has occurred.
 
 ### cairo_user_font_face_set_render_color_glyph_func
 {: #cairo_user_font_face_set_render_color_glyph_func }
@@ -160,7 +160,7 @@ Syntax: **cairo_user_font_face_get_render_color_glyph_func**( *font_face* )
 *font_face*
 : *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): A user font face.
 
-Returns The render_glyph callback of *font_face* or `0` if none set or an error has occurred.
+Returns the render_glyph callback of *font_face* or `0` if none set or an error has occurred.
 
 ### cairo_user_font_face_set_unicode_to_glyph_func
 {: #cairo_user_font_face_set_unicode_to_glyph_func }
@@ -187,7 +187,7 @@ Syntax: **cairo_user_font_face_get_unicode_to_glyph_func**( *font_face* )
 *font_face*
 : *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): A user font face.
 
-Returns The unicode_to_glyph callback of *font_face* or `0` if none set or an error occurred.
+Returns the unicode_to_glyph callback of *font_face* or `0` if none set or an error occurred.
 
 ### cairo_user_font_face_set_text_to_glyphs_func
 {: #cairo_user_font_face_set_text_to_glyphs_func }
@@ -214,7 +214,7 @@ Syntax: **cairo_user_font_face_get_text_to_glyphs_func**( *font_face* )
 *font_face*
 : *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): A user font face.
 
-Returns The text_to_glyphs callback of *font_face* or `0` if none set or an error occurred.
+Returns the text_to_glyphs callback of *font_face* or `0` if none set or an error occurred.
 
 ### cairo_user_scaled_font_get_foreground_marker
 {: #cairo_user_scaled_font_get_foreground_marker }
@@ -265,15 +265,18 @@ While this function does not have the restrictions on using the pattern that [**
 
 [**cairo_user_scaled_font_init_func_t**](#cairo_user_scaled_font_init_func_t) is the type of function which is called when a scaled-font needs to be created for a user font-face.
 
-Syntax: **Function** *procedure* **CDecl**( *scaled_font*, *cr*, *extents* ) **As** [**cairo_status_t**](Errors#cairo_status_t)
+```tb
+Private Function MyUserScaledFontInitFunc CDecl(ByVal scaled_font As cairo_scaled_font_t, ByVal cr As cairo_t, ByRef extents As cairo_font_extents_t) As cairo_status_t
+End Function
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *scaled_font*
-: *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t): the scaled-font being created.
+: *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t), passed by value (**ByVal**): the scaled-font being created.
 
 *cr*
-: *required* A [**cairo_t**](Context#cairo_t): a cairo context, in font space.
+: *required* A [**cairo_t**](Context#cairo_t), passed by value (**ByVal**): a cairo context, in font space.
 
 *extents*
 : *required* A [**cairo_font_extents_t**](Scaled-Fonts#cairo_font_extents_t), passed by reference: font extents to fill in, in font space.
@@ -293,18 +296,21 @@ Note that *scaled_font* is not fully initialized at this point and trying to use
 
 [**cairo_user_scaled_font_render_glyph_func_t**](#cairo_user_scaled_font_render_glyph_func_t) is the type of function which is called when a user scaled-font needs to render a glyph.
 
-Syntax: **Function** *procedure* **CDecl**( *scaled_font*, *glyph*, *cr*, *extents* ) **As** [**cairo_status_t**](Errors#cairo_status_t)
+```tb
+Private Function MyUserScaledFontRenderGlyphFunc CDecl(ByVal scaled_font As cairo_scaled_font_t, ByVal glyph As Long, ByVal cr As cairo_t, ByRef extents As cairo_text_extents_t) As cairo_status_t
+End Function
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *scaled_font*
-: *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t): user scaled-font.
+: *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t), passed by value (**ByVal**): user scaled-font.
 
 *glyph*
-: *required* A **Long**: glyph code to render.
+: *required* A **Long**, passed by value (**ByVal**): glyph code to render.
 
 *cr*
-: *required* A [**cairo_t**](Context#cairo_t): cairo context to draw to, in font space.
+: *required* A [**cairo_t**](Context#cairo_t), passed by value (**ByVal**): cairo context to draw to, in font space.
 
 *extents*
 : *required* A [**cairo_text_extents_t**](Scaled-Fonts#cairo_text_extents_t), passed by reference: glyph extents to fill in, in font space.
@@ -328,41 +334,44 @@ Where both color and non-color callbacks has been set using [**cairo_user_font_f
 
 [**cairo_user_scaled_font_text_to_glyphs_func_t**](#cairo_user_scaled_font_text_to_glyphs_func_t) is the type of function which is called to convert input text to an array of glyphs.  This is used by the [**cairo_show_text**](Text#cairo_show_text) operation.
 
-Syntax: **Function** *procedure* **CDecl**( *scaled_font*, *utf8*, *utf8_len*, *glyphs*, *num_glyphs*, *clusters*, *num_clusters*, *cluster_flags* ) **As** [**cairo_status_t**](Errors#cairo_status_t)
+```tb
+Private Function MyUserScaledFontTextToGlyphsFunc CDecl(ByVal scaled_font As cairo_scaled_font_t, ByVal utf8 As LongPtr, ByVal utf8_len As Long, ByRef glyphs As LongPtr, ByRef num_glyphs As Long, ByRef clusters As LongPtr, ByRef num_clusters As Long, ByRef cluster_flags As cairo_text_cluster_flags_t) As cairo_status_t
+End Function
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *scaled_font*
-: *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t): the scaled-font being created.
+: *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t), passed by value (**ByVal**): the scaled-font being created.
 
 *utf8*
-: *required* A **LongPtr**: a string of text encoded in UTF-8.
+: *required* A **LongPtr**, passed by value (**ByVal**): a string of text encoded in UTF-8.
 
 *utf8_len*
-: *required* A **Long**: length of *utf8* in bytes.
+: *required* A **Long**, passed by value (**ByVal**): length of *utf8* in bytes.
 
 *glyphs*
 : *required* A **LongPtr**, passed by reference: pointer to array of glyphs to fill, in font space.
 
 *num_glyphs*
-: *required* A **Long**, passed by reference: pointer to number of glyphs.
+: *required* A **Long**, passed by reference: the number of glyphs.
 
 *clusters*
 : *required* A **LongPtr**, passed by reference: pointer to array of cluster mapping information to fill, or `0`.
 
 *num_clusters*
-: *required* A **Long**, passed by reference: pointer to number of clusters.
+: *required* A **Long**, passed by reference: the number of clusters.
 
 *cluster_flags*
-: *required* A [**cairo_text_cluster_flags_t**](Text#cairo_text_cluster_flags_t), passed by reference: pointer to location to store cluster flags corresponding to the output *clusters*.
+: *required* A [**cairo_text_cluster_flags_t**](Text#cairo_text_cluster_flags_t), passed by reference: the cluster flags corresponding to the output *clusters*.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) upon success, [**CAIRO_STATUS_USER_FONT_NOT_IMPLEMENTED**](Errors#CAIRO_STATUS_USER_FONT_NOT_IMPLEMENTED) if fallback options should be tried, or [**CAIRO_STATUS_USER_FONT_ERROR**](Errors#CAIRO_STATUS_USER_FONT_ERROR) or any other error status on error.
 
 Using this callback the user-font has full control on glyphs and their positions.  That means, it allows for features like ligatures and kerning, as well as complex *shaping* required for scripts like Arabic and Indic.
 
-The *num_glyphs* argument is preset to the number of glyph entries available in the *glyphs* buffer. If the *glyphs* buffer is `0`, the value of *num_glyphs* will be zero.  If the provided glyph array is too short for the conversion (or for convenience), a new glyph array may be allocated using [**cairo_glyph_allocate**](Text#cairo_glyph_allocate) and placed in *glyphs*.  Upon return, *num_glyphs* should contain the number of generated glyphs.  If the value *glyphs* points at has changed after the call, the caller will free the allocated glyph array using [**cairo_glyph_free**](Text#cairo_glyph_free).  The caller will also free the original value of *glyphs*, so the callback shouldn't do so. The callback should populate the glyph indices and positions (in font space) assuming that the text is to be shown at the origin.
+The *num_glyphs* argument is preset to the number of glyph entries available in the *glyphs* buffer. If the *glyphs* buffer is `0`, the value of *num_glyphs* will be zero.  If the provided glyph array is too short for the conversion (or for convenience), a new glyph array may be allocated using [**cairo_glyph_allocate**](Text#cairo_glyph_allocate) and placed in *glyphs*.  Upon return, *num_glyphs* should contain the number of generated glyphs.  If *glyphs* holds another address after the call, the caller will free the allocated glyph array using [**cairo_glyph_free**](Text#cairo_glyph_free).  The caller will also free the original value of *glyphs*, so the callback shouldn't do so. The callback should populate the glyph indices and positions (in font space) assuming that the text is to be shown at the origin.
 
-If *clusters* is not `0`, *num_clusters* and *cluster_flags* are also nonzero, and cluster mapping should be computed. The semantics of how cluster array allocation works is similar to the glyph array.  That is, if *clusters* initially points to a nonzero value, that array may be used as a cluster buffer, and *num_clusters* points to the number of cluster entries available there.  If the provided cluster array is too short for the conversion (or for convenience), a new cluster array may be allocated using [**cairo_text_cluster_allocate**](Text#cairo_text_cluster_allocate) and placed in *clusters*.  In this case, the original value of *clusters* will still be freed by the caller.  Upon return, *num_clusters* should contain the number of generated clusters. If the value *clusters* points at has changed after the call, the caller will free the allocated cluster array using [**cairo_text_cluster_free**](Text#cairo_text_cluster_free).
+When Cairo needs no cluster mapping it passes a null reference for *clusters*, *num_clusters* and *cluster_flags*: the callback tests `If VarPtr(clusters) <> 0 Then` before it reads or writes any of the three. When they are passed, cluster mapping should be computed. The semantics of how cluster array allocation works is similar to the glyph array.  That is, if *clusters* initially holds a nonzero address, that array may be used as a cluster buffer, and *num_clusters* holds the number of cluster entries available there.  If the provided cluster array is too short for the conversion (or for convenience), a new cluster array may be allocated using [**cairo_text_cluster_allocate**](Text#cairo_text_cluster_allocate) and placed in *clusters*.  In this case, the original value of *clusters* will still be freed by the caller.  Upon return, *num_clusters* should contain the number of generated clusters. If *clusters* holds another address after the call, the caller will free the allocated cluster array using [**cairo_text_cluster_free**](Text#cairo_text_cluster_free).
 
 The callback is optional.  If *num_glyphs* is negative upon the callback returning or if the return value is [**CAIRO_STATUS_USER_FONT_NOT_IMPLEMENTED**](Errors#CAIRO_STATUS_USER_FONT_NOT_IMPLEMENTED), the unicode_to_glyph callback is tried.  See [**cairo_user_scaled_font_unicode_to_glyph_func_t**](#cairo_user_scaled_font_unicode_to_glyph_func_t).
 
@@ -373,15 +382,18 @@ Note: While cairo does not impose any limitation on glyph indices, some applicat
 
 [**cairo_user_scaled_font_unicode_to_glyph_func_t**](#cairo_user_scaled_font_unicode_to_glyph_func_t) is the type of function which is called to convert an input Unicode character to a single glyph. This is used by the [**cairo_show_text**](Text#cairo_show_text) operation.
 
-Syntax: **Function** *procedure* **CDecl**( *scaled_font*, *unicode*, *glyph_index* ) **As** [**cairo_status_t**](Errors#cairo_status_t)
+```tb
+Private Function MyUserScaledFontUnicodeToGlyphFunc CDecl(ByVal scaled_font As cairo_scaled_font_t, ByVal unicode As Long, ByRef glyph_index As Long) As cairo_status_t
+End Function
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *scaled_font*
-: *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t): the scaled-font being created.
+: *required* A [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t), passed by value (**ByVal**): the scaled-font being created.
 
 *unicode*
-: *required* A **Long**: input unicode character code-point.
+: *required* A **Long**, passed by value (**ByVal**): input unicode character code-point.
 
 *glyph_index*
 : *required* A **Long**, passed by reference: output glyph index.
@@ -398,4 +410,4 @@ Note: While cairo does not impose any limitation on glyph indices, some applicat
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_USER_FONT**{: #CAIRO_HAS_USER_FONT } | `1` | Set to 1: the user font backend is available. The user font backend is always built in versions of cairo that support this feature (1.8 and later). |
+| **CAIRO_HAS_USER_FONT**{: #CAIRO_HAS_USER_FONT } | `1` | Set to 1: in the Cairo that the package was made from, the user font backend is available. The user font backend is always built in versions of cairo that support this feature (1.8 and later). |

@@ -58,12 +58,12 @@ dates.
 
 Representing a pixel-aligned area.
 
-Regions are a simple graphical data type representing an area of integer-aligned rectangles. They are often used on raster surfaces to track areas of interest, such as change or clip areas.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+Regions are a simple graphical data type representing an area of integer-aligned rectangles. They are often used on raster surfaces to track areas of interest, such as change or clip areas.
 
 ## Functions
 
@@ -74,7 +74,7 @@ Allocates a new empty region object.
 
 Syntax: **cairo_region_create**()
 
-Returns A newly allocated [**cairo_region_t**](#cairo_region_t). Free with [**cairo_region_destroy**](#cairo_region_destroy). This function always returns a valid pointer; if memory cannot be allocated, then a special error object is returned where all operations on the object do nothing. You can check for this with [**cairo_region_status**](#cairo_region_status).
+Returns a newly allocated [**cairo_region_t**](#cairo_region_t). Free with [**cairo_region_destroy**](#cairo_region_destroy). This function always returns a valid pointer; if memory cannot be allocated, then a special error object is returned where all operations on the object do nothing. You can check for this with [**cairo_region_status**](#cairo_region_status).
 
 ### cairo_region_create_rectangle
 {: #cairo_region_create_rectangle }
@@ -86,7 +86,7 @@ Syntax: **cairo_region_create_rectangle**( *rectangle* )
 *rectangle*
 : *required* A [**cairo_rectangle_int_t**](Types#cairo_rectangle_int_t), passed by reference: a [**cairo_rectangle_int_t**](Types#cairo_rectangle_int_t).
 
-Returns A newly allocated [**cairo_region_t**](#cairo_region_t). Free with [**cairo_region_destroy**](#cairo_region_destroy). This function always returns a valid pointer; if memory cannot be allocated, then a special error object is returned where all operations on the object do nothing. You can check for this with [**cairo_region_status**](#cairo_region_status).
+Returns a newly allocated [**cairo_region_t**](#cairo_region_t). Free with [**cairo_region_destroy**](#cairo_region_destroy). This function always returns a valid pointer; if memory cannot be allocated, then a special error object is returned where all operations on the object do nothing. You can check for this with [**cairo_region_status**](#cairo_region_status).
 
 ### cairo_region_create_rectangles
 {: #cairo_region_create_rectangles }
@@ -96,12 +96,12 @@ Allocates a new region object containing the union of all given *rects*.
 Syntax: **cairo_region_create_rectangles**( *rects*, *count* )
 
 *rects*
-: *required* A [**cairo_rectangle_int_t**](Types#cairo_rectangle_int_t), passed by reference: an array of *count* rectangles.
+: *required* A [**cairo_rectangle_int_t**](Types#cairo_rectangle_int_t), passed by reference: an array of *count* rectangles. Pass the first element of an array, such as `rects(0)`, or `ByVal` the address of an array that Cairo returned.
 
 *count*
 : *required* A **Long**: number of rectangles.
 
-Returns A newly allocated [**cairo_region_t**](#cairo_region_t). Free with [**cairo_region_destroy**](#cairo_region_destroy). This function always returns a valid pointer; if memory cannot be allocated, then a special error object is returned where all operations on the object do nothing. You can check for this with [**cairo_region_status**](#cairo_region_status).
+Returns a newly allocated [**cairo_region_t**](#cairo_region_t). Free with [**cairo_region_destroy**](#cairo_region_destroy). This function always returns a valid pointer; if memory cannot be allocated, then a special error object is returned where all operations on the object do nothing. You can check for this with [**cairo_region_status**](#cairo_region_status).
 
 ### cairo_region_copy
 {: #cairo_region_copy }
@@ -113,7 +113,7 @@ Syntax: **cairo_region_copy**( *original* )
 *original*
 : *required* A [**cairo_region_t**](#cairo_region_t): a [**cairo_region_t**](#cairo_region_t).
 
-Returns A newly allocated [**cairo_region_t**](#cairo_region_t). Free with [**cairo_region_destroy**](#cairo_region_destroy). This function always returns a valid pointer; if memory cannot be allocated, then a special error object is returned where all operations on the object do nothing. You can check for this with [**cairo_region_status**](#cairo_region_status).
+Returns a newly allocated [**cairo_region_t**](#cairo_region_t). Free with [**cairo_region_destroy**](#cairo_region_destroy). This function always returns a valid pointer; if memory cannot be allocated, then a special error object is returned where all operations on the object do nothing. You can check for this with [**cairo_region_status**](#cairo_region_status).
 
 ### cairo_region_reference
 {: #cairo_region_reference }
@@ -172,7 +172,7 @@ Syntax: **cairo_region_num_rectangles**( *region* )
 *region*
 : *required* A [**cairo_region_t**](#cairo_region_t): a [**cairo_region_t**](#cairo_region_t).
 
-Returns The number of rectangles contained in *region*.
+Returns the number of rectangles contained in *region*.
 
 ### cairo_region_get_rectangle
 {: #cairo_region_get_rectangle }

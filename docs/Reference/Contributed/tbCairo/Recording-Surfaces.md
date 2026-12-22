@@ -37,6 +37,11 @@ dates.
 
 Records all drawing operations.
 
+The package declares the names of this page in its **cairo** and **cairo_features** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
+
+* TOC
+{:toc}
+
 A recording surface is a surface that records all drawing operations at the highest level of the surface backend interface, (that is, the level of paint, mask, stroke, fill, and show_text_glyphs). The recording surface can then be "replayed" against any target surface by using it as a source surface.
 
 If you want to replay a surface so that the results in target will be identical to the results that would have been obtained if the original operations applied to the recording surface had instead been applied to the target surface, you can use code like this:
@@ -54,11 +59,6 @@ A recording surface is logically unbounded, i.e. it has no implicit constraint o
 
 The recording phase of the recording surface is careful to snapshot all necessary objects (paths, patterns, etc.), in order to achieve accurate replay. The efficiency of the recording surface could be improved by improving the implementation of snapshot for the various objects. For example, it would be nice to have a copy-on-write implementation for _cairo_surface_snapshot.
 
-The package declares the names of this page in its **cairo** and **cairo_features** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
-
-* TOC
-{:toc}
-
 ## Functions
 
 ### cairo_recording_surface_create
@@ -72,7 +72,7 @@ Syntax: **cairo_recording_surface_create**( *content*, *extents* )
 : *required* A [**cairo_content_t**](Surfaces#cairo_content_t): the content of the recording surface.
 
 *extents*
-: *required* A [**cairo_rectangle_t**](Context#cairo_rectangle_t), passed by reference: the extents to record in pixels, can be `0` to record unbounded operations.
+: *required* A [**cairo_rectangle_t**](Context#cairo_rectangle_t), passed by reference: the extents to record in pixels, can be `ByVal vbNullPtr` to record unbounded operations.
 
 Returns a pointer to the newly created surface. The caller owns the surface and should call [**cairo_surface_destroy**](Surfaces#cairo_surface_destroy) when done with it.
 
@@ -86,7 +86,7 @@ Measures the extents of the operations stored within the recording-surface. This
 Syntax: **cairo_recording_surface_ink_extents** *surface*, *x0*, *y0*, *width*, *height*
 
 *surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_recording_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_recording_surface_t`.
 
 *x0*
 : *required* A **Double**, passed by reference: the x-coordinate of the top-left of the ink bounding box.
@@ -108,7 +108,7 @@ Get the extents of the recording-surface.
 Syntax: **cairo_recording_surface_get_extents**( *surface*, *extents* )
 
 *surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_recording_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_recording_surface_t`.
 
 *extents*
 : *required* A [**cairo_rectangle_t**](Context#cairo_rectangle_t), passed by reference: the [**cairo_rectangle_t**](Context#cairo_rectangle_t) to be assigned the extents.
@@ -119,4 +119,8 @@ Returns `1` if the surface is bounded, of recording type, and not in an error st
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_RECORDING_SURFACE**{: #CAIRO_HAS_RECORDING_SURFACE } | `1` | Set to 1: the recording surface backend is available. The recording surface backend is always built in.10. |
+| **CAIRO_HAS_RECORDING_SURFACE**{: #CAIRO_HAS_RECORDING_SURFACE } | `1` | Set to 1: in the Cairo that the package was made from, the recording surface backend is available. The recording surface backend is always built in. |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

@@ -42,24 +42,30 @@ cairo_destroy cr
 cairo_surface_destroy surface
 ```
 
-The pages of this section that document Cairo's own functions are derived from Cairo's API reference, put in twinBASIC's terms. They are under the Mozilla Public License 1.1, as their footer says.
+Most pages of this section document Cairo's functions in the words of Cairo's API reference, put in twinBASIC's terms. Each of those pages says so under its title, and is under the Mozilla Public License 1.1, as its footer says.
 
 * TOC
 {:toc}
 
 ## The Cairo DLLs
 
-<!-- test: LoaderTests.Load_FolderWithoutTheDlls_RaisesAnErrorNamingThePaths, LoaderTests.LoadFile_MissingFile_RaisesAnErrorNamingThePath, RuntimeTests.Load_FolderWithTheDlls_LoadsBoth, RuntimeTests.Version_IsTheVersionOfTheHeaders, ConstantTests.Version_IsCairo1_18_4 -->
-The package holds no DLL. A program that uses it supplies Cairo's DLLs, built for the program's architecture: `cairo-2.dll`, which almost every function is in, `cairo-script-interpreter-2.dll` for the functions of [**cairo_script_interpreter**](Script-Interpreter), and the DLLs these two load in turn. A Cairo built with [vcpkg](https://vcpkg.io/), Microsoft's C and C++ library manager, as the package's author builds it, needs `pixman-1-0.dll`, `freetype.dll`, `fontconfig-1.dll`, `libpng16.dll`, `zlib1.dll`, `libexpat.dll`, `bz2.dll`, `brotlidec.dll` and `brotlicommon.dll` beside it. vcpkg comes with Visual Studio's C++ workload. In a folder that holds a file `vcpkg.json` with the text `{ "dependencies": [ "cairo" ] }`, these two commands build the DLLs for 64-bit and for 32-bit programs, each into a folder of its own:
+The package holds no DLL. A program that uses it supplies Cairo's DLLs, built for the program's architecture. Almost every function is in `cairo-2.dll`; the functions of the [script interpreter](Script-Interpreter) are in `cairo-script-interpreter-2.dll`. These two load other DLLs in turn.
+
+The package's author builds Cairo with [vcpkg](https://vcpkg.io/), Microsoft's C and C++ library manager, which comes with Visual Studio's C++ workload. A Cairo built this way needs these DLLs beside it: `pixman-1-0.dll`, `freetype.dll`, `fontconfig-1.dll`, `libpng16.dll`, `zlib1.dll`, `libexpat.dll`, `bz2.dll`, `brotlidec.dll` and `brotlicommon.dll`. They also need the Visual C++ runtime, which the Microsoft Visual C++ Redistributable installs: a computer without it cannot load them. These commands, run in an empty folder in Visual Studio's Developer PowerShell, build the DLLs for 64-bit and for 32-bit programs, each into a folder of its own:
 
 ```
+vcpkg new --application
+vcpkg add port cairo
 vcpkg install --triplet x64-windows
 vcpkg install --triplet x86-windows --x-install-root=vcpkg_installed_x86
 ```
 
-The DLLs are then in `vcpkg_installed\x64-windows\bin` and `vcpkg_installed_x86\x86-windows\bin`. The package declares Cairo 1.18.4: a DLL of an earlier version lacks some of its functions. [**cairo_version**](Version#cairo_version) gives the version of the DLL that a program runs with, and the constants of [**cairo_version_h**](Version#CAIRO_VERSION_MAJOR) the version the package was made from.
+The DLLs are then in `vcpkg_installed\x64-windows\bin` and `vcpkg_installed_x86\x86-windows\bin`.
 
-Each function binds to its DLL the first time the program calls it, and Windows looks for the DLL in the folder of the program's executable, then in the system folders, the current folder and the folders of the `PATH`. A built program has the DLLs beside its executable. In the IDE the program runs inside the IDE's process, whose executable is `twinBASIC.exe`, so a program that is run in the IDE calls [**Cairo_Loader.Load**](Cairo_Loader#Load) first, with the folder that holds the DLLs. **Load** takes them from the folder's `win32` or `win64` subfolder when the subfolder has them, so one folder can hold both builds. Each DLL then finds the DLLs it needs in its own folder.
+<!-- test: LoaderTests.Load_FolderWithoutTheDlls_RaisesAnErrorNamingThePaths, LoaderTests.LoadFile_MissingFile_RaisesAnErrorNamingThePath, RuntimeTests.Load_FolderWithTheDlls_LoadsBoth, RuntimeTests.Version_IsTheVersionOfTheHeaders, ConstantTests.Version_IsCairo1_18_4 -->
+The package declares Cairo 1.18.4: a DLL of an earlier version lacks some of its functions. [**cairo_version**](Version#cairo_version) gives the version of the DLL that a program runs with, and the constants of [**cairo_version_h**](Version#CAIRO_VERSION_MAJOR) the version the package was made from.
+
+Each function binds to its DLL the first time the program calls it. Windows looks for the DLL in the folder of the program's executable, then in the system folders, the current folder and the folders of the `PATH`. A built program has the DLLs beside its executable. In the IDE the program runs inside the compiler's process, whose executable is in the `bin` folder of the twinBASIC install, so a program that is run in the IDE loads the DLLs first with [**Cairo_Loader.Load**](Cairo_Loader#Load), from the folder that holds them. **Load** loads both of the Cairo DLLs, and raises an error when one of them is missing; a program that ships `cairo-2.dll` alone loads it with [**Cairo_Loader.LoadFile**](Cairo_Loader#LoadFile).
 <!-- /test -->
 
 ## Calling Cairo's functions
@@ -75,27 +81,28 @@ Cairo raises no run-time error. A function that fails returns a [**cairo_status_
 ### Text
 
 <!-- test: Utf8Tests.ToUtf8_EncodesAndEndsWithANul, Utf8Tests.ToUtf8_EmptyString_IsOneNul, Utf8Tests.FromUtf8_ReadsWhatToUtf8Wrote, Utf8Tests.FromUtf8_NullPointer_IsVbNullString, Utf8Tests.FromWide_ReadsAUtf16Text, TextTests.ToyFontFace_FamilyIsReadBack, TextTests.TextExtents_MeasuresUtf8Text, TextTests.ShowText_Draws, OutputTests.WriteToPng_TakesAUtf8FileName -->
-Cairo takes and returns text as UTF-8, ended by a NUL byte, and the package declares each text parameter as a **LongPtr**: the address of the text. [**Utf8.ToUtf8**](Utf8#ToUtf8) converts a **String** to a **Byte** array of UTF-8 that ends with the NUL, and the program passes the address of its first element, `VarPtr(b(0))`. The array has to exist for as long as Cairo reads it, which is during the call. [**Utf8.FromUtf8**](Utf8#FromUtf8) reads the text at an address that Cairo returns. A file name is UTF-8 text too, so any name that Windows allows can be used.
+Cairo takes and returns text as UTF-8, ended by a NUL byte, and the package declares each text parameter as a **LongPtr**: the address of the text. [**Utf8.ToUtf8**](Utf8#ToUtf8) converts a **String** to a **Byte** array of UTF-8 that ends with the NUL, and the program passes the address of its first element, `VarPtr(b(0))`. The array has to exist for as long as Cairo reads it, which is during the call. [**Utf8.FromUtf8**](Utf8#FromUtf8) reads the text at an address that Cairo returns. A file name is UTF-8 text too, so any name that Windows allows can be used; the one exception is [**cairo_script_interpreter_run**](Script-Interpreter#cairo_script_interpreter_run), which takes an ANSI name.
 
 ```tb check_build
-Dim cr As cairo_t
-Dim family() As Byte = Utf8.ToUtf8("Segoe UI")
-Dim text() As Byte = Utf8.ToUtf8("Grüße")
-cairo_select_font_face cr, VarPtr(family(0)), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL
-cairo_show_text cr, VarPtr(text(0))
+Private Sub ShowGreeting(ByVal cr As cairo_t)
+    Dim family() As Byte = Utf8.ToUtf8("Segoe UI")
+    Dim text() As Byte = Utf8.ToUtf8("Grüße")
+    cairo_select_font_face cr, VarPtr(family(0)), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL
+    cairo_show_text cr, VarPtr(text(0))
+End Sub
 ```
 <!-- /test -->
 
 ### Numbers, structures and arrays
 
-<!-- test: DrawTests.Getters_ReturnDoubles, DrawTests.CurrentPoint_IsReturnedByReference, DrawTests.Matrix_IsPassedByReference, DrawTests.Dash_ArrayIsPassedByItsFirstElement, MemoryTests.Glyphs_AreAllocatedFilledAndFreed -->
+<!-- test: DrawTests.Getters_ReturnDoubles, DrawTests.CurrentPoint_IsReturnedByReference, DrawTests.Matrix_IsPassedByReference, DrawTests.Dash_ArrayIsPassedByItsFirstElement, DrawTests.Dash_NullArrayByValVbNullPtr_TurnsDashingOff, MemoryTests.Glyphs_AreAllocatedFilledAndFreed -->
 Cairo's `double` is a **Double**, its `int` a **Long**, and a value that C passes through a pointer, for the function to fill, is a parameter passed by reference: [**cairo_get_current_point**](Paths#cairo_get_current_point) writes into two **Double** variables. A **cairo_bool_t** is a **Long**: Cairo returns 1 for true and 0 for false, so a program tests it with `If`, never with `= True`.
 
-A structure, such as a [**cairo_matrix_t**](Matrices#cairo_matrix_t) or a [**cairo_text_extents_t**](Scaled-Fonts#cairo_text_extents_t), is a **Type** of the package, passed by reference: the program passes a variable of the Type. Where C takes an array, the package declares the first element by reference, and the program passes the array's first element: `cairo_set_dash cr, dashes(0), 2, 0`. Where Cairo's reference allows `0` for a structure or an array, the program passes `ByVal vbNullPtr`.
+A structure, such as a [**cairo_matrix_t**](Matrices#cairo_matrix_t) or a [**cairo_text_extents_t**](Scaled-Fonts#cairo_text_extents_t), is a **Type** of the package, passed by reference: the program passes a variable of the Type. Where C takes an array, the package declares the first element by reference, and the program passes the array's first element: `cairo_set_dash cr, dashes(0), 2, 0`. Where Cairo's reference allows `0` for a structure or an array, the program passes `ByVal vbNullPtr`: `cairo_set_dash cr, ByVal vbNullPtr, 0, 0`. A literal `0` would pass the address of a temporary variable, not a null pointer.
 <!-- /test -->
 
 <!-- test: MemoryTests.CopyPath_IsReadAndDestroyedByItsPointer, MemoryTests.CopyClipRectangleList_IsReadAndDestroyedByItsPointer -->
-A structure that Cairo allocates, such as the [**cairo_path_t**](Paths#cairo_path_t) of [**cairo_copy_path**](Paths#cairo_copy_path), comes back as a **LongPtr**: its address. The program copies the structure into a variable of its Type to read it, with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory), and gives the address itself back to the function that frees it, `ByVal`: `cairo_path_destroy ByVal p`. A copy of the structure is not what Cairo allocated, and never goes to that function. A union of C, such as [**cairo_path_data_t**](Paths#cairo_path_data_t), is a Type with a property for each member; the sample on its page reads a path this way.
+A structure that Cairo allocates, such as the [**cairo_path_t**](Paths#cairo_path_t) of [**cairo_copy_path**](Paths#cairo_copy_path), comes back as a **LongPtr**: its address. The program copies the structure into a variable of its Type to read it, with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory). It gives the address itself back to the function that frees it, `ByVal`: `cairo_path_destroy ByVal p`. A copy of the structure is not what Cairo allocated, and never goes to that function. A union of C, such as [**cairo_path_data_t**](Paths#cairo_path_data_t), is a Type with a property for each member; the sample on its page reads a path this way.
 <!-- /test -->
 
 ### Callbacks
@@ -117,7 +124,7 @@ End Sub
 
 ### Pixels
 
-<!-- test: DrawTests.Paint_FillsTheImage, DrawTests.Fill_PaintsOnlyThePath, DrawTests.Image_HoldsPremultipliedColour, DrawTests.Stride_IsWhatFormatStrideForWidthGives -->
+<!-- test: DrawTests.Paint_FillsTheImage, DrawTests.Fill_PaintsOnlyThePath, DrawTests.Image_HoldsPremultipliedColour, DrawTests.Stride_IsWhatFormatStrideForWidthGives, DrawTests.MarkDirty_ChangedPixelsAreDrawn -->
 An image surface of the format [**CAIRO_FORMAT_ARGB32**](Image-Surfaces#CAIRO_FORMAT_ARGB32) holds each pixel as a **Long**, `&HAARRGGBB`, with its colour multiplied by its alpha: red at half opacity is `&H80800000`. A row takes [**cairo_image_surface_get_stride**](Image-Surfaces#cairo_image_surface_get_stride) bytes, which may be more than four for each pixel. [**cairo_image_surface_get_data**](Image-Surfaces#cairo_image_surface_get_data) gives the address of the first row: a program calls [**cairo_surface_flush**](Surfaces#cairo_surface_flush) before it reads the pixels, and [**cairo_surface_mark_dirty**](Surfaces#cairo_surface_mark_dirty) after it changes them.
 <!-- /test -->
 
@@ -196,4 +203,4 @@ Utilities:
 
 ## Test cases
 
-The way this section says to call Cairo is checked by the test cases in [tbCairo-tests.twinproj](tbCairo-tests.twinproj), a twinBASIC project. It uses tbCairo as a [linked package](../../../../Features/Packages/Linked#manual-management): put the package's `.twinpack` in `%APPDATA%\twinBASIC\packages`, then run the project, and each case prints whether it passes. The project's cases need no Cairo DLL.
+The package's helpers, its constants and the layout of its structures are checked by the test cases in [tbCairo-tests.twinproj](tbCairo-tests.twinproj), a twinBASIC project, which needs no Cairo DLL. It uses tbCairo as a [linked package](../../../../Features/Packages/Linked#manual-management): put the package's `.twinpack` in `%APPDATA%\twinBASIC\packages`, then run the project, and each case prints whether it passes.

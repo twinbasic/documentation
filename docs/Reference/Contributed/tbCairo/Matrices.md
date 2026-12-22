@@ -46,6 +46,11 @@ dates.
 
 Generic matrix operations.
 
+The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
+
+* TOC
+{:toc}
+
 [**cairo_matrix_t**](#cairo_matrix_t) is used throughout cairo to convert between different coordinate spaces.  A [**cairo_matrix_t**](#cairo_matrix_t) holds an affine transformation, such as a scale, rotation, shear, or a combination of these. The transformation of a point (`x`,`y`) is given by:
 
 ```tb
@@ -55,17 +60,17 @@ y_new = yx * x + yy * y + y0
 
 The current transformation matrix of a [**cairo_t**](Context#cairo_t), represented as a [**cairo_matrix_t**](#cairo_matrix_t), defines the transformation from user-space coordinates to device-space coordinates. See [**cairo_get_matrix**](Transformations#cairo_get_matrix) and [**cairo_set_matrix**](Transformations#cairo_set_matrix).
 
-The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
-
-* TOC
-{:toc}
-
 ## Functions
 
 ### cairo_matrix_init
 {: #cairo_matrix_init }
 
 Sets *matrix* to be the affine transformation given by *xx*, *yx*, *xy*, *yy*, *x0*, *y0*. The transformation is given by:
+
+```tb
+x_new = xx * x + xy * y + x0
+y_new = yx * x + yy * y + y0
+```
 
 Syntax: **cairo_matrix_init** *matrix*, *xx*, *yx*, *xy*, *yy*, *x0*, *y0*
 
@@ -89,11 +94,6 @@ Syntax: **cairo_matrix_init** *matrix*, *xx*, *yx*, *xy*, *yy*, *x0*, *y0*
 
 *y0*
 : *required* A **Double**: Y translation component of the affine transformation.
-
-```tb
-x_new = xx * x + xy * y + x0
-y_new = yx * x + yy * y + y0
-```
 
 ### cairo_matrix_init_identity
 {: #cairo_matrix_init_identity }
@@ -205,7 +205,7 @@ Syntax: **cairo_matrix_invert**( *matrix* )
 *matrix*
 : *required* A [**cairo_matrix_t**](#cairo_matrix_t), passed by reference: a [**cairo_matrix_t**](#cairo_matrix_t).
 
-Returns If *matrix* has an inverse, modifies *matrix* to be the inverse matrix and returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS). Otherwise, returns [**CAIRO_STATUS_INVALID_MATRIX**](Errors#CAIRO_STATUS_INVALID_MATRIX).
+If *matrix* has an inverse, modifies *matrix* to be the inverse matrix and returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS). Otherwise, returns [**CAIRO_STATUS_INVALID_MATRIX**](Errors#CAIRO_STATUS_INVALID_MATRIX).
 
 ### cairo_matrix_multiply
 {: #cairo_matrix_multiply }
@@ -230,6 +230,11 @@ It is allowable for *result* to be identical to either *a* or *b*.
 
 Transforms the distance vector (*dx*,*dy*) by *matrix*. This is similar to [**cairo_matrix_transform_point**](#cairo_matrix_transform_point) except that the translation components of the transformation are ignored. The calculation of the returned vector is as follows:
 
+```tb
+dx_new = xx * dx + xy * dy
+dy_new = yx * dx + yy * dy
+```
+
 Syntax: **cairo_matrix_transform_distance** *matrix*, *dx*, *dy*
 
 *matrix*
@@ -240,11 +245,6 @@ Syntax: **cairo_matrix_transform_distance** *matrix*, *dx*, *dy*
 
 *dy*
 : *required* A **Double**, passed by reference: Y component of a distance vector. An in/out parameter.
-
-```tb
-dx_new = xx * dx + xy * dy
-dy_new = yx * dx + yy * dy
-```
 
 ### cairo_matrix_transform_point
 {: #cairo_matrix_transform_point }
@@ -278,9 +278,13 @@ The package declares it as **Type _cairo_matrix**, with **cairo_matrix_t** an al
 
 | Field | Type | Description |
 |:------|:-----|:------------|
-| **xx** | **Double** | Xx component of the affine transformation |
-| **yx** | **Double** | Yx component of the affine transformation |
-| **xy** | **Double** | Xy component of the affine transformation |
-| **yy** | **Double** | Yy component of the affine transformation |
+| **xx** | **Double** | xx component of the affine transformation |
+| **yx** | **Double** | yx component of the affine transformation |
+| **xy** | **Double** | xy component of the affine transformation |
+| **yy** | **Double** | yy component of the affine transformation |
 | **x0** | **Double** | X translation component of the affine transformation |
 | **y0** | **Double** | Y translation component of the affine transformation |
+
+## See Also
+
+- [**cairo_t**](Context#cairo_t)

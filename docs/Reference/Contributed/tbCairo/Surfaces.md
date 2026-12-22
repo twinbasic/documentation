@@ -80,6 +80,11 @@ dates.
 
 Base class for surfaces.
 
+The package declares the names of this page in its **cairo** and **cairo_features** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
+
+* TOC
+{:toc}
+
 [**cairo_surface_t**](#cairo_surface_t) is the abstract type representing all different drawing targets that cairo can render to.  The actual drawings are performed using a cairo *context*.
 
 A cairo surface is created by using *backend*-specific constructors, typically of the form cairo_*backend*_surface_create().
@@ -106,11 +111,6 @@ End Sub
 ```
 
 Note that for other surface types it might be necessary to acquire the surface's device first. See [**cairo_device_acquire**](Devices#cairo_device_acquire) for a discussion of devices.
-
-The package declares the names of this page in its **cairo** and **cairo_features** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
-
-* TOC
-{:toc}
 
 ## Functions
 
@@ -139,7 +139,7 @@ Initially the surface contents are all 0 (transparent if contents have transpare
 
 Use [**cairo_surface_create_similar_image**](#cairo_surface_create_similar_image) if you need an image surface which can be painted quickly to the target surface.
 
-This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *other* is already in an error state or any other error occurs.
+This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *target* is already in an error state or any other error occurs.
 
 ### cairo_surface_create_similar_image
 {: #cairo_surface_create_similar_image }
@@ -166,7 +166,7 @@ Initially the surface contents are all 0 (transparent if contents have transpare
 
 Use [**cairo_surface_create_similar**](#cairo_surface_create_similar) if you don't need an image surface.
 
-This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *other* is already in an error state or any other error occurs.
+This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *target* is already in an error state or any other error occurs.
 
 ### cairo_surface_create_for_rectangle
 {: #cairo_surface_create_for_rectangle }
@@ -194,7 +194,7 @@ Returns a pointer to the newly allocated surface. The caller owns the surface an
 
 The semantics of subsurfaces have not been finalized yet unless the rectangle is in full device units, is contained within the extents of the target surface, and the target or subsurface's device transforms are not changed.
 
-This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *other* is already in an error state or any other error occurs.
+This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *target* is already in an error state or any other error occurs.
 
 ### cairo_surface_reference
 {: #cairo_surface_reference }
@@ -264,7 +264,7 @@ Syntax: **cairo_surface_get_device**( *surface* )
 *surface*
 : *required* A [**cairo_surface_t**](#cairo_surface_t): a [**cairo_surface_t**](#cairo_surface_t).
 
-Returns The device for *surface* or `0` if the surface does not have an associated device.
+Returns the device for *surface* or `0` if the surface does not have an associated device.
 
 ### cairo_surface_get_font_options
 {: #cairo_surface_get_font_options }
@@ -289,7 +289,7 @@ Syntax: **cairo_surface_get_content**( *surface* )
 *surface*
 : *required* A [**cairo_surface_t**](#cairo_surface_t): a [**cairo_surface_t**](#cairo_surface_t).
 
-Returns The content type of *surface*.
+Returns the content type of *surface*.
 
 ### cairo_surface_mark_dirty
 {: #cairo_surface_mark_dirty }
@@ -445,7 +445,7 @@ Syntax: **cairo_surface_get_type**( *surface* )
 *surface*
 : *required* A [**cairo_surface_t**](#cairo_surface_t): a [**cairo_surface_t**](#cairo_surface_t).
 
-Returns The type of *surface*.
+Returns the type of *surface*.
 
 ### cairo_surface_get_reference_count
 {: #cairo_surface_get_reference_count }
@@ -462,7 +462,7 @@ Returns the current reference count of *surface*.  If the object is a nil object
 ### cairo_surface_set_user_data
 {: #cairo_surface_set_user_data }
 
-Attach user data to *surface*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *data*.
+Attach user data to *surface*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_surface_set_user_data**( *surface*, *key*, *user_data*, *destroy* )
 
@@ -470,7 +470,7 @@ Syntax: **cairo_surface_set_user_data**( *surface*, *key*, *user_data*, *destroy
 : *required* A [**cairo_surface_t**](#cairo_surface_t): a [**cairo_surface_t**](#cairo_surface_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 *user_data*
 : *required* A **LongPtr**: the user data to attach to the surface.
@@ -491,7 +491,7 @@ Syntax: **cairo_surface_get_user_data**( *surface*, *key* )
 : *required* A [**cairo_surface_t**](#cairo_surface_t): a [**cairo_surface_t**](#cairo_surface_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 Returns the user data previously attached or `0`.
 
@@ -515,7 +515,7 @@ Emits and clears the current page for backends that support multiple pages.  Use
 Syntax: **cairo_surface_show_page** *surface*
 
 *surface*
-: *required* A [**cairo_surface_t**](#cairo_surface_t): a **cairo_Surface_t**.
+: *required* A [**cairo_surface_t**](#cairo_surface_t): a [**cairo_surface_t**](#cairo_surface_t).
 
 There is a convenience function for this that takes a [**cairo_t**](Context#cairo_t), namely [**cairo_show_page**](Context#cairo_show_page).
 
@@ -536,7 +536,7 @@ Note: Even if this function returns `0`, a [**cairo_show_text_glyphs**](Text#cai
 ### cairo_surface_set_mime_data
 {: #cairo_surface_set_mime_data }
 
-Attach an image in the format *mime_type* to *surface*. To remove the data from a surface, call this function with same mime type and `0` for *data*.
+Attach an image in the format *mime_type* to *surface*. To remove the data from a surface, call this function with same mime type and `0` for *user_data*.
 
 Syntax: **cairo_surface_set_mime_data**( *surface*, *mime_type*, *data*, *length*, *destroy*, *closure* )
 
@@ -547,7 +547,7 @@ Syntax: **cairo_surface_set_mime_data**( *surface*, *mime_type*, *data*, *length
 : *required* A **LongPtr**: the MIME type of the image data. Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.
 
 *data*
-: *required* A **LongPtr**: the image data to attach to the surface. Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.
+: *required* A **LongPtr**: the image data to attach to the surface. Cairo keeps this address, not a copy: the bytes stay in place until Cairo calls *destroy*, as those of a module-level array do, or of memory the program frees in *destroy*.
 
 *length*
 : *required* A **Long**: the length of the image data.
@@ -582,7 +582,7 @@ Syntax: **cairo_surface_get_mime_data** *surface*, *mime_type*, *data*, *length*
 : *required* A **LongPtr**: the mime type of the image data. Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.
 
 *data*
-: *required* A **LongPtr**, passed by reference: the image data to attached to the surface. Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.
+: *required* A **LongPtr**, passed by reference: the image data attached to the surface, which belongs to the surface: the program copies *length* bytes from the address Cairo writes, with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory). Pass a **LongPtr** variable: Cairo writes an address into it.
 
 *length*
 : *required* A **Long**, passed by reference: the length of the image data.
@@ -619,12 +619,12 @@ Returns a pointer to the newly allocated image surface. The caller must use [**c
 
 Note, the use of the original surface as a target or source whilst it is mapped is undefined. The result of mapping the surface multiple times is undefined. Calling [**cairo_surface_destroy**](#cairo_surface_destroy) or [**cairo_surface_finish**](#cairo_surface_finish) on the resulting image surface results in undefined behavior. Changing the device transform of the image surface or of *surface* before the image surface is unmapped results in undefined behavior.
 
-This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *other* is already in an error state or any other error occurs. If the returned pointer does not have an error status, it is guaranteed to be an image surface whose format is not [**CAIRO_FORMAT_INVALID**](Image-Surfaces#CAIRO_FORMAT_INVALID).
+This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *target* is already in an error state or any other error occurs. If the returned pointer does not have an error status, it is guaranteed to be an image surface whose format is not [**CAIRO_FORMAT_INVALID**](Image-Surfaces#CAIRO_FORMAT_INVALID).
 
 ### cairo_surface_unmap_image
 {: #cairo_surface_unmap_image }
 
-Unmaps the image surface as returned from [**cairo_surface_map_to_image**](#cairo_surface_map_to_image)().
+Unmaps the image surface as returned from [**cairo_surface_map_to_image**](#cairo_surface_map_to_image).
 
 Syntax: **cairo_surface_unmap_image** *surface*, *image*
 
@@ -647,7 +647,7 @@ A [**cairo_surface_t**](#cairo_surface_t) represents an image, either as the des
 
 There are different subtypes of [**cairo_surface_t**](#cairo_surface_t) for different drawing backends; for example, [**cairo_image_surface_create**](Image-Surfaces#cairo_image_surface_create) creates a bitmap image in memory. The type of a surface can be queried with [**cairo_surface_get_type**](#cairo_surface_get_type).
 
-The initial contents of a surface after creation depend upon the manner of its creation. If cairo creates the surface and backing storage for the user, it will be initially cleared; for example, [**cairo_image_surface_create**](Image-Surfaces#cairo_image_surface_create) and [**cairo_surface_create_similar**](#cairo_surface_create_similar). Alternatively, if the user passes in a reference to some backing storage and asks cairo to wrap that in a [**cairo_surface_t**](#cairo_surface_t), then the contents are not modified; for example, [**cairo_image_surface_create_for_data**](Image-Surfaces#cairo_image_surface_create_for_data) and **cairo_xlib_surface_create**.
+The initial contents of a surface after creation depend upon the manner of its creation. If cairo creates the surface and backing storage for the user, it will be initially cleared; for example, [**cairo_image_surface_create**](Image-Surfaces#cairo_image_surface_create) and [**cairo_surface_create_similar**](#cairo_surface_create_similar). Alternatively, if the user passes in a reference to some backing storage and asks cairo to wrap that in a [**cairo_surface_t**](#cairo_surface_t), then the contents are not modified; for example, [**cairo_image_surface_create_for_data**](Image-Surfaces#cairo_image_surface_create_for_data) and `cairo_xlib_surface_create`.
 
 Memory management of [**cairo_surface_t**](#cairo_surface_t) is done with [**cairo_surface_reference**](#cairo_surface_reference) and [**cairo_surface_destroy**](#cairo_surface_destroy).
 
@@ -677,7 +677,7 @@ The type of a surface is determined by the function used to create it, which wil
 
 The surface type can be queried with [**cairo_surface_get_type**](#cairo_surface_get_type)
 
-The various [**cairo_surface_t**](#cairo_surface_t) functions can be used with surfaces of any type, but some backends also provide type-specific functions that must only be called with a surface of the appropriate type. These functions have names that begin with `cairo_type_surface` such as [**cairo_image_surface_get_width**](Image-Surfaces#cairo_image_surface_get_width).
+The various [**cairo_surface_t**](#cairo_surface_t) functions can be used with surfaces of any type, but some backends also provide type-specific functions that must only be called with a surface of the appropriate type. These functions have names that begin with cairo\_*type*\_surface such as [**cairo_image_surface_get_width**](Image-Surfaces#cairo_image_surface_get_width).
 
 The behavior of calling a type-specific function with a surface of the wrong type is undefined.
 
@@ -687,41 +687,43 @@ The package declares it as **Enum _cairo_surface_type**, with **cairo_surface_ty
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_SURFACE_TYPE_IMAGE**{: #CAIRO_SURFACE_TYPE_IMAGE } | 0 | The surface is of type image, since 1.2 |
-| **CAIRO_SURFACE_TYPE_PDF**{: #CAIRO_SURFACE_TYPE_PDF } | 1 | The surface is of type pdf, since 1.2 |
-| **CAIRO_SURFACE_TYPE_PS**{: #CAIRO_SURFACE_TYPE_PS } | 2 | The surface is of type ps, since 1.2 |
-| **CAIRO_SURFACE_TYPE_XLIB**{: #CAIRO_SURFACE_TYPE_XLIB } | 3 | The surface is of type xlib, since 1.2 |
-| **CAIRO_SURFACE_TYPE_XCB**{: #CAIRO_SURFACE_TYPE_XCB } | 4 | The surface is of type xcb, since 1.2 |
-| **CAIRO_SURFACE_TYPE_GLITZ**{: #CAIRO_SURFACE_TYPE_GLITZ } | 5 | The surface is of type glitz, since 1.2, deprecated 1.18 (glitz support have been removed, this surface type will never be set by cairo) |
-| **CAIRO_SURFACE_TYPE_QUARTZ**{: #CAIRO_SURFACE_TYPE_QUARTZ } | 6 | The surface is of type quartz, since 1.2 |
-| **CAIRO_SURFACE_TYPE_WIN32**{: #CAIRO_SURFACE_TYPE_WIN32 } | 7 | The surface is of type win32, since 1.2 |
-| **CAIRO_SURFACE_TYPE_BEOS**{: #CAIRO_SURFACE_TYPE_BEOS } | 8 | The surface is of type beos, since 1.2, deprecated 1.18 (beos support have been removed, this surface type will never be set by cairo) |
-| **CAIRO_SURFACE_TYPE_DIRECTFB**{: #CAIRO_SURFACE_TYPE_DIRECTFB } | 9 | The surface is of type directfb, since 1.2, deprecated 1.18 (directfb support have been removed, this surface type will never be set by cairo) |
-| **CAIRO_SURFACE_TYPE_SVG**{: #CAIRO_SURFACE_TYPE_SVG } | 10 | The surface is of type svg, since 1.2 |
-| **CAIRO_SURFACE_TYPE_OS2**{: #CAIRO_SURFACE_TYPE_OS2 } | 11 | The surface is of type os2, since 1.4, deprecated 1.18 (os2 support have been removed, this surface type will never be set by cairo) |
-| **CAIRO_SURFACE_TYPE_WIN32_PRINTING**{: #CAIRO_SURFACE_TYPE_WIN32_PRINTING } | 12 | The surface is a win32 printing surface, since 1.6 |
-| **CAIRO_SURFACE_TYPE_QUARTZ_IMAGE**{: #CAIRO_SURFACE_TYPE_QUARTZ_IMAGE } | 13 | The surface is of type quartz_image, since 1.6 |
-| **CAIRO_SURFACE_TYPE_SCRIPT**{: #CAIRO_SURFACE_TYPE_SCRIPT } | 14 | The surface is of type script, since 1.10 |
-| **CAIRO_SURFACE_TYPE_QT**{: #CAIRO_SURFACE_TYPE_QT } | 15 | The surface is of type Qt, since 1.10, deprecated 1.18 (Ot support have been removed, this surface type will never be set by cairo) |
-| **CAIRO_SURFACE_TYPE_RECORDING**{: #CAIRO_SURFACE_TYPE_RECORDING } | 16 | The surface is of type recording, since 1.10 |
-| **CAIRO_SURFACE_TYPE_VG**{: #CAIRO_SURFACE_TYPE_VG } | 17 | The surface is a OpenVG surface, since 1.10, deprecated 1.18 (OpenVG support have been removed, this surface type will never be set by cairo) |
-| **CAIRO_SURFACE_TYPE_GL**{: #CAIRO_SURFACE_TYPE_GL } | 18 | The surface is of type OpenGL, since 1.10, deprecated 1.18 (OpenGL support have been removed, this surface type will never be set by cairo) |
-| **CAIRO_SURFACE_TYPE_DRM**{: #CAIRO_SURFACE_TYPE_DRM } | 19 | The surface is of type Direct Render Manager, since 1.10, deprecated 1.18 (DRM support have been removed, this surface type will never be set by cairo) |
-| **CAIRO_SURFACE_TYPE_TEE**{: #CAIRO_SURFACE_TYPE_TEE } | 20 | The surface is of type 'tee' (a multiplexing surface), since 1.10 |
-| **CAIRO_SURFACE_TYPE_XML**{: #CAIRO_SURFACE_TYPE_XML } | 21 | The surface is of type XML (for debugging), since 1.10 |
-| **CAIRO_SURFACE_TYPE_SKIA**{: #CAIRO_SURFACE_TYPE_SKIA } | 22 | The surface is of type Skia, since 1.10, deprecated 1.18 (Skia support have been removed, this surface type will never be set by cairo) |
-| **CAIRO_SURFACE_TYPE_SUBSURFACE**{: #CAIRO_SURFACE_TYPE_SUBSURFACE } | 23 | The surface is a subsurface created with [**cairo_surface_create_for_rectangle**](#cairo_surface_create_for_rectangle), since 1.10 |
-| **CAIRO_SURFACE_TYPE_COGL**{: #CAIRO_SURFACE_TYPE_COGL } | 24 | This surface is of type Cogl, since 1.12, deprecated 1.18 (Cogl support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_IMAGE**{: #CAIRO_SURFACE_TYPE_IMAGE } | 0 | The surface is of type image |
+| **CAIRO_SURFACE_TYPE_PDF**{: #CAIRO_SURFACE_TYPE_PDF } | 1 | The surface is of type pdf |
+| **CAIRO_SURFACE_TYPE_PS**{: #CAIRO_SURFACE_TYPE_PS } | 2 | The surface is of type ps |
+| **CAIRO_SURFACE_TYPE_XLIB**{: #CAIRO_SURFACE_TYPE_XLIB } | 3 | The surface is of type xlib |
+| **CAIRO_SURFACE_TYPE_XCB**{: #CAIRO_SURFACE_TYPE_XCB } | 4 | The surface is of type xcb |
+| **CAIRO_SURFACE_TYPE_GLITZ**{: #CAIRO_SURFACE_TYPE_GLITZ } | 5 | The surface is of type glitz, deprecated 1.18 (glitz support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_QUARTZ**{: #CAIRO_SURFACE_TYPE_QUARTZ } | 6 | The surface is of type quartz |
+| **CAIRO_SURFACE_TYPE_WIN32**{: #CAIRO_SURFACE_TYPE_WIN32 } | 7 | The surface is of type win32 |
+| **CAIRO_SURFACE_TYPE_BEOS**{: #CAIRO_SURFACE_TYPE_BEOS } | 8 | The surface is of type beos, deprecated 1.18 (beos support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_DIRECTFB**{: #CAIRO_SURFACE_TYPE_DIRECTFB } | 9 | The surface is of type directfb, deprecated 1.18 (directfb support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_SVG**{: #CAIRO_SURFACE_TYPE_SVG } | 10 | The surface is of type svg |
+| **CAIRO_SURFACE_TYPE_OS2**{: #CAIRO_SURFACE_TYPE_OS2 } | 11 | The surface is of type os2, deprecated 1.18 (os2 support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_WIN32_PRINTING**{: #CAIRO_SURFACE_TYPE_WIN32_PRINTING } | 12 | The surface is a win32 printing surface |
+| **CAIRO_SURFACE_TYPE_QUARTZ_IMAGE**{: #CAIRO_SURFACE_TYPE_QUARTZ_IMAGE } | 13 | The surface is of type quartz_image |
+| **CAIRO_SURFACE_TYPE_SCRIPT**{: #CAIRO_SURFACE_TYPE_SCRIPT } | 14 | The surface is of type script |
+| **CAIRO_SURFACE_TYPE_QT**{: #CAIRO_SURFACE_TYPE_QT } | 15 | The surface is of type Qt, deprecated 1.18 (Ot support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_RECORDING**{: #CAIRO_SURFACE_TYPE_RECORDING } | 16 | The surface is of type recording |
+| **CAIRO_SURFACE_TYPE_VG**{: #CAIRO_SURFACE_TYPE_VG } | 17 | The surface is a OpenVG surface, deprecated 1.18 (OpenVG support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_GL**{: #CAIRO_SURFACE_TYPE_GL } | 18 | The surface is of type OpenGL, deprecated 1.18 (OpenGL support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_DRM**{: #CAIRO_SURFACE_TYPE_DRM } | 19 | The surface is of type Direct Render Manager, deprecated 1.18 (DRM support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_TEE**{: #CAIRO_SURFACE_TYPE_TEE } | 20 | The surface is of type 'tee' (a multiplexing surface) |
+| **CAIRO_SURFACE_TYPE_XML**{: #CAIRO_SURFACE_TYPE_XML } | 21 | The surface is of type XML (for debugging) |
+| **CAIRO_SURFACE_TYPE_SKIA**{: #CAIRO_SURFACE_TYPE_SKIA } | 22 | The surface is of type Skia, deprecated 1.18 (Skia support have been removed, this surface type will never be set by cairo) |
+| **CAIRO_SURFACE_TYPE_SUBSURFACE**{: #CAIRO_SURFACE_TYPE_SUBSURFACE } | 23 | The surface is a subsurface created with [**cairo_surface_create_for_rectangle**](#cairo_surface_create_for_rectangle) |
+| **CAIRO_SURFACE_TYPE_COGL**{: #CAIRO_SURFACE_TYPE_COGL } | 24 | This surface is of type Cogl, deprecated 1.18 (Cogl support have been removed, this surface type will never be set by cairo) |
 
 ## Constants
+
+A constant of the type **String** goes to a function that takes text as UTF-8: pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns for it, such as `Utf8.ToUtf8(CAIRO_MIME_TYPE_PNG)`.
 
 | Name | Value | Description |
 |:-----|:------|:------------|
 | **CAIRO_HAS_MIME_SURFACE**{: #CAIRO_HAS_MIME_SURFACE } | `1` | Unused. |
 | **CAIRO_MIME_TYPE_CCITT_FAX**{: #CAIRO_MIME_TYPE_CCITT_FAX } | `"image/g3fax"` | Group 3 or Group 4 CCITT facsimile encoding (International Telecommunication Union, Recommendations T.4 and T.6.) |
-| **CAIRO_MIME_TYPE_CCITT_FAX_PARAMS**{: #CAIRO_MIME_TYPE_CCITT_FAX_PARAMS } | `"application/x-cairo.ccitt.params"` | Decode parameters for Group 3 or Group 4 CCITT facsimile encoding. See CCITT Fax Images. |
+| **CAIRO_MIME_TYPE_CCITT_FAX_PARAMS**{: #CAIRO_MIME_TYPE_CCITT_FAX_PARAMS } | `"application/x-cairo.ccitt.params"` | Decode parameters for Group 3 or Group 4 CCITT facsimile encoding. See [CCITT Fax Images](PDF-Surfaces#ccitt). |
 | **CAIRO_MIME_TYPE_EPS**{: #CAIRO_MIME_TYPE_EPS } | `"application/postscript"` | Encapsulated PostScript file. [Encapsulated PostScript File Format Specification](http://wwwimages.adobe.com/content/dam/Adobe/endevnet/postscript/pdfs/5002.EPSF_Spec.pdf) |
-| **CAIRO_MIME_TYPE_EPS_PARAMS**{: #CAIRO_MIME_TYPE_EPS_PARAMS } | `"application/x-cairo.eps.params"` | Embedding parameters Encapsulated PostScript data. See Embedding EPS files. |
+| **CAIRO_MIME_TYPE_EPS_PARAMS**{: #CAIRO_MIME_TYPE_EPS_PARAMS } | `"application/x-cairo.eps.params"` | Embedding parameters Encapsulated PostScript data. See [Embedding EPS files](PostScript-Surfaces#eps). |
 | **CAIRO_MIME_TYPE_JBIG2**{: #CAIRO_MIME_TYPE_JBIG2 } | `"application/x-cairo.jbig2"` | Joint Bi-level Image Experts Group image coding standard (ISO/IEC 11544). |
 | **CAIRO_MIME_TYPE_JBIG2_GLOBAL**{: #CAIRO_MIME_TYPE_JBIG2_GLOBAL } | `"application/x-cairo.jbig2-global"` | Joint Bi-level Image Experts Group image coding standard (ISO/IEC 11544) global segment. |
 | **CAIRO_MIME_TYPE_JBIG2_GLOBAL_ID**{: #CAIRO_MIME_TYPE_JBIG2_GLOBAL_ID } | `"application/x-cairo.jbig2-global-id"` | An unique identifier shared by a JBIG2 global segment and all JBIG2 images that depend on the global segment. |
@@ -730,3 +732,8 @@ The package declares it as **Enum _cairo_surface_type**, with **cairo_surface_ty
 | **CAIRO_MIME_TYPE_PNG**{: #CAIRO_MIME_TYPE_PNG } | `"image/png"` | The Portable Network Graphics image file format (ISO/IEC 15948). |
 | **CAIRO_MIME_TYPE_URI**{: #CAIRO_MIME_TYPE_URI } | `"text/x-uri"` | URI for an image file (unofficial MIME type). |
 | **CAIRO_MIME_TYPE_UNIQUE_ID**{: #CAIRO_MIME_TYPE_UNIQUE_ID } | `"application/x-cairo.uuid"` | Unique identifier for a surface (cairo specific MIME type). All surfaces with the same unique identifier will only be embedded once. |
+
+## See Also
+
+- [**cairo_t**](Context#cairo_t)
+- [**cairo_pattern_t**](Patterns#cairo_pattern_t)

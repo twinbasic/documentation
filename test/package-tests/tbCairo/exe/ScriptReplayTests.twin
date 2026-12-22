@@ -1,0 +1,120 @@
+' tbCairo: the script interpreter replaying what a script surface recorded, through hooks a
+' program installs: the surface it creates, the pages it is told of.
+Module ReplayHooks
+
+    Public Target As cairo_surface_t
+    Public Surfaces As Long
+    Public CopyPages As Long
+    Public ShowPages As Long
+    Public PagePixels(1 To 4) As Long
+
+    Public Sub Reset()
+        If Target <> 0 Then cairo_surface_destroy Target
+        Target = 0
+        Surfaces = 0
+        CopyPages = 0
+        ShowPages = 0
+        Erase PagePixels
+    End Sub
+
+    Public Function OnSurfaceCreate CDecl(ByVal closure As LongPtr, ByVal content As cairo_content_t, ByVal width As Double, ByVal height As Double, ByVal uid As Long) As cairo_surface_t
+        Surfaces = Surfaces + 1
+        Target = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, CLng(width), CLng(height))
+        ' The interpreter takes the reference it is given; this one is the program's own.
+        Return cairo_surface_reference(Target)
+    End Function
+
+    Public Sub OnCopyPage CDecl(ByVal closure As LongPtr, ByVal cr As cairo_t)
+        CopyPages = CopyPages + 1
+        If CopyPages <= 4 Then PagePixels(CopyPages) = Help.Pixel(cairo_get_target(cr), 1, 1)
+    End Sub
+
+    Public Sub OnShowPage CDecl(ByVal closure As LongPtr, ByVal cr As cairo_t)
+        ShowPages = ShowPages + 1
+    End Sub
+
+End Module
+
+[TestFixture]
+Module ScriptReplayTests
+
+    ' Records two 4 x 4 pages, red then green, as Cairo's script, and returns the script's bytes.
+    Private Function RecordTwoPages() As Byte()
+        Dim path As String = Help.Folder() & "\replay.cs"
+        Dim p() As Byte = Utf8.ToUtf8(path)
+        Help.Remove path
+        Dim dev As cairo_device_t = cairo_script_create(VarPtr(p(0)))
+        Dim s As cairo_surface_t = cairo_script_surface_create(dev, CAIRO_CONTENT_COLOR_ALPHA, 4, 4)
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_set_source_rgb cr, 1, 0, 0
+        cairo_paint cr
+        cairo_show_page cr
+        cairo_set_source_rgb cr, 0, 1, 0
+        cairo_paint cr
+        cairo_show_page cr
+        cairo_destroy cr
+        cairo_surface_finish s
+        cairo_surface_destroy s
+        cairo_device_finish dev
+        cairo_device_destroy dev
+        Dim b() As Byte
+        Dim f As Integer = FreeFile
+        Open path For Binary Access Read As #f
+        ReDim b(LOF(f) - 1)
+        Get #f, , b
+        Close #f
+        Help.Remove path
+        Return b
+    End Function
+
+    ' Replays the script with the hooks installed, and returns the status of feed_string.
+    Private Function Replay(ByRef script() As Byte) As cairo_status_t
+        ReplayHooks.Reset
+        Dim hooks As cairo_script_interpreter_hooks_t
+        hooks.surface_create = AddressOf ReplayHooks.OnSurfaceCreate
+        hooks.copy_page = AddressOf ReplayHooks.OnCopyPage
+        hooks.show_page = AddressOf ReplayHooks.OnShowPage
+        Dim ctx As cairo_script_interpreter_t = cairo_script_interpreter_create()
+        cairo_script_interpreter_install_hooks ctx, hooks
+        Replay = cairo_script_interpreter_feed_string(ctx, VarPtr(script(0)), UBound(script) + 1)
+        cairo_script_interpreter_destroy ctx
+    End Function
+
+    [TestCase]
+    Public Sub Replay_DrawsOnTheHooksSurface()
+        Expect.Begin
+        Dim script() As Byte = RecordTwoPages()
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(Replay(script)), "cairo_script_interpreter_feed_string of the recorded script"
+        Expect.AreEqual 1, ReplayHooks.Surfaces, "calls of surface_create"
+        Expect.IsTrue ReplayHooks.Target <> 0, "the surface it returned"
+        If ReplayHooks.Target <> 0 Then
+            Expect.AreEqual 4, cairo_image_surface_get_width(ReplayHooks.Target), "its width, as the script recorded it"
+            Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_status(ReplayHooks.Target)), "its status once the interpreter is destroyed: the program's own reference keeps it"
+        End If
+        ReplayHooks.Reset
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Replay_CallsCopyPageForEachPage()
+        Expect.Begin
+        Dim script() As Byte = RecordTwoPages()
+        Replay script
+        Expect.AreEqual 2, ReplayHooks.CopyPages, "calls of copy_page for a script that shows two pages"
+        Expect.AreEqual &HFFFF0000, ReplayHooks.PagePixels(1), "a pixel of the first page, when copy_page is called: red"
+        Expect.AreEqual &HFF00FF00, ReplayHooks.PagePixels(2), "a pixel of the second: green"
+        ReplayHooks.Reset
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Replay_NeverCallsShowPage()
+        Expect.Begin
+        Dim script() As Byte = RecordTwoPages()
+        Replay script
+        Expect.AreEqual 0, ReplayHooks.ShowPages, "calls of show_page for a script that shows two pages"
+        ReplayHooks.Reset
+        Expect.Done
+    End Sub
+
+End Module

@@ -39,12 +39,12 @@ dates.
 
 Font support for Microsoft DirectWrite.
 
-The Microsoft DirectWrite font backend is primarily used to render text on Microsoft Windows systems.
-
 The package declares the names of this page in its **cairo_dwrite** and **cairo_features** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+The Microsoft DirectWrite font backend is primarily used to render text on Microsoft Windows systems.
 
 ## Functions
 
@@ -56,7 +56,7 @@ Creates a new font for the DWrite font backend based on a DWrite font face. This
 Syntax: **cairo_dwrite_font_face_create_for_dwrite_fontface**( *dwrite_font_face* )
 
 *dwrite_font_face*
-: *required* A **LongPtr**: A pointer to an **IDWriteFontFace** specifying the DWrite font to use.
+: *required* A **LongPtr**: A pointer to an `IDWriteFontFace` specifying the DWrite font to use.
 
 Returns a newly created [**cairo_font_face_t**](Font-Faces#cairo_font_face_t). Free with [**cairo_font_face_destroy**](Font-Faces#cairo_font_face_destroy) when you are done using it.
 
@@ -69,62 +69,66 @@ Note: When printing a DWrite font to a [**CAIRO_SURFACE_TYPE_WIN32_PRINTING**](S
 ### cairo_dwrite_font_face_get_rendering_params
 {: #cairo_dwrite_font_face_get_rendering_params }
 
-Gets the **IDWriteRenderingParams** object of *font_face*.
+Gets the `IDWriteRenderingParams` object of *font_face*.
 
 Syntax: **cairo_dwrite_font_face_get_rendering_params**( *font_face* )
 
 *font_face*
-: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The **cairo_dwrite_font_face_t** object to query.
+: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The `cairo_dwrite_font_face_t` object to query.
 
-Returns the **IDWriteRenderingParams** object or `0` if none.
+Returns the `IDWriteRenderingParams` object or `0` if none.
 
 ### cairo_dwrite_font_face_set_rendering_params
 {: #cairo_dwrite_font_face_set_rendering_params }
 
-Sets the **IDWriteRenderingParams** object to *font_face*. This **IDWriteRenderingParams** is used to render glyphs if default values of font options are used. If non-defalut values of font options are specified when creating a [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t), cairo creates a new **IDWriteRenderingParams** object for the [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) object by overwriting the corresponding parameters.
+Sets the `IDWriteRenderingParams` object to *font_face*. This `IDWriteRenderingParams` is used to render glyphs if default values of font options are used. If non-defalut values of font options are specified when creating a [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t), cairo creates a new `IDWriteRenderingParams` object for the [**cairo_scaled_font_t**](Scaled-Fonts#cairo_scaled_font_t) object by overwriting the corresponding parameters.
 
 Syntax: **cairo_dwrite_font_face_set_rendering_params** *font_face*, *params*
 
 *font_face*
-: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The **cairo_dwrite_font_face_t** object to modify.
+: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The `cairo_dwrite_font_face_t` object to modify.
 
 *params*
-: *required* A **LongPtr**: The **IDWriteRenderingParams** object.
+: *required* A **LongPtr**: The `IDWriteRenderingParams` object.
 
 ### cairo_dwrite_font_face_get_measuring_mode
 {: #cairo_dwrite_font_face_get_measuring_mode }
 
-Gets the **DWRITE_MEASURING_MODE** enum of *font_face*.
+Gets the `DWRITE_MEASURING_MODE` enum of *font_face*.
 
 Syntax: **cairo_dwrite_font_face_get_measuring_mode**( *font_face* )
 
 *font_face*
-: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The **cairo_dwrite_font_face_t** object to query.
+: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The `cairo_dwrite_font_face_t` object to query.
 
-Returns The **DWRITE_MEASURING_MODE** enum of *font_face*.
+Returns the `DWRITE_MEASURING_MODE` enum of *font_face*.
 
 ### cairo_dwrite_font_face_set_measuring_mode
 {: #cairo_dwrite_font_face_set_measuring_mode }
 
-Sets the **DWRITE_MEASURING_MODE** enum to *font_face*.
+Sets the `DWRITE_MEASURING_MODE` enum to *font_face*.
 
 Syntax: **cairo_dwrite_font_face_set_measuring_mode** *font_face*, *mode*
 
 *font_face*
-: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The **cairo_dwrite_font_face_t** object to modify.
+: *required* A [**cairo_font_face_t**](Font-Faces#cairo_font_face_t): The `cairo_dwrite_font_face_t` object to modify.
 
 *mode*
-: *required* A **DWRITE_MEASURING_MODE**: The **DWRITE_MEASURING_MODE** enum.
+: *required* A **DWRITE_MEASURING_MODE**: The `DWRITE_MEASURING_MODE` enum.
 
 ## Constants
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_DWRITE_FONT**{: #CAIRO_HAS_DWRITE_FONT } | `1` | Set to 1: the Microsoft DWrite font backend is available. |
+| **CAIRO_HAS_DWRITE_FONT**{: #CAIRO_HAS_DWRITE_FONT } | `1` | Set to 1: in the Cairo that the package was made from, the Microsoft DWrite font backend is available. |
 
 ## DirectWrite Types
 
-The package declares Cairo's DirectWrite functions by hand, since Cairo's `cairo-dwrite.h` can be read only as C++. A DirectWrite object, such as an **IDWriteFontFace** or an **IDWriteRenderingParams**, is a **LongPtr**: the program passes `ObjPtr` of its reference to the object's interface, which it declares itself. The package declares one type of DirectWrite's own:
+The package declares Cairo's DirectWrite functions by hand, since Cairo's `cairo-dwrite.h` can be read only as C++. A DirectWrite object, such as an **IDWriteFontFace** or an **IDWriteRenderingParams**, is a **LongPtr**: the program passes `ObjPtr` of its reference to the object's interface, which it declares itself.
+
+Cairo takes a reference of its own to each object it is given, so the program may release its own reference afterwards. The pointer that [**cairo_dwrite_font_face_get_rendering_params**](#cairo_dwrite_font_face_get_rendering_params) returns carries no reference: a program that keeps the object in a variable of its interface adds a reference first.
+
+The package also declares a type of DirectWrite's own:
 
 ### DWRITE_MEASURING_MODE
 {: #DWRITE_MEASURING_MODE }
@@ -134,5 +138,9 @@ How DirectWrite measures the glyphs of a text: [**DWRITE_MEASURING_MODE**](https
 | Member | Value | Description |
 |:-------|------:|:------------|
 | **DWRITE_MEASURING_MODE_NATURAL**{: #DWRITE_MEASURING_MODE_NATURAL } | 0 | The glyphs' ideal metrics, independent of the resolution of the device. |
-| **DWRITE_MEASURING_MODE_GDI_CLASSIC**{: #DWRITE_MEASURING_MODE_GDI_CLASSIC } | 1 | The metrics that GDI gives the glyphs with the font's hinting, at the resolution of the device. |
+| **DWRITE_MEASURING_MODE_GDI_CLASSIC**{: #DWRITE_MEASURING_MODE_GDI_CLASSIC } | 1 | Metrics compatible with the display, tuned for the resolution of the device. |
 | **DWRITE_MEASURING_MODE_GDI_NATURAL**{: #DWRITE_MEASURING_MODE_GDI_NATURAL } | 2 | The metrics that GDI gives the glyphs with ClearType's natural widths, at the resolution of the device. |
+
+## See Also
+
+- [**cairo_font_face_t**](Font-Faces#cairo_font_face_t)

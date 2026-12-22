@@ -38,13 +38,44 @@ rules for every contributed package are in [WIP.Contributed.md](WIP.Contributed.
 - No callout: everything the package does as Cairo documents is prose, tied to its cases by the
   landing page's regions.
 
+## The review (owner, 2026-12-22)
+
+Five agents read the section against Cairo's sources and the package's declarations, one for each
+part of it. What they found, and where the fix went, so that a later version keeps it:
+
+- **In the writer's logic**: gtk-doc's escapes (`\%\%IncludeFeature`, `\@cairo:`) were read as
+  sigils; a NULL allowed for a parameter passed by reference came out "or `0`", which in tB passes
+  the address of a temporary (now `ByVal vbNullPtr`); callbacks did not show which parameters are
+  ByVal (a parameter with neither keyword is ByRef in tB, so a reader's copy received addresses);
+  `unsigned char *` pixel and MIME buffers were called UTF-8 text; gtk-doc's own headings and
+  `[text][id]` links, `@See_Also`, the `@NAME:` hint list of `cairo_antialias_t` and the status
+  lists of `cairo-png.c` were lost or joined; versions in enum members survived in three forms;
+  "Returns" went before sentences of their own. Each is a rule of the writer now (CHANGES.md).
+  Keeping a summary's sample above the Syntax line first cut a sample with a blank line in two,
+  and `check_examples` caught it: the writer splits a body into blocks with each fence whole.
+- **In `replacements.json`**: Cairo's own slips that mislead (the reference function of
+  `cairo_scaled_font_get_font_face`, the object and parameter of the `_set_user_data` texts, the
+  parameters of `cairo_rel_move_to`, a nil surface returned for `NULL` by the Win32 surfaces),
+  C calls with arguments written as tB statements, and the tB meaning of a `cairo_bool_t` (never
+  `Not`), of a version array and of a user font's clusters (`If VarPtr(clusters) <> 0`).
+- **On the hand-written pages**: the IDE runs a program in the compiler's process (the install's
+  `bin`), not `twinBASIC.exe`; **Load** needs both DLLs; the vcpkg recipe needs `vcpkg new
+  --application`, since Visual Studio's vcpkg reads the git registry and refuses a manifest without
+  a baseline; the DLLs need the Visual C++ runtime; the script interpreter never calls **show_page**
+  (it calls **copy_page** after each page), takes an ANSI file name (`fopen(path, "r")`, text mode),
+  owns the surface **surface_create** returns, crashes on an empty **surface_create**, and has
+  statuses 42 to 46 of its own. `ScriptReplayTests` checks the hooks; `DrawTests` checks
+  `ByVal vbNullPtr` for an array and **cairo_surface_mark_dirty**.
+- **Left as they are**: the samples of the generated pages are fragments, as Cairo's are, and some
+  call Cairo on a context that is 0; the hand-written pages' samples are Subs that take one.
+
 ## The test project
 
 - `Sources/` (published) needs no Cairo DLL: the package's layout check, `Utf8`, `Cairo_Loader`'s
   errors and the constants. `exe/` calls Cairo, in a built exe with the DLLs beside it
   (`exe/prepare.mjs`): drawing and pixels, Doubles, structures, arrays, UTF-8 text and file names,
   PNG, PDF, SVG, PostScript and script output, a stream callback, memory freed by pointer, Win32
-  surfaces and fonts.
+  surfaces and fonts, and a script replayed through the interpreter's hooks.
 - **The DLLs**: `dlls/build.mjs` builds Cairo 1.18.4 with Visual Studio's vcpkg under
   `%TEMP%\tbdocs-cairo` (owner, 2026-12-22: build them with vcpkg, for both architectures), at the
   vcpkg baseline tbBlob uses. That baseline's cairo port downloads GitLab's archive of the tag,

@@ -39,13 +39,19 @@ dates.
 
 Hyperlinks and document structure.
 
+The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
+
+* TOC
+{:toc}
+
 The tag functions provide the ability to specify hyperlinks and document logical structure on supported backends. The following tags are supported:
 
-- Link -- Create a hyperlink
-- Destinations -- Create a hyperlink destination
-- Document Structure Tags -- Create PDF Document Structure
+- [Link](#link) -- Create a hyperlink
+- [Destinations](#dest) -- Create a hyperlink destination
+- [Document Structure Tags](#doc-struct) -- Create PDF Document Structure
 
-**Link Tags**
+## Link Tags
+{: #link }
 
 A hyperlink is specified by enclosing the hyperlink text with the [**CAIRO_TAG_LINK**](#CAIRO_TAG_LINK) tag.
 
@@ -65,7 +71,7 @@ cairo_tag_end cr, VarPtr(link(0))
 
 The PDF backend uses one or more rectangles to define the clickable area of the link.  By default cairo will use the extents of the drawing operations enclosed by the begin/end link tags to define the clickable area. In some cases, such as a link split across two lines, the default rectangle is undesirable.
 
-*rect*: [optional] The "rect" attribute allows the application to specify one or more rectangles that form the clickable region.  The value of this attribute is an array of floats. Each rectangle is specified by four elements in the array: x, y, width, height. The array size must be a multiple of four.
+- *rect*: [optional] The "rect" attribute allows the application to specify one or more rectangles that form the clickable region.  The value of this attribute is an array of floats. Each rectangle is specified by four elements in the array: x, y, width, height. The array size must be a multiple of four.
 
 An example of creating a link with user specified clickable region:
 
@@ -98,21 +104,22 @@ cairo_tag_end cr, VarPtr(link(0))
 
 There are three types of links. Each type has its own attributes as detailed below.
 
-- Internal Links -- A link to a location in the same document
-- URI Links -- A link to a Uniform resource identifier
-- File Links -- A link to a location in another document
+- [Internal Links](#internal-link) -- A link to a location in the same document
+- [URI Links](#uri-link) -- A link to a Uniform resource identifier
+- [File Links](#file-link) -- A link to a location in another document
 
-**Internal Links**
+## Internal Links
+{: #internal-link }
 
 An internal link is a link to a location in the same document. The destination is specified with either:
 
-*dest*: a UTF-8 string specifying the destination in the PDF file to link to. Destinations are created with the [**CAIRO_TAG_DEST**](#CAIRO_TAG_DEST) tag.
+- *dest*: a UTF-8 string specifying the destination in the PDF file to link to. Destinations are created with the [**CAIRO_TAG_DEST**](#CAIRO_TAG_DEST) tag.
 
 or the two attributes:
 
-*page*: An integer specifying the page number in the PDF file to link to.
+- *page*: An integer specifying the page number in the PDF file to link to.
 
-*pos*: [optional] An array of two floats specifying the x,y position on the page.
+- *pos*: [optional] An array of two floats specifying the x,y position on the page.
 
 An example of the link attributes to link to a page and x,y position:
 
@@ -120,13 +127,14 @@ An example of the link attributes to link to a page and x,y position:
 page=3 pos=[3.1 6.2]
 ```
 
-**URI Links**
+## URI Links
+{: #uri-link }
 
 A URI link is a link to a Uniform Resource Identifier ([RFC 2396](http://tools.ietf.org/html/rfc2396)).
 
 A URI is specified with the following attribute:
 
-*uri*: An ASCII string specifying the URI.
+- *uri*: An ASCII string specifying the URI.
 
 An example of the link attributes to the cairo website:
 
@@ -134,13 +142,14 @@ An example of the link attributes to the cairo website:
 uri='https://cairographics.org'
 ```
 
-**File Links**
+## File Links
+{: #file-link }
 
 A file link is a link a location in another PDF file.
 
 The file attribute (required) specifies the name of the PDF file:
 
-*file*: File name of PDF file to link to.
+- *file*: File name of PDF file to link to.
 
 The position is specified by either:
 
@@ -158,17 +167,18 @@ An example of the link attributes to PDF file:
 file='document.pdf' page=16 pos=[25 40]
 ```
 
-**Destination Tags**
+## Destination Tags
+{: #dest }
 
 A destination is specified by enclosing the destination drawing operations with the [**CAIRO_TAG_DEST**](#CAIRO_TAG_DEST) tag.
 
-*name*: [required] A UTF-8 string specifying the name of this destination.
+- *name*: [required] A UTF-8 string specifying the name of this destination.
 
-*x*: [optional] A float specifying the x coordinate of destination position on this page. If not specified the default x coordinate is the left side of the extents of the operations enclosed by the [**CAIRO_TAG_DEST**](#CAIRO_TAG_DEST) begin/end tags. If no operations are enclosed, the x coordidate is 0.
+- *x*: [optional] A float specifying the x coordinate of destination position on this page. If not specified the default x coordinate is the left side of the extents of the operations enclosed by the [**CAIRO_TAG_DEST**](#CAIRO_TAG_DEST) begin/end tags. If no operations are enclosed, the x coordidate is 0.
 
-*y*: [optional] A float specifying the y coordinate of destination position on this page. If not specified the default y coordinate is the top of the extents of the operations enclosed by the [**CAIRO_TAG_DEST**](#CAIRO_TAG_DEST) begin/end tags. If no operations are enclosed, the y coordidate is 0.
+- *y*: [optional] A float specifying the y coordinate of destination position on this page. If not specified the default y coordinate is the top of the extents of the operations enclosed by the [**CAIRO_TAG_DEST**](#CAIRO_TAG_DEST) begin/end tags. If no operations are enclosed, the y coordidate is 0.
 
-*internal*: A boolean that if true, the destination name may be omitted from PDF where possible. In this case, links refer directly to the page and position instead of via the named destination table. Note that if this destination is referenced by another PDF (see File Links), this attribute must be false. Default is false.
+- *internal*: A boolean that if true, the destination name may be omitted from PDF where possible. In this case, links refer directly to the page and position instead of via the named destination table. Note that if this destination is referenced by another PDF (see [File Links](#file-link)), this attribute must be false. Default is false.
 
 ```tb check_build
 Dim cr As cairo_t
@@ -192,7 +202,8 @@ cairo_show_text cr, VarPtr(text2(0))
 cairo_tag_end cr, VarPtr(dest(0))
 ```
 
-**Document Structure (PDF)**
+## Document Structure (PDF)
+{: #doc-struct }
 
 The document structure tags provide a means of specifying structural information such as headers, paragraphs, tables, and figures. The inclusion of structural information facilitates:
 
@@ -251,11 +262,6 @@ Private Sub WriteDocumentStructure(ByVal cr As cairo_t)
 End Sub
 ```
 
-The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
-
-* TOC
-{:toc}
-
 ## Functions
 
 ### cairo_tag_begin
@@ -309,9 +315,15 @@ See [**cairo_tag_begin**](#cairo_tag_begin).
 
 ## Constants
 
+A constant of the type **String** goes to a function that takes text as UTF-8: pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns for it, such as `Utf8.ToUtf8(CAIRO_MIME_TYPE_PNG)`.
+
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_TAG_DEST**{: #CAIRO_TAG_DEST } | `"cairo.dest"` | Create a destination for a hyperlink. Destination tag attributes are detailed at Destinations. |
-| **CAIRO_TAG_LINK**{: #CAIRO_TAG_LINK } | `"Link"` | Create hyperlink. Link tag attributes are detailed at Links. |
+| **CAIRO_TAG_DEST**{: #CAIRO_TAG_DEST } | `"cairo.dest"` | Create a destination for a hyperlink. Destination tag attributes are detailed at [Destinations](#dest). |
+| **CAIRO_TAG_LINK**{: #CAIRO_TAG_LINK } | `"Link"` | Create hyperlink. Link tag attributes are detailed at [Links](#link). |
 | **CAIRO_TAG_CONTENT**{: #CAIRO_TAG_CONTENT } | `"cairo.content"` | Create a content tag. |
 | **CAIRO_TAG_CONTENT_REF**{: #CAIRO_TAG_CONTENT_REF } | `"cairo.content_ref"` | Create a content reference tag. |
+
+## See Also
+
+- `cairo_pdf_surface_t`

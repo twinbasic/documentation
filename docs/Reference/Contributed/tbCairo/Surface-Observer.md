@@ -46,12 +46,12 @@ dates.
 
 Observing other surfaces.
 
-A surface that exists solely to watch what another surface is doing.
-
 The package declares the names of this page in its **cairo** and **cairo_features** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+A surface that exists solely to watch what another surface is doing.
 
 ## Functions
 
@@ -72,7 +72,7 @@ Returns a pointer to the newly allocated surface. The caller owns the surface an
 
 The *mode* parameter can be set to either [**CAIRO_SURFACE_OBSERVER_NORMAL**](#CAIRO_SURFACE_OBSERVER_NORMAL) or [**CAIRO_SURFACE_OBSERVER_RECORD_OPERATIONS**](#CAIRO_SURFACE_OBSERVER_RECORD_OPERATIONS), to control whether or not the internal observer should record operations.
 
-This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *other* is already in an error state or any other error occurs.
+This function always returns a valid pointer, but it will return a pointer to a "nil" surface if *target* is already in an error state or any other error occurs.
 
 ### cairo_surface_observer_add_fill_callback
 {: #cairo_surface_observer_add_fill_callback }
@@ -82,7 +82,7 @@ Adds a callback for fill operations on the observed surface.
 Syntax: **cairo_surface_observer_add_fill_callback**( *abstract_surface*, *func*, *data* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_surface_observer_t`.
 
 *func*
 : *required* A [**cairo_surface_observer_callback_t**](#cairo_surface_observer_callback_t): callback function for fill operations.
@@ -100,7 +100,7 @@ Adds a callback for finish operations on the observed surface.
 Syntax: **cairo_surface_observer_add_finish_callback**( *abstract_surface*, *func*, *data* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_surface_observer_t`.
 
 *func*
 : *required* A [**cairo_surface_observer_callback_t**](#cairo_surface_observer_callback_t): callback function for the finish operation.
@@ -118,7 +118,7 @@ Adds a callback for flush operations on the observed surface.
 Syntax: **cairo_surface_observer_add_flush_callback**( *abstract_surface*, *func*, *data* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_surface_observer_t`.
 
 *func*
 : *required* A [**cairo_surface_observer_callback_t**](#cairo_surface_observer_callback_t): callback for flush operations.
@@ -136,7 +136,7 @@ Adds a callback for glyph operations on the observed surface.
 Syntax: **cairo_surface_observer_add_glyphs_callback**( *abstract_surface*, *func*, *data* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_surface_observer_t`.
 
 *func*
 : *required* A [**cairo_surface_observer_callback_t**](#cairo_surface_observer_callback_t): callback function for glyph operations.
@@ -154,7 +154,7 @@ Adds a callback for mask operations on the observed surface.
 Syntax: **cairo_surface_observer_add_mask_callback**( *abstract_surface*, *func*, *data* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_surface_observer_t`.
 
 *func*
 : *required* A [**cairo_surface_observer_callback_t**](#cairo_surface_observer_callback_t): callback function for mask operations.
@@ -172,7 +172,7 @@ Adds a callback for paint operations on the observed surface.
 Syntax: **cairo_surface_observer_add_paint_callback**( *abstract_surface*, *func*, *data* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_surface_observer_t`.
 
 *func*
 : *required* A [**cairo_surface_observer_callback_t**](#cairo_surface_observer_callback_t): callback function for paint operations.
@@ -190,7 +190,7 @@ Adds a callback for stroke operations on the observed surface.
 Syntax: **cairo_surface_observer_add_stroke_callback**( *abstract_surface*, *func*, *data* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_surface_observer_t`.
 
 *func*
 : *required* A [**cairo_surface_observer_callback_t**](#cairo_surface_observer_callback_t): callback function for stroke operations.
@@ -208,7 +208,7 @@ Returns the total observation time.
 Syntax: **cairo_surface_observer_elapsed**( *abstract_surface* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_surface_observer_t`.
 
 Returns the elapsed time, in nanoseconds.
 
@@ -220,7 +220,7 @@ Prints the observer log using the given callback.
 Syntax: **cairo_surface_observer_print**( *abstract_surface*, *write_func*, *closure* )
 
 *abstract_surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_surface_observer_t`.
 
 *write_func*
 : *required* A [**cairo_write_func_t**](PNG#cairo_write_func_t): callback for writing on a stream.
@@ -237,18 +237,21 @@ Returns the status of the print operation.
 
 A generic callback function for surface operations.
 
-Syntax: **Sub** *procedure* **CDecl**( *observer*, *target*, *data* )
+```tb
+Private Sub MySurfaceObserverCallback CDecl(ByVal observer As cairo_surface_t, ByVal target As cairo_surface_t, ByVal data As LongPtr)
+End Sub
+```
 
-The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters.
+The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes `AddressOf` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.
 
 *observer*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): the **cairo_surface_observer_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t), passed by value (**ByVal**): the `cairo_surface_observer_t`.
 
 *target*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): the observed surface.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t), passed by value (**ByVal**): the observed surface.
 
 *data*
-: *required* A **LongPtr**: closure used when adding the callback.
+: *required* A **LongPtr**, passed by value (**ByVal**): closure used when adding the callback.
 
 ### cairo_surface_observer_mode_t
 {: #cairo_surface_observer_mode_t }
@@ -264,4 +267,8 @@ Whether operations should be recorded.
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_OBSERVER_SURFACE**{: #CAIRO_HAS_OBSERVER_SURFACE } | `1` | Set to 1: the observer surface backend is available. |
+| **CAIRO_HAS_OBSERVER_SURFACE**{: #CAIRO_HAS_OBSERVER_SURFACE } | `1` | Set to 1: in the Cairo that the package was made from, the observer surface backend is available. |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

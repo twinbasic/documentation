@@ -36,14 +36,14 @@ dates.
 
 Decoding cairo's status.
 
-Cairo uses a single status type to represent all kinds of errors.  A status value of [**CAIRO_STATUS_SUCCESS**](#CAIRO_STATUS_SUCCESS) represents no error and has an integer value of zero.  All other status values represent an error.
-
-Cairo's error handling is designed to be easy to use and safe.  All major cairo objects *retain* an error status internally which can be queried anytime by the users using cairo*_status() calls.  In the mean time, it is safe to call all cairo functions normally even if the underlying object is in an error status.  This means that no error handling code is required before or after each individual cairo function call.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+Cairo uses a single status type to represent all kinds of errors.  A status value of [**CAIRO_STATUS_SUCCESS**](#CAIRO_STATUS_SUCCESS) represents no error and has an integer value of zero.  All other status values represent an error.
+
+Cairo's error handling is designed to be easy to use and safe.  All major cairo objects *retain* an error status internally which can be queried anytime by the users using their `_status` functions: [**cairo_status**](Context#cairo_status), [**cairo_surface_status**](Surfaces#cairo_surface_status) and the others.  In the mean time, it is safe to call all cairo functions normally even if the underlying object is in an error status.  This means that no error handling code is required before or after each individual cairo function call.
 
 ## Functions
 
@@ -100,7 +100,7 @@ The package declares it as **Enum _cairo_status**, with **cairo_status_t** an al
 | **CAIRO_STATUS_PATTERN_TYPE_MISMATCH**{: #CAIRO_STATUS_PATTERN_TYPE_MISMATCH } | 14 | The pattern type is not appropriate for the operation |
 | **CAIRO_STATUS_INVALID_CONTENT**{: #CAIRO_STATUS_INVALID_CONTENT } | 15 | Invalid value for an input [**cairo_content_t**](Surfaces#cairo_content_t) |
 | **CAIRO_STATUS_INVALID_FORMAT**{: #CAIRO_STATUS_INVALID_FORMAT } | 16 | Invalid value for an input [**cairo_format_t**](Image-Surfaces#cairo_format_t) |
-| **CAIRO_STATUS_INVALID_VISUAL**{: #CAIRO_STATUS_INVALID_VISUAL } | 17 | Invalid value for an input Visual* |
+| **CAIRO_STATUS_INVALID_VISUAL**{: #CAIRO_STATUS_INVALID_VISUAL } | 17 | Invalid value for an input Visual, a type of X11 |
 | **CAIRO_STATUS_FILE_NOT_FOUND**{: #CAIRO_STATUS_FILE_NOT_FOUND } | 18 | File not found |
 | **CAIRO_STATUS_INVALID_DASH**{: #CAIRO_STATUS_INVALID_DASH } | 19 | Invalid value for a dash setting |
 | **CAIRO_STATUS_INVALID_DSC_COMMENT**{: #CAIRO_STATUS_INVALID_DSC_COMMENT } | 20 | Invalid value for a DSC comment |
@@ -129,3 +129,12 @@ The package declares it as **Enum _cairo_status**, with **cairo_status_t** an al
 | **CAIRO_STATUS_DWRITE_ERROR**{: #CAIRO_STATUS_DWRITE_ERROR } | 43 | Error occurred in the Windows Direct Write API |
 | **CAIRO_STATUS_SVG_FONT_ERROR**{: #CAIRO_STATUS_SVG_FONT_ERROR } | 44 | Error occurred in OpenType-SVG font rendering |
 | **CAIRO_STATUS_LAST_STATUS**{: #CAIRO_STATUS_LAST_STATUS } | 45 | This is a special value indicating the number of status values defined in this enumeration.  When using this value, note that the version of cairo at run-time may have additional status values defined than the value of this symbol at compile-time. |
+
+## See Also
+
+- [**cairo_status**](Context#cairo_status)
+- [**cairo_surface_status**](Surfaces#cairo_surface_status)
+- [**cairo_pattern_status**](Patterns#cairo_pattern_status)
+- [**cairo_font_face_status**](Font-Faces#cairo_font_face_status)
+- [**cairo_scaled_font_status**](Scaled-Fonts#cairo_scaled_font_status)
+- [**cairo_region_status**](Regions#cairo_region_status)

@@ -125,7 +125,8 @@ function readComments(tree) {
   for (const file of files.sort()) {
     const text = read(file);
     for (const m of text.matchAll(/\/\*\*\n([\s\S]*?)\*\*?\//g)) {
-      const lines = m[1].split("\n").map((l) => l.replace(/^\s*\*( |$)/, "").replace(/\s+$/, ""));
+      // A comment line starts " * ", or " *" and a tab (cairo-png.c's lists of statuses).
+      const lines = m[1].split("\n").map((l) => l.replace(/^\s*\*(?:[ \t]|$)/, "").replace(/\s+$/, ""));
       while (lines.length && lines[0] === "") lines.shift();
       if (!lines.length) continue;
       // A symbol's comment starts "name:", a section's "SECTION:name".
@@ -157,7 +158,7 @@ function readComments(tree) {
         if (inReturns) {
           if (l === "") inReturns = false;
           else {
-            returns += ` ${l.trim()}`;
+            returns += `\n${l.trim()}`;
             continue;
           }
         }
@@ -167,6 +168,7 @@ function readComments(tree) {
       if (entry.section) {
         entry.title = params.find((p) => p.name === "Title")?.text;
         entry.short = params.find((p) => p.name === "Short_Description")?.text;
+        entry.seeAlso = params.find((p) => p.name === "See_Also")?.text;
         entry.params = [];
       }
       const key = entry.section ? `SECTION:${name}` : name;
@@ -198,17 +200,28 @@ function readSections(tree) {
   return sections;
 }
 
-/** Which parameters of each function are `char *` text, and whether it returns text. */
+/**
+ * What the C prototypes say that the package's declarations do not: which parameters are text
+ * (`char *`, never `unsigned char *`, which is bytes), which are a pointer to a pointer (Cairo writes
+ * an address into the variable), whether the function returns text, and the structure whose
+ * address it returns.
+ */
 function readPrototypes(tree) {
   const protos = new Map();
   const dir = path.join(tree, "src");
+  const isText = (c) => /(?<!unsigned\s+)\bchar\s*\*(?!\s*\*)/.test(c);
   for (const f of readdirSync(dir)) {
     if (!f.endsWith(".h")) continue;
     const text = read(path.join(dir, f)).replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of text.matchAll(/cairo_public\s+([^;(]*?)\s*\b(cairo_\w+)\s*\(([^;]*?)\)\s*;/g)) {
-      const params = m[3].split(",").map((p) => /\bchar\s*\*/.test(p));
+      const params = m[3].split(",");
       const pointerTo = m[1].match(/\b(cairo_\w+_t)\s*\*/)?.[1] ?? null;
-      protos.set(m[2], { text: params, returnsText: /\bchar\s*\*/.test(m[1]), pointerTo });
+      protos.set(m[2], {
+        text: params.map(isText),
+        pointerToPointer: params.map((p) => /\*\s*\*/.test(p)),
+        returnsText: isText(m[1]),
+        pointerTo,
+      });
     }
   }
   return protos;
@@ -270,10 +283,13 @@ const todo = [];
 
 /** Where each documented name is: page and anchor. Filled before any page is written. */
 const where = new Map();
+/** The page that holds each gtk-doc heading id ({#ccitt}), for Cairo's [text][id] links. */
+const idPage = new Map();
 
+/** A name linked to where it is documented; a name the pages do not document is C's, in code font. */
 function link(name, page) {
   const w = where.get(name);
-  if (!w) return `**${name}**`;
+  if (!w) return `\`${name}\``;
   return w.page === page ? `[**${name}**](#${w.anchor})` : `[**${name}**](${w.page}#${w.anchor})`;
 }
 
@@ -282,9 +298,10 @@ const decodeEntities = (s) => s.replace(/&(?:lt|gt|amp|quot|nbsp);/g, (e) => ent
 
 /**
  * gtk-doc text to markdown in tB terms. `owner` names the comment, for its samples; `page` is the
- * page written, for links.
+ * page written, for links; `intro` is set for a section's own text, whose headings become the
+ * page's `##` headings.
  */
-function convert(text, owner, page) {
+function convert(text, owner, page, intro = false) {
   const held = [];
   const hold = (s) => {
     held.push(s);
@@ -307,6 +324,12 @@ function convert(text, owner, page) {
   };
   let t = text;
   t = t.replace(/<!--[\s\S]*?-->/g, "");
+  // gtk-doc's escapes, held as the characters they stand for before any sigil is read: a DSC
+  // comment of PostScript (\%\%IncludeFeature, \%!PS-Adobe-3.0) in code font, \@ and \# as such.
+  t = t.replace(/((?:\\%)+)(!?[\w-]*(?:\.\d+)*)/g, (_, pct, rest) => hold(`\`${pct.length > 2 ? "%%" : "%"}${rest}\``));
+  t = t.replace(/\\([@#])/g, (_, ch) => hold(ch));
+  // A body line "@NAME: text" (the hints of cairo_antialias_t) is an item of a list.
+  t = t.replace(/^@(\w+):(?=\s)/gm, "- @$1:");
   t = t.replace(/\|\[[\s\S]*?\]\|/g, sample);
   t = t.replace(/<informalexample>\s*<programlisting[^>]*>[\s\S]*?<\/programlisting>\s*<\/informalexample>/g, sample);
   t = t.replace(/<programlisting[^>]*>[\s\S]*?<\/programlisting>/g, sample);
@@ -315,26 +338,45 @@ function convert(text, owner, page) {
     /<screen>([\s\S]*?)<\/screen>/g,
     (_, s) => `\n\n${hold(`\`\`\`\n${decodeEntities(s).replace(/^\n+|\s+$/g, "")}\n\`\`\``)}\n\n`,
   );
-  t = t.replace(/<(?:example|refsect2)>\s*<title>([\s\S]*?)<\/title>/g, "\n\n**$1**\n\n");
+  t = t.replace(/<(example|refsect2)>\s*<title>([\s\S]*?)<\/title>/g, (_, tag, title) =>
+    intro && tag === "refsect2" ? `\n\n${hold(`## ${title}`)}\n\n` : `\n\n**${title}**\n\n`,
+  );
   t = t.replace(/<\/(?:example|refsect2)>/g, "\n\n");
   t = t.replace(/<ulink\s+url="([^"]+)">([\s\S]*?)<\/ulink>/g, (_, u, s) =>
     hold(`[${s.replace(/\s+/g, " ").trim()}](${u})`),
   );
   t = t.replace(/<link linkend="[^"]*">([\s\S]*?)<\/link>/g, "$1");
   t = t.replace(/<xref linkend="[^"]*"\s*\/>/g, "");
-  // gtk-doc's markdown link to a part of the reference: the text alone. Its headings, "# Title #"
-  // with an id or none, become a paragraph in bold: the page's own headings come later.
-  t = t.replace(/\[([^\]\n]+)\]\[[\w.-]+\]/g, "$1");
+  // gtk-doc's link to a heading of the reference, [text][id]: a link to the page that holds the
+  // heading, or the text alone.
+  t = t.replace(/\[([^\]\n]+)\]\[([\w.-]+)\]/g, (_, s, id) => {
+    const p = idPage.get(id);
+    if (!p) return s;
+    return hold(p === page ? `[${s}](#${id})` : `[${s}](${p}#${id})`);
+  });
   // A markdown link of gtk-doc's, kept whole: its URL's # is no type.
   t = t.replace(/\[[^\]\n]+\]\(https?:[^)\s]+\)/g, (m) => hold(m));
-  t = t.replace(/^#+ +(.+?) +#+(?: +\{#[\w-]+\})? *$/gm, "\n\n**$1**\n\n");
-  t = t.replace(/<literal>([\s\S]*?)<\/literal>/g, (_, s) =>
-    hold(
-      `\`${decodeEntities(s.replace(/<\/?\w+>/g, ""))
-        .replace(/\s+/g, " ")
-        .trim()}\``,
-    ),
+  // gtk-doc's headings, "# Title #" with an id or none: in a section's own text a heading of the
+  // page, with the id as its anchor; elsewhere a paragraph in bold.
+  t = t.replace(/^#+ +(.+?) +#+(?: +\{#([\w-]+)\})? *$/gm, (_, title, id) =>
+    intro ? `\n\n${hold(`## ${title}${id ? `\n{: #${id} }` : ""}`)}\n\n` : `\n\n**${title}**\n\n`,
   );
+  // A literal is code, unless it holds a placeholder in emphasis (cairo_<emphasis>type</emphasis>_device).
+  t = t.replace(/<literal>([\s\S]*?)<\/literal>/g, (_, s) =>
+    /<emphasis>/.test(s)
+      ? hold(
+          decodeEntities(s)
+            .replace(/_/g, "\\_")
+            .replace(/<emphasis>([\s\S]*?)<\/emphasis>/g, "*$1*"),
+        )
+      : hold(
+          `\`${decodeEntities(s.replace(/<\/?\w+>/g, ""))
+            .replace(/\s+/g, " ")
+            .trim()}\``,
+        ),
+  );
+  // A name in markdown's backticks (Cairo writes some so) that the pages document is linked.
+  t = t.replace(/`(\w+)`/g, (all, s) => (where.has(s) ? hold(link(s, page)) : all));
   t = t.replace(/<(?:constant|filename|command|type|structname|varname|parameter)>([\s\S]*?)<\/\w+>/g, (_, s) =>
     hold(`\`${decodeEntities(s).trim()}\``),
   );
@@ -351,8 +393,9 @@ function convert(text, owner, page) {
       .replace(/%TRUE/g, "`1`")
       .replace(/%FALSE/g, "`0`")
       .replace(/%(\w+)/g, (_, c) => hold(link(c, page)))
-      .replace(/#(\w+)/g, (_, c) => hold(link(c, page)))
-      .replace(/@(\w+)/g, "*$1*")
+      .replace(/#(\w+)(?:\(\))?/g, (_, c) => hold(link(c, page)))
+      // @name is a parameter, but @CAIRO_ANTIALIAS_FAST, a member the pages document, a link.
+      .replace(/@(\w+)/g, (_, c) => (where.has(c) ? hold(link(c, page)) : `*${c}*`))
       .replace(/\b(\w+)\s?\(\)/g, (all, f) => (where.has(f) || f.startsWith("cairo_") ? hold(link(f, page)) : all));
   t = t.replace(/<(itemizedlist|orderedlist)>([\s\S]*?)<\/\1>/g, (_, kind, inner) => {
     const items = [...inner.matchAll(/<listitem>([\s\S]*?)<\/listitem>/g)].map((m) =>
@@ -382,7 +425,7 @@ function convert(text, owner, page) {
   }
   const outsideCode = t.replace(/```[\s\S]*?```/g, "");
   const cIsm =
-    /M_PI|\bNULL\b|->|==|\bsizeof\b|\bstruct\b|\bchar\b|\bvoid\b|\bunsigned (?:char|int|long|short)\b|\bdouble\b(?! buffering)|\bint\b|\bfree\(|\bmalloc\b|\bconst\b|<\/?\w+>|\bTRUE\b|\bFALSE\b|%\w/g;
+    /M_PI|\bNULL\b|->|==|!=|\bsizeof\b|(?<![-#])\bstruct\b|\bchar\b|\bvoid\b|\bunsigned (?:char|int|long|short)\b|\bdouble\b(?! buffering)|\bint\b|\bfree\(|\bmalloc\b|\bconst\b|<\/?\w+>|\bTRUE\b|\bFALSE\b|(?<![`%])%\w/g;
   const c = outsideCode.match(cIsm);
   if (c)
     warn(
@@ -400,6 +443,22 @@ function joinParagraph(p) {
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
+  // Two or more lines that are each one name alone, after a line that ends with ":" or as the
+  // whole paragraph (cairo-png.c's statuses, the formats of cairo_win32_surface_create_with_format),
+  // are a list.
+  const lone = (l) => /^\u{E000}\d+\u{E001}[.,]?$/u.test(l);
+  let k = lines.length;
+  while (k > 0 && lone(lines[k - 1])) k--;
+  if (lines.length - k >= 2 && (k === 0 || /:$/.test(lines[k - 1])))
+    return [
+      lines.slice(0, k).join(" "),
+      lines
+        .slice(k)
+        .map((l) => `- ${l.replace(/[.,]$/, "")}`)
+        .join("\n"),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
   if (!lines.some((l) => /^[-*+] /.test(l))) return lines.join(" ");
   const before = [];
   const items = [];
@@ -419,7 +478,13 @@ function excerpt(text, i) {
 }
 
 const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const article = (w) => (/^[AEIOU]/i.test(w) ? "An" : "A");
+/** A description capitalised, unless it starts with one of `names`, which keep their case (xx of cairo_matrix_t). */
+const capitaliseText = (s, names = []) => (names.includes(s.match(/^\w+/)?.[0]) ? s : capitalise(s));
+/** "A" or "An" for a type's name: an initialism is read by its letters (an HDC, an FT_Face, a FILE read as a word). */
+function article(w) {
+  if (/^(?:[A-Z]{2}|Fc)/.test(w) && w !== "FILE") return /^[AEFHILMNORSX]/.test(w) ? "An" : "A";
+  return /^[AEIOU]/i.test(w) ? "An" : "A";
+}
 
 /** One parameter of a Declare or Delegate signature: ByVal x As T. */
 function parseParam(p) {
@@ -459,18 +524,34 @@ let isType = () => false;
 /** The package's Types by name, for the members of a union. */
 const unionTypes = new Map();
 
-function paramList(params, docParams, page, textParams = [], fn = "") {
+/**
+ * The parameters of a function (`proto` from its C prototype) or, with `callback`, of a callback,
+ * which a program receives rather than passes.
+ */
+function paramList(params, docParams, page, { proto, fn = "", callback = false } = {}) {
   const out = [];
   params.forEach((p, i) => {
     const doc = docParams.find((d) => d.name === p.name);
     let text = doc ? convert(doc.text, `${p.name}`, page) : "";
     if (!doc) warn(`${page}: no description of the parameter ${p.name}`);
     text = text.replace(/\.$/, "");
-    const what = `${article(p.type)} ${typeName(p.type, page)}${p.byRef ? ", passed by reference" : ""}`;
-    let line = `*required* ${what}${text ? `: ${text}` : ""}.`;
-    if (textParams[i]) line += " Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.";
-    if (p.byRef && /_(?:destroy|free)$/.test(fn) && isType(p.type))
-      line += " Pass `ByVal` the address that Cairo returned, never a copy of the structure.";
+    // Where Cairo allows NULL for what the package passes by reference, a program passes
+    // ByVal vbNullPtr: a literal 0 would pass the address of a temporary.
+    if (p.byRef && !callback) text = text.replace(/`0`/g, "`ByVal vbNullPtr`");
+    const how = p.byRef ? ", passed by reference" : callback ? ", passed by value (**ByVal**)" : "";
+    let line = `*required* ${article(p.type)} ${typeName(p.type, page)}${how}${text ? `: ${text}` : ""}.`;
+    if (proto?.text[i]) line += " Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.";
+    if (p.byRef && !callback) {
+      if (/_(?:destroy|free)$/.test(fn) && isType(p.type))
+        line += " Pass `ByVal` the address that Cairo returned, never a copy of the structure.";
+      else if (p.type === "cairo_user_data_key_t")
+        line +=
+          " Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.";
+      else if (p.type === "LongPtr" && proto?.pointerToPointer[i])
+        line += " Pass a **LongPtr** variable: Cairo writes an address into it.";
+      else if (p.type !== "LongPtr" && /\barray\b/i.test(text))
+        line += ` Pass the first element of an array, such as \`${p.name}(0)\`, or \`ByVal\` the address of an array that Cairo returned.`;
+    }
     out.push(`*${p.name}*\n: ${line}`);
   });
   return out.join("\n\n");
@@ -482,12 +563,50 @@ function syntaxLine(kind, name, params) {
   return `Syntax: **${name}**(${list ? ` ${list} ` : ""})`;
 }
 
-/** The first paragraph of a converted body, and the rest. */
+/**
+ * The blocks of converted markdown, split at blank lines, a code fence kept whole though it has
+ * blank lines inside it.
+ */
+function blocksOf(md) {
+  const blocks = [];
+  let inFence = false;
+  for (const piece of md.split("\n\n")) {
+    if (inFence) blocks[blocks.length - 1] += `\n\n${piece}`;
+    else blocks.push(piece);
+    const fences = piece.split("\n").filter((l) => /^```/.test(l)).length;
+    if (fences % 2) inFence = !inFence;
+  }
+  return blocks;
+}
+
+/**
+ * The summary of a converted body, which goes above the Syntax line, and the rest. The summary is
+ * the first paragraph that is no block, list or "Note:"; when it ends with ":", the block that
+ * follows it (a formula, a sample) goes with it.
+ */
 function splitBody(md) {
-  const parts = md.split("\n\n");
-  const i = parts.findIndex((p) => !p.startsWith("```") && !/^(?:-|\d+\.) /.test(p));
+  const parts = blocksOf(md);
+  const i = parts.findIndex((p) => !p.startsWith("```") && !/^(?:-|\d+\.|\|) /.test(p) && !/^Note:/.test(p));
   if (i < 0) return { first: "", rest: md };
-  return { first: parts[i], rest: parts.filter((_, k) => k !== i).join("\n\n") };
+  const take = /:$/.test(parts[i]) && i + 1 < parts.length ? [i, i + 1] : [i];
+  return {
+    first: take.map((k) => parts[k]).join("\n\n"),
+    rest: parts.filter((_, k) => !take.includes(k)).join("\n\n"),
+  };
+}
+
+/**
+ * Cairo's "Return value" text as a sentence: "Returns" put before it, its first word lowered when
+ * that is an article; a text that starts as a sentence of its own ("If matrix has an inverse, ...")
+ * stays as it is. A full stop ends it, unless a list follows its colon.
+ */
+function returnsSentence(r) {
+  let s;
+  if (/^returns?\b/i.test(r)) s = capitalise(r);
+  else if (/^(?:A|An|The) /.test(r)) s = `Returns ${r.charAt(0).toLowerCase()}${r.slice(1)}`;
+  else if (/^[A-Z][a-z]+\b/.test(r) && !/^[A-Z][a-z]+_/.test(r)) s = r;
+  else s = `Returns ${r}`;
+  return s.replace(/([^.:\n])$/, "$1.");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -500,20 +619,31 @@ function functionSection(name, d, doc, page, protos) {
   const out = [`### ${name}`, `{: #${name} }`, ""];
   if (first) out.push(first, "");
   out.push(syntaxLine(d.kind, name, params), "");
-  if (params.length) out.push(paramList(params, doc?.params ?? [], page, protos.get(name)?.text, name), "");
   const proto = protos.get(name);
+  if (params.length) out.push(paramList(params, doc?.params ?? [], page, { proto, fn: name }), "");
   const ret = splitSignature(d.signature).ret;
   if (doc?.returns) {
-    let r = convert(doc.returns, `${name}.returns`, page);
-    r = (/^returns?\b/i.test(r) ? capitalise(r) : `Returns ${r}`).replace(/([^.])$/, "$1.");
+    let r = returnsSentence(convert(doc.returns, `${name}.returns`, page));
     if (proto?.returnsText) r += " Read the text with [**Utf8.FromUtf8**](Utf8#FromUtf8).";
     out.push(r, "");
   }
-  if (ret === "LongPtr" && proto?.pointerTo && isType(proto.pointerTo))
-    out.push(
-      `The package declares the result as a **LongPtr**: the address of a ${typeName(proto.pointerTo, page)} that Cairo allocated. The program copies the structure into a variable of the Type to read it, and passes the address itself, \`ByVal\`, to the function that frees it.`,
-      "",
-    );
+  if (ret === "LongPtr" && proto?.pointerTo && isType(proto.pointerTo)) {
+    const type = typeName(proto.pointerTo, page);
+    if (/_allocate$/.test(name))
+      out.push(
+        `The package declares the result as a **LongPtr**: the address of an array of ${type} that Cairo allocated, with as many elements as were asked for. The program writes the elements into it, for example from an array of its own with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory), and gives the address back to Cairo.`,
+        "",
+      );
+    else {
+      const free = [`${proto.pointerTo.replace(/_t$/, "")}_destroy`, `${proto.pointerTo.replace(/_t$/, "")}_free`].find(
+        (f) => where.has(f),
+      );
+      out.push(
+        `The package declares the result as a **LongPtr**: the address of a ${type} that Cairo allocated. The program copies the structure into a variable of the Type to read it, with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory), and passes the address itself, \`ByVal\`, to ${free ? link(free, page) : "the function that frees it"}.`,
+        "",
+      );
+    }
+  }
   if (rest) out.push(rest, "");
   return out.join("\n");
 }
@@ -527,7 +657,13 @@ function enumSection(name, res, doc, page) {
   out.push("| Member | Value | Description |", "|:-------|------:|:------------|");
   for (const v of e.values ?? []) {
     const md = doc?.params.find((p) => p.name === v.name);
-    const text = md ? convert(md.text.replace(/\s*\(Since:? \d+\.\d+\)/g, ""), v.name, page) : "";
+    // The version a member came with is left out, in each of Cairo's forms: "(Since 1.2)",
+    // "(Since: 1.17.2)", ", since 1.0" and the "Since 1.6, " that opens a longer note.
+    const unversioned = md?.text
+      .replace(/\s*\(Since:? \d+(?:\.\d+)+\)/g, "")
+      .replace(/\(Since:? \d+(?:\.\d+)+[,;]\s*(?:but\s+)?/g, "(")
+      .replace(/,\s*since \d+(?:\.\d+)+(?=[,.)]|\s*$)/gi, "");
+    const text = md ? convert(unversioned, v.name, page) : "";
     if (!md) warn(`${page}: no description of ${v.name}`);
     out.push(`| **${v.name}**{: #${v.name} } | ${v.value} | ${capitalise(text)} |`);
   }
@@ -574,8 +710,9 @@ function typeSection(name, res, doc, page) {
       const m = f.signature.replace(/\/\*.*?\*\//g, "").match(/^(\w+)(\([^)]*\))?\s+As\s+(\w+)/);
       const md = doc?.params.find((x) => x.name === f.name);
       if (!md) warn(`${page}: no description of the field ${name}.${f.name}`);
+      const fieldNames = (t.fields ?? []).map((x) => x.name);
       out.push(
-        `| **${f.name}**${m?.[2] ? `**${m[2]}**` : ""} | ${m ? typeName(m[3], page) : "?"} | ${md ? capitalise(convert(md.text, f.name, page)) : ""} |`,
+        `| **${f.name}**${m?.[2] ? `**${m[2]}**` : ""} | ${m ? typeName(m[3], page) : "?"} | ${md ? capitaliseText(convert(md.text, f.name, page), fieldNames) : ""} |`,
       );
     }
   }
@@ -611,20 +748,28 @@ function delegateSection(name, d, doc, page) {
   const { first, rest } = splitBody(body);
   const out = [`### ${name}`, `{: #${name} }`, ""];
   if (first) out.push(first, "");
-  const list = params.map((p) => `*${p.name}*`).join(", ");
+  // The procedure a program writes, declared as the package's Delegate is: every parameter
+  // ByVal or ByRef as the Delegate has it, since a parameter with neither is ByRef in twinBASIC.
+  const procName = `My${name
+    .replace(/^(?:cairo_|csi_)/, "")
+    .replace(/_t$/, "")
+    .split("_")
+    .map(capitalise)
+    .join("")}`;
+  const decl = params.map((p) => `${p.byRef ? "ByRef" : "ByVal"} ${p.name} As ${p.type}`).join(", ");
   out.push(
-    `Syntax: **${isSub ? "Sub" : "Function"}** *procedure* **CDecl**( ${list} )${isSub ? "" : ` **As** ${typeName(ret, page)}`}`,
+    "```tb",
+    `Private ${isSub ? "Sub" : "Function"} ${procName} CDecl(${decl})${isSub ? "" : ` As ${ret}`}`,
+    `End ${isSub ? "Sub" : "Function"}`,
+    "```",
     "",
   );
   out.push(
-    `The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes \`AddressOf\` a procedure of its own, in a module, declared with **CDecl** and these parameters.`,
+    `The package declares it as a **Delegate** with the **CDecl** calling convention. A program passes \`AddressOf\` a procedure of its own, in a module, declared with **CDecl** and these parameters, as above.`,
     "",
   );
-  if (params.length) out.push(paramList(params, doc?.params ?? [], page), "");
-  if (doc?.returns) {
-    const r = convert(doc.returns, `${name}.returns`, page);
-    out.push((/^returns?\b/i.test(r) ? capitalise(r) : `Returns ${r}`).replace(/([^.])$/, "$1."), "");
-  }
+  if (params.length) out.push(paramList(params, doc?.params ?? [], page, { callback: true }), "");
+  if (doc?.returns) out.push(returnsSentence(convert(doc.returns, `${name}.returns`, page)), "");
   if (rest) out.push(rest, "");
   return out.join("\n");
 }
@@ -635,7 +780,9 @@ function constRow(name, d, doc, page) {
   // C's feature macros are constants of 1 in the package, which #If cannot read: what they say is
   // what the Cairo the package was generated from has.
   if (d.module === "cairo_features")
-    text = text.replace(/^Defined if /, "Set to 1: ").replace(/\s*This macro (?:can be used|was added)[^.]*\./g, "");
+    text = text
+      .replace(/^Defined if /, "Set to 1: in the Cairo that the package was made from, ")
+      .replace(/\s*This macro (?:can be used|was added)(?:[^.]|\.(?=\d))*\./g, "");
   if (!doc) warn(`${page}: no description of the constant ${name}`);
   return `| **${name}**{: #${name} } | \`${value.replace(/\|/g, "\\|")}\` | ${text.replace(/\n\n/g, " ").replace(/\|/g, "\\|")} |`;
 }
@@ -686,7 +833,7 @@ function writePage(spec, sections, docs, decls, protos, nav) {
     }
   }
   const secDoc = docs.get(`SECTION:${spec.sections[0]}`);
-  const intro = secDoc ? convert(secDoc.body, spec.sections[0], page) : "";
+  const intro = secDoc ? convert(secDoc.body, spec.sections[0], page, true) : "";
   const mods = [...modules].filter(Boolean).sort();
   const lines = [
     "---",
@@ -706,7 +853,7 @@ function writePage(spec, sections, docs, decls, protos, nav) {
   ];
   if (secDoc?.short)
     lines.push(`${capitalise(convert(secDoc.short, spec.sections[0], page)).replace(/\.?$/, ".")}`, "");
-  if (intro) lines.push(intro, "");
+  // The table of contents comes before the section's own text, whose headings it lists.
   lines.push(
     `The package declares the names of this page in its ${mods.map((m) => `**${m}**`).join(" and ")} module${mods.length > 1 ? "s" : ""}. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).`,
     "",
@@ -714,23 +861,28 @@ function writePage(spec, sections, docs, decls, protos, nav) {
     "{:toc}",
     "",
   );
+  if (intro) lines.push(intro, "");
   if (items.functions.length) lines.push("## Functions", "", ...items.functions);
   if (items.values.length) lines.push("## Types and Values", "", ...items.values);
-  if (items.consts.length)
-    lines.push(
-      "## Constants",
-      "",
-      "| Name | Value | Description |",
-      "|:-----|:------|:------------|",
-      ...items.consts,
-      "",
-    );
+  if (items.consts.length) {
+    lines.push("## Constants", "");
+    // A String constant goes to Cairo as text, as any text does.
+    if (items.consts.some((row) => /\| `"/.test(row)))
+      lines.push(
+        "A constant of the type **String** goes to a function that takes text as UTF-8: pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns for it, such as `Utf8.ToUtf8(CAIRO_MIME_TYPE_PNG)`.",
+        "",
+      );
+    lines.push("| Name | Value | Description |", "|:-----|:------|:------------|", ...items.consts, "");
+  }
   // What the page needs beyond Cairo's reference, written for the package: extra/<Page>.md.
   const extra = path.join(HERE, "extra", `${page}.md`);
   if (existsSync(extra)) {
     lines.push(read(extra).trim(), "");
     usedExtras.add(page);
   }
+  // The section's @See_Also, last: each name it gives, linked.
+  const seeAlso = [...(secDoc?.seeAlso ?? "").matchAll(/[#%](\w+)|(\w+)\(\)/g)].map((m) => m[1] ?? m[2]);
+  if (seeAlso.length) lines.push("## See Also", "", ...seeAlso.map((s) => `- ${link(s, page)}`), "");
   return `${lines
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -773,6 +925,22 @@ for (const p of spec) {
     }
   }
 }
+
+// The names that the pages written by hand document (HDC, tagLOGFONTW, FT_Face, ...), by their
+// anchors there, so that a generated page links them too.
+for (const f of readdirSync(DOCS)) {
+  if (!f.endsWith(".md") || f === "index.md") continue;
+  const text = read(path.join(DOCS, f));
+  if (/^cairo_attribution: true$/m.test(text)) continue;
+  for (const m of text.matchAll(/\{: #(\w+) \}/g))
+    if (decls.has(m[1]) && !where.has(m[1])) where.set(m[1], { page: f.replace(/\.md$/, ""), anchor: m[1] });
+}
+
+// The page that holds each gtk-doc heading id ({#ccitt}): the page of the section whose own text
+// has the heading, which becomes a heading of that page with the id as its anchor.
+for (const p of spec)
+  for (const sec of p.sections)
+    for (const m of (docs.get(`SECTION:${sec}`)?.body ?? "").matchAll(/\{#([\w-]+)\}/g)) idPage.set(m[1], p.file);
 
 let differs = 0;
 spec.forEach((p, i) => {

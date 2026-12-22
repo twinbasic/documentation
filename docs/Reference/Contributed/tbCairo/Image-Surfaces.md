@@ -43,12 +43,12 @@ dates.
 
 Rendering to memory buffers.
 
-Image surfaces provide the ability to render to memory buffers either allocated by cairo or by the calling code.  The supported image formats are those defined in [**cairo_format_t**](#cairo_format_t).
-
 The package declares the names of this page in its **cairo** and **cairo_features** modules. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+Image surfaces provide the ability to render to memory buffers either allocated by cairo or by the calling code.  The supported image formats are those defined in [**cairo_format_t**](#cairo_format_t).
 
 ## Functions
 
@@ -56,16 +56,6 @@ The package declares the names of this page in its **cairo** and **cairo_feature
 {: #cairo_format_stride_for_width }
 
 This function provides a stride value that will respect all alignment requirements of the accelerated image-rendering code within cairo. Typical usage will be of the form:
-
-Syntax: **cairo_format_stride_for_width**( *format*, *width* )
-
-*format*
-: *required* A [**cairo_format_t**](#cairo_format_t): A [**cairo_format_t**](#cairo_format_t) value.
-
-*width*
-: *required* A **Long**: The desired width of an image surface to be created.
-
-Returns the appropriate stride to use given the desired format and width, or -1 if either the format is invalid or the width too large.
 
 ```tb check_build
 Dim format As cairo_format_t = CAIRO_FORMAT_ARGB32
@@ -77,6 +67,16 @@ Dim data() As Byte
 ReDim data(stride * height - 1)
 Dim surface As cairo_surface_t = cairo_image_surface_create_for_data(VarPtr(data(0)), format, width, height, stride)
 ```
+
+Syntax: **cairo_format_stride_for_width**( *format*, *width* )
+
+*format*
+: *required* A [**cairo_format_t**](#cairo_format_t): The pixel format of an image surface to be created.
+
+*width*
+: *required* A **Long**: The desired width of an image surface to be created.
+
+Returns the appropriate stride to use given the desired format and width, or -1 if either the format is invalid or the width too large.
 
 ### cairo_image_surface_create
 {: #cairo_image_surface_create }
@@ -106,7 +106,7 @@ Creates an image surface for the provided pixel data. The output buffer must be 
 Syntax: **cairo_image_surface_create_for_data**( *data*, *format*, *width*, *height*, *stride* )
 
 *data*
-: *required* A **LongPtr**: a pointer to a buffer supplied by the application in which to write contents. This pointer must be suitably aligned for any kind of variable, (for example, the address of the first element of a **Byte** or **Long** array that the program keeps while the surface exists). Pass `VarPtr(b(0))` of a byte array that [**Utf8.ToUtf8**](Utf8#ToUtf8) returns.
+: *required* A **LongPtr**: a pointer to a buffer supplied by the application in which to write contents. This pointer must be suitably aligned for any kind of variable, (for example, the address of the first element of a **Byte** or **Long** array that the program keeps while the surface exists).
 
 *format*
 : *required* A [**cairo_format_t**](#cairo_format_t): the format of pixels in the buffer.
@@ -136,9 +136,9 @@ Get a pointer to the data of the image surface, for direct inspection or modific
 Syntax: **cairo_image_surface_get_data**( *surface* )
 
 *surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_image_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_image_surface_t`.
 
-Returns a pointer to the image data of this surface or `0` if *surface* is not an image surface, or if [**cairo_surface_finish**](Surfaces#cairo_surface_finish) has been called. Read the text with [**Utf8.FromUtf8**](Utf8#FromUtf8).
+Returns a pointer to the image data of this surface or `0` if *surface* is not an image surface, or if [**cairo_surface_finish**](Surfaces#cairo_surface_finish) has been called.
 
 A call to [**cairo_surface_flush**](Surfaces#cairo_surface_flush) is required before accessing the pixel data to ensure that all pending drawing operations are finished. A call to [**cairo_surface_mark_dirty**](Surfaces#cairo_surface_mark_dirty) is required after the data is modified.
 
@@ -150,7 +150,7 @@ Get the format of the surface.
 Syntax: **cairo_image_surface_get_format**( *surface* )
 
 *surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_image_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_image_surface_t`.
 
 Returns the format of the surface.
 
@@ -162,7 +162,7 @@ Get the width of the image surface in pixels.
 Syntax: **cairo_image_surface_get_width**( *surface* )
 
 *surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_image_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_image_surface_t`.
 
 Returns the width of the surface in pixels.
 
@@ -174,7 +174,7 @@ Get the height of the image surface in pixels.
 Syntax: **cairo_image_surface_get_height**( *surface* )
 
 *surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_image_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_image_surface_t`.
 
 Returns the height of the surface in pixels.
 
@@ -186,7 +186,7 @@ Get the stride of the image surface in bytes
 Syntax: **cairo_image_surface_get_stride**( *surface* )
 
 *surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a **cairo_image_surface_t**.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t): a `cairo_image_surface_t`.
 
 Returns the stride of the image surface in bytes (or 0 if *surface* is not an image surface). The stride is the distance in bytes from the beginning of one row of the image data to the beginning of the next row.
 
@@ -204,17 +204,21 @@ The package declares it as **Enum _cairo_format**, with **cairo_format_t** an al
 | Member | Value | Description |
 |:-------|------:|:------------|
 | **CAIRO_FORMAT_INVALID**{: #CAIRO_FORMAT_INVALID } | -1 | No such format exists or is supported. |
-| **CAIRO_FORMAT_ARGB32**{: #CAIRO_FORMAT_ARGB32 } | 0 | Each pixel is a 32-bit quantity, with alpha in the upper 8 bits, then red, then green, then blue. The 32-bit quantities are stored native-endian. Pre-multiplied alpha is used. (That is, 50% transparent red is 0x80800000, not 0x80ff0000.) |
+| **CAIRO_FORMAT_ARGB32**{: #CAIRO_FORMAT_ARGB32 } | 0 | Each pixel is a 32-bit quantity, with alpha in the upper 8 bits, then red, then green, then blue. The 32-bit quantities are stored native-endian. Pre-multiplied alpha is used. (That is, 50% transparent red is `&H80800000`, not `&H80FF0000`.) |
 | **CAIRO_FORMAT_RGB24**{: #CAIRO_FORMAT_RGB24 } | 1 | Each pixel is a 32-bit quantity, with the upper 8 bits unused. Red, Green, and Blue are stored in the remaining 24 bits in that order. |
 | **CAIRO_FORMAT_A8**{: #CAIRO_FORMAT_A8 } | 2 | Each pixel is a 8-bit quantity holding an alpha value. |
 | **CAIRO_FORMAT_A1**{: #CAIRO_FORMAT_A1 } | 3 | Each pixel is a 1-bit quantity holding an alpha value. Pixels are packed together into 32-bit quantities. The ordering of the bits matches the endianness of the platform. On a big-endian machine, the first pixel is in the uppermost bit, on a little-endian machine the first pixel is in the least-significant bit. |
 | **CAIRO_FORMAT_RGB16_565**{: #CAIRO_FORMAT_RGB16_565 } | 4 | Each pixel is a 16-bit quantity with red in the upper 5 bits, then green in the middle 6 bits, and blue in the lower 5 bits. |
 | **CAIRO_FORMAT_RGB30**{: #CAIRO_FORMAT_RGB30 } | 5 | Like RGB24 but with 10bpc. |
-| **CAIRO_FORMAT_RGB96F**{: #CAIRO_FORMAT_RGB96F } | 6 | 3 floats, R, G, B. (Since 1.17.2) |
-| **CAIRO_FORMAT_RGBA128F**{: #CAIRO_FORMAT_RGBA128F } | 7 | 4 floats, R, G, B, A. (Since 1.17.2) |
+| **CAIRO_FORMAT_RGB96F**{: #CAIRO_FORMAT_RGB96F } | 6 | 3 floats, R, G, B. |
+| **CAIRO_FORMAT_RGBA128F**{: #CAIRO_FORMAT_RGBA128F } | 7 | 4 floats, R, G, B, A. |
 
 ## Constants
 
 | Name | Value | Description |
 |:-----|:------|:------------|
-| **CAIRO_HAS_IMAGE_SURFACE**{: #CAIRO_HAS_IMAGE_SURFACE } | `1` | Set to 1: the image surface backend is available. The image surface backend is always built in.8. |
+| **CAIRO_HAS_IMAGE_SURFACE**{: #CAIRO_HAS_IMAGE_SURFACE } | `1` | Set to 1: in the Cairo that the package was made from, the image surface backend is available. The image surface backend is always built in. |
+
+## See Also
+
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

@@ -79,14 +79,14 @@ dates.
 
 Sources for drawing.
 
-[**cairo_pattern_t**](#cairo_pattern_t) is the paint with which cairo draws. The primary use of patterns is as the source for all cairo drawing operations, although they can also be used as masks, that is, as the brush too.
-
-A cairo pattern is created by using one of the many constructors, of the form cairo_pattern_create_*type*() or implicitly through cairo_set_source_*type*() functions.
-
 The package declares the names of this page in its **cairo** module. The page is derived from the API reference of the cairo graphics library, whose Initial Developer is the University of Southern California, and is under the [Mozilla Public License 1.1](https://www.mozilla.org/en-US/MPL/1.1/).
 
 * TOC
 {:toc}
+
+[**cairo_pattern_t**](#cairo_pattern_t) is the paint with which cairo draws. The primary use of patterns is as the source for all cairo drawing operations, although they can also be used as masks, that is, as the brush too.
+
+A cairo pattern is created by using one of the many constructors, of the form cairo_pattern_create_*type*() or implicitly through cairo_set_source_*type*() functions.
 
 ## Functions
 
@@ -160,7 +160,7 @@ Syntax: **cairo_pattern_get_color_stop_count**( *pattern*, *count* )
 : *required* A [**cairo_pattern_t**](#cairo_pattern_t): a [**cairo_pattern_t**](#cairo_pattern_t).
 
 *count*
-: *required* A **Long**, passed by reference: return value for the number of color stops, or `0`.
+: *required* A **Long**, passed by reference: return value for the number of color stops, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), or [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) if *pattern* is not a gradient pattern.
 
@@ -178,19 +178,19 @@ Syntax: **cairo_pattern_get_color_stop_rgba**( *pattern*, *index*, *offset*, *re
 : *required* A **Long**: index of the stop to return data for.
 
 *offset*
-: *required* A **Double**, passed by reference: return value for the offset of the stop, or `0`.
+: *required* A **Double**, passed by reference: return value for the offset of the stop, or `ByVal vbNullPtr`.
 
 *red*
-: *required* A **Double**, passed by reference: return value for red component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for red component of color, or `ByVal vbNullPtr`.
 
 *green*
-: *required* A **Double**, passed by reference: return value for green component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for green component of color, or `ByVal vbNullPtr`.
 
 *blue*
-: *required* A **Double**, passed by reference: return value for blue component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for blue component of color, or `ByVal vbNullPtr`.
 
 *alpha*
-: *required* A **Double**, passed by reference: return value for alpha component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for alpha component of color, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), or [**CAIRO_STATUS_INVALID_INDEX**](Errors#CAIRO_STATUS_INVALID_INDEX) if *index* is not valid for the given pattern.  If the pattern is not a gradient pattern, [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) is returned.
 
@@ -252,16 +252,16 @@ Syntax: **cairo_pattern_get_rgba**( *pattern*, *red*, *green*, *blue*, *alpha* )
 : *required* A [**cairo_pattern_t**](#cairo_pattern_t): a [**cairo_pattern_t**](#cairo_pattern_t).
 
 *red*
-: *required* A **Double**, passed by reference: return value for red component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for red component of color, or `ByVal vbNullPtr`.
 
 *green*
-: *required* A **Double**, passed by reference: return value for green component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for green component of color, or `ByVal vbNullPtr`.
 
 *blue*
-: *required* A **Double**, passed by reference: return value for blue component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for blue component of color, or `ByVal vbNullPtr`.
 
 *alpha*
-: *required* A **Double**, passed by reference: return value for alpha component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for alpha component of color, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), or [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) if the pattern is not a solid color pattern.
 
@@ -292,7 +292,7 @@ Syntax: **cairo_pattern_get_surface**( *pattern*, *surface* )
 : *required* A [**cairo_pattern_t**](#cairo_pattern_t): a [**cairo_pattern_t**](#cairo_pattern_t).
 
 *surface*
-: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t), passed by reference: return value for surface of pattern, or `0`.
+: *required* A [**cairo_surface_t**](Surfaces#cairo_surface_t), passed by reference: return value for surface of pattern, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), or [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) if the pattern is not a surface pattern.
 
@@ -332,16 +332,16 @@ Syntax: **cairo_pattern_get_linear_points**( *pattern*, *x0*, *y0*, *x1*, *y1* )
 : *required* A [**cairo_pattern_t**](#cairo_pattern_t): a [**cairo_pattern_t**](#cairo_pattern_t).
 
 *x0*
-: *required* A **Double**, passed by reference: return value for the x coordinate of the first point, or `0`.
+: *required* A **Double**, passed by reference: return value for the x coordinate of the first point, or `ByVal vbNullPtr`.
 
 *y0*
-: *required* A **Double**, passed by reference: return value for the y coordinate of the first point, or `0`.
+: *required* A **Double**, passed by reference: return value for the y coordinate of the first point, or `ByVal vbNullPtr`.
 
 *x1*
-: *required* A **Double**, passed by reference: return value for the x coordinate of the second point, or `0`.
+: *required* A **Double**, passed by reference: return value for the x coordinate of the second point, or `ByVal vbNullPtr`.
 
 *y1*
-: *required* A **Double**, passed by reference: return value for the y coordinate of the second point, or `0`.
+: *required* A **Double**, passed by reference: return value for the y coordinate of the second point, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), or [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) if *pattern* is not a linear gradient pattern.
 
@@ -387,22 +387,22 @@ Syntax: **cairo_pattern_get_radial_circles**( *pattern*, *x0*, *y0*, *r0*, *x1*,
 : *required* A [**cairo_pattern_t**](#cairo_pattern_t): a [**cairo_pattern_t**](#cairo_pattern_t).
 
 *x0*
-: *required* A **Double**, passed by reference: return value for the x coordinate of the center of the first circle, or `0`.
+: *required* A **Double**, passed by reference: return value for the x coordinate of the center of the first circle, or `ByVal vbNullPtr`.
 
 *y0*
-: *required* A **Double**, passed by reference: return value for the y coordinate of the center of the first circle, or `0`.
+: *required* A **Double**, passed by reference: return value for the y coordinate of the center of the first circle, or `ByVal vbNullPtr`.
 
 *r0*
-: *required* A **Double**, passed by reference: return value for the radius of the first circle, or `0`.
+: *required* A **Double**, passed by reference: return value for the radius of the first circle, or `ByVal vbNullPtr`.
 
 *x1*
-: *required* A **Double**, passed by reference: return value for the x coordinate of the center of the second circle, or `0`.
+: *required* A **Double**, passed by reference: return value for the x coordinate of the center of the second circle, or `ByVal vbNullPtr`.
 
 *y1*
-: *required* A **Double**, passed by reference: return value for the y coordinate of the center of the second circle, or `0`.
+: *required* A **Double**, passed by reference: return value for the y coordinate of the center of the second circle, or `ByVal vbNullPtr`.
 
 *r1*
-: *required* A **Double**, passed by reference: return value for the radius of the second circle, or `0`.
+: *required* A **Double**, passed by reference: return value for the radius of the second circle, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), or [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) if *pattern* is not a radial gradient pattern.
 
@@ -557,7 +557,7 @@ Syntax: **cairo_mesh_pattern_line_to** *pattern*, *x*, *y*
 *y*
 : *required* A **Double**: the Y coordinate of the end of the new line.
 
-If there is no current point before the call to [**cairo_mesh_pattern_line_to**](#cairo_mesh_pattern_line_to) this function will behave as cairo_mesh_pattern_move_to(*pattern*, *x*, *y*).
+If there is no current point before the call to [**cairo_mesh_pattern_line_to**](#cairo_mesh_pattern_line_to) this function will behave as `cairo_mesh_pattern_move_to pattern, x, y`.
 
 After this call the current point will be (*x*, *y*).
 
@@ -591,7 +591,7 @@ Syntax: **cairo_mesh_pattern_curve_to** *pattern*, *x1*, *y1*, *x2*, *y2*, *x3*,
 *y3*
 : *required* A **Double**: the Y coordinate of the end of the curve.
 
-If the current patch has no current point before the call to [**cairo_mesh_pattern_curve_to**](#cairo_mesh_pattern_curve_to), this function will behave as if preceded by a call to cairo_mesh_pattern_move_to(*pattern*, *x1*, *y1*).
+If the current patch has no current point before the call to [**cairo_mesh_pattern_curve_to**](#cairo_mesh_pattern_curve_to), this function will behave as if preceded by a call to `cairo_mesh_pattern_move_to pattern, x1, y1`.
 
 After this call the current point will be (*x3*, *y3*).
 
@@ -690,7 +690,7 @@ Syntax: **cairo_mesh_pattern_get_patch_count**( *pattern*, *count* )
 : *required* A [**cairo_pattern_t**](#cairo_pattern_t): a [**cairo_pattern_t**](#cairo_pattern_t).
 
 *count*
-: *required* A **Long**, passed by reference: return value for the number patches, or `0`.
+: *required* A **Long**, passed by reference: return value for the number patches, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), or [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) if *pattern* is not a mesh pattern.
 
@@ -711,7 +711,7 @@ Syntax: **cairo_mesh_pattern_get_path**( *pattern*, *patch_num* )
 
 Returns the path defining the patch, or a path with status [**CAIRO_STATUS_INVALID_INDEX**](Errors#CAIRO_STATUS_INVALID_INDEX) if *patch_num* or *point_num* is not valid for *pattern*. If *pattern* is not a mesh pattern, a path with status [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) is returned.
 
-The package declares the result as a **LongPtr**: the address of a [**cairo_path_t**](Paths#cairo_path_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, and passes the address itself, `ByVal`, to the function that frees it.
+The package declares the result as a **LongPtr**: the address of a [**cairo_path_t**](Paths#cairo_path_t) that Cairo allocated. The program copies the structure into a variable of the Type to read it, with [**Utf8.RtlMoveMemory**](Utf8#RtlMoveMemory), and passes the address itself, `ByVal`, to [**cairo_path_destroy**](Paths#cairo_path_destroy).
 
 *patch_num* can range from 0 to n-1 where n is the number returned by [**cairo_mesh_pattern_get_patch_count**](#cairo_mesh_pattern_get_patch_count).
 
@@ -732,10 +732,10 @@ Syntax: **cairo_mesh_pattern_get_control_point**( *pattern*, *patch_num*, *point
 : *required* A **Long**: the control point number to return data for.
 
 *x*
-: *required* A **Double**, passed by reference: return value for the x coordinate of the control point, or `0`.
+: *required* A **Double**, passed by reference: return value for the x coordinate of the control point, or `ByVal vbNullPtr`.
 
 *y*
-: *required* A **Double**, passed by reference: return value for the y coordinate of the control point, or `0`.
+: *required* A **Double**, passed by reference: return value for the y coordinate of the control point, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), or [**CAIRO_STATUS_INVALID_INDEX**](Errors#CAIRO_STATUS_INVALID_INDEX) if *patch_num* or *point_num* is not valid for *pattern*. If *pattern* is not a mesh pattern, [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) is returned.
 
@@ -760,16 +760,16 @@ Syntax: **cairo_mesh_pattern_get_corner_color_rgba**( *pattern*, *patch_num*, *c
 : *required* A **Long**: the corner number to return data for.
 
 *red*
-: *required* A **Double**, passed by reference: return value for red component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for red component of color, or `ByVal vbNullPtr`.
 
 *green*
-: *required* A **Double**, passed by reference: return value for green component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for green component of color, or `ByVal vbNullPtr`.
 
 *blue*
-: *required* A **Double**, passed by reference: return value for blue component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for blue component of color, or `ByVal vbNullPtr`.
 
 *alpha*
-: *required* A **Double**, passed by reference: return value for alpha component of color, or `0`.
+: *required* A **Double**, passed by reference: return value for alpha component of color, or `ByVal vbNullPtr`.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS), or [**CAIRO_STATUS_INVALID_INDEX**](Errors#CAIRO_STATUS_INVALID_INDEX) if *patch_num* or *corner_num* is not valid for *pattern*. If *pattern* is not a mesh pattern, [**CAIRO_STATUS_PATTERN_TYPE_MISMATCH**](Errors#CAIRO_STATUS_PATTERN_TYPE_MISMATCH) is returned.
 
@@ -855,7 +855,7 @@ Syntax: **cairo_pattern_set_filter** *pattern*, *filter*
 *filter*
 : *required* A [**cairo_filter_t**](#cairo_filter_t): a [**cairo_filter_t**](#cairo_filter_t) describing the filter to use for resizing the pattern.
 
-- Note that you might want to control filtering even when you do not have an explicit [**cairo_pattern_t**](#cairo_pattern_t) object, (for example when using [**cairo_set_source_surface**](Context#cairo_set_source_surface)). In these cases, it is convenient to use [**cairo_get_source**](Context#cairo_get_source) to get access to the pattern that cairo creates implicitly. For example:
+Note that you might want to control filtering even when you do not have an explicit [**cairo_pattern_t**](#cairo_pattern_t) object, (for example when using [**cairo_set_source_surface**](Context#cairo_set_source_surface)). In these cases, it is convenient to use [**cairo_get_source**](Context#cairo_get_source) to get access to the pattern that cairo creates implicitly. For example:
 
 ```tb check_build
 Dim cr As cairo_t, image As cairo_surface_t, x As Double, y As Double
@@ -929,7 +929,7 @@ Syntax: **cairo_pattern_get_type**( *pattern* )
 *pattern*
 : *required* A [**cairo_pattern_t**](#cairo_pattern_t): a [**cairo_pattern_t**](#cairo_pattern_t).
 
-Returns The type of *pattern*.
+Returns the type of *pattern*.
 
 ### cairo_pattern_get_reference_count
 {: #cairo_pattern_get_reference_count }
@@ -946,7 +946,7 @@ Returns the current reference count of *pattern*.  If the object is a nil object
 ### cairo_pattern_set_user_data
 {: #cairo_pattern_set_user_data }
 
-Attach user data to *pattern*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *data*.
+Attach user data to *pattern*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_pattern_set_user_data**( *pattern*, *key*, *user_data*, *destroy* )
 
@@ -954,13 +954,13 @@ Syntax: **cairo_pattern_set_user_data**( *pattern*, *key*, *user_data*, *destroy
 : *required* A [**cairo_pattern_t**](#cairo_pattern_t): a [**cairo_pattern_t**](#cairo_pattern_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of a [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) to attach the user data to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 *user_data*
 : *required* A **LongPtr**: the user data to attach to the [**cairo_pattern_t**](#cairo_pattern_t).
 
 *destroy*
-: *required* A [**cairo_destroy_func_t**](Types#cairo_destroy_func_t): a [**cairo_destroy_func_t**](Types#cairo_destroy_func_t) which will be called when the [**cairo_t**](Context#cairo_t) is destroyed or when new user data is attached using the same key.
+: *required* A [**cairo_destroy_func_t**](Types#cairo_destroy_func_t): a [**cairo_destroy_func_t**](Types#cairo_destroy_func_t) which will be called when the object the data is attached to is destroyed or when new user data is attached using the same key.
 
 Returns [**CAIRO_STATUS_SUCCESS**](Errors#CAIRO_STATUS_SUCCESS) or [**CAIRO_STATUS_NO_MEMORY**](Errors#CAIRO_STATUS_NO_MEMORY) if a slot could not be allocated for the user data.
 
@@ -975,7 +975,7 @@ Syntax: **cairo_pattern_get_user_data**( *pattern*, *key* )
 : *required* A [**cairo_pattern_t**](#cairo_pattern_t): a [**cairo_pattern_t**](#cairo_pattern_t).
 
 *key*
-: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to.
+: *required* A [**cairo_user_data_key_t**](Types#cairo_user_data_key_t), passed by reference: the address of the [**cairo_user_data_key_t**](Types#cairo_user_data_key_t) the user data was attached to. Pass a variable declared at module level, or **Static**: Cairo tells keys apart by their address, which a local variable does not keep.
 
 Returns the user data previously attached or `0`.
 
@@ -1036,8 +1036,8 @@ The package declares it as **Enum _cairo_extend**, with **cairo_extend_t** an al
 |:-------|------:|:------------|
 | **CAIRO_EXTEND_NONE**{: #CAIRO_EXTEND_NONE } | 0 | Pixels outside of the source pattern are fully transparent |
 | **CAIRO_EXTEND_REPEAT**{: #CAIRO_EXTEND_REPEAT } | 1 | The pattern is tiled by repeating |
-| **CAIRO_EXTEND_REFLECT**{: #CAIRO_EXTEND_REFLECT } | 2 | The pattern is tiled by reflecting at the edges (Since 1.0; but only implemented for surface patterns since 1.6) |
-| **CAIRO_EXTEND_PAD**{: #CAIRO_EXTEND_PAD } | 3 | Pixels outside of the pattern copy the closest pixel from the source (Since 1.2; but only implemented for surface patterns since 1.6) |
+| **CAIRO_EXTEND_REFLECT**{: #CAIRO_EXTEND_REFLECT } | 2 | The pattern is tiled by reflecting at the edges (only implemented for surface patterns since 1.6) |
+| **CAIRO_EXTEND_PAD**{: #CAIRO_EXTEND_PAD } | 3 | Pixels outside of the pattern copy the closest pixel from the source (only implemented for surface patterns since 1.6) |
 
 ### cairo_filter_t
 {: #cairo_filter_t }
@@ -1072,12 +1072,12 @@ The package declares it as **Enum _cairo_pattern_type**, with **cairo_pattern_ty
 
 | Member | Value | Description |
 |:-------|------:|:------------|
-| **CAIRO_PATTERN_TYPE_SOLID**{: #CAIRO_PATTERN_TYPE_SOLID } | 0 | The pattern is a solid (uniform) color. It may be opaque or translucent, since 1.2. |
-| **CAIRO_PATTERN_TYPE_SURFACE**{: #CAIRO_PATTERN_TYPE_SURFACE } | 1 | The pattern is a based on a surface (an image), since 1.2. |
-| **CAIRO_PATTERN_TYPE_LINEAR**{: #CAIRO_PATTERN_TYPE_LINEAR } | 2 | The pattern is a linear gradient, since 1.2. |
-| **CAIRO_PATTERN_TYPE_RADIAL**{: #CAIRO_PATTERN_TYPE_RADIAL } | 3 | The pattern is a radial gradient, since 1.2. |
-| **CAIRO_PATTERN_TYPE_MESH**{: #CAIRO_PATTERN_TYPE_MESH } | 4 | The pattern is a mesh, since 1.12. |
-| **CAIRO_PATTERN_TYPE_RASTER_SOURCE**{: #CAIRO_PATTERN_TYPE_RASTER_SOURCE } | 5 | The pattern is a user pattern providing raster data, since 1.12. |
+| **CAIRO_PATTERN_TYPE_SOLID**{: #CAIRO_PATTERN_TYPE_SOLID } | 0 | The pattern is a solid (uniform) color. It may be opaque or translucent. |
+| **CAIRO_PATTERN_TYPE_SURFACE**{: #CAIRO_PATTERN_TYPE_SURFACE } | 1 | The pattern is a based on a surface (an image). |
+| **CAIRO_PATTERN_TYPE_LINEAR**{: #CAIRO_PATTERN_TYPE_LINEAR } | 2 | The pattern is a linear gradient. |
+| **CAIRO_PATTERN_TYPE_RADIAL**{: #CAIRO_PATTERN_TYPE_RADIAL } | 3 | The pattern is a radial gradient. |
+| **CAIRO_PATTERN_TYPE_MESH**{: #CAIRO_PATTERN_TYPE_MESH } | 4 | The pattern is a mesh. |
+| **CAIRO_PATTERN_TYPE_RASTER_SOURCE**{: #CAIRO_PATTERN_TYPE_RASTER_SOURCE } | 5 | The pattern is a user pattern providing raster data. |
 
 ### cairo_dither_t
 {: #cairo_dither_t }
@@ -1095,3 +1095,8 @@ The package declares it as **Enum _cairo_dither**, with **cairo_dither_t** an al
 | **CAIRO_DITHER_FAST**{: #CAIRO_DITHER_FAST } | 2 | Fastest dithering algorithm supported by the backend |
 | **CAIRO_DITHER_GOOD**{: #CAIRO_DITHER_GOOD } | 3 | An algorithm with smoother dithering than FAST |
 | **CAIRO_DITHER_BEST**{: #CAIRO_DITHER_BEST } | 4 | Best algorithm available in the backend |
+
+## See Also
+
+- [**cairo_t**](Context#cairo_t)
+- [**cairo_surface_t**](Surfaces#cairo_surface_t)

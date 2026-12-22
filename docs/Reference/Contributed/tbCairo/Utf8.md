@@ -28,9 +28,10 @@ Syntax: **ToUtf8**( *s* )
 **ToUtf8** returns a **Byte** array whose lower bound is 0: the string's UTF-8 bytes, then a byte 0. An empty string gives one byte, the 0. A program passes `VarPtr(b(0))` of the array where Cairo takes text, and keeps the array while Cairo reads it, which is during the call:
 
 ```tb check_build
-Dim cr As cairo_t
-Dim text() As Byte = Utf8.ToUtf8("Grüße")
-cairo_show_text cr, VarPtr(text(0))
+Private Sub ShowWord(ByVal cr As cairo_t)
+    Dim text() As Byte = Utf8.ToUtf8("Grüße")
+    cairo_show_text cr, VarPtr(text(0))
+End Sub
 ```
 
 The length that a function such as [**cairo_show_text_glyphs**](Text#cairo_show_text_glyphs) takes in bytes is `UBound(text)`: the bytes less the NUL.
@@ -78,12 +79,13 @@ Syntax: **RtlMoveMemory** *Destination*, *Source*, *Length*
 A program copies a structure that Cairo allocated into a variable of its Type to read it ([Numbers, structures and arrays](.#numbers-structures-and-arrays)):
 
 ```tb check_build
-Dim cr As cairo_t
-Dim p As LongPtr = cairo_copy_path(cr)
-Dim path As cairo_path_t
-Utf8.RtlMoveMemory VarPtr(path), p, LenB(path)
-Debug.Print path.num_data
-cairo_path_destroy ByVal p
+Private Sub PrintPathLength(ByVal cr As cairo_t)
+    Dim p As LongPtr = cairo_copy_path(cr)
+    Dim path As cairo_path_t
+    Utf8.RtlMoveMemory VarPtr(path), p, LenB(path)
+    Debug.Print path.num_data
+    cairo_path_destroy ByVal p
+End Sub
 ```
 
 ## See Also
