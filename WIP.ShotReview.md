@@ -646,4 +646,32 @@ that still holds.
 ## Open
 
 Adding the queue's region measure to the decision rules, a later enhancement
-([Decisions](#decisions-owner)).
+([Decisions](#decisions-owner)). `scripts/shot_rule_eval.mjs` scores candidate rules against the
+archived sessions ([Tools-IDE](docs/Documentation/Tools-IDE.md#shot-rule-eval)).
+
+**The owner's measure** (2026-12-22): churn in git is best avoided. A picture is kept as long as
+it stays representative of what the software does and does not mislead; nobody compares single
+pixels. So a wrong take (churn) costs more than a wrong keep that misleads no one.
+
+**What the first runs found** (2026-12-22, 34 archived sessions):
+
+- Nearly all the reviews' PNG decisions (302 of 323 overrides) are from one review, 84686829 on
+  BETA 1052. Later "kept at HEAD by review" counts are mostly those decisions applied again to a
+  capture with the same bytes. Most of its overrides were rendering differences that later work
+  absorbed: the floor and rim of the noise rule (12-12), the title-text allowance (12-18), the
+  caret allowance (12-21). Judged again with today's allowances, 132 verdicts accepted under the
+  old rule turn the other way; the tool leaves them out.
+- With today's rule there are no wrong keeps left, and 215 wrong takes, nearly all in 84686829:
+  84 are the panel header's drag-grip dots drawn with other antialiasing (one 18 by 24 block,
+  core 52, the same in every panel picture), and 81 have nothing surviving the erosion.
+- **Candidate A2**: a capture taken where nothing survives *and* under 2% of the pixels are more
+  than 1 level off is kept as noise. It avoids 73 of those takes. What it would have kept against
+  an accepted take is a few program windows whose difference is the dotted focus rectangle of a
+  default button or tab, or an active against an inactive title bar: nothing that misleads. The
+  share guard is what lets the small icon pictures through (`Folder`, `tB-*`, `File-Green`:
+  redrawn whole, 8 to 24% of their pixels, no stroke thick enough to survive). The leading
+  candidate, not yet decided.
+- Taking a capture kept as noise because something survives (B) never agrees with a review: the
+  reviews have never overturned a kept-as-noise verdict. The queue's `faint` stays a flag.
+- The SVG candidates disagree with the reviews: 29 SVGs left accepted had a surviving region. The
+  share bar agrees with the reviews in 1,352 of 1,355 cases, and stays.

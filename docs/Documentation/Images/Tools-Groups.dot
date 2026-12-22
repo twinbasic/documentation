@@ -176,8 +176,9 @@ digraph tools_groups {
         i11 [label="svgshot/chromeshot"]
         i12 [label="svgshot/chrome_try"]
         i13 [label="shot_ledger"]       i14 [label="shot_ab"]
+        i15 [label="shot_rule_eval"]
         i1 -> i3 -> i5 -> i7 -> i12 -> i13
-        i2 -> i4 -> i8 -> i10 -> i11 -> i14
+        i2 -> i4 -> i8 -> i10 -> i11 -> i14 -> i15
         { rank=same; i3 i4 }
         { rank=same; i5 i8 }
         { rank=same; i7 i10 }

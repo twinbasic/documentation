@@ -324,6 +324,19 @@ Each run is `<side>-<round>` in `<dir>`: its stage, the job runner's logs beside
 
 Exit codes: **0** every run exited 0; **1** a run did not, or the tool was stopped; **2** a refused command line, or a crash.
 
+## shot_rule_eval.mjs
+{: #shot-rule-eval }
+
+    node scripts/shot_rule_eval.mjs [--archive <dir>] [--out <report.md>] [--json <file>]
+
+Scores candidate decision rules for the screenshots against what the reviews decided, before a rule is changed. It reads the sessions that [`shot_review.mjs`](#shot-review) archived (`.shot-review/archive` in the main checkout, or `--archive`) and every version of `test/shots/manifest.json` in git, and it writes nothing else.
+
+The decisions the manifest has ever recorded are matched to the archived captures by their SHA-1. A capture that no review decided about counts as its run's verdict accepted, when its session was committed and no later run of the session took the picture again. Each PNG capture is judged again from its staged strength map with today's allowances, and its regions of change are measured again; an accepted verdict that today's rule turns the other way is left out, since it was accepted under a rule that has changed since. Each candidate rule then gives a verdict from the regions and the share of pixels off. The report counts the verdicts each gets right, its wrong writes (a picture taken that a review kept, which is churn in git) and its wrong keeps, and lists the cases it changes. It does the same for the SVGs.
+
+The report goes to `%TEMP%\shot-rule-eval\report.md` and every case to `records.json` beside it, unless `--out` and `--json` name other files. A run takes about three minutes.
+
+Exit codes: **0** the report was written; **2** a refused command line, or a crash.
+
 ## imagestrip
 {: #imagestrip }
 
