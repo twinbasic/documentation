@@ -48,7 +48,7 @@ The calls come through the message pump of the thread that started the timer. Wh
 > The Win32 `SetTimer` function raises an interval below 10 ms to 10 ms, and delivers its timer messages at the resolution of the system clock, typically 15--16 ms on standard Windows configurations. A short interval therefore does not give sub-15 ms accuracy.
 
 <!-- test: DeliveryTests.Create_DoesNotKeepTheOwner -->
-> [!WARNING] 1.0.0.5
+> [!WARNING] 1.0.0.6
 > A **CTimer** does not keep its owner alive. If the owner ends while the timer runs, the timer goes on and calls an object that no longer exists, which can end the program with an access violation. Keep the **CTimer** in a variable of the owner, so that the two end together, or call [**Terminate**](#terminate) before the owner is released.
 
 ## Releasing a timer
