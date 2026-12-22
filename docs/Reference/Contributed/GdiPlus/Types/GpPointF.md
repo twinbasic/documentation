@@ -123,7 +123,7 @@ Returns the point with its coordinates rounded to whole numbers. Halves go to th
 
 ### SetFrom
 
-Syntax: *point*.**SetFrom**( *source* )
+Syntax: *point*.**SetFrom**( *pt* )
 
 <!-- test: Ty_GpPointFTests.SetFrom_TakesAGpPoint -->
 Sets both coordinates from a [**GpPoint**](GpPoint).
@@ -132,7 +132,7 @@ Sets both coordinates from a [**GpPoint**](GpPoint).
 ### AsPOINT, SetFromPOINT
 
 Syntax: *point*.**AsPOINT**( ) As **GDIP_POINT** \
-Syntax: *point*.**SetFromPOINT**( *source* As **GDIP_POINT** )
+Syntax: *point*.**SetFromPOINT**( *pt* As **GDIP_POINT** )
 
 <!-- test: Ty_GpPointFTests.AsPOINT_RoundsAndSetFromPOINTConverts -->
 Convert to and from a structure of two **Long** fields `x` and `y`, which is the layout of the Windows `POINT`. The structure is declared as **GDIP_POINT**. **AsPOINT** rounds as **AsGpPoint** does.
@@ -164,29 +164,29 @@ These change the point they are called on.
 
 ### Add, Sub
 
-Syntax: *point*.**Add**( *other* As **GpPointF** ) \
-Syntax: *point*.**Sub**( *other* As **GpPointF** )
+Syntax: *point*.**Add**( *pt* As **GpPointF** ) \
+Syntax: *point*.**Sub**( *pt* As **GpPointF** )
 
 <!-- test: Ty_GpPointFTests.Add_ChangesThePoint, Ty_GpPointFTests.Sub_ChangesThePoint -->
-Adds *other* to the point, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new point instead.
+Adds *pt* to the point, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new point instead.
 <!-- /test -->
 
 ### Scale, Scale2
 
-Syntax: *point*.**Scale** *factor* \
-Syntax: *point*.**Scale2**( *xFactor*, *yFactor* )
+Syntax: *point*.**Scale** *s* \
+Syntax: *point*.**Scale2**( *sx*, *sy* )
 
 <!-- test: Ty_GpPointFTests.Scale_MultipliesBothCoordinates, Ty_GpPointFTests.Scale_CallFormMultipliesBothCoordinates, Ty_GpPointFTests.Scale2_MultipliesEachCoordinateByItsOwnFactor -->
-Multiplies both coordinates by *factor* (**Single**), or **X** by *xFactor* and **Y** by *yFactor*.
+Multiplies both coordinates by *s* (**Single**), or **X** by *sx* and **Y** by *sy*.
 <!-- /test -->
 
 ### InvScale, InvScale2
 
-Syntax: *point*.**InvScale**( *divisor* ) \
-Syntax: *point*.**InvScale2**( *xDivisor*, *yDivisor* )
+Syntax: *point*.**InvScale**( *invs* ) \
+Syntax: *point*.**InvScale2**( *isx*, *isy* )
 
 <!-- test: Ty_GpPointFTests.InvScale_And_InvScale2_Divide -->
-Divides both coordinates by *divisor*, or **X** by *xDivisor* and **Y** by *yDivisor*.
+Divides both coordinates by *invs*, or **X** by *isx* and **Y** by *isy*.
 <!-- /test -->
 
 ### Transpose
@@ -232,28 +232,28 @@ These return a new value and leave the point unchanged.
 
 ### Sum, Diff
 
-Syntax: *point*.**Sum**( *other* As **GpPointF** ) As **GpPointF** \
-Syntax: *point*.**Diff**( *other* As **GpPointF** ) As **GpPointF**
+Syntax: *point*.**Sum**( *pt* As **GpPointF** ) As **GpPointF** \
+Syntax: *point*.**Diff**( *pt* As **GpPointF** ) As **GpPointF**
 
-Returns the sum of the two vectors, or the point less *other*.
+Returns the sum of the two vectors, or the point less *pt*.
 
 ### Prod, Prod2
 
-Syntax: *point*.**Prod**( *factor* ) As **GpPointF** \
-Syntax: *point*.**Prod2**( *xFactor*, *yFactor* ) As **GpPointF**
+Syntax: *point*.**Prod**( *s* ) As **GpPointF** \
+Syntax: *point*.**Prod2**( *sx*, *sy* ) As **GpPointF**
 
 Returns the point with its coordinates multiplied.
 
 ### Quot, Quot2
 
-Syntax: *point*.**Quot**( *divisor* ) As **GpPointF** \
-Syntax: *point*.**Quot2**( *xDivisor*, *yDivisor* ) As **GpPointF**
+Syntax: *point*.**Quot**( *invs* ) As **GpPointF** \
+Syntax: *point*.**Quot2**( *isx*, *isy* ) As **GpPointF**
 
 Returns the point with its coordinates divided.
 
 ### DotProd
 
-Syntax: *point*.**DotProd**( *other* As **GpPointF** ) As **Single**
+Syntax: *point*.**DotProd**( *pt* As **GpPointF** ) As **Single**
 
 <!-- test: Ty_GpPointFTests.DotProd_IsXTimesXPlusYTimesY -->
 Returns the dot product, `X * other.X + Y * other.Y`.
@@ -261,10 +261,10 @@ Returns the dot product, `X * other.X + Y * other.Y`.
 
 ### Equals
 
-Syntax: *point*.**Equals**( *other* As **GpPointF** ) As **Boolean**
+Syntax: *point*.**Equals**( *pt* As **GpPointF** ) As **Boolean**
 
 <!-- test: Ty_GpPointFTests.Equals_IsExact -->
-**True** when both coordinates are exactly equal to those of *other*.
+**True** when both coordinates are exactly equal to those of *pt*.
 <!-- /test -->
 
 ```tb check_build check_run

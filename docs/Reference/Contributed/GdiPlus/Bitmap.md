@@ -34,12 +34,12 @@ Syntax: *bmp* **= Bitmap**( *stream* [ , *useEmbeddedColorManagement* ] )
 
 Syntax: *bmp* **= Bitmap**( *surface* )
 
-Syntax: *bmp* **= Bitmap**( *bi*, *data* )
+Syntax: *bmp* **= Bitmap**( *gdiBitmapInfo*, *gdiBitmapData* )
 
 Each form is also available as **New Bitmap**( ... ) with the same arguments. A bitmap made from a GDI handle or from a resource comes from a [function of its own](#bitmapfromhbitmap).
 
 *width*, *height*
-: *required* **Single** values for the size in pixels. GDI+ truncates them to whole pixels.
+: *required* **Single** values for the size in pixels. They are rounded to whole pixels, as **CLng** rounds.
 
 *size*
 : *required* A [**GpSizeF**](Types/GpSizeF) for the same.
@@ -56,7 +56,7 @@ Each form is also available as **New Bitmap**( ... ) with the same arguments. A 
 *filename*, *stream*
 : *required* A **String** naming an image file, or an **IStream** to read one from. The file is decoded into a bitmap. *useEmbeddedColorManagement* is *optional*, as for [**GdiPlusImage**](GdiPlusImage#creating).
 
-*surface*, *bi*, *data*
+*surface*, *gdiBitmapInfo*, *gdiBitmapData*
 : *required* A DirectDraw 7 surface, or a `BITMAPINFO` structure with the pixel data that belongs to it, for the two forms that read those.
 
 <!-- test: Im_BitmapTests.New_TwoIntegerArgumentsMakeABitmap, Im_BitmapTests.New_NewKeywordWithTwoIntegerArguments, Im_BitmapTests.New_SingleArgumentsMakeABitmapOfThatSize, Gr_LibraryTests.GdiPlusUser_BitmapOfTwoWholeNumbers_IsCreated, Gr_LibraryTests.GdiPlusUser_BitmapOfSinglesOrWithFormat_IsCreated -->
@@ -98,7 +98,7 @@ Debug.Print Hex$(shared.Pixel(0, 0).argb)
 ' FF223311
 ```
 
-The form with *bi* and *data* copies the pixels, so *data* is not needed afterwards. As in every device-independent bitmap of Windows, the rows go from the bottom up when the height in *bi* is positive.
+The form with *gdiBitmapInfo* and *gdiBitmapData* copies the pixels, so *gdiBitmapData* is not needed afterwards. As in every device-independent bitmap of Windows, the rows go from the bottom up when the height in *gdiBitmapInfo* is positive.
 
 <!-- test: Im_BitmapTests.New_FromADib_HasItsPixels, Im_BitmapTests.New_FromNoDirectDrawSurface_IsRefused -->
 ```tb check_build check_run
@@ -237,7 +237,7 @@ Syntax: *status* **=** *bmp*.**LockBits**( *rect*, *flags*, *format*, *lockedBit
 : *required* A [**GpRect**](Types/GpRect) naming the part of the bitmap to lock.
 
 *flags*
-: *required* A **Long** that combines [**ImageLockMode**](Enumerations/ImageLockMode) values: **ImageLockModeRead**, **ImageLockModeWrite**, or both. Writes reach the bitmap only when it was locked with **ImageLockModeWrite**.
+: *required* A **Long** that combines [**ImageLockMode**](Enumerations/ImageLockMode) values: **ImageLockModeRead**, **ImageLockModeWrite**, or both, and **ImageLockModeUserInputBuf** when the caller supplies the buffer. Writes reach the bitmap only when it was locked with **ImageLockModeWrite**.
 
 *format*
 : *required* The [**PixelFormat**](Enumerations/PixelFormat) in which the program wants the pixels. GDI+ converts to it when the bitmap has another.
@@ -293,10 +293,10 @@ Syntax: *status* **=** *bmp*.**ConvertFormat**( *format*, *ditherType*, *palette
 : *required* A [**PaletteType**](Enumerations/PaletteType): the kind of palette for a conversion to an indexed format.
 
 *palette*
-: A [**ColorPalette**](Types/ColorPalette) that supplies the colours of the converted bitmap.
+: *required* in the second form. A [**ColorPalette**](Types/ColorPalette) that supplies the colours of the converted bitmap.
 
 *alphaThresholdPercent*
-: A **Single** from 0 to 100: the alpha value, in percent, below which a pixel becomes transparent in a format that has only on-off transparency. The default of the first form is 0.
+: *optional* in the first form, *required* in the second. A **Single** from 0 to 100: the alpha value, in percent, below which a pixel becomes transparent in a format that has only on-off transparency. The default of the first form is 0.
 
 Converts the bitmap itself, in place, to the new pixel format. It needs GDI+ 1.1 (Windows 7 or later). A conversion that GDI+ refuses fails and leaves the bitmap as it was.
 
@@ -356,14 +356,14 @@ Debug.Print Hex$(bmp.Pixel(4, 4).argb)
 
 ### GetHistogram
 
-Syntax: *h* **=** *bmp*.**GetHistogram**( *format* )
+Syntax: *histogram* **=** *bmp*.**GetHistogram**( *format* )
 
-Syntax: *status* **=** *bmp*.**GetHistogram**( *format*, *h*( ) )
+Syntax: *status* **=** *bmp*.**GetHistogram**( *format*, *histogram*( ) )
 
 *format*
 : *required* A [**HistogramFormat**](Enumerations/HistogramFormat) naming the channels to count.
 
-*h*
+*histogram*
 : *required* A dynamic array of **Long** that receives the histogram.
 
 <!-- test: Im_BitmapTests.GetHistogram_FourChannels_CountsThePixels, Im_BitmapTests.GetHistogram_OneChannel_LeavesTheOthersZero -->
@@ -423,21 +423,21 @@ Debug.Print bmp.HorizontalResolution & " " & bmp.VerticalResolution
 
 ### GetHBitmap
 
-Syntax: *status* **=** *bmp*.**GetHBitmap**( *background*, *hbm* )
+Syntax: *status* **=** *bmp*.**GetHBitmap**( *colorBackground*, *hbmReturn* )
 
-*background*
+*colorBackground*
 : *required* A [**Color**](Types/Color). Pixels that are not opaque are blended with it, because a GDI bitmap has no alpha channel.
 
-*hbm*
+*hbmReturn*
 : *required* A **LongPtr** that receives the handle of a new GDI bitmap.
 
 The program owns the handle and must release it with the GDI function `DeleteObject`.
 
 ### GetHIcon
 
-Syntax: *status* **=** *bmp*.**GetHIcon**( *hIcon* )
+Syntax: *status* **=** *bmp*.**GetHIcon**( *hIconReturn* )
 
-*hIcon*
+*hIconReturn*
 : *required* A **LongPtr** that receives the handle of a new icon.
 
 The program must release the handle with the Windows function `DestroyIcon`.

@@ -44,7 +44,7 @@ Each form can also be written with **New**: *brush* **= New LinearGradientBrush*
 *isAngleScalable*
 : *optional* A **Boolean**. When **True**, the angle is scaled with the shape of the rectangle, as for a rectangle that is not square, instead of being used as it is. The default is **False**.
 
-The form with only a rectangle and two colours runs the gradient along the diagonal from the top left corner to the bottom right corner, like **LinearGradientModeForwardDiagonal**. A new brush has the wrap mode **WrapModeTile**.
+The form with only a rectangle and two colours is the form with two points, from the upper left corner of the rectangle to its lower right corner. A new brush has the wrap mode **WrapModeTile**.
 
 <!-- test: Br_BrushColourTests.LinearGradientBrush_VBColour_UsesThatColour, Br_BrushColourTests.LinearGradientBrush_Points_VBColour_UsesThatColour -->
 [**ColorFromVB**](Types/Color#colorfromvb) makes a **Color** from a Visual Basic colour, such as `vbRed`. [**IBrush**](IBrush#colours) lists the ways to make a colour.
@@ -144,7 +144,7 @@ Returns the number of blend factors. A new brush has 1.
 
 Syntax: *brush*.**SetBlend**( *blendFactors*, *blendPositions* )
 
-Syntax: *brush*.**SetBlend**( *firstFactor*, *firstPosition*, *count* )
+Syntax: *brush*.**SetBlend**( *blendFactors*, *blendPositions*, *count* )
 
 <!-- test: Br_GradientBrushTests.Linear_SetBlend_TwoArrays_Returns, Br_GradientBrushTests.Linear_SetBlend_FirstElementsAndCount_SetsTheBlend -->
 Sets the blend factors, and returns a [**GpStatus**](Enumerations/GpStatus). A blend factor is a **Single** from 0 to 1: the share of the end colour at a position, with the rest from the start colour. A position is a **Single** from 0 at the start of the gradient to 1 at its end. The first position must be 0 and the last 1.
@@ -158,7 +158,7 @@ Two arrays of different lengths fail with **InvalidParameter**, and so do arrays
 
 Syntax: *brush*.**GetBlend**( *blendFactors*, *blendPositions* )
 
-Syntax: *brush*.**GetBlend**( *firstFactor*, *firstPosition*, *count* )
+Syntax: *brush*.**GetBlend**( *blendFactors*, *blendPositions*, *count* )
 
 Reads the blend factors and positions, and returns a [**GpStatus**](Enumerations/GpStatus). The first form sizes the two arrays, from 0 to **BlendCount** - 1, and fills them. The second form fills arrays that the caller has sized, from the element that is passed; *count* is the number of elements to read.
 
@@ -172,7 +172,7 @@ Returns the number of preset colours. A brush that has none returns 0.
 
 Syntax: *brush*.**SetInterpolationColors**( *presetColors*, *blendPositions* )
 
-Syntax: *brush*.**SetInterpolationColors**( *firstColor*, *firstPosition*, *count* )
+Syntax: *brush*.**SetInterpolationColors**( *presetColors*, *blendPositions*, *count* )
 
 <!-- test: Br_GradientBrushTests.Linear_SetInterpolationColors_TwoArrays_Returns, Br_GradientBrushTests.Linear_SetInterpolationColors_FirstElementsAndCount_SetsTheColours -->
 Sets preset colours, and returns a [**GpStatus**](Enumerations/GpStatus). The gradient takes the colour at each position, and blends between them. The first position must be 0 and the last 1. As for [**SetBlend**](#setblend), the first form takes two arrays of the same length, and the second form takes the first element to read of each array and a count. The preset colours replace the start and the end colour for the drawing; [**LinearColors**](#linearcolors) still returns those two.
@@ -182,7 +182,7 @@ Sets preset colours, and returns a [**GpStatus**](Enumerations/GpStatus). The gr
 
 Syntax: *brush*.**GetInterpolationColors**( *presetColors*, *blendPositions* )
 
-Syntax: *brush*.**GetInterpolationColors**( *firstColor*, *firstPosition*, *count* )
+Syntax: *brush*.**GetInterpolationColors**( *presetColors*, *blendPositions*, *count* )
 
 Reads the preset colours and their positions, and returns a [**GpStatus**](Enumerations/GpStatus). The first form sizes the two arrays, from 0 to **InterpolationColorCount** - 1, and fills them. It fails with **WrongState** when the brush has no preset colours. The second form fills arrays that the caller has sized, as for [**GetBlend**](#getblend).
 
@@ -191,7 +191,7 @@ Reads the preset colours and their positions, and returns a [**GpStatus**](Enume
 Syntax: *brush*.**SetBlendBellShape**( *focus* [, *scale*] )
 
 <!-- test: Br_GradientBrushTests.Linear_BlendBellShape_PeaksAtTheFocus -->
-Makes the colour reach the end colour at *focus*, a **Single** from 0 to 1 along the gradient, and fall back to the start colour on both sides, with a smooth bell-shaped curve. *scale*, a **Single** from 0 to 1, is how fast the colour falls off from *focus*; the default is 1. Returns a [**GpStatus**](Enumerations/GpStatus).
+Makes the colour come nearest to the end colour at *focus*, a **Single** from 0 to 1 along the gradient, and fall back to the start colour on both sides, with a smooth bell-shaped curve. *scale*, a **Single** from 0 to 1, is the share of the end colour at *focus*; the default, 1, reaches the end colour. Returns a [**GpStatus**](Enumerations/GpStatus).
 <!-- /test -->
 
 ### SetBlendTriangularShape
@@ -299,10 +299,10 @@ Gets or sets the transformation of the brush, as a [**Matrix**](Matrix). Reading
 
 ### GetTransform
 
-Syntax: *brush*.**GetTransform**( *matrix* )
+Syntax: *brush*.**GetTransform**( *outMatrix* )
 
 <!-- test: Br_GradientBrushTests.Linear_GetTransform_CopiesTheMatrix -->
-Copies the transformation of the brush into *matrix*, a **Matrix** that the caller created.
+Copies the transformation of the brush into *outMatrix*, a **Matrix** that the caller created.
 <!-- /test -->
 
 ### ResetTransform

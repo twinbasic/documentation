@@ -14,7 +14,7 @@ The settings that GDI+ is started with.
 Pass a **GdiplusStartupInput** to the [**GdiPlusUser**](../GdiPlusUser) constructor to start GDI+ with other settings than the default ones. It mirrors the `GdiplusStartupInput` structure of GDI+ and has five fields and no methods.
 
 <!-- test: Ty_StartupTests.Declared_VersionZeroIsRefused, Ty_StartupTests.Fields_VersionTwoWithStartupParametersStarts -->
-A variable declared with `Dim` has every field 0, and its version 0 is not valid: a **GdiPlusUser** created from it fails with status 17, *UnsupportedGdiplusVersion*, unless GDI+ runs already. Set **GdiplusVersion** before use, or take the structure from one of the module functions.
+A variable declared with `Dim` has every field 0, and its version 0 is not valid: a **GdiPlusUser** created from it fails with status 17, *UnsupportedGdiplusVersion*, unless the package has started GDI+ already. Set **GdiplusVersion** before use, or take the structure from one of the module functions.
 
 ```tb check_build check_run
 Dim blank As GdiplusStartupInput
@@ -75,7 +75,7 @@ Debug.Print settings.GdiplusVersion & " " & settings.StartupParameters     ' 3 0
 
 ## DebugEventProc
 
-A delegate, **Sub**( *level* As [**GdiplusDebugEventLevel**](../Enumerations/GdiplusDebugEventLevel), *message* As **Any** ). GDI+ passes the level and a pointer to the text of the message.
+A delegate, **Sub**( *level* As [**GdiplusDebugEventLevel**](../Enumerations/GdiplusDebugEventLevel), *charMessage* As **Any** ). GDI+ passes the level and a pointer to the text of the message.
 
 ## See Also
 

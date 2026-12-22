@@ -149,7 +149,7 @@ Syntax: *brush*.**CenterPoint** [ **=** *point* ]
 
 Syntax: *brush*.**CenterPointI** [ **=** *point* ]
 
-Get or set the point that has the centre colour, as a **GpPointF** and as a **GpPoint**. The point can be moved anywhere inside the path.
+Get or set the point that has the centre colour, as a **GpPointF** and as a **GpPoint**. The point can be anywhere, inside or outside the path.
 
 ### Rectangle, RectangleI
 
@@ -280,7 +280,7 @@ Sets preset colours at positions, with a **Color** array and a **Single** array 
 Syntax: *brush*.**SetBlendBellShape**( *focus* [, *scale*] )
 
 <!-- test: Br_GradientBrushTests.Path_BlendShapes_ReturnOk -->
-Makes the colour reach the centre colour at *focus*, a **Single** from 0 to 1, and fall off with a smooth bell-shaped curve. *scale*, a **Single** from 0 to 1, is how fast the colour falls off from *focus*. The default is 1. Returns a [**GpStatus**](Enumerations/GpStatus).
+Makes the colour come nearest to the centre colour at *focus*, a **Single** from 0 to 1, and fall off with a smooth bell-shaped curve. *scale*, a **Single** from 0 to 1, is the share of the centre colour at *focus*. The default, 1, reaches the centre colour. Returns a [**GpStatus**](Enumerations/GpStatus).
 <!-- /test -->
 
 ### SetBlendTriangularShape
@@ -295,7 +295,7 @@ The same, with a triangle in place of the bell. The default *scale* is 1. Return
 
 Syntax: *brush*.**WrapMode** [ **=** *wrapMode* ]
 
-Gets or sets what is drawn outside the bounding rectangle of the path: a [**GpWrapMode**](Enumerations/GpWrapMode) value.
+Gets or sets what is drawn outside the path: a [**GpWrapMode**](Enumerations/GpWrapMode) value.
 
 <!-- test: Br_GradientBrushTests.Path_WrapMode_ClampDrawsNothingOutsideAndTileRepeats -->
 | Value | Outside the path |
@@ -350,9 +350,9 @@ Gets or sets the transformation of the brush, as a [**Matrix**](Matrix). Reading
 
 ### GetTransform
 
-Syntax: *brush*.**GetTransform**( *matrix* )
+Syntax: *brush*.**GetTransform**( *outMatrix* )
 
-Copies the transformation of the brush into *matrix*, a **Matrix** that the caller created.
+Copies the transformation of the brush into *outMatrix*, a **Matrix** that the caller created.
 
 ### ResetTransform
 

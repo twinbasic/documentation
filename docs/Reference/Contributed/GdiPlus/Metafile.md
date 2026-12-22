@@ -18,7 +18,7 @@ A **Metafile** inherits every member of [**GdiPlusImage**](GdiPlusImage), so it 
 
 Syntax: *mf* **= Metafile**( *filename* )
 
-Syntax: *mf* **= Metafile**( *filename*, *header* )
+Syntax: *mf* **= Metafile**( *filename*, *wmfPlaceableFileHeader* )
 
 Syntax: *mf* **= Metafile**( *stream* )
 
@@ -38,7 +38,7 @@ The first three forms play back an existing metafile:
 *filename*, *stream*
 : *required* A **String** naming a metafile, or an **IStream** to read one from.
 
-*header*
+*wmfPlaceableFileHeader*
 : *required* The [**WmfPlaceableFileHeader**](Types/WmfPlaceableFileHeader) that gives the position and scale of a WMF file that has no such header itself.
 
 The other forms record a new metafile:
@@ -112,12 +112,12 @@ Returns a **Metafile** that plays back the enhanced metafile.
 
 ### MetafileFromHMETAFILE
 
-Syntax: *mf* **= MetafileFromHMETAFILE**( *hWmf*, *header* [ , *deleteWmf* ] )
+Syntax: *mf* **= MetafileFromHMETAFILE**( *hWmf*, *wmfPlaceableFileHeader* [ , *deleteWmf* ] )
 
 *hWmf*
 : *required* A **LongPtr**: the handle of a Windows metafile.
 
-*header*
+*wmfPlaceableFileHeader*
 : *required* The [**WmfPlaceableFileHeader**](Types/WmfPlaceableFileHeader) that gives its position and scale.
 
 *deleteWmf*
@@ -254,7 +254,7 @@ Syntax: *status* **=** *mf*.**ConvertToEmfPlus**( *refGraphics*, *stream* [ , *c
 : *required* A [**Graphics**](Graphics) that gives the resolution to convert for.
 
 *filename*, *stream*
-: A **String** or an **IStream** that receives the converted metafile. Without either, the converted metafile is only in memory.
+: *required* in the forms that have one. A **String** or an **IStream** that receives the converted metafile. Without either, the converted metafile is only in memory.
 
 *conversionFailureFlag*
 : *optional* A **Long** that receives a [**GpConvertToEmfPlusFlags**](Enumerations/GpConvertToEmfPlusFlags) value telling why a record could not be converted.

@@ -14,7 +14,7 @@ Names the common colours, and one fully transparent colour, as [**Color**](Types
 Syntax: **Colors.***name* As **Color**
 
 <!-- test: Ty_ColorsTests.Member_KeepsAllFourBytes, Ty_ColorsTests.SolidBrush_OpaqueMemberHasItsColour, Ty_ColorsTests.SolidBrush_TransparentMemberDrawsNothing, Ty_ColorsTests.Pen_TransparentMemberDrawsNothing, Ty_ColorsTests.Clear_OpaqueMemberHasItsColour, Ty_ColorsTests.Clear_TransparentMemberClearsToTransparent -->
-This module belongs to the package; GDI+ has no counterpart. Each member is a read-only property that returns a **Color**, which is what every brush, pen and drawing method takes: `SolidBrush(Colors.Orange)`. Every member is opaque (alpha 255), except **Transparent**.
+The module has the named colours of the GDI+ C++ **Color** class, with the same values. Each member is a read-only property that returns a **Color**, which is what every brush, pen and drawing method takes: `SolidBrush(Colors.Orange)`. Every member is opaque (alpha 255), except **Transparent**.
 <!-- /test -->
 
 <!-- test: Ty_ColorsTests.Members_HaveTheCssValues, Ty_ColorsTests.DarkSeaGreen_HasTheCssValue -->

@@ -195,19 +195,19 @@ Points, sizes and rectangles are passed by reference, and the package does not c
 
 <!-- test: bug udt-array-element-method-call-crash -->
 > [!WARNING] BETA 1063
-> Calling a *method* of an element of an array of points, sizes or rectangles, as in `points(0).Add(p)`, ends the program. This is a defect of twinBASIC. Copy the element into a variable first, and call the method of the variable.
+> Calling a method or reading a property of an element of an array of a type of the package (points, sizes, rectangles, colours), as in `points(0).Add(p)` or `rects(0).Right`, ends the program. This is a defect of twinBASIC. Fields such as `.X` and `.argb` are safe. Copy the element into a variable first, and use the member of the variable.
 
 ### Copies
 
 <!-- test: Gr_MatrixTests.Transform_GetOnMatrix_ReturnsTheMatrix, Gr_MatrixTests.Transform_GetOnGraphics_ThroughTheInterface_ReturnsTheMatrix -->
-A property that returns an object, such as **Transform**, **Clip** or **PathData**, returns a copy. Changing the copy does not change the object it came from. Assign it back to the property to do that.
+A property that returns an object, such as **Transform**, **Clip** or **PathData**, returns a copy. Changing the copy does not change the object it came from. To do that, assign it back to the property, or pass it to the matching method where the property is read-only: [**SetClip**](Graphics#setclip) for **Clip**.
 <!-- /test -->
 
 ## What is not documented
 
 The package declares more than a program uses. These parts are left out of this section:
 
-- the handle types, such as **GpGraphics**, **GpPen**, **GpBitmap** and **GpPath**. Each holds the handle of one GDI+ object, and the classes of the package use them in their implementation. A member that takes or returns one says so in words;
+- the handle types, such as **GpGraphics**, **GpPen**, **GpBitmap** and **GpPath**. Each holds the handle of one GDI+ object, and the classes of the package use them in their implementation. A member that takes or returns one says so in words, and the constructors that take one, which the package uses to wrap a handle it has made, are left out with the types;
 - the structures and enumerations with the prefix **GDIP_**, the **Gdip...** modules that hold the flat function declarations (**GdipGraphics**, **GdipBitmap** and the others), and **GDIPDEF_UUID**. They are the package's own layer over the flat API;
 - the protected members that the classes use among themselves, such as **Native**, which returns the handle of the object, and **Class_Terminate**, which releases it;
 - the test code of the package, the modules **ModMain** and **TypesTest**.
@@ -259,7 +259,7 @@ The package declares more than a program uses. These parts are left out of this 
 - [ImageAttributes](ImageAttributes) -- colour adjustments that GDI+ applies while it draws an image
 - [IImageBytes](IImageBytes) -- the COM interface for direct access to the bytes of an image in memory
 - [Effect](Effect) -- the base class of the image effects
-- [Blur](Blur), [Sharpen](Sharpen), [BrightnessContrast](BrightnessContrast), [HueSaturationLightness](HueSaturationLightness), [Levels](Levels), [Tint](Tint), [ColorBalance](ColorBalance), [ColorMatrixEffect](ColorMatrixEffect), [ColorLUT](ColorLUT), [ColorCurve](ColorCurve), [RedEyeCorrection](RedEyeCorrection) -- the eleven effects
+- [Blur](Blur), [Sharpen](Sharpen), [BrightnessContrast](BrightnessContrast), [HueSaturationLightness](HueSaturationLightness), [Levels](Levels), [Tint](Tint), [ColorBalance](ColorBalance), [ColorMatrixEffect](ColorMatrixEffect), [ColorLUT](ColorLUT), [ColorCurve](ColorCurve), [RedEyeCorrection](RedEyeCorrection) -- the effects
 
 ### Text
 

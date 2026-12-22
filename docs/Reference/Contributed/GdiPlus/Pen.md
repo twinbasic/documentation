@@ -418,7 +418,7 @@ Next
 
 ## Transformations
 
-A pen has a transformation that is applied to its line. Scaling it by different factors across and down, for example, makes the line thicker in one direction. The *order* parameter of each method is a [**GpMatrixOrder**](Enumerations/GpMatrixOrder): **MatrixOrderPrepend**, the default, applies the new operation before those the pen already has, and **MatrixOrderAppend** applies it after. The methods return a [**GpStatus**](Enumerations/GpStatus). **Pen** does not implement [**ITransformable**](ITransformable) and has no **GetTransform** or **RotateTransformAt**.
+A pen has a transformation that is applied to its line. Scaling it by different factors across and down, for example, makes the line thicker in one direction. The *order* parameter of each method is a [**GpMatrixOrder**](Enumerations/GpMatrixOrder): **MatrixOrderPrepend**, the default, applies the new operation before those the pen already has, and **MatrixOrderAppend** applies it after. The methods return a [**GpStatus**](Enumerations/GpStatus). **Pen** does not implement [**ITransformable**](ITransformable) and has no **GetTransform**, **RotateTransformAt** or **ShearTransform**.
 
 ### Transform
 

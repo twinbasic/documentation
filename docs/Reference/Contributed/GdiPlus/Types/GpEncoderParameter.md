@@ -91,7 +91,7 @@ Syntax: *param*.**GetRational**( *index*, *num*, *denom* )
 
 Syntax: *param*.**GetLongRange**( *index*, *from*, *to* )
 
-Syntax: *param*.**GetRationalRange**( *index*, *values*( ) )
+Syntax: *param*.**GetRationalRange**( *index*, *numdenoms*( ) )
 
 Read a rational as its numerator and denominator, a long range as its two ends, and a rational range as an array of its four numbers from index 0, without dividing. All the numbers are **LongLong** values.
 

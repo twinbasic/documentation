@@ -78,11 +78,11 @@ Debug.Print Hex$(dst.Pixel(0, 0).argb)
 
 A colour matrix changes the colour of every pixel with a linear transformation: the new red, green, blue and alpha values are sums of multiples of the old ones, plus a constant. The matrix is a [**ColorMatrix**](Types/ColorMatrix), a 5 by 5 array of **Single** values. The colour values in the calculation run from 0 to 1.
 
-In the `m(i, j)` array of the package, the first index *i* picks the output component and the second index *j* the input component. The indexes 0 to 3 stand for red, green, blue and alpha. The input index 4 is the constant 1, so `m(i, 4)` adds a constant to the component *i*. `m(2, 0) = 1` adds the red of the input to the blue of the output. A variable declared **As ColorMatrix** is all zeros, and a matrix of zeros makes every colour black, so a program starts from the identity matrix, which has 1 in `m(i, i)`.
+In the `m(i, j)` array of the package, the first index *i* picks the output component and the second index *j* the input component. The indexes 0 to 3 stand for red, green, blue and alpha. The input index 4 is the constant 1, so `m(i, 4)` adds a constant to the component *i*. `m(2, 0) = 1` adds the red of the input to the blue of the output. A variable declared **As ColorMatrix** is all zeros, and a matrix of zeros makes every colour transparent black, so a program starts from the identity matrix, which has 1 in `m(i, i)`.
 
 <!-- test: Im_AttributeTests.ColorMatrix_FirstIndexIsTheOutputComponent, Im_AttributeTests.ColorMatrix_FifthColumnAddsAConstant -->
-> [!NOTE] 1.0.2.0
-> The C++ matrix has its indexes the other way round, `M[input][output]`, so `M[0][2]` of C++ is `m(2, 0)` here. The package swaps the indexes to match the memory layout.
+The C++ matrix has its indexes the other way round, `M[input][output]`, so `M[0][2]` of C++ is `m(2, 0)` here, as the page of [**ColorMatrix**](Types/ColorMatrix#how-the-matrix-is-read) describes.
+<!-- /test -->
 
 ### SetColorMatrix
 
@@ -107,7 +107,7 @@ Removes the colour matrix of the category.
 
 Syntax: *status* **=** *attrs*.**SetColorMatrices**( *colorMatrix*, *grayMatrix* [ , *mode* [ , *type* ] ] )
 
-Sets two matrices: *colorMatrix* for colours and *grayMatrix* for shades of gray, so that grays can be adjusted differently. The *mode* chooses what the gray matrix applies to: with **ColorMatrixFlagsSkipGrays**, grays are not adjusted at all; with **ColorMatrixFlagsAltGray**, the gray matrix is used for the grays and the colour matrix for the rest.
+Sets two matrices: *colorMatrix* for colours and *grayMatrix* for shades of gray, so that grays can be adjusted differently. Only the *mode* **ColorMatrixFlagsAltGray** uses the gray matrix: it is applied to the grays, and the colour matrix to the rest. With the default, **ColorMatrixFlagsDefault**, the colour matrix applies to every colour and the gray matrix is ignored. With **ColorMatrixFlagsSkipGrays**, grays are not adjusted at all.
 
 ### ClearColorMatrices
 

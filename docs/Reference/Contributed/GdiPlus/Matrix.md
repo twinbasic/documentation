@@ -28,11 +28,10 @@ Other classes take a **Matrix** to describe a transformation: [**GraphicsPath.Tr
 Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
 
 ## Creating
-{: .no_toc }
 
-Syntax: *matrix* **= Matrix(** [ *m11*, *m12*, *m21*, *m22*, *dx*, *dy* ] **)**
+Syntax: *m* **= Matrix(** [ *m11*, *m12*, *m21*, *m22*, *dx*, *dy* ] **)**
 
-Syntax: *matrix* **= New Matrix(** [ *m11*, *m12*, *m21*, *m22*, *dx*, *dy* ] **)**
+Syntax: *m* **= New Matrix(** [ *m11*, *m12*, *m21*, *m22*, *dx*, *dy* ] **)**
 
 The function **Matrix** and **New Matrix** are the same thing, and take the same arguments.
 
@@ -47,17 +46,17 @@ Dim id As Matrix = Matrix()
 Debug.Print id.IsIdentity                                           ' True
 ```
 
-Syntax: *matrix* **= Matrix(** *rect*, *point* **)**
+Syntax: *m* **= Matrix(** *rect*, *dstPoint* **)**
 
-Syntax: *matrix* **= Matrix(** *rect*, *corners*() **)**
+Syntax: *m* **= Matrix(** *rect*, *dstplg*() **)**
 
 *rect*
 : *required* A [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect).
 
-*point*
+*dstPoint*
 : *required* A [**GpPointF**](Types/GpPointF) for a **GpRectF**, a [**GpPoint**](Types/GpPoint) for a **GpRect**. It is where the top-left corner of the rectangle goes.
 
-*corners*
+*dstplg*
 : *required* An array of three **GpPointF** for a **GpRectF**, or of three **GpPoint** for a **GpRect**. The points are where the top-left, top-right and bottom-left corners of the rectangle go, in this order.
 
 <!-- test: Gr_MatrixTests.Matrix_RectFAndPoint_MovesTheRectangleToThePoint, Gr_MatrixTests.Matrix_RectAndPoint_MovesTheRectangleToThePoint, Gr_MatrixTests.Matrix_RectAndThreePoints_MapsTheCorners -->
@@ -86,9 +85,9 @@ Debug.Print Round(pt.X, 3) & " " & Round(pt.Y, 3)  ' 35 35
 ### Elements
 {: .no_toc }
 
-Syntax: *matrix*.**Elements** **As Single()**
+Syntax: *m*.**Elements** **As Single()**
 
-Syntax: *matrix*.**Elements** **=** *elts*
+Syntax: *m*.**Elements** **=** *elts*
 
 <!-- test: Gr_MatrixTests.Elements_Get_StartsAtZero, Gr_MatrixTests.Elements_Let_AnyLowerBound_SetsTheElements -->
 The six elements as an array, in the order *m11*, *m12*, *m21*, *m22*, *dx*, *dy*. The array that is read has indexes 0 to 5.
@@ -113,9 +112,9 @@ Debug.Print Err.Number & " " & m.LastResult           ' 3302 2
 ### GetElements
 {: .no_toc }
 
-Syntax: *matrix*.**GetElements(** *elts*() **)** **As GpStatus**
+Syntax: *m*.**GetElements(** *elts*() **)** **As GpStatus**
 
-Syntax: *matrix*.**GetElements(** [ *m11*, *m12*, *m21*, *m22*, *dx*, *dy* ] **)** **As GpStatus**
+Syntax: *m*.**GetElements(** [ *m11*, *m12*, *m21*, *m22*, *dx*, *dy* ] **)** **As GpStatus**
 
 <!-- test: Gr_MatrixTests.GetElements_Array_FillsFromItsFirstElement, Gr_MatrixTests.GetElements_ArrayTooShort_IsRefused, Gr_MatrixTests.GetElements_SixNumbers_ReturnsEach -->
 *elts*
@@ -139,18 +138,18 @@ Debug.Print g(0) & " " & g(5)                         ' 1 6
 ### SetElements
 {: .no_toc }
 
-Syntax: *matrix*.**SetElements(** *m11*, *m12*, *m21*, *m22*, *dx*, *dy* **)** **As GpStatus**
+Syntax: *m*.**SetElements(** *m11*, *m12*, *m21*, *m22*, *dx*, *dy* **)** **As GpStatus**
 
 Sets the six elements.
 
 ### OffsetX, OffsetY and Offset
 {: .no_toc }
 
-Syntax: *matrix*.**OffsetX** [ **=** *value* ]
+Syntax: *m*.**OffsetX** [ **=** *value* ]
 
-Syntax: *matrix*.**OffsetY** [ **=** *value* ]
+Syntax: *m*.**OffsetY** [ **=** *value* ]
 
-Syntax: *matrix*.**Offset** [ **=** *point* ]
+Syntax: *m*.**Offset** [ **=** *point* ]
 
 <!-- test: Gr_MatrixTests.OffsetX_Assign_ChangesOnlyDx, Gr_MatrixTests.OffsetY_Assign_ChangesOnlyDy, Gr_MatrixTests.Offset_Assign_ChangesBoth -->
 The translation elements *dx* and *dy*. **OffsetX** and **OffsetY** are **Single** values, and assigning one does not change the other. **Offset** is a [**GpPointF**](Types/GpPointF) holding both.
@@ -168,16 +167,16 @@ Debug.Print m.OffsetX & " " & m.OffsetY               ' 5 6
 ### Clone
 {: .no_toc }
 
-Syntax: *matrix*.**Clone** **As Matrix**
+Syntax: *m*.**Clone** **As Matrix**
 
 Returns a new matrix with the same elements. Changing one does not change the other.
 
 ### SetFrom and GetTo
 {: .no_toc }
 
-Syntax: *matrix*.**SetFrom(** *input* **)** **As GpStatus**
+Syntax: *m*.**SetFrom(** *input* **)** **As GpStatus**
 
-Syntax: *matrix*.**GetTo(** *output* **)** **As GpStatus**
+Syntax: *m*.**GetTo(** *output* **)** **As GpStatus**
 
 **SetFrom** copies the elements of *input* into this matrix. **GetTo** copies the elements of this matrix into *output*, which must be an existing **Matrix**. **GetTo** is the **GetTransform** method of [**ITransformable**](ITransformable#gettransform).
 
@@ -188,13 +187,13 @@ Syntax: *matrix*.**GetTo(** *output* **)** **As GpStatus**
 ### IsIdentity, IsInvertible and IsEqualTo
 {: .no_toc }
 
-Syntax: *matrix*.**IsIdentity** **As Boolean**
+Syntax: *m*.**IsIdentity** **As Boolean**
 
-Syntax: *matrix*.**IsInvertible** **As Boolean**
+Syntax: *m*.**IsInvertible** **As Boolean**
 
-Syntax: *matrix*.**IsEqualTo(** *other* **)** **As Boolean**
+Syntax: *m*.**IsEqualTo(** *matrix* **)** **As Boolean**
 
-**IsIdentity** is **True** when the matrix leaves every point unchanged. **IsInvertible** is **True** when the matrix has an inverse, which is when its determinant, *m11* · *m22* - *m12* · *m21*, is not 0. **IsEqualTo** compares all six elements with those of *other*.
+**IsIdentity** is **True** when the matrix leaves every point unchanged. **IsInvertible** is **True** when the matrix has an inverse, which is when its determinant, *m11* · *m22* - *m12* · *m21*, is not 0. **IsEqualTo** compares all six elements with those of *matrix*.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -209,18 +208,18 @@ Debug.Print m.IsEqualTo(m.Clone)                                          ' True
 ### Reset
 {: .no_toc }
 
-Syntax: *matrix*.**Reset** **As GpStatus**
+Syntax: *m*.**Reset** **As GpStatus**
 
 Sets the matrix to the identity. It is **ResetTransform** of [**ITransformable**](ITransformable#resettransform).
 
 ### Translate
 {: .no_toc }
 
-Syntax: *matrix*.**Translate(** *dx*, *dy*, [ *order* ] **)** **As GpStatus**
+Syntax: *m*.**Translate(** *offsetX*, *offsety*, [ *order* ] **)** **As GpStatus**
 
-Syntax: *matrix*.**Translate(** *offset*, [ *order* ] **)** **As GpStatus**
+Syntax: *m*.**Translate(** *offset*, [ *order* ] **)** **As GpStatus**
 
-*dx*, *dy*
+*offsetX*, *offsety*
 : *required* **Single** distances to move by along each axis.
 
 *offset*
@@ -236,9 +235,9 @@ Combines a translation with the matrix.
 ### Scale
 {: .no_toc }
 
-Syntax: *matrix*.**Scale(** *sx*, *sy*, [ *order* ] **)** **As GpStatus**
+Syntax: *m*.**Scale(** *scaleX*, *scaleY*, [ *order* ] **)** **As GpStatus**
 
-*sx*, *sy*
+*scaleX*, *scaleY*
 : *required* **Single** factors for the horizontal and vertical axes. A negative factor mirrors.
 
 *order*
@@ -250,12 +249,12 @@ Combines a scaling with the matrix.
 
 <!-- test: bug graphics-method-lone-point-dropped -->
 > [!WARNING] BETA 1063
-> A call of **Scale** written as a statement, with its arguments in parentheses and without **Call**, does nothing and raises no error: `m.Scale(2, 3)` leaves the matrix as it was. The same call written `m.Scale 2, 3`, `Call m.Scale(2, 3)` or `status = m.Scale(2, 3)` works. This is the case for a method of any class that is named **Scale**.
+> A call of **Scale** written as a statement, with its two arguments in parentheses and without **Call**, does nothing and raises no error: `m.Scale(2, 3)` leaves the matrix as it was. The same call written `m.Scale 2, 3`, `Call m.Scale(2, 3)` or `status = m.Scale(2, 3)` works. This is the case for a method of any class that is named **Scale**.
 
 ### Rotate
 {: .no_toc }
 
-Syntax: *matrix*.**Rotate(** *angle*, [ *order* ] **)** **As GpStatus**
+Syntax: *m*.**Rotate(** *angle*, [ *order* ] **)** **As GpStatus**
 
 *angle*
 : *required* A **Single** angle in degrees. A positive angle turns clockwise on a surface whose y axis points down, as the screen's does.
@@ -268,7 +267,7 @@ Combines a rotation about the origin with the matrix. The elements are *m11* = c
 ### RotateAt
 {: .no_toc }
 
-Syntax: *matrix*.**RotateAt(** *angle*, *center*, [ *order* ] **)** **As GpStatus**
+Syntax: *m*.**RotateAt(** *angle*, *center*, [ *order* ] **)** **As GpStatus**
 
 *angle*
 : *required* A **Single** angle in degrees.
@@ -284,7 +283,7 @@ Combines a rotation about *center* with the matrix. It moves *center* to the ori
 ### Shear
 {: .no_toc }
 
-Syntax: *matrix*.**Shear(** *shearX*, *shearY*, [ *order* ] **)** **As GpStatus**
+Syntax: *m*.**Shear(** *shearX*, *shearY*, [ *order* ] **)** **As GpStatus**
 
 *shearX*, *shearY*
 : *required* **Single** shear factors. *shearX* adds *shearX* times *y* to every *x*. *shearY* adds *shearY* times *x* to every *y*.
@@ -297,15 +296,15 @@ Combines a shear with the matrix.
 ### Multiply
 {: .no_toc }
 
-Syntax: *matrix*.**Multiply(** *other*, [ *order* ] **)** **As GpStatus**
+Syntax: *m*.**Multiply(** *matrix*, [ *order* ] **)** **As GpStatus**
 
-*other*
+*matrix*
 : *required* The **Matrix** to combine with this one.
 
 *order*
 : *optional* A [**GpMatrixOrder**](Enumerations/GpMatrixOrder), **MatrixOrderPrepend** by default.
 
-With **MatrixOrderPrepend**, the matrix becomes *other* · *matrix*: a point goes through *other* first. With **MatrixOrderAppend**, it becomes *matrix* · *other*.
+With **MatrixOrderPrepend**, the matrix *m* becomes *matrix* · *m*: a point goes through *matrix* first. With **MatrixOrderAppend**, it becomes *m* · *matrix*.
 
 The order decides what a sequence of calls means:
 
@@ -343,7 +342,7 @@ Debug.Print Round(pt.X, 3) & " " & Round(pt.Y, 3) ' 10 20
 ### Invert
 {: .no_toc }
 
-Syntax: *matrix*.**Invert** **As GpStatus**
+Syntax: *m*.**Invert** **As GpStatus**
 
 Replaces the matrix with its inverse, which undoes the transformation. When the matrix is not invertible, the call fails with **InvalidParameter** and leaves the matrix as it was. Read [**IsInvertible**](#isidentity-isinvertible-and-isequalto) first when that can happen.
 
@@ -367,9 +366,9 @@ Debug.Print Err.Number                            ' 3302
 ### TransformPoint and TransformPoints
 {: .no_toc }
 
-Syntax: *matrix*.**TransformPoint(** *pt* **)** **As GpStatus**
+Syntax: *m*.**TransformPoint(** *pt* **)** **As GpStatus**
 
-Syntax: *matrix*.**TransformPoints(** *pts*() **)** **As GpStatus**
+Syntax: *m*.**TransformPoints(** *pts*() **)** **As GpStatus**
 
 *pt*
 : *required* A [**GpPointF**](Types/GpPointF) or a [**GpPoint**](Types/GpPoint) variable. The call replaces it with the transformed point.
@@ -386,9 +385,9 @@ The array may start at any index.
 ### VectorTransformPoint and VectorTransformPoints
 {: .no_toc }
 
-Syntax: *matrix*.**VectorTransformPoint(** *pt* **)** **As GpStatus**
+Syntax: *m*.**VectorTransformPoint(** *pt* **)** **As GpStatus**
 
-Syntax: *matrix*.**VectorTransformPoints(** *pts*() **)** **As GpStatus**
+Syntax: *m*.**VectorTransformPoints(** *pts*() **)** **As GpStatus**
 
 As **TransformPoint** and **TransformPoints**, but the translation is left out: *dx* and *dy* are taken as 0. Use them for a direction or a distance, which a move does not change.
 

@@ -208,7 +208,7 @@ Debug.Print sf.IsLineAlignmentFar & " " & sf.IsLineAlignmentNear   ' True False
 
 ## Hot key prefix
 
-A hot key prefix is the ampersand (`&`) that marks the character before which an access key is shown, as in `&File`. The values are [**GpHotkeyPrefix**](Enumerations/GpHotkeyPrefix). The default, **HotkeyPrefixNone**, draws the ampersand as it is.
+A hot key prefix is the ampersand (`&`) placed before the character that is the access key, as in `&File`. The values are [**GpHotkeyPrefix**](Enumerations/GpHotkeyPrefix). The default, **HotkeyPrefixNone**, draws the ampersand as it is.
 
 ### HotkeyPrefix
 {: .no_toc }

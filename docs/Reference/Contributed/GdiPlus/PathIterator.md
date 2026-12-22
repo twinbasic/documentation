@@ -15,7 +15,7 @@ The indexes are counted from 0 and are inclusive: a figure from 4 to 5 has the p
 
 Each kind of iteration keeps its own position. The calls of **NextSubpath** step through the figures, the calls of **NextMarker** through the sections, and **NextPathType** through the runs of the figure that **NextSubpath** returned last. **Rewind** puts every position back at the start of the path.
 
-Every method exists twice. The *UDT form* has no arguments and returns a user-defined type: [**NextSubpath**](#nextsubpath) returns a [**SubPath**](Types/SubPath), [**NextMarker**](#nextmarker) a [**Marker**](Types/Marker), and so on. The *direct form* has the same name, takes variables for the results, and returns the number of points as a **Long**, as the C++ class does. In both forms the number of points is 0 when the iteration has come to its end. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
+Every method that steps through the path or copies its points exists twice; **Rewind** has one form. The *UDT form* has no arguments and returns a user-defined type: [**NextSubpath**](#nextsubpath) returns a [**SubPath**](Types/SubPath), [**NextMarker**](#nextmarker) a [**Marker**](Types/Marker), and so on. The *direct form* has the same name, takes variables for the results, and returns the number of points as a **Long**, as the C++ class does. In both forms the number of points is 0 when the iteration has come to its end. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
 
 ## Creating
 
@@ -28,7 +28,7 @@ The function **PathIterator** and **New PathIterator** are the same thing.
 *path*
 : *required* The [**GraphicsPath**](GraphicsPath) to read.
 
-## Properties
+## Properties and Rewind
 
 ### Count
 {: .no_toc }

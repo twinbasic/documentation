@@ -9,7 +9,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Effect
 
 The base class of the image effects that [**Bitmap.ApplyEffect**](Bitmap#applyeffect) applies: blur, sharpening, brightness, colour balance and others.
 
-An effect is an object with parameters. A program creates one of the eleven effect classes below, sets its parameters, and passes it to [**Bitmap.ApplyEffect**](Bitmap#applyeffect), which changes the pixels of the bitmap, or to [**Graphics.DrawImage**](Graphics#drawimage), which draws a picture through it. **Effect** itself cannot be created: it holds the members that every effect shares. The effects need GDI+ 1.1 (Windows 7 or later), and the class mirrors the GDI+ [Effect](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/nl-gdipluseffects-effect) class.
+An effect is an object with parameters. A program creates one of the effect classes below, sets its parameters, and passes it to [**Bitmap.ApplyEffect**](Bitmap#applyeffect), which changes the pixels of the bitmap, or to [**Graphics.DrawImage**](Graphics#drawimage), which draws a picture through it. **Effect** itself cannot be created: it holds the members that every effect shares. The effects need GDI+ 1.1 (Windows 7 or later), and the class mirrors the GDI+ [Effect](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/nl-gdipluseffects-effect) class.
 
 * TOC
 {:toc}
@@ -32,13 +32,13 @@ An effect is an object with parameters. A program creates one of the eleven effe
 
 Every effect class has the same shape:
 
-- It is created with `Blur(...)` or `New Blur(...)`, with no arguments, with a parameters structure, or with the individual values.
+- It is created with `Blur(...)` or `New Blur(...)`, with no arguments or with a parameters structure. Most effects can also be created with the individual values; [**ColorMatrixEffect**](ColorMatrixEffect) and [**RedEyeCorrection**](RedEyeCorrection) cannot.
 - Its **Parameters** property gets or sets the parameters structure.
 - It inherits the members described below.
 
 ## Creating
 
-An **Effect** cannot be created. Create one of the eleven effect classes in the table above, with the function of its name or with `New`: `Blur(5!, False)` or `New Blur(5!, False)`.
+An **Effect** cannot be created. Create one of the effect classes in the table above, with the function of its name or with `New`: `Blur(5!, False)` or `New Blur(5!, False)`.
 
 ## Parameters
 

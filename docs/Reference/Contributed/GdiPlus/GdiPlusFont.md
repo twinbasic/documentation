@@ -47,7 +47,7 @@ Syntax: *font* **= GdiPlusFont**( *familyName*, *emSize* [, *style* [, *unit* [,
 : *optional* A [**FontCollection**](FontCollection) in which to look for the family. When it is omitted, the installed fonts are searched.
 
 <!-- test: Fx_FontTests.Font_FromAFamilyName_KeepsSizeStyleAndUnit, Fx_FontTests.Font_UnknownFamilyName_FallsBackToGenericSansSerif -->
-A *familyName* that is not found is not a failure. The font is created in the generic sans serif family instead, as the GDI+ C++ class does, and no error is raised. To find out whether a name exists, create a [**FontFamily**](FontFamily#creating) from it, which fails when it does not.
+A *familyName* that is not found is not a failure. The font is created in the generic sans serif family instead, as the GDI+ C++ class does, and no error is raised. The same happens when the family is found and the font cannot be created from it, as when the family lacks *style*. To find out whether a name exists, create a [**FontFamily**](FontFamily#creating) from it, which fails when it does not.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -214,11 +214,11 @@ Returns a **Single** with the distance between the baselines of two consecutive 
 ### GetHeight
 {: .no_toc }
 
-Syntax: *height* **=** *font*.**GetHeight**( *graphics* )
+Syntax: *height* **=** *font*.**GetHeight**( *gr* )
 
 Syntax: *height* **=** *font*.**GetHeight**( *dpi* )
 
-*graphics*
+*gr*
 : *required* A [**Graphics**](Graphics) object. The result is in the page unit of that object, and depends on its resolution.
 
 *dpi*
@@ -246,18 +246,18 @@ Debug.Print px.Ascent > 0 And px.Descent > 0                     ' True
 ### GetLogFontA, GetLogFontW
 {: .no_toc }
 
-Syntax: *logfont* **=** *font*.**GetLogFontA**( *graphics* )
+Syntax: *logfont* **=** *font*.**GetLogFontA**( *g* )
 
-Syntax: *logfont* **=** *font*.**GetLogFontW**( *graphics* )
+Syntax: *logfont* **=** *font*.**GetLogFontW**( *g* )
 
-Syntax: *status* **=** *font*.**GetLogFontA**( *graphics*, *logfont* )
+Syntax: *status* **=** *font*.**GetLogFontA**( *g*, *logfonta* )
 
-Syntax: *status* **=** *font*.**GetLogFontW**( *graphics*, *logfont* )
+Syntax: *status* **=** *font*.**GetLogFontW**( *g*, *logfontw* )
 
-*graphics*
+*g*
 : *required* A [**Graphics**](Graphics) object. Its page unit and resolution convert the font's size to the height in the structure.
 
-*logfont*
+*logfonta*, *logfontw*
 : *required* A **LOGFONTA** or **LOGFONTW** structure that receives the description.
 
 <!-- test: Fx_FontTests.Font_GetLogFontW_GivesANegativeHeightForAPixelFont -->

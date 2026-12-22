@@ -196,10 +196,10 @@ Gets or sets the transformation of the brush, as a [**Matrix**](Matrix). Reading
 
 ### GetTransform
 
-Syntax: *brush*.**GetTransform**( *matrix* )
+Syntax: *brush*.**GetTransform**( *outMatrix* )
 
 <!-- test: Br_BrushTests.TextureBrush_GetTransform_CopiesTheMatrix -->
-Copies the transformation of the brush into *matrix*, a **Matrix** that the caller created.
+Copies the transformation of the brush into *outMatrix*, a **Matrix** that the caller created.
 <!-- /test -->
 
 ### ResetTransform

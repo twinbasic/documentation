@@ -46,25 +46,25 @@ Next
 
 ### GetImageEncodersSize, GetImageDecodersSize
 
-Syntax: *status* **= GetImageEncodersSize**( *count*, *size* )
+Syntax: *status* **= GetImageEncodersSize**( *numEncoders*, *size* )
 
-Syntax: *status* **= GetImageEncoders**( *count*, *size*, *buffer* )
+Syntax: *status* **= GetImageEncoders**( *numEncoders*, *size*, *encoders* )
 
-Syntax: *status* **= GetImageDecodersSize**( *count*, *size* )
+Syntax: *status* **= GetImageDecodersSize**( *numDecoders*, *size* )
 
-Syntax: *status* **= GetImageDecoders**( *count*, *size*, *buffer* )
+Syntax: *status* **= GetImageDecoders**( *numDecoders*, *size*, *decoders* )
 
-*count*
+*numEncoders*, *numDecoders*
 : *required* A **Long** that receives the number of codecs (the **Size** functions) or holds that number (the others).
 
 *size*
 : *required* A **Long** that receives the number of bytes the list takes, or holds it.
 
-*buffer*
+*encoders*, *decoders*
 : *required* The first **Byte** of a buffer of *size* bytes, passed by reference.
 
 <!-- test: Im_CodecTests.GetImageEncodersSize_ListsTheEncodersInABuffer -->
-These are direct declarations of the GDI+ functions, and return a [**GpStatus**](Enumerations/GpStatus). A program rarely needs them, since the functions above call them. The buffer receives *count* consecutive [**GpImageCodecInfoNative**](Types/GpImageCodecInfo#gpimagecodecinfonative) structures, followed by the strings and signatures they point to, so it must exist for as long as those are used.
+These are direct declarations of the GDI+ functions, and return a [**GpStatus**](Enumerations/GpStatus). A program rarely needs them, since the functions above call them. The buffer receives *numEncoders* or *numDecoders* consecutive [**GpImageCodecInfoNative**](Types/GpImageCodecInfo#gpimagecodecinfonative) structures, followed by the strings and signatures they point to, so it must exist for as long as those are used.
 <!-- /test -->
 
 ## Format and codec IDs
@@ -93,16 +93,16 @@ The IDs of the file formats, which **GdiPlusImage.RawFormat** returns and a **Gp
 
 ### Image codec IDs
 
-The class IDs of the built-in encoders, which a **GpImageCodecInfo** holds in its **Clsid**. They are the *clsidEncoder* argument of [**GdiPlusImage.Save**](GdiPlusImage#save).
+The class IDs of the built-in codecs, which a **GpImageCodecInfo** holds in its **Clsid**. Those of the encoders are the *clsidEncoder* argument of [**GdiPlusImage.Save**](GdiPlusImage#save).
 
-| Function | Encoder |
-|:---------|:--------|
-| **ImageCodecBMP** | BMP. |
-| **ImageCodecJPG** | JPEG. |
-| **ImageCodecGIF** | GIF. |
-| **ImageCodecTIF** | TIFF. |
-| **ImageCodecPNG** | PNG. |
-| **ImageCodecICO** | Icon. |
+| Function | Codec |
+|:---------|:------|
+| **ImageCodecBMP** | The BMP encoder. |
+| **ImageCodecJPG** | The JPEG encoder. |
+| **ImageCodecGIF** | The GIF encoder. |
+| **ImageCodecTIF** | The TIFF encoder. |
+| **ImageCodecPNG** | The PNG encoder. |
+| **ImageCodecICO** | The icon decoder. GDI+ has no icon encoder, so **Save** does not take this ID. |
 
 ### Frame dimension IDs
 

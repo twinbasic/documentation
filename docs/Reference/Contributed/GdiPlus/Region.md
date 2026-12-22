@@ -19,16 +19,23 @@ Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** whe
 
 ## Creating
 
-Syntax: *region* **= Region(** [ *shape* ] **)**
+Syntax: *r* **= Region(** [ *rect* ] **)**
 
-Syntax: *region* **= New Region(** [ *shape* ] **)**
+Syntax: *r* **= Region(** *path* **)**
 
-The function **Region** and **New Region** are the same thing, and take the same arguments.
+Syntax: *r* **= New Region(** [ *rect* ] **)**
 
-*shape*
-: *optional* What the region covers. Without it the region is infinite. It can be a [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect), the rectangle to cover, or a [**GraphicsPath**](GraphicsPath), whose inside the region covers, as its [fill mode](GraphicsPath#fillmode) decides.
+Syntax: *r* **= New Region(** *path* **)**
 
-Syntax: *region* **= Region(** *regionData*, *size* **)**
+The function **Region** and **New Region** are the same thing, and take the same arguments. Without an argument the region is infinite.
+
+*rect*
+: *optional* A [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect): the rectangle that the region covers.
+
+*path*
+: *required* A [**GraphicsPath**](GraphicsPath). The region covers its inside, as its [fill mode](GraphicsPath#fillmode) decides.
+
+Syntax: *r* **= Region(** *regionData*, *size* **)**
 
 *regionData*
 : *required* The first byte of a **Byte** array that holds region data from [**GetData**](#getdata).
@@ -38,7 +45,7 @@ Syntax: *region* **= Region(** *regionData*, *size* **)**
 
 Creates a region from data that [**GetData**](#getdata) wrote earlier, which can be stored and used in another program.
 
-Syntax: *region* **= RegionFromHRGN(** *hRgn* **)**
+Syntax: *r* **= RegionFromHRGN(** *hRgn* **)**
 
 *hRgn*
 : *required* An **HRGN**, the handle of a Windows GDI region, as a **LongPtr**.
@@ -61,7 +68,7 @@ Debug.Print box.IsInfinite(g) & " " & box.IsVisible(15, 25, g)    ' False True
 ### Clone
 {: .no_toc }
 
-Syntax: *region*.**Clone** **As Region**
+Syntax: *r*.**Clone** **As Region**
 
 Returns a new region that covers the same area. A change to one region does not change the other.
 
@@ -70,42 +77,68 @@ Returns a new region that covers the same area. A change to one region does not 
 ### Intersect
 {: .no_toc }
 
-Syntax: *region*.**Intersect(** *shape* **)** **As GpStatus**
+Syntax: *r*.**Intersect(** *rect* **)** **As GpStatus**
 
-*shape*
-: *required* A [**GpRectF**](Types/GpRectF), a [**GpRect**](Types/GpRect), a [**GraphicsPath**](GraphicsPath) or a **Region**.
+Syntax: *r*.**Intersect(** *path* **)** **As GpStatus**
 
-Changes the region to the part of it that is also inside *shape*.
+Syntax: *r*.**Intersect(** *region* **)** **As GpStatus**
+
+*rect*
+: *required* A [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect).
+
+*path*
+: *required* A [**GraphicsPath**](GraphicsPath).
+
+*region*
+: *required* A **Region**.
+
+Changes the region to the part of it that is also inside the shape. The other combining methods take the same parameters.
 
 ### Union
 {: .no_toc }
 
-Syntax: *region*.**Union(** *shape* **)** **As GpStatus**
+Syntax: *r*.**Union(** *rect* **)** **As GpStatus**
 
-Changes the region to everything that is inside the region, *shape* or both.
+Syntax: *r*.**Union(** *path* **)** **As GpStatus**
+
+Syntax: *r*.**Union(** *region* **)** **As GpStatus**
+
+Changes the region to everything that is inside the region, the shape or both.
 
 ### Xor
 {: .no_toc }
 
-Syntax: *region*.**Xor(** *shape* **)** **As GpStatus**
+Syntax: *r*.**Xor(** *rect* **)** **As GpStatus**
 
-Changes the region to the parts that are inside the region or *shape* but not both.
+Syntax: *r*.**Xor(** *path* **)** **As GpStatus**
+
+Syntax: *r*.**Xor(** *region* **)** **As GpStatus**
+
+Changes the region to the parts that are inside the region or the shape but not both.
 
 ### Exclude
 {: .no_toc }
 
-Syntax: *region*.**Exclude(** *shape* **)** **As GpStatus**
+Syntax: *r*.**Exclude(** *rect* **)** **As GpStatus**
 
-Changes the region to the part of it that is not inside *shape*.
+Syntax: *r*.**Exclude(** *path* **)** **As GpStatus**
+
+Syntax: *r*.**Exclude(** *region* **)** **As GpStatus**
+
+Changes the region to the part of it that is not inside the shape.
 
 ### Complement
 {: .no_toc }
 
-Syntax: *region*.**Complement(** *shape* **)** **As GpStatus**
+Syntax: *r*.**Complement(** *rect* **)** **As GpStatus**
 
-Changes the region to the part of *shape* that is not inside the region. It is **Exclude** the other way round.
+Syntax: *r*.**Complement(** *path* **)** **As GpStatus**
 
-The arguments of the five methods are the same. This example starts each time from the square from 0, 0 to 50, 50 and combines it with the square from 25, 0 to 75, 50, then reads the bounds of the result:
+Syntax: *r*.**Complement(** *region* **)** **As GpStatus**
+
+Changes the region to the part of the shape that is not inside the region. It is **Exclude** the other way round.
+
+The arguments of the combining methods are the same. This example starts each time from the square from 0, 0 to 50, 50 and combines it with the square from 25, 0 to 75, 50, then reads the bounds of the result:
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -144,23 +177,23 @@ Debug.Print "xor " & r.IsVisible(10, 10, g) & " " & r.IsVisible(30, 10, g) & " "
 ### MakeInfinite
 {: .no_toc }
 
-Syntax: *region*.**MakeInfinite** **As GpStatus**
+Syntax: *r*.**MakeInfinite** **As GpStatus**
 
 Changes the region to cover the whole plane.
 
 ### MakeEmpty
 {: .no_toc }
 
-Syntax: *region*.**MakeEmpty** **As GpStatus**
+Syntax: *r*.**MakeEmpty** **As GpStatus**
 
 Changes the region to cover nothing.
 
 ### IsEmpty and IsInfinite
 {: .no_toc }
 
-Syntax: *region*.**IsEmpty(** *g* **)** **As Boolean**
+Syntax: *r*.**IsEmpty(** *g* **)** **As Boolean**
 
-Syntax: *region*.**IsInfinite(** *g* **)** **As Boolean**
+Syntax: *r*.**IsInfinite(** *g* **)** **As Boolean**
 
 <!-- test: Gr_GraphicsTests.RegionIsInfinite_AFailedCall_HasItsOwnStatus -->
 **True** when the region covers nothing, or the whole plane. **IsInfinite** fails with **InvalidParameter** when *g* is **Nothing**.
@@ -169,7 +202,7 @@ Syntax: *region*.**IsInfinite(** *g* **)** **As Boolean**
 ### IsEqualTo
 {: .no_toc }
 
-Syntax: *region*.**IsEqualTo(** *other*, *g* **)** **As Boolean**
+Syntax: *r*.**IsEqualTo(** *other*, *g* **)** **As Boolean**
 
 **True** when the two regions cover the same area.
 
@@ -191,9 +224,9 @@ Debug.Print a.IsEqualTo(a.Clone, g) & " " & a.IsEqualTo(r, g)      ' True False
 ### Bounds and BoundsI
 {: .no_toc }
 
-Syntax: *region*.**Bounds(** *g* **)** **As GpRectF**
+Syntax: *r*.**Bounds(** *g* **)** **As GpRectF**
 
-Syntax: *region*.**BoundsI(** *g* **)** **As GpRect**
+Syntax: *r*.**BoundsI(** *g* **)** **As GpRect**
 
 Returns a rectangle that holds the whole region, in the coordinates of the graphics object *g*. **Bounds** returns a [**GpRectF**](Types/GpRectF), **BoundsI** a [**GpRect**](Types/GpRect) with whole numbers.
 
@@ -202,16 +235,16 @@ Returns a rectangle that holds the whole region, in the coordinates of the graph
 ### Translate and TranslateI
 {: .no_toc }
 
-Syntax: *region*.**Translate(** *dx*, *dy* **)** **As GpStatus**
+Syntax: *r*.**Translate(** *dx*, *dy* **)** **As GpStatus**
 
-Syntax: *region*.**Translate(** *offset* **)** **As GpStatus**
+Syntax: *r*.**Translate(** *pt* **)** **As GpStatus**
 
-Syntax: *region*.**TranslateI(** *dx*, *dy* **)** **As GpStatus**
+Syntax: *r*.**TranslateI(** *dx*, *dy* **)** **As GpStatus**
 
 *dx*, *dy*
 : *required* The distances to move by along each axis, **Single** for **Translate** and **Long** for **TranslateI**.
 
-*offset*
+*pt*
 : *required* A [**GpPointF**](Types/GpPointF) or a [**GpPoint**](Types/GpPoint).
 
 Moves the region.
@@ -219,7 +252,7 @@ Moves the region.
 ### Transform
 {: .no_toc }
 
-Syntax: *region*.**Transform(** *matrix* **)** **As GpStatus**
+Syntax: *r*.**Transform(** *matrix* **)** **As GpStatus**
 
 *matrix*
 : *required* A [**Matrix**](Matrix).
@@ -246,17 +279,17 @@ Debug.Print b.X & " " & b.Y & " " & b.Width        ' 10 12 100
 ### IsVisible
 {: .no_toc }
 
-Syntax: *region*.**IsVisible(** *x*, *y*, *g* **)** **As Boolean**
+Syntax: *r*.**IsVisible(** *x*, *y*, *g* **)** **As Boolean**
 
-Syntax: *region*.**IsVisible(** *point*, *g* **)** **As Boolean**
+Syntax: *r*.**IsVisible(** *point*, *g* **)** **As Boolean**
 
-Syntax: *region*.**IsVisible(** *x*, *y*, *width*, *height*, *g* **)** **As Boolean**
+Syntax: *r*.**IsVisible(** *x*, *y*, *width*, *height*, *g* **)** **As Boolean**
 
-Syntax: *region*.**IsVisible(** *rect*, *g* **)** **As Boolean**
+Syntax: *r*.**IsVisible(** *rect*, *g* **)** **As Boolean**
 
-Syntax: *region*.**IsVisibleI(** *x*, *y*, *g* **)** **As Boolean**
+Syntax: *r*.**IsVisibleI(** *x*, *y*, *g* **)** **As Boolean**
 
-Syntax: *region*.**IsVisibleI(** *x*, *y*, *width*, *height*, *g* **)** **As Boolean**
+Syntax: *r*.**IsVisibleI(** *x*, *y*, *width*, *height*, *g* **)** **As Boolean**
 
 With a point, **True** when the point is inside the region. With a rectangle, **True** when the rectangle and the region have a point in common. *g* can be **Nothing**.
 
@@ -279,18 +312,18 @@ The scans are a set of rectangles that approximate the region. A rectangular reg
 ### GetRegionScansCount
 {: .no_toc }
 
-Syntax: *region*.**GetRegionScansCount(** *matrix* **)** **As Long**
+Syntax: *r*.**GetRegionScansCount(** *matrix* **)** **As Long**
 
 The number of rectangles. The number can depend on the *matrix*, a [**Matrix**](Matrix), which is applied to the region first; it is normally the world-to-device transformation of a graphics object, or an identity matrix.
 
 ### GetRegionScans and GetRegionScansI
 {: .no_toc }
 
-Syntax: *region*.**GetRegionScans(** *matrix* **)** **As GpRectF()**
+Syntax: *r*.**GetRegionScans(** *matrix* **)** **As GpRectF()**
 
-Syntax: *region*.**GetRegionScansI(** *matrix* **)** **As GpRect()**
+Syntax: *r*.**GetRegionScansI(** *matrix* **)** **As GpRect()**
 
-Syntax: *region*.**GetRegionScans(** *matrix*, *rects*, *count* **)** **As GpStatus**
+Syntax: *r*.**GetRegionScans(** *matrix*, *rects*, *count* **)** **As GpStatus**
 
 *rects*
 : *required* The first element of an array of [**GpRectF**](Types/GpRectF) or [**GpRect**](Types/GpRect) that has room for all the rectangles. Call **GetRegionScansCount** first to find out how many.
@@ -320,14 +353,14 @@ Debug.Print r.GetRegionScans(m, buf(0), n) & " " & n      ' 0 1
 ### GetDataSize
 {: .no_toc }
 
-Syntax: *region*.**GetDataSize** **As Long**
+Syntax: *r*.**GetDataSize** **As Long**
 
 The number of bytes that [**GetData**](#getdata) writes.
 
 ### GetData
 {: .no_toc }
 
-Syntax: *region*.**GetData(** *buffer*, *bufferSize*, [ *sizeFilled* ] **)** **As GpStatus**
+Syntax: *r*.**GetData(** *buffer*, *bufferSize*, [ *sizeFilled* ] **)** **As GpStatus**
 
 *buffer*
 : *required* The first byte of a **Byte** array with at least *bufferSize* bytes.
@@ -362,7 +395,7 @@ Debug.Print b.X & " " & b.Y & " " & b.Width & " " & b.Height      ' 5 6 10 20
 ### GetHRGN
 {: .no_toc }
 
-Syntax: *region*.**GetHRGN(** *g* **)** **As LongPtr**
+Syntax: *r*.**GetHRGN(** *g* **)** **As LongPtr**
 
 Creates a Windows GDI region with the same area, in device coordinates, and returns its handle. The program owns the handle and deletes it with the GDI function **DeleteObject**. [**RegionFromHRGN**](#creating) does the opposite.
 

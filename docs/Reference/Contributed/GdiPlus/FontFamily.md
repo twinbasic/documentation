@@ -108,7 +108,7 @@ Syntax: *available* **=** *family*.**IsStyleAvailable**( *style* )
 *style*
 : *required* A [**GpFontStyle**](Enumerations/GpFontStyle) value.
 
-Returns **True** when the family has fonts of that style. Creating a [**GdiPlusFont**](GdiPlusFont) from a family with a style that the family lacks fails with the status **FontStyleNotFound**, which is error 3315.
+Returns **True** when the family has fonts of that style. Creating a [**GdiPlusFont**](GdiPlusFont) from a **FontFamily** object with a style that the family lacks fails with the status **FontStyleNotFound**, which is error 3315.
 
 ### IsBoldAvailable, IsItalicAvailable, IsBoldItalicAvailable, IsUnderlinedAvailable, IsStrikeoutAvailable
 {: .no_toc }

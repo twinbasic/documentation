@@ -25,7 +25,7 @@ It is the *format* argument of **Bitmap.GetHistogram**.
 
 ## Used by
 
-- [**Bitmap**](../Bitmap) class: [**GetHistogram**](../Bitmap#gethistogram), [**HistogramSize**](../Bitmap#histogramsize)
+- [**Bitmap**](../Bitmap) class: [**GetHistogram**](../Bitmap#gethistogram), [**HistogramSize**](../Bitmap#histogramsize), and the function [**HistogramChannelCount**](../Bitmap#histogramchannelcount)
 
 ## See Also
 

@@ -76,19 +76,19 @@ The top left corner and the dimensions, as **Single** fields. Assign them direct
 
 ### Location
 
-Syntax: *rect*.**Location** [ = *value* ] As **GpPointF**
+Syntax: *r*.**Location** [ = *value* ] As **GpPointF**
 
 Returns or sets the top left corner.
 
 ### Size
 
-Syntax: *rect*.**Size** [ = *value* ] As **GpSizeF**
+Syntax: *r*.**Size** [ = *value* ] As **GpSizeF**
 
 Returns or sets the width and height.
 
 ### Left, Top, Right, Bottom
 
-Syntax: *rect*.**Left** As **Single**
+Syntax: *r*.**Left** As **Single**
 
 <!-- test: Ty_GpRectFTests.Edges_AreXYAndXPlusWidthYPlusHeight -->
 Read-only. The coordinates of the four edges: **Left** is **X**, **Top** is **Y**, **Right** is **X** plus **Width** and **Bottom** is **Y** plus **Height**.
@@ -96,7 +96,7 @@ Read-only. The coordinates of the four edges: **Left** is **X**, **Top** is **Y*
 
 ### TopLeft, TopRight, BottomLeft, BottomRight
 
-Syntax: *rect*.**TopLeft** As **GpPointF**
+Syntax: *r*.**TopLeft** As **GpPointF**
 
 <!-- test: Ty_GpRectFTests.Corners_AreThePointsOfTheRectangle -->
 Read-only. The corners of the rectangle.
@@ -104,7 +104,7 @@ Read-only. The corners of the rectangle.
 
 ### IsEmptyArea
 
-Syntax: *rect*.**IsEmptyArea** As **Boolean**
+Syntax: *r*.**IsEmptyArea** As **Boolean**
 
 <!-- test: Ty_GpRectFTests.IsEmptyArea_IsTrueForWidthOrHeightAtMostEpsilon -->
 Read-only. **True** when the width or the height is at most [**REAL_EPSILON**](../Helpers#real_epsilon), which includes a negative one.
@@ -112,7 +112,7 @@ Read-only. **True** when the width or the height is at most [**REAL_EPSILON**](.
 
 ### Diagonal
 
-Syntax: *rect*.**Diagonal** [ = *value* ] As **Single**
+Syntax: *r*.**Diagonal** [ = *value* ] As **Single**
 
 <!-- test: Ty_GpRectFTests.Diagonal_GetAndSetScaleWidthAndHeightKeepingTheLocation, Ty_GpRectFTests.Diagonal_SetOfARectangleShorterThanTwiceEpsilonChangesNothing -->
 Returns the length of the diagonal. Setting it scales **Width** and **Height** by the same factor so that the diagonal has the given length; the location does not change. A rectangle whose diagonal is shorter than twice [**REAL_EPSILON**](../Helpers#real_epsilon) is not changed.
@@ -138,7 +138,7 @@ Debug.Print r.IsEmptyArea                                          ' False
 
 ### AsGpRect
 
-Syntax: *rect*.**AsGpRect**( ) As **GpRect**
+Syntax: *r*.**AsGpRect**( ) As **GpRect**
 
 <!-- test: Ty_GpRectFTests.AsGpRect_RoundsAllFourValuesHalvesToEven -->
 Returns the rectangle with all four values rounded to whole numbers, halves to the even number.
@@ -146,7 +146,7 @@ Returns the rectangle with all four values rounded to whole numbers, halves to t
 
 ### SetFrom
 
-Syntax: *rect*.**SetFrom**( *source* As **GpRect** )
+Syntax: *r*.**SetFrom**( *src* As **GpRect** )
 
 <!-- test: Ty_GpRectFTests.SetFrom_TakesAGpRect -->
 Sets the rectangle from a [**GpRect**](GpRect).
@@ -154,8 +154,8 @@ Sets the rectangle from a [**GpRect**](GpRect).
 
 ### AsRECT, AsRECTF
 
-Syntax: *rect*.**AsRECT**( ) As **GDIP_RECT** \
-Syntax: *rect*.**AsRECTF**( ) As **GDIP_RECTF**
+Syntax: *r*.**AsRECT**( ) As **GDIP_RECT** \
+Syntax: *r*.**AsRECTF**( ) As **GDIP_RECTF**
 
 <!-- test: Ty_GpRectFTests.AsRECT_RoundsEachEdge, Ty_GpRectFTests.AsRECTF_And_ToRECTF_ReturnTheEdges -->
 Return the rectangle as the four edges. **AsRECT** rounds each edge as **AsGpRect** does.
@@ -163,19 +163,19 @@ Return the rectangle as the four edges. **AsRECT** rounds each edge as **AsGpRec
 
 ### SetFromRECT, SetFromRECTF
 
-Syntax: *rect*.**SetFromRECT**( *source* As **GDIP_RECT** ) \
-Syntax: *rect*.**SetFromRECTF**( *source* As **GDIP_RECTF** )
+Syntax: *r*.**SetFromRECT**( *src* As **GDIP_RECT** ) \
+Syntax: *r*.**SetFromRECTF**( *src* As **GDIP_RECTF** )
 
 <!-- test: Ty_GpRectFTests.SetFromRECT_And_SetFromRECTF_SetPositionAndSize -->
-Set the position and size from the four edges of *source*.
+Set the position and size from the four edges of *src*.
 <!-- /test -->
 
 ### ToRECTF
 
-Syntax: *rect*.**ToRECTF**( *destination* As **GDIP_RECTF** )
+Syntax: *r*.**ToRECTF**( *dst* As **GDIP_RECTF** )
 
 <!-- test: Ty_GpRectFTests.AsRECTF_And_ToRECTF_ReturnTheEdges -->
-Writes the four edges into *destination*.
+Writes the four edges into *dst*.
 <!-- /test -->
 
 ```tb check_build check_run
@@ -198,8 +198,8 @@ These change the rectangle they are called on.
 
 ### Offset, OffsetPt
 
-Syntax: *rect*.**Offset**( *dx*, *dy* ) \
-Syntax: *rect*.**OffsetPt**( *point* As **GpPointF** )
+Syntax: *r*.**Offset**( *dx*, *dy* ) \
+Syntax: *r*.**OffsetPt**( *point* As **GpPointF** )
 
 <!-- test: Ty_GpRectFTests.Offset_And_OffsetPt_MoveTheRectangle -->
 Moves the rectangle by the given distance.
@@ -207,8 +207,8 @@ Moves the rectangle by the given distance.
 
 ### Inflate, InflatePt
 
-Syntax: *rect*.**Inflate**( *dx*, *dy* ) \
-Syntax: *rect*.**InflatePt**( *point* As **GpPointF** )
+Syntax: *r*.**Inflate**( *dx*, *dy* ) \
+Syntax: *r*.**InflatePt**( *point* As **GpPointF** )
 
 <!-- test: Ty_GpRectFTests.Inflate_And_InflatePt_MoveTheEdgesApart -->
 Moves the left and right edges apart by *dx* each and the top and bottom edges apart by *dy* each. **X** and **Y** decrease by *dx* and *dy*, and **Width** and **Height** increase by twice as much. A negative value shrinks the rectangle. **InflatePt** takes *dx* and *dy* from the point.
@@ -216,18 +216,18 @@ Moves the left and right edges apart by *dx* each and the top and bottom edges a
 
 ### Intersect
 
-Syntax: *rect*.**Intersect**( *other* As **GpRectF** ) As **Boolean**
+Syntax: *r*.**Intersect**( *rect* As **GpRectF** ) As **Boolean**
 
 <!-- test: Ty_GpRectFTests.Intersect_SetsTheIntersection, Ty_GpRectFTests.Intersect_OfRectanglesThatDoNotOverlapGivesNegativeSize -->
-Sets the rectangle to its intersection with *other*, and returns **True** when the result is not empty. When the two do not overlap the rectangle is set to one with a negative width or height.
+Sets the rectangle to its intersection with *rect*, and returns **True** when the result is not empty. When the two do not overlap the rectangle is set to one with a width or height of 0 or less: 0 when they only touch, negative when they are apart.
 <!-- /test -->
 
 ### Unite
 
-Syntax: *rect*.**Unite**( *other* As **GpRectF** ) As **Boolean**
+Syntax: *r*.**Unite**( *rect* As **GpRectF** ) As **Boolean**
 
 <!-- test: Ty_GpRectFTests.Unite_SetsTheBoundingRectangle, Ty_GpRectFTests.Unite_OfTwoEmptyRectanglesAtTheSameLocationIsFalse -->
-Sets the rectangle to the smallest rectangle that holds both it and *other*. Returns **False** when the result is empty, which happens only when both are empty rectangles at the same location: an empty rectangle counts as the single point at its location.
+Sets the rectangle to the smallest rectangle that holds both it and *rect*. An empty rectangle counts as the single point at its location. Returns **False** when the result has a width or a height of 0, as for two empty rectangles at the same location, or two rectangles of height 0 on one horizontal line.
 <!-- /test -->
 
 ```tb check_build check_run
@@ -256,16 +256,16 @@ These return a new value and leave the rectangle unchanged.
 
 ### Equals
 
-Syntax: *rect*.**Equals**( *other* As **GpRectF** ) As **Boolean**
+Syntax: *r*.**Equals**( *rect* As **GpRectF** ) As **Boolean**
 
 <!-- test: Ty_GpRectFTests.Equals_IsExact -->
-**True** when the position and the size are exactly those of *other*.
+**True** when the position and the size are exactly those of *rect*.
 <!-- /test -->
 
 ### Contains2, ContainsPt
 
-Syntax: *rect*.**Contains2**( *x*, *y* ) As **Boolean** \
-Syntax: *rect*.**ContainsPt**( *point* As **GpPointF** ) As **Boolean**
+Syntax: *r*.**Contains2**( *x*, *y* ) As **Boolean** \
+Syntax: *r*.**ContainsPt**( *pt* As **GpPointF** ) As **Boolean**
 
 <!-- test: Ty_GpRectFTests.Contains2_And_ContainsPt_IncludeLeftAndTopEdgesButNotRightAndBottom -->
 **True** when the point is inside the rectangle. The left and top edges are inside; the right and bottom edges are not.
@@ -273,15 +273,15 @@ Syntax: *rect*.**ContainsPt**( *point* As **GpPointF** ) As **Boolean**
 
 ### Contains
 
-Syntax: *rect*.**Contains**( *other* As **GpRectF** ) As **Boolean**
+Syntax: *r*.**Contains**( *rect* As **GpRectF** ) As **Boolean**
 
 <!-- test: Ty_GpRectFTests.Contains_CountsSharingAnEdgeAsWithin -->
-**True** when *other* lies entirely within the rectangle. Sharing an edge counts as within.
+**True** when *rect* lies entirely within the rectangle. Sharing an edge counts as within.
 <!-- /test -->
 
 ### IntersectsWith
 
-Syntax: *rect*.**IntersectsWith**( *other* As **GpRectF** ) As **Boolean**
+Syntax: *r*.**IntersectsWith**( *rect* As **GpRectF** ) As **Boolean**
 
 <!-- test: Ty_GpRectFTests.IntersectsWith_RectanglesThatOnlyTouchDoNotOverlap -->
 **True** when the two rectangles overlap. Rectangles that only touch at an edge do not overlap.
@@ -289,8 +289,8 @@ Syntax: *rect*.**IntersectsWith**( *other* As **GpRectF** ) As **Boolean**
 
 ### IntersectedWith, UnitedWith
 
-Syntax: *rect*.**IntersectedWith**( *other* As **GpRectF** ) As **GpRectF** \
-Syntax: *rect*.**UnitedWith**( *other* As **GpRectF** ) As **GpRectF**
+Syntax: *r*.**IntersectedWith**( *rect* As **GpRectF** ) As **GpRectF** \
+Syntax: *r*.**UnitedWith**( *rect* As **GpRectF** ) As **GpRectF**
 
 <!-- test: Ty_GpRectFTests.IntersectedWith_And_UnitedWith_ReturnNewRectangles -->
 Return the intersection or the bounding rectangle. As with [**Intersect**](#intersect) and [**Unite**](#unite), the intersection of rectangles that do not overlap has a negative width or height.
@@ -298,10 +298,10 @@ Return the intersection or the bounding rectangle. As with [**Intersect**](#inte
 
 ### OffsetBy, OffsetByPt, InflatedBy, InflatedByPt
 
-Syntax: *rect*.**OffsetBy**( *dx*, *dy* ) As **GpRectF** \
-Syntax: *rect*.**OffsetByPt**( *point* As **GpPointF** ) As **GpRectF** \
-Syntax: *rect*.**InflatedBy**( *dx*, *dy* ) As **GpRectF** \
-Syntax: *rect*.**InflatedByPt**( *point* As **GpPointF** ) As **GpRectF**
+Syntax: *r*.**OffsetBy**( *dx*, *dy* ) As **GpRectF** \
+Syntax: *r*.**OffsetByPt**( *pt* As **GpPointF** ) As **GpRectF** \
+Syntax: *r*.**InflatedBy**( *dx*, *dy* ) As **GpRectF** \
+Syntax: *r*.**InflatedByPt**( *pt* As **GpPointF** ) As **GpRectF**
 
 Return a copy of the rectangle moved or inflated as [**Offset**](#offset-offsetpt) and [**Inflate**](#inflate-inflatept) do.
 
@@ -330,11 +330,11 @@ Debug.Print r.Equals(GpRectF(10, 20, 30, 40))                      ' True
 
 ### Intersection, Union
 
-Syntax: **Intersection**( *result* As **GpRectF**, *a* As **GpRectF**, *b* As **GpRectF** ) As **Boolean** \
-Syntax: **Union**( *result* As **GpRectF**, *a* As **GpRectF**, *b* As **GpRectF** ) As **Boolean**
+Syntax: **Intersection**( *c* As **GpRectF**, *a* As **GpRectF**, *b* As **GpRectF** ) As **Boolean** \
+Syntax: **Union**( *c* As **GpRectF**, *a* As **GpRectF**, *b* As **GpRectF** ) As **Boolean**
 
 <!-- test: Ty_GpRectFTests.Intersection_And_Union_SetTheResult -->
-Set *result* to the intersection of *a* and *b*, or to the smallest rectangle that holds both. Each returns **True** when the result is not empty. The functions also exist for [**GpRect**](GpRect) arguments.
+Set *c* to the intersection of *a* and *b*, or to the smallest rectangle that holds both. Each returns **True** when the result is not empty. The functions also exist for [**GpRect**](GpRect) arguments.
 <!-- /test -->
 
 ```tb check_build check_run

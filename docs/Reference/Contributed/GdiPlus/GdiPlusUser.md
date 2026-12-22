@@ -33,7 +33,7 @@ Syntax: **New GdiPlusUser**( ... )
 The module function **GdiPlusUser** and the `New` form take the same arguments.
 
 *startupParams*
-: *optional* A [**GdiplusStartupParams**](Enumerations/GdiplusStartupParams) value. The default is **GdiplusStartupDefault**. With this form the package asks for GDI+ version 2 and, when the system does not have it, version 1; the flags apply to version 2 only. If neither starts, the call fails with the status of the second try.
+: *optional* A [**GdiplusStartupParams**](Enumerations/GdiplusStartupParams) value. The default is **GdiplusStartupDefault**. With this form the package asks for GDI+ version 2; the flags apply to version 2 only. When the system does not support version 2, the package asks for version 1, and the call fails with the status of that second try if it fails too. A failure for any other reason is not tried again.
 
 *input*
 : *required* A [**GdiplusStartupInput**](Types/GdiplusStartupInput) that gives the version and the settings exactly. There is no fallback to version 1.
@@ -42,7 +42,7 @@ The module function **GdiPlusUser** and the `New` form take the same arguments.
 : *required* A [**GdiplusStartupOutput**](Types/GdiplusStartupOutput) that receives the hook and unhook functions of GDI+. Needed when *input* has **SuppressBackgroundThread** set.
 
 <!-- test: Gr_LibraryTests.GdiPlusUser_InstanceWhileRunning_IgnoresItsInput -->
-Only an instance that starts GDI+ uses its arguments. One made while GDI+ runs ignores them, even when they are not valid.
+Only an instance that starts GDI+ uses its arguments. One made after the package has started GDI+ ignores them, even when they are not valid.
 <!-- /test -->
 
 <!-- test: StartupTests.FailedUser_IsNoObstacleToTheNext -->
@@ -86,6 +86,8 @@ Dim lazy As New GdiPlusUser
 Dim bmp As Bitmap = Bitmap(64, 64)       ' error 3318: lazy has not been used yet
 Debug.Print lazy.LastResult              ' lazy is created only here
 ```
+
+The mistake shows only in the built program. The twinBASIC IDE has started GDI+ in its own process, where a program started from the IDE runs too, so there the bitmap is created.
 
 Code that handles the window messages itself creates the instance in response to `WM_CREATE` and releases it, with `Set user = Nothing`, in response to `WM_DESTROY`.
 

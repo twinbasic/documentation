@@ -15,7 +15,7 @@ The path stores its outline as an array of points and an array of *point types*.
 
 A path is drawn with the **DrawPath** method of [**Graphics**](Graphics) and filled with **FillPath**; how a filled area is found depends on the [fill mode](#fillmode).
 
-Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes. Members that take coordinates exist in a floating-point and an integer form. The floating-point form takes **Single** values, a [**GpPointF**](Types/GpPointF) or a [**GpRectF**](Types/GpRectF). The integer form takes [**GpPoint**](Types/GpPoint) or [**GpRect**](Types/GpRect), or, where the member has four loose coordinates, is the method with the extra letter **I** in its name, such as **AddLineI**, which takes **Long** values.
+Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes. Members that take coordinates exist in a floating-point and an integer form. The floating-point form takes **Single** values, a [**GpPointF**](Types/GpPointF) or a [**GpRectF**](Types/GpRectF). The integer form takes [**GpPoint**](Types/GpPoint) or [**GpRect**](Types/GpRect), or, where the member has loose coordinates, is the method with the extra letter **I** in its name, such as **AddLineI**, which takes **Long** values.
 
 ## Creating
 
@@ -296,7 +296,7 @@ Syntax: *path*.**AddBezier(** *pt1*, *pt2*, *pt3*, *pt4* **)** **As GpStatus**
 
 Syntax: *path*.**AddBezierI(** *x1*, *y1*, ..., *x4*, *y4* **)** **As GpStatus**
 
-Adds a cubic Bézier curve. The points are the start, the first control point, the second control point and the end. The curve is the three point types 3 after a start or line point.
+Adds a cubic Bézier curve. The points are the start, the first control point, the second control point and the end. In the path, the curve is three points of type 3, the Bézier type, that follow a start point or a line point.
 
 ### AddBeziers
 {: .no_toc }

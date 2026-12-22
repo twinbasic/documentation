@@ -8,7 +8,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Enumerations/CurveAdjustments
 # CurveAdjustments enumeration
 {: .no_toc }
 
-Names the eight adjustments of the **ColorCurve** effect.
+Names the adjustments of the **ColorCurve** effect.
 
 The adjustment is the *adjustment* field of a **ColorCurveParams** and the colour channel it works on is the *channel* field, a [CurveChannel](CurveChannel). The *value* says how much to adjust.
 

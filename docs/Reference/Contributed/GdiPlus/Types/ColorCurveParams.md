@@ -10,7 +10,7 @@ permalink: /tB/Packages/Contributed/GdiPlus/Types/ColorCurveParams
 
 The parameters of a [**ColorCurve**](../ColorCurve) effect: the kind of adjustment, the channel and the strength.
 
-The type mirrors the GDI+ [CurveAdjustments](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/ne-gdipluseffects-curveadjustments) parameters. A **ColorCurve** takes it in its constructor and in its **Parameters** property.
+The type mirrors the GDI+ [ColorCurveParams](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/ns-gdipluseffects-colorcurveparams) structure. A **ColorCurve** takes it in its constructor and in its **Parameters** property.
 
 ## Fields
 
@@ -46,5 +46,5 @@ Debug.Print p.value
 
 ## See Also
 
-- [CurveAdjustments](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/ne-gdipluseffects-curveadjustments) -- Microsoft's documentation of the GDI+ enumeration
+- [ColorCurveParams](https://learn.microsoft.com/en-us/windows/win32/api/gdipluseffects/ns-gdipluseffects-colorcurveparams) -- Microsoft's documentation of the GDI+ structure
 - [ColorCurve](../ColorCurve) class

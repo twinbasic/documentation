@@ -37,6 +37,12 @@ else.
   does not repeat it, and links there or to `GdiPlusBase#error-handling`.
 - **The structures that GDI+ itself reads and fills** (`Gp...Native`, `GpRedEyeCorrectionParams`) have a
   short section on the page of the structure they belong to, and are in that page's `symbols:`.
+- **A parameter has the name the source gives it**, so that a named argument written from a page
+  compiles. Overloads whose parameter names differ have one syntax line each, with the source's
+  names (owner): Region's constructors and combining methods (*rect*, *path*, *region*), and
+  `EnumerateMetaFile` (*destPoint*, *destRect*, *destPoints*). Where a parameter has the name the
+  page would use for the object (`rect`, `matrix`, `region`), the object is *r* on GpRect, GpRectF
+  and Region and *m* on Matrix. The value of a property assignment keeps a descriptive name.
 - **`GetNative` is private to the package** and is on no page.
 - **A sample that shows the status of a failure** sets `IgnoreErrors` first and `RaiseErrors` again at its
   end: the samples of a batch share one process, so a strategy left behind changes the next one.

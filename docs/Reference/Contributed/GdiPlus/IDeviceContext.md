@@ -7,11 +7,11 @@ permalink: /tB/Packages/Contributed/GdiPlus/IDeviceContext
 # IDeviceContext interface
 {: .no_toc }
 
-**IDeviceContext** is the pair of members that hand out a Windows device context for drawing with GDI calls.
+**IDeviceContext** is the interface whose members, **GetHdc** and **ReleaseHdc**, give access to a Windows device context for drawing with GDI calls.
 
 It is implemented by [**Graphics**](Graphics). The device context is a GDI **HDC**: a handle that GDI functions such as **SetPixelV**, **TextOut** or **BitBlt** accept. A program takes it with **GetHdc**, draws with GDI and gives it back with **ReleaseHdc**. Between the two calls the **Graphics** object is locked. Any other method of the **Graphics** object fails with the status **ObjectBusy** (4) until **ReleaseHdc** is called.
 
-The interface has two members. **Graphics** also has methods of its own with the names **GetHDC** and **ReleaseHDC**; the one that takes the handle as an argument is described on the [**Graphics**](Graphics) page.
+**Graphics** names the members of the interface **GetHDC** and **ReleaseHDC**. It also has a form of **ReleaseHDC** of its own that takes the handle as an argument, which the [**Graphics**](Graphics) page describes.
 
 ## GetHdc
 {: .no_toc }

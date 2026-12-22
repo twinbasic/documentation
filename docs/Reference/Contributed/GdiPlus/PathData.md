@@ -21,14 +21,14 @@ A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handli
 
 Syntax: *data* **= PathData(** *count* **)**
 
-Syntax: *data* **= PathData(** *typedPoints*() **)**
+Syntax: *data* **= PathData(** *points*() **)**
 
 Syntax: *data* **= New PathData**
 
 *count*
 : *required* The number of points to allocate room for.
 
-*typedPoints*
+*points*
 : *required* An array of [**TypedPoint**](Types/TypedPoint). The new object holds a copy of each, in the order of the array, at the indexes from 0, whatever the lower bound of the array is.
 
 **New PathData** with no arguments creates an object with room for no points. The function form has no version without arguments. Call [**Allocate**](#allocate) to give it room.
