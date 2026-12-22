@@ -118,7 +118,7 @@ Next
 ### ActiveControl
 {: .no_toc }
 
-The control on the [**ActiveForm**](#activeform) that currently has the input focus, as a [**Control**](../CheckBox/) reference, or **Nothing** if no form is active. Read-only.
+The control on the [**ActiveForm**](#activeform) that currently has the input focus, as a [**Control**](../Control/) reference, or **Nothing** if no form is active. Read-only.
 
 ### ActiveForm
 {: .no_toc }

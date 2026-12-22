@@ -17,8 +17,6 @@ Syntax: *object*.**PrevInstance**
 
 Use **PrevInstance** to enforce a single-instance application. Check the value during startup --- typically in `Sub Main` or the first form's `Load` event --- and exit if it returns **True**.
 
-The detection is based on the executable's file name and path, consistent with the Win32 `FindWindow` or mutex-based approaches used in classic VB6 projects.
-
 ### Example
 
 This example prevents a second instance of the application from running.

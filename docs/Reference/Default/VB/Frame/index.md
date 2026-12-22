@@ -65,7 +65,7 @@ Each frame defines its own option-button group. When the user selects an [**Opti
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the frame's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the frame's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### Appearance
 {: .no_toc }

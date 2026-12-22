@@ -8,7 +8,7 @@ has_toc: false
 # QRCode class
 {: .no_toc }
 
-![](../../../Images/Toolbox/QRCode.png){:width="24" height="24"} A **QRCode** is a windowless lightweight control that renders a QR code generated from its [**Payload**](#payload) --- a URL, plain text, or a raw byte array. The encoding is performed in-process by the embedded `qrcodegen` library and the resulting matrix is painted directly on the parent at design time and at run time. The picture is regenerated automatically whenever any of the encoding properties changes, so a QR control can be wired up declaratively to data bindings or to other UI state with no plumbing.
+![](../../../Images/Toolbox/QRCode.png){:width="24" height="24"} A **QRCode** is a windowless lightweight control that renders a QR code generated from its [**Payload**](#payload) --- a URL, plain text, or a raw byte array. The encoding is performed in-process by the embedded `qrcodegen` library and the resulting matrix is painted directly on the parent at design time and at run time. The picture is regenerated automatically whenever any of the encoding properties changes, so a QR control can be connected to a data binding or to other UI state without code that regenerates it.
 
 Like [**Image**](../Image), a QRCode has no `hWnd` and is not focusable. It is the right choice for embedding a scannable code in a form (login, payment, Wi-Fi credentials, contact card, app deep link, etc.) without paying for a heavy [**PictureBox**](../PictureBox).
 
@@ -99,7 +99,7 @@ Setting [**DataSource**](#datasource) and [**DataField**](#datafield) connects t
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the control's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the control's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### Appearance
 {: .no_toc }
@@ -134,10 +134,16 @@ The name of the field, in the recordset of the bound [**DataSource**](#datasourc
 ### DataFormat
 {: .no_toc }
 
+> [!NOTE]
+> Not currently implemented in twinBASIC.
+
 A **StdDataFormat** that converts between the raw recordset value and the displayed payload, when the application needs custom handling. Set with **Set**.
 
 ### DataMember
 {: .no_toc }
+
+> [!NOTE]
+> Not currently implemented in twinBASIC.
 
 When the [**DataSource**](#datasource) exposes more than one recordset, the name of the member to bind to. **String**.
 

@@ -99,7 +99,7 @@ An MDIForm always uses the sizable border style --- there is no [**BorderStyle**
 
 [**Opacity**](#opacity) and [**TransparencyKey**](#transparencykey) enable Windows' layered-window features for translucent forms and cut-out shapes.
 
-[**BackColor**](#backcolor) paints the MDI client area's background --- defaults to the system **vbApplicationWorkspace** colour rather than 3-D face. [**Picture**](#picture), when set, is drawn over **BackColor** as the client-area backdrop, scaled to fill the area for metafiles and centred at its natural size for bitmaps. [**PictureDpiScaling**](#picturedpiscaling) scales bitmaps by the current DPI factor before drawing. There is no on-screen drawing API on an MDIForm: it has none of the **Form**'s [**Cls**](../Form/#cls), [**Circle**](../Form/#circle), [**Line**](../Form/#line), [**PSet**](../Form/#pset), [**PaintPicture**](../Form/#paintpicture) and **Print** methods (see [Differences from Form](#differences-from-form)).
+[**BackColor**](#backcolor) paints the MDI client area's background --- defaults to the system **vbApplicationWorkspace** colour rather than 3-D face. [**Picture**](#picture), when set, is drawn over **BackColor** as the client-area backdrop, scaled to fill the area for metafiles and drawn at its natural size from the upper-left corner for bitmaps. [**PictureDpiScaling**](#picturedpiscaling) scales bitmaps by the current DPI factor before drawing. There is no on-screen drawing API on an MDIForm: it has none of the **Form**'s [**Cls**](../Form/#cls), [**Circle**](../Form/#circle), [**Line**](../Form/#line), [**PSet**](../Form/#pset), [**PaintPicture**](../Form/#paintpicture) and **Print** methods (see [Differences from Form](#differences-from-form)).
 
 A vertical and a horizontal scroll bar appear automatically when an MDI child is moved or sized so that its rectangle extends beyond the visible client area; this is fixed at design time through the **ScrollBars** property of the MDI parent and is not exposed at run time.
 
@@ -135,7 +135,7 @@ Because the MDIForm is a frame, not a drawing surface, it does not have the foll
 ### ActiveControl
 {: .no_toc }
 
-The control on the active MDI child that currently has the input focus, as a **Control** object, or **Nothing** when no child is focused. Read-only.
+The control on the active MDI child that currently has the input focus, as a [**Control**](../Control/) object, or **Nothing** when no child is focused. Read-only.
 
 ### ActiveForm
 {: .no_toc }
@@ -207,7 +207,7 @@ Determines whether the form accepts user input. A disabled MDI parent ignores ke
 ### Height
 {: .no_toc }
 
-The form's outer height, in twips (or in the calling code's **ScaleMode** units). **Double**. Constrained at run time by [**MinHeight**](#minheight) and [**MaxHeight**](#maxheight) when those are non-zero.
+The form's outer height, in twips. **Double**. Constrained at run time by [**MinHeight**](#minheight) and [**MaxHeight**](#maxheight) when those are non-zero.
 
 ### HelpContextID
 {: .no_toc }
@@ -379,7 +379,7 @@ When **True**, [**WhatsThisMode**](#whatsthismode) enters Windows' "What's This?
 ### Width
 {: .no_toc }
 
-The form's outer width, in twips (or in the calling code's **ScaleMode** units). **Double**. Constrained at run time by [**MinWidth**](#minwidth) and [**MaxWidth**](#maxwidth) when those are non-zero.
+The form's outer width, in twips. **Double**. Constrained at run time by [**MinWidth**](#minwidth) and [**MaxWidth**](#maxwidth) when those are non-zero.
 
 ### WindowState
 {: .no_toc }

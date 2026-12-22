@@ -126,7 +126,7 @@ VBRUN is listed by module, and its members are reached from the module page, as 
 
 ### VB -- /tB/Packages/VB/\<Class\>/
 
-- [App](../../tB/Packages/VB/App), [CheckBox](../../tB/Packages/VB/CheckBox), [CheckMark](../../tB/Packages/VB/CheckMark), [Clipboard](../../tB/Packages/VB/Clipboard), [ComboBox](../../tB/Packages/VB/ComboBox), [CommandButton](../../tB/Packages/VB/CommandButton)
+- [Anchors](../../tB/Packages/VB/Anchors), [App](../../tB/Packages/VB/App), [CheckBox](../../tB/Packages/VB/CheckBox), [CheckMark](../../tB/Packages/VB/CheckMark), [Clipboard](../../tB/Packages/VB/Clipboard), [ComboBox](../../tB/Packages/VB/ComboBox), [CommandButton](../../tB/Packages/VB/CommandButton), [Control](../../tB/Packages/VB/Control)
 - [Data](../../tB/Packages/VB/Data), [DirListBox](../../tB/Packages/VB/DirListBox), [DriveListBox](../../tB/Packages/VB/DriveListBox)
 - [FileListBox](../../tB/Packages/VB/FileListBox), [Form](../../tB/Packages/VB/Form), [Frame](../../tB/Packages/VB/Frame), [Global](../../tB/Packages/VB/Global)
 - [HScrollBar](../../tB/Packages/VB/HScrollBar), [Image](../../tB/Packages/VB/Image)
@@ -137,7 +137,7 @@ VBRUN is listed by module, and its members are reached from the module page, as 
 - [QRCode](../../tB/Packages/VB/QRCode), [Report](../../tB/Packages/VB/Report)
 - [Screen](../../tB/Packages/VB/Screen), [Shape](../../tB/Packages/VB/Shape)
 - [TextBox](../../tB/Packages/VB/TextBox), [Timer](../../tB/Packages/VB/Timer)
-- [UserControl](../../tB/Packages/VB/UserControl), [VScrollBar](../../tB/Packages/VB/VScrollBar)
+- [UserControl](../../tB/Packages/VB/UserControl), [VBControlExtender](../../tB/Packages/VB/VBControlExtender), [VScrollBar](../../tB/Packages/VB/VScrollBar)
 
 ### WebView2 -- /tB/Packages/WebView2/...
 

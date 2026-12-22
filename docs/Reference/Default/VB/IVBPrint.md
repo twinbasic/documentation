@@ -30,7 +30,7 @@ This is how [**Form**](Form/), [**PictureBox**](PictureBox/), [**Printer**](Prin
 
 ## The dispatch protocol
 
-**Print** evaluates the expressions and does the column arithmetic itself, then drives the target. For `myObject.Print "a", "b"` the calls are, in order:
+**Print** evaluates the expressions and does the column arithmetic itself, then calls the target's members. For `myObject.Print "a", "b"` the calls are, in order:
 
 ```tb inert=pseudo
 WriteText("a")        ' the first expression

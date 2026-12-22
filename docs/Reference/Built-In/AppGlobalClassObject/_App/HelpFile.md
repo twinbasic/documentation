@@ -37,7 +37,7 @@ The assigned path is used by the runtime when a Help request is made, for exampl
 
 ### Example
 
-This example assigns a Help file path at startup and then opens it on a specific topic.
+This example assigns a Help file path at startup.
 
 ```tb check_build
 Sub Main()

@@ -87,6 +87,11 @@ End Sub
 
 ## Properties
 
+### Container
+{: .no_toc }
+
+Always **Nothing**. Read-only. [**Parent**](#parent) gives the form that contains the timer.
+
 ### ControlType
 {: .no_toc }
 
@@ -98,6 +103,11 @@ A read-only [**ControlTypeConstants**](../../VBRUN/Constants/ControlTypeConstant
 The master switch for the timer. While **False**, the timer is dormant and the [**Timer**](#timer) event does not fire regardless of [**Interval**](#interval). **Boolean**, default **True**. **Default property.**
 
 Syntax: *object*.**Enabled** [ = *boolean* ]
+
+### Height
+{: .no_toc }
+
+The height of the timer icon in the designer. **Double**. Like [**Left**](#left), it has no visual effect at run time.
 
 ### Index
 {: .no_toc }
@@ -119,7 +129,7 @@ The effective resolution is the OS clock-tick period (~15.6 ms on desktop Window
 ### Left
 {: .no_toc }
 
-The horizontal position of the timer icon in the designer, in the container's **ScaleMode** units. **Single**. The runtime value has no visual effect --- the timer is invisible --- but it is preserved so the designer can place the icon back where it was.
+The horizontal position of the timer icon in the designer, in the container's **ScaleMode** units. **Double**. The runtime value has no visual effect --- the timer is invisible --- but it is preserved so the designer can place the icon back where it was.
 
 ### Name
 {: .no_toc }
@@ -140,6 +150,11 @@ A free-form **String** the application can use to associate custom data with the
 {: .no_toc }
 
 The vertical position of the timer icon in the designer. Counterpart to [**Left**](#left); like [**Left**](#left), it has no visual effect at run time.
+
+### Width
+{: .no_toc }
+
+The width of the timer icon in the designer. **Double**. Like [**Left**](#left), it has no visual effect at run time.
 
 ## Events
 

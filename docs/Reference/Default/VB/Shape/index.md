@@ -65,7 +65,7 @@ Stars and arrows are parameterised through the three **Variation** properties, a
 
 For **vbShapeStar**:
 
-- [**VariationA**](#variationa) -- number of points, clamped to the inclusive range `2`--`30`. Default `5`.
+- [**VariationA**](#variationa) -- number of points, from `2` to `30`. Any other value, the default `-1` included, gives `5`.
 - [**VariationB**](#variationb) -- inner-radius factor controlling how "thin" the star's arms are. Larger values produce thinner arms. Default chosen so the inner radius is half the outer radius.
 - [**VariationC**](#variationc) -- vertex-spread divisor, an integer from `1` to `12`. Lower values produce closely-bunched points; higher values produce a more conventional star. Default `12` (effectively a divisor of `2`).
 
@@ -130,7 +130,7 @@ Gradient fill styles do not honour rotation --- see [Background, fill, and gradi
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the **Shape**'s corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the **Shape**'s corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### Angle
 {: .no_toc }

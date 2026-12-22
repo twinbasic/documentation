@@ -19,7 +19,7 @@ In VB6, **StartMode** returns `0` (**vbSModeStandalone**) when the application w
 
 > [!NOTE]
 >
-> **StartMode** is not yet implemented in twinBASIC. Reading the property always returns `0`.
+> **StartMode** is not yet implemented in twinBASIC. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used.
 
 ### See Also
 

@@ -8,7 +8,7 @@ has_toc: false
 # Menu class
 {: .no_toc }
 
-A **Menu** is an item in a Win32 native menu --- either a top-level entry on a [**Form**](../Form/)'s or [**MDIForm**](../MDIForm/)'s menu bar, an entry in a drop-down sub-menu, or a separator bar between groups of related commands. Menus are a non-windowed control: they have no [**Left**](#) / [**Top**](#) / [**Width**](#) / [**Height**](#), no font, and no mouse or keyboard events of their own --- they are populated, structured, and bound to handlers at design time through the form's menu editor.
+A **Menu** is an item in a Win32 native menu --- either a top-level entry on a [**Form**](../Form/)'s or [**MDIForm**](../MDIForm/)'s menu bar, an entry in a drop-down sub-menu, or a separator bar between groups of related commands. Menus are a non-windowed control: they have no **Left** / **Top** / **Width** / **Height**, no font, and no mouse or keyboard events of their own --- they are populated, structured, and bound to handlers at design time through the form's menu editor.
 
 The default property is [**Enabled**](#enabled) and the default event is [**Click**](#click).
 

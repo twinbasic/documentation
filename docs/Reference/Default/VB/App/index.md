@@ -12,7 +12,7 @@ The **App** class wraps the running application's identity and version metadata,
 
 ```tb check_build
 Debug.Print "Running from " & App.Path
-Debug.Print "Version " & App.Major & "." & App.Minor & "." & App.Revision & "." & App.Build
+Debug.Print "Version " & App.Major & "." & App.Minor & "." & App.Build & "." & App.Revision
 
 If App.PrevInstance Then
     MsgBox "Another instance is already running.", vbExclamation
@@ -29,7 +29,7 @@ Most properties are read-only and are populated from the project settings (compi
 
 ## Singleton and access
 
-**App** is not creatable: there is no `New App` and no public coclass to instantiate. The runtime exposes the singleton through the [**App**](../Global/#app) property on the [**Global**](../Global/) app-object, which is itself accessible without qualification. References returned by **App** are cached and stable for the lifetime of the process.
+**App** is not creatable: there is no `New App`, because its coclass is marked `[COMCreatable(False)]`. The runtime exposes the singleton through the [**App**](../Global/#app) property on the [**Global**](../Global/) app-object, which is itself accessible without qualification. References returned by **App** are cached and stable for the lifetime of the process.
 
 ## File and module location
 
@@ -47,7 +47,7 @@ When the project is running inside the twinBASIC IDE --- `App.IsInIDE` is **True
 
 The version-info properties read straight from the EXE's `VERSIONINFO` resource:
 
-- [**Major**](#major), [**Minor**](#minor), [**Revision**](#revision), and [**Build**](#build) -- the four parts of the four-part version number set in the project's *Make* tab.
+- [**Major**](#major), [**Minor**](#minor), [**Build**](#build), and [**Revision**](#revision) -- the four parts of the four-part version number set in the project's *Make* tab.
 - [**Comments**](#comments), [**CompanyName**](#companyname), [**FileDescription**](#filedescription), [**LegalCopyright**](#legalcopyright), [**LegalTrademarks**](#legaltrademarks), and [**ProductName**](#productname) -- the standard text fields of the same resource.
 - [**Title**](#title) -- the friendly application title shown in tasklist and message-box defaults; readable and writable.
 
@@ -107,6 +107,11 @@ The base name of the executable --- the file name minus its `.exe` extension and
 {: .no_toc }
 
 The **FileDescription** field of the application's `VERSIONINFO` resource. **String**, read-only.
+
+### FusionHostEXEPath
+{: .no_toc }
+
+The path of the Fusion host executable. **String**, readable and writable. The runtime holds the value: both reading and assigning the property call into it. twinBASIC-specific --- VB6 had no equivalent.
 
 ### HelpFile
 {: .no_toc }

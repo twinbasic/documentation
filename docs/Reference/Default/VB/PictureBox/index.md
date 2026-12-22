@@ -48,7 +48,7 @@ picCanvas.CurrentX = 10 : picCanvas.CurrentY = 100
 picCanvas.Print "Drawn over a Picture"              ' text at the pen
 ```
 
-[**Print**](#print) is dispatched through the IDispatch interface using the VB6 *Print* statement syntax (`pic.Print expr [, ;] expr …`), with **Spc(n)** and **Tab(n)** for whitespace and column control. Calls advance [**CurrentX**](#currentx) / [**CurrentY**](#currenty) and honour [**Font**](#font), [**ForeColor**](#forecolor), and [**FontTransparent**](#fonttransparent).
+[**Print**](#print) is the language's **Print** statement with the picture box as its target (`pic.Print expr [, ;] expr …`), with **Spc(n)** and **Tab(n)** for whitespace and column control. Calls advance [**CurrentX**](#currentx) / [**CurrentY**](#currenty) and honour [**Font**](#font), [**ForeColor**](#forecolor), and [**FontTransparent**](#fonttransparent).
 
 ## AutoRedraw and the persistent image
 
@@ -81,7 +81,7 @@ Setting [**DataSource**](#datasource) and [**DataField**](#datafield) binds the 
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the picture box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the picture box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### Appearance
 {: .no_toc }
@@ -135,12 +135,12 @@ A read-only [**ControlTypeConstants**](../../VBRUN/Constants/ControlTypeConstant
 ### CurrentX
 {: .no_toc }
 
-The horizontal coordinate, in [**ScaleMode**](#scalemode) units, at which the next graphics call will start unless it overrides it. **Single**. Updated automatically by [**Line**](#line), [**Circle**](#circle), [**PSet**](#pset), [**Print**](#print), and [**Cls**](#cls) (which resets it to 0).
+The horizontal coordinate, in [**ScaleMode**](#scalemode) units, at which the next graphics call will start unless it overrides it. **Double**. Updated automatically by [**Line**](#line), [**Circle**](#circle), [**PSet**](#pset), [**Print**](#print), and [**Cls**](#cls) (which resets it to 0).
 
 ### CurrentY
 {: .no_toc }
 
-The vertical coordinate, in [**ScaleMode**](#scalemode) units, at which the next graphics call will start. **Single**. See [**CurrentX**](#currentx).
+The vertical coordinate, in [**ScaleMode**](#scalemode) units, at which the next graphics call will start. **Double**. See [**CurrentX**](#currentx).
 
 ### DataChanged
 {: .no_toc }
@@ -155,10 +155,16 @@ The name of the binary field, in the recordset of the bound [**DataSource**](#da
 ### DataFormat
 {: .no_toc }
 
+> [!NOTE]
+> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+
 A **StdDataFormat** that converts between the raw recordset value and the displayed picture, when the application needs custom handling. **Object**. Set with **Set**.
 
 ### DataMember
 {: .no_toc }
+
+> [!NOTE]
+> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
 
 When the [**DataSource**](#datasource) exposes more than one recordset, the name of the member to bind to. **String**.
 
@@ -277,7 +283,7 @@ A **LongPtr** giving the Win32 device-context handle for the picture box's drawi
 ### Height
 {: .no_toc }
 
-The control's height, in twips by default (or in the container's **ScaleMode** units). **Single**.
+The control's height, in twips by default (or in the container's **ScaleMode** units). **Double**.
 
 ### HelpContextID
 {: .no_toc }
@@ -292,7 +298,7 @@ The Win32 window handle for the picture box, as a **LongPtr**. Read-only. Useful
 ### Image
 {: .no_toc }
 
-A read-only **StdPicture** giving the current contents of the picture box --- both the assigned [**Picture**](#picture) *and* anything drawn into the surface --- as a single bitmap, suitable for saving with **SavePicture**, copying to the clipboard, or assigning to another picture display. Available only when [**AutoRedraw**](#autoredraw) is **True**, or when the persistent bitmap is otherwise present.
+A read-only **StdPicture** giving the current contents of the picture box --- both the assigned [**Picture**](#picture) *and* anything drawn into the surface --- as a single bitmap, suitable for saving with **SavePicture**, copying to the clipboard, or assigning to another picture display. Available whatever the value of [**AutoRedraw**](#autoredraw). When **AutoRedraw** is **False**, the first read creates the bitmap from the surface as it is then.
 
 ### Index
 {: .no_toc }
@@ -302,7 +308,7 @@ When the control is part of a control array, the **Long** zero-based index of th
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### LinkItem
 {: .no_toc }
@@ -399,7 +405,7 @@ The X coordinate that maps to the left edge of the drawing surface. **Double**, 
 ### ScaleMode
 {: .no_toc }
 
-The unit used by [**Left**](#left), [**Top**](#top), [**Width**](#width), [**Height**](#height), [**CurrentX**](#currentx), [**CurrentY**](#currenty), and every graphics method. A member of [**ScaleModeConstants**](../../VBRUN/Constants/ScaleModeConstants): **vbUser** (0), **vbTwips** (1, default), **vbPoints**, **vbPixels**, **vbCharacters**, **vbInches**, **vbMillimeters**, or **vbCentimeters**.
+The unit used by [**CurrentX**](#currentx), [**CurrentY**](#currenty) and every graphics method, and by the position and size of the controls the picture box contains. The picture box's own [**Left**](#left), [**Top**](#top), [**Width**](#width) and [**Height**](#height) are in its container's units. A member of [**ScaleModeConstants**](../../VBRUN/Constants/ScaleModeConstants): **vbUser** (0), **vbTwips** (1, default), **vbPoints**, **vbPixels**, **vbCharacters**, **vbInches**, **vbMillimeters**, or **vbCentimeters**.
 
 ### ScaleTop
 {: .no_toc }
@@ -434,7 +440,7 @@ A multi-line **String** displayed as a tooltip when the user hovers over the con
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### TransparencyKey
 {: .no_toc }
@@ -457,7 +463,7 @@ A **Long** identifying a "What's This?" help-pop-up topic. See [**ShowWhatsThis*
 ### Width
 {: .no_toc }
 
-The control's width. **Single**.
+The control's width. **Double**.
 
 ## Methods
 
@@ -644,7 +650,7 @@ Syntax: *object*.**ScaleX**( *Width* [, *FromScale* [, *ToScale* ] ] ) **As Sing
 : *required* The value to convert. **Single**.
 
 *FromScale*, *ToScale*
-: *optional* [**ScaleModeConstants**](../../VBRUN/Constants/ScaleModeConstants) members. *FromScale* defaults to the control's current [**ScaleMode**](#scalemode); *ToScale* defaults to **vbTwips**.
+: *optional* [**ScaleModeConstants**](../../VBRUN/Constants/ScaleModeConstants) members. *FromScale* defaults to **vbHimetric**; *ToScale* defaults to the control's current [**ScaleMode**](#scalemode).
 
 ### ScaleY
 {: .no_toc }
@@ -672,14 +678,14 @@ Syntax: *object*.**ShowWhatsThis**
 
 Measures the height, in [**ScaleMode**](#scalemode) units, of the given string when rendered in the current [**Font**](#font) --- including the line-spacing leading, so the result is suitable for advancing [**CurrentY**](#currenty) between rows of text. Embedded line breaks are honoured.
 
-Syntax: *object*.**TextHeight**( *Str* **As String** ) **As Single**
+Syntax: *object*.**TextHeight**( *Str* **As String** ) **As Double**
 
 ### TextWidth
 {: .no_toc }
 
 Measures the width, in [**ScaleMode**](#scalemode) units, of the given string when rendered in the current [**Font**](#font). Returns the longest line width when *Str* contains embedded line breaks.
 
-Syntax: *object*.**TextWidth**( *Str* **As String** ) **As Single**
+Syntax: *object*.**TextWidth**( *Str* **As String** ) **As Double**
 
 ### ZOrder
 {: .no_toc }

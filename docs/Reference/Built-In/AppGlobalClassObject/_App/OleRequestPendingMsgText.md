@@ -35,7 +35,7 @@ When an outbound OLE call to a server application does not complete within the n
 
 > [!NOTE]
 >
-> **OleRequestPendingMsgText** is not yet implemented in twinBASIC. Reading the property always returns an empty string, and assignments have no effect.
+> **OleRequestPendingMsgText** is not yet implemented in twinBASIC. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used.
 
 ### See Also
 

@@ -81,7 +81,7 @@ When [**OLEDragMode**](#oledragmode) is set to **vbOLEDragAutomatic**, dragging 
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the file list box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object. While [**IntegralHeight**](#integralheight) is **True**, the height is a whole number of rows, so the list box may end a little short of the position the anchors give it.
+The set of edges of the parent that the file list box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object. While [**IntegralHeight**](#integralheight) is **True**, the height is a whole number of rows, so the list box may end a little short of the position the anchors give it.
 
 ### Appearance
 {: .no_toc }
@@ -107,6 +107,11 @@ A member of [**ControlBorderStyleConstants**](../../VBRUN/Constants/ControlBorde
 {: .no_toc }
 
 Determines whether the previously focused control's [**Validate**](#validate) event runs before this control receives the focus. **Boolean**, default **True**.
+
+### Container
+{: .no_toc }
+
+The control that hosts this file list box --- typically the form, a [**Frame**](../Frame/), or a [**PictureBox**](../PictureBox/). Read with **Get**, change with **Set**.
 
 ### ControlType
 {: .no_toc }
@@ -162,7 +167,7 @@ The text colour for entries that are not currently selected, as an **OLE_COLOR**
 ### Height
 {: .no_toc }
 
-The control's height, in twips by default (or in the container's **ScaleMode** units). When [**IntegralHeight**](#integralheight) is **True**, the OS quantises this to a whole number of rows. **Single**.
+The control's height, in twips by default (or in the container's **ScaleMode** units). When [**IntegralHeight**](#integralheight) is **True**, the OS quantises this to a whole number of rows. **Double**.
 
 ### HelpContextID
 {: .no_toc }
@@ -192,7 +197,7 @@ When **True** (default), the OS adjusts the control's height so that the visible
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### List
 {: .no_toc }
@@ -212,7 +217,7 @@ The number of files currently shown in the list, as a **Long**. Read-only.
 ### ListIndex
 {: .no_toc }
 
-The zero-based index of the focused item, or `-1` if no item is focused. **Long**. In multi-select modes the focused item and the selected items are independent --- see [**Selected**](#selected). Assigning a value that differs from the current one focuses that item and raises [**Click**](#click).
+The zero-based index of the focused item, or `-1` if no item is focused. **Long**. In multi-select modes the focused item and the selected items are independent --- see [**Selected**](#selected). Assigning a value that differs from the current one focuses that item. An assignment from code does not raise [**Click**](#click).
 
 ### MouseIcon
 {: .no_toc }
@@ -289,7 +294,7 @@ File1.Pattern = "*.txt;*.log"   ' .txt or .log files
 ### ReadOnly
 {: .no_toc }
 
-When **True** (default), files with the read-only attribute are included in the list. **Boolean**. Changing this reloads the list and raises [**PatternChange**](#patternchange). Note that **ReadOnly** is a reserved word in twinBASIC and must be referenced through a member access (`File1.ReadOnly`) or escaped (`[ReadOnly]`) in declarations.
+When **True** (default), files with the read-only attribute are included in the list. **Boolean**. Changing this reloads the list and raises [**PatternChange**](#patternchange).
 
 ### SelCount
 {: .no_toc }
@@ -306,7 +311,7 @@ Syntax: *object*.**Selected**( *Index* ) [ = *boolean* ]
 *Index*
 : *required* A **Long** zero-based item position.
 
-Reading **Selected(*Index*)** returns **True** when that item is selected. Assigning a value that differs from the current one updates the selection and raises [**Click**](#click); in single-select mode (**vbMultiSelectNone**) assigning **True** focuses the item, and assigning **False** has no observable effect.
+Reading **Selected(*Index*)** returns **True** when that item is selected. Assigning a value that differs from the current one updates the selection and raises [**Click**](#click); in single-select mode (**vbMultiSelectNone**) assigning **True** focuses the item, and assigning **False** to the selected item leaves it selected and raises [**Click**](#click).
 
 ### System
 {: .no_toc }
@@ -336,7 +341,7 @@ A multi-line **String** displayed as a tooltip when the user hovers over the con
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### TopIndex
 {: .no_toc }
@@ -371,7 +376,7 @@ When **True** (default), mouse-wheel notifications over the control raise the [*
 ### Width
 {: .no_toc }
 
-The control's width. **Single**.
+The control's width. **Double**.
 
 ## Methods
 
@@ -455,7 +460,7 @@ Syntax: *object*.**ZOrder** [ *Position* ]
 ### Click
 {: .no_toc }
 
-Raised after the focused item changes --- whether the user clicked a different entry, used the keyboard to move the focus, or code assigned a different value to [**ListIndex**](#listindex) or [**Selected**](#selected). Also raised when the selection is cancelled. **Default event.**
+Raised after the focused item changes --- whether the user clicked a different entry, used the keyboard to move the focus, or code assigned a different value to [**Selected**](#selected). Assigning a value to [**ListIndex**](#listindex) from code does not raise it. Also raised when the selection is cancelled. **Default event.**
 
 Syntax: *object*\_**Click**( )
 

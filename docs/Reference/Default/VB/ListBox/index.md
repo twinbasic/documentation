@@ -54,7 +54,7 @@ Items are held inside the OS list-box control; the [**List**](#list) and [**Item
 ```tb check_build
 List1.Sorted = True
 List1.AddItem "Cherry"
-List1.AddItem "Apple"           ' Inserted at index 0 — List1.NewIndex = 0
+List1.AddItem "Apple"           ' Inserted at index 0, so List1.NewIndex = 0
 List1.ItemData(List1.NewIndex) = 42
 ```
 
@@ -98,7 +98,7 @@ When [**OLEDragMode**](#oledragmode) is set to **vbOLEDragAutomatic**, dragging 
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the list box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the list box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### Appearance
 {: .no_toc }
@@ -206,7 +206,7 @@ The text colour for entries that are not currently selected, as an **OLE_COLOR**
 ### Height
 {: .no_toc }
 
-The control's height, in twips by default (or in the container's **ScaleMode** units). When [**IntegralHeight**](#integralheight) is **True**, the OS quantises this on **Initialize** to a whole number of rows. **Single**.
+The control's height, in twips by default (or in the container's **ScaleMode** units). When [**IntegralHeight**](#integralheight) is **True**, the OS quantises this on **Initialize** to a whole number of rows. **Double**.
 
 ### HelpContextID
 {: .no_toc }
@@ -250,12 +250,12 @@ Values stored at design time through the form designer are kept as **Long** rath
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### List
 {: .no_toc }
 
-The text of an item, indexed by zero-based position. Setting **List(*Index*)** removes the existing item at that position and reinserts the new value at the same index --- note that this can change the resulting position when [**Sorted**](#sorted) is **True**.
+The text of an item, indexed by zero-based position. Setting **List(*Index*)** removes the existing item at that position and reinserts the new value at the same index. The item keeps its position when [**Sorted**](#sorted) is **True** too, so the list may no longer be in order.
 
 Syntax: *object*.**List**( *Index* ) [ = *string* ]
 
@@ -343,16 +343,16 @@ Syntax: *object*.**Selected**( *Index* ) [ = *boolean* ]
 *Index*
 : *required* A **Long** zero-based item position.
 
-In **vbListBoxStandard** mode, reading **Selected(*Index*)** returns **True** when that item is selected, and assigning a value updates the selection. In single-select mode (**vbMultiSelectNone**), assigning **True** selects that item; assigning **False** has no observable effect. In multi-select modes, assignments toggle the corresponding item's membership in the selection set independently of the focused item. Each assignment that changes the state raises [**Click**](#click).
+In **vbListBoxStandard** mode, reading **Selected(*Index*)** returns **True** when that item is selected, and assigning a value updates the selection. In single-select mode (**vbMultiSelectNone**), assigning **True** selects that item. Assigning **False** to the selected item leaves it selected and raises [**Click**](#click); assigning **False** to any other item does nothing. In multi-select modes, assignments toggle the corresponding item's membership in the selection set independently of the focused item. Each assignment that changes the state raises [**Click**](#click).
 
 In **vbListBoxCheckbox** mode, **Selected(*Index*)** reads or writes the per-item check state. Each assignment that changes the state raises [**ItemCheck**](#itemcheck).
 
-In **vbListBoxColorSwatch** mode, **Selected(*Index*)** behaves as in single-select standard mode (the swatch styling is purely a display variant).
+In **vbListBoxColorSwatch** mode, **Selected(*Index*)** also reads or writes a per-item check state, which the list does not display, and not the selection. Each assignment that changes the state raises [**ItemCheck**](#itemcheck).
 
 ### Sorted
 {: .no_toc }
 
-When **True**, items added with [**AddItem**](#additem) are inserted in alphabetical order regardless of the *Index* argument; when **False** (default), they are inserted at the requested position (or appended). **Boolean**. Changing this at run time recreates the underlying window with the existing items re-added.
+When **True**, an item added with [**AddItem**](#additem) and no *Index* argument is inserted in alphabetical order. An item added with an *Index* goes at that position and is not sorted. When **False** (default), items are inserted at the requested position (or appended). **Boolean**. Changing this at run time recreates the underlying window with the existing items re-added.
 
 ### Style
 {: .no_toc }
@@ -391,7 +391,7 @@ A multi-line **String** displayed as a tooltip when the user hovers over the con
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### TopIndex
 {: .no_toc }
@@ -431,7 +431,7 @@ When **True** (default), mouse-wheel notifications over the control raise the [*
 ### Width
 {: .no_toc }
 
-The control's width. **Single**. In a multi-column layout, also determines the column width --- see [Multi-column display](#multi-column-display).
+The control's width. **Double**. In a multi-column layout, also determines the column width --- see [Multi-column display](#multi-column-display).
 
 ## Methods
 
@@ -446,7 +446,7 @@ Syntax: *object*.**AddItem** *Value* [, *Index* ]
 : *required* A **String** giving the text of the new item.
 
 *Index*
-: *optional* A **Long** zero-based position to insert at. Omit to append to the end. Out-of-range indices raise run-time error 5. Ignored when [**Sorted**](#sorted) is **True**.
+: *optional* A **Long** zero-based position to insert at. Omit to append to the end. Out-of-range indices raise run-time error 5. When [**Sorted**](#sorted) is **True**, an item added with an *Index* goes at that position and is not sorted; omit *Index* to have the list place the item.
 
 ### Clear
 {: .no_toc }
@@ -587,7 +587,7 @@ Syntax: *object*\_**Initialize**( )
 ### ItemCheck
 {: .no_toc }
 
-Raised in **vbListBoxCheckbox** mode each time the check state of an item changes --- whether the user clicked its check box, pressed **Space**, or code assigned to [**Selected**](#selected). Not raised in the other styles.
+Raised in **vbListBoxCheckbox** mode each time the check state of an item changes --- whether the user clicked its check box, pressed **Space**, or code assigned to [**Selected**](#selected). In **vbListBoxColorSwatch** mode, only an assignment to [**Selected**](#selected) raises it. Not raised in **vbListBoxStandard** mode.
 
 Syntax: *object*\_**ItemCheck**( *Item* **As Integer** )
 

@@ -65,7 +65,7 @@ A run-time-only **Integer** that, when assigned, performs one of the predefined 
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the OLE control's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the OLE control's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### Appearance
 {: .no_toc }
@@ -244,7 +244,7 @@ The clipboard format identifier currently associated with the [**Data**](#data) 
 ### Height
 {: .no_toc }
 
-The control's height, in twips by default (or in the container's **ScaleMode** units). **Single**.
+The control's height, in twips by default (or in the container's **ScaleMode** units). **Double**.
 
 ### HelpContextID
 {: .no_toc }
@@ -275,7 +275,7 @@ When the control is part of a control array, the **Long** zero-based index of th
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### LpOleObject
 {: .no_toc }
@@ -459,7 +459,7 @@ A free-form **String** the application can use to associate custom data with the
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### UpdateOptions
 {: .no_toc }
@@ -493,7 +493,7 @@ A **Long** identifying a "What's This?" help-pop-up topic in the application's h
 ### Width
 {: .no_toc }
 
-The control's width. **Single**.
+The control's width. **Double**.
 
 ## Methods
 

@@ -16,16 +16,16 @@ Syntax: *object*.**StartLogging** *LogTarget*, *LogModes*
 : *required* An object expression that evaluates to an **_App** object. In practice this is the global **App** object.
 
 *LogTarget*
-: *required* A **String** specifying the log destination. Pass a file path to write to a file, or the Windows event log name (for example, `"NT Event Log"`) to write to the Windows Application event log.
+: *required* A **String**: the path of the log file. **vbLogToNT** in *LogModes* sends entries to the Windows event log instead.
 
 *LogModes*
-: *required* A **Long** composed of **LogModeConstants** flags that controls what events are logged. Pass `vbLogOff` (0) to disable logging.
+: *required* A **Long** composed of **LogModeConstants** flags that controls what events are logged. Pass **vbLogOff** (1) to disable logging.
 
 **StartLogging** configures the logging destination and mode for subsequent calls to [**LogEvent**](LogEvent). The settings take effect until **StartLogging** is called again or the application ends.
 
 > [!NOTE]
 >
-> **StartLogging** is currently unimplemented in twinBASIC. The method exists on the **_App** interface for VB6 source compatibility but does not perform any action at runtime. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
+> **StartLogging** is currently unimplemented in twinBASIC. The method exists on the **_App** interface for VB6 source compatibility. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 ### Example
 

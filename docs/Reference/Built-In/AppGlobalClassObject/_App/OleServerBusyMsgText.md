@@ -35,7 +35,7 @@ When an outbound OLE call to a server application is rejected because the server
 
 > [!NOTE]
 >
-> **OleServerBusyMsgText** is not yet implemented in twinBASIC. Reading the property always returns an empty string, and assignments have no effect.
+> **OleServerBusyMsgText** is not yet implemented in twinBASIC. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used.
 
 ### See Also
 
