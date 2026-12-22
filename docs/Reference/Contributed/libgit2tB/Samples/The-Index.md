@@ -3,7 +3,7 @@ title: The Index
 parent: libgit2tB Samples
 permalink: /tB/Packages/Contributed/libgit2tB/Samples/The-Index
 has_toc: false
-libgit2_attribution: true
+attribution: libgit2
 ---
 
 # The Index

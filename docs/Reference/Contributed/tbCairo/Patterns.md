@@ -3,7 +3,7 @@ title: Patterns
 parent: tbCairo Package
 nav_order: 12
 permalink: /tB/Packages/Contributed/tbCairo/Patterns
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_pattern_t
   - cairo_pattern_add_color_stop_rgb

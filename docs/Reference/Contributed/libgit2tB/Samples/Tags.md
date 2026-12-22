@@ -3,7 +3,7 @@ title: Tags
 parent: libgit2tB Samples
 permalink: /tB/Packages/Contributed/libgit2tB/Samples/Tags
 has_toc: false
-libgit2_attribution: true
+attribution: libgit2
 ---
 
 # Tags

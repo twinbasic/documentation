@@ -75,17 +75,34 @@ Formatting conventions:
 
 ### Attribution policy
 
-**`cairo_attribution: true`** is the same for the pages of the tbCairo section derived from the cairo graphics library's API reference, under MPL 1.1 (owner, 2026-12-22: ingest Cairo's reference rather than write descriptions of our own). Those pages are written by `test/package-tests/tbCairo/writer/writer.mjs`, never by hand; [WIP.tbCairo.md](WIP.tbCairo.md) says what the licence requires and how the writer meets it.
-
 The attribution rule is **per-page**, determined by content provenance — not by package membership. A symbol existing in VBA is not sufficient to require the flag: the twinBASIC page must have been derived (verbatim or paraphrased) from a specific VBA-Docs source page. Many symbols that exist in VBA have no dedicated VBA-Docs page at all, and even where one exists the twinBASIC page may have been written independently. In particular, `VBA/HiddenModule`, `VBA/Compilation`, `VBA/TbExpressionService`, and twinBASIC-specific additions within VBA modules (`CType`, `If`, `CallByDispId`, `RaiseEventByName`, `ObjPtr`, `VarPtr`, `StrPtr`, ...) are twinBASIC-original and correctly omit `vba_attribution: true` regardless of their package location. So do fully original pages such as the VB package's. The flag adds a line to the site footer.
 
-**`libgit2_attribution: true`** is the same kind of flag for a page adapted from a guide of libgit2's website (the libgit2tB section's samples, from "101 Libgit2 Samples" and "Authentication"): that repository, `libgit2/www.libgit2.org`, is MIT, and the footer carries its copyright notice and licence (owner, 2026-12-22: the guides only). libgit2's reference text is never adapted: it is generated from libgit2's headers, which are GPL v2, and this repository is MIT. The libgit2tB module pages describe each name in their own words and link to the reference.
+**A page adapted from a source other than VBA-Docs says `attribution: <key>`**, a key of
+`attributions:` in `docs/_config.yml` (`attributionOf` in `builder/template.mjs`), and nothing
+else: there is one mechanism, and a new source is a new entry of the table, never a new flag. The
+entry gives the source's name and address and its licence's name and address; the footer names
+the source and links to its licence. Two fields are optional: `notice`, a notice the licence asks
+to keep, which follows the source's name in the same footer item, and `label`, the words before
+the source ("Adapted from" when it is left out). An address that starts with `/` is a page of the
+site. A key the table lacks, or an entry with an empty field, stops the build. The keys today, each
+approved by the owner on 2026-12-22:
 
-A page adapted from another source says `attribution: <key>`, a key of `attributions:` in
-`docs/_config.yml` (`attributionOf` in `builder/template.mjs`); the footer names the source and
-links to its licence. The table's first key is `skia`, for the tbSkiaPackage section (owner, 2026-12-22):
-its pages adapt the comments of Skia's headers, BSD-3-Clause, whose text is kept on the section's
-own Skia License page, as that licence asks. The same per-page rule holds.
+- **`skia`**: the tbSkiaPackage section's pages adapt the comments of Skia's headers,
+  BSD-3-Clause, whose text is kept on the section's own Skia License page, as that licence asks.
+- **`cairo`**: the tbCairo pages derived from the cairo graphics library's API reference, under
+  MPL 1.1 (owner: ingest Cairo's reference rather than write descriptions of our own). Its
+  `notice` names the Initial Developer, as sections 3.3 and 3.6 ask, and its `label` is
+  "Derived from". Those pages are written by `test/package-tests/tbCairo/writer/writer.mjs`, never
+  by hand; [WIP.tbCairo.md](WIP.tbCairo.md) says what the licence requires and how the writer meets it.
+- **`libgit2`**: the libgit2tB section's samples, adapted from two guides of libgit2's website,
+  "101 Libgit2 Samples" and "Authentication" (owner: the guides only). That repository,
+  `libgit2/www.libgit2.org`, is MIT, and the `notice` is its copyright line. libgit2's reference
+  text is never adapted: it is generated from libgit2's headers, which are GPL v2, and this
+  repository is MIT. The libgit2tB module pages describe each name in their own words and link to
+  the reference.
+
+The same per-page rule holds as for `vba_attribution`: set the key only on a page that uses text
+from the source.
 
 ### Authoring-only frontmatter
 

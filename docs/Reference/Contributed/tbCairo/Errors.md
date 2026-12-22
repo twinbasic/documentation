@@ -3,7 +3,7 @@ title: Error Handling
 parent: tbCairo Package
 nav_order: 38
 permalink: /tB/Packages/Contributed/tbCairo/Errors
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_status_t
   - cairo_status_to_string

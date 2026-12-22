@@ -3,7 +3,7 @@ title: PDF Surfaces
 parent: tbCairo Package
 nav_order: 28
 permalink: /tB/Packages/Contributed/tbCairo/PDF-Surfaces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_PDF_SURFACE
   - CAIRO_PDF_OUTLINE_ROOT

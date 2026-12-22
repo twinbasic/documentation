@@ -3,7 +3,7 @@ title: SVG Surfaces
 parent: tbCairo Package
 nav_order: 33
 permalink: /tB/Packages/Contributed/tbCairo/SVG-Surfaces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_SVG_SURFACE
   - cairo_svg_surface_create

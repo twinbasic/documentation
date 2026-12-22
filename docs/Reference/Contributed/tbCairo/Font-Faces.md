@@ -3,7 +3,7 @@ title: Font Faces
 parent: tbCairo Package
 nav_order: 18
 permalink: /tB/Packages/Contributed/tbCairo/Font-Faces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_font_face_t
   - cairo_font_face_reference

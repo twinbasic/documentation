@@ -27,7 +27,7 @@ Major.Minor.Build.Revision order the IDE shows.
   Enumerations, Constants, Aliases. Enum members are not listed.
 - **libgit2's text**: the reference (headers, GPL v2) is never adapted: this repository is MIT.
   The website's guides (`libgit2/www.libgit2.org`, MIT) are: "101 Libgit2 Samples" and
-  "Authentication" became the `Samples/` pages, with `libgit2_attribution: true` (owner chose
+  "Authentication" became the `Samples/` pages, with `attribution: libgit2` (owner chose
   "guides only"; the website's `docs/api/v1.9.1.json` was not used, since its text comes from the
   GPL headers). "Build and link" is about C programs, which the DLL Builder replaces here.
 - **The test DLLs are built from source**: `dll/build.mjs` downloads libgit2's v1.9.1 archive

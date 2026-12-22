@@ -3,7 +3,7 @@ title: Text
 parent: tbCairo Package
 nav_order: 16
 permalink: /tB/Packages/Contributed/tbCairo/Text
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_glyph_t
   - cairo_font_slant_t

@@ -3,7 +3,7 @@ title: Status
 parent: libgit2tB Samples
 permalink: /tB/Packages/Contributed/libgit2tB/Samples/Status
 has_toc: false
-libgit2_attribution: true
+attribution: libgit2
 ---
 
 # Status

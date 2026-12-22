@@ -26,7 +26,7 @@ the Mozilla Public License 1.1 or the LGPL 2.1. The pages are a Modification of 
   change that changes what a page says;
 - a notice of where the pages come from, naming the Initial Developer, wherever the pages are shown
   (sections 3.3 and 3.6): the sentence under each page's title, and the footer that
-  `cairo_attribution: true` adds (`builder/template.mjs`).
+  `attribution: cairo` adds (`builder/template.mjs`).
 
 ## What it reads
 

@@ -29,6 +29,19 @@ attributions:
     source_url: https://github.com/google/skia
     license: BSD-3-Clause
     license_url: /tB/Packages/Contributed/tbSkiaPackage/Skia-License
+  cairo:
+    label: Derived from
+    source: the cairo API reference
+    source_url: https://www.cairographics.org/manual/
+    notice: Original Code by the University of Southern California
+    license: MPL 1.1
+    license_url: https://www.mozilla.org/en-US/MPL/1.1/
+  libgit2:
+    source: libgit2.org's guides
+    source_url: https://github.com/libgit2/www.libgit2.org/tree/main/docs/guides
+    notice: Copyright (c) 2013 The libgit2 contributors
+    license: MIT
+    license_url: https://github.com/libgit2/www.libgit2.org/blob/main/COPYING
 
 # Footer last edited timestamp -- page must have `last_modified_date`
 # defined in the frontmatter for the value to render.

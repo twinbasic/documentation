@@ -3,7 +3,7 @@ title: Trees
 parent: libgit2tB Samples
 permalink: /tB/Packages/Contributed/libgit2tB/Samples/Trees
 has_toc: false
-libgit2_attribution: true
+attribution: libgit2
 ---
 
 # Trees

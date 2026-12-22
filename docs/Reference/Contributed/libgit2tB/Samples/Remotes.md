@@ -3,7 +3,7 @@ title: Remotes
 parent: libgit2tB Samples
 permalink: /tB/Packages/Contributed/libgit2tB/Samples/Remotes
 has_toc: false
-libgit2_attribution: true
+attribution: libgit2
 ---
 
 # Remotes

@@ -3,7 +3,7 @@ title: User Fonts
 parent: tbCairo Package
 nav_order: 24
 permalink: /tB/Packages/Contributed/tbCairo/User-Fonts
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_USER_FONT
   - cairo_user_scaled_font_init_func_t

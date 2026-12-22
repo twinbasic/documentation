@@ -3,7 +3,7 @@ title: Tags and Links
 parent: tbCairo Package
 nav_order: 15
 permalink: /tB/Packages/Contributed/tbCairo/Tags-and-Links
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_TAG_DEST
   - CAIRO_TAG_LINK

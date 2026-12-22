@@ -3,7 +3,7 @@ title: FreeType Fonts
 parent: tbCairo Package
 nav_order: 21
 permalink: /tB/Packages/Contributed/tbCairo/FreeType-Fonts
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_FT_FONT
   - CAIRO_HAS_FC_FONT

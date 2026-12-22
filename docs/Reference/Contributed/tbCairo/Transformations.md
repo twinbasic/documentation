@@ -3,7 +3,7 @@ title: Transformations
 parent: tbCairo Package
 nav_order: 14
 permalink: /tB/Packages/Contributed/tbCairo/Transformations
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_translate
   - cairo_scale

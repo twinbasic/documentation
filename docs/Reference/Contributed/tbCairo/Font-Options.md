@@ -3,7 +3,7 @@ title: Font Options
 parent: tbCairo Package
 nav_order: 20
 permalink: /tB/Packages/Contributed/tbCairo/Font-Options
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_font_options_t
   - cairo_font_options_create

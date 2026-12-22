@@ -3,7 +3,7 @@ title: Matrices
 parent: tbCairo Package
 nav_order: 37
 permalink: /tB/Packages/Contributed/tbCairo/Matrices
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_matrix_t
   - cairo_matrix_init

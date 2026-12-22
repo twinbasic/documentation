@@ -3,7 +3,7 @@ title: Surface Observer
 parent: tbCairo Package
 nav_order: 36
 permalink: /tB/Packages/Contributed/tbCairo/Surface-Observer
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_OBSERVER_SURFACE
   - cairo_surface_create_observer

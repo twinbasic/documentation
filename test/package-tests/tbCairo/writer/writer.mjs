@@ -841,7 +841,7 @@ function writePage(spec, sections, docs, decls, protos, nav) {
     "parent: tbCairo Package",
     `nav_order: ${nav}`,
     `permalink: /tB/Packages/Contributed/tbCairo/${page}`,
-    "cairo_attribution: true",
+    "attribution: cairo",
     "symbols:",
     ...symbols.map((s) => `  - ${s}`),
     "---",
@@ -931,7 +931,7 @@ for (const p of spec) {
 for (const f of readdirSync(DOCS)) {
   if (!f.endsWith(".md") || f === "index.md") continue;
   const text = read(path.join(DOCS, f));
-  if (/^cairo_attribution: true$/m.test(text)) continue;
+  if (/^attribution: cairo$/m.test(text)) continue;
   for (const m of text.matchAll(/\{: #(\w+) \}/g))
     if (decls.has(m[1]) && !where.has(m[1])) where.set(m[1], { page: f.replace(/\.md$/, ""), anchor: m[1] });
 }

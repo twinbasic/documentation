@@ -3,7 +3,7 @@ title: Scaled Fonts
 parent: tbCairo Package
 nav_order: 19
 permalink: /tB/Packages/Contributed/tbCairo/Scaled-Fonts
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_scaled_font_t
   - cairo_scaled_font_create

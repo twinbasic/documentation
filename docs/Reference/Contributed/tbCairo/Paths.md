@@ -3,7 +3,7 @@ title: Paths
 parent: tbCairo Package
 nav_order: 11
 permalink: /tB/Packages/Contributed/tbCairo/Paths
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_path_t
   - cairo_path_data_t

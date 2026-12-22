@@ -3,7 +3,7 @@ title: Surfaces
 parent: tbCairo Package
 nav_order: 26
 permalink: /tB/Packages/Contributed/tbCairo/Surfaces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_MIME_SURFACE
   - CAIRO_MIME_TYPE_CCITT_FAX

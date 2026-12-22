@@ -3,7 +3,7 @@ title: Blobs
 parent: libgit2tB Samples
 permalink: /tB/Packages/Contributed/libgit2tB/Samples/Blobs
 has_toc: false
-libgit2_attribution: true
+attribution: libgit2
 ---
 
 # Blobs

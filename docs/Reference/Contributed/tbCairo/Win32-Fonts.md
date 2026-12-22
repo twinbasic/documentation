@@ -3,7 +3,7 @@ title: Win32 Fonts
 parent: tbCairo Package
 nav_order: 22
 permalink: /tB/Packages/Contributed/tbCairo/Win32-Fonts
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_WIN32_FONT
   - cairo_win32_font_face_create_for_logfontw

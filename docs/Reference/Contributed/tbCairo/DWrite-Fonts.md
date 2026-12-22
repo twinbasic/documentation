@@ -3,7 +3,7 @@ title: DWrite Fonts
 parent: tbCairo Package
 nav_order: 23
 permalink: /tB/Packages/Contributed/tbCairo/DWrite-Fonts
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_DWRITE_FONT
   - cairo_dwrite_font_face_create_for_dwrite_fontface

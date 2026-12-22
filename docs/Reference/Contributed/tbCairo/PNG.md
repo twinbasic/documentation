@@ -3,7 +3,7 @@ title: PNG Support
 parent: tbCairo Package
 nav_order: 29
 permalink: /tB/Packages/Contributed/tbCairo/PNG
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_PNG_FUNCTIONS
   - cairo_image_surface_create_from_png

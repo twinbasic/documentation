@@ -3,7 +3,7 @@ title: Version Information
 parent: tbCairo Package
 nav_order: 39
 permalink: /tB/Packages/Contributed/tbCairo/Version
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_VERSION_MAJOR
   - CAIRO_VERSION_MINOR

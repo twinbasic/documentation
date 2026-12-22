@@ -3,7 +3,7 @@ title: Devices
 parent: tbCairo Package
 nav_order: 25
 permalink: /tB/Packages/Contributed/tbCairo/Devices
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_device_t
   - cairo_device_reference

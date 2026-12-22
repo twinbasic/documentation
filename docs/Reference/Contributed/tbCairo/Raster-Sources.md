@@ -3,7 +3,7 @@ title: Raster Sources
 parent: tbCairo Package
 nav_order: 17
 permalink: /tB/Packages/Contributed/tbCairo/Raster-Sources
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_pattern_create_raster_source
   - cairo_raster_source_pattern_set_callback_data

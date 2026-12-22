@@ -23,7 +23,9 @@ rules for every contributed package are in [WIP.Contributed.md](WIP.Contributed.
   library). The pages are a Modification under MPL 1.1, which this MIT repository includes as a
   Larger Work: the notice in each page (an HTML comment, and a sentence under the title, since the
   build drops HTML comments from the HTML and the markdown copies), `MPL-1.1.txt` and `CHANGES.md`
-  beside the writer, and the footer of `cairo_attribution: true`.
+  beside the writer, and the footer that `attribution: cairo` gives the pages: the `cairo` entry of
+  `attributions:` in `docs/_config.yml`, whose `notice` names the Initial Developer (sections 3.3
+  and 3.6).
 - **The pages that come from Cairo are written by `test/package-tests/tbCairo/writer/writer.mjs`**,
   one for each section of Cairo's manual that the package declares names of, grouped and ordered by
   Cairo's `doc/public/cairo-sections.txt`. Edit its inputs, never the pages; its README says how.

@@ -3,7 +3,7 @@ title: Drawing Context
 parent: tbCairo Package
 nav_order: 10
 permalink: /tB/Packages/Contributed/tbCairo/Context
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_t
   - cairo_create

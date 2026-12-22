@@ -4,7 +4,7 @@ parent: libgit2tB Package
 nav_order: 5
 permalink: /tB/Packages/Contributed/libgit2tB/Samples/
 has_toc: false
-libgit2_attribution: true
+attribution: libgit2
 ---
 
 # libgit2tB Samples

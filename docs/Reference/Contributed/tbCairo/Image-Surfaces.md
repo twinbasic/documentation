@@ -3,7 +3,7 @@ title: Image Surfaces
 parent: tbCairo Package
 nav_order: 27
 permalink: /tB/Packages/Contributed/tbCairo/Image-Surfaces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_IMAGE_SURFACE
   - cairo_format_t

@@ -3,7 +3,7 @@ title: PostScript Surfaces
 parent: tbCairo Package
 nav_order: 30
 permalink: /tB/Packages/Contributed/tbCairo/PostScript-Surfaces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_PS_SURFACE
   - cairo_ps_surface_create

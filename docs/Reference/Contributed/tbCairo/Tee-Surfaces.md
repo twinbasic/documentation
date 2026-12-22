@@ -3,7 +3,7 @@ title: Tee Surfaces
 parent: tbCairo Package
 nav_order: 35
 permalink: /tB/Packages/Contributed/tbCairo/Tee-Surfaces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_TEE_SURFACE
   - cairo_tee_surface_create

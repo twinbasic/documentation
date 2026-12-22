@@ -3,7 +3,7 @@ title: Script Surfaces
 parent: tbCairo Package
 nav_order: 34
 permalink: /tB/Packages/Contributed/tbCairo/Script-Surfaces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_SCRIPT_SURFACE
   - cairo_script_create

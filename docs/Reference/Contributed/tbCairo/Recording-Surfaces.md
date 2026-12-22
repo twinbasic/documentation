@@ -3,7 +3,7 @@ title: Recording Surfaces
 parent: tbCairo Package
 nav_order: 31
 permalink: /tB/Packages/Contributed/tbCairo/Recording-Surfaces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_RECORDING_SURFACE
   - cairo_recording_surface_create

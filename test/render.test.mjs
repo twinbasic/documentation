@@ -937,6 +937,14 @@ describe("a page's attribution", () => {
         license: "BSD-3-Clause",
         license_url: "/tB/Packages/Contributed/tbSkiaPackage/Skia-License",
       },
+      cairo: {
+        label: "Derived from",
+        source: "the cairo API reference",
+        source_url: "https://www.cairographics.org/manual/",
+        notice: "Original Code by the University of Southern California",
+        license: "MPL 1.1",
+        license_url: "https://www.mozilla.org/en-US/MPL/1.1/",
+      },
     },
   };
   const page = (fm) => ({ frontmatter: fm, url: "/tB/Packages/Contributed/tbSkiaPackage/SkPaint", srcRel: "x.md" });
@@ -954,9 +962,24 @@ describe("a page's attribution", () => {
     assert.match(a.licenseUrl, /tbSkiaPackage\/Skia-License/);
   });
 
+  test("without a notice or a label, the source has none and is adapted from", () => {
+    const a = attributionOf(page({ attribution: "skia" }), config);
+    assert.equal(a.notice, null);
+    assert.equal(a.label, "Adapted from");
+  });
+
+  test("a notice and a label of the entry are kept as written", () => {
+    const a = attributionOf(page({ attribution: "cairo" }), config);
+    assert.equal(a.notice, "Original Code by the University of Southern California");
+    assert.equal(a.label, "Derived from");
+    assert.equal(a.licenseUrl, "https://www.mozilla.org/en-US/MPL/1.1/");
+  });
+
   test("a name the table lacks, or an entry without a field, stops the build", () => {
     assert.throws(() => attributionOf(page({ attribution: "nosuch" }), config), /nosuch/);
     const partial = { attributions: { skia: { source: "Skia" } } };
     assert.throws(() => attributionOf(page({ attribution: "skia" }), partial), /license_url/);
+    const emptyNotice = { attributions: { cairo: { ...config.attributions.cairo, notice: "" } } };
+    assert.throws(() => attributionOf(page({ attribution: "cairo" }), emptyNotice), /notice/);
   });
 });

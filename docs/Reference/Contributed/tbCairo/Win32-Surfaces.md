@@ -3,7 +3,7 @@ title: Win32 Surfaces
 parent: tbCairo Package
 nav_order: 32
 permalink: /tB/Packages/Contributed/tbCairo/Win32-Surfaces
-cairo_attribution: true
+attribution: cairo
 symbols:
   - CAIRO_HAS_WIN32_SURFACE
   - cairo_win32_surface_create

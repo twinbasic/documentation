@@ -3,7 +3,7 @@ title: Types
 parent: tbCairo Package
 nav_order: 40
 permalink: /tB/Packages/Contributed/tbCairo/Types
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_bool_t
   - cairo_user_data_key_t

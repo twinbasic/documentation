@@ -3,7 +3,7 @@ title: Regions
 parent: tbCairo Package
 nav_order: 13
 permalink: /tB/Packages/Contributed/tbCairo/Regions
-cairo_attribution: true
+attribution: cairo
 symbols:
   - cairo_region_t
   - cairo_region_create

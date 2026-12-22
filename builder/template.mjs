@@ -21,7 +21,7 @@ import { replaceOutsideCode } from "./code-guard.mjs";
 import { compressHtml } from "./compress.mjs";
 import { stripHtml } from "./seo.mjs";
 import { absoluteUrl, relativeUrl } from "./url.mjs";
-import { escapeMarkupAndQuotes } from "./escape.mjs";
+import { escapeMarkup, escapeMarkupAndQuotes } from "./escape.mjs";
 import { markdownCopyUrl } from "./markdown-copy.mjs";
 import { formatDate } from "./strftime.mjs";
 
@@ -1086,26 +1086,13 @@ function renderFooterLegal(page, config) {
       `          <span>Code license: <a href="https://github.com/MicrosoftDocs/VBA-Docs/blob/main/LICENSE-CODE">MIT</a></span>\n` +
       `          <span>Attribution: <a href="https://github.com/MicrosoftDocs/VBA-Docs/tree/main">VBA-Docs</a></span>\n`;
   }
-  if (page.frontmatter.cairo_attribution) {
-    // A page derived from the API reference of the cairo graphics library, whose source files are
-    // under the Mozilla Public License 1.1: the licence requires a notice of where the page comes
-    // from that names the Initial Developer (MPL 1.1, sections 3.3 and 3.6).
-    out +=
-      `          <span>License: <a href="https://www.mozilla.org/en-US/MPL/1.1/">MPL 1.1</a></span>\n` +
-      `          <span>Derived from: <a href="https://www.cairographics.org/manual/">the cairo API reference</a>, Original Code by the University of Southern California</span>\n`;
-  }
-  if (page.frontmatter.libgit2_attribution) {
-    // A page adapted from a guide of libgit2's website, whose repository is MIT: its licence, and its
-    // source with the copyright notice the licence asks to keep.
-    out +=
-      `          <span>License: <a href="https://github.com/libgit2/www.libgit2.org/blob/main/COPYING">MIT</a></span>\n` +
-      `          <span>Adapted from: <a href="https://github.com/libgit2/www.libgit2.org/tree/main/docs/guides">libgit2.org's guides</a>, Copyright (c) 2013 The libgit2 contributors</span>\n`;
-  }
   const attribution = attributionOf(page, config);
   if (attribution) {
     out +=
-      `          <span>Adapted from: <a href="${escapeMarkupAndQuotes(attribution.sourceUrl)}">${escapeMarkupAndQuotes(attribution.source)}</a></span>\n` +
-      `          <span>License: <a href="${escapeMarkupAndQuotes(attribution.licenseUrl)}">${escapeMarkupAndQuotes(attribution.license)}</a></span>\n`;
+      `          <span>${escapeMarkup(attribution.label)}: <a href="${escapeMarkupAndQuotes(attribution.sourceUrl)}">${escapeMarkup(attribution.source)}</a>` +
+      (attribution.notice ? `, ${escapeMarkup(attribution.notice)}` : "") +
+      `</span>\n` +
+      `          <span>License: <a href="${escapeMarkupAndQuotes(attribution.licenseUrl)}">${escapeMarkup(attribution.license)}</a></span>\n`;
   }
   if (out === "") return "";
   return `        <div class="footer-legal">\n` + out + `        </div>\n`;
@@ -1113,7 +1100,11 @@ function renderFooterLegal(page, config) {
 
 // A page adapted from a source other than VBA-Docs names it in `attribution:`,
 // a key of `attributions:` in _config.yml, which gives the source's name and
-// address and its licence's name and address. A licence address that starts
+// address and its licence's name and address. Two fields are optional: `notice`,
+// a notice the licence asks to keep with the source's name, such as a copyright
+// line or the Initial Developer MPL 1.1 asks to be named (sections 3.3 and 3.6),
+// which follows the source in the same item, and `label`, the words before the
+// source, "Adapted from" unless the entry says otherwise. A licence address that starts
 // with `/` is a page of this site: the licence text is published with the pages
 // adapted under it, as BSD-3-Clause asks, and the footer links to it relative
 // to the page, so that it works in every output tree. A name the table does not
@@ -1123,10 +1114,15 @@ export function attributionOf(page, config) {
   if (name === undefined || name === null) return null;
   const entry = config.attributions?.[name];
   const fields = ["source", "source_url", "license", "license_url"];
-  if (!entry || fields.some((f) => typeof entry[f] !== "string" || entry[f] === "")) {
+  const optional = ["notice", "label"];
+  if (
+    !entry ||
+    fields.some((f) => typeof entry[f] !== "string" || entry[f] === "") ||
+    optional.some((f) => f in entry && (typeof entry[f] !== "string" || entry[f] === ""))
+  ) {
     throw new Error(
       `${page.srcRel ?? page.url}: attribution "${name}" is not in _config.yml's attributions:, ` +
-        `with ${fields.join(", ")}`,
+        `with ${fields.join(", ")}, and ${optional.join(" or ")} only as text`,
     );
   }
   const baseurl = String(config.baseurl ?? "");
@@ -1136,6 +1132,8 @@ export function attributionOf(page, config) {
     sourceUrl: local(entry.source_url),
     license: entry.license,
     licenseUrl: local(entry.license_url),
+    label: entry.label ?? "Adapted from",
+    notice: entry.notice ?? null,
   };
 }
 
