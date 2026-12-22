@@ -27,7 +27,7 @@ Write a member with the name of the enumeration, as `SkPixelGeometry.RGB_H`: **U
 
 ## Used by
 
-- [**SkSurfaceProps**](../SkSurfaceProps): [**SetPixelGeometry**](../SkSurfaceProps#setpixelgeometry), [**GetPixelGeometry**](../SkSurfaceProps#getpixelgeometry)
+- [**SkSurfaceProps**](../SkSurfaceProps): [**SetPixelGeometry**](../SkSurfaceProps#setpixelgeometry), [**GetPixelGeometry**](../SkSurfaceProps#getpixelgeometry), **mGeometry** field, one of the package's [own fields](../#handles)
 
 ## See Also
 

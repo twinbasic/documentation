@@ -22,7 +22,7 @@ Write a member with the name of the enumeration, as `SkFontHinting.Normal`: **No
 
 ## Used by
 
-- [**SkFont**](../SkFont): [**SetHinting**](../SkFont#sethinting), [**GetHinting**](../SkFont#gethinting)
+- [**SkFont**](../SkFont): [**SetHinting**](../SkFont#sethinting), [**GetHinting**](../SkFont#gethinting), **mHinting** field, one of the package's [own fields](../#handles)
 
 ## See Also
 

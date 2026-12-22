@@ -27,6 +27,7 @@ Write a member with the name of the enumeration, as `SkAlphaType.Premul`: **Unkn
 ## Used by
 
 - [**SkImageInfo**](../SkImageInfo): [**AlphaType**](../SkImageInfo#alphatype) field, [**Make**](../SkImageInfo#make), which checks it against the colour type
+- [**SkPixmap**](../SkPixmap): **mAT** field, one of the package's [own fields](../#handles)
 
 ## See Also
 

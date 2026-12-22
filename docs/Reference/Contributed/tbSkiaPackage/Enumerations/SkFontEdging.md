@@ -21,7 +21,7 @@ Write a member with the name of the enumeration, as `SkFontEdging.Aliased`: **An
 
 ## Used by
 
-- [**SkFont**](../SkFont): [**SetEdging**](../SkFont#setedging), [**GetEdging**](../SkFont#getedging)
+- [**SkFont**](../SkFont): [**SetEdging**](../SkFont#setedging), [**GetEdging**](../SkFont#getedging), **mEdging** field, one of the package's [own fields](../#handles)
 
 ## See Also
 

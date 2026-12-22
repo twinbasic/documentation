@@ -31,6 +31,7 @@ Write a member with the name of the enumeration, as `SkColorType.Alpha8`: **Unkn
 ## Used by
 
 - [**SkImageInfo**](../SkImageInfo): [**ColorType**](../SkImageInfo#colortype) field, [**Make**](../SkImageInfo#make), which checks it against the alpha type
+- [**SkPixmap**](../SkPixmap): **mCT** field, one of the package's [own fields](../#handles)
 
 ## See Also
 
