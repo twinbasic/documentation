@@ -117,7 +117,7 @@ all in place.
 |-----|-------|
 | `package_name` | The packages in the indexer's store that the section documents, by their names there, when the folder's name is not theirs: `WebView2Package` for `WebView2`, `CustomControls, CustomControlsPackage` for `CustomControls`, `cefPackage145` for `CEF`. Absent, the folder's name is the package's. `indexer/lib/doc-pages.mjs` reads it. |
 | `indexed_from` | The twinBASIC build whose package download the documentation was indexed against, as its release tag (`beta-x-<n>`): the build whose `indexer/snapshots/` the pages are compared with. A contributed section's is the package's four-part TWINSERV version. |
-| `exclude_from_docs` | Modules or classes in that package deliberately left undocumented --- internals, private helpers, API shims. |
+| `exclude_from_docs` | Modules or classes in that package deliberately left undocumented --- internals, private helpers, API shims. An entry `<Type>.<Member>` leaves out one member; a bare member name matches nothing. |
 | `exclude_kinds` | Member *kinds* deliberately left undocumented. Only `WinEventLogLib` uses it, for `Declare`. |
 
 Together they say what a completeness check should expect: **re-index the package from a

@@ -112,6 +112,28 @@ export function readSection(dir, folderName, text) {
 }
 
 /**
+ * Whether a section leaves a symbol out: its kind is in `exclude_kinds:`, or
+ * `exclude_from_docs:` names it, a type it is declared in, or the symbol itself
+ * as `<Type>.<Member>`.
+ */
+export function isExcluded(sym, exclusions) {
+  if (!exclusions) return false;
+  // Exclude if the symbol's kind matches
+  if (exclusions.kinds.has(sym.kind)) return true;
+  // Exclude if the symbol IS an excluded type
+  if (sym.isType && exclusions.containers.has(sym.name)) return true;
+  // Exclude if the symbol is declared in an excluded type, or in a type inside one
+  if (sym.container && sym.container.split(".").some((name) => exclusions.containers.has(name))) return true;
+  // Exclude one member named as <Type>.<Member>: by its whole container, or by the type it is declared in
+  if (sym.container && !sym.isType) {
+    const inner = sym.container.slice(sym.container.lastIndexOf(".") + 1);
+    if (exclusions.containers.has(`${sym.container}.${sym.name}`) || exclusions.containers.has(`${inner}.${sym.name}`))
+      return true;
+  }
+  return false;
+}
+
+/**
  * Every package the reference documents, as a Map from `<group>/<package>`
  * (`built-in/WebView2Package`) to its section, as readSection returns it. A
  * package is documented when a section of its group names it; a folder with no

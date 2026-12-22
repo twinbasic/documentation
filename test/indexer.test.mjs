@@ -31,6 +31,7 @@ import {
   frontmatterList,
   frontmatterOf,
   frontmatterValue,
+  isExcluded,
   packageNames,
   readSection,
   sectionPages,
@@ -2052,6 +2053,18 @@ describe("a package page's frontmatter", () => {
     assert.equal(frontmatterValue(block, "indexed_from"), "beta-x-0997");
     assert.equal(frontmatterValue(block, "package_name"), null);
     assert.equal(frontmatterValue(null, "title"), null);
+  });
+
+  test("exclude_from_docs leaves out a type, what is declared in it, and one member named Type.Member", () => {
+    const exclusions = { containers: new Set(["Hidden", "Shown.Internal"]), kinds: new Set(["Declare"]) };
+    assert.equal(isExcluded({ name: "Hidden", kind: "Class", isType: true }, exclusions), true);
+    assert.equal(isExcluded({ name: "M", kind: "Sub", container: "Outer.Hidden" }, exclusions), true);
+    assert.equal(isExcluded({ name: "Internal", kind: "Field", container: "Shown" }, exclusions), true);
+    assert.equal(isExcluded({ name: "Internal", kind: "Field", container: "Outer.Shown" }, exclusions), true);
+    assert.equal(isExcluded({ name: "Internal", kind: "Field", container: "Other" }, exclusions), false);
+    assert.equal(isExcluded({ name: "Public", kind: "Field", container: "Shown" }, exclusions), false);
+    assert.equal(isExcluded({ name: "D", kind: "Declare", container: "Shown" }, exclusions), true);
+    assert.equal(isExcluded({ name: "X", kind: "Sub", container: "Shown" }, null), false);
   });
 
   test("gives the items of a list key, in order, and an empty list for a key that is not there", () => {

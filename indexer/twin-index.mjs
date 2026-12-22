@@ -43,7 +43,7 @@ import { heldBack, pinnedBuild, pinsOf, planBuiltin, planContributed } from "./l
 import { compareBuilds, describeComparison, queryContributed } from "./lib/query.mjs";
 import { indexerFingerprint } from "./lib/fingerprint.mjs";
 import { diffApi, auditCoverage } from "./lib/differ.mjs";
-import { documentedPackages, groupFolder, sectionPages } from "./lib/doc-pages.mjs";
+import { documentedPackages, groupFolder, isExcluded, sectionPages } from "./lib/doc-pages.mjs";
 import { derivePackageApi } from "./lib/package-api.mjs";
 import { batchTasks, newLandingFor, planPackage, sectionModels } from "./lib/draft-plan.mjs";
 
@@ -116,17 +116,6 @@ async function reindexFromStore(group, items, synced) {
     synced.push({ group, package: symbol, from: version, to: version });
     console.log(`    ${symbol}: indexed again from the stored sources; ${describeIndex(stats)}`);
   }
-}
-
-function isExcluded(sym, exclusions) {
-  if (!exclusions) return false;
-  // Exclude if the symbol's kind matches
-  if (exclusions.kinds.has(sym.kind)) return true;
-  // Exclude if the symbol IS an excluded type
-  if (sym.isType && exclusions.containers.has(sym.name)) return true;
-  // Exclude if the symbol is declared in an excluded type, or in a type inside one
-  if (sym.container && sym.container.split(".").some((name) => exclusions.containers.has(name))) return true;
-  return false;
 }
 
 async function scanDocPages(docsDir) {
