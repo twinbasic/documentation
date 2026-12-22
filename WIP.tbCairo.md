@@ -11,7 +11,8 @@ rules for every contributed package are in [WIP.Contributed.md](WIP.Contributed.
 - **Why Cairo** (owner, 2026-12-22): the owner asked for Skia instead if TWINSERV had a Skia
   package. On 2026-12-22 it had none; `sync --query` listed tbCairo, libgit2tB, VBSQLite12, WinRT,
   WinDevLib, WinDevLibImpl, CustomControlsPackage and WindowsControlsPackage as not documented.
-- **Contributed, not Experimental**: every case passes on BETA 1063, win32 and win64.
+- **Contributed, not Experimental**: every case passes on BETA 1063 and BETA 1064, win32 and win64,
+  and every sample compiles on both.
 
 ## The pages (owner, 2026-12-22)
 
