@@ -1089,7 +1089,7 @@ function renderFooterLegal(page, config) {
   const attribution = attributionOf(page, config);
   if (attribution) {
     out +=
-      `          <span>${escapeMarkup(attribution.label)}: <a href="${escapeMarkupAndQuotes(attribution.sourceUrl)}">${escapeMarkup(attribution.source)}</a>` +
+      `          <span>Adapted from: <a href="${escapeMarkupAndQuotes(attribution.sourceUrl)}">${escapeMarkup(attribution.source)}</a>` +
       (attribution.notice ? `, ${escapeMarkup(attribution.notice)}` : "") +
       `</span>\n` +
       `          <span>License: <a href="${escapeMarkupAndQuotes(attribution.licenseUrl)}">${escapeMarkup(attribution.license)}</a></span>\n`;
@@ -1100,11 +1100,10 @@ function renderFooterLegal(page, config) {
 
 // A page adapted from a source other than VBA-Docs names it in `attribution:`,
 // a key of `attributions:` in _config.yml, which gives the source's name and
-// address and its licence's name and address. Two fields are optional: `notice`,
-// a notice the licence asks to keep with the source's name, such as a copyright
-// line or the Initial Developer MPL 1.1 asks to be named (sections 3.3 and 3.6),
-// which follows the source in the same item, and `label`, the words before the
-// source, "Adapted from" unless the entry says otherwise. A licence address that starts
+// address and its licence's name and address, and may give a `notice`, a notice
+// the licence asks to keep with the source's name, such as a copyright line or
+// the Initial Developer MPL 1.1 asks to be named (sections 3.3 and 3.6), which
+// follows the source in the same item. A licence address that starts
 // with `/` is a page of this site: the licence text is published with the pages
 // adapted under it, as BSD-3-Clause asks, and the footer links to it relative
 // to the page, so that it works in every output tree. A name the table does not
@@ -1114,7 +1113,7 @@ export function attributionOf(page, config) {
   if (name === undefined || name === null) return null;
   const entry = config.attributions?.[name];
   const fields = ["source", "source_url", "license", "license_url"];
-  const optional = ["notice", "label"];
+  const optional = ["notice"];
   if (
     !entry ||
     fields.some((f) => typeof entry[f] !== "string" || entry[f] === "") ||
@@ -1122,7 +1121,7 @@ export function attributionOf(page, config) {
   ) {
     throw new Error(
       `${page.srcRel ?? page.url}: attribution "${name}" is not in _config.yml's attributions:, ` +
-        `with ${fields.join(", ")}, and ${optional.join(" or ")} only as text`,
+        `with ${fields.join(", ")}, and ${optional.join(", ")} only as text`,
     );
   }
   const baseurl = String(config.baseurl ?? "");
@@ -1132,7 +1131,6 @@ export function attributionOf(page, config) {
     sourceUrl: local(entry.source_url),
     license: entry.license,
     licenseUrl: local(entry.license_url),
-    label: entry.label ?? "Adapted from",
     notice: entry.notice ?? null,
   };
 }

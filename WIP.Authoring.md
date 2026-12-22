@@ -81,19 +81,18 @@ The attribution rule is **per-page**, determined by content provenance — not b
 `attributions:` in `docs/_config.yml` (`attributionOf` in `builder/template.mjs`), and nothing
 else: there is one mechanism, and a new source is a new entry of the table, never a new flag. The
 entry gives the source's name and address and its licence's name and address; the footer names
-the source and links to its licence. Two fields are optional: `notice`, a notice the licence asks
-to keep, which follows the source's name in the same footer item, and `label`, the words before
-the source ("Adapted from" when it is left out). An address that starts with `/` is a page of the
-site. A key the table lacks, or an entry with an empty field, stops the build. The keys today, each
-approved by the owner on 2026-12-22:
+the source ("Adapted from: ...") and links to its licence. One field is optional: `notice`, a
+notice the licence asks to keep, which follows the source's name in the same footer item. An
+address that starts with `/` is a page of the site. A key the table lacks, or an entry with an
+empty field, stops the build. The keys today, each approved by the owner on 2026-12-22:
 
 - **`skia`**: the tbSkiaPackage section's pages adapt the comments of Skia's headers,
   BSD-3-Clause, whose text is kept on the section's own Skia License page, as that licence asks.
 - **`cairo`**: the tbCairo pages derived from the cairo graphics library's API reference, under
   MPL 1.1 (owner: ingest Cairo's reference rather than write descriptions of our own). Its
-  `notice` names the Initial Developer, as sections 3.3 and 3.6 ask, and its `label` is
-  "Derived from". Those pages are written by `test/package-tests/tbCairo/writer/writer.mjs`, never
-  by hand; [WIP.tbCairo.md](WIP.tbCairo.md) says what the licence requires and how the writer meets it.
+  `notice` names the Initial Developer, as sections 3.3 and 3.6 ask. Those pages are written by
+  `test/package-tests/tbCairo/writer/writer.mjs`, never by hand; [WIP.tbCairo.md](WIP.tbCairo.md)
+  says what the licence requires and how the writer meets it.
 - **`libgit2`**: the libgit2tB section's samples, adapted from two guides of libgit2's website,
   "101 Libgit2 Samples" and "Authentication" (owner: the guides only). That repository,
   `libgit2/www.libgit2.org`, is MIT, and the `notice` is its copyright line. libgit2's reference

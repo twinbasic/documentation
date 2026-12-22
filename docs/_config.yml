@@ -30,7 +30,6 @@ attributions:
     license: BSD-3-Clause
     license_url: /tB/Packages/Contributed/tbSkiaPackage/Skia-License
   cairo:
-    label: Derived from
     source: the cairo API reference
     source_url: https://www.cairographics.org/manual/
     notice: Original Code by the University of Southern California
