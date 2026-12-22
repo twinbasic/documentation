@@ -59,7 +59,7 @@ As the user types, the control automatically marks any occurrence of three liter
 - `WARNING` --- a dark-blue 2-pixel straight underline (from [**DecorationWARNING**](WaynesTextBoxState#decorationwarning)).
 - `INFO` --- an amber background highlight (from [**DecorationINFO**](WaynesTextBoxState#decorationinfo)).
 
-The colours are configurable per visual state. The substrings themselves are hard-coded into the control's paint logic in the current release.
+The control takes the three decorator colours from [**NormalState**](#normalstate) in every visual state; the decorator fills of **HoverState** and **FocusedState** are not used. The substrings themselves are hard-coded into the control's paint logic in the current release.
 
 ## Properties
 

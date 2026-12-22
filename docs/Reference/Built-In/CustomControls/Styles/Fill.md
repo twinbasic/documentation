@@ -29,7 +29,7 @@ With btnGo.NormalState.BackgroundFill
 End With
 ```
 
-For three or more colour stops, build [**FillColorPoint**](#fillcolorpoint-class) instances and pass them to [**SetColorPoints**](#setcolorpoints). The stops accept fully-opaque ARGB literals (`&HFF` alpha in the high byte) --- see [**ColorRGBA**](../Enumerations/ColorRGBA) for the encoding:
+For three or more colour stops, build [**FillColorPoint**](#fillcolorpoint-class) instances and pass them to [**SetColorPoints**](#setcolorpoints). The stops accept fully-opaque ABGR literals (`&HFF` alpha in the high byte) --- see [**ColorRGBA**](../Enumerations/ColorRGBA) for the encoding:
 
 ```tb check_build project=cc-private
 With btnGo.NormalState.BackgroundFill
@@ -99,12 +99,12 @@ Syntax: *object*.**SetSimplePattern** *Value1RGB*, *Value2RGB* [, *Granularity* 
 
 Same as [**SetSimplePattern**](#setsimplepattern) but accepts raw 32-bit [**ColorRGBA**](../Enumerations/ColorRGBA) values with their own alpha channels rather than three-byte RGB colours.
 
-Syntax: *object*.**SetSimplePatternRGBA** *Value1RGBA*, *Value2RGBA* [, *Granularity* [, *Pattern* ] ]
+Syntax: *object*.**SetSimplePatternRGBA** *Value1RGB*, *Value2RGB* [, *Granularity* [, *Pattern* ] ]
 
-*Value1RGBA*
+*Value1RGB*
 : *required* A [**ColorRGBA**](../Enumerations/ColorRGBA) (ABGR) value for the first gradient stop.
 
-*Value2RGBA*
+*Value2RGB*
 : *required* A [**ColorRGBA**](../Enumerations/ColorRGBA) (ABGR) value for the second gradient stop.
 
 *Granularity*

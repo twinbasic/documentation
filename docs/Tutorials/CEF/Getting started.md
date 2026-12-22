@@ -49,7 +49,7 @@ Extract the ZIP into `%LocalAppData%\twinBASIC_CEF_Runtime\`. The version-stampe
 %LocalAppData%\twinBASIC_CEF_Runtime\145_0_7632_160_Win64\…
 ```
 
-At startup, [**CefBrowser**](../../tB/Packages/CEF/CefBrowser/) searches this default location automatically. If `libcef.dll` cannot be found, the [**Error**](../../tB/Packages/CEF/CefBrowser/#error) event fires with the exact path that was searched.
+At startup, [**CefBrowser**](../../tB/Packages/CEF/CefBrowser/) searches this default location automatically. If `libcef.dll` cannot be loaded from there, the browser helper process shows a message box that names the path it tried, and then ends.
 
 To point at a different folder --- for example a portable side-by-side deployment shipped with your installer --- assign [**EnvironmentOptions.BrowserExecutableFolder**](../../tB/Packages/CEF/CefBrowser/EnvironmentOptions#browserexecutablefolder) during the [**Create**](../../tB/Packages/CEF/CefBrowser/#create) event:
 
@@ -62,7 +62,7 @@ End Sub
 
 ## Bitness must match
 
-The runtime bitness must match the application bitness --- a 32-bit twinBASIC build needs the Win32 runtime, a 64-bit build needs the Win64 runtime. Mixing them produces a `libcef.dll` load failure reported through the [**Error**](../../tB/Packages/CEF/CefBrowser/#error) event.
+The runtime bitness must match the application bitness --- a 32-bit twinBASIC build needs the Win32 runtime, a 64-bit build needs the Win64 runtime. Mixing them produces a `libcef.dll` load failure, which the browser helper process reports in the same message box.
 
 ## Create a CefBrowser control on a form
 
@@ -74,7 +74,7 @@ Private Sub Form_Load()
 End Sub
 ```
 
-The control starts up asynchronously --- the first user-visible event is [**Ready**](../../tB/Packages/CEF/CefBrowser/#ready), which fires once the helper browser process has launched and IPC has connected. Navigation, scripting, and most property accessors raise *"CefBrowser control is not ready"* (run-time error 5) before then.
+The control starts up asynchronously --- the first user-visible event is [**Ready**](../../tB/Packages/CEF/CefBrowser/#ready), which fires once the helper browser process has launched and IPC has connected. Navigation, scripting, and most property accessors raise run-time error 5, *CEF Browser control is not ready.*, when called before the control has started its browser, which it does on its first layout. [**JsRun**](../../tB/Packages/CEF/CefBrowser/#jsrun) raises it until the renderer process has connected.
 
 ## CefBrowser control properties
 

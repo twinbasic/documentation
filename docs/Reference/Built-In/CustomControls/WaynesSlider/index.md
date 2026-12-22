@@ -8,7 +8,7 @@ has_toc: false
 # WaynesSlider class
 {: .no_toc }
 
-A horizontal or vertical slider control --- a draggable block over a track --- for editing an integer value within a range. The user can drag the block, click on the track to step the value by one page, or use the arrow keys when the control has focus; an optional auto-increment timer activates while a mouse button is held down on the track.
+A horizontal or vertical slider control --- a draggable block over a track --- for editing an integer value within a range. The user can drag the block, click on the track to step the value by one page, or use the arrow keys when the control has focus. While a mouse button is held down on the track, the step repeats: first after 500 milliseconds, then every 40 milliseconds, until the block reaches the pointer.
 
 The control paints three visual states ([**NormalState**](#normalstate), [**HoverState**](#hoverstate), [**FocusedState**](#focusedstate)) controlled by parallel [**WaynesSliderState**](WaynesSliderState) sub-objects, each of which has independent fill / border / corner styling for the background and for the block. The current [**Value**](#value) is optionally rendered as text on the block --- as a raw integer or as a formatted percentage --- depending on [**DisplayFormat**](#displayformat).
 
@@ -125,7 +125,7 @@ The lower bound of the slider's value range. **Long**. Default: 0.
 ### MoveInterval
 {: .no_toc }
 
-The interval, in milliseconds, between automatic increments of [**Value**](#value) while a mouse button is held down on the track. **Long**. A value of 0 disables auto-repeat.
+An interval in milliseconds. **Long**. The control stores the value and repaints when it is assigned, but does not otherwise use it: the repeat while a mouse button is held down on the track always uses a 500-millisecond delay followed by 40-millisecond steps, whatever the value.
 
 ### Name
 {: .no_toc }

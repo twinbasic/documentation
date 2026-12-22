@@ -8,12 +8,12 @@ has_toc: false
 # WebView2Response class
 {: .no_toc }
 
-The response side of a [**WebResourceRequested**](WebView2/#webresourcerequested) event. Fill in any of [**StatusCode**](#statuscode), [**ReasonPhrase**](#reasonphrase), [**Headers**](#headers), or one of the content properties, and the runtime returns that synthesised response to the page instead of going to the network.
+The response side of a [**WebResourceRequested**](WebView2/#webresourcerequested) event. Assign [**StatusCode**](#statuscode), [**ReasonPhrase**](#reasonphrase), or one of the content properties, and the runtime returns that synthesised response to the page instead of going to the network. Headers added through [**Headers**](#headers) go out with it.
 
-If the event handler does not touch the response (no property is written), the runtime falls through to its normal fetch --- the pending request continues unchanged.
+If the event handler assigns none of those properties, the runtime falls through to its normal fetch --- the pending request continues unchanged. Adding a header alone does not count: the control then discards the response, the added header with it.
 
 ```tb check_build
-Private Sub Form_Load()
+Private Sub WebView21_Ready()
     WebView21.AddWebResourceRequestedFilter "https://api.example.com/*", wv2All
 End Sub
 
@@ -49,6 +49,11 @@ Syntax: *object*.**ContentUTF8** [ = *text* ]
 
 *text*
 : A **String** that is converted to UTF-8 bytes before being installed as the response body.
+
+### HasBeenSet
+{: .no_toc }
+
+Whether the handler has supplied a response. **Boolean**, default **False**. Assigning [**ContentBytes**](#contentbytes), [**ContentUTF8**](#contentutf8), [**StatusCode**](#statuscode) or [**ReasonPhrase**](#reasonphrase) sets it to **True**. After the event handler returns, the control uses the response only when the value is **True**.
 
 ### Headers
 {: .no_toc }

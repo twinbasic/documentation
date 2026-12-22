@@ -13,7 +13,7 @@ The interface every custom control implements.
 
 The framework calls **Initialize** once after the control has been constructed and its designer-set property values have been deserialized, **Paint** every time the control's area must be redrawn, and **Destroy** once when the control is being released.
 
-The eight concrete `Waynes...` classes in the package all implement this interface, together with an inherited mixin base class that supplies the standard layout and name members.
+The concrete `Waynes...` classes in the package all implement this interface, together with an inherited mixin base class that supplies the standard layout and name members.
 
 ```tb check_build
 Class MyControl

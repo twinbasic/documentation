@@ -25,7 +25,7 @@ The handler runs *outside* the original CEF callback. By the time it executes, t
 
 This covers every event the control raises today:
 
-- [**Create**](../../tB/Packages/CEF/CefBrowser/#create), [**Ready**](../../tB/Packages/CEF/CefBrowser/#ready), [**Error**](../../tB/Packages/CEF/CefBrowser/#error)
+- [**Create**](../../tB/Packages/CEF/CefBrowser/#create), [**Ready**](../../tB/Packages/CEF/CefBrowser/#ready)
 - [**NavigationComplete**](../../tB/Packages/CEF/CefBrowser/#navigationcomplete), [**SourceChanged**](../../tB/Packages/CEF/CefBrowser/#sourcechanged), [**DocumentTitleChanged**](../../tB/Packages/CEF/CefBrowser/#documenttitlechanged), [**DOMContentLoaded**](../../tB/Packages/CEF/CefBrowser/#domcontentloaded)
 - [**PrintToPdfCompleted**](../../tB/Packages/CEF/CefBrowser/#printtopdfcompleted), [**PrintToPdfFailed**](../../tB/Packages/CEF/CefBrowser/#printtopdffailed)
 - [**JsAsyncResult**](../../tB/Packages/CEF/CefBrowser/#jsasyncresult), [**JsMessage**](../../tB/Packages/CEF/CefBrowser/#jsmessage)
@@ -60,7 +60,7 @@ The safe rule of thumb:
 ```tb check_build
 Dim source As String
 Dim filePath As String
-' Safe — pure JavaScript: takes two numbers, returns one number.
+' Safe: pure JavaScript that takes Markdown text and returns HTML.
 Dim html As String = CefBrowser1.JsRun("renderMarkdownToHtml", source)
 
 ' Prefer JsRunAsync when the JS could call back into BASIC.

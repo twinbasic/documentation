@@ -14,7 +14,7 @@ The **CustomControls** built-in package supplies a set of fully owner-drawn cont
 
 ![A form of the package holding one of each visible control in its default look: a frame with a gradient as a header with a label on it, labels, a text box, a slider, a grid of three rows with row headers, and two buttons with rounded corners](Images/Overview.png){:width="601" height="425"}
 
-The package ships as two paired components: a **CustomControls DESIGNER** library --- the framework half, source-side project `CustomControls` --- that defines the rendering surface and the interface every custom control implements; and the **Custom Controls** package --- source-side project `CustomControlsPackage` --- that supplies the eight concrete `Waynes…` controls. The two are co-versioned with twinBASIC and always ship together; both are MIT-licensed.
+The package ships as two paired components: a **CustomControls DESIGNER** library --- the framework half, source-side project `CustomControls` --- that defines the rendering surface and the interface every custom control implements; and the **Custom Controls** package --- source-side project `CustomControlsPackage` --- that supplies the concrete `Waynes…` controls. The two are co-versioned with twinBASIC and always ship together; both are MIT-licensed.
 
 Beyond providing ready-to-use controls, the package doubles as a worked example for authoring new custom controls. The `Waynes…` classes implement the same [**ICustomControl**](Framework/ICustomControl) interface that a hand-written control would, against the same [**CustomControlContext**](Framework/CustomControlContext) callback object and [**Canvas**](Framework/Canvas) drawing surface --- see the [Framework](Framework/) page for the host-side contract.
 

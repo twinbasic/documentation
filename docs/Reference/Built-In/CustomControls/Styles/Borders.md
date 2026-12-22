@@ -67,7 +67,7 @@ A button in its default look, which has no border, and with each of the three sa
 ### Elements
 {: .no_toc }
 
-The array of [**Border**](#border-class) sub-objects, drawn in order from index 0 outward. Read-write; assigning it needs a `Border()` array, which the project can only declare when the package is imported with an asterisk --- see the note at the top of this page. Otherwise the array is populated through [**SetSimpleBorder**](#setsimpleborder) or [**SetSimpleBorderRGBA**](#setsimpleborderrgba), and the elements already in it are adjusted in place.
+The array of [**Border**](#border-class) sub-objects. Index 0 is the outermost stroke, and each later element is drawn inside the previous one. Read-write; assigning it needs a `Border()` array, which the project can only declare when the package is imported with an asterisk --- see the note at the top of this page. Otherwise the array is populated through [**SetSimpleBorder**](#setsimpleborder) or [**SetSimpleBorderRGBA**](#setsimpleborderrgba), and the elements already in it are adjusted in place.
 
 ## Methods
 

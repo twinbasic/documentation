@@ -10,10 +10,10 @@ has_toc: false
 
 The request side of a [**WebResourceRequested**](WebView2/#webresourcerequested) event. Exposes the HTTP method, target URI, request headers, and request body of a pending WebView2 request, and lets the event handler edit the body before the runtime sends it.
 
-To be notified, register a URL filter first with [**AddWebResourceRequestedFilter**](WebView2/#addwebresourcerequestedfilter); only requests whose URI matches the filter raise the event.
+To be notified, register a URL filter first with [**AddWebResourceRequestedFilter**](WebView2/#addwebresourcerequestedfilter); only requests whose URI matches the filter raise the event. Register it once the control has raised [**Ready**](WebView2/#ready): before then the method raises run-time error 5.
 
 ```tb check_build
-Private Sub Form_Load()
+Private Sub WebView21_Ready()
     WebView21.AddWebResourceRequestedFilter "https://api.example.com/*", wv2All
 End Sub
 

@@ -52,14 +52,14 @@ End Sub
 
 ## Modal display
 
-The current release supports modal display only. Calling [**Show**](#show) with **vbModeless** writes a debug-print message and otherwise does nothing --- call **Show vbModal** to display the form.
+The current release supports modal display only. [**Show**](#show) always displays the form modally. Calling it with **vbModeless**, which is also what a bare **Show** passes, writes a debug-print message first --- call **Show vbModal** to display the form without the message.
 
 ## Properties
 
 ### BackgroundFill
 {: .no_toc }
 
-The [**Fill**](../Styles/Fill) that paints the form's entire client area. Defaults to a solid light-grey ([**WAYNESCOLOR_LIGHTGREY**](#) --- `&HD0D0D0`).
+The [**Fill**](../Styles/Fill) that paints the form's entire client area. Defaults to a solid light-grey (**WAYNESCOLOR_LIGHTGREY** --- `&HD0D0D0`).
 
 ### Caption
 {: .no_toc }
@@ -124,12 +124,12 @@ Syntax: *object*.**Close**
 ### Show
 {: .no_toc }
 
-Shows the form. The current release supports modal display only --- calling with **vbModeless** writes a debug message and otherwise does nothing.
+Shows the form. The current release supports modal display only: the form is shown modally whatever *Modal* is, and calling with **vbModeless** also writes a debug message.
 
 Syntax: *object*.**Show** [ *Modal* ]
 
 *Modal*
-: *optional* A member of [**FormShowConstants**](../../VBRUN/Constants/FormShowConstants). Pass **vbModal** for the supported modal display; **vbModeless** is currently a no-op.
+: *optional* A member of [**FormShowConstants**](../../VBRUN/Constants/FormShowConstants). Default: **vbModeless**. Pass **vbModal** for the supported modal display; **vbModeless** shows the form modally too, after writing the debug message.
 
 ### StartupShow
 {: .no_toc }

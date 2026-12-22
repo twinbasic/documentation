@@ -8,7 +8,7 @@ permalink: /Tutorials/CEF/Customize-UserDataFolder
 
 # Customize the UserDataFolder
 
-At runtime, CEF needs a working folder for the user profile --- cache, cookies, history, local storage, password manager, and the per-instance lock file that prevents two browser processes from sharing the same profile. By default the runtime picks a folder under `%LocalAppData%\twinBASIC_CEF\<ProjectName>\instance-<N>\`, but that default is not always appropriate.
+At runtime, CEF needs a working folder for the user profile --- cache, cookies, history, local storage, password manager, and the per-instance lock file that prevents two browser processes from sharing the same profile. By default the runtime picks a folder under `%LocalAppData%\twinBASIC_CEF_Cache\<ProjectName>\instance-<N>\`, but that default is not always appropriate.
 
 A few situations where the default goes wrong:
 
@@ -26,7 +26,7 @@ Private Sub CefBrowser1_Create()
 End Sub
 ```
 
-The folder is created automatically if it doesn't exist. The path must be writable by the current user --- a read-only path raises the [**Error**](../../tB/Packages/CEF/CefBrowser/#error) event when the helper browser process tries to launch.
+The folder is created automatically if it doesn't exist. The path must be writable by the current user.
 
 ## Why the Create event
 
@@ -36,17 +36,7 @@ CEF reads the environment options *once*, when the helper browser process is lau
 
 A single user-data folder cannot be opened by two CEF processes at once --- the runtime takes an exclusive lock on it for the lifetime of the browser process. Two **CefBrowser** controls in the *same* application share the helper process and therefore the same lock, so they cooperate fine; two *separate* applications pointing at the same folder collide.
 
-When a collision is detected and [**UserDataFolder**](../../tB/Packages/CEF/CefBrowser/EnvironmentOptions#userdatafolder) is left at its default, the control automatically retries with the next `instance-N` sub-folder. When the host has explicitly set a path, the lock failure instead appears as a CEF initialisation error (*"CEF cache path already locked by another process"*) --- handle it in the [**Error**](../../tB/Packages/CEF/CefBrowser/#error) event:
-
-```tb check_build
-Private Sub CefBrowser1_Error(ByVal code As Long, ByVal msg As String)
-    If InStr(msg, "already locked") > 0 Then
-        MsgBox "Another copy of this application is already running. " & _
-               "Close it before opening another window.", _
-               vbExclamation
-    End If
-End Sub
-```
+When a collision is detected and [**UserDataFolder**](../../tB/Packages/CEF/CefBrowser/EnvironmentOptions#userdatafolder) is left at its default, the control automatically retries with the next `instance-N` sub-folder. When the host has explicitly set a path, the control tries no other folder and the browser does not start. The control does not raise its [**Error**](../../tB/Packages/CEF/CefBrowser/#error) event for this, so an application that sets its own path and may run more than once gives each copy a folder of its own.
 
 ## Logging the runtime's output
 

@@ -11,7 +11,7 @@ has_toc: false
 
 A bundle of the style objects that describe a single visual state of a [**WaynesTextBox**](.). Each textbox holds three parallel instances ([**NormalState**](.#normalstate), [**HoverState**](.#hoverstate), [**FocusedState**](.#focusedstate)); the textbox picks one at each repaint depending on the focus / hover state.
 
-In addition to the usual background / borders / corners / text-rendering quartet, a **WaynesTextBoxState** adds selection-highlight colours, a caret colour and width, and three decorator fills used for the *ERROR* / *WARNING* / *INFO* literal-substring decorations the textbox draws automatically.
+In addition to the usual background / borders / corners / text-rendering quartet, a **WaynesTextBoxState** adds selection-highlight colours, a caret colour and width, and three decorator fills used for the *ERROR* / *WARNING* / *INFO* literal-substring decorations the textbox draws automatically. The textbox reads the three decorator fills from its **NormalState** only, whichever state it paints, so assigning them on **HoverState** or **FocusedState** changes nothing on screen.
 
 [**InitializeDefaultValues**](#initializedefaultvalues) and [**InitializeDefaultValues_Focused**](#initializedefaultvalues_focused) populate the state with reasonable defaults --- the focused variant uses a different selection background and caret colour.
 
@@ -47,17 +47,17 @@ The [**Corners**](../Styles/Corners) that controls the per-corner shape and radi
 ### DecorationERROR
 {: .no_toc }
 
-The [**Fill**](../Styles/Fill) used to draw the inline squiggle decoration when the substring `ERROR` is detected in [**Value**](.#value). Defaults to solid red.
+The [**Fill**](../Styles/Fill) used to draw the inline squiggle decoration when the substring `ERROR` is detected in [**Value**](.#value). Defaults to solid red. Used only on the textbox's **NormalState**.
 
 ### DecorationINFO
 {: .no_toc }
 
-The [**Fill**](../Styles/Fill) used to draw the inline background-highlight decoration when the substring `INFO` is detected in [**Value**](.#value). Defaults to amber.
+The [**Fill**](../Styles/Fill) used to draw the inline background-highlight decoration when the substring `INFO` is detected in [**Value**](.#value). Defaults to amber. Used only on the textbox's **NormalState**.
 
 ### DecorationWARNING
 {: .no_toc }
 
-The [**Fill**](../Styles/Fill) used to draw the inline 2-pixel straight-underline decoration when the substring `WARNING` is detected in [**Value**](.#value). Defaults to a dark blue.
+The [**Fill**](../Styles/Fill) used to draw the inline 2-pixel straight-underline decoration when the substring `WARNING` is detected in [**Value**](.#value). Defaults to a dark blue. Used only on the textbox's **NormalState**.
 
 ### SelectedBackgroundFill
 {: .no_toc }

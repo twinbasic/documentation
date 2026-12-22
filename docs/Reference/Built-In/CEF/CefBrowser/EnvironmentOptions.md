@@ -49,7 +49,7 @@ Private Sub CefBrowser1_Create()
 End Sub
 ```
 
-If `libcef.dll` is not found at the configured (or default) location, the [**Error**](.#error) event fires with the exact path that was searched.
+If `libcef.dll` cannot be loaded from the configured (or default) location, the browser helper process shows a message box that names the path it tried, and then ends. The [**Error**](.#error) event is not raised.
 
 ### LogFilePath
 {: .no_toc }
@@ -68,9 +68,9 @@ Set to **CefLogWarning** or **CefLogError** when investigating runtime issues, a
 ### UserDataFolder
 {: .no_toc }
 
-Path to the folder CEF uses for the user profile --- cache, cookies, history, local storage, and so on. **String**. Default: empty (the runtime picks a folder under `%LocalAppData%\twinBASIC_CEF\<ProjectName>\`).
+Path to the folder CEF uses for the user profile --- cache, cookies, history, local storage, and so on. **String**. Default: empty (the package uses `%LocalAppData%\twinBASIC_CEF_Cache\<ProjectName>\instance-<N>\`).
 
-Set a writable, application-specific path when the default would end up in a read-only location, or when multiple deployments of the same application must keep their profiles separate. The same folder cannot be opened by two CEF processes simultaneously --- if it's already locked, the [**Error**](.#error) event fires with *"CEF cache path already locked by another process"*.
+Set a writable, application-specific path when the default would end up in a read-only location, or when multiple deployments of the same application must keep their profiles separate. The same folder cannot be opened by two CEF processes simultaneously. When the default folder is already locked, the control tries the next `instance-<N>` folder. When a folder assigned here is already locked, the control tries no other folder and the browser does not start; the [**Error**](.#error) event is not raised.
 
 ### See Also
 
