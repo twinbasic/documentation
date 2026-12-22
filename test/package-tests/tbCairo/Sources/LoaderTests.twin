@@ -1,0 +1,55 @@
+' tbCairo: Cairo_Loader, which loads the Cairo DLLs from a folder before the first call. These
+' cases need no Cairo DLL: they check what the loader does when it finds none. The exe's cases
+' (exe/RuntimeTests.twin) check what it does when it finds them.
+[TestFixture]
+Module LoaderTests
+
+    Private Const LOAD_FAILED As Long = vbObjectError + &H2701
+
+    Private Function EmptyFolder() As String
+        Dim d As String = Environ$("TEMP") & "\tbdocs-package-tests"
+        If Len(Dir$(d, vbDirectory)) = 0 Then MkDir d
+        d &= "\tbCairo"
+        If Len(Dir$(d, vbDirectory)) = 0 Then MkDir d
+        d &= "\no-dlls"
+        If Len(Dir$(d, vbDirectory)) = 0 Then MkDir d
+        Return d
+    End Function
+
+    Private Function ArchFolder() As String
+        #If Win64 Then
+            Return "win64"
+        #Else
+            Return "win32"
+        #End If
+    End Function
+
+    [TestCase]
+    Public Sub Load_FolderWithoutTheDlls_RaisesAnErrorNamingThePaths()
+        Expect.Begin
+        Dim d As String = EmptyFolder()
+        On Error Resume Next
+        Cairo_Loader.Load d & "\"
+        Expect.AreEqual LOAD_FAILED, Err.Number, "Load of a folder without cairo-2.dll raises vbObjectError + &H2701"
+        Dim msg As String = Err.Description
+        On Error GoTo 0
+        Expect.IsTrue InStr(msg, "cannot load cairo-2.dll") = 1, "the description starts with ""cannot load cairo-2.dll"": " & msg
+        Expect.IsTrue InStr(msg, d & "\" & ArchFolder() & "\cairo-2.dll (not found)") > 0, "it names the architecture's subfolder: " & msg
+        Expect.IsTrue InStr(msg, d & "\cairo-2.dll (not found)") > 0, "it names the folder itself, its trailing backslash removed: " & msg
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub LoadFile_MissingFile_RaisesAnErrorNamingThePath()
+        Expect.Begin
+        Dim p As String = EmptyFolder() & "\cairo-2.dll"
+        On Error Resume Next
+        Cairo_Loader.LoadFile p
+        Expect.AreEqual LOAD_FAILED, Err.Number, "LoadFile of a file that is not there raises vbObjectError + &H2701"
+        Dim msg As String = Err.Description
+        On Error GoTo 0
+        Expect.AreEqual "cannot load " & p & " (Windows error 126)", msg, "its description"
+        Expect.Done
+    End Sub
+
+End Module

@@ -1,0 +1,4 @@
+Dim pattern As cairo_pattern_t, matrix As cairo_matrix_t
+
+cairo_matrix_init_scale matrix, 0.5, 0.5
+cairo_pattern_set_matrix pattern, matrix

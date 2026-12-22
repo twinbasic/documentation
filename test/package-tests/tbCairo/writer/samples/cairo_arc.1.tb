@@ -1,0 +1,8 @@
+Const PI As Double = 3.14159265358979
+Dim cr As cairo_t, x As Double, y As Double, width As Double, height As Double
+
+cairo_save cr
+cairo_translate cr, x + width / 2, y + height / 2
+cairo_scale cr, width / 2, height / 2
+cairo_arc cr, 0, 0, 1, 0, 2 * PI
+cairo_restore cr

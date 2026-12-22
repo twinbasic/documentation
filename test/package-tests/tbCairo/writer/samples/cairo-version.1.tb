@@ -1,0 +1,7 @@
+' The version of the headers the package was generated from, from cairo_version_h:
+Debug.Print "Compiled with cairo " & CAIRO_VERSION_MAJOR & "." & CAIRO_VERSION_MINOR & "." & CAIRO_VERSION_MICRO
+
+' The version of the DLL the program runs with:
+If cairo_version() >= 1 * 10000 + 0 * 100 + 0 Then
+    Debug.Print "Running with suitable cairo version: " & Utf8.FromUtf8(cairo_version_string())
+End If

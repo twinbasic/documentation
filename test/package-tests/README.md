@@ -219,7 +219,9 @@ by itself (BETA 1005).
 
 A tool that serves one package alone lives in that package's folder here, with a `README.md` of its
 own: tbKMode's `wdk/` (the WDK cases' generators), `exe/` and `probe/`, `verifier/`, and `writer/`
-(the section's module pages, from a frame and a description of each name).
+(the section's module pages, from a frame and a description of each name); tbCairo's `dlls/` (the
+Cairo DLLs its exe cases run with, built with vcpkg) and `writer/` (the section's pages from Cairo's
+own API reference, under the Mozilla Public License 1.1).
 Rules (owner):
 
 - **It is run when that package's section is updated, never on every change.** It is in no wrapper

@@ -1085,6 +1085,14 @@ function renderFooterLegal(page, config) {
       `          <span>Code license: <a href="https://github.com/MicrosoftDocs/VBA-Docs/blob/main/LICENSE-CODE">MIT</a></span>\n` +
       `          <span>Attribution: <a href="https://github.com/MicrosoftDocs/VBA-Docs/tree/main">VBA-Docs</a></span>\n`;
   }
+  if (page.frontmatter.cairo_attribution) {
+    // A page derived from the API reference of the cairo graphics library, whose source files are
+    // under the Mozilla Public License 1.1: the licence requires a notice of where the page comes
+    // from that names the Initial Developer (MPL 1.1, sections 3.3 and 3.6).
+    out +=
+      `          <span>License: <a href="https://www.mozilla.org/en-US/MPL/1.1/">MPL 1.1</a></span>\n` +
+      `          <span>Derived from: <a href="https://www.cairographics.org/manual/">the cairo API reference</a>, Original Code by the University of Southern California</span>\n`;
+  }
   if (out === "") return "";
   return `        <div class="footer-legal">\n` + out + `        </div>\n`;
 }

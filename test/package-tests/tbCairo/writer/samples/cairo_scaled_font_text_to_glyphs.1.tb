@@ -1,0 +1,16 @@
+Dim cr As cairo_t, scaled_font As cairo_scaled_font_t, x As Double, y As Double
+Dim text() As Byte = Utf8.ToUtf8("Hello")
+Dim text_len As Long = UBound(text)       ' the bytes, less the NUL at the end
+Dim glyphs As LongPtr, num_glyphs As Long
+Dim clusters As LongPtr, num_clusters As Long
+Dim cluster_flags As cairo_text_cluster_flags_t
+
+Dim status As cairo_status_t = cairo_scaled_font_text_to_glyphs(scaled_font, x, y, _
+    VarPtr(text(0)), text_len, glyphs, num_glyphs, clusters, num_clusters, cluster_flags)
+
+If status = CAIRO_STATUS_SUCCESS Then
+    cairo_show_text_glyphs cr, VarPtr(text(0)), text_len, ByVal glyphs, num_glyphs, _
+        ByVal clusters, num_clusters, cluster_flags
+    cairo_glyph_free ByVal glyphs
+    cairo_text_cluster_free ByVal clusters
+End If

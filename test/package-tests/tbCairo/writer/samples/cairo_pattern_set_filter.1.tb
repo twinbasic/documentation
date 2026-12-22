@@ -1,0 +1,4 @@
+Dim cr As cairo_t, image As cairo_surface_t, x As Double, y As Double
+
+cairo_set_source_surface cr, image, x, y
+cairo_pattern_set_filter cairo_get_source(cr), CAIRO_FILTER_NEAREST

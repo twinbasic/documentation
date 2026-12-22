@@ -1,0 +1,172 @@
+' tbCairo: drawing on an image surface through the package's Declares, and reading the result:
+' the numbers, Doubles and structures the Declares pass and return in a 32-bit and a 64-bit exe.
+[TestFixture]
+Module DrawTests
+
+    Private Const PI As Double = 3.14159265358979
+
+    ' A key's address is what tells Cairo's user data apart, so it lives as long as the module.
+    Private key As cairo_user_data_key_t
+
+    [TestCase]
+    Public Sub Paint_FillsTheImage()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 4, 3)
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_status(s)), "status of a new 4 x 3 ARGB32 image surface"
+        Expect.AreEqual 4, cairo_image_surface_get_width(s), "its width"
+        Expect.AreEqual 3, cairo_image_surface_get_height(s), "its height"
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_set_source_rgb cr, 1, 0, 0
+        cairo_paint cr
+        Expect.AreEqual &HFFFF0000, Help.Pixel(s, 0, 0), "the pixel at (0, 0) after painting opaque red"
+        Expect.AreEqual &HFFFF0000, Help.Pixel(s, 3, 2), "the pixel at (3, 2)"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Fill_PaintsOnlyThePath()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 4, 4)
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_rectangle cr, 0, 0, 2, 2
+        cairo_set_source_rgba cr, 0, 0, 1, 1
+        cairo_fill cr
+        Expect.AreEqual &HFF0000FF, Help.Pixel(s, 1, 1), "a pixel inside the rectangle (0, 0, 2, 2), filled blue"
+        Expect.AreEqual 0, Help.Pixel(s, 2, 2), "a pixel outside it, still transparent"
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_status(cr)), "cairo_status of the context"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Image_HoldsPremultipliedColour()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1)
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_set_source_rgba cr, 1, 0, 0, 0.5
+        cairo_paint cr
+        Expect.AreEqual &H80800000, Help.Pixel(s, 0, 0), "red at alpha 0.5: alpha &H80 and red &H80, multiplied by the alpha"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Stride_IsWhatFormatStrideForWidthGives()
+        Expect.Begin
+        Expect.AreEqual 20, cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, 5), "cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, 5)"
+        Expect.AreEqual 8, cairo_format_stride_for_width(CAIRO_FORMAT_A8, 5), "cairo_format_stride_for_width(CAIRO_FORMAT_A8, 5), a multiple of 4"
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_A8, 5, 2)
+        Expect.AreEqual 8, cairo_image_surface_get_stride(s), "the stride of a 5 x 2 A8 surface"
+        Expect.AreEqual CLng(CAIRO_FORMAT_A8), CLng(cairo_image_surface_get_format(s)), "its format"
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Getters_ReturnDoubles()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2, 2)
+        Dim cr As cairo_t = cairo_create(s)
+        Expect.AreEqual 2#, cairo_get_line_width(cr), "the default line width"
+        Expect.AreEqual 0.1, cairo_get_tolerance(cr), "the default tolerance"
+        cairo_set_line_width cr, 2.5
+        cairo_set_miter_limit cr, 7.25
+        Expect.AreEqual 2.5, cairo_get_line_width(cr), "cairo_get_line_width after cairo_set_line_width 2.5"
+        Expect.AreEqual 7.25, cairo_get_miter_limit(cr), "cairo_get_miter_limit after cairo_set_miter_limit 7.25"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub CurrentPoint_IsReturnedByReference()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2, 2)
+        Dim cr As cairo_t = cairo_create(s)
+        Dim x As Double, y As Double
+        Expect.AreEqual 0, cairo_has_current_point(cr), "cairo_has_current_point of a new context: 0"
+        cairo_move_to cr, 3, 4
+        cairo_rel_line_to cr, 1.5, -1
+        Expect.AreEqual 1, cairo_has_current_point(cr), "cairo_has_current_point after cairo_move_to: 1"
+        cairo_get_current_point cr, x, y
+        Expect.AreEqual 4.5, x, "x of the current point after (3, 4) and a relative line of (1.5, -1)"
+        Expect.AreEqual 3#, y, "its y"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Matrix_IsPassedByReference()
+        Expect.Begin
+        Dim m As cairo_matrix_t
+        Dim x As Double = 1, y As Double = 0
+        cairo_matrix_init_rotate m, PI / 2
+        cairo_matrix_transform_point m, x, y
+        Expect.IsTrue Abs(x) < 0.000000001 And Abs(y - 1) < 0.000000001, "(1, 0) rotated by a quarter turn is (0, 1): got (" & x & ", " & y & ")"
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2, 2)
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_translate cr, 10, 20
+        cairo_scale cr, 2, 3
+        cairo_get_matrix cr, m
+        Expect.AreEqual 2#, m.xx, "xx of the matrix after cairo_translate 10, 20 and cairo_scale 2, 3"
+        Expect.AreEqual 3#, m.yy, "its yy"
+        Expect.AreEqual 10#, m.x0, "its x0"
+        Expect.AreEqual 20#, m.y0, "its y0"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Dash_ArrayIsPassedByItsFirstElement()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2, 2)
+        Dim cr As cairo_t = cairo_create(s)
+        Dim d(1) As Double, o(1) As Double, offset As Double
+        d(0) = 4
+        d(1) = 2.5
+        cairo_set_dash cr, d(0), 2, 1.5
+        Expect.AreEqual 2, cairo_get_dash_count(cr), "cairo_get_dash_count after a dash of two lengths"
+        cairo_get_dash cr, o(0), offset
+        Expect.AreEqual 4#, o(0), "the first length cairo_get_dash gives"
+        Expect.AreEqual 2.5, o(1), "the second"
+        Expect.AreEqual 1.5, offset, "the offset"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Restore_WithoutSave_SetsTheStatus()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2, 2)
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_restore cr
+        Expect.AreEqual CLng(CAIRO_STATUS_INVALID_RESTORE), CLng(cairo_status(cr)), "cairo_status after cairo_restore with no cairo_save"
+        Expect.AreEqual "cairo_restore() without matching cairo_save()", Utf8.FromUtf8(cairo_status_to_string(cairo_status(cr))), "its text"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub UserData_DestroyFunctionIsCalled()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2, 2)
+        Dim cr As cairo_t = cairo_create(s)
+        DestroySink.Calls = 0
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_set_user_data(cr, key, 77, AddressOf DestroySink.OnDestroy)), "cairo_set_user_data(cr, key, 77, AddressOf OnDestroy)"
+        Expect.IsTrue cairo_get_user_data(cr, key) = 77, "cairo_get_user_data gives 77 back"
+        cairo_destroy cr
+        Expect.AreEqual 1, DestroySink.Calls, "calls of the destroy function when the context is destroyed"
+        Expect.IsTrue DestroySink.LastData = 77, "the data it is given"
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+End Module

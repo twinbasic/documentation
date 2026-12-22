@@ -1,0 +1,39 @@
+' tbCairo: the Cairo DLLs the package's Declares bind to, their version, and Cairo_Loader when the
+' DLLs are there.
+[TestFixture]
+Module RuntimeTests
+
+    Private Declare PtrSafe Function GetModuleHandleW Lib "kernel32" (ByVal lpModuleName As LongPtr) As LongPtr
+
+    [TestCase]
+    Public Sub Version_IsTheVersionOfTheHeaders()
+        Expect.Begin
+        Expect.AreEqual CLng(CAIRO_VERSION_MAJOR * 10000 + CAIRO_VERSION_MINOR * 100 + CAIRO_VERSION_MICRO), cairo_version(), "cairo_version() of the DLL, against the CAIRO_VERSION_ constants"
+        Expect.AreEqual "1.18.4", Utf8.FromUtf8(cairo_version_string()), "cairo_version_string(), read with Utf8.FromUtf8"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub StatusToString_ReturnsCairosText()
+        Expect.Begin
+        Expect.AreEqual "no error has occurred", Utf8.FromUtf8(cairo_status_to_string(CAIRO_STATUS_SUCCESS)), "cairo_status_to_string(CAIRO_STATUS_SUCCESS)"
+        Expect.AreEqual "out of memory", Utf8.FromUtf8(cairo_status_to_string(CAIRO_STATUS_NO_MEMORY)), "cairo_status_to_string(CAIRO_STATUS_NO_MEMORY)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Load_FolderWithTheDlls_LoadsBoth()
+        Expect.Begin
+        Dim h As LongPtr
+        On Error Resume Next
+        h = Cairo_Loader.Load(App.Path)
+        Expect.AreEqual 0, Err.Number, "Cairo_Loader.Load(<the exe's folder>), which holds both DLLs: " & Err.Description
+        On Error GoTo 0
+        Expect.IsTrue h <> 0, "Load returns a module handle"
+        Expect.IsTrue h = GetModuleHandleW(StrPtr("cairo-2.dll")), "the handle Load returns is cairo-2.dll's, the first DLL"
+        Expect.IsTrue GetModuleHandleW(StrPtr("cairo-script-interpreter-2.dll")) <> 0, "cairo-script-interpreter-2.dll is loaded"
+        Expect.IsTrue Cairo_Loader.IsLoaded(), "IsLoaded() after Load"
+        Expect.Done
+    End Sub
+
+End Module

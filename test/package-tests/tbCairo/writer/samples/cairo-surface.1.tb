@@ -1,0 +1,14 @@
+Private Sub ModifyImageSurface(ByVal surface As cairo_surface_t)
+    ' flush to ensure all writing to the image was done
+    cairo_surface_flush surface
+
+    ' modify the image
+    Dim data As LongPtr = cairo_image_surface_get_data(surface)
+    Dim width As Long = cairo_image_surface_get_width(surface)
+    Dim height As Long = cairo_image_surface_get_height(surface)
+    Dim stride As Long = cairo_image_surface_get_stride(surface)
+    ' ... change the height rows of stride bytes each, from the address data ...
+
+    ' mark the image dirty so Cairo clears its caches.
+    cairo_surface_mark_dirty surface
+End Sub

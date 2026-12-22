@@ -1,0 +1,148 @@
+' tbCairo: the files and streams Cairo writes: PNG, PDF, SVG, PostScript and Cairo's script,
+' whose file names Cairo takes as UTF-8; and the script interpreter of the second DLL.
+[TestFixture]
+Module OutputTests
+
+    Private Declare PtrSafe Function GetModuleHandleW Lib "kernel32" (ByVal lpModuleName As LongPtr) As LongPtr
+
+    Private Function RedImage(ByVal w As Long, ByVal h As Long) As cairo_surface_t
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h)
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_set_source_rgb cr, 1, 0, 0
+        cairo_paint cr
+        cairo_destroy cr
+        Return s
+    End Function
+
+    Private Sub DrawSomething(ByVal s As cairo_surface_t)
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_set_source_rgb cr, 0, 0.5, 1
+        cairo_rectangle cr, 10, 10, 50, 30
+        cairo_fill cr
+        cairo_show_page cr
+        cairo_destroy cr
+    End Sub
+
+    [TestCase]
+    Public Sub WriteToPng_TakesAUtf8FileName()
+        Expect.Begin
+        Dim path As String = Help.Folder() & "\na" & ChrW(&HEF) & "ve " & ChrW(&H20AC) & ".png"
+        Dim p() As Byte = Utf8.ToUtf8(path)
+        Help.Remove path
+        Dim s As cairo_surface_t = RedImage(3, 2)
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_write_to_png(s, VarPtr(p(0)))), "cairo_surface_write_to_png to a name with U+00EF and U+20AC"
+        cairo_surface_destroy s
+        Expect.IsTrue Len(Dir$(path)) > 0, "the file is there under its name"
+        If Len(Dir$(path)) > 0 Then
+            Expect.AreEqual Chr$(137) & "PNG", Help.Head(path, 4), "its first bytes"
+            Dim r As cairo_surface_t = cairo_image_surface_create_from_png(VarPtr(p(0)))
+            Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_status(r)), "cairo_image_surface_create_from_png of it"
+            Expect.AreEqual 3, cairo_image_surface_get_width(r), "the width read back"
+            Expect.AreEqual 2, cairo_image_surface_get_height(r), "the height read back"
+            Expect.AreEqual &HFFFF0000, Help.Pixel(r, 2, 1), "a pixel read back"
+            cairo_surface_destroy r
+            Help.Remove path
+        End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub WriteToPngStream_CallsTheWriteFunction()
+        Expect.Begin
+        PngSink.Reset
+        Dim s As cairo_surface_t = RedImage(3, 2)
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_write_to_png_stream(s, AddressOf PngSink.WritePng, 4242)), "cairo_surface_write_to_png_stream(s, AddressOf WritePng, 4242)"
+        cairo_surface_destroy s
+        Expect.IsTrue PngSink.Calls > 0, "calls of the write function: " & PngSink.Calls
+        Expect.IsTrue PngSink.LastClosure = 4242, "the closure it is given"
+        Expect.IsTrue PngSink.Size > 8, "bytes written: " & PngSink.Size
+        If PngSink.Size > 8 Then
+            Expect.AreEqual Chr$(137) & "PNG" & vbCr & vbLf & Chr$(26) & vbLf, StrConv(LeftB$(PngSink.Bytes, 8), vbUnicode), "the PNG signature"
+        End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PdfSurface_WritesAPdf()
+        Expect.Begin
+        Dim path As String = Help.Folder() & "\out.pdf"
+        Dim p() As Byte = Utf8.ToUtf8(path)
+        Help.Remove path
+        Dim s As cairo_surface_t = cairo_pdf_surface_create(VarPtr(p(0)), 100, 80)
+        Expect.AreEqual CLng(CAIRO_SURFACE_TYPE_PDF), CLng(cairo_surface_get_type(s)), "the type of a PDF surface"
+        DrawSomething s
+        cairo_surface_finish s
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_status(s)), "its status when finished"
+        cairo_surface_destroy s
+        Expect.AreEqual "%PDF-", Help.Head(path, 5), "the file's first bytes"
+        Help.Remove path
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SvgSurface_WritesAnSvg()
+        Expect.Begin
+        Dim path As String = Help.Folder() & "\out.svg"
+        Dim p() As Byte = Utf8.ToUtf8(path)
+        Help.Remove path
+        Dim s As cairo_surface_t = cairo_svg_surface_create(VarPtr(p(0)), 100, 80)
+        Expect.AreEqual CLng(CAIRO_SURFACE_TYPE_SVG), CLng(cairo_surface_get_type(s)), "the type of an SVG surface"
+        DrawSomething s
+        cairo_surface_finish s
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_status(s)), "its status when finished"
+        cairo_surface_destroy s
+        Dim h As String = Help.Head(path, 200)
+        Expect.IsTrue Left$(h, 5) = "<?xml" And InStr(h, "<svg") > 0, "the file starts as an SVG document: " & Left$(h, 60)
+        Help.Remove path
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PsSurface_WritesPostScript()
+        Expect.Begin
+        Dim path As String = Help.Folder() & "\out.ps"
+        Dim p() As Byte = Utf8.ToUtf8(path)
+        Help.Remove path
+        Dim s As cairo_surface_t = cairo_ps_surface_create(VarPtr(p(0)), 100, 80)
+        Expect.AreEqual CLng(CAIRO_SURFACE_TYPE_PS), CLng(cairo_surface_get_type(s)), "the type of a PostScript surface"
+        DrawSomething s
+        cairo_surface_finish s
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_status(s)), "its status when finished"
+        cairo_surface_destroy s
+        Expect.AreEqual "%!PS", Help.Head(path, 4), "the file's first bytes"
+        Help.Remove path
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ScriptSurface_WritesCairoScript()
+        Expect.Begin
+        Dim path As String = Help.Folder() & "\out.cs"
+        Dim p() As Byte = Utf8.ToUtf8(path)
+        Help.Remove path
+        Dim dev As cairo_device_t = cairo_script_create(VarPtr(p(0)))
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_device_status(dev)), "status of the script device"
+        Expect.AreEqual CLng(CAIRO_DEVICE_TYPE_SCRIPT), CLng(cairo_device_get_type(dev)), "its type"
+        Dim s As cairo_surface_t = cairo_script_surface_create(dev, CAIRO_CONTENT_COLOR_ALPHA, 100, 80)
+        DrawSomething s
+        cairo_surface_finish s
+        cairo_surface_destroy s
+        cairo_device_finish dev
+        cairo_device_destroy dev
+        Expect.AreEqual "%!CairoScript", Help.Head(path, 13), "the file's first bytes"
+        Help.Remove path
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ScriptInterpreter_IsCreatedAndDestroyed()
+        Expect.Begin
+        Dim ctx As cairo_script_interpreter_t = cairo_script_interpreter_create()
+        Expect.IsTrue ctx <> 0, "cairo_script_interpreter_create returns an interpreter"
+        Expect.IsTrue GetModuleHandleW(StrPtr("cairo-script-interpreter-2.dll")) <> 0, "cairo-script-interpreter-2.dll is loaded"
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_script_interpreter_finish(ctx)), "cairo_script_interpreter_finish"
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_script_interpreter_destroy(ctx)), "cairo_script_interpreter_destroy"
+        Expect.Done
+    End Sub
+
+End Module

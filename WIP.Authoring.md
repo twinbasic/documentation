@@ -75,6 +75,8 @@ Formatting conventions:
 
 ### Attribution policy
 
+**`cairo_attribution: true`** is the same for the pages of the tbCairo section derived from the cairo graphics library's API reference, under MPL 1.1 (owner, 2026-12-22: ingest Cairo's reference rather than write descriptions of our own). Those pages are written by `test/package-tests/tbCairo/writer/writer.mjs`, never by hand; [WIP.tbCairo.md](WIP.tbCairo.md) says what the licence requires and how the writer meets it.
+
 The attribution rule is **per-page**, determined by content provenance — not by package membership. A symbol existing in VBA is not sufficient to require the flag: the twinBASIC page must have been derived (verbatim or paraphrased) from a specific VBA-Docs source page. Many symbols that exist in VBA have no dedicated VBA-Docs page at all, and even where one exists the twinBASIC page may have been written independently. In particular, `VBA/HiddenModule`, `VBA/Compilation`, `VBA/TbExpressionService`, and twinBASIC-specific additions within VBA modules (`CType`, `If`, `CallByDispId`, `RaiseEventByName`, `ObjPtr`, `VarPtr`, `StrPtr`, ...) are twinBASIC-original and correctly omit `vba_attribution: true` regardless of their package location. So do fully original pages such as the VB package's. The flag adds a line to the site footer.
 
 ### Authoring-only frontmatter

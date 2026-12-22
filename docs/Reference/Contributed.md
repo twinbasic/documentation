@@ -20,6 +20,7 @@ Each package is versioned apart from twinBASIC, and its section says which versi
 - [**Fmt**](Fmt/) -- **StringFormat**, a string built from a format string and values, in the style of C#'s **String.Format**
 - [**GdiPlus**](GdiPlus/) -- Windows GDI+: lines, shapes, text and images drawn with pens, brushes, fonts, paths and transformations
 - [**OLEGuids**](OLEGuids/) -- OLE and COM interfaces and structures in twinBASIC source, in place of `OLEGuids.tlb`
+- [**tbCairo**](tbCairo/) -- Cairo, a library that draws two-dimensional graphics on images, Windows device contexts, and PNG, PDF, PostScript and SVG files
 - [**tbFileSysTools**](tbFileSysTools/) -- files, folders, drives and text streams, in place of the Scripting Runtime's **FileSystemObject**
 - [**tbKMode**](tbKMode/) -- declarations for writing a Windows kernel-mode driver: the Windows Driver Model, the Filter Manager, system information classes, disk structures and the PE image format
 - [**TBMANLIB_RES**](TBMANLIB_RES/) -- resources embedded in an executable, as bytes, strings, hex, Base64 or pictures

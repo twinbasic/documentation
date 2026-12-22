@@ -587,6 +587,13 @@ parts:
         landing_is_target: true
         outline_closed: true
 
+      - title: tbCairo Package
+        subtitle: Cairo, a library that draws two-dimensional graphics on images, Windows device contexts, and PNG, PDF, PostScript and SVG files
+        landing_page: /tB/Packages/Contributed/tbCairo/
+        page: /tB/Packages/Contributed/tbCairo/
+        landing_is_target: true
+        outline_closed: true
+
       - title: tbFileSysTools Package
         subtitle: Files, folders, drives and text streams, in place of the Scripting Runtime's FileSystemObject
         landing_page: /tB/Packages/Contributed/tbFileSysTools/

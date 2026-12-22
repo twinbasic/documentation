@@ -1,0 +1,31 @@
+{
+  "comment": "Exact text of the converted reference, and what the page says instead: C put in twinBASIC's terms. writer.mjs lists an entry that matches nothing, and the text that still reads as C.",
+  "replacements": [
+    { "from": "`data->header.length`", "to": "the **length** of each element's **header**" },
+    { "from": "(ie. length == 1 + # of points)", "to": "(that is, the **length** is 1 plus the number of points)" },
+    { "from": "(`data==%NULL` and `num_data==0`)", "to": "(its **data** is `0` and its **num_data** is `0`)" },
+    { "from": "`path->status`", "to": "the path's **status**" },
+    { "from": "`2*M_PI`", "to": "2π" },
+    { "from": "`M_PI/2.0` radians", "to": "π/2 radians" },
+    { "from": "`degrees * (M_PI / 180.)`", "to": "`degrees * (PI / 180)`, where **PI** is π, `3.14159265358979`" },
+    { "from": "an empty string or NULL", "to": "an empty string or `0`" },
+    { "from": "If *value* is NULL or an empty string", "to": "If *value* is `0` or an empty string" },
+    { "from": "the newly created surface, NULL on failure", "to": "the newly created surface, `0` on failure" },
+    { "from": "(1 point == 1/72.0 inch)", "to": "(a point is 1/72 inch)" },
+    { "from": "The actual contents of the struct is never used", "to": "The actual contents of the structure are never used" },
+    { "from": "Unused symbol, always defined.", "to": "Unused." },
+    {
+      "from": "Cairo also provides the macro CAIRO_VERSION_ENCODE() to perform the encoding.",
+      "to": "C's headers also provide the macro `CAIRO_VERSION_ENCODE()` to perform the encoding, which the package does not declare: the encoded form of *major*.*minor*.*micro* is `major * 10000 + minor * 100 + micro`."
+    },
+    {
+      "from": "#CAIRO_VERSION_STRING   Human-readable\n#CAIRO_VERSION          Encoded, suitable for comparison",
+      "to": "CAIRO_VERSION_MAJOR    The numbers of the version\nCAIRO_VERSION_MINOR    the package was made from,\nCAIRO_VERSION_MICRO    in cairo_version_h"
+    },
+    {
+      "from": "See Tags and Links Description for the list of tags and attributes.",
+      "to": "See the beginning of [Tags and Links](Tags-and-Links) for the list of tags and attributes."
+    },
+    { "from": "(for example, a pointer returned by malloc)", "to": "(for example, the address of the first element of a **Byte** or **Long** array that the program keeps while the surface exists)" }
+  ]
+}

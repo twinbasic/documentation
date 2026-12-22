@@ -1,0 +1,7 @@
+Dim cr As cairo_t, x As Double, y As Double, width As Double, height As Double
+
+cairo_move_to cr, x, y
+cairo_rel_line_to cr, width, 0
+cairo_rel_line_to cr, 0, height
+cairo_rel_line_to cr, -width, 0
+cairo_close_path cr

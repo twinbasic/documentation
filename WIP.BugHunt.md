@@ -395,6 +395,18 @@ BETA 1042, met moving the section to 0.3.6.0, still in 0.3.8.0.
   with it is never true. Not run. By the package's convention for 16-bit values (0.3.8.0's
   ImageMachineType) it would be `&H8000`.
 
+### tbCairo
+
+BETA 1063, met documenting tbCairo 0.18.4.0. Not run here.
+
+- **A member of a Type, called on an array element, crashes**: the guide of bclothier/tbBlob,
+  the generator tbCairo is made with (`docs/USAGE.md`, *Unions*), says that calling a Type's
+  property on an array element, `data(i).header` where `header` is a **Property Get** of the
+  union Type `_cairo_path_data_t`, "was tested on twinBASIC BETA 1011 and shown to crash" (its
+  D-069), and that copying the element into a variable first is safe. The tbCairo pages and samples
+  copy first, so nothing on them depends on it. Narrow it on the newest BETA with a Type of one
+  `LongLong` field and a property, called on an element of a fixed and a dynamic array.
+
 ### Statically linked libdeflate in a win32 run
 
 Seen on BETA 1052 by `tbrun --arch win32` on Sample 18 (`tbLibDeflate`). Not checked in VB6.

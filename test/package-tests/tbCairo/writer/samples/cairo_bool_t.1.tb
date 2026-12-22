@@ -1,0 +1,5 @@
+Dim cr As cairo_t, x As Double, y As Double
+
+If cairo_in_stroke(cr, x, y) Then
+    ' do something
+End If

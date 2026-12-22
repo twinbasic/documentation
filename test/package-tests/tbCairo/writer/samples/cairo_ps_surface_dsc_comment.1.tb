@@ -1,0 +1,30 @@
+Private Sub DscComment(ByVal surface As cairo_surface_t, ByVal comment As String)
+    Dim b() As Byte = Utf8.ToUtf8(comment)
+    cairo_ps_surface_dsc_comment surface, VarPtr(b(0))
+End Sub
+
+Private Sub WritePostScript(ByVal filename As String, ByVal width As Double, ByVal height As Double)
+    Dim f() As Byte = Utf8.ToUtf8(filename)
+    Dim surface As cairo_surface_t = cairo_ps_surface_create(VarPtr(f(0)), width, height)
+    Dim cr As cairo_t = cairo_create(surface)
+
+    DscComment surface, "%%Title: My excellent document"
+    DscComment surface, "%%Copyright: Copyright (C) 2006 Cairo Lover"
+
+    cairo_ps_surface_dsc_begin_setup surface
+    DscComment surface, "%%IncludeFeature: *MediaColor White"
+
+    cairo_ps_surface_dsc_begin_page_setup surface
+    DscComment surface, "%%IncludeFeature: *PageSize A3"
+    DscComment surface, "%%IncludeFeature: *InputSlot LargeCapacity"
+    DscComment surface, "%%IncludeFeature: *MediaType Glossy"
+    DscComment surface, "%%IncludeFeature: *MediaColor Blue"
+    ' ... draw to first page here ...
+    cairo_show_page cr
+
+    DscComment surface, "%%IncludeFeature: *PageSize A5"
+    ' ...
+
+    cairo_destroy cr
+    cairo_surface_destroy surface
+End Sub

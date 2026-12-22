@@ -1,0 +1,6 @@
+Dim target As cairo_surface_t, recording_surface As cairo_surface_t
+
+Dim cr As cairo_t = cairo_create(target)
+cairo_set_source_surface cr, recording_surface, 0, 0
+cairo_paint cr
+cairo_destroy cr

@@ -45,6 +45,7 @@ is known about the package beyond its pages, is in a file of its own:
 - [TBMANLIB_Dialog](WIP.TBMANLIB_Dialog.md)
 - [TBMANLIB_ListBoxHScroll](WIP.TBMANLIB_ListBoxHScroll.md)
 - [TBMANLIB_Xml](WIP.TBMANLIB_Xml.md)
+- [tbCairo](WIP.tbCairo.md)
 - [tbProjPacker](WIP.tbProjPacker.md)
 - [tbKMode](WIP.tbKMode.md)
 - [tbRegExp](WIP.tbRegExp.md)

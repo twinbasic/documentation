@@ -1,0 +1,87 @@
+' tbCairo: memory that Cairo allocates and returns as a LongPtr, read into the package's Types and
+' given back to Cairo by that pointer: a path, a list of rectangles, an array of glyphs.
+[TestFixture]
+Module MemoryTests
+
+    [TestCase]
+    Public Sub CopyPath_IsReadAndDestroyedByItsPointer()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 10, 10)
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_move_to cr, 1, 2
+        cairo_line_to cr, 3, 4
+        Dim p As LongPtr = cairo_copy_path(cr)
+        Expect.IsTrue p <> 0, "cairo_copy_path returns a pointer"
+        Dim path As cairo_path_t
+        Help.Copy VarPtr(path), p, LenB(path)
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(path.status), "the path's status"
+        Expect.AreEqual 4, path.num_data, "its num_data: a header and a point for each of move_to and line_to"
+        Dim d As cairo_path_data_t
+        Dim h As _cairo_path_data_t_header
+        Dim pt As _cairo_path_data_t_point
+        Help.Copy VarPtr(d), path.data, LenB(d)
+        h = d.header
+        Expect.AreEqual CLng(CAIRO_PATH_MOVE_TO), CLng(h.type), "the first element's header: its type"
+        Expect.AreEqual 2, h.length, "its length"
+        Help.Copy VarPtr(d), path.data + LenB(d), LenB(d)
+        pt = d.point
+        Expect.AreEqual 1#, pt.x, "the point of move_to: x"
+        Expect.AreEqual 2#, pt.y, "y"
+        Help.Copy VarPtr(d), path.data + 2 * LenB(d), LenB(d)
+        h = d.header
+        Expect.AreEqual CLng(CAIRO_PATH_LINE_TO), CLng(h.type), "the second element's type"
+        cairo_path_destroy ByVal p
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_status(cr)), "the context's status after cairo_path_destroy ByVal p"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub CopyClipRectangleList_IsReadAndDestroyedByItsPointer()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 8, 6)
+        Dim cr As cairo_t = cairo_create(s)
+        Dim p As LongPtr = cairo_copy_clip_rectangle_list(cr)
+        Dim list As cairo_rectangle_list_t
+        Help.Copy VarPtr(list), p, LenB(list)
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(list.status), "the list's status"
+        Expect.AreEqual 1, list.num_rectangles, "its rectangles: the whole surface"
+        Dim r As cairo_rectangle_t
+        Help.Copy VarPtr(r), list.rectangles, LenB(r)
+        Expect.AreEqual 8#, r.width, "the rectangle's width"
+        Expect.AreEqual 6#, r.height, "its height"
+        cairo_rectangle_list_destroy ByVal p
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Glyphs_AreAllocatedFilledAndFreed()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 40, 30)
+        Dim cr As cairo_t = cairo_create(s)
+        Dim g(1) As cairo_glyph_t
+        Dim ext As cairo_text_extents_t
+        cairo_set_font_size cr, 20
+        g(0).index = 36
+        g(0).x = 2
+        g(0).y = 20
+        g(1).index = 37
+        g(1).x = 16
+        g(1).y = 20
+        cairo_glyph_extents cr, g(0), 2, ext
+        Expect.IsTrue ext.width > 10, "the width of two glyphs passed by their first element: " & ext.width
+        Dim p As LongPtr = cairo_glyph_allocate(2)
+        Expect.IsTrue p <> 0, "cairo_glyph_allocate(2) returns a pointer"
+        Help.Copy p, VarPtr(g(0)), 2 * LenB(g(0))
+        cairo_show_glyphs cr, ByVal p, 2
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_status(cr)), "status after cairo_show_glyphs ByVal p"
+        cairo_glyph_free ByVal p
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+End Module

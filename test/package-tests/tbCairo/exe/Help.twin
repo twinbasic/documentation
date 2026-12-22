@@ -1,0 +1,89 @@
+' tbCairo's exe cases: what several fixtures share. The Cairo DLLs are beside the exe
+' (prepare.mjs), where the package's Declares find them on their first call.
+Module Help
+
+    Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr)
+
+    ' %TEMP%\tbdocs-package-tests\tbCairo, made when it is not there.
+    Public Function Folder() As String
+        Dim d As String = Environ$("TEMP") & "\tbdocs-package-tests"
+        If Len(Dir$(d, vbDirectory)) = 0 Then MkDir d
+        d &= "\tbCairo"
+        If Len(Dir$(d, vbDirectory)) = 0 Then MkDir d
+        Return d
+    End Function
+
+    Public Sub Copy(ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr)
+        CopyMemory Destination, Source, Length
+    End Sub
+
+    ' The 32-bit pixel at (x, y) of an image surface, as Cairo stores it.
+    Public Function Pixel(ByVal surface As cairo_surface_t, ByVal x As Long, ByVal y As Long) As Long
+        cairo_surface_flush surface
+        Dim p As LongPtr = cairo_image_surface_get_data(surface)
+        Dim v As Long
+        CopyMemory VarPtr(v), p + y * cairo_image_surface_get_stride(surface) + x * 4, 4
+        Return v
+    End Function
+
+    ' The first n bytes of a file, as a string of one character for each byte.
+    Public Function Head(ByVal path As String, ByVal n As Long) As String
+        Dim f As Integer = FreeFile
+        Dim b() As Byte
+        Open path For Binary Access Read As #f
+        If LOF(f) < n Then n = LOF(f)
+        If n > 0 Then
+            ReDim b(n - 1)
+            Get #f, , b
+        End If
+        Close #f
+        If n = 0 Then Return ""
+        Return StrConv(b, vbUnicode)
+    End Function
+
+    Public Sub Remove(ByVal path As String)
+        If Len(Dir$(path)) > 0 Then Kill path
+    End Sub
+
+End Module
+
+' Collects what Cairo writes through a cairo_write_func_t.
+Module PngSink
+
+    Public Bytes() As Byte
+    Public Size As Long
+    Public Calls As Long
+    Public LastClosure As LongPtr
+
+    Public Sub Reset()
+        Erase Bytes
+        Size = 0
+        Calls = 0
+        LastClosure = 0
+    End Sub
+
+    Public Function WritePng CDecl(ByVal closure As LongPtr, ByVal data As LongPtr, ByVal length As Long) As cairo_status_t
+        Calls = Calls + 1
+        LastClosure = closure
+        If length > 0 Then
+            ReDim Preserve Bytes(Size + length - 1)
+            Help.Copy VarPtr(Bytes(Size)), data, length
+            Size = Size + length
+        End If
+        Return CAIRO_STATUS_SUCCESS
+    End Function
+
+End Module
+
+' Records the calls of a cairo_destroy_func_t.
+Module DestroySink
+
+    Public Calls As Long
+    Public LastData As LongPtr
+
+    Public Sub OnDestroy CDecl(ByVal data As LongPtr)
+        Calls = Calls + 1
+        LastData = data
+    End Sub
+
+End Module

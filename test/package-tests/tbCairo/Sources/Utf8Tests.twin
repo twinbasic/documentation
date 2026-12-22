@@ -1,0 +1,59 @@
+' tbCairo: the Utf8 module, which converts between twinBASIC strings and the UTF-8 text that
+' Cairo takes and returns as pointers. It needs no Cairo DLL.
+[TestFixture]
+Module Utf8Tests
+
+    Private Function Hex2(ByRef b() As Byte) As String
+        Dim i As Long, s As String
+        For i = LBound(b) To UBound(b)
+            s &= Right$("0" & Hex$(b(i)), 2)
+        Next
+        Return s
+    End Function
+
+    [TestCase]
+    Public Sub ToUtf8_EncodesAndEndsWithANul()
+        Expect.Begin
+        Dim b() As Byte = Utf8.ToUtf8("A" & ChrW(&HE9) & ChrW(&H20AC) & ChrW(&HD83D) & ChrW(&HDE00))
+        Expect.AreEqual "41C3A9E282ACF09F988000", Hex2(b), "ToUtf8 of A, U+00E9, U+20AC and U+1F600 (a surrogate pair)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToUtf8_EmptyString_IsOneNul()
+        Expect.Begin
+        Dim b() As Byte = Utf8.ToUtf8("")
+        Expect.AreEqual 0, LBound(b), "LBound of ToUtf8("""")"
+        Expect.AreEqual 0, UBound(b), "UBound of ToUtf8("""")"
+        Expect.AreEqual 0, CLng(b(0)), "its one byte"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FromUtf8_ReadsWhatToUtf8Wrote()
+        Expect.Begin
+        Dim s As String = "na" & ChrW(&HEF) & "ve " & ChrW(&H20AC) & " " & ChrW(&HD83D) & ChrW(&HDE00)
+        Dim b() As Byte = Utf8.ToUtf8(s)
+        Expect.IsTrue Utf8.FromUtf8(VarPtr(b(0))) = s, "FromUtf8(VarPtr(ToUtf8(s)(0))) gives s back"
+        Dim e() As Byte = Utf8.ToUtf8("")
+        Expect.AreEqual "", Utf8.FromUtf8(VarPtr(e(0))), "FromUtf8 of an empty text"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FromUtf8_NullPointer_IsVbNullString()
+        Expect.Begin
+        Expect.IsTrue StrPtr(Utf8.FromUtf8(0)) = 0, "FromUtf8(0) is vbNullString"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FromWide_ReadsAUtf16Text()
+        Expect.Begin
+        Dim s As String = "Ab" & ChrW(&H20AC)
+        Expect.AreEqual s, Utf8.FromWide(StrPtr(s)), "FromWide(StrPtr(s))"
+        Expect.IsTrue StrPtr(Utf8.FromWide(0)) = 0, "FromWide(0) is vbNullString"
+        Expect.Done
+    End Sub
+
+End Module

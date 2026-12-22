@@ -1,0 +1,5 @@
+Dim surface As cairo_surface_t
+Dim name() As Byte = Utf8.ToUtf8("ISBN")
+Dim value() As Byte = Utf8.ToUtf8("978-0123456789")
+
+cairo_pdf_surface_set_custom_metadata surface, VarPtr(name(0)), VarPtr(value(0))
