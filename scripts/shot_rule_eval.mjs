@@ -28,7 +28,7 @@ import { parseArgs } from "node:util";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { decodePng } from "./lib/png.mjs";
 import { captionTextRects } from "./lib/shot-caption.mjs";
-import { shareOff, strengthWithinNoise } from "./lib/shot-change.mjs";
+import { inRects, NOISE_LEVELS, shareOff, strengthWithinNoise } from "./lib/shot-change.mjs";
 import { hashOf, SHOT_SCALE } from "./lib/shot-manifest.mjs";
 import { entryAtScale, entryWithCarets, pngRule } from "./lib/shot-policy.mjs";
 import { FAINT_LEVEL, pngRegions, SURVIVES, WORD_BLOCKS, WORD_CORE } from "./lib/shot-queue.mjs";
@@ -225,12 +225,26 @@ function judgeAgain(rec) {
       .filter(Boolean);
     rule = { ...rule, rects: [...rule.rects, ...imgs.flatMap((img) => captionTextRects(img, rule.captions))] };
   }
+  // The candidates are scored against the noise rule without its thin-change part, which is
+  // itself a candidate (A2L); `shipped` is pngRule's verdict as it is, which must agree with A2L.
+  const shipped = strengthWithinNoise(strength, rule) ? KEEP : TAKE;
+  rule = { ...rule, thin: null };
   const verdict = strengthWithinNoise(strength, rule) ? KEEP : TAKE;
   return {
     rule: verdict,
+    shipped,
     regions: pngRegions(strength, rule, verdict === KEEP ? FAINT_LEVEL : 1),
     share1: shareOff(strength, { level: 2, rects: rule.rects }),
+    maxLevel: maxOff(strength, rule.rects),
   };
+}
+
+// The most levels any pixel of `strength` is off, those inside `rects` left out.
+function maxOff({ width, data }, rects) {
+  let most = 0;
+  for (let i = 0; i < data.length; i++)
+    if (data[i] > most && !(rects.length && inRects(rects, i % width, Math.floor(i / width)))) most = data[i];
+  return most;
 }
 
 // ---- the PNG cases: one per capture, with the rule's verdict and the truth --------------------
@@ -293,13 +307,16 @@ for (const [hash, recs] of byHash) {
     changedMind: !!label?.changed,
     ...regionFeatures(now.regions),
     share1: now.share1,
+    maxLevel: now.maxLevel,
+    shipped: now.shipped,
   });
 }
 
 // ---- candidate PNG rules: (case) => TAKE | KEEP, the rule's verdict where they say nothing ----
 
 const pngCandidates = [
-  { name: "rule now (today's allowances)", fn: (c) => c.rule },
+  { name: "rule now (today's allowances, without the thin part)", fn: (c) => c.rule },
+  { name: "rule as shipped (pngRule, with the thin part)", fn: (c) => c.shipped },
   { name: "rule then (as the run judged)", fn: (c) => c.then },
   {
     name: "A: taken, nothing survives -> keep old",
@@ -309,6 +326,12 @@ const pngCandidates = [
     name: `A${x}: as A, and under ${x}% of pixels >1 level off`,
     fn: (c) => (c.rule === TAKE && c.survivors === 0 && c.share1 !== null && c.share1 < x ? KEEP : c.rule),
   })),
+  // A faint change over many pixels (a tint, a redrawn thin line) is within the levels however
+  // much of the picture it covers.
+  {
+    name: `A2L: as A, and under 2% of pixels >1 level off or none more than ${NOISE_LEVELS} levels off`,
+    fn: (c) => (c.rule === TAKE && c.survivors === 0 && (c.share1 < 2 || c.maxLevel <= NOISE_LEVELS) ? KEEP : c.rule),
+  },
   {
     name: "B: kept as noise, something survives -> take new",
     fn: (c) => (c.rule === KEEP && c.survivors > 0 ? TAKE : c.rule),
