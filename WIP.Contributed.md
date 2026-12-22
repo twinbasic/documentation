@@ -53,6 +53,7 @@ is known about the package beyond its pages, is in a file of its own:
 - [VBCCR18](WIP.VBCCR18.md)
 - [VBComDlg](WIP.VBComDlg.md)
 - [VBFLXGRD18](WIP.VBFLXGRD18.md)
+- [VBSQLite12](WIP.VBSQLite12.md)
 - [WinReg](WIP.WinReg.md)
 - [xCalendar](WIP.xCalendar.md)
 - [yyjson](WIP.yyjson.md)

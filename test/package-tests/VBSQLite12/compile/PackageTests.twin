@@ -1,0 +1,12 @@
+' VBSQLite12: the rows the compiler reports in the package's own sources, in a project that uses
+' nothing of it. Each comment names one, ' CASE <Name>: package <code> <file>:<line>. The package
+' has no test project until a version of it compiles, so these cases are all there is.
+' The linker reports every symbol that the SQLite object file needs and no library named in the
+' module's Import Library statement holds, each at line 1 of the module: the C runtime's math
+' functions and qsort, in a 32-bit build also __dtoul3 and __except_handler3.
+Module CompileTests
+
+    ' CASE Win32_CRuntimeIsNotLinked: win32 package TB5058 sqlite3win32stubs.twin:1
+    ' CASE Win64_CRuntimeIsNotLinked: win64 package TB5058 sqlite3win32stubs.twin:1
+
+End Module
