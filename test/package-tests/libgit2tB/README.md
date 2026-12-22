@@ -13,3 +13,4 @@ the section decided.
 - `writer/` --- writes the section's module pages (its README).
 - `reference/` --- the names libgit2's reference documents, which the module pages link to (its
   README).
+- `ISSUES.md` --- the issues drafted for the package's author, for the owner to file.
