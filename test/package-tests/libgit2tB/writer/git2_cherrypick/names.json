@@ -5,7 +5,7 @@
     "git_cherrypick_options_init": "Fills a **git_cherrypick_options** with its default values; *version* is **GIT_CHERRYPICK_OPTIONS_VERSION**."
   },
   "types": {
-    "git_cherrypick_options": "The options of **git_cherrypick**: **mainline**, the parent that a merge commit is compared with, and the options of the merge (**merge_opts**) and of the checkout (**checkout_opts**). Fill it with **git_cherrypick_options_init**."
+    "git_cherrypick_options": "The options of **git_cherrypick**: **mainline**, the parent that a merge commit is compared with, and the options of the merge (**merge_opts**) and of the checkout (**checkout_opts**). **git_cherrypick_options_init** fills it."
   },
   "consts": {
     "GIT_CHERRYPICK_OPTIONS_VERSION": "The version of **git_cherrypick_options**, to give **git_cherrypick_options_init**."

@@ -93,7 +93,7 @@ See [**git_repository_set_head**](../git2_repository#git_repository_set_head).
 
 ## Some paths only
 
-A checkout can be limited to some paths, like `git checkout -- src/a.txt src/b.txt`. **opts.paths** is a **git_strarray**: **strings** is the address of an array of addresses, one for each path as UTF-8 text, and **count** is the number of paths. The program builds the array itself, and keeps it and the texts alive until the checkout returns.
+A checkout can be limited to some paths, like `git checkout HEAD -- src/a.txt src/b.txt`. **opts.paths** is a **git_strarray**: **strings** is the address of an array of addresses, one for each path as UTF-8 text, and **count** is the number of paths. The program builds the array itself, and keeps it and the texts alive until the checkout returns.
 
 ```tb check_build projname=libgit2tb-samples-checkout
 Dim a() As Byte = Utf8("src/a.txt")
@@ -104,7 +104,7 @@ paths(1) = VarPtr(b(0))
 
 Dim opts As git_checkout_options
 git_checkout_options_init opts, GIT_CHECKOUT_OPTIONS_VERSION
-opts.checkout_strategy = GIT_CHECKOUT_FORCE    ' like git checkout --, which overwrites the changes
+opts.checkout_strategy = GIT_CHECKOUT_FORCE    ' like git checkout HEAD --, which overwrites the changes
 opts.paths.strings = VarPtr(paths(0))
 opts.paths.count = 2
 Dim code As Long = git_checkout_head(repo, opts)

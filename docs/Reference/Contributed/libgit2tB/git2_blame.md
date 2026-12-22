@@ -19,7 +19,7 @@ The declarations of libgit2's header `git2/blame.h`. libgit2's reference documen
 
 <!-- test: ExportTests.git_blame_file_from_buffer_IsExported, ExportTests.UnexportedFunction_CallRaisesAnError -->
 > [!NOTE] 0.0.0.1
-> libgit2 1.9.1's DLL does not export [**git_blame_file_from_buffer**](#git_blame_file_from_buffer), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists the nine.
+> libgit2 1.9.1's DLL does not export [**git_blame_file_from_buffer**](#git_blame_file_from_buffer), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists them all.
 
 | Name | Description |
 |------|-------------|
@@ -43,7 +43,7 @@ The declarations of libgit2's header `git2/blame.h`. libgit2's reference documen
 |------|-------------|
 | [**git_blame_hunk**](https://libgit2.org/docs/reference/v1.9.1/blame/git_blame_hunk.html){: #git_blame_hunk } | A run of lines that the same commit last changed: **lines_in_hunk**, the number of lines, **final_start_line_number**, the first of them counted from 1, **final_commit_id**, the commit, **final_signature**, the address of its author's **git_signature**, and **orig_path**, the path of the file in that commit. |
 | [**git_blame_line**](https://libgit2.org/docs/reference/v1.9.1/blame/git_blame_line.html){: #git_blame_line } | A line of the blamed file: **ptr**, the address of its text, and **len**, its length in bytes without the line break. |
-| [**git_blame_options**](https://libgit2.org/docs/reference/v1.9.1/blame/git_blame_options.html){: #git_blame_options } | The options of **git_blame_file**: **flags**, a combination of **git_blame_flag_t** values, **newest_commit** and **oldest_commit**, the range of history to search, and **min_line** and **max_line**, the lines to blame. Fill it with **git_blame_options_init**. |
+| [**git_blame_options**](https://libgit2.org/docs/reference/v1.9.1/blame/git_blame_options.html){: #git_blame_options } | The options of **git_blame_file**: **flags**, a combination of **git_blame_flag_t** values, **newest_commit** and **oldest_commit**, the range of history to search, and **min_line** and **max_line**, the lines to blame. **git_blame_options_init** fills it. |
 
 ## Enumerations
 

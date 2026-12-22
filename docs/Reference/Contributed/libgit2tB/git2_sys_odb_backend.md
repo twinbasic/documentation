@@ -47,7 +47,7 @@ The declarations of libgit2's header `git2/sys/odb_backend.h`. libgit2's referen
 
 | Name | Description |
 |------|-------------|
-| [**git_odb_backend**](https://libgit2.org/docs/reference/v1.9.1/sys/odb_backend/git_odb_backend.html){: #git_odb_backend } | An object database backend: the structure that a custom backend fills with its functions, such as **read**, **write**, **exists** and **free**, to store objects its own way. **odb** is the object database that the backend belongs to. Fill it with **git_odb_init_backend**. |
+| [**git_odb_backend**](https://libgit2.org/docs/reference/v1.9.1/sys/odb_backend/git_odb_backend.html){: #git_odb_backend } | An object database backend: the structure that a custom backend fills with its functions, such as **read**, **write**, **exists** and **free**, to store objects its own way. **odb** is the object database that the backend belongs to. **git_odb_init_backend** fills it. |
 
 ## Constants
 

@@ -4,7 +4,7 @@
     "git_patch_from_blob_and_buffer": "Compares the blob *old_blob* with the *buffer_len* bytes at *buffer*, as **git_diff_blob_to_buffer** does, and gives the result as a new **git_patch** in *out*, freed with **git_patch_free**.",
     "git_patch_from_blobs": "Compares two blobs, as **git_diff_blobs** does, and gives the result as a new **git_patch** in *out*, freed with **git_patch_free**.",
     "git_patch_from_buffers": "Compares two blocks of memory, as **git_diff_buffers** does, and gives the result as a new **git_patch** in *out*, freed with **git_patch_free**.",
-    "git_patch_from_diff": "Gives in *out* a new **git_patch** of the delta at position *idx* (from 0) of a diff, freed with **git_patch_free**. For an unchanged or binary file, *out* is 0.",
+    "git_patch_from_diff": "Gives in *out* a new **git_patch** of the delta at position *idx* (from 0) of a diff, freed with **git_patch_free**. *out* is 0 for a delta that the diff's options leave out, such as an unchanged file when they lack **GIT_DIFF_INCLUDE_UNMODIFIED**. The patch of a binary file has no hunks.",
     "git_patch_get_delta": "Returns the address of the **git_diff_delta** of a patch; read it with `CType(Of git_diff_delta)`. The structure belongs to the patch.",
     "git_patch_get_hunk": "Gives in *out* the address of the **git_diff_hunk** at position *hunk_idx* (from 0) of a patch, and its number of lines in *lines_in_hunk*. Returns **GIT_ENOTFOUND** when there is no such hunk.",
     "git_patch_get_line_in_hunk": "Gives in *out* the address of the **git_diff_line** at position *line_of_hunk* of the hunk at position *hunk_idx* of a patch, both from 0.",
@@ -14,7 +14,7 @@
     "git_patch_owner": "Returns the **git_repository** of a patch, or 0 when it has none.",
     "git_patch_print": "Writes a patch as text and calls *print_cb* with each line, the file and hunk headers included. A result other than 0 from *print_cb* stops it and is returned.",
     "git_patch_size": "Returns the size in bytes of the changed lines of a patch, with the context lines, the hunk headers and the file headers each added when its argument is not 0.",
-    "git_patch_to_buf": "Fills *out* with the text of a patch, to be freed with **git_buf_dispose**."
+    "git_patch_to_buf": "Fills *out* with the text of a patch, freed with **git_buf_dispose**."
   },
   "aliases": {
     "git_patch": "A patch, the text changes of one delta of a diff: a handle freed with **git_patch_free**."

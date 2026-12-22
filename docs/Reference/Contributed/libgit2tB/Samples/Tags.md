@@ -135,7 +135,7 @@ See [**git_tag_target_id**](../git2_tag#git_tag_target_id), [**git_tag_target_ty
 
 ## Creating a lightweight tag
 
-The revision `HEAD^{commit}` is the commit that `HEAD` points to. **git_tag_create_lightweight** sets *id* to the id of that commit.
+The revision `HEAD^{commit}` is the commit that `HEAD` points to. **git_tag_create_lightweight** sets *oid* to the id of that commit.
 
 ```tb check_build projname=libgit2tb-samples-tags
 Dim target As git_object
@@ -152,7 +152,7 @@ With 0 as its last argument, *force*, the function returns **GIT_EEXISTS** when 
 
 ## Creating an annotated tag
 
-**git_signature_now** creates the tagger's signature, with the time of the call, and gives its address. **git_tag_create** and **git_signature_free** take that address with **ByVal** in front of it. **git_tag_create** sets *id* to the id of the new tag object.
+**git_signature_now** creates the tagger's signature, with the time of the call, and gives its address. **git_tag_create** and **git_signature_free** take that address with **ByVal** in front of it. **git_tag_create** sets *oid* to the id of the new tag object.
 
 ```tb check_build projname=libgit2tb-samples-tags
 Dim target As git_object

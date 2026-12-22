@@ -51,7 +51,7 @@ The declarations of libgit2's header `git2/sys/refdb_backend.h`. libgit2's refer
 
 | Name | Description |
 |------|-------------|
-| [**git_refdb_backend**](https://libgit2.org/docs/reference/v1.9.1/sys/refdb_backend/git_refdb_backend.html){: #git_refdb_backend } | A backend of a reference database: **version**, and the functions libgit2 calls to find, list, write, rename and delete references and to read and write their logs, such as **exists**, **lookup**, **iterator**, **write** and **free**. Fill it with **git_refdb_init_backend**. |
+| [**git_refdb_backend**](https://libgit2.org/docs/reference/v1.9.1/sys/refdb_backend/git_refdb_backend.html){: #git_refdb_backend } | A backend of a reference database: **version**, and the functions libgit2 calls to find, list, write, rename and delete references and to read and write their logs, such as **exists**, **lookup**, **iterator**, **write** and **free**. **git_refdb_init_backend** fills it. |
 | [**git_reference_iterator**](https://libgit2.org/docs/reference/v1.9.1/sys/refdb_backend/git_reference_iterator.html){: #git_reference_iterator } | An iterator over references, as a backend makes it: **db**, the **git_refdb**, and the functions **next**, **next_name** and **free**. A backend's own iterator structure begins with it. |
 
 ## Constants

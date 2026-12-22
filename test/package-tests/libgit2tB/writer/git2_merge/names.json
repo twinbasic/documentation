@@ -18,10 +18,10 @@
     "git_merge_trees": "Merges the trees *our_tree* and *their_tree*, whose common ancestor is *ancestor_tree* (0 if none), into a new **git_index** in *out*, freed with **git_index_free**, with the options *opts*. The index can hold conflicts, which must be resolved before it is written as a tree."
   },
   "types": {
-    "git_merge_file_input": "One version of a file for **git_merge_file**: its contents, **ptr** and **size**, its **path** in UTF-8 or 0, and its **mode** or 0; a path or mode of 0 is left out of the merge. Fill it with **git_merge_file_input_init**.",
-    "git_merge_file_options": "The options of a file merge: the labels **ancestor_label**, **our_label** and **their_label** of the conflict markers, **favor**, a **git_merge_file_favor_t** value, **flags**, of **git_merge_file_flag_t**, and **marker_size**. Fill it with **git_merge_file_options_init**.",
-    "git_merge_file_result": "The result of a file merge: **automergeable**, not 0 if the merge has no conflict markers, the **path** and **mode** of the merged file, and its contents, **ptr** and **len**. Free what it holds with **git_merge_file_result_free**.",
-    "git_merge_options": "The options of a merge: **flags**, of **git_merge_flag_t**, **rename_threshold** and **target_limit** for finding renamed files, **file_favor** and **file_flags** for merging each file's contents, and others. Fill it with **git_merge_options_init**."
+    "git_merge_file_input": "One version of a file for **git_merge_file**: its contents, **ptr** and **size**, its **path** in UTF-8 or 0, and its **mode** or 0; a path or mode of 0 is left out of the merge. **git_merge_file_input_init** fills it.",
+    "git_merge_file_options": "The options of a file merge: the labels **ancestor_label**, **our_label** and **their_label** of the conflict markers, **favor**, a **git_merge_file_favor_t** value, **flags**, of **git_merge_file_flag_t**, and **marker_size**. **git_merge_file_options_init** fills it.",
+    "git_merge_file_result": "The result of a file merge: **automergeable**, not 0 if the merge has no conflict markers, the **path** and **mode** of the merged file, and its contents, **ptr** and **len**. **git_merge_file_result_free** frees what it holds.",
+    "git_merge_options": "The options of a merge: **flags**, of **git_merge_flag_t**, **rename_threshold** and **target_limit** for finding renamed files, **file_favor** and **file_flags** for merging each file's contents, and others. **git_merge_options_init** fills it."
   },
   "enums": {
     "git_merge_analysis_t": "What **git_merge_analysis** finds, as bit flags: **GIT_MERGE_ANALYSIS_NORMAL** (1) when the histories diverged and need a merge, **GIT_MERGE_ANALYSIS_UP_TO_DATE** (2) when there is nothing to merge, **GIT_MERGE_ANALYSIS_FASTFORWARD** (4) when HEAD can move forward to the other commit, and **GIT_MERGE_ANALYSIS_UNBORN** (8) when HEAD has no commit yet.",

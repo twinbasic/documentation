@@ -15,7 +15,7 @@
   },
   "types": {
     "git_status_entry": "The status of one file: **status**, its **git_status_t** flags, and **head_to_index** and **index_to_workdir**, the addresses of the **git_diff_delta** of each comparison, or 0 when that comparison has no entry for the file.",
-    "git_status_options": "The options of **git_status_list_new** and **git_status_foreach_ext**: **show**, the comparisons to make, **flags**, a combination of **git_status_opt_t** values, **pathspec**, the paths to report, and **baseline**, the tree to compare with in place of HEAD's. Fill it with **git_status_options_init**, which sets **flags** to 0, not to **GIT_STATUS_OPT_DEFAULTS**."
+    "git_status_options": "The options of **git_status_list_new** and **git_status_foreach_ext**: **show**, the comparisons to make, **flags**, a combination of **git_status_opt_t** values, **pathspec**, the paths to report, and **baseline**, the tree to compare with in place of HEAD's. **git_status_options_init** fills it, and sets **flags** to 0, not to **GIT_STATUS_OPT_DEFAULTS**."
   },
   "enums": {
     "git_status_opt_t": "The flags of **git_status_options.flags**, such as **GIT_STATUS_OPT_INCLUDE_UNTRACKED** (1) and **GIT_STATUS_OPT_INCLUDE_IGNORED** (2) to report those files, **GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS** (16) to report the files in an untracked folder, and **GIT_STATUS_OPT_RENAMES_HEAD_TO_INDEX** (128) to look for renames.",

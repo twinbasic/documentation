@@ -22,8 +22,11 @@
 //
 // A public name with no description yet (one a new version of the package adds) is left off the
 // page with a warning; a description of a name the module does not have is an error, and so is a
-// placeholder left in the frame ({{todo: ...}}, which --scaffold writes), and a failing case of a
-// listed fixture that no literal test marker of the page names (the callout that says why it fails).
+// placeholder left in the frame ({{todo: ...}}, which --scaffold writes), a failing case of a
+// listed fixture that no literal test marker of the page names (the callout that says why it fails),
+// and a description of a function or callback that its declaration contradicts: an italic name that
+// is not one of its parameters, or 0 for a parameter whose NULL is vbNullPtr (a Delegate) or
+// ByVal vbNullPtr (a structure passed ByRef).
 //
 // --scaffold writes, for each module of the package that has no folder here, a frame with the
 // tables its kinds of name need and an empty names.json, to be written by hand.
@@ -115,6 +118,34 @@ function constValue(members, name) {
     .join(", ");
 }
 
+/** The parameters of a declaration or a delegate, from its signature: name -> `{mode, type}`. */
+function parameters(signature) {
+  const out = new Map();
+  for (const m of signature.matchAll(/\b(ByRef|ByVal)\s+(?:ParamArray\s+)?(\w+)(?:\(\))?\s+As\s+(\w+)/g))
+    out.set(m[2], { mode: m[1], type: m[3] });
+  return out;
+}
+
+/**
+ * What a description of a function or a callback says of its parameters that its declaration
+ * contradicts: an italic name that is not one of them, or 0 for one whose C NULL is not 0 in
+ * twinBASIC. `nullName(mode, type)` gives that NULL (vbNullPtr for a Delegate, ByVal vbNullPtr for
+ * a structure passed ByRef), or null for a parameter whose NULL is 0.
+ */
+function parameterErrors(where, text, params, nullName) {
+  const errors = [];
+  const named = new Set([...text.matchAll(/(?<![*\w])\*([A-Za-z_]\w*)\*(?![*\w])/g)].map((m) => m[1]));
+  for (const p of named)
+    if (!params.has(p)) errors.push(`${where}: *${p}* is not one of its parameters (${[...params.keys()].join(", ")})`);
+  for (const [p, { mode, type }] of params) {
+    const name = nullName(mode, type);
+    if (!name) continue;
+    const zero = new RegExp(`\\*${p}\\*(?:,? which)? (?:can be|is|of) 0\\b|\\b0 (?:as|for|in place of) \\*${p}\\*`);
+    if (zero.test(text)) errors.push(`${where}: *${p}* is ${mode} As ${type}, whose NULL is ${name}, not 0`);
+  }
+  return errors;
+}
+
 /** The page of one module: `{page, warnings}`; throws on an error in its sources. */
 function modulePage(module, api, expect, reference) {
   const dir = path.join(HERE, module);
@@ -133,6 +164,25 @@ function modulePage(module, api, expect, reference) {
   for (const s of Object.keys(descriptions))
     if (!SECTIONS.some(([k]) => k === s)) errors.push(`names.json has a section ${s}, which is none of the writer's`);
 
+  // A parameter whose C NULL is not 0: a Delegate, or a structure passed ByRef.
+  const delegateNames = new Set(
+    api.types
+      .flatMap((t) => t.members ?? [])
+      .filter((m) => m.kind === "delegate")
+      .map((m) => m.name),
+  );
+  const typeNames = new Set(api.types.filter((t) => t.kind === "type").map((t) => t.name));
+  const nullName = (mode, type) =>
+    mode === "ByVal" && delegateNames.has(type)
+      ? "vbNullPtr"
+      : mode === "ByRef" && typeNames.has(type)
+        ? "ByVal vbNullPtr"
+        : null;
+  const declaration = (section, n) =>
+    section === "declares" || section === "delegates"
+      ? members.find((m) => m.name === n && (section === "declares" ? m.declare : m.kind === "delegate"))
+      : null;
+
   // Each section's descriptions against the module's names of that kind.
   const described = (section) => {
     const d = descriptions[section] ?? {};
@@ -142,6 +192,10 @@ function modulePage(module, api, expect, reference) {
     for (const [n, text] of Object.entries(d)) {
       if (typeof text !== "string" || !text.trim()) errors.push(`names.json ${section}: ${n} is empty`);
       else if (/\n/.test(text)) errors.push(`names.json ${section}: ${n} has a line break, which ends its row`);
+      else {
+        const m = declaration(section, n);
+        if (m) errors.push(...parameterErrors(`names.json ${section}: ${n}`, text, parameters(m.signature), nullName));
+      }
     }
     const missing = want.filter((n) => !(n in d));
     if (missing.length) warnings.push(`${section}: no description yet for ${missing.join(" ")}`);

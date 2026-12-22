@@ -56,7 +56,7 @@ git_revwalk_free walker
 
 ## Pushing and hiding
 
-Pushing a commit makes the walker start from it. Hiding a commit makes the walker stop there: it returns neither that commit nor its parents. A glob such as `tags/*` names the references that match it under `refs/`.
+Pushing a commit makes the walker start from it. Hiding a commit makes the walker stop there: it returns neither that commit nor any of its ancestors. A glob such as `tags/*` names the references that match it under `refs/`.
 
 ```tb check_build projname=libgit2tb-samples-revwalk
 Dim walker As git_revwalk
@@ -76,6 +76,8 @@ code = git_reference_name_to_id(id, repo, VarPtr(branch(0)))
 code = git_revwalk_hide(walker, id)
 Dim oldTags() As Byte = Utf8("tags/v0.*")
 code = git_revwalk_hide_glob(walker, VarPtr(oldTags(0)))
+' ...
+git_revwalk_free walker
 ```
 
 See [**git_revwalk_push_head**](../git2_revwalk#git_revwalk_push_head), [**git_revwalk_push_ref**](../git2_revwalk#git_revwalk_push_ref), [**git_revwalk_push_glob**](../git2_revwalk#git_revwalk_push_glob), [**git_revwalk_hide**](../git2_revwalk#git_revwalk_hide), [**git_revwalk_hide_glob**](../git2_revwalk#git_revwalk_hide_glob) and [**git_reference_name_to_id**](../git2_refs#git_reference_name_to_id).
@@ -93,6 +95,7 @@ code = git_revwalk_sorting(walker, GIT_SORT_TIME Or GIT_SORT_REVERSE)
 code = git_revwalk_simplify_first_parent(walker)
 
 ' ...then push and hide commits, and call git_revwalk_next, as above.
+git_revwalk_free walker
 ```
 
 See [**git_revwalk_sorting**](../git2_revwalk#git_revwalk_sorting), [**git_sort_t**](../git2_revwalk#git_sort_t) and [**git_revwalk_simplify_first_parent**](../git2_revwalk#git_revwalk_simplify_first_parent).

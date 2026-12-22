@@ -84,23 +84,26 @@ A commit has one parent, or two or more when it is a merge. The first commit of 
 
 ```tb check_build projname=libgit2tb-samples-commits
 Dim commit As git_commit    ' looked up as above
-Dim code As Long
 Dim parentId As git_oid
 Dim parent As git_commit
 Dim count As Long = git_commit_parentcount(commit)
 Dim i As Long
 For i = 0 To count - 1
     parentId = CType(Of git_oid)(git_commit_parent_id(commit, i))
-    code = git_commit_parent(parent, commit, i)
-    ' ...
-    git_commit_free parent
+    If git_commit_parent(parent, commit, i) = 0 Then
+        ' ...
+        git_commit_free parent
+    End If
 Next
 
 Dim ancestor As git_commit
-code = git_commit_nth_gen_ancestor(ancestor, commit, 7)
+If git_commit_nth_gen_ancestor(ancestor, commit, 7) = 0 Then
+    ' ...
+    git_commit_free ancestor
+End If
 ```
 
-**git_commit_parent_id** gives the id of a parent without loading it, and **git_commit_parent** loads it. **git_commit_nth_gen_ancestor** follows the first parent of each commit: with 7, it gives the seventh commit before this one, and returns **GIT_ENOTFOUND** when the history is shorter.
+**git_commit_parent_id** gives the id of a parent without loading it, and **git_commit_parent** loads it. A call that fails leaves the variable as it was, so the program frees it only after a call that succeeds. **git_commit_nth_gen_ancestor** follows the first parent of each commit: with 7, it gives the seventh commit before this one, and returns **GIT_ENOTFOUND** when the history is shorter.
 
 See [**git_commit_parentcount**](../git2_commit#git_commit_parentcount), [**git_commit_parent_id**](../git2_commit#git_commit_parent_id), [**git_commit_parent**](../git2_commit#git_commit_parent) and [**git_commit_nth_gen_ancestor**](../git2_commit#git_commit_nth_gen_ancestor).
 

@@ -2,7 +2,7 @@
   "declares": {
     "git_midx_writer_add": "Adds the pack index file *idx_path*, a `.idx` file, to a multi-pack-index writer.",
     "git_midx_writer_commit": "Writes the `multi-pack-index` file of a multi-pack-index writer.",
-    "git_midx_writer_dump": "Fills *midx* with the content of the `multi-pack-index` file, instead of writing the file, to be freed with **git_buf_dispose**.",
+    "git_midx_writer_dump": "Fills *midx* with the content of the `multi-pack-index` file, instead of writing the file, freed with **git_buf_dispose**.",
     "git_midx_writer_free": "Frees a **git_midx_writer**.",
     "git_midx_writer_new": "Gives in *out* a new **git_midx_writer** for the folder *pack_dir*, which holds the `.pack` and `.idx` files and receives the `multi-pack-index` file; it is freed with **git_midx_writer_free**.",
     "git_midx_writer_options_init": "Fills a **git_midx_writer_options** with the default values; *version* is **GIT_MIDX_WRITER_OPTIONS_VERSION**."

@@ -69,7 +69,7 @@ See [**git_error_last**](../git2_errors#git_error_last).
 
 ## Freeing
 
-Each object that libgit2 gives a program, through a parameter that is not a constant, is freed by the program with the `_free` function of its kind once it no longer needs it:
+Each object that libgit2 creates for a program, in a parameter such as *out*, is freed by the program with the `_free` function of its kind once it no longer needs it. An object that a function returns by its address, such as the author of a commit, belongs to libgit2, and the program does not free it.
 
 ```tb check_build projname=libgit2tb-samples-index
 Dim newRepo As git_repository

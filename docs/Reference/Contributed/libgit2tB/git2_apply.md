@@ -34,7 +34,7 @@ The declarations of libgit2's header `git2/apply.h`. libgit2's reference documen
 
 | Name | Description |
 |------|-------------|
-| [**git_apply_options**](https://libgit2.org/docs/reference/v1.9.1/apply/git_apply_options.html){: #git_apply_options } | The options of **git_apply** and **git_apply_to_tree**: the callbacks **delta_cb** and **hunk_cb**, the **payload** passed to both, and **flags**, of **git_apply_flags_t** values. Fill it with **git_apply_options_init**. |
+| [**git_apply_options**](https://libgit2.org/docs/reference/v1.9.1/apply/git_apply_options.html){: #git_apply_options } | The options of **git_apply** and **git_apply_to_tree**: the callbacks **delta_cb** and **hunk_cb**, the **payload** passed to both, and **flags**, of **git_apply_flags_t** values. **git_apply_options_init** fills it. |
 
 ## Enumerations
 

@@ -37,7 +37,7 @@ The declarations of libgit2's header `git2/indexer.h`. libgit2's reference docum
 
 | Name | Description |
 |------|-------------|
-| [**git_indexer_options**](https://libgit2.org/docs/reference/v1.9.1/indexer/git_indexer_options.html){: #git_indexer_options } | The options of **git_indexer_new**: **progress_cb**, a **git_indexer_progress_cb** that receives **progress_cb_payload**, and **verify**, not 0 to check the connectivity of the received pack. Fill it with **git_indexer_options_init**. |
+| [**git_indexer_options**](https://libgit2.org/docs/reference/v1.9.1/indexer/git_indexer_options.html){: #git_indexer_options } | The options of **git_indexer_new**: **progress_cb**, a **git_indexer_progress_cb** that receives **progress_cb_payload**, and **verify**, not 0 to check the connectivity of the received pack. **git_indexer_options_init** fills it. |
 | [**git_indexer_progress**](https://libgit2.org/docs/reference/v1.9.1/indexer/git_indexer_progress.html){: #git_indexer_progress } | The progress of indexing a packfile: **total_objects**, **received_objects** and **indexed_objects**, the same counts of deltas, and **received_bytes**, the size of the pack received so far. |
 
 ## Constants

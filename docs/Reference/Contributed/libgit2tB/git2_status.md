@@ -40,7 +40,7 @@ The declarations of libgit2's header `git2/status.h`. libgit2's reference docume
 | Name | Description |
 |------|-------------|
 | [**git_status_entry**](https://libgit2.org/docs/reference/v1.9.1/status/git_status_entry.html){: #git_status_entry } | The status of one file: **status**, its **git_status_t** flags, and **head_to_index** and **index_to_workdir**, the addresses of the **git_diff_delta** of each comparison, or 0 when that comparison has no entry for the file. |
-| [**git_status_options**](https://libgit2.org/docs/reference/v1.9.1/status/git_status_options.html){: #git_status_options } | The options of **git_status_list_new** and **git_status_foreach_ext**: **show**, the comparisons to make, **flags**, a combination of **git_status_opt_t** values, **pathspec**, the paths to report, and **baseline**, the tree to compare with in place of HEAD's. Fill it with **git_status_options_init**, which sets **flags** to 0, not to **GIT_STATUS_OPT_DEFAULTS**. |
+| [**git_status_options**](https://libgit2.org/docs/reference/v1.9.1/status/git_status_options.html){: #git_status_options } | The options of **git_status_list_new** and **git_status_foreach_ext**: **show**, the comparisons to make, **flags**, a combination of **git_status_opt_t** values, **pathspec**, the paths to report, and **baseline**, the tree to compare with in place of HEAD's. **git_status_options_init** fills it, and sets **flags** to 0, not to **GIT_STATUS_OPT_DEFAULTS**. |
 
 ## Enumerations
 

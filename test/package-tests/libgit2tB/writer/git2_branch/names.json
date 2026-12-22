@@ -11,13 +11,13 @@
     "git_branch_move": "Renames a local branch, and gives the **git_reference** of its new name in *out*. A *force* other than 0 replaces a branch of the same name. After a rename that succeeds, the old **git_reference** is no longer valid, and is freed with **git_reference_free** at once.",
     "git_branch_name": "Gives in *out* the address of the branch's short name in UTF-8, its reference name without `refs/heads/` or `refs/remotes/`. The text belongs to the reference. Returns **GIT_EINVALID** when the reference is not a branch.",
     "git_branch_name_is_valid": "Sets *valid* to 1 when *name* is a valid name for a branch, 0 when it is not.",
-    "git_branch_next": "Gives the next branch of a **git_branch_iterator** in *out*, a new **git_reference**, and its kind in *out_type*. Returns **GIT_ITEROVER** after the last branch.",
-    "git_branch_remote_name": "Fills *out* with the name of the remote whose fetch refspec matches the remote-tracking branch *refname*, to be freed with **git_buf_dispose**. Returns **GIT_ENOTFOUND** when no remote matches, **GIT_EAMBIGUOUS** when several do.",
+    "git_branch_next": "Gives the next branch of a **git_branch_iterator** in *out*, a new **git_reference** freed with **git_reference_free**, and its kind in *out_type*. Returns **GIT_ITEROVER** after the last branch.",
+    "git_branch_remote_name": "Fills *out* with the name of the remote whose fetch refspec matches the remote-tracking branch *refname*, freed with **git_buf_dispose**. Returns **GIT_ENOTFOUND** when no remote matches, **GIT_EAMBIGUOUS** when several do.",
     "git_branch_set_upstream": "Sets the upstream of a branch in the repository's configuration to the branch *branch_name*, or removes it when *branch_name* is 0. Returns **GIT_ENOTFOUND** when there is no branch of that name.",
-    "git_branch_upstream": "Gives in *out* a new **git_reference** to the remote-tracking branch of a local branch. Returns **GIT_ENOTFOUND** when it has none.",
-    "git_branch_upstream_merge": "Fills *buf* with the local branch's `branch.<name>.merge` setting, to be freed with **git_buf_dispose**.",
-    "git_branch_upstream_name": "Fills *out* with the full reference name of the remote-tracking branch of the local branch *refname*, to be freed with **git_buf_dispose**. Returns **GIT_ENOTFOUND** when it has none.",
-    "git_branch_upstream_remote": "Fills *buf* with the local branch's `branch.<name>.remote` setting, to be freed with **git_buf_dispose**."
+    "git_branch_upstream": "Gives in *out* a new **git_reference** to the remote-tracking branch of a local branch, freed with **git_reference_free**. Returns **GIT_ENOTFOUND** when it has none.",
+    "git_branch_upstream_merge": "Fills *buf* with the local branch's `branch.<name>.merge` setting, freed with **git_buf_dispose**.",
+    "git_branch_upstream_name": "Fills *out* with the full reference name of the remote-tracking branch of the local branch *refname*, freed with **git_buf_dispose**. Returns **GIT_ENOTFOUND** when it has none.",
+    "git_branch_upstream_remote": "Fills *buf* with the local branch's `branch.<name>.remote` setting, freed with **git_buf_dispose**."
   },
   "aliases": {
     "git_branch_iterator": "An iterator over a repository's branches, from **git_branch_iterator_new**."

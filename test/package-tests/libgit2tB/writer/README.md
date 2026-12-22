@@ -41,6 +41,11 @@ no gate (`test/package-tests/README.md`, *Tools of one package*). It is tbKMode'
   with a warning. Write its description in `names.json` and run the writer again.
 - **A description of a name the module does not have** --- one a new version removes or renames ---
   is an error, and the page is not written.
+- **A description of a function or a callback that its declaration contradicts** is an error: an
+  italic name that is not one of its parameters (`*out*` where the parameter is `diff`), or 0 for a
+  parameter whose C `NULL` is not 0 in twinBASIC: a **Delegate**, whose `NULL` is `vbNullPtr`, and
+  a structure passed **ByRef**, whose `NULL` is `ByVal vbNullPtr` (`*callback*, which can be 0`,
+  `a *hide_cb* of 0`, `0 as *opts*`).
 - **A failing case** of a fixture a `{{cases:...}}` names must be named by a literal test marker of
   the frame: the marker of the callout that says why it fails.
 - **A kind of name the module has and its frame has no table for** is a warning.

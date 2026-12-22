@@ -19,7 +19,7 @@ The declarations of libgit2's header `git2/blame.h`. libgit2's reference documen
 
 <!-- test: ExportTests.git_blame_file_from_buffer_IsExported, ExportTests.UnexportedFunction_CallRaisesAnError -->
 > [!NOTE] 0.0.0.1
-> libgit2 1.9.1's DLL does not export [**git_blame_file_from_buffer**](#git_blame_file_from_buffer), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists the nine.
+> libgit2 1.9.1's DLL does not export [**git_blame_file_from_buffer**](#git_blame_file_from_buffer), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists them all.
 
 {{table:declares}}
 

@@ -44,6 +44,8 @@ Dim path() As Byte = Utf8("C:\Projects\NewRepository")
 Dim code As Long = git_repository_init(repo, VarPtr(path(0)), 0)   ' with a working folder
 ' ...or bare:
 ' code = git_repository_init(repo, VarPtr(path(0)), 1)
+' ...
+git_repository_free repo
 ```
 
 See [**git_repository_init**](../git2_repository#git_repository_init).
@@ -63,6 +65,8 @@ opts.description = VarPtr(description(0))
 
 Dim path() As Byte = Utf8("C:\Projects\NewRepository")
 Dim code As Long = git_repository_init_ext(repo, VarPtr(path(0)), opts)
+' ...
+git_repository_free repo
 ```
 
 See [**git_repository_init_ext**](../git2_repository#git_repository_init_ext) and [**git_repository_init_options**](../git2_repository#git_repository_init_options).
@@ -74,6 +78,8 @@ Dim repo As git_repository
 Dim url() As Byte = Utf8("https://github.com/libgit2/libgit2.git")
 Dim path() As Byte = Utf8("C:\Projects\libgit2")
 Dim code As Long = git_clone(repo, VarPtr(url(0)), VarPtr(path(0)), ByVal vbNullPtr)
+' ...
+git_repository_free repo
 ```
 
 `ByVal vbNullPtr` in place of the options clones with libgit2's defaults. See [**git_clone**](../git2_clone#git_clone).
@@ -118,6 +124,8 @@ Dim repo As git_repository
 Dim url() As Byte = Utf8("https://github.com/libgit2/libgit2.git")
 Dim path() As Byte = Utf8("C:\Projects\libgit2")
 Dim code As Long = git_clone(repo, VarPtr(url(0)), VarPtr(path(0)), opts)
+' ...
+git_repository_free repo
 ```
 
 See [**git_clone_options**](../git2_clone#git_clone_options), [**git_indexer_progress_cb**](../git2_indexer#git_indexer_progress_cb) and [**git_checkout_progress_cb**](../git2_checkout#git_checkout_progress_cb).
@@ -159,6 +167,8 @@ Dim repo As git_repository
 Dim url() As Byte = Utf8("https://github.com/libgit2/libgit2.git")
 Dim path() As Byte = Utf8("C:\Projects\libgit2")
 Dim code As Long = git_clone(repo, VarPtr(url(0)), VarPtr(path(0)), opts)
+' ...
+git_repository_free repo
 ```
 
 See [**git_repository_create_cb**](../git2_clone#git_repository_create_cb) and [**git_remote_create_cb**](../git2_clone#git_remote_create_cb).
@@ -196,6 +206,8 @@ See [**git_remote_create_with_fetchspec**](../git2_remote#git_remote_create_with
 Dim repo As git_repository
 Dim path() As Byte = Utf8("C:\Projects\MyApp")
 Dim code As Long = git_repository_open(repo, VarPtr(path(0)))
+' ...
+git_repository_free repo
 ```
 
 See [**git_repository_open**](../git2_repository#git_repository_open).
@@ -211,16 +223,19 @@ Dim path() As Byte = Utf8("C:\Projects\MyApp\src")
 
 ' The repository of the folder, or of a folder above it.
 code = git_repository_open_ext(repo, VarPtr(path(0)), 0, 0)
+git_repository_free repo
 
 ' The repository of the folder itself, or an error.
 code = git_repository_open_ext(repo, VarPtr(path(0)), GIT_REPOSITORY_OPEN_NO_SEARCH, 0)
+git_repository_free repo
 
 ' Looking above the folder, but not in the "ceiling" folders, which are separated by ";".
 Dim ceilings() As Byte = Utf8("C:\Projects;C:\Users")
 code = git_repository_open_ext(repo, VarPtr(path(0)), GIT_REPOSITORY_OPEN_CROSS_FS, VarPtr(ceilings(0)))
+git_repository_free repo
 ```
 
-See [**git_repository_open_ext**](../git2_repository#git_repository_open_ext) and [**git_repository_open_flag_t**](../git2_repository#git_repository_open_flag_t).
+A call that fails leaves the variable 0, and **git_repository_free** does nothing with 0. See [**git_repository_open_ext**](../git2_repository#git_repository_open_ext) and [**git_repository_open_flag_t**](../git2_repository#git_repository_open_flag_t).
 
 ### A bare repository
 
@@ -230,6 +245,8 @@ When the path of a bare repository is known, this opens it faster:
 Dim repo As git_repository
 Dim path() As Byte = Utf8("D:\Data\repo.git")
 Dim code As Long = git_repository_open_bare(repo, VarPtr(path(0)))
+' ...
+git_repository_free repo
 ```
 
 See [**git_repository_open_bare**](../git2_repository#git_repository_open_bare).
@@ -251,7 +268,7 @@ See [**git_repository_discover**](../git2_repository#git_repository_discover).
 
 ## Whether a folder is a repository
 
-With 0 in place of a **git_repository** variable, **git_repository_open_ext** checks the folder and opens nothing:
+With `ByVal vbNullPtr` in place of a **git_repository** variable, **git_repository_open_ext** checks the folder and opens nothing:
 
 ```tb check_build projname=libgit2tb-samples-repositories
 Dim path() As Byte = Utf8("C:\Projects\MyApp")

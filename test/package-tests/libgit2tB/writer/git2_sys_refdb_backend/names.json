@@ -26,7 +26,7 @@
     "git_reference_iterator_next_name_cb": "The type of **git_reference_iterator.next_name**: gives in *ref_name* the address of the next reference's name in UTF-8, or returns **GIT_ITEROVER** at the end."
   },
   "types": {
-    "git_refdb_backend": "A backend of a reference database: **version**, and the functions libgit2 calls to find, list, write, rename and delete references and to read and write their logs, such as **exists**, **lookup**, **iterator**, **write** and **free**. Fill it with **git_refdb_init_backend**.",
+    "git_refdb_backend": "A backend of a reference database: **version**, and the functions libgit2 calls to find, list, write, rename and delete references and to read and write their logs, such as **exists**, **lookup**, **iterator**, **write** and **free**. **git_refdb_init_backend** fills it.",
     "git_reference_iterator": "An iterator over references, as a backend makes it: **db**, the **git_refdb**, and the functions **next**, **next_name** and **free**. A backend's own iterator structure begins with it."
   },
   "consts": {

@@ -2,10 +2,10 @@
   "declares": {
     "git_mailmap_new": "Gives a new, empty **git_mailmap** in *out*, freed with **git_mailmap_free**. **git_mailmap_add_entry** adds its entries.",
     "git_mailmap_free": "Frees a **git_mailmap**.",
-    "git_mailmap_add_entry": "Adds an entry that maps the name *replace_name* and the e-mail address *replace_email* to *real_name* and *real_email*, and replaces an entry for the same name and address. Each text is UTF-8, and all but *replace_email* can be 0.",
+    "git_mailmap_add_entry": "Adds an entry that maps the name *replace_name* and the email address *replace_email* to *real_name* and *real_email*, and replaces an entry for the same name and address. Each text is UTF-8, and all but *replace_email* can be 0.",
     "git_mailmap_from_buffer": "Reads *len* bytes of text at *buf*, written as a `.mailmap` file is, and gives a new **git_mailmap** of its entries in *out*, freed with **git_mailmap_free**.",
     "git_mailmap_from_repository": "Gives in *out* a new **git_mailmap** of a repository, freed with **git_mailmap_free**. Its entries come from the `.mailmap` file of the working folder and from what the settings `mailmap.blob` and `mailmap.file` name.",
-    "git_mailmap_resolve": "Gives in *real_name* and *real_email* the addresses of the real name and e-mail address, in UTF-8, that the mailmap gives for *name* and *email*: those of *name* and *email* themselves when no entry matches. The text stays valid as long as *mm*, *name* and *email* do, and *mm* can be 0.",
-    "git_mailmap_resolve_signature": "Gives in *out* the address of a new **git_signature**, freed with **git_signature_free**: a copy of *sig* with the real name and e-mail address that the mailmap gives for it."
+    "git_mailmap_resolve": "Gives in *real_name* and *real_email* the addresses of the real name and email address, in UTF-8, that the mailmap gives for *name* and *email*: those of *name* and *email* themselves when no entry matches. The text stays valid as long as *mm*, *name* and *email* do, and *mm* can be 0.",
+    "git_mailmap_resolve_signature": "Gives in *out* the address of a new **git_signature**, freed with **git_signature_free**: a copy of *sig* with the real name and email address that the mailmap gives for it."
   }
 }

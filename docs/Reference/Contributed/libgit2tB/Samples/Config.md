@@ -62,13 +62,13 @@ See [**git_config_find_global**](../git2_config#git_config_find_global), [**git_
 
 ## Opening
 
-A **git_config** reads the files of several levels together. Outside a repository, a program opens the global, XDG and system files. A repository's configuration has those files and the repository's own, `config` in its `.git` folder.
+A **git_config** reads the files of several levels together. Outside a repository, a program opens the global, XDG, system and ProgramData files. A repository's configuration has those files and the repository's own, `config` in its `.git` folder.
 
 ```tb check_build projname=libgit2tb-samples-config
 Dim cfg As git_config
 Dim code As Long
 
-' The global, XDG and system files:
+' The global, XDG, system and ProgramData files:
 code = git_config_open_default(cfg)
 git_config_free cfg
 

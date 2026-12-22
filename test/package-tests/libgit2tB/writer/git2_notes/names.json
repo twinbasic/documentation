@@ -7,7 +7,7 @@
     "git_note_commit_remove": "Removes the note of the object *oid* from the notes commit *notes_commit*, and gives the ID of the new notes commit in *notes_commit_out*.",
     "git_note_committer": "Returns the address of the **git_signature** of a note's committer.",
     "git_note_create": "Adds the note *note*, text in UTF-8, to the object *oid* under the notes reference *notes_ref* (0 for `refs/notes/commits`), and gives the note's ID in *out*. A *force* other than 0 replaces a note that exists.",
-    "git_note_default_ref": "Fills *out* with the name of the repository's default notes reference, to be freed with **git_buf_dispose**.",
+    "git_note_default_ref": "Fills *out* with the name of the repository's default notes reference, freed with **git_buf_dispose**.",
     "git_note_foreach": "Calls *note_cb* for each note under the notes reference *notes_ref* (0 for `refs/notes/commits`). A result other than 0 from *note_cb* stops it and is returned.",
     "git_note_free": "Frees a **git_note**.",
     "git_note_id": "Returns the address of the **git_oid** of a note.",

@@ -22,7 +22,7 @@
     "git_odb_backend_writestream_cb": "The type of **git_odb_backend.writestream**: gives in its first argument the address of a new **git_odb_stream** that writes an object of the given size and type."
   },
   "types": {
-    "git_odb_backend": "An object database backend: the structure that a custom backend fills with its functions, such as **read**, **write**, **exists** and **free**, to store objects its own way. **odb** is the object database that the backend belongs to. Fill it with **git_odb_init_backend**."
+    "git_odb_backend": "An object database backend: the structure that a custom backend fills with its functions, such as **read**, **write**, **exists** and **free**, to store objects its own way. **odb** is the object database that the backend belongs to. **git_odb_init_backend** fills it."
   },
   "consts": {
     "GIT_ODB_BACKEND_VERSION": "The version of **git_odb_backend**, to give **git_odb_init_backend**."

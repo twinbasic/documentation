@@ -12,7 +12,7 @@
     "git_indexer_progress_cb": "The callback that reports the progress of indexing a packfile in *stats*, alone or during a fetch or clone. A negative result cancels the indexing or the download."
   },
   "types": {
-    "git_indexer_options": "The options of **git_indexer_new**: **progress_cb**, a **git_indexer_progress_cb** that receives **progress_cb_payload**, and **verify**, not 0 to check the connectivity of the received pack. Fill it with **git_indexer_options_init**.",
+    "git_indexer_options": "The options of **git_indexer_new**: **progress_cb**, a **git_indexer_progress_cb** that receives **progress_cb_payload**, and **verify**, not 0 to check the connectivity of the received pack. **git_indexer_options_init** fills it.",
     "git_indexer_progress": "The progress of indexing a packfile: **total_objects**, **received_objects** and **indexed_objects**, the same counts of deltas, and **received_bytes**, the size of the pack received so far."
   },
   "consts": {

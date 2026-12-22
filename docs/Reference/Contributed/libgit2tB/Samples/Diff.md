@@ -42,6 +42,8 @@ How the working folder differs from the index, as `git diff` shows it:
 ```tb check_build projname=libgit2tb-samples-diff
 Dim diff As git_diff
 Dim code As Long = git_diff_index_to_workdir(diff, repo, 0, ByVal vbNullPtr)
+' ...
+git_diff_free diff
 ```
 
 0 in place of the index uses the repository's own index, and `ByVal vbNullPtr` in place of the options makes the diff with libgit2's defaults. See [**git_diff_index_to_workdir**](../git2_diff#git_diff_index_to_workdir).
@@ -60,6 +62,10 @@ code = git_tree_lookup(tree, repo, ByVal git_object_id(obj))
 
 Dim diff As git_diff
 code = git_diff_tree_to_index(diff, repo, tree, 0, ByVal vbNullPtr)
+' ...
+git_diff_free diff
+git_tree_free tree
+git_object_free obj
 ```
 
 C's **git_revparse_single** is **git_revparse_single_** in the package. **git_object_id** returns the address of the object's id, which `ByVal` passes on to **git_tree_lookup**. See [**git_revparse_single_**](../git2_revparse#git_revparse_single_), [**git_tree_lookup**](../git2_tree#git_tree_lookup) and [**git_diff_tree_to_index**](../git2_diff#git_diff_tree_to_index).
@@ -78,6 +84,10 @@ code = git_tree_lookup(tree, repo, ByVal git_object_id(obj))
 
 Dim diff As git_diff
 code = git_diff_tree_to_workdir_with_index(diff, repo, tree, ByVal vbNullPtr)
+' ...
+git_diff_free diff
+git_tree_free tree
+git_object_free obj
 ```
 
 **git_diff_tree_to_workdir_with_index** uses the index as well, as git does. [**git_diff_tree_to_workdir**](../git2_diff#git_diff_tree_to_workdir) compares the tree with the files alone. See [**git_diff_tree_to_workdir_with_index**](../git2_diff#git_diff_tree_to_workdir_with_index).
@@ -104,6 +114,13 @@ code = git_commit_tree(parentTree, parent)
 
 Dim diff As git_diff
 code = git_diff_tree_to_tree(diff, repo, parentTree, commitTree, ByVal vbNullPtr)
+' ...
+git_diff_free diff
+git_tree_free parentTree
+git_tree_free commitTree
+git_commit_free parent
+git_commit_free commit
+git_object_free obj
 ```
 
 See [**git_commit_lookup**](../git2_commit#git_commit_lookup), [**git_commit_parent**](../git2_commit#git_commit_parent), [**git_commit_tree**](../git2_commit#git_commit_tree) and [**git_diff_tree_to_tree**](../git2_diff#git_diff_tree_to_tree).
@@ -124,6 +141,8 @@ Dim opts As git_diff_find_options
 git_diff_find_options_init opts, GIT_DIFF_FIND_OPTIONS_VERSION
 opts.flags = GIT_DIFF_FIND_RENAMES Or GIT_DIFF_FIND_COPIES Or GIT_DIFF_FIND_FOR_UNTRACKED
 code = git_diff_find_similar(diff, opts)
+' ...
+git_diff_free diff
 ```
 
 See [**git_diff_find_similar**](../git2_diff#git_diff_find_similar), [**git_diff_find_options**](../git2_diff#git_diff_find_options) and [**git_diff_find_t**](../git2_diff#git_diff_find_t).
@@ -194,7 +213,7 @@ See [**git_diff_foreach**](../git2_diff#git_diff_foreach), [**git_diff_file_cb**
 
 ## A patch
 
-A patch holds the changes of one file of a diff as text. **git_patch_from_diff** makes the patch of the file at a position of the diff, counted from 0. For a file that has not changed, or whose content is binary, it gives 0 in place of a patch.
+A patch holds the changes of one file of a diff as text. **git_patch_from_diff** makes the patch of the file at a position of the diff, counted from 0. It gives 0 in place of a patch for a file that the diff's options leave out, such as one that has not changed. The patch of a file whose content is binary has no hunks.
 
 ```tb check_build projname=libgit2tb-samples-diff
 ' The changes of the working folder, as above.

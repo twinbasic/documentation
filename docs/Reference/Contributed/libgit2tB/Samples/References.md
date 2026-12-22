@@ -45,6 +45,8 @@ By its full name:
 Dim ref As git_reference
 Dim name() As Byte = Utf8("refs/heads/main")
 Dim code As Long = git_reference_lookup(ref, repo, VarPtr(name(0)))
+' ...
+git_reference_free ref
 ```
 
 See [**git_reference_lookup**](../git2_refs#git_reference_lookup).
@@ -58,6 +60,7 @@ Dim ref As git_reference
 Dim shorthand() As Byte = Utf8("main")
 Dim code As Long = git_reference_dwim(ref, repo, VarPtr(shorthand(0)))
 Debug.Print FromUtf8(git_reference_name(ref))    ' refs/heads/main
+git_reference_free ref
 ```
 
 See [**git_reference_dwim**](../git2_refs#git_reference_dwim) and [**git_reference_name**](../git2_refs#git_reference_name).
@@ -218,6 +221,8 @@ Dim code As Long = git_reference_name_to_id(id, repo, VarPtr(head(0)))
 Dim ref As git_reference
 Dim name() As Byte = Utf8("refs/heads/direct")
 code = git_reference_create(ref, repo, VarPtr(name(0)), id, 1, 0)
+' ...
+git_reference_free ref
 ```
 
 The fifth argument, 1, replaces a reference of the same name. With 0 there, the call returns **GIT_EEXISTS** when such a reference exists. The last argument is the message of the entry in the reflog, here 0 for none.
@@ -233,6 +238,8 @@ Dim ref As git_reference
 Dim name() As Byte = Utf8("refs/heads/symbolic")
 Dim target() As Byte = Utf8("refs/heads/main")
 Dim code As Long = git_reference_symbolic_create(ref, repo, VarPtr(name(0)), VarPtr(target(0)), 1, 0)
+' ...
+git_reference_free ref
 ```
 
 See [**git_reference_symbolic_create**](../git2_refs#git_reference_symbolic_create).

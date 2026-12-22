@@ -50,6 +50,9 @@ Dim code As Long = git_repository_index(idx, repo)
 Dim fileIdx As git_index
 Dim path() As Byte = Utf8("C:\Projects\MyApp\.git\index")
 code = git_index_open(fileIdx, VarPtr(path(0)))
+' ...
+git_index_free fileIdx
+git_index_free idx
 ```
 
 An index opened by its path has no repository behind it, so the functions that read the files of a working folder, such as **git_index_add_bypath**, fail with it. Each index is freed with **git_index_free**. See [**git_repository_index**](../git2_repository#git_repository_index), [**git_index_open**](../git2_index#git_index_open) and [**git_index_free**](../git2_index#git_index_free).
@@ -61,6 +64,8 @@ An index in memory has no file, so it cannot be written to disk. It can be used 
 ```tb check_build projname=libgit2tb-samples-index-file
 Dim idx As git_index
 Dim code As Long = git_index_new(idx)
+' ...
+git_index_free idx
 ```
 
 See [**git_index_new**](../git2_index#git_index_new).
@@ -76,6 +81,7 @@ Dim code As Long = git_index_read(idx, 1)
 
 ' Write the index in memory to the file on disk.
 code = git_index_write(idx)
+git_index_free idx
 ```
 
 With 1 as *force*, **git_index_read** reads the file even if it has not changed, and discards the changes made in memory. With 0 it reads the file only if the file has changed since it was last read. See [**git_index_read**](../git2_index#git_index_read) and [**git_index_write**](../git2_index#git_index_write).
@@ -107,6 +113,9 @@ Dim otherRepo As git_repository
 Dim otherPath() As Byte = Utf8("C:\Projects\Other")
 code = git_repository_open(otherRepo, VarPtr(otherPath(0)))
 code = git_index_write_tree_to(newTreeId, memIdx, otherRepo)
+git_repository_free otherRepo
+git_index_free memIdx
+git_index_free idx
 ```
 
 See [**git_revparse_single_**](../git2_revparse#git_revparse_single_), [**git_index_read_tree**](../git2_index#git_index_read_tree), [**git_index_write_tree**](../git2_index#git_index_write_tree) and [**git_index_write_tree_to**](../git2_index#git_index_write_tree_to).
@@ -135,6 +144,7 @@ If address <> 0 Then
     entry = CType(Of git_index_entry)(address)
     Debug.Print FromUtf8(git_oid_tostr_s(entry.id))
 End If
+git_index_free idx
 ```
 
 See [**git_index_entrycount**](../git2_index#git_index_entrycount), [**git_index_get_byindex**](../git2_index#git_index_get_byindex), [**git_index_get_bypath**](../git2_index#git_index_get_bypath), [**git_index_entry**](../git2_index#git_index_entry) and [**git_index_stage_t**](../git2_index#git_index_stage_t).
@@ -174,6 +184,7 @@ If git_index_has_conflicts(idx) <> 0 Then
         code = git_index_conflict_remove(idx, VarPtr(conflictPath(0)))
     Next
 End If
+git_index_free idx
 ```
 
 See [**git_index_has_conflicts**](../git2_index#git_index_has_conflicts), [**git_index_conflict_get**](../git2_index#git_index_conflict_get), [**git_index_conflict_iterator_new**](../git2_index#git_index_conflict_iterator_new), [**git_index_conflict_next**](../git2_index#git_index_conflict_next), [**git_index_conflict_iterator_free**](../git2_index#git_index_conflict_iterator_free) and [**git_index_conflict_remove**](../git2_index#git_index_conflict_remove).
@@ -190,6 +201,7 @@ Dim path() As Byte = Utf8("src/MainModule.twin")
 Dim code As Long = git_index_add_bypath(idx, VarPtr(path(0)))
 ' ...or:
 code = git_index_remove_bypath(idx, VarPtr(path(0)))
+git_index_free idx
 ```
 
 See [**git_index_add_bypath**](../git2_index#git_index_add_bypath) and [**git_index_remove_bypath**](../git2_index#git_index_remove_bypath).
@@ -236,6 +248,7 @@ code = git_index_remove_all(idx, patterns, AddressOf IndexMatch.OnMatch, VarPtr(
 
 ' Update the entries that match to the files of the working folder, as "git add -u" does.
 code = git_index_update_all(idx, patterns, AddressOf IndexMatch.OnMatch, VarPtr(d))
+git_index_free idx
 ```
 
 **git_index_update_all** adds no file: it updates the entries of the files that changed, and removes the entries of the files that no longer exist. The changes are in memory until **git_index_write** writes them to the file. See [**git_index_add_all**](../git2_index#git_index_add_all), [**git_index_remove_all**](../git2_index#git_index_remove_all), [**git_index_update_all**](../git2_index#git_index_update_all), [**git_index_matched_path_cb**](../git2_index#git_index_matched_path_cb) and [**git_index_add_option_t**](../git2_index#git_index_add_option_t).

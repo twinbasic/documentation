@@ -17,7 +17,7 @@
   "types": {
     "git_blame_hunk": "A run of lines that the same commit last changed: **lines_in_hunk**, the number of lines, **final_start_line_number**, the first of them counted from 1, **final_commit_id**, the commit, **final_signature**, the address of its author's **git_signature**, and **orig_path**, the path of the file in that commit.",
     "git_blame_line": "A line of the blamed file: **ptr**, the address of its text, and **len**, its length in bytes without the line break.",
-    "git_blame_options": "The options of **git_blame_file**: **flags**, a combination of **git_blame_flag_t** values, **newest_commit** and **oldest_commit**, the range of history to search, and **min_line** and **max_line**, the lines to blame. Fill it with **git_blame_options_init**."
+    "git_blame_options": "The options of **git_blame_file**: **flags**, a combination of **git_blame_flag_t** values, **newest_commit** and **oldest_commit**, the range of history to search, and **min_line** and **max_line**, the lines to blame. **git_blame_options_init** fills it."
   },
   "enums": {
     "git_blame_flag_t": "The flags of **git_blame_options.flags**, such as **GIT_BLAME_FIRST_PARENT** (16) to follow only the first parent of each commit, **GIT_BLAME_USE_MAILMAP** (32) to map names and email addresses through the `.mailmap` file, and **GIT_BLAME_IGNORE_WHITESPACE** (64). The four **GIT_BLAME_TRACK_COPIES_** flags are reserved: libgit2 does not implement them."

@@ -22,7 +22,7 @@
   },
   "types": {
     "git_rebase_operation": "One operation of a rebase: **type**, a **git_rebase_operation_t** value, **id**, the commit to apply, and **exec**, the address of the command to run for **GIT_REBASE_OPERATION_EXEC**, in UTF-8.",
-    "git_rebase_options": "The options of a rebase: **inmemory**, 1 for a rebase that leaves the working folder and HEAD alone, the options of the merge (**merge_options**) and of the checkout (**checkout_options**), and **commit_create_cb**, a callback that makes each commit in place of **git_rebase_commit**. Fill it with **git_rebase_options_init**."
+    "git_rebase_options": "The options of a rebase: **inmemory**, 1 for a rebase that leaves the working folder and HEAD alone, the options of the merge (**merge_options**) and of the checkout (**checkout_options**), and **commit_create_cb**, a callback that makes each commit in place of **git_rebase_commit**. **git_rebase_options_init** fills it."
   },
   "enums": {
     "git_rebase_operation_t": "The kinds of rebase operation: **GIT_REBASE_OPERATION_PICK** (0) applies a commit, **GIT_REBASE_OPERATION_REWORD** (1) and **GIT_REBASE_OPERATION_EDIT** (2) apply it so that its message or its changes can be changed, **GIT_REBASE_OPERATION_SQUASH** (3) and **GIT_REBASE_OPERATION_FIXUP** (4) join it to the previous commit, and **GIT_REBASE_OPERATION_EXEC** (5) runs a command."

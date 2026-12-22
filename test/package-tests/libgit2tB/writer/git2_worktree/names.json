@@ -17,8 +17,8 @@
     "git_worktree_validate": "Returns 0 if the worktree is valid, with both its data in the parent repository and its working folder present, or an error code if not."
   },
   "types": {
-    "git_worktree_add_options": "The options of **git_worktree_add**: **lock**, not 0 to lock the new worktree, **checkout_existing**, not 0 to allow checking out an existing branch of the worktree's name, **ref**, the reference for its HEAD, and **checkout_options**. Fill it with **git_worktree_add_options_init**.",
-    "git_worktree_prune_options": "The options of **git_worktree_prune** and **git_worktree_is_prunable**: **flags**, of **git_worktree_prune_t**. Fill it with **git_worktree_prune_options_init**."
+    "git_worktree_add_options": "The options of **git_worktree_add**: **lock**, not 0 to lock the new worktree, **checkout_existing**, not 0 to allow checking out an existing branch of the worktree's name, **ref**, the reference for its HEAD, and **checkout_options**. **git_worktree_add_options_init** fills it.",
+    "git_worktree_prune_options": "The options of **git_worktree_prune** and **git_worktree_is_prunable**: **flags**, of **git_worktree_prune_t**. **git_worktree_prune_options_init** fills it."
   },
   "enums": {
     "git_worktree_prune_t": "The flags of **git_worktree_prune_options.flags**: **GIT_WORKTREE_PRUNE_VALID** (1) prunes a worktree that is still valid, **GIT_WORKTREE_PRUNE_LOCKED** (2) one that is locked, and **GIT_WORKTREE_PRUNE_WORKING_TREE** (4) also removes its working folder."

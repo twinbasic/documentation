@@ -19,7 +19,7 @@ The declarations of libgit2's header `git2/revwalk.h`. libgit2's reference docum
 
 | Name | Description |
 |------|-------------|
-| [**git_revwalk_add_hide_cb**](https://libgit2.org/docs/reference/v1.9.1/revwalk/git_revwalk_add_hide_cb.html){: #git_revwalk_add_hide_cb } | Sets the **git_revwalk_hide_cb** function that the walker calls for each commit, with *payload*, to ask whether to hide it; a *hide_cb* of 0 removes the function. |
+| [**git_revwalk_add_hide_cb**](https://libgit2.org/docs/reference/v1.9.1/revwalk/git_revwalk_add_hide_cb.html){: #git_revwalk_add_hide_cb } | Sets the **git_revwalk_hide_cb** function that the walker calls for each commit, with *payload*, to ask whether to hide it; `vbNullPtr` as *hide_cb* removes the function. |
 | [**git_revwalk_free**](https://libgit2.org/docs/reference/v1.9.1/revwalk/git_revwalk_free.html){: #git_revwalk_free } | Frees a **git_revwalk**. A *walk* of 0 does nothing. |
 | [**git_revwalk_hide**](https://libgit2.org/docs/reference/v1.9.1/revwalk/git_revwalk_hide.html){: #git_revwalk_hide } | Hides the commit *commit_id* and its ancestors from the walker's output. |
 | [**git_revwalk_hide_glob**](https://libgit2.org/docs/reference/v1.9.1/revwalk/git_revwalk_hide_glob.html){: #git_revwalk_hide_glob } | Hides the commits that the references matching the pattern *glob* point to, and their ancestors. The pattern is completed as for **git_revwalk_push_glob**. |

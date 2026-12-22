@@ -19,7 +19,7 @@ The declarations of libgit2's header `git2/sys/config.h`. libgit2's reference do
 
 <!-- test: ExportTests.git_config_backend_from_string_IsExported, ExportTests.git_config_backend_from_values_IsExported, ExportTests.UnexportedFunction_CallRaisesAnError -->
 > [!NOTE] 0.0.0.1
-> libgit2 1.9.1's DLL does not export [**git_config_backend_from_string**](#git_config_backend_from_string) or [**git_config_backend_from_values**](#git_config_backend_from_values), which the package declares: a program that calls one compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists the nine.
+> libgit2 1.9.1's DLL does not export [**git_config_backend_from_string**](#git_config_backend_from_string) or [**git_config_backend_from_values**](#git_config_backend_from_values), which the package declares: a program that calls one compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists them all.
 
 | Name | Description |
 |------|-------------|
@@ -51,9 +51,9 @@ The declarations of libgit2's header `git2/sys/config.h`. libgit2's reference do
 
 | Name | Description |
 |------|-------------|
-| [**git_config_backend**](https://libgit2.org/docs/reference/v1.9.1/sys/config/git_config_backend.html){: #git_config_backend } | A configuration backend: the structure that a custom backend fills with its functions, such as **open**, **get**, **set**, **iterator** and **free**, to store configuration its own way. **readonly** is 1 for a snapshot, and **cfg** is the configuration that the backend belongs to. Fill it with **git_config_init_backend**. |
+| [**git_config_backend**](https://libgit2.org/docs/reference/v1.9.1/sys/config/git_config_backend.html){: #git_config_backend } | A configuration backend: the structure that a custom backend fills with its functions, such as **open**, **get**, **set**, **iterator** and **free**, to store configuration its own way. **readonly** is 1 for a snapshot, and **cfg** is the configuration that the backend belongs to. **git_config_init_backend** fills it. |
 | [**git_config_backend_entry**](https://libgit2.org/docs/reference/v1.9.1/sys/config/git_config_backend_entry.html){: #git_config_backend_entry } | An entry of a configuration backend: **entry**, the **git_config_entry** that a program reads, and **free**, the function that frees it. |
-| [**git_config_backend_memory_options**](https://libgit2.org/docs/reference/v1.9.1/sys/config/git_config_backend_memory_options.html){: #git_config_backend_memory_options } | The options of **git_config_backend_from_string** and **git_config_backend_from_values**: **backend_type**, the backend type its entries report, `in-memory` when 0, and **origin_path**, the path its entries report, none when 0. Set **version** to **GIT_CONFIG_BACKEND_MEMORY_OPTIONS_VERSION**. |
+| [**git_config_backend_memory_options**](https://libgit2.org/docs/reference/v1.9.1/sys/config/git_config_backend_memory_options.html){: #git_config_backend_memory_options } | The options of **git_config_backend_from_string** and **git_config_backend_from_values**: **backend_type**, the backend type its entries report, `in-memory` when 0, and **origin_path**, the path its entries report, none when 0. A program sets **version** to **GIT_CONFIG_BACKEND_MEMORY_OPTIONS_VERSION**. |
 | [**git_config_iterator**](https://libgit2.org/docs/reference/v1.9.1/sys/config/git_config_iterator.html){: #git_config_iterator } | An iterator over a backend's settings: **backend**, the address of the **git_config_backend**, **flags**, and the functions **next** and **free**. A custom backend's iterator starts with this structure. |
 
 ## Constants

@@ -203,7 +203,7 @@ code = git_remote_fetch(remote, ByVal vbNullPtr, ByVal vbNullPtr, 0)
 git_remote_free remote
 ```
 
-`ByVal vbNullPtr` in place of the refspecs fetches with the remote's own refspecs, and in place of the options uses libgit2's defaults. The last argument is the message of the entries that the fetch writes to the reflog: 0 writes `fetch`. See [**git_remote_fetch**](../git2_remote#git_remote_fetch).
+`ByVal vbNullPtr` in place of the refspecs fetches with the remote's own refspecs, and in place of the options uses libgit2's defaults. The last argument is the message of the entries that the fetch writes to the reflog: 0 writes `fetch` and the remote's name, such as `fetch origin`. See [**git_remote_fetch**](../git2_remote#git_remote_fetch).
 
 ### With callbacks
 {: #callbacks }

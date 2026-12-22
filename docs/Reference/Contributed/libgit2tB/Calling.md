@@ -45,7 +45,7 @@ End If
 ## Handles
 
 <!-- test: WorkflowTests.git_commit_create_MessageReadsBack, ErrorTests.git_repository_open_MissingRepository_ReturnsENOTFOUND -->
-An object of libgit2's own, such as an open repository or a commit, is a handle: its address, which a program passes back to libgit2's functions and never reads. Each kind of handle is an **Alias** of **LongPtr** in [**git2_types**](git2_types), such as **git_repository** and **git_commit**. A function that creates one takes it **ByRef** as its first parameter, usually *out*, and leaves it 0 when it fails. Each handle is freed by the function of its kind, such as [**git_repository_free**](git2_repository#git_repository_free) or [**git_commit_free**](git2_commit#git_commit_free), once the program no longer needs it.
+An object of libgit2's own, such as an open repository or a commit, is a handle: its address, which a program passes back to libgit2's functions and never reads. Each kind of handle is an **Alias** of **LongPtr**, most of them in [**git2_types**](git2_types), such as **git_repository** and **git_commit**, and the others in the module of their header, such as **git_diff** in [**git2_diff**](git2_diff). A function that creates one takes it **ByRef** as its first parameter, usually *out*. When it fails, some functions set the variable to 0 and others leave it as it was, so a program that uses a variable again sets it to 0 after freeing the handle it held. Each handle is freed by the function of its kind, such as [**git_repository_free**](git2_repository#git_repository_free) or [**git_commit_free**](git2_commit#git_commit_free), once the program no longer needs it.
 <!-- /test -->
 
 ## Strings
@@ -97,10 +97,10 @@ A structure of options, such as [**git_clone_options**](git2_clone#git_clone_opt
 ### Buffers and lists
 
 <!-- test: WorkflowTests.git_repository_discover_FillsAGitBuf, WorkflowTests.git_reference_list_FillsAStrarray -->
-Two structures hold what libgit2 allocates for the program, which gives it back when it has read it:
+Two structures hold what libgit2 allocates for the program, and the program frees it once it has read it:
 
 - [**git_buf**](git2_buffer#git_buf) holds text or bytes: **ptr** is their address and **size** their length in bytes. [**git_buf_dispose**](git2_buffer#git_buf_dispose) frees them.
-- [**git_strarray**](git2_strarray#git_strarray) holds a list of strings: **strings** is the address of an array of **count** addresses, one for each string, each read as UTF-8 text. `GetMemPtr` reads an address from the array. [**git_strarray_dispose**](git2_strarray#git_strarray_dispose) frees them.
+- [**git_strarray**](git2_strarray#git_strarray) holds a list of strings: **strings** is the address of an array of **count** addresses, one for each string, each read as UTF-8 text. [**GetMemPtr**](../../../Modules/HiddenModule/GetMemPtr) reads an address from the array. [**git_strarray_dispose**](git2_strarray#git_strarray_dispose) frees them.
 <!-- /test -->
 
 ## Numbers
@@ -108,7 +108,7 @@ Two structures hold what libgit2 allocates for the program, which gives it back 
 <!-- test: LayoutTests.LayoutMismatches_IsEmpty, LayoutTests.TbLayout_UnknownNamesGiveMinusOne -->
 twinBASIC has no unsigned integers, so a C type without a sign is the twinBASIC type of the same size: `unsigned int` and `uint32_t` are **Long**, `uint16_t` is **Integer**. A value with its highest bit set reads as a negative number, or is written as a bit pattern such as `&H80000000`. A value that is as large as an address, `size_t` among them, is **LongPtr**, and a 64-bit value, such as the time of a [**git_time_t**](git2_types#git_time_t), is **LongLong**. The declaration's comment says when a twinBASIC type stands for C's unsigned one: `/* unsigned */`.
 
-A fixed array of a structure is an array of the **Type**, such as the 20 **Byte** of a [**git_oid**](git2_oid#git_oid). C's bit fields share one field of the **Type**, named after the first of them, such as **bits_allow_empty_commit** of [**git_commit_create_options**](git2_commit#git_commit_create_options): a program reads and sets a bit with `And` and `Or`, and the comment beside the field names the bits in order.
+A fixed-size array in a structure is an array field of the **Type**, such as the 20 **Byte** of a [**git_oid**](git2_oid#git_oid). C's bit fields share one field of the **Type**, named after the first of them, such as **bits_allow_empty_commit** of [**git_commit_create_options**](git2_commit#git_commit_create_options): a program reads and sets a bit with `And` and `Or`, and the comment beside the field names the bits in order.
 <!-- /test -->
 
 ## Functions with a variable number of arguments
@@ -128,7 +128,7 @@ git_libgit2_opts GIT_OPT_SET_MWINDOW_SIZE, ByVal CLngPtr(64 * 1048576)  ' size_t
 <!-- test: CallbackTests.git_reference_foreach_name_CallsTheCallbackForEachReference, CallbackTests.git_reference_foreach_name_PassesThePayload, CallbackTests.git_reference_foreach_name_NonZeroResultStopsAndIsReturned, CallbackTests.git_clone_CallsTheCheckoutProgressCallback -->
 A C callback is a **Delegate**, such as [**git_reference_foreach_name_cb**](git2_refs#git_reference_foreach_name_cb). A program passes `AddressOf` a procedure of a module that has the same parameters and result, and is declared **CDecl**, as the **Delegate** is. A field of an options structure takes a callback the same way: `opts.checkout_opts.progress_cb = AddressOf OnProgress`.
 
-The last parameter of most callbacks, *payload*, is the value the program gave the function that calls it, passed on unchanged: the address of something the callback needs, or 0. A callback that returns a value other than 0 stops the function that calls it, which returns that value.
+The last parameter of most callbacks, *payload*, is the value the program gave the function that calls it, passed on unchanged: the address of something the callback needs, or 0. For most callbacks, a result other than 0 stops the function that calls it, which returns that value. Some give a positive result a meaning of its own, such as skipping an entry or giving no credential, and their rows on the module pages say so.
 <!-- /test -->
 
 <!-- test: CallbackTests.git_diff_foreach_VbNullPtrForACallback, CallbackTests.git_checkout_notify_cb_NullStructureHasVarPtrZero -->

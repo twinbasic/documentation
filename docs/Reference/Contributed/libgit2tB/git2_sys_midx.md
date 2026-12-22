@@ -19,13 +19,13 @@ The declarations of libgit2's header `git2/sys/midx.h`. libgit2's reference docu
 
 <!-- test: ExportTests.git_midx_writer_options_init_IsExported, ExportTests.UnexportedFunction_CallRaisesAnError -->
 > [!NOTE] 0.0.0.1
-> libgit2 1.9.1's DLL does not export [**git_midx_writer_options_init**](#git_midx_writer_options_init), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists the nine.
+> libgit2 1.9.1's DLL does not export [**git_midx_writer_options_init**](#git_midx_writer_options_init), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists them all.
 
 | Name | Description |
 |------|-------------|
 | [**git_midx_writer_add**](https://libgit2.org/docs/reference/v1.9.1/sys/midx/git_midx_writer_add.html){: #git_midx_writer_add } | Adds the pack index file *idx_path*, a `.idx` file, to a multi-pack-index writer. |
 | [**git_midx_writer_commit**](https://libgit2.org/docs/reference/v1.9.1/sys/midx/git_midx_writer_commit.html){: #git_midx_writer_commit } | Writes the `multi-pack-index` file of a multi-pack-index writer. |
-| [**git_midx_writer_dump**](https://libgit2.org/docs/reference/v1.9.1/sys/midx/git_midx_writer_dump.html){: #git_midx_writer_dump } | Fills *midx* with the content of the `multi-pack-index` file, instead of writing the file, to be freed with **git_buf_dispose**. |
+| [**git_midx_writer_dump**](https://libgit2.org/docs/reference/v1.9.1/sys/midx/git_midx_writer_dump.html){: #git_midx_writer_dump } | Fills *midx* with the content of the `multi-pack-index` file, instead of writing the file, freed with **git_buf_dispose**. |
 | [**git_midx_writer_free**](https://libgit2.org/docs/reference/v1.9.1/sys/midx/git_midx_writer_free.html){: #git_midx_writer_free } | Frees a **git_midx_writer**. |
 | [**git_midx_writer_new**](https://libgit2.org/docs/reference/v1.9.1/sys/midx/git_midx_writer_new.html){: #git_midx_writer_new } | Gives in *out* a new **git_midx_writer** for the folder *pack_dir*, which holds the `.pack` and `.idx` files and receives the `multi-pack-index` file; it is freed with **git_midx_writer_free**. |
 | [**git_midx_writer_options_init**](https://libgit2.org/docs/reference/v1.9.1/sys/midx/git_midx_writer_options_init.html){: #git_midx_writer_options_init } | Fills a **git_midx_writer_options** with the default values; *version* is **GIT_MIDX_WRITER_OPTIONS_VERSION**. |

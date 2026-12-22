@@ -14,8 +14,8 @@
     "git_stash_cb": "The callback that **git_stash_foreach** calls for each stashed state: its position *index* (0 for the most recent), its *message* in UTF-8 and the id of its commit, *stash_id*. A result other than 0 stops it."
   },
   "types": {
-    "git_stash_apply_options": "The options of **git_stash_apply** and **git_stash_pop**: **flags**, of **git_stash_apply_flags**, **checkout_options** for writing the files, and **progress_cb**, which receives **progress_payload**. Fill it with **git_stash_apply_options_init**.",
-    "git_stash_save_options": "The options of **git_stash_save_with_opts**: **flags**, of **git_stash_flags**, the signature **stasher**, a **message**, and **paths**, a **git_strarray** of the paths to stash. Fill it with **git_stash_save_options_init**."
+    "git_stash_apply_options": "The options of **git_stash_apply** and **git_stash_pop**: **flags**, of **git_stash_apply_flags**, **checkout_options** for writing the files, and **progress_cb**, which receives **progress_payload**. **git_stash_apply_options_init** fills it.",
+    "git_stash_save_options": "The options of **git_stash_save_with_opts**: **flags**, of **git_stash_flags**, the signature **stasher**, a **message**, and **paths**, a **git_strarray** of the paths to stash. **git_stash_save_options_init** fills it."
   },
   "enums": {
     "git_stash_apply_flags": "The flags of **git_stash_apply_options.flags**: **GIT_STASH_APPLY_DEFAULT** (0), or **GIT_STASH_APPLY_REINSTATE_INDEX** (1) to restore the stashed changes of the index as well as those of the working folder.",

@@ -22,9 +22,9 @@
     "git_config_iterator_next_cb": "The type of **git_config_iterator.next**: gives in *entry* the address of the current **git_config_backend_entry**, and moves the iterator to the next one. It returns **GIT_ITEROVER** when no entry is left."
   },
   "types": {
-    "git_config_backend": "A configuration backend: the structure that a custom backend fills with its functions, such as **open**, **get**, **set**, **iterator** and **free**, to store configuration its own way. **readonly** is 1 for a snapshot, and **cfg** is the configuration that the backend belongs to. Fill it with **git_config_init_backend**.",
+    "git_config_backend": "A configuration backend: the structure that a custom backend fills with its functions, such as **open**, **get**, **set**, **iterator** and **free**, to store configuration its own way. **readonly** is 1 for a snapshot, and **cfg** is the configuration that the backend belongs to. **git_config_init_backend** fills it.",
     "git_config_backend_entry": "An entry of a configuration backend: **entry**, the **git_config_entry** that a program reads, and **free**, the function that frees it.",
-    "git_config_backend_memory_options": "The options of **git_config_backend_from_string** and **git_config_backend_from_values**: **backend_type**, the backend type its entries report, `in-memory` when 0, and **origin_path**, the path its entries report, none when 0. Set **version** to **GIT_CONFIG_BACKEND_MEMORY_OPTIONS_VERSION**.",
+    "git_config_backend_memory_options": "The options of **git_config_backend_from_string** and **git_config_backend_from_values**: **backend_type**, the backend type its entries report, `in-memory` when 0, and **origin_path**, the path its entries report, none when 0. A program sets **version** to **GIT_CONFIG_BACKEND_MEMORY_OPTIONS_VERSION**.",
     "git_config_iterator": "An iterator over a backend's settings: **backend**, the address of the **git_config_backend**, **flags**, and the functions **next** and **free**. A custom backend's iterator starts with this structure."
   },
   "consts": {

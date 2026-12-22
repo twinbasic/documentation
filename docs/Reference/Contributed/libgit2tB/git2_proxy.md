@@ -25,7 +25,7 @@ The declarations of libgit2's header `git2/proxy.h`. libgit2's reference documen
 
 | Name | Description |
 |------|-------------|
-| [**git_proxy_options**](https://libgit2.org/docs/reference/v1.9.1/proxy/git_proxy_options.html){: #git_proxy_options } | The options of a connection through a proxy: **type**, a **git_proxy_t** value, **url**, the address of the proxy's URL in UTF-8, and the callbacks **credentials** and **certificate_check**, which receive **payload**. Fill it with **git_proxy_options_init**. |
+| [**git_proxy_options**](https://libgit2.org/docs/reference/v1.9.1/proxy/git_proxy_options.html){: #git_proxy_options } | The options of a connection through a proxy: **type**, a **git_proxy_t** value, **url**, the address of the proxy's URL in UTF-8, and the callbacks **credentials** and **certificate_check**, which receive **payload**. **git_proxy_options_init** fills it. |
 
 ## Enumerations
 

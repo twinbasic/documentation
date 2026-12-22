@@ -156,6 +156,12 @@ Dim opts As git_fetch_options
 git_fetch_options_init opts, GIT_FETCH_OPTIONS_VERSION
 opts.callbacks.credentials = AddressOf StockCredentials.OnCredentials
 opts.callbacks.payload = VarPtr(creds)
+
+Dim remote As git_remote
+Dim name() As Byte = Utf8("origin")
+Dim code As Long = git_remote_lookup(remote, repo, VarPtr(name(0)))
+code = git_remote_fetch(remote, ByVal vbNullPtr, opts, 0)   ' user and pass stay alive until it returns
+git_remote_free remote
 ```
 
 See [**git_credential_userpass**](../git2_credential_helpers#git_credential_userpass).

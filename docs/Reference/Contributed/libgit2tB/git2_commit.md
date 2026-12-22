@@ -63,7 +63,7 @@ The declarations of libgit2's header `git2/commit.h`. libgit2's reference docume
 
 | Name | Description |
 |------|-------------|
-| [**git_commit_create_options**](https://libgit2.org/docs/reference/v1.9.1/commit/git_commit_create_options.html){: #git_commit_create_options } | The options of **git_commit_create_from_stage**: **author** and **committer**, the addresses of **git_signature** structures or 0 for the repository's default signature, **message_encoding**, and **bits_allow_empty_commit**, 1 to allow a commit with no changes. Set **version** to **GIT_COMMIT_CREATE_OPTIONS_VERSION** and the rest to 0 for the defaults. |
+| [**git_commit_create_options**](https://libgit2.org/docs/reference/v1.9.1/commit/git_commit_create_options.html){: #git_commit_create_options } | The options of **git_commit_create_from_stage**: **author** and **committer**, the addresses of **git_signature** structures or 0 for the repository's default signature, **message_encoding**, and **bits_allow_empty_commit**, 1 to allow a commit with no changes. A program sets **version** to **GIT_COMMIT_CREATE_OPTIONS_VERSION**, and leaves the rest 0 for the defaults. |
 | [**git_commitarray**](https://libgit2.org/docs/reference/v1.9.1/commit/git_commitarray.html){: #git_commitarray } | An array of commits that libgit2 fills: **commits**, the address of an array of **git_commit** handles, and **count**, their number. **git_commitarray_dispose** frees them. |
 
 ## Constants

@@ -20,7 +20,7 @@ The declarations of libgit2's header `git2/describe.h`. libgit2's reference docu
 | Name | Description |
 |------|-------------|
 | [**git_describe_commit**](https://libgit2.org/docs/reference/v1.9.1/describe/git_describe_commit.html){: #git_describe_commit } | Describes a commit, or an object that leads to one, by the nearest tag or reference it comes from, as the `git describe` command does: gives a new **git_describe_result** in *result*, freed with **git_describe_result_free**. |
-| [**git_describe_format**](https://libgit2.org/docs/reference/v1.9.1/describe/git_describe_format.html){: #git_describe_format } | Fills *out* with the text of a **git_describe_result**, formatted by *opts*, to be freed with **git_buf_dispose**. |
+| [**git_describe_format**](https://libgit2.org/docs/reference/v1.9.1/describe/git_describe_format.html){: #git_describe_format } | Fills *out* with the text of a **git_describe_result**, formatted by *opts*, freed with **git_buf_dispose**. |
 | [**git_describe_format_options_init**](https://libgit2.org/docs/reference/v1.9.1/describe/git_describe_format_options_init.html){: #git_describe_format_options_init } | Fills a **git_describe_format_options** with its default values; *version* is **GIT_DESCRIBE_FORMAT_OPTIONS_VERSION**. |
 | [**git_describe_options_init**](https://libgit2.org/docs/reference/v1.9.1/describe/git_describe_options_init.html){: #git_describe_options_init } | Fills a **git_describe_options** with its default values; *version* is **GIT_DESCRIBE_OPTIONS_VERSION**. |
 | [**git_describe_result_free**](https://libgit2.org/docs/reference/v1.9.1/describe/git_describe_result_free.html){: #git_describe_result_free } | Frees a **git_describe_result**. |

@@ -33,7 +33,7 @@ The declarations of libgit2's header `git2/clone.h`. libgit2's reference documen
 
 | Name | Description |
 |------|-------------|
-| [**git_clone_options**](https://libgit2.org/docs/reference/v1.9.1/clone/git_clone_options.html){: #git_clone_options } | The options of **git_clone**: the options of the checkout (**checkout_opts**) and of the fetch (**fetch_opts**), **bare** for a repository without a working folder, **checkout_branch**, the branch to check out, and **local**, a **git_clone_local_t** value. Fill it with **git_clone_options_init**. |
+| [**git_clone_options**](https://libgit2.org/docs/reference/v1.9.1/clone/git_clone_options.html){: #git_clone_options } | The options of **git_clone**: the options of the checkout (**checkout_opts**) and of the fetch (**fetch_opts**), **bare** for a repository without a working folder, **checkout_branch**, the branch to check out, and **local**, a **git_clone_local_t** value. **git_clone_options_init** fills it. |
 
 ## Enumerations
 

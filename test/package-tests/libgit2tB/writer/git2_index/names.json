@@ -1,7 +1,7 @@
 {
   "declares": {
     "git_index_add": "Adds a copy of the entry *source_entry*, its path included, or replaces the entry that has the same path and stage.",
-    "git_index_add_all": "Adds or updates the entries of the working folder's files that match the patterns of *pathspec*, as `git add` does, with *flags* from **git_index_add_option_t**. A file that an ignore rule matches is left out, unless it is already in the index or *flags* has **GIT_INDEX_ADD_FORCE**. *callback*, which can be 0, is called before each file: 0 adds it, a positive result skips it, and a negative one stops the function, which returns it.",
+    "git_index_add_all": "Adds or updates the entries of the working folder's files that match the patterns of *pathspec*, as `git add` does, with *flags* from **git_index_add_option_t**. A file that an ignore rule matches is left out, unless it is already in the index or *flags* has **GIT_INDEX_ADD_FORCE**. *callback*, which can be `vbNullPtr`, is called before each file: 0 adds it, a positive result skips it, and a negative one stops the function, which returns it.",
     "git_index_add_bypath": "Adds or updates the entry of the file *path*, relative to the working folder, from the file on disk, even if an ignore rule matches it. A conflict on the file ends, and its entries move to the index's resolve-undo data.",
     "git_index_add_from_buffer": "Writes the *len* bytes at *buffer* as a blob into the index's repository and adds or replaces the entry *entry* for it, its path relative to the repository's root. A conflict on the path ends.",
     "git_index_caps": "Returns the index's capabilities, a combination of **git_index_capability_t** flags.",
@@ -33,12 +33,12 @@
     "git_index_read": "Reads the index again from its file. If *force* is not 0, it always reads the file and discards changes not yet written; if it is 0, it reads the file only if the file changed since the last read.",
     "git_index_read_tree": "Replaces the entries of the index with those of the tree *tree*.",
     "git_index_remove": "Removes the entry of the path *path* at the stage *stage*.",
-    "git_index_remove_all": "Removes the entries that match the patterns of *pathspec*. *callback*, which can be 0, is called before each removal: 0 removes the entry, a positive result skips it, and a negative one stops the function, which returns it.",
+    "git_index_remove_all": "Removes the entries that match the patterns of *pathspec*. *callback*, which can be `vbNullPtr`, is called before each removal: 0 removes the entry, a positive result skips it, and a negative one stops the function, which returns it.",
     "git_index_remove_bypath": "Removes the entry of the file *path*, relative to the working folder, whether or not the file exists. A conflict on the file ends, and its entries move to the index's resolve-undo data.",
     "git_index_remove_directory": "Removes the entries of every path in the folder *dir* at the stage *stage*.",
     "git_index_set_caps": "Sets the index's capabilities to *caps*, a combination of **git_index_capability_t** flags. **GIT_INDEX_CAPABILITY_FROM_OWNER** reads them from the repository's configuration.",
     "git_index_set_version": "Sets the version of the index file's format, 2, 3 or 4, that **git_index_write** writes.",
-    "git_index_update_all": "Updates the entries that match the patterns of *pathspec* from the files of the working folder, and removes those whose file is gone. *callback*, which can be 0, is called before each entry: 0 updates it, a positive result skips it, and a negative one stops the function, which returns it.",
+    "git_index_update_all": "Updates the entries that match the patterns of *pathspec* from the files of the working folder, and removes those whose file is gone. *callback*, which can be `vbNullPtr`, is called before each entry: 0 updates it, a positive result skips it, and a negative one stops the function, which returns it.",
     "git_index_version": "Returns the version of the index file's format: 2, 3 or 4.",
     "git_index_write": "Writes the index to its file, which it locks while it writes.",
     "git_index_write_tree": "Writes the index as trees into its repository and gives the id of the root tree in *out*, which a new commit can use. Returns **GIT_EUNMERGED** if the index has a conflict.",

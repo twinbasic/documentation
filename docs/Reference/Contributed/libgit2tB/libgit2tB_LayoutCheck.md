@@ -39,7 +39,7 @@ Syntax: **libgit2tB_LayoutCheck.TbLayout(** *record* **,** *member* **)** **As L
 *member*
 : *required* A **String** naming a field of the structure, or `""` for the size of the whole **Type**.
 
-**TbLayout** returns -1 for a structure the package does not declare, or a field the structure does not have. It also returns -1 for a field it cannot place: a bitfield, which the package stores with its neighbours in one field (see [Numbers](Calling#numbers)).
+**TbLayout** returns -1 for a structure the package does not declare, or a field the structure does not have. It also returns -1 for a field it cannot place, such as a bitfield, which the package stores with its neighbours in one field (see [Numbers](Calling#numbers)).
 <!-- /test -->
 
 ## Example

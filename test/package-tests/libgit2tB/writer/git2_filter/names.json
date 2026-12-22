@@ -1,8 +1,8 @@
 {
   "declares": {
-    "git_filter_list_apply_to_blob": "Fills *out* with the content of *blob* after the filters of *filters*, to free with **git_buf_dispose**.",
-    "git_filter_list_apply_to_buffer": "Fills *out* with the *in_len* bytes at *in* after the filters of *filters*, to free with **git_buf_dispose**.",
-    "git_filter_list_apply_to_file": "Fills *out* with the content of the file at *path*, after the filters of *filters*, to free with **git_buf_dispose**. A relative *path* is relative to the working folder of *repo*.",
+    "git_filter_list_apply_to_blob": "Fills *out* with the content of *blob* after the filters of *filters*, freed with **git_buf_dispose**.",
+    "git_filter_list_apply_to_buffer": "Fills *out* with the *in_len* bytes at *in* after the filters of *filters*, freed with **git_buf_dispose**.",
+    "git_filter_list_apply_to_file": "Fills *out* with the content of the file at *path*, after the filters of *filters*, freed with **git_buf_dispose**. A relative *path* is relative to the working folder of *repo*.",
     "git_filter_list_contains": "Returns 1 when *filters* holds the filter named *name*, such as `crlf`, `ident` or the name of a filter driver, and 0 when it does not.",
     "git_filter_list_free": "Frees a **git_filter_list**.",
     "git_filter_list_load": "Gives in *filters* a new **git_filter_list** of the filters that apply to the file at *path* in the direction *mode*, freed with **git_filter_list_free**, or 0 when none applies. *blob* is the file's blob when it is known, or 0, and *flags* is a combination of **git_filter_flag_t** values. The functions that apply a list also take 0, and leave the content as it is.",

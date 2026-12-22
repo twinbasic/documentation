@@ -39,8 +39,8 @@ The declarations of libgit2's header `git2/worktree.h`. libgit2's reference docu
 
 | Name | Description |
 |------|-------------|
-| [**git_worktree_add_options**](https://libgit2.org/docs/reference/v1.9.1/worktree/git_worktree_add_options.html){: #git_worktree_add_options } | The options of **git_worktree_add**: **lock**, not 0 to lock the new worktree, **checkout_existing**, not 0 to allow checking out an existing branch of the worktree's name, **ref**, the reference for its HEAD, and **checkout_options**. Fill it with **git_worktree_add_options_init**. |
-| [**git_worktree_prune_options**](https://libgit2.org/docs/reference/v1.9.1/worktree/git_worktree_prune_options.html){: #git_worktree_prune_options } | The options of **git_worktree_prune** and **git_worktree_is_prunable**: **flags**, of **git_worktree_prune_t**. Fill it with **git_worktree_prune_options_init**. |
+| [**git_worktree_add_options**](https://libgit2.org/docs/reference/v1.9.1/worktree/git_worktree_add_options.html){: #git_worktree_add_options } | The options of **git_worktree_add**: **lock**, not 0 to lock the new worktree, **checkout_existing**, not 0 to allow checking out an existing branch of the worktree's name, **ref**, the reference for its HEAD, and **checkout_options**. **git_worktree_add_options_init** fills it. |
+| [**git_worktree_prune_options**](https://libgit2.org/docs/reference/v1.9.1/worktree/git_worktree_prune_options.html){: #git_worktree_prune_options } | The options of **git_worktree_prune** and **git_worktree_is_prunable**: **flags**, of **git_worktree_prune_t**. **git_worktree_prune_options_init** fills it. |
 
 ## Enumerations
 

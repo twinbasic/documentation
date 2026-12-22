@@ -27,7 +27,7 @@ The declarations of libgit2's header `git2/cherrypick.h`. libgit2's reference do
 
 | Name | Description |
 |------|-------------|
-| [**git_cherrypick_options**](https://libgit2.org/docs/reference/v1.9.1/cherrypick/git_cherrypick_options.html){: #git_cherrypick_options } | The options of **git_cherrypick**: **mainline**, the parent that a merge commit is compared with, and the options of the merge (**merge_opts**) and of the checkout (**checkout_opts**). Fill it with **git_cherrypick_options_init**. |
+| [**git_cherrypick_options**](https://libgit2.org/docs/reference/v1.9.1/cherrypick/git_cherrypick_options.html){: #git_cherrypick_options } | The options of **git_cherrypick**: **mainline**, the parent that a merge commit is compared with, and the options of the merge (**merge_opts**) and of the checkout (**checkout_opts**). **git_cherrypick_options_init** fills it. |
 
 ## Constants
 

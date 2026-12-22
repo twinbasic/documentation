@@ -19,7 +19,7 @@ The declarations of libgit2's header `git2/sys/email.h`. libgit2's reference doc
 
 | Name | Description |
 |------|-------------|
-| [**git_email_create_from_diff**](https://libgit2.org/docs/reference/v1.9.1/sys/email/git_email_create_from_diff.html){: #git_email_create_from_diff } | Fills *out* with an email in mbox format for the changes in *diff*, made with the options in *opts*, to free with **git_buf_dispose**. It is patch *patch_idx* of *patch_count*, counted from 1, for the commit *commit_id* with the message *summary* and the author *author*; *body*, which can be 0, is the text above the summary of changes. |
+| [**git_email_create_from_diff**](https://libgit2.org/docs/reference/v1.9.1/sys/email/git_email_create_from_diff.html){: #git_email_create_from_diff } | Fills *out* with an email in mbox format for the changes in *diff*, made with the options in *opts*, freed with **git_buf_dispose**. It is patch *patch_idx* of *patch_count*, counted from 1, for the commit *commit_id* with the message *summary* and the author *author*; *body*, which can be 0, is the text above the summary of changes. |
 
 ## See Also
 

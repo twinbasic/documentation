@@ -19,9 +19,9 @@ The declarations of libgit2's header `git2/message.h`. libgit2's reference docum
 
 | Name | Description |
 |------|-------------|
-| [**git_message_prettify**](https://libgit2.org/docs/reference/v1.9.1/message/git_message_prettify.html){: #git_message_prettify } | Fills *out* with a copy of *message* with its extra whitespace removed and a newline at its end, to be freed with **git_buf_dispose**. A *strip_comments* other than 0 also removes the lines that start with the character whose code is *comment_char*, such as 35 for `#`. |
+| [**git_message_prettify**](https://libgit2.org/docs/reference/v1.9.1/message/git_message_prettify.html){: #git_message_prettify } | Fills *out* with a copy of *message* with its extra whitespace removed and a newline at its end, freed with **git_buf_dispose**. A *strip_comments* other than 0 also removes the lines that start with the character whose code is *comment_char*, such as 35 for `#`. |
 | [**git_message_trailer_array_free**](https://libgit2.org/docs/reference/v1.9.1/message/git_message_trailer_array_free.html){: #git_message_trailer_array_free } | Frees the memory that **git_message_trailers** gave a **git_message_trailer_array**. |
-| [**git_message_trailers**](https://libgit2.org/docs/reference/v1.9.1/message/git_message_trailers.html){: #git_message_trailers } | Fills *arr* with the trailers of *message*, the `key: value` lines of its last paragraph. Free them with **git_message_trailer_array_free**. |
+| [**git_message_trailers**](https://libgit2.org/docs/reference/v1.9.1/message/git_message_trailers.html){: #git_message_trailers } | Fills *arr* with the trailers of *message*, the `key: value` lines of its last paragraph. **git_message_trailer_array_free** frees them. |
 
 ## Types
 

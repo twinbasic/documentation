@@ -19,7 +19,7 @@ The declarations of libgit2's header `git2/deprecated.h`. libgit2's reference do
 
 <!-- test: ExportTests.git_diff_patchid_init_options_IsExported, ExportTests.UnexportedFunction_CallRaisesAnError -->
 > [!NOTE] 0.0.0.1
-> libgit2 1.9.1's DLL does not export [**git_diff_patchid_init_options**](#git_diff_patchid_init_options), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists the nine.
+> libgit2 1.9.1's DLL does not export [**git_diff_patchid_init_options**](#git_diff_patchid_init_options), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists them all.
 
 {{table:declares}}
 

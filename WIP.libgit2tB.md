@@ -50,10 +50,19 @@ Major.Minor.Build.Revision order the IDE shows.
   renamed names) and get no link.
 - The descriptions were written by seven agents from the package's sources (which carry libgit2's
   comments) and libgit2's C sources, never copying the comments' text. They followed the code where
-  a comment is wrong (`git_status_options.flags`'s default, `git_filter_apply_fn`'s *to* and
-  *from*, the multivar functions' *regexp*, `git_submodule_set_fetch_recurse_submodules`' result).
-  "working folder", not "working directory". C's NULL for a `ByRef` structure is written
-  `` `ByVal vbNullPtr` ``; 0 only for a `LongPtr` (a string, a handle).
+  a comment is wrong: `git_status_options.flags`'s default, `git_filter_apply_fn`'s *to* and
+  *from*, the multivar functions' *regexp*, `git_submodule_set_fetch_recurse_submodules`' result,
+  the patch with no hunks that `git_patch_from_diff` gives a binary file, the empty buffer that
+  `git_blob_filter` gives a binary blob (its content is always a copy, and `commit_id` is still
+  read), the default reflog message of a fetch (`fetch <remote>`), and `git_diff_file_cb`'s
+  *progress*, which never reaches 1. "working folder", not "working directory". C's NULL for a `ByRef` structure is
+  written `` `ByVal vbNullPtr` ``, and for a Delegate `vbNullPtr`; 0 only for a `LongPtr` (a
+  string, a handle). The writer refuses a description that calls either 0, or that names in
+  italics a parameter the declaration does not have.
+- The descriptions' house forms: "**x_init** fills it" (not "Fill it with"), ", freed with
+  **x_free**", "Deprecated: **X** replaces it", "zero byte", "email".
+- Every sample frees what it creates, or says where it was made ("looked up as above"); a loop
+  frees only after a call that succeeded, since a failed lookup leaves the variable as it was.
 - The samples have a hidden `Module SampleContext` on each page (`repo`, `Utf8`, `FromUtf8`): the
   module name keeps pages apart in the batcher (WIP.ExamplesBuild.md, *hidden*), and every fence of
   a page shares its `projname`. `Samples/The-Index.md`, not `Index.md`, which would collide with

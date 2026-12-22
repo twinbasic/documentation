@@ -25,7 +25,7 @@ The declarations of libgit2's header `git2/email.h`. libgit2's reference documen
 
 | Name | Description |
 |------|-------------|
-| [**git_email_create_options**](https://libgit2.org/docs/reference/v1.9.1/email/git_email_create_options.html){: #git_email_create_options } | The options of **git_email_create_from_commit**: **flags**, a combination of **git_email_create_flags_t** values, the options of the diff (**diff_opts** and **diff_find_opts**), **subject_prefix**, `PATCH` when 0, and the patch numbers **start_number** and **reroll_number**. Set **version** to **GIT_EMAIL_CREATE_OPTIONS_VERSION**, and fill **diff_opts** and **diff_find_opts** with **git_diff_options_init** and **git_diff_find_options_init**; libgit2's own defaults also set **GIT_DIFF_SHOW_BINARY** in the diff's flags. |
+| [**git_email_create_options**](https://libgit2.org/docs/reference/v1.9.1/email/git_email_create_options.html){: #git_email_create_options } | The options of **git_email_create_from_commit**: **flags**, a combination of **git_email_create_flags_t** values, the options of the diff (**diff_opts** and **diff_find_opts**), **subject_prefix**, `PATCH` when 0, and the patch numbers **start_number** and **reroll_number**. A program sets **version** to **GIT_EMAIL_CREATE_OPTIONS_VERSION**, and fills **diff_opts** and **diff_find_opts** with **git_diff_options_init** and **git_diff_find_options_init**; libgit2's own defaults also set **GIT_DIFF_SHOW_BINARY** in the diff's flags. |
 
 ## Enumerations
 

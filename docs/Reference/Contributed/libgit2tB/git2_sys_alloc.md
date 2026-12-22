@@ -19,7 +19,7 @@ The declarations of libgit2's header `git2/sys/alloc.h`. libgit2's reference doc
 
 <!-- test: ExportTests.git_stdalloc_init_allocator_IsExported, ExportTests.git_win32_crtdbg_init_allocator_IsExported, ExportTests.UnexportedFunction_CallRaisesAnError -->
 > [!NOTE] 0.0.0.1
-> libgit2 1.9.1's DLL does not export [**git_stdalloc_init_allocator**](#git_stdalloc_init_allocator) or [**git_win32_crtdbg_init_allocator**](#git_win32_crtdbg_init_allocator), which the package declares: a program that calls one compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists the nine.
+> libgit2 1.9.1's DLL does not export [**git_stdalloc_init_allocator**](#git_stdalloc_init_allocator) or [**git_win32_crtdbg_init_allocator**](#git_win32_crtdbg_init_allocator), which the package declares: a program that calls one compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists them all.
 
 | Name | Description |
 |------|-------------|

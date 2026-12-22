@@ -39,8 +39,8 @@ The declarations of libgit2's header `git2/stash.h`. libgit2's reference documen
 
 | Name | Description |
 |------|-------------|
-| [**git_stash_apply_options**](https://libgit2.org/docs/reference/v1.9.1/stash/git_stash_apply_options.html){: #git_stash_apply_options } | The options of **git_stash_apply** and **git_stash_pop**: **flags**, of **git_stash_apply_flags**, **checkout_options** for writing the files, and **progress_cb**, which receives **progress_payload**. Fill it with **git_stash_apply_options_init**. |
-| [**git_stash_save_options**](https://libgit2.org/docs/reference/v1.9.1/stash/git_stash_save_options.html){: #git_stash_save_options } | The options of **git_stash_save_with_opts**: **flags**, of **git_stash_flags**, the signature **stasher**, a **message**, and **paths**, a **git_strarray** of the paths to stash. Fill it with **git_stash_save_options_init**. |
+| [**git_stash_apply_options**](https://libgit2.org/docs/reference/v1.9.1/stash/git_stash_apply_options.html){: #git_stash_apply_options } | The options of **git_stash_apply** and **git_stash_pop**: **flags**, of **git_stash_apply_flags**, **checkout_options** for writing the files, and **progress_cb**, which receives **progress_payload**. **git_stash_apply_options_init** fills it. |
+| [**git_stash_save_options**](https://libgit2.org/docs/reference/v1.9.1/stash/git_stash_save_options.html){: #git_stash_save_options } | The options of **git_stash_save_with_opts**: **flags**, of **git_stash_flags**, the signature **stasher**, a **message**, and **paths**, a **git_strarray** of the paths to stash. **git_stash_save_options_init** fills it. |
 
 ## Enumerations
 

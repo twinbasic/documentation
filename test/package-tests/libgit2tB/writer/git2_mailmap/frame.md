@@ -8,7 +8,7 @@ has_toc: false
 # git2_mailmap module
 {: .no_toc }
 
-Mailmaps, which map the names and e-mail addresses in commits to the real ones of their authors, and resolving names and signatures with them.
+Mailmaps, which map the names and email addresses in commits to the real ones of their authors, and resolving names and signatures with them.
 
 The declarations of libgit2's header `git2/mailmap.h`. libgit2's reference documents each name in C, under [git2/mailmap.h](https://libgit2.org/docs/reference/v1.9.1/mailmap/index.html), and a name below links to its page there.
 

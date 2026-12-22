@@ -82,7 +82,7 @@ End If
 git_buf_dispose filtered
 ```
 
-The default options include **GIT_BLOB_FILTER_CHECK_FOR_BINARY**: when the blob's content looks binary, libgit2 applies no filter and the buffer stays empty. When no filter applies to the path, the buffer holds the blob's own content, so the program frees the blob only after the buffer.
+The default options include **GIT_BLOB_FILTER_CHECK_FOR_BINARY**: when the blob's content looks binary, libgit2 applies no filter and the buffer stays empty. The buffer holds a copy of the content, so the blob can be freed before it.
 
 See [**git_blob_rawsize**](../git2_blob#git_blob_rawsize), [**git_blob_rawcontent**](../git2_blob#git_blob_rawcontent), [**git_blob_filter**](../git2_blob#git_blob_filter) and [**git_blob_filter_options**](../git2_blob#git_blob_filter_options).
 

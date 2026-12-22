@@ -23,7 +23,7 @@
     "git_filter_stream_fn": "The type of **git_filter.stream**: gives in *out* the address of a **git_writestream** that receives the file's content, filters it, and writes the result to *next*."
   },
   "types": {
-    "git_filter": "A filter to register with **git_filter_register**: **attributes**, the names of the attributes that select the files it applies to, such as `eol crlf text`, and its callbacks, **initialize**, **shutdown**, **check**, **stream** (or the older **apply**) and **cleanup**. Fill it with **git_filter_init**."
+    "git_filter": "A filter to register with **git_filter_register**: **attributes**, the names of the attributes that select the files it applies to, such as `eol crlf text`, and its callbacks, **initialize**, **shutdown**, **check**, **stream** (or the older **apply**) and **cleanup**. **git_filter_init** fills it."
   },
   "consts": {
     "GIT_FILTER_CRLF": "The name of the built-in filter that converts line endings, `crlf`.",

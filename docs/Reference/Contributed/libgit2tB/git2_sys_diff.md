@@ -19,7 +19,7 @@ The declarations of libgit2's header `git2/sys/diff.h`. libgit2's reference docu
 
 <!-- test: bug addressof-declare-calls-nothing -->
 > [!WARNING] BETA 1064
-> [**git_diff_print_callback__to_buf**](#git_diff_print_callback__to_buf) and [**git_diff_print_callback__to_file_handle**](#git_diff_print_callback__to_file_handle) are meant to be given as the callback of **git_diff_print** or **git_patch_print**, and `AddressOf` them compiles, but the address it gives calls nothing and returns 0. A program gives `AddressOf` a procedure of its own that calls the function ([Callbacks](Calling#callbacks)).
+> [**git_diff_print_callback__to_buf**](#git_diff_print_callback__to_buf) and [**git_diff_print_callback__to_file_handle**](#git_diff_print_callback__to_file_handle) are meant to be given as the callback of **git_diff_print** or **git_patch_print**, and `AddressOf` either compiles, but the address it gives calls nothing and returns 0. A program gives `AddressOf` a procedure of its own that calls the function ([Callbacks](Calling#callbacks)).
 
 | Name | Description |
 |------|-------------|

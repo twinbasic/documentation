@@ -47,7 +47,7 @@ The declarations of libgit2's header `git2/rebase.h`. libgit2's reference docume
 | Name | Description |
 |------|-------------|
 | [**git_rebase_operation**](https://libgit2.org/docs/reference/v1.9.1/rebase/git_rebase_operation.html){: #git_rebase_operation } | One operation of a rebase: **type**, a **git_rebase_operation_t** value, **id**, the commit to apply, and **exec**, the address of the command to run for **GIT_REBASE_OPERATION_EXEC**, in UTF-8. |
-| [**git_rebase_options**](https://libgit2.org/docs/reference/v1.9.1/rebase/git_rebase_options.html){: #git_rebase_options } | The options of a rebase: **inmemory**, 1 for a rebase that leaves the working folder and HEAD alone, the options of the merge (**merge_options**) and of the checkout (**checkout_options**), and **commit_create_cb**, a callback that makes each commit in place of **git_rebase_commit**. Fill it with **git_rebase_options_init**. |
+| [**git_rebase_options**](https://libgit2.org/docs/reference/v1.9.1/rebase/git_rebase_options.html){: #git_rebase_options } | The options of a rebase: **inmemory**, 1 for a rebase that leaves the working folder and HEAD alone, the options of the merge (**merge_options**) and of the checkout (**checkout_options**), and **commit_create_cb**, a callback that makes each commit in place of **git_rebase_commit**. **git_rebase_options_init** fills it. |
 
 ## Enumerations
 

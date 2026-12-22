@@ -33,7 +33,7 @@ The declarations of libgit2's header `git2/pack.h`. libgit2's reference document
 | [**git_packbuilder_set_callbacks**](https://libgit2.org/docs/reference/v1.9.1/pack/git_packbuilder_set_callbacks.html){: #git_packbuilder_set_callbacks } | Sets *progress_cb*, the callback that reports how the building goes, and its *progress_cb_payload*. An error it returns stops the building, and the **git_packbuilder** must then be freed. |
 | [**git_packbuilder_set_threads**](https://libgit2.org/docs/reference/v1.9.1/pack/git_packbuilder_set_threads.html){: #git_packbuilder_set_threads } | Sets how many threads build the pack, 0 for as many as there are processors, and returns the number of threads to be used. |
 | [**git_packbuilder_write**](https://libgit2.org/docs/reference/v1.9.1/pack/git_packbuilder_write.html){: #git_packbuilder_write } | Writes the pack and its index file to the folder *path* (0 for the repository's own), with the file permissions *mode* (0 for the default), and calls *progress_cb*, a **git_indexer_progress_cb**, as it goes. |
-| [**git_packbuilder_write_buf**](https://libgit2.org/docs/reference/v1.9.1/pack/git_packbuilder_write_buf.html){: #git_packbuilder_write_buf } | Fills *buf* with the data of the pack, with no index, to be freed with **git_buf_dispose**. |
+| [**git_packbuilder_write_buf**](https://libgit2.org/docs/reference/v1.9.1/pack/git_packbuilder_write_buf.html){: #git_packbuilder_write_buf } | Fills *buf* with the data of the pack, with no index, freed with **git_buf_dispose**. |
 | [**git_packbuilder_written**](https://libgit2.org/docs/reference/v1.9.1/pack/git_packbuilder_written.html){: #git_packbuilder_written } | Returns the number of objects already written. |
 
 ## Callbacks

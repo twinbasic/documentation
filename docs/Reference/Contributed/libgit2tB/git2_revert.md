@@ -27,7 +27,7 @@ The declarations of libgit2's header `git2/revert.h`. libgit2's reference docume
 
 | Name | Description |
 |------|-------------|
-| [**git_revert_options**](https://libgit2.org/docs/reference/v1.9.1/revert/git_revert_options.html){: #git_revert_options } | The options of **git_revert**: **mainline**, the number of the parent treated as the main line when the commit is a merge, and **merge_opts** and **checkout_opts**, a **git_merge_options** and a **git_checkout_options**. Fill it with **git_revert_options_init**. |
+| [**git_revert_options**](https://libgit2.org/docs/reference/v1.9.1/revert/git_revert_options.html){: #git_revert_options } | The options of **git_revert**: **mainline**, the number of the parent treated as the main line when the commit is a merge, and **merge_opts** and **checkout_opts**, a **git_merge_options** and a **git_checkout_options**. **git_revert_options_init** fills it. |
 
 ## Constants
 

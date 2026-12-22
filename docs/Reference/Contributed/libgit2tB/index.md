@@ -13,7 +13,7 @@ permalink: /tB/Packages/Contributed/libgit2tB/
 
 Declarations of libgit2 1.9.1, the C library that reads and writes Git repositories.
 
-The **libgit2tB** contributed package declares libgit2's functions, structures, enumerations, callbacks and constants as twinBASIC **Declare**s, **Type**s, **Enum**s, **Delegate**s and constants, for 32-bit and 64-bit programs. Its author made it with his generator tbBlob ([bclothier/tbBlob](https://github.com/bclothier/tbBlob)), from libgit2's headers `git2.h` and `git2/sys/*.h`: each module of the package holds the declarations of one header, under the same names as in C. [libgit2's reference](https://libgit2.org/docs/reference/v1.9.1/) documents each name, and the module pages link each name to it.
+The **libgit2tB** contributed package declares libgit2's functions, structures, enumerations, callbacks and constants as twinBASIC **Declare**s, **Type**s, **Enum**s, **Delegate**s and constants, for 32-bit and 64-bit programs. Its author made it with tbBlob, a generator they also wrote ([bclothier/tbBlob](https://github.com/bclothier/tbBlob)), from libgit2's headers `git2.h` and `git2/sys/*.h`: each module of the package holds the declarations of one header, under the same names as in C. [libgit2's reference](https://libgit2.org/docs/reference/v1.9.1/) documents each name, and the module pages link each name to it.
 
 A program calls libgit2's functions as a C program does, by the rules on [Calling libgit2](Calling): it starts libgit2, passes text as UTF-8, frees each object it is given, and reads the result of each call.
 
@@ -59,7 +59,7 @@ Each module holds the declarations of one of libgit2's headers: `git2_repository
 
 - [**git2_repository**](git2_repository) -- opening, creating and reading a repository
 - [**git2_clone**](git2_clone) -- cloning a repository
-- [**git2_worktree**](git2_worktree) -- working trees
+- [**git2_worktree**](git2_worktree) -- linked worktrees, further working folders of a repository
 - [**git2_submodule**](git2_submodule) -- submodules
 - [**git2_config**](git2_config) -- configuration files and their values
 - [**git2_credential**](git2_credential) -- credentials for a remote
@@ -77,7 +77,7 @@ Each module holds the declarations of one of libgit2's headers: `git2_repository
 - [**git2_signature**](git2_signature) -- the author and committer of a commit
 - [**git2_annotated_commit**](git2_annotated_commit) -- a commit with the reference it was found by
 - [**git2_notes**](git2_notes) -- notes attached to objects
-- [**git2_mailmap**](git2_mailmap) -- the names and e-mail addresses that a mailmap replaces
+- [**git2_mailmap**](git2_mailmap) -- the names and email addresses that a mailmap replaces
 - [**git2_message**](git2_message) -- the text and trailers of a commit message
 
 ### References and history
@@ -115,7 +115,7 @@ Each module holds the declarations of one of libgit2's headers: `git2_repository
 - [**git2_cherrypick**](git2_cherrypick) -- cherry-picking
 - [**git2_revert**](git2_revert) -- reverting a commit
 - [**git2_blame**](git2_blame) -- the commit that last changed each line of a file
-- [**git2_email**](git2_email) -- a commit as an e-mail with its patch
+- [**git2_email**](git2_email) -- a commit as an email with its patch
 
 ### Remotes
 

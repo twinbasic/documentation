@@ -9,7 +9,7 @@
     "git_apply_hunk_cb": "The callback that **git_apply** and **git_apply_to_tree** call for each hunk, with its **git_diff_hunk**: 0 applies the hunk, a positive result skips it, and a negative one stops the whole apply."
   },
   "types": {
-    "git_apply_options": "The options of **git_apply** and **git_apply_to_tree**: the callbacks **delta_cb** and **hunk_cb**, the **payload** passed to both, and **flags**, of **git_apply_flags_t** values. Fill it with **git_apply_options_init**."
+    "git_apply_options": "The options of **git_apply** and **git_apply_to_tree**: the callbacks **delta_cb** and **hunk_cb**, the **payload** passed to both, and **flags**, of **git_apply_flags_t** values. **git_apply_options_init** fills it."
   },
   "enums": {
     "git_apply_flags_t": "The flags of **git_apply_options.flags**. Its one value, **GIT_APPLY_CHECK** (1), checks that the patch applies and changes nothing, as `git apply --check` does.",

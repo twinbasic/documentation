@@ -19,7 +19,7 @@ The declarations of libgit2's header `git2/sys/transport.h`. libgit2's reference
 
 <!-- test: ExportTests.git_transport_dummy_IsExported, ExportTests.UnexportedFunction_CallRaisesAnError -->
 > [!NOTE] 0.0.0.1
-> libgit2 1.9.1's DLL does not export [**git_transport_dummy**](#git_transport_dummy), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists the nine.
+> libgit2 1.9.1's DLL does not export [**git_transport_dummy**](#git_transport_dummy), which the package declares: a program that calls it compiles, and the call raises a run-time error. [Functions the DLL does not export](Calling#functions-the-dll-does-not-export) lists them all.
 
 {{table:declares}}
 

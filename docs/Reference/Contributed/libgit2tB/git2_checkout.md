@@ -36,7 +36,7 @@ The declarations of libgit2's header `git2/checkout.h`. libgit2's reference docu
 
 | Name | Description |
 |------|-------------|
-| [**git_checkout_options**](https://libgit2.org/docs/reference/v1.9.1/checkout/git_checkout_options.html){: #git_checkout_options } | The options of a checkout: **checkout_strategy**, a combination of **git_checkout_strategy_t** flags, **paths**, the paths to check out, **notify_flags** with the callback **notify_cb**, and **progress_cb**. Fill it with **git_checkout_options_init**. |
+| [**git_checkout_options**](https://libgit2.org/docs/reference/v1.9.1/checkout/git_checkout_options.html){: #git_checkout_options } | The options of a checkout: **checkout_strategy**, a combination of **git_checkout_strategy_t** flags, **paths**, the paths to check out, **notify_flags** with the callback **notify_cb**, and **progress_cb**. **git_checkout_options_init** fills it. |
 | [**git_checkout_perfdata**](https://libgit2.org/docs/reference/v1.9.1/checkout/git_checkout_perfdata.html){: #git_checkout_perfdata } | The counts of a checkout's calls to the file system: **mkdir_calls**, **stat_calls** and **chmod_calls**. |
 
 ## Enumerations

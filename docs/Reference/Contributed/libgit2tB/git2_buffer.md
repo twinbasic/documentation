@@ -25,7 +25,7 @@ The declarations of libgit2's header `git2/buffer.h`. libgit2's reference docume
 
 | Name | Description |
 |------|-------------|
-| [**git_buf**](https://libgit2.org/docs/reference/v1.9.1/buffer/git_buf.html){: #git_buf } | A buffer in which a libgit2 function returns text or data, to be freed with **git_buf_dispose**: **ptr**, the address of the data, followed by a NUL byte, and **size**, its length in bytes without the NUL. **reserved** is not used. |
+| [**git_buf**](https://libgit2.org/docs/reference/v1.9.1/buffer/git_buf.html){: #git_buf } | A buffer in which a libgit2 function returns text or data, freed with **git_buf_dispose**: **ptr**, the address of the data, followed by a zero byte, and **size**, its length in bytes without it. **reserved** is not used. |
 
 ## See Also
 

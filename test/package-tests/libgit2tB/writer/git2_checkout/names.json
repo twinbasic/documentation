@@ -11,7 +11,7 @@
     "git_checkout_progress_cb": "The callback in **git_checkout_options.progress_cb**, which a checkout calls as it goes, with the *path* of the file being written, the steps done, *completed_steps*, and the steps in all, *total_steps*."
   },
   "types": {
-    "git_checkout_options": "The options of a checkout: **checkout_strategy**, a combination of **git_checkout_strategy_t** flags, **paths**, the paths to check out, **notify_flags** with the callback **notify_cb**, and **progress_cb**. Fill it with **git_checkout_options_init**.",
+    "git_checkout_options": "The options of a checkout: **checkout_strategy**, a combination of **git_checkout_strategy_t** flags, **paths**, the paths to check out, **notify_flags** with the callback **notify_cb**, and **progress_cb**. **git_checkout_options_init** fills it.",
     "git_checkout_perfdata": "The counts of a checkout's calls to the file system: **mkdir_calls**, **stat_calls** and **chmod_calls**."
   },
   "enums": {

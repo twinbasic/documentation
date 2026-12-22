@@ -48,7 +48,7 @@ The declarations of libgit2's header `git2/sys/filter.h`. libgit2's reference do
 
 | Name | Description |
 |------|-------------|
-| [**git_filter**](https://libgit2.org/docs/reference/v1.9.1/sys/filter/git_filter.html){: #git_filter } | A filter to register with **git_filter_register**: **attributes**, the names of the attributes that select the files it applies to, such as `eol crlf text`, and its callbacks, **initialize**, **shutdown**, **check**, **stream** (or the older **apply**) and **cleanup**. Fill it with **git_filter_init**. |
+| [**git_filter**](https://libgit2.org/docs/reference/v1.9.1/sys/filter/git_filter.html){: #git_filter } | A filter to register with **git_filter_register**: **attributes**, the names of the attributes that select the files it applies to, such as `eol crlf text`, and its callbacks, **initialize**, **shutdown**, **check**, **stream** (or the older **apply**) and **cleanup**. **git_filter_init** fills it. |
 
 ## Constants
 

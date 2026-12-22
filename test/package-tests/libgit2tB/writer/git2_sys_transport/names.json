@@ -8,7 +8,7 @@
     "git_transport_local": "Gives in *out* the address of a new **git_transport** for a repository on a local path, owned by the remote *owner*; *payload* must be 0.",
     "git_transport_new": "Finds the registered transport for the scheme of *url*, such as `http://`, and gives in *out* the address of a new **git_transport** of that kind, owned by the remote *owner*.",
     "git_transport_register": "Registers *cb*, a **git_transport_cb**, as the transport of the URL scheme *prefix*, such as `git://`, beside the transports libgit2 has. *param* is passed to *cb* each time it makes a transport.",
-    "git_transport_remote_connect_options": "Fills *out*, a **git_remote_connect_options**, with a copy of a transport's connection options, to be freed with **git_remote_connect_options_dispose**.",
+    "git_transport_remote_connect_options": "Fills *out*, a **git_remote_connect_options**, with a copy of a transport's connection options, freed with **git_remote_connect_options_dispose**.",
     "git_transport_smart": "Gives in *out* the address of a new smart **git_transport**, which speaks Git's protocol over a subtransport, owned by the remote *owner*; *payload* is the address of a **git_smart_subtransport_definition**.",
     "git_transport_smart_certificate_check": "Calls the certificate check callback of a smart transport with the certificate *cert*, *valid* and the host name *hostname*, and returns the callback's result. **GIT_PASSTHROUGH** means that there is no callback, or that it did not decide.",
     "git_transport_smart_credentials": "Calls the credentials callback of a smart transport with the user name *user* and the allowed *methods*, gives the credential in *out*, and returns the callback's result. **GIT_PASSTHROUGH** means that there is no callback, or that it gave no credential.",
@@ -38,10 +38,10 @@
   },
   "types": {
     "git_fetch_negotiation": "What a fetch negotiates, as **git_transport.negotiate_fetch** receives it: **refs** and **refs_len**, the remote's references, **shallow_roots** and **shallow_roots_len**, and **depth**.",
-    "git_smart_subtransport": "A subtransport, which carries the data of the smart transport: the functions **action**, **close** and **free**.",
+    "git_smart_subtransport": "A subtransport, which transfers the data of the smart transport: the functions **action**, **close** and **free**.",
     "git_smart_subtransport_definition": "How the smart transport makes its subtransport: **callback**, a **git_smart_subtransport_cb**, **rpc**, 1 for a protocol without state such as HTTP and 0 for one with a lasting connection such as `git://`, and **param**, passed to **callback**.",
     "git_smart_subtransport_stream": "A stream of a subtransport: **subtransport**, the address of its **git_smart_subtransport**, and the functions **read**, **write** and **free**.",
-    "git_transport": "A transport, through which libgit2 talks to a remote: **version**, and the functions libgit2 calls, such as **connect**, **ls**, **negotiate_fetch**, **download_pack**, **push**, **close** and **free**. Fill it with **git_transport_init**."
+    "git_transport": "A transport, through which libgit2 talks to a remote: **version**, and the functions libgit2 calls, such as **connect**, **ls**, **negotiate_fetch**, **download_pack**, **push**, **close** and **free**. **git_transport_init** fills it."
   },
   "enums": {
     "git_smart_service_t": "What the smart transport asks a subtransport to do: **GIT_SERVICE_UPLOADPACK_LS** (1) and **GIT_SERVICE_UPLOADPACK** (2) to fetch, and **GIT_SERVICE_RECEIVEPACK_LS** (3) and **GIT_SERVICE_RECEIVEPACK** (4) to push. The `_LS` values list the remote's references."
