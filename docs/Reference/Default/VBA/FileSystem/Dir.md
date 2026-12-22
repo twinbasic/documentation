@@ -66,11 +66,6 @@ A new *pathname* can be specified without first retrieving all of the file names
 
 <!-- /errors -->
 
-### See Also
-
-- [ChDir](ChDir), [ChDrive](ChDrive), [MkDir](MkDir), [RmDir](RmDir) statements
-- [CurDir](CurDir) function
-
 ### Example
 
 This example uses the **Dir** function to check whether certain files and directories exist, and to enumerate files in a folder.
@@ -106,3 +101,8 @@ Do While MyName <> ""                ' Start the loop.
     MyName = Dir                     ' Get next entry.
 Loop
 ```
+
+### See Also
+
+- [ChDir](ChDir), [ChDrive](ChDrive), [MkDir](MkDir), [RmDir](RmDir) statements
+- [CurDir](CurDir) function

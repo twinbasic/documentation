@@ -6,7 +6,7 @@ permalink: /tB/Modules/Information/RGBA
 # RGBA
 {: .no_toc }
 
-Returns a **Long** representing an RGBA colour value, packing red, green, blue, and alpha components into a single 32-bit value.
+*(twinBASIC)* Returns a **Long** representing an RGBA colour value, packing red, green, blue, and alpha components into a single 32-bit value.
 
 Syntax: **RGBA(** *red* **,** *green* **,** *blue* **,** *alpha* **)**
 
@@ -23,6 +23,9 @@ Syntax: **RGBA(** *red* **,** *green* **,** *blue* **,** *alpha* **)**
 : *required* A number in the range 0--255 representing the alpha (opacity) component of the colour. **0** is fully transparent; **255** is fully opaque.
 
 **RGBA** extends [**RGB**](RGB) with an alpha channel for use with APIs that accept transparency. The component values can be read back with [**RGB_R**](RGB_R), [**RGB_G**](RGB_G), [**RGB_B**](RGB_B), and [**RGBA_A**](RGBA_A).
+
+> [!NOTE]
+> **RGBA** is a twinBASIC extension. VBA and VB6 have no function of this name.
 
 <!-- errors: generated from errors/VBA.Information.yml by scripts/errors.mjs write; edit the data, not this section -->
 ### Common Errors

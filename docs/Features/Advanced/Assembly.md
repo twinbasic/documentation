@@ -17,7 +17,7 @@ For example, the following is an implementation of the InterlockedIncrement comp
 Public Function InlineInterlockedIncrement CDecl Naked(Addend As Long) As Long
     #If Win64 Then
         Emit(&Hb8, &H01, &H00, &H00, &H00) ' mov    eax,0x1
-        Emit(&Hf0, &H0f, &Hc1, &H41, &H00) ' lock xadd DWORD PTR [rcx+0x4],eax
+        Emit(&Hf0, &H0f, &Hc1, &H41, &H00) ' lock xadd DWORD PTR [rcx],eax
         Emit(&Hff, &Hc0)                   ' inc    eax
         Emit(&Hc3)                         ' ret
     #Else

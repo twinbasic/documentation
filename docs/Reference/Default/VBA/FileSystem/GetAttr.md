@@ -9,7 +9,7 @@ vba_attribution: true
 # GetAttr
 {: .no_toc }
 
-Returns an **Integer** representing the attributes of a file, directory, or folder.
+Returns a [**VbFileAttribute**](../Constants/VbFileAttribute) value, a **Long**, representing the attributes of a file, directory, or folder.
 
 Syntax: **GetAttr(** *pathname* **)**
 

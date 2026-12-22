@@ -12,10 +12,10 @@ Returns a **Double** specifying the internal rate of return for a series of peri
 Syntax: **IRR(** *values()* [ **,** *guess* ] **)**
 
 *values()*
-: *required* Array of **Double** specifying cash flow values. The array must contain at least one negative value (a payment) and one positive value (a receipt).
+: *required* Array of **Double** specifying cash flow values. The array must contain at least one negative value (a payment) and one positive value (a receipt). As a named argument, it is written `ValueArray:=`.
 
 *guess*
-: *optional* **Variant** specifying an estimate of the value to be returned by **IRR**. If omitted, *guess* is 0.1 (10 percent).
+: *optional* **Double** specifying an estimate of the value to be returned by **IRR**. If omitted, *guess* is 0.1 (10 percent).
 
 The internal rate of return is the interest rate received for an investment consisting of payments and receipts that occur at regular intervals.
 

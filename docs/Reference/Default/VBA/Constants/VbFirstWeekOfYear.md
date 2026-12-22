@@ -14,7 +14,7 @@ vba_attribution: true
 # VbFirstWeekOfYear
 {: .no_toc }
 
-First-week-of-year selectors used as the *firstweekofyear* argument of date functions such as [**DateDiff**](../DateTime/DateDiff), [**DatePart**](../DateTime/DatePart), and [**Weekday**](../DateTime/Weekday).
+First-week-of-year selectors used as the *firstweekofyear* argument of date functions such as [**DateDiff**](../DateTime/DateDiff) and [**DatePart**](../DateTime/DatePart).
 
 | Constant | Value | Description |
 |----------|-------|-------------|

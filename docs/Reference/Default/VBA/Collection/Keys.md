@@ -2,7 +2,6 @@
 title: Keys
 parent: Collection
 permalink: /tB/Modules/Collection/Keys
-vba_attribution: true
 ---
 # Keys
 {: .no_toc }

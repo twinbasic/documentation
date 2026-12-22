@@ -11,8 +11,8 @@ Returns a **Long** containing the number of characters in a string or the number
 
 Syntax:
 
-- **Len(** *string* **)**, **Len(** *varname* **)**
-- **LenB(** *string* **)**, **LenB(** *varname* **)**
+- **Len$(** *string* **)**, **Len(** *string* **)**, **Len(** *varname* **)**
+- **LenB$(** *string* **)**, **LenB(** *string* **)**, **LenB(** *varname* **)**
 
 *string*
 : Any valid string expression. If *string* contains **Null**, **Null** is returned.
@@ -21,6 +21,8 @@ Syntax:
 : Any valid variable name. If *varname* contains **Null**, **Null** is returned. If *varname* is a **Variant**, **Len** treats it the same as a **String** and always returns the number of characters it contains.
 
 One (and only one) of the two possible arguments must be specified. With user-defined types, **Len** returns the size as it will be written to the file.
+
+The `$`-suffixed forms take a **String** only: **Len$** returns the number of characters in it, and **LenB$** the number of bytes. All four forms return a **Long**.
 
 > [!NOTE]
 > Use the **LenB** function with byte data contained in a string, as in double-byte character set (DBCS) languages. Instead of returning the number of characters in a string, **LenB** returns the number of bytes used to represent that string. With user-defined types, **LenB** returns the in-memory size, including any padding between elements.

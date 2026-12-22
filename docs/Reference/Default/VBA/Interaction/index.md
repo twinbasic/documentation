@@ -20,7 +20,7 @@ Answer = MsgBox("Save changes before closing?", vbYesNoCancel + vbQuestion, "Con
 
 ## Choosing a value
 
-The module offers four ways to pick one of several values inline:
+These functions pick one of several values inline:
 
 - [**If**](If) is the short-circuiting inline conditional -- a twinBASIC addition. Only the branch matching the condition is evaluated, so `If(Divisor <> 0, 100 / Divisor, "n/a")` is safe even when *Divisor* is zero.
 - [**IIf**](IIf) is the historical VBA inline conditional. Both *truepart* and *falsepart* are always evaluated, so it cannot guard against errors in the unused branch.
@@ -60,7 +60,9 @@ DeleteSetting  "MyApp", "Window", "Maximised"
 
 [**CreateObject**](CreateObject) instantiates a new COM/Automation object given its ProgID or CLSID --- optionally on a remote machine when a *servername* is supplied. [**GetObject**](GetObject) is the dual: it either binds to a file (loading the application that owns it) or attaches to an already-running instance of an object class.
 
-Once an object reference is in hand, [**CallByName**](CallByName) and [**CallByDispId**](CallByDispId) invoke a method or property on it dynamically, when the member to call is only known at run time --- by name in the first case, or by raw IDispatch dispatch ID in the second. [**RaiseEventByName**](RaiseEventByName) and [**RaiseEventByName2**](RaiseEventByName2) raise an event on an object by event-name string --- the run-time equivalent of the **RaiseEvent** statement, useful when the event being raised isn't known at compile time. The two forms differ only in how the event arguments are supplied: as a packed **Variant** array, or as a variable-length argument list.
+Once an object reference is in hand, [**CallByName**](CallByName) and [**CallByDispId**](CallByDispId) invoke a method or property on it dynamically, when the member to call is only known at run time --- by name in the first case, or by raw IDispatch dispatch ID in the second. [**RaiseEventByName**](RaiseEventByName) and [**RaiseEventByName2**](RaiseEventByName2) raise an event on an object by event-name string --- the run-time equivalent of the **RaiseEvent** statement, useful when the event being raised isn't known at compile time. The two forms differ only in how the event arguments are supplied: as a packed **Variant** array, or as a variable-length argument list. [**RaiseEventByNameAndIID**](RaiseEventByNameAndIID) and [**RaiseEventByNameAndIID2**](RaiseEventByNameAndIID2) take the IID of the event interface as well.
+
+[**MacScript**](MacScript) is declared for compatibility with VBA and raises a run-time error.
 
 ## Members
 
@@ -80,10 +82,13 @@ Once an object reference is in hand, [**CallByName**](CallByName) and [**CallByD
 - [If](If) -- evaluates an expression and returns one of two values, with short-circuit evaluation
 - [IIf](IIf) -- evaluates an expression and returns one of two values; both branches are always evaluated
 - [InputBox](InputBox) -- prompts the user for a line of text and returns what was entered
+- [MacScript](MacScript) -- not implemented; raises a run-time error
 - [MsgBox](MsgBox) -- displays a modal message dialog and returns the button the user clicked
 - [Partition](Partition) -- returns a string identifying the range a number falls into
 - [RaiseEventByName](RaiseEventByName) -- raises an event by name on an object, taking arguments as a **Variant** array
 - [RaiseEventByName2](RaiseEventByName2) -- raises an event by name on an object, taking a variable-length argument list
+- [RaiseEventByNameAndIID](RaiseEventByNameAndIID) -- raises an event by name on an object's event interface named by IID, taking arguments as a **Variant** array
+- [RaiseEventByNameAndIID2](RaiseEventByNameAndIID2) -- raises an event by name on an object's event interface named by IID, taking a variable-length argument list
 - [SaveSetting](SaveSetting) -- saves or creates a key setting in an application's entry in the Windows registry
 - [SendKeys](SendKeys) -- sends keystrokes to the active window
 - [Shell](Shell) -- runs another program asynchronously and returns its task ID

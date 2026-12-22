@@ -132,5 +132,4 @@ Time$ = MyTime           ' Set system time.
 
 ### See Also
 
-- [Date](Date) property
-- [Now](Now) function
+- [Date](Date), [Now](Now) properties

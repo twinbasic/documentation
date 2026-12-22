@@ -32,11 +32,6 @@ Syntax: **ChDrive** *drive*
 
 <!-- /errors -->
 
-### See Also
-
-- [ChDir](ChDir), [MkDir](MkDir), and [RmDir](RmDir) statements
-- [CurDir](CurDir) function
-
 ### Example
 
 This example uses the **ChDrive** statement to change the current drive. 
@@ -44,3 +39,8 @@ This example uses the **ChDrive** statement to change the current drive.
 ```tb check_build
 ChDrive "D"   ' Make "D" the current drive.
 ```
+
+### See Also
+
+- [ChDir](ChDir), [MkDir](MkDir), and [RmDir](RmDir) statements
+- [CurDir](CurDir) function

@@ -10,7 +10,7 @@ Creates a fresh [**IGetMessageHook**](./#igetmessagehook-interface) for filterin
 
 Syntax: **RuntimeCreateGetMessageHook()** **As IGetMessageHook**
 
-The returned hook starts dormant. Subscribe a callback for one or more message types with [**RegisterMessage**](RegisterMessage), then call [**Start**](Start) to activate the subscriptions and [**Stop**](Stop) to remove them.
+The returned hook starts dormant. Subscribe a callback for one or more message types with [**RegisterMessage**](RegisterMessage), then call [**Start**](Start) to activate the subscriptions and [**Stop**](Stop) to deactivate them.
 
 <!-- test: bug nothing-argument-crashes -->
 > [!WARNING] BETA 1063

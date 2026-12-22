@@ -6,7 +6,7 @@ permalink: /tB/Modules/Information/RGB_R
 # RGB_R
 {: .no_toc }
 
-Returns the red component (as an **Integer**) from a given RGBA colour value.
+*(twinBASIC)* Returns the red component (as an **Integer**) from a given RGBA colour value.
 
 Syntax: **RGB_R(** *RGBA* **)**
 
@@ -14,6 +14,9 @@ Syntax: **RGB_R(** *RGBA* **)**
 : *required* A **Long** RGBA colour value, of the kind returned by [**RGB**](RGB) or [**RGBA**](RGBA).
 
 The return value is the red component in the range 0--255.
+
+> [!NOTE]
+> **RGB_R** is a twinBASIC extension. VBA and VB6 have no function of this name.
 
 <!-- errors: generated from errors/VBA.Information.yml by scripts/errors.mjs write; edit the data, not this section -->
 ### Common Errors

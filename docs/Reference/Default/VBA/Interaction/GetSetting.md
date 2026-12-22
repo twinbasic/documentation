@@ -16,15 +16,15 @@ Syntax: **GetSetting(** *appname* **,** *section* **,** *key* [ **,** *default* 
 
 *appname* 
 
-: String expression containing the name of the application or project whose key setting is requested. <!-- On the Macintosh, this is the filename of the initialization file in the Preferences folder in the System folder.-->
+: *required* String expression containing the name of the application or project whose key setting is requested. <!-- On the Macintosh, this is the filename of the initialization file in the Preferences folder in the System folder.-->
 
 *section*
 
-:  String expression containing the name of the section where the key setting is found.
+: *required* String expression containing the name of the section where the key setting is found.
 
 *key*
 
-:  String expression containing the name of the key setting to return.
+: *required* String expression containing the name of the key setting to return.
 
 *default*
 

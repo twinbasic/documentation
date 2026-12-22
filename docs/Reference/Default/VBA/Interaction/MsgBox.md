@@ -75,9 +75,9 @@ Style = vbYesNo Or vbCritical Or vbDefaultButton2
 Response = MsgBox("Do you want to continue?", Style, "MsgBox Demonstration")
 
 If Response = vbYes Then
-    ' User chose Yes — perform the action.
+    ' User chose Yes -- perform the action.
 Else
-    ' User chose No — back out.
+    ' User chose No -- back out.
 End If
 ```
 

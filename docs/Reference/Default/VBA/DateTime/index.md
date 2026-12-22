@@ -38,7 +38,7 @@ FirstOfNextMonth = DateSerial(Year(Now), Month(Now) + 1, 1)
 
 ## Extracting parts of a date
 
-The single-component accessors each return one part of a **Date** as an **Integer**: [**Year**](Year), [**Month**](Month), [**Day**](Day), [**Weekday**](Weekday), [**Hour**](Hour), [**Minute**](Minute), and [**Second**](Second). [**DatePart**](DatePart) generalises the same idea, taking the chosen part as a string interval code (`"yyyy"`, `"q"`, `"m"`, `"d"`, ...) --- useful when the unit itself is a parameter.
+The single-component accessors each return one part of a **Date** as a **Variant** (**Integer**): [**Year**](Year), [**Month**](Month), [**Day**](Day), [**Weekday**](Weekday), [**Hour**](Hour), [**Minute**](Minute), and [**Second**](Second). [**DatePart**](DatePart) generalises the same idea, taking the chosen part as a string interval code (`"yyyy"`, `"q"`, `"m"`, `"d"`, ...) --- useful when the unit itself is a parameter.
 
 ```tb check_build check_run
 Dim D As Date
@@ -51,7 +51,7 @@ Debug.Print Weekday(D)    ' 4 -- Wednesday
 
 ## Date arithmetic
 
-[**DateAdd**](DateAdd) shifts a date by a chosen number of intervals --- years, quarters, months, weeks, days, hours, minutes, or seconds --- taking calendar irregularities (varying month lengths, leap years) into account, and clamping to the last day of the target month when a literal day-of-month would be invalid. [**DateDiff**](DateDiff) does the inverse: it returns the count of whole intervals between two dates. Both share the same string interval codes used by **DatePart**.
+[**DateAdd**](DateAdd) shifts a date by a chosen number of intervals --- years, quarters, months, weeks, days, hours, minutes, or seconds --- taking calendar irregularities (varying month lengths, leap years) into account, and clamping to the last day of the target month when a literal day-of-month would be invalid. [**DateDiff**](DateDiff) does the inverse: it returns the number of interval boundaries crossed between two dates, so December 31 to January 1 is one year. Both share the same string interval codes used by **DatePart**.
 
 ```tb check_build
 Debug.Print DateAdd("m", 1, #1/31/2026#)          ' 2/28/2026 -- clamped to last day of February

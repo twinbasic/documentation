@@ -12,10 +12,10 @@ Returns a number rounded to a specified number of decimal places.
 Syntax: **Round(** *expression* [ **,** *numdecimalplaces* ] **)**
 
 *expression*
-: *required* Numeric expression being rounded.
+: *required* Numeric expression being rounded. As a named argument, it is written `Number:=`.
 
 *numdecimalplaces*
-: *optional* Number indicating how many places to the right of the decimal are included in the rounding. If omitted, integers are returned by the **Round** function.
+: *optional* Number indicating how many places to the right of the decimal are included in the rounding. If omitted, integers are returned by the **Round** function. As a named argument, it is written `NumDigitsAfterDecimal:=`.
 
 > [!NOTE]
 > **Round** uses banker's rounding (round half to even): when the value is exactly half-way between two possible rounded results, it rounds toward the nearest even digit. For example, `Round(0.5, 0)` returns `0`, and `Round(1.5, 0)` returns `2`.

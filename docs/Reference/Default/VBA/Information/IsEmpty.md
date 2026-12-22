@@ -25,10 +25,10 @@ This example uses **IsEmpty** to determine whether a variable has been initializ
 ```tb check_build
 Dim MyVar As Variant
 Dim MyCheck As Boolean
-MyCheck = IsEmpty(MyVar)              ' True — uninitialised.
+MyCheck = IsEmpty(MyVar)              ' True -- uninitialised.
 
 MyVar = Null
-MyCheck = IsEmpty(MyVar)              ' False — Null is not Empty.
+MyCheck = IsEmpty(MyVar)              ' False -- Null is not Empty.
 
 MyVar = Empty
 MyCheck = IsEmpty(MyVar)              ' True.

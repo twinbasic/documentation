@@ -2,7 +2,6 @@
 title: Exists
 parent: Collection
 permalink: /tB/Modules/Collection/Exists
-vba_attribution: true
 ---
 # Exists
 {: .no_toc }

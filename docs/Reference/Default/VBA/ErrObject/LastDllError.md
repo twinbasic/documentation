@@ -7,9 +7,18 @@ vba_attribution: true
 # LastDllError
 {: .no_toc }
 
-Returns the last system error code produced by a call into a dynamic-link library (DLL). Read-only.
+Returns the last system error code produced by a call into a dynamic-link library (DLL). Read/write.
 
-Syntax: **Err**.**LastDllError**
+Syntax:
+
+- **Err**.**LastDllError**
+- **Err**.**LastDllError** **=** *value*
+
+*value*
+: A **Long** to store as the last system error code.
+
+> [!NOTE]
+> In VBA, **LastDllError** is read-only. twinBASIC also declares a **Property Let**, so the property can be assigned.
 
 The **LastDllError** property applies to DLL calls made through a [**Declare**](../../Core/Declare) statement. When such a call is made, the called function usually returns a code indicating success or failure, and **LastDllError** is filled with the value of the operating system's last-error code (`GetLastError`). No exception is raised when **LastDllError** is set.
 

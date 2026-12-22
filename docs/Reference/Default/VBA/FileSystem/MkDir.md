@@ -32,11 +32,6 @@ Syntax: **MkDir** *path*
 
 <!-- /errors -->
 
-### See Also
-
-- [ChDir](ChDir), [ChDrive](ChDrive), [RmDir](RmDir) statements
-- [CurDir](CurDir), [Dir](Dir) functions
-
 ### Example
 
 This example uses the **MkDir** statement to create a directory or folder. If the drive is not specified, the new directory or folder is created on the current drive.
@@ -44,3 +39,8 @@ This example uses the **MkDir** statement to create a directory or folder. If th
 ```tb check_build
 MkDir "MYDIR"   ' Make new directory or folder.
 ```
+
+### See Also
+
+- [ChDir](ChDir), [ChDrive](ChDrive), [RmDir](RmDir) statements
+- [CurDir](CurDir), [Dir](Dir) functions

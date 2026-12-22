@@ -32,5 +32,5 @@ GetMemPtr pSAPtr, pSA          ' dereference: pSA is the SAFEARRAY pointer
 
 ### See Also
 
-- [VarPtr](VarPtr) function
+- [VarPtr](../Information/VarPtr) function
 - [vbaAryMove](vbaAryMove) procedure

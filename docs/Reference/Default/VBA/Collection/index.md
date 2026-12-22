@@ -4,6 +4,7 @@ parent: VBA Package
 nav_order: 10
 permalink: /tB/Modules/Collection/
 has_toc: false
+vba_attribution: true
 ---
 
 # Collection class

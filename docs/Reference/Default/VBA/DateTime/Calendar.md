@@ -39,7 +39,7 @@ The **Calendar** property can only be set programmatically. The setting of **Cal
 
 ### Example
 
-This example sets the calendar type to Hijri.
+This example sets the calendar type to Hijri. While **Calendar** is not implemented, the assignment raises an error instead, as the note above says.
 
 ```tb check_build
 Calendar = vbCalHijri

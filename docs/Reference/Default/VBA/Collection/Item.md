@@ -23,8 +23,9 @@ To test for a key without raising an error, use [**Exists**](Exists).
 
 ```tb check_build
 Dim MyCollection As New Collection
-Debug.Print MyCollection(1)
-Debug.Print MyCollection.Item(1)
+MyCollection.Add "first"
+Debug.Print MyCollection(1)        ' first
+Debug.Print MyCollection.Item(1)   ' first
 ```
 
 Key comparison is governed by the [**KeyCompareMode**](KeyCompareMode) property.

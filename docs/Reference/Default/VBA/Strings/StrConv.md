@@ -15,10 +15,10 @@ Syntax: **StrConv(** *string*, *conversion* [ **,** *LCID* ] **)**
 : *required* String expression to be converted.
 
 *conversion*
-: *required* **Integer**. The sum of values specifying the type of conversion to perform.
+: *required* **VbStrConv**. The sum of values specifying the type of conversion to perform.
 
 *LCID*
-: *optional* The LocaleID, if different than the system LocaleID. (The system LocaleID is the default.)
+: *optional* The LocaleID, if different than the system LocaleID. (The system LocaleID is the default.) As a named argument, it is written `LocaleID:=`.
 
 The *conversion* argument settings are:
 

@@ -6,7 +6,7 @@ permalink: /tB/Modules/Information/IsArrayInitialized
 # IsArrayInitialized
 {: .no_toc }
 
-Returns a **Boolean** indicating whether a variable contains an array whose dimensions have been allocated.
+*(twinBASIC)* Returns a **Boolean** indicating whether a variable contains an array whose dimensions have been allocated.
 
 Syntax: **IsArrayInitialized(** *varname* **)**
 
@@ -16,6 +16,9 @@ Syntax: **IsArrayInitialized(** *varname* **)**
 A dynamic array declared with empty parentheses (`Dim a() As Long`) holds a special "uninitialized" state until **ReDim** allocates storage for it. **IsArrayInitialized** returns **False** in that state and **True** once the array has dimensions. Calling [**LBound**](LBound) or [**UBound**](UBound) on an uninitialized array, or accessing any of its elements, raises a run-time error --- so **IsArrayInitialized** is the safe way to test before reading.
 
 If *varname* is not an array, **IsArrayInitialized** returns **False**.
+
+> [!NOTE]
+> **IsArrayInitialized** is a twinBASIC extension. VBA and VB6 have no function of this name.
 
 ### Example
 

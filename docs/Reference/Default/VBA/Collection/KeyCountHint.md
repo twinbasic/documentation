@@ -2,7 +2,6 @@
 title: KeyCountHint
 parent: Collection
 permalink: /tB/Modules/Collection/KeyCountHint
-vba_attribution: true
 ---
 # KeyCountHint
 {: .no_toc }

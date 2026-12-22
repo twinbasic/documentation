@@ -29,9 +29,6 @@ Syntax:
 
 The three-argument form is the inline conditional: it returns *truepart* when *expression* is **True**, *falsepart* otherwise, and only the chosen branch is evaluated. This makes expressions such as `If(Divisor <> 0, 100 / Divisor, "n/a")` safe even when *Divisor* is zero.
 
-> [!NOTE]
-> **If** uses special internal bindings in the compiler and may not behave exactly like a regular function --- in particular, `Application.Run "If", ...` and other reflective callers will not invoke it.
-
 <!-- errors: generated from errors/VBA.Interaction.yml by scripts/errors.mjs write; edit the data, not this section -->
 ### Common Errors
 
@@ -47,11 +44,11 @@ The three-argument form is the inline conditional: it returns *truepart* when *e
 Dim Divisor As Long
 Divisor = 0
 
-' Three-argument form — short-circuits, so the division never happens when Divisor = 0.
+' Three-argument form -- short-circuits, so the division never happens when Divisor = 0.
 Dim Result As Variant
 Result = If(Divisor <> 0, 100 / Divisor, "n/a")     ' "n/a"
 
-' Two-argument form — null-coalescing.
+' Two-argument form -- null-coalescing.
 Dim MaybeName As Variant
 MaybeName = Null
 Debug.Print If(MaybeName, "Anonymous")              ' "Anonymous"

@@ -13,9 +13,13 @@ Returns a **Variant** (**Date**) specifying the current date and time according 
 
 Syntax: **Now** [ **()** ]
 
+> [!NOTE]
+>
+> In twinBASIC, **Now** is implemented as a module-level property, not as a function like it was in VBx. This has no impact on its behavior. The property still has the syntax and semantics of the Now function in VBx.
+
 ### Example
 
-This example uses the **Now** function to return the current system date and time.
+This example uses the **Now** property to return the current system date and time.
 
 ```tb check_build
 Dim Today

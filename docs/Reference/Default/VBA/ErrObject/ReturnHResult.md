@@ -6,9 +6,12 @@ permalink: /tB/Modules/ErrObject/ReturnHResult
 # ReturnHResult
 {: .no_toc }
 
-Sets the **HRESULT** to be returned from the current object method when it exits normally. Write-only.
+Sets the **HRESULT** to be returned from the current object method when it exits normally, or returns the value set. Read/write.
 
-Syntax: **Err**.**ReturnHResult** **=** *value*
+Syntax:
+
+- **Err**.**ReturnHResult**
+- **Err**.**ReturnHResult** **=** *value*
 
 *value*
 : A **Long** containing the raw HRESULT to be returned. Positive values indicate a non-failure result.

@@ -27,7 +27,7 @@ Syntax: **Replace(** *expression*, *find*, *replace* [ **,** *start* [ **,** *co
 : *optional* Number of substring substitutions to perform. If omitted, the default value is -1, which means, make all possible substitutions.
 
 *compare*
-: *optional* Numeric value indicating the kind of comparison to use when evaluating substrings. See settings below.
+: *optional* Numeric value indicating the kind of comparison to use when evaluating substrings. If omitted, the [**Option Compare**](../../Core/Option) setting determines the type of comparison. See settings below.
 
 The *compare* argument can have the following values:
 

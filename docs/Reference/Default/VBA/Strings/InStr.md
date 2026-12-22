@@ -11,7 +11,7 @@ Returns a **Variant** (**Long**) specifying the position of the first occurrence
 
 Syntax:
 
-- **InStr(** [ *start* **,** ] *string1*, *string2* [ **,** *compare* ] **)**
+- **InStr$(** [ *start* **,** ] *string1*, *string2* [ **,** *compare* ] **)**, **InStr(** [ *start* **,** ] *string1*, *string2* [ **,** *compare* ] **)**
 - **InStrB(** [ *start* **,** ] *string1*, *string2* [ **,** *compare* ] **)**
 
 *start*
@@ -48,6 +48,8 @@ The *compare* argument settings are:
 | *start* > **Len**(*string1*)                    | 0                                |
 | *string2* is not found                          | 0                                |
 | *string2* is found within *string1*             | Position at which match is found |
+
+**InStr$** takes *start* as a **Long** and *string1* and *string2* as **String** values, and returns a **Long**. **InStr** and **InStrB** take **Variant** arguments and return a **Variant** (**Long**).
 
 The **InStrB** function is used with byte data contained in a string. Instead of returning the character position of the first occurrence of one string within another, **InStrB** returns the byte position.
 

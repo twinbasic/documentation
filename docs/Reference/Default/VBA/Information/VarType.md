@@ -62,7 +62,7 @@ ArrayVar = Array("1st Element", "2nd Element")
 MyCheck = VarType(IntVar)             ' Returns 2  (vbInteger).
 MyCheck = VarType(DateVar)            ' Returns 7  (vbDate).
 MyCheck = VarType(StrVar)             ' Returns 8  (vbString).
-MyCheck = VarType(ArrayVar)           ' Returns 8204 — vbArray + vbVariant.
+MyCheck = VarType(ArrayVar)           ' Returns 8204 -- vbArray + vbVariant.
 ```
 
 ### See Also

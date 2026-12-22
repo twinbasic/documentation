@@ -24,7 +24,7 @@ Syntax: **Filter(** *sourcearray*, *match* [ **,** *include* [ **,** *compare* ]
 : *optional* **Boolean** value indicating whether to return substrings that include or exclude *match*. If *include* is **True**, **Filter** returns the subset of the array that contains *match* as a substring. If *include* is **False**, **Filter** returns the subset of the array that does not contain *match* as a substring.
 
 *compare*
-: *optional* Numeric value indicating the kind of string comparison to use. See settings below.
+: *optional* Numeric value indicating the kind of string comparison to use. If omitted, the [**Option Compare**](../../Core/Option) setting determines the type of comparison. See settings below.
 
 The *compare* argument can have the following values:
 

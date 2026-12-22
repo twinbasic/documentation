@@ -46,7 +46,9 @@ Sets the current system date from a value with a Variant or Date type.
 Syntax: **Date** **=** *date*
 
 *date*
-: *required* For systems running Microsoft Windows 95, the *date* specification must be a date from January 1, 1980, through December 31, 2099. For systems running Microsoft Windows NT, *date* must be a date from January 1, 1980, through December 31, 2079.
+: *required* A date that Windows can set: January 1, 1601, or later. [Common Errors](#common-errors) lists the values that raise an error.
+
+<!-- VBA: VBA-Docs limits date to January 1, 1980, through December 31, 2099 on Windows 95, and through December 31, 2079 on Windows NT. Out because twinBASIC and VB6 both set any date from January 1, 1601. -->
 
 > [!IMPORTANT]
 >
@@ -94,7 +96,9 @@ Sets the current system date from a string.
 Syntax: **Date$** **=** *date*
 
 *date*
-: *required* For systems running Microsoft Windows 95, the *date* specification must be a date from January 1, 1980, through December 31, 2099. For systems running Microsoft Windows NT, *date* must be a date from January 1, 1980, through December 31, 2079.
+: *required* A string of the form *mm-dd-yyyy* that holds a date Windows can set: January 1, 1601, or later. [Common Errors](#common-errors) lists the values that raise an error.
+
+<!-- VBA: VBA-Docs limits date to January 1, 1980, through December 31, 2099 on Windows 95, and through December 31, 2079 on Windows NT. Out because twinBASIC and VB6 both set any date from January 1, 1601. -->
 
 > [!IMPORTANT]
 >
@@ -135,6 +139,5 @@ Date$ = MyDate               ' Change the system date.
 
 ### See Also
 
-- [Time](Time) property
+- [Time](Time), [Now](Now) properties
 - [Format](../Strings/Format) function
-- [Now](Now) function

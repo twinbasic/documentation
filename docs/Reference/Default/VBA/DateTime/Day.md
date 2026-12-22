@@ -16,8 +16,7 @@ Syntax: **Day** ( *date* )
 *date*
 : *required* Any **Variant**, numeric expression, string expression, or any combination that can represent a date. If *date* contains **Null**, **Null** is returned.
 
-> [!NOTE]
-> If the [**Calendar**](Calendar) property setting is Gregorian, the returned integer represents the Gregorian day of the month. If the calendar is Hijri, the returned integer represents the Hijri day of the month.
+If the [**Calendar**](Calendar) property setting is Gregorian, the returned integer represents the Gregorian day of the month. If the calendar is Hijri, the returned integer represents the Hijri day of the month. The **Calendar** page says which calendars twinBASIC supports.
 
 <!-- errors: generated from errors/VBA.DateTime.yml by scripts/errors.mjs write; edit the data, not this section -->
 ### Common Errors

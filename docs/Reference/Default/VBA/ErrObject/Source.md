@@ -26,7 +26,7 @@ When an error occurs that twinBASIC raises itself, such as a division by zero, *
 
 <!-- test: bug err-raise-defaults, sample err-raise-texts -->
 > [!WARNING] BETA 1063
-> It does not fill in **Source**, and raises no error. VBA and VB6 fill it in automatically with the name of the project, for an error that the runtime raises and for **Raise** without a source argument. A program that reads **Err.Source** to find where an error came from gets an empty string.
+> twinBASIC does not fill in **Source**, and raises no error. VBA and VB6 fill it in automatically with the name of the project, for an error that the runtime raises and for **Raise** without a source argument. A program that reads **Err.Source** to find where an error came from gets an empty string.
 
 <!-- errors: generated from errors/VBA.ErrObject.yml by scripts/errors.mjs write; edit the data, not this section -->
 ### Common Errors

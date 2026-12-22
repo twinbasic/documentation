@@ -21,7 +21,7 @@ Syntax: **InStrRev(** *stringcheck*, *stringmatch* [ **,** *start* [ **,** *comp
 : *optional* Numeric expression that sets the starting position for each search. If omitted, -1 is used, which means that the search begins at the last character position. *start* must be -1, or 1 or greater.
 
 *compare*
-: *optional* Numeric value indicating the kind of comparison to use when evaluating substrings. If omitted, a binary comparison is performed. See settings below.
+: *optional* Numeric value indicating the kind of comparison to use when evaluating substrings. If omitted, the [**Option Compare**](../../Core/Option) setting determines the type of comparison. See settings below.
 
 The *compare* argument can have the following values:
 

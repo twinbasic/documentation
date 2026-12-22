@@ -12,7 +12,7 @@ Returns an expression formatted as a date or time.
 Syntax: **FormatDateTime(** *date* [ **,** *namedFormat* ] **)**
 
 *date*
-: *required* Date expression to be formatted.
+: *required* Date expression to be formatted. As a named argument, it is written `Expression:=`.
 
 *namedFormat*
 : *optional* Numeric value that indicates the date/time format used. If omitted, **vbGeneralDate** is used.

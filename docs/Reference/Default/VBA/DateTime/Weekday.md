@@ -23,7 +23,7 @@ The *firstdayofweek* argument uses these settings:
 
 | Constant | Value | Description |
 |:---|:---|:---|
-| **vbUseSystem** | 0 | Use the NLS API setting. |
+| **vbUseSystemDayOfWeek** | 0 | Use the NLS API setting. |
 | **vbSunday** | 1 | Sunday (default) |
 | **vbMonday** | 2 | Monday |
 | **vbTuesday** | 3 | Tuesday |
