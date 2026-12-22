@@ -666,11 +666,12 @@ The archive has no such case. `scripts/shot_rule_eval.mjs` scores candidate rule
 archived sessions ([Tools-IDE](docs/Documentation/Tools-IDE.md#shot-rule-eval)); its row "rule as
 shipped" is the rule as `pngRule` gives it, and agrees with A2L below case for case.
 
-**Stale decisions, a clean-up not yet done.** `test/shots/manifest.json` holds 362 PNG
-decisions, 326 of them *keep old*, most naming BETA 1052 captures that will not come again. Of
-the 86 the latest full run applied, 57 are ones the rule now reaches by itself. A stale decision
-sends its picture to Needs a look as `earlier` the next time it changes. Removing a decision
-whose capture is neither the file nor the last capture would end that.
+**Stale decisions** are removed by `scripts/shot_prune_decisions.mjs`
+([Tools-IDE](docs/Documentation/Tools-IDE.md#shot-prune-decisions)): a PNG decision whose capture
+is neither the file nor the picture's last archived capture never applies again, and sends its
+picture to Needs a look as `earlier` the next time it changes. Run it after a retake on a new
+build is committed. On 2026-12-22 it removed 271 of 362 (240 *keep old*, mostly naming BETA 1052
+captures, and 31 *keep new*); 91 remain.
 
 **The owner's measure** (2026-12-22): churn in git is best avoided. A picture is kept as long as
 it stays representative of what the software does and does not mislead; nobody compares single

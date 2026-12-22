@@ -337,6 +337,17 @@ The report goes to `%TEMP%\shot-rule-eval\report.md` and every case to `records.
 
 Exit codes: **0** the report was written; **2** a refused command line, or a crash.
 
+## shot_prune_decisions.mjs
+{: #shot-prune-decisions }
+
+    node scripts/shot_prune_decisions.mjs [--write] [--archive <dir>]
+
+Removes from `test/shots/manifest.json` the PNG decisions that can no longer apply. A decision keeps the old picture or takes the new one for one capture's bytes, so once the IDE draws the picture otherwise it never applies again, and it sends the picture to *Needs a look* as decided before, about other bytes, the next time the picture changes. A decision is kept while its capture is the file under `docs` or the last capture of the picture in the sessions that [`shot_review.mjs`](#shot-review) archived (`.shot-review/archive` in the main checkout, or `--archive`). Every other one is listed, and `--write` removes them. SVG decisions and allowances are left as they are. Run it after a retake on a new build has been committed, and commit the manifest it writes.
+
+It refuses while a review session holds its lock or has runs, since that session may be deciding.
+
+Exit codes: **0** the list was printed, or the decisions removed; **2** a refused command line, an open review session, or a crash.
+
 ## imagestrip
 {: #imagestrip }
 
