@@ -6,7 +6,7 @@ rules for every contributed package are in [WIP.Contributed.md](WIP.Contributed.
 
 **Listed under Experimental Packages** (the rule of WIP.Contributed.md, owner): version 1.2.0.60,
 the newest on TWINSERV and the same as the author's GitHub copy (uploaded 2026-11-13), does not
-compile on BETA 1063, nor on BETA 1055, in a 32-bit or a 64-bit build. Its test project is
+compile on BETA 1064, nor on BETA 1063 or 1055, in a 32-bit or a 64-bit build. Its test project is
 `compile/` alone, and the section is in `PENDING` of `check_package_tests.mjs`. The package's own
 description calls it experimental, and Krool wrote in the Discord thread *VB SQLite Library 1.2
 (Experimental, 32-bit and 64-bit)* (2026-03-10) that it was "currently with tB unstable and
@@ -27,7 +27,7 @@ place of `"stdlib"` is not known either. So no `Link` list found here builds it:
 would have to be compiled against what `stdlib` provides (fafalone, in the same thread: build
 `sqlite3.c` with `/Gw /Gy /GS- /DSQLITE_OMIT_SEH`). That is the author's to do. A draft for an
 issue on Kr00l/VBSQLite, for the owner to post: the title *The twinBASIC package does not link
-(TB5058) on BETA 1063*, the two `Link` lines, the list of missing symbols per architecture, and
+(TB5058) on BETA 1064*, the two `Link` lines, the list of missing symbols per architecture, and
 the three `Link` variants above with their results.
 
 **The pages describe the package from its source**, `Builds/*.cls`, `Builds/SQLiteBase.bas` and
@@ -75,6 +75,25 @@ leaves `PENDING`, and each NOTE and WARNING gets its marker.
 - `SetProgressHandler` passes `ObjPtr(Handler)` and keeps no reference, so a handler released
   while it is set is called after it is freed. The page states it as a WARNING, as CTimerLib's
   page does for the same pattern; whether it is intended is the author's to say.
+- **A 64-bit program reads every array's `pvData` at offset 12** (`UnsignedAdd(pArray, 12)`, no
+  `Win64` branch: SQLiteCommand.cls 151, 194, 204, 220, 247 and SQLiteCursor.cls 194, 242, 252,
+  268, 295), where a 64-bit `SAFEARRAY` has it at 16. So a BLOB parameter, and a carray of
+  **Long**, **LongLong**, **Double** or of BLOBs, passes a wrong address. WARNINGs on
+  SetParameterValue and SetParameterValueCArray (SQLiteCommand.md; the cursor's refer to them).
+- **The replaced `like()` reads NULL as `""`** (`SQLiteUTF8PtrToStr(0)`), so it returns 0 or 1
+  where SQL gives NULL; **`lower`/`upper` return `''` for NULL** (`value_bytes16` is 0). WARNINGs
+  on SQL-Extensions.md. The overloaded `like()` also turns off SQLite's LIKE optimisation.
+- **`SQLiteColumn` holds its data set or cursor by `ObjPtr`** (`ShadowObjectPointer_0/1`,
+  `PtrToObj`), so `Set cols = ds.Columns` kept past the data set reads freed memory. WARNING on
+  SQLiteColumns.md.
+- `SQLiteCommand.CreateCursor` uses `sqlite3_expanded_sql`, which writes a pointer-bound
+  (carray) parameter as `NULL` and a REAL with 15 significant digits; the page says so.
+- `Common.bas` declares public `MsgBox`, `Dir`, `MkDir`, `RmDir`, `GetAttr`, `SetAttr`, `FileLen`,
+  `FileDateTime` and `Command$`. Which one an unqualified call in a referencing project reaches is
+  not settled; the landing page names them and shows `VBA.Dir`.
+
+The suspected defects above come from a review of the section against the source (2026-12-22),
+each checked again in the source before it reached a page.
 
 **Scope**: the modules `Common`, `SQLiteBase`, `TextCompareOperators`, `sqlite3win32helper` (the
 SQLite constants) and `sqlite3win32stubs` (`stub_sqlite3_*`, SQLite's C interface) are in

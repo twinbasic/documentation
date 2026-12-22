@@ -10,7 +10,7 @@ has_toc: false
 
 The error numbers that the classes of the **VBSQLite12** package raise for an error that SQLite reports.
 
-An error that SQLite reports raises the error number `vbObjectError` plus SQLite's *result code*, with SQLite's message as its description. The message often says more than the code, such as which constraint a statement broke. The code is the *primary* result code, from 1 to 28: the package does not turn on SQLite's extended result codes, which add detail in the higher bits. The module **sqlite3win32helper** of the package declares each code as a constant of the same name, so a handler can compare `Err.Number - vbObjectError` with `SQLITE_CONSTRAINT`.
+An error that SQLite reports raises the error number `vbObjectError` plus SQLite's *result code*, with SQLite's message as its description. The message often says more than the code, such as which constraint a statement broke. The code is the *primary* result code, from 1 to 28: the package does not turn on SQLite's extended result codes, which add detail in the higher bits. The module **sqlite3win32helper** of the package declares each code as a constant of the same name, so a handler can compare `Err.Number` with `vbObjectError + SQLITE_CONSTRAINT`.
 
 ```tb check_build
 Sub AddCustomer(ByVal db As SQLiteConnection, ByVal email As String)
@@ -18,19 +18,19 @@ Sub AddCustomer(ByVal db As SQLiteConnection, ByVal email As String)
     insert.SetParameterValue 1, email
     On Error Resume Next
     insert.Execute
-    Select Case Err.Number - vbObjectError
-        Case 0
-        Case SQLITE_CONSTRAINT
+    If Err.Number = 0 Then Exit Sub
+    Select Case Err.Number
+        Case vbObjectError + SQLITE_CONSTRAINT
             Debug.Print email & " is already a customer"
-        Case SQLITE_BUSY
+        Case vbObjectError + SQLITE_BUSY
             Debug.Print "the database is locked by another program; try again later"
         Case Else
-            Debug.Print "error " & (Err.Number - vbObjectError) & ": " & Err.Description
+            Debug.Print "error " & Err.Number & ": " & Err.Description
     End Select
 End Sub
 ```
 
-The package raises `vbObjectError` itself, with no code added, for a move past the end of a [**SQLiteDataSet**](SQLiteDataSet) or a [**SQLiteCursor**](SQLiteCursor), and its own run-time errors 5, 380 and 381 for a member used in a way it does not allow; the class pages say which.
+The package raises `vbObjectError` itself, with no code added, when a data set or a cursor moves or reads past its first or last row. For a member used in a way it does not allow, it raises run-time errors such as 5, 380 and 381; the class pages say which.
 
 * TOC
 {:toc}

@@ -10,7 +10,7 @@ has_toc: false
 
 A **SQLiteConnection** is a connection to one SQLite database. It opens the database, runs SQL statements on it, and creates the objects that read rows from it: [**SQLiteCommand**](SQLiteCommand), [**SQLiteCursor**](SQLiteCursor) and [**SQLiteDataSet**](SQLiteDataSet).
 
-A connection is created with **New**, and opened with [**OpenDB**](#opendb). This procedure copies the rows of one table to another in a transaction, so that either every row is copied or none is.
+A connection is created with **New**, and opened with [**OpenDB**](#opendb). This procedure moves the rows of one table to another in a transaction, so that either every row is moved or none is.
 
 ```tb check_build
 Sub ArchiveOrders(ByVal db As SQLiteConnection)
@@ -36,7 +36,7 @@ End Sub
 
 [**OpenDB**](#opendb) opens a database file, and creates it when it does not exist and the mode allows it. The name `:memory:` opens a new database in memory, which ends when the connection closes. File names in the URI form that SQLite accepts, such as `file:data.db?mode=ro`, are accepted too.
 
-The connection closes when [**CloseDB**](#closedb) is called, when **OpenDB** opens another database, or when the last reference to the **SQLiteConnection** is released. Each [**SQLiteCommand**](SQLiteCommand) and [**SQLiteCursor**](SQLiteCursor) holds a reference to the connection that created it, so the connection stays open while any of them exists. A [**SQLiteDataSet**](SQLiteDataSet) holds no reference to it.
+The connection closes when [**CloseDB**](#closedb) is called, when **OpenDB** opens another database, or when the last reference to the **SQLiteConnection** is released. Each [**SQLiteCommand**](SQLiteCommand) and [**SQLiteCursor**](SQLiteCursor) holds a reference to the **SQLiteConnection** that created it, so releasing the program's own variable does not close the connection while any of them exists; **CloseDB** closes it all the same. A [**SQLiteDataSet**](SQLiteDataSet) holds no reference to it.
 
 While the connection is not open, its other members raise run-time error 5, with the description *DB connection must be opened before it can be used*. [**OpenDB**](#opendb), [**CloseDB**](#closedb), [**Version**](#version), [**hDB**](#hdb) and [**Object**](#object) can be used at any time.
 
@@ -64,7 +64,7 @@ The full path of a database file of the connection. **String**. Read-only.
 Syntax: *object*.**FileName** [ **(** *DBName* **)** ]
 
 *DBName*
-: *optional* A **String** naming the database: `"main"`, the database that **OpenDB** opened, `"temp"`, or the name given to a database in an **ATTACH** statement. Default: `"main"`.
+: *optional* A **String** naming the database: `"main"`, the database that **OpenDB** opened, or the name given to a database in an **ATTACH** statement. Default: `"main"`.
 
 The value is an empty string for a database in memory and for a temporary one. A *DBName* that names no database of the connection raises run-time error 380, with the description *DB name not found*.
 

@@ -30,7 +30,7 @@ The name of the collation that the table column compares text with, such as `"BI
 ### DBName
 {: .no_toc }
 
-The database that the table column is in: `"main"`, `"temp"`, or the name given to a database in an **ATTACH** statement. **String**. Read-only.
+The database that the table column is in: `"main"`, `"temp"` for a temporary table, or the name given to a database in an **ATTACH** statement. **String**. Read-only.
 
 ### Index
 {: .no_toc }
@@ -83,7 +83,7 @@ The value is an empty string for a column declared with no type. SQLite does not
 
 The value of the column in the current row. **Variant**. Read-only. This is the default member of the class.
 
-In a data set, reading **Value** when the position is at [**BOF**](SQLiteDataSet#bof) or [**EOF**](SQLiteDataSet#eof) raises run-time error `vbObjectError`, with the description *Either BOF or EOF is True*. In a cursor, its errors are those of the cursor's [**Value**](SQLiteCursor#value).
+The data set or cursor must still exist: the column does not keep it alive, as the warning on [**SQLiteColumns**](SQLiteColumns) describes. In a data set, reading **Value** when the position is at [**BOF**](SQLiteDataSet#bof) or [**EOF**](SQLiteDataSet#eof) raises run-time error `vbObjectError`, with the description *Either BOF or EOF is True*. In a cursor, its errors are those of the cursor's [**Value**](SQLiteCursor#value).
 
 ## See Also
 

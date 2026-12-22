@@ -25,13 +25,19 @@ SELECT name FROM customers WHERE name LIKE 'Mc*'
 SELECT code FROM products WHERE code LIKE '[A-C]###'
 ```
 
-A pattern can be at most 50,000 bytes long. The **GLOB** operator is SQLite's own: it uses `*`, `?` and `[...]` too, but tells upper from lower case.
+> [!WARNING] 1.2.0.60
+> **LIKE** reads NULL as empty text, so it gives 1 or 0 where SQL gives NULL. `NULL LIKE '*'` is 1, and `WHERE name NOT LIKE 'A*'` selects the rows whose **name** is NULL as well, which SQLite's own **LIKE** leaves out. To keep them out, add `AND name IS NOT NULL`.
+
+Which letters count as the same in upper and lower case depends on the regional settings of the computer, as with `Option Compare Text`. A pattern can be at most 50,000 bytes long. Since **LIKE** is the package's function and not SQLite's, SQLite does not use an index to run it, and reads every row of the table. The **GLOB** operator is SQLite's own: it uses `*`, `?` and `[...]` too, but tells upper from lower case, and can use an index.
 
 ## lower, upper and NOCASE
 
 The **lower** and **upper** functions convert every letter, with [**LCase**](../../../Modules/Strings/LCase) and [**UCase**](../../../Modules/Strings/UCase); SQLite's own convert only the letters of ASCII, so that `upper('é')` is `'é'`.
 
-The **NOCASE** collation, which a column or an **ORDER BY** can name, compares text as [**StrComp**](../../../Modules/Strings/StrComp) does with `vbTextCompare`, for every letter; SQLite's own ignores the case of the letters of ASCII only. An index of a column declared `COLLATE NOCASE` is in the order of the collation that built it. A database whose index was built by another program, with SQLite's own **NOCASE**, can have its text outside ASCII in another order; `REINDEX` builds such an index again in the package's order.
+> [!WARNING] 1.2.0.60
+> **lower** and **upper** return an empty string for NULL, where SQLite's own return NULL. `upper(NULL)` is `''`, so `WHERE upper(name) IS NULL` finds no row, and an **INSERT** of `upper(name)` stores empty text in place of NULL.
+
+The **NOCASE** collation, which a column or an **ORDER BY** can name, compares text as [**StrComp**](../../../Modules/Strings/StrComp) does with `vbTextCompare`, for every letter; SQLite's own ignores the case of the letters of ASCII only. The order of `vbTextCompare` depends on the regional settings of the computer. An index of a column declared `COLLATE NOCASE` is in the order of the collation that built it, so an index built by another program, with SQLite's own **NOCASE**, or on a computer with other regional settings, can have its text in another order. `REINDEX` builds such an index again in the order of the computer that runs it.
 
 ## REGEXP
 
@@ -46,7 +52,7 @@ SELECT email FROM customers WHERE email REGEXP '^[a-z0-9._]+@example\.com$'
 | `.` | any one character |
 | `[abc]`, `[a-z]` | one character in the list or the range |
 | `[^abc]`, `[^a-z]` | one character not in the list or the range |
-| `\d`, `\w`, `\s` | a digit; a letter, digit or `_`; a space, tab or line break |
+| `\d`, `\w`, `\s` | a digit `0`--`9`; a letter `A`--`Z` or `a`--`z`, a digit or `_`; a space, tab or line break |
 | `\D`, `\W`, `\S` | a character that is not one of those |
 | `X*`, `X+`, `X?` | *X* any number of times, one or more times, or once or not at all |
 | `X{p,q}`, `X{p,}` | *X* from *p* to *q* times, or *p* or more times |
@@ -79,7 +85,7 @@ The package's SQLite, version 3.53.4, is built with these extensions, each descr
 - the mathematical functions, such as **sqrt**, **power**, **ln**, **sin** and **pi** ([math functions](https://sqlite.org/lang_mathfunc.html));
 - the metadata of each column of a query, which [**SQLiteColumn**](SQLiteColumn) gives.
 
-The extensions of this page are adapted from SQLite's documentation, which is in the public domain.
+The descriptions of **REGEXP** and **carray** are adapted from SQLite's documentation, which is in the public domain.
 
 ## See Also
 

@@ -12,6 +12,9 @@ A **SQLiteColumns** collection holds a [**SQLiteColumn**](SQLiteColumn) for each
 
 Each column has a key, its name in the query. When two columns have the same name, which a join of two tables often gives, the second one's key is the name followed by `_2`, the third one's by `_3`, and so on. Keys are compared without regard to case, so `Name` and `NAME` are the same key. An alias in the query, written with **AS**, gives a column a name of its own.
 
+> [!WARNING] 1.2.0.60
+> The collection and its columns do not keep their data set or cursor alive: each column holds the address of the data set or cursor, and no reference to it. Reading [**Value**](SQLiteColumn#value) after the data set or cursor has been released reads memory that has been freed, which can give a wrong value or end the program with an access violation. Keep the data set or cursor in a variable for as long as its columns are used. `Set cols = db.OpenDataSet(sql).Columns` keeps the columns and releases the data set.
+
 ```tb check_build
 Sub ShowColumns(ByVal data As SQLiteDataSet)
     Dim c As SQLiteColumn

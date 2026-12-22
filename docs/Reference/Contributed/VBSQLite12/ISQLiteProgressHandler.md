@@ -42,6 +42,8 @@ End Class
 
 A query that the handler stops raises `vbObjectError + 9` (`SQLITE_INTERRUPT`) in the member that ran it, here **OpenDataSet**, and so in **Run**.
 
+The handler must not use its connection: SQLite does not allow a progress handler to run statements on the connection, or close it, while that connection runs one. **DoEvents** lets the program's other code run, such as a button's **Click** event, so that code must not use the connection either while a query runs. A program can disable such buttons before the query and enable them after it.
+
 ## Methods
 
 ### Callback

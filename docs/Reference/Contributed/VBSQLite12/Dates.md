@@ -25,14 +25,16 @@ db.Execute "CREATE TABLE events (title TEXT, at TEXT)"
 
 Dim add As SQLiteCommand = db.CreateCommand("INSERT INTO events VALUES (?, ?)")
 add.SetParameterValue 1, "Launch"
-add.SetParameterValue 2, Format$(Now, "yyyy-mm-dd hh:nn:ss")
+add.SetParameterValue 2, Format$(Now, "yyyy-mm-dd hh\:nn\:ss")
 add.Execute
 
 Dim rows As SQLiteDataSet = db.OpenDataSet("SELECT title, oadate(at) FROM events")
 Dim launched As Date = CDate(rows.ValueMatrix(0, 1))
 ```
 
-In the query, the package's [**oadate**](#oadate) function turns the text into an OLE date, so that **CDate** of the value is the **Date**. Without it, the value is a **String**, which **CDate** also reads.
+The `\:` in the format writes a colon: a plain `:` writes the time separator of the computer's regional settings, which is not always a colon. In the query, the package's [**oadate**](#oadate) function turns the text into an OLE date, so that **CDate** of the value is the **Date**. Without it, the value is a **String**, which **CDate** also reads.
+
+The sample stores the local time. SQLite's own date functions take a time in text as UTC, so a query that uses them on such a column does not add the `'localtime'` modifier, which would move the time a second time.
 
 * TOC
 {:toc}
@@ -75,14 +77,14 @@ The package adds **oadate**(*value*, *modifier*, ...), which returns a date as a
 
 *value* is one of these:
 
-- **text** that [**IsDate**](../../../Modules/Information/IsDate) accepts, read as **CDate** reads it: ISO 8601 text, and the forms of the computer's regional settings;
-- `'now'`, the current time in UTC; with no argument at all, **oadate** also returns the current time in UTC;
+- **text** that [**IsDate**](../../../Modules/Information/IsDate) accepts, read as **CDate** reads it: `YYYY-MM-DD` and `YYYY-MM-DD HH:MM:SS`, and the forms of the computer's regional settings. Other forms of ISO 8601, with a `T` between the date and the time, a fraction of a second or a `Z` at the end, as some of SQLite's own functions write, are not always accepted;
+- `'now'`, the current time in UTC, to the whole second; with no argument at all, **oadate** also returns the current time in UTC;
 - a **number**, read as an OLE date. With `'unixepoch'` or `'julianday'` as the first modifier, it is read as a Unix time or a Julian day number instead. With `'auto'`, a number from 1757584.5 to 5373484.5 is a Julian day number, a number below 0 or above 5373484.5 is a Unix time, and a number between 0 and 1757584.5 gives NULL.
 
 The modifiers are written in upper or lower case. **oadate** accepts these:
 
 - `start of month`, `start of year`, `start of day`, `weekday N`, `localtime`, `utc`, as in SQLite's functions;
-- `N days`, `N hours`, `N minutes`, `N seconds`, `N months`, `N years`, and the same without the `s`, computed with [**DateAdd**](../../../Modules/DateTime/DateAdd);
+- `N days`, `N hours`, `N minutes`, `N seconds`, `N months`, `N years`, and the same without the `s`, computed with [**DateAdd**](../../../Modules/DateTime/DateAdd), which rounds *N* to a whole number, so that `'1.5 days'` adds 2 days;
 - `subsec` and `subsecond`, which change nothing, since the result keeps its fraction of a day.
 
 Any other modifier gives NULL, including `ceiling` and `floor`, and the `±HH:MM` and `±YYYY-MM-DD` forms. Text that is not a date gives NULL too.
@@ -92,7 +94,7 @@ Any other modifier gives NULL, including `ceiling` and `floor`, and the `±HH:MM
 
 ## Conversions
 
-The package adds four functions that convert an OLE date to and from SQLite's numeric forms. Each takes one number, and gives NULL for a value that is not a number or is outside the range of a **Date**, from 1 January 100 to 31 December 9999.
+The package adds these functions, which convert an OLE date to and from SQLite's numeric forms. Each takes one number, and gives NULL for a value that is not a number or is outside the range of a **Date**, from 1 January 100 to 31 December 9999.
 
 | Function | Converts |
 |---|---|
@@ -101,7 +103,7 @@ The package adds four functions that convert an OLE date to and from SQLite's nu
 | **unixepochfromoadate**(*x*) | an OLE date to a Unix time |
 | **unixepochtooadate**(*x*) | a Unix time to an OLE date |
 
-They read a negative OLE date as a **Date** does: −1.25 is 29 December 1899 at 6:00, one day before the zero date and a quarter of a day after its start, not before it. With them, a table that holds OLE dates can be read by SQLite's functions:
+They read a negative OLE date as a **Date** does: -1.25 is 29 December 1899 at 6:00, one day before the zero date and a quarter of a day after its start, not before it. With them, a table that holds OLE dates can be read by SQLite's functions:
 
 ```sql
 SELECT date(juliandayfromoadate(ordered)) FROM orders

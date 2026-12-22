@@ -122,7 +122,7 @@ For r = 0 To UBound(prices, 2)
 Next
 ```
 
-A *Row* of `-1` when the position is at [**BOF**](#bof) or [**EOF**](#eof) raises run-time error `vbObjectError`, with the description *Either BOF or EOF is True*. A *Row* out of range, or a *DataCols* that names a column the data set does not have, raises run-time error 381. *DataCols* together with a *Cols* or *Col* other than `-1` raises run-time error 5, and any argument below `-1` raises run-time error 380. A name in *DataCols* is found without regard to case.
+A *Row* of `-1` when the position is at [**BOF**](#bof) or [**EOF**](#eof) raises run-time error `vbObjectError`, with the description *Either BOF or EOF is True*. A *Row* or *Col* out of range, or a *DataCols* that names a column the data set does not have, raises run-time error 381. *DataCols* together with a *Cols* or *Col* other than `-1`, or a *DataCols* array of more than one dimension, raises run-time error 5, and any argument below `-1` raises run-time error 380. A name in *DataCols* is found without regard to case.
 
 ### Move
 {: .no_toc }

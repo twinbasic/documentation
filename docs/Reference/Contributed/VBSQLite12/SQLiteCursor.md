@@ -31,7 +31,7 @@ End Sub
 * TOC
 {:toc}
 
-## Before the first row
+## Before the query runs
 
 Until **MoveFirst** has been called, the cursor has not run its query. [**BOF**](#bof), [**EOF**](#eof), [**Position**](#position), [**RecordCount**](#recordcount), [**Value**](#value), [**MoveNext**](#movenext) and [**GetRows**](#getrows) then raise run-time error 5, with the description *The Cursor has not been initialized*. Setting a parameter, or calling [**ClearParameters**](#clearparameters), after the query has run puts the cursor back in this state, until **MoveFirst** runs the query again with the new values.
 
@@ -58,7 +58,7 @@ A column is found by its name or by its number, which starts at 1. Its [**Value*
 
 The [**SQLiteConnection**](SQLiteConnection) of the cursor. Read-only.
 
-The cursor holds a reference to its connection, so the connection stays open while the cursor exists.
+The cursor holds a reference to its **SQLiteConnection**, so releasing the program's own variable does not close the connection while the cursor exists. [**CloseDB**](SQLiteConnection#closedb) closes it all the same.
 
 ### EOF
 {: .no_toc }
@@ -106,7 +106,7 @@ The value is the number of rows of the query only once the cursor has reached [*
 ### SQL
 {: .no_toc }
 
-The text of the query. **String**. Read-only.
+The text of the query: the first statement of the text it was created from. **String**. Read-only.
 
 For a cursor that [**CreateCursor**](SQLiteCommand#createcursor) of a **SQLiteCommand** created, the text has the command's parameter values in it.
 
@@ -131,7 +131,7 @@ Sets every parameter of the query to NULL.
 
 Syntax: *object*.**ClearParameters**
 
-If the query has run, the cursor goes back to the state [before the first row](#before-the-first-row).
+If the query has run, the cursor goes back to the state [before the query runs](#before-the-query-runs).
 
 ### GetParameterCount
 {: .no_toc }
@@ -218,7 +218,7 @@ Syntax: *object*.**SetParameterValue** *Index*, *Value*
 *Value*
 : *required* A **Variant** with the value.
 
-The types that *Value* can have, and the errors, are those of [**SetParameterValue**](SQLiteCommand#setparametervalue) of a **SQLiteCommand**. If the query has run, the cursor goes back to the state [before the first row](#before-the-first-row).
+The types that *Value* can have, the errors and the warning are those of [**SetParameterValue**](SQLiteCommand#setparametervalue) of a **SQLiteCommand**. If the query has run, the cursor goes back to the state [before the query runs](#before-the-query-runs).
 
 ### SetParameterValueCArray
 {: .no_toc }
@@ -227,7 +227,7 @@ Gives a parameter of the query an array of values, for SQLite's **carray** table
 
 Syntax: *object*.**SetParameterValueCArray** *Index*, *Value* [, *LegacySyntax* ]
 
-The arguments and errors are those of [**SetParameterValueCArray**](SQLiteCommand#setparametervaluecarray) of a **SQLiteCommand**. If the query has run, the cursor goes back to the state [before the first row](#before-the-first-row).
+The arguments, the errors and the warning are those of [**SetParameterValueCArray**](SQLiteCommand#setparametervaluecarray) of a **SQLiteCommand**. If the query has run, the cursor goes back to the state [before the query runs](#before-the-query-runs).
 
 ## See Also
 

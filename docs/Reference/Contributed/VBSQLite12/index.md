@@ -22,7 +22,7 @@ The **VBSQLite12** contributed package is a set of classes that open SQLite data
 This section documents version 1.2.0.60, which is the version on TWINSERV, published under the MIT licence. The package describes itself as experimental.
 
 <!-- test: compile Win32_CRuntimeIsNotLinked, compile Win64_CRuntimeIsNotLinked -->
-> [!NOTE] 1.2.0.60, BETA 1063
+> [!NOTE] 1.2.0.60, BETA 1064
 > The package does not compile, so a project that references it does not build (error TB5058, in a 32-bit and in a 64-bit build). The SQLite object file that the module **sqlite3win32stubs** links calls functions of the C runtime library, such as `sqrt`, `pow`, `floor` and `qsort`, which are not in the libraries that its `Import Library` statement names.
 
 ```tb check_build
@@ -69,7 +69,7 @@ Loop
 A query can be read in two ways:
 
 - [**OpenDataSet**](SQLiteConnection#opendataset) runs the query to the end, and returns a [**SQLiteDataSet**](SQLiteDataSet) that holds every row. The data set can move forward and back, and read any row by its number. It needs memory for all the rows, and it no longer depends on the connection.
-- [**CreateCursor**](SQLiteConnection#createcursor) returns a [**SQLiteCursor**](SQLiteCursor), which reads one row each time it moves, and can only move forward. It holds one row in memory, and keeps its connection open while it exists.
+- [**CreateCursor**](SQLiteConnection#createcursor) returns a [**SQLiteCursor**](SQLiteCursor), which reads one row each time it moves, and can only move forward. It holds one row in memory, and depends on its connection, which must stay open while the cursor is used.
 
 A statement that is run many times with different values, such as an **INSERT** in a loop, is a [**SQLiteCommand**](SQLiteCommand). SQLite compiles its text once, and each run only sets the values of its parameters. Values passed as parameters, rather than written into the SQL text, need no quoting.
 
@@ -104,7 +104,7 @@ Any other type, such as **Date**, **Boolean**, **Single** or **Empty**, raises e
 
 An error that SQLite reports raises the error number `vbObjectError` plus SQLite's result code, with SQLite's message as its description. A statement with a syntax error raises `vbObjectError + 1` (`SQLITE_ERROR`), a constraint that a statement breaks raises `vbObjectError + 19` (`SQLITE_CONSTRAINT`), and a write to a database opened as read-only raises `vbObjectError + 8` (`SQLITE_READONLY`). The module **sqlite3win32helper** declares the result codes as constants, such as `SQLITE_CONSTRAINT`, and [Result Codes](Result-Codes) lists them.
 
-A member used in a way the package does not allow raises one of the usual run-time error numbers: 5 for a connection that is not open, with the description *DB connection must be opened before it can be used*, 380, *Invalid property value*, for an argument out of range, and 381, *Subscript out of range*, for a row or column that does not exist.
+A member used in a way the package does not allow raises one of the usual run-time error numbers, such as 5 for a connection that is not open, with the description *DB connection must be opened before it can be used*, 380, *Invalid property value*, for an argument out of range, and 381, *Subscript out of range*, for a row or column that does not exist. Each class page lists the errors of its members.
 
 ## SQL the package changes
 
@@ -113,7 +113,7 @@ Every connection that [**OpenDB**](SQLiteConnection#opendb) opens understands SQ
 - **LIKE** uses the patterns of the twinBASIC [**Like**](../../../Core/Like) operator, `*` and `?`, not SQL's `%` and `_`.
 - **lower**, **upper** and the **NOCASE** collation handle every letter, not only those of ASCII.
 - The **REGEXP** operator and the **carray** table-valued function are available.
-- **oadate** and four conversion functions turn dates into the numbers that a twinBASIC **Date** holds, and back.
+- **oadate**, **juliandayfromoadate**, **juliandaytooadate**, **unixepochfromoadate** and **unixepochtooadate** turn dates into the numbers that a twinBASIC **Date** holds, and back.
 
 ```sql
 SELECT name FROM people WHERE name LIKE 'A*'
@@ -122,12 +122,12 @@ SELECT oadate(created, 'localtime') FROM orders
 
 ## The package's modules
 
-The package also has five modules, which its classes use and which a project that references the package can call as well. This section does not document them.
+The package also has the modules below, which its classes use and which a project that references the package can call as well. This section does not document them.
 
 - **sqlite3win32stubs** declares the functions of SQLite's C interface, each under its own name with a `stub_` prefix, such as `stub_sqlite3_changes`. With the handles that [**hDB**](SQLiteConnection#hdb) and [**hStmt**](SQLiteCommand#hstmt) return, a program can call any of them. They are described in SQLite's documentation of its [C interface](https://sqlite.org/c3ref/intro.html).
 - **sqlite3win32helper** declares SQLite's constants, such as its result codes.
 - **SQLiteBase** holds the procedures that the SQL functions above call, and the conversion of text and data from SQLite's form.
-- **Common** and **TextCompareOperators** hold helpers that several of the author's packages share, such as **Nz**, **IsNaN**, **HiWord** and **LoWord**. Their names are visible in a project that references the package.
+- **Common** and **TextCompareOperators** hold helpers that several of the author's packages share, such as **Nz**, **IsNaN**, **HiWord** and **LoWord**. Their names are visible in a project that references the package. Some of them have the names of procedures of the VBA package, with versions of their own: **MsgBox**, **Dir**, **MkDir**, **RmDir**, **GetAttr**, **SetAttr**, **FileLen**, **FileDateTime** and **Command$**. To be sure of VBA's, a call can name it, as in `VBA.Dir(path)`.
 
 ## See Also
 

@@ -29,6 +29,8 @@ Sub AddLines(ByVal db As SQLiteConnection, ByVal orderId As Long, products() As 
 End Sub
 ```
 
+If an insert fails, the error leaves the procedure with the transaction still open. The sample on [**SQLiteConnection**](SQLiteConnection) shows how a procedure rolls it back.
+
 A parameter keeps its value from one run to the next, until it is set again or [**ClearParameters**](#clearparameters) sets every parameter to NULL. A parameter that is never set is NULL.
 
 * TOC
@@ -41,7 +43,7 @@ A parameter keeps its value from one run to the next, until it is set again or [
 
 The [**SQLiteConnection**](SQLiteConnection) that created the command. Read-only.
 
-The command holds a reference to its connection, so the connection stays open while the command exists.
+The command holds a reference to its **SQLiteConnection**, so releasing the program's own variable does not close the connection while the command exists. [**CloseDB**](SQLiteConnection#closedb) closes it all the same.
 
 ### hStmt
 {: .no_toc }
@@ -70,7 +72,9 @@ The value is `0` when the statement has no parameter of that name. A name that a
 ### SQL
 {: .no_toc }
 
-The text of the statement, as it was passed to [**CreateCommand**](SQLiteConnection#createcommand). **String**. Read-only.
+The text of the statement that [**CreateCommand**](SQLiteConnection#createcommand) compiled. **String**. Read-only.
+
+When the text passed to **CreateCommand** held more than one statement, the value is the first statement only.
 
 ## Methods
 
@@ -89,6 +93,8 @@ Returns a [**SQLiteCursor**](SQLiteCursor) for the statement, with the current v
 Syntax: *object*.**CreateCursor()** **As SQLiteCursor**
 
 The cursor's statement is a copy of this one, in which each parameter is replaced by its current value, written as a SQL literal. The cursor therefore has no parameters, and a later change to the parameters of the command does not change it. A copy that SQLite cannot make raises `vbObjectError + 7` (`SQLITE_NOMEM`).
+
+Two kinds of value do not survive the copy. A parameter set with [**SetParameterValueCArray**](#setparametervaluecarray) is written as `NULL`, so a **carray** in the cursor's query has no rows. A **Double** is written as text with 15 significant digits, so the cursor's query can compare with a slightly different number. For such a query, use [**OpenDataSet**](#opendataset), or a cursor from [**CreateCursor**](SQLiteConnection#createcursor) of the connection, with its own parameters.
 
 ### Execute
 {: .no_toc }
@@ -144,6 +150,9 @@ Syntax: *object*.**SetParameterValue** *Index*, *Value*
 
 The SQLite type that the value is stored as depends on its **Variant** type, as the [package page](./#values) shows: a number of an integer type is stored as INTEGER, a **Double** as REAL, a **String** as TEXT, an array of **Byte** as BLOB, and **Null** as NULL. A **Date**, **Boolean**, **Single**, **Empty** or an array of another type raises run-time error 380, and a **Decimal** outside the range of a 64-bit integer raises run-time error 6, *Overflow*. An *Index* that the statement has no parameter at raises `vbObjectError + 25` (`SQLITE_RANGE`).
 
+> [!WARNING] 1.2.0.60
+> In a 64-bit program, an array of **Byte** is not stored as its contents. The method reads the address of the array's elements at the place where a 32-bit array holds it, which in a 64-bit array is another field, and passes SQLite a wrong address. SQLite then stores other bytes from memory, or the program ends with an access violation. In a 32-bit program the array is stored correctly.
+
 ### SetParameterValueCArray
 {: .no_toc }
 
@@ -172,6 +181,9 @@ End Function
 ```
 
 The method copies the elements, so a change to the array after the call does not change the parameter. An array that has not been dimensioned gives NULL. A *Value* that is not an array raises run-time error 380, an array of more than one dimension raises run-time error 5, and an array of another type, or a **Variant** array with an element that is not an array of **Byte**, raises run-time error 13, *Type mismatch*.
+
+> [!WARNING] 1.2.0.60
+> In a 64-bit program, an array of **Long**, **LongLong** or **Double**, and a **Variant** array of BLOBs, is not passed as its elements. The method reads the address of the elements at the place where a 32-bit array holds it, which in a 64-bit array is another field, so **carray** reads other memory, or the program ends with an access violation. Arrays of the other types are copied element by element, and are passed correctly.
 
 ## See Also
 
