@@ -19,3 +19,13 @@ How much the outlines of glyphs are changed to fit the grid of pixels, which mak
 | **Full**{: #Full } | `3` | The outlines are changed for the most contrast. |
 
 Write a member with the name of the enumeration, as `SkFontHinting.Normal`: **Normal** is also a member of [**SkBlurStyle**](SkBlurStyle).
+
+## Used by
+
+- [**SkFont**](../SkFont): [**SetHinting**](../SkFont#sethinting), [**GetHinting**](../SkFont#gethinting)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkFont**](../SkFont)
+- [**SkBlurStyle**](SkBlurStyle)

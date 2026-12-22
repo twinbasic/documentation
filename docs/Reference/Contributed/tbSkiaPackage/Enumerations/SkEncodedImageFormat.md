@@ -22,3 +22,15 @@ The format of a picture file. [**GetEncodedFormat**](../SkCodec#getencodedformat
 | **Tiff**{: #Tiff } | `1000` | TIFF. |
 
 Write a member with the name of the enumeration, as `SkEncodedImageFormat.Png`: **Unknown** is also a member of [**SkAlphaType**](SkAlphaType), [**SkColorType**](SkColorType) and [**SkPixelGeometry**](SkPixelGeometry).
+
+## Used by
+
+- [**SkCodec**](../SkCodec): [**GetEncodedFormat**](../SkCodec#getencodedformat)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkCodec**](../SkCodec)
+- [**SkAlphaType**](SkAlphaType)
+- [**SkColorType**](SkColorType)
+- [**SkPixelGeometry**](SkPixelGeometry)

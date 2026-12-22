@@ -20,3 +20,12 @@ Whether an array of points is drawn as separate points, as lines, or as an open 
 Each line is drawn by itself, with the paint's stroke width and cap, and the corners between lines are not joined: [**StrokeJoin**](../SkPaint#strokejoin) does not apply.
 
 Write a member with the name of the enumeration, as `SkPointMode.Lines`.
+
+## Used by
+
+- [**SkCanvas**](../SkCanvas): [**DrawPoints**](../SkCanvas#drawpoints)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkCanvas**](../SkCanvas)

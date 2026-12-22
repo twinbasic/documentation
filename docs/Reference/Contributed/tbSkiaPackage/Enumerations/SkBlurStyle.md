@@ -18,6 +18,10 @@ Where the blur of an [**SkMaskFilter**](../SkMaskFilter) is drawn: inside the sh
 | **Outer**{: #Outer } | `2` | Nothing inside the shape, blurred outside it. |
 | **Inner**{: #Inner } | `3` | Blurred inside the shape, nothing outside it. |
 
+Write a member with the name of the enumeration, as `SkBlurStyle.Normal`.
+
+## Example
+
 ```tb check_build check_run
 Dim px(0 To 255) As Long
 Dim surface As SkSurface
@@ -51,4 +55,11 @@ Next
 
 Each line is the blue of the pixels across the middle of a black square from 4 to 12, drawn on white with each style in turn: 255 is white, and 0 black.
 
-Write a member with the name of the enumeration, as `SkBlurStyle.Normal`.
+## Used by
+
+- [**SkMaskFilter**](../SkMaskFilter): [**MakeBlur**](../SkMaskFilter#makeblur)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkMaskFilter**](../SkMaskFilter)

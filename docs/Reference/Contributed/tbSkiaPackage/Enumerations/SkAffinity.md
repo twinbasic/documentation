@@ -15,9 +15,15 @@ Whether a position in a paragraph's text belongs to the character before it or t
 | **Upstream**{: #Upstream } | `0` | The character before the position. At the end of a line, the position is on that line. |
 | **Downstream**{: #Downstream } | `1` | The character after the position. At the end of a line, the position is at the start of the next line. |
 
+Write a member with the name of the enumeration, as `SkAffinity.Downstream`.
+
 ## Used by
 
-- [**SkPositionWithAffinity.Affinity**](../SkPositionWithAffinity#affinity), which [**SkParagraph.GetGlyphPositionAtCoordinate**](../SkParagraph#getglyphpositionatcoordinate) fills
-- [**SkParagraph.GetCaretMetrics**](../SkParagraph#getcaretmetrics), which takes one to choose the line of the caret
+- [**SkPositionWithAffinity**](../SkPositionWithAffinity): [**Affinity**](../SkPositionWithAffinity#affinity) field, which [**SkParagraph.GetGlyphPositionAtCoordinate**](../SkParagraph#getglyphpositionatcoordinate) fills
+- [**SkParagraph**](../SkParagraph): [**GetCaretMetrics**](../SkParagraph#getcaretmetrics), which takes one to choose the line of the caret
 
-Write a member with the name of the enumeration, as `SkAffinity.Downstream`.
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkParagraph**](../SkParagraph)
+- [**SkPositionWithAffinity**](../SkPositionWithAffinity)

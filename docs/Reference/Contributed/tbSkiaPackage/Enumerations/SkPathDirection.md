@@ -20,7 +20,14 @@ The direction does not change how a single contour is drawn. It matters where co
 
 [**AddRect**](../SkPath#addrect), [**AddOval**](../SkPath#addoval) and [**AddCircle**](../SkPath#addcircle) take no direction, and always add their shape clockwise.
 
+Write a member with the name of the enumeration, as `SkPathDirection.CCW`.
+
 ## Used by
 
-- [SkPath.AddRRect](../SkPath#addrrect)
-- [SkPath.AddRoundRect](../SkPath#addroundrect)
+- [**SkPath**](../SkPath): [**AddRRect**](../SkPath#addrrect), [**AddRoundRect**](../SkPath#addroundrect)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkPath**](../SkPath)
+- [**SkPathFillType**](SkPathFillType)

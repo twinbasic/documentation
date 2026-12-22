@@ -24,3 +24,16 @@ Use **Unknown** when the arrangement is not known, or when the pixels are not sh
 A surface draws text with subpixel antialiasing only when its geometry is **RGB_H** or **BGR_H** and the font's edging is [**SkFontEdging.SubpixelAntiAlias**](SkFontEdging#SubpixelAntiAlias). [**GetLastTextRasterMode**](../SkSurface#getlasttextrastermode) of an [**SkSurface**](../SkSurface) says how the last text was drawn.
 
 Write a member with the name of the enumeration, as `SkPixelGeometry.RGB_H`: **Unknown** is also a member of [**SkAlphaType**](SkAlphaType), [**SkColorType**](SkColorType) and [**SkEncodedImageFormat**](SkEncodedImageFormat).
+
+## Used by
+
+- [**SkSurfaceProps**](../SkSurfaceProps): [**SetPixelGeometry**](../SkSurfaceProps#setpixelgeometry), [**GetPixelGeometry**](../SkSurfaceProps#getpixelgeometry)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkSurfaceProps**](../SkSurfaceProps)
+- [**SkFontEdging**](SkFontEdging)
+- [**SkAlphaType**](SkAlphaType)
+- [**SkColorType**](SkColorType)
+- [**SkEncodedImageFormat**](SkEncodedImageFormat)

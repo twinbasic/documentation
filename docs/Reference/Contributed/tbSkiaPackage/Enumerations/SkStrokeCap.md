@@ -19,6 +19,10 @@ The shape drawn at the start and the end of a stroked line, or of a contour of a
 
 A closed contour has no ends, and so no caps. The caps also give the shape of the dots of a dashed line whose dashes have no length ([**MakeDots**](../SkPathEffect#makedots)).
 
+Write a member with the name of the enumeration, as `SkStrokeCap.Round`: **Round** is also a member of [**SkStrokeJoin**](SkStrokeJoin).
+
+## Example
+
 ```tb check_build check_run
 Dim px(0 To 255) As Long
 Dim surface As SkSurface
@@ -44,4 +48,12 @@ Next
 
 The line goes from 4 to 12, 4 pixels wide. The pixel at 2, 8 is beside its start, and the pixel at 2, 6 is at the corner of a square cap. **Round** reaches the first and not the second.
 
-Write a member with the name of the enumeration, as `SkStrokeCap.Round`: **Round** is also a member of [**SkStrokeJoin**](SkStrokeJoin).
+## Used by
+
+- [**SkPaint**](../SkPaint): [**StrokeCap**](../SkPaint#strokecap) field
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkPaint**](../SkPaint)
+- [**SkStrokeJoin**](SkStrokeJoin)

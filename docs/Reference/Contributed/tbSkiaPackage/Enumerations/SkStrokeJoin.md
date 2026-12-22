@@ -17,6 +17,10 @@ The shape of the outside of a corner, where two segments of a stroke meet: at th
 | **Round**{: #Round } | `1` | Adds a circle at the corner, whose diameter is the width of the stroke. |
 | **Bevel**{: #Bevel } | `2` | Joins the outer edges of the two segments with a straight line, which cuts the corner off. |
 
+Write a member with the name of the enumeration, as `SkStrokeJoin.Round`: **Round** is also a member of [**SkStrokeCap**](SkStrokeCap).
+
+## Example
+
 ```tb check_build check_run
 Dim px(0 To 255) As Long
 Dim surface As SkSurface
@@ -45,4 +49,12 @@ Next
 
 The stroke of the square is 4 pixels wide, so its outer edge is at 2. The pixel at 2, 2 is the tip of the top-left corner, and the pixel at 3, 2 is beside it.
 
-Write a member with the name of the enumeration, as `SkStrokeJoin.Round`: **Round** is also a member of [**SkStrokeCap**](SkStrokeCap).
+## Used by
+
+- [**SkPaint**](../SkPaint): [**StrokeJoin**](../SkPaint#strokejoin) field
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkPaint**](../SkPaint)
+- [**SkStrokeCap**](SkStrokeCap)

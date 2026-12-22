@@ -16,6 +16,10 @@ How [**SkPath.AddPath**](../SkPath#addpath) adds the contours of one path to ano
 | **AppendPath**{: #AppendPath } | `0` | Adds the verbs, points and weights of the other path as they are. Its first contour starts with its own move. The default. |
 | **ExtendPath**{: #ExtendPath } | `1` | Replaces the first move of the other path with a line, from the last point of the path to that point: the first contour of the other path continues the last contour of the path. |
 
+Write a member with the name of the enumeration, as `SkPathAddMode.ExtendPath`.
+
+## Example
+
 ```tb check_build check_run
 Dim a As SkPath, b As SkPath
 a.MoveTo 0, 0
@@ -34,4 +38,9 @@ With **AppendPath** the verbs would be `0 1 0 1`: two contours.
 
 ## Used by
 
-- [SkPath.AddPath](../SkPath#addpath)
+- [**SkPath**](../SkPath): [**AddPath**](../SkPath#addpath)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkPath**](../SkPath)

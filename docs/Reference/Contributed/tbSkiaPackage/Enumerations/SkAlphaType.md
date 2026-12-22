@@ -20,9 +20,16 @@ The alpha of a pixel is its opacity, from 0, transparent, to its largest value, 
 | **Premul**{: #Premul } | `2` | The red, green and blue are premultiplied by the alpha. |
 | **Unpremul**{: #Unpremul } | `3` | The red, green and blue are stored as they are, independent of the alpha. |
 
+[**MakeRaster**](../SkSurface#makeraster) of an [**SkSurface**](../SkSurface) takes only an **SkImageInfo** whose alpha type is **Premul**.
+
 Write a member with the name of the enumeration, as `SkAlphaType.Premul`: **Unknown** is also a member of [**SkColorType**](SkColorType) and other enumerations.
 
 ## Used by
 
-- [SkImageInfo](../SkImageInfo) -- the **AlphaType** field, and [**Make**](../SkImageInfo#make), which checks it against the colour type
-- [SkSurface](../SkSurface) -- [**MakeRaster**](../SkSurface#makeraster) takes only **Premul**
+- [**SkImageInfo**](../SkImageInfo): [**AlphaType**](../SkImageInfo#alphatype) field, [**Make**](../SkImageInfo#make), which checks it against the colour type
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkImageInfo**](../SkImageInfo)
+- [**SkColorType**](SkColorType)

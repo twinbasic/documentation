@@ -11,24 +11,6 @@ attribution: skia
 
 How the colour of a drawing, the *source*, is combined with the colour of the pixels below it, the *destination*, to give the new colour of the pixels.
 
-```tb check_build check_run
-Dim px(0 To 0) As Long
-Dim surface As SkSurface
-surface.WrapPixels VarPtr(px(0)), 4, 1, 1, 4
-Dim canvas As SkCanvas
-surface.GetCanvas canvas
-
-canvas.Clear &HFF0000FF
-canvas.DrawColor &H80FF0000, SkBlendMode.SrcOver
-Debug.Print Hex$(px(0))    ' FF80007F
-
-canvas.Clear &HFF0000FF
-canvas.DrawColor &H80FF0000, SkBlendMode.Src
-Debug.Print Hex$(px(0))    ' 80800000
-```
-
-**SrcOver** draws half-transparent red over opaque blue, which gives an opaque purple. **Src** replaces the blue with the half-transparent red, which the pixel holds premultiplied: an alpha of `&H80` and a red of `&H80`.
-
 * TOC
 {:toc}
 
@@ -79,9 +61,38 @@ The modes from **Clear** to **Screen** compute each component from the same comp
 
 Write a member with the name of the enumeration, as `SkBlendMode.Multiply`: **Difference** is also a member of [**SkClipOp**](SkClipOp) and of [**SkPathOp**](SkPathOp), and **Color** is also the name of a field of [**SkPaint**](../SkPaint).
 
+## Example
+
+```tb check_build check_run
+Dim px(0 To 0) As Long
+Dim surface As SkSurface
+surface.WrapPixels VarPtr(px(0)), 4, 1, 1, 4
+Dim canvas As SkCanvas
+surface.GetCanvas canvas
+
+canvas.Clear &HFF0000FF
+canvas.DrawColor &H80FF0000, SkBlendMode.SrcOver
+Debug.Print Hex$(px(0))    ' FF80007F
+
+canvas.Clear &HFF0000FF
+canvas.DrawColor &H80FF0000, SkBlendMode.Src
+Debug.Print Hex$(px(0))    ' 80800000
+```
+
+**SrcOver** draws half-transparent red over opaque blue, which gives an opaque purple. **Src** replaces the blue with the half-transparent red, which the pixel holds premultiplied: an alpha of `&H80` and a red of `&H80`.
+
 ## Used by
 
-- [**BlendMode**](../SkPaint#blendmode), [**SetBlendMode**](../SkPaint#setblendmode) and [**GetBlendMode**](../SkPaint#getblendmode) of [**SkPaint**](../SkPaint) --- how each drawing call with the paint is combined with the pixels.
-- [**DrawColor**](../SkCanvas#drawcolor) and [**DrawColor4f**](../SkCanvas#drawcolor4f) of [**SkCanvas**](../SkCanvas) --- how a colour that fills the clip is combined with the pixels.
-- [**DrawVertices**](../SkCanvas#drawvertices) of **SkCanvas** --- how the colours of the corners are combined with the paint's colour or shader.
-- **MakeBlend** of [**SkShader**](../SkShader), of [**SkColorFilter**](../SkColorFilter) and of [**SkImageFilter**](../SkImageFilter) --- how two shaders, a colour and the drawing, or two filtered images are combined.
+- [**SkPaint**](../SkPaint): [**BlendMode**](../SkPaint#blendmode) field, [**SetBlendMode**](../SkPaint#setblendmode), [**GetBlendMode**](../SkPaint#getblendmode) -- how each drawing call with the paint is combined with the pixels
+- [**SkCanvas**](../SkCanvas): [**DrawColor**](../SkCanvas#drawcolor), [**DrawVertices**](../SkCanvas#drawvertices), [**DrawColor4f**](../SkCanvas#drawcolor4f) -- for **DrawColor** and **DrawColor4f**, how a colour that fills the clip is combined with the pixels; for **DrawVertices**, how the colours of the corners are combined with the paint's colour or shader
+- [**SkShader**](../SkShader): [**MakeBlend**](../SkShader#makeblend) -- how two shaders are combined
+- [**SkColorFilter**](../SkColorFilter): [**MakeBlend**](../SkColorFilter#makeblend) -- how a colour and the drawing are combined
+- [**SkImageFilter**](../SkImageFilter): [**MakeBlend**](../SkImageFilter#makeblend) -- how two filtered images are combined
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkPaint**](../SkPaint)
+- [**SkCanvas**](../SkCanvas)
+- [**SkClipOp**](SkClipOp)
+- [**SkPathOp**](SkPathOp)

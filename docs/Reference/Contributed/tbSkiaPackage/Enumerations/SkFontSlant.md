@@ -22,7 +22,13 @@ Write a member with the name of the enumeration, as `SkFontSlant.Italic`.
 
 ## Used by
 
-- [SkFontStyle.Slant](../SkFontStyle#slant)
-- [SkTypeface.MakeFromName](../SkTypeface#makefromname)
-- [SkFontMgr.MatchFamilyStyle](../SkFontMgr#matchfamilystyle) and [TryMatchFamilyStyle](../SkFontMgr#trymatchfamilystyle)
-- [SkTextStyle](../SkTextStyle), its **Slant** field
+- [**SkFontStyle**](../SkFontStyle): [**Slant**](../SkFontStyle#slant) field
+- [**SkFontMgr**](../SkFontMgr): [**TryMatchFamilyStyle**](../SkFontMgr#trymatchfamilystyle), [**MatchFamilyStyle**](../SkFontMgr#matchfamilystyle)
+- [**SkTypeface**](../SkTypeface): [**MakeFromName**](../SkTypeface#makefromname), [**TryMatchFamilyHandle**](../SkTypeface#trymatchfamilyhandle)
+- [**SkTextStyle**](../SkTextStyle): [**Slant**](../SkTextStyle#slant) field
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkFontStyle**](../SkFontStyle)
+- [**SkTypeface**](../SkTypeface)

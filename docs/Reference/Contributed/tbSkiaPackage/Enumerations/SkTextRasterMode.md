@@ -20,3 +20,14 @@ How a surface drew the last text drawn on it. It is the type that [**GetLastText
 Text is drawn as shapes when its [**SkFont**](../SkFont) keeps the settings of a new font. A font is drawn from masks once its hinting, its subpixel positioning or its baseline snapping has been set, or its edging set to [**SkFontEdging.SubpixelAntiAlias**](SkFontEdging#SubpixelAntiAlias). Its edging then gives the mode: **Aliased** gives **DeviceBilevel**, **AntiAlias** gives **DeviceGrayscale**, and **SubpixelAntiAlias** gives **DeviceLCD** on a surface whose [**SkSurfaceProps**](../SkSurfaceProps) have a pixel geometry of [**SkPixelGeometry.RGB_H**](SkPixelGeometry#RGB_H) or [**BGR_H**](SkPixelGeometry#BGR_H), and **DeviceGrayscale** on any other.
 
 Write a member with the name of the enumeration, as `SkTextRasterMode.DeviceLCD`.
+
+## Used by
+
+- [**SkSurface**](../SkSurface): [**GetLastTextRasterMode**](../SkSurface#getlasttextrastermode)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkSurface**](../SkSurface)
+- [**SkFontEdging**](SkFontEdging)
+- [**SkPixelGeometry**](SkPixelGeometry)

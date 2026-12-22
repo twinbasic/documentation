@@ -17,6 +17,13 @@ Whether an image drawn smaller than its size is read from *mipmaps*: smaller cop
 | **NearestLevel**{: #NearestLevel } | `1` | Reads the mipmap nearest in size to the size drawn. |
 | **LinearLevels**{: #LinearLevels } | `2` | Reads the two mipmaps nearest in size, and blends the two results. |
 
+Write a member with the name of the enumeration, as `SkMipmapMode.LinearLevels`.
+
 ## Used by
 
-- [SkSamplingOptions](../SkSamplingOptions) -- the **Mipmap** field, and [**SetFilter**](../SkSamplingOptions#setfilter)
+- [**SkSamplingOptions**](../SkSamplingOptions): [**Mipmap**](../SkSamplingOptions#mipmap) field, [**SetFilter**](../SkSamplingOptions#setfilter)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkSamplingOptions**](../SkSamplingOptions)

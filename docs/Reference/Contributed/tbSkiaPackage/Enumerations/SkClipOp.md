@@ -19,3 +19,14 @@ How a shape is combined with the clip of an [**SkCanvas**](../SkCanvas): the cli
 It is the type of the *op* argument of [**ClipRect**](../SkCanvas#cliprect), [**ClipRRect**](../SkCanvas#cliprrect) and [**ClipPath**](../SkCanvas#clippath), which take **SkClipOp.Intersect** when it is left out. A value that is not one of the members raises run-time error 5.
 
 Write a member with the name of the enumeration, as `SkClipOp.Intersect`: **Difference** and **Intersect** are also members of [**SkPathOp**](SkPathOp), and **Difference** of [**SkBlendMode**](SkBlendMode).
+
+## Used by
+
+- [**SkCanvas**](../SkCanvas): [**ClipRect**](../SkCanvas#cliprect), [**ClipRRect**](../SkCanvas#cliprrect), [**ClipPath**](../SkCanvas#clippath)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkCanvas**](../SkCanvas)
+- [**SkPathOp**](SkPathOp)
+- [**SkBlendMode**](SkBlendMode)

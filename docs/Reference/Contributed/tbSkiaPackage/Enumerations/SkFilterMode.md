@@ -16,8 +16,15 @@ How the colour at a point of an image is read when the point does not fall on th
 | **Nearest**{: #Nearest } | `0` | Takes the colour of the nearest pixel. The colours stay exact, and an image drawn larger shows its pixels as squares. |
 | **Linear**{: #Linear } | `1` | Blends the four nearest pixels, weighted by how near each is. |
 
+Write a member with the name of the enumeration, as `SkFilterMode.Linear`.
+
 ## Used by
 
-- [SkSamplingOptions](../SkSamplingOptions) -- the **Filter** field, and [**SetFilter**](../SkSamplingOptions#setfilter)
-- [SkCanvas](../SkCanvas) -- [**DrawImageNine**](../SkCanvas#drawimagenine)
-- [SkImageFilter](../SkImageFilter) -- [**MakeMatrixTransform**](../SkImageFilter#makematrixtransform-makematrixtransforminput) and [**MakeMatrixTransformInput**](../SkImageFilter#makematrixtransform-makematrixtransforminput), where **Linear** is the default
+- [**SkSamplingOptions**](../SkSamplingOptions): [**Filter**](../SkSamplingOptions#filter) field, [**SetFilter**](../SkSamplingOptions#setfilter)
+- [**SkImageFilter**](../SkImageFilter): [**MakeMatrixTransform**](../SkImageFilter#makematrixtransform-makematrixtransforminput), [**MakeMatrixTransformInput**](../SkImageFilter#makematrixtransform-makematrixtransforminput), where **Linear** is the default
+- [**SkCanvas**](../SkCanvas): [**DrawImageNine**](../SkCanvas#drawimagenine)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkSamplingOptions**](../SkSamplingOptions)

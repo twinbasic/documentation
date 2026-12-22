@@ -19,3 +19,12 @@ Whether an image drawn from a part of it may read pixels outside that part. It m
 It is the type of the *constraint* argument of [**DrawImageRect**](../SkCanvas#drawimagerect) of an [**SkCanvas**](../SkCanvas), which takes **SkSrcRectConstraint.Strict** when it is left out. [**DrawImage**](../SkCanvas#drawimage) and [**DrawImageRectFull**](../SkCanvas#drawimagerectfull), which draw the whole image, use **Strict**.
 
 Write a member with the name of the enumeration, as `SkSrcRectConstraint.Fast`.
+
+## Used by
+
+- [**SkCanvas**](../SkCanvas): [**DrawImageRect**](../SkCanvas#drawimagerect)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkCanvas**](../SkCanvas)

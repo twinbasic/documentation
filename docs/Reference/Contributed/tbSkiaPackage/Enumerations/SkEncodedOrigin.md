@@ -24,10 +24,7 @@ The orientation of a picture file: how the picture as it is stored is turned or 
 
 The last four members turn the picture on its side: the image that [**GetImage**](../SkCodec#getimage) of an [**SkCodec**](../SkCodec) gives, turned the right way up, is as wide as the stored picture is high.
 
-## Used by
-
-- [**Origin**](../SkCodecFrameInfo#origin) of an **SkCodecFrameInfo**
-- [**GetOrigin**](../SkCodec#getorigin) of an **SkCodec**
+Write a member with the name of the enumeration, as `SkEncodedOrigin.TopLeft`.
 
 ## Example
 
@@ -93,3 +90,14 @@ Debug.Print (px(13 * 8 + 4) And &HFF) > &HC0    ' True
 ```
 
 The blue byte of each pixel tells red from white, which JPEG gives back only near its first value: a pixel in the top half has almost no blue, and one in the bottom half almost all.
+
+## Used by
+
+- [**SkCodecFrameInfo**](../SkCodecFrameInfo): [**Origin**](../SkCodecFrameInfo#origin) field
+- [**SkCodec**](../SkCodec): [**GetOrigin**](../SkCodec#getorigin)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkCodec**](../SkCodec)
+- [**SkCodecFrameInfo**](../SkCodecFrameInfo)

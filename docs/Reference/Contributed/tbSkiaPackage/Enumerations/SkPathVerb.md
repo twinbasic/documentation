@@ -21,7 +21,15 @@ The kinds of segment of an [**SkPath**](../SkPath), which a path stores as its *
 | **CloseVerb**{: #CloseVerb } | `5` | Closes the contour with a line back to its first point. **NextVerb** gives no points. |
 | **DoneVerb**{: #DoneVerb } | `6` | Not a segment: **NextVerb** returns it when every verb of the path has been returned. **GetVerbs** never gives it. |
 
+Write a member with the name of the enumeration, as `SkPathVerb.LineVerb`.
+
 ## Used by
 
-- [SkPathIter.NextVerb](../SkPathIter#nextverb)
-- [SkPath.GetVerbs](../SkPath#getverbs)
+- [**SkPathIter**](../SkPathIter): [**NextVerb**](../SkPathIter#nextverb)
+- [**SkPath**](../SkPath): [**GetVerbs**](../SkPath#getverbs), which gives each verb as a **Byte**
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkPath**](../SkPath)
+- [**SkPathIter**](../SkPathIter)

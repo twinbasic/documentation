@@ -17,7 +17,13 @@ The four corners of an [**SkRRect**](../SkRRect), in clockwise order from the up
 | **LowerRight**{: #LowerRight } | `2` | The corner at the right of the bottom edge. |
 | **LowerLeft**{: #LowerLeft } | `3` | The corner at the left of the bottom edge. |
 
+Write a member with the name of the enumeration, as `SkRRectCorner.UpperLeft`.
+
 ## Used by
 
-- [SkRRect.GetRadii](../SkRRect#getradii)
-- [SkRRect.SetRectRadii](../SkRRect#setrectradii), for the order of its *radii*
+- [**SkRRect**](../SkRRect): [**GetRadii**](../SkRRect#getradii), [**SetRectRadii**](../SkRRect#setrectradii), for the order of its *radii*
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkRRect**](../SkRRect)

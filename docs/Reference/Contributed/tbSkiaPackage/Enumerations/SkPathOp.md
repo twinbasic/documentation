@@ -23,5 +23,11 @@ Write a member with the name of the enumeration, as `SkPathOp.Intersect`: **Diff
 
 ## Used by
 
-- [SkPath.Op](../SkPath#op)
-- [SkPath.SetOp](../SkPath#setop)
+- [**SkPath**](../SkPath): [**Op**](../SkPath#op), [**SetOp**](../SkPath#setop)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkPath**](../SkPath)
+- [**SkClipOp**](SkClipOp)
+- [**SkBlendMode**](SkBlendMode)

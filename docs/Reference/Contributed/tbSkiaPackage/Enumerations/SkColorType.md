@@ -24,9 +24,17 @@ In the table, the bits of a pixel are given from the highest to the lowest, as a
 | **RGB888x**{: #RGB888x } | `5` | 32 bits as **RGBA8888**, with the highest byte ignored and the pixel opaque: its alpha type is **Opaque**. |
 | **BGRA8888**{: #BGRA8888 } | `6` | 32 bits, 8 each: alpha, red, green, blue, from the highest byte to the lowest, so that a **Long** reads as `&HAARRGGBB`. In memory, blue is the first byte. The pixels of a surface. |
 
+[**MakeRaster**](../SkSurface#makeraster) of an [**SkSurface**](../SkSurface) takes only an **SkImageInfo** whose colour type is **BGRA8888**.
+
 Write a member with the name of the enumeration, as `SkColorType.Alpha8`: **Unknown** is also a member of [**SkAlphaType**](SkAlphaType) and other enumerations.
 
 ## Used by
 
-- [SkImageInfo](../SkImageInfo) -- the **ColorType** field, and [**Make**](../SkImageInfo#make), which checks it against the alpha type
-- [SkSurface](../SkSurface) -- [**MakeRaster**](../SkSurface#makeraster) takes only **BGRA8888**
+- [**SkImageInfo**](../SkImageInfo): [**ColorType**](../SkImageInfo#colortype) field, [**Make**](../SkImageInfo#make), which checks it against the alpha type
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkImageInfo**](../SkImageInfo)
+- [**SkPixmap**](../SkPixmap)
+- [**SkAlphaType**](SkAlphaType)

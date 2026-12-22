@@ -22,3 +22,12 @@ The values are flags: **UnderlineAndLineThrough** is **Underline** `Or` **LineTh
 A line is drawn in the [**DecorationColor**](../SkTextStyle#decorationcolor) of the style when its [**UseDecorationColor**](../SkTextStyle#usedecorationcolor) is **True**, and in the colour of the text when it is not.
 
 Write a member with the name of the enumeration, as `SkTextDecoration.Underline`.
+
+## Used by
+
+- [**SkTextStyle**](../SkTextStyle): [**Decoration**](../SkTextStyle#decoration) field
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkTextStyle**](../SkTextStyle)

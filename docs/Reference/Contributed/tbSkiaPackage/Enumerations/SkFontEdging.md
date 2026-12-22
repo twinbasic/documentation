@@ -18,3 +18,12 @@ How the pixels on the edges of glyphs are drawn: opaque, or with partial transpa
 | **SubpixelAntiAlias**{: #SubpixelAntiAlias } | `2` | The coverage of each edge pixel is worked out for its red, green and blue parts apart, for LCD screens. The pixel geometry of the surface, set with an [**SkSurfaceProps**](../SkSurfaceProps), says how those parts are laid out. |
 
 Write a member with the name of the enumeration, as `SkFontEdging.Aliased`: **AntiAlias** is also the name of a field of [**SkPaint**](../SkPaint#antialias). That field does not apply to text: the font's edging does.
+
+## Used by
+
+- [**SkFont**](../SkFont): [**SetEdging**](../SkFont#setedging), [**GetEdging**](../SkFont#getedging)
+
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkFont**](../SkFont)

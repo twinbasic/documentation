@@ -18,6 +18,10 @@ What a shader or a blur draws outside its own area: outside the two ends of a gr
 | **Mirror**{: #Mirror } | `2` | Repeats the gradient or the image, every second copy reversed, so that copies side by side meet at the same colour. |
 | **Decal**{: #Decal } | `3` | Draws only within the gradient or the image, and transparent black everywhere else. |
 
+Write a member with the name of the enumeration, as `SkTileMode.Repeat`.
+
+## Example
+
 ```tb check_build check_run
 Dim px(0 To 7) As Long
 Dim surface As SkSurface
@@ -64,8 +68,14 @@ The image is two pixels wide, red and blue. **Decal** leaves the white backgroun
 
 ## Used by
 
-- the [gradients](../SkShader#gradients) of [**SkShader**](../SkShader), for the colours before the start and after the end of the gradient
-- [**MakeShader**](../SkImage#makeshader) and [**MakeShaderLocal**](../SkImage#makeshaderlocal) of [**SkImage**](../SkImage), once across and once down
-- [**MakeBlurTile**](../SkImageFilter#makeblurtile-makeblurtileinput) of [**SkImageFilter**](../SkImageFilter), for the pixels past the edges of the image that the blur reads
+- [**SkShader**](../SkShader): [**MakeImageHandle**](../SkShader#makeimagehandle-makeimagehandlelocal), [**MakeImageHandleLocal**](../SkShader#makeimagehandle-makeimagehandlelocal), once across and once down
+- [**SkShader**](../SkShader), the [gradients](../SkShader#gradients): [**MakeLinear**](../SkShader#makelinear-makelinearstops-makelinearstopslocal), [**MakeLinearStops**](../SkShader#makelinear-makelinearstops-makelinearstopslocal), [**MakeLinearStopsLocal**](../SkShader#makelinear-makelinearstops-makelinearstopslocal), [**MakeRadial**](../SkShader#makeradial-makeradialstops-makeradialstopslocal), [**MakeRadialStops**](../SkShader#makeradial-makeradialstops-makeradialstopslocal), [**MakeRadialStopsLocal**](../SkShader#makeradial-makeradialstops-makeradialstopslocal), [**MakeSweep**](../SkShader#makesweep-makesweepstops-makesweeplocal-makesweepstopslocal), [**MakeSweepStops**](../SkShader#makesweep-makesweepstops-makesweeplocal-makesweepstopslocal), [**MakeSweepLocal**](../SkShader#makesweep-makesweepstops-makesweeplocal-makesweepstopslocal), [**MakeSweepStopsLocal**](../SkShader#makesweep-makesweepstops-makesweeplocal-makesweepstopslocal), [**MakeTwoPointConical**](../SkShader#maketwopointconical-maketwopointconicalstops-maketwopointconicallocal-maketwopointconicalstopslocal), [**MakeTwoPointConicalStops**](../SkShader#maketwopointconical-maketwopointconicalstops-maketwopointconicallocal-maketwopointconicalstopslocal), [**MakeTwoPointConicalLocal**](../SkShader#maketwopointconical-maketwopointconicalstops-maketwopointconicallocal-maketwopointconicalstopslocal), [**MakeTwoPointConicalStopsLocal**](../SkShader#maketwopointconical-maketwopointconicalstops-maketwopointconicallocal-maketwopointconicalstopslocal), for the colours before the start and after the end of the gradient
+- [**SkImage**](../SkImage): [**MakeShader**](../SkImage#makeshader), [**MakeShaderLocal**](../SkImage#makeshaderlocal), once across and once down
+- [**SkImageFilter**](../SkImageFilter): [**MakeBlurTile**](../SkImageFilter#makeblurtile-makeblurtileinput), [**MakeBlurTileInput**](../SkImageFilter#makeblurtile-makeblurtileinput), for the pixels past the edges of the image that the blur reads
 
-Write a member with the name of the enumeration, as `SkTileMode.Repeat`.
+## See Also
+
+- [Enumerations](.) -- all the enumerations of the package
+- [**SkShader**](../SkShader)
+- [**SkImage**](../SkImage)
+- [**SkImageFilter**](../SkImageFilter)
