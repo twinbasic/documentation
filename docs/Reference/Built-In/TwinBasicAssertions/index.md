@@ -9,9 +9,9 @@ indexed_from: beta-x-1063
 
 # Assert Package
 
-The **Assert** built-in package supplies the assertion functions used to write unit tests for twinBASIC code. Each assertion checks an expected condition. One that holds does nothing visible, so a test procedure that returns has passed. One that fails raises the run-time error **Assertion FAILED** (-353703420, `&HEAEAEA04`) at the call, and the IDE stops on that line --- even inside `On Error Resume Next`, which does not catch it. The expected value, the actual value and the optional message are not displayed, and nothing is written to the Debug Console. [Writing unit tests with Assert](../../../Tutorials/Testing-with-Assert) builds and runs a complete test project, and [shows the IDE stopped](../../../Tutorials/Testing-with-Assert#running-the-tests) at a failed assertion.
+The **Assert** built-in package supplies the assertion procedures used to write unit tests for twinBASIC code. Each assertion checks an expected condition. One that holds does nothing visible, so a test procedure that returns has passed. One that fails raises the run-time error **Assertion FAILED** (-353703420, `&HEAEAEA04`) at the call, and the IDE stops on that line --- even inside `On Error Resume Next`, which does not catch it. The expected value, the actual value and the optional message are not displayed, and nothing is written to the Debug Console. [Writing unit tests with Assert](../../../Tutorials/Testing-with-Assert) builds and runs a complete test project, and [shows the IDE stopped](../../../Tutorials/Testing-with-Assert#running-the-tests) at a failed assertion.
 
-The package's three modules --- [**Exact**](Exact), [**Strict**](Strict), and [**Permissive**](Permissive) --- expose the same fifteen assertion functions; only the *comparison semantics* differ. Each flavour matches a different strictness level for equality evaluation.
+The package's three modules --- [**Exact**](Exact), [**Strict**](Strict), and [**Permissive**](Permissive) --- expose the same assertion procedures; only the *comparison semantics* differ. Each flavour matches a different strictness level for equality evaluation.
 
 | Module                       | String comparisons | Numeric and other comparisons                                                                                                                              |
 |------------------------------|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -51,7 +51,7 @@ Every assertion is tagged `[DebugOnly(True)]` --- the calls compile to *nothing*
 
 ## Members
 
-Each module exposes the same fifteen functions. See the per-module pages for the full signatures and the comparison semantics that apply to each member.
+Each module exposes the same members, all of them **Sub** procedures. See the per-module pages for the full signatures and the comparison semantics that apply to each member.
 
 ### Exact
 

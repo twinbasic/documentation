@@ -9,7 +9,7 @@ permalink: /tB/Packages/WinServicesLib/Enumerations/ServiceStatusConstants
 
 The runtime-state values a service reports to the SCM through [**ServiceManager.ReportStatus**](../ServiceManager#reportstatus). The same numeric values are returned by [**ServiceState.CurrentState**](../ServiceState#currentstate) (typed as a plain **Long**) and rendered as text by [**ServiceState.CurrentStateText**](../ServiceState#currentstatetext).
 
-The values mirror the Win32 `SERVICE_*` state constants. The `vb` prefix is a historical hold-over from VB6's coding conventions.
+The values are those of the Win32 `SERVICE_*` state constants.
 
 | Constant | Value | Description |
 |----------|-------|-------------|

@@ -24,7 +24,7 @@ With Services.ConfigureNew
 End With
 ```
 
-The package keeps the factory by reference; the dispatcher trampoline calls [**CreateInstance**](#createinstance) once per service start, immediately after the SCM has spawned the service thread. The returned instance is the object whose [**EntryPoint**](ITbService#entrypoint), [**StartupFailed**](ITbService#startupfailed), and [**ChangeState**](ITbService#changestate) methods the package will route to.
+The package keeps the factory by reference, and calls [**CreateInstance**](#createinstance) once per service start, on the service thread the SCM has just spawned. The returned instance is the object whose [**EntryPoint**](ITbService#entrypoint), [**StartupFailed**](ITbService#startupfailed), and [**ChangeState**](ITbService#changestate) methods the package will route to.
 
 See the package [overview](.) for where **ServiceCreator** fits in the broader lifecycle.
 
@@ -40,7 +40,7 @@ Returns a fresh `New T` cast as [**ITbService**](ITbService).
 
 Syntax: *creator*.**CreateInstance** **As** [**ITbService**](ITbService)
 
-User code rarely calls **CreateInstance** directly; the package's dispatcher trampoline invokes it once per service start. The returned instance is owned by the dispatcher for the lifetime of the service --- it is released when the service stops or the dispatcher exits.
+User code rarely calls **CreateInstance** directly; the package invokes it once per service start. The service's [**ServiceManager**](ServiceManager) holds the returned instance. It does not release the instance when the service stops: the instance lives until the service starts again, when a new one replaces it, or until the **ServiceManager** itself is released.
 
 The method has no parameters. If the user's service class needs configuration, it should read it from the [**ServiceManager**](ServiceManager) passed to [**EntryPoint**](ITbService#entrypoint) rather than from constructor arguments.
 
@@ -48,7 +48,7 @@ The method has no parameters. If the user's service class needs configuration, i
 
 `ServiceCreator(Of T)` exists because the SCM dispatch model needs deferred instantiation. The configuration phase runs in `Sub Main` before the SCM has decided which services to start; constructing the service class eagerly there would create an unnecessary instance for services the SCM may never launch (or launch only much later). The factory defers the `New T` call until the service actually starts.
 
-The same indirection lets the dispatcher pair the [**ITbService**](ITbService) instance with the [**ServiceManager**](ServiceManager) one-to-one --- the trampoline can pass the service-specific [**ServiceManager**](ServiceManager) into [**EntryPoint**](ITbService#entrypoint) without the service class having to know about the manager at construction time.
+The same indirection lets the dispatcher pair the [**ITbService**](ITbService) instance with the [**ServiceManager**](ServiceManager) one-to-one --- the package can pass the service-specific [**ServiceManager**](ServiceManager) into [**EntryPoint**](ITbService#entrypoint) without the service class having to know about the manager at construction time.
 
 ### Example
 

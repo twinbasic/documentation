@@ -88,7 +88,7 @@ Host.ActiveEditors.Item(0).SetFocus
 ## EditorOpenOptions
 {: #editoropenoptions }
 
-A flags enum declared inline on the **Editors** interface; consumed by [**Open**](#open). Currently a single-value placeholder --- additional flags may appear in later IDE versions.
+An enum declared inline on the **Editors** interface; consumed by [**Open**](#open). Currently a single-value placeholder --- additional flags may appear in later IDE versions.
 
 | Constant | Value | Description |
 |----------|-------|-------------|

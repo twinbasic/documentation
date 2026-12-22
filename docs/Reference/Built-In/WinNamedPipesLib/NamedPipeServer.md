@@ -63,7 +63,7 @@ Syntax: *server*.**ContinuouslyReadFromPipe** [ **=** *value* ]
 
 When **True**, the *Cookie* parameter of [**ClientMessageReceived**](#clientmessagereceived) is always **Empty** for auto-issued reads --- only explicit [**NamedPipeServerConnection.AsyncRead**](NamedPipeServerConnection#asyncread) calls can attach a correlation value.
 
-Set this before calling [**Start**](#start). The value is read during connection setup and propagated to every [**NamedPipeServerConnection**](NamedPipeServerConnection); changing it after [**Start**](#start) has no effect on already-connected clients.
+Set this before calling [**Start**](#start). The IOCP worker threads read the value again for every connect and read completion, so a change after [**Start**](#start) applies to later completions on every client and can race with completions already in progress.
 
 **False** is useful for back-pressure when the consumer cannot process messages as fast as they arrive: no new read is queued until the handler explicitly calls [**NamedPipeServerConnection.AsyncRead**](NamedPipeServerConnection#asyncread), which prevents the IOCP loop from queuing further messages ahead of the consumer.
 
@@ -102,14 +102,14 @@ Controls where the lifecycle and message events are raised. **Boolean**, default
 Syntax: *server*.**FreeThreadingEvents** [ **=** *value* ]
 
 *value*
-: A **Boolean**. **False** (default) marshals events to the main UI thread through a hidden message-only window. **True** raises events directly on the IOCP worker thread that received the completion.
+: A **Boolean**. **False** (default) marshals events to the main UI thread through a hidden window. **True** raises events directly on the IOCP worker thread that received the completion.
 
 When **False**, the IOCP thread posts each completion result to a hidden `STATIC`-class window that the server creates in its constructor. The window's subclassed `WndProc` raises the corresponding BASIC event from the caller's message loop. The consuming process must be running a Win32 message loop --- a Forms host already does; a console host or Windows service does not, and must either call [**ManualMessageLoopEnter**](#manualmessageloopenter) (and the matching [**ManualMessageLoopLeave**](#manualmessageloopleave)) or set **FreeThreadingEvents** to **True**.
 
 When **True**, each event fires directly on the IOCP worker thread that received the completion. There is no message-loop dependency, but multiple events can arrive concurrently --- for example, two [**ClientMessageReceived**](#clientmessagereceived) handlers from different clients can run simultaneously if [**NumThreadsIOCP**](#numthreadsiocp) is greater than one. Any shared state accessed from these handlers must be protected by the caller.
 
 > [!IMPORTANT]
-> **FreeThreadingEvents** must be set before [**Start**](#start). It is read once when the worker threads are created and propagated to every [**NamedPipeServerConnection**](NamedPipeServerConnection) at that point; changing the value after [**Start**](#start) has no effect on the running server.
+> Set **FreeThreadingEvents** before [**Start**](#start). The worker threads read the value again for every completion, so a change after [**Start**](#start) moves later events to the other thread while completions already in progress are still delivered the old way.
 
 > [!WARNING]
 > Setting **FreeThreadingEvents** to **True** and calling [**ManualMessageLoopEnter**](#manualmessageloopenter) is not useful: in free-threaded mode events bypass the marshalling window entirely, so the manual message loop has nothing to dispatch. Pick one mode and stay with it for the lifetime of the server.
@@ -160,11 +160,11 @@ The size, in bytes, of the `ReadFile` buffer initially allocated for each I/O co
 Syntax: *server*.**MessageBufferSize** [ **=** *value* ]
 
 *value*
-: A **Long** specifying the buffer size in bytes. Must be set before [**Start**](#start); the value is read once at that point and propagated to every [**NamedPipeServerConnection**](NamedPipeServerConnection) buffer allocated by the IOCP loop.
+: A **Long** specifying the buffer size in bytes. Set it before [**Start**](#start). The value is read each time a buffer is allocated and each time a listener is created, so a change after [**Start**](#start) applies only to buffers and listeners created after it.
 
 This value does not cap the maximum receivable message size. When `ReadFile` returns `ERROR_MORE_DATA`, the IOCP loop allocates a larger overflow buffer and re-issues the read, so arbitrarily large incoming messages are handled correctly. The initial buffer size does affect how often that overflow path runs: a value smaller than the typical incoming message size incurs an extra allocation and read round-trip per message, reducing throughput under sustained large-message traffic.
 
-> [!IMPORTANT]
+> [!WARNING]
 > The send path does **not** grow dynamically. [**AsyncWrite**](NamedPipeServerConnection#asyncwrite) (and [**AsyncBroadcast**](#asyncbroadcast)) copies the caller's `Byte()` into a per-completion buffer of this size *without a bounds-check*. Sending a message larger than **MessageBufferSize** overwrites memory past the buffer --- a crash or heap corruption rather than a clean error. Set **MessageBufferSize** above the largest message the application will ever send before calling [**Start**](#start).
 
 ### NumThreadsIOCP
@@ -179,7 +179,7 @@ Syntax: *server*.**NumThreadsIOCP** [ **=** *value* ]
 
 One thread is sufficient for most scenarios because every blocking operation inside the worker is an overlapped Win32 call (`GetQueuedCompletionStatus`) that yields the thread while it waits --- the thread is not consumed by I/O wait, only by the time spent inside event handler callbacks. Raise the count to allow multiple [**ClientMessageReceived**](#clientmessagereceived) handlers to run concurrently when [**FreeThreadingEvents**](#freethreadingevents) is **True**, or to increase throughput when many clients generate simultaneous completions on multi-core hardware.
 
-> [!IMPORTANT]
+> [!NOTE]
 > When [**FreeThreadingEvents**](#freethreadingevents) is **False** (the default), raising **NumThreadsIOCP** above **1** produces no throughput gain for event delivery, because all events are serialised through a single hidden window on the UI thread regardless of how many workers produce completions. Multiple threads are useful in that mode only if the IOCP workers themselves perform significant work before posting to the window.
 
 #### Example
@@ -211,7 +211,7 @@ Syntax: *server*.**PipeName** [ **=** *name* ]
 > [!IMPORTANT]
 > **PipeName** must be set to a non-empty value before [**Start**](#start), or [**Start**](#start) raises run-time error 5 (*"cannot start without specifying a pipe name"*).
 
-The value is read at [**Start**](#start) time and passed to every `CreateNamedPipeW` call issued by the IOCP worker threads. Changing **PipeName** after [**Start**](#start) has no effect on the running server.
+The IOCP worker threads read the value each time they create a listener, and pass it to that listener's `CreateNamedPipeW` call. Do not change **PipeName** while the server is running: listeners created after the change would publish the new name beside the old one.
 
 #### Example
 
@@ -316,7 +316,7 @@ Fires once, after [**Start**](#start) returns, when every IOCP worker thread has
 
 Syntax: *server*_**ServerReady**()
 
-The event fires on whichever thread delivers completions: on the main UI thread (marshalled through the hidden message-only window) when [**FreeThreadingEvents**](#freethreadingevents) is **False** (the default), or directly on the last IOCP worker thread to join when [**FreeThreadingEvents**](#freethreadingevents) is **True**. In both cases the event fires exactly once per [**Start**](#start) call.
+The event fires on whichever thread delivers completions: on the main UI thread (marshalled through the hidden window) when [**FreeThreadingEvents**](#freethreadingevents) is **False** (the default), or directly on the last IOCP worker thread to join when [**FreeThreadingEvents**](#freethreadingevents) is **True**. In both cases the event fires exactly once per [**Start**](#start) call.
 
 The internal mechanism counts the number of outstanding worker-thread joins in a shared `OutstandingWorkerThreadJoins` counter. Each worker thread decrements the counter with an atomic operation when it enters the IOCP loop; whichever thread brings the count to zero raises **ServerReady**.
 
@@ -348,7 +348,7 @@ Issues an [**AsyncWrite**](NamedPipeServerConnection#asyncwrite) against every c
 Syntax: *server*.**AsyncBroadcast** *Data*() [, *Cookie* ]
 
 *Data*
-: *required* The message bytes to send. twinBASIC will coerce a **String** literal to **Byte()** implicitly, so `server.AsyncBroadcast "shutting down"` works without a separate `StrConv` step --- useful for protocol-less server-pushed notifications.
+: *required* The message bytes to send, as a **Byte** array passed **ByRef**.
 
 *Cookie*
 : *optional* A **Variant** correlation value, attached to *each* per-client [**ClientMessageSent**](#clientmessagesent) event. Default **Empty**.
@@ -366,6 +366,8 @@ Intended for console and service hosts that do not have a Forms-style message pu
 
 The canonical caller is a Windows service that owns this server: the service-thread entry-point opens the server, transitions the service to `Running`, calls **ManualMessageLoopEnter** to block while events flow, and a control-code handler running on the dispatcher thread calls [**ManualMessageLoopLeave**](#manualmessageloopleave) when the SCM signals stop. See [Hosting inside a Windows service](.#service-host-idiom) on the package overview for the complete pattern, including the two-thread coordination and the *Pause* / *Continue* extension.
 
+The loop exits once a quit request from [**ManualMessageLoopLeave**](#manualmessageloopleave) has been processed. Only [**Start**](#start) clears that request, and only on a server that is not running. To run the loop again after it has exited, call [**Stop**](#stop) and then [**Start**](#start) first; without them, the next **ManualMessageLoopEnter** returns after the first message it dispatches.
+
 ### ManualMessageLoopLeave
 {: .no_toc }
 
@@ -373,7 +375,7 @@ Posts a `WM_USER_QUITTING` message to the hidden marshalling window, causing the
 
 Syntax: *server*.**ManualMessageLoopLeave**
 
-The intended caller is a thread *other* than the one inside [**ManualMessageLoopEnter**](#manualmessageloopenter) --- typically the Windows service's dispatcher thread waking the service-entry-point thread out of its blocked loop. See [Hosting inside a Windows service](.#service-host-idiom).
+The intended caller is a thread *other* than the one inside [**ManualMessageLoopEnter**](#manualmessageloopenter) --- typically the Windows service's dispatcher thread waking the service-entry-point thread out of its blocked loop. The quit request stays set until [**Stop**](#stop) and then [**Start**](#start) have run, as [**ManualMessageLoopEnter**](#manualmessageloopenter) describes. See [Hosting inside a Windows service](.#service-host-idiom).
 
 ### Start
 {: .no_toc }
@@ -387,7 +389,7 @@ Raises run-time error 5 *"cannot start without specifying a pipe name"* if [**Pi
 Idempotent: calling [**Start**](#start) while the server is already running is a no-op.
 
 > [!IMPORTANT]
-> Set all configuration properties ([**PipeName**](#pipename), [**NumThreadsIOCP**](#numthreadsiocp), [**FreeThreadingEvents**](#freethreadingevents), [**MessageBufferSize**](#messagebuffersize), [**ContinuouslyReadFromPipe**](#continuouslyreadfrompipe)) before calling [**Start**](#start). The worker threads read these values once at start-up and propagate them to every [**NamedPipeServerConnection**](NamedPipeServerConnection); changes after [**Start**](#start) has been called do not take effect.
+> Set all configuration properties ([**PipeName**](#pipename), [**NumThreadsIOCP**](#numthreadsiocp), [**FreeThreadingEvents**](#freethreadingevents), [**MessageBufferSize**](#messagebuffersize), [**ContinuouslyReadFromPipe**](#continuouslyreadfrompipe)) before calling [**Start**](#start). [**NumThreadsIOCP**](#numthreadsiocp) is read once, by [**Start**](#start). The worker threads read the others again as they work, so a change made while the server is running applies to later completions, buffers and listeners, and can race with completions already in progress.
 
 #### Example
 
@@ -422,7 +424,7 @@ The shutdown sequence proceeds in order to avoid lost events. First the connecti
 Idempotent: calling [**Stop**](#stop) on a server that has not been started, or one that has already been stopped, is a no-op. Automatically invoked from `Class_Terminate`, so a server going out of scope closes all resources implicitly.
 
 > [!NOTE]
-> The message-queue drain step runs only when [**FreeThreadingEvents**](#freethreadingevents) is **False** (the default). In that mode, the hidden window may hold queued `WM_USER_IOCP_EVENT_*` messages that have not yet been dispatched; **Stop** processes them synchronously to ensure [**ClientDisconnected**](#clientdisconnected) events are not lost. When [**FreeThreadingEvents**](#freethreadingevents) is **True**, events are raised directly on the IOCP thread as completions arrive, so no queued messages remain by the time the threads have exited.
+> The message-queue drain step always runs. When [**FreeThreadingEvents**](#freethreadingevents) is **False** (the default), the hidden window may hold queued `WM_USER_IOCP_EVENT_*` messages that have not yet been dispatched; **Stop** processes them synchronously to ensure [**ClientDisconnected**](#clientdisconnected) events are not lost. When [**FreeThreadingEvents**](#freethreadingevents) is **True**, events are raised directly on the IOCP thread as completions arrive, so the drain finds no queued messages.
 
 ### New
 {: .no_toc }

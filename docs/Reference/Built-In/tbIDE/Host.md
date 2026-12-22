@@ -155,7 +155,7 @@ Syntax: *host*.**ShowNotification** *Prompt*
 
 ## Events
 
-The **Host** CoClass exposes three events. The last two, [**OnChangedActiveEditor**](#onchangedactiveeditor) and [**OnChangedTheme**](#onchangedtheme), were each added in a later revision of the events interface, and are tagged with the compile-time [`[AllowUnpopulatedVtableEntry]`](../../Core/Attributes#allowunpopulatedvtableentry) attribute, so that an addin that implements only the first revision's members still satisfies the current one.
+The **Host** CoClass exposes the events below. Two of them, [**OnChangedActiveEditor**](#onchangedactiveeditor) and [**OnChangedTheme**](#onchangedtheme), were each added in a later revision of the events interface, and are tagged with the compile-time [`[AllowUnpopulatedVtableEntry]`](../../Core/Attributes#allowunpopulatedvtableentry) attribute, so that an addin that implements only the first revision's members still satisfies the current one.
 
 ### OnProjectLoaded
 {: .no_toc }
@@ -199,7 +199,7 @@ Syntax: *host*_**OnChangedTheme**(*ThemeName* **As String**)
 ## DebuggerEvaluateOptions
 {: #debuggerevaluateoptions }
 
-A flags enum declared inline on the **Host** interface; consumed by [**Project.Evaluate**](Project#evaluate) (and any future debugger-evaluation API). Currently a single-value placeholder --- additional flags may appear in later IDE versions.
+An enum declared inline on the **Host** interface; consumed by [**Project.Evaluate**](Project#evaluate) (and any future debugger-evaluation API). Currently a single-value placeholder --- additional flags may appear in later IDE versions.
 
 | Constant | Value | Description |
 |----------|-------|-------------|

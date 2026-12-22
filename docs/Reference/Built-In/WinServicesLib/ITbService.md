@@ -14,7 +14,7 @@ The contract every service class in a **WinServicesLib** project implements. Thr
 - [**StartupFailed**](#startupfailed) -- invoked when the SCM handshake fails before [**EntryPoint**](#entrypoint) can run.
 - [**ChangeState**](#changestate) -- invoked when the SCM delivers a control code (*Stop*, *Pause*, *Continue*, ...).
 
-The package's [**ServiceCreator**](ServiceCreator)`(Of T)` factory creates one instance per service start; the dispatcher trampoline holds the instance for the lifetime of the service and routes the three lifecycle subs to it.
+The package's [**ServiceCreator**](ServiceCreator)`(Of T)` factory creates one instance per service start; the service's [**ServiceManager**](ServiceManager) holds the instance and routes the three lifecycle subs to it.
 
 ```tb check_build projname=winservices-demo
 [COMCreatable(False)]
@@ -38,7 +38,7 @@ Class MyService
                     ByVal lpEventData As LongPtr) _
             Implements ITbService.ChangeState
         Select Case dwControl
-            Case vbServiceControlStop, vbServiceControlShutdown
+            Case vbServiceControlStop
                 ServiceManager.ReportStatus vbServiceStatusStopPending
                 IsStopping = True
         End Select
@@ -70,7 +70,7 @@ Syntax: *service*.**ChangeState** *ServiceManager*, *dwControl*, *dwEventType*, 
 : The [**ServiceManager**](ServiceManager) for this service --- the same instance passed to [**EntryPoint**](#entrypoint). The implementation calls [**ReportStatus**](ServiceManager#reportstatus) on it to acknowledge the pending transition.
 
 *dwControl*
-: A [**ServiceControlCodeConstants**](Enumerations/ServiceControlCodeConstants) value identifying the control. Standard codes the SCM may deliver include [**vbServiceControlStop**](Enumerations/ServiceControlCodeConstants#vbServiceControlStop), [**vbServiceControlShutdown**](Enumerations/ServiceControlCodeConstants#vbServiceControlShutdown), [**vbServiceControlPause**](Enumerations/ServiceControlCodeConstants#vbServiceControlPause), [**vbServiceControlContinue**](Enumerations/ServiceControlCodeConstants#vbServiceControlContinue), [**vbServiceControlInterrogate**](Enumerations/ServiceControlCodeConstants#vbServiceControlInterrogate), and the event-bearing codes ([**vbServiceControlSessionChange**](Enumerations/ServiceControlCodeConstants#vbServiceControlSessionChange), [**vbServiceControlPowerEvent**](Enumerations/ServiceControlCodeConstants#vbServiceControlPowerEvent), [**vbServiceControlDeviceEvent**](Enumerations/ServiceControlCodeConstants#vbServiceControlDeviceEvent), [**vbServiceControlHardwareProfileChange**](Enumerations/ServiceControlCodeConstants#vbServiceControlHardwareProfileChange)). User-defined codes in the range 128--255 can also be delivered through [**Services.ControlService**](Services#controlservice).
+: A [**ServiceControlCodeConstants**](Enumerations/ServiceControlCodeConstants) value identifying the control. The SCM delivers a code only to a service that has declared it accepts that code, and [**ServiceManager.ReportStatus**](ServiceManager#reportstatus) declares only *Stop* and, when [**SupportsPausing**](ServiceManager#supportspausing) is **True**, *Pause* / *Continue*. The codes that reach a service built with this package are therefore [**vbServiceControlStop**](Enumerations/ServiceControlCodeConstants#vbServiceControlStop), [**vbServiceControlInterrogate**](Enumerations/ServiceControlCodeConstants#vbServiceControlInterrogate), [**vbServiceControlPause**](Enumerations/ServiceControlCodeConstants#vbServiceControlPause) and [**vbServiceControlContinue**](Enumerations/ServiceControlCodeConstants#vbServiceControlContinue) with **SupportsPausing**, and user-defined codes in the range 128--255 sent through [**Services.ControlService**](Services#controlservice). The other codes of the enumeration --- [**vbServiceControlShutdown**](Enumerations/ServiceControlCodeConstants#vbServiceControlShutdown) and the event-bearing codes among them --- are not delivered.
 
 *dwEventType*
 : A **Long** holding the event-type sub-code for the codes that have one. **0** otherwise. See Microsoft's `HandlerEx` documentation for the per-code interpretation.
@@ -101,7 +101,7 @@ Sub ChangeState(ByVal ServiceManager As ServiceManager, _
                 ByVal lpEventData As LongPtr) _
         Implements ITbService.ChangeState
     Select Case dwControl
-        Case vbServiceControlStop, vbServiceControlShutdown
+        Case vbServiceControlStop
             ServiceManager.ReportStatus vbServiceStatusStopPending
             IsStopping = True       ' signal the service thread
     End Select
@@ -122,7 +122,7 @@ The method runs on a different thread than [**EntryPoint**](#entrypoint); see [T
 ### EntryPoint
 {: .no_toc }
 
-The service's main routine. Invoked by the package's dispatcher trampoline on the SCM-spawned service thread once the SCM handshake has completed and the trampoline has reported [**vbServiceStatusStartPending**](Enumerations/ServiceStatusConstants#vbServiceStatusStartPending).
+The service's main routine. Invoked by the package on the SCM-spawned service thread once the SCM handshake has completed and the package has reported [**vbServiceStatusStartPending**](Enumerations/ServiceStatusConstants#vbServiceStatusStartPending).
 
 Syntax: *service*.**EntryPoint** *ServiceManager*
 
@@ -136,7 +136,7 @@ The body of **EntryPoint** is the service's actual work. The minimum responsibil
 3. Run the service's long-running loop. The loop typically blocks on something (a `WaitForSingleObject` on a manual-reset event, a `NamedPipeServer.ManualMessageLoopEnter`, a custom message loop, ...) and breaks out when [**ChangeState**](#changestate) signals shutdown through a shared flag.
 4. Call `ServiceManager.ReportStatus vbServiceStatusStopped` before returning.
 
-After the **EntryPoint** sub returns, the service thread exits and the SCM marks the service as stopped.
+The SCM records the service as stopped when it receives the `vbServiceStatusStopped` report of step 4, not when the sub returns. After **EntryPoint** returns, the service thread exits.
 
 > [!IMPORTANT]
 > **EntryPoint** runs on the **service thread**, not the dispatcher thread. The two threads execute concurrently for the lifetime of the service. Shared `Public` flags on the implementing class (`IsStopping`, `IsPaused`, ...) coordinate state changes triggered from [**ChangeState**](#changestate).
@@ -151,14 +151,14 @@ Syntax: *service*.**StartupFailed** *ServiceManager*
 *ServiceManager*
 : The [**ServiceManager**](ServiceManager) for this service.
 
-This sub fires when `RegisterServiceCtrlHandlerExW` returns a zero handle --- typically because the service was launched outside the SCM context, or the SCM's `RegisterServiceCtrlHandlerExW` rejected the registration. The service has no SCM status handle in this state, so [**ServiceManager.ReportStatus**](ServiceManager#reportstatus) cannot be called from inside **StartupFailed** --- calling it raises run-time error 5.
+This sub fires when `RegisterServiceCtrlHandlerExW` returns a zero handle on the service thread: the SCM started the service, but rejected the registration of its control handler. An EXE launched outside the SCM does not get this far --- [**Services.RunServiceDispatcher**](Services#runservicedispatcher) raises run-time error 5 there, and **StartupFailed** does not run. The service has no SCM status handle in this state, so [**ServiceManager.ReportStatus**](ServiceManager#reportstatus) cannot be called from inside **StartupFailed** --- calling it raises run-time error 5.
 
 The typical implementation is a logging-only hook so the failure is recorded somewhere a developer can find it later:
 
 ```tb hidden
 ' Stands in for the WinEventLogLib composition-delegation idiom this sample
-' assumes -- see WinEventLogLib's [PopulateFrom]-populated enums and
-' Implements ... Via LogFailure -- which this harness cannot stage as-is.
+' assumes: WinEventLogLib's [PopulateFrom]-populated enums and
+' Implements ... Via, which give the service class its LogFailure.
 Enum EVENTS
     service_startup_failed
 End Enum

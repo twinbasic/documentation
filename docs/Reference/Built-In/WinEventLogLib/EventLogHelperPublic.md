@@ -20,7 +20,7 @@ Syntax: **EventLogHelperPublic.RegisterEventLogInternal** *LogPath*, *CategoryCo
 : *required* A **String** naming the source. A leaf name like `"MyService"` is registered under the **Application** log (rewritten internally to `"Application\MyService"`); a full path like `"System\MyService"` is registered under the named parent log. The trailing segment is the source name displayed in the Event Viewer's **Source** column.
 
 *CategoryCount*
-: *required* A **Long** giving the number of categories declared for this source --- the largest value in the corresponding category enum. Stored as the registry's `CategoryCount` DWORD; the Event Viewer uses it to bound category-string lookups in the EXE's message-table resource.
+: *required* A **Long** giving the number of categories of this source. [**EventLog.Register**](EventLog#register) passes the largest value in the category enum, which is that number when the categories are numbered from 1 without gaps. Stored as the registry's `CategoryCount` DWORD; the Event Viewer uses it to bound category-string lookups in the EXE's message-table resource.
 
 Creates `HKLM\SYSTEM\CurrentControlSet\Services\EventLog\<LogPath>` and writes:
 

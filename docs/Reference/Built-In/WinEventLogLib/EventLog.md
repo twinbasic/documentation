@@ -8,7 +8,7 @@ has_toc: false
 # EventLog class
 {: .no_toc }
 
-A generic class representing one Windows Event Log source. The type parameters supply the schema of events the source can report: *T1* is an enumeration of event IDs, *T2* is an enumeration of categories. Member names from those enums become the human-readable strings the Event Viewer shows.
+A generic class representing one Windows Event Log source. The type parameters supply the schema of events the source can report: *T1* is an enumeration of event IDs, *T2* is an enumeration of categories. The enums give the numeric event IDs and categories. The text the Event Viewer shows for each value comes from the message-table resource in the EXE.
 
 Syntax: **New EventLog(Of** *T1*, *T2* **)** ( *LogName* )
 
@@ -16,7 +16,7 @@ Syntax: **New EventLog(Of** *T1*, *T2* **)** ( *LogName* )
 : *required* The enumeration type whose members name the event IDs this source can report. Passed as the *EventId* argument of [**LogSuccess**](#logsuccess) / [**LogFailure**](#logfailure).
 
 *T2*
-: *required* The enumeration type whose members name the categories events fall into. Passed as the *CategoryId* argument of [**LogSuccess**](#logsuccess) / [**LogFailure**](#logfailure). The number of categories declared in *T2* is what [**Register**](#register) writes as the registry's `CategoryCount`.
+: *required* The enumeration type whose members name the categories events fall into. Passed as the *CategoryId* argument of [**LogSuccess**](#logsuccess) / [**LogFailure**](#logfailure). The largest value declared in *T2* is what [**Register**](#register) writes as the registry's `CategoryCount`. It equals the number of categories when they are numbered from 1 without gaps.
 
 *LogName*
 : *required* A **String** naming the event source. A leaf name like `"MyService"` is registered under the **Application** log (`Application\MyService`); a path like `"System\MyService"` is registered under the named parent log. The trailing segment is the source name --- it appears in the Event Viewer's **Source** column.
@@ -57,7 +57,7 @@ Writes an **Error**-type entry to the log.
 Syntax: *object*.**LogFailure** *EventId*, *CategoryId* [, *AdditionalStrings* ... ]
 
 *EventId*
-: *required* A *T1* value naming the event being reported. Becomes the numeric **Event ID** column in the Event Viewer; the corresponding member name from *T1* is used to look up the message string.
+: *required* A *T1* value naming the event being reported. Becomes the numeric **Event ID** column in the Event Viewer, which looks the message string up by that number in the EXE's message table.
 
 *CategoryId*
 : *required* A *T2* value naming the category the event belongs to. Becomes the numeric **Task Category** column.

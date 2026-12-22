@@ -8,7 +8,7 @@ has_toc: false
 # ServiceManager class
 {: .no_toc }
 
-The per-service configuration object. One [**ServiceManager**](.) describes one Windows service the EXE knows how to host --- its [**Name**](#name), [**Description**](#description), service [**Type**](#type), [**InstallStartMode**](#installstartmode), [**InstanceCreator**](#instancecreator), and the optional fields the SCM cares about --- and exposes the methods that act on a single service: [**Install**](#install), [**Uninstall**](#uninstall), and the [**ReportStatus**](#reportstatus) call the service uses to inform the SCM of state transitions while running.
+The per-service configuration object. One **ServiceManager** describes one Windows service the EXE knows how to host --- its [**Name**](#name), [**Description**](#description), service [**Type**](#type), [**InstallStartMode**](#installstartmode), [**InstanceCreator**](#instancecreator), and the optional fields the SCM cares about --- and exposes the methods that act on a single service: [**Install**](#install), [**Uninstall**](#uninstall), and the [**ReportStatus**](#reportstatus) call the service uses to inform the SCM of state transitions while running.
 
 > [!NOTE]
 > Do not construct **ServiceManager** instances directly. Call [**Services.ConfigureNew**](Services#configurenew) instead --- it allocates a fresh manager and registers it in the package's internal collection so the dispatcher can find it.
@@ -34,7 +34,7 @@ See the package [overview](.) for the broader lifecycle, the [two-thread split](
 ### LaunchArgs
 {: .no_toc }
 
-The launch-time arguments the SCM forwarded to the service. **String()**. Populated by the package's dispatcher trampoline when the SCM invokes the service-thread entry-point; *not* a configuration field. The service-thread [**ITbService.EntryPoint**](ITbService#entrypoint) reads it to discover the arguments that [**Services.LaunchService**](Services#launchservice) (or the SCM, or `sc.exe`) passed in.
+The launch-time arguments the SCM forwarded to the service. **String()**. Populated by the package on the service thread, when the SCM starts the service and before [**ITbService.EntryPoint**](ITbService#entrypoint) runs; *not* a configuration field. The service-thread [**ITbService.EntryPoint**](ITbService#entrypoint) reads it to discover the arguments that [**Services.LaunchService**](Services#launchservice) (or the SCM, or `sc.exe`) passed in.
 
 `LaunchArgs(0)` is the *first user-supplied* argument --- the SCM-supplied service name that comes through as `argv[0]` is dropped before the array is populated, so the indexing matches the caller's mental model.
 
@@ -61,7 +61,7 @@ Syntax (Get): *manager*.**AutoInitializeCOM**
 Syntax (Let): *manager*.**AutoInitializeCOM** = *value*
 
 *value*
-: A **Boolean**. When **True** (the default), the dispatcher trampoline calls `CoInitializeEx(NULL, COINIT_APARTMENTTHREADED)` on the service thread immediately before invoking [**EntryPoint**](ITbService#entrypoint), placing the thread in a Single-Threaded Apartment (STA). When **False**, COM is not initialized by the package; the service must call `CoInitializeEx` (or `CoInitialize`) from its own [**EntryPoint**](ITbService#entrypoint) before any COM-aware objects are used.
+: A **Boolean**. When **True** (the default), the package calls `CoInitializeEx(NULL, COINIT_APARTMENTTHREADED)` on the service thread immediately before invoking [**EntryPoint**](ITbService#entrypoint), placing the thread in a Single-Threaded Apartment (STA). When **False**, COM is not initialized by the package; the service must call `CoInitializeEx` (or `CoInitialize`) from its own [**EntryPoint**](ITbService#entrypoint) before any COM-aware objects are used.
 
 The default **True** is appropriate for most services: it ensures that in-process COM objects and late-bound automation objects work without extra setup. Set to **False** when a different apartment model is required --- for example, a service that creates a Multi-Threaded Apartment (MTA) so that multiple worker threads can share COM objects directly:
 
@@ -110,14 +110,14 @@ The value is read at [**Install**](#install) time. Changing it after install req
 ### Description
 {: .no_toc }
 
-The human-readable description text displayed for the service in `services.msc` and `sc.exe query`. **String**, no default.
+The human-readable description text displayed for the service in `services.msc` and by `sc.exe qdescription`. **String**, no default.
 
 Syntax (Get): *manager*.**Description**
 
 Syntax (Let): *manager*.**Description** = *value*
 
 *value*
-: A **String** containing the description text to display for this service in the Windows Services control panel and `sc.exe query` output.
+: A **String** containing the description text to display for this service in the Windows Services control panel and in `sc.exe qdescription` output.
 
 The value is written to the SCM by [**Install**](#install) via `ChangeServiceConfig2W(SERVICE_CONFIG_DESCRIPTION)` and is applied on a fresh install or refreshed on every re-install. Assign this property before calling [**Install**](#install); changing it at run-time has no effect until the next install.
 
@@ -163,14 +163,14 @@ The driver-only modes ([**tbServiceStartBoot**](Enumerations/ServiceStartConstan
 {: #instancecreator }
 {: .no_toc }
 
-The factory the dispatcher uses to create the [**ITbService**](ITbService) instance for this service when the SCM launches it. [**IServiceCreator**](ServiceCreator), no default.
+The factory the dispatcher uses to create the [**ITbService**](ITbService) instance for this service when the SCM launches it. A [**ServiceCreator(Of T)**](ServiceCreator), no default.
 
 Syntax (Get): *manager*.**InstanceCreator**
 
 Syntax (Let/Set): *manager*.**InstanceCreator** = *creator*
 
 *creator*
-: An object expression that evaluates to a [**ServiceCreator(Of T)**](ServiceCreator) instance, where *T* is the user's [**ITbService**](ITbService) implementation class. Both **Let** and **Set** assignment syntax are accepted --- the underlying private interface exposes all three accessors (**Get**, **Let**, **Set**).
+: An object expression that evaluates to a [**ServiceCreator(Of T)**](ServiceCreator) instance, where *T* is the user's [**ITbService**](ITbService) implementation class. Both **Let** and **Set** assignment syntax are accepted --- the property has all three accessors (**Get**, **Let**, **Set**).
 
 Assign `New ServiceCreator(Of MyServiceClass)` where `MyServiceClass` is the user's [**ITbService**](ITbService) implementation:
 
@@ -180,7 +180,7 @@ With Services.ConfigureNew
 End With
 ```
 
-[**Services.RunServiceDispatcher**](Services#runservicedispatcher) calls `InstanceCreator.CreateInstance()` once per service start to obtain the [**ITbService**](ITbService) instance the dispatcher hands to the service thread.
+Each time the SCM starts the service, the package calls `InstanceCreator.CreateInstance()` on the service thread to obtain the [**ITbService**](ITbService) instance, and then calls that instance's [**EntryPoint**](ITbService#entrypoint).
 
 If only [**Install**](#install) / [**Uninstall**](#uninstall) need to run (for example, inside a stand-alone installer), **InstanceCreator** can be left **Nothing** --- the dispatcher only needs it when the SCM actually starts the service.
 
@@ -198,7 +198,7 @@ Syntax (Let): *manager*.**Name** = *value*
 
 The name is stored at `HKLM\SYSTEM\CurrentControlSet\Services\<Name>` when [**Install**](#install) is called. It is also the *ServiceName* argument that [**Services.LaunchService**](Services#launchservice), [**Services.ControlService**](Services#controlservice), and [**Services.QueryStateOfService**](Services#querystateofservice) accept. The same value is used for the SCM's *DisplayName* --- the package does not currently expose a distinct display name.
 
-**Name** must be assigned before calling [**Install**](#install) or [**Uninstall**](#uninstall). It is also the key the package's dispatcher uses to match an incoming SCM service-thread invocation to its [**ServiceManager**](.) configuration; every configured manager must have a unique **Name** within the EXE.
+**Name** must be assigned before calling [**Install**](#install) or [**Uninstall**](#uninstall). It is also the key the package's dispatcher uses to match an incoming SCM service-thread invocation to its **ServiceManager** configuration; every configured manager must have a unique **Name** within the EXE.
 
 ```tb check_build
 With Services.ConfigureNew
@@ -212,9 +212,9 @@ End With
 
 Whether the SCM is told that the service accepts [**SERVICE_CONTROL_PAUSE**](Enumerations/ServiceControlCodeConstants#vbServiceControlPause) / [**SERVICE_CONTROL_CONTINUE**](Enumerations/ServiceControlCodeConstants#vbServiceControlContinue) notifications. **Boolean**, default **False**.
 
-Setting this property immediately resyncs the cached `SERVICE_STATUS` to the SCM via `SetServiceStatus`, so toggling it from inside [**EntryPoint**](ITbService#entrypoint) --- once the service is past the `StartPending` phase --- takes effect on the next SCM query. Most services that support pausing set the property to **True** at the top of [**EntryPoint**](ITbService#entrypoint) and handle [**vbServiceControlPause**](Enumerations/ServiceControlCodeConstants#vbServiceControlPause) / [**vbServiceControlContinue**](Enumerations/ServiceControlCodeConstants#vbServiceControlContinue) in [**ChangeState**](ITbService#changestate).
+Setting this property sends the cached `SERVICE_STATUS` to the SCM at once, via `SetServiceStatus`. Most services that support pausing set the property to **True** at the top of [**EntryPoint**](ITbService#entrypoint) and handle [**vbServiceControlPause**](Enumerations/ServiceControlCodeConstants#vbServiceControlPause) / [**vbServiceControlContinue**](Enumerations/ServiceControlCodeConstants#vbServiceControlContinue) in [**ChangeState**](ITbService#changestate).
 
-If the service has not yet reached the started state when **SupportsPausing** is set, the resync raises run-time error 5 *"Can't update the service state until the service has started"*. Wait until after the first [**ReportStatus**](#reportstatus)`(vbServiceStatusRunning)` call before toggling the property.
+Set it inside [**EntryPoint**](ITbService#entrypoint), not with the configuration in `Sub Main`. The setter needs the service's SCM status handle, which the service thread obtains just before it calls [**EntryPoint**](ITbService#entrypoint). Before then --- in the `With Services.ConfigureNew` block, for example --- the setter raises run-time error 5 *"Can't update the service state until the service has started"*.
 
 ### Type
 {: .no_toc }
@@ -228,7 +228,7 @@ Syntax (Let): *manager*.**Type** = *value*
 *value*
 : A [**ServiceTypeConstants**](Enumerations/ServiceTypeConstants) value. Typical values:
   - [**tbServiceTypeOwnProcess**](Enumerations/ServiceTypeConstants#tbServiceTypeOwnProcess) -- one service per EXE. This is the standard choice for a twinBASIC service.
-  - [**tbServiceTypeShareProcess**](Enumerations/ServiceTypeConstants#tbServiceTypeShareProcess) -- multiple services hosted in a single EXE; the SCM keeps one process alive that serves all of them. Each [**ServiceManager**](.) still needs its own configuration and [**InstanceCreator**](#instancecreator).
+  - [**tbServiceTypeShareProcess**](Enumerations/ServiceTypeConstants#tbServiceTypeShareProcess) -- multiple services hosted in a single EXE; the SCM keeps one process alive that serves all of them. Each **ServiceManager** still needs its own configuration and [**InstanceCreator**](#instancecreator).
 
 The driver-only modes ([**tbServiceTypeSystemDriver**](Enumerations/ServiceTypeConstants#tbServiceTypeSystemDriver), [**tbServiceTypeKernelDriver**](Enumerations/ServiceTypeConstants#tbServiceTypeKernelDriver), and others in [**ServiceTypeConstants**](Enumerations/ServiceTypeConstants)) are not meaningful for user-mode twinBASIC services.
 
@@ -260,7 +260,7 @@ Registers this service in the SCM database.
 
 Syntax: *manager*.**Install**
 
-Opens the SCM with `SC_MANAGER_CONNECT Or SC_MANAGER_CREATE_SERVICE`, calls `CreateServiceW` with the configured fields. If a service with the same [**Name**](#name) already exists, the method deletes it first (via `OpenServiceW(SERVICE_DELETE)` + `DeleteService`) and retries --- so calling [**Install**](#install) on a service that already exists overwrites the existing registration rather than failing. On a successful create the [**Description**](#description) is written via `ChangeServiceConfig2W(SERVICE_CONFIG_DESCRIPTION)`.
+Opens the SCM with `SC_MANAGER_CONNECT Or SC_MANAGER_CREATE_SERVICE`, calls `CreateServiceW` with the configured fields. If a service with the same [**Name**](#name) already exists, the method deletes it first (via `OpenServiceW(SERVICE_DELETE)` + `DeleteService`) and retries --- so calling [**Install**](#install) on a service that already exists replaces the existing registration, provided the existing service is stopped and no program holds a handle to it. Windows only marks a service for deletion while it is running or a handle to it is open; the new registration cannot be created until the old one is gone. On a successful create the [**Description**](#description) is written via `ChangeServiceConfig2W(SERVICE_CONFIG_DESCRIPTION)`.
 
 > [!IMPORTANT]
 > [**Install**](#install) writes to the SCM database, which requires administrator rights. The usual pattern is to call it once from an elevated installer, not from the application's normal startup path. Running from within the twinBASIC IDE typically fails --- the IDE is rarely elevated.
@@ -278,14 +278,14 @@ Syntax: *manager*.**ReportStatus** *CurrentState* [, *Win32ExitCode* [, *WaitHin
 : *required* A [**ServiceStatusConstants**](Enumerations/ServiceStatusConstants) value --- typically [**vbServiceStatusRunning**](Enumerations/ServiceStatusConstants#vbServiceStatusRunning), [**vbServiceStatusStopPending**](Enumerations/ServiceStatusConstants#vbServiceStatusStopPending), or [**vbServiceStatusStopped**](Enumerations/ServiceStatusConstants#vbServiceStatusStopped).
 
 *Win32ExitCode*
-: *optional* A **Long** exit code. Default **0** (`NO_ERROR`). When reporting [**vbServiceStatusStopped**](Enumerations/ServiceStatusConstants#vbServiceStatusStopped) after an error, pass either a Win32 error code or, for service-specific codes, the magic value `ERROR_SERVICE_SPECIFIC_ERROR` (1066) along with placing the real code in the service-specific field --- but the package's API exposes only the *Win32ExitCode* parameter directly. Most services pass **0** for a clean stop and a small custom code for an error stop.
+: *optional* A **Long** exit code. Default **0** (`NO_ERROR`). When reporting [**vbServiceStatusStopped**](Enumerations/ServiceStatusConstants#vbServiceStatusStopped) after an error, pass a Win32 error code: the SCM and its tools show the value as one. The package always reports **0** in the service-specific exit code field of `SERVICE_STATUS` and has no parameter for it, so `ERROR_SERVICE_SPECIFIC_ERROR` (1066) with a code of the service's own cannot be reported. Most services pass **0** for a clean stop.
 
 *WaitHint*
 : *optional* A **Long** giving the SCM an upper-bound milliseconds estimate of how long the current pending transition will take. Default **0**. Only meaningful for pending states ([**vbServiceStatusStartPending**](Enumerations/ServiceStatusConstants#vbServiceStatusStartPending), [**vbServiceStatusStopPending**](Enumerations/ServiceStatusConstants#vbServiceStatusStopPending), [**vbServiceStatusPausePending**](Enumerations/ServiceStatusConstants#vbServiceStatusPausePending), [**vbServiceStatusContinuePending**](Enumerations/ServiceStatusConstants#vbServiceStatusContinuePending)) --- the SCM uses it together with the auto-incremented `dwCheckPoint` field to detect a stuck service.
 
 **ReportStatus** fills the `dwControlsAccepted` field of `SERVICE_STATUS` automatically --- *Stop* is always accepted except during [**vbServiceStatusStartPending**](Enumerations/ServiceStatusConstants#vbServiceStatusStartPending), and *Pause* / *Continue* are accepted when [**SupportsPausing**](#supportspausing) is **True**. The `dwCheckPoint` field auto-increments while the service is in a pending state and resets to **0** on [**vbServiceStatusRunning**](Enumerations/ServiceStatusConstants#vbServiceStatusRunning) / [**vbServiceStatusStopped**](Enumerations/ServiceStatusConstants#vbServiceStatusStopped).
 
-The package's dispatcher trampoline reports [**vbServiceStatusStartPending**](Enumerations/ServiceStatusConstants#vbServiceStatusStartPending) immediately before calling [**EntryPoint**](ITbService#entrypoint); the user's [**EntryPoint**](ITbService#entrypoint) is responsible for the subsequent [**vbServiceStatusRunning**](Enumerations/ServiceStatusConstants#vbServiceStatusRunning) and [**vbServiceStatusStopped**](Enumerations/ServiceStatusConstants#vbServiceStatusStopped) transitions.
+The package reports [**vbServiceStatusStartPending**](Enumerations/ServiceStatusConstants#vbServiceStatusStartPending) on the service thread immediately before calling [**EntryPoint**](ITbService#entrypoint); the user's [**EntryPoint**](ITbService#entrypoint) is responsible for the subsequent [**vbServiceStatusRunning**](Enumerations/ServiceStatusConstants#vbServiceStatusRunning) and [**vbServiceStatusStopped**](Enumerations/ServiceStatusConstants#vbServiceStatusStopped) transitions.
 
 ### ResyncStatus
 {: .no_toc }
@@ -294,7 +294,24 @@ Re-applies the cached `SERVICE_STATUS` to the SCM via `SetServiceStatus`. Called
 
 Syntax: *manager*.**ResyncStatus**
 
-Raises run-time error 5 *"Can't update the service state until the service has started"* if called before the service has acquired its SCM status handle (i.e. before the dispatcher trampoline has called `RegisterServiceCtrlHandlerExW`). From inside [**EntryPoint**](ITbService#entrypoint), [**ReportStatus**](#reportstatus) is the right call rather than **ResyncStatus** directly.
+Raises run-time error 5 *"Can't update the service state until the service has started"* if called before the service has acquired its SCM status handle (i.e. before the service thread has called `RegisterServiceCtrlHandlerExW`). From inside [**EntryPoint**](ITbService#entrypoint), [**ReportStatus**](#reportstatus) is the right call rather than **ResyncStatus** directly.
+
+### Uninstall
+{: .no_toc }
+
+Removes this service from the SCM database.
+
+Syntax: *manager*.**Uninstall**
+
+Opens the SCM, opens the service with `SERVICE_DELETE`, calls `DeleteService`. The actual deletion is queued by the SCM and completes once every open handle to the service is closed --- `services.msc` may show the service as *"Marked for deletion"* until the host process exits.
+
+> [!IMPORTANT]
+> [**Uninstall**](#uninstall) requires administrator rights. Raises run-time error 5 with a descriptive message if the SCM cannot be opened, the service is not installed, or `DeleteService` fails.
+
+## Internal hooks
+
+> [!NOTE]
+> Windows and the package's own infrastructure invoke the members in this section. User code never calls or uses them; they are described so that a member list or a call stack that shows them can be understood.
 
 ### ServiceEntryPoint
 {: .no_toc }
@@ -310,7 +327,7 @@ Syntax: *manager*.**ServiceEntryPoint** *dwArgc*, *lpszArgv*
 : *required* A **LongPtr** pointing to an array of `LPWSTR` pointers. The first pointer is the service name (consumed internally); subsequent pointers become [**LaunchArgs**](#launchargs).
 
 > [!NOTE]
-> **ServiceEntryPoint** is called by the package's dispatcher trampoline via `StartServiceCtrlDispatcherW`'s thread-creation machinery. Consumer code does not call it directly --- the package obtains its address through the private `IServiceManagerInternal.GetEntryPointAddress` interface and passes it to the SCM as a function pointer. The sub is not marked **Public** and is not intended for direct invocation.
+> The SCM calls **ServiceEntryPoint** directly, on the service thread that `StartServiceCtrlDispatcherW` creates. Consumer code does not call it --- the package obtains its address through the private `IServiceManagerInternal.GetEntryPointAddress` interface and passes it to the SCM as a function pointer. The sub has no access modifier and is therefore public, but it is not intended for direct invocation.
 
 On entry, the sub calls `RegisterServiceCtrlHandlerExW` to obtain the service status handle. It then parses *lpszArgv* into [**LaunchArgs**](#launchargs) (dropping `argv[0]`, the service name), calls `InstanceCreator.CreateInstance()` to produce the [**ITbService**](ITbService) object, and --- if [**AutoInitializeCOM**](#autoinitializecom) is **True** --- initialises COM in STA mode before invoking [**ITbService.EntryPoint**](ITbService#entrypoint). If `RegisterServiceCtrlHandlerExW` returns zero (handle acquisition failed), [**ITbService.StartupFailed**](ITbService#startupfailed) is called instead.
 
@@ -334,20 +351,6 @@ Syntax: *manager*.**ServiceControlHandlerCallback** *dwControl*, *dwEventType*, 
 > **ServiceControlHandlerCallback** is an internal hook. The Win32 service infrastructure invokes it through the package's `ServiceControlHandlerCallback_Trampoline` helper, which is registered with the SCM via `RegisterServiceCtrlHandlerExW` inside [**ServiceEntryPoint**](#serviceentrypoint). User code never calls this method directly --- implement [**ITbService.ChangeState**](ITbService#changestate) to handle control-code notifications.
 
 The method runs on the **dispatcher thread** (the main thread of the EXE), not on the service thread where [**ITbService.EntryPoint**](ITbService#entrypoint) runs. It forwards the three raw Win32 parameters to [**ITbService.ChangeState**](ITbService#changestate) on the active service instance. If no service instance is active (`InternalActiveInstance` is **Nothing**), the method returns without taking any action.
-
-### Uninstall
-{: .no_toc }
-
-Removes this service from the SCM database.
-
-Syntax: *manager*.**Uninstall**
-
-Opens the SCM, opens the service with `SERVICE_DELETE`, calls `DeleteService`. The actual deletion is queued by the SCM and completes once every open handle to the service is closed --- `services.msc` may show the service as *"Marked for deletion"* until the host process exits.
-
-> [!IMPORTANT]
-> [**Uninstall**](#uninstall) requires administrator rights. Raises run-time error 5 with a descriptive message if the SCM cannot be opened, the service is not installed, or `DeleteService` fails.
-
-## Types
 
 ### SERVICE_TABLE_ENTRYW
 {: #service_table_entryw }
