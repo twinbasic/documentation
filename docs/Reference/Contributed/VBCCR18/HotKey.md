@@ -49,7 +49,7 @@ HotKey1.Value(vbShiftMask) = vbKeyB
 Debug.Print Hex$(HotKey1.RawValue)
 ' Output:
 '  65  2
-'  142
+' 142
 ```
 <!-- /test -->
 
@@ -69,7 +69,7 @@ HotKey1.SetRules HkeInvalidKeyCombinationNone, vbCtrlMask   ' a key alone gets C
 HotKey1.RawValue = &H41                                     ' an assignment is kept as it is
 Debug.Print Hex$(HotKey1.RawValue)
 ' Output:
-'  41
+' 41
 ```
 <!-- /test -->
 

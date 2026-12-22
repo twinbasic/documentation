@@ -23,8 +23,8 @@ For Each Node In TreeView1.SelectedNodes
 Next
 Debug.Print TreeView1.SelectedNodes.Count
 ' Output:
-'  B
-'  A
+' B
+' A
 '  2
 ```
 

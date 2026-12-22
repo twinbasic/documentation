@@ -336,7 +336,7 @@ Returns where a tick mark is, in the scale units of the container, as a **Single
 Syntax: *object*.**GetTickPosition**( *Index* )
 
 *Index*
-: *required* A **Long**: the number of the tick mark, counted from 1.
+: *required* A **Long**: the number of the tick mark, counted from 1 over the marks between the two ends of the range. Number 1 is the first mark after the start, and the last number is [**GetNumTicks**](#getnumticks) - 2. The marks at the two ends have no number.
 
 <!-- test: SliderTests.GetTickPosition_IndexBelowOne_Raises380 -->
 An *Index* below 1, or one for which Windows reports no such mark, raises run-time error 380.

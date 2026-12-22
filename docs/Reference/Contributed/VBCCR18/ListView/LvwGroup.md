@@ -74,7 +74,7 @@ A text shown under the header, in smaller type. **String**. Default: empty.
 ### ID
 {: .no_toc }
 
-The number by which Windows knows the group. **Long**, read-only. The groups of a control get 1, 2, 3 and on, in the order they are added, and a group keeps its ID; so after a group is added in front of others, or removed, the ID of a group is not its [**Index**](#index).
+The number by which Windows knows the group. **Long**, read-only. The groups of a control get 1, 2, 3 and on, in the order they are added, and a group keeps its ID; so after a group is added in front of others, or removed, the ID of a group is not its [**Index**](#index). [**Clear**](LvwGroups#clear) does not start the numbers again: the groups added after it go on from the last ID given.
 
 ### Icon
 {: .no_toc }

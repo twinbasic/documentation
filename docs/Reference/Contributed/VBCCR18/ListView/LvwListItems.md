@@ -90,7 +90,7 @@ Syntax: *object*.**Add**( [ *Index* ] [, *Key* ] [, *Text* ] [, *Icon* ] [, *Sma
 A negative *Index*, and one greater than [**Count**](#count) + 1, raises run-time error 35600. A *Key* that another item has raises run-time error 457, and no item is added. A key for an icon that the image list does not have, or a key while there is no image list, raises run-time error 35601, *Element not found*, and a negative number for an icon raises run-time error 35600.
 <!-- /test -->
 
-While [**Sorted**](SortingAndSearching#sorted) is **True**, the item goes to its place in the order instead; see [Sorting](SortingAndSearching#sorting).
+While [**Sorted**](SortingAndSearching#sorted) is **True** and [**SortKey**](SortingAndSearching#sortkey) is 0, the item goes to its place in the order instead; see [Sorting](SortingAndSearching#sorting).
 
 ### Clear
 {: .no_toc }

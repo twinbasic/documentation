@@ -21,9 +21,9 @@ Debug.Print Leaf.Level
 Debug.Print Leaf.Parent.Text
 Debug.Print Root.Children
 ' Output:
-'  Root\Middle\Leaf
+' Root\Middle\Leaf
 '  2
-'  Middle
+' Middle
 '  1
 ```
 
@@ -52,10 +52,10 @@ Debug.Print TypeName(Node.PreviousSibling)
 Debug.Print Node.LastSibling.Text
 Debug.Print TreeView1.Nodes("b").FirstSibling.Text
 ' Output:
-'  A2
-'  Nothing
-'  A2
-'  A
+' A2
+' Nothing
+' A2
+' A
 ```
 
 <!-- test: TreeViewTests.Root_OfAnyNode_IsTheFirstNodeOfTheRootLevel -->
@@ -77,17 +77,15 @@ Set Folder = TreeView1.Nodes.Add(, , "d", "Folder")
 Set File = TreeView1.Nodes.Add(, , "f", "File")
 Set File.Parent = Folder
 Debug.Print File.FullPath
-File.Move
-Debug.Print File.Level
 On Error Resume Next
 Folder.Move File, TvwNodeRelationshipChild
 Debug.Print Err.Number
-Folder.Move Folder.Child, TvwNodeRelationshipNext
-Debug.Print Err.Number
+On Error GoTo 0
+File.Move
+Debug.Print File.Level
 ' Output:
-'  Folder\File
-'  0
-'  0
+' Folder\File
+'  35614
 '  0
 ```
 <!-- /test -->

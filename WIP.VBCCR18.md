@@ -10,6 +10,7 @@ The contributed VBCCR18 package, documented at `docs/Reference/Contributed/VBCCR
 - **CommonDialog is one page**, saying how it relates to the VBComDlg package's class.
 - **Every control has a picture** of a built program, from a `shoot_docs` setup of its own (not written yet).
 - The modules (`ComCtlsBase`, `Common`, `RichTextBoxBase`, `VirtualComboBase`, `VisualStyles`, `VTableHandle`) and the class `ISubclass` are helper code: in `exclude_from_docs`, not documented.
+- The public classes `CbrBandProperties`, `SbrPanelProperties` and `TbrButtonProperties` are leftovers of VB6's property pages, which nothing in the package uses: in `exclude_from_docs` too (owner, 2026-12-22).
 
 ## The package
 

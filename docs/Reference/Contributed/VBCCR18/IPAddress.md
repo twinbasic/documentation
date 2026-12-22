@@ -40,7 +40,7 @@ Of the [common members](Common), the control has those under [Name and place](Co
 [**Text**](#text) is the four numbers joined by dots. [**Value**](#value) is the same address as one **Long**, with the first number in the highest byte: 192.168.0.1 is &HC0A80001.
 
 <!-- test: IPAddressTests.Text_Assigned_IsReturnedAsFourNumbers, IPAddressTests.Text_NotFourFieldsOfDigits_Raises380, IPAddressTests.Text_FieldAboveTheMaximum_IsTheMaximum -->
-The text assigned to **Text** has four parts of up to three digits, separated by dots. A part may be empty, as the last one is in `1.2.3.`. Any other text, such as `1.2.3`, `1.2.3.4.5`, `1.2.3.x` or `1.2.3.1234`, raises run-time error 380 and changes nothing. A part is kept as written, leading zeros included, but a number above the [**Max**](#max) of its field, or below its [**Min**](#min), is replaced by that limit. An empty string empties the four fields, and a control with four empty fields has an empty **Text**.
+The text assigned to **Text** has four parts of up to three digits, separated by dots. A part may be empty, as the last one is in `1.2.3.`, and its field stays empty unless its **Min** is above 0: the field then gets its **Min**. Any other text, such as `1.2.3`, `1.2.3.4.5`, `1.2.3.x` or `1.2.3.1234`, raises run-time error 380 and changes nothing. A part is kept as written, leading zeros included, but a number above the [**Max**](#max) of its field, or below its [**Min**](#min), is replaced by that limit. An empty string empties the four fields, and a control with four empty fields has an empty **Text**.
 <!-- /test -->
 
 <!-- test: IPAddressTests.Value_IsTheFirstFieldInTheHighByte -->

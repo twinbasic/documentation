@@ -93,7 +93,7 @@ A control that is not on the cool bar, though it is on the same form, and the co
 
 ## Moving and resizing by the user
 
-The user drags a band by its grip to another place in the same row or in another row, and drags the boundary between two bands of a row to give one of them more room. [**FixedOrder**](#fixedorder) set to **True** keeps the order of the bands, though a band can still go to another row, and a band's [**Gripper**](CbrBand#gripper) says whether its grip shows. [**BandBeforeDrag**](#bandbeforedrag) is raised when a drag begins, and a handler can refuse it. [**BandAfterDrag**](#bandafterdrag) is raised when it ends, and [**LayoutChanged**](#layoutchanged) after the layout has changed. [**DblClickToggle**](#dblclicktoggle) lets a double-click on a band maximize it or minimize it, and [**MinMax**](#minmax) is raised before.
+The user drags a band by its grip to another place in the same row or in another row, and drags the boundary between two bands of a row to give one of them more room. [**FixedOrder**](#fixedorder) set to **True** keeps the order of the bands, though a band can still go to another row, and a band's [**Gripper**](CbrBand#gripper) says whether its grip shows. [**BandBeforeDrag**](#bandbeforedrag) is raised when a drag begins, and a handler can refuse it. [**BandAfterDrag**](#bandafterdrag) is raised when it ends, and [**LayoutChanged**](#layoutchanged) after the layout has changed. The user maximizes or minimizes a band with a single click on it, or with a double-click while [**DblClickToggle**](#dblclicktoggle) is **True**, and [**MinMax**](#minmax) is raised before.
 
 ```tb check_build
 Private Sub CoolBar1_BandBeforeDrag(ByVal Band As CbrBand, Cancel As Boolean)
@@ -188,7 +188,7 @@ The controls that were put onto the cool bar. A [**ContainedControls**](../../..
 ### DblClickToggle
 {: .no_toc }
 
-Whether the cool bar maximizes or minimizes a band when the user double-clicks it. **Boolean**. Default: **False**.
+Whether the user maximizes or minimizes a band with a double-click or with a single click. **Boolean**. Default: **False**. **True**: a double-click toggles the band. **False**: a single click does.
 
 ### DoubleBuffer
 {: .no_toc }
@@ -233,7 +233,7 @@ A change exchanges the cool bar's width and height. A value that is not a member
 ### Picture
 {: .no_toc }
 
-A bitmap that fills the background of the bands. A picture object. Default: **Nothing**. A band shows it while its [**UseCoolBarPicture**](CbrBand#usecoolbarpicture) is **True**.
+A bitmap that fills the background of the bands. A picture object. Default: **Nothing**. A band shows it while its [**UseCoolBarPicture**](CbrBand#usecoolbarpicture) is **True**. A picture that is not a bitmap, such as an icon, raises run-time error 481.
 
 ### RowCount
 {: .no_toc }
@@ -345,7 +345,7 @@ Raised when the cool bar's height changes, for a horizontal cool bar, or its wid
 Syntax: *object*\_**HeightChanged**( *NewHeight* **As Single** )
 
 *NewHeight*
-: The new height, in the container's scale units.
+: The control's **Height** after the change, in the container's scale units, whatever the orientation. A handler of a vertical cool bar reads the control's **Width** for the new width.
 
 ### LayoutChanged
 {: .no_toc }

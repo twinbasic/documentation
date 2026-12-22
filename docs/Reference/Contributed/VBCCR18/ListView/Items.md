@@ -58,7 +58,7 @@ End With
 ```
 
 <!-- test: ListViewColumnsTests.Remove_LaterColumnsShowTheSubitemsOfTheirNumber -->
-A subitem belongs to the column of its number, not to a particular column: **SubItems(1)** is shown in the second column, whichever column that is. Adding or removing a column in front of others leaves the subitems as they are, so the columns after it show other texts. A program that removes the column of **SubItems(1)** removes the first subitem of every item as well.
+A subitem belongs to the column of its number, not to a particular column: **SubItems(1)** is shown in the second column, whichever column that is. Adding or removing a column in front of others leaves the subitems as they are, so the columns after it show other texts. A program that removes the column of **SubItems(1)** keeps that subitem, and the column after it now shows it.
 <!-- /test -->
 
 A program that reads subitems of more than 259 characters reads them from **ListSubItems**: see the warning under [**SubItems**](LvwListItem#subitems).

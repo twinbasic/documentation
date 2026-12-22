@@ -21,7 +21,7 @@ A **Pager** shows part of one other control, its buddy, that is larger than the 
 ```tb check_build check_run arch=win32,win64
 Pager1.Width = 2000: Pager1.Height = 1000
 ListBoxW1.Width = 1900: ListBoxW1.Height = 6000
-Pager1.BuddyControl = ListBoxW1         ' a buddy six times as high as the pager
+Set Pager1.BuddyControl = ListBoxW1     ' a buddy six times as high as the pager
 Pager1.ReCalcSize
 Debug.Print Pager1.GetButtonState(PgrButtonTopOrLeft) = PgrButtonStateInvisible
 Debug.Print Pager1.GetButtonState(PgrButtonBottomOrRight) = PgrButtonStateNormal

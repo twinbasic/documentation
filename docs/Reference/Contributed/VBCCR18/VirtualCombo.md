@@ -336,7 +336,7 @@ Syntax: *object*.**GetIdealHorizontalExtent**
 ### SelectItem
 {: .no_toc }
 
-Raises [**FindVirtualItem**](#findvirtualitem) for an item that begins with a text, selects the item that the handler found, and returns its index, or -1. When it selects another item than before, the text box receives the item's text and the control raises [**Click**](#click).
+Raises [**FindVirtualItem**](#findvirtualitem) for an item that begins with a text, selects the item that the handler found, and returns its index, or -1. When it selects another item than before, the text box receives the item's text and the control raises [**Click**](#click). A control with a text box first assigns *Text* to [**Text**](#text), which raises [**Change**](#change) before **Click**.
 
 Syntax: *object*.**SelectItem**( *Text* [, *Index* ] )
 
@@ -352,7 +352,7 @@ Events
 ### Change
 {: .no_toc }
 
-Raised when the text in the text box has changed: by the user's typing, or by an assignment to [**Text**](#text) of another text than the box has. Selecting an item raises [**Click**](#click) instead.
+Raised when the text in the text box has changed: by the user's typing, or by an assignment to [**Text**](#text) of another text than the box has. Selecting an item raises [**Click**](#click) instead; [**SelectItem**](#selectitem) on a control with a text box raises **Change** first and then **Click**.
 
 Syntax: *object*\_**Change**( )
 

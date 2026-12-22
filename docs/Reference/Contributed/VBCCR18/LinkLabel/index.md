@@ -198,7 +198,7 @@ Methods
 
 Returns the height the control needs to show its whole caption at its present width, border included, in the scale units of the control's container.
 
-Syntax: *object*.**GetIdealHeight** **As Single**
+Syntax: *object*.**GetIdealHeight**( ) **As Single**
 
 ### GetIdealSize
 {: .no_toc }

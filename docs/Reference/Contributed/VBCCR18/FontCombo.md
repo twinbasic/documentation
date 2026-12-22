@@ -199,7 +199,7 @@ The background color of the text box and of the list. **OLE_COLOR**. A new contr
 
 The **FontCombo** that lists the sizes of the font selected in this one. **Variant**. Default: none. See [A box of sizes](#a-box-of-sizes).
 
-An assignment takes a **FontCombo** control, or the name of a **FontCombo** control on the same form as a **String**. A name that no **FontCombo** has leaves the control without a buddy, with no error. An object that is not a **FontCombo** raises run-time error 35610, and a value of another type raises 13. A control that is already the buddy of another one cannot be a buddy again, and an assignment of such a control leaves this one without a buddy.
+An assignment takes a **FontCombo** control, or the name of a **FontCombo** control on the same form as a **String**. A name that no **FontCombo** has leaves the control without a buddy, with no error. An object that is not a **FontCombo** raises run-time error 35610, and a value of another type raises 13. A **FontCombo** that is the buddy of another one cannot have a buddy of its own: an assignment to its **BuddyControl** leaves it without one, with no error.
 
 <!-- test: FontComboTests.BuddyControl_Object_IsReturned, FontComboTests.BuddyControl_Nothing_RemovesTheBuddy, FontComboTests.BuddyControl_NotAFontCombo_Raises35610, FontComboTests.BuddyControl_AnotherType_Raises13 -->
 Reading the property returns the buddy, or **Nothing**. An assignment of **Nothing** removes the buddy, which then lists fonts again.

@@ -43,7 +43,7 @@ Two controls show nothing at run time, **ImageList** and **SysInfo**: of the mem
 | [Keyboard and focus](#keyboard-and-focus), [**HelpContextID**](#helpcontextid) | the controls that never take the focus: **CoolBar**, **FrameW**, **LabelW**, **Pager**, **ProgressBar**, **StatusBar**, **ToolBar**, **UpDown**, **WindowedLabel** |
 | [**RightToLeft**](#righttoleft), [**RightToLeftMode**](#righttoleftmode) | **MCIWnd** |
 
-[**RightToLeftLayout**](#righttoleftlayout) is on the controls that Windows can mirror: **Animation**, **CoolBar**, **DTPicker**, **ImageCombo**, **ListView**, **MonthView**, **Pager**, **ProgressBar**, **Slider**, **StatusBar**, **TabStrip**, **ToolBar**, **TreeView** and **UpDown**.
+[**RightToLeftLayout**](#righttoleftlayout) is on the controls that Windows can mirror: **Animation**, **CommandLink**, **CoolBar**, **DTPicker**, **ImageCombo**, **ListView**, **MonthView**, **Pager**, **ProgressBar**, **Slider**, **StatusBar**, **TabStrip**, **ToolBar**, **TreeView** and **UpDown**.
 
 ## Name and place
 

@@ -11,6 +11,9 @@ exclude_from_docs:
   - VTableHandle
   - VTableInterfaceConstants
   - ISubclass
+  - CbrBandProperties
+  - SbrPanelProperties
+  - TbrButtonProperties
 indexed_from: 1.8.0.146
 permalink: /tB/Packages/Contributed/VBCCR18/
 ---

@@ -176,7 +176,7 @@ ToolBar1.Width = IdealWidth
 
 ## Hot buttons
 
-The button that the pointer is over is the hot button. With [**HotTracking**](#hottracking) set to **True**, a toolbar of the standard style draws it in the highlight color, and [**AnchorHot**](#anchorhot) keeps the last hot button hot when the pointer leaves the toolbar. [**HotItem**](#hotitem) returns the hot button, or makes one hot, and [**ButtonHotChanged**](#buttonhotchanged) is raised each time the hot button changes.
+The button that the pointer is over is the hot button. With [**HotTracking**](#hottracking) set to **True**, the toolbar draws it in the highlight colors, and in the standard style its face as well, and [**AnchorHot**](#anchorhot) keeps the last hot button hot when the pointer leaves the toolbar. [**HotItem**](#hotitem) returns the hot button, or makes one hot, and [**ButtonHotChanged**](#buttonhotchanged) is raised each time the hot button changes.
 
 <!-- test: ToolBarTests.ButtonHotChanged_HotAssigned_RaisesTheNewButtonBeforeTheOldOne -->
 A change of the hot button raises two events: one with **Hot** **True** for the new button, then one with **Hot** **False** for the old one.
@@ -347,7 +347,7 @@ The hot button, or **Nothing** when no button is hot. A [**TbrButton**](TbrButto
 ### HotTracking
 {: .no_toc }
 
-Whether the toolbar of the standard style draws the button under the pointer in the highlight color. **Boolean**. Default: **False**. See [Hot buttons](#hot-buttons).
+Whether the toolbar draws the button under the pointer in the highlight colors, and in the standard style its face as well. **Boolean**. Default: **False**. See [Hot buttons](#hot-buttons).
 
 ### hWndToolTip
 {: .no_toc }
@@ -462,7 +462,7 @@ Syntax: *object*.**ContainerKeyDown**( *KeyCode*, *Shift* ) **As TbrButton**
 *Shift*
 : *required* An **Integer**, by reference: the state of the Shift, Ctrl and Alt keys. A key is used where the state is Alt, or Alt and Shift.
 
-The method returns the button that was pressed, or **Nothing**. It uses no key while the toolbar is disabled, the button is disabled or a separator, or the button's [**NoPrefix**](TbrButton#noprefix) is **True**. A check button changes its [**Value**](TbrButton#value); another button is pressed and released, and raises [**ButtonClick**](#buttonclick); a whole drop-down button, or a drop-down button with the Shift key as well, shows its menu.
+The method returns the button that was pressed, or **Nothing**. It uses no key while the toolbar is disabled, the button is disabled or a separator, or the button's [**NoPrefix**](TbrButton#noprefix) is **True**. A check button changes its [**Value**](TbrButton#value) and raises [**ButtonClick**](#buttonclick). A button of a check group that is already pressed does nothing and leaves *KeyCode* as it is, and the method still returns it. Another button is pressed and released, and raises **ButtonClick**. A whole drop-down button, or a drop-down button with the Shift key as well, shows its menu.
 
 ### Customize
 {: .no_toc }
