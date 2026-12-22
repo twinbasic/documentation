@@ -57,7 +57,7 @@ The number of pieces the paragraph is drawn in: one for each part of a line in o
 ### StyleSpans
 {: .no_toc }
 
-The number of spans of text, each in one [**SkTextStyle**](SkTextStyle). **Long**. Text added between two calls of [**PushStyle**](SkParagraphBuilder#pushstyle) or [**Pop**](SkParagraphBuilder#pop) is one span.
+The number of spans of text, each in one [**SkTextStyle**](SkTextStyle). **Long**. The text added between one call of [**Make**](SkParagraphBuilder#make), [**PushStyle**](SkParagraphBuilder#pushstyle) or [**Pop**](SkParagraphBuilder#pop) and the next is one span.
 
 ## See Also
 

@@ -54,7 +54,7 @@ Syntax: **SkPresent** *surface*, *hDC* [ **,** *x* ] [ **,** *y* ]
 
 The pixels replace those of the device context: they are not blended with them, and their alpha is not used. A surface whose pixels are not opaque shows the premultiplied colours, which are darker than the colours that drew them.
 
-A surface whose pixels cannot be read, such as an **SkSurface** that holds no surface, draws nothing and raises no error. The rows of the surface must be packed, 4 bytes a pixel with nothing between them, as they are in a surface made by [**MakeRasterN32Premul**](SkSurface#makerastern32premul). A surface whose rows are longer raises run-time error 5.
+A surface whose pixels cannot be read, such as an **SkSurface** that holds no surface, draws nothing and raises no error. The rows of the surface must be packed, 4 bytes a pixel with nothing between them, as they are in a surface made by [**MakeRasterN32Premul**](SkSurface#makerastern32premul) without *rowBytes*, or by [**WrapPixels**](SkSurface#wrappixels) with a *rowBytes* of 4 times the width. A surface whose rows are longer raises run-time error 5, whose **Source** is `"SkPresent"`, not `"Skia"`.
 
 ## See Also
 

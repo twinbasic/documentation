@@ -24,7 +24,7 @@ Debug.Print box.StartIndex & " " & box.TextLength    ' 4 3
 Debug.Print box.Left    ' 0
 ```
 
-The range from 0 to 7 is on two lines, so it gives two boxes. The second holds `Two`, the three characters from position 4. The sample copies the element to a variable before it reads the fields.
+The range from 0 to 7 is on two lines, so it gives two boxes. The second holds `Two`, the three characters from position 4.
 
 The coordinates are in the units of the canvas, from the top-left corner of the paragraph. Each box runs from the top to the bottom of its line.
 

@@ -8,7 +8,7 @@ attribution: skia
 # SkPathMeasure type
 {: .no_toc }
 
-An **SkPathMeasure** measures the contours of an [**SkPath**](SkPath): the length of each, the point and the direction at a distance along it, and the part of it between two distances. It places text or marks along a path, or draws a part of a path, such as a line that grows.
+An **SkPathMeasure** measures the contours of an [**SkPath**](SkPath): the length of each, the point and the direction at a distance along it, and the part of it between two distances. It is used to place text or marks along a path, or to draw a part of a path, such as a line that grows.
 
 [**SetPath**](#setpath) starts it on the first contour of a path, and [**NextContour**](#nextcontour) moves it to the next. Every other method works on the current contour:
 

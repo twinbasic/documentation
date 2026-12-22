@@ -9,7 +9,7 @@ attribution: skia
 # SkPathFillType enumeration
 {: .no_toc }
 
-The rule that decides which areas of an [**SkPath**](../SkPath) are inside it, where its contours cross or overlap. [**SetFillType**](../SkPath#setfilltype) sets it, and [**GetFillType**](../SkPath#getfilltype) returns it. A new path has **SkPathFillType.Winding**.
+The rule that says which areas of an [**SkPath**](../SkPath) are inside it, where its contours cross or overlap. [**SetFillType**](../SkPath#setfilltype) sets it, and [**GetFillType**](../SkPath#getfilltype) returns it. A new path has **SkPathFillType.Winding**.
 
 Both rules count the edges that a line from a point to far outside the path crosses. *Winding* adds 1 for an edge that goes one way across the line, and subtracts 1 for one that goes the other way: the point is inside if the sum is not 0. *Even-odd* counts every edge as 1: the point is inside if the count is odd. Two contours one inside the other, in the same direction, give the inner area a sum of 2, which is inside by the winding rule and outside by the even-odd rule:
 

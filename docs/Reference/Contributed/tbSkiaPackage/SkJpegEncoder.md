@@ -10,7 +10,7 @@ attribution: skia
 
 The **SkJpegEncoder** module encodes an [**SkImage**](SkImage) as a JPEG file, into an [**SkData**](SkData), with the options of an [**SkJpegEncoderOptions**](SkJpegEncoderOptions).
 
-A JPEG does not keep the pixels exactly, as a PNG does: its quality decides how close the decoded colours are to those of the image, and the lower the quality, the smaller the file. A JPEG has no alpha. The image is drawn over the background colour of the options first, so that its transparent pixels get that colour.
+A JPEG does not keep the pixels exactly, as a PNG does: its quality sets how close the decoded colours are to those of the image, and the lower the quality, the smaller the file. A JPEG has no alpha. The image is drawn over the background colour of the options first, so that its transparent pixels get that colour.
 
 ```tb check_build check_run
 Dim surface As SkSurface

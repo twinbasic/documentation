@@ -44,12 +44,12 @@ The *x* coordinate of the left edge. **Single**. It is the left edge only when t
 ### Right
 {: .no_toc }
 
-The *x* coordinate of the right edge. **Single**.
+The *x* coordinate of the right edge. **Single**. It is the right edge only when the rectangle is sorted; [**Sort**](#sort) swaps it with [**Left**](#left) if needed.
 
 ### Top
 {: .no_toc }
 
-The *y* coordinate of the top edge. **Single**.
+The *y* coordinate of the top edge. **Single**. It is the top edge only when the rectangle is sorted; [**Sort**](#sort) swaps it with [**Bottom**](#bottom) if needed.
 
 ## Methods
 
@@ -58,7 +58,8 @@ The *y* coordinate of the top edge. **Single**.
 
 Each returns the centre of the rectangle on one axis: the average of the left and right edges, or of the top and bottom edges. **Single**. The result is the same whether the rectangle is sorted or not.
 
-Syntax: *rect*.**CenterX()** **As Single**
+Syntax: *rect*.**CenterX()** **As Single**\
+*rect*.**CenterY()** **As Single**
 
 ### Contains
 {: .no_toc }
@@ -97,7 +98,7 @@ Syntax: *rect*.**Inset** *dx*, *dy*
 *dx*, *dy*
 : *required* **Single** values: the distances.
 
-A rectangle inset by more than half its width or height becomes empty.
+A rectangle inset by half its width or height, or more, becomes empty.
 
 ### Intersect
 {: .no_toc }

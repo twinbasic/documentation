@@ -17,6 +17,24 @@
     },
     "SkiaDifferenceTests.ColorFilter_ComposeWithEmptyOuter_IsTheInner": {
       "fails": "2 of 2 checks failed: run-time error raised by MakeCompose with an empty outer filter: expected 0, got 5; FilterColor of that filter, which Skia makes the inner one: expected -16776961, got -65536"
+    },
+    "SkiaDifferenceTests.ColorFilter_ComposeWithEmptyInner_IsTheOuter": {
+      "fails": "2 of 2 checks failed: run-time error raised by MakeCompose with an empty inner filter: expected 0, got 5; FilterColor of that filter, which Skia makes the outer one: expected -16776961, got -65536"
+    },
+    "SkiaDifferenceTests.ImageFilter_ComposeWithEmptyOuter_IsTheInner": {
+      "fails": "2 of 2 checks failed: run-time error raised by SkImageFilter.MakeCompose with an empty outer filter: expected 0, got 5; IsNull of that filter, which Skia makes the inner one: expected False, got True"
+    },
+    "SkiaDifferenceTests.PathEffect_ComposeWithEmptyOuter_IsTheInner": {
+      "fails": "2 of 2 checks failed: run-time error raised by SkPathEffect.MakeCompose with an empty outer effect: expected 0, got 5; IsNull of that effect, which Skia makes the inner one: expected False, got True"
+    },
+    "SkiaDifferenceTests.PathEffect_SumWithEmptyFirst_IsTheSecond": {
+      "fails": "2 of 2 checks failed: run-time error raised by SkPathEffect.MakeSum with an empty first effect: expected 0, got 5; IsNull of that effect, which Skia makes the second one: expected False, got True"
+    },
+    "SkiaDifferenceTests.PathEffect_TrimStopBeforeStart_IsMade": {
+      "fails": "2 of 2 checks failed: run-time error raised by MakeTrim 0.5, 0.2, which Skia refuses only when inverted: expected 0, got 5; IsNull of that effect: expected False, got True"
+    },
+    "SkiaDifferenceTests.Font_New_PassesTheHintingItReports": {
+      "fails": "1 of 1 checks failed: RenderOptions of a new font, against one given the hinting the new font reports: expected 83, got 0"
     }
   }
 }

@@ -54,7 +54,7 @@ Makes the variable hold the same bytes as another **SkData**. The bytes are not 
 Syntax: *data*.**CopyFrom** *source*
 
 *source*
-: *required* The **SkData** to share the bytes of.
+: *required* The **SkData** to share the bytes of. One that holds no data empties the variable.
 
 ### CopyToBytes
 {: .no_toc }
@@ -80,7 +80,7 @@ The bytes at the address are read only, and stay at that address while any varia
 ### Dispose
 {: .no_toc }
 
-Releases the bytes, which go when no other variable holds them. The variable then holds no data.
+Releases the bytes. They disappear when no other variable holds them. The variable then holds no data.
 
 Syntax: *data*.**Dispose**
 
@@ -127,7 +127,7 @@ The surface is transparent, so the BMP has the background colour in every pixel.
 ### Handle
 {: .no_toc }
 
-Returns the address of the native object, or `0` when the variable holds no data. **LongPtr**. For the package's own use; see [Handles](./#handles).
+Returns the address of the data's object of Skia, or `0` when the variable holds no data. **LongPtr**. For the package's own use; see [Handles](./#handles).
 
 Syntax: *data*.**Handle()** **As LongPtr**
 
@@ -150,7 +150,7 @@ Syntax: *data*.**MakeFromBytes** *bytes*
 *bytes*
 : *required* A dimensioned array of **Byte**.
 
-The array can change or go afterwards: the data holds a copy.
+The array can change or disappear afterwards: the data holds a copy.
 
 ### MakeFromFileName
 {: .no_toc }

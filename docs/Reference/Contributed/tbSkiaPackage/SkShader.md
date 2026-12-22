@@ -148,7 +148,7 @@ Syntax: *shader*.**Dispose**
 ### Handle
 {: .no_toc }
 
-Returns the address of the native shader, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
+Returns the address of the shader's object of Skia, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
 
 Syntax: *shader*.**Handle()** **As LongPtr**
 
@@ -200,14 +200,14 @@ Syntax: *shader*.**MakeColor** *color*\
 : *required* A **Long** colour, `&HAARRGGBB`.
 
 *value*
-: *required* An [**SkColor4f**](SkColor4f), whose four values, from 0 to 1, give the colour.
+: *required* An [**SkColor4f**](SkColor4f), whose four values, from 0 to 1, give the colour. The four values are rounded to 8 bits each, as [**ToSkColor**](SkColor4f#toskcolor) does.
 
 A paint with this shader draws the colour of the shader, with its alpha multiplied by the alpha of the paint's colour. Such a shader is mostly of use as one of the shaders that [**MakeBlend**](#makeblend) combines.
 
 ### MakeImageHandle, MakeImageHandleLocal
 {: .no_toc }
 
-Make a shader that draws an image, from the address of a native image. **MakeImageHandleLocal** takes a local matrix as well.
+Makes a shader that draws an image, from the address of the image's object of Skia. **MakeImageHandleLocal** takes a local matrix as well.
 
 Syntax: *shader*.**MakeImageHandle** *imageHandle*, *tileX*, *tileY*, *sampling*\
 *shader*.**MakeImageHandleLocal** *imageHandle*, *tileX*, *tileY*, *sampling*, *matrix*
@@ -229,7 +229,7 @@ They exist for the package's own use. A program makes an image shader with [**Ma
 ### MakeLinear, MakeLinearStops, MakeLinearStopsLocal
 {: .no_toc }
 
-Make a *linear gradient*: the colours change along the line from one point to another, and are the same along each line at a right angle to it.
+Makes a *linear gradient*: the colours change along the line from one point to another, and are the same along each line at a right angle to it.
 
 Syntax: *shader*.**MakeLinear** *startPoint*, *endPoint*, *colors* [, *tile* ] [, *flags* ]\
 *shader*.**MakeLinearStops** *startPoint*, *endPoint*, *colors*, *positions* [, *tile* ] [, *flags* ]\
@@ -277,7 +277,7 @@ The gradient from red to blue is two pixels long, and **Repeat** draws it again 
 ### MakeRadial, MakeRadialStops, MakeRadialStopsLocal
 {: .no_toc }
 
-Make a *radial gradient*: the colours change from the centre of a circle to its edge, and are the same all round each circle about the centre.
+Makes a *radial gradient*: the colours change from the centre of a circle to its edge, and are the same all round each circle about the centre.
 
 Syntax: *shader*.**MakeRadial** *centerPoint*, *radius*, *colors* [, *tile* ] [, *flags* ]\
 *shader*.**MakeRadialStops** *centerPoint*, *radius*, *colors*, *positions* [, *tile* ] [, *flags* ]\
@@ -317,7 +317,7 @@ Debug.Print Hex$(px(4 * 8 + 7))    ' FFE1E1E1
 ### MakeSweep, MakeSweepStops, MakeSweepLocal, MakeSweepStopsLocal
 {: .no_toc }
 
-Make a *sweep gradient*: the colours change round a centre, with the angle, and are the same along each line out from the centre.
+Makes a *sweep gradient*: the colours change round a centre, with the angle, and are the same along each line out from the centre.
 
 Syntax: *shader*.**MakeSweep** *centerPoint*, *colors* [, *startAngle* ] [, *endAngle* ] [, *tile* ] [, *flags* ]\
 *shader*.**MakeSweepStops** *centerPoint*, *colors*, *positions* [, *startAngle* ] [, *endAngle* ] [, *tile* ] [, *flags* ]\
@@ -366,7 +366,7 @@ Below the centre is about a quarter of the way round, to the left about half, an
 ### MakeTwoPointConical, MakeTwoPointConicalStops, MakeTwoPointConicalLocal, MakeTwoPointConicalStopsLocal
 {: .no_toc }
 
-Make a *two-point conical gradient*: the colours change from one circle to another, through the circles between them, as the radial gradients of the HTML canvas do.
+Makes a *two-point conical gradient*: the colours change from one circle to another, through the circles between them, as the radial gradients of the HTML canvas do.
 
 Syntax: *shader*.**MakeTwoPointConical** *startPoint*, *startRadius*, *endPoint*, *endRadius*, *colors* [, *tile* ] [, *flags* ]\
 *shader*.**MakeTwoPointConicalStops** *startPoint*, *startRadius*, *endPoint*, *endRadius*, *colors*, *positions* [, *tile* ] [, *flags* ]\

@@ -56,12 +56,12 @@ Makes the variable share the image of another, and releases the image it held be
 Syntax: *image*.**CopyFrom** *source*
 
 *source*
-: *required* The **SkImage** to share the image of.
+: *required* The **SkImage** to share the image of. One that holds no image empties the variable.
 
 ### Dispose
 {: .no_toc }
 
-Releases the image, and the variable then holds none. The image lasts while a copy still holds it. The [conventions](./#conventions) say when it is needed.
+Releases the image, and the variable then holds none. The image lasts while a copy still holds it. It is needed only to release the image before the variable goes out of scope.
 
 Syntax: *image*.**Dispose**
 
@@ -80,7 +80,7 @@ A variable that holds no image raises run-time error 5.
 ### Handle
 {: .no_toc }
 
-Returns the address of the native image, or `0`. **LongPtr**. It exists for the package's own use; see [Handles](./#handles).
+Returns the address of the image's object of Skia, or `0`. **LongPtr**. It exists for the package's own use; see [Handles](./#handles).
 
 Syntax: *image*.**Handle()** **As LongPtr**
 
@@ -95,6 +95,8 @@ Syntax: *image*.**Height()** **As Long**
 {: .no_toc }
 
 Each makes the image from a copy of the pixels of a bitmap or a surface, given by its **Handle**. [**AsImage**](SkBitmap#asimage) and [**MakeImageSnapshot**](SkSurface#makeimagesnapshot) call them, and are the forms to use.
+
+Syntax: *image*.**MakeFromBitmapHandle** *bitmapHandle*
 
 Syntax: *image*.**MakeFromSurfaceHandle** *surfaceHandle*
 
@@ -117,7 +119,7 @@ Bytes that cannot be decoded raise run-time error 5, whose **Description** gives
 
 <!-- test: SkiaDifferenceTests.Image_MakeFromEncodedData_TurnsAnOrientedJpeg, SkiaDifferenceTests.Codec_GetImage_TurnsAnOrientedJpeg -->
 > [!NOTE] 0.0.2.0
-> The image is as the file stores it: the orientation that a JPEG's EXIF data gives is not applied, so a photo taken with the camera turned is decoded on its side. [**SkCodec.GetImage**](SkCodec) and [**SkImages.RasterFromEncodedFrame**](SkImages#rasterfromencodedframe) apply it.
+> The image is as the file stores it: the orientation that a JPEG's EXIF data gives is not applied, so a photo taken with the camera turned is decoded on its side. [**SkCodec.GetImage**](SkCodec#getimage) and [**SkImages.RasterFromEncodedFrame**](SkImages#rasterfromencodedframe) apply it.
 
 ### MakeFromPixmap
 {: .no_toc }

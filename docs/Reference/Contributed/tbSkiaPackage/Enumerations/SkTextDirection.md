@@ -25,3 +25,4 @@ Write a member with the name of the enumeration, as `SkTextDirection.RightToLeft
 - [SkTextBlob.MakeShaped](../SkTextBlob#makeshaped)
 - [SkCanvas.DrawShapedText](../SkCanvas#drawshapedtext)
 - [SkParagraphStyle](../SkParagraphStyle), its **TextDirection** field
+- [SkTextBox.Direction](../SkTextBox#direction)

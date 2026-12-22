@@ -29,7 +29,7 @@ Debug.Print back.GetTextGamma()        ' 1
 
 A new **SkSurfaceProps** has a pixel geometry of [**SkPixelGeometry.Unknown**](Enumerations/SkPixelGeometry#Unknown), a text contrast of `0` and a text gamma of `1`. A surface made without one has the same properties.
 
-An **SkSurfaceProps** holds only values, and no object of Skia: a surface takes a copy of them, so a change made to the **SkSurfaceProps** later does not change the surface. Give the surface the changed values with [**SetProps**](SkSurface#setprops). Assignment, `b = a`, copies the values.
+An **SkSurfaceProps** holds only values, and no object of Skia: a surface takes a copy of them, so a change made to the **SkSurfaceProps** later does not change the surface. Give the surface the changed values with [**SetProps**](SkSurface#setprops). Assignment, `b = a`, copies the values. The values are kept in public fields whose names start with `m`, for the package's own use: set them with the **Set** methods, which check them ([handles](./#handles)).
 
 These methods use it:
 

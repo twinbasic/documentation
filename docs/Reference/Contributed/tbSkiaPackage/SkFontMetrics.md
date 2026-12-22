@@ -10,7 +10,7 @@ attribution: skia
 
 An **SkFontMetrics** holds the distances that a font gives for laying out lines of text: how far its glyphs reach above and below the baseline, the space between lines, and where an underline and a strikeout line go.
 
-[**SkFont.GetMetrics**](SkFont#getmetrics) fills one for the typeface of the font at the font's size. Each field is a **Single**, a distance from the baseline in the units of the canvas's matrix. The *y* coordinate grows downwards, so a distance above the baseline is negative and one below it is positive.
+[**SkFont.GetMetrics**](SkFont#getmetrics) fills one for the typeface of the font at the font's size. Each field is a **Single**, in the units of the canvas's matrix; a position is measured from the baseline. The *y* coordinate grows downwards, so a distance above the baseline is negative and one below it is positive.
 
 ```tb check_build check_run
 Dim face As SkTypeface

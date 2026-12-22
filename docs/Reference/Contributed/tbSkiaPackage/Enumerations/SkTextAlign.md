@@ -21,4 +21,4 @@ How each line of a paragraph is placed across the width that [**SkParagraph.Layo
 
 **LeftAlign** and **RightAlign** do not depend on the direction of the paragraph. The names avoid the Basic keywords `Left`, `Right` and `End`.
 
-Write a member with the name of the enumeration, as `SkTextAlign.Center`: **Start**, **Center** and **EndAlign** are also members of [**SkScaleToFit**](SkScaleToFit), with other values.
+Write a member with the name of the enumeration, as `SkTextAlign.Center`: **Start**, **Center** and **EndAlign** are also members of [**SkScaleToFit**](SkScaleToFit): **Center** with the same value, **Start** and **EndAlign** with other values.

@@ -56,7 +56,7 @@ Syntax: *surface*.**CopyFrom** *source*
 ### Dispose
 {: .no_toc }
 
-Releases the variable's hold on the surface. The variable then holds none, as a new one. The surface lasts while a copy or a canvas of it holds it. The [conventions](./#conventions) say when the variable releases it without **Dispose**.
+Releases the variable's hold on the surface. The variable then holds no surface, as a new variable does. The surface lasts while a copy or a canvas of it holds it. The [conventions](./#conventions) say when the variable releases it without **Dispose**.
 
 Syntax: *surface*.**Dispose**
 
@@ -90,6 +90,8 @@ A variable that holds no surface raises run-time error 5.
 Returns how the surface drew the last text drawn on it: as shapes, or from masks with no antialiasing, grayscale antialiasing or subpixel antialiasing. [**SkTextRasterMode**](Enumerations/SkTextRasterMode). A surface that has drawn no text returns **SkTextRasterMode.PathOutline**.
 
 Syntax: *surface*.**GetLastTextRasterMode()** **As SkTextRasterMode**
+
+A variable that holds no surface returns `-1`, which is not a member of **SkTextRasterMode**, and raises no error.
 
 The mode depends on the [**SkFont**](SkFont) of the text and on the pixel geometry of the surface's [**SkSurfaceProps**](SkSurfaceProps): the enumeration's page says how.
 

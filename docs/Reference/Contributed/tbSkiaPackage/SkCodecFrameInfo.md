@@ -29,6 +29,8 @@ Debug.Print info.Width & " x " & info.Height    ' 30 x 10
 Debug.Print info.Origin = SkEncodedOrigin.TopLeft    ' True
 ```
 
+[**Width**](#width) and [**Height**](#height) are the size before the frame is turned: for a frame whose [**Origin**](#origin) turns it by 90 degrees, the image that [**GetImage**](SkCodec#getimage) gives is **Height** wide and **Width** high.
+
 It is a plain value, with its numbers as fields: `b = a` copies it.
 
 * TOC
@@ -50,8 +52,6 @@ The orientation of the frame: how it is turned or mirrored to show it the right 
 {: .no_toc }
 
 The width of the frame in pixels, as it is stored in the file. **Long**.
-
-**Width** and **Height** are the size before the frame is turned: for a frame whose **Origin** turns it by 90 degrees, the image that [**GetImage**](SkCodec#getimage) gives is **Height** wide and **Width** high.
 
 ## See Also
 

@@ -2,7 +2,6 @@
 title: SkTextStyle
 parent: tbSkiaPackage Package
 permalink: /tB/Packages/Contributed/tbSkiaPackage/SkTextStyle
-attribution: skia
 ---
 
 # SkTextStyle type
@@ -78,12 +77,12 @@ Whether the lines of [**Decoration**](#decoration) are drawn in [**DecorationCol
 ### Weight
 {: .no_toc }
 
-The weight of the font, from 100, the thinnest, to 900, the heaviest. **Long**. `400`, normal, in a new style; `700` is bold. [**SkFontStyle**](SkFontStyle) describes the values.
+The weight of the font, from 1, the thinnest, to 999, the heaviest. **Long**. `400`, normal, in a new style; `700` is bold. [**SkFontStyle**](SkFontStyle) lists the usual values. A weight outside that range raises run-time error 5 when the style is given to an [**SkParagraphBuilder**](SkParagraphBuilder).
 
 ### Width
 {: .no_toc }
 
-The width of the font, from 1, the most condensed, to 9, the most expanded. **Long**. `5`, normal, in a new style.
+The width of the font, from 1, the most condensed, to 9, the most expanded. **Long**. `5`, normal, in a new style. A width outside that range raises run-time error 5 when the style is given to an [**SkParagraphBuilder**](SkParagraphBuilder).
 
 ### WordSpacing
 {: .no_toc }

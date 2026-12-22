@@ -77,7 +77,7 @@ Syntax: *canvas*.**DrawArc** *oval*, *startAngle*, *sweepAngle*, *useCenter*, *p
 : *required* A **Single**, the angle in degrees where the arc starts. `0` is the middle of the right edge of the oval.
 
 *sweepAngle*
-: *required* A **Single**, the angle in degrees that the arc covers. A positive angle goes clockwise, and a negative one counterclockwise. `0` draws nothing, and 360 or more draws the whole oval.
+: *required* A **Single**, the angle in degrees that the arc covers. A positive angle goes clockwise, and a negative one anticlockwise. `0` draws nothing, and 360 or more, or -360 or less, draws the whole oval.
 
 *useCenter*
 : *required* A **Boolean**. **True** draws a wedge: the arc, with lines from its ends to the centre of the oval. **False** draws the arc alone, which a fill closes with a line between its ends.
@@ -88,7 +88,7 @@ Syntax: *canvas*.**DrawArc** *oval*, *startAngle*, *sweepAngle*, *useCenter*, *p
 ### DrawCircle
 {: .no_toc }
 
-Draws a circle. A radius of zero or less draws nothing.
+Draws a circle. A radius of `0` draws nothing, and a negative radius raises run-time error 5.
 
 Syntax: *canvas*.**DrawCircle** *cx*, *cy*, *radius*, *paint*
 
@@ -187,7 +187,7 @@ Syntax: *canvas*.**DrawPoints** *pointMode*, *points*, *paint*
 : *required* An [**SkPointMode**](Enumerations/SkPointMode), how the points are drawn.
 
 *points*
-: *required* An array of [**SkPoint**](SkPoint), of any lower bound, with at most 20000 elements. More raise run-time error 5.
+: *required* An array of [**SkPoint**](SkPoint), of any lower bound, with at most 20000 elements. More raise run-time error 5, and a dynamic array that was never dimensioned raises run-time error 9.
 
 *paint*
 : *required* The [**SkPaint**](SkPaint) to draw with. The points and lines are always stroked, whatever its [**Style**](SkPaint#style). Each is drawn by itself, with the paint's stroke width and cap; its [**StrokeJoin**](SkPaint#strokejoin) does not apply.
@@ -231,7 +231,7 @@ Syntax: *canvas*.**DrawRect** *bounds*, *paint*
 ### DrawRoundRect
 {: .no_toc }
 
-Draws a rectangle with rounded corners, each corner a quarter of an oval *rx* wide and *ry* high.
+Draws a rectangle with rounded corners, each corner a quarter of an ellipse whose radii are *rx* and *ry*.
 
 Syntax: *canvas*.**DrawRoundRect** *bounds*, *rx*, *ry*, *paint*
 
@@ -239,7 +239,7 @@ Syntax: *canvas*.**DrawRoundRect** *bounds*, *rx*, *ry*, *paint*
 : *required* An [**SkRect**](SkRect), the bounds of the rectangle.
 
 *rx*, *ry*
-: *required* **Single** values, the radii of the corners across and down. They are made smaller to fit when they are too large for the rectangle, and `0` draws square corners.
+: *required* **Single** values, the radii of the corners across and down. They are made smaller to fit when they are too large for the rectangle, and `0` draws square corners. A negative radius, or *bounds* whose edges are not sorted, raises run-time error 5, as [**SetRectXY**](SkRRect#setrectxy) does.
 
 *paint*
 : *required* The [**SkPaint**](SkPaint) to draw with.
@@ -291,12 +291,12 @@ Syntax: *canvas*.**DrawParagraph** *paragraph*, *x*, *y*, *brush*
 *brush*
 : *required* The [**SkPaint**](SkPaint) to draw with: its colour, shader, style, stroke, blend mode and effects.
 
-The colour of *brush* is the colour of the text: for a paragraph made with [**Make**](SkParagraph#make), it is drawn in place of the **TextColor** of its [**SkParagraphStyle**](SkParagraphStyle). [**Paint**](SkParagraph#paint) of **SkParagraph** draws the paragraph with that **TextColor**.
+For a paragraph made with [**Make**](SkParagraph#make), the colour of *brush* is the colour of the text, in place of the **TextColor** of its [**SkParagraphStyle**](SkParagraphStyle). A paragraph made with an [**SkParagraphBuilder**](SkParagraphBuilder) is drawn in the colours of its text styles, and takes only the alpha of *brush*. [**Paint**](SkParagraph#paint) of **SkParagraph** draws a paragraph made with **Make** with its **TextColor**.
 
 ### DrawParagraphHandle
 {: .no_toc }
 
-Draws the paragraph whose native object is at an address, as [**DrawParagraph**](#drawparagraph) does. It exists for the package's own use: [**Paint**](SkParagraph#paint) of [**SkParagraph**](SkParagraph) calls it. See [Handles](./#handles).
+Draws the paragraph whose object of Skia is at an address, as [**DrawParagraph**](#drawparagraph) does. It exists for the package's own use: [**Paint**](SkParagraph#paint) of [**SkParagraph**](SkParagraph) calls it. See [Handles](./#handles).
 
 Syntax: *canvas*.**DrawParagraphHandle** *handle*, *x*, *y*, *brush*
 
@@ -368,7 +368,7 @@ Syntax: *canvas*.**DrawTextBlob** *blob*, *x*, *y*, *paint*
 : *required* **Single** values, added to the positions of the glyphs.
 
 *paint*
-: *required* The [**SkPaint**](SkPaint): the colour or shader, whether the glyphs are filled or stroked, the stroke, the blend mode and the effects.
+: *required* The [**SkPaint**](SkPaint): the colour or shader, whether the glyphs are filled or stroked, the stroke, the blend mode and the effects. Its [**AntiAlias**](SkPaint#antialias) does not apply.
 
 ## Drawing images and pictures
 
@@ -386,7 +386,7 @@ Syntax: *canvas*.**DrawImage** *image*, *x*, *y*, *sampling*, *paint*
 : *required* **Single** values, the position of the top-left corner.
 
 *sampling*
-: *required* An [**SkSamplingOptions**](SkSamplingOptions), how the pixels are read when the matrix scales or turns the image. A new one reads the nearest pixel.
+: *required* An [**SkSamplingOptions**](SkSamplingOptions), how the pixels are read when the matrix scales or turns the image. A new one reads the nearest pixel. Its **Mipmap** mode has no effect: **DrawImage** reads the image with [**SkSrcRectConstraint.Strict**](Enumerations/SkSrcRectConstraint#Strict), which uses no mipmaps.
 
 *paint*
 : *required* The [**SkPaint**](SkPaint): its alpha, antialiasing, blend mode, mask filter, colour filter and image filter. The red, green and blue of its colour do not apply.
@@ -803,12 +803,12 @@ Syntax: *canvas*.**WritePixels(** *source* [ **,** *dstX* ] [ **,** *dstY* ] **)
 ### AttachRetained
 {: .no_toc }
 
-Makes the variable refer to the native surface at an address, and holds it, in place of the canvas it held. It exists for the package's own use: [**GetCanvas**](SkSurface#getcanvas) of [**SkSurface**](SkSurface) and the methods of [**SkPictureRecorder**](SkPictureRecorder) call it. See [Handles](./#handles).
+Makes the variable refer to the surface of Skia at an address, and holds it, in place of the canvas it held. It exists for the package's own use: [**GetCanvas**](SkSurface#getcanvas) of [**SkSurface**](SkSurface) and the methods of [**SkPictureRecorder**](SkPictureRecorder) call it. See [Handles](./#handles).
 
 Syntax: *canvas*.**AttachRetained** *handle*
 
 *handle*
-: *required* A **LongPtr**, the address of a native surface, or `0` to hold none.
+: *required* A **LongPtr**, the address of a surface of Skia, or `0` to hold none.
 
 ### CopyFrom
 {: .no_toc }
@@ -830,7 +830,7 @@ Syntax: *canvas*.**Dispose**
 ### Handle
 {: .no_toc }
 
-Returns the address of the native surface that the canvas draws on, or `0` when the variable holds none. **LongPtr**. It exists for the package's own use: see [Handles](./#handles).
+Returns the address of the surface of Skia that the canvas draws on, or `0` when the variable holds none. **LongPtr**. It exists for the package's own use: see [Handles](./#handles).
 
 Syntax: *canvas*.**Handle()** **As LongPtr**
 

@@ -44,7 +44,7 @@ A line or a curve added to an empty path, or after a close, first adds a move: i
 
 The **Add** methods ([**AddRect**](#addrect), [**AddCircle**](#addcircle), [**AddOval**](#addoval), [**AddRRect**](#addrrect), [**AddRoundRect**](#addroundrect), [**AddArc**](#addarc), [**AddPath**](#addpath)) each add one or more contours of their own.
 
-The [**FillType**](#getfilltype) of a path, an [**SkPathFillType**](Enumerations/SkPathFillType), says which areas are inside it where its contours cross or overlap. It is **SkPathFillType.Winding** in a new path.
+The fill type of a path ([**GetFillType**](#getfilltype), [**SetFillType**](#setfilltype)), an [**SkPathFillType**](Enumerations/SkPathFillType), says which areas are inside it where its contours cross or overlap. It is **SkPathFillType.Winding** in a new path.
 
 ## Copies
 {: .no_toc }
@@ -138,7 +138,7 @@ Syntax: *path*.**AddRoundRect** *bounds*, *rx*, *ry* [, *direction* ]
 : *required* The [**SkRect**](SkRect).
 
 *rx*, *ry*
-: *required* **Single** values: the radii of each corner, along *x* and along *y*. Radii too large for the rectangle are reduced, as **SetRectXY** describes.
+: *required* **Single** values: the radii of each corner, along *x* and along *y*. Radii too large for the rectangle are reduced, as the [**SkRRect**](SkRRect) page describes. A negative radius, or *bounds* whose edges are not sorted, raises run-time error 5, as [**SetRectXY**](SkRRect#setrectxy) does.
 
 *direction*
 : *optional* An [**SkPathDirection**](Enumerations/SkPathDirection): **SkPathDirection.CW**, clockwise, the default, or **SkPathDirection.CCW**, anticlockwise.
@@ -226,7 +226,7 @@ Syntax: *path*.**ConicTo** *cx*, *cy*, *x*, *y*, *weight*
 ### Contains
 {: .no_toc }
 
-Returns **True** if a point is inside the path, as its [**FillType**](#getfilltype) decides. A point on the outline counts as inside.
+Returns **True** if a point is inside the path, as its fill type ([**GetFillType**](#getfilltype)) gives it. A point on the outline counts as inside.
 
 Syntax: *path*.**Contains(** *x*, *y* **)** **As Boolean**
 
@@ -293,7 +293,7 @@ Syntax: *path*.**GetBounds** *bounds*
 ### GetFillType
 {: .no_toc }
 
-Returns the fill type of the path, the rule that decides which areas are inside it. [**SkPathFillType**](Enumerations/SkPathFillType).
+Returns the fill type of the path, the rule that says which areas are inside it. [**SkPathFillType**](Enumerations/SkPathFillType).
 
 Syntax: *path*.**GetFillType()** **As SkPathFillType**
 
@@ -475,7 +475,7 @@ Syntax: *path*.**Reset**
 ### SetFillType
 {: .no_toc }
 
-Sets the fill type of the path, the rule that decides which areas are inside it.
+Sets the fill type of the path, the rule that says which areas are inside it.
 
 Syntax: *path*.**SetFillType** *fillType*
 

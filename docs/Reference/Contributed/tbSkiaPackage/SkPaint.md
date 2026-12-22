@@ -115,7 +115,7 @@ A *value* below 0 or above 255 raises run-time error 5.
 ### ColorFilterHandle, ImageFilterHandle, MaskFilterHandle, PathEffectHandle, ShaderHandle
 {: .no_toc }
 
-Each returns the address of the native object of an effect of the paint, or `0` when the paint has none. **LongPtr**.
+Each returns the address of the object of Skia that holds an effect of the paint, or `0` when the paint has none. **LongPtr**.
 
 Syntax: *paint*.**ShaderHandle()** **As LongPtr**
 

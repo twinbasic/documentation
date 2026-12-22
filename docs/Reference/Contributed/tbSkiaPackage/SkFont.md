@@ -41,6 +41,10 @@ The *x* and *y* coordinates of **DrawString** are the start of the baseline of t
 
 A new **SkFont** is 12 units in size, with [**SkFontEdging.AntiAlias**](Enumerations/SkFontEdging#AntiAlias) edging, [**SkFontHinting.Normal**](Enumerations/SkFontHinting#Normal) hinting, no subpixel positioning, and baselines snapped to pixels. Until [**SetTypeface**](#settypeface) gives it a typeface, it uses Segoe UI.
 
+<!-- test: SkiaDifferenceTests.Font_New_PassesTheHintingItReports -->
+> [!NOTE] 0.0.2.0
+> A new font draws and shapes text with its edging alone: its hinting, subpixel positioning and baseline snapping are only what its methods report. They apply once [**SetHinting**](#sethinting), [**SetSubpixel**](#setsubpixel) or [**SetBaselineSnap**](#setbaselinesnap) is called, or [**SetEdging**](#setedging) with **SubpixelAntiAlias**, and from then on, in the font and in its copies. So `font.SetHinting font.GetHinting()` can change how its text is drawn.
+
 An **SkFont** is copied with [**CopyFrom**](#copyfrom): the copy has the same size and options, and shares the same typeface, which cannot change. Pass a font **ByRef**, as every member of the package does. The [conventions](./#conventions) of the package say why.
 
 * TOC
@@ -58,7 +62,7 @@ Syntax: *font*.**CopyFrom** *source*
 *source*
 : *required* The **SkFont** to copy.
 
-The typeface is not copied: the two fonts share it, and it lasts until neither refers to it.
+The typeface is not copied: the two fonts share it, and it lasts until no variable refers to it.
 
 ### Dispose
 {: .no_toc }
@@ -91,7 +95,7 @@ Syntax: *font*.**GetMetrics(** *metrics* **)** **As Single**
 *metrics*
 : *required* The **SkFontMetrics** to fill.
 
-The returned distance is [**Descent**](SkFontMetrics#descent) minus [**Ascent**](SkFontMetrics#ascent) plus [**Leading**](SkFontMetrics#leading). The distances are scaled by the size of the font. They do not include the stroke or the path effect of a paint.
+The returned distance is [**Descent**](SkFontMetrics#descent) minus [**Ascent**](SkFontMetrics#ascent) plus [**Leading**](SkFontMetrics#leading). The distances are scaled by the size of the font. They do not depend on the paint that draws the text.
 
 ### GetPath
 {: .no_toc }
@@ -143,7 +147,7 @@ Syntax: *font*.**GetTypeface** *result*
 ### Handle
 {: .no_toc }
 
-Returns the address of the native object of the font's typeface. **LongPtr**. A font with no typeface makes the Segoe UI typeface first.
+Returns the address of the object of Skia that holds the font's typeface. **LongPtr**. A font with no typeface makes the Segoe UI typeface first.
 
 Syntax: *font*.**Handle()** **As LongPtr**
 
@@ -192,6 +196,8 @@ Syntax: *font*.**MeasureTextBounds(** *text*, *bounds* **)** **As Single**
 {: .no_toc }
 
 Each returns a number that the package passes to Skia when it draws or shapes text with the font: whether glyph outlines are antialiased, and the edging, hinting and positioning options. **Long**.
+
+Syntax: *font*.**OutlineAA()** **As Long**
 
 Syntax: *font*.**RenderOptions()** **As Long**
 

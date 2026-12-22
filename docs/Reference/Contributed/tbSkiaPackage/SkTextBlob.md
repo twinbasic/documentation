@@ -105,7 +105,7 @@ Syntax: *blob*.**GetStats** *stats*
 ### Handle
 {: .no_toc }
 
-Returns the address of the native blob, or `0` when the variable holds none. **LongPtr**. The [conventions](./#conventions) say why a program has no use for it.
+Returns the address of the blob's object of Skia, or `0` when the variable holds none. **LongPtr**. The [conventions](./#conventions) say why a program has no use for it.
 
 Syntax: *blob*.**Handle()** **As LongPtr**
 

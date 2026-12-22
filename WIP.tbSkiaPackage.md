@@ -54,6 +54,17 @@ unsorted rectangle and SetRectXY a negative radius (Skia sorts, and squares the 
 SkColorFilter.MakeCompose refuses an empty operand (Skia gives the other filter). Each is a
 failing case in `expect.json`, written to say what is correct.
 
+The review of 2026-12-22 (three read-only agents, then fixes) added, each checked in Skia's own
+`.cpp` at the pinned commit where it says what Skia does: SkImageFilter.MakeCompose,
+SkPathEffect.MakeCompose and MakeSum refuse an empty operand (Skia's return the other);
+SkPathEffect.MakeTrim refuses *stopT* < *startT* when not inverted (Skia only when inverted); a
+new SkFont passes no hinting, subpixel or snap option until a Set method is called
+(`Font_New_PassesTheHintingItReports`). And two twinBASIC WARNINGs on the landing page, labelled
+BETA 1064 after `bug_repro verify` reproduced both: Type_Initialize does not run for an array
+element or a UDT member (`udt-array-element-initialize-not-run`), and a method call on an
+array element ends the program or hangs (`udt-array-element-method-call-crash`). Skia's
+one-colour gradient could not be confirmed in that Skia, so SkShader states the error in prose.
+
 ## For the author, not on the pages
 
 Seen on BETA 1064 while the section was written; each page states the behaviour, not a defect.

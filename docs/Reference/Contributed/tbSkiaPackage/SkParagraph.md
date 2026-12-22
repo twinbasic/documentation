@@ -32,7 +32,7 @@ Positions in the text are counted in UTF-16 code units, as the characters of a t
 
 Coordinates are relative to the top-left corner of the paragraph, with *y* growing downwards: the corner is where [**Paint**](#paint) puts it on the canvas.
 
-An **SkParagraph** shares its paragraph with its copies, and a copy made with [**CopyFrom**](#copyfrom) shares the layout too: **Layout** on one of them lays out both. The [conventions](./#conventions) of the package say how copies behave.
+An **SkParagraph** shares its paragraph with its copies, and a copy made with [**CopyFrom**](#copyfrom) shares the layout too: **Layout** on one of them lays out both. The other types that share an object with their copies hold one that cannot change; the [conventions](./#copies-and-lifetime) of the package say more.
 
 * TOC
 {:toc}
@@ -143,8 +143,6 @@ Syntax: *paragraph*.**GetLineMetrics** *result*()
 *result*
 : *required* A dynamic array of **SkLineMetrics**. It is redimensioned to hold one element for each line.
 
-Copy an element to a variable before reading it, as the sample of [**SkLineMetrics**](SkLineMetrics) does.
-
 ### GetLineMetricsAt
 {: .no_toc }
 
@@ -242,7 +240,7 @@ It is the length of the text, unless [**MaxLines**](SkParagraphStyle#maxlines) l
 ### Handle
 {: .no_toc }
 
-Returns the address of the native paragraph, or `0` when the variable holds none. **LongPtr**. The package uses it when it draws; the [conventions](./#handles) say why a program should not.
+Returns the address of the paragraph's object of Skia, or `0` when the variable holds none. **LongPtr**. The package uses it when it draws; the [conventions](./#handles) say why a program should not.
 
 Syntax: *paragraph*.**Handle()** **As LongPtr**
 

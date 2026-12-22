@@ -30,7 +30,7 @@ Next
 ' 15 20 20 0 False
 ```
 
-The sample copies each element to a variable before it reads the fields.
+
 
 The positions are counted in UTF-16 code units of the text as the paragraph shows it. When the paragraph's style adds an ellipsis, the ellipsis counts as one unit at the end of the last line.
 

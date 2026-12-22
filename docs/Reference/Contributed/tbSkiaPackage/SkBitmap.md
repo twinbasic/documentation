@@ -8,7 +8,7 @@ attribution: skia
 # SkBitmap type
 {: .no_toc }
 
-An **SkBitmap** holds pixels that a program sets and reads one by one or in blocks: [**SetColor**](#setcolor) sets one pixel, [**EraseColor**](#erasecolor) sets them all, and [**ReadPixels**](#readpixels) and [**WritePixels**](#writepixels) copy blocks of them through an [**SkPixmap**](SkPixmap). Its pixels are those of a surface: 32 bits each, [**SkColorType.BGRA8888**](Enumerations/SkColorType#BGRA8888), premultiplied by the alpha.
+An **SkBitmap** holds pixels that a program sets and reads one by one or in blocks: [**SetColor**](#setcolor) sets one pixel, [**EraseColor**](#erasecolor) sets them all, and [**ReadPixels**](#readpixels) and [**WritePixels**](#writepixels) copy blocks of them through an [**SkPixmap**](SkPixmap). Its pixels are stored as a surface's are: 32 bits each, [**SkColorType.BGRA8888**](Enumerations/SkColorType#BGRA8888), premultiplied by the alpha.
 
 A canvas does not draw on an **SkBitmap**. To draw a bitmap, [**AsImage**](#asimage) copies its pixels into an [**SkImage**](SkImage), which [**DrawImage**](SkCanvas#drawimage) draws. To draw shapes into pixels, use an [**SkSurface**](SkSurface).
 
@@ -76,12 +76,12 @@ Makes the bitmap share the pixels of another, and releases the pixels it held be
 Syntax: *bitmap*.**CopyFrom** *source*
 
 *source*
-: *required* The **SkBitmap** to share the pixels of.
+: *required* The **SkBitmap** to share the pixels of. One that holds no pixels empties the variable.
 
 ### Dispose
 {: .no_toc }
 
-Releases the pixels of the bitmap, which then holds none. The pixels last while a copy still holds them. The same as [**Reset**](#reset). The [conventions](./#conventions) say when it is needed.
+Releases the pixels of the bitmap, which then holds none. The pixels last while a copy still holds them. The same as [**Reset**](#reset). It is needed only to release the pixels before the variable goes out of scope.
 
 Syntax: *bitmap*.**Dispose**
 
@@ -107,7 +107,7 @@ Syntax: *bitmap*.**GetImageInfo** *info*
 *info*
 : *required* The **SkImageInfo** to fill.
 
-A bitmap that holds no pixels raises run-time error 5.
+A bitmap that holds no pixels, or more than 16,777,216 of them, raises run-time error 5.
 
 ### GetPixels
 {: .no_toc }
@@ -121,7 +121,7 @@ The address stays valid while the bitmap, or a copy of it, holds the pixels.
 ### Handle
 {: .no_toc }
 
-Returns the address of the native bitmap, or `0`. **LongPtr**. It exists for the package's own use; see [Handles](./#handles).
+Returns the address of the bitmap's object of Skia, or `0`. **LongPtr**. It exists for the package's own use; see [Handles](./#handles).
 
 Syntax: *bitmap*.**Handle()** **As LongPtr**
 
@@ -166,7 +166,7 @@ Syntax: *bitmap*.**PeekPixels(** *result* **)** **As Boolean**
 *result*
 : *required* The **SkPixmap** to fill.
 
-It returns **False**, and leaves *result* as it was, when the bitmap holds no pixels. The pixmap does not keep the pixels alive: it is valid while the bitmap holds them.
+It returns **False**, and leaves *result* as it was, when the bitmap holds no pixels or more than 64 MB of them: a pixmap describes at most 16,777,216 pixels, though [**AllocN32Pixels**](#allocn32pixels) makes larger bitmaps. The pixmap does not keep the pixels alive: it is valid while the bitmap holds them.
 
 ### ReadPixels
 {: .no_toc }
@@ -186,10 +186,25 @@ Syntax: *bitmap*.**ReadPixels(** *dest* [, *srcX* ] [, *srcY* ] **)** **As Boole
 
 The copy does not go past the right or bottom edge of the bitmap, and the pixels of *dest* outside the copy are left as they were. A negative *srcX* or *srcY* copies to the right of or below the first pixel of *dest*. It returns **False** when the bitmap or *dest* holds no pixels.
 
+```tb check_build check_run
+Dim bmp As SkBitmap
+bmp.AllocN32Pixels 2, 2
+bmp.EraseColor &HFFFFFFFF
+bmp.SetColor 1, 0, &HFF112233
+Dim px(0 To 3) As Long
+Dim info As SkImageInfo
+info.MakeN32Premul 2, 2
+Dim dest As SkPixmap
+dest.Reset info, VarPtr(px(0)), 16, 8
+Debug.Print bmp.ReadPixels(dest)    ' True
+Debug.Print Hex$(px(1))             ' FF112233
+Debug.Print Hex$(px(2))             ' FFFFFFFF
+```
+
 ### Reset
 {: .no_toc }
 
-Releases the pixels of the bitmap, which then holds none, as a new **SkBitmap**. The pixels last while a copy still holds them.
+Releases the pixels of the bitmap, which then holds no pixels, as a new **SkBitmap** does. The pixels last while a copy still holds them.
 
 Syntax: *bitmap*.**Reset**
 

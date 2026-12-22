@@ -175,7 +175,7 @@ Syntax: *builder*.**SetFontRendering** *font*
 *font*
 : *required* The **SkFont** whose options apply. Its typeface and size are not used: those of the text styles apply.
 
-The options replace the *antiAlias* of [**Make**](#make): a font whose [**Edging**](SkFont#setedging) is [**SkFontEdging.Aliased**](Enumerations/SkFontEdging#Aliased) draws the glyphs without antialiasing, and any other with it. They apply to the glyphs, not to the lines of decorations. A builder that **Make** has not made raises run-time error 5.
+The options replace the *antiAlias* of [**Make**](#make): a font whose edging, set with [**SetEdging**](SkFont#setedging), is [**SkFontEdging.Aliased**](Enumerations/SkFontEdging#Aliased) draws the glyphs without antialiasing, and any other with it. They apply to the glyphs, not to the lines of decorations. A builder that **Make** has not made raises run-time error 5.
 
 ### TryAddText
 {: .no_toc }

@@ -68,7 +68,7 @@ Syntax: *effect*.**Dispose**
 ### Handle
 {: .no_toc }
 
-Returns the address of the native effect, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
+Returns the address of the effect's object of Skia, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
 
 Syntax: *effect*.**Handle()** **As LongPtr**
 
@@ -92,7 +92,11 @@ Syntax: *effect*.**MakeCompose** *outerEffect*, *innerEffect*
 *innerEffect*
 : *required* The **SkPathEffect** applied first.
 
-The result is *outerEffect*(*innerEffect*(*path*)). An *outerEffect* or *innerEffect* that holds no effect raises run-time error 5.
+The result is *outerEffect*(*innerEffect*(*path*)).
+
+<!-- test: SkiaDifferenceTests.PathEffect_ComposeWithEmptyOuter_IsTheInner -->
+> [!NOTE] 0.0.2.0
+> An *outerEffect* or *innerEffect* that holds no effect raises run-time error 5. Skia's **MakeCompose** makes the other effect when one is missing.
 
 ```tb check_build check_run
 Dim px(0 To 15) As Long
@@ -236,9 +240,13 @@ Makes an effect that applies two effects to the same outline, and draws both res
 Syntax: *effect*.**MakeSum** *firstEffect*, *secondEffect*
 
 *firstEffect*, *secondEffect*
-: *required* The two **SkPathEffect** values. One that holds no effect raises run-time error 5.
+: *required* The two **SkPathEffect** values.
 
 The result is *firstEffect*(*path*) and *secondEffect*(*path*), drawn together.
+
+<!-- test: SkiaDifferenceTests.PathEffect_SumWithEmptyFirst_IsTheSecond -->
+> [!NOTE] 0.0.2.0
+> An effect that holds no effect raises run-time error 5. Skia's **MakeSum** makes the other effect when one is missing.
 
 ```tb check_build check_run
 Dim px(0 To 15) As Long
@@ -276,7 +284,11 @@ Syntax: *effect*.**MakeTrim** *startT*, *stopT* [, *inverted* ]
 : *required* A **Single** from 0 to 1: where the part starts, as a fraction of the length of the outline.
 
 *stopT*
-: *required* A **Single** from 0 to 1: where the part ends. A *stopT* smaller than *startT* raises run-time error 5.
+: *required* A **Single** from 0 to 1: where the part ends.
+
+<!-- test: SkiaDifferenceTests.PathEffect_TrimStopBeforeStart_IsMade -->
+> [!NOTE] 0.0.2.0
+> A *stopT* smaller than *startT* raises run-time error 5, whether or not *inverted* is **True**. Skia refuses it only when *inverted* is **True**.
 
 *inverted*
 : *optional* A **Boolean**. **True** keeps the rest of the outline instead: from 0 to *startT*, and from *stopT* to 1. **False** if omitted.

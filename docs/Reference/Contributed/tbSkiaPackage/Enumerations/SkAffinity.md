@@ -8,7 +8,7 @@ permalink: /tB/Packages/Contributed/tbSkiaPackage/Enumerations/SkAffinity
 # SkAffinity enumeration
 {: .no_toc }
 
-Which of the two characters at a position in a paragraph's text the position belongs to: the one before it or the one after it. It matters where one line ends and the next begins, where the same position is at the end of one line and at the start of the next.
+Whether a position in a paragraph's text belongs to the character before it or to the character after it. It matters where one line ends and the next begins, where the same position is at the end of one line and at the start of the next.
 
 | Member | Value | Description |
 |:-------|:------|:------------|

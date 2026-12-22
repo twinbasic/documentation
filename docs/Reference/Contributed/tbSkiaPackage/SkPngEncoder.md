@@ -61,7 +61,7 @@ Syntax: **SkPngEncoder.Encode** *image*, *encoded*
 *encoded*
 : *required* The [**SkData**](SkData) to make. It is replaced only when the encoding succeeds.
 
-When the image cannot be encoded, as an **SkImage** that holds no image, run-time error 5 is raised; [**TryEncode**](#tryencode) returns the HRESULT instead.
+When the image cannot be encoded, such as when the **SkImage** holds no image, run-time error 5 is raised; [**TryEncode**](#tryencode) returns the HRESULT instead.
 
 ### TryEncode
 {: .no_toc }

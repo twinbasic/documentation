@@ -51,7 +51,7 @@ Makes the variable hold the typeface at an address, in place of the typeface it 
 Syntax: *typeface*.**CopyFromHandle** *source*
 
 *source*
-: *required* A **LongPtr** giving the address of a native typeface, as a **Handle** method returns it.
+: *required* A **LongPtr** giving the address of a typeface's object of Skia, as a **Handle** method returns it.
 
 It exists for the package's own use, as [**SkFont.GetTypeface**](SkFont#gettypeface) does. The [conventions](./#conventions) say why a program has no use for an address.
 
@@ -105,7 +105,7 @@ Syntax: *typeface*.**GetUnitsPerEm()** **As Long**
 ### Handle
 {: .no_toc }
 
-Returns the address of the native typeface, or `0` when the variable holds none. **LongPtr**.
+Returns the address of the typeface's object of Skia, or `0` when the variable holds none. **LongPtr**.
 
 Syntax: *typeface*.**Handle()** **As LongPtr**
 
@@ -180,7 +180,7 @@ Makes the typeface that a font manager finds for a family and style, and returns
 
 Syntax: *typeface*.**TryMatchFamilyHandle(** *manager*, *family*, *weight*, *fontWidth*, *slant* **)** **As Boolean**
 
-It exists for the use of [**SkFontMgr.TryMatchFamilyStyle**](SkFontMgr#trymatchfamilystyle), which passes the address of its native object as *manager*. A program calls **TryMatchFamilyStyle** instead.
+It exists for the use of [**SkFontMgr.TryMatchFamilyStyle**](SkFontMgr#trymatchfamilystyle), which passes the address of its object of Skia as *manager*. A program calls **TryMatchFamilyStyle** instead.
 
 ## See Also
 

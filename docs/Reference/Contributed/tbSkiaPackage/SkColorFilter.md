@@ -64,7 +64,7 @@ A variable that holds no filter returns *color* as it is. A colour that is not o
 ### Handle
 {: .no_toc }
 
-Returns the address of the native filter, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
+Returns the address of the filter's object of Skia, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
 
 Syntax: *filter*.**Handle()** **As LongPtr**
 
@@ -112,7 +112,7 @@ Syntax: *filter*.**MakeCompose** *outerEffect*, *innerEffect*
 
 The result is *outerEffect*(*innerEffect*(*color*)).
 
-<!-- test: SkiaDifferenceTests.ColorFilter_ComposeWithEmptyOuter_IsTheInner -->
+<!-- test: SkiaDifferenceTests.ColorFilter_ComposeWithEmptyOuter_IsTheInner, SkiaDifferenceTests.ColorFilter_ComposeWithEmptyInner_IsTheOuter -->
 > [!NOTE] 0.0.2.0
 > An *outerEffect* or *innerEffect* that holds no filter raises run-time error 5. Skia's **Compose** makes the other filter when one is missing.
 
@@ -139,7 +139,7 @@ Makes a filter that multiplies the red, green and blue of each colour by those o
 Syntax: *filter*.**MakeLighting** *mul*, *add*
 
 *mul*
-: *required* A **Long** colour, `&HAARRGGBB`: its red, green and blue, from 0 to 255, are multiplied by the colour's divided by 255. `&HFFFFFF` leaves the colour as it is. Its alpha is not used.
+: *required* A **Long** colour, `&HAARRGGBB`: each of the filtered colour's red, green and blue is multiplied by this colour's, divided by 255. `&HFFFFFF` leaves the colour as it is. Its alpha is not used.
 
 *add*
 : *required* A **Long** colour, `&HAARRGGBB`: its red, green and blue are added. Its alpha is not used.
@@ -169,14 +169,13 @@ The colour is taken with each of its red, green, blue and alpha as a number from
 | blue | *v*(10) &times; *R* + *v*(11) &times; *G* + *v*(12) &times; *B* + *v*(13) &times; *A* + *v*(14) |
 | alpha | *v*(15) &times; *R* + *v*(16) &times; *G* + *v*(17) &times; *B* + *v*(18) &times; *A* + *v*(19) |
 
-So the fifth value of each row is added to the result, in the same range from 0 to 1: `0.5` adds half of full brightness, `128` of 255. Each result is then limited to the range from 0 to 1.
+The fifth value of each row is added to the result, in the same range from 0 to 1: `0.5` adds half of full brightness, `128` of 255. Each result is then limited to the range from 0 to 1.
 
 The matrix that leaves every colour as it is has `1` at *v*(0), *v*(6), *v*(12) and *v*(18), and `0` elsewhere.
 
 ```tb check_build check_run
 Dim m(0 To 19) As Single
-m(0) = 1: m(6) = 1: m(12) = 1: m(18) = 1
-m(0) = 2
+m(0) = 2: m(6) = 1: m(12) = 1: m(18) = 1
 m(4) = 0.25
 Dim brighter As SkColorFilter
 brighter.MakeMatrix m
@@ -193,7 +192,7 @@ Makes a filter that looks up each of the red, green, blue and alpha of a colour 
 Syntax: *filter*.**MakeTable** *values*
 
 *values*
-: *required* An array of 256 **Byte**. The element at the offset of a value, from 0 to 255, is the value that replaces it. Another number of elements raises run-time error 5.
+: *required* An array of 256 **Byte**. The element whose index is a value, from 0 to 255, is the value that replaces it. Another number of elements raises run-time error 5.
 
 The table is copied into the filter, and is applied to colours that are not premultiplied. It applies to the alpha too: a table that turns 255 into 0 makes opaque colours transparent. [**MakeTableARGB**](#maketableargb) has a table for each of the four.
 

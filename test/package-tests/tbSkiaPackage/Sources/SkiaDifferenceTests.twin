@@ -111,4 +111,86 @@ Module SkiaDifferenceTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub ColorFilter_ComposeWithEmptyInner_IsTheOuter()
+        Expect.Begin
+        Dim outer As SkColorFilter
+        outer.MakeBlend &HFF0000FF, SkBlendMode.Src
+        Dim inner As SkColorFilter
+        Dim f As SkColorFilter
+        On Error Resume Next
+        f.MakeCompose outer, inner
+        Expect.AreEqual 0, Err.Number, "run-time error raised by MakeCompose with an empty inner filter"
+        On Error GoTo 0
+        Expect.AreEqual &HFF0000FF, f.FilterColor(&HFFFF0000), "FilterColor of that filter, which Skia makes the outer one"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ImageFilter_ComposeWithEmptyOuter_IsTheInner()
+        Expect.Begin
+        Dim inner As SkImageFilter
+        inner.MakeOffset 2, 0
+        Dim outer As SkImageFilter
+        Dim f As SkImageFilter
+        On Error Resume Next
+        f.MakeCompose outer, inner
+        Expect.AreEqual 0, Err.Number, "run-time error raised by SkImageFilter.MakeCompose with an empty outer filter"
+        On Error GoTo 0
+        Expect.IsFalse f.IsNull(), "IsNull of that filter, which Skia makes the inner one"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PathEffect_ComposeWithEmptyOuter_IsTheInner()
+        Expect.Begin
+        Dim inner As SkPathEffect
+        inner.MakeCorner 4
+        Dim outer As SkPathEffect
+        Dim e As SkPathEffect
+        On Error Resume Next
+        e.MakeCompose outer, inner
+        Expect.AreEqual 0, Err.Number, "run-time error raised by SkPathEffect.MakeCompose with an empty outer effect"
+        On Error GoTo 0
+        Expect.IsFalse e.IsNull(), "IsNull of that effect, which Skia makes the inner one"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PathEffect_SumWithEmptyFirst_IsTheSecond()
+        Expect.Begin
+        Dim second As SkPathEffect
+        second.MakeCorner 4
+        Dim first As SkPathEffect
+        Dim e As SkPathEffect
+        On Error Resume Next
+        e.MakeSum first, second
+        Expect.AreEqual 0, Err.Number, "run-time error raised by SkPathEffect.MakeSum with an empty first effect"
+        On Error GoTo 0
+        Expect.IsFalse e.IsNull(), "IsNull of that effect, which Skia makes the second one"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub PathEffect_TrimStopBeforeStart_IsMade()
+        Expect.Begin
+        Dim e As SkPathEffect
+        On Error Resume Next
+        e.MakeTrim 0.5, 0.2
+        Expect.AreEqual 0, Err.Number, "run-time error raised by MakeTrim 0.5, 0.2, which Skia refuses only when inverted"
+        On Error GoTo 0
+        Expect.IsFalse e.IsNull(), "IsNull of that effect"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Font_New_PassesTheHintingItReports()
+        Expect.Begin
+        Dim a As SkFont
+        Dim b As SkFont
+        b.SetHinting a.GetHinting()
+        Expect.AreEqual b.RenderOptions(), a.RenderOptions(), "RenderOptions of a new font, against one given the hinting the new font reports"
+        Expect.Done
+    End Sub
+
 End Module

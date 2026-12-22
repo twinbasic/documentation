@@ -51,7 +51,7 @@ Syntax: **SkImages.RasterFromEncodedData** *encoded*, *image*
 *image*
 : *required* The [**SkImage**](SkImage) to make.
 
-When the data cannot be decoded, run-time error 5 is raised; [**TryRasterFromEncodedData**](#tryrasterfromencodeddata) returns the HRESULT instead. It does what [**MakeFromEncodedData**](SkImage) of the image does.
+When the data cannot be decoded, run-time error 5 is raised; [**TryRasterFromEncodedData**](#tryrasterfromencodeddata) returns the HRESULT instead. It does what [**MakeFromEncodedData**](SkImage#makefromencodeddata) of the image does.
 
 ### RasterFromEncodedFrame
 {: .no_toc }
@@ -77,7 +77,7 @@ It does what [**MakeFromData**](SkCodec#makefromdata) and then [**GetImage**](Sk
 ### RasterFromPixmapCopy
 {: .no_toc }
 
-Makes an image from a copy of the pixels of an [**SkPixmap**](SkPixmap). The pixels of the pixmap can then change, or go, without changing the image.
+Makes an image from a copy of the pixels of an [**SkPixmap**](SkPixmap). The pixels of the pixmap can then change, or be released, without changing the image.
 
 Syntax: **SkImages.RasterFromPixmapCopy** *source*, *image*
 
@@ -87,7 +87,7 @@ Syntax: **SkImages.RasterFromPixmapCopy** *source*, *image*
 *image*
 : *required* The [**SkImage**](SkImage) to make.
 
-When the image cannot be made, as from a pixmap that describes no pixels, run-time error 5 is raised; [**TryRasterFromPixmapCopy**](#tryrasterfrompixmapcopy) returns **False** instead. It does what [**MakeFromPixmap**](SkImage) of the image does.
+When the image cannot be made, as from a pixmap that describes no pixels, run-time error 5 is raised; [**TryRasterFromPixmapCopy**](#tryrasterfrompixmapcopy) returns **False** instead. It does what [**MakeFromPixmap**](SkImage#makefrompixmap) of the image does.
 
 ```tb check_build check_run
 Dim px(0 To 3) As Long

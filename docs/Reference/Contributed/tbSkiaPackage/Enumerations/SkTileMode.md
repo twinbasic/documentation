@@ -13,7 +13,7 @@ What a shader or a blur draws outside its own area: outside the two ends of a gr
 
 | Member | Value | Description |
 |:-------|:------|:------------|
-| **Clamp**{: #Clamp } | `0` | Repeats the colour at the edge. Outside a gradient, the colour of its nearest end. |
+| **Clamp**{: #Clamp } | `0` | Extends the colour at the edge. Outside a gradient, the colour of its nearest end. |
 | **Repeat**{: #Repeat } | `1` | Repeats the gradient or the image across and down. |
 | **Mirror**{: #Mirror } | `2` | Repeats the gradient or the image, every second copy reversed, so that copies side by side meet at the same colour. |
 | **Decal**{: #Decal } | `3` | Draws only within the gradient or the image, and transparent black everywhere else. |
@@ -25,18 +25,18 @@ surface.WrapPixels VarPtr(px(0)), 32, 8, 1, 32
 Dim canvas As SkCanvas
 surface.GetCanvas canvas
 
-Dim img As SkSurface
-img.MakeRasterN32Premul 2, 1
-Dim ic As SkCanvas
-img.GetCanvas ic
-ic.Clear &HFFFF0000
+Dim src As SkSurface
+src.MakeRasterN32Premul 2, 1
+Dim srcCanvas As SkCanvas
+src.GetCanvas srcCanvas
+srcCanvas.Clear &HFFFF0000
 Dim blue As SkPaint
 blue.Color = &HFF0000FF
 Dim r As SkRect
 r.SetLTRB 1, 0, 2, 1
-ic.DrawRect r, blue
+srcCanvas.DrawRect r, blue
 Dim image As SkImage
-img.MakeImageSnapshot image
+src.MakeImageSnapshot image
 
 Dim sampling As SkSamplingOptions
 Dim shader As SkShader

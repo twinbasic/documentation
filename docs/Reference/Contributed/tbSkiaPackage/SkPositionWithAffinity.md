@@ -36,7 +36,7 @@ An **SkPositionWithAffinity** holds only values, so `b = a` copies it.
 ### Affinity
 {: .no_toc }
 
-Which of the two characters at [**Position**](#position) the position belongs to: [**SkAffinity.Upstream**](Enumerations/SkAffinity#Upstream), the character before it, or [**SkAffinity.Downstream**](Enumerations/SkAffinity#Downstream), the character after it. [**SkAffinity**](Enumerations/SkAffinity).
+Whether [**Position**](#position) belongs to the character before it, [**SkAffinity.Upstream**](Enumerations/SkAffinity#Upstream), or to the character after it, [**SkAffinity.Downstream**](Enumerations/SkAffinity#Downstream). [**SkAffinity**](Enumerations/SkAffinity).
 
 It matters where one line ends and the next begins: the same position is then at the end of one line and at the start of the next, and the affinity says which.
 

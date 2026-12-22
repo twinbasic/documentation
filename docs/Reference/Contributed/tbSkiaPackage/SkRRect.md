@@ -194,7 +194,7 @@ Syntax: *rrect*.**SetRectXY** *bounds*, *rx*, *ry*
 : *required* The [**SkRect**](SkRect).
 
 *rx*, *ry*
-: *required* **Single** values: the radii. If either is `0`, the corners are square. If *rx* is at least half the width and *ry* at least half the height, the rounded rectangle is an oval.
+: *required* **Single** values: the radii. If either is `0`, the corners are square. Radii too large for *bounds* are reduced, as the opening of this page says; [**SetOval**](#setoval) makes an oval.
 
 <!-- test: SkiaDifferenceTests.RRect_SetRectXY_NegativeRadiusIsSquare -->
 > [!NOTE] 0.0.2.0

@@ -8,7 +8,7 @@ attribution: skia
 # SkFontMgr type
 {: .no_toc }
 
-An **SkFontMgr** is the font manager of Windows: it lists the font families installed in Windows, and finds the [**SkTypeface**](SkTypeface) of a family that is nearest to a weight, width and slant.
+An **SkFontMgr** lists the font families installed in Windows, and finds the [**SkTypeface**](SkTypeface) of a family that is nearest to a weight, width and slant.
 
 [**Make**](#make) makes the manager. [**CountFamilies**](#countfamilies) and [**GetFamilyName**](#getfamilyname) list the families, and [**TryMatchFamilyStyle**](#trymatchfamilystyle) finds a typeface, or says that there is none.
 
@@ -78,7 +78,7 @@ Next
 ### Handle
 {: .no_toc }
 
-Returns the address of the native manager, or `0` when the variable holds none. **LongPtr**. The [conventions](./#conventions) say why a program has no use for it.
+Returns the address of the manager's object of Skia, or `0` when the variable holds none. **LongPtr**. The [conventions](./#conventions) say why a program has no use for it.
 
 Syntax: *fontMgr*.**Handle()** **As LongPtr**
 

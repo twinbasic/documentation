@@ -45,7 +45,7 @@ An **SkVertices** cannot change once it is made: each **MakeCopy** method makes 
 
 ## The arrays
 
-Every **MakeCopy** method takes the arrays below. Each array may have any lower bound.
+Every **MakeCopy** method takes the arrays below. Each array may have any lower bound. A dynamic array that was never dimensioned raises run-time error 9.
 
 - *positions* --- an array of [**SkPoint**](SkPoint), the position of each corner. It has from 3 to 65536 elements.
 - *colors* --- an array of **Long**, the colour of each corner, as `&HAARRGGBB`. It has one element for each element of *positions*.
@@ -71,7 +71,7 @@ Syntax: *vertices*.**CopyFrom** *source*
 ### Dispose
 {: .no_toc }
 
-Releases the mesh. The variable then holds none, as a new one. The [conventions](./#conventions) say when a mesh is released without it.
+Releases the mesh. The variable then holds no mesh, as a new variable does. The [conventions](./#conventions) say when a mesh is released without it.
 
 Syntax: *vertices*.**Dispose**
 
@@ -90,7 +90,7 @@ A variable that holds no mesh raises run-time error 5.
 ### Handle
 {: .no_toc }
 
-Returns the address of the native mesh, or `0` when the variable holds none. **LongPtr**. It exists for the package's own use: see [Handles](./#handles).
+Returns the address of the mesh's object of Skia, or `0` when the variable holds none. **LongPtr**. It exists for the package's own use: see [Handles](./#handles).
 
 Syntax: *vertices*.**Handle()** **As LongPtr**
 

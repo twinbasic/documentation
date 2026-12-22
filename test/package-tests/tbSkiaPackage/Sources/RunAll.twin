@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "tbSkiaPackage 0.0.2.0: 19 test cases"
+        Expect.StartRun "tbSkiaPackage 0.0.2.0: 25 test cases"
         On Error Resume Next
         Expect.Skip "OwnershipTests.Path_Assignment_CopiesThePath", "it does not return in version 0.0.2.0"
         Expect.StartCase
@@ -80,6 +80,30 @@ Module RunAll
         Err.Clear
         SkiaDifferenceTests.ColorFilter_ComposeWithEmptyOuter_IsTheInner
         Expect.EndCase "SkiaDifferenceTests.ColorFilter_ComposeWithEmptyOuter_IsTheInner", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SkiaDifferenceTests.ColorFilter_ComposeWithEmptyInner_IsTheOuter
+        Expect.EndCase "SkiaDifferenceTests.ColorFilter_ComposeWithEmptyInner_IsTheOuter", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SkiaDifferenceTests.ImageFilter_ComposeWithEmptyOuter_IsTheInner
+        Expect.EndCase "SkiaDifferenceTests.ImageFilter_ComposeWithEmptyOuter_IsTheInner", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SkiaDifferenceTests.PathEffect_ComposeWithEmptyOuter_IsTheInner
+        Expect.EndCase "SkiaDifferenceTests.PathEffect_ComposeWithEmptyOuter_IsTheInner", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SkiaDifferenceTests.PathEffect_SumWithEmptyFirst_IsTheSecond
+        Expect.EndCase "SkiaDifferenceTests.PathEffect_SumWithEmptyFirst_IsTheSecond", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SkiaDifferenceTests.PathEffect_TrimStopBeforeStart_IsMade
+        Expect.EndCase "SkiaDifferenceTests.PathEffect_TrimStopBeforeStart_IsMade", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SkiaDifferenceTests.Font_New_PassesTheHintingItReports
+        Expect.EndCase "SkiaDifferenceTests.Font_New_PassesTheHintingItReports", Err.Number, Err.Description
         On Error GoTo 0
         Expect.EndRun
     End Sub

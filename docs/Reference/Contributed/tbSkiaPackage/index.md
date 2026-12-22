@@ -118,14 +118,22 @@ A method gives an object as a result by filling a variable passed to it, not by 
 
 The types that hold only numbers, such as [**SkRect**](SkRect), [**SkPoint**](SkPoint), [**SkMatrix**](SkMatrix) and [**SkImageInfo**](SkImageInfo), are plain values, with their numbers as fields.
 
+<!-- test: bug udt-array-element-initialize-not-run -->
+> [!WARNING] BETA 1064
+> An element of an array, and a member of another UDT, do not get the values that a new variable of their type is given: every field is 0 or empty. An [**SkPaint**](SkPaint) element is then transparent, an [**SkFont**](SkFont) has a size of 0, and an [**SkTextStyle**](SkTextStyle) or [**SkParagraphStyle**](SkParagraphStyle) draws transparent text, with no error. Declare a variable of a type that has defaults on its own, not as an element of an array or a member of another UDT.
+
+<!-- test: bug udt-array-element-method-call-crash -->
+> [!WARNING] BETA 1064
+> Calling a method of an element of an array of one of the package's types, as in `pts(0).SetXY 1, 2`, ends the program or never returns. Set the element's fields, as in `pts(0).X = 1`, or copy the element into a variable and call the method of the variable. Arrays of [**SkPoint**](SkPoint) are taken by **DrawPoints**, **SetRectRadii**, the gradients of [**SkShader**](SkShader) and [**SkVertices**](SkVertices).
+
 ### Copies and lifetime
 
 <!-- test: OwnershipTests.Path_CopyFrom_CopiesThePath, OwnershipTests.Image_Assignment_SharesTheImage, OwnershipTests.Paint_Assignment_SharesTheShaderAndCopiesTheFields, OwnershipTests.Canvas_KeepsItsSurfaceAfterTheSurfaceIsDisposed -->
-A type that holds an object of Skia releases it when the variable goes out of scope, or when its **Dispose** method is called. Its **CopyFrom** method makes it a copy of another variable of its type. What a copy holds follows Skia:
+A type that holds an object of Skia releases it when the variable goes out of scope, or when its **Dispose** method is called ([**Reset**](SkPaint#reset) on an [**SkPaint**](SkPaint), which holds its effects). Its **CopyFrom** method makes it a copy of another variable of its type. What a copy holds follows Skia:
 
 - A type whose object can be changed holds a copy of it of its own: [**SkPath**](SkPath), [**SkPathIter**](SkPathIter), [**SkPathMeasure**](SkPathMeasure) and [**SkParagraphBuilder**](SkParagraphBuilder). A change to the copy leaves the first unchanged.
 - Every other such type shares one object with the variable it was copied from: an image, a shader or another effect, a typeface, a picture, encoded data. These objects cannot change once made, so sharing them is safe, and the object lasts until no variable holds it.
-- An [**SkSurface**](SkSurface), its [**SkCanvas**](SkCanvas) and an [**SkBitmap**](SkBitmap) share one surface or bitmap with their copies too, and they can change it: what one draws, the others see. A canvas keeps its surface alive, even when the surface's variable is disposed.
+- An [**SkSurface**](SkSurface), its [**SkCanvas**](SkCanvas), an [**SkBitmap**](SkBitmap), an [**SkPictureRecorder**](SkPictureRecorder) and an [**SkParagraph**](SkParagraph) share one object with their copies too, and they can change it: what one draws, records or lays out, the others see. A canvas keeps its surface alive, even when the surface's variable is disposed.
 <!-- /test -->
 
 <!-- test: OwnershipTests.Path_Assignment_CopiesThePath -->
@@ -151,7 +159,7 @@ A surface is at most 16383 pixels wide and 16383 high, and holds at most 64 MB o
 ### Failures
 
 <!-- test: OwnershipTests.Canvas_NotMade_Raises5, OwnershipTests.Surface_TooLarge_Raises5 -->
-A method that fails raises run-time error 5, *Invalid procedure call or argument*, whose **Source** is `"Skia"` and whose **Description** says what failed. So does a method of a variable that holds no object when it needs one, such as an [**SkCanvas**](SkCanvas) that no surface gave.
+A method that fails raises run-time error 5, *Invalid procedure call or argument*, whose **Source** is `"Skia"` and whose **Description** says what failed. So does a method of a variable that holds no object when it needs one, such as an [**SkCanvas**](SkCanvas) that no surface gave. Two failures are raised otherwise: a dynamic array argument that was never dimensioned raises run-time error 9, *Subscript out of range*, and [**SkPresent**](SkHelper#skpresent) raises its error with the **Source** `"SkPresent"`.
 <!-- /test -->
 
 Some methods have a **Try** form, which returns a result in place of raising an error. Those that read or write encoded data, such as [**TryEncodePng**](SkData#tryencodepng), return an HRESULT, a **Long** that is `0` when they succeed; the others return **True** or **False**. [**CheckCodecResult**](Skia#checkcodecresult) raises the error that the method without **Try** raises for an HRESULT.
@@ -162,7 +170,7 @@ The objects of the package are used from one thread. Two threads that draw at th
 
 ### Handles
 
-Each type that holds an object of Skia keeps its address in a public field, and most of them, though not [**SkSurface**](SkSurface) and [**SkPictureRecorder**](SkPictureRecorder), have a **Handle** method that returns it. They exist for the package's own use. A program that copies the address into another variable, or changes the field, makes two variables release one object.
+Each type that holds an object of Skia keeps its address in a public field, and many of them have a **Handle** method that returns it. Some types keep their settings in public fields too, such as an [**SkFont**](SkFont)'s size. Every such field has a name that starts with `m`. They exist for the package's own use: set a type's values through its methods. A program that copies an address into another variable, or changes such a field, can make two variables release one object, or skip a check that the method makes.
 
 ## Types
 
@@ -219,7 +227,7 @@ Each type that holds an object of Skia keeps its address in a public field, and 
 - [SkTextBlob](SkTextBlob) -- shaped text, ready to be drawn
 - [SkShaper](SkShaper) -- shapes a string into an **SkTextBlob**
 - [SkShapedTextMetrics](SkShapedTextMetrics) -- the advance, ascent and descent of shaped text
-- [SkTextRunStats](SkTextRunStats) -- how shaped text was split into runs, and the glyphs it lacked
+- [SkTextRunStats](SkTextRunStats) -- how shaped text or a paragraph was split into runs, and the glyphs it lacked
 - [SkParagraphBuilder](SkParagraphBuilder) -- builds a paragraph from text in several styles
 - [SkParagraphStyle](SkParagraphStyle) -- the alignment, direction, line limit and ellipsis of a paragraph
 - [SkTextStyle](SkTextStyle) -- the font, size, colour and decoration of a part of a paragraph

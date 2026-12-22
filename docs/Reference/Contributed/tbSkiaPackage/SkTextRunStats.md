@@ -7,7 +7,7 @@ permalink: /tB/Packages/Contributed/tbSkiaPackage/SkTextRunStats
 # SkTextRunStats type
 {: .no_toc }
 
-An **SkTextRunStats** says how a line of shaped text was split into runs, and how many of its glyphs were found. [**SkTextBlob.GetStats**](SkTextBlob#getstats) fills one.
+An **SkTextRunStats** says how a line of shaped text was split into runs, and how many of its characters no font has a glyph for. [**SkTextBlob.GetStats**](SkTextBlob#getstats) and [**SkParagraph.GetStats**](SkParagraph#getstats) fill one.
 
 Shaping splits a line into *runs*: parts of the text that are laid out in one direction and drawn with one typeface. A part in a script written right to left gives a run of its own, and so does a part whose characters the font's typeface lacks, which is drawn with another installed font, a *fallback* font.
 
@@ -62,9 +62,10 @@ The number of runs in the shaped text. **Long**.
 ### UnknownFamilyRuns
 {: .no_toc }
 
-The number of runs drawn with a typeface whose family is not known. **Long**.
+The number of runs drawn with a typeface whose family is not known. **Long**. It is always : a family that is not installed raises run-time error 5 when its typeface is made, so no run has one.
 
 ## See Also
 
 - [SkTextBlob](SkTextBlob) type
+- [SkParagraph](SkParagraph) type
 - [SkShaper](SkShaper) type

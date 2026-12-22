@@ -41,12 +41,12 @@ The *x* coordinate of the left edge. **Long**. It is the left edge only when the
 ### Right
 {: .no_toc }
 
-The *x* coordinate of the right edge. **Long**.
+The *x* coordinate of the right edge. **Long**. It is the right edge only when the rectangle is sorted; [**Sort**](#sort) swaps it with [**Left**](#left) if needed.
 
 ### Top
 {: .no_toc }
 
-The *y* coordinate of the top edge. **Long**.
+The *y* coordinate of the top edge. **Long**. It is the top edge only when the rectangle is sorted; [**Sort**](#sort) swaps it with [**Bottom**](#bottom) if needed.
 
 ## Methods
 

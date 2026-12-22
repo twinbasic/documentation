@@ -8,7 +8,7 @@ attribution: skia
 # SkColor4f type
 {: .no_toc }
 
-An **SkColor4f** holds a colour as four **Single** values: red, green, blue and alpha, each from 0 to 1, and not premultiplied. It is the form of a colour that [**SetColor4f**](SkPaint#setcolor4f) and [**GetColor4f**](SkPaint#getcolor4f) of [**SkPaint**](SkPaint), [**DrawColor4f**](SkCanvas#drawcolor4f) of [**SkCanvas**](SkCanvas) and [**SetColor4f**](SkTextStyle#setcolor4f) of [**SkTextStyle**](SkTextStyle) take.
+An **SkColor4f** holds a colour as four **Single** values: red, green, blue and alpha, each from 0 to 1, and not premultiplied. It is the form of a colour that [**SetColor4f**](SkPaint#setcolor4f) and [**GetColor4f**](SkPaint#getcolor4f) of [**SkPaint**](SkPaint), [**DrawColor4f**](SkCanvas#drawcolor4f) of [**SkCanvas**](SkCanvas), [**MakeColor4f**](SkShader#makecolor-makecolor4f) of [**SkShader**](SkShader) and [**SetColor4f**](SkTextStyle#setcolor4f) of [**SkTextStyle**](SkTextStyle) take.
 
 ```tb check_build check_run
 Dim c As SkColor4f

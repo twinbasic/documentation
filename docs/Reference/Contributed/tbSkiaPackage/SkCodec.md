@@ -37,7 +37,7 @@ codec.GetImage decoded
 Debug.Print decoded.Width() & " x " & decoded.Height()    ' 40 x 20
 ```
 
-The codec keeps its own reference to the data, so the **SkData** can go before the codec does.
+The codec keeps its own reference to the data, so the **SkData** can be released before the codec is.
 
 Copies of an **SkCodec** share one codec. Copy with [**CopyFrom**](#copyfrom), and pass an **SkCodec** **ByRef**; the [conventions](./#conventions) of the package say why.
 
@@ -54,12 +54,12 @@ Makes the variable hold the same codec as another **SkCodec**.
 Syntax: *codec*.**CopyFrom** *source*
 
 *source*
-: *required* The **SkCodec** to share the codec of.
+: *required* The **SkCodec** to share the codec of. One that holds no codec empties the variable.
 
 ### Dispose
 {: .no_toc }
 
-Releases the codec, which goes when no other variable holds it. The variable then holds no codec.
+Releases the codec. It disappears when no other variable holds it. The variable then holds no codec.
 
 Syntax: *codec*.**Dispose**
 
@@ -165,7 +165,7 @@ It is the [**Origin**](SkCodecFrameInfo#origin) that [**GetFrameInfo**](#getfram
 ### Handle
 {: .no_toc }
 
-Returns the address of the native object, or `0` when the variable holds no codec. **LongPtr**. For the package's own use; see [Handles](./#handles).
+Returns the address of the codec's object of Skia, or `0` when the variable holds no codec. **LongPtr**. For the package's own use; see [Handles](./#handles).
 
 Syntax: *codec*.**Handle()** **As LongPtr**
 

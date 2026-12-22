@@ -46,12 +46,12 @@ A variable that holds no picture raises run-time error 5.
 ### AttachOwned
 {: .no_toc }
 
-Makes the variable hold the native picture at an address, which it then releases as its own. It exists for the package's own use: [**FinishRecordingAsPicture**](SkPictureRecorder#finishrecordingaspicture) of [**SkPictureRecorder**](SkPictureRecorder) calls it with the picture it makes. See [Handles](./#handles).
+Makes the variable hold the picture of Skia at an address, which it then releases as its own. It exists for the package's own use: [**FinishRecordingAsPicture**](SkPictureRecorder#finishrecordingaspicture) of [**SkPictureRecorder**](SkPictureRecorder) calls it with the picture it makes. See [Handles](./#handles).
 
 Syntax: *picture*.**AttachOwned** *fresh*
 
 *fresh*
-: *required* A **LongPtr**, the address of a native picture that nothing else releases. `0` raises run-time error 5.
+: *required* A **LongPtr**, the address of a picture of Skia that nothing else releases. `0` raises run-time error 5.
 
 ### CopyFrom
 {: .no_toc }
@@ -66,7 +66,7 @@ Syntax: *picture*.**CopyFrom** *source*
 ### Dispose
 {: .no_toc }
 
-Releases the picture. The variable then holds none, as a new one. The [conventions](./#conventions) say when a picture is released without it.
+Releases the picture. The variable then holds no picture, as a new variable does. The [conventions](./#conventions) say when a picture is released without it.
 
 Syntax: *picture*.**Dispose**
 
@@ -85,7 +85,7 @@ The cull rectangle is not a clip. It tells what the picture is expected to cover
 ### Handle
 {: .no_toc }
 
-Returns the address of the native picture, or `0` when the variable holds none. **LongPtr**. It exists for the package's own use: see [Handles](./#handles).
+Returns the address of the picture of Skia, or `0` when the variable holds none. **LongPtr**. It exists for the package's own use: see [Handles](./#handles).
 
 Syntax: *picture*.**Handle()** **As LongPtr**
 

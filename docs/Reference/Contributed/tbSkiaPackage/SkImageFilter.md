@@ -67,7 +67,7 @@ Syntax: *filter*.**Dispose**
 ### Handle
 {: .no_toc }
 
-Returns the address of the native filter, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
+Returns the address of the filter's object of Skia, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
 
 Syntax: *filter*.**Handle()** **As LongPtr**
 
@@ -97,7 +97,7 @@ Syntax: *filter*.**MakeBlend** *mode*, *background*, *foreground*
 ### MakeBlur, MakeBlurInput
 {: .no_toc }
 
-Make a filter that blurs its image with a Gaussian blur, by a different amount across and down. Past the edges of the image, the blur reads transparent black.
+Makes a filter that blurs its image with a Gaussian blur, by a different amount across and down. Past the edges of the image, the blur reads transparent black.
 
 Syntax: *filter*.**MakeBlur** *sigmaX*, *sigmaY*\
 *filter*.**MakeBlurInput** *sigmaX*, *sigmaY*, *inputEffect*
@@ -116,7 +116,7 @@ A blur of an [**SkMaskFilter**](SkMaskFilter) blurs only the edges of the shape,
 ### MakeBlurTile, MakeBlurTileInput
 {: .no_toc }
 
-Make a filter that blurs its image as [**MakeBlur**](#makeblur-makeblurinput) does, with a tile mode for the pixels past the edges of the image.
+Makes a filter that blurs its image as [**MakeBlur**](#makeblur-makeblurinput) does, with a tile mode for the pixels past the edges of the image.
 
 Syntax: *filter*.**MakeBlurTile** *sigmaX*, *sigmaY*, *tile*\
 *filter*.**MakeBlurTileInput** *sigmaX*, *sigmaY*, *tile*, *inputEffect*
@@ -160,7 +160,7 @@ A black square fills the surface. **MakeBlur** blurs its edges into the transpar
 ### MakeColorFilter, MakeColorFilterInput
 {: .no_toc }
 
-Make a filter that changes the colours of its image with an [**SkColorFilter**](SkColorFilter).
+Makes a filter that changes the colours of its image with an [**SkColorFilter**](SkColorFilter).
 
 Syntax: *filter*.**MakeColorFilter** *color*\
 *filter*.**MakeColorFilterInput** *color*, *inputEffect*
@@ -186,7 +186,11 @@ Syntax: *filter*.**MakeCompose** *outerEffect*, *innerEffect*
 *innerEffect*
 : *required* The **SkImageFilter** applied first, to the source.
 
-The result is *outerEffect*(*innerEffect*(*source*)). An *outerEffect* or *innerEffect* that holds no filter raises run-time error 5. The **Input** forms of the other methods do the same as a **MakeCompose** of the filter without **Input** and the *inputEffect*.
+The result is *outerEffect*(*innerEffect*(*source*)). The **Input** forms of the other methods do the same as a **MakeCompose** of the filter without **Input** and an *inputEffect* that holds a filter.
+
+<!-- test: SkiaDifferenceTests.ImageFilter_ComposeWithEmptyOuter_IsTheInner -->
+> [!NOTE] 0.0.2.0
+> An *outerEffect* or *innerEffect* that holds no filter raises run-time error 5. Skia's **Compose** makes the other filter when one is missing, as the **Input** forms here take the source for an empty *inputEffect*.
 
 ```tb check_build check_run
 Dim px(0 To 15) As Long
@@ -218,7 +222,7 @@ Debug.Print s    ' .......RR.......
 ### MakeCrop, MakeCropInput
 {: .no_toc }
 
-Make a filter that keeps the part of its image inside a rectangle, and makes the rest transparent.
+Makes a filter that keeps the part of its image inside a rectangle, and makes the rest transparent.
 
 Syntax: *filter*.**MakeCrop** *bounds*\
 *filter*.**MakeCropInput** *bounds*, *inputEffect*
@@ -259,7 +263,7 @@ Debug.Print s    ' ..R.............
 ### MakeDilate, MakeDilateInput
 {: .no_toc }
 
-Make a filter that gives each pixel of its image the greatest value of each of its red, green, blue and alpha within a distance across and down. Shapes get thicker.
+Makes a filter that gives each pixel of its image the greatest value of each of its red, green, blue and alpha within a distance across and down. Shapes get thicker.
 
 Syntax: *filter*.**MakeDilate** *radiusX*, *radiusY*\
 *filter*.**MakeDilateInput** *radiusX*, *radiusY*, *inputEffect*
@@ -278,7 +282,7 @@ Syntax: *filter*.**MakeDilate** *radiusX*, *radiusY*\
 ### MakeDropShadow, MakeDropShadowInput
 {: .no_toc }
 
-Make a filter that draws a shadow under its image: a blurred copy of the image, moved and in one colour. The result holds the image and its shadow.
+Makes a filter that draws a shadow under its image: a blurred copy of the image, moved and in one colour. The result holds the image and its shadow.
 
 Syntax: *filter*.**MakeDropShadow** *dx*, *dy*, *sigmaX*, *sigmaY*, *color*\
 *filter*.**MakeDropShadowInput** *dx*, *dy*, *sigmaX*, *sigmaY*, *color*, *inputEffect*
@@ -320,17 +324,17 @@ The circle is drawn as it is, and a soft shadow at half opacity shows below and 
 ### MakeDropShadowOnly, MakeDropShadowOnlyInput
 {: .no_toc }
 
-Make a filter that draws the shadow of its image as [**MakeDropShadow**](#makedropshadow-makedropshadowinput) does, without the image itself.
+Makes a filter that draws the shadow of its image as [**MakeDropShadow**](#makedropshadow-makedropshadowinput) does, without the image itself.
 
 Syntax: *filter*.**MakeDropShadowOnly** *dx*, *dy*, *sigmaX*, *sigmaY*, *color*\
 *filter*.**MakeDropShadowOnlyInput** *dx*, *dy*, *sigmaX*, *sigmaY*, *color*, *inputEffect*
 
-The arguments are those of **MakeDropShadow**. The shadow alone can be combined with other filters, by [**MakeMerge**](#makemerge) or [**MakeBlend**](#makeblend), in another way than drawn under the image.
+The arguments are those of **MakeDropShadow**. The shadow alone can be combined with other filters by [**MakeMerge**](#makemerge) or [**MakeBlend**](#makeblend), for example to draw it over the image or with another blend mode.
 
 ### MakeErode, MakeErodeInput
 {: .no_toc }
 
-Make a filter that gives each pixel of its image the smallest value of each of its red, green, blue and alpha within a distance across and down. Shapes get thinner, and a shape thinner than twice the distance goes.
+Makes a filter that gives each pixel of its image the smallest value of each of its red, green, blue and alpha within a distance across and down. Shapes get thinner, and a shape thinner than twice the distance disappears.
 
 Syntax: *filter*.**MakeErode** *radiusX*, *radiusY*\
 *filter*.**MakeErodeInput** *radiusX*, *radiusY*, *inputEffect*
@@ -383,7 +387,7 @@ The red rectangle is 6 pixels wide. Dilated by 1, it is 8 wide; eroded by 1, it 
 ### MakeMatrixTransform, MakeMatrixTransformInput
 {: .no_toc }
 
-Make a filter that moves, scales or turns its image with a matrix, in the coordinates of the canvas before its own matrix.
+Makes a filter that moves, scales or turns its image with a matrix. The matrix applies in the canvas's coordinates, before the canvas's own matrix.
 
 Syntax: *imageFilter*.**MakeMatrixTransform** *matrix* [, *filter* ]\
 *imageFilter*.**MakeMatrixTransformInput** *matrix*, *inputEffect* [, *filter* ]
@@ -443,7 +447,7 @@ Debug.Print s    ' ..RR....RR......
 ### MakeOffset, MakeOffsetInput
 {: .no_toc }
 
-Make a filter that moves its image.
+Makes a filter that moves its image.
 
 Syntax: *filter*.**MakeOffset** *dx*, *dy*\
 *filter*.**MakeOffsetInput** *dx*, *dy*, *inputEffect*

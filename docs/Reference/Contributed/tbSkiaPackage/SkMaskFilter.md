@@ -65,7 +65,7 @@ Syntax: *filter*.**Dispose**
 ### Handle
 {: .no_toc }
 
-Returns the address of the native filter, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
+Returns the address of the filter's object of Skia, or `0` when the variable holds none. **LongPtr**. See [Handles](./#handles).
 
 Syntax: *filter*.**Handle()** **As LongPtr**
 

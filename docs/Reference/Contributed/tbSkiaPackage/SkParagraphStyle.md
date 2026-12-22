@@ -54,7 +54,7 @@ How each line is placed across the width of the paragraph. [**SkTextAlign**](Enu
 ### TextColor
 {: .no_toc }
 
-The colour of the text when no [**SkTextStyle**](SkTextStyle) gives one. **Long**, written `&HAARRGGBB`. `&HFF000000`, opaque black, in a new style.
+The colour of the text of a paragraph that no [**SkTextStyle**](SkTextStyle) styles. **Long**, written `&HAARRGGBB`. `&HFF000000`, opaque black, in a new style.
 
 [**SkParagraph.Make**](SkParagraph#make) makes a paragraph that [**SkParagraph.Paint**](SkParagraph#paint) draws in this colour, and [**SkParagraphBuilder.MakeDefault**](SkParagraphBuilder#makedefault) gives it to the default text style. [**SkParagraphBuilder.Make**](SkParagraphBuilder#make) does not use it: the text styles give the colours.
 
@@ -63,7 +63,7 @@ The colour of the text when no [**SkTextStyle**](SkTextStyle) gives one. **Long*
 
 The direction of the paragraph. [**SkTextDirection**](Enumerations/SkTextDirection). **LeftToRight** in a new style.
 
-It decides the side that [**SkTextAlign.Start**](Enumerations/SkTextAlign#Start) and [**SkTextAlign.EndAlign**](Enumerations/SkTextAlign#EndAlign) stand for. Each run of text is still drawn in its own direction: Hebrew or Arabic text runs from right to left in a left-to-right paragraph.
+It sets the side that [**SkTextAlign.Start**](Enumerations/SkTextAlign#Start) and [**SkTextAlign.EndAlign**](Enumerations/SkTextAlign#EndAlign) stand for. Each run of text is still drawn in its own direction: Hebrew or Arabic text runs from right to left in a left-to-right paragraph.
 
 ## See Also
 

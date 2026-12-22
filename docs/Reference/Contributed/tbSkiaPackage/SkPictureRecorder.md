@@ -88,7 +88,7 @@ Syntax: *recorder*.**CopyFrom** *source*
 ### Dispose
 {: .no_toc }
 
-Releases the recorder. The variable then holds none, as a new one. The [conventions](./#conventions) say when a recorder is released without it.
+Releases the recorder. The variable then holds no recorder, as a new variable does. The [conventions](./#conventions) say when a recorder is released without it.
 
 Syntax: *recorder*.**Dispose**
 
