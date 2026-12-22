@@ -182,7 +182,7 @@ Returns the current reference count of *device*.  If the object is a nil object,
 ### cairo_device_set_user_data
 {: #cairo_device_set_user_data }
 
-Attach user data to *device*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *user_data*.
+Attach user data to *device*.  To remove user data from a device, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_device_set_user_data**( *device*, *key*, *user_data*, *destroy* )
 

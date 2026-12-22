@@ -54,7 +54,8 @@ part of it. What they found, and where the fix went, so that a later version kee
   Keeping a summary's sample above the Syntax line first cut a sample with a blank line in two,
   and `check_examples` caught it: the writer splits a body into blocks with each fence whole.
 - **In `replacements.json`**: Cairo's own slips that mislead (the reference function of
-  `cairo_scaled_font_get_font_face`, the object and parameter of the `_set_user_data` texts, the
+  `cairo_scaled_font_get_font_face`, the object and parameter of the `_set_user_data` texts (four
+  of which said "surface" for their own object, fixed after the review), the
   parameters of `cairo_rel_move_to`, a nil surface returned for `NULL` by the Win32 surfaces),
   C calls with arguments written as tB statements, and the tB meaning of a `cairo_bool_t` (never
   `Not`), of a version array and of a user font's clusters (`If VarPtr(clusters) <> 0`).

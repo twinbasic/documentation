@@ -946,7 +946,7 @@ Returns the current reference count of *pattern*.  If the object is a nil object
 ### cairo_pattern_set_user_data
 {: #cairo_pattern_set_user_data }
 
-Attach user data to *pattern*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *user_data*.
+Attach user data to *pattern*.  To remove user data from a pattern, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_pattern_set_user_data**( *pattern*, *key*, *user_data*, *destroy* )
 

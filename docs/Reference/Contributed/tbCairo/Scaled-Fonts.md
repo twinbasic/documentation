@@ -371,7 +371,7 @@ Returns the current reference count of *scaled_font*.  If the object is a nil ob
 ### cairo_scaled_font_set_user_data
 {: #cairo_scaled_font_set_user_data }
 
-Attach user data to *scaled_font*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *user_data*.
+Attach user data to *scaled_font*.  To remove user data from a scaled font, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_scaled_font_set_user_data**( *scaled_font*, *key*, *user_data*, *destroy* )
 

@@ -134,6 +134,22 @@
       "to": "and `0` for *user_data*."
     },
     {
+      "from": "Attach user data to *cr*.  To remove user data from a surface,",
+      "to": "Attach user data to *cr*.  To remove user data from a context,"
+    },
+    {
+      "from": "Attach user data to *device*.  To remove user data from a surface,",
+      "to": "Attach user data to *device*.  To remove user data from a device,"
+    },
+    {
+      "from": "Attach user data to *pattern*.  To remove user data from a surface,",
+      "to": "Attach user data to *pattern*.  To remove user data from a pattern,"
+    },
+    {
+      "from": "Attach user data to *scaled_font*.  To remove user data from a surface,",
+      "to": "Attach user data to *scaled_font*.  To remove user data from a scaled font,"
+    },
+    {
       "from": "Cairo doesn't expose any way of converting input text into glyphs, so in order to use",
       "to": "Cairo's simple text functions keep their glyphs to themselves, but [**cairo_scaled_font_text_to_glyphs**](Scaled-Fonts#cairo_scaled_font_text_to_glyphs) converts text into glyphs. Otherwise, in order to use"
     },

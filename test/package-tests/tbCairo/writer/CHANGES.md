@@ -73,7 +73,8 @@ The first version, for tbCairo 0.18.4.0.
   package was made from,", and the sentence about compiling code conditionally is left out whole.
 - **Corrections.** `replacements.json` corrects Cairo's own slips that would mislead a reader: the
   reference function of `cairo_scaled_font_get_font_face`, the object and the parameter named by the
-  `_set_user_data` functions, the parameters named by `cairo_rel_move_to`,
+  `_set_user_data` functions (whose texts for a context, a device, a pattern and a scaled font
+  said a surface), the parameters named by `cairo_rel_move_to`,
   `cairo_surface_create_observer` and `cairo_script_surface_create_for_target`, the type named by
   `cairo_path_data_type_t`, and the result of the Win32 surface functions on failure. It writes
   C's calls with arguments as twinBASIC statements, and says what a `cairo_bool_t`, a version

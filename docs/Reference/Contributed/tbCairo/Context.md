@@ -1043,7 +1043,7 @@ Returns the current reference count of *cr*.  If the object is a nil object, 0 w
 ### cairo_set_user_data
 {: #cairo_set_user_data }
 
-Attach user data to *cr*.  To remove user data from a surface, call this function with the key that was used to set it and `0` for *user_data*.
+Attach user data to *cr*.  To remove user data from a context, call this function with the key that was used to set it and `0` for *user_data*.
 
 Syntax: **cairo_set_user_data**( *cr*, *key*, *user_data*, *destroy* )
 
