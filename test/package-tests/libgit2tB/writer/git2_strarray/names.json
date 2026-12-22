@@ -1,0 +1,8 @@
+{
+  "declares": {
+    "git_strarray_dispose": "Frees the strings of a **git_strarray** that libgit2 filled. The structure itself belongs to the program, and libgit2 never allocates one."
+  },
+  "types": {
+    "git_strarray": "An array of strings: **strings**, the address of an array of addresses of text in UTF-8, and **count**, the number of strings. A **git_strarray** that libgit2 fills is freed with **git_strarray_dispose**."
+  }
+}

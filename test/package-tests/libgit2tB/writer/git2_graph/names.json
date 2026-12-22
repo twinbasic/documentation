@@ -1,0 +1,7 @@
+{
+  "declares": {
+    "git_graph_ahead_behind": "Counts the commits that the commit *local* reaches and the commit *upstream* does not, in *ahead*, and the reverse, in *behind*: the numbers Git shows for a branch and its upstream branch.",
+    "git_graph_descendant_of": "Returns 1 if the commit *commit* descends from the commit *ancestor*, 0 if not, or a negative error code. A commit does not descend from itself.",
+    "git_graph_reachable_from_any": "Returns 1 if the commit *commit* is reached by following the parents of any of the *length* commits of the array whose first **git_oid** is *descendant_array*, 0 if not, or a negative error code."
+  }
+}

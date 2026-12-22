@@ -1,0 +1,5 @@
+{
+  "declares": {
+    "git_openssl_set_locking": "Sets up the locks that older versions of OpenSSL need to be used from several threads. Returns -1 when libgit2 is built without OpenSSL or without threads."
+  }
+}

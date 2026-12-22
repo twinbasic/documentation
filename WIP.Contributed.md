@@ -35,6 +35,7 @@ is known about the package beyond its pages, is in a file of its own:
 - [Fmt](WIP.Fmt.md)
 - [GdiPlus](WIP.GdiPlus.md)
 - [Generics](WIP.Generics.md)
+- [libgit2tB](WIP.libgit2tB.md)
 - [NewTabCtl](WIP.NewTabCtl.md)
 - [OLEGuids](WIP.OLEGuids.md)
 - [TBMANLIB](WIP.TBMANLIB.md)

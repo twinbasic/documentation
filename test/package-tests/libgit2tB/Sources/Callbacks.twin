@@ -1,0 +1,61 @@
+' libgit2tB test project: the procedures CallbackTests passes to libgit2 with AddressOf. Each is
+' CDecl, as the package's Delegate is.
+Module Callbacks
+
+    Public Names As Collection
+    Public Payloads As Collection
+    Public StopAfter As Long
+    Public ProgressCalls As Long
+    Public LastTotal As LongPtr
+    Public NotifyCalls As Long
+    Public NotifyPaths As Collection
+    ' For untracked.txt: whether VarPtr of each git_diff_file parameter was 0.
+    Public UntrackedBaselineZero As Boolean
+    Public UntrackedTargetZero As Boolean
+    Public UntrackedWorkdirZero As Boolean
+
+    Public Sub Reset()
+        Set Names = New Collection
+        Set Payloads = New Collection
+        Set NotifyPaths = New Collection
+        StopAfter = 0
+        ProgressCalls = 0
+        LastTotal = 0
+        NotifyCalls = 0
+    End Sub
+
+    ' A git_reference_foreach_name_cb.
+    Public Function OnName CDecl(ByVal name As LongPtr, ByVal payload As LongPtr) As Long
+        Names.Add Git.FromUtf8(name)
+        Payloads.Add payload
+        If StopAfter > 0 And Names.Count >= StopAfter Then Return 42
+        Return 0
+    End Function
+
+    ' A git_checkout_notify_cb. libgit2 passes NULL for a side that has no version of the file:
+    ' the ByRef parameter's VarPtr is then 0, and it is not read.
+    Public Function OnNotify CDecl(ByVal why As git_checkout_notify_t, ByVal path As LongPtr, ByRef baseline As git_diff_file, ByRef target As git_diff_file, ByRef workdir As git_diff_file, ByVal payload As LongPtr) As Long
+        NotifyCalls += 1
+        Dim p As String = Git.FromUtf8(path)
+        NotifyPaths.Add p
+        If p = "untracked.txt" Then
+            UntrackedBaselineZero = (VarPtr(baseline) = 0)
+            UntrackedTargetZero = (VarPtr(target) = 0)
+            UntrackedWorkdirZero = (VarPtr(workdir) = 0)
+        End If
+        Return 0
+    End Function
+
+    ' A git_diff_file_cb.
+    Public Function OnDiffFile CDecl(ByRef delta As git_diff_delta, ByVal progress As Single, ByVal payload As LongPtr) As Long
+        Names.Add Git.FromUtf8(delta.new_file.path)
+        Return 0
+    End Function
+
+    ' A git_checkout_progress_cb.
+    Public Sub OnCheckoutProgress CDecl(ByVal path As LongPtr, ByVal completed_steps As LongPtr, ByVal total_steps As LongPtr, ByVal payload As LongPtr)
+        ProgressCalls += 1
+        LastTotal = total_steps
+    End Sub
+
+End Module

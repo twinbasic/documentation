@@ -1,0 +1,40 @@
+' libgit2tB: how libgit2 reports an error, and the names the package gives that differ from C's.
+[TestFixture]
+Module ErrorTests
+
+    [TestCase]
+    Public Sub git_repository_open_MissingRepository_ReturnsENOTFOUND()
+        Expect.Begin
+        Git.Start
+        Dim folder As String = Git.NewFolder("noRepo")
+        Dim repo As git_repository
+        Dim p() As Byte = Git.Utf8(folder)
+        Expect.AreEqual CLng(GIT_ENOTFOUND), git_repository_open(repo, VarPtr(p(0))), "git_repository_open of a folder that holds no repository"
+        Expect.AreEqual CLngPtr(0), repo, "the handle after the failure"
+        Dim e As git_error = CType(Of git_error)(git_error_last())
+        Expect.AreEqual CLng(GIT_ERROR_REPOSITORY), e.klass, "git_error_last's klass"
+        Expect.IsTrue InStr(Git.FromUtf8(e.message), "could not find repository") > 0, "git_error_last's message says no repository was found"
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' twinBASIC names are not case-sensitive: where a C name differs from another only in case, the
+    ' package adds _ to one of them.
+    [TestCase]
+    Public Sub RenamedNames_HaveTheValuesOfCs()
+        Expect.Begin
+        Expect.AreEqual -1&, CLng(GIT_ERROR_), "GIT_ERROR_, C's GIT_ERROR"
+        Expect.AreEqual 1&, CLng(GIT_CERT_X509_), "GIT_CERT_X509_, C's GIT_CERT_X509"
+        Expect.AreEqual 1&, CLng(GIT_CREDENTIAL_USERPASS_PLAINTEXT_), "GIT_CREDENTIAL_USERPASS_PLAINTEXT_"
+        Expect.AreEqual 2&, CLng(GIT_CREDENTIAL_SSH_KEY_), "GIT_CREDENTIAL_SSH_KEY_"
+        Expect.AreEqual 4&, CLng(GIT_CREDENTIAL_SSH_CUSTOM_), "GIT_CREDENTIAL_SSH_CUSTOM_"
+        Expect.AreEqual 8&, CLng(GIT_CREDENTIAL_DEFAULT_), "GIT_CREDENTIAL_DEFAULT_"
+        Expect.AreEqual 16&, CLng(GIT_CREDENTIAL_SSH_INTERACTIVE_), "GIT_CREDENTIAL_SSH_INTERACTIVE_"
+        Expect.AreEqual 32&, CLng(GIT_CREDENTIAL_USERNAME_), "GIT_CREDENTIAL_USERNAME_"
+        Expect.AreEqual 4&, CLng(GIT_REPOSITORY_OPEN_BARE_), "GIT_REPOSITORY_OPEN_BARE_"
+        Expect.AreEqual CLng(GIT_ATTR_VALUE_STRING), CLng(GIT_ATTR_VALUE_T_), "GIT_ATTR_VALUE_T_, C's GIT_ATTR_VALUE_T"
+        Expect.Done
+    End Sub
+
+End Module

@@ -1,0 +1,217 @@
+' libgit2tB: a repository made, committed to and read back through the package's declarations:
+' handles, strings in UTF-8, structures returned by address, git_strarray and git_buf.
+[TestFixture]
+Module WorkflowTests
+
+    [TestCase]
+    Public Sub git_commit_create_MessageReadsBack()
+        Expect.Begin
+        Git.Start
+        Dim folder As String = Git.NewFolder("commit")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Dim id As git_oid = Git.Commit(repo, "hello.txt", "Hello" & vbLf, "First commit" & vbLf)
+        Expect.AreEqual 0, Err.Number, "error making the commit: " & Err.Description
+        Err.Clear
+        Dim c As git_commit
+        Expect.AreEqual 0&, git_commit_lookup(c, repo, id), "git_commit_lookup of the new commit"
+        Expect.AreEqual "First commit" & vbLf, Git.FromUtf8(git_commit_message(c)), "git_commit_message"
+        Expect.AreEqual 40, Len(Git.Hex40(id)), "the commit id has 40 hexadecimal digits: " & Git.Hex40(id)
+        git_commit_free c
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Utf8_NonAsciiPathRoundTrips()
+        Expect.Begin
+        Git.Start
+        Dim folder As String = Git.NewFolder("Z" & ChrW$(&HFC) & "rich-" & ChrW$(&H436) & ChrW$(&H6771) & ChrW$(&H4EAC))
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Expect.AreEqual 0, Err.Number, "error from git_repository_init of a folder whose name is not ASCII: " & Err.Description
+        Err.Clear
+        Expect.AreEqual Replace(folder, "\", "/") & "/", Git.FromUtf8(git_repository_workdir(repo)), "git_repository_workdir"
+        git_repository_free repo
+        Dim again As git_repository
+        Dim p() As Byte = Git.Utf8(folder)
+        Expect.AreEqual 0&, git_repository_open(again, VarPtr(p(0))), "git_repository_open of the same folder"
+        If again <> 0 Then git_repository_free again
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_revwalk_next_ListsCommitsNewestFirstThenITEROVER()
+        Expect.Begin
+        Git.Start
+        Dim folder As String = Git.NewFolder("revwalk")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Dim first As git_oid = Git.Commit(repo, "a.txt", "a", "one")
+        Dim second As git_oid = Git.Commit(repo, "b.txt", "b", "two")
+        Expect.AreEqual 0, Err.Number, "error making the commits: " & Err.Description
+        Err.Clear
+        Dim walk As git_revwalk
+        Expect.AreEqual 0&, git_revwalk_new(walk, repo), "git_revwalk_new"
+        Expect.AreEqual 0&, git_revwalk_push_head(walk), "git_revwalk_push_head"
+        Dim id As git_oid
+        Expect.AreEqual 0&, git_revwalk_next(id, walk), "the first git_revwalk_next"
+        Expect.AreEqual Git.Hex40(second), Git.Hex40(id), "the first commit listed is the newest"
+        Expect.AreEqual 0&, git_revwalk_next(id, walk), "the second git_revwalk_next"
+        Expect.AreEqual Git.Hex40(first), Git.Hex40(id), "the second commit listed"
+        Expect.AreEqual CLng(GIT_ITEROVER), git_revwalk_next(id, walk), "git_revwalk_next after the last commit"
+        git_revwalk_free walk
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' C's git_revparse_single is git_revparse_single_ in the package.
+    [TestCase]
+    Public Sub git_revparse_single__FindsHEAD()
+        Expect.Begin
+        Git.Start
+        Dim folder As String = Git.NewFolder("revparse")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Dim id As git_oid = Git.Commit(repo, "a.txt", "a", "one")
+        Expect.AreEqual 0, Err.Number, "error making the commit: " & Err.Description
+        Err.Clear
+        Dim obj As git_object
+        Dim spec() As Byte = Git.Utf8("HEAD")
+        Expect.AreEqual 0&, git_revparse_single_(obj, repo, VarPtr(spec(0))), "git_revparse_single_ of HEAD"
+        ' git_object_id returns the address of a git_oid: CType(Of git_oid) reads it.
+        Expect.AreEqual Git.Hex40(id), Git.Hex40(CType(Of git_oid)(git_object_id(obj))), "the object HEAD names"
+        git_object_free obj
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_branch_create_SameNameTwice_ReturnsEEXISTS()
+        Expect.Begin
+        Git.Start
+        Dim folder As String = Git.NewFolder("branch")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Dim id As git_oid = Git.Commit(repo, "a.txt", "a", "one")
+        Expect.AreEqual 0, Err.Number, "error making the commit: " & Err.Description
+        Err.Clear
+        Dim c As git_commit
+        git_commit_lookup c, repo, id
+        Dim name() As Byte = Git.Utf8("feature")
+        Dim ref As git_reference
+        Expect.AreEqual 0&, git_branch_create(ref, repo, VarPtr(name(0)), c, 0), "git_branch_create of feature"
+        If ref <> 0 Then git_reference_free ref
+        ref = 0
+        Expect.AreEqual CLng(GIT_EEXISTS), git_branch_create(ref, repo, VarPtr(name(0)), c, 0), "git_branch_create of feature again"
+        git_commit_free c
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' A git_strarray holds the address of an array of string addresses, and their count.
+    [TestCase]
+    Public Sub git_reference_list_FillsAStrarray()
+        Expect.Begin
+        Git.Start
+        Dim folder As String = Git.NewFolder("strarray")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Dim id As git_oid = Git.Commit(repo, "a.txt", "a", "one")
+        Expect.AreEqual 0, Err.Number, "error making the commit: " & Err.Description
+        Err.Clear
+        Dim c As git_commit
+        git_commit_lookup c, repo, id
+        Dim name() As Byte = Git.Utf8("feature")
+        Dim ref As git_reference
+        git_branch_create ref, repo, VarPtr(name(0)), c, 0
+        git_reference_free ref
+        git_commit_free c
+
+        Dim list As git_strarray
+        Expect.AreEqual 0&, git_reference_list(list, repo), "git_reference_list"
+        Expect.AreEqual CLngPtr(2), list.count, "the references: the first branch and feature"
+        Dim found As Boolean
+        Dim i As LongPtr, s As LongPtr
+        For i = 0 To list.count - 1
+            GetMemPtr list.strings + i * LenB(s), s
+            If Git.FromUtf8(s) = "refs/heads/feature" Then found = True
+        Next
+        Expect.IsTrue found, "refs/heads/feature is among the strings"
+        git_strarray_dispose list
+        Expect.AreEqual CLngPtr(0), list.count, "count after git_strarray_dispose"
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' A git_buf is filled by libgit2, read, and given back with git_buf_dispose.
+    [TestCase]
+    Public Sub git_repository_discover_FillsAGitBuf()
+        Expect.Begin
+        Git.Start
+        Dim folder As String = Git.NewFolder("discover")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        git_repository_free repo
+        MkDir folder & "\sub"
+        Dim buf As git_buf
+        Dim start() As Byte = Git.Utf8(folder & "\sub")
+        Expect.AreEqual 0&, git_repository_discover(buf, VarPtr(start(0)), 0, 0), "git_repository_discover from a folder inside the working folder"
+        Expect.AreEqual Replace(folder, "\", "/") & "/.git/", Git.FromUtf8(buf.ptr), "the path git_buf holds"
+        Expect.AreEqual CLngPtr(Len(Replace(folder, "\", "/") & "/.git/")), buf.size, "git_buf's size, in bytes (the path is ASCII)"
+        git_buf_dispose buf
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' C's NULL for a structure passed by address: ByVal vbNullPtr, here for git_status_options.
+    [TestCase]
+    Public Sub NullStructure_ByValVbNullPtr()
+        Expect.Begin
+        Git.Start
+        Dim folder As String = Git.NewFolder("status")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Git.Commit repo, "a.txt", "a", "one"
+        Git.WriteText folder & "\new.txt", "new"
+        Expect.AreEqual 0, Err.Number, "error making the repository: " & Err.Description
+        Err.Clear
+        Dim list As git_status_list
+        Expect.AreEqual 0&, git_status_list_new(list, repo, ByVal vbNullPtr), "git_status_list_new with ByVal vbNullPtr for its options"
+        Expect.AreEqual CLngPtr(1), git_status_list_entrycount(list), "entries: new.txt, which is not tracked"
+        If list <> 0 Then git_status_list_free list
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' An options structure is filled by its _init function: C's GIT_..._OPTIONS_INIT macros are not
+    ' in the package.
+    [TestCase]
+    Public Sub git_clone_options_init_SetsTheVersions()
+        Expect.Begin
+        Git.Start
+        Dim opts As git_clone_options
+        Expect.AreEqual 0&, git_clone_options_init(opts, GIT_CLONE_OPTIONS_VERSION), "git_clone_options_init"
+        Expect.AreEqual GIT_CLONE_OPTIONS_VERSION, opts.version, "opts.version"
+        Expect.AreEqual GIT_CHECKOUT_OPTIONS_VERSION, opts.checkout_opts.version, "opts.checkout_opts.version"
+        Expect.AreEqual CLng(GIT_CHECKOUT_SAFE), opts.checkout_opts.checkout_strategy, "a clone's checkout strategy"
+        Git.Finish
+        Expect.Done
+    End Sub
+
+End Module

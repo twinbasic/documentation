@@ -1,0 +1,31 @@
+' libgit2tB: the module libgit2tB_LayoutCheck, which compares the package's Types with libgit2's
+' structures.
+[TestFixture]
+Module LayoutTests
+
+    [TestCase]
+    Public Sub LayoutMismatches_IsEmpty()
+        Expect.Begin
+        Expect.AreEqual "", libgit2tB_LayoutCheck.LayoutMismatches(), "LayoutMismatches(): every Type is laid out as C lays out its structure"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TbLayout_GivesSizesAndOffsets()
+        Expect.Begin
+        Dim b As git_buf
+        Expect.AreEqual CLng(LenB(b)), libgit2tB_LayoutCheck.TbLayout("git_buf", ""), "TbLayout(""git_buf"", """"), the Type's size"
+        Expect.AreEqual CLng(VarPtr(b.size) - VarPtr(b)), libgit2tB_LayoutCheck.TbLayout("git_buf", "size"), "TbLayout(""git_buf"", ""size""), the field's offset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TbLayout_UnknownNamesGiveMinusOne()
+        Expect.Begin
+        Expect.AreEqual -1&, libgit2tB_LayoutCheck.TbLayout("no_such_struct", ""), "TbLayout of a structure the package does not have"
+        Expect.AreEqual -1&, libgit2tB_LayoutCheck.TbLayout("git_buf", "no_such_field"), "TbLayout of a field git_buf does not have"
+        Expect.AreEqual -1&, libgit2tB_LayoutCheck.TbLayout("git_commit_create_options", "allow_empty_commit"), "TbLayout of a bitfield"
+        Expect.Done
+    End Sub
+
+End Module

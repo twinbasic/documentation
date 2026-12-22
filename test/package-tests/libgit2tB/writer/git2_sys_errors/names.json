@@ -1,0 +1,8 @@
+{
+  "declares": {
+    "git_error_clear": "Clears the last error recorded on the calling thread.",
+    "git_error_set": "Records an error on the calling thread, of the category *error_class*, a **git_error_t** value, with a message made from the `printf` format *fmt* and the values after it. A variable among those values is passed by its address, unless it is written `ByVal x` or `(x)`.",
+    "git_error_set_oom": "Records an error of memory allocation on the calling thread, with a fixed message that needs no memory.",
+    "git_error_set_str": "Records an error on the calling thread, of the category *error_class*, a **git_error_t** value, with a copy of the text *string* as its message."
+  }
+}

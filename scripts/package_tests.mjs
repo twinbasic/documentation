@@ -46,6 +46,11 @@
 // and its default export awaited with the architecture before that; the variables it returns are
 // added to the exe's environment (tbKMode: the path of a user-mode stand-in for ntoskrnl.exe).
 //
+// An environment.mjs in the package folder is imported, and its default export awaited with the
+// architecture, before the package's first tbrun on it: the variables it returns are added to the
+// environment of every tbrun of the package's cases, in the IDE and in an exe (libgit2tB: the
+// folder of the DLL the package declares its functions in, since each IDE has a TEMP of its own).
+//
 // RunAll.twin, which the project's Sub Main runs, is generated from the cases and expect.json:
 // the run writes it again when it is out of date, and says so.
 //
@@ -127,6 +132,8 @@ import { cachePaths, ensurePackages, treeComplete, twinservCacheDir } from "./li
 const ROOT = path.join(REPO_ROOT, "test", "package-tests");
 const TEMPLATES = path.join(REPO_ROOT, "test", "example-projects");
 const TBRUN = path.join(REPO_ROOT, "scripts", "tbrun.mjs");
+// What each package's environment.mjs returned, by package and architecture (packageEnvironment).
+const environments = new Map();
 
 // Started by Drover from jobs/package-tests.job.json, the process is `--drover` alone, and its
 // command line is in PACKAGE_TESTS_ARGS, where the process started by hand put it.
@@ -689,6 +696,25 @@ function startServer(pkg) {
   });
 }
 
+// The package's environment.mjs, when it has one: its default export, awaited with the
+// architecture, returns the variables to add to the environment of every tbrun of the package's
+// cases, in the IDE and in an exe. libgit2tB's names the folder of the DLL the package declares its
+// functions in, which the cases cannot find from the TEMP each IDE is given, and builds the DLL
+// there when it is missing.
+async function packageEnvironment(pkg, arch) {
+  const key = `${pkg}/${arch}`;
+  if (!environments.has(key)) {
+    const file = path.join(ROOT, pkg, "environment.mjs");
+    let env = {};
+    if (existsSync(file)) {
+      const { default: environment } = await import(pathToFileURL(file).href);
+      env = (await environment(arch)) ?? {};
+    }
+    environments.set(key, env);
+  }
+  return environments.get(key);
+}
+
 // The package's exe/prepare.mjs, when it has one: its default export, awaited with the
 // architecture, builds what the exe needs (tbKMode: user-mode stand-ins for ntoskrnl.exe and
 // hal.dll) and returns `{env, beside}`: the variables that name it to the exe, and the files tbrun
@@ -729,7 +755,12 @@ async function exeCases(tree, arch, names, port, pkg, prepared = {}, signal) {
   const args = [TBRUN, tree, "--exe", "--json", "--arch", arch, ...packageTimeoutArgs(pkg)];
   if (ide) args.push("--ide", ide);
   if (prepared.beside?.length) args.push("--beside", prepared.beside.join(","));
-  const env = { ...process.env, ...prepared.env, ...(port ? { PACKAGE_TEST_PORT: port } : {}) };
+  const env = {
+    ...process.env,
+    ...(await packageEnvironment(pkg, arch)),
+    ...prepared.env,
+    ...(port ? { PACKAGE_TEST_PORT: port } : {}),
+  };
   const r = await runNode(args, env, signal);
   let run = null;
   try {
@@ -752,7 +783,7 @@ async function tbrunCases(tree, arch, names, timeoutSecs, pkg, signal) {
   args.push(...packageTimeoutArgs(pkg, { skip: ["compilerRun", "exeRun"] }));
   args.push("--timeout", String(timeoutSecs), "--only", names.join(","));
   if (ide) args.push("--ide", ide);
-  const r = await runNode(args, process.env, signal);
+  const r = await runNode(args, { ...process.env, ...(await packageEnvironment(pkg, arch)) }, signal);
   let json = null;
   try {
     json = JSON.parse(r.stdout);

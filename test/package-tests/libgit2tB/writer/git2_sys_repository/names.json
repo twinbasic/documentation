@@ -1,0 +1,14 @@
+{
+  "declares": {
+    "git_repository__cleanup": "Frees the memory and the objects that a repository holds, and leaves it empty. **git_repository_free** does it too.",
+    "git_repository_new": "Gives in *out* a new **git_repository** with no object database, configuration or folder, freed with **git_repository_free**: a program gives it the ones it makes with **git_repository_set_odb** and **git_repository_set_config**.",
+    "git_repository_reinit_filesystem": "Sets again the settings that depend on the file system the repository is on, such as `core.ignorecase` and `core.filemode`, after the repository is moved. A *recurse_submodules* other than 0 does it in the submodules too.",
+    "git_repository_set_bare": "Makes a repository bare: sets `core.bare` to true and removes `core.worktree`. The repository no longer has a working folder, but the folder's files stay on disk. It keeps the index, which **git_repository_set_index** with 0 removes.",
+    "git_repository_set_config": "Sets the configuration that the repository uses. The repository keeps its own reference, so the program still frees *config* with **git_config_free**.",
+    "git_repository_set_index": "Sets the index that the repository uses. The repository keeps its own reference, so the program still frees *index* with **git_index_free**.",
+    "git_repository_set_odb": "Sets the object database that the repository uses. The repository keeps its own reference, so the program still frees *odb* with **git_odb_free**.",
+    "git_repository_set_refdb": "Sets the reference database that the repository uses. The repository keeps its own reference, so the program still frees *refdb* with **git_refdb_free**.",
+    "git_repository_submodule_cache_all": "Loads every submodule of the repository and keeps them, so that **git_submodule_lookup** does not read them again for each one.",
+    "git_repository_submodule_cache_clear": "Frees the submodules that **git_repository_submodule_cache_all** keeps. Changes to the configuration, the working folder, the index or HEAD can make them out of date."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^GetCurrentProcessId through AddressOf: 0$",
+      "^labs\\(-7\\) through AddressOf: 0$",
+      "^AddressOf labs is the address GetProcAddress gives: False$"
+    ]
+  }
+}

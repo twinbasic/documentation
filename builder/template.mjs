@@ -1093,6 +1093,13 @@ function renderFooterLegal(page, config) {
       `          <span>License: <a href="https://www.mozilla.org/en-US/MPL/1.1/">MPL 1.1</a></span>\n` +
       `          <span>Derived from: <a href="https://www.cairographics.org/manual/">the cairo API reference</a>, Original Code by the University of Southern California</span>\n`;
   }
+  if (page.frontmatter.libgit2_attribution) {
+    // A page adapted from a guide of libgit2's website, whose repository is MIT: its licence, and its
+    // source with the copyright notice the licence asks to keep.
+    out +=
+      `          <span>License: <a href="https://github.com/libgit2/www.libgit2.org/blob/main/COPYING">MIT</a></span>\n` +
+      `          <span>Adapted from: <a href="https://github.com/libgit2/www.libgit2.org/tree/main/docs/guides">libgit2.org's guides</a>, Copyright (c) 2013 The libgit2 contributors</span>\n`;
+  }
   if (out === "") return "";
   return `        <div class="footer-legal">\n` + out + `        </div>\n`;
 }

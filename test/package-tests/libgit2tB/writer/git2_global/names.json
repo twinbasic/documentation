@@ -1,0 +1,6 @@
+{
+  "declares": {
+    "git_libgit2_init": "Starts libgit2, before any other of its functions is called. Returns how many calls are not yet matched by **git_libgit2_shutdown**, this one included, or a negative error code.",
+    "git_libgit2_shutdown": "Matches one call of **git_libgit2_init**, and frees libgit2's global state once every call is matched. Returns how many calls are still not matched, or a negative error code."
+  }
+}

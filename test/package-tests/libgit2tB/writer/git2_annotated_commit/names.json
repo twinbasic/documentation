@@ -1,0 +1,11 @@
+{
+  "declares": {
+    "git_annotated_commit_free": "Frees a **git_annotated_commit**.",
+    "git_annotated_commit_from_fetchhead": "Gives a new **git_annotated_commit** in *out* for the commit *id* fetched from the branch *branch_name* of the remote at the URL *remote_url*, freed with **git_annotated_commit_free**.",
+    "git_annotated_commit_from_ref": "Gives a new **git_annotated_commit** in *out* for the commit that the reference *ref* points to, freed with **git_annotated_commit_free**. It records the reference, which merge and rebase can name in what they write.",
+    "git_annotated_commit_from_revspec": "Gives a new **git_annotated_commit** in *out* for the commit that the revision text *revspec* names, in the syntax of `git rev-parse`, freed with **git_annotated_commit_free**.",
+    "git_annotated_commit_id": "Returns the address of the **git_oid** of the commit that *commit* stands for.",
+    "git_annotated_commit_lookup": "Gives a new **git_annotated_commit** in *out* for the commit whose id is *id*, freed with **git_annotated_commit_free**. Unlike **git_annotated_commit_from_ref**, it records no reference for merge or rebase to name.",
+    "git_annotated_commit_ref": "Returns the address of the name of the reference that *commit* was found through, in UTF-8."
+  }
+}

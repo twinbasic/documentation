@@ -1,0 +1,8 @@
+{
+  "declares": {
+    "git_credential_userpass": "A ready-made credential callback, of the form of **git_credential_acquire_cb**: when *allowed_types* includes **GIT_CREDENTIAL_USERPASS_PLAINTEXT_** (C's **GIT_CREDENTIAL_USERPASS_PLAINTEXT**), it gives in *out* a new credential made of the user name and password of the **git_credential_userpass_payload** at *payload*."
+  },
+  "types": {
+    "git_credential_userpass_payload": "The *payload* of **git_credential_userpass**: **username** and **password**, the addresses of the two in UTF-8."
+  }
+}

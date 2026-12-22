@@ -1,0 +1,8 @@
+{
+  "declares": {
+    "git_remote_connect_options_dispose": "Frees the memory that the fields of a **git_remote_connect_options** point to, when **git_transport_remote_connect_options** filled the structure. It does not free the structure itself."
+  },
+  "enums": {
+    "git_remote_capability_t": "The capabilities of a remote, as flags that the **git_transport.capabilities** callback of a transport gives: **GIT_REMOTE_CAPABILITY_TIP_OID** (1), fetching an object the remote advertises by its id; **GIT_REMOTE_CAPABILITY_REACHABLE_OID** (2), fetching a single reachable object by its id; **GIT_REMOTE_CAPABILITY_PUSH_OPTIONS** (4), accepting push options."
+  }
+}

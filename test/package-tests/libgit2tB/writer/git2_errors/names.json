@@ -1,0 +1,12 @@
+{
+  "declares": {
+    "git_error_last": "Returns the address of a **git_error** that describes the last error libgit2 recorded on the calling thread; read it with `CType(Of git_error)`. The address is never 0, and the structure belongs to libgit2, which frees it. A function's result, not this, says whether the function failed: after a call that succeeds, the structure can still describe an older error."
+  },
+  "types": {
+    "git_error": "An error: **message**, the address of its text in UTF-8, and **klass**, its category, a **git_error_t** value."
+  },
+  "enums": {
+    "git_error_code": "The results of libgit2's functions: **GIT_OK** (0) and negative codes, such as **GIT_ENOTFOUND** (-3) for something not found, **GIT_EEXISTS** (-4) for something that already exists, and **GIT_ITEROVER** (-31) at the end of an iteration. C's generic error, **GIT_ERROR** (-1), is **GIT_ERROR_** in the package.",
+    "git_error_t": "The category of an error, in **git_error.klass**: the part of libgit2 it comes from, such as **GIT_ERROR_OS** (2), **GIT_ERROR_REPOSITORY** (6) or **GIT_ERROR_NET** (12)."
+  }
+}

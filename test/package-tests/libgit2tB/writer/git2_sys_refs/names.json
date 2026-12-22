@@ -1,0 +1,6 @@
+{
+  "declares": {
+    "git_reference__alloc": "Returns a new direct **git_reference** named *name* that points at the object *oid*, or 0 on an error; *peel* is the id of the first object that is not a tag, following *oid*. For a reference database backend.",
+    "git_reference__alloc_symbolic": "Returns a new symbolic **git_reference** named *name* that points at the reference *target*, or 0 on an error. For a reference database backend."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "declares": {
+    "git_revparse": "Reads the revision text *spec*, which can be a range, into the **git_revspec** *revspec*: the objects at its ends, and what kind of text it is. Returns **GIT_ENOTFOUND**, **GIT_EAMBIGUOUS** or **GIT_EINVALIDSPEC** when *spec* names nothing, names more than one object, or is not valid.",
+    "git_revparse_ext": "Finds the object that the revision text *spec* names, and gives a new **git_object** in *object_out*, freed with **git_object_free**. When *spec* goes through a reference, as `main@{upstream}` does, it also gives a new **git_reference** in *reference_out*, freed with **git_reference_free**.",
+    "git_revparse_single_": "Finds the object that the revision text *spec*, such as `HEAD~2`, names, and gives a new **git_object** in *out*, freed with **git_object_free**. C's name is **git_revparse_single**; the package names it **git_revparse_single_** because twinBASIC names do not depend on case, and C's name would be the same as that of **GIT_REVPARSE_SINGLE**, a constant of **git2_deprecated**."
+  },
+  "types": {
+    "git_revspec": "The result of **git_revparse**: **from** and **to**, the objects at the two ends of the text, each a **git_object** freed with **git_object_free**, and **flags**, of **git_revspec_t** values."
+  },
+  "enums": {
+    "git_revspec_t": "What kind of revision text **git_revparse** read, in **git_revspec.flags**: **GIT_REVSPEC_SINGLE** (1) for one object, **GIT_REVSPEC_RANGE** (2) for a range of commits, and **GIT_REVSPEC_MERGE_BASE** (4) for a range written with `...`."
+  }
+}

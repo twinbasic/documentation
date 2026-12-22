@@ -1,0 +1,35 @@
+Module Startup
+
+    Private Declare PtrSafe Function GetCurrentProcessId Lib "kernel32" () As Long
+    Private DeclareWide PtrSafe Function labs CDecl Lib "msvcrt" (ByVal x As Long) As Long
+    Private Declare PtrSafe Function GetModuleHandleW Lib "kernel32" (ByVal lpModuleName As LongPtr) As LongPtr
+    Private Declare PtrSafe Function GetProcAddress Lib "kernel32" (ByVal hModule As LongPtr, ByVal lpProcName As String) As LongPtr
+
+    Private Delegate Function NoArguments () As Long
+    Private Delegate Function OneLong CDecl (ByVal x As Long) As Long
+
+    ' A procedure of the program, for comparison: AddressOf it works.
+    Private Function OwnAbs CDecl(ByVal x As Long) As Long
+        Return Abs(x)
+    End Function
+
+    Public Sub Main()
+        Debug.Print "GetCurrentProcessId called directly is not 0: " & (GetCurrentProcessId() <> 0)
+        Dim pid As NoArguments = AddressOf GetCurrentProcessId
+        Debug.Print "GetCurrentProcessId through AddressOf: " & pid()
+
+        Debug.Print "labs(-7) called directly: " & labs(-7)
+        Dim f As OneLong = AddressOf labs
+        Debug.Print "labs(-7) through AddressOf: " & f(-7)
+
+        Dim own As OneLong = AddressOf OwnAbs
+        Debug.Print "OwnAbs(-7) through AddressOf: " & own(-7)
+
+        Dim given As LongPtr = AddressOf labs
+        Dim real As LongPtr = GetProcAddress(GetModuleHandleW(StrPtr("msvcrt")), "labs")
+        Debug.Print "AddressOf labs is the address GetProcAddress gives: " & (given = real)
+        Dim viaReal As OneLong = real
+        Debug.Print "labs(-7) through GetProcAddress's address: " & viaReal(-7)
+    End Sub
+
+End Module

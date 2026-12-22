@@ -1,0 +1,43 @@
+{
+  "version": "0.0.0.1",
+  "cases": {
+    "ExportTests.git_blame_file_from_buffer_IsExported": {
+      "fails": "1 of 2 checks failed: libgit2tB.dll exports git_blame_file_from_buffer, which the package declares: expected True, got False"
+    },
+    "ExportTests.git_commit_graph_open_options_init_IsExported": {
+      "fails": "1 of 2 checks failed: libgit2tB.dll exports git_commit_graph_open_options_init, which the package declares: expected True, got False"
+    },
+    "ExportTests.git_config_backend_from_string_IsExported": {
+      "fails": "1 of 2 checks failed: libgit2tB.dll exports git_config_backend_from_string, which the package declares: expected True, got False"
+    },
+    "ExportTests.git_config_backend_from_values_IsExported": {
+      "fails": "1 of 2 checks failed: libgit2tB.dll exports git_config_backend_from_values, which the package declares: expected True, got False"
+    },
+    "ExportTests.git_diff_patchid_init_options_IsExported": {
+      "fails": "1 of 2 checks failed: libgit2tB.dll exports git_diff_patchid_init_options, which the package declares: expected True, got False"
+    },
+    "ExportTests.git_midx_writer_options_init_IsExported": {
+      "fails": "1 of 2 checks failed: libgit2tB.dll exports git_midx_writer_options_init, which the package declares: expected True, got False"
+    },
+    "ExportTests.git_stdalloc_init_allocator_IsExported": {
+      "fails": "1 of 2 checks failed: libgit2tB.dll exports git_stdalloc_init_allocator, which the package declares: expected True, got False"
+    },
+    "ExportTests.git_transport_dummy_IsExported": {
+      "fails": "1 of 2 checks failed: libgit2tB.dll exports git_transport_dummy, which the package declares: expected True, got False"
+    },
+    "ExportTests.git_win32_crtdbg_init_allocator_IsExported": {
+      "fails": "1 of 2 checks failed: libgit2tB.dll exports git_win32_crtdbg_init_allocator, which the package declares: expected True, got False"
+    },
+    "LoaderTests.Load_LoadsTheDllOfTheRunningArchitecture": {
+      "win32": {
+        "fails": "3 of 4 checks failed: error from Load of a folder that holds win32\\libgit2tB.dll: expected 0, got -2147211519; Load returns the module's handle: expected True, got False; Load loaded win32\\libgit2tB.dll of the folder: expected True, got False"
+      },
+      "win64": {
+        "fails": "3 of 4 checks failed: error from Load of a folder that holds win64\\libgit2tB.dll: expected 0, got -2147211519; Load returns the module's handle: expected True, got False; Load loaded win64\\libgit2tB.dll of the folder: expected True, got False"
+      }
+    },
+    "LoaderTests.Load_TrailingSeparatorIsAccepted": {
+      "fails": "2 of 2 checks failed: error from Load of the folder with a \\ at its end: expected 0, got -2147211519; Load returns the module's handle: expected True, got False"
+    }
+  }
+}

@@ -1,0 +1,107 @@
+' libgit2tB: the module libgit2tB_Loader, which loads the DLL from a folder of the program's choice.
+' No failure text holds a path: package-tests.bat --update writes them into expect.json.
+[TestFixture]
+Module LoaderTests
+
+    Private Declare PtrSafe Function GetModuleFileNameW Lib "kernel32" (ByVal hModule As LongPtr, ByVal lpFilename As LongPtr, ByVal nSize As Long) As Long
+
+    Private Const LOAD_FAILED As Long = vbObjectError + &H2701
+
+    #If Win64 Then
+        Private Const ARCH_DIR As String = "win64"
+    #Else
+        Private Const ARCH_DIR As String = "win32"
+    #End If
+
+    Private Function ModulePath(ByVal h As LongPtr) As String
+        Dim buffer As String = String$(1024, vbNullChar)
+        Dim n As Long = GetModuleFileNameW(h, StrPtr(buffer), 1024)
+        Return Left$(buffer, n)
+    End Function
+
+    ' Load(folder) loads folder\win32\libgit2tB.dll in a 32-bit program, folder\win64\... in a
+    ' 64-bit one.
+    [TestCase]
+    Public Sub Load_LoadsTheDllOfTheRunningArchitecture()
+        Expect.Begin
+        On Error Resume Next
+        Dim h As LongPtr = libgit2tB_Loader.Load(Git.DllFolder())
+        Expect.AreEqual 0, Err.Number, "error from Load of a folder that holds " & ARCH_DIR & "\libgit2tB.dll"
+        Err.Clear
+        Expect.IsTrue h <> 0, "Load returns the module's handle"
+        Expect.IsTrue LCase$(ModulePath(h)) = LCase$(Git.DllPath()), "Load loaded " & ARCH_DIR & "\libgit2tB.dll of the folder"
+        Expect.IsTrue libgit2tB_Loader.IsLoaded(), "IsLoaded after Load"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Load_TrailingSeparatorIsAccepted()
+        Expect.Begin
+        On Error Resume Next
+        Dim h As LongPtr = libgit2tB_Loader.Load(Git.DllFolder() & "\")
+        Expect.AreEqual 0, Err.Number, "error from Load of the folder with a \ at its end"
+        Err.Clear
+        Expect.IsTrue h <> 0, "Load returns the module's handle"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Load_FolderWithoutTheDll_RaisesAnErrorNamingEachPath()
+        Expect.Begin
+        Dim folder As String = Git.NewFolder("loader")
+        On Error Resume Next
+        Dim h As LongPtr = libgit2tB_Loader.Load(folder)
+        Dim number As Long = Err.Number
+        Dim text As String = Err.Description
+        Err.Clear
+        Expect.AreEqual LOAD_FAILED, number, "the error Load raises for a folder without the DLL"
+        Expect.IsTrue InStr(text, folder & "\" & ARCH_DIR & "\libgit2tB") > 0, "the message names the path in the architecture's folder"
+        Expect.IsTrue InStr(text, folder & "\libgit2tB") > 0, "the message names the path in the folder itself"
+        Expect.IsTrue InStr(text, "(not found)") > 0, "the message says the files are not found"
+        Expect.AreEqual CLngPtr(0), h, "what Load returns when it raises"
+        Git.RemoveFolder folder
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub LoadFile_LoadsThatFile()
+        Expect.Begin
+        On Error Resume Next
+        Dim h As LongPtr = libgit2tB_Loader.LoadFile(Git.DllPath())
+        Expect.AreEqual 0, Err.Number, "error from LoadFile of " & ARCH_DIR & "\libgit2tB.dll"
+        Err.Clear
+        Expect.IsTrue LCase$(ModulePath(h)) = LCase$(Git.DllPath()), "LoadFile loaded the file it was given"
+        Expect.IsTrue libgit2tB_Loader.IsLoaded(), "IsLoaded after LoadFile"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub LoadFile_MissingFile_RaisesAnErrorNamingThePath()
+        Expect.Begin
+        Dim folder As String = Git.NewFolder("loader")
+        On Error Resume Next
+        libgit2tB_Loader.LoadFile folder & "\libgit2tB.dll"
+        Dim number As Long = Err.Number
+        Dim text As String = Err.Description
+        Err.Clear
+        Expect.AreEqual LOAD_FAILED, number, "the error LoadFile raises for a missing file"
+        Expect.IsTrue InStr(text, folder & "\libgit2tB.dll") > 0, "the message names the path"
+        Git.RemoveFolder folder
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub LoadFile_DeclaresBindToTheDllLoaded()
+        Expect.Begin
+        On Error Resume Next
+        libgit2tB_Loader.LoadFile Git.DllPath()
+        Dim major As Long, minor As Long, rev As Long
+        Dim code As Long = git_libgit2_version(major, minor, rev)
+        Expect.AreEqual 0, Err.Number, "error from git_libgit2_version after LoadFile"
+        Err.Clear
+        Expect.AreEqual 0, code, "git_libgit2_version's result"
+        Expect.AreEqual "1.9.1", major & "." & minor & "." & rev, "the version of the DLL LoadFile loaded"
+        Expect.Done
+    End Sub
+
+End Module

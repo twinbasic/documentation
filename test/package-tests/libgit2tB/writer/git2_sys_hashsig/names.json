@@ -1,0 +1,14 @@
+{
+  "declares": {
+    "git_hashsig_create": "Computes the similarity signature of *buflen* bytes of text at *buf*, and gives a new **git_hashsig** in *out*, freed with **git_hashsig_free**. Returns **GIT_EBUFS** when the text is too short for a signature, unless *opts* has **GIT_HASHSIG_ALLOW_SMALL_FILES**.",
+    "git_hashsig_create_fromfile": "Computes the similarity signature of the text file at *path*, reading at most 4096 bytes at a time, and gives a new **git_hashsig** in *out*, freed with **git_hashsig_free**. Returns **GIT_EBUFS** as **git_hashsig_create** does.",
+    "git_hashsig_free": "Frees a **git_hashsig**.",
+    "git_hashsig_compare": "Returns how alike the texts of two similarity signatures are, from 0 to 100 (the most alike), or a negative error code."
+  },
+  "enums": {
+    "git_hashsig_option_t": "How a similarity signature treats whitespace: one of **GIT_HASHSIG_NORMAL** (0), **GIT_HASHSIG_IGNORE_WHITESPACE** (1) and **GIT_HASHSIG_SMART_WHITESPACE** (2), never two of them. **GIT_HASHSIG_ALLOW_SMALL_FILES** (4) can be added to any of them, to accept text too short for a full signature."
+  },
+  "aliases": {
+    "git_hashsig": "A handle to a similarity signature of text, computed from the hashes of its lines; two signatures tell how alike their texts are."
+  }
+}

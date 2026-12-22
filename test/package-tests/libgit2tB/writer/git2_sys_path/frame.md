@@ -1,0 +1,29 @@
+---
+title: git2_sys_path
+parent: libgit2tB Package
+permalink: /tB/Packages/Contributed/libgit2tB/git2_sys_path
+has_toc: false
+---
+
+# git2_sys_path module
+{: .no_toc }
+
+Checking whether a path names one of Git's own files, such as `.gitmodules`, under the naming rules of a filesystem.
+
+The declarations of libgit2's header `git2/sys/path.h`. libgit2's reference documents each name in C, under [git2/sys/path.h](https://libgit2.org/docs/reference/v1.9.1/sys/path/index.html), and a name below links to its page there.
+
+* TOC
+{:toc}
+
+## Functions
+
+{{table:declares}}
+
+## Enumerations
+
+{{table:enums}}
+
+## See Also
+
+- [Calling libgit2](Calling) -- how the declarations take strings, handles, structures and callbacks, and report errors
+- [libgit2tB Package](.) -- the other modules

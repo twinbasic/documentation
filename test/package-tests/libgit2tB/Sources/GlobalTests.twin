@@ -1,0 +1,51 @@
+' libgit2tB: starting libgit2, its version, and git_libgit2_opts, a function with a variable number
+' of arguments.
+[TestFixture]
+Module GlobalTests
+
+    [TestCase]
+    Public Sub git_libgit2_init_CountsItsCalls()
+        Expect.Begin
+        Git.Start
+        Dim first As Long = git_libgit2_init()
+        Dim second As Long = git_libgit2_init()
+        Expect.AreEqual first + 1, second, "a second git_libgit2_init returns one more"
+        Expect.AreEqual first, git_libgit2_shutdown(), "git_libgit2_shutdown returns the calls not yet matched"
+        Expect.AreEqual first - 1, git_libgit2_shutdown(), "a second git_libgit2_shutdown"
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_libgit2_version_IsTheVersionOfTheConstants()
+        Expect.Begin
+        Git.Start
+        Dim major As Long, minor As Long, rev As Long
+        Expect.AreEqual 0&, git_libgit2_version(major, minor, rev), "git_libgit2_version's result"
+        Expect.AreEqual LIBGIT2_VERSION_MAJOR, major, "major version"
+        Expect.AreEqual LIBGIT2_VERSION_MINOR, minor, "minor version"
+        Expect.AreEqual LIBGIT2_VERSION_REVISION, rev, "revision"
+        Expect.AreEqual LIBGIT2_VERSION, major & "." & minor & "." & rev, "LIBGIT2_VERSION"
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' git_libgit2_opts(GIT_OPT_GET_MWINDOW_SIZE, size_t *) and (GIT_OPT_SET_MWINDOW_SIZE, size_t).
+    [TestCase]
+    Public Sub git_libgit2_opts_TakesValuesByValAndVariablesByAddress()
+        Expect.Begin
+        Git.Start
+        Dim before As LongPtr
+        Expect.AreEqual 0&, git_libgit2_opts(GIT_OPT_GET_MWINDOW_SIZE, before), "GET with a variable, passed by address"
+        Expect.IsTrue before > 0, "the window size read is above 0"
+        Dim wanted As LongPtr = before + 1048576
+        Expect.AreEqual 0&, git_libgit2_opts(GIT_OPT_SET_MWINDOW_SIZE, ByVal wanted), "SET with ByVal, passed by value"
+        Dim after As LongPtr
+        git_libgit2_opts GIT_OPT_GET_MWINDOW_SIZE, after
+        Expect.AreEqual wanted, after, "the window size read after SET"
+        git_libgit2_opts GIT_OPT_SET_MWINDOW_SIZE, ByVal before
+        Git.Finish
+        Expect.Done
+    End Sub
+
+End Module

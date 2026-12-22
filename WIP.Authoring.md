@@ -79,6 +79,8 @@ Formatting conventions:
 
 The attribution rule is **per-page**, determined by content provenance — not by package membership. A symbol existing in VBA is not sufficient to require the flag: the twinBASIC page must have been derived (verbatim or paraphrased) from a specific VBA-Docs source page. Many symbols that exist in VBA have no dedicated VBA-Docs page at all, and even where one exists the twinBASIC page may have been written independently. In particular, `VBA/HiddenModule`, `VBA/Compilation`, `VBA/TbExpressionService`, and twinBASIC-specific additions within VBA modules (`CType`, `If`, `CallByDispId`, `RaiseEventByName`, `ObjPtr`, `VarPtr`, `StrPtr`, ...) are twinBASIC-original and correctly omit `vba_attribution: true` regardless of their package location. So do fully original pages such as the VB package's. The flag adds a line to the site footer.
 
+**`libgit2_attribution: true`** is the same kind of flag for a page adapted from a guide of libgit2's website (the libgit2tB section's samples, from "101 Libgit2 Samples" and "Authentication"): that repository, `libgit2/www.libgit2.org`, is MIT, and the footer carries its copyright notice and licence (owner, 2026-12-22: the guides only). libgit2's reference text is never adapted: it is generated from libgit2's headers, which are GPL v2, and this repository is MIT. The libgit2tB module pages describe each name in their own words and link to the reference.
+
 ### Authoring-only frontmatter
 
 These keys on a package's `index.md` are **provenance for the authoring pass**. None of

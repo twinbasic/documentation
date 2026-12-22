@@ -1,0 +1,9 @@
+{
+  "declares": {
+    "git_path_is_gitfile": "Checks whether the first *pathlen* bytes of the path component *path* name the Git file *gitfile*, under the naming rules of the filesystem *fs*, which accept other spellings of a name (an NTFS short name, for example). Returns a positive value when they do, 0 when they do not, and -1 on an error."
+  },
+  "enums": {
+    "git_path_gitfile": "The Git files that **git_path_is_gitfile** checks for: **GIT_PATH_GITFILE_GITIGNORE** (0) for `.gitignore`, **GIT_PATH_GITFILE_GITMODULES** (1) for `.gitmodules` and **GIT_PATH_GITFILE_GITATTRIBUTES** (2) for `.gitattributes`.",
+    "git_path_fs": "The filesystem whose naming rules **git_path_is_gitfile** applies: **GIT_PATH_FS_NTFS** (1), **GIT_PATH_FS_HFS** (2), or **GIT_PATH_FS_GENERIC** (0) for the rules of both."
+  }
+}

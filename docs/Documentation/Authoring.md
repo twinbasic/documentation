@@ -133,6 +133,7 @@ Every page opens with a YAML frontmatter block. The keys that matter:
 - **`redirect_from`** --- optional. List any earlier URL the page has moved from, so existing links keep resolving. Each entry becomes a small stub page at that URL. The build aborts, naming both files, if an entry points at a URL some page already publishes at, or if two pages claim the same one.
 - **`vba_attribution`** --- set to `true` only on pages adapted from the VBA-Docs source; see [Attribution](#attribution).
 - **`cairo_attribution`** --- set to `true` only on pages derived from the API reference of the cairo graphics library; see [Attribution](#attribution).
+- **`libgit2_attribution`** --- set to `true` only on pages adapted from a guide of libgit2's website; see [Attribution](#attribution).
 - **`nav_exclude`**, **`sitemap: false`**, **`search_exclude: true`** --- optional opt-outs from the sidebar, `sitemap.xml` and the search index. They are independent; a page that should be unlisted everywhere sets all three. The link check honours the last two, so an opted-out page is not reported as missing from the index.
 - **`symbols`** --- optional, and rare. The names a page documents, when its title and first heading cannot say; see [Naming what a page documents](#symbols).
 - **`index`**, **`index_also`** --- optional. Terms a reader searches for that should find this page, as a book's index lists them; see [Index entries for the site search](#index-entries-for-the-site-search).
@@ -930,6 +931,8 @@ Some reference pages are adapted from Microsoft's VBA-Docs, which is licensed CC
 The rule is **per page, by provenance**, not by package. Set the flag only when the page was derived, verbatim or paraphrased, from a specific VBA-Docs source page. Omit it on pages written independently and on twinBASIC-original symbols, even when a same-named symbol exists in VBA.
 
 The pages of the [tbCairo](../../tB/Packages/Contributed/tbCairo/) section that document Cairo's own functions are derived from the cairo graphics library's API reference, the documentation comments of its source files, which are under the Mozilla Public License 1.1. Those pages set `cairo_attribution: true`, which puts the licence and the origin in the footer, and carry the licence's notice in an HTML comment at the top. They are written by a program, `test/package-tests/tbCairo/writer/writer.mjs`, and edited through its inputs, never by hand; the licence's text and the record of the changes are in that folder.
+
+The samples of the [libgit2tB](../../tB/Packages/Contributed/libgit2tB/) section are adapted from the guides of libgit2's website, whose repository is licensed MIT. Those pages set `libgit2_attribution: true`, which puts the guides' copyright notice and licence in the footer. libgit2's own reference is not adapted anywhere: it comes from libgit2's headers, which are licensed GPL v2, so the libgit2tB pages describe each name in their own words and link to it.
 
 ## Callouts
 

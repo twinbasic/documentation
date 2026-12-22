@@ -407,6 +407,25 @@ BETA 1063, met documenting tbCairo 0.18.4.0. Not run here.
   copy first, so nothing on them depends on it. Narrow it on the newest BETA with a Type of one
   `LongLong` field and a property, called on an element of a fixed and a dynamic array.
 
+### Declares and Delegates (from the libgit2tB work)
+
+BETA 1063, met documenting libgit2tB 0.0.0.1. **Page affected**: none states a number; the
+libgit2tB section's NOTEs say only "a run-time error, *Unable to find DLL entry point*".
+
+- **A Declare whose entry point or DLL is missing raises -353703418 (`&HEAEAEA06`)**, with the
+  description *Unable to find DLL entry point* or *Unable to load DLL*, where VB6 raises 453
+  (*Can't find DLL entry point NoSuchPlain in kernel32*) and 53 (*File not found:
+  no_such_library_xyz*). Narrowed: one `Declare PtrSafe Function NoSuchPlain Lib "kernel32" ()
+  As Long` and a call, the same for `CDecl`, `DeclareWide` and both, win32 and win64, in the IDE
+  and in a built exe (`tbrun` and `tbrun --exe`); VB6 checked with `vb6run.mjs`. One number for two
+  errors, and a program ported from VB6 that traps 453 or 53 no longer does. The probe was not
+  kept; it is a dozen lines. The same number appears in the IDE's own box when
+  `twinBASIC_win32.dll` is missing (BUGS-TO-REPORT.md, *a box titled shutdown*).
+- **A Delegate with two parameters of the same name compiles**: libgit2tB's
+  `git_config_backend_snapshot_cb` (git2_sys_config.twin line 56) has `ByRef git_config_backend
+  As LongPtr` and `ByRef git_config_backend As git_config_backend`. A Sub with two parameters of
+  one name is *Duplicate declaration in current scope* in VB6. Not narrowed outside the package.
+
 ### Statically linked libdeflate in a win32 run
 
 Seen on BETA 1052 by `tbrun --arch win32` on Sample 18 (`tbLibDeflate`). Not checked in VB6.

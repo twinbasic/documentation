@@ -13,6 +13,7 @@ test/package-tests/
       <Fixture>.twin       [TestFixture] modules of [TestCase] Subs
       RunAll.twin          generated: Sub Main runs every case
     expect.json            how each case fails on the documented version
+    environment.mjs        optional: variables every run of the package's cases is given
     compile/               optional: compile cases that expect an error
     exe/                   optional: cases that run in a built exe, and a server.mjs for them
     probe/                 optional: a harness for what only a built program shows
@@ -92,6 +93,12 @@ End Module
   in the exe's import table, and the loader looks in the exe's folder before System32, so that its
   `Lib "ntoskrnl.exe"` Declares never reach the kernel).
   The `exe/` folder is not published, and `RunAll` does not run its cases.
+- **What a package needs from the machine**, such as a DLL it declares functions in and does not
+  ship, is named to the cases by the package folder's `environment.mjs`: its default export, awaited
+  once for each architecture before the first run, returns variables that `package_tests.mjs` adds
+  to the environment of every run of the package's cases, in the IDE and in an exe. A case cannot
+  find such a thing from `TEMP`, since each IDE is given a `TEMP` of its own. libgit2tB's names the
+  folder of `libgit2tB.dll` in `LIBGIT2TB_DIR`, and builds the DLL there when it is missing.
 - A claim that needs a dialog operated or a form shown goes in the package's `probe/` harness, as
   TBMANLIB_Dialog's and xCalendar's do, and so does one about what a program built with the package
   holds (tbKMode's builds small drivers and reads their import tables).

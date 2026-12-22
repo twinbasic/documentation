@@ -1,0 +1,5 @@
+{
+  "comment": "The build zips this folder as tB/Packages/Contributed/libgit2tB/libgit2tB-dll-builder.zip beside the package's section (builder/package-tests.mjs). build.mjs needs nothing outside it: the check against the package's snapshot is skipped where the repository is not.",
+  "zip": "libgit2tB-dll-builder.zip",
+  "folder": "libgit2tB-dll-builder"
+}

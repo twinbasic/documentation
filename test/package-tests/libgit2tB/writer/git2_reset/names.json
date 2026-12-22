@@ -1,0 +1,10 @@
+{
+  "declares": {
+    "git_reset": "Sets HEAD to the commit *target*, a commit or a tag that leads to one, and resets the index and the working folder as far as *reset_type* says. *checkout_opts* is optional, and applies to a **GIT_RESET_HARD** reset only.",
+    "git_reset_default": "Resets the index entries that match *pathspecs* to their content in the commit *target*; with a *target* of 0, it removes them from the index.",
+    "git_reset_from_annotated": "As **git_reset**, with the commit given as a **git_annotated_commit**, so that the reflog entry can show the expression that named the commit."
+  },
+  "enums": {
+    "git_reset_t": "The kinds of reset: **GIT_RESET_SOFT** (1) moves HEAD only, **GIT_RESET_MIXED** (2) also resets the index, and **GIT_RESET_HARD** (3) also discards the changes in the working folder."
+  }
+}

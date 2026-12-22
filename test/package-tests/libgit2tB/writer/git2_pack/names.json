@@ -1,0 +1,27 @@
+{
+  "declares": {
+    "git_packbuilder_foreach": "Builds the pack and calls *cb* with the data of each packed object in turn, instead of writing a file.",
+    "git_packbuilder_free": "Frees a **git_packbuilder** and all it holds.",
+    "git_packbuilder_hash": "Returns the address of the **git_oid** of the pack's hash, correct once the pack is written. **git_packbuilder_name** replaces it.",
+    "git_packbuilder_insert": "Adds one object, *id*, to the pack, with *name*, which can be 0.",
+    "git_packbuilder_insert_commit": "Adds a commit to the pack, with its tree and all the tree holds.",
+    "git_packbuilder_insert_recur": "Adds an object to the pack, with every object it refers to, directly or not; *name* can be 0.",
+    "git_packbuilder_insert_tree": "Adds a tree to the pack, with the trees and blobs it holds.",
+    "git_packbuilder_insert_walk": "Adds to the pack the commits that the **git_revwalk** *walk* gives, with every object they refer to.",
+    "git_packbuilder_name": "Returns the address of the pack's name in UTF-8, which comes from its content and is correct once the pack is written.",
+    "git_packbuilder_new": "Gives in *out* a new **git_packbuilder** for the repository *repo*, freed with **git_packbuilder_free**.",
+    "git_packbuilder_object_count": "Returns the number of objects the pack holds.",
+    "git_packbuilder_set_callbacks": "Sets *progress_cb*, the callback that reports how the building goes, and its *progress_cb_payload*. An error it returns stops the building, and the **git_packbuilder** must then be freed.",
+    "git_packbuilder_set_threads": "Sets how many threads build the pack, 0 for as many as there are processors, and returns the number of threads to be used.",
+    "git_packbuilder_write": "Writes the pack and its index file to the folder *path* (0 for the repository's own), with the file permissions *mode* (0 for the default), and calls *progress_cb*, a **git_indexer_progress_cb**, as it goes.",
+    "git_packbuilder_write_buf": "Fills *buf* with the data of the pack, with no index, to be freed with **git_buf_dispose**.",
+    "git_packbuilder_written": "Returns the number of objects already written."
+  },
+  "delegates": {
+    "git_packbuilder_foreach_cb": "The callback that **git_packbuilder_foreach** calls for each packed object, with the address *buf* of its *size* bytes; a result other than 0 stops it.",
+    "git_packbuilder_progress": "The callback that **git_packbuilder_set_callbacks** sets, called while the pack is built with *stage*, a **git_packbuilder_stage_t** value, and the counts *current* and *total*. An error code stops the building."
+  },
+  "enums": {
+    "git_packbuilder_stage_t": "The stage of building a pack that **git_packbuilder_progress** reports: **GIT_PACKBUILDER_ADDING_OBJECTS** (0), and **GIT_PACKBUILDER_DELTAFICATION** (1), the computing of deltas between objects."
+  }
+}
