@@ -7,7 +7,9 @@ permalink: /tB/Packages/VBRUN/Constants/MenuAccelConstants
 # MenuAccelConstants
 {: .no_toc }
 
-Keyboard-accelerator codes for the **Shortcut** property of menu items, identifying which key combination triggers a given menu command.
+Keyboard-accelerator codes for menu items, identifying which key combination triggers a given menu command. twinBASIC keeps this enumeration for compatibility with VB6 source code. A menu item's accelerator is set with [**Menu.ShortcutId**](../../VB/Menu/#shortcutid), which takes a [**ShortcutConstants**](ShortcutConstants) value instead.
+
+The two enumerations do not number every combination alike. Up to **F12** (`37`) the values agree. After that, **MenuAccelConstants** numbers **Ctrl** + function keys `38` -- `48` and **Shift** + function keys `49` -- `59`, while **ShortcutConstants** numbers **Shift** + function keys `38` -- `48` and **Ctrl** + function keys `49` -- `59`. From `60` on they agree again. Assigning **vbMenuAccelCtrlF1** (`38`) to **ShortcutId** therefore binds **Shift** + **F1**.
 
 ## Ctrl + letter
 

@@ -19,9 +19,9 @@ A control often needs to behave differently while it is being placed on a design
 ```tb check_build
 Sub AdaptToHost(ByVal Host As AmbientProperties)
     If Host.UserMode Then
-        ' Running in the host application — render normally.
+        ' Running in the host application: render normally.
     Else
-        ' Embedded in a designer — show edit-time decorations instead.
+        ' Embedded in a designer: show edit-time decorations instead.
     End If
 End Sub
 ```

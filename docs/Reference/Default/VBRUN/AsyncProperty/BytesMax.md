@@ -23,7 +23,7 @@ This example shows progress as a ratio when the total size is known.
 Private Sub UserControl_AsyncReadProgress(AsyncProp As AsyncProperty)
     If AsyncProp.BytesMax > 0 Then
         Dim pct As Long
-        pct = CLng(AsyncProp.BytesRead * 100 \ AsyncProp.BytesMax)
+        pct = CLng(CDbl(AsyncProp.BytesRead) * 100 / AsyncProp.BytesMax)
         ProgressBar1.Value = pct
     End If
 End Sub

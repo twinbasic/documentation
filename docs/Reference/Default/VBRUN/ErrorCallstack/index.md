@@ -10,7 +10,7 @@ has_toc: false
 
 # ErrorCallstack class
 
-An **ErrorCallstack** object is a snapshot of the chain of procedures that were active on the call stack at the moment a run-time error was raised --- outermost frame first, innermost (the procedure that actually raised the error) last. Each frame is exposed as an [**ErrorStackFrame**](../ErrorStackFrame), describing one procedure by its project, module, and procedure names.
+An **ErrorCallstack** object is a snapshot of the chain of procedures that were active on the call stack at the moment a run-time error was raised. Each frame is exposed as an [**ErrorStackFrame**](../ErrorStackFrame), describing one procedure by its project, module, and procedure names.
 
 The snapshot is read through the **Callstack** property of an **ErrorContext** object, which is itself accessible from the structured error-handling machinery --- typically inside a `Catch` block or an **On Error** handler.
 
@@ -42,7 +42,7 @@ Syntax: *object*.**Count**
 *object*
 : *required* An object expression that evaluates to an **ErrorCallstack** object.
 
-The value is a **Long**. Valid indexes for [**Items**](#items) run from `1` to **Count**. **Count** is `0` if no procedures were on the stack at the time the snapshot was taken.
+The value is a **Long**. Valid indexes for [**Items**](#items) run from `1` to **Count**.
 
 ### Items
 
@@ -54,6 +54,6 @@ Syntax: *object*.**Items(** *Index* **)**
 : *required* An object expression that evaluates to an **ErrorCallstack** object.
 
 *Index*
-: *required* A **Long** giving the one-based position of the frame to return. Frame `1` is the outermost procedure on the stack; frame [**Count**](#count) is the innermost --- the procedure that raised the error. *Index* must be between `1` and **Count**; otherwise an error occurs.
+: *required* A **Long** giving the one-based position of the frame to return. *Index* must be between `1` and **Count**; otherwise an error occurs.
 
 The result is an [**ErrorStackFrame**](../ErrorStackFrame) describing the procedure at that position.

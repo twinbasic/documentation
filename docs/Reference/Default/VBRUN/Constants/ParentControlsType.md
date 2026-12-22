@@ -16,4 +16,4 @@ Wrapping mode for the [**ParentControls**](../ParentControls) collection, contro
 
 ### See Also
 
-- [ParentControls](../ParentControls) module
+- [ParentControls](../ParentControls) class

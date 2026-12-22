@@ -6,24 +6,27 @@ permalink: /tB/Packages/VBRUN/DataObject/Clear
 # Clear
 {: .no_toc }
 
-Removes every value and format from the **DataObject**, returning it to the empty state it had immediately after **New**.
+Removes every value and format from the **DataObject**, returning it to the empty state it had when the drag operation started.
 
 Syntax: *object*.**Clear**
 
 *object*
 : *required* An object expression that evaluates to a **DataObject**.
 
-After **Clear** returns, [**GetFormat**](GetFormat) reports **False** for every format and [**AvailableFormats**](AvailableFormats) is empty. Use **Clear** when reusing a single **DataObject** for several operations, so that values from the previous operation cannot leak into the next one.
+After **Clear** returns, [**GetFormat**](GetFormat) reports **False** for every format and [**AvailableFormats**](AvailableFormats) is empty.
+
+**Clear** is available only on the **DataObject** that a drag source receives in its **OLEStartDrag** and **OLESetData** events. On the **DataObject** that a drop target receives in **OLEDragOver** and **OLEDragDrop**, **Clear** raises error 425 (*Invalid object use*).
 
 ### Example
 
 ```tb check_build
-Dim Data As New DataObject
-Data.SetData "First payload", vbCFText
-' ... use Data ...
-
-Data.Clear
-Data.SetData "Second payload", vbCFText
+Private Sub Text1_OLEStartDrag(Data As DataObject, AllowedEffects As Long)
+    Data.SetData "First payload", vbCFText
+    ' Replace the first payload with another one.
+    Data.Clear
+    Data.SetData "Second payload", vbCFText
+    AllowedEffects = vbDropEffectCopy
+End Sub
 ```
 
 ### See Also

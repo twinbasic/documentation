@@ -12,6 +12,8 @@ has_toc: false
 
 The **AsyncProperty** object holds the results of an asynchronous read started with **UserControl.AsyncRead**. It is passed to the **AsyncReadComplete** and **AsyncReadProgress** events, where it identifies which read this notification refers to, reports how far the download has got, and --- once complete --- supplies the downloaded value. Every property is read-only: the runtime fills the object in before raising the event.
 
+twinBASIC declares the **AsyncProperty** interface for compatibility with VB6, but does not implement asynchronous reads yet. [**UserControl.AsyncRead**](../../VB/UserControl/#asyncread) does nothing, and the **AsyncReadComplete** and **AsyncReadProgress** events are never raised, so no code receives an **AsyncProperty** object. The rest of this page describes the interface as VB6 defines it.
+
 ## Identifying the read
 
 A user control may have several outstanding asynchronous reads at once, so the **AsyncProperty** passed to each event has to identify the one the event is for. [**PropertyName**](PropertyName) returns the name supplied to **AsyncRead** when the request was started --- typically the name of the property the control is going to assign the value to. [**Target**](Target) returns the URL or file path that was being downloaded. [**AsyncType**](AsyncType) returns an **AsyncTypeConstants** value identifying how the data is being delivered --- as a picture, a file, or a byte array.
