@@ -35,7 +35,7 @@ The control inherits the rectangular non-focusable base members from `BaseContro
 
 The first picture added to the list fixes its [**ImageWidth**](#imagewidth) and [**ImageHeight**](#imageheight) --- every subsequent picture is scaled to match those dimensions. The sizes can also be set explicitly *before* any image is added (typically through the design-time properties), in which case the first **Add** call honors the pre-set values rather than measuring the incoming picture.
 
-Once any image is in the list, attempting to assign [**ImageWidth**](#imagewidth) or [**ImageHeight**](#imageheight) raises run-time error 35611 with the message *"Property is read-only if image list contains images"*. To resize an image list, call [**ListImages.Clear**](ListImages#clear) first.
+Once the first image has been added, attempting to assign [**ImageWidth**](#imagewidth) or [**ImageHeight**](#imageheight) raises run-time error 35611 with the message *"Property is read-only if image list contains images"*. The sizes stay locked after [**ListImages.Remove**](ListImages#remove) has taken out every image. To resize an image list, call [**ListImages.Clear**](ListImages#clear) first, which also resets both sizes to `0`.
 
 ## Mask color and transparency
 
@@ -70,7 +70,7 @@ The Win32 `HIMAGELIST` handle of the underlying ComCtl32 image list. **LongPtr**
 ### ImageHeight
 {: .no_toc }
 
-The pixel height every image in the list is scaled to. **Long**. Default: `0` (uses the first added image's height). Assigning is allowed only while the list is empty; otherwise run-time error 35611.
+The pixel height every image in the list is scaled to. **Long**. Default: `0` (uses the first added image's height). Assigning is allowed only before the first image is added, or after [**ListImages.Clear**](ListImages#clear); otherwise run-time error 35611.
 
 ### ImageWidth
 {: .no_toc }

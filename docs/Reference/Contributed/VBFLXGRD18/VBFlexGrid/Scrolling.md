@@ -92,7 +92,7 @@ VBFlexGrid1.TopRow = 0
 
 ## Scroll bars
 
-[**ScrollBars**](#scrollbars) chooses which bars the grid has, and it decides more than that: in a direction that has no bar, the grid does not scroll by itself, and [**CellEnsureVisible**](#cellensurevisible) does not scroll either. Assigning **TopRow** or **LeftCol** still works. A bar is shown only when it is needed, unless [**DisableNoScroll**](#disablenoscroll) is **True** and it is drawn disabled instead. With [**ScrollTrack**](#scrolltrack) the contents follow the thumb while the user drags it; without it they move when the thumb is released.
+[**ScrollBars**](#scrollbars) chooses which bars the grid has, and it decides more than that: in a direction that has no bar, the grid does not scroll by itself. Assigning **TopRow** or **LeftCol** still works. A bar is shown only when it is needed, unless [**DisableNoScroll**](#disablenoscroll) is **True** and it is drawn disabled instead. With [**ScrollTrack**](#scrolltrack) the contents follow the thumb while the user drags it; without it they move when the thumb is released.
 
 <!-- test: ScrollingTests.CellEnsureVisible_NoScrollBars_ScrollsToTheRow, ScrollingTests.CellEnsureVisible_HorizontalBarOnly_ScrollsToTheRow, ScrollingTests.CellEnsureVisible_VerticalBarOnly_ScrollsToTheColumn, ScrollingTests.CellEnsureVisible_BothBars_ScrollsToTheCell, ScrollingTests.TopRow_NoScrollBars_ScrollsToTheRow -->
 > [!WARNING] 1.8.0.73
@@ -390,7 +390,7 @@ End Sub
 
 ## Errors
 
-An index outside the grid raises error 30009 for a row and 30010 for a column. A bad *Visibility*, or an argument below -1 to **CellEnsureVisible**, raises 380.
+An index outside the grid raises error 30009 for a row and 30010 for a column, except that **CellEnsureVisible** raises 381 for a cell outside the grid. A bad *Visibility*, or an argument below -1 to **CellEnsureVisible**, raises 380.
 
 ```tb check_build check_run slot=sub id=scrolling-errors
 Dim g As VBFLXGRD18.VBFlexGrid

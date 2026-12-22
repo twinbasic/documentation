@@ -11,7 +11,7 @@ has_toc: false
 
 Lets the user, or code, change the text of a cell in an edit box that the grid places over the cell, and reports each step of the edit in events.
 
-The edit box is a standard Windows edit control. It takes the cell's font, text colour, background colour and alignment, covers the cell inside its grid lines, and is a child window of the grid ([**hWndEdit**](#hwndedit) is its handle). It exists only while a cell is being edited. A merged range is edited as one cell: the box covers the whole range, and the new text is stored in every cell of it.
+The edit box is a standard Windows edit control. It takes the cell's font, text color, background color and alignment, covers the cell inside its grid lines, and is a child window of the grid ([**hWndEdit**](#hwndedit) is its handle). It exists only while a cell is being edited. A merged range is edited as one cell: the box covers the whole range, and the new text is stored in every cell of it.
 
 ![A grid of staff with the cell Bob Smith being edited: the edit box covers the cell inside its grid lines, with all its text selected.](Images/Editing_EditBox.png){:width="384" height="169"}
 
@@ -59,7 +59,7 @@ These events occur, in this order, when an edit starts:
 1. [**BeforeEdit**](#beforeedit): the edit can be refused, or moved to another cell.
 2. [**EditSetupStyle**](#editsetupstyle): the window styles of the edit box can be changed.
 3. The edit box is created.
-4. [**EditSetupWindow**](#editsetupwindow): the colours of the box can be changed, and the box and its combo parts can be set up.
+4. [**EditSetupWindow**](#editsetupwindow): the colors of the box can be changed, and the box and its combo parts can be set up.
 5. The box is shown. [**EnterEdit**](#enteredit) is the last event of the start.
 
 While the box exists, [**EditKeyDown**](#editkeydown), [**EditKeyPress**](#editkeypress), [**EditKeyUp**](#editkeyup) and [**EditChange**](#editchange) report the typing, and [**EditContextMenu**](#editcontextmenu) a right click.
@@ -273,7 +273,7 @@ With VBFlexGrid1
 End With
 ```
 
-The next two samples change how the box looks. The styles that [**EditSetupStyle**](#editsetupstyle) passes are the `ES_` styles of a Windows edit control. [**EditSetupWindow**](#editsetupwindow) sets the colours.
+The next two samples change how the box looks. The styles that [**EditSetupStyle**](#editsetupstyle) passes are the `ES_` styles of a Windows edit control. [**EditSetupWindow**](#editsetupwindow) sets the colors.
 
 ```tb check_build
 Private Sub VBFlexGrid1_EditSetupStyle(dwStyle As Long, dwExStyle As Long)
@@ -490,7 +490,7 @@ End With
 
 Occurs when an edit has ended.
 
-Syntax: *object*\_**AfterEdit**( *Row* **As Long**, *Col* **As Long**, *Changed* **As Boolean** )
+Syntax: **Private Sub** *object*\_**AfterEdit** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, **ByVal** *Changed* **As Boolean** )
 
 *Row*, *Col*
 : The cell that was edited.
@@ -505,7 +505,7 @@ The edit box is gone, [**EditRow**](#editrow) and [**EditCol**](#editcol) are -1
 
 Occurs when an edit is about to start, whatever the cause.
 
-Syntax: *object*\_**BeforeEdit**( *Row* **As Long**, *Col* **As Long**, *Reason* **As FlexEditReasonConstants**, *Cancel* **As Boolean** )
+Syntax: **Private Sub** *object*\_**BeforeEdit** ( *Row* **As Long**, *Col* **As Long**, **ByVal** *Reason* **As FlexEditReasonConstants**, *Cancel* **As Boolean** )
 
 *Row*, *Col*
 : The cell. Both are passed by reference, and a handler can set them to another cell.
@@ -521,14 +521,14 @@ Syntax: *object*\_**BeforeEdit**( *Row* **As Long**, *Col* **As Long**, *Reason*
 
 Occurs when the text in the box changes, by typing, pasting, or by code ([**EditText**](#edittext), [**EditSelText**](#editseltext)).
 
-Syntax: *object*\_**EditChange**( )
+Syntax: **Private Sub** *object*\_**EditChange** ( )
 
 ### EditContextMenu
 {: .no_toc }
 
 Occurs when the user right-clicks the box, or presses **Shift+F10**.
 
-Syntax: *object*\_**EditContextMenu**( *Handled* **As Boolean**, *X* **As Single**, *Y* **As Single** )
+Syntax: **Private Sub** *object*\_**EditContextMenu** ( *Handled* **As Boolean**, **ByVal** *X* **As Single**, **ByVal** *Y* **As Single** )
 
 *Handled*
 : Set to **True** to suppress the context menu of the box, for example to show another.
@@ -541,7 +541,7 @@ Syntax: *object*\_**EditContextMenu**( *Handled* **As Boolean**, *X* **As Single
 
 Occurs when a key is pressed in the box.
 
-Syntax: *object*\_**EditKeyDown**( *KeyCode* **As Integer**, *Shift* **As Integer** )
+Syntax: **Private Sub** *object*\_**EditKeyDown** ( *KeyCode* **As Integer**, *Shift* **As Integer** )
 
 *KeyCode*
 : A key code, such as **vbKeyF4**. It is passed by reference: another value replaces the key, and 0 discards it.
@@ -554,7 +554,7 @@ Syntax: *object*\_**EditKeyDown**( *KeyCode* **As Integer**, *Shift* **As Intege
 
 Occurs when a character key is pressed and released in the box.
 
-Syntax: *object*\_**EditKeyPress**( *KeyChar* **As Integer** )
+Syntax: **Private Sub** *object*\_**EditKeyPress** ( *KeyChar* **As Integer** )
 
 *KeyChar*
 : The character code. It is passed by reference: another value replaces the character, and 0 discards it, without a beep.
@@ -564,7 +564,7 @@ Syntax: *object*\_**EditKeyPress**( *KeyChar* **As Integer** )
 
 Occurs when a key is released in the box.
 
-Syntax: *object*\_**EditKeyUp**( *KeyCode* **As Integer**, *Shift* **As Integer** )
+Syntax: **Private Sub** *object*\_**EditKeyUp** ( *KeyCode* **As Integer**, *Shift* **As Integer** )
 
 The arguments are those of [**EditKeyDown**](#editkeydown).
 
@@ -573,7 +573,7 @@ The arguments are those of [**EditKeyDown**](#editkeydown).
 
 Occurs when the edit is about to end, except when the box lost the focus.
 
-Syntax: *object*\_**EditQueryClose**( *CloseMode* **As FlexEditCloseModeConstants**, *Cancel* **As Boolean** )
+Syntax: **Private Sub** *object*\_**EditQueryClose** ( **ByVal** *CloseMode* **As FlexEditCloseModeConstants**, *Cancel* **As Boolean** )
 
 *CloseMode*
 : A [**FlexEditCloseModeConstants**](../Enumerations/EditingAndComboBoxes#flexeditclosemodeconstants) value, the cause of the end.
@@ -586,7 +586,7 @@ Syntax: *object*\_**EditQueryClose**( *CloseMode* **As FlexEditCloseModeConstant
 
 Occurs before the edit box is created.
 
-Syntax: *object*\_**EditSetupStyle**( *dwStyle* **As Long**, *dwExStyle* **As Long** )
+Syntax: **Private Sub** *object*\_**EditSetupStyle** ( *dwStyle* **As Long**, *dwExStyle* **As Long** )
 
 *dwStyle*, *dwExStyle*
 : The window style and the extended window style of the box, which a handler can change. They start with the alignment of the cell, **ES_MULTILINE** when [**WordWrap**](Text#wordwrap) is on or [**SingleLine**](Text#singleline) is off (else **ES_AUTOHSCROLL**), and the right-to-left styles. Afterwards the grid removes the border and edge styles, and sets **ES_READONLY** for a cell with a drop-down [combo mode](ComboEditing), or clears it for an editable one.
@@ -596,10 +596,10 @@ Syntax: *object*\_**EditSetupStyle**( *dwStyle* **As Long**, *dwExStyle* **As Lo
 
 Occurs after the edit box has been created and before it is shown.
 
-Syntax: *object*\_**EditSetupWindow**( *BackColor* **As OLE_COLOR**, *ForeColor* **As OLE_COLOR** )
+Syntax: **Private Sub** *object*\_**EditSetupWindow** ( *BackColor* **As OLE_COLOR**, *ForeColor* **As OLE_COLOR** )
 
 *BackColor*, *ForeColor*
-: The colours of the box, taken from the cell. A handler can change them.
+: The colors of the box, taken from the cell. A handler can change them.
 
 The box already holds the text of the cell, so that [**EditText**](#edittext), [**EditSelStart**](#editselstart), [**hWndEdit**](#hwndedit) and the combo properties can be used here.
 
@@ -608,14 +608,14 @@ The box already holds the text of the cell, so that [**EditText**](#edittext), [
 
 Occurs when the edit box has been shown.
 
-Syntax: *object*\_**EnterEdit**( )
+Syntax: **Private Sub** *object*\_**EnterEdit** ( )
 
 ### LeaveEdit
 {: .no_toc }
 
 Occurs when the edit is ending, after the text was written to the cell and before the box is destroyed.
 
-Syntax: *object*\_**LeaveEdit**( )
+Syntax: **Private Sub** *object*\_**LeaveEdit** ( )
 
 [**EditCloseMode**](#editclosemode) already holds the cause.
 
@@ -624,7 +624,7 @@ Syntax: *object*\_**LeaveEdit**( )
 
 Occurs when an edit that changed the text is about to be kept, before the cell receives the text.
 
-Syntax: *object*\_**ValidateEdit**( *Cancel* **As Boolean** )
+Syntax: **Private Sub** *object*\_**ValidateEdit** ( *Cancel* **As Boolean** )
 
 *Cancel*
 : Set to **True** to refuse the text. The edit stays open, and the user can correct the text, which is [**EditText**](#edittext).

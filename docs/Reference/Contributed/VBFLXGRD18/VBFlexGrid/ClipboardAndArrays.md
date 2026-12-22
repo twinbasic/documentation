@@ -17,7 +17,7 @@ Reading and writing a range of cells as one string, copying to and pasting from 
 
 The text of a range of cells can be read or written as one string, the *clip*. Cells of a row are separated by a tab character and rows by a carriage return (**vbTab** and **vbCr**), and the text of the last cell has no separator after it.
 
-[**Clip**](#clip) reads the clip of the current selection and writes the clip you give to the cells of the selection. The clipboard methods [**Copy**](#copy), [**Cut**](#cut) and [**Paste**](#paste) are the same operation with the Windows clipboard, in the Unicode text format.
+[**Clip**](#clip) reads the clip of the current selection and writes a clip it is given to the cells of the selection. The clipboard methods [**Copy**](#copy), [**Cut**](#cut) and [**Paste**](#paste) are the same operation with the Windows clipboard, in the Unicode text format.
 
 ```tb check_build check_run slot=sub arch=win32,win64
 Dim Row As Long, Col As Long
@@ -619,7 +619,7 @@ Does nothing when [**CanUndo**](#canundo) is **False**. Selects the range of the
 
 Raised after a clipboard operation has been done.
 
-Syntax: **Event** *object*\_**AfterClipboardAction** ( *Action* **As** [**FlexClipboardActionConstants**](../Enumerations/SelectionAndInput#flexclipboardactionconstants) )
+Syntax: **Private Sub** *object*\_**AfterClipboardAction** ( **ByVal** *Action* **As** [**FlexClipboardActionConstants**](../Enumerations/SelectionAndInput#flexclipboardactionconstants) )
 
 *Action*
 : **FlexClipboardActionCopy**, **FlexClipboardActionCut**, **FlexClipboardActionPaste** or **FlexClipboardActionDelete**.
@@ -631,7 +631,7 @@ It is not raised for an operation that **BeforeClipboardAction** stopped.
 
 Raised when a clipboard operation is about to be done.
 
-Syntax: **Event** *object*\_**BeforeClipboardAction** ( *Action* **As** [**FlexClipboardActionConstants**](../Enumerations/SelectionAndInput#flexclipboardactionconstants), *Text* **As String**, *Cancel* **As Boolean** )
+Syntax: **Private Sub** *object*\_**BeforeClipboardAction** ( **ByVal** *Action* **As** [**FlexClipboardActionConstants**](../Enumerations/SelectionAndInput#flexclipboardactionconstants), *Text* **As String**, *Cancel* **As Boolean** )
 
 *Action*
 : The operation.

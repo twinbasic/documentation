@@ -27,7 +27,7 @@ Private Sub Slider1_Change()
 End Sub
 ```
 
-The control inherits the focusable rect-dockable members from `BaseControlFocusableNoFont` --- size, position, **Anchors**, **Dock**, **Appearance**, **MousePointer** / **MouseIcon**, **ToolTipText**, **DragMode** / **DragIcon**, **Drag**, **Refresh**, **SetFocus**, **TabIndex** / **TabStop**, **ZOrder**, **CausesValidation**, **VisualStyles**, **hWnd**, **HelpContextID** / **WhatsThisHelpID**. Slider does not have a [**Font**](../VB/CheckBox#font) property (its thumb and tick marks are drawn by the OS theme).
+The control inherits the focusable rect-dockable members from `BaseControlFocusableNoFont` --- size, position, **Anchors**, **Dock**, **Appearance**, **MousePointer** / **MouseIcon**, **ToolTipText**, **DragMode** / **DragIcon**, **Drag**, **Refresh**, **SetFocus**, **TabIndex** / **TabStop**, **ZOrder**, **CausesValidation**, **VisualStyles**, **hWnd**, **HelpContextID** / **WhatsThisHelpID**. Slider does not have a [**Font**](../VB/CheckBox/#font) property (its thumb and tick marks are drawn by the OS theme).
 
 * TOC
 {:toc}
@@ -37,15 +37,17 @@ The control inherits the focusable rect-dockable members from `BaseControlFocusa
 The slider raises two distinct events as the user interacts with the thumb:
 
 - **[Scroll](#scroll)** fires *during* drag and during keyboard navigation --- every time the thumb position is updated, regardless of whether the user has settled.
-- **[Change](#change)** fires *only when the drag completes* (mouse release) or when the user reaches an extremity with the keyboard.
+- **[Change](#change)** fires when the user ends a drag or a key or mouse step, when the keyboard moves the thumb to either end, and when code changes [**Value**](#value).
 
 Use **Scroll** for live previews ("show the value as the user is dragging") and **Change** for commit-style handlers ("apply the value once the user lets go").
 
 ## Selection range
 
-Set [**SelectRange**](#selectrange) to **True** to enable a highlighted selection band overlay on the channel. [**SelStart**](#selstart) and [**SelLength**](#sellength) then become writable and define the selection's bounds. This is useful for "between X and Y" UI patterns where the user picks a value but the application wants to highlight a recommended sub-range.
+Set [**SelectRange**](#selectrange) to **True** to enable a highlighted selection band overlay on the channel. [**SelStart**](#selstart) and [**SelLength**](#sellength) then define the selection's bounds. This is useful for "between X and Y" UI patterns where the user picks a value but the application wants to highlight a recommended sub-range.
 
-When [**SelectRange**](#selectrange) is **False** (the default), [**SelLength**](#sellength) always reads as `0` and [**SelStart**](#selstart) reads back as the [**Min**](#min) value.
+When [**SelectRange**](#selectrange) is **False** (the default), [**SelLength**](#sellength) always reads as `0` and ignores assignment. [**SelStart**](#selstart) keeps the value assigned to it, and setting **SelectRange** to **True** applies it as the start of the band.
+
+The VB6 **Slider** has a **ClearSel** method and a **GetNumTicks** method, which this control does not.
 
 Properties
 ----------
@@ -92,7 +94,7 @@ The slider's orientation. A [**OrientationConstants**](Enumerations/OrientationC
 ### SelectRange
 {: .no_toc }
 
-Whether a highlighted selection band overlay is enabled. **Boolean**. Default: **False**. When **False**, [**SelStart**](#selstart) and [**SelLength**](#sellength) are inert; assignments are silently dropped.
+Whether a highlighted selection band overlay is enabled. **Boolean**. Default: **False**. When **False**, no band is shown, and [**SelLength**](#sellength) reads as `0` and ignores assignment. [**SelStart**](#selstart) keeps its value until **SelectRange** becomes **True**.
 
 ### SelLength
 {: .no_toc }
@@ -117,7 +119,7 @@ The amount the arrow keys move the thumb by. **Long**. Default: `1`.
 ### TextPosition
 {: .no_toc }
 
-Which side of the channel the floating tip is rendered on. A member of [**TextPositionConstants**](#textpositionconstants). Default: **sldBelowRight**. The naming reflects both axes: in horizontal orientation, **sldAboveLeft** renders above the channel and **sldBelowRight** renders below; in vertical orientation, **sldAboveLeft** renders to the left and **sldBelowRight** renders to the right.
+Which side of the channel the floating tip is rendered on. A member of [**TextPositionConstants**](#textpositionconstants). Default: **sldAboveLeft**. The naming reflects both axes: in horizontal orientation, **sldAboveLeft** renders above the channel and **sldBelowRight** renders below; in vertical orientation, **sldAboveLeft** renders to the left and **sldBelowRight** renders to the right.
 
 ### TickFrequency
 {: .no_toc }
@@ -140,7 +142,7 @@ Events
 ### Change
 {: .no_toc }
 
-Raised when the user lets go of the thumb at a new position, or when the keyboard navigates to a track extremity. Distinct from [**Scroll**](#scroll), which fires continuously during drag.
+Raised when the user ends a drag or a key or mouse step, when the keyboard moves the thumb to either end, and when code changes [**Value**](#value). Distinct from [**Scroll**](#scroll), which fires continuously during drag.
 
 Syntax: *object*\_**Change**( )
 

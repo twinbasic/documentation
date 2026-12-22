@@ -4,13 +4,22 @@ parent: Built-In Packages
 nav_order: 12
 permalink: /tB/Packages/WinNativeCommonCtls/
 has_toc: false
+exclude_from_docs:
+  - ColumnHeader.InternalIcon
+  - ListItem.InternalIcon
+  - ListItem.InternalSmallIcon
+  - Node.InternalImage
+  - Node.InternalSelectedImage
+  - ColumnHeaders.ContainerList
+  - ListItems.ContainerList
+  - Nodes.ContainerTree
 indexed_from: beta-x-1063
 ---
 
 # WinNativeCommonCtls Package
 {: .no_toc }
 
-The **WinNativeCommonCtls** built-in package is a VB6-compatible replacement for **Microsoft Common Controls 6.0** (the legacy `MSCOMCTL.OCX`), reimplemented on top of the Win32 ComCtl32 controls in `COMCTL32.DLL` and `MSFTEDIT.DLL`. It ships eight controls that mirror the MSCOMCTL member names where possible, with the same property / method / event spellings VB6 developers will recognise.
+The **WinNativeCommonCtls** built-in package is a VB6-compatible replacement for controls of **Microsoft Common Controls 6.0** (the legacy `MSCOMCTL.OCX`) and **Microsoft Common Controls-2 6.0** (`MSCOMCT2.OCX`), reimplemented on top of the Win32 ComCtl32 controls in `COMCTL32.DLL`. Its controls mirror the member names of the OCX controls where possible, with the same property / method / event spellings VB6 developers will recognise.
 
 ![A form holding seven of the package's controls: a TreeView of folders, a ListView in report view, a MonthView with four days selected and two in bold, a DTPicker, an UpDown beside a text box, a Slider and a ProgressBar](Images/Overview.png){:width="541" height="432"}
 
@@ -23,11 +32,11 @@ The package is a built-in package shipped with twinBASIC. Add it through Project
 
 VB6 projects that depend on `MSCOMCTL.OCX` cannot run unmodified in modern environments --- the OCX is unsigned, requires per-machine registration with admin rights, ships with known security advisories, and is not available on non-Windows hosts at all. **WinNativeCommonCtls** removes the dependency: drop a [**ListView**](ListView/), [**TreeView**](TreeView/), [**ProgressBar**](ProgressBar), [**Slider**](Slider), [**ImageList**](ImageList/), [**DTPicker**](DTPicker), [**MonthView**](MonthView), or [**UpDown**](UpDown) onto a [**Form**](../VB/Form/) and twinBASIC creates the underlying Win32 ComCtl32 control directly, with no OCX involved.
 
-The control names, property names, event signatures, and the `vb…` / `tvw…` / `lvw…` / `sld…` / `Prb…` member-name conventions all match the original `MSCOMCTL.OCX` API, so VB6 code that uses the original controls usually compiles and runs unchanged once the package reference is in place.
+The control names, property names, event signatures, and the `vb…` / `tvw…` / `lvw…` / `sld…` member-name conventions match the API of the original OCX controls, so VB6 code that uses the original controls usually compiles and runs unchanged once the package reference is in place. The **ProgressBar**'s enumerations, [**PrbOrientation**](ProgressBar#prborientation), [**PrbScrolling**](ProgressBar#prbscrolling) and [**PrbState**](ProgressBar#prbstate), are named by twinBASIC. Some VB6 members are not there: the pages of [**ListView**](ListView/#vb6-members-that-are-not-in-this-control), [**TreeView**](TreeView/#vb6-members-that-are-not-in-this-control), [**Slider**](Slider#selection-range) and [**UpDown**](UpDown#no-auto-buddy) name them.
 
 ## Controls
 
-Eight controls, each a leaf class that inherits from a `<Name>BaseCtl` where the entire API is declared:
+Each control is a leaf class that inherits from a `<Name>BaseCtl` where the entire API is declared:
 
 - [DTPicker](DTPicker) -- date / time picker: dropdown calendar, single-date [**Value**](DTPicker#value), custom format strings, optional spin-button and checkbox variants
 - [ImageList](ImageList/) -- off-screen image collection that feeds icons to [**ListView**](ListView/) and [**TreeView**](TreeView/) through the [**Icons**](ListView/#icons) / [**SmallIcons**](ListView/#smallicons) / [**ImageList**](TreeView/#imagelist) properties; not visible at run time
@@ -44,11 +53,11 @@ Eight controls, each a leaf class that inherits from a `<Name>BaseCtl` where the
 
 Module-level enumerations shared across multiple controls live under [**Enumerations**](Enumerations/); per-control nested enumerations (`ListViewConstants`, `PrbState`, `TickStyleConstants`, …) are documented on the page of the control that declares them.
 
-- [Enumerations](Enumerations/) -- the ten user-facing enumerations declared in shared modules
+- [Enumerations](Enumerations/) -- the user-facing enumerations declared in shared modules
 
 ## Cross-control members
 
-Every control inherits the standard VB-package members from `BaseControl` / `BaseControlRect` / `BaseControlRectDockable` / `BaseControlFocusable` (or `BaseControlNotFocusable`, where the control cannot take focus). Inherited members include:
+Every control inherits the standard VB-package members from one of the VB package's base classes: `BaseControlFocusable`, `BaseControlFocusableNoFont`, or, where the control cannot take focus, `BaseControlNotFocusable` or `BaseControlNotFocusable2`. Inherited members include:
 
 - **Positioning and layout** --- **Name**, **Left**, **Top**, **Width**, **Height**, **Anchors**, **Dock**, **Visible**, **Enabled**, **Move**, **Refresh**, **ZOrder**, **Container**, **Parent**, **Index**, **Tag**, **hWnd**
 - **Appearance** --- **BackColor** / **ForeColor** / **Font** (where focusable), **Appearance**, **VisualStyles**, **MousePointer** / **MouseIcon**

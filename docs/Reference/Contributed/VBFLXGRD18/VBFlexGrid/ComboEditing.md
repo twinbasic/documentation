@@ -689,30 +689,30 @@ The items are separated with `|`, and the columns of an item with tab characters
 ### ComboList
 {: .no_toc }
 
-The text of an item of the open list. **String**, read-only.
+The text of an item of the list of the cell being edited. **String**, read-only.
 
 Syntax: *object*.**ComboList**( *Index* )
 
 *Index*
 : *required* A **Long**. The item, counted from 0.
 
-For a multi-column list, the text of the bound column. Error 5 when no list is open, or the item does not exist.
+For a multi-column list, the text of the bound column. Error 5 when the cell being edited has no list, or the item does not exist. The list exists for the whole edit, whether it is dropped down or not.
 
 ### ComboListCount
 {: .no_toc }
 
-The number of items of the open list. **Long**, read-only. The heading does not count. Error 5 when no list is open.
+The number of items of the list of the cell being edited. **Long**, read-only. The heading does not count. Error 5 when the cell being edited has no list.
 
 Syntax: *object*.**ComboListCount**
 
 ### ComboListIndex
 {: .no_toc }
 
-The selected item of the open list, counted from 0, or -1 for none. **Long**.
+The selected item of the list of the cell being edited, counted from 0, or -1 for none. **Long**.
 
 Syntax: *object*.**ComboListIndex** [ = *value* ]
 
-Assigning selects the item and puts its text in the edit box, as if the user had chosen it, with an [**EditChange**](Editing#editchange) event when the text differs. -1 removes the selection. Error 380 for an item that does not exist, error 5 when no list is open.
+Assigning selects the item and puts its text in the edit box, as if the user had chosen it, with an [**EditChange**](Editing#editchange) event when the text differs. -1 removes the selection. Error 380 for an item that does not exist, error 5 when the cell being edited has no list.
 
 ### ComboMode
 {: .no_toc }
@@ -751,7 +751,7 @@ Syntax: *object*.**hWndComboList**
 
 Occurs when a list or calendar is about to drop down.
 
-Syntax: *object*\_**ComboBeforeDropDown**( *Reason* **As FlexComboDropDownReasonConstants**, *Cancel* **As Boolean** )
+Syntax: **Private Sub** *object*\_**ComboBeforeDropDown** ( **ByVal** *Reason* **As FlexComboDropDownReasonConstants**, *Cancel* **As Boolean** )
 
 *Reason*
 : A [**FlexComboDropDownReasonConstants**](../Enumerations/EditingAndComboBoxes#flexcombodropdownreasonconstants) value: **FlexComboDropDownReasonCode** (code, through [**ComboButtonValue**](#combobuttonvalue)), **FlexComboDropDownReasonInitialize** (the edit started), **FlexComboDropDownReasonMouse** or **FlexComboDropDownReasonKeyboard**.
@@ -764,7 +764,7 @@ Syntax: *object*\_**ComboBeforeDropDown**( *Reason* **As FlexComboDropDownReason
 
 Occurs when the user presses the combo button of the button mode, or code sets [**ComboButtonValue**](#combobuttonvalue) to **FlexComboButtonValuePressed**.
 
-Syntax: *object*\_**ComboButtonClick**( )
+Syntax: **Private Sub** *object*\_**ComboButtonClick** ( )
 
 The edit stays open while the handler runs, and keeps the focus afterwards. The handler usually shows a dialog and sets [**EditText**](Editing#edittext).
 
@@ -773,7 +773,7 @@ The edit stays open while the handler runs, and keeps the focus afterwards. The 
 
 Occurs after the grid has drawn the background of a combo button, and before it draws the content.
 
-Syntax: *object*\_**ComboButtonCustomDraw**( *Row* **As Long**, *Col* **As Long**, *Handled* **As Boolean**, *CtlType* **As Long**, *ItemAction* **As Long**, *ItemState* **As Long**, *hDC* **As Long**, *Left* **As Long**, *Top* **As Long**, *Right* **As Long**, *Bottom* **As Long**, *ContentLeft* **As Long**, *ContentTop* **As Long**, *ContentRight* **As Long**, *ContentBottom* **As Long** )
+Syntax: **Private Sub** *object*\_**ComboButtonCustomDraw** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, *Handled* **As Boolean**, **ByVal** *CtlType* **As Long**, **ByVal** *ItemAction* **As Long**, **ByVal** *ItemState* **As Long**, **ByVal** *hDC* **As Long**, **ByVal** *Left* **As Long**, **ByVal** *Top* **As Long**, **ByVal** *Right* **As Long**, **ByVal** *Bottom* **As Long**, **ByVal** *ContentLeft* **As Long**, **ByVal** *ContentTop* **As Long**, **ByVal** *ContentRight* **As Long**, **ByVal** *ContentBottom* **As Long** )
 
 *Row*, *Col*
 : The cell of the button or cue.
@@ -800,7 +800,7 @@ Occurs for a button only (the button mode and the button cue), not for a drop-do
 
 Occurs when the width of a combo button is needed for drawing.
 
-Syntax: *object*\_**ComboButtonMeasure**( *Row* **As Long**, *Col* **As Long**, *Width* **As Long** )
+Syntax: **Private Sub** *object*\_**ComboButtonMeasure** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, *Width* **As Long** )
 
 *Row*, *Col*
 : The cell.
@@ -815,7 +815,7 @@ Occurs for a button only (the button mode and the button cue), not for a drop-do
 
 Occurs when a combo button, or a cue, is to be drawn and [**ComboButtonDrawMode**](#combobuttondrawmode) is **FlexComboButtonDrawModeOwnerDraw**.
 
-Syntax: *object*\_**ComboButtonOwnerDraw**( *Row* **As Long**, *Col* **As Long**, *Cancel* **As Boolean**, *CtlType* **As Long**, *ItemAction* **As Long**, *ItemState* **As Long**, *hDC* **As Long**, *Left* **As Long**, *Top* **As Long**, *Right* **As Long**, *Bottom* **As Long** )
+Syntax: **Private Sub** *object*\_**ComboButtonOwnerDraw** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, *Cancel* **As Boolean**, **ByVal** *CtlType* **As Long**, **ByVal** *ItemAction* **As Long**, **ByVal** *ItemState* **As Long**, **ByVal** *hDC* **As Long**, **ByVal** *Left* **As Long**, **ByVal** *Top* **As Long**, **ByVal** *Right* **As Long**, **ByVal** *Bottom* **As Long** )
 
 *Row*, *Col*
 : The cell.
@@ -843,7 +843,7 @@ Syntax: *object*\_**ComboButtonOwnerDraw**( *Row* **As Long**, *Col* **As Long**
 
 Occurs when a drop-down list or calendar has closed.
 
-Syntax: *object*\_**ComboCloseUp**( )
+Syntax: **Private Sub** *object*\_**ComboCloseUp** ( )
 
 It occurs also when the edit ends with the list open.
 
@@ -852,7 +852,7 @@ It occurs also when the edit ends with the list open.
 
 Occurs when the user clicks a combo cue, or uses its keys, and no edit can start.
 
-Syntax: *object*\_**ComboCueClick**( *Row* **As Long**, *Col* **As Long**, *Reason* **As FlexEditReasonConstants** )
+Syntax: **Private Sub** *object*\_**ComboCueClick** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, **ByVal** *Reason* **As FlexEditReasonConstants** )
 
 *Row*, *Col*
 : The cell of the cue.
@@ -867,7 +867,7 @@ Occurs only when [**AlwaysAllowComboCues**](#alwaysallowcombocues) is **True**, 
 
 Occurs when a list or calendar drops down, after [**ComboBeforeDropDown**](#combobeforedropdown) has not refused it.
 
-Syntax: *object*\_**ComboDropDown**( )
+Syntax: **Private Sub** *object*\_**ComboDropDown** ( )
 
 ## See Also
 

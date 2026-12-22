@@ -38,7 +38,7 @@ The convenience accessors [**Year**](#year), [**Month**](#month), [**Week**](#we
 
 ## Custom format and callback events
 
-When [**Format**](#format) is set to **dtpCustom**, the [**CustomFormat**](#customformat) string controls the display. The format syntax follows the Win32 `GetDateFormat` / `GetTimeFormat` picture string (e.g. `"dddd, MMMM dd, yyyy"`). Tokens enclosed in callback markers (`X` literals in the format) raise the [**Format**](#format-event), [**FormatSize**](#formatsize), and [**CallbackKeyDown**](#callbackkeydown) events so the application can render its own field content and respond to keyboard navigation across it.
+When [**Format**](#format) is set to **dtpCustom**, the [**CustomFormat**](#customformat) string controls the display. The format syntax follows the Win32 `GetDateFormat` / `GetTimeFormat` picture string (e.g. `"dddd, MMMM dd, yyyy"`). Callback fields, written as runs of `X` characters in the format, raise the [**Format**](#format-event), [**FormatSize**](#formatsize), and [**CallbackKeyDown**](#callbackkeydown) events so the application can render its own field content and respond to keyboard navigation across it.
 
 ## Calendar appearance
 
@@ -129,7 +129,7 @@ The display format. A member of [**DTPickerFormatConstants**](Enumerations/DTPic
 ### Hour
 {: .no_toc }
 
-The hour component of [**Value**](#value), in 24-hour form. **Integer** (1--23 --- note that `0` is rejected with run-time error 380 by the setter; read returns the live value). Reading is unrestricted.
+The hour component of [**Value**](#value), in 24-hour form. **Integer** (0--23 on read). Assigning `0`, or a value above 23, raises run-time error 380, so the setter accepts only 1--23.
 
 ### hWndCalendar
 {: .no_toc }
@@ -253,7 +253,7 @@ Syntax: *object*\_**DblClick**( )
 ### DragDrop
 {: .no_toc }
 
-Inherited drag-drop event. See [**DragMode**](../VB/CheckBox#dragmode).
+Inherited drag-drop event. See [**DragMode**](../VB/CheckBox/#dragmode).
 
 ### DragOver
 {: .no_toc }
@@ -283,7 +283,7 @@ Syntax: *object*\_**Format**( **ByVal** *CallbackField* **As String**, *Formatte
 ### FormatSize
 {: .no_toc }
 
-Raised before [**Format**](#format-event) to ask how many character cells to reserve for the callback field. The picker uses the current [**Font**](../VB/CheckBox#font) to measure the rendered width.
+Raised before [**Format**](#format-event) to ask how many character cells to reserve for the callback field. The picker uses the current [**Font**](../VB/CheckBox/#font) to measure the rendered width.
 
 Syntax: *object*\_**FormatSize**( **ByVal** *CallbackField* **As String**, *Size* **As Integer** )
 

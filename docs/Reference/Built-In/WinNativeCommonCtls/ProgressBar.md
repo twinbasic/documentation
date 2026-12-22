@@ -99,7 +99,7 @@ The control's border style. A [**ControlBorderStyleConstants**](../VBRUN/Constan
 The color of the progress bar segments themselves. **OLE_COLOR**. Default: **vbHighlight**. Applied via `PBM_SETBARCOLOR`, when the control is created and each time the property changes. A value that is not a color, such as `-1`, raises error 380, *Invalid property value*, and the property keeps its color.
 
 > [!NOTE]
-> The OS visual styles theme typically overrides this value in standard rendering. To see the assigned **ForeColor** at run time, disable visual styles by setting [**VisualStyles**](../VB/CheckBox#visualstyles) to **False**.
+> The OS visual styles theme typically overrides this value in standard rendering. To see the assigned **ForeColor** at run time, disable visual styles by setting [**VisualStyles**](../VB/CheckBox/#visualstyles) to **False**.
 
 ### MarqueeAnimation
 {: .no_toc }
@@ -149,7 +149,7 @@ The amount [**StepIt**](#stepit) advances [**Value**](#value) by. **Long**. Defa
 ### Value
 {: .no_toc }
 
-The current position in the range. **Long**. The default member. Reads and writes via `PBM_GETPOS` / `PBM_SETPOS`. Fires [**Change**](#change) when the value is changed past the control's initialization phase.
+The current position in the range. **Long**. The default member. Default: `40`. Reads and writes via `PBM_GETPOS` / `PBM_SETPOS`. Fires [**Change**](#change) when the value is changed past the control's initialization phase.
 
 Methods
 -------
@@ -167,7 +167,7 @@ Events
 ### Change
 {: .no_toc }
 
-Raised when [**Value**](#value) has changed --- either through direct assignment, through [**StepIt**](#stepit), or by code adjusting [**Step**](#step) and re-applying.
+Raised when [**Value**](#value) has changed --- either through assignment to **Value** or through [**StepIt**](#stepit). Assigning [**Step**](#step) does not raise it.
 
 Syntax: *object*\_**Change**( )
 

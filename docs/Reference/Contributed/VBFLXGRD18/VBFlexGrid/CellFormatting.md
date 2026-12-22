@@ -9,9 +9,9 @@ has_toc: false
 # Cell Formatting
 {: .no_toc }
 
-Alignment, colours, fonts, text style, pictures and flood bars of single cells and whole columns, and the **FillStyle** property that applies a cell setting to a whole selection.
+Alignment, colors, fonts, text style, pictures and flood bars of single cells and whole columns, and the **FillStyle** property that applies a cell setting to a whole selection.
 
-A cell has the look of the grid until a **Cell...** property gives it a look of its own. The properties of the grid ([**BackColor**](Appearance#backcolor), [**ForeColor**](Appearance#forecolor), [**Font**](Appearance#font) and the others on the [Appearance](Appearance) page) are the defaults, and a cell, or a column for the alignment, overrides them. A property that has not been set for a cell returns the value the cell inherits, not a special "unset" value. Setting a colour, an alignment or a text style to -1 returns the cell to the grid's setting.
+A cell has the look of the grid until a **Cell...** property gives it a look of its own. The properties of the grid ([**BackColor**](Appearance#backcolor), [**ForeColor**](Appearance#forecolor), [**Font**](Appearance#font) and the others on the [Appearance](Appearance) page) are the defaults, and a cell, or a column for the alignment, overrides them. A property that has not been set for a cell returns the value the cell inherits, not a special "unset" value. Setting a color, an alignment or a text style to -1 returns the cell to the grid's setting.
 
 The **Cell...** properties of this page act on the current cell, the one at [**Row**](Selection#row) and [**Col**](Selection#col). Set those first, or use [**Cell**](Text#cell), which names the cell in each call and leaves the current cell alone.
 
@@ -28,7 +28,7 @@ VBFlexGrid1.CellAlignment = FlexAlignmentCenterCenter
 Debug.Print VBFlexGrid1.CellBackColor = vbYellow                   ' True
 Debug.Print VBFlexGrid1.Cell(FlexCellFontBold, 2, 1)               ' True
 Debug.Print VBFlexGrid1.Cell(FlexCellBackColor, 3, 1) = VBFlexGrid1.BackColor ' True
-VBFlexGrid1.CellBackColor = -1                                     ' back to the grid's colour
+VBFlexGrid1.CellBackColor = -1                                     ' back to the grid's color
 Debug.Print VBFlexGrid1.CellBackColor = VBFlexGrid1.BackColor      ' True
 ```
 
@@ -76,7 +76,7 @@ Debug.Print VBFlexGrid1.CellHasCustomFormatting ' False
 
 ## Flood bars
 
-A cell can show a coloured bar behind its text, as a progress bar does. [**CellFloodPercent**](#cellfloodpercent) sets how much of the cell's width the bar covers, and [**CellFloodColor**](#cellfloodcolor) its colour; the colour of a cell with none of its own is the grid's [**FloodColor**](#floodcolor). A positive percentage fills from the left edge, a negative one from the right edge. 0, the default, draws no bar. The bar is drawn behind the text, inside the grid line.
+A cell can show a colored bar behind its text, as a progress bar does. [**CellFloodPercent**](#cellfloodpercent) sets how much of the cell's width the bar covers, and [**CellFloodColor**](#cellfloodcolor) its color; the color of a cell with none of its own is the grid's [**FloodColor**](#floodcolor). A positive percentage fills from the left edge, a negative one from the right edge. 0, the default, draws no bar. The bar is drawn behind the text, inside the grid line.
 
 ```tb check_build check_run
 VBFlexGrid1.Rows = 4
@@ -110,16 +110,16 @@ A [**FlexAlignmentConstants**](../Enumerations/CellsAndAppearance#flexalignmentc
 ### CellBackColor
 {: .no_toc }
 
-The background colour of the current cell.
+The background color of the current cell.
 
 Syntax: *object*.**CellBackColor** [ = *value* ]
 
-An **OLE_COLOR** held in a **Long**, a colour or a system colour value, or -1. A cell that has not had one set returns the grid's [**BackColor**](Appearance#backcolor), or [**BackColorFixed**](Appearance#backcolorfixed) for a fixed cell. Writing -1 returns the cell to that. With [**FillStyle**](#fillstyle) at **FlexFillStyleRepeat** it sets every cell of the selection. Raises 30009 or 30010 when there is no current row or column.
+An **OLE_COLOR** held in a **Long**, a color or a system color value, or -1. A cell that has not had one set returns the grid's [**BackColor**](Appearance#backcolor), or [**BackColorFixed**](Appearance#backcolorfixed) for a fixed cell. Writing -1 returns the cell to that. With [**FillStyle**](#fillstyle) at **FlexFillStyleRepeat** it sets every cell of the selection. Raises 30009 or 30010 when there is no current row or column.
 
 ### CellFloodColor
 {: .no_toc }
 
-The colour of the flood bar of the current cell.
+The color of the flood bar of the current cell.
 
 Syntax: *object*.**CellFloodColor** [ = *value* ]
 
@@ -200,11 +200,11 @@ A **Boolean**. A cell with no font of its own returns the underline setting of t
 ### CellForeColor
 {: .no_toc }
 
-The colour of the text of the current cell.
+The color of the text of the current cell.
 
 Syntax: *object*.**CellForeColor** [ = *value* ]
 
-An **OLE_COLOR** held in a **Long**, or -1. A cell that has not had one set returns the grid's [**ForeColor**](Appearance#forecolor), or [**ForeColorFixed**](Appearance#forecolorfixed) for a fixed cell. Writing -1 returns the cell to that. The colour is not used while the cell is selected and the grid's [**UseForeColorSel**](Appearance#useforecolorsel) is **True**; the grid's [**ForeColorSel**](Appearance#forecolorsel) is used then.
+An **OLE_COLOR** held in a **Long**, or -1. A cell that has not had one set returns the grid's [**ForeColor**](Appearance#forecolor), or [**ForeColorFixed**](Appearance#forecolorfixed) for a fixed cell. Writing -1 returns the cell to that. The color is not used while the cell is selected and the grid's [**UseForeColorSel**](Appearance#useforecolorsel) is **True**; the grid's [**ForeColorSel**](Appearance#forecolorsel) is used then.
 
 ### CellHasCustomFormatting
 {: .no_toc }
@@ -319,11 +319,11 @@ A [**FlexAlignmentConstants**](../Enumerations/CellsAndAppearance#flexalignmentc
 ### FloodColor
 {: .no_toc }
 
-The colour of the flood bars of the cells that have no colour of their own.
+The color of the flood bars of the cells that have no color of their own.
 
 Syntax: *object*.**FloodColor** [ = *value* ]
 
-An **OLE_COLOR**. Default: &HC0& (a dark red, `RGB(192, 0, 0)`). It is the colour of every bar whose cell has no [**CellFloodColor**](#cellfloodcolor).
+An **OLE_COLOR**. Default: &HC0& (a dark red, `RGB(192, 0, 0)`). It is the color of every bar whose cell has no [**CellFloodColor**](#cellfloodcolor).
 
 ## Events
 
@@ -332,7 +332,7 @@ An **OLE_COLOR**. Default: &HC0& (a dark red, `RGB(192, 0, 0)`). It is the colou
 
 Occurs when a cell of a column with a [**ColImageList**](#colimagelist) needs the index of its image.
 
-Syntax: *object*\_**CellImageCallback**(*Row* As **Long**, *Col* As **Long**, *Image* As **Variant**, *Handled* As **Boolean**)
+Syntax: **Private Sub** *object*\_**CellImageCallback** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, *Image* **As Variant**, *Handled* **As Boolean** )
 
 *Row*, *Col*
 : The cell.
@@ -357,7 +357,7 @@ End Sub
 ## See Also
 
 - [Cell Text](Text) -- the text of the cells, [**Cell**](Text#cell), formats and lookups
-- [Appearance](Appearance) -- the grid-wide colours, fonts and lines that cells inherit
+- [Appearance](Appearance) -- the grid-wide colors, fonts and lines that cells inherit
 - [Check Boxes](CheckBoxes) -- [**CellChecked**](CheckBoxes#cellchecked)
 - [Drop-Down Lists, Buttons and Calendars](ComboEditing) -- the combo cue of a cell
 - [**FlexAlignmentConstants**](../Enumerations/CellsAndAppearance#flexalignmentconstants), [**FlexPictureAlignmentConstants**](../Enumerations/CellsAndAppearance#flexpicturealignmentconstants), [**FlexTextStyleConstants**](../Enumerations/CellsAndAppearance#flextextstyleconstants), [**FlexFillStyleConstants**](../Enumerations/CellsAndAppearance#flexfillstyleconstants)

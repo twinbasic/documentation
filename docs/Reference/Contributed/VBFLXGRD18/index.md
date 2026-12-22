@@ -39,21 +39,18 @@ End With
 ' Apple Plum
 ```
 
-* TOC
-{:toc}
-
 ## Adding the control to a form
 
 Add the package to the project as [Importing a package from TWINSERV](../../../../Features/Packages/Importing-TWINSERV) describes. The control is then in the [Toolbox](../../../IDE/Project/Toolbox): select **VBFlexGrid** and draw it on the form. In code it is named as any other control on the form is, **VBFlexGrid1** for the first one. [Adding the control to a form](VBFlexGrid/#adding-the-control-to-a-form) on the control's page says what a new grid looks like and which errors its members raise.
 
 ## Contents
 
-- [VBFlexGrid](VBFlexGrid/) -- the control, with its members on 15 topic pages: rows and columns, sizes, cell text, cell formatting, merging, selection, scrolling, the mouse and the keyboard, editing, drop-down lists and calendars, check boxes, sorting and searching, the clipboard and arrays, data binding, and appearance.
-- [Enumerations](Enumerations/) -- the 61 enumerations of the control's members, on three pages by topic.
+- [VBFlexGrid](VBFlexGrid/) -- the control, with its members on topic pages: rows and columns, sizes, cell text, cell formatting, merging, selection, scrolling, the mouse and the keyboard, editing, drop-down lists and calendars, check boxes, sorting and searching, the clipboard and arrays, data binding, and appearance.
+- [Enumerations](Enumerations/) -- the enumerations of the control's members, on three pages by topic.
 - [IVBFlexDataSource](IVBFlexDataSource) -- the interface that a class implements to give the grid its data, set as [**FlexDataSource**](VBFlexGrid/DataBinding#flexdatasource).
 - [IVBFlexDataSource2](IVBFlexDataSource2) -- the optional second interface of such a class: check boxes, tool tips and flags for each cell.
 
-The package also has four modules, `Common`, `VisualStyles`, `VTableHandle` and `VBFlexGridBase`, whose procedures and constants a project can reach. They are the control's own helper code (subclassing, conversions, the in-place activation of the control and the like), and this section does not document them.
+The package also has the modules `Common`, `VisualStyles`, `VTableHandle` and `VBFlexGridBase`, whose procedures and constants a project can reach. They are the control's own helper code (subclassing, conversions, the in-place activation of the control and the like), and this section does not document them.
 
 ## See Also
 

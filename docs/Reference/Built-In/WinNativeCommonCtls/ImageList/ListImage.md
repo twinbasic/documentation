@@ -58,10 +58,10 @@ Syntax: *object*.**Draw** *hDC* [, *x* [, *y* [, *Style* ] ] ]
 : An **OLE_HANDLE** to the destination device context.
 
 *x*
-: *optional* A **Variant** containing the horizontal pixel offset. Default: 0.
+: *optional* A **Variant** containing the horizontal offset, in the scale units of the **ImageList**'s container (twips on a form whose **ScaleMode** is the default). Default: 0.
 
 *y*
-: *optional* A **Variant** containing the vertical pixel offset. Default: 0.
+: *optional* A **Variant** containing the vertical offset, in the scale units of the **ImageList**'s container (twips on a form whose **ScaleMode** is the default). Default: 0.
 
 *Style*
 : *optional* A combination of [**ImlDrawConstants**](../Enumerations/ImlDrawConstants) flags controlling the draw mode (normal, transparent, masked, selected, focused). Multiple flags can be **Or**-combined.

@@ -51,7 +51,7 @@ Returns the [**ListImage**](ListImage) at the given index or with the given key.
 Syntax: *object*.**Item** ( *Index* ) **As ListImage**
 
 *Index*
-: A **Variant** that is either a 1-based **Long** position in the collection or a **String** key (case-sensitive --- the collection uses `vbBinaryCompare`).
+: A **Variant** that is either a 1-based **Long** position in the collection or a **String** key. Keys are case-insensitive: `"Doc"` and `"doc"` name the same image.
 
 Methods
 -------
@@ -73,7 +73,7 @@ Syntax: *object*.**Add** ( [ *Index* ] [, *Key* ] [, *Picture* ] [, *Tag* ] ) **
 : *required* A **StdPicture** to add. Bitmaps (`vbPicTypeBitmap`) are scaled and masked according to [**MaskColor**](.#maskcolor) / [**UseMaskColor**](.#usemaskcolor). Icons (`vbPicTypeIcon`) are added directly with their own alpha mask. Omitting *Picture* raises run-time error 35607.
 
 *Tag*
-: *optional* Arbitrary data attached to the new image; available as [**ListImage.Tag**](ListImage#tag).
+: *optional* Data attached to the new image, converted to a **String**; available as [**ListImage.Tag**](ListImage#tag). A value that **CStr** cannot convert, such as an object, raises run-time error 13.
 
 Returns the newly-created [**ListImage**](ListImage).
 
@@ -96,7 +96,7 @@ Returns whether a picture with the given key exists in the collection.
 Syntax: *object*.**Exists** ( *Index* ) **As Boolean**
 
 *Index*
-: A **Variant**, coerced to a **String** for the lookup. Case-sensitive.
+: A **Variant**, coerced to a **String** for the lookup. Case-insensitive.
 
 ### Remove
 {: .no_toc }

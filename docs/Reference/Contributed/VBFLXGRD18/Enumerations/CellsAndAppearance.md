@@ -9,7 +9,7 @@ nav_order: 1
 # Cells, Text and Appearance
 {: .no_toc }
 
-The 25 enumerations that the topic pages [Rows and Columns](../VBFlexGrid/Structure), [Sizes and Positions](../VBFlexGrid/Sizing), [Cell Text](../VBFlexGrid/Text), [Cell Formatting](../VBFlexGrid/CellFormatting), [Merging Cells](../VBFlexGrid/Merging) and [Appearance](../VBFlexGrid/Appearance) of the [**VBFlexGrid**](../VBFlexGrid/) control use are listed here in alphabetical order. Every enumeration is declared inside the control, and its members are written without a qualifier or with the name of the enumeration, as in `FlexAlignmentLeftTop` or `FlexAlignmentConstants.FlexAlignmentLeftTop`.
+The enumerations that the topic pages [Rows and Columns](../VBFlexGrid/Structure), [Sizes and Positions](../VBFlexGrid/Sizing), [Cell Text](../VBFlexGrid/Text), [Cell Formatting](../VBFlexGrid/CellFormatting), [Merging Cells](../VBFlexGrid/Merging) and [Appearance](../VBFlexGrid/Appearance) of the [**VBFlexGrid**](../VBFlexGrid/) control use are listed here in alphabetical order. Every enumeration is declared inside the control, and its members are written without a qualifier or with the name of the enumeration, as in `FlexAlignmentLeftTop` or `FlexAlignmentConstants.FlexAlignmentLeftTop`.
 
 * TOC
 {:toc}

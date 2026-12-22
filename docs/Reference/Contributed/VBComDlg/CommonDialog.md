@@ -28,12 +28,14 @@ Setting [**CancelError**](#cancelerror) to **True** causes the class to raise ru
 <!-- /test -->
 
 <!-- test: PropertyTests.MaxFileSize_Zero_Raises380, PropertyTests.FilterIndex_Negative_Raises380, PropertyTests.MinMaxFromPageToPage_Negative_Raises380, PropertyTests.Copies_Zero_Raises380, PropertyTests.Margins_Negative_Raises380, PropertyTests.PrinterEnumerations_OutOfSet_Raise380, PropertyTests.HelpCommand_NotAConstant_Raises380, PropertyTests.FontWeight_OtherValue_Raises380, PropertyTests.RootFolder_Types -->
-Assigning a value outside the documented range or set of constants to a property raises run-time error 380 (*Invalid property value*). A failure that the sections below do not list raises an error whose number is the code the Windows common-dialog library reports and whose description is "Unexpected error."
+Assigning a value outside the documented range or set of constants to a property raises run-time error 380 (*Invalid property value*).
 <!-- /test -->
 
+A failure that the sections below do not list raises an error whose number is the code the Windows common-dialog library reports and whose description is "Unexpected error."
+
 <!-- test: FindReplaceTests.InitDialog_FindWithoutHook_NotRaised, FindReplaceTests.InitDialog_FindWithHook_Raised, FindReplaceTests.InitDialog_ReplaceWithHook_Raised, FindReplaceTests.FindNext_WithoutHook_Raised, FindReplaceTests.Replace_WithoutHook_Raised, FindReplaceTests.Help_FindWithoutHook_Raised -->
-> [!NOTE] timeless
-> Events such as [**InitDialog**](#initdialog), [**FileValidate**](#filevalidate), and [**ColorValidate**](#colorvalidate) require setting [**HookEvents**](#hookevents) to **True** before calling the `Show*` method. Without the hook, these events are not raised. The Folder Browser dialog always raises its events, and the Help, Find and Replace events do not use the hook.
+Events such as [**InitDialog**](#initdialog), [**FileValidate**](#filevalidate), and [**ColorValidate**](#colorvalidate) are raised only when [**HookEvents**](#hookevents) is **True** when the `Show*` method is called. The Folder Browser dialog always raises its events, and the Help, Find and Replace events do not use the hook.
+<!-- /test -->
 
 * TOC
 {:toc}
@@ -43,6 +45,10 @@ Assigning a value outside the documented range or set of constants to a property
 The owner of a dialog is the active window of the calling thread. If that window has an MDI client window, the owner is the active MDI child, or the MDI client itself when it has no active child.
 
 When the thread has no active window --- in a program that has no form, for example --- the File Open, File Save, Color, Font, Print, Page Setup and Folder Browser dialogs have no owner and are task-modal, as a message box with the **MB_TASKMODAL** style is: while the dialog is shown, the class disables every enabled top-level window of the thread, and it enables those windows again when the dialog closes. A window that was already disabled stays disabled. The extended Print dialog needs an owner, so it then uses the desktop window, and is task-modal in the same way. The Find and Replace dialogs also need an owner, so they are given a hidden one (see [**ShowFind**](#showfind)).
+
+## Printer settings
+
+The Print and extended Print dialogs start with the printer's own orientation, paper size, paper bin, print quality, color mode and duplex setting, and the Page Setup dialog with its own orientation, paper size and paper bin. A setting comes from the property instead --- [**Orientation**](#orientation), [**PaperSize**](#papersize), [**PaperBin**](#paperbin), [**PrintQuality**](#printquality), [**ColorMode**](#colormode) or [**Duplex**](#duplex) --- once the property has been assigned, or once a dialog has returned a value for it. Until then, the default given for each property is only the value that the property returns. [**Copies**](#copies) is always passed to the Print dialogs.
 
 ## Properties
 
@@ -87,7 +93,7 @@ The printer color mode. A member of [**CdlPRCMConstants**](Enumerations/CdlPRCMC
 
 Syntax: *object*.**ColorMode** [ = *value* ]
 
-Setting this property before calling [**ShowPrinter**](#showprinter) or [**ShowPrinterEx**](#showprinterex) overrides the corresponding DEVMODE field; after the dialog closes, the property reflects the user's selection. [**ShowPageSetup**](#showpagesetup) does not use this property.
+Setting this property before calling [**ShowPrinter**](#showprinter) or [**ShowPrinterEx**](#showprinterex) overrides the corresponding DEVMODE field (see [Printer settings](#printer-settings)); after the dialog closes, the property reflects the user's selection. [**ShowPageSetup**](#showpagesetup) does not use this property.
 
 ### Copies
 {: .no_toc }
@@ -131,7 +137,7 @@ Syntax: *object*.**DialogTitle** [ = *value* ]
 ### Duplex
 {: .no_toc }
 
-The printer duplex (two-sided printing) mode. A member of [**CdlPRDPConstants**](Enumerations/CdlPRDPConstants): **CdlPRDPSimplex**, **CdlPRDPHorizontal**, or **CdlPRDPVertical**. Default **CdlPRDPSimplex**.
+The printer duplex (two-sided printing) mode. A member of [**CdlPRDPConstants**](Enumerations/CdlPRDPConstants): **CdlPRDPSimplex**, **CdlPRDPHorizontal**, or **CdlPRDPVertical**. Default **CdlPRDPSimplex**; until the property is assigned, the dialogs start with the printer's own setting (see [Printer settings](#printer-settings)).
 
 Syntax: *object*.**Duplex** [ = *value* ]
 
@@ -243,6 +249,8 @@ The point size of the selected font. **Single**, default 8.
 
 Syntax: *object*.**FontSize** [ = *value* ]
 
+[**ShowFont**](#showfont) starts the dialog at the size rounded to a whole point, so 10.5 opens it at 10. After **OK**, the property holds the size that the dialog returns, which is in tenths of a point.
+
 ### FontStrikethru
 {: .no_toc }
 
@@ -285,7 +293,7 @@ A handle to a device context or information context, as returned by the Print or
 
 Syntax: *object*.**hDC**
 
-The handle is freed when the **CommonDialog** object is destroyed, or when a later Print dialog returns a new one. Do not free it separately.
+When the **CommonDialog** object is destroyed, or when a later Print dialog returns a new handle, the class passes the old handle to `DeleteObject`. It does not call `DeleteDC`.
 
 ### HelpCommand
 {: .no_toc }
@@ -388,7 +396,7 @@ Syntax: *object*.**Object**
 ### Orientation
 {: .no_toc }
 
-The paper orientation. A member of [**CdlPRORConstants**](Enumerations/CdlPRORConstants): **CdlPRORPortrait** or **CdlPRORLandscape**. Default **CdlPRORPortrait**.
+The paper orientation. A member of [**CdlPRORConstants**](Enumerations/CdlPRORConstants): **CdlPRORPortrait** or **CdlPRORLandscape**. Default **CdlPRORPortrait**; until the property is assigned, the dialogs start with the printer's own setting (see [Printer settings](#printer-settings)).
 
 Syntax: *object*.**Orientation** [ = *value* ]
 
@@ -453,7 +461,7 @@ The unit for all margin properties is controlled by **CdlPSDInThousandthsOfInche
 ### PaperBin
 {: .no_toc }
 
-The paper source (bin) used by the printer. A member of [**CdlPRBNConstants**](Enumerations/CdlPRBNConstants) (e.g. **CdlPRBNUpper**, **CdlPRBNLower**, **CdlPRBNAuto**), or a bin number a printer driver defines; any whole number from 1 to 32767 is accepted. Default **CdlPRBNAuto**.
+The paper source (bin) used by the printer. A member of [**CdlPRBNConstants**](Enumerations/CdlPRBNConstants) (e.g. **CdlPRBNUpper**, **CdlPRBNLower**, **CdlPRBNAuto**), or a bin number a printer driver defines; any whole number from 1 to 32767 is accepted. Default **CdlPRBNAuto**; until the property is assigned, the dialogs start with the printer's own setting (see [Printer settings](#printer-settings)).
 
 Syntax: *object*.**PaperBin** [ = *value* ]
 
@@ -463,6 +471,8 @@ Syntax: *object*.**PaperBin** [ = *value* ]
 <!-- test: PropertyTests.Defaults_PaperSizeFollowsTheMeasurementSystem -->
 The paper size. A member of [**CdlPRPSConstants**](Enumerations/CdlPRPSConstants) (e.g. **CdlPRPSLetter**, **CdlPRPSA4**), or a paper size a printer driver defines; any whole number from 1 to 32767 is accepted. Default is **CdlPRPSA4** on metric systems and **CdlPRPSLetter** on US systems.
 <!-- /test -->
+
+Until the property is assigned, the dialogs start with the printer's own setting (see [Printer settings](#printer-settings)).
 
 Syntax: *object*.**PaperSize** [ = *value* ]
 
@@ -507,6 +517,8 @@ Syntax: *object*.**PrinterPort** [ = *value* ]
 <!-- test: PropertyTests.PrintQuality_DotsPerInch_Accepted -->
 The printer resolution. A member of [**CdlPRPQConstants**](Enumerations/CdlPRPQConstants) (**CdlPRPQHigh**, **CdlPRPQMedium**, **CdlPRPQLow**, **CdlPRPQDraft**) or an integer from 0 to 32767 giving a resolution in dots per inch. Default **CdlPRPQHigh**.
 <!-- /test -->
+
+Until the property is assigned, the dialogs start with the printer's own setting (see [Printer settings](#printer-settings)).
 
 Syntax: *object*.**PrintQuality** [ = *value* ]
 
@@ -613,7 +625,7 @@ The dialog with [**RootFolder**](#rootfolder) set to the path of a folder named 
 
 <!-- test: FolderBrowserTests.BrowseForPrinter_SelectedPrinterIsReturned -->
 > [!WARNING] 1.0.0.15
-> With **CdlBIFBrowseForComputer** or **CdlBIFBrowseForPrinter**, the method returns **True** after the user selects a computer or a printer, but [**FileName**](#filename) and [**FileTitle**](#filetitle) are empty: the class reads the selection as a file system path, and a computer or a printer has none. The name of the selection is not available. To let the user choose a printer, use [**ShowPrinter**](#showprinter), which sets [**PrinterName**](#printername).
+> With **CdlBIFBrowseForPrinter**, the method returns **True** after the user selects a printer, but [**FileName**](#filename) and [**FileTitle**](#filetitle) are empty: the class reads the selection as a file system path, and a printer has none. The name of the selection is not available. To let the user choose a printer, use [**ShowPrinter**](#showprinter), which sets [**PrinterName**](#printername).
 
 ### ShowHelp
 {: .no_toc }
@@ -715,7 +727,7 @@ Syntax: *object*\_**ColorValidate**( *RGBColor* **As Long**, *Cancel* **As Boole
 ### FileShareViolation
 {: .no_toc }
 
-Raised when a network sharing violation occurs for the selected file in the File Open or File Save dialog. Requires [**HookEvents**](#hookevents) **True**. The Windows dialog does not report sharing violations when **CdlOFNShareAware** is set in [**Flags**](#flags).
+Raised when the File Open or File Save dialog reports a sharing violation for the selected file: another process has the file open and does not allow it to be shared. Requires [**HookEvents**](#hookevents) **True**. The Windows dialog does not report sharing violations when **CdlOFNShareAware** is set in [**Flags**](#flags).
 
 Syntax: *object*\_**FileShareViolation**( *FileName* **As String**, *Result* **As CdlOFNShareViResultConstants**, *hDlg* **As Long** )
 
@@ -782,7 +794,7 @@ Raised when the user clicks **Apply** in the Font dialog. Requires [**HookEvents
 
 Syntax: *object*\_**FontApply**( *Flags* **As Long**, *FontName* **As String**, *FontSize* **As Single**, *FontBold* **As Boolean**, *FontItalic* **As Boolean**, *FontStrikethru* **As Boolean**, *FontUnderline* **As Boolean**, *FontCharset* **As Integer**, *RGBColor* **As Long**, *hDlg* **As Long** )
 
-The parameters contain the font settings as they stand at the time the user clicks **Apply**. *FontBold* is **True** when the font weight is 600 or higher, and *RGBColor* is the color selected in the dialog's color list. The class's own properties are not updated by this event --- update them from the event parameters if needed.
+The parameters contain the font settings as they stand at the time the user clicks **Apply**. *FontSize* is a whole number of points. *FontBold* is **True** when the font weight is 600 or higher, and *RGBColor* is the color selected in the dialog's color list. The class's own properties are not updated by this event --- update them from the event parameters if needed.
 
 ### Help
 {: .no_toc }

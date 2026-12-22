@@ -11,7 +11,7 @@ has_toc: false
 
 Shows a check box in cells, lets the user toggle it, and reports the change.
 
-A cell shows a check box when its state, [**CellChecked**](#cellchecked), is not **FlexNoCheckBox**, or when its column has [**ColCheckBoxes**](#colcheckboxes) set. The state is a [**FlexCheckBoxConstants**](../Enumerations/EditingAndComboBoxes#flexcheckboxconstants) value:
+A cell shows a check box when its state, [**CellChecked**](#cellchecked), is 0 or more, or when its column has [**ColCheckBoxes**](#colcheckboxes) set and the cell is not **FlexNoCheckBoxEver**. The state is a [**FlexCheckBoxConstants**](../Enumerations/EditingAndComboBoxes#flexcheckboxconstants) value:
 
 | State | Value | The cell |
 |:------|------:|:---------|
@@ -290,7 +290,7 @@ End With
 
 Occurs when the user is about to toggle a check box.
 
-Syntax: *object*\_**CellBeforeCheck**( *Row* **As Long**, *Col* **As Long**, *Reason* **As FlexCellCheckReasonConstants**, *Cancel* **As Boolean** )
+Syntax: **Private Sub** *object*\_**CellBeforeCheck** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, **ByVal** *Reason* **As FlexCellCheckReasonConstants**, *Cancel* **As Boolean** )
 
 *Row*, *Col*
 : The cell.
@@ -308,7 +308,7 @@ It occurs for a box that can be toggled, and for **FlexTextAsCheckBox**; a disab
 
 Occurs after the user has toggled a check box.
 
-Syntax: *object*\_**CellCheck**( *Row* **As Long**, *Col* **As Long** )
+Syntax: **Private Sub** *object*\_**CellCheck** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long** )
 
 For a box of **FlexTextAsCheckBox** the state did not change, and the handler changes the text of the cell to the new state.
 
@@ -317,7 +317,7 @@ For a box of **FlexTextAsCheckBox** the state did not change, and the handler ch
 
 Occurs when a check box is to be drawn and [**CheckBoxDrawMode**](#checkboxdrawmode) is **FlexCheckBoxDrawModeOwnerDraw**.
 
-Syntax: *object*\_**CheckBoxOwnerDraw**( *Row* **As Long**, *Col* **As Long**, *Cancel* **As Boolean**, *ItemState* **As Long**, *hDC* **As Long**, *Left* **As Long**, *Top* **As Long**, *Right* **As Long**, *Bottom* **As Long** )
+Syntax: **Private Sub** *object*\_**CheckBoxOwnerDraw** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, *Cancel* **As Boolean**, **ByVal** *ItemState* **As Long**, **ByVal** *hDC* **As Long**, **ByVal** *Left* **As Long**, **ByVal** *Top* **As Long**, **ByVal** *Right* **As Long**, **ByVal** *Bottom* **As Long** )
 
 *Row*, *Col*
 : The cell.

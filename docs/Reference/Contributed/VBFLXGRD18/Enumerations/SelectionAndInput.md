@@ -9,7 +9,7 @@ nav_order: 3
 # Selection, Mouse, Sorting and Clipboard
 {: .no_toc }
 
-The 23 enumerations that the topic pages [Current Cell and Selection](../VBFlexGrid/Selection), [Scrolling](../VBFlexGrid/Scrolling), [Mouse, Keyboard and Drag and Drop](../VBFlexGrid/MouseAndKeyboard), [Sorting and Searching](../VBFlexGrid/SortingAndSearching) and [Clipboard, Undo and Arrays](../VBFlexGrid/ClipboardAndArrays) of the [**VBFlexGrid**](../VBFlexGrid/) control use are listed here in alphabetical order. Every enumeration is declared inside the control, and its members are written without a qualifier or with the name of the enumeration, as in `FlexSortStringAscending` or `FlexSortConstants.FlexSortStringAscending`.
+The enumerations that the topic pages [Current Cell and Selection](../VBFlexGrid/Selection), [Scrolling](../VBFlexGrid/Scrolling), [Mouse, Keyboard and Drag and Drop](../VBFlexGrid/MouseAndKeyboard), [Sorting and Searching](../VBFlexGrid/SortingAndSearching) and [Clipboard, Undo and Arrays](../VBFlexGrid/ClipboardAndArrays) of the [**VBFlexGrid**](../VBFlexGrid/) control use are listed here in alphabetical order. Every enumeration is declared inside the control, and its members are written without a qualifier or with the name of the enumeration, as in `FlexSortStringAscending` or `FlexSortConstants.FlexSortStringAscending`.
 
 * TOC
 {:toc}
@@ -150,7 +150,7 @@ Whether a drop highlight or an insert mark applies to whole rows or to whole col
 | **FlexDropTargetModeByRow**{: #FlexDropTargetModeByRow } | `0` | Rows. This is the default. |
 | **FlexDropTargetModeByColumn**{: #FlexDropTargetModeByColumn } | `1` | Columns. |
 
-![Three grids with columns A to C and rows 1 to 6. The first has an insert mark by row, a black line between rows 3 and 4. The second has an insert mark by column, a black line between columns A and B. The third has a drop highlight on row 4, drawn in the selection colours, its header cell in black.](../VBFlexGrid/Images/MouseAndKeyboard_InsertMarks.png){:width="609" height="189"}
+![Three grids with columns A to C and rows 1 to 6. The first has an insert mark by row, a black line between rows 3 and 4. The second has an insert mark by column, a black line between columns A and B. The third has a drop highlight on row 4, drawn in the selection colors, its header cell in black.](../VBFlexGrid/Images/MouseAndKeyboard_InsertMarks.png){:width="609" height="189"}
 
 ## FlexFindDirectionConstants
 

@@ -47,7 +47,7 @@ The control inherits the focusable rect-dockable members from `BaseControlFocusa
 
 ## Multi-month layout
 
-A **MonthView** can display more than one calendar panel at once. [**MonthColumns**](#monthcolumns) and [**MonthRows**](#monthrows) set the panel grid (default 1 × 1); when [**ResizeToFit**](#resizetofit) is **True** (the default), the control auto-sizes its **Width** and **Height** to fit the requested grid using the current [**Font**](../VB/CheckBox#font) and the [**ShowToday**](#showtoday) / [**ShowWeekNumbers**](#showweeknumbers) options. Setting **ResizeToFit** to **False** allows the application to size the control freely, with the calendar panels arranged to fit whatever space is available.
+A **MonthView** can display more than one calendar panel at once. [**MonthColumns**](#monthcolumns) and [**MonthRows**](#monthrows) set the panel grid (default 1 × 1); when [**ResizeToFit**](#resizetofit) is **True** (the default), the control auto-sizes its **Width** and **Height** to fit the requested grid using the current [**Font**](../VB/CheckBox/#font) and the [**ShowToday**](#showtoday) / [**ShowWeekNumbers**](#showweeknumbers) options. Setting **ResizeToFit** to **False** allows the application to size the control freely, with the calendar panels arranged to fit whatever space is available.
 
 [**GetMonthRange**](#getmonthrange) returns the span of dates currently visible across all panels --- useful inside [**GetDayBold**](#getdaybold) to know which days to populate.
 
@@ -157,7 +157,7 @@ Whether the user can select a contiguous range of days. **Boolean**. Default: **
 ### ResizeToFit
 {: .no_toc }
 
-Whether the control auto-resizes to fit the requested [**MonthColumns**](#monthcolumns) × [**MonthRows**](#monthrows) grid using the current [**Font**](../VB/CheckBox#font). **Boolean**. Default: **True**.
+Whether the control auto-resizes to fit the requested [**MonthColumns**](#monthcolumns) × [**MonthRows**](#monthrows) grid using the current [**Font**](../VB/CheckBox/#font). **Boolean**. Default: **True**.
 
 ### RightToLeft
 {: .no_toc }
@@ -237,7 +237,7 @@ The date at the *sIndex*'th cell across all visible panels. **Date**, read-only.
 Syntax: *object*.**VisibleDays**( *sIndex* )
 
 *sIndex*
-: A 1-based index between 1 and the total cell count returned by [**GetMonthRange**](#getmonthrange).
+: A 1-based index between 1 and the number of days from *StartDate* to *EndDate* of [**GetMonthRange**](#getmonthrange) with *IncludeTrailing* **True**, both days included. An index outside that range raises run-time error 380.
 
 ### Week
 {: .no_toc }
@@ -276,7 +276,7 @@ Events
 ### Click
 {: .no_toc }
 
-Raised on any mouse click that doesn't hit a date cell.
+Raised for any click in the control, a click on a date cell included. A click on a date cell raises [**DateClick**](#dateclick) as well.
 
 Syntax: *object*\_**Click**( )
 
@@ -297,7 +297,7 @@ Syntax: *object*\_**DateDblClick**( **ByVal** *DateDblClicked* **As Date** )
 ### DblClick
 {: .no_toc }
 
-Raised on any double-click that doesn't hit a date cell.
+Raised for any double-click in the control, a double-click on a date cell included. A double-click on a date cell raises [**DateDblClick**](#datedblclick) as well.
 
 Syntax: *object*\_**DblClick**( )
 
