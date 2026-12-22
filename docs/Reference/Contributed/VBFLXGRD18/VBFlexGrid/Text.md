@@ -466,6 +466,18 @@ A **String**. Reading returns the text of the cell at [**Row**](Selection#row) a
 
 Raises 30009 when the current row is -1 and 30010 when the current column is -1.
 
+**Text** is the default member of the control, so a grid used where a string is wanted gives the text of its current cell, and a string assigned to the grid is written to that cell.
+
+```tb check_build check_run arch=win32,win64
+Dim Grid As VBFLXGRD18.VBFlexGrid
+Set Grid = VBFlexGrid1
+Grid.Rows = 3: Grid.Cols = 3
+Grid.Row = 1: Grid.Col = 2
+Grid = "Delta"                      ' the same as Grid.Text = "Delta"
+Debug.Print Grid.TextMatrix(1, 2)   ' Delta
+Debug.Print Grid                    ' Delta
+```
+
 ### TextArray
 {: .no_toc }
 

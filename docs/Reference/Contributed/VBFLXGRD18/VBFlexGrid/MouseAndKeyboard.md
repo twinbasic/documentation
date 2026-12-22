@@ -449,9 +449,9 @@ Dim After As Boolean, Row As Long
 
 Debug.Print "no mark: " & g.InsertMark(After) & " " & After
 
-Row = g.HitTestInsertMark(5, g.RowPos(3) + 5, After)           ' the upper half of row 3
+Row = g.HitTestInsertMark(5, g.RowPos(3) + g.RowHeight(3) \ 4, After)       ' the upper half of row 3
 Debug.Print "upper half: row " & Row & ", after " & After
-Row = g.HitTestInsertMark(5, g.RowPos(3) + g.RowHeight(3) - 5, After)   ' the lower half
+Row = g.HitTestInsertMark(5, g.RowPos(3) + g.RowHeight(3) * 3 \ 4, After)   ' the lower half
 Debug.Print "lower half: row " & Row & ", after " & After
 
 g.InsertMark(True) = 2                                         ' below row 2
@@ -635,7 +635,7 @@ Syntax: *object*.**InsertMark** [ ( *After* ) ] [ **=** *value* ]
 A row outside the grid raises error 30009. See the note below for columns.
 
 <!-- test: InsertMarkTests.InsertMark_ByColumn_ColumnOutOfRangeRaises, InsertMarkTests.InsertMark_ByColumn_DropHighlightByColumn_ColumnOutOfRangeRaises, InsertMarkTests.InsertMark_ByRow_RowOutOfRangeRaises -->
-> [!NOTE] 1.8.0.72
+> [!NOTE] 1.8.0.73
 > The column number is checked only when **DropHighlightMode** is **FlexDropTargetModeByColumn**: with **InsertMarkMode** set to by column and **DropHighlightMode** left at by row, any column number, 99 in a grid of six, is accepted and stored, and nothing is drawn.
 
 ### InsertMarkColor
