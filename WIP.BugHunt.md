@@ -336,9 +336,15 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   the compiler answered a completion against the old text only when the completion and its edit
   arrived in the same read; when they arrived in separate reads, even 0.2 ms apart, it waited for
   the edit, 69 pairs of 69. Its relay made the same read more likely through the pipe, which it is
-  fixing on its side. Not narrowed: the launcher session is writing a reproducer at the protocol
-  level. `Breakpoint_Glyphs` asks again by an edit undone (`foldingShown`); `SignatureHelp` does
-  not retry. **Page affected**: none.
+  fixing on its side. **Narrowed** (the launcher session, 2026-12-22, BETA 1063): the compiler
+  answers a completion against the old text only when the completion and the edit that makes its
+  version reach it in one read of its connection. With nothing between the page and the compiler,
+  a raw client that sent each pair in one write got the answer against the old text 6 times in
+  120 (32 and 64 bits, idle and under system load), and the first pair after the compiler started
+  in 4 runs of 4; pairs sent 20 ms apart, 0 in 120. The launcher session has offered to write the
+  reproducer for `bugs/`, against the stock IDE; BETA 1064 not tried. `Breakpoint_Glyphs` asks
+  again by an edit undone (`foldingShown`); `SignatureHelp` does not retry. **Page affected**:
+  none.
 
 ### The IDE's modified mark
 
@@ -383,6 +389,24 @@ file and folder pickers not shown.
 - **Without an explicit `Load Form1`**, `Form1.VBFlexGrid1` through the implicit instance
   raises -2147467262 at the grid's first property. BETA 1042, the samples' template project.
   May be twinBASIC's implicit form instance rather than the package.
+
+### tbSkiaPackage
+
+BETA 1064, win64, tbSkiaPackage 0.0.2.0, met writing its section (`OwnershipTests` in its test
+project).
+
+- **`b = a` on an SkPath that holds a point never returns**, inside the assignment; `b.CopyFrom a`,
+  which the type's `Type_Assignment` calls, returns, and so does `=` on an empty SkPath, an
+  SkImage, an SkPaint and an SkRect. A UDT of our own with a `Type_Assignment`, no Skia in it, gets
+  one call with the target's own fields and no `Type_Terminate`, as it should. Not known: whether
+  the other types that clone on copy (SkPathIter, SkPathMeasure, a non-empty SkParagraphBuilder)
+  hang too, and whether it is the package's or twinBASIC's. **Page affected**: the section says
+  to copy with **CopyFrom** (its own source says so for BETA 1063), with a WARNING on SkPath.
+- **A `ByVal` argument of a UDT calls neither `Type_Assignment` nor `Type_Terminate`**: the
+  callee gets a copy of the fields, so an owning type's callee works on the caller's native
+  object (a UDT of our own: no call of either, the field as the caller had it). May be by design;
+  no twinBASIC page says what `ByVal` does with these procedures. **Page affected**: the section
+  says to pass the types `ByRef`.
 
 ### tbKMode
 

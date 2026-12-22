@@ -1,0 +1,114 @@
+' tbSkiaPackage: where a member does otherwise than Skia's member of the same name, or than another
+' member of the package that does the same work.
+[TestFixture]
+Module SkiaDifferenceTests
+
+    ' A 4 by 2 JPEG with an APP1 EXIF segment, after its SOI marker, giving orientation 6
+    ' (turned 90 degrees clockwise for display).
+    Private Sub OrientedJpeg(ByRef d As SkData)
+        Dim surface As SkSurface
+        surface.MakeRasterN32Premul 4, 2
+        Dim canvas As SkCanvas
+        surface.GetCanvas canvas
+        canvas.Clear &HFFFFFFFF
+        Dim image As SkImage
+        surface.MakeImageSnapshot image
+        Dim jpg As SkData
+        Dim opts As SkJpegEncoderOptions
+        SkJpegEncoder.Encode image, opts, jpg
+        Dim j() As Byte
+        jpg.CopyToBytes j
+        Dim app As Variant
+        app = Array(&HFF, &HE1, 0, &H22, &H45, &H78, &H69, &H66, 0, 0, _
+            &H49, &H49, &H2A, 0, 8, 0, 0, 0, _
+            1, 0, &H12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, _
+            0, 0, 0, 0)
+        Dim n As Long, i As Long, k As Long
+        n = UBound(j) + 1
+        Dim o() As Byte
+        ReDim o(0 To n + UBound(app))
+        o(0) = j(0)
+        o(1) = j(1)
+        For i = 0 To UBound(app)
+            o(2 + i) = app(i)
+        Next
+        k = 2 + UBound(app) + 1
+        For i = 2 To n - 1
+            o(k + i - 2) = j(i)
+        Next
+        d.MakeFromBytes o
+    End Sub
+
+    [TestCase]
+    Public Sub Codec_GetImage_TurnsAnOrientedJpeg()
+        Expect.Begin
+        Dim d As SkData
+        OrientedJpeg d
+        Dim c As SkCodec
+        c.MakeFromData d
+        Dim im As SkImage
+        c.GetImage im
+        Expect.AreEqual 2, im.Width(), "Width of a 4 by 2 JPEG of orientation 6, from SkCodec.GetImage"
+        Expect.AreEqual 4, im.Height(), "Height of that image"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Image_MakeFromEncodedData_TurnsAnOrientedJpeg()
+        Expect.Begin
+        Dim d As SkData
+        OrientedJpeg d
+        Dim im As SkImage
+        im.MakeFromEncodedData d
+        Expect.AreEqual 2, im.Width(), "Width of a 4 by 2 JPEG of orientation 6, from SkImage.MakeFromEncodedData, as SkCodec.GetImage gives it"
+        Expect.AreEqual 4, im.Height(), "Height of that image"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub RRect_SetRect_SortsTheRectangle()
+        Expect.Begin
+        Dim r As SkRect
+        r.SetLTRB 100, 50, 0, 0
+        Dim rr As SkRRect
+        On Error Resume Next
+        rr.SetRect r
+        Expect.AreEqual 0, Err.Number, "run-time error raised by SkRRect.SetRect of 100, 50, 0, 0"
+        On Error GoTo 0
+        Dim b As SkRect
+        rr.GetRect b
+        Expect.AreEqual 0!, b.Left, "Left of that rounded rectangle, which Skia's setRect sorts"
+        Expect.AreEqual 100!, b.Right, "Right of that rounded rectangle"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub RRect_SetRectXY_NegativeRadiusIsSquare()
+        Expect.Begin
+        Dim r As SkRect
+        r.SetLTRB 0, 0, 100, 50
+        Dim rr As SkRRect
+        On Error Resume Next
+        rr.SetRectXY r, -5, 10
+        Expect.AreEqual 0, Err.Number, "run-time error raised by SkRRect.SetRectXY with a radius of -5"
+        On Error GoTo 0
+        Expect.IsTrue rr.IsRect(), "IsRect of that rounded rectangle, whose corners Skia makes square"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ColorFilter_ComposeWithEmptyOuter_IsTheInner()
+        Expect.Begin
+        Dim inner As SkColorFilter
+        inner.MakeBlend &HFF0000FF, SkBlendMode.Src
+        Dim outer As SkColorFilter
+        Dim f As SkColorFilter
+        On Error Resume Next
+        f.MakeCompose outer, inner
+        Expect.AreEqual 0, Err.Number, "run-time error raised by MakeCompose with an empty outer filter"
+        On Error GoTo 0
+        Expect.AreEqual &HFF0000FF, f.FilterColor(&HFFFF0000), "FilterColor of that filter, which Skia makes the inner one"
+        Expect.Done
+    End Sub
+
+End Module

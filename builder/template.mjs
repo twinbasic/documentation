@@ -1058,8 +1058,9 @@ function renderFooter(page, site, sectionLinks) {
   );
 }
 
-// The legal row: the last-modified stamp, copyright, and the CC-BY-4.0 line
-// on VBA-derived pages. These were `<p class="text-small mb-0">` stacked; they
+// The legal row: the last-modified stamp, copyright, the CC-BY-4.0 line
+// on VBA-derived pages, and the source and licence of a page adapted from
+// another (attributionOf). These were `<p class="text-small mb-0">` stacked; they
 // are now one wrapped flex row, and the type size comes from the footer rather
 // than a utility class on each element, so nothing can drift out of step.
 //
@@ -1100,8 +1101,42 @@ function renderFooterLegal(page, config) {
       `          <span>License: <a href="https://github.com/libgit2/www.libgit2.org/blob/main/COPYING">MIT</a></span>\n` +
       `          <span>Adapted from: <a href="https://github.com/libgit2/www.libgit2.org/tree/main/docs/guides">libgit2.org's guides</a>, Copyright (c) 2013 The libgit2 contributors</span>\n`;
   }
+  const attribution = attributionOf(page, config);
+  if (attribution) {
+    out +=
+      `          <span>Adapted from: <a href="${escapeMarkupAndQuotes(attribution.sourceUrl)}">${escapeMarkupAndQuotes(attribution.source)}</a></span>\n` +
+      `          <span>License: <a href="${escapeMarkupAndQuotes(attribution.licenseUrl)}">${escapeMarkupAndQuotes(attribution.license)}</a></span>\n`;
+  }
   if (out === "") return "";
   return `        <div class="footer-legal">\n` + out + `        </div>\n`;
+}
+
+// A page adapted from a source other than VBA-Docs names it in `attribution:`,
+// a key of `attributions:` in _config.yml, which gives the source's name and
+// address and its licence's name and address. A licence address that starts
+// with `/` is a page of this site: the licence text is published with the pages
+// adapted under it, as BSD-3-Clause asks, and the footer links to it relative
+// to the page, so that it works in every output tree. A name the table does not
+// have fails the build rather than drop the attribution.
+export function attributionOf(page, config) {
+  const name = page.frontmatter.attribution;
+  if (name === undefined || name === null) return null;
+  const entry = config.attributions?.[name];
+  const fields = ["source", "source_url", "license", "license_url"];
+  if (!entry || fields.some((f) => typeof entry[f] !== "string" || entry[f] === "")) {
+    throw new Error(
+      `${page.srcRel ?? page.url}: attribution "${name}" is not in _config.yml's attributions:, ` +
+        `with ${fields.join(", ")}`,
+    );
+  }
+  const baseurl = String(config.baseurl ?? "");
+  const local = (u) => (u.startsWith("/") ? relativeUrl(u, baseurl) : u);
+  return {
+    source: entry.source,
+    sourceUrl: local(entry.source_url),
+    license: entry.license,
+    licenseUrl: local(entry.license_url),
+  };
 }
 
 // The actions row. Every child is an <a> and nothing else -- that is the

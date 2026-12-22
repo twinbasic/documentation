@@ -1,0 +1,14 @@
+' tbSkiaPackage: what the compiler accepts and refuses. Each line ends in a comment ' CASE <Name>: <code>.
+Module CompileTests
+
+    Public Sub Enum_QualifiedMember_IsAccepted()
+        Dim s As SkPaintStyle
+        s = SkPaintStyle.Fill ' CASE QualifiedFillIsAccepted: none
+    End Sub
+
+    Public Sub Enum_BareMemberOfTwoEnums_IsRefused()
+        Dim s As SkPaintStyle
+        s = Fill ' CASE BareFillIsRefused: error
+    End Sub
+
+End Module

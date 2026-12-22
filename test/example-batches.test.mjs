@@ -23,7 +23,7 @@ import path from "node:path";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
-import { runProbes } from "../scripts/lib/example-batches.mjs";
+import { runProbes, TEMPLATE_ARCH, TEMPLATE_BASE } from "../scripts/lib/example-batches.mjs";
 import {
   HarnessError,
   harnessProblems,
@@ -744,4 +744,14 @@ test("one command under Drover: its --jobs within the width, and its own exit co
   assert.equal(droverOneExit(1, null), 2, "no code written");
   assert.equal(droverOneExit(5, 0), 2, "stopped on request");
   assert.equal(droverOneExit(3, 6), 6, "Warden lost after the command ended badly: its own, as it is higher");
+});
+
+test("a template built for one target is a template, and the target is one the IDE offers", () => {
+  // A name that is no template, or a misspelt one, would leave its samples built for win32,
+  // where tbSkiaPackage's #Error stops every batch.
+  assert.equal(TEMPLATE_ARCH["contributed-tbSkiaPackage"], "win64");
+  for (const [name, arch] of Object.entries(TEMPLATE_ARCH)) {
+    assert.ok(name in TEMPLATE_BASE, `${name} is a template (TEMPLATE_BASE)`);
+    assert.ok(["win32", "win64"].includes(arch), `${name}'s target ${arch} is win32 or win64`);
+  }
 });

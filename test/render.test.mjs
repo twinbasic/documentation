@@ -9,7 +9,9 @@
 // (lib/callout-labels.mjs); and for a page shortcut, `tb:Errors#error-5`
 // (relativeLinksPlugin, buildLinkTables); and for the links in a page's markdown
 // copy, which go to the copies of the pages the HTML's links reach
-// (builder/markdown-copy.mjs, copyHref).
+// (builder/markdown-copy.mjs, copyHref); and for the source and licence a page
+// adapted from another source names in its footer (builder/template.mjs,
+// attributionOf).
 //
 // The build compares whole pages, so a plugin that goes wrong only on input
 // the corpus does not hold passes it: kramdownEllipsisPlugin shortened every
@@ -30,6 +32,7 @@ import { markdownCopy } from "../builder/markdown-copy.mjs";
 import { readPiece } from "../builder/discover-read.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
+import { attributionOf } from "../builder/template.mjs";
 import { assignPackageVersions, calloutLabelsOf, parseCalloutLabel } from "../lib/callout-labels.mjs";
 import {
   applyPreRenderRewrites,
@@ -919,5 +922,41 @@ describe("inlineDiagram", async () => {
     assert.doesNotMatch(out.svg, /<title>/);
     const own = '<svg viewBox="0 0 9 1"><title>Build task timeline</title></svg>';
     assert.deepEqual(inlineDiagram(own), { svg: own, linked: false });
+  });
+});
+
+// A page adapted from a source other than VBA-Docs names it in `attribution:`, a key of
+// _config.yml's attributions: (builder/template.mjs, attributionOf).
+describe("a page's attribution", () => {
+  const config = {
+    baseurl: "",
+    attributions: {
+      skia: {
+        source: "Skia",
+        source_url: "https://github.com/google/skia",
+        license: "BSD-3-Clause",
+        license_url: "/tB/Packages/Contributed/tbSkiaPackage/Skia-License",
+      },
+    },
+  };
+  const page = (fm) => ({ frontmatter: fm, url: "/tB/Packages/Contributed/tbSkiaPackage/SkPaint", srcRel: "x.md" });
+
+  test("a page without the key has none", () => {
+    assert.equal(attributionOf(page({}), config), null);
+  });
+
+  test("a licence on the site is linked as a page of the site, a source elsewhere as written", () => {
+    const a = attributionOf(page({ attribution: "skia" }), config);
+    assert.equal(a.source, "Skia");
+    assert.equal(a.sourceUrl, "https://github.com/google/skia");
+    assert.equal(a.license, "BSD-3-Clause");
+    assert.ok(!a.licenseUrl.startsWith("http"), `a page of the site: ${a.licenseUrl}`);
+    assert.match(a.licenseUrl, /tbSkiaPackage\/Skia-License/);
+  });
+
+  test("a name the table lacks, or an entry without a field, stops the build", () => {
+    assert.throws(() => attributionOf(page({ attribution: "nosuch" }), config), /nosuch/);
+    const partial = { attributions: { skia: { source: "Skia" } } };
+    assert.throws(() => attributionOf(page({ attribution: "skia" }), partial), /license_url/);
   });
 });

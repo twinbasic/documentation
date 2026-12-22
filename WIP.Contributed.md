@@ -50,6 +50,7 @@ is known about the package beyond its pages, is in a file of its own:
 - [tbProjPacker](WIP.tbProjPacker.md)
 - [tbKMode](WIP.tbKMode.md)
 - [tbRegExp](WIP.tbRegExp.md)
+- [tbSkiaPackage](WIP.tbSkiaPackage.md)
 - [tsJson](WIP.tsJson.md)
 - [tsPwGen](WIP.tsPwGen.md)
 - [VBCCR18](WIP.VBCCR18.md)

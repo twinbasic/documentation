@@ -81,6 +81,12 @@ The attribution rule is **per-page**, determined by content provenance — not b
 
 **`libgit2_attribution: true`** is the same kind of flag for a page adapted from a guide of libgit2's website (the libgit2tB section's samples, from "101 Libgit2 Samples" and "Authentication"): that repository, `libgit2/www.libgit2.org`, is MIT, and the footer carries its copyright notice and licence (owner, 2026-12-22: the guides only). libgit2's reference text is never adapted: it is generated from libgit2's headers, which are GPL v2, and this repository is MIT. The libgit2tB module pages describe each name in their own words and link to the reference.
 
+A page adapted from another source says `attribution: <key>`, a key of `attributions:` in
+`docs/_config.yml` (`attributionOf` in `builder/template.mjs`); the footer names the source and
+links to its licence. The table's first key is `skia`, for the tbSkiaPackage section (owner, 2026-12-22):
+its pages adapt the comments of Skia's headers, BSD-3-Clause, whose text is kept on the section's
+own Skia License page, as that licence asks. The same per-page rule holds.
+
 ### Authoring-only frontmatter
 
 These keys on a package's `index.md` are **provenance for the authoring pass**. None of

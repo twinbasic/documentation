@@ -91,6 +91,15 @@ for (const name of existsSync(TEMPLATES_DIR) ? readdirSync(TEMPLATES_DIR) : []) 
   if (name.startsWith("contributed-")) TEMPLATE_BASE[name] = "console";
 }
 
+// The one target a template's batches are built for, when its package builds
+// for that target alone: a compile-only sample cannot ask for win64 with
+// `arch=` (splitArches copies run samples only), and tbSkiaPackage stops a
+// win32 build with `#Error`. A template not named here builds for win32, and
+// its run samples for what their `arch=` names.
+export const TEMPLATE_ARCH = {
+  "contributed-tbSkiaPackage": "win64",
+};
+
 /** A template and everything it inherits from, base first. */
 export function templateChain(name) {
   const chain = [];
