@@ -189,6 +189,33 @@ export class Content {
     this.#ops.push(`${path.join(" ")} h ${paint}`);
   }
 
+  /**
+   * A path that is filled, outlined, or both. Its segments are ["M", x, y], ["L", x, y],
+   * ["C", x1, y1, x2, y2, x, y] and ["Z"], as svg.mjs's parsePath gives them, and are
+   * drawn moved by dx and dy. `dash` is the lengths of an outline's dashes and gaps.
+   *
+   * @param {{ fill?: number[], stroke?: number[], strokeWidth?: number, dash?: number[] }} look
+   */
+  path(segments, { fill, stroke, strokeWidth = 1, dash }, dx = 0, dy = 0) {
+    if ((!fill && !stroke) || segments.length === 0) return;
+    this.#endText();
+    if (fill) this.#setFill(fill);
+    if (stroke) this.#setStroke(stroke, strokeWidth);
+    const p = (x, y) => `${num(x + dx)} ${num(this.height - y - dy)}`;
+    const ops = segments.map((s) =>
+      s[0] === "M"
+        ? `${p(s[1], s[2])} m`
+        : s[0] === "L"
+          ? `${p(s[1], s[2])} l`
+          : s[0] === "C"
+            ? `${p(s[1], s[2])} ${p(s[3], s[4])} ${p(s[5], s[6])} c`
+            : "h",
+    );
+    const drawn = `${ops.join(" ")} ${fill && stroke ? "B" : fill ? "f" : "S"}`;
+    // The dashes are set for this path alone: the state before it is put back after.
+    this.#ops.push(stroke && dash?.length ? `q [${dash.map(num).join(" ")}] 0 d ${drawn} Q` : drawn);
+  }
+
   /** A picture (PdfDocument.image's result) scaled to fill a rectangle. */
   image(picture, x, y, width, height) {
     this.#endText();

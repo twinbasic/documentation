@@ -55,8 +55,8 @@ How the work is approached:
 - `book/typeset/read.mjs`, the [reader](#the-reader): `book.html` as the document the
   typesetter sets.
 - The [layout](#the-layout): `style.mjs` (the design as a table), `lines.mjs` (inline content
-  as lines), `blocks.mjs` (a section's blocks as rows), `paginate.mjs` (rows as pages),
-  `paint.mjs` (a page's rows as what the writer draws) and `book.mjs` (the whole book: running
+  as lines), `blocks.mjs` (a section's blocks as rows), `svg.mjs` (the drawings: a callout's
+  icon and the diagrams), `paginate.mjs` (rows as pages), `paint.mjs` (a page's rows as what the writer draws) and `book.mjs` (the whole book: running
   heads, page numbers, links, bookmarks).
 - `book/typeset.mjs`, the command that sets the book or some of its sections:
   `node book/typeset.mjs docs/_site-pdf/book.html -o <out.pdf> [--sections <n>|<from>-<to>]
@@ -72,7 +72,7 @@ How the work is approached:
   `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`,
   `read-book.mjs`.
 
-**The whole book is set, with its screenshots as PNGs** (2026-12-23): 6,177 pages, 64.8 MB.
+**The whole book is set, with its screenshots as PNGs** (2026-12-23): 6,181 pages, 65 MB.
 What it does not draw yet is listed under [Not set yet](#not-set-yet).
 
 **A book with PNG pictures** is what `picture_svg.book: false` gives, and the committed
@@ -175,7 +175,7 @@ Not read, and to be decided when the layout meets them:
 ## The PDF writer
 
 `pdf.mjs` writes what the book needs and nothing more general: pages of text in embedded
-fonts, filled rectangles and lines, pictures, links to a web address or to a place in the
+fonts, rectangles with square or rounded corners, lines, paths, pictures, links to a web address or to a place in the
 book, the outline with folded entries, and the document's information. The layout gives it
 positions in points from the top left of a page; the conversion to PDF's bottom-left origin
 is made in `pdf.mjs` and nowhere else.
@@ -248,7 +248,6 @@ and 3.4 s to write as 1,906 pages, a file of 6.8 MB. Shaping has no cache of wor
 
 Not written yet:
 
-- **Paths**, which the diagrams and the callouts' icons need.
 - **Object streams.** The file is written the plain way, every object in the body, which is
   larger for the many small objects that links are.
 - **Page labels**, so that a viewer shows the numbers the pages print, which restart with
@@ -343,6 +342,16 @@ built so.
   column of text. Its head is placed again on each page it goes on to: a row names the rows
   it `repeat`s, and the paginator places them when the row begins a page.
 - **A list's indent grows where a number is too wide for it**, as in a list of a hundred items.
+- **A drawing is read by `svg.mjs`, which reads no more of SVG than the book's drawings
+  use**: groups with a transform of scaling and moving, paths, polygons, text and links. So
+  it draws a callout's icon and the Graphviz diagrams, and reports an element, a transform
+  or a colour beyond that. A path's data is read in full (relative commands, the short
+  forms, arcs), since the icons use all of it. A diagram's text is set by the typesetter in
+  Inter, at the place and with the anchor the drawing gives; Graphviz sized its boxes with
+  Inter's widths ([WIP.Typography.md](WIP.Typography.md#diagrams)), so the labels fit. A
+  diagram is drawn at 10.5/12 of its size, as `print.css`'s `zoom` did, and a box that is a
+  link in the drawing is a link in the PDF. The build's Gantt chart is in `book.html` as a
+  drawing with a title and nothing else, one unit high, and so takes no room.
 - **The book is set in one pass, section after section.** A link into the book is joined to
   its place after the last page; the reader has already checked that every such link names
   an id, so a link the layout cannot place is the layout having lost an id, and is reported.
@@ -353,7 +362,8 @@ built so.
 
 **Measured on 2026-12-23**, the book of that day (1,847 sections), one thread:
 
-- **6,177 pages.** November's Chromium book has 3,715, and the difference is the book having
+- **6,177 pages** before the diagrams were drawn, which add four. November's Chromium book
+  has 3,715, and the difference is the book having
   grown: for the 1,184 running heads the two share, Chromium's has 3,591 pages and the
   typesetter's 3,759, which is 1.05 times as many, and the 541 heads only the new book has
   take 2,418 pages. So the layout is as dense as Chromium's was, and no denser: the
@@ -366,9 +376,6 @@ built so.
 
 ### Not set yet
 
-- **The diagrams**, and **a callout's icon**: both are drawings, which need the writer
-  to draw paths and something to read an SVG path's data. A diagram is reported as a problem
-  and left out; a callout's title has no icon.
 - **The one WebP picture** (`Tutorials/WebView2/Images/tbWebView2InAForm.webp`): reported, and
   its place left empty.
 - **The characters no face has**, each reported and drawn as the mark for a missing glyph. On
@@ -399,7 +406,7 @@ For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12
 ## Next
 
 1. The owner looks at the book and says what to tighten in `style.mjs`.
-2. Paths in the writer, and a reader of SVG path data: the diagrams and the callouts' icons.
+2. The owner's word on the WebP picture and the characters no face has.
 3. The picture work's speed: the pictures are a file each and independent, so they can be
    prepared apart from the layout, or kept between runs.
 4. A capture of a PDF in Acrobat on a private desktop, which the owner allows.

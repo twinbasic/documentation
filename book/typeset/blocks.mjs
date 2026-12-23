@@ -21,6 +21,8 @@
 // narrower column: the context carries the column's left edge and width, the style its
 // text is set in, and the frames round it.
 
+import { readDrawing } from "./svg.mjs";
+
 const KEEP = 2;
 const TOGETHER = 1;
 // A CSS pixel, the unit a picture's size is given in.
@@ -40,6 +42,8 @@ export class BlockSetter {
   #report;
   #width;
   #page = null;
+  // Each drawing read (svg.mjs), by its tree.
+  #drawings = new Map();
 
   /**
    * @param {import("./lines.mjs").TextSetter} text
@@ -378,13 +382,21 @@ export class BlockSetter {
       frames: [...ctx.frames, frame],
     };
 
-    // The title: the callout's name in its colour, then its labels, each in a pill.
+    // The title: the callout's icon and its name in its colour, then its labels, each in a pill.
     const base = { ...ctx.base, weight: A.titleWeight, colour };
     const name = this.#text.line(b.title, base);
     const title = this.#row(name.height, inner);
     title.baseline = name.baseline;
-    title.items.push({ x: inner.left, y: 0, line: name });
-    let x = inner.left + name.width;
+    let x = inner.left;
+    if (b.icon) {
+      // The icon is drawn in the callout's colour, whatever its own, and stands at the
+      // middle of the line's height.
+      const icon = this.#drawingLine(b.icon, A.icon / (this.#drawingOf(b.icon).width || A.icon), colour);
+      title.items.push({ x, y: (name.height - A.icon) / 2, line: icon });
+      x += A.icon + A.iconGap;
+    }
+    title.items.push({ x, y: 0, line: name });
+    x += name.width;
     const small = { ...base, weight: A.label.weight, size: base.size * A.label.scale };
     for (const label of b.labels) {
       const text = this.#text.line(label, small);
@@ -499,12 +511,70 @@ export class BlockSetter {
     return rows;
   }
 
+  // A drawing as svg.mjs reads it, read once for each tree.
+  #drawingOf(tree) {
+    let drawing = this.#drawings.get(tree);
+    if (!drawing) {
+      drawing = readDrawing(tree, this.#report);
+      this.#drawings.set(tree, drawing);
+    }
+    return drawing;
+  }
+
+  // A drawing's paths as a line, at a scale, every path in one colour where `colour` is given.
+  #drawingLine(tree, scale, colour = null) {
+    const drawing = this.#drawingOf(tree);
+    const paths = drawing.paths.map((p) => ({
+      segments: p.segments.map((s) => [s[0], ...s.slice(1).map((v) => v * scale)]),
+      fill: colour && p.fill ? colour : p.fill,
+      stroke: colour && p.stroke ? colour : p.stroke,
+      strokeWidth: p.strokeWidth * scale,
+      dash: p.dash?.map((v) => v * scale),
+    }));
+    return { ...shapes([]), width: drawing.width * scale, height: drawing.height * scale, paths };
+  }
+
+  // A diagram: its paths, then its text set in the book's own font, then the links round
+  // its boxes. It is drawn at `zoom` of its size, smaller where the column or the page is,
+  // and stands in the middle of the column.
+  #diagram(b, ctx) {
+    const G = this.#style.figure;
+    const P = this.#style.page;
+    const drawing = this.#drawingOf(b.svg.tree);
+    if (!(drawing.width > 0 && drawing.height > 0)) return [];
+    const scale = Math.min(G.zoom, ctx.width / drawing.width, (P.height - P.top - P.bottom) / drawing.height);
+    const row = this.#row(drawing.height * scale, ctx);
+    const left = ctx.left + (ctx.width - drawing.width * scale) / 2;
+    row.items.push({ x: left, y: 0, line: this.#drawingLine(b.svg.tree, scale) });
+    for (const t of drawing.texts) {
+      const style = {
+        family: G.family,
+        weight: t.bold ? G.bold : 400,
+        italic: t.italic,
+        size: t.size * scale,
+        leading: 1,
+        colour: t.colour,
+      };
+      const line = this.#text.line(t.text, style);
+      const shift = t.anchor === "middle" ? 0.5 : t.anchor === "end" ? 1 : 0;
+      row.items.push({ x: left + t.x * scale - shift * line.width, y: t.y * scale - line.baseline, line });
+    }
+    const links = drawing.links.map((l) => ({
+      x: l.x * scale,
+      y: l.y * scale,
+      width: l.width * scale,
+      height: l.height * scale,
+      link: { to: l.to },
+    }));
+    if (links.length) row.items.push({ x: left, y: 0, line: { ...shapes([]), links } });
+    row.before = G.space;
+    row.after = G.space;
+    return [row];
+  }
+
   #figure(b, ctx) {
     const G = this.#style.figure;
-    if (!b.image) {
-      this.#report("the layout has no rule yet for a drawing");
-      return [];
-    }
+    if (!b.image) return this.#diagram(b, ctx);
     // As large as the website shows it, and no larger than the column or a page.
     const P = this.#style.page;
     let width = b.image.width * PX * (b.scale ?? 1);

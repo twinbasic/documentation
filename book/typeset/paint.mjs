@@ -64,6 +64,7 @@ export function paintPage(doc, placed, page, picture) {
  */
 export function paintLine(doc, content, line, x, y, picture) {
   for (const r of line.rects) content.rect(x + r.x, y + r.y, r.width, r.height, r);
+  for (const p of line.paths ?? []) content.path(p.segments, p, x, y);
   for (const image of line.images) {
     const drawn = picture(image.src);
     if (drawn) content.image(drawn, x + image.x, y + image.y, image.width, image.height);

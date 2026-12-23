@@ -18,6 +18,7 @@ import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
 import { name, num, ser, str } from "../book/typeset/pdf-syntax.mjs";
 import { BookReadError, readBook } from "../book/typeset/read.mjs";
 import { STYLE, syntaxColours } from "../book/typeset/style.mjs";
+import { parsePath, readDrawing } from "../book/typeset/svg.mjs";
 
 const faces = new Faces();
 
@@ -855,7 +856,7 @@ test("a code block and a callout are framed, their padding rows of its own", () 
 
   const callout =
     '<div class="markdown-alert markdown-alert-warning" role="note"><p class="markdown-alert-title">' +
-    '<svg class="octicon octicon-alert" viewBox="0 0 16 16"><path d="M0 0"/></svg>Warning' +
+    '<svg class="octicon octicon-alert" viewBox="0 0 16 16"><path d="M0 0h16z"/></svg>Warning' +
     '<span class="markdown-alert-label">BETA 1</span></p><p>Take care.</p></div><p>After.</p>';
   const alert = rowsOf(callout).rows;
   assert.deepEqual(alert[0].frames[0].rule, { colour: STYLE.alert.kinds.warning, width: STYLE.alert.ruleWidth });
@@ -867,9 +868,14 @@ test("a code block and a callout are framed, their padding rows of its own", () 
   const title = alert[1].items;
   assert.deepEqual(
     title.map((i) => said(i.line)),
-    ["Warning", "", "BETA 1"],
+    ["", "Warning", "", "BETA 1"],
   );
-  assert.equal(title[1].line.rects[0].stroke, STYLE.alert.kinds.warning);
+  // The icon, drawn in the callout's colour at its size on paper, then the title beside it.
+  const [icon, name, pill] = title;
+  assert.deepEqual(icon.line.paths[0].fill, STYLE.alert.kinds.warning);
+  assert.deepEqual(icon.line.paths[0].segments, [["M", 0, 0], ["L", STYLE.alert.icon, 0], ["Z"]]);
+  assert.equal(name.x - icon.x, STYLE.alert.icon + STYLE.alert.iconGap);
+  assert.equal(pill.line.rects[0].stroke, STYLE.alert.kinds.warning);
   assert.deepEqual(alert[4].frames, []);
 });
 
@@ -903,12 +909,124 @@ test("a table's columns share its width, and its head is repeated", () => {
 });
 
 test("the layout reports a block it has no rule for", () => {
-  const drawing =
-    '<div class="fig-wrap" data-kind="diagram"><div class="fig-container" data-svg-src="a.svg">' +
-    '<svg viewBox="0 0 1 1"><path d="M0 0"/></svg></div></div>';
-  const { rows, problems } = rowsOf(drawing);
-  assert.deepEqual(problems, ["the layout has no rule yet for a drawing"]);
+  const { set, problems } = setter();
+  const blocks = new BlockSetter(set, STYLE, { syntax: [], report: (m) => problems.push(m) });
+  const rows = blocks.page({ type: "page", role: "chapter", id: "ch-a", blocks: [{ type: "mystery" }] });
+  assert.deepEqual(problems, ['the layout has no rule yet for a block of the kind "mystery"']);
   assert.equal(rows.length, 1, "the page's own id still has a row to be on");
+});
+
+// ---- drawings --------------------------------------------------------------------
+
+// A path's segments with each number rounded to three decimals.
+const rounded = (segments) =>
+  segments.map((s) => s.map((v) => (typeof v === "number" ? Math.round(v * 1000) / 1000 + 0 : v)));
+
+test("a path's data is read as moves, lines, curves and closings from the origin", () => {
+  assert.deepEqual(parsePath("M1 2h10v10H1z"), [["M", 1, 2], ["L", 11, 2], ["L", 11, 12], ["L", 1, 12], ["Z"]]);
+  // Numbers after a move are lines; signs and points separate numbers as well as spaces do.
+  assert.deepEqual(parsePath("m1,1 2,0-1.5.5"), [
+    ["M", 1, 1],
+    ["L", 3, 1],
+    ["L", 1.5, 1.5],
+  ]);
+  // A short curve continues from the mirror image of the control point before it.
+  assert.deepEqual(parsePath("M10 10c1 0 2 1 2 2s1 2 2 2"), [
+    ["M", 10, 10],
+    ["C", 11, 10, 12, 11, 12, 12],
+    ["C", 12, 13, 13, 14, 14, 14],
+  ]);
+  assert.deepEqual(parsePath("M0 0q3 3 6 0"), [
+    ["M", 0, 0],
+    ["C", 2, 2, 4, 2, 6, 0],
+  ]);
+  // Half a circle is two curves, by way of the top when it turns clockwise on the page.
+  const half = rounded(parsePath("M0 8a8 8 0 1 1 16 0"));
+  assert.equal(half.length, 3);
+  assert.deepEqual(half[1].slice(5), [8, 0]);
+  assert.deepEqual(half[2].slice(5), [16, 8]);
+  assert.deepEqual(half[1].slice(1, 3), [0, 3.582]);
+  // An arc's flags may be written with nothing between them.
+  assert.deepEqual(rounded(parsePath("M0 0a1 1 0 012 0")).at(-1).slice(5), [2, 0]);
+  assert.throws(() => parsePath("M0 0x1"), /unknown command "x"/);
+  assert.throws(() => parsePath("M0"), /no number where one is due/);
+});
+
+const el = (name, attrs = {}, children = []) => ({ name, attrs, children });
+
+test("a drawing is read as paths, text and links from its top left corner", () => {
+  const problems = [];
+  const tree = el("svg", { viewbox: "0 -10 100 50" }, [
+    el("title", {}, [{ text: "ignored" }]),
+    el("g", { transform: "scale(2 2) rotate(0) translate(5 0)" }, [
+      el("polygon", { points: "0,0 10,0 10,5", fill: "#ff0000", stroke: "none" }),
+      el("a", { href: "#ch-b" }, [
+        el("path", { d: "M0 0L10 10", fill: "none", stroke: "#000", "stroke-dasharray": "5,2" }),
+      ]),
+      el("text", { x: "5", y: "4", "text-anchor": "middle", "font-size": "12", "font-weight": "bold" }, [
+        { text: "Label" },
+      ]),
+      el("circle", { r: "1" }),
+      el("path", { d: "M0 0", fill: "url(#g)" }),
+    ]),
+  ]);
+  const drawing = readDrawing(tree, (m) => problems.push(m));
+  assert.deepEqual([drawing.width, drawing.height], [100, 50]);
+  // A point is moved by 5, doubled, and then counted from the corner the drawing shows.
+  assert.deepEqual(drawing.paths[0], {
+    segments: [["M", 10, 10], ["L", 30, 10], ["L", 30, 20], ["Z"]],
+    fill: [1, 0, 0],
+    stroke: null,
+    strokeWidth: 2,
+    dash: undefined,
+  });
+  assert.deepEqual(drawing.paths[1].dash, [10, 4]);
+  assert.deepEqual(drawing.paths[1].stroke, [0, 0, 0]);
+  assert.deepEqual(drawing.links, [{ x: 10, y: 10, width: 20, height: 20, to: "ch-b" }]);
+  assert.deepEqual(drawing.texts, [
+    { x: 20, y: 18, anchor: "middle", size: 24, bold: true, italic: false, colour: [0, 0, 0], text: "Label" },
+  ]);
+  assert.deepEqual(problems, [
+    "a drawing has the element <circle>, which is not read",
+    'a drawing has the colour "url(#g)", which is not read',
+  ]);
+});
+
+test("a path is written moved to its place, and its dashes are its own", () => {
+  const content = new Content(100);
+  const segments = [["M", 0, 0], ["L", 10, 0], ["C", 10, 5, 5, 10, 0, 10], ["Z"]];
+  content.path(segments, { fill: [1, 0, 0] }, 5, 20);
+  content.path(segments, { stroke: [0, 0, 1], strokeWidth: 2, dash: [3, 1] });
+  assert.deepEqual(content.toString().split("\n"), [
+    "1 0 0 rg",
+    "5 80 m 15 80 l 15 75 10 70 5 70 c h f",
+    "0 0 1 RG",
+    "2 w",
+    "q [3 1] 0 d 0 100 m 10 100 l 10 95 5 90 0 90 c h S Q",
+  ]);
+});
+
+test("a diagram is drawn in the middle of the column, its text in the book's font", () => {
+  const diagram =
+    '<div class="fig-wrap" data-kind="diagram"><div class="fig-container" data-svg-src="a.svg">' +
+    '<svg width="200pt" height="100pt" viewBox="0 0 200 100"><g transform="translate(0 100)">' +
+    '<a href="#ch-a"><path fill="none" stroke="#7a8090" d="M10,-90C10,-90 190,-90 190,-90"/></a>' +
+    '<text text-anchor="middle" x="100" y="-50" font-family="Inter" font-size="12.00">Label</text>' +
+    "</g></svg></div></div>";
+  const { rows, problems, width } = rowsOf(diagram);
+  assert.deepEqual(problems, []);
+  const [row] = rows;
+  const zoom = STYLE.figure.zoom;
+  assert.ok(Math.abs(row.height - 100 * zoom) < 0.001);
+  const [paths, label, links] = row.items;
+  assert.ok(Math.abs(paths.x - (width - 200 * zoom) / 2) < 0.001);
+  assert.deepEqual(rounded(paths.line.paths[0].segments)[0], ["M", 8.75, 8.75]);
+  // The label is as large as the text round it, and its middle is where the drawing says.
+  assert.equal(label.line.texts[0].seg.font.psName, "Inter-Regular");
+  assert.ok(Math.abs(label.line.texts[0].seg.size - 10.5) < 0.001);
+  assert.ok(Math.abs(label.x + label.line.width / 2 - (paths.x + 100 * zoom)) < 0.001);
+  assert.ok(Math.abs(label.y + label.line.baseline - 50 * zoom) < 0.001);
+  assert.deepEqual(links.line.links[0].link, { to: "ch-a" });
 });
 
 // ---- the book --------------------------------------------------------------------

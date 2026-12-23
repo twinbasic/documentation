@@ -175,7 +175,9 @@ export const STYLE = {
 
   // A picture is shown at the size the website shows it, a CSS pixel being 0.75pt, and
   // smaller where the column or the page is.
-  figure: { space: em(0.6) },
+  // A diagram is drawn at `zoom` of its size, which makes its labels, 12pt as Graphviz
+  // sets them, the size of the text round it; its text is in `family`.
+  figure: { space: em(0.6), zoom: BODY_SIZE / 12, family: SANS, bold: 700 },
 
   // What an add-in adds to the IDE: a tinted box with a title.
   addin: {
