@@ -23,6 +23,9 @@ Owner's decisions, all of 2026-12-23:
   whitespace: the book is far too long. So Chromium's book is no reference for where a line
   or a page breaks. It is a reference for one thing, the width of a run of text
   ([below](#the-light-shaper-against-chromium)).
+- **The long-term plan is two columns, and the work is set aside for now**: other work is
+  more pressing. The layout stays as [the first tightening](#the-tightening-so-far) left it
+  until the owner takes it up again.
 - **Every font of the book has TrueType outlines**, Source Serif 4 included, whose own are
   converted ([why](#source-serif-4-has-truetype-outlines)).
 - **A run that checks a PDF in Acrobat may change Acrobat's own settings**, its list of recent
@@ -415,8 +418,14 @@ on top of the one before:
 
 The sizes of the type, the leading, and the spaces round paragraphs, lists, code, tables and
 callouts are as they were. Not done, and the owner's to ask for: a part's and a chapter's
-divider still take a page each (97 pages), and the text's column is now 174 mm wide, a long
-line for 10.5pt type.
+divider still take a page each (97 pages). The text's column is now 174 mm wide, a long line
+for 10.5pt type, which the two columns of the long-term plan ([Rules](#rules)) will answer.
+
+**What two columns will ask of the layout**, noted for when the work is taken up: a row's
+width is the column's, which `BlockSetter` takes from the page once, so the blocks are set
+as now in a narrower column; the paginator fills two columns to a page where it fills one;
+and a table, a picture, a diagram or a line of code wider than a column needs a rule of its
+own (spanning both, or made smaller), which is the part to decide.
 
 ### Not set yet
 
@@ -445,7 +454,9 @@ For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12
 
 ## Next
 
-1. The owner looks at the tightened book and says what to tighten next in `style.mjs`.
+The work is set aside (owner, 2026-12-23). When it is taken up again:
+
+1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
 2. The owner's word on the WebP picture.
 3. The picture work's speed: the pictures are a file each and independent, so they can be
    prepared apart from the layout, or kept between runs.
