@@ -8,7 +8,7 @@ has_toc: false
 # FormerStringFormat
 {: .no_toc }
 
-<!-- test: FormerStringFormatTests.CommonNotation_GivesTheSameAsStringFormat, FormerStringFormatTests.N_IsUnderstood, FormerStringFormatTests.CustomNumberFormat_IsPassedToFormat, FormerStringFormatTests.G_WithoutPrecision_TakesTheDigitsAfterThePoint, FormerStringFormatTests.X_PrefixIsUpperCaseForBothCases, FormerStringFormatTests.HexEscape_IsNotExpanded, FormerStringFormatTests.NonNumericValue_WithNumericIdentifier_RaisesInvalidNumberArgument, FormerStringFormatTests.E_PrecisionZero_RaisesInvalidFormatString, FormerStringFormatTests.WrongCount_HasTheSameNumberAndTextWithItsOwnSource -->
+<!-- test: FormerStringFormatTests.CommonNotation_GivesTheSameAsStringFormat, FormerStringFormatTests.N_IsUnderstood, FormerStringFormatTests.CustomNumberFormat_IsPassedToFormat, FormerStringFormatTests.G_WithoutPrecision_TakesTheDigitsAfterThePoint, FormerStringFormatTests.X_PrefixIsUpperCaseForBothCases, FormerStringFormatTests.OctalEscape_InTheFormatString_IsExpanded, FormerStringFormatTests.NonNumericValue_WithNumericIdentifier_RaisesInvalidNumberArgument, FormerStringFormatTests.E_PrecisionZero_RaisesInvalidFormatString, FormerStringFormatTests.WrongCount_HasTheSameNumberAndTextWithItsOwnSource -->
 
 Builds a string from a format string and a list of values, with the earlier implementation of the formatter.
 
@@ -32,7 +32,7 @@ It differs from [**StringFormat**](../PublicEntryPoints/StringFormat) in these w
 - A few custom number formats are passed to **Format$**, for example `{0:0.00}`.
 - **G** without a precision uses the count of digits after the decimal point in the value to choose between fixed-point and exponential notation. Fixed-point notation then has two decimal places. `{0:G}` of `123.456` gives `123.46` here and `1.23456E2` in **StringFormat**.
 - **X** writes the prefix `&H` in upper case whatever the case of the identifier. `{0:x4}` of `255` gives `&H00ff` here and `&h00ff` in **StringFormat**.
-- The escape sequence `\xHH` is not expanded. `\x41` stays as written, where **StringFormat** gives `A`. The simple sequences are expanded as in **StringFormat**, and `\ooo` is expanded where it is written in the format string.
+- The escape sequences `\xHH` and `\ooo` are expanded differently: see the warning below.
 - A non-numeric value with a numeric identifier raises error `-2147212501` (`vbObjectError Or 9003`), *Invalid number argument*. **StringFormat** raises *Invalid format string*. `{0:E0}` raises *Invalid format string* here, where **StringFormat** treats `E0` as `E`.
 - Its errors have the source `FormerStringFormat`. The error for a wrong count of values has the same number, `-2147212503`, and the same text as **StringFormat**.
 
@@ -50,6 +50,14 @@ Debug.Print StringFormat("{0:G}", 123.456)              ' 1.23456E2
 ```
 
 <!-- /test -->
+
+<!-- test: FormerStringFormatTests.HexEscape_IsExpanded, FormerStringFormatTests.OctalEscape_InAValue_IsExpanded -->
+> [!WARNING] 1.0.0.0
+> The function never expands `\xHH`: `\x41` stays as written, where **StringFormat** gives `A`. It expands `\ooo` only where it is written in the format string, so `\101` in a value stays as written, where **StringFormat** gives `A`.
+
+<!-- test: FormerStringFormatTests.FormatString_CallersVariable_IsNotChanged -->
+> [!WARNING] 1.0.0.0
+> The function takes *format_string* **ByRef** and changes it. When the argument is a **String** variable, the call removes a leading `@` from the variable, or, in a format string without `@`, replaces each `\\` in it with `Chr$(27)`. To keep the variable as it is, pass a copy, such as `FormerStringFormat((s), x)`.
 
 ## Example
 

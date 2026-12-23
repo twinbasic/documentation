@@ -1,6 +1,18 @@
 {
   "version": "1.0.0.0",
   "cases": {
+    "EscapeTests.VerticalTab_FormFeed_CarriageReturn_AreCodes11_12_13": {
+      "fails": "3 of 3 checks failed: Asc of StringFormat(\"\\v\"), the vertical tab of C: expected 11, got 13; Asc of StringFormat(\"\\f\"), the form feed of C: expected 12, got 14; Asc of StringFormat(\"\\r\"), the carriage return of C: expected 13, got 15"
+    },
+    "FormerStringFormatTests.HexEscape_IsExpanded": {
+      "fails": "1 of 1 checks failed: FormerStringFormat(\"\\x41\\101{0}\", \"\") expands \\x41 as StringFormat does: expected \"AA\", got \"\\x41A\""
+    },
+    "FormerStringFormatTests.OctalEscape_InAValue_IsExpanded": {
+      "fails": "1 of 1 checks failed: FormerStringFormat(\"{0}\", \"\\101\") expands \\101 in the value as StringFormat does: expected \"A\", got \"\\101\""
+    },
+    "FormerStringFormatTests.FormatString_CallersVariable_IsNotChanged": {
+      "fails": "2 of 2 checks failed: a String variable holding \"@a{0}\", after FormerStringFormat(s, \"x\"): expected \"@a{0}\", got \"a{0}\"; a String variable holding \"a\\\\b{0}\", after FormerStringFormat(s, \"x\"): expected \"a\\\\b{0}\", got \"a\u001bb{0}\""
+    },
     "GeneralTests.Single_GivesTheValue": {
       "fails": "1 of 1 checks failed: StringFormat(\"{0:G}\", 1.5!) against the same value as a Double: expected \"1.50000E0\", got \"\""
     },

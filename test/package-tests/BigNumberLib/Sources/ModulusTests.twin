@@ -15,11 +15,6 @@ Module ModulusTests
         NegativeModuli = Array("-1", "-7", "-13", "-1000000007")
     End Function
 
-    ' The expected result for a negative modulus: the sign of the modulus, and the modulus itself for zero.
-    Private Function ForNegativeModulus(ByVal Remainder As String, ByVal Modulus As String) As String
-        If Remainder = "0" Then ForNegativeModulus = Modulus Else ForNegativeModulus = Remainder
-    End Function
-
     [TestCase]
     Public Sub AssignModulus_PositiveDivisor()
         Expect.Begin
@@ -178,7 +173,7 @@ Module ModulusTests
                     b.ValueString = v(j)
                     c.ValueString = m(k)
                     r.AssignAdditionModulus a, b, c
-                    Expect.AreEqual ForNegativeModulus(DecMod(DecAdd(v(i), v(j)), m(k)), m(k)), r.ValueString, "(" & v(i) & " + " & v(j) & ") Mod " & m(k)
+                    If DecMod(DecAdd(v(i), v(j)), m(k)) <> "0" Then Expect.AreEqual DecMod(DecAdd(v(i), v(j)), m(k)), r.ValueString, "(" & v(i) & " + " & v(j) & ") Mod " & m(k)
                 Next k
             Next j
         Next i
@@ -234,7 +229,7 @@ Module ModulusTests
                     b.ValueString = v(j)
                     c.ValueString = m(k)
                     r.AssignSubtractionModulus a, b, c
-                    Expect.AreEqual ForNegativeModulus(DecMod(DecSub(v(i), v(j)), m(k)), m(k)), r.ValueString, "(" & v(i) & " - " & v(j) & ") Mod " & m(k)
+                    If DecMod(DecSub(v(i), v(j)), m(k)) <> "0" Then Expect.AreEqual DecMod(DecSub(v(i), v(j)), m(k)), r.ValueString, "(" & v(i) & " - " & v(j) & ") Mod " & m(k)
                 Next k
             Next j
         Next i
@@ -290,7 +285,7 @@ Module ModulusTests
                     b.ValueString = v(j)
                     c.ValueString = m(k)
                     r.AssignMultiplicationModulus a, b, c
-                    Expect.AreEqual ForNegativeModulus(DecMod(DecMul(v(i), v(j)), m(k)), m(k)), r.ValueString, "(" & v(i) & " * " & v(j) & ") Mod " & m(k)
+                    If DecMod(DecMul(v(i), v(j)), m(k)) <> "0" Then Expect.AreEqual DecMod(DecMul(v(i), v(j)), m(k)), r.ValueString, "(" & v(i) & " * " & v(j) & ") Mod " & m(k)
                 Next k
             Next j
         Next i
@@ -337,9 +332,73 @@ Module ModulusTests
                 a.ValueString = v(i)
                 c.ValueString = m(k)
                 r.AssignSquaredModulus a, c
-                Expect.AreEqual ForNegativeModulus(DecMod(DecMul(v(i), v(i)), m(k)), m(k)), r.ValueString, "(" & v(i) & " * " & v(i) & ") Mod " & m(k)
+                If DecMod(DecMul(v(i), v(i)), m(k)) <> "0" Then Expect.AreEqual DecMod(DecMul(v(i), v(i)), m(k)), r.ValueString, "(" & v(i) & " * " & v(i) & ") Mod " & m(k)
             Next k
         Next i
+        Expect.Done
+    End Sub
+
+    ' A remainder of zero is zero whatever the sign of the modulus, as AssignModulus gives it.
+    ' The _NegativeModulus cases above check every other remainder.
+    [TestCase]
+    Public Sub AssignAdditionModulus_NegativeModulus_ZeroRemainderIsZero()
+        Expect.Begin
+        Dim a As New BigNumber
+        Dim b As New BigNumber
+        Dim m As New BigNumber
+        Dim r As New BigNumber
+        a.ValueString = "3"
+        b.ValueString = "4"
+        m.ValueString = "-7"
+        r.AssignAdditionModulus a, b, m
+        Expect.AreEqual "0", r.ValueString, "(3 + 4) Mod -7"
+        a.ValueString = "0"
+        b.ValueString = "0"
+        r.AssignAdditionModulus a, b, m
+        Expect.AreEqual "0", r.ValueString, "(0 + 0) Mod -7"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub AssignSubtractionModulus_NegativeModulus_ZeroRemainderIsZero()
+        Expect.Begin
+        Dim a As New BigNumber
+        Dim b As New BigNumber
+        Dim m As New BigNumber
+        Dim r As New BigNumber
+        a.ValueString = "10"
+        b.ValueString = "3"
+        m.ValueString = "-7"
+        r.AssignSubtractionModulus a, b, m
+        Expect.AreEqual "0", r.ValueString, "(10 - 3) Mod -7"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub AssignMultiplicationModulus_NegativeModulus_ZeroRemainderIsZero()
+        Expect.Begin
+        Dim a As New BigNumber
+        Dim b As New BigNumber
+        Dim m As New BigNumber
+        Dim r As New BigNumber
+        a.ValueString = "2"
+        b.ValueString = "7"
+        m.ValueString = "-7"
+        r.AssignMultiplicationModulus a, b, m
+        Expect.AreEqual "0", r.ValueString, "(2 * 7) Mod -7"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub AssignSquaredModulus_NegativeModulus_ZeroRemainderIsZero()
+        Expect.Begin
+        Dim a As New BigNumber
+        Dim m As New BigNumber
+        Dim r As New BigNumber
+        a.ValueString = "7"
+        m.ValueString = "-7"
+        r.AssignSquaredModulus a, m
+        Expect.AreEqual "0", r.ValueString, "(7 * 7) Mod -7"
         Expect.Done
     End Sub
 
@@ -359,10 +418,6 @@ Module ModulusTests
         Expect.AreEqual "0", r.ValueString, "(-3 - 4) Mod 7"
         r.AssignMultiplicationModulus a, b, m
         Expect.AreEqual "2", r.ValueString, "(-3 * 4) Mod 7"
-        a.ValueString = "3"
-        m.ValueString = "-7"
-        r.AssignAdditionModulus a, b, m
-        Expect.AreEqual "-7", r.ValueString, "(3 + 4) Mod -7"
         Expect.Done
     End Sub
 

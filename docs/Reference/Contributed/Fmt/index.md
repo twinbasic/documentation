@@ -141,7 +141,7 @@ Debug.Print StringFormat("{0:Cyyyy-MM-dd}", d)  ' 2026-10-11
 
 ## Escape sequences
 
-<!-- test: EscapeTests.Newline_IsVbNewLine, EscapeTests.Quote_IsADoubleQuote, EscapeTests.Tab_IsVbTab, EscapeTests.Alert_And_Backspace_AreCodes7And8, EscapeTests.VerticalTab_FormFeed_CarriageReturn_AreCodes13_14_15, EscapeTests.HexEscape_GivesTheCharactersOfC, EscapeTests.HexEscape_TwoDigits, EscapeTests.OctalEscape_ThreeDigits, EscapeTests.HexEscape_InvalidDigits_RaisesTypeMismatch, EscapeTests.OctalEscape_InvalidDigits_RaisesTypeMismatch, EscapeTests.DoubledBackslash_IsOneBackslash, EscapeTests.UnknownEscape_StaysAsWritten, EscapeTests.Literal_AtSign_TurnsEscapesOff, EscapeTests.Values_EscapesInAValue_AreExpanded, EscapeTests.Literal_EscapesInAValue_AreNotExpanded -->
+<!-- test: EscapeTests.Newline_IsVbNewLine, EscapeTests.Quote_IsADoubleQuote, EscapeTests.Tab_IsVbTab, EscapeTests.Alert_And_Backspace_AreCodes7And8, EscapeTests.VerticalTab_FormFeed_CarriageReturn_AreCodes11_12_13, EscapeTests.HexEscape_GivesTheCharactersOfC, EscapeTests.HexEscape_TwoDigits, EscapeTests.OctalEscape_ThreeDigits, EscapeTests.HexEscape_InvalidDigits_RaisesTypeMismatch, EscapeTests.OctalEscape_InvalidDigits_RaisesTypeMismatch, EscapeTests.DoubledBackslash_IsOneBackslash, EscapeTests.UnknownEscape_StaysAsWritten, EscapeTests.Literal_AtSign_TurnsEscapesOff, EscapeTests.Values_EscapesInAValue_AreExpanded, EscapeTests.Literal_EscapesInAValue_AreNotExpanded -->
 The formatter replaces these sequences in the finished string, values included. A backslash that starts none of them stays as it is.
 
 | Sequence | Result |

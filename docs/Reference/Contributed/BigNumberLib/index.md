@@ -40,11 +40,12 @@ The **BigNumberLib** contributed package provides arbitrary-precision signed int
 
 A number is set and read as a string in decimal, hexadecimal, octal or binary, or is set from a **Long**. The class adds, subtracts, multiplies, divides and squares; takes a remainder, also of a sum, a difference, a product or a square; finds a modular inverse, a greatest common divisor and a least common multiple; shifts; and compares.
 
-<!-- test: GcdLcmTests.Lcm_OfTwoZeros_64Bit, OverflowTests.Overflow_SubtractionBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_MultiplicationOneBitOverTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_ValueBinaryWithTooManyDigits_RaisesErrorOrIsRight, OverflowTests.Overflow_ModulusOfANumberThatFillsTheLibrary_RaisesErrorOrIsRight -->
+<!-- test: GcdLcmTests.Lcm_OfTwoZeros_64Bit, OverflowTests.Overflow_SubtractionBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_MultiplicationOneBitOverTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_ValueBinaryWithTooManyDigits_RaisesErrorOrIsRight, OverflowTests.Overflow_ModulusOfANumberThatFillsTheLibrary_RaisesErrorOrIsRight, ModulusTests.AssignAdditionModulus_NegativeModulus_ZeroRemainderIsZero -->
 > [!WARNING] 1.0.0.4
 > Some members give wrong results with no error, or do not return. The [**BigNumber**](BigNumber) page describes each:
 >
 > - [**AssignLeastCommonMultiple**](BigNumber#assignleastcommonmultiple) of two zeros leaves the number as it was.
+> - The four [modular-arithmetic methods](BigNumber#assignadditionmodulus) give the modulus in place of a zero remainder when the modulus is negative.
 > - Overflow is trapped by some members only. A value of more bits than the library holds, a little over 4096, gives a wrong result with no error in subtraction, squaring, the modular operations, some multiplications, and **ValueOctal** and **ValueBinary**. A remainder of a number within one word of what the library holds does not return.
 
 ## Classes

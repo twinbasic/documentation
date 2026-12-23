@@ -146,9 +146,7 @@ The names are visible to the whole project: the **Generate** and **Entropy** fun
 
 ## Known problems in version 1.0.0.8
 
-<!-- test: CryptoSourceTests.NextInRange_AfterAnEarlierFailure_StillReturnsANumberOfTheInterval, CryptoSourceTests.NextInRange_AfterClear_ReturnsANumberOfTheInterval, CryptoSourceTests.PwGenFunctions_AreNotAffectedByAnEarlierFailure -->
-> [!WARNING] 1.0.0.8
-> Called directly, the **NextInRange** method of [**PwGenCryptoSource**](PwGenCryptoSource#errors) returns 0, with no error of its own, while an earlier failure of the package is still the last error. Clear the last error first. The functions of [**PwGen**](PwGen) are not affected.
+Called directly, the **NextInRange** method of **PwGenCryptoSource** returns 0 while an earlier failure of the package is still the last error: see [**PwGenCryptoSource**](PwGenCryptoSource#errors). The functions of [**PwGen**](PwGen) are not affected.
 
 <!-- test: ConsecutiveRepeatTests.SmallPool_LengthThree_AlwaysGeneratesWhenAPasswordExists, ConsecutiveRepeatTests.SmallPool_LengthFour_AlwaysGeneratesWhenAPasswordExists, ConsecutiveRepeatTests.SmallPool_WithStartsWithLetter_AlwaysGeneratesWhenAPasswordExists, compile UnqualifiedEntropy, compile UnqualifiedGenerate, PackageCodeTests.SetContinueOnFail_False_NoCheckRunsAfterTheFirstFailure, ErrorTests.UnusedCodes_NoRecipeSetsEmptyCharsetOrEmptyWordlist -->
 > [!NOTE] 1.0.0.8
