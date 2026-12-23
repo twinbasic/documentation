@@ -53,7 +53,7 @@ How the work is approached:
 - The measuring tools, in `perf/` beside those of the present pipeline. Each says in its
   first lines what it prints and how to run it: `inventory-book.mjs`, `inventory-assets.mjs`,
   `inventory-pdf.mjs`, `census-faces.mjs`, `describe-fonts.mjs`, `measure-widths.mjs`,
-  `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`.
+  `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`.
 
 There is no layout yet: nothing reads `book.html` and places it on pages.
 
@@ -177,8 +177,43 @@ is made in `pdf.mjs` and nowhere else.
 pages with a line in every face, kerning and ligatures on and off, both kinds of link, an
 outline and a screenshot with transparency. On 2026-12-23 Poppler, MuPDF and PDFium, which is
 Chromium's own, drew it alike and as meant, gave back its text with the ligatures as letters,
-and found its links and outline. The CID-keyed CFF was the doubt, and it is drawn. **Acrobat
-and Firefox have not been tried.**
+and found its links and outline. The CID-keyed CFF was the doubt, and it is drawn.
+
+**Firefox reads it too**, with one fault that is not the file's. `node
+perf/view-pdf-firefox.mjs <file.pdf> <out-dir>` opens a PDF in the installed Firefox's own
+viewer, pdf.js, headless and with a profile of its own, and writes each page as a picture and
+its text. On 2026-12-23, Firefox 162: the pages, the text with its ligatures as letters, both
+links and the outline with its folded entry are all found, and the viewer's one warning is
+about a `file:` address, not the file. What it draws differs:
+[below](#source-serif-4-as-cff-or-as-truetype-outlines).
+
+**Acrobat has not been tried, and cannot be driven here.** Its automation classes are
+registered, and creating one fails with `E_NOINTERFACE`, as Acrobat does when it runs as the
+free Reader. It could be started on a private desktop through the broker and its window
+captured, but it would then write to the user's own Acrobat settings in the registry (its
+recent files at least), which a run must not. So the owner opens a file in Acrobat, or says
+that a run may.
+
+### Source Serif 4 as CFF or as TrueType outlines
+
+**Not decided (owner).** The instances are CFF today. On 2026-12-23 the same four lines of
+body text at 10.5pt were set in Source Serif 4 as CFF and as TrueType outlines (made from the
+CFF with fontTools' `cu2qu`, the curves within one font unit of the originals), upright, bold
+and italic:
+
+- **PDFium draws the two alike**, at every size looked at.
+- **Firefox, at one device pixel to a CSS pixel, draws the CFF text much heavier**, the regular
+  weight near a semibold, and the bold ragged, with marks along the tops of the letters. It
+  draws the TrueType outlines at their weight, as it draws Inter. At three device pixels to a
+  CSS pixel it draws the two alike, and as PDFium does. This is headless Firefox on Windows;
+  the same file in a Firefox window has not been looked at.
+- With TrueType outlines every font of the book is embedded one way, cut down to the glyphs
+  drawn, and `pdf-font.mjs` loses its CFF branch and the cut-down CFF it still lacks.
+- What CFF keeps is the font's hints, which matter to a viewer that uses them; Acrobat is the
+  one that may. Chromium's book has neither form: it draws these faces as Type 3 fonts, with
+  no hints at all.
+- [WIP.Fonts.md](WIP.Fonts.md) records a declined proposal to switch the **web** font to Source
+  Serif's glyf cut. That was to suit a tool's defect, and does not settle this.
 
 **Speed**, on 2026-12-23, one thread, `node perf/bench-writer.mjs`: all the text of the book,
 8.9 million characters, cut into lines with no layout, takes 4.4 s to shape and 3.3 s to
