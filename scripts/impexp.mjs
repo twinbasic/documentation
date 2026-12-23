@@ -366,10 +366,13 @@ function writeReplacing(file, data) {
 
 // The file a linked entry's stored path names. A leading backslash, and not
 // two, is the folder holding the project file; any other path is taken as it
-// is, against that folder if it is relative. Either slash separates.
+// is, against that folder if it is relative. Either slash separates. Where
+// the separator is a forward slash, a leading one is an absolute path, so only
+// a leading backslash names the folder.
 function linkTarget(projectPath, link) {
   const base = path.dirname(path.resolve(projectPath));
-  if (/^[\\/](?![\\/])/.test(link)) return path.join(base, ...link.slice(1).split(/[\\/]/));
+  const folderForm = path.sep === "/" ? /^\\(?![\\/])/ : /^[\\/](?![\\/])/;
+  if (folderForm.test(link)) return path.join(base, ...link.slice(1).split(/[\\/]/));
   return path.resolve(base, path.sep === "/" ? link.replaceAll("\\", "/") : link);
 }
 

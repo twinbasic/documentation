@@ -346,9 +346,11 @@ def _link_target(project_path, link):
     # The file a linked entry's stored path names. A leading backslash, and
     # not two, is the folder holding the project file; any other path is
     # taken as it is, against that folder if it is relative. Either slash
-    # separates.
+    # separates. Where the separator is a forward slash, a leading one is an
+    # absolute path, so only a leading backslash names the folder.
     base = os.path.dirname(os.path.abspath(project_path))
-    if re.match(r'[\\/](?![\\/])', link):
+    folder_form = r'\\(?![\\/])' if os.sep == '/' else r'[\\/](?![\\/])'
+    if re.match(folder_form, link):
         return os.path.normpath(os.path.join(base, *re.split(r'[\\/]', link[1:])))
     if os.sep == '/':
         link = link.replace('\\', '/')
