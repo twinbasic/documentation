@@ -76,8 +76,10 @@ How the work is approached:
   `read-book.mjs`.
 
 **The whole book is set, with its screenshots as PNGs** (2026-12-23): 5,067 pages, 64.5 MB,
-after the first tightening ([below](#the-tightening-so-far)). What it does not draw yet is
-listed under [Not set yet](#not-set-yet).
+after the first tightening ([below](#the-tightening-so-far)). The book of the same day after
+the branch was rebased, which has the pages of BETA 1064, is 5,073 pages from 1,848
+sections, and 67.9 MB with its [named destinations](#named-destinations). What it does not
+draw yet is listed under [Not set yet](#not-set-yet).
 
 **A book with PNG pictures** is what `picture_svg.book: false` gives, and the committed
 `_config.yml` says `true`. To make one: set it to `false` in the working tree, run
@@ -181,7 +183,7 @@ Not read, and to be decided when the layout meets them:
 
 `pdf.mjs` writes what the book needs and nothing more general: pages of text in embedded
 fonts, rectangles with square or rounded corners, lines, paths, pictures, links to a web address or to a place in the
-book, the outline with folded entries, and the document's information. The layout gives it
+book, the outline with folded entries, the named destinations, and the document's information. The layout gives it
 positions in points from the top left of a page; the conversion to PDF's bottom-left origin
 is made in `pdf.mjs` and nowhere else.
 
@@ -192,8 +194,12 @@ is made in `pdf.mjs` and nowhere else.
   index. Its descendant is a `CIDFontType2` holding a TrueType program cut down to the glyphs
   drawn, and the glyphs those are composed of. Each has a `ToUnicode` map, in which a ligature
   stands for its letters.
-- **A link holds its destination itself**, the page and the place on it. The file has no named
-  destinations, so a web address cannot name a heading in it; Chromium's file had them.
+- **A link holds its destination itself**, the page and the place on it, and so does a
+  bookmark. Neither goes through a name.
+- **Every id of the book is a named destination too** (owner, 2026-12-23), so that something
+  outside the file can ask for a place in it: an address that ends `#nameddest=<id>` opens the
+  book there, where `#page=<n>` goes wrong as soon as the pages change.
+  [Named destinations](#named-destinations) has the details.
 - **A picture is stored once however many pages draw it**, as colour and, where it has any
   transparency, a soft mask, each row as its difference from the row above. A screenshot
   comes out about the size of its PNG.
@@ -219,6 +225,38 @@ creating one fails with `E_NOINTERFACE`, as Acrobat does when it runs as the fre
 can be started on a private desktop through the broker and its window captured, which the
 owner allows ([Rules](#rules)); that is not written. The owner looked at the comparison below
 in Acrobat on 2026-12-23.
+
+### Named destinations
+
+Owner, 2026-12-23. A PDF names a place in a table of its own, the name tree `/Dests` of the
+catalog's `/Names`, and a viewer given `file.pdf#nameddest=<name>` looks the name up there.
+
+- **A name is an id of `book.html`, as it is**: `ch-tB-Packages-VB-CommandButton-downpicture`
+  is the heading `downpicture` of the page at `/tB/Packages/VB/CommandButton`. The book's
+  build makes the ids (`ch-` and the page's address with its slashes as hyphens, then the
+  heading's own id), so a page of the website can work out the name of its place in the
+  book. Nothing does yet: no page links into the PDF at a place.
+- **The place is the one a link to the id goes to**: the top of the row the id is on, less
+  the few points `book.mjs` leaves above it.
+- **The ids inside a diagram are not named.** Graphviz gives each group of a drawing an id,
+  and the layout places none of them. Every other id is named.
+- **A name is printable ASCII.** `setDestinations` refuses any other, and `book.mjs` reports
+  an id it cannot name and names the rest; the links to that id still go to it. What bytes
+  a name with other characters should have is not settled among viewers, and the book has
+  no such id, so it is a decision for the day one appears. Three ids have a space in them
+  (the page `Form Designer`), and an address writes it `%20`.
+- **The tree**: the names in the order of their bytes, 64 to a leaf and 64 leaves to a node
+  above, each node but the root saying the first and the last name under it.
+
+Measured on 2026-12-23, on the book of that day: **31,820 names**, which is every id on an
+element outside a diagram. Poppler (`pdfinfo -dests`) and MuPDF list them all. Firefox 162,
+opened at `#nameddest=` with an ordinary name and with one that has a space, begins its
+window at the named place: `node perf/view-pdf-firefox.mjs <file.pdf> <out-dir> --at <name>`
+checks that. PDFium and Acrobat were not tried.
+
+**They cost 3.0 MB of a file of 67.9 MB**, the ids being 60 characters long on average and
+written as plain objects. Deflated a node at a time they are 0.5 MB, which is about what
+object streams will make of them.
 
 ### Source Serif 4 has TrueType outlines
 

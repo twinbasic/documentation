@@ -115,6 +115,12 @@ function sample() {
   const second = new Content(800);
   second.text(doc.font(serif), 10, 50, 60, serif.shape("Second page"), [0, 0, 0]);
   doc.addPage(second, 600);
+  doc.setDestinations(
+    new Map([
+      ["second page", { page: 1, y: 40 }],
+      ["first (top)", { page: 0 }],
+    ]),
+  );
   doc.setOutline([
     { title: "Heading", to: { page: 0, y: 40 }, children: [{ title: "Inside", to: { page: 0, y: 80 } }] },
     {
@@ -147,6 +153,28 @@ test("the file's cross-reference table finds every object, and the same input gi
   });
 });
 
+// The named destinations another reader finds, in the order the tree holds them: each
+// name with the array that says its place. Every node but the root must say the first
+// and the last name under it.
+function destinationsOf(pdf) {
+  const found = [];
+  const said = (limits, i) => limits.lookup(i).decodeText();
+  const visit = (node, root) => {
+    const names = node.lookupMaybe(PDFName.of("Names"), PDFArray);
+    const kids = node.lookupMaybe(PDFName.of("Kids"), PDFArray);
+    const limits = node.lookupMaybe(PDFName.of("Limits"), PDFArray);
+    assert.equal(limits == null, root, "a node's limits");
+    const from = found.length;
+    for (let i = 0; names && i < names.size(); i += 2)
+      found.push([names.lookup(i).decodeText(), names.lookup(i + 1, PDFArray)]);
+    for (let i = 0; kids && i < kids.size(); i++) visit(kids.lookup(i, PDFDict), false);
+    if (limits) assert.deepEqual([said(limits, 0), said(limits, 1)], [found[from][0], found.at(-1)[0]]);
+  };
+  const names = pdf.catalog.lookupMaybe(PDFName.of("Names"), PDFDict);
+  if (names) visit(names.lookup(PDFName.of("Dests"), PDFDict), true);
+  return found;
+}
+
 test("another reader finds the pages, links, outline, fonts and picture", async () => {
   const pdf = await PDFDocument.load(sample(), { updateMetadata: false });
   assert.equal(pdf.getPageCount(), 2);
@@ -176,6 +204,16 @@ test("another reader finds the pages, links, outline, fonts and picture", async 
   const folded = top.lookup(PDFName.of("Next"), PDFDict);
   assert.equal(folded.lookup(PDFName.of("Title")).decodeText(), "Second \u{2014} folded");
   assert.equal(folded.lookup(PDFName.of("Count")).asNumber(), -1);
+
+  // The named destinations, in the order of their names.
+  const named = destinationsOf(pdf);
+  assert.deepEqual(
+    named.map(([name]) => name),
+    ["first (top)", "second page"],
+  );
+  assert.equal(named[0][1].get(0), first.ref);
+  assert.equal(named[1][1].get(0), second.ref);
+  assert.equal(named[1][1].get(3).toString(), "760");
 
   const resources = first.node.lookup(PDFName.of("Resources"), PDFDict);
   const fonts = resources.lookup(PDFName.of("Font"), PDFDict);
@@ -244,6 +282,55 @@ test("a link to a page the book does not have is an error", () => {
   doc.addPage(content, 600, [{ x: 0, y: 0, width: 10, height: 10, to: { page: 3 } }]);
   assert.throws(() => doc.finish(), /goes to page 4, and the book has 1/);
   assert.throws(() => new PdfDocument().finish(), /no pages/);
+});
+
+test("many named destinations are a tree whose nodes say what names they hold", async () => {
+  const build = (count) => {
+    const doc = new PdfDocument();
+    const serif = faces.get("Source Serif 4", 400);
+    for (let page = 0; page < 2; page++) {
+      const content = new Content(800);
+      content.text(doc.font(serif), 10, 50, 60, serif.shape("x"), [0, 0, 0]);
+      doc.addPage(content, 600);
+    }
+    // The names are given in no order: 0, 1, 2 ... sort as 0, 1, 10, 100.
+    doc.setDestinations(new Map(Array.from({ length: count }, (_, i) => [`ch-${i}`, { page: i % 2, y: i % 700 }])));
+    return PDFDocument.load(doc.finish(), { updateMetadata: false });
+  };
+  const sorted = (count) => Array.from({ length: count }, (_, i) => `ch-${i}`).sort();
+
+  const pdf = await build(5000);
+  const named = destinationsOf(pdf);
+  assert.deepEqual(
+    named.map(([name]) => name),
+    sorted(5000),
+  );
+  const pages = pdf.getPages();
+  for (const [name, dest] of named) {
+    const i = Number(name.slice(3));
+    assert.equal(dest.get(0), pages[i % 2].ref, name);
+    assert.equal(dest.lookup(3).asNumber(), 800 - (i % 700), name);
+  }
+  // 5,000 names are 79 leaves, more than a node holds, so the root has two nodes of leaves.
+  const root = pdf.catalog.lookup(PDFName.of("Names"), PDFDict).lookup(PDFName.of("Dests"), PDFDict);
+  assert.equal(root.lookup(PDFName.of("Kids"), PDFArray).size(), 2);
+
+  // A few names are in the root itself, and a book with none has no tree.
+  const few = await build(3);
+  assert.deepEqual(
+    destinationsOf(few).map(([name]) => name),
+    sorted(3),
+  );
+  assert.equal(
+    few.catalog.lookup(PDFName.of("Names"), PDFDict).lookup(PDFName.of("Dests"), PDFDict).has(PDFName.of("Kids")),
+    false,
+  );
+  assert.equal((await build(0)).catalog.has(PDFName.of("Names")), false);
+
+  assert.throws(
+    () => new PdfDocument().setDestinations(new Map([["gr\u{F6}\u{DF}e", { page: 0 }]])),
+    /a name is printable ASCII/,
+  );
 });
 
 // ---- the reader ------------------------------------------------------------------
@@ -1116,6 +1203,30 @@ test("a small book is set whole: its pages, its bookmarks and its links", async 
   assert.equal(titleOf(chapter), "Chapter B");
   assert.equal(titleOf(chapter.lookup(PDFName.of("First"), PDFDict)), "A section");
   assert.equal(chapter.lookup(PDFName.of("First"), PDFDict).lookup(PDFName.of("Dest"), PDFArray).get(0), pages[5].ref);
+
+  // Every id of the book names a destination, at the place a link to it goes to.
+  const named = new Map(destinationsOf(pdf));
+  assert.deepEqual(
+    [...named.keys()],
+    ["ch-b", "ch-b-s", "ch-b-t", "ch-intro", "ch-intro-t", "chd-a", "pt-1", "pt-1-t", "title-page"],
+  );
+  assert.equal(named.get("ch-b").get(0), pages[4].ref);
+  assert.equal(
+    named.get("ch-b-s").toString(),
+    annots.lookup(0, PDFDict).lookup(PDFName.of("Dest"), PDFArray).toString(),
+  );
+
+  // An id that is not ASCII names none, and is reported; a link to it goes there all the same.
+  const odd = typesetBook(readBook(SMALL_BOOK.replaceAll("ch-b-s", "ch-b-gr\u{F6}\u{DF}e")), {
+    lightPalette: PALETTE,
+    pixels: () => assert.fail("no picture"),
+  });
+  assert.deepEqual(odd.problems, [
+    'the id "ch-b-gr\u{F6}\u{DF}e" is not printable ASCII, so no address can open the book at it',
+  ]);
+  const oddPdf = await PDFDocument.load(odd.bytes, { updateMetadata: false });
+  assert.equal(destinationsOf(oddPdf).length, named.size - 1);
+  assert.equal(oddPdf.getPages()[1].node.lookup(PDFName.of("Annots"), PDFArray).size(), annots.size());
 
   // The running head and the page number are text of the page: a chapter's pages draw
   // with Inter for them and for the headings; the title page has neither.

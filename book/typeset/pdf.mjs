@@ -1,6 +1,6 @@
 // A PDF writer for the book, and nothing more general than the book needs: pages of
 // text in embedded fonts, filled and stroked rectangles and lines, links, an outline,
-// and the document's information. The layout hands it positions in points measured
+// named destinations, and the document's information. The layout hands it positions in points measured
 // from the top left of the page, y downwards; a PDF's own origin is the bottom left,
 // and the conversion is made here and nowhere else.
 //
@@ -283,6 +283,8 @@ export class Content {
 // ---- the document -----------------------------------------------------------
 
 const PAGES_PER_NODE = 32;
+// The names in a leaf of the tree of named destinations, and the nodes under one above it.
+const NAMES_PER_NODE = 64;
 
 export class PdfDocument {
   #writer = new PdfWriter();
@@ -290,6 +292,7 @@ export class PdfDocument {
   #fonts = new Map();
   #images = new Map();
   #outline = [];
+  #destinations = new Map();
 
   /**
    * @param {{ title?: string, author?: string, subject?: string, keywords?: string,
@@ -388,6 +391,20 @@ export class PdfDocument {
     this.#outline = entries;
   }
 
+  /**
+   * The named destinations: the places in the book that something outside the file can
+   * ask for by name, as an address does that ends `#nameddest=<name>`. A link of the book
+   * itself does not go through them; it holds its place.
+   *
+   * @param {Map<string, { page: number, x?: number, y?: number }>} places each place under
+   *   its name, which is printable ASCII
+   */
+  setDestinations(places) {
+    for (const name of places.keys())
+      if (!/^[ -~]+$/.test(name)) throw new Error(`a destination cannot be named "${name}": a name is printable ASCII`);
+    this.#destinations = places;
+  }
+
   // A place in the book as an explicit destination: the page, with its top left corner
   // at the place.
   #dest({ page, x = 0, y = 0 }) {
@@ -417,6 +434,35 @@ export class PdfDocument {
       });
     });
     return { first: numbers[0], last: numbers[numbers.length - 1], shown };
+  }
+
+  // The named destinations as a name tree, and its root's object number: the names in
+  // the order of their bytes, in leaves that each say the first and the last name they
+  // hold, under nodes that say the same of their leaves. A viewer finds a name without
+  // reading them all.
+  #writeDestinations() {
+    const w = this.#writer;
+    // A name is ASCII, so the order of its characters is the order of its bytes.
+    const names = [...this.#destinations.keys()].sort();
+    if (names.length === 0) return undefined;
+    const leaf = (group) => group.flatMap((name) => [str(name), this.#dest(this.#destinations.get(name))]);
+    // The root says no limits, and holds the names itself where one node has room for them.
+    if (names.length <= NAMES_PER_NODE) return w.add({ Names: leaf(names) });
+    const groups = (list) =>
+      Array.from({ length: Math.ceil(list.length / NAMES_PER_NODE) }, (_, i) =>
+        list.slice(i * NAMES_PER_NODE, (i + 1) * NAMES_PER_NODE),
+      );
+    let nodes = groups(names).map((group) => {
+      const limits = [group[0], group.at(-1)];
+      return { n: w.add({ Limits: limits.map(str), Names: leaf(group) }), limits };
+    });
+    while (nodes.length > NAMES_PER_NODE) {
+      nodes = groups(nodes).map((group) => {
+        const limits = [group[0].limits[0], group.at(-1).limits[1]];
+        return { n: w.add({ Limits: limits.map(str), Kids: group.map((node) => ref(node.n)) }), limits };
+      });
+    }
+    return w.add({ Kids: nodes.map((node) => ref(node.n)) });
   }
 
   /** Writes everything that waited for the last page, and returns the file. */
@@ -466,6 +512,8 @@ export class PdfDocument {
       w.put(outlines, { Type: "/Outlines", First: ref(first), Last: ref(last), Count: shown });
     }
 
+    const destinations = this.#writeDestinations();
+
     const { title, author, subject, keywords, creator, producer, date, lang } = this.info;
     const stamp = date ? str(`D:${date.toISOString().replace(/[-:T]/g, "").slice(0, 14)}Z`) : undefined;
     const text = (s) => (s ? str(s) : undefined);
@@ -483,6 +531,7 @@ export class PdfDocument {
       Type: "/Catalog",
       Pages: ref(root),
       Outlines: outlines ? ref(outlines) : undefined,
+      Names: destinations ? { Dests: ref(destinations) } : undefined,
       PageMode: outlines ? "/UseOutlines" : undefined,
       Lang: text(lang),
       ViewerPreferences: title ? { DisplayDocTitle: true } : undefined,

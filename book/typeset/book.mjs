@@ -1,7 +1,7 @@
 // The book as a PDF: each section's rows (blocks.mjs) cut into pages (paginate.mjs) and
 // drawn (paint.mjs), with what belongs to the book as a whole: the running head and the
-// page number of each page, the links from one place in the book to another, and the
-// bookmarks.
+// page number of each page, the links from one place in the book to another, the
+// bookmarks, and a named destination for every id.
 //
 // The title page and each divider have pages of their own. The page sections that follow
 // one another with the same role (a chapter's pages, say) are a run: their rows are one
@@ -23,6 +23,8 @@ import { STYLE, syntaxColours } from "./style.mjs";
 const EPS = 0.01;
 // A link into the book shows its place this far below the top of the window.
 const ABOVE = 6;
+// An id that can name a destination (pdf.mjs's setDestinations).
+const NAMEABLE = /^[ -~]+$/;
 
 // The bookmarks as a tree, from the listed headings in the book's order: a heading is
 // under the nearest one before it of a higher level.
@@ -260,6 +262,14 @@ export function typesetBook(book, { lightPalette, pixels, sections = null, style
       if (!sections) problems.push(`a link goes to "#${id}", which the layout placed nowhere (${from})`);
     }
   }
+  // Every id placed is a named destination too, so that an address can open the book at
+  // it. An id the writer cannot name is reported and has none; the links to it hold good.
+  const named = new Map();
+  for (const [id, place] of places) {
+    if (NAMEABLE.test(id)) named.set(id, place);
+    else problems.push(`the id "${id}" is not printable ASCII, so no address can open the book at it`);
+  }
+  doc.setDestinations(named);
   doc.setOutline(outlineTree(listed));
   return { bytes: doc.finish(), pageCount: doc.pageCount, problems, sections: summary };
 }

@@ -3,7 +3,11 @@
 // one installed on the machine, started headless with a profile of its own, so a Firefox
 // the user has open is left alone.
 //   node perf/view-pdf-firefox.mjs <file.pdf> <out-dir> [--firefox <firefox.exe>] [--pages 2] [--scale 3]
+//     [--at <name>]
 // --scale is how many device pixels a CSS pixel of the viewer is, for a closer look.
+// --at opens the file at a named destination, as an address ending #nameddest=<name>
+// does, and says which page the viewer then shows; it fails where that is not the page
+// the name stands for.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,8 +22,11 @@ const [input, outDir] = args;
 const firefox = option("firefox", "C:/Program Files/Mozilla Firefox/firefox.exe");
 const maxPages = Number(option("pages", 2));
 const scale = Number(option("scale", 1));
+const at = option("at", null);
 if (!input || !outDir) {
-  console.error("usage: node perf/view-pdf-firefox.mjs <file.pdf> <out-dir> [--firefox <firefox.exe>] [--pages n] [--scale n]");
+  console.error(
+    "usage: node perf/view-pdf-firefox.mjs <file.pdf> <out-dir> [--firefox <firefox.exe>] [--pages n] [--scale n] [--at <name>]",
+  );
   process.exit(2);
 }
 if (!existsSync(firefox)) {
@@ -37,8 +44,43 @@ try {
   const said = [];
   page.on("console", (m) => said.push(`${m.type()}: ${m.text()}`));
   page.on("pageerror", (e) => said.push(`error: ${e.message}`));
-  await page.goto(pathToFileURL(resolve(input)).href, { waitUntil: "load" });
+  const address = pathToFileURL(resolve(input)).href + (at ? `#nameddest=${encodeURIComponent(at)}` : "");
+  await page.goto(address, { waitUntil: "load" });
   await page.waitForFunction(() => globalThis.PDFViewerApplication?.pdfDocument, { timeout: 60000 });
+  if (at) {
+    // The page the name stands for, as pdf.js reads the file's names, and the page at the
+    // top of the viewer's window once it has gone to the address, which it does when its
+    // first page is laid out. (The page the viewer calls current is the one it shows most
+    // of, which is the next page for a place low on its own.)
+    const meant = await page.evaluate(async (name) => {
+      const doc = globalThis.PDFViewerApplication.pdfDocument;
+      const dest = await doc.getDestination(name);
+      return dest ? { page: (await doc.getPageIndex(dest[0])) + 1, top: dest[3] } : null;
+    }, at);
+    if (meant == null) {
+      failed = true;
+      console.log(`"${at}" names no destination in the file`);
+    } else {
+      const arrived = await page
+        .waitForFunction(
+          (n) => globalThis.PDFViewerApplication.pdfViewer._location?.pageNumber === n,
+          { timeout: 30000 },
+          meant.page,
+        )
+        .then(
+          () => true,
+          () => false,
+        );
+      const shown = await page.evaluate(() => {
+        const at = globalThis.PDFViewerApplication.pdfViewer._location;
+        return at ? { page: at.pageNumber, top: Math.round(at.top * 10) / 10 } : null;
+      });
+      failed ||= !arrived;
+      console.log(
+        `"${at}" is page ${meant.page}, ${meant.top}pt up it; opened at the name, the viewer's window begins on page ${shown?.page}, ${shown?.top}pt up it`,
+      );
+    }
+  }
   const report = await page.evaluate(async (maxPages) => {
     const app = globalThis.PDFViewerApplication;
     const doc = app.pdfDocument;
