@@ -35,7 +35,7 @@ End Sub
 ### mHWnd
 {: .no_toc }
 
-A **Long**, the handle of the hooked window, or 0 before [**Hook**](#hook) is called. A program reads it; it should not set it.
+A **Long**, the handle of the hooked window, or 0 before [**Hook**](#hook) is called. [**UnHook**](#unhook) does not set it back to 0: it keeps the handle of the window that was hooked last. A program reads it; it should not set it.
 
 ## Methods
 
@@ -63,6 +63,10 @@ Stores the handle, saves the address of the window's procedure, installs the pac
 
 The collection holds a reference to the object, so the object is not destroyed while the window is hooked, and the window keeps its replacement procedure until [**UnHook**](#unhook) is called. A program calls **UnHook** before the window is destroyed and before it ends.
 <!-- /test -->
+
+<!-- test: SubClassTests.Hook_AfterUnHook_HooksAnotherWindow, SubClassTests.Hook_AfterAFailedHook_HooksAnotherWindow -->
+> [!WARNING] 1.0.29.0
+> An object hooks one window in its life. The call does nothing when [**mHWnd**](#mhwnd) is not 0, and neither **UnHook** nor a call that raises error 457 sets it back to 0. So after **UnHook**, or after a **Hook** that failed, a later **Hook** on the same object does nothing, on any window, and raises no error: the window is not subclassed and no **WindowProc** event is raised for it. Use a new **cSubClass** object for each window to hook.
 
 ### UnHook
 {: .no_toc }

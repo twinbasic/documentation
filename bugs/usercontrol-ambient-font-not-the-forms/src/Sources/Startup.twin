@@ -1,0 +1,24 @@
+' Ambient.Font of a UserControl should be a copy of the font of the form the control is on.
+' On BETA 1064 it is MS Sans Serif 8, whatever the form's font is; on BETA 1063 it is the
+' form's font.
+'
+' Form1's font is Georgia 14 in the designer, and the form holds the user control UC1, whose
+' AmbientFont returns Ambient.Font's name and size. The probe prints the form's font and the
+' control's ambient font, then gives the form's font another name and size in code and prints
+' both again. BETA 1064 prints
+'     form: Georgia 14, ambient: MS Sans Serif 8
+'     form: Arial 20, ambient: MS Sans Serif 8
+' (BETA 1063: "ambient: Georgia 14", then "ambient: Arial 20".)
+' Run it with: node scripts/bug_repro.mjs run usercontrol-ambient-font-not-the-forms
+Module Startup
+
+    Public Sub Main()
+        Load Form1
+        Debug.Print "form: " & Form1.Font.Name & " " & CLng(Form1.Font.Size) & ", ambient: " & Form1.UC1.AmbientFont()
+        Form1.Font.Name = "Arial"
+        Form1.Font.Size = 20
+        Debug.Print "form: " & Form1.Font.Name & " " & CLng(Form1.Font.Size) & ", ambient: " & Form1.UC1.AmbientFont()
+        Unload Form1
+    End Sub
+
+End Module

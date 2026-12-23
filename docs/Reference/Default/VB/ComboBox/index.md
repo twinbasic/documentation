@@ -49,7 +49,7 @@ Items are held inside the OS combo-box control; the [**List**](#list) and [**Ite
 ```tb check_build
 Combo1.Sorted = True
 Combo1.AddItem "Cherry"
-Combo1.AddItem "Apple"          ' Inserted at index 0 — Combo1.NewIndex = 0
+Combo1.AddItem "Apple"          ' Inserted at index 0, so Combo1.NewIndex = 0
 Combo1.ItemData(Combo1.NewIndex) = 42
 ```
 
@@ -70,7 +70,7 @@ For the styles that have an edit area (**vbComboDropdown** and **vbComboSimple**
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the combo box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object. The height of a combo box in its default drop-down style is set by its font, so anchoring it to both the top and the bottom edge does not change its height.
+The set of edges of the parent that the combo box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object. The height of a combo box in its default drop-down style is set by its font, so anchoring it to both the top and the bottom edge does not change its height.
 
 ### Appearance
 {: .no_toc }
@@ -92,10 +92,42 @@ A member of [**ControlBorderStyleConstants**](../../VBRUN/Constants/ControlBorde
 
 Determines whether the previously focused control's [**Validate**](#validate) event runs before this control receives the focus. **Boolean**, default **True**.
 
+### Container
+{: .no_toc }
+
+The control that hosts this combo box --- typically the form, a [**Frame**](../Frame/), or a [**PictureBox**](../PictureBox/). Read with **Get**, change with **Set**.
+
 ### ControlType
 {: .no_toc }
 
 A read-only [**ControlTypeConstants**](../../VBRUN/Constants/ControlTypeConstants) value identifying this control as a combo box. Always **vbComboBox**.
+
+### DataChanged
+{: .no_toc }
+
+Whether the bound [**Text**](#text) has been written to since the last save or refresh from the [**DataSource**](#datasource). **Boolean**.
+
+### DataField
+{: .no_toc }
+
+The name of the field, in the recordset of the bound [**DataSource**](#datasource), whose value is mirrored by [**Text**](#text). **String**.
+
+### DataFormat
+{: .no_toc }
+
+> [!NOTE]
+> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+
+### DataMember
+{: .no_toc }
+
+> [!NOTE]
+> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+
+### DataSource
+{: .no_toc }
+
+A reference to a [**Data**](../Data/) control (or other **DataSource** provider) whose recordset supplies the value for [**DataField**](#datafield). Set with **Set**.
 
 ### Dock
 {: .no_toc }
@@ -137,7 +169,7 @@ The text colour, as an **OLE_COLOR**. Defaults to the system window-text colour.
 ### Height
 {: .no_toc }
 
-The control's height, in twips by default (or in the container's **ScaleMode** units). For **vbComboDropdown** and **vbComboDropdownList** this is the height of the closed control (the drop-down portion is sized separately --- see [**MaxDropDownItems**](#maxdropdownitems)). For **vbComboSimple** it is the total height including the always-visible list. **Single**.
+The control's height, in twips by default (or in the container's **ScaleMode** units). For **vbComboDropdown** and **vbComboDropdownList** this is the height of the closed control (the drop-down portion is sized separately --- see [**MaxDropDownItems**](#maxdropdownitems)). For **vbComboSimple** it is the total height including the always-visible list. **Double**.
 
 ### HelpContextID
 {: .no_toc }
@@ -178,12 +210,12 @@ Combo1.ItemData(Combo1.NewIndex) = customerID
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### List
 {: .no_toc }
 
-The text of an item, indexed by zero-based position. Setting **List(*Index*)** removes the existing item at that position and reinserts the new value at the same index --- note that this can change the resulting position when [**Sorted**](#sorted) is **True**.
+The text of an item, indexed by zero-based position. Setting **List(*Index*)** removes the existing item at that position and reinserts the new value at the same index. The item keeps its position when [**Sorted**](#sorted) is **True** too, so the list may no longer be in order.
 
 Syntax: *object*.**List**( *Index* ) [ = *string* ]
 
@@ -271,7 +303,7 @@ The text currently selected in the edit area. Assigning a string replaces the se
 ### Sorted
 {: .no_toc }
 
-When **True**, items added with [**AddItem**](#additem) are inserted in alphabetical order regardless of the *Index* argument; when **False** (default), they are inserted at the requested position (or appended). **Boolean**. Changing this at run time recreates the underlying window with the existing items re-added.
+When **True**, an item added with [**AddItem**](#additem) and no *Index* argument is inserted in alphabetical order. An item added with an *Index* goes at that position and is not sorted. When **False** (default), items are inserted at the requested position (or appended). **Boolean**. Changing this at run time recreates the underlying window with the existing items re-added.
 
 ### Style
 {: .no_toc }
@@ -310,7 +342,7 @@ A multi-line **String** displayed as a tooltip when the user hovers over the con
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### TopIndex
 {: .no_toc }
@@ -345,7 +377,7 @@ When **True** (default), mouse-wheel notifications over the drop-down list raise
 ### Width
 {: .no_toc }
 
-The control's width. **Single**.
+The control's width. **Double**.
 
 ## Methods
 
@@ -360,7 +392,7 @@ Syntax: *object*.**AddItem** *Value* [, *Index* ]
 : *required* A **String** giving the text of the new item.
 
 *Index*
-: *optional* A **Long** zero-based position to insert at. Omit to append to the end. Ignored when [**Sorted**](#sorted) is **True**.
+: *optional* A **Long** zero-based position to insert at. Omit to append to the end. When [**Sorted**](#sorted) is **True**, an item added with an *Index* goes at that position and is not sorted; omit *Index* to have the list place the item.
 
 ### Clear
 {: .no_toc }
@@ -498,6 +530,13 @@ Raised when the control receives the input focus.
 
 Syntax: *object*\_**GotFocus**( )
 
+### Initialize
+{: .no_toc }
+
+Raised once, immediately after the underlying window is created and the design-time items have been added. New in twinBASIC --- VB6 had no equivalent on this control.
+
+Syntax: *object*\_**Initialize**( )
+
 ### KeyDown
 {: .no_toc }
 
@@ -571,7 +610,7 @@ Syntax: *object*\_**OLEStartDrag**( *Data* **As DataObject**, *AllowedEffects* *
 ### Scroll
 {: .no_toc }
 
-Raised when the drop-down (or always-visible) list is scrolled --- by the scroll bar, the keyboard, or the mouse wheel. Wheel-driven scrolling can be silenced by setting [**WheelScrollEvent**](#wheelscrollevent) to **False**.
+Raised when the drop-down (or always-visible) list is scrolled --- by the scroll bar, the keyboard, or the mouse wheel. Scrolling by the mouse wheel can be silenced by setting [**WheelScrollEvent**](#wheelscrollevent) to **False**.
 
 Syntax: *object*\_**Scroll**( )
 

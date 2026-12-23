@@ -53,7 +53,7 @@ The parser creates nodes of the kinds **Document**, **Element**, **Text**, **CDa
 ### ParseOption
 {: .no_toc }
 
-Four flags whose names describe options of a parser.
+Flags whose names describe options of a parser.
 
 | Member | Value |
 |:-------|------:|
@@ -64,6 +64,10 @@ Four flags whose names describe options of a parser.
 | **ValidateOnParse** | 8 |
 
 Nothing in version 1.0.1.0 of the package reads a **ParseOption**: [**Parse**](cXml#parse) and the other members that read XML take no such parameter. They always leave out text that is only spaces, always keep text that has a line break in it, always create nodes for comments and always skip processing instructions, and no member checks the text while it reads it.
+
+<!-- test: compile NoneWithoutItsEnumeration, compile PreserveWhitespaceWithoutItsEnumeration -->
+**XmlNodeType** and **ParseOption** both have a member named **None**, so a program writes it with the name of its enumeration: `XmlNodeType.None` or `ParseOption.None`. The compiler refuses `None` written alone in a project that references the package. A member whose name only one enumeration has, such as **PreserveWhitespace**, can be written alone.
+<!-- /test -->
 
 ## Constants
 

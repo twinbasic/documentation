@@ -86,7 +86,7 @@ Returns the same coordinates as **Single** values.
 
 ### SetFrom
 
-Syntax: *point*.**SetFrom**( *source* )
+Syntax: *point*.**SetFrom**( *pt* )
 
 <!-- test: Ty_GpPointTests.SetFrom_RoundsAGpPointF -->
 Sets both coordinates from a [**GpPointF**](GpPointF), rounded as the constructor does.
@@ -95,7 +95,7 @@ Sets both coordinates from a [**GpPointF**](GpPointF), rounded as the constructo
 ### AsPOINT, SetFromPOINT
 
 Syntax: *point*.**AsPOINT**( ) As **GDIP_POINT** \
-Syntax: *point*.**SetFromPOINT**( *source* As **GDIP_POINT** )
+Syntax: *point*.**SetFromPOINT**( *pt* As **GDIP_POINT** )
 
 <!-- test: Ty_GpPointTests.AsPOINT_And_SetFromPOINT_ConvertToAndFromThePointStructure -->
 Convert to and from a structure of two **Long** fields `x` and `y`, which is the layout of the Windows `POINT`. The structure is declared as **GDIP_POINT**.
@@ -119,11 +119,11 @@ These change the point they are called on.
 
 ### Add, Sub
 
-Syntax: *point*.**Add**( *other* As **GpPoint** ) \
-Syntax: *point*.**Sub**( *other* As **GpPoint** )
+Syntax: *point*.**Add**( *pt* As **GpPoint** ) \
+Syntax: *point*.**Sub**( *pt* As **GpPoint** )
 
 <!-- test: Ty_GpPointTests.Add_ChangesThePoint, Ty_GpPointTests.Sub_ChangesThePoint -->
-Adds *other* to the point, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new point instead.
+Adds *pt* to the point, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new point instead.
 <!-- /test -->
 
 ### Transpose
@@ -150,16 +150,16 @@ These return a new value and leave the point unchanged.
 
 ### Sum, Diff
 
-Syntax: *point*.**Sum**( *other* As **GpPoint** ) As **GpPoint** \
-Syntax: *point*.**Diff**( *other* As **GpPoint** ) As **GpPoint**
+Syntax: *point*.**Sum**( *pt* As **GpPoint** ) As **GpPoint** \
+Syntax: *point*.**Diff**( *pt* As **GpPoint** ) As **GpPoint**
 
 <!-- test: Ty_GpPointTests.SumAndDiff_ReturnNewPointsAndLeaveThePoint -->
-Returns the sum of the two vectors, or the point less *other*.
+Returns the sum of the two vectors, or the point less *pt*.
 <!-- /test -->
 
 ### DotProd
 
-Syntax: *point*.**DotProd**( *other* As **GpPoint** ) As **LongLong**
+Syntax: *point*.**DotProd**( *pt* As **GpPoint** ) As **LongLong**
 
 <!-- test: Ty_GpPointTests.DotProd_IsXTimesXPlusYTimesY, Ty_GpPointTests.DotProd_ProductAboveTheRangeOfALongIsReturned -->
 Returns the dot product, `X * other.X + Y * other.Y`. It is calculated as a **LongLong**, so the products may be larger than a **Long** can hold.
@@ -167,10 +167,10 @@ Returns the dot product, `X * other.X + Y * other.Y`. It is calculated as a **Lo
 
 ### Equals
 
-Syntax: *point*.**Equals**( *other* As **GpPoint** ) As **Boolean**
+Syntax: *point*.**Equals**( *pt* As **GpPoint** ) As **Boolean**
 
 <!-- test: Ty_GpPointTests.Equals_ComparesBothCoordinates -->
-**True** when both coordinates equal those of *other*.
+**True** when both coordinates equal those of *pt*.
 <!-- /test -->
 
 ```tb check_build check_run

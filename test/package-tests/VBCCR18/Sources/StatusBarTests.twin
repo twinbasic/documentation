@@ -482,6 +482,25 @@ Module StatusBarTests
         Expect.Done
     End Sub
 
+    ' The bar is placed along the bottom edge of a form whose border the user can drag.
+    [TestCase]
+    Public Sub AllowSizeGrip_BarAtTheBottomOfAShownSizableForm_IncludesTheGrip()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim c As Object
+        Set c = f.Controls("StatusBar1")
+        c.Move 0, f.ScaleHeight - c.Height, f.ScaleWidth
+        Expect.IsTrue f.StatusBar1.AllowSizeGrip, "AllowSizeGrip of a new control"
+        Dim before As Boolean
+        before = f.StatusBar1.IncludesSizeGrip
+        f.Show
+        DoEvents
+        Expect.IsTrue f.StatusBar1.IncludesSizeGrip, "IncludesSizeGrip once the form is shown (before it was shown: " & before & ")"
+        Unload f
+        Expect.Done
+    End Sub
+
 End Module
 
 ' The events of a StatusBar, written to Rig.Log.

@@ -1,5 +1,6 @@
-' GdiPlus, ImageAttributes: the colour matrix indexes and the colour key. Each case draws a
-' one-pixel picture of the colour 200, 100, 50 through the attributes onto a black pixel.
+' GdiPlus, ImageAttributes: the colour matrix, the colour key and the wrap mode. Most cases draw
+' a one-pixel picture of the colour 200, 100, 50 through the attributes onto a black pixel; the
+' others draw a picture of a few pixels, as their helpers say.
 [TestFixture]
 Module Im_AttributeTests
 
@@ -90,6 +91,98 @@ Module Im_AttributeTests
         Dim attrs As ImageAttributes = ImageAttributes()
         attrs.SetColorKey ColorFromARGB(&HFFC86432), ColorFromARGB(&HFFC86432)
         Expect.AreEqual &HFF000000, DrawThrough(attrs), "the pixel of the colour 200, 100, 50 after SetColorKey with ColorFromARGB(&HFFC86432) twice (black means keyed out)"
+        Expect.Done
+    End Sub
+
+    ' A picture of five pixels of the colours, drawn through attrs onto black: the five pixels as
+    ' hexadecimal, separated by spaces. FF000000 is a pixel keyed out.
+    Private Function DrawFiveThrough(attrs As ImageAttributes, ByVal c0 As Color, ByVal c1 As Color, ByVal c2 As Color, ByVal c3 As Color, ByVal c4 As Color) As String
+        Dim src As Bitmap = Bitmap(5!, 1!)
+        src.Pixel(0, 0) = c0
+        src.Pixel(1, 0) = c1
+        src.Pixel(2, 0) = c2
+        src.Pixel(3, 0) = c3
+        src.Pixel(4, 0) = c4
+        Dim dst As Bitmap = Bitmap(5!, 1!)
+        Dim g As Graphics = Graphics(dst)
+        g.Clear Color(255, 0, 0, 0)
+        g.DrawImage src, GpRect(0, 0, 5, 1), GpRect(0, 0, 5, 1), UnitPixel, attrs
+        Dim i As Long, s As String
+        For i = 0 To 4
+            If i > 0 Then s = s & " "
+            s = s & Hex$(dst.Pixel(i, 0).argb)
+        Next
+        Return s
+    End Function
+
+    [TestCase]
+    Public Sub ColorKey_Range_KeysOutTheColoursInsideAndAtTheBounds()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim attrs As ImageAttributes = ImageAttributes()
+        attrs.SetColorKey Color(255, 100, 50, 20), Color(255, 200, 150, 120)
+        Dim s As String = DrawFiveThrough(attrs, Color(255, 150, 100, 70), Color(255, 100, 50, 20), Color(255, 200, 150, 120), Color(255, 100, 150, 70), Color(255, 200, 50, 120))
+        Expect.AreEqual "FF000000 FF000000 FF000000 FF000000 FF000000", s, "the pixels 150,100,70 (inside), 100,50,20 (the low corner), 200,150,120 (the high corner), 100,150,70 and 200,50,120 (channels at a bound) after SetColorKey from 100,50,20 to 200,150,120 (FF000000 means keyed out)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ColorKey_Range_KeepsTheColoursOutside()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim attrs As ImageAttributes = ImageAttributes()
+        attrs.SetColorKey Color(255, 100, 50, 20), Color(255, 200, 150, 120)
+        Dim s As String = DrawFiveThrough(attrs, Color(255, 99, 100, 70), Color(255, 201, 100, 70), Color(255, 150, 49, 70), Color(255, 150, 151, 70), Color(255, 150, 100, 121))
+        Expect.AreEqual "FF636446 FFC96446 FF963146 FF969746 FF966479", s, "the pixels 99,100,70, 201,100,70, 150,49,70, 150,151,70 and 150,100,121, each with one channel just outside, after SetColorKey from 100,50,20 to 200,150,120 (each should be unchanged)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SetColorMatrix_AltGrayWithoutAGrayMatrix_IsRefused()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim cm As ColorMatrix
+        Dim i As Long
+        For i = 0 To 4
+            cm.m(i, i) = 1
+        Next
+        Dim attrs As ImageAttributes = ImageAttributes()
+        Expect.AreEqual CLng(InvalidParameter), CLng(attrs.SetColorMatrix(cm, ColorMatrixFlagsAltGray)), "status of SetColorMatrix(identity, ColorMatrixFlagsAltGray), which gives no gray matrix (2 is InvalidParameter, as the C++ method returns)"
+        Dim s As String = DrawFiveThrough(attrs, Color(255, 128, 128, 128), Color(255, 200, 100, 50), Color(255, 0, 0, 0), Color(255, 255, 255, 255), Color(255, 10, 10, 10))
+        Expect.AreEqual "FF808080 FFC86432 FF000000 FFFFFFFF FF0A0A0A", s, "the pixels 128,128,128, 200,100,50, black, white and 10,10,10 drawn through the attributes after that call (each should be unchanged)"
+        Expect.Done
+    End Sub
+
+    ' A 2 by 2 picture of red, green, blue and white, drawn through SetWrapMode(wrap, 1,2,3, clamp)
+    ' onto a 6 by 6 white bitmap from the source rectangle 0, 0, 6, 6: every pixel in hexadecimal.
+    Private Function DrawWrapped(ByVal wrap As GpWrapMode, ByVal clamp As Boolean) As String
+        Dim src As Bitmap = Bitmap(2!, 2!)
+        src.Pixel(0, 0) = Color(255, 255, 0, 0)
+        src.Pixel(1, 0) = Color(255, 0, 255, 0)
+        src.Pixel(0, 1) = Color(255, 0, 0, 255)
+        src.Pixel(1, 1) = Color(255, 255, 255, 255)
+        Dim attrs As ImageAttributes = ImageAttributes()
+        attrs.SetWrapMode wrap, Color(255, 1, 2, 3), clamp
+        Dim dst As Bitmap = Bitmap(6!, 6!)
+        Dim g As Graphics = Graphics(dst)
+        g.Clear Color(255, 255, 255, 255)
+        g.DrawImage src, GpRect(0, 0, 6, 6), GpRect(0, 0, 6, 6), UnitPixel, attrs
+        Dim x As Long, y As Long, s As String
+        For y = 0 To 5
+            For x = 0 To 5
+                s = s & Hex$(dst.Pixel(x, y).argb) & " "
+            Next
+        Next
+        Return s
+    End Function
+
+    [TestCase]
+    Public Sub SetWrapMode_Clamp_DrawsTheSameAsWithout()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Expect.AreEqual DrawWrapped(WrapModeTile, False), DrawWrapped(WrapModeTile, True), "the pixels of a 2 by 2 picture drawn over 6 by 6 with WrapModeTile and clamp True, against clamp False"
+        Expect.AreEqual DrawWrapped(WrapModeClamp, False), DrawWrapped(WrapModeClamp, True), "the same with WrapModeClamp"
         Expect.Done
     End Sub
 

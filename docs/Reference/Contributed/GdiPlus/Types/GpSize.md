@@ -78,7 +78,7 @@ Returns the same dimensions as **Single** values.
 
 ### SetFrom
 
-Syntax: *size*.**SetFrom**( *source* )
+Syntax: *size*.**SetFrom**( *other* )
 
 <!-- test: Ty_GpSizeTests.SetFrom_RoundsAGpSizeF -->
 Sets both dimensions from a [**GpSizeF**](GpSizeF), rounded as the constructor does.
@@ -87,7 +87,7 @@ Sets both dimensions from a [**GpSizeF**](GpSizeF), rounded as the constructor d
 ### AsSIZE, SetFromSIZE
 
 Syntax: *size*.**AsSIZE**( ) As **GDIP_SIZE** \
-Syntax: *size*.**SetFromSIZE**( *source* As **GDIP_SIZE** )
+Syntax: *size*.**SetFromSIZE**( *other* As **GDIP_SIZE** )
 
 <!-- test: Ty_GpSizeTests.AsSIZE_And_SetFromSIZE_ConvertToAndFromTheSizeStructure -->
 Convert to and from the `SIZE`-shaped structure described under [Creating](#creating).
@@ -121,11 +121,11 @@ These change the size they are called on.
 
 ### Add, Sub
 
-Syntax: *size*.**Add**( *other* As **GpSize** ) \
-Syntax: *size*.**Sub**( *other* As **GpSize** )
+Syntax: *size*.**Add**( *sz* As **GpSize** ) \
+Syntax: *size*.**Sub**( *sz* As **GpSize** )
 
 <!-- test: Ty_GpSizeTests.Add_ChangesTheSize, Ty_GpSizeTests.Sub_ChangesTheSize -->
-Adds *other* to the size, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new size instead.
+Adds *sz* to the size, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new size instead.
 <!-- /test -->
 
 ## Query methods
@@ -134,19 +134,19 @@ These return a new value and leave the size unchanged.
 
 ### Sum, Diff
 
-Syntax: *size*.**Sum**( *other* As **GpSize** ) As **GpSize** \
-Syntax: *size*.**Diff**( *other* As **GpSize** ) As **GpSize**
+Syntax: *size*.**Sum**( *sz* As **GpSize** ) As **GpSize** \
+Syntax: *size*.**Diff**( *sz* As **GpSize** ) As **GpSize**
 
 <!-- test: Ty_GpSizeTests.SumAndDiff_ReturnNewSizesAndLeaveTheSize -->
-Returns the sum of the two sizes, or the size less *other*.
+Returns the sum of the two sizes, or the size less *sz*.
 <!-- /test -->
 
 ### Equals
 
-Syntax: *size*.**Equals**( *other* As **GpSize** ) As **Boolean**
+Syntax: *size*.**Equals**( *sz* As **GpSize** ) As **Boolean**
 
 <!-- test: Ty_GpSizeTests.Equals_ComparesBothDimensions -->
-**True** when both dimensions equal those of *other*.
+**True** when both dimensions equal those of *sz*.
 <!-- /test -->
 
 ```tb check_build check_run

@@ -19,7 +19,7 @@ Syntax: *object*.**LogMode**
 
 | Constant | Value | Description |
 |----------|-------|-------------|
-| **vbLogAuto** | 0 | Logging mode is selected automatically. When running inside the IDE, log entries are sent to the debug console; when running as a compiled executable, they are written to a file. |
+| **vbLogAuto** | 0 | The destination is selected automatically. |
 | **vbLogOff** | 1 | Logging is disabled. No entries are written. |
 | **vbLogToFile** | 2 | Log entries are written to a file specified by [**LogPath**](LogPath). |
 | **vbLogToNT** | 3 | Log entries are written to the Windows Event Log. |
@@ -28,7 +28,7 @@ Syntax: *object*.**LogMode**
 
 > [!NOTE]
 >
-> In the current twinBASIC release, **LogMode** only reflects **vbLogOff** and **vbLogAuto**. The other constants are defined for compatibility with VB6 but are not yet fully supported. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
+> **LogMode** reports only **vbLogOff** and **vbLogAuto**. The other constants are defined for compatibility with VB6. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 ### Example
 
@@ -40,10 +40,6 @@ Select Case App.LogMode
         Debug.Print "Logging is off."
     Case vbLogAuto
         Debug.Print "Logging is automatic."
-    Case vbLogToFile
-        Debug.Print "Logging to file: " & App.LogPath
-    Case vbLogToNT
-        Debug.Print "Logging to Windows Event Log."
 End Select
 ```
 

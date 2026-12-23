@@ -1,0 +1,18 @@
+Private Declare PtrSafe Function FT_Done_Face CDecl Lib "freetype.dll" (ByVal face As FT_Face) As Long
+
+Private ft_face_key As cairo_user_data_key_t
+
+Private Sub DoneFace CDecl(ByVal data As LongPtr)
+    FT_Done_Face data
+End Sub
+
+Private Function FontFaceFromFreeType(ByVal ft_face As FT_Face) As cairo_font_face_t
+    Dim font_face As cairo_font_face_t = cairo_ft_font_face_create_for_ft_face(ft_face, 0)
+    Dim status As cairo_status_t = cairo_font_face_set_user_data(font_face, ft_face_key, ft_face, AddressOf DoneFace)
+    If status <> CAIRO_STATUS_SUCCESS Then
+        cairo_font_face_destroy font_face
+        FT_Done_Face ft_face
+        Return 0
+    End If
+    Return font_face
+End Function

@@ -8,7 +8,7 @@ has_toc: false
 # Formatters
 {: .no_toc }
 
-The package has three formatters. Each one turns a list of diagnostic results into one string, in a format for reading (text), for programs (JSON) or for a browser (HTML). They implement [**IOutputFormatter**](IOutputFormatter), so [**FormatterFactory.FormatResults**](FormatterFactory#formatresults) runs them in the same way, and [**FormatterFactory.CreateFormatter**](FormatterFactory#createformatter) creates one from a name.
+Each formatter of the package turns a list of diagnostic results into one string, in a format for reading (text), for programs (JSON) or for a browser (HTML). They implement [**IOutputFormatter**](IOutputFormatter), so [**FormatterFactory.FormatResults**](FormatterFactory#formatresults) runs them in the same way, and [**FormatterFactory.CreateFormatter**](FormatterFactory#createformatter) creates one from a name.
 
 | Class | Name | Extension | Output |
 |:------|:-----|:----------|:-------|
@@ -234,7 +234,7 @@ Debug.Print InStr(html, "<td class=""value"">C:\Tools &amp; &lt;x&gt;</td>") > 0
 
 ## See Also
 
-- [IOutputFormatter](IOutputFormatter) interface -- the contract that all three implement
+- [IOutputFormatter](IOutputFormatter) interface -- the contract that the formatters implement
 - [FormatterFactory](FormatterFactory) module -- creates a formatter by name and runs it
 - [FormatHelper](FormatHelper) module -- **EscapeJson**, **EscapeHtml** and the date formats
 - [FileHelper](FileHelper) module -- saves a report as a UTF-8 file

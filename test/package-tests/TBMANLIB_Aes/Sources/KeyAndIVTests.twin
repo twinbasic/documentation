@@ -133,7 +133,46 @@ Module KeyAndIVTests
             v2 = a.GenerateRandomIV()
             If AesVec.HexOf(v1) = AesVec.HexOf(v2) Then same = same + 1
         Next
-        Expect.AreEqual 0, same, "pairs of equal IVs among 200 pairs made from the same state of Rnd"
+        ' The count is left out of the report: a tick of the timer during a pair can make one pair
+        ' differ, so the count changes from run to run while the defect does not.
+        Expect.IsTrue same = 0, "no pair of equal IVs among 200 pairs made from the same state of Rnd"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GenerateRandomIV_ByteFFIsAsLikelyAsAnyOther()
+        Expect.Begin
+        ' Each of the 256 byte values should be equally likely: in 64,000 random bytes, about 250
+        ' of them are FF (standard deviation about 16). CByte(Rnd * 255) rounds, so FF and 00 come
+        ' only from half the width that each other value has, about 125 times. Randomize sets most
+        ' of the state of Rnd from the timer, so calls within one tick of it can return the same
+        ' IV: only IVs not seen before are counted. Byte 01 is counted as a control.
+        Dim a As New cAes
+        Dim seen As New Collection
+        Dim v() As Byte
+        Dim k As String
+        Dim j As Long
+        Dim distinct As Long
+        Dim ff As Long
+        Dim one As Long
+        Dim started As Single = Timer
+        Do While distinct < 4000 And Abs(Timer - started) < 30
+            v = a.GenerateRandomIV()
+            k = AesVec.HexOf(v)
+            On Error Resume Next
+            seen.Add True, k
+            If Err.Number = 0 Then
+                distinct = distinct + 1
+                For j = 0 To 15
+                    If v(j) = 255 Then ff = ff + 1
+                    If v(j) = 1 Then one = one + 1
+                Next
+            End If
+            On Error GoTo 0
+        Loop
+        Expect.AreEqual 4000, distinct, "different IVs made in 30 seconds"
+        Expect.IsTrue one > 190, "more than 190 bytes 01 among the 64,000 bytes of 4,000 different IVs (about 250 expected)"
+        Expect.IsTrue ff > 190, "more than 190 bytes FF among the 64,000 bytes of 4,000 different IVs (about 250 expected)"
         Expect.Done
     End Sub
 

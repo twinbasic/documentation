@@ -13,7 +13,7 @@ Returns the interface pointer an object variable holds, as a **LongPtr**.
 Syntax: **ObjPtr(** *Object* **)**
 
 *Object*
-: *required* The object reference whose pointer is to be obtained.
+: *required* The object reference whose pointer is to be obtained. As a named argument, it is written `Ptr:=`.
 
 The returned value is the pointer of the interface the variable is declared as. Variables of the class's own type, **Object** variables and **stdole.IUnknown** variables that hold one object give the same value. A variable of an interface type that the class implements gives a different value, the pointer of that interface. None of them is the identity pointer that [**QueryInterface**](../../../Reference/COM-Interfaces/IUnknown#queryinterface) returns for **IUnknown**. **ObjPtr** of **Nothing** is 0.
 

@@ -1,0 +1,34 @@
+' WinNativeCommonCtls, ListView. Setting FlatScrollBar at run time sets or clears the list's
+' LVS_EX_FLATSB style by the value of GridLines, not by the value assigned: ChangedFlatScrollBar
+' passes Me.GridLines (ListView.twin lines 848-852). The property reads back what was assigned.
+'
+' Form1 holds the ListView lv1. The probe assigns the two properties in turn and prints, after
+' each, the property and whether the list has the extended style
+' (LVM_GETEXTENDEDLISTVIEWSTYLE).
+' Run it with: node scripts/bug_repro.mjs run listview-flatscrollbar-applies-gridlines
+Module Startup
+
+    Private Declare PtrSafe Function SendMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal wMsg As Long, _
+        ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
+    Private Const LVM_GETEXTENDEDLISTVIEWSTYLE As Long = &H1037
+    Private Const LVS_EX_FLATSB As Long = &H100
+
+    Public Sub Main()
+        Form1.Show
+        DoEvents
+        Form1.lv1.View = lvwReport
+        Form1.lv1.GridLines = False
+        Form1.lv1.FlatScrollBar = True
+        Debug.Print "GridLines False, FlatScrollBar = True: " & State()
+        Form1.lv1.GridLines = True
+        Form1.lv1.FlatScrollBar = False
+        Debug.Print "GridLines True, FlatScrollBar = False: " & State()
+        Unload Form1
+    End Sub
+
+    Private Function State() As String
+        Dim ex As LongPtr = SendMessageW(Form1.lv1.hWnd, LVM_GETEXTENDEDLISTVIEWSTYLE, 0, 0)
+        Return "FlatScrollBar reads " & Form1.lv1.FlatScrollBar & ", LVS_EX_FLATSB " & IIf((ex And LVS_EX_FLATSB) <> 0, "set", "clear")
+    End Function
+
+End Module

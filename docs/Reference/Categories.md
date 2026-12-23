@@ -14,6 +14,7 @@ This chapter lists the global statements and procedures that form the core of th
 * [Option](../tB/Core/Option) - configure a compiler option
 * [#If ... Then ... Else](../tB/Core/Topic-Preprocessor) - enable or disable compilation of enclosed code
 * [#Const](../tB/Core/Topic-Preprocessor) - define a module-private conditional compiler constant
+* [RuntimeGetProjectConditionalCompilationArgValue](../tB/Modules/HiddenModule/RuntimeGetProjectConditionalCompilationArgValue) - return the value of one of the project's conditional compilation arguments
 
 ## Declarations and Definitions
 
@@ -168,6 +169,9 @@ Procedures:
 
 * [RaiseEventByName](../tB/Modules/Interaction/RaiseEventByName) - raise an event by name on an object, taking arguments as a **Variant** array
 * [RaiseEventByName2](../tB/Modules/Interaction/RaiseEventByName2) - raise an event by name on an object, taking a variable-length argument list
+* [RaiseEventByNameAndIID](../tB/Modules/Interaction/RaiseEventByNameAndIID), [RaiseEventByNameAndIID2](../tB/Modules/Interaction/RaiseEventByNameAndIID2) - raise an event by name on an object's event interface named by IID
+* [RuntimeSetWithEvents](../tB/Modules/HiddenModule/RuntimeSetWithEvents) - set, by address, the object held in a **WithEvents** variable
+* [RuntimeRaisePropertyNotifySinkChangedEvent](../tB/Modules/HiddenModule/RuntimeRaisePropertyNotifySinkChangedEvent) - raise the **IPropertyNotifySink** *OnChanged* notification for a property
 * [RuntimeCreateGetMessageHook](../tB/Modules/HiddenModule/RuntimeCreateGetMessageHook) - create an **IGetMessageHook** for filtering Windows messages destined for a window and (optionally) its descendants
 
 See also
@@ -191,6 +195,7 @@ Procedures:
 * [AppActivate](../tB/Modules/Interaction/AppActivate) - change the focus to, or activate, a named window
 * [SendKeys](../tB/Modules/Interaction/SendKeys) - send keystrokes to the active window
 * [DoEvents](../tB/Modules/Interaction/DoEvents) - yield control to the message loop so pending events can be processed
+* [RuntimeFusionClosePortal](../tB/Modules/HiddenModule/RuntimeFusionClosePortal), [RuntimeFusionSetPortalTimeout](../tB/Modules/HiddenModule/RuntimeFusionSetPortalTimeout), [RuntimeFusionCreateExplicitLinkedChannelCallback](../tB/Modules/HiddenModule/RuntimeFusionCreateExplicitLinkedChannelCallback), [RuntimeFusionCancelLinkedChannel](../tB/Modules/HiddenModule/RuntimeFusionCancelLinkedChannel), [RuntimeFusionInteruptPendingIPC_UIThread](../tB/Modules/HiddenModule/RuntimeFusionInteruptPendingIPC_UIThread), [RuntimeOverrideFusionIpcNoWait](../tB/Modules/HiddenModule/RuntimeOverrideFusionIpcNoWait) - manage the Fusion portals and linked channels that carry calls between processes
 
 ## COM and Automation
 
@@ -203,7 +208,10 @@ Procedures:
 * [CreateGUID](../tB/Modules/HiddenModule/CreateGUID) - generate a fresh GUID and return it as a string
 * [vbaCastObj](../tB/Modules/HiddenModule/vbaCastObj) - reinterpret an object as another COM interface (a typed `QueryInterface`)
 * [vbaObjSet](../tB/Modules/HiddenModule/vbaObjSet), [vbaObjSetAddref](../tB/Modules/HiddenModule/vbaObjSetAddref) - assign a raw object pointer to an **Object** variable, with or without addref
-* [vbaObjAddref](../tB/Modules/HiddenModule/vbaObjAddref) - increment the COM reference count of the object at a given address
+* [vbaObjAddref](../tB/Modules/HiddenModule/vbaObjAddref), [vbaObjRelease](../tB/Modules/HiddenModule/vbaObjRelease) - add or release one COM reference to the object at a given address
+* [RuntimeGetPropertyPageClsidByName](../tB/Modules/HiddenModule/RuntimeGetPropertyPageClsidByName), [RuntimeMapDispIdToPropertyPageClsid](../tB/Modules/HiddenModule/RuntimeMapDispIdToPropertyPageClsid) - look up the CLSID of a property page, by its name or by the dispatch ID of a property
+* [RuntimeCreateRecurseProtectedObjectWrapper](../tB/Modules/HiddenModule/RuntimeCreateRecurseProtectedObjectWrapper) - wrap an object so that calls through it are protected against recursion
+* [RuntimeSetActiveXInitializationOverride](../tB/Modules/HiddenModule/RuntimeSetActiveXInitializationOverride) - set an override for the initialization of an ActiveX control
 
 See also:
 
@@ -312,7 +320,7 @@ Statements that modify strings:
 
 Procedures that check properties of strings:
 
-* [Len](../tB/Modules/Strings/Len), [LenB](../tB/Modules/Strings/Len) - the length of a string
+* [Len\$](../tB/Modules/Strings/Len), [Len](../tB/Modules/Strings/Len), [LenB\$](../tB/Modules/Strings/Len), [LenB](../tB/Modules/Strings/Len) - the length of a string
 * [Asc](../tB/Modules/Strings/Asc), [AscB](../tB/Modules/Strings/Asc), [AscW](../tB/Modules/Strings/Asc) - returns the character code of the first letter in a string
 * [StrComp](../tB/Modules/Strings/StrComp) - compares two strings
 * [InStr$](../tB/Modules/Strings/InStr), [InStrB](../tB/Modules/Strings/InStr), [InStr](../tB/Modules/Strings/InStr) - finds the position of a given substring in a string
@@ -352,6 +360,11 @@ Procedures that convert between numbers and strings:
 * [Val](../tB/Modules/Conversion/Val) - parse a string into a **Double**
 * [ValDec](../tB/Modules/Conversion/ValDec) - parse a string into a **Decimal**
 
+Procedures that convert to and from Base64:
+
+* [RuntimeBase64Encode](../tB/Modules/HiddenModule/RuntimeBase64Encode), [RuntimeBase64Decode](../tB/Modules/HiddenModule/RuntimeBase64Decode) - encode data as Base64 text, and decode it again
+* [RuntimeReadFileDataBase64](../tB/Modules/HiddenModule/RuntimeReadFileDataBase64) - read a file and return its contents as Base64 text
+
 See also:
 
 * [FormatCurrency](../tB/Modules/Strings/FormatCurrency) - format an expression as a currency string
@@ -378,12 +391,14 @@ Procedures:
 * [CurrentComponentName](../tB/Modules/Compilation/CurrentComponentName) - returns the name of the current component (module or class)
 * [CurrentComponentCLSID](../tB/Modules/Compilation/CurrentComponentCLSID) - returns the Class ID (CLSID) of the current class
 * [CurrentProcedureName](../tB/Modules/Compilation/CurrentProcedureName) - returns the name of the procedure in which the function is called
-* [CurrentSourceFile](../tB/Modules/Compilation/CurrentSourceFile) - returns the full path of the current source file
+* [CurrentSourceFile](../tB/Modules/Compilation/CurrentSourceFile) - returns the file name of the current source file
 * [ProcessorArchitecture](../tB/Modules/Compilation/ProcessorArchitecture) - returns the processor architecture of the running application
 * [CompilerVersion](../tB/Modules/Compilation/CompilerVersion) - returns the twinBASIC compiler version number
 * [UnrollLoop](../tB/Modules/Compilation/UnrollLoop) - asks the LLVM compiler to unroll the loop that contains it
 * [GetDeclaredTypeProgId](../tB/Modules/HiddenModule/GetDeclaredTypeProgId), [GetDeclaredTypeClsid](../tB/Modules/HiddenModule/GetDeclaredTypeClsid), [GetDeclaredTypeIid](../tB/Modules/HiddenModule/GetDeclaredTypeIid), [GetDeclaredTypeEventIid](../tB/Modules/HiddenModule/GetDeclaredTypeEventIid) - return the COM ProgID/CLSID/IID/event IID of a declared type, resolved at compile time
 * [GetDeclaredMinEnumValue](../tB/Modules/HiddenModule/GetDeclaredMinEnumValue), [GetDeclaredMaxEnumValue](../tB/Modules/HiddenModule/GetDeclaredMaxEnumValue) - return the smallest/largest value of a declared enumeration, resolved at compile time
+* [RuntimeGetChildControlsList](../tB/Modules/HiddenModule/RuntimeGetChildControlsList) - return an array of the child controls of a container control
+* [RuntimeGetTypeInfoPropertyList](../tB/Modules/HiddenModule/RuntimeGetTypeInfoPropertyList) - return a list of property names of an object, built from its type information
 
 See also:
 
@@ -400,6 +415,7 @@ Procedures:
 * [GetMem1](../tB/Modules/HiddenModule/GetMem1), [GetMem2](../tB/Modules/HiddenModule/GetMem2), [GetMem4](../tB/Modules/HiddenModule/GetMem4), [GetMem8](../tB/Modules/HiddenModule/GetMem8), [GetMemPtr](../tB/Modules/HiddenModule/GetMemPtr) - read N bytes from a memory address into a typed variable
 * [PutMem1](../tB/Modules/HiddenModule/PutMem1), [PutMem2](../tB/Modules/HiddenModule/PutMem2), [PutMem4](../tB/Modules/HiddenModule/PutMem4), [PutMem8](../tB/Modules/HiddenModule/PutMem8), [PutMemPtr](../tB/Modules/HiddenModule/PutMemPtr) - write a typed value of N bytes to a memory address
 * [vbaCopyBytes](../tB/Modules/HiddenModule/vbaCopyBytes), [vbaCopyBytesZero](../tB/Modules/HiddenModule/vbaCopyBytesZero) - copy a block of bytes; the *Zero* form clears the source after the copy
+* [RuntimeCreateSharedMemData](../tB/Modules/HiddenModule/RuntimeCreateSharedMemData), [RuntimeOpenSharedMemData](../tB/Modules/HiddenModule/RuntimeOpenSharedMemData), [RuntimeAccessSharedMemData](../tB/Modules/HiddenModule/RuntimeAccessSharedMemData), [RuntimeUnaccessSharedMemData](../tB/Modules/HiddenModule/RuntimeUnaccessSharedMemData), [RuntimeCloseSharedMemData](../tB/Modules/HiddenModule/RuntimeCloseSharedMemData) - create or open a named shared-memory block, get and release a pointer into it, and close it
 
 See also:
 
@@ -414,6 +430,7 @@ Procedures:
 * [InterlockedCompareExchangePointer](../tB/Modules/HiddenModule/InterlockedCompareExchangePointer) - atomically compare-and-swap a pointer-sized value
 * [InterlockedCompareExchange32](../tB/Modules/HiddenModule/InterlockedCompareExchange32), [InterlockedCompareExchange64](../tB/Modules/HiddenModule/InterlockedCompareExchange64) - atomic 32-bit / 64-bit compare-and-swap
 * [InterlockedIncrement32](../tB/Modules/HiddenModule/InterlockedIncrement32), [InterlockedDecrement32](../tB/Modules/HiddenModule/InterlockedDecrement32) - atomic 32-bit increment / decrement
+* [InterlockedIncrement64](../tB/Modules/HiddenModule/InterlockedIncrement64), [InterlockedDecrement64](../tB/Modules/HiddenModule/InterlockedDecrement64) - atomic 64-bit increment / decrement
 
 See also:
 
@@ -427,7 +444,7 @@ Procedures:
 * [EmitAny](../tB/Modules/HiddenModule/EmitAny) - inject custom typed values into the codegen of the enclosing procedure (size inferred from each value's data type)
 * [StackOffset](../tB/Modules/HiddenModule/StackOffset) - return the stack-frame offset of a variable, resolved at compile time
 * [StackArgsSize](../tB/Modules/HiddenModule/StackArgsSize) - return the total size of stack-passed arguments to the enclosing procedure
-* [UnprotectedAccess](../tB/Modules/HiddenModule/UnprotectedAccess) - return an object reference that bypasses access checks on private members
+* [UnprotectedAccess](../tB/Modules/HiddenModule/UnprotectedAccess) - let a member access reach the private members of a class
 
 See also:
 
@@ -438,10 +455,11 @@ See also:
 Procedures:
 
 * [Eval](../tB/Modules/HiddenModule/Eval) - compile and evaluate a twinBASIC expression supplied as a string
+* [RuntimeCreateExpressionService](../tB/Modules/HiddenModule/RuntimeCreateExpressionService) - create a new expression service
 
 See also:
 
-* [ExpressionService module](../tB/Modules/ExpressionService/) - the underlying engine, when more control over binders or compiled-expression reuse is needed
+* [TbExpressionService class](../tB/Modules/TbExpressionService/) - the underlying engine, when more control over binders or compiled-expression reuse is needed
 
 ## Financial
 

@@ -101,7 +101,7 @@ if (
 // The contributed sections that have no test project, because the package does not compile on the
 // newest BETA (Generics since BETA 1042). A project of a version that compiles removes it from
 // here; the gate fails on a name here with a project, and on a section neither here nor with one.
-const PENDING = new Set(["ArrayListLib", "WinReg", "Generics", "NewTabCtl"]);
+const PENDING = new Set(["ArrayListLib", "WinReg", "Generics", "NewTabCtl", "VBSQLite12"]);
 
 const DOCS = path.join(REPO_ROOT, "docs");
 const SECTIONS = path.join(DOCS, "Reference", "Contributed");

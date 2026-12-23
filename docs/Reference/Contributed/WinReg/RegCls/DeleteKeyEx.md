@@ -25,7 +25,10 @@ Returns **True** if the key was deleted, **False** if the operation failed.
 
 This function is necessary because the Win32 `RegDeleteKey` API fails if the target key has subkeys. Use [**DeleteKey**](DeleteKey) instead when the key is known to have no subkeys.
 
-Both enumeration loops always request index 0 and rely on each deletion to expose the next entry. A subkey or value that cannot be deleted (for example, for lack of permission) therefore leaves the loop repeating on the same entry.
+Both enumeration loops always request index 0 and rely on each deletion to expose the next entry.
+
+> [!WARNING] 1.0.1.1
+> The call does not return when a subkey or value cannot be deleted, for example for lack of permission. The loop requests the same entry again and again.
 
 > [!IMPORTANT] timeless
 > Deleting a registry key is irreversible. Verify that *RootKey* and *KeyPath* are correct before calling this function, as all subkeys and values under the specified path will be permanently removed.

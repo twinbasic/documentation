@@ -44,7 +44,7 @@ Stores the build number of the GDI+ library in *buildNumber* and returns the sta
 
 Syntax: **TestControl**( *control* As [**GpTestControlEnum**](Enumerations/GpTestControlEnum), *param* As **Any** ) As **GpStatus**
 
-The call that GDI+ provides for its own tests, with an untyped parameter that depends on *control*. Prefer the three functions that follow and **GetBuildNumber**, which wrap it.
+The call that GDI+ provides for its own tests, with an untyped parameter that depends on *control*. Prefer **TestControlForceBilinear**, **TestControlNoICM** and **GetBuildNumber**, which wrap it.
 
 ### TestControlForceBilinear
 
@@ -75,31 +75,31 @@ These take a [**PixelFormat**](Enumerations/PixelFormat) and test or read the fl
 
 ### GetPixelFormatSize
 
-Syntax: **GetPixelFormatSize**( *format* As **PixelFormat** ) As **Long**
+Syntax: **GetPixelFormatSize**( *pixfmt* As **PixelFormat** ) As **Long**
 
 Returns the number of bits of one pixel: 32 for **PixelFormat32bppARGB**.
 
 ### IsAlphaPixelFormat
 
-Syntax: **IsAlphaPixelFormat**( *format* As **PixelFormat** ) As **Boolean**
+Syntax: **IsAlphaPixelFormat**( *pixfmt* As **PixelFormat** ) As **Boolean**
 
 **True** when the format has an alpha channel.
 
 ### IsIndexedPixelFormat
 
-Syntax: **IsIndexedPixelFormat**( *format* As **PixelFormat** ) As **Boolean**
+Syntax: **IsIndexedPixelFormat**( *pixfmt* As **PixelFormat** ) As **Boolean**
 
 **True** when the pixels are indexes into a palette.
 
 ### IsExtendedPixelFormat
 
-Syntax: **IsExtendedPixelFormat**( *format* As **PixelFormat** ) As **Boolean**
+Syntax: **IsExtendedPixelFormat**( *pixfmt* As **PixelFormat** ) As **Boolean**
 
 **True** when the format has 16 bits for each channel.
 
 ### IsCanonicalPixelFormat
 
-Syntax: **IsCanonicalPixelFormat**( *format* As **PixelFormat** ) As **Boolean**
+Syntax: **IsCanonicalPixelFormat**( *pixfmt* As **PixelFormat** ) As **Boolean**
 
 <!-- test: Gr_LibraryTests.IsCanonicalPixelFormat_PremultipliedFormats_AreCanonical -->
 **True** when the format is one of the four canonical formats of GDI+, which have 32 or 64 bits and an alpha channel: **PixelFormat32bppARGB**, **PixelFormat32bppPARGB**, **PixelFormat64bppARGB** and **PixelFormat64bppPARGB**.
@@ -185,9 +185,15 @@ Debug.Print pal.count & " " & Hex$(pal.entries(0).argb)
 
 ### EmfToWmfBits
 
-Syntax: **EmfToWmfBits**( *hEmf* As **LongPtr**, *cbData16* As **Long**, *pData16* As **Byte** [, *mapMode* [, *flags* ]] ) As **Long**
+Syntax: **EmfToWmfBits**( *hEmf* As **LongPtr**, *cbData16* As **Long**, *pData16* As **Byte** [, *iMapMode* [, *eFlags* ]] ) As **Long**
 
-Converts an enhanced metafile to the bits of a Windows metafile. *hEmf* is the handle of the enhanced metafile, *pData16* the first byte of a buffer of *cbData16* bytes that receives the result, and *flags* a combination of [**GpEmfToWmfBitsFlags**](Enumerations/GpEmfToWmfBitsFlags). Returns the number of bytes, or 0 on failure.
+Converts an enhanced metafile to the bits of a Windows metafile. *hEmf* is the handle of the enhanced metafile, and *pData16* the first byte of a buffer of *cbData16* bytes that receives the result. *iMapMode* is the mapping mode of the Windows metafile, one of the `MM_` numbers of Windows from 1 (`MM_TEXT`) to 8 (`MM_ANISOTROPIC`); the default is 8.
+
+<!-- test: compile ImEmfToWmfBitsTakesANumber, compile ImEmfToWmfBitsModeNamesArePrivate -->
+The package does not make the names of the mapping modes public, so a program passes the number.
+<!-- /test -->
+
+*eFlags* is a combination of [**GpEmfToWmfBitsFlags**](Enumerations/GpEmfToWmfBitsFlags); the default is **EmfToWmfBitsFlagsDefault**. Returns the number of bytes, or 0 on failure.
 
 ### GetMetafileHeader
 
@@ -205,9 +211,9 @@ Reads the header of the enhanced metafile that the handle *hEmf* names. The hand
 
 ### GetMetafileHeaderFromWmf
 
-Syntax: **GetMetafileHeaderFromWmf**( *hWmf* As **LongPtr**, *placeableHeader* As [**WmfPlaceableFileHeader**](Types/WmfPlaceableFileHeader), *header* As **MetafileHeader** ) As **GpStatus**
+Syntax: **GetMetafileHeaderFromWmf**( *hWmf* As **LongPtr**, *wmfPlaceableFileHeader* As [**WmfPlaceableFileHeader**](Types/WmfPlaceableFileHeader), *header* As **MetafileHeader** ) As **GpStatus**
 
-Reads the header of the Windows metafile that the handle *hWmf* names. *placeableHeader* is the [placeable header](Types/WmfPlaceableFileHeader) that goes with the metafile, which gives its bounds and resolution, since a Windows metafile has none of its own. GDI+ checks the header: when **Checksum** is not the exclusive OR of the ten 16-bit words before it, the call returns 2 (**InvalidParameter**). The handle stays with the caller.
+Reads the header of the Windows metafile that the handle *hWmf* names. *wmfPlaceableFileHeader* is the [placeable header](Types/WmfPlaceableFileHeader) that goes with the metafile, which gives its bounds and resolution, since a Windows metafile has none of its own. GDI+ checks the header: when **Checksum** is not the exclusive OR of the ten 16-bit words before it, the call returns 2 (**InvalidParameter**). The handle stays with the caller.
 
 ```tb check_build slot=file projname=gdiplus-helpers
 Module HelpersEmf
@@ -329,7 +335,7 @@ Syntax: *status* **= ApplyEffect**( *inputs*( ) As **Bitmap**, *effect* As **Eff
 *output*
 : *required* Receives a new **Bitmap** that holds the result; the inputs are not changed. It is **Nothing** when the call fails.
 
-Applies the effect to the input bitmaps and returns the result in a new bitmap, where [**Bitmap.ApplyEffect**](Bitmap#applyeffect) changes the pixels of one bitmap. It needs GDI+ 1.1 (Windows 7 or later). Any auxiliary data of the effect from an earlier call is freed first, and the data of this call is stored in the effect ([**Effect.AuxData**](Effect#auxdata)).
+Applies the effect to the input bitmaps and returns the result in a new bitmap, where [**Bitmap.ApplyEffect**](Bitmap#applyeffect) changes the pixels of one bitmap. It needs GDI+ 1.1. Any auxiliary data of the effect from an earlier call is freed first, and the data of this call is stored in the effect ([**Effect.AuxData**](Effect#auxdata)).
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -362,7 +368,7 @@ Debug.Print out.Width & " " & out.Height
 
 ### Effect IDs
 
-Each effect class is created in GDI+ from a class ID. These functions take no arguments and return it as a **UUID**, for a program that calls the flat GDI+ function `GdipCreateEffect` itself. The effect classes use them, so a program that uses the classes has no need of them.
+Each effect class is created in GDI+ from a class ID. These functions take no arguments and return it as a **GDIP_UUID**, for a program that calls the flat GDI+ function `GdipCreateEffect` itself. The effect classes use them, so a program that uses the classes has no need of them.
 
 | Function | Effect |
 |:---------|:-------|
@@ -724,7 +730,11 @@ Delegate types for the callbacks that some methods take. The methods that accept
 
 ### ImageAbort, DrawImageAbort, GetThumbnailImageAbort
 
-**Function**( *pv* As **LongPtr** ) As **GDIP_BOOL**. GDI+ calls the function while it works, with the *callbackData* pointer that the caller passed; a non-zero result asks it to stop. **GetThumbnailImageAbort** is the type of the callback of the **GetThumbnail** method of [**GdiPlusImage**](GdiPlusImage).
+**Function**( *pv* As **LongPtr** ) As **GDIP_BOOL**. GDI+ calls the function while it works, with the *callbackData* pointer that the caller passed; a non-zero result asks it to stop.
+
+<!-- test: Im_ThumbnailTests.GetThumbnail_Callback_IsNotCalled -->
+**GetThumbnailImageAbort** is the type of the callback of the [**GetThumbnail**](GdiPlusImage#getthumbnail) method of **GdiPlusImage**, which GDI+ does not call.
+<!-- /test -->
 
 ### EnumerateMetafileProc
 

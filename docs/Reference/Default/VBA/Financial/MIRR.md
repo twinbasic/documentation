@@ -12,16 +12,16 @@ Returns a **Double** specifying the modified internal rate of return for a serie
 Syntax: **MIRR(** *values()*, *finance_rate*, *reinvest_rate* **)**
 
 *values()*
-: *required* Array of **Double** specifying cash flow values, at least one of them negative (a payment).
+: *required* Array of **Double** specifying cash flow values, at least one of them negative (a payment). As a named argument, it is written `ValueArray:=`.
 <!-- VBA: twinBASIC, VB6 and 64-bit VBA take values with no positive element (Common Errors lists what they refuse).
 The array must contain at least one negative value (a payment) and one positive value (a receipt).
 -->
 
 *finance_rate*
-: *required* **Double** specifying interest rate paid as the cost of financing.
+: *required* **Double** specifying interest rate paid as the cost of financing. As a named argument, it is written `FinanceRate:=`.
 
 *reinvest_rate*
-: *required* **Double** specifying interest rate received on gains from cash reinvestment.
+: *required* **Double** specifying interest rate received on gains from cash reinvestment. As a named argument, it is written `ReinvestRate:=`.
 
 The modified internal rate of return is the internal rate of return when payments and receipts are financed at different rates. The **MIRR** function takes into account both the cost of the investment (*finance_rate*) and the interest rate received on reinvestment of cash (*reinvest_rate*).
 

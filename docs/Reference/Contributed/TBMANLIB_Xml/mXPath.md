@@ -8,7 +8,7 @@ has_toc: false
 # mXPath module
 {: .no_toc }
 
-The **mXPath** module is the XPath engine of the package. It finds the nodes of a document that an XPath expression selects. The **XPath** methods of [**cXml**](cXml#xpath) and [**cXmlNode**](cXmlNode#xpath) call it, and a program can call its two functions, [**SelectNodes**](#selectnodes) and [**SelectSingleNode**](#selectsinglenode), with any node of a document as the starting point. A program reaches them with the module's name in front (`mXPath.SelectNodes`) or by their own names.
+The **mXPath** module is the XPath engine of the package. It finds the nodes of a document that an XPath expression selects. The **XPath** methods of [**cXml**](cXml#xpath) and [**cXmlNode**](cXmlNode#xpath) call it, and a program can call its functions, [**SelectNodes**](#selectnodes) and [**SelectSingleNode**](#selectsinglenode), with any node of a document as the starting point. A program reaches them with the module's name in front (`mXPath.SelectNodes`) or by their own names.
 
 The engine reads a part of XPath 1.0: steps that go to children, descendants, the parent and the node itself, a few node tests, and predicates that test a position, an attribute, the text of a node or a child. It does not refuse an expression it cannot read. Some expressions select nothing, and some are read as other expressions and select the wrong nodes; [Defects in version 1.0.1.0](#defects) lists them.
 
@@ -379,7 +379,7 @@ Debug.Print x.XPathAttribute("/r/a/following-sibling::b", "id")
 
 <!-- test: XPathPredicateTests.Positions_ChildStep_CountsTheChildrenOfEachParent, XPathPredicateTests.Positions_AfterDoubleSlash_CountPerParent, XPathPredicateTests.Positions_AfterDoubleSlash_LastIsThatOfEachParent, XPathPredicateTests.Positions_AfterDescendantStepInThePath_CountPerParent, XPathPredicateTests.Positions_LastMinusOne_SelectsTheNextToLast, XPathPredicateTests.Positions_PositionWithSpacesAroundTheEqualsSign_SelectsThePosition, XPathPredicateTests.Positions_PositionEqualsLast_SelectsTheLast, XPathPredicateTests.Positions_PositionGreaterThan_SelectsTheLaterOnes, XPathPredicateTests.Positions_FractionalNumber_SelectsNothing -->
 > [!WARNING] 1.0.1.0
-> A position counts the nodes that the step selected from one node of the step before. After `//`, those are all the descendants at any depth, so `//book[1]` is the first book in the whole document, where XPath gives the first book of each parent. A step written with `/` counts the children of each parent, as XPath does. Positions in any form other than `[n]`, `[last()]` and `[position()=n]` select nothing: `[last()-1]`, `[position()>1]`, `[position() = 2]` with spaces, and `[position()=last()]`. A position that is not a whole number is rounded to one, so `[1.5]` is the second node.
+> A position counts the nodes that the step selected from one node of the step before. After `//`, those are all the descendants at any depth, so `//book[1]` is the first book in the whole document, where XPath gives the first book of each parent. A step written with `/` counts the children of each parent, as XPath does. Positions in any form other than `[n]`, `[last()]` and `[position()=n]` select nothing: `[last()-1]`, `[position()>1]`, `[position() = 2]` with spaces, and `[position()=last()]`. A position that is not a whole number is rounded to a whole number as **CLng** rounds it, so `[1.5]` is the second node.
 
 ```tb check_build check_run
 Dim x As New cXml
@@ -596,7 +596,7 @@ Debug.Print x.XPath("//u[@v='Tom & Jerry']").Count
 
 ## The types of the engine
 
-The module also declares five types that only the engine uses: the enumerations **XPathTokenType**, **XPathAxisType** and **XPathOperator**, and the types **XPathStep** and **XPathPredicate**. No public member of the package takes or returns one of them, and this reference does not describe them.
+The module also declares types that only the engine uses: the enumerations **XPathTokenType**, **XPathAxisType** and **XPathOperator**, and the types **XPathStep** and **XPathPredicate**. No public member of the package takes or returns one of them, and this reference does not describe them.
 
 ## See Also
 

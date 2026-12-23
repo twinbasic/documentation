@@ -1,0 +1,8 @@
+{
+  "declares": {
+    "git_refdb_new": "Gives in *out* a new **git_refdb** of the repository with no backend, freed with **git_refdb_free**. The database can be read and written only after **git_refdb_set_backend** gives it a backend.",
+    "git_refdb_open": "Gives in *out* a new **git_refdb** of the repository with its default backend, which reads and writes the loose and packed references in the repository's folder; freed with **git_refdb_free**.",
+    "git_refdb_compress": "Asks the backend of a reference database to compress its references, in the way the backend defines. The default backend writes every loose reference into the packed references.",
+    "git_refdb_free": "Frees a **git_refdb**."
+  }
+}

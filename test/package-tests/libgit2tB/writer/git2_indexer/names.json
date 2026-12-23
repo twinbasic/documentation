@@ -1,0 +1,24 @@
+{
+  "declares": {
+    "git_indexer_append": "Gives the indexer the next *size* bytes of the pack, at *data*, and updates *stats*.",
+    "git_indexer_commit": "Finishes the pack: resolves the deltas still open, writes the index file and updates *stats*.",
+    "git_indexer_free": "Frees a **git_indexer**.",
+    "git_indexer_hash": "Returns the address of the **git_oid** that names the packfile, once **git_indexer_commit** has finished. libgit2 deprecates it for **git_indexer_name**.",
+    "git_indexer_name": "Returns the address of the packfile's name, in UTF-8, which comes from the pack's content, once **git_indexer_commit** has finished.",
+    "git_indexer_new": "Gives a new **git_indexer** in *out* that writes a packfile and its index into the folder *path*, freed with **git_indexer_free**. *mode* is the files' permissions, or 0 for the default; *odb*, which can be 0, is the object database that gives the base objects of a thin pack.",
+    "git_indexer_options_init": "Fills *opts* with the default options; *version* is **GIT_INDEXER_OPTIONS_VERSION**."
+  },
+  "delegates": {
+    "git_indexer_progress_cb": "The callback that reports the progress of indexing a packfile in *stats*, alone or during a fetch or clone. A negative result cancels the indexing or the download."
+  },
+  "types": {
+    "git_indexer_options": "The options of **git_indexer_new**: **progress_cb**, a **git_indexer_progress_cb** that receives **progress_cb_payload**, and **verify**, not 0 to check the connectivity of the received pack. **git_indexer_options_init** fills it.",
+    "git_indexer_progress": "The progress of indexing a packfile: **total_objects**, **received_objects** and **indexed_objects**, the same counts of deltas, and **received_bytes**, the size of the pack received so far."
+  },
+  "consts": {
+    "GIT_INDEXER_OPTIONS_VERSION": "The version of **git_indexer_options**, to give **git_indexer_options_init**."
+  },
+  "aliases": {
+    "git_indexer": "An indexer, which writes a packfile and its index from the pack's data: a handle freed with **git_indexer_free**."
+  }
+}

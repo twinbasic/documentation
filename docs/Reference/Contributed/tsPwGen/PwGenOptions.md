@@ -10,7 +10,7 @@ has_toc: false
 
 A **PwGenOptions** object is a recipe for [**PwGen.Generate**](PwGen#generate) and [**PwGen.Entropy**](PwGen#entropy): the mode, the characters or words to draw from, the constraints on the result, and the random source.
 
-A recipe is created from a preset. The predeclared object **PwGenOptions**, written without a variable, is a factory: its five preset properties, [**Alphanumeric**](#alphanumeric), [**Complex**](#complex), [**Hex**](#hex), [**Passphrase**](#passphrase) and [**Pin**](#pin), each return a new recipe with every property set, and [**Clone**](#clone) copies one.
+A recipe is created from a preset. The predeclared object **PwGenOptions**, written without a variable, is a factory: its preset properties, [**Alphanumeric**](#alphanumeric), [**Complex**](#complex), [**Hex**](#hex), [**Passphrase**](#passphrase) and [**Pin**](#pin), each return a new recipe with every property set, and [**Clone**](#clone) copies one.
 
 ```tb check_build check_run
 Dim o As PwGenOptions = PwGenOptions.Complex
@@ -45,8 +45,8 @@ A property of a recipe checks nothing when it is set. A value that cannot be use
 > Debug.Print "[" & PwGenOptions.WordSeparator & "]"   ' []
 > ```
 
-<!-- test: FactoryTests.New_CreatesARecipeWithEveryPropertyEmpty -->
-> [!NOTE] BETA 1063
+<!-- test: FactoryTests.New_CreatesARecipeWithEveryPropertyEmpty, bug private-constructor-callable -->
+> [!NOTE] 1.0.0.8, BETA 1064
 > The class declares a **Private** constructor and the attribute `[COMCreatable(False)]`, so that only its presets create recipes. twinBASIC does not enforce a **Private** constructor, and a project that references the package can still create an object with **New**. It is a recipe in which every property has the empty value of its type: **Length** 0, no class enabled, empty strings, **MinPerClass** 0, **Mode** **pgmRandom** and **RandomSource** **Nothing**. **Generate** returns an empty string for it, with the error `InvalidLength`, until the properties are set. The presets are the way to get the defaults.
 >
 > ```tb check_build check_run

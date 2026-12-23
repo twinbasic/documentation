@@ -1,0 +1,11 @@
+' TBMANLIB_Xml: what the compiler refuses. Each line ends in a comment ' CASE <Name>: <code>.
+Module CompileTests
+
+    ' XmlNodeType and ParseOption both have a member named None. A member whose name only one
+    ' enumeration has is accepted without its enumeration.
+    Public Sub Enums_NoneWithoutItsEnumeration()
+        Dim v As Long = None ' CASE NoneWithoutItsEnumeration: error
+        Dim w As Long = PreserveWhitespace ' CASE PreserveWhitespaceWithoutItsEnumeration: none
+    End Sub
+
+End Module

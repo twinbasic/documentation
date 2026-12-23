@@ -16,7 +16,7 @@ Syntax: **ParseIso** ( *utc_IsoString* ) **As Date**
 
 Returns a **Date** value in the local time zone corresponding to the instant described by *utc_IsoString*.
 
-### Remarks
+## Remarks
 
 <!-- test: DatesTests.ParseIso_Z_IsUtc, DatesTests.ParseIso_PositiveOffset_IsSubtracted, DatesTests.ParseIso_NegativeOffset_IsAdded, DatesTests.ParseIso_OffsetWithoutMinutes, DatesTests.ParseIso_NoOffset_IsUtc, DatesTests.ParseIso_DateOnly_IsLocalMidnight, DatesTests.ParseIso_TimeMayOmitSecondsOrMinutes, DatesTests.ParseIso_FractionOfASecond_IsTruncated, DatesTests.ParseIso_IsTheInverseOfConvertToIso -->
 **ParseIso** accepts the following ISO 8601 forms:
@@ -45,7 +45,7 @@ On parse failure the function raises run-time error 10013 with the source `"UtcC
 > [!WARNING] 2.3.1.2
 > A string with a time on a date before 30 December 1899 gives the wrong day and time, and one before 1 January 1601 gives a meaningless date, with no error: [**ParseUtc**](ParseUtc) cannot convert it.
 
-### Example
+## Example
 
 This example parses a UTC timestamp returned in a JSON payload and formats the equivalent local time.
 
@@ -66,7 +66,7 @@ LocalDate = ParseIso("2024-06-03T14:30:00+05:30")
 Debug.Print Format$(LocalDate, "yyyy-mm-dd hh:nn:ss")
 ```
 
-### See Also
+## See Also
 
 - [ConvertToIso](ConvertToIso) function -- converts a local **Date** to an ISO 8601 string
 - [ParseUtc](ParseUtc) function -- converts a UTC **Date** to local time

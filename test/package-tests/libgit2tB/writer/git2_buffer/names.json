@@ -1,0 +1,8 @@
+{
+  "declares": {
+    "git_buf_dispose": "Frees the memory of a **git_buf** that a libgit2 function filled. The structure itself is the caller's, and is not freed."
+  },
+  "types": {
+    "git_buf": "A buffer in which a libgit2 function returns text or data, freed with **git_buf_dispose**: **ptr**, the address of the data, followed by a zero byte, and **size**, its length in bytes without it. **reserved** is not used."
+  }
+}

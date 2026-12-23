@@ -7,7 +7,7 @@ permalink: /tB/Packages/VBRUN/Constants/AlignmentConstants
 # AlignmentConstants
 {: .no_toc }
 
-Text alignment values for the **Alignment** property of label, text box, and option button controls.
+Text alignment values for the **Alignment** property of label and text box controls.
 
 | Constant | Value | Description |
 |----------|-------|-------------|

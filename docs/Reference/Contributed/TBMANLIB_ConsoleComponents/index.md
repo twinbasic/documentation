@@ -33,8 +33,8 @@ con.Restore
 ```
 
 <!-- test: TwoPackagesTests.ProgressBar_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.Sparkline_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.VBar_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.DataGrid_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.ConsoleLayout_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.LayoutHelper_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.ConsolePanel_Render_AcceptsTheBufferOfConsoleCore, TwoPackagesTests.ConsolePanel_ClearContent_AcceptsTheBufferOfConsoleCore, compile ConsoleToProgressBar, compile ConsoleToLayout, compile ConsoleToLayoutHelper, compile BufferToPanelRender, compile BufferToPanelClearContent, compile ContentRectMember, compile ContentRectAssign, compile ContentRectToContains, compile PanelRectMember, compile CenterMember, compile CenterAssign, compile CenterRectAssign, compile PercentRectAssign, compile PercentAssign, compile WithMarginsAssign, compile ClampRectAssign, TwoPackagesTests.ConsolePanel_ContentSize_WorksWithThePackage, TwoPackagesTests.ConsolePanel_ContentRect_CanBeReadThroughItsMemory, TwoPackagesTests.ConsolePanel_Constructor_SetsTheStyleFields, ThemeTests.CreateDefault_FieldsAreAsDocumented, ThemeTests.CreateHTOP_FieldsAreAsDocumented, ThemeTests.CreateLight_FieldsAreAsDocumented, ColorHelperTests.HeatmapColor_ThresholdsAreAtHalfAndEightTenths -->
-> [!WARNING] 1.0.1.0, BETA 1063
-> The components that take a **cConsole** cannot be used with the published package [TBMANLIB_ConsoleCore](../TBMANLIB_ConsoleCore/). The package compiles, but the constructors of [**cProgressBar**](cProgressBar), [**cSparkline**](cSparkline), [**cVBar**](cVBar), [**cDataGrid**](cDataGrid), [**cConsoleLayout**](cConsoleLayout) and [**cLayoutHelper**](Helpers), and the members of [**cConsolePanel**](cConsolePanel) that take a **cConsoleBuffer**, raise error -2147467262, *No such interface supported*, when they are given an object of the published ConsoleCore, and a program cannot read the **ConsoleRect** and **ConsolePosition** values that the components return. The package carries a copy of ConsoleCore of its own, and the compiler treats the types of that copy as different from the types of the published package. [The two packages](#the-two-packages) has the details, and the one arrangement in which the components work. Only [**cConsoleTheme**](cConsoleTheme), the module **mConsoleThemeFactory**, [**cColorHelper**](Helpers#ccolorhelper-class) and the geometry of **cConsolePanel** work with the package as it is. A sample on these pages that makes a component with a **cConsole** raises this error in a project that references both packages; the output it shows is that of the code of the components compiled into the program's own project.
+> [!NOTE] 1.0.1.0, BETA 1064
+> The components that take a **cConsole** cannot be used with the published package [TBMANLIB_ConsoleCore](../TBMANLIB_ConsoleCore/). The package compiles, but the constructors of [**cProgressBar**](cProgressBar), [**cSparkline**](cSparkline), [**cVBar**](cVBar), [**cDataGrid**](cDataGrid), [**cConsoleLayout**](cConsoleLayout) and [**cLayoutHelper**](Helpers), and the members of [**cConsolePanel**](cConsolePanel) that take a **cConsoleBuffer**, raise error -2147467262, *No such interface supported*, when they are given an object of the published ConsoleCore, and a program cannot read the **ConsoleRect** and **ConsolePosition** values that the components return. The package contains a copy of ConsoleCore of its own, and the compiler treats the types of that copy as different from the types of the published package. [The two packages](#the-two-packages) has the details, and the one arrangement in which the components work. Only [**cConsoleTheme**](cConsoleTheme), the module **mConsoleThemeFactory**, [**cColorHelper**](Helpers#ccolorhelper-class) and the geometry of **cConsolePanel** work with the package as it is. A sample on these pages that makes a component with a **cConsole** raises this error in a project that references both packages. Such a sample runs, and prints what it shows, only in a project that holds the source files of the components.
 
 * TOC
 {:toc}
@@ -47,7 +47,7 @@ Like ConsoleCore, the package is meant for a console application; see [Which pro
 
 A component names types of ConsoleCore in its constructor and its parameters: **cConsole**, **cConsoleBuffer**, **ConsoleColor**, **ConsoleRect** and others. The references of a package are not visible to the project that uses it, so a program that creates a component, or names one of these types, references **TBMANLIB_ConsoleCore** as well as this package. Both are added as [Importing a package from TWINSERV](../../../../Features/Packages/Importing-TWINSERV) describes. TWINSERV lists both packages at version 1.0.1.0.
 
-The project file of this package lists ConsoleCore as an embedded reference: version 1.0.1.0, with the identifier `{A0CCFE06-651A-40A4-84D9-0CA4200A8224}` of the published package, and the package file holds that copy in its own `Packages` folder. The six source files of the copy are the same as those of the published package. A project that imports this package gets the copy inside it, at `/Packages/TBMANLIB_ConsoleComponents/Packages/TBMANLIB_ConsoleCore`, and a program that imports ConsoleCore as well gets a second copy, at `/Packages/TBMANLIB_ConsoleCore`. That is so in either order of import: the program's copy does not replace the one inside the package.
+The project file of this package lists ConsoleCore as an embedded reference: version 1.0.1.0, with the identifier `{A0CCFE06-651A-40A4-84D9-0CA4200A8224}` of the published package, and the package file holds that copy in its own `Packages` folder. The source files of the copy are the same as those of the published package. A project that imports this package gets the copy inside it, at `/Packages/TBMANLIB_ConsoleComponents/Packages/TBMANLIB_ConsoleCore`, and a program that imports ConsoleCore as well gets a second copy, at `/Packages/TBMANLIB_ConsoleCore`. That is so in either order of import: the program's copy does not replace the one inside the package.
 
 <!-- test: TwoPackagesTests.ProgressBar_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.Sparkline_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.VBar_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.DataGrid_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.ConsoleLayout_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.LayoutHelper_New_AcceptsTheConsoleOfConsoleCore, TwoPackagesTests.ConsolePanel_Render_AcceptsTheBufferOfConsoleCore, TwoPackagesTests.ConsolePanel_ClearContent_AcceptsTheBufferOfConsoleCore, compile ConsoleToProgressBar, compile ConsoleToLayout, compile ConsoleToLayoutHelper, compile BufferToPanelRender, compile BufferToPanelClearContent, compile ContentRectMember, compile ContentRectAssign, compile ContentRectToContains, compile PanelRectMember, compile CenterMember, compile CenterAssign, compile CenterRectAssign, compile PercentRectAssign, compile PercentAssign, compile WithMarginsAssign, compile ClampRectAssign, compile GridToRectArray, TwoPackagesTests.ConsolePanel_Constructor_SetsTheStyleFields, ThemeTests.CreateHTOP_FieldsAreAsDocumented, ColorHelperTests.HeatmapColor_ThresholdsAreAtHalfAndEightTenths, compile NestedEnumerationWithoutClass, compile NestedEnumerationWithClass -->
 The components are compiled against the copy inside the package. The compiler treats its types as different from those of the copy that the program references, although they have the same names and the same code. A project that references both therefore meets two sets of types, and this is the result:
@@ -61,7 +61,7 @@ The components are compiled against the copy inside the package. The compiler tr
 A program that references only this package cannot create a **cConsole**, and a component cannot be created without one.
 
 <!-- test: ProgressBarTests.Render_DrawsTheFilledPartInGreenAndTheEmptyPartInDarkGray, PanelTests.Render_Title_SampleOfThePage, LayoutTests.Render_DrawsTheBordersAndTitlesOfEveryPanelInTheColoursOfTheTheme -->
-The components work when their source files are part of the program's own project and the project references ConsoleCore and not this package: there is then one set of types, and a **cConsole** reaches every component. The files are the `.twin` files of the `Components` folder in the sources of this package, which is published under the MIT licence. The members that this documentation describes for the components are the members of that code, and the sample outputs show what it prints in such a project.
+The components work when their source files are part of the program's own project and the project references ConsoleCore and not this package: there is then one set of types, and a **cConsole** reaches every component. The files are the `.twin` files of the `Components` folder in the sources of this package, which is published under the MIT licence. The members described on these pages are the members of that code, and a sample of these pages prints what it shows in such a project.
 <!-- /test -->
 
 ### How a component works
@@ -85,22 +85,71 @@ No component reads a key or a mouse event. A program that reacts to them uses [*
 
 ## Defects in version 1.0.1.0
 
-<!-- test: SparklineTests.Render_Braille_TallChart_HoldsTheUpperHalfOfTheRangeInTheUpperRow, SparklineTests.Render_Braille_ValueEqualToTheMinimum_SetsADot, SparklineTests.Render_Braille_LowestPositionOfACell_SetsTheBottomLeftDot, DataGridTests.Render_WithoutRowColors_DrawsTheRows, DataGridTests.Render_WithoutColumnAlignments_DrawsTheRows, DataGridTests.Render_WithoutColumnWidths_DrawsTheRows, DataGridTests.Render_WithoutRows_DrawsNothing, DataGridTests.SetRowColors_FirstDataRowTakesTheFirstColour, DataGridTests.ScrollTo_ShowsTheRowInABufferTooSmallForTheTable, compile GridHeaderColorRead, compile GridSelectionColorRead, compile GridSelectedRowRead, compile GridShowHeaderRead, compile GridShowBordersRead, LayoutTests.Resize_ScalesThePanelsToTheNewSize, LayoutTests.AddPanel_NameInUse_AddsNoPanelToTheList, LayoutTests.CreateSidebar_AfterAnArrangementOnAnEmptyLayout_StillUsesTheWholeConsole, LayoutTests.SplitHorizontal_AndLayoutHelperSplitHorizontal_DivideInTheSameDirection, ColorHelperTests.BrightenColor_DarkGray_IsAConsoleColour, ColorHelperTests.DimColor_DarkColour_IsNotBrighter, ColorHelperTests.IntensityColor_UsesItsBaseColour, ColorHelperTests.GradientColor_ChoosesAmongTheThreeColoursAtAQuarterAndThreeQuarters, VBarTests.Render_CustomStyle_DrawsACharacterOfItsOwn, ProgressBarTests.RenderWithBrackets_DrawsThePercentage, VBarTests.RenderWithLabel_LabelIsCentredUnderTheBar, SparklineTests.Render_SeriesStartingAtOne_DrawsTheChart, VBarTests.RenderHistory_ArrayStartingAtOne_DrawsTheChart, ColorHelperTests.CycleColor_ListStartingAtOne_GivesTheFirstElementForIndexZero -->
-- [**cSparkline**](cSparkline#braille) with the Braille character set draws a chart taller than 4 dots with its character rows in reverse order, and draws nothing for a value equal to the minimum when the height is a multiple of 4.
-- [**cDataGrid**](cDataGrid) raises error 9 in **Render** unless all four of its arrays are set; [**SetRowColors**](cDataGrid#setrowcolors) is indexed like the data array, header included; [**ScrollTo**](cDataGrid#scrollto) only selects a row and scrolls nothing; its properties can be set and not read.
-- [**cConsoleLayout.Resize**](cConsoleLayout#resize) computes the scale factors after it stores the new size, so they are always 1 and no panel changes. [**AddPanel**](cConsoleLayout#addpanel) with a name in use raises error 457 after it has added the panel to the list, which then counts it. The first panel added becomes the root panel whatever method adds it.
-- [**cConsoleLayout.SplitHorizontal**](cConsoleLayout#splithorizontal) makes a left and a right panel, and [**cLayoutHelper.SplitHorizontal**](Helpers#splithorizontal) makes a top and a bottom rectangle.
-- [**cColorHelper.BrightenColor**](Helpers#brightencolor) returns 16 for **DarkGray**, which is not a **ConsoleColor**. [**DimColor**](Helpers#dimcolor) of a dark colour returns **DarkGray**. [**IntensityColor**](Helpers#intensitycolor) ignores its base colour, and [**GradientColor**](Helpers#gradientcolor) is a three-step choice, not a gradient.
-- [**cVBar**](cVBar#barcharstyle) has a style, **Custom**, that draws the same character as **Block**, and [**cProgressBar.RenderWithBrackets**](cProgressBar#renderwithbrackets) draws no percentage.
-- [**cVBar.RenderWithLabel**](cVBar#renderwithlabel) writes the label one column to the right of the centre of the bar.
-- [**cSparkline.Render**](cSparkline#the-series), [**cVBar.RenderHistory**](cVBar#renderhistory) and [**cColorHelper.CycleColor**](Helpers#cyclecolor) address their array from index 0, and raise error 9, or give a wrong element, for an array with another lower bound.
-<!-- /test -->
+<!-- test: SparklineTests.Render_Braille_TallChart_HoldsTheUpperHalfOfTheRangeInTheUpperRow, SparklineTests.Render_Braille_ValueEqualToTheMinimum_SetsADot, SparklineTests.Render_Braille_LowestPositionOfACell_SetsTheBottomLeftDot -->
+> [!WARNING] 1.0.1.0
+> [**cSparkline**](cSparkline#braille) with the Braille character set draws a chart taller than 4 dots with its character rows in reverse order, and draws nothing for a value equal to the minimum when the height is a multiple of 4.
+
+<!-- test: DataGridTests.Render_WithoutRowColors_DrawsTheRows, DataGridTests.Render_WithoutColumnAlignments_DrawsTheRows, DataGridTests.Render_WithoutColumnWidths_DrawsTheRows, DataGridTests.Render_WithoutRows_DrawsNothing -->
+> [!NOTE] 1.0.1.0
+> [**cDataGrid**](cDataGrid) raises error 9 in **Render** unless all four of its arrays are set.
+
+<!-- test: DataGridTests.SetRowColors_FirstDataRowTakesTheFirstColour -->
+> [!WARNING] 1.0.1.0
+> [**cDataGrid.SetRowColors**](cDataGrid#setrowcolors) is indexed like the data array, header included.
+
+<!-- test: DataGridTests.ScrollTo_ShowsTheRowInABufferTooSmallForTheTable -->
+> [!WARNING] 1.0.1.0
+> [**cDataGrid.ScrollTo**](cDataGrid#scrollto) only selects a row and scrolls nothing.
+
+<!-- test: compile GridHeaderColorRead, compile GridSelectionColorRead, compile GridSelectedRowRead, compile GridShowHeaderRead, compile GridShowBordersRead -->
+> [!NOTE] 1.0.1.0
+> The properties of [**cDataGrid**](cDataGrid) can be set and not read: the compiler refuses a read of each.
+
+<!-- test: LayoutTests.Resize_ScalesThePanelsToTheNewSize -->
+> [!WARNING] 1.0.1.0
+> [**cConsoleLayout.Resize**](cConsoleLayout#resize) computes the scale factors after it stores the new size, so they are always 1 and no panel changes.
+
+<!-- test: LayoutTests.AddPanel_NameInUse_AddsNoPanelToTheList -->
+> [!WARNING] 1.0.1.0
+> [**cConsoleLayout.AddPanel**](cConsoleLayout#addpanel) with a name in use raises error 457 after it has added the panel to the list, which then counts it.
+
+<!-- test: LayoutTests.GetPanelNames_EmptyLayout_ReturnsAnArrayWithNoElement, LayoutTests.GetAllPanels_EmptyLayout_ReturnsAnArrayWithNoElement -->
+> [!NOTE] 1.0.1.0
+> [**cConsoleLayout.GetPanelNames**](cConsoleLayout#getpanelnames) and [**GetAllPanels**](cConsoleLayout#getallpanels) raise error 9 on a layout that has no panel.
+
+<!-- test: LayoutTests.CreateSidebar_AfterAnArrangementOnAnEmptyLayout_StillUsesTheWholeConsole -->
+> [!WARNING] 1.0.1.0
+> The first panel added to a [**cConsoleLayout**](cConsoleLayout) becomes its root panel, whatever method adds it.
+
+<!-- test: LayoutTests.SplitHorizontal_AndLayoutHelperSplitHorizontal_DivideInTheSameDirection -->
+> [!WARNING] 1.0.1.0
+> [**cConsoleLayout.SplitHorizontal**](cConsoleLayout#splithorizontal) makes a left and a right panel, and [**cLayoutHelper.SplitHorizontal**](Helpers#splithorizontal) makes a top and a bottom rectangle.
+
+<!-- test: ColorHelperTests.BrightenColor_DarkGray_IsAConsoleColour, ColorHelperTests.DimColor_DarkColour_IsNotBrighter, ColorHelperTests.IntensityColor_UsesItsBaseColour, ColorHelperTests.GradientColor_ChoosesAmongTheThreeColoursAtAQuarterAndThreeQuarters -->
+> [!WARNING] 1.0.1.0
+> [**cColorHelper.BrightenColor**](Helpers#brightencolor) returns 16 for **DarkGray**, which is not a **ConsoleColor**. [**DimColor**](Helpers#dimcolor) of a dark colour returns **DarkGray**. [**IntensityColor**](Helpers#intensitycolor) ignores its base colour, and [**GradientColor**](Helpers#gradientcolor) is a three-step choice, not a gradient.
+
+<!-- test: VBarTests.Render_CustomStyle_DrawsACharacterOfItsOwn -->
+> [!WARNING] 1.0.1.0
+> [**cVBar**](cVBar#barcharstyle) has a style, **Custom**, that draws the same character as **Block**.
+
+<!-- test: ProgressBarTests.RenderWithBrackets_DrawsThePercentage -->
+> [!WARNING] 1.0.1.0
+> [**cProgressBar.RenderWithBrackets**](cProgressBar#renderwithbrackets) draws no percentage.
+
+<!-- test: VBarTests.RenderWithLabel_LabelIsCentredUnderTheBar -->
+> [!WARNING] 1.0.1.0
+> [**cVBar.RenderWithLabel**](cVBar#renderwithlabel) writes the label one column to the right of the centre of the bar.
+
+<!-- test: SparklineTests.Render_SeriesStartingAtOne_DrawsTheChart, VBarTests.RenderHistory_ArrayStartingAtOne_DrawsTheChart, ColorHelperTests.CycleColor_ListStartingAtOne_GivesTheFirstElementForIndexZero -->
+> [!WARNING] 1.0.1.0
+> [**cSparkline.Render**](cSparkline#the-series), [**cVBar.RenderHistory**](cVBar#renderhistory) and [**cColorHelper.CycleColor**](Helpers#cyclecolor) address their array from index 0, and raise error 9, or give a wrong element, for an array with another lower bound. **RenderHistory** has drawn the wrong values before it raises the error.
 
 ## Classes and modules
 
 - [cConsoleLayout](cConsoleLayout) -- a set of named panels, with splits, a grid, a sidebar and a header and footer
 - [cConsolePanel](cConsolePanel) -- a rectangle with a border, a title and padding, and the content area inside it
-- [cConsoleTheme](cConsoleTheme) -- a set of 14 named colours, and the three ready-made themes of **mConsoleThemeFactory**
+- [cConsoleTheme](cConsoleTheme) -- a set of named colours, and the ready-made themes of **mConsoleThemeFactory**
 - [cDataGrid](cDataGrid) -- a table of text with column widths, alignments and a selected row
 - [cProgressBar](cProgressBar) -- horizontal and vertical progress bars
 - [cSparkline](cSparkline) -- a small line or bar chart of a series of values

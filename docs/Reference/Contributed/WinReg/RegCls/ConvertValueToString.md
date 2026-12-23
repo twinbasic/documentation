@@ -51,8 +51,7 @@ The two overloads cover different calling patterns. Overload 1 is meant for the 
 
 Overload 1 neither closes nor otherwise modifies *hKey*. When using Overload 1, open the key with at least `KEY_QUERY_VALUE` access and close it after all reads are complete.
 
-> [!NOTE] 1.0.1.1
-> Both overloads include `On Error Resume Next`, so a run-time error inside them is not raised to the caller. Overload 1 returns an empty string when the query fails. The source comments mark Overload 1 as not yet tested.
+Both overloads use `On Error Resume Next`, so a run-time error inside them is not raised to the caller. Overload 1 returns an empty string when the query fails. The source comments mark Overload 1 as not yet tested.
 
 ### Example
 

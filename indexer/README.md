@@ -282,7 +282,7 @@ A symbol is identified across two snapshots by its kind and path:
 `Interface:Outer.Inner` for a type declared inside another, and
 `Outer.Name.Function` for a member. A package page's `exclude_from_docs:` names
 types; it excludes the type, the types inside it, and everything declared in
-either.
+either. An entry written `<Type>.<Member>` excludes that one member.
 
 The report is printed to stdout and written to
 `indexer/.packages/report.json`.

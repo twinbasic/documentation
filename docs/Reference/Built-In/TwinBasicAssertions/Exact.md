@@ -26,7 +26,7 @@ The four equality assertions in this module --- [**AreEqual**](#areequal), [**Ar
 
 ```tb check_build
 ' All of these fail under Exact:
-Assert.Exact.AreEqual 5, 5.0           ' Long vs Double — datatypes differ
+Assert.Exact.AreEqual 5, 5.0           ' Integer vs Double — datatypes differ
 Assert.Exact.AreEqual vbNullString, "" ' the two empty-string forms are distinct
 Assert.Exact.AreEqual Empty, 0         ' Empty is distinct from 0
 Assert.Exact.AreEqual "Hello", "hello" ' case-sensitive
@@ -92,11 +92,11 @@ The comparison follows this module's [comparison semantics](#comparison-semantic
 
 ```tb check_build
 Dim result As Long, greeting As String
-Assert.Exact.AreEqual 42, result          ' passes only if result is Long 42
+Assert.Exact.AreEqual 42&, result         ' passes only if result is Long 42; the literal 42 alone is an Integer
 Assert.Exact.AreEqual "Hello", greeting   ' passes only if greeting is exactly "Hello"
 
 ' These all fail under Exact:
-Assert.Exact.AreEqual 5, 5.0              ' Long vs Double — datatypes differ
+Assert.Exact.AreEqual 5, 5.0              ' Integer vs Double — datatypes differ
 Assert.Exact.AreEqual "", vbNullString    ' the two empty-string forms are distinct
 Assert.Exact.AreEqual Empty, 0            ' Empty is distinct from 0
 ```
@@ -121,7 +121,7 @@ The comparison follows this module's [comparison semantics](#comparison-semantic
 ```tb check_build
 Assert.Exact.AreNotEqual 5, 6             ' passes — different values
 Assert.Exact.AreNotEqual "A", "a"         ' passes — case-sensitive, so "A" <> "a"
-Assert.Exact.AreNotEqual 5, 5.0           ' passes — Long vs Double, datatypes differ
+Assert.Exact.AreNotEqual 5, 5.0           ' passes — Integer vs Double, datatypes differ
 Assert.Exact.AreNotEqual "", vbNullString ' passes — distinct empty-string forms
 ```
 

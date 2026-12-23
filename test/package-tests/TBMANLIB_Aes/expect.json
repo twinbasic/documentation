@@ -62,7 +62,10 @@
       "fails": "1 of 1 checks failed: bytes 4 to 32 of the key made from the text abc are all zero: expected False, got True"
     },
     "KeyAndIVTests.GenerateRandomIV_TwoCallsFromTheSameRndStateGiveDifferentIVs": {
-      "fails": "1 of 1 checks failed: pairs of equal IVs among 200 pairs made from the same state of Rnd: expected 0, got 200"
+      "fails": "1 of 1 checks failed: no pair of equal IVs among 200 pairs made from the same state of Rnd: expected True, got False"
+    },
+    "KeyAndIVTests.GenerateRandomIV_ByteFFIsAsLikelyAsAnyOther": {
+      "fails": "1 of 3 checks failed: more than 190 bytes FF among the 64,000 bytes of 4,000 different IVs (about 250 expected): expected True, got False"
     },
     "ModeTests.EncryptBytes_Ecb_EqualPlainBlocksGiveEqualCipherBlocks": {
       "fails": "1 of 2 checks failed: first and second block of the ECB output for two equal plaintext blocks: expected \"53d3a493477c55406717d8fb90895565\", got \"3bdc179f8b90bc2f4bb999808955235b\""

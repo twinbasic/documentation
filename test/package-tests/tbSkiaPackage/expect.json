@@ -1,0 +1,40 @@
+{
+  "version": "0.0.2.0",
+  "arches": ["win64"],
+  "cases": {
+    "OwnershipTests.Path_Assignment_CopiesThePath": { "hangs": true },
+    "OwnershipTests.Path_PassedByVal_LeavesTheCallersPathUnchanged": {
+      "fails": "2 of 2 checks failed: points of a path passed ByVal to a Sub that adds one: expected 2, got 3; points of that path after a point is added to it afterwards: expected 3, got 4"
+    },
+    "SkiaDifferenceTests.Image_MakeFromEncodedData_TurnsAnOrientedJpeg": {
+      "fails": "2 of 2 checks failed: Width of a 4 by 2 JPEG of orientation 6, from SkImage.MakeFromEncodedData, as SkCodec.GetImage gives it: expected 2, got 4; Height of that image: expected 4, got 2"
+    },
+    "SkiaDifferenceTests.RRect_SetRect_SortsTheRectangle": {
+      "fails": "2 of 3 checks failed: run-time error raised by SkRRect.SetRect of 100, 50, 0, 0: expected 0, got 5; Right of that rounded rectangle: expected 100, got 0"
+    },
+    "SkiaDifferenceTests.RRect_SetRectXY_NegativeRadiusIsSquare": {
+      "fails": "2 of 2 checks failed: run-time error raised by SkRRect.SetRectXY with a radius of -5: expected 0, got 5; IsRect of that rounded rectangle, whose corners Skia makes square: expected True, got False"
+    },
+    "SkiaDifferenceTests.ColorFilter_ComposeWithEmptyOuter_IsTheInner": {
+      "fails": "2 of 2 checks failed: run-time error raised by MakeCompose with an empty outer filter: expected 0, got 5; FilterColor of that filter, which Skia makes the inner one: expected -16776961, got -65536"
+    },
+    "SkiaDifferenceTests.ColorFilter_ComposeWithEmptyInner_IsTheOuter": {
+      "fails": "2 of 2 checks failed: run-time error raised by MakeCompose with an empty inner filter: expected 0, got 5; FilterColor of that filter, which Skia makes the outer one: expected -16776961, got -65536"
+    },
+    "SkiaDifferenceTests.ImageFilter_ComposeWithEmptyOuter_IsTheInner": {
+      "fails": "2 of 2 checks failed: run-time error raised by SkImageFilter.MakeCompose with an empty outer filter: expected 0, got 5; IsNull of that filter, which Skia makes the inner one: expected False, got True"
+    },
+    "SkiaDifferenceTests.PathEffect_ComposeWithEmptyOuter_IsTheInner": {
+      "fails": "2 of 2 checks failed: run-time error raised by SkPathEffect.MakeCompose with an empty outer effect: expected 0, got 5; IsNull of that effect, which Skia makes the inner one: expected False, got True"
+    },
+    "SkiaDifferenceTests.PathEffect_SumWithEmptyFirst_IsTheSecond": {
+      "fails": "2 of 2 checks failed: run-time error raised by SkPathEffect.MakeSum with an empty first effect: expected 0, got 5; IsNull of that effect, which Skia makes the second one: expected False, got True"
+    },
+    "SkiaDifferenceTests.PathEffect_TrimStopBeforeStart_IsMade": {
+      "fails": "2 of 2 checks failed: run-time error raised by MakeTrim 0.5, 0.2, which Skia refuses only when inverted: expected 0, got 5; IsNull of that effect: expected False, got True"
+    },
+    "SkiaDifferenceTests.Font_New_PassesTheHintingItReports": {
+      "fails": "1 of 1 checks failed: RenderOptions of a new font, against one given the hinting the new font reports: expected 83, got 0"
+    }
+  }
+}

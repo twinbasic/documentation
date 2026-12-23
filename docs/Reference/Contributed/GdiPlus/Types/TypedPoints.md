@@ -16,7 +16,7 @@ An array of typed points with the number of points that were copied into it.
 
 | Field | Type | Meaning |
 |:------|:-----|:--------|
-| **points** | [**TypedPoint**](TypedPoint)() | The points and their types, with indexes 0 to **resultCount** - 1. |
+| **points** | [**TypedPoint**](TypedPoint)() | The points and their types, with indexes 0 to **resultCount** - 1, unless *endIndex* of [**Enumerate**](../PathIterator#enumerate) is past the last point of the path. |
 | **resultCount** | **Long** | The number of points copied. When it is 0, **points** has no elements. |
 
 ```tb check_build check_run

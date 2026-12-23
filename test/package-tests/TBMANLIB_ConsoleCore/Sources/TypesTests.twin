@@ -202,4 +202,44 @@ Module TypesTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub LoWord_HalfOf8000OrMore_ReturnsTheSixteenBits()
+        Expect.Begin
+        Dim w As Integer
+        On Error Resume Next
+        w = mConsoleAPI.LoWord(&H1234FFFF)
+        Expect.AreEqual 0, Err.Number, "Err.Number of LoWord(&H1234FFFF)"
+        Expect.AreEqual -1, CLng(w), "LoWord(&H1234FFFF)"
+        Err.Clear
+        w = mConsoleAPI.LoWord(&H8000&)
+        Expect.AreEqual 0, Err.Number, "Err.Number of LoWord(&H8000&)"
+        Expect.AreEqual -32768, CLng(w), "LoWord(&H8000&)"
+        On Error GoTo 0
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub HiWord_HalfOf8000OrMore_ReturnsTheSixteenBits()
+        Expect.Begin
+        Dim w As Integer
+        On Error Resume Next
+        w = mConsoleAPI.HiWord(&HFFFF1234)
+        Expect.AreEqual 0, Err.Number, "Err.Number of HiWord(&HFFFF1234)"
+        Expect.AreEqual -1, CLng(w), "HiWord(&HFFFF1234)"
+        Err.Clear
+        w = mConsoleAPI.HiWord(&H80000000)
+        Expect.AreEqual 0, Err.Number, "Err.Number of HiWord(&H80000000)"
+        Expect.AreEqual -32768, CLng(w), "HiWord(&H80000000)"
+        On Error GoTo 0
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub LoWord_HiWord_HalvesBelow8000_AreReturned()
+        Expect.Begin
+        Expect.AreEqual &H5678&, CLng(mConsoleAPI.LoWord(&H12345678)), "LoWord(&H12345678)"
+        Expect.AreEqual &H1234&, CLng(mConsoleAPI.HiWord(&H12345678)), "HiWord(&H12345678)"
+        Expect.Done
+    End Sub
+
 End Module

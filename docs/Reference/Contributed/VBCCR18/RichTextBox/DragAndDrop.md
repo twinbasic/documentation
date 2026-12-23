@@ -111,7 +111,7 @@ Syntax: *object*\_**DropFiles**( *FileList* **As Variant**, **ByVal** *X* **As S
 : Whether that place is in [protected text](LinksAndProtection#protected-text).
 
 *Cancel*
-: **False** when the event is raised, with which the control leaves the files out of the text.
+: **False** when the event is raised, with which the control leaves the files out of the text. Despite its name, setting it to **True** lets the rich edit control insert the files itself.
 
 ### OLEDragDropDone
 {: .no_toc }

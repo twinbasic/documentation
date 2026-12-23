@@ -1,0 +1,126 @@
+' Pictures for the ImageList, and a memory DC to draw them on and read a pixel from.
+Module Pictures
+
+    Private Type PICTDESC
+        cbSizeofstruct As Long
+        picType As Long
+        hImage As LongPtr
+        hPal As LongPtr
+    End Type
+
+    Private Type GUID
+        Data1 As Long
+        Data2 As Integer
+        Data3 As Integer
+        Data4(0 To 7) As Byte
+    End Type
+
+    Private Type RECT
+        Left As Long
+        Top As Long
+        Right As Long
+        Bottom As Long
+    End Type
+
+    Private Type BITMAPINFOHEADER
+        biSize As Long
+        biWidth As Long
+        biHeight As Long
+        biPlanes As Integer
+        biBitCount As Integer
+        biCompression As Long
+        biSizeImage As Long
+        biXPelsPerMeter As Long
+        biYPelsPerMeter As Long
+        biClrUsed As Long
+        biClrImportant As Long
+    End Type
+
+    Private Declare PtrSafe Function OleCreatePictureIndirect Lib "oleaut32" (ByRef Desc As PICTDESC, _
+        ByRef riid As GUID, ByVal fOwn As Long, ByRef Pic As IPicture) As Long
+    Private Declare PtrSafe Function CreateDIBSection Lib "gdi32" (ByVal hdc As LongPtr, ByRef pbmi As BITMAPINFOHEADER, _
+        ByVal usage As Long, ByRef ppvBits As LongPtr, ByVal hSection As LongPtr, ByVal offset As Long) As LongPtr
+    Private Declare PtrSafe Function CreateCompatibleDC Lib "gdi32" (ByVal hDC As LongPtr) As LongPtr
+    Private Declare PtrSafe Function SelectObject Lib "gdi32" (ByVal hDC As LongPtr, ByVal hObject As LongPtr) As LongPtr
+    Private Declare PtrSafe Function DeleteDC Lib "gdi32" (ByVal hDC As LongPtr) As Long
+    Private Declare PtrSafe Function DeleteObject Lib "gdi32" (ByVal hObject As LongPtr) As Long
+    Private Declare PtrSafe Function CreateSolidBrush Lib "gdi32" (ByVal Color As Long) As LongPtr
+    Private Declare PtrSafe Function FillRect Lib "user32" (ByVal hDC As LongPtr, ByRef Rect As RECT, ByVal hBrush As LongPtr) As Long
+    Private Declare PtrSafe Function GetPixel Lib "gdi32" (ByVal hDC As LongPtr, ByVal x As Long, ByVal y As Long) As Long
+
+    Public Const SILVER As Long = &HC0C0C0
+    Public Const GROUND As Long = &HFF00&       ' green
+
+    Private CanvasDC As LongPtr
+    Private CanvasBitmap As LongPtr
+    Private CanvasOld As LongPtr
+
+    Private Sub Fill(ByVal dc As LongPtr, ByVal l As Long, ByVal t As Long, ByVal r As Long, ByVal b As Long, ByVal c As Long)
+        Dim rc As RECT
+        rc.Left = l: rc.Top = t: rc.Right = r: rc.Bottom = b
+        Dim br As LongPtr = CreateSolidBrush(c)
+        FillRect dc, rc, br
+        DeleteObject br
+    End Sub
+
+    ' A 16 x 16 bitmap of 24 bits a pixel, in memory.
+    Private Function Bitmap24() As LongPtr
+        Dim bi As BITMAPINFOHEADER
+        bi.biSize = LenB(bi)
+        bi.biWidth = 16
+        bi.biHeight = 16
+        bi.biPlanes = 1
+        bi.biBitCount = 24
+        Dim bits As LongPtr
+        Return CreateDIBSection(0, bi, 0, bits, 0, 0)
+    End Function
+
+    ' A 16 x 16 picture of 24 bits a pixel: a silver ground with a square of Inner from (4, 4)
+    ' to (11, 11).
+    Public Function Pic(ByVal Inner As Long) As StdPicture
+        Dim bmp As LongPtr = Bitmap24()
+        Dim dc As LongPtr = CreateCompatibleDC(0)
+        Dim old As LongPtr = SelectObject(dc, bmp)
+        Fill dc, 0, 0, 16, 16, SILVER
+        Fill dc, 4, 4, 12, 12, Inner
+        SelectObject dc, old
+        DeleteDC dc
+        Dim d As PICTDESC
+        d.cbSizeofstruct = LenB(d)
+        d.picType = 1
+        d.hImage = bmp
+        Dim g As GUID                       ' IID_IPicture
+        g.Data1 = &H7BF80980
+        g.Data2 = &HBF32
+        g.Data3 = &H101A
+        g.Data4(0) = &H8B: g.Data4(1) = &HBB: g.Data4(2) = &H0: g.Data4(3) = &HAA
+        g.Data4(4) = &H0: g.Data4(5) = &H30: g.Data4(6) = &HC: g.Data4(7) = &HAB
+        Dim p As IPicture
+        OleCreatePictureIndirect d, g, 1, p
+        Return p
+    End Function
+
+    ' A green 16 x 16 canvas in memory; its DC.
+    Public Function Canvas() As LongPtr
+        If CanvasDC = 0 Then
+            CanvasBitmap = Bitmap24()
+            CanvasDC = CreateCompatibleDC(0)
+            CanvasOld = SelectObject(CanvasDC, CanvasBitmap)
+        End If
+        Fill CanvasDC, 0, 0, 16, 16, GROUND
+        Return CanvasDC
+    End Function
+
+    ' The name of the colour of the canvas's pixel at (x, y).
+    Public Function ColourAt(ByVal x As Long, ByVal y As Long) As String
+        Select Case GetPixel(CanvasDC, x, y)
+            Case vbRed: Return "red"
+            Case vbYellow: Return "yellow"
+            Case GROUND: Return "nothing"
+            Case vbBlue: Return "blue"
+            Case SILVER: Return "silver"
+            Case Else: Return "&H" & Hex$(GetPixel(CanvasDC, x, y))
+        End Select
+    End Function
+
+End Module

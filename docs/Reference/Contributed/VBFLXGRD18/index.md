@@ -8,18 +8,18 @@ exclude_from_docs:
   - VTableHandle
   - VTableInterfaceConstants
   - VBFlexGridBase
-indexed_from: 1.8.0.72
+indexed_from: 1.8.0.73
 permalink: /tB/Packages/Contributed/VBFLXGRD18/
 ---
 
 # VBFLXGRD18 Package
 {: .no_toc }
 
-**Author:** Krool. **Version:** 1.8.0.72. **On GitHub:** [Kr00l/VBFLXGRD](https://github.com/Kr00l/VBFLXGRD)
+**Author:** Krool. **Version:** 1.8.0.73. **On GitHub:** [Kr00l/VBFLXGRD](https://github.com/Kr00l/VBFLXGRD)
 
 The **VBFLXGRD18** contributed package provides the **VBFlexGrid** control, a grid of rows and columns that shows text, pictures and check boxes, and lets the user select, edit, sort, resize and rearrange them.
 
-The control is Krool's replacement for the Microsoft FlexGrid control of VB6 (`MSFLXGRD.OCX`), written in VB6 and published on GitHub as an ActiveX control, `VBFLXGRD18.OCX`; this package is the same code compiled by twinBASIC, so a project needs no OCX to be registered. Most members of the Microsoft FlexGrid keep their names and meanings, and the **VBFlexGrid** adds editing in the cell, drop-down lists, buttons and calendars in cells, check boxes, sort arrows, frozen rows and columns, merged cells, an undo queue, an incremental search and binding to data sources. This section documents version 1.8.0.71, published under the MIT licence. The package describes itself as "VB FlexGrid Control 1.8 (Experimental, 32-bit and 64-bit)", and its 32-bit and 64-bit builds behave the same.
+The control is Krool's replacement for the Microsoft FlexGrid control of VB6 (`MSFLXGRD.OCX`), written in VB6 and published on GitHub as an ActiveX control, `VBFLXGRD18.OCX`; this package is the same code compiled by twinBASIC, so a project needs no OCX to be registered. Most members of the Microsoft FlexGrid keep their names and meanings, and the **VBFlexGrid** adds editing in the cell, drop-down lists, buttons and calendars in cells, check boxes, sort arrows, frozen rows and columns, merged cells, an undo queue, an incremental search and binding to data sources. The package is published under the MIT licence and describes itself as "VB FlexGrid Control 1.8 (Experimental, 32-bit and 64-bit)". Its 32-bit and 64-bit builds behave the same.
 
 ```tb check_build check_run slot=sub arch=win32,win64
 With VBFlexGrid1
@@ -39,21 +39,18 @@ End With
 ' Apple Plum
 ```
 
-* TOC
-{:toc}
-
 ## Adding the control to a form
 
 Add the package to the project as [Importing a package from TWINSERV](../../../../Features/Packages/Importing-TWINSERV) describes. The control is then in the [Toolbox](../../../IDE/Project/Toolbox): select **VBFlexGrid** and draw it on the form. In code it is named as any other control on the form is, **VBFlexGrid1** for the first one. [Adding the control to a form](VBFlexGrid/#adding-the-control-to-a-form) on the control's page says what a new grid looks like and which errors its members raise.
 
 ## Contents
 
-- [VBFlexGrid](VBFlexGrid/) -- the control, with its members on 15 topic pages: rows and columns, sizes, cell text, cell formatting, merging, selection, scrolling, the mouse and the keyboard, editing, drop-down lists and calendars, check boxes, sorting and searching, the clipboard and arrays, data binding, and appearance.
-- [Enumerations](Enumerations/) -- the 61 enumerations of the control's members, on three pages by topic.
+- [VBFlexGrid](VBFlexGrid/) -- the control, with its members on topic pages: rows and columns, sizes, cell text, cell formatting, merging, selection, scrolling, the mouse and the keyboard, editing, drop-down lists and calendars, check boxes, sorting and searching, the clipboard and arrays, data binding, and appearance.
+- [Enumerations](Enumerations/) -- the enumerations of the control's members, on three pages by topic.
 - [IVBFlexDataSource](IVBFlexDataSource) -- the interface that a class implements to give the grid its data, set as [**FlexDataSource**](VBFlexGrid/DataBinding#flexdatasource).
 - [IVBFlexDataSource2](IVBFlexDataSource2) -- the optional second interface of such a class: check boxes, tool tips and flags for each cell.
 
-The package also has four modules, `Common`, `VisualStyles`, `VTableHandle` and `VBFlexGridBase`, whose procedures and constants a project can reach. They are the control's own helper code (subclassing, conversions, the in-place activation of the control and the like), and this section does not document them.
+The package also has the modules `Common`, `VisualStyles`, `VTableHandle` and `VBFlexGridBase`, whose procedures and constants a project can reach. They are the control's own helper code (subclassing, conversions, the in-place activation of the control and the like), and this section does not document them.
 
 ## See Also
 

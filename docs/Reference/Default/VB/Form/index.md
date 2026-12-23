@@ -122,7 +122,7 @@ End Sub
 ### ActiveControl
 {: .no_toc }
 
-The control on this form that currently has the input focus, as a **Control** object, or **Nothing** when no control on this form is focused. Read-only.
+The control on this form that currently has the input focus, as a [**Control**](../Control/) object, or **Nothing** when no control on this form is focused. Read-only.
 
 ### AlwaysShowKeyboardCues
 {: .no_toc }
@@ -279,7 +279,7 @@ Whether the form keeps a private device context (`CS_OWNDC`) for its drawing sur
 ### Height
 {: .no_toc }
 
-The form's outer height, in twips by default (or in the container's **ScaleMode** units). **Double**. Setting it resizes the window. Constrained at run time by [**MinHeight**](#minheight) and [**MaxHeight**](#maxheight) when those are non-zero.
+The form's outer height, in twips. **Double**. Setting it resizes the window. Constrained at run time by [**MinHeight**](#minheight) and [**MaxHeight**](#maxheight) when those are non-zero.
 
 ### HelpContextID
 {: .no_toc }
@@ -525,7 +525,7 @@ When **True**, [**WhatsThisMode**](#whatsthismode) and the title-bar help button
 ### Width
 {: .no_toc }
 
-The form's outer width, in twips by default (or in the container's **ScaleMode** units). **Double**. Setting it resizes the window. Constrained at run time by [**MinWidth**](#minwidth) and [**MaxWidth**](#maxwidth) when those are non-zero.
+The form's outer width, in twips. **Double**. Setting it resizes the window. Constrained at run time by [**MinWidth**](#minwidth) and [**MaxWidth**](#maxwidth) when those are non-zero.
 
 ### WindowState
 {: .no_toc }

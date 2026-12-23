@@ -20,7 +20,7 @@ The **ArrayListLib** contributed package is a list class for twinBASIC, in place
 This section documents version 1.6.1.151, which is the version on TWINSERV, published under the Unlicense.
 
 <!-- test: compile Reverse_VSwapCallIsRefused, compile QuickSort_FirstVSwapCallIsRefused, compile QuickSort_SecondVSwapCallIsRefused, compile MemMoveBSTR_LSetByValCallIsRefused -->
-> [!NOTE] 1.6.1.151, BETA 1063
+> [!NOTE] 1.6.1.151, BETA 1064
 > The package does not compile, so a project that references it does not build (error TB5001, in a 32-bit and in a 64-bit build). **ArrayList** passes the addresses of two items, as **Long** values, to its private procedure **VSwap**, which declares both parameters as `ByRef` structures, in **Reverse** (`ArrayList.twin`, line 297) and in the two quicksort procedures that **Sort** calls (lines 585 and 602). **MemMoveBSTR**, a private procedure of the module **LibMemoryEx**, passes an address to **LSetByVal** in the same way (`Modules/LibMemoryEx.twin`, line 104), and **LSetByVal** declares its parameter as a `ByRef` structure that holds a string pointer. A pointer passed for a structure has to be passed `ByVal`. The behaviour described on these pages is that of the package with the two arguments of each **VSwap** call passed `ByVal`, and with **LSetByVal** taking the address as a **LongPtr** and putting it in a structure of its own. That copy builds in 32-bit and in 64-bit programs, and both give the same results.
 
 > [!WARNING] 1.6.1.151
@@ -69,11 +69,11 @@ The page [ArrayList](ArrayList#differences-from-the-net-class) lists the remaini
 - [ListRange](ListRange) -- a view of a run of items in an ArrayList, returned by **GetRange**
 - [Enumerator](Enumerator) -- the enumerator of **For Each**, with a start, a count and a step
 - [Comparer](Comparer) -- compares two values for **Sort** and **BinarySearch**
-- [Interfaces](Interfaces) -- the nine interfaces: **ICloneable**, **ICollection**, **IComparer**, **IEnumVARIANT**, **IEnumerable**, **IEnumerator**, **IList**, **IListRange** and **IArrayList**
+- [Interfaces](Interfaces) -- the interfaces: **ICloneable**, **ICollection**, **IComparer**, **IEnumVARIANT**, **IEnumerable**, **IEnumerator**, **IList**, **IListRange** and **IArrayList**
 
 ## Name clashes
 
-The package declares the names **ArrayList**, **Comparer**, **Enumerator**, **ListRange**, **ICloneable**, **ICollection**, **IComparer**, **IEnumVARIANT**, **IEnumerable**, **IEnumerator**, **IList**, **IListRange** and **IArrayList**, and its three modules declare more (see below). A name that another library or the project declares as well can be written with the name of the package in front, as in `ArrayListLib.ArrayList`.
+The package declares the names **ArrayList**, **Comparer**, **Enumerator**, **ListRange**, **ICloneable**, **ICollection**, **IComparer**, **IEnumVARIANT**, **IEnumerable**, **IEnumerator**, **IList**, **IListRange** and **IArrayList**, and its modules declare more (see below). A name that another library or the project declares as well can be written with the name of the package in front, as in `ArrayListLib.ArrayList`.
 
 ## Known problems
 
@@ -97,7 +97,7 @@ These faults are those of the package as described in the note above. The ones m
 
 ## Memory modules
 
-The package includes three modules. **LibMemory** and **LibMemoryEx** are used by the list classes to read and write memory directly: the array descriptor type **SAFEARRAY_1D** and its constants, the procedures **VarPtrArr** and **ArrPtr** that return the address of an array, and **ZeroMemory**, **MemMoveEx**, **VariantArrayClone** and **ReassignArrayTo**, which clear, move and copy blocks of memory and give an array to another variable. **LibMemory** is the *VBA-MemoryTools* code of Ion Cristian Buse, under the MIT licence. **CommonModule** holds **Stringify**, a hidden function that [**ToString**](ArrayList#tostring) calls for each value. A project that references the package can call them, but this section does not document them.
+The package includes the modules **LibMemory**, **LibMemoryEx** and **CommonModule**. **LibMemory** and **LibMemoryEx** are used by the list classes to read and write memory directly: the array descriptor type **SAFEARRAY_1D** and its constants, the procedures **VarPtrArr** and **ArrPtr** that return the address of an array, and **ZeroMemory**, **MemMoveEx**, **VariantArrayClone** and **ReassignArrayTo**, which clear, move and copy blocks of memory and give an array to another variable. **LibMemory** is the *VBA-MemoryTools* code of Ion Cristian Buse, under the MIT licence. **CommonModule** holds **Stringify**, a hidden function that [**ToString**](ArrayList#tostring) calls for each value. A project that references the package can call them, but this section does not document them.
 
 ## See Also
 

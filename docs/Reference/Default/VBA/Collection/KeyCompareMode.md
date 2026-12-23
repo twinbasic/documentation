@@ -2,7 +2,6 @@
 title: KeyCompareMode
 parent: Collection
 permalink: /tB/Modules/Collection/KeyCompareMode
-vba_attribution: true
 ---
 # KeyCompareMode
 {: .no_toc }

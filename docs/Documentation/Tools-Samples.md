@@ -84,6 +84,8 @@ The run's console output is captured as [`tbrun.mjs`](Tools-Compiler#tbrun) capt
 
 **A run sample can name the architectures it is run in.** `arch=win32,win64` runs it in a 32-bit and in a 64-bit project, and `arch=win64` in a 64-bit one only; without it a sample runs in a 32-bit one, as a new project is built. The 64-bit run is a copy of the sample, reported under its id with `@win64` after it, and batched apart, with its page's `hidden` context and staged files, in projects whose build target is win64. A sample in a `projname` or `concat_group` group, and one that is not run, may not ask: a sample that is only compiled is compiled the same for either target.
 
+**A template whose package builds for one target alone builds every batch for that target**: `TEMPLATE_ARCH` in `scripts/lib/example-batches.mjs` names it. `contributed-tbSkiaPackage` is built for win64, compile-only samples and run samples alike, since that package stops a 32-bit build with `#Error`; its samples need no `arch=`.
+
 **A probe is a sample the reader never sees.** A fence marked `probe` is not rendered, as a `hidden` one is not, but it is a sample of its own, built (and with `check_run` run and judged) as any other is, where a `hidden` fence is context that only travels with the page's samples. It checks a statement the page makes in prose or in a callout, whose code would tell the reader nothing: that a `Declare` of msvbvm60's `GetMem4` works in a 64-bit build, or that a conversion draws no warning, with the warning made an error by `[EnforceErrors]` in a probe that must compile. A probe has an `id=`, and a [marker](Tools-Toolchain-Tests#check-callout-evidence) beside the statement names it, `<!-- test: sample <id> -->`; a probe no marker names fails `test.bat`. One marked `hidden` too, or with no `id=`, is refused.
 {: #probes }
 
@@ -140,6 +142,8 @@ A compile case that expects an error is in the package folder's `compile/`, a se
 
 A case that the IDE's own process would change is in the package folder's `exe/`, a third project, which the tool builds and runs with [`tbrun --exe`](Tools-Compiler#tbrun), every case in order in one process, and judges with the others. A `server.mjs` in that folder is started first, for the cases to call: it prints its port on its first line, and the exe reads the port from `PACKAGE_TEST_PORT`. This project is not published either.
 
+What a package needs from the machine, such as a DLL it declares functions in and does not include, is named to its cases by an `environment.mjs` in the package folder: the tool runs it once for each architecture, before the first case, and gives the variables it returns to every run of the package's cases, in the IDE and in an exe. A case cannot find such a file from `TEMP`, because each IDE has a `TEMP` of its own. libgit2tB's names the folder of `libgit2tB.dll`, and builds the DLL there when it is missing.
+
 A case that never returns stops the compiler. The tool catches it, runs the cases after it again in a new IDE, and from then on, once `expect.json` says so, runs it alone with `--hang-timeout`. A package listed in `CASES_PER_IDE` (`lib/package-tests.mjs`) gets a new IDE every so many cases, for a package whose cases one process cannot all run. `--update` writes `expect.json` from the run, for the architectures run. The run also writes `RunAll.twin` again whenever the cases or `expect.json` change; [`check_package_tests.mjs`](Tools-Toolchain-Tests#check-package-tests) fails while it is out of date.
 
 The build publishes each project as `<Package>-tests.twinproj` beside the package's section, and the section's landing page links to it. It carries none of the package's code: it references the package as a [linked package](../../Features/Packages/Linked), which the IDE loads from `%APPDATA%\twinBASIC\packages`. With the package's file there, the project's `Sub Main` runs every case and prints `PASS`, `FAIL` or `SKIP` for each in the DEBUG CONSOLE.
@@ -149,6 +153,23 @@ The build publishes each project as `<Package>-tests.twinproj` beside the packag
 It is outside every gate and CI: it needs Windows and a twinBASIC install. [`package-tests.bat`](Tools#package-testsbat) runs it.
 
 Exit codes: **0** every case did what `expect.json` says; **1** a case was fixed or changed; **2** a refused command line, a package with no test project, or the harness failed.
+
+## skia_pictures.mjs
+{: #skia-pictures }
+
+```text
+node scripts/skia_pictures.mjs [--drover] [--dry-run]
+```
+
+Draws the pictures of the [tbSkiaPackage](../../tB/Packages/Contributed/tbSkiaPackage/) section with the package itself, and writes them into `docs/Reference/Contributed/tbSkiaPackage/Images/`. The drawing is the twinBASIC module `scripts/skia-pictures/Pictures.twin`. The tool stages it in a copy of the `contributed-tbSkiaPackage` sample template, with the package from the TWINSERV cache that [`check_examples.mjs`](#check-examples) uses, and runs it with `tbrun` for **win64**, the one target the package builds for.
+
+Each picture is written twice, `<Name>.png` for the dark theme and `<Name>.light.png` for the light one, each on a background of its theme and in colours of its own, at twice the size a page shows it at. The tutorial's card is written once: it is the output of the tutorial's own program. The tool lists each file with its size, and the `{:width height}` that a page gives the dark one.
+
+`--drover` runs `tbrun` under Drover. `--dry-run` leaves the pictures in the temp folder, `%TEMP%\skia-pictures\out`, and copies nothing.
+
+It is outside every gate and CI: it needs Windows and a twinBASIC install. Run it after a change to the module, or when the section moves to a new version of the package, and look at the pictures before committing them.
+
+Exit codes: **0** every picture was drawn; **1** the program did not run, or a picture it names is missing; **2** a refused command line, or the package could not be had.
 
 ## vba_host_test.mjs
 {: #vba-host-test }

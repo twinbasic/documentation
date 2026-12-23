@@ -13,11 +13,15 @@ Returns a **Single** representing the number of seconds elapsed since midnight.
 
 Syntax: **Timer**
 
-The **Timer** function returns fractional portions of a second.
+**Timer** is a read-only property. Its value includes fractional portions of a second.
+
+> [!NOTE]
+>
+> In twinBASIC, **Timer** is implemented as a module-level property, not as a function like it was in VBx. This has no impact on its behavior. The property still has the syntax and semantics of the Timer function in VBx.
 
 ### Example
 
-This example uses the **Timer** function to measure elapsed time.
+This example uses the **Timer** property to measure elapsed time.
 
 ```tb check_build
 Dim Start As Single, Finish As Single
@@ -29,5 +33,4 @@ Debug.Print "Elapsed: " & Finish - Start & " seconds"
 
 ### See Also
 
-- [Time](Time) property
-- [Now](Now) function
+- [Time](Time), [Now](Now) properties

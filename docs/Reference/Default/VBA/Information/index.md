@@ -45,7 +45,7 @@ Array(x, y, z) = a              ' destructuring assignment
 
 ## Raw pointers
 
-Three functions return raw addresses for use with API calls or unsafe interop: [**ObjPtr**](ObjPtr) for an object's COM identity, [**StrPtr**](StrPtr) for the underlying buffer of a **String**, and [**VarPtr**](VarPtr) for any variable. The result is a **LongPtr** valid only while the underlying object, string, or variable stays alive --- taking a pointer never holds a reference of its own. To read or write the memory at a known address, pair these with the [**GetMem**](../HiddenModule/GetMem4) / [**PutMem**](../HiddenModule/PutMem4) family from the [(Default)](../HiddenModule/) module.
+Three functions return raw addresses for use with API calls or unsafe interop: [**ObjPtr**](ObjPtr) for the interface pointer an object variable holds, [**StrPtr**](StrPtr) for the underlying buffer of a **String**, and [**VarPtr**](VarPtr) for any variable. The result is a **LongPtr** valid only while the underlying object, string, or variable stays alive --- taking a pointer never holds a reference of its own. To read or write the memory at a known address, pair these with the [**GetMem**](../HiddenModule/GetMem4) / [**PutMem**](../HiddenModule/PutMem4) family from the [(Default)](../HiddenModule/) module.
 
 ```tb check_build check_run
 Dim n As Long = &H12345678
@@ -86,7 +86,7 @@ Debug.Print RGB_B(C)         ' 150
 - [IsNumeric](IsNumeric) -- returns whether an expression can be evaluated as a number
 - [IsObject](IsObject) -- returns whether a variable refers to an object
 - [LBound](LBound) -- returns the smallest valid subscript for a dimension of an array
-- [ObjPtr](ObjPtr) -- returns the COM-identity address of an object
+- [ObjPtr](ObjPtr) -- returns the interface pointer an object variable holds
 - [QBColor](QBColor) -- returns the RGB colour value for a QuickBASIC colour index
 - [RGB](RGB) -- builds an RGB colour value from red, green, and blue components
 - [RGBA](RGBA) -- builds an RGBA colour value from red, green, blue, and alpha components

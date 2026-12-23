@@ -26,3 +26,14 @@ once a second, independent agent has reproduced it, so this stays here until one
 **To settle it:** a raise-or-right case in `OverflowTests.twin` (as
 `Overflow_ModulusOfANumberThatFillsTheLibrary_RaisesErrorOrIsRight`), a second agent with the
 verifier brief, then the BigNumber page's overflow WARNING and `expect.json`.
+
+## A zero remainder with a negative modulus (1.0.0.4, BETA 1064)
+
+`AssignAdditionModulus`, `AssignSubtractionModulus`, `AssignMultiplicationModulus` and
+`AssignSquaredModulus` give the modulus itself where the remainder is zero and the modulus is
+negative. `BigNumber.twin` passes the result of `fp_addmod`, `fp_submod`, `fp_mulmod` and
+`fp_sqrmod` through unchanged; `AssignModulus` corrects exactly this case (a negative divisor and a
+result equal to it gives 0). Found by the review from the source, and confirmed by the
+`*_NegativeModulus_ZeroRemainderIsZero` cases, which fail; the `*_NegativeModulus` cases check
+every other remainder, and pass. The BigNumber page's WARNING under AssignAdditionModulus names the
+four cases.

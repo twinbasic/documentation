@@ -211,7 +211,7 @@ Methods
 ### Increment
 {: .no_toc }
 
-Adds an amount to [**Value**](#value), and raises [**Change**](#change) if **Value** changed.
+Adds an amount to [**Value**](#value), and raises [**Change**](#change) if **Value** changed. In a program with the [visual styles manifest](.#adding-a-control-to-a-form), the method does nothing while [**Scrolling**](#scrolling) is **PrbScrollingMarquee**; an assignment to **Value** still stores the value.
 
 Syntax: *object*.**Increment** *Delta*
 
@@ -221,7 +221,7 @@ Syntax: *object*.**Increment** *Delta*
 ### StepIt
 {: .no_toc }
 
-Adds [**Step**](#step) to [**Value**](#value), and raises [**Change**](#change) if **Value** changed. [Range, value and steps](#range-value-and-steps) says what it does at the end of the range.
+Adds [**Step**](#step) to [**Value**](#value), and raises [**Change**](#change) if **Value** changed. [Range, value and steps](#range-value-and-steps) says what it does at the end of the range. In a program with the [visual styles manifest](.#adding-a-control-to-a-form), the method does nothing while [**Scrolling**](#scrolling) is **PrbScrollingMarquee**.
 
 Syntax: *object*.**StepIt**
 

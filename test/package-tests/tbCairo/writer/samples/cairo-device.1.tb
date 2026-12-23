@@ -1,0 +1,16 @@
+Private Sub ModifyDevice(ByVal device As cairo_device_t)
+    ' Ensure the device is properly reset
+    cairo_device_flush device
+    ' Try to acquire the device
+    Dim status As cairo_status_t = cairo_device_acquire(device)
+    If status <> CAIRO_STATUS_SUCCESS Then
+        Debug.Print "Failed to acquire the device: " & Utf8.FromUtf8(cairo_status_to_string(status))
+        Exit Sub
+    End If
+
+    ' Do the custom operations on the device here.
+    ' But do not call any Cairo functions that might acquire devices.
+
+    ' Release the device when done.
+    cairo_device_release device
+End Sub

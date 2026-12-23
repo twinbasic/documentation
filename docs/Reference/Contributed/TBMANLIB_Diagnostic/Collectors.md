@@ -8,7 +8,7 @@ has_toc: false
 # Collectors
 {: .no_toc }
 
-The package has eleven collector classes. Each one finds one kind of information about the computer or its processes, and returns it as a [**DiagnosticResult**](DiagnosticResult) whose items are pairs of text: a key, which is the label of a line of the report, and a value. All eleven implement [**IDiagnosticCollector**](IDiagnosticCollector), so a [**DiagnosticEngine**](DiagnosticEngine) runs them in the same way, and all eleven report that they need no administrator rights. This page describes what each collector reports, the Windows functions it calls, and what it does when the information is missing.
+Each collector class of the package finds one kind of information about the computer or its processes, and returns it as a [**DiagnosticResult**](DiagnosticResult) whose items are pairs of text: a key, which is the label of a line of the report, and a value. All of them implement [**IDiagnosticCollector**](IDiagnosticCollector), so a [**DiagnosticEngine**](DiagnosticEngine) runs them in the same way, and all of them report that they need no administrator rights. This page describes what each collector reports, the Windows functions it calls, and what it does when the information is missing.
 
 <!-- test: CollectorTests.Collectors_Properties_AreThoseOfTheTable -->
 ```tb check_build check_run
@@ -51,7 +51,7 @@ Next i
 
 ### Registering them
 
-A program registers the collectors it wants in the engine. The results come back in the order of registration, which is the order of the report. This is the report of all eleven, in the order of the table below:
+A program registers the collectors it wants in the engine. The results come back in the order of registration, which is the order of the report. This is the report of all of them, in the order of the table below:
 
 ```tb check_build
 Dim engine As New DiagnosticEngine
@@ -77,7 +77,7 @@ Debug.Print report
 | [**OSInfoCollector**](#osinfocollector) | `Operating System` | Static | no | Windows version, architecture, computer and user name |
 | [**CPUInfoCollector**](#cpuinfocollector) | `CPU Info` | Static | no | architecture, processor count, name and frequency |
 | [**LocaleCollector**](#localecollector) | `Locale` | Static | no | language, country, code pages, time zone |
-| [**EnvironmentCollector**](#environmentcollector) | `Environment` | Static | yes | sixteen environment variables |
+| [**EnvironmentCollector**](#environmentcollector) | `Environment` | Static | yes | a fixed list of environment variables |
 | [**RuntimesCollector**](#runtimescollector) | `Runtimes` | Static | yes | .NET Framework, .NET and Visual C++ runtimes |
 | [**CPULoadCollector**](#cpuloadcollector) | `CPU Load` | Dynamic | no | the load of the processors |
 | [**MemoryInfoCollector**](#memoryinfocollector) | `Memory` | Dynamic | no | physical, page file and virtual memory |
@@ -86,7 +86,7 @@ Debug.Print report
 | [**DiskInfoCollector**](#diskinfocollector) | `Disk` | SemiDynamic | no | fixed and removable drives |
 | [**NetworkInfoCollector**](#networkinfocollector) | `Network` | SemiDynamic | yes | host name, adapters and addresses |
 
-The properties other than the category name, the mode and the summary flag are the same for all eleven. **RequiresElevation** is **False**. **Description** is a sentence in English; it is quoted in each section below.
+The properties other than the category name, the mode and the summary flag are the same for all the collectors. **RequiresElevation** is **False**. **Description** is a sentence in English; it is quoted in each section below.
 
 ### Calling a collector directly
 
@@ -145,7 +145,7 @@ Next i
 
 ### A collector that fails
 
-None of the collectors raises an error for information that is missing. When a Windows function reports a failure, the collector either leaves the item out or, for the four collectors that cannot do without the function (**CPULoadCollector**, **MemoryInfoCollector**, **ProcessInfoCollector** and **DiskInfoCollector**), returns a result with [**Success**](DiagnosticResult#success) set to **False** and a message in [**ErrorMessage**](DiagnosticResult#errormessage). Each section says which. A formatter prints a failed result as one line with the key `Error`.
+None of the collectors raises an error for information that is missing. When a Windows function reports a failure, the collector either leaves the item out or, for the collectors that cannot do without the function (**CPULoadCollector**, **MemoryInfoCollector**, **ProcessInfoCollector** and **DiskInfoCollector**), returns a result with [**Success**](DiagnosticResult#success) set to **False** and a message in [**ErrorMessage**](DiagnosticResult#errormessage). Each section says which. A formatter prints a failed result as one line with the key `Error`.
 
 ## OSInfoCollector
 {: .no_toc }
@@ -190,7 +190,7 @@ Category `CPU Info`; mode **Static**; no summary. **Description**: `CPU architec
 
 **Windows functions.** `GetNativeSystemInfo` of `kernel32.dll`. For the two registry values, `RegOpenKeyExW`, `RegQueryValueExW` and `RegCloseKey` of `advapi32.dll`, on `HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0`. Only the first processor is read, so the name and the frequency are those of processor 0.
 
-**When the information is missing.** `Processor Name` and `Frequency` are left out. The other five items are always there.
+**When the information is missing.** `Processor Name` and `Frequency` are left out. The other items are always there.
 
 ## LocaleCollector
 {: .no_toc }
@@ -225,7 +225,7 @@ Category `Locale`; mode **Static**; no summary. **Description**: `Regional setti
 
 Category `Environment`; mode **Static**; has a summary. **Description**: `System and user environment variables`.
 
-**Keys.** The full result has one item for each of these sixteen environment variables that is defined and not empty, in this order, with the name of the variable as the key and its value as the value:
+**Keys.** The full result has one item for each of these environment variables that is defined and not empty, in this order, with the name of the variable as the key and its value as the value:
 
 `PATH`, `TEMP`, `TMP`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `PROGRAMFILES`, `PROGRAMFILES(X86)`, `WINDIR`, `SYSTEMROOT`, `COMPUTERNAME`, `USERNAME`, `HOMEDRIVE`, `HOMEPATH`, `PATHEXT` and `COMSPEC`.
 
@@ -272,7 +272,7 @@ The version of .NET Framework 4 is found in this table from the top: it is the f
 | 378675 | 4.5.1 |
 | 378389 | 4.5 |
 
-**Summary.** The summary result has [**IsSummary**](DiagnosticResult#issummary) set to **True** and three items, each present only when the full result has the item it comes from: `.NET Framework`, the version text of `.NET Framework 4.x`; `.NET`, the value of `.NET SDK`; and `VC++ Redist`, which is the fixed text `2015-2022` whenever `Major` of the 64-bit runtime is 14 or more, and not the version.
+**Summary.** The summary result has [**IsSummary**](DiagnosticResult#issummary) set to **True** and these items, each present only when the full result has the item it comes from: `.NET Framework`, the version text of `.NET Framework 4.x`; `.NET`, the value of `.NET SDK`; and `VC++ Redist`, which is the fixed text `2015-2022` whenever `Major` of the 64-bit runtime is 14 or more, and not the version.
 
 **Windows functions.** `RegOpenKeyExW`, `RegQueryValueExW` and `RegCloseKey` of `advapi32.dll`, on keys of `HKEY_LOCAL_MACHINE` that are opened with `KEY_READ` and `KEY_WOW64_64KEY`, so a 32-bit program reads the registry of 64-bit programs. The keys are:
 
@@ -350,7 +350,7 @@ The next result reports 0 and starts a new measurement. It is a method of the cl
 Category `Memory`; mode **Dynamic**; no summary. **Description**: `Physical and virtual memory status`.
 
 <!-- test: CollectorTests.MemoryInfoCollector_Items_AreTheEightKeysInOrder -->
-**Keys.** The result has these eight items, in this order:
+**Keys.** The result has these items, in this order:
 
 | Key | Value |
 |:----|:------|
@@ -409,7 +409,7 @@ Category `Processes`; mode **Dynamic**; has a summary. **Description**: `Running
 The key of a process is `PID ` and its process identifier. The process with the identifier 0 is listed as `[System Process]`.
 
 <!-- test: CollectorTests.ProcessInfoCollector_Summary_HasTheThreeCounts -->
-**Summary.** The summary result has [**IsSummary**](DiagnosticResult#issummary) set to **True** and three items: `Total Processes`, `Total Threads` (the sum of the thread counts of all processes) and `Current PID`.
+**Summary.** The summary result has [**IsSummary**](DiagnosticResult#issummary) set to **True** and these items: `Total Processes`, `Total Threads` (the sum of the thread counts of all processes) and `Current PID`.
 <!-- /test -->
 
 **Windows functions.** `CreateToolhelp32Snapshot` with `TH32CS_SNAPPROCESS`, `Process32FirstW`, `Process32NextW` and `CloseHandle`, and `GetCurrentProcessId`, all of `kernel32.dll`. The snapshot lists the processes of all users, and needs no administrator rights.

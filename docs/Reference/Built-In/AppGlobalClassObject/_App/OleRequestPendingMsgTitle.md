@@ -12,7 +12,7 @@ Gets or sets the title bar text of the dialog box displayed when an OLE request 
 
 > [!NOTE]
 >
-> This property is not yet implemented in twinBASIC. Getting or setting it has no effect.
+> This property is not yet implemented in twinBASIC. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used.
 
 ## Get
 

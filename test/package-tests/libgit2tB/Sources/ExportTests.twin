@@ -1,0 +1,98 @@
+' libgit2tB: functions the package declares that libgit2 1.9.1's DLL does not export. Each
+' Declare should bind to a function of the DLL.
+[TestFixture]
+Module ExportTests
+
+    Private Declare PtrSafe Function GetModuleHandleW Lib "kernel32" (ByVal lpModuleName As LongPtr) As LongPtr
+    Private Declare PtrSafe Function GetProcAddress Lib "kernel32" (ByVal hModule As LongPtr, ByVal lpProcName As String) As LongPtr
+
+    Private Sub CheckExported(ByVal name As String)
+        Git.Start
+        Dim h As LongPtr = GetModuleHandleW(StrPtr("libgit2tB"))
+        Expect.IsTrue h <> 0, "libgit2tB is loaded"
+        Expect.IsTrue GetProcAddress(h, name) <> 0, "libgit2tB.dll exports " & name & ", which the package declares"
+        Git.Finish
+    End Sub
+
+    [TestCase]
+    Public Sub git_blame_file_from_buffer_IsExported()
+        Expect.Begin
+        CheckExported "git_blame_file_from_buffer"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_commit_graph_open_options_init_IsExported()
+        Expect.Begin
+        CheckExported "git_commit_graph_open_options_init"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_config_backend_from_string_IsExported()
+        Expect.Begin
+        CheckExported "git_config_backend_from_string"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_config_backend_from_values_IsExported()
+        Expect.Begin
+        CheckExported "git_config_backend_from_values"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_diff_patchid_init_options_IsExported()
+        Expect.Begin
+        CheckExported "git_diff_patchid_init_options"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_midx_writer_options_init_IsExported()
+        Expect.Begin
+        CheckExported "git_midx_writer_options_init"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_stdalloc_init_allocator_IsExported()
+        Expect.Begin
+        CheckExported "git_stdalloc_init_allocator"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_transport_dummy_IsExported()
+        Expect.Begin
+        CheckExported "git_transport_dummy"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_win32_crtdbg_init_allocator_IsExported()
+        Expect.Begin
+        CheckExported "git_win32_crtdbg_init_allocator"
+        Expect.Done
+    End Sub
+
+    ' A call of a function the DLL does not export raises a run-time error when it is made: the
+    ' project compiles, and no other call is affected.
+    [TestCase]
+    Public Sub UnexportedFunction_CallRaisesAnError()
+        Expect.Begin
+        Git.Start
+        Dim opts As git_midx_writer_options
+        On Error Resume Next
+        git_midx_writer_options_init opts, GIT_MIDX_WRITER_OPTIONS_VERSION
+        Expect.IsTrue Err.Number <> 0, "a call of git_midx_writer_options_init raises an error"
+        Expect.IsTrue InStr(1, Err.Description, "entry point", vbTextCompare) > 0, "the error is about the DLL's entry point: " & Err.Description
+        Err.Clear
+        Dim major As Long, minor As Long, rev As Long
+        Expect.AreEqual 0&, git_libgit2_version(major, minor, rev), "a call of another function afterwards"
+        Git.Finish
+        Expect.Done
+    End Sub
+
+End Module

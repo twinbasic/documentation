@@ -1,0 +1,176 @@
+' libgit2tB: callbacks, the package's Delegates, given a procedure of the program with AddressOf, as
+' a parameter and as a field of an options structure.
+[TestFixture]
+Module CallbackTests
+
+    ' A repository with one commit and a branch feature beside the first branch.
+    Private Function RepositoryWithTwoBranches(ByVal folder As String) As git_repository
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Dim id As git_oid = Git.Commit(repo, "a.txt", "a", "one")
+        Dim c As git_commit
+        Git.Check git_commit_lookup(c, repo, id), "git_commit_lookup"
+        Dim name() As Byte = Git.Utf8("feature")
+        Dim ref As git_reference
+        Git.Check git_branch_create(ref, repo, VarPtr(name(0)), c, 0), "git_branch_create"
+        git_reference_free ref
+        git_commit_free c
+        Return repo
+    End Function
+
+    [TestCase]
+    Public Sub git_reference_foreach_name_CallsTheCallbackForEachReference()
+        Expect.Begin
+        Git.Start
+        Callbacks.Reset
+        Dim folder As String = Git.NewFolder("foreach")
+        On Error Resume Next
+        Dim repo As git_repository = RepositoryWithTwoBranches(folder)
+        Expect.AreEqual 0, Err.Number, "error making the repository: " & Err.Description
+        Err.Clear
+        Expect.AreEqual 0&, git_reference_foreach_name(repo, AddressOf Callbacks.OnName, 0), "git_reference_foreach_name"
+        Expect.AreEqual 2, Callbacks.Names.Count, "calls of the callback"
+        Dim found As Boolean
+        Dim n As Variant
+        For Each n In Callbacks.Names
+            If n = "refs/heads/feature" Then found = True
+        Next
+        Expect.IsTrue found, "refs/heads/feature is among the names the callback received"
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_reference_foreach_name_PassesThePayload()
+        Expect.Begin
+        Git.Start
+        Callbacks.Reset
+        Dim folder As String = Git.NewFolder("payload")
+        On Error Resume Next
+        Dim repo As git_repository = RepositoryWithTwoBranches(folder)
+        Expect.AreEqual 0, Err.Number, "error making the repository: " & Err.Description
+        Err.Clear
+        Dim marker As Long = 4242
+        git_reference_foreach_name repo, AddressOf Callbacks.OnName, VarPtr(marker)
+        Expect.AreEqual 2, Callbacks.Payloads.Count, "calls of the callback"
+        If Callbacks.Payloads.Count > 0 Then Expect.AreEqual VarPtr(marker), CLngPtr(Callbacks.Payloads(1)), "the payload the callback received"
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub git_reference_foreach_name_NonZeroResultStopsAndIsReturned()
+        Expect.Begin
+        Git.Start
+        Callbacks.Reset
+        Callbacks.StopAfter = 1
+        Dim folder As String = Git.NewFolder("stop")
+        On Error Resume Next
+        Dim repo As git_repository = RepositoryWithTwoBranches(folder)
+        Expect.AreEqual 0, Err.Number, "error making the repository: " & Err.Description
+        Err.Clear
+        Expect.AreEqual 42&, git_reference_foreach_name(repo, AddressOf Callbacks.OnName, 0), "git_reference_foreach_name when the callback returns 42"
+        Expect.AreEqual 1, Callbacks.Names.Count, "calls of the callback"
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' C's NULL for a structure parameter of a callback declared ByRef: VarPtr of it is 0. A file
+    ' that is not tracked has no version in the baseline or the target.
+    [TestCase]
+    Public Sub git_checkout_notify_cb_NullStructureHasVarPtrZero()
+        Expect.Begin
+        Git.Start
+        Callbacks.Reset
+        Dim folder As String = Git.NewFolder("notify")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Git.Commit repo, "a.txt", "a", "one"
+        Git.WriteText folder & "\untracked.txt", "u"
+        Expect.AreEqual 0, Err.Number, "error making the repository: " & Err.Description
+        Err.Clear
+
+        Dim opts As git_checkout_options
+        git_checkout_options_init opts, GIT_CHECKOUT_OPTIONS_VERSION
+        opts.notify_flags = GIT_CHECKOUT_NOTIFY_UNTRACKED
+        opts.notify_cb = AddressOf Callbacks.OnNotify
+        Expect.AreEqual 0&, git_checkout_head(repo, opts), "git_checkout_head with a notify callback"
+        Dim found As Boolean
+        Dim n As Variant
+        For Each n In Callbacks.NotifyPaths
+            If n = "untracked.txt" Then found = True
+        Next
+        Expect.IsTrue found, "the callback is called for untracked.txt"
+        Expect.IsTrue Callbacks.UntrackedBaselineZero, "VarPtr(baseline) is 0 for a file not tracked"
+        Expect.IsTrue Callbacks.UntrackedTargetZero, "VarPtr(target) is 0 for a file not tracked"
+        Expect.IsFalse Callbacks.UntrackedWorkdirZero, "VarPtr(workdir) is not 0 for a file in the working folder"
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' C's NULL for a callback parameter: vbNullPtr. git_diff_foreach with a file callback only.
+    [TestCase]
+    Public Sub git_diff_foreach_VbNullPtrForACallback()
+        Expect.Begin
+        Git.Start
+        Callbacks.Reset
+        Dim folder As String = Git.NewFolder("diff")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(folder)
+        Git.Commit repo, "a.txt", "a", "one"
+        Git.WriteText folder & "\a.txt", "changed"
+        Expect.AreEqual 0, Err.Number, "error making the repository: " & Err.Description
+        Err.Clear
+        Dim diff As git_diff
+        Expect.AreEqual 0&, git_diff_index_to_workdir(diff, repo, 0, ByVal vbNullPtr), "git_diff_index_to_workdir"
+        Expect.AreEqual 0&, git_diff_foreach(diff, AddressOf Callbacks.OnDiffFile, vbNullPtr, vbNullPtr, vbNullPtr, 0), "git_diff_foreach with vbNullPtr for three callbacks"
+        Expect.AreEqual 1, Callbacks.Names.Count, "calls of the file callback"
+        If Callbacks.Names.Count > 0 Then Expect.AreEqual "a.txt", Callbacks.Names(1), "the file"
+        If diff <> 0 Then git_diff_free diff
+        git_repository_free repo
+        Git.RemoveFolder folder
+        Git.Finish
+        Expect.Done
+    End Sub
+
+    ' A Delegate field of an options structure: git_checkout_options.progress_cb, in a clone.
+    [TestCase]
+    Public Sub git_clone_CallsTheCheckoutProgressCallback()
+        Expect.Begin
+        Git.Start
+        Callbacks.Reset
+        Dim source As String = Git.NewFolder("cloneFrom")
+        Dim target As String = Git.NewFolder("cloneTo")
+        On Error Resume Next
+        Dim repo As git_repository = Git.NewRepository(source)
+        Git.Commit repo, "a.txt", "a", "one"
+        Git.Commit repo, "b.txt", "b", "two"
+        git_repository_free repo
+        Expect.AreEqual 0, Err.Number, "error making the repository: " & Err.Description
+        Err.Clear
+
+        Dim opts As git_clone_options
+        git_clone_options_init opts, GIT_CLONE_OPTIONS_VERSION
+        opts.checkout_opts.progress_cb = AddressOf Callbacks.OnCheckoutProgress
+        Dim url() As Byte = Git.Utf8("file:///" & Replace(source, "\", "/"))
+        Dim path() As Byte = Git.Utf8(target & "\clone")
+        Dim clone As git_repository
+        Expect.AreEqual 0&, git_clone(clone, VarPtr(url(0)), VarPtr(path(0)), opts), "git_clone of a file:// URL"
+        Expect.IsTrue Callbacks.ProgressCalls > 0, "calls of the checkout progress callback"
+        Expect.AreEqual CLngPtr(2), Callbacks.LastTotal, "the total steps the callback received: the two files"
+        Expect.IsTrue Len(Dir$(target & "\clone\b.txt")) > 0, "b.txt is in the clone's working folder"
+        If clone <> 0 Then git_repository_free clone
+        Git.RemoveFolder source
+        Git.RemoveFolder target
+        Git.Finish
+        Expect.Done
+    End Sub
+
+End Module

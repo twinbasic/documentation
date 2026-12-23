@@ -126,6 +126,7 @@ import {
   runProbes,
   sectionOf,
   splitPackageFaults,
+  TEMPLATE_ARCH,
   templateChain,
   templateResolves,
   templateSettingsPath,
@@ -693,8 +694,17 @@ function stageBatch(batch, work) {
   // also packs a tree holding an embedded package, as a resource= fence staged
   // under Packages/ makes.
   packTree(proj, dir);
-  // A batch of win64 copies (splitArches) is built for that target, the rest for win32.
-  return { proj, dir, map, runs, project: batch.project, arch: batch.arch ?? ARCHES[0] };
+  // A batch of win64 copies (splitArches) is built for that target, a batch of a
+  // template whose package is for one target alone for that one (TEMPLATE_ARCH),
+  // the rest for win32.
+  return {
+    proj,
+    dir,
+    map,
+    runs,
+    project: batch.project,
+    arch: batch.arch ?? TEMPLATE_ARCH[batch.project] ?? ARCHES[0],
+  };
 }
 
 // ------------------------------------------------------------------- building

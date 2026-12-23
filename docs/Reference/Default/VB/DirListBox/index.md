@@ -59,7 +59,7 @@ Next
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the directory list box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object. While [**IntegralHeight**](#integralheight) is **True**, the height is a whole number of rows, so the list box may end a little short of the position the anchors give it.
+The set of edges of the parent that the directory list box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object. While [**IntegralHeight**](#integralheight) is **True**, the height is a whole number of rows, so the list box may end a little short of the position the anchors give it.
 
 ### Appearance
 {: .no_toc }
@@ -80,6 +80,11 @@ A member of [**ControlBorderStyleConstants**](../../VBRUN/Constants/ControlBorde
 {: .no_toc }
 
 Determines whether the previously focused control's [**Validate**](#validate) event runs before this control receives the focus. **Boolean**, default **True**.
+
+### Container
+{: .no_toc }
+
+The control that hosts this directory list box --- typically the form, a [**Frame**](../Frame/), or a [**PictureBox**](../PictureBox/). Read with **Get**, change with **Set**.
 
 ### ControlType
 {: .no_toc }
@@ -126,7 +131,7 @@ The text colour for entries that are not currently selected, as an **OLE_COLOR**
 ### Height
 {: .no_toc }
 
-The control's height, in twips by default (or in the container's **ScaleMode** units). When [**IntegralHeight**](#integralheight) is **True**, the OS quantises this to a whole number of rows. **Single**.
+The control's height, in twips by default (or in the container's **ScaleMode** units). When [**IntegralHeight**](#integralheight) is **True**, the OS quantises this to a whole number of rows. **Double**.
 
 ### HelpContextID
 {: .no_toc }
@@ -151,7 +156,7 @@ When **True** (default), the OS adjusts the control's height so that the visible
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### List
 {: .no_toc }
@@ -171,7 +176,7 @@ The number of subdirectories of the current [**Path**](#path), as a **Long**. Re
 ### ListIndex
 {: .no_toc }
 
-The zero-based index of the selected entry within the subdirectory portion of the list, or `-1` to select the current folder itself. Reading or writing values below `-1` shifts further up the ancestor stack. **Long**. Assigning a value that differs from the current one selects that entry and raises [**Click**](#click).
+The zero-based index of the selected entry within the subdirectory portion of the list, or `-1` to select the current folder itself. Reading or writing values below `-1` shifts further up the ancestor stack. **Long**. Assigning a value that differs from the current one selects that entry. An assignment from code does not raise [**Click**](#click).
 
 ### MouseIcon
 {: .no_toc }
@@ -253,7 +258,7 @@ A multi-line **String** displayed as a tooltip when the user hovers over the con
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### TopIndex
 {: .no_toc }
@@ -288,7 +293,7 @@ When **True** (default), mouse-wheel notifications over the control raise the [*
 ### Width
 {: .no_toc }
 
-The control's width. **Single**.
+The control's width. **Double**.
 
 ## Methods
 
@@ -325,7 +330,7 @@ Syntax: *object*.**OLEDrag**
 ### Refresh
 {: .no_toc }
 
-Re-reads the contents of the current [**Path**](#path) from disk and repaints the control. Useful when the directory has been modified outside the application --- the control does not watch the file system on its own. Does not raise [**Change**](#change).
+Re-reads the contents of the current [**Path**](#path) from disk and repaints the control. Useful when the directory has been modified outside the application --- the control does not watch the file system on its own. Raises [**Change**](#change), although the path is the same.
 
 Syntax: *object*.**Refresh**
 
@@ -365,7 +370,7 @@ Syntax: *object*\_**Change**( )
 ### Click
 {: .no_toc }
 
-Raised after [**ListIndex**](#listindex) changes --- whether the user clicked a different entry, used the keyboard to move the selection, or code assigned a different value to [**ListIndex**](#listindex). Also raised when the selection is cancelled (e.g. by clicking the empty area below the last entry).
+Raised after the user changes [**ListIndex**](#listindex) --- by clicking a different entry or by moving the selection with the keyboard. Assigning a value to [**ListIndex**](#listindex) from code does not raise it. Also raised when the selection is cancelled (e.g. by clicking the empty area below the last entry).
 
 Syntax: *object*\_**Click**( )
 

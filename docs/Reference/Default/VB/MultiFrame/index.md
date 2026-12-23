@@ -71,7 +71,7 @@ The **MultiFrame** repositions the frame's existing window in place; it does not
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the **MultiFrame**'s corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the **MultiFrame**'s corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### BackColor
 {: .no_toc }

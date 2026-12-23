@@ -107,7 +107,7 @@ Returns the distance between the top edge of the control and the top edge of the
 
 Syntax: *object*.**CellTop**
 
-It is measured as [**CellLeft**](#cellleft) is, with the border included, and has the same side effect and the same errors. Together **CellLeft** and **CellTop** place a control, such as a text box or a combo box of your own, over the current cell.
+It is measured as [**CellLeft**](#cellleft) is, with the border included, and has the same side effect and the same errors. Together **CellLeft** and **CellTop** place a control, such as a text box or a combo box placed on the form, over the current cell.
 
 ### CellWidth
 {: .no_toc }
@@ -462,7 +462,7 @@ End With
 
 Occurs when the user lets go of a divider after dragging it, before the new size is applied.
 
-Syntax: *object*\_**AfterUserResize**( *Row* **As Long**, *Col* **As Long**, *NewSize* **As Long** )
+Syntax: **Private Sub** *object*\_**AfterUserResize** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, *NewSize* **As Long** )
 
 *Row*
 : The row that is resized, or -1 when a column is.
@@ -486,7 +486,7 @@ End Sub
 
 Occurs after the grid has applied the size that the user gave a row or a column.
 
-Syntax: *object*\_**AfterUserResizeEnd**( *Row* **As Long**, *Col* **As Long** )
+Syntax: **Private Sub** *object*\_**AfterUserResizeEnd** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long** )
 
 *Row*
 : The row that was resized, or -1 when a column was.
@@ -499,7 +499,7 @@ Syntax: *object*\_**AfterUserResizeEnd**( *Row* **As Long**, *Col* **As Long** )
 
 Occurs when the user presses the mouse button on a divider of a row or a column, before the drag starts.
 
-Syntax: *object*\_**BeforeUserResize**( *Row* **As Long**, *Col* **As Long**, *Cancel* **As Boolean** )
+Syntax: **Private Sub** *object*\_**BeforeUserResize** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, *Cancel* **As Boolean** )
 
 *Row*
 : The row that would be resized, or -1 when it is a column.
@@ -521,7 +521,7 @@ End Sub
 
 Occurs when the user double-clicks a divider of a row or a column.
 
-Syntax: *object*\_**DividerDblClick**( *Row* **As Long**, *Col* **As Long** )
+Syntax: **Private Sub** *object*\_**DividerDblClick** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long** )
 
 *Row*
 : The row whose divider was clicked, or -1 when it is a column's.

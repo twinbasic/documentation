@@ -1,4 +1,8 @@
 {
   "version": "1.0.4.0",
-  "cases": {}
+  "cases": {
+    "ReturnBase64Tests.ReturnBase64_PrefixOutsideTheEnumeration_IsNotAnEmptyString": {
+      "fails": "1 of 1 checks failed: ReturnBase64(99), a value that no Base64Prefix member has, raises an error or returns the Base64, and does not return an empty string: expected True, got False"
+    }
+  }
 }

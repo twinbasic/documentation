@@ -96,6 +96,58 @@ Module LayoutTests
     End Sub
 
     [TestCase]
+    Public Sub GetPanelNames_AfterAnAddPanelWithANameInUse_ReturnsOnlyTheNamesInUse()
+        Expect.Begin
+        Dim con As cConsole = Screen.Open(40, 12)
+        Dim layout As cConsoleLayout = New cConsoleLayout(con)
+        layout.AddPanel "root", 0, 0, 10, 5
+        On Error Resume Next
+        layout.AddPanel "root", 0, 0, 10, 5
+        On Error GoTo 0
+        Dim nameList As Variant = layout.GetPanelNames()
+        Expect.AreEqual 1, UBound(nameList) + 1, "names returned by GetPanelNames after AddPanel with a name in use"
+        Expect.AreEqual "root", nameList(UBound(nameList)), "last name returned by GetPanelNames"
+        Set layout = Nothing
+        Set con = Nothing
+        Screen.Close
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetPanelNames_EmptyLayout_ReturnsAnArrayWithNoElement()
+        Expect.Begin
+        Dim con As cConsole = Screen.Open(40, 12)
+        Dim layout As cConsoleLayout = New cConsoleLayout(con)
+        Dim nameList As Variant
+        On Error Resume Next
+        nameList = layout.GetPanelNames()
+        Expect.AreEqual 0, Err.Number, "Err.Number of GetPanelNames on a layout with no panel"
+        Expect.AreEqual -1, UBound(nameList), "upper bound of the names of a layout with no panel"
+        On Error GoTo 0
+        Set layout = Nothing
+        Set con = Nothing
+        Screen.Close
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetAllPanels_EmptyLayout_ReturnsAnArrayWithNoElement()
+        Expect.Begin
+        Dim con As cConsole = Screen.Open(40, 12)
+        Dim layout As cConsoleLayout = New cConsoleLayout(con)
+        Dim all As Variant
+        On Error Resume Next
+        all = layout.GetAllPanels()
+        Expect.AreEqual 0, Err.Number, "Err.Number of GetAllPanels on a layout with no panel"
+        Expect.AreEqual -1, UBound(all), "upper bound of the panels of a layout with no panel"
+        On Error GoTo 0
+        Set layout = Nothing
+        Set con = Nothing
+        Screen.Close
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub GetPanelNames_AndGetAllPanels_FollowTheOrderOfCreation()
         Expect.Begin
         Dim con As cConsole = Screen.Open(40, 12)

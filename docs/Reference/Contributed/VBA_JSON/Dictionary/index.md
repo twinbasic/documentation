@@ -122,13 +122,7 @@ To iterate over keys, use [**Keys**](#keys) instead.
 Assigning to an existing key replaces the current value: **Item Let/Set** removes the old entry via **Collection.Remove** and re-adds the new value under the same key. The re-added entry goes to the end, so it moves to the end of the **For Each** and **Keys** order.
 <!-- /test -->
 
-<!-- test: DictionaryTests.Item_MissingKey_RaisesError5, DictionaryTests.Item_MissingKey_ScriptingDictionaryAddsTheKey -->
-> [!NOTE] 2.3.1.2
-> Reading a key that is not there raises run-time error 5 and adds nothing. A **Scripting.Dictionary** returns **Empty** and adds the key.
-
-<!-- test: DictionaryTests.Item_Replace_MovesTheKeyToTheEnd, DictionaryTests.Item_Replace_ScriptingDictionaryKeepsThePosition -->
-> [!NOTE] 2.3.1.2
-> Assigning to an existing key moves the entry to the end of the **For Each** and **Keys** order. A **Scripting.Dictionary** keeps the entry where it was, so code that writes a value back into a parsed object changes the order of the keys that **ConvertToJson** writes.
+Reading a key that is not there, and assigning to an existing key, work differently from a **Scripting.Dictionary**: see [**Item**](Item).
 
 <!-- test: compile Count, compile Add, compile Remove, compile Exists, compile Items, compile RemoveAll, compile CompareMode, compile Key -->
 > [!NOTE] 2.3.1.2

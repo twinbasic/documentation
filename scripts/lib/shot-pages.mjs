@@ -63,6 +63,8 @@ export const hrefs = {
   moveBaseline: "/api/baseline",
   /** POST: every picture with a verdict of the session judged again ({scope: "windows" | "all"}; shot-server.mjs's judgeAll). */
   judgeAll: "/api/judge",
+  /** POST: the manifest's review decisions that can no longer apply removed (shot-prune.mjs; shot-server.mjs's pruneStale). */
+  pruneDecisions: "/api/prune-decisions",
   /** POST: a run started (shot-runs.mjs's runOf takes the body). */
   startRun: "/api/runs",
   /** POST: the run `n` stopped or ended ({action: "stop" | "kill"}). */
@@ -935,7 +937,8 @@ const pickedBar = (more) =>
  * for the queue's place, or null, and `resumeUpdated` the same for the queue of PNGs updated; `exists(path)` whether a file is under docs/; `entry(out)` a
  * picture's entry in the manifest, or null; `archived` the commit that closed the session
  * ({short, message}) when it is an archived one, else null; `committing` the commit under way
- * ({message, at}), or null.
+ * ({message, at}), or null; `decisions` how many PNG decisions the manifest holds, and `pruned`
+ * what the last Remove stale decisions did ({removed, kept, at}), or null.
  */
 export function overviewHtml({
   groups,
@@ -952,6 +955,8 @@ export function overviewHtml({
   entry = () => null,
   archived = null,
   committing = null,
+  decisions = 0,
+  pruned = null,
 }) {
   const shown = groups.filter((g) => g.pictures.length);
   const filters = FILTERS.map(
@@ -991,6 +996,29 @@ export function overviewHtml({
         [
           actionButton("Judge the program windows again", hrefs.judgeAll, { scope: "windows" }),
           actionButton("Judge every picture again", hrefs.judgeAll, { scope: "all" }),
+        ],
+      )}`,
+    );
+  // the review decisions that can no longer apply (shot-prune.mjs): after a retake on a new build
+  if (pruned)
+    notices.push(
+      pruned.removed
+        ? `Removed ${pruned.removed} review decision${pruned.removed === 1 ? "" : "s"} that could no longer apply, at ${esc(pruned.at)}; ${pruned.kept} kept. The manifest is committed from <a href="${hrefs.commitPage}">the commit page</a>.`
+        : `No review decision was stale, at ${esc(pruned.at)}; ${pruned.kept} kept.`,
+    );
+  if (!archived && !committing && decisions)
+    notices.push(
+      `The manifest holds ${decisions} review decision${decisions === 1 ? "" : "s"} about one capture's bytes each. One whose capture is neither the file nor the picture's last capture in a session never applies again, and marks the picture "decided before, other bytes" when it next changes.${actionsHtml(
+        [
+          actionButton(
+            "Remove stale decisions",
+            hrefs.pruneDecisions,
+            {},
+            {
+              confirm:
+                "Remove from test/shots/manifest.json every review decision whose capture is neither the file under docs nor the picture's last capture in a session? The commit page then commits the manifest.",
+            },
+          ),
         ],
       )}`,
     );
@@ -1760,7 +1788,8 @@ function removeButton(r, busy) {
 }
 
 // Retake what failed, for a retake that has ended with pictures it failed on: a new retake of
-// exactly those, with the run's --svg and IDE, and through Drover if the run was. They have no
+// exactly those, with the run's --svg, --no-share-ide and IDE, and through Drover and the pipe
+// launcher if the run was. They have no
 // verdict of the failed run, so the new run's are their only ones. For a replay that has ended
 // with pictures it failed on or could not draw again from their bundles: a retake of those, with
 // their SVGs.
@@ -1777,13 +1806,17 @@ function retakeFailedButton(r, busy) {
         pictures: f.pictures,
         svg: f.svg,
         ...(f.drover === undefined ? {} : { drover: f.drover }),
+        ...(f.shareIde === undefined ? {} : { shareIde: f.shareIde }),
+        ...(f.pipe === undefined ? {} : { pipe: f.pipe }),
         ...(f.ide ? { ide: f.ide } : {}),
       },
       {
         disabled: f.missing ? `the IDE run ${r.n} used, ${f.missing}, is no longer found` : busyText(busy),
         title: `a new retake of the ${n === 1 ? "picture" : `${n} pictures`} run ${r.n} ${
           r.tool === "replay" ? "failed on or could not draw again" : "failed on"
-        }${f.ide ? `, on BETA ${f.ide}` : ""}${f.drover ? ", through Drover" : ""}:\n${f.pictures.join("\n")}`,
+        }${f.ide ? `, on BETA ${f.ide}` : ""}${f.drover ? ", through Drover" : ""}${f.shareIde === false ? ", an IDE a setup" : ""}${
+          f.pipe ? ", through the pipe launcher" : ""
+        }:\n${f.pictures.join("\n")}`,
       },
     ),
   ];
@@ -1821,9 +1854,20 @@ ${awaitHtml(r)}${progressHtml(r)}${note}${buttons.length ? actionsHtml(buttons) 
  * under way ({commit: true, message, at}), or null.
  * A form for each kind of run, whose pictures are a pattern or those selected on the overview.
  * `drover`, {available, checked}: the retake's box for a run through Drover, shown only when
- * the Lanes clone is there.
+ * the Lanes clone is there; `shareIde`, {checked}, its box for shared IDEs, unticked
+ * --no-share-ide; `pipe`, {available,
+ * version, checked} or {available: false, refusal}: its box for the installed pipe launcher,
+ * shown disabled with the reason when none is found.
  */
-export function runsHtml({ runs, baseline, ides, busy, drover = { available: false, checked: false } }) {
+export function runsHtml({
+  runs,
+  baseline,
+  ides,
+  busy,
+  drover = { available: false, checked: false },
+  shareIde = { checked: true },
+  pipe = { available: false, checked: false },
+}) {
   const disabled = busy ? ` disabled title="${esc(busyText(busy))}"` : "";
   const onlyField = `<label>Pictures (<code>--only</code>) <input type="text" name="only" size="40" placeholder="every picture" spellcheck="false"></label>`;
   const jobsField = (placeholder) =>
@@ -1858,6 +1902,10 @@ ${fields.join("\n")}
               `<label><input type="checkbox" name="drover"${drover.checked ? " checked" : ""}> Through Drover, which shares the processors with other projects' runs (<code>--drover</code>)</label>`,
             ]
           : []),
+        `<label><input type="checkbox" name="shareIde"${shareIde.checked ? " checked" : ""}> Share IDEs: the setups that can open their projects one after another in one IDE (unticked, <code>--no-share-ide</code>)</label>`,
+        pipe.available
+          ? `<label><input type="checkbox" name="pipe"${pipe.checked ? " checked" : ""}> Through the pipe launcher, tblaunch ${esc(pipe.version)}, instead of a DevTools port (<code>--pipe-launcher</code>)</label>`
+          : `<label title="${esc(pipe.refusal ?? "")}"><input type="checkbox" name="pipe" disabled> Through the pipe launcher: ${esc(pipe.refusal ?? "none found")}</label>`,
       ],
       "Start the retake",
       `<code>shoot_docs.mjs</code>: takes the pictures again in IDEs on private desktops, each compared with the baseline, ${esc(baseline.short)}.`,

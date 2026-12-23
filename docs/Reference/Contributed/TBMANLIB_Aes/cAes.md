@@ -8,7 +8,7 @@ has_toc: false
 # cAes class
 {: .no_toc }
 
-Encrypts and decrypts text and byte arrays with AES, in one of six cipher modes, with a key of 128, 192 or 256 bits.
+Encrypts and decrypts text and byte arrays with AES, in one of the cipher modes ECB, CBC, CFB, OFB, CTR and GCM, with a key of 128, 192 or 256 bits.
 
 A **cAes** keeps a [**Key**](#key), an [**IV**](#iv), a [**CipherMode**](#ciphermode) and a [**PaddingMode**](#paddingmode). [**EncryptString**](#encryptstring) and [**EncryptBytes**](#encryptbytes) encrypt with them, and [**DecryptString**](#decryptstring) and [**DecryptBytes**](#decryptbytes) decrypt. In the GCM mode, [**GcmTag**](#gcmtag) and [**GcmAAD**](#gcmaad) take part as well.
 
@@ -262,8 +262,8 @@ What the standard decryption returns is the data followed by the padding that [*
 
 ### Data that is not checked
 
-<!-- test: FailureTests.DecryptString_WrongKeyWithNoPadding_ReturnsOtherText -->
-None of the modes but **GCM** checks that the data is the data that was encrypted. A decryption with a wrong key, a wrong IV or damaged bytes gives other bytes, and nothing reports it. With the **PKCS7** padding of the default, the padding check rejects most of these results, about 255 of 256, and the decryption fails; the rest pass as data. With **NoPadding** or **ISO10126** there is no check, and [**DecryptString**](#decryptstring) returns whatever text the bytes decode to.
+<!-- test: FailureTests.DecryptString_WrongKeyWithNoPadding_ReturnsOtherText, FailureTests.DecryptBytes_WrongKeyEcbWithNoPadding_Fails, FailureTests.DecryptBytes_WrongKeyCbcWithNoPadding_Fails -->
+None of the modes but **GCM** checks that the data is the data that was encrypted. A decryption with a wrong key, a wrong IV or damaged bytes gives other bytes, and nothing reports it. With the **PKCS7** padding of the default, the padding check rejects most of these results, about 255 of 256, and the decryption fails; the rest pass as data. In the CNG modes **CFB**, **OFB** and **CTR**, with **NoPadding** or **ISO10126** there is no check, and [**DecryptString**](#decryptstring) returns whatever text the bytes decode to. In **ECB** and **CBC**, Windows checks and removes its own PKCS #5 padding at every decryption, whatever **PaddingMode** is (see [The Crypto API modes](#the-crypto-api-modes)), so most of these decryptions fail there even with **NoPadding**.
 
 ```tb check_build check_run
 Dim writer As New cAes
@@ -723,7 +723,7 @@ Syntax: *object*.**DecryptString** ( *cipherText* ) **As String**
 
 Returns the plaintext as a **String**. The method decodes the Base64 text, calls [**DecryptBytes**](#decryptbytes), and reads the bytes as UTF-8. Bytes that are not valid UTF-8 become the character U+FFFD, with no error.
 
-The method returns an empty string, and raises no error, when *cipherText* is empty or is not Base64 text, and whenever **DecryptBytes** fails. It prints a line `DecryptString error: ` and the description with `Debug.Print`, which the Debug Console of the IDE shows. Text that is not valid Base64 sets [**LastError**](#lasterror) to `Base64 decoding exception: Unspecified error`. Only the GCM mode verifies the data; [Data that is not checked](#data-that-is-not-checked) says what a wrong key gives in the others.
+The method returns an empty string, and raises no error, when *cipherText* is empty or is not Base64 text, and whenever **DecryptBytes** fails. It prints a line `DecryptString error: ` and the description with `Debug.Print`, which the Debug Console of the IDE shows. Text that is not valid Base64 sets [**LastError**](#lasterror) to `Base64 decoding exception: Unspecified error`. Only the GCM mode verifies the data; [Data that is not checked](#data-that-is-not-checked) says what a wrong key gives in each of the others.
 
 ```tb check_build check_run
 Dim aes As New cAes
@@ -807,9 +807,9 @@ Syntax: *object*.**GenerateRandomIV** ( ) **As Byte()**
 Returns a **Byte** array of 16 bytes, which is also the new value of **IV**. The method calls `Randomize`, which mixes the system timer into the state of `Rnd` for the whole program, and then takes 16 values of `Rnd`.
 <!-- /test -->
 
-<!-- test: KeyAndIVTests.GenerateRandomIV_TwoCallsFromTheSameRndStateGiveDifferentIVs -->
+<!-- test: KeyAndIVTests.GenerateRandomIV_TwoCallsFromTheSameRndStateGiveDifferentIVs, KeyAndIVTests.GenerateRandomIV_ByteFFIsAsLikelyAsAnyOther -->
 > [!WARNING] 1.0.4.0
-> The bytes come from `Rnd`, a pseudo-random generator, and not from a cryptographic one; the comment in the source says that the Crypto API would give better randomness. The state of `Rnd` has 24 bits: its sequence repeats after 16,777,216 values, so the method can return at most 16,777,216 different IVs, and two calls that start from the same state of `Rnd` return the same IV. A program that needs an IV that cannot be predicted can set [**IV**](#iv) from a source of its own.
+> The bytes come from `Rnd`, a pseudo-random generator, and not from a cryptographic one; the comment in the source says that the Crypto API would give better randomness. The state of `Rnd` has 24 bits: its sequence repeats after 16,777,216 values, so the method can return at most 16,777,216 different IVs, and two calls that start from the same state of `Rnd` return the same IV. The bytes are not equally likely either: each is `CByte(Rnd() * 255)`, which rounds, so the values 0 and 255 come half as often as each of the others. The nonce that a GCM encryption with no IV makes is built the same way. A program that needs an IV that cannot be predicted can set [**IV**](#iv) from a source of its own.
 
 The first sample counts the calls of `Rnd` between a value and its next appearance. The second puts `Rnd` into the same state before each of two calls, with `Rnd -1` and `Randomize 7`, and finds two calls that return the same IV.
 

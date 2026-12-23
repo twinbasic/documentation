@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "VBCCR18 1.8.0.146: 981 test cases"
+        Expect.StartRun "VBCCR18 1.8.0.146: 1018 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -39,6 +39,10 @@ Module RunAll
         Err.Clear
         AnimationTests.MouseMove_XAndY_AreInTwips
         Expect.EndCase "AnimationTests.MouseMove_XAndY_AreInTwips", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        AnimationTests.LoadRes_FromALibrary_ChangingTheLookRaisesNoError
+        Expect.EndCase "AnimationTests.LoadRes_FromALibrary_ChangingTheLookRaisesNoError", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         CheckBoxWTests.Click_ByTheUser_ChecksAndUnchecks
@@ -273,6 +277,14 @@ Module RunAll
         Expect.EndCase "CommandButtonWTests.ImageListMargin_Negative_Raises380", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        CommandButtonWTests.DropDown_AClickOnTheArrow_HasDroppedDownTrue
+        Expect.EndCase "CommandButtonWTests.DropDown_AClickOnTheArrow_HasDroppedDownTrue", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        CommandButtonWTests.SplitButtonNoSplit_AClickAnywhere_RaisesClickAndNoDropDown
+        Expect.EndCase "CommandButtonWTests.SplitButtonNoSplit_AClickAnywhere_RaisesClickAndNoDropDown", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         CommandLinkTests.Value_True_RaisesClick
         Expect.EndCase "CommandLinkTests.Value_True_RaisesClick", Err.Number, Err.Description
         Expect.StartCase
@@ -347,6 +359,10 @@ Module RunAll
         Err.Clear
         CommonTests.Font_Nothing_IsTheContainersFont
         Expect.EndCase "CommonTests.Font_Nothing_IsTheContainersFont", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        CommonTests.Font_NewControl_IsTheContainersFont
+        Expect.EndCase "CommonTests.Font_NewControl_IsTheContainersFont", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         CommonTests.FontQuality_OutOfRange_Raises380
@@ -459,6 +475,14 @@ Module RunAll
         Err.Clear
         CoolBarTests.HeightChanged_BandsRemoved_FollowsResize
         Expect.EndCase "CoolBarTests.HeightChanged_BandsRemoved_FollowsResize", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        CoolBarTests.DblClickToggle_False_ASingleClickTogglesTheBand
+        Expect.EndCase "CoolBarTests.DblClickToggle_False_ASingleClickTogglesTheBand", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        CoolBarTests.DblClickToggle_True_ADoubleClickTogglesTheBand
+        Expect.EndCase "CoolBarTests.DblClickToggle_True_ADoubleClickTogglesTheBand", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         DTPickerTests.Value_Date_KeepsTheTimeOfDay
@@ -723,6 +747,10 @@ Module RunAll
         Err.Clear
         FontComboTests.RestoreRecent_NamesBeyondRecentMax_AreNotTaken
         Expect.EndCase "FontComboTests.RestoreRecent_NamesBeyondRecentMax_AreNotTaken", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        FontComboTests.RestoreRecent_MoreNamesThanRecentMax_KeepsTheFonts
+        Expect.EndCase "FontComboTests.RestoreRecent_MoreNamesThanRecentMax_KeepsTheFonts", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         FontComboTests.RestoreRecent_RecentMaxZero_KeepsTheFonts
@@ -1345,6 +1373,10 @@ Module RunAll
         Expect.EndCase "ImageListTests.Add_DuplicateKey_LeavesTheWindowsListAsItWas", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        ImageListTests.Add_AtAnIndexDuplicateKey_LeavesThePicturesAsTheyWere
+        Expect.EndCase "ImageListTests.Add_AtAnIndexDuplicateKey_LeavesThePicturesAsTheyWere", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         ImageListTests.Exists_SaysWhetherTheListHasTheNumberOrKey
         Expect.EndCase "ImageListTests.Exists_SaysWhetherTheListHasTheNumberOrKey", Err.Number, Err.Description
         Expect.StartCase
@@ -1359,6 +1391,14 @@ Module RunAll
         Err.Clear
         ImageListTests.Key_OfAnotherPicture_Raises457
         Expect.EndCase "ImageListTests.Key_OfAnotherPicture_Raises457", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ImageListTests.Key_OwnKeyInOtherCapitals_IsTaken
+        Expect.EndCase "ImageListTests.Key_OwnKeyInOtherCapitals_IsTaken", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ImageListTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals
+        Expect.EndCase "ImageListTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         ImageListTests.Picture_Assigned_Raises383
@@ -1645,6 +1685,14 @@ Module RunAll
         Expect.EndCase "ListViewColumnsTests.Add_DuplicateKey_Raises457", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        ListViewColumnsTests.Key_OwnKeyInOtherCapitals_IsTaken
+        Expect.EndCase "ListViewColumnsTests.Key_OwnKeyInOtherCapitals_IsTaken", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ListViewColumnsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals
+        Expect.EndCase "ListViewColumnsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         ListViewColumnsTests.Add_NegativeWidth_AddsNoColumn
         Expect.EndCase "ListViewColumnsTests.Add_NegativeWidth_AddsNoColumn", Err.Number, Err.Description
         Expect.StartCase
@@ -1675,6 +1723,18 @@ Module RunAll
         Err.Clear
         ListViewGroupsTests.Icon_SetsTheIconOfItsOwnGroup
         Expect.EndCase "ListViewGroupsTests.Icon_SetsTheIconOfItsOwnGroup", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ListViewGroupsTests.Icon_GroupAddedAfterClear_SetsItsOwnIcon
+        Expect.EndCase "ListViewGroupsTests.Icon_GroupAddedAfterClear_SetsItsOwnIcon", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ListViewGroupsTests.Key_OwnKeyInOtherCapitals_IsTaken
+        Expect.EndCase "ListViewGroupsTests.Key_OwnKeyInOtherCapitals_IsTaken", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ListViewGroupsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals
+        Expect.EndCase "ListViewGroupsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         ListViewGroupsTests.Add_DuplicateKey_AddsNoGroup
@@ -1739,6 +1799,14 @@ Module RunAll
         Err.Clear
         ListViewItemsTests.Key_OfAnotherItem_Raises457
         Expect.EndCase "ListViewItemsTests.Key_OfAnotherItem_Raises457", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ListViewItemsTests.Key_OwnKeyInOtherCapitals_IsTaken
+        Expect.EndCase "ListViewItemsTests.Key_OwnKeyInOtherCapitals_IsTaken", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ListViewItemsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals
+        Expect.EndCase "ListViewItemsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         ListViewItemsTests.Width_Assigned_Raises383
@@ -2697,6 +2765,26 @@ Module RunAll
         Expect.EndCase "SliderTests.ContextMenu_ByTheKeyboard_GivesMinusOne", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        SliderTests.Keys_UpAndDown_MoveTowardMinAndMax
+        Expect.EndCase "SliderTests.Keys_UpAndDown_MoveTowardMinAndMax", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SliderTests.Reversed_True_UpMovesTowardMaxAndDownTowardMin
+        Expect.EndCase "SliderTests.Reversed_True_UpMovesTowardMaxAndDownTowardMin", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SliderTests.Reversed_True_LeavesTheThumbWhereItIs
+        Expect.EndCase "SliderTests.Reversed_True_LeavesTheThumbWhereItIs", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SliderTests.GetTickPosition_CountsTheMarksBetweenTheEnds
+        Expect.EndCase "SliderTests.GetTickPosition_CountsTheMarksBetweenTheEnds", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SliderTests.GetTickPosition_TickFrequencyAboveOne_CountsTheMarksDrawn
+        Expect.EndCase "SliderTests.GetTickPosition_TickFrequencyAboveOne_CountsTheMarksDrawn", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         SpinBoxTests.Value_Assigned_ShowsTheNumber
         Expect.EndCase "SpinBoxTests.Value_Assigned_ShowsTheNumber", Err.Number, Err.Description
         Expect.StartCase
@@ -2731,6 +2819,14 @@ Module RunAll
         Err.Clear
         SpinBoxTests.ValidateText_ReplacesTheText
         Expect.EndCase "SpinBoxTests.ValidateText_ReplacesTheText", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SpinBoxTests.ValidateText_ThousandsSeparator_KeepsTheSeparator
+        Expect.EndCase "SpinBoxTests.ValidateText_ThousandsSeparator_KeepsTheSeparator", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SpinBoxTests.ValidateText_Hexadecimal_KeepsTheHexadecimalText
+        Expect.EndCase "SpinBoxTests.ValidateText_Hexadecimal_KeepsTheHexadecimalText", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         SpinBoxTests.NumberStyle_Hexadecimal_ShowsEightDigits
@@ -2903,6 +2999,10 @@ Module RunAll
         Err.Clear
         StatusBarTests.ShowTips_True_MakesTheToolTipWindow
         Expect.EndCase "StatusBarTests.ShowTips_True_MakesTheToolTipWindow", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        StatusBarTests.AllowSizeGrip_BarAtTheBottomOfAShownSizableForm_IncludesTheGrip
+        Expect.EndCase "StatusBarTests.AllowSizeGrip_BarAtTheBottomOfAShownSizableForm_IncludesTheGrip", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         SysInfoTests.ACStatus_Assigned_Raises383
@@ -3373,6 +3473,19 @@ Module RunAll
         Expect.EndCase "TreeViewTests.Add_DuplicateKey_Raises457_AddsNothing", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        TreeViewTests.Add_RelationshipNotAMember_Raises380_AddsNothing
+        Expect.EndCase "TreeViewTests.Add_RelationshipNotAMember_Raises380_AddsNothing", Err.Number, Err.Description
+        Expect.Skip "TreeViewTests.Add_PreviousWithoutRelative_GoesToTheRootLevel", "it does not return in version 1.8.0.146"
+        Expect.StartCase
+        Err.Clear
+        TreeViewTests.Add_FirstBesideARootLevelNode_TakesItsSortedPlace
+        Expect.EndCase "TreeViewTests.Add_FirstBesideARootLevelNode_TakesItsSortedPlace", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        TreeViewTests.Add_NextBesideAChild_FollowsTheParentsSorted
+        Expect.EndCase "TreeViewTests.Add_NextBesideAChild_FollowsTheParentsSorted", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         TreeViewTests.Add_RelativeUnknownKey_Raises5
         Expect.EndCase "TreeViewTests.Add_RelativeUnknownKey_Raises5", Err.Number, Err.Description
         Expect.StartCase
@@ -3453,6 +3566,14 @@ Module RunAll
         Expect.EndCase "TreeViewTests.Key_Duplicate_Raises457", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        TreeViewTests.Key_OwnKeyInOtherCapitals_IsTaken
+        Expect.EndCase "TreeViewTests.Key_OwnKeyInOtherCapitals_IsTaken", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        TreeViewTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals
+        Expect.EndCase "TreeViewTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         TreeViewTests.Child_Set_Raises383
         Expect.EndCase "TreeViewTests.Child_Set_Raises383", Err.Number, Err.Description
         Expect.StartCase
@@ -3499,6 +3620,23 @@ Module RunAll
         Err.Clear
         TreeViewTests.Move_IntoItsOwnBranch_Raises35614
         Expect.EndCase "TreeViewTests.Move_IntoItsOwnBranch_Raises35614", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        TreeViewTests.Move_FirstBesideARootLevelNode_KeepsTheNodeInTheTree
+        Expect.EndCase "TreeViewTests.Move_FirstBesideARootLevelNode_KeepsTheNodeInTheTree", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        TreeViewTests.Move_LastBesideARootLevelNode_KeepsTheNodeInTheTree
+        Expect.EndCase "TreeViewTests.Move_LastBesideARootLevelNode_KeepsTheNodeInTheTree", Err.Number, Err.Description
+        Expect.Skip "TreeViewTests.Move_PreviousWithoutRelative_GoesToTheRootLevel", "it does not return in version 1.8.0.146"
+        Expect.StartCase
+        Err.Clear
+        TreeViewTests.Move_LongText_KeepsTheWholeText
+        Expect.EndCase "TreeViewTests.Move_LongText_KeepsTheWholeText", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        TreeViewTests.Parent_Set_LongText_KeepsTheWholeText
+        Expect.EndCase "TreeViewTests.Parent_Set_LongText_KeepsTheWholeText", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         TreeViewTests.Parent_Set_MovesTheNodeAsFirstChild
@@ -3739,6 +3877,10 @@ Module RunAll
         Err.Clear
         UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy
         Expect.EndCase "UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        UpDownTests.BuddyProperty_Default_UsesTheDefaultPropertyOfTheBuddy
+        Expect.EndCase "UpDownTests.BuddyProperty_Default_UsesTheDefaultPropertyOfTheBuddy", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         UpDownTests.SetAcceleration_BadArrays_RaiseErrors

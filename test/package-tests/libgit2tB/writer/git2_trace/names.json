@@ -1,0 +1,11 @@
+{
+  "declares": {
+    "git_trace_set": "Sets the level of libgit2's tracing, and the callback that receives each message of that level or a lower one. **GIT_TRACE_NONE** turns tracing off."
+  },
+  "delegates": {
+    "git_trace_cb": "The callback that **git_trace_set** sets: libgit2 calls it with the level of a message and the address of its text in UTF-8."
+  },
+  "enums": {
+    "git_trace_level_t": "The levels of libgit2's tracing: **GIT_TRACE_NONE** (0) turns it off, and the others go from **GIT_TRACE_FATAL** (1), the most severe messages only, to **GIT_TRACE_TRACE** (6), the most detailed. A level also gives the messages of every lower level."
+  }
+}

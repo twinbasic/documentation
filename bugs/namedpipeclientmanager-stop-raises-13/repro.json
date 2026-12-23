@@ -1,0 +1,11 @@
+{
+  "mode": "run",
+  "exe": true,
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^Stop: 13 Type mismatch$",
+      "^second Stop: 13 Type mismatch$"
+    ]
+  }
+}

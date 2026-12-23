@@ -1,0 +1,12 @@
+{
+  "declares": {
+    "git_transaction_commit": "Makes the changes of a transaction, one after the other. The first change that fails stops the others.",
+    "git_transaction_free": "Frees a **git_transaction**. A reference it still locks is unlocked, unchanged.",
+    "git_transaction_lock_ref": "Locks the reference *refname* in a transaction, the first step to change it.",
+    "git_transaction_new": "Gives a new **git_transaction** in *out* for the references of a repository, freed with **git_transaction_free**. It locks nothing yet.",
+    "git_transaction_remove": "Adds to a transaction the removal of the locked reference *refname*. Returns **GIT_ENOTFOUND** when the transaction does not lock it.",
+    "git_transaction_set_reflog": "Adds to a transaction the replacement of the reflog of the locked reference *refname* by *reflog*. A change of the reference's target in the same transaction then writes nothing to its reflog. Returns **GIT_ENOTFOUND** when the transaction does not lock the reference.",
+    "git_transaction_set_symbolic_target": "Adds to a transaction a change of the locked reference *refname* into a symbolic reference to the reference *target*, written to the reflog with *sig* and *msg*. Returns **GIT_ENOTFOUND** when the transaction does not lock the reference.",
+    "git_transaction_set_target": "Adds to a transaction a change of the locked reference *refname* to point at the object *target*, written to the reflog with *sig* and *msg*. Returns **GIT_ENOTFOUND** when the transaction does not lock the reference."
+  }
+}

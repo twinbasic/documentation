@@ -464,7 +464,19 @@ Syntax: *object*.**Text** [ = *value* ]
 
 A **String**. Reading returns the text of the cell at [**Row**](Selection#row) and [**Col**](Selection#col), and an empty string when either is -1. Writing sets the text of that cell; when [**FillStyle**](CellFormatting#fillstyle) is **FlexFillStyleRepeat** it sets the text of every cell of the selection. The grid is redrawn once.
 
-Raises 30009 when the current row is -1 and 30010 when the current column is -1.
+Writing raises 30009 when the current row is -1 and 30010 when the current column is -1.
+
+**Text** is the default member of the control, so a grid used where a string is wanted gives the text of its current cell, and a string assigned to the grid is written to that cell.
+
+```tb check_build check_run arch=win32,win64
+Dim Grid As VBFLXGRD18.VBFlexGrid
+Set Grid = VBFlexGrid1
+Grid.Rows = 3: Grid.Cols = 3
+Grid.Row = 1: Grid.Col = 2
+Grid = "Delta"                      ' the same as Grid.Text = "Delta"
+Debug.Print Grid.TextMatrix(1, 2)   ' Delta
+Debug.Print Grid                    ' Delta
+```
 
 ### TextArray
 {: .no_toc }
@@ -533,7 +545,7 @@ Debug.Print "[" & VBFlexGrid1.LookupConv("9", FlexLookupConvValue, 1) & "]" ' []
 
 Occurs when the grid needs the indent of the text of a cell whose column has [**ColTextIndent**](#coltextindent) **True**.
 
-Syntax: *object*\_**CellTextIndent**(*Row* As **Long**, *Col* As **Long**, *Left* As **Long**, *Right* As **Long**)
+Syntax: **Private Sub** *object*\_**CellTextIndent** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, *Left* **As Long**, *Right* **As Long** )
 
 *Row*, *Col*
 : The cell.
@@ -550,7 +562,7 @@ End Sub
 
 ## See Also
 
-- [Cell Formatting](CellFormatting) -- alignment, colours, fonts, pictures and [**FillStyle**](CellFormatting#fillstyle)
+- [Cell Formatting](CellFormatting) -- alignment, colors, fonts, pictures and [**FillStyle**](CellFormatting#fillstyle)
 - [Clipboard, Undo and Arrays](ClipboardAndArrays) -- [**Clip**](ClipboardAndArrays#clip) and [**SaveArray**](ClipboardAndArrays#savearray)
 - [Editing Cells](Editing) -- the text the user types
 - [Sizes and Positions](Sizing) -- [**AutoSize**](Sizing#autosize) and [**TextWidth**](Sizing#textwidth)

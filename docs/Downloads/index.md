@@ -77,6 +77,17 @@ For each contributed package it has test cases for, the documentation project pu
 <div class="download-grid">
 <div class="download-card">
 
+### libgit2tB DLL Builder
+
+Builds `libgit2tB.dll`, the DLL the libgit2tB package declares its functions in and does not include: libgit2 1.9.1, from its source, for 32-bit and 64-bit programs.
+
+<p class="download-meta">ZIP of a Node.js 20+ program, which needs Visual Studio with the C++ tools: extract it and run <code>node build.mjs</code>.</p>
+
+<p class="download-actions"><a class="btn" href="tB/Packages/Contributed/libgit2tB/libgit2tB-dll-builder.zip" download>libgit2tB-dll-builder.zip <span class="download-size">{{tbdocs:size:tB/Packages/Contributed/libgit2tB/libgit2tB-dll-builder.zip}}</span></a> <a class="download-doc" href="tB/Packages/Contributed/libgit2tB/DLL-Builder">Documentation<span class="sr-only"> for the libgit2tB DLL Builder</span></a></p>
+
+</div>
+<div class="download-card">
+
 ### tbKMode Verifier
 
 Checks the tbKMode package's declarations, and drivers built with it, against what the Windows kernel exports and what the WDK's headers declare, for 32-bit and 64-bit drivers.

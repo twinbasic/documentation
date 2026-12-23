@@ -9,7 +9,7 @@ nav_order: 2
 # Editing, Combo Boxes and Check Boxes
 {: .no_toc }
 
-The 13 enumerations that the topic pages [Editing Cells](../VBFlexGrid/Editing), [Drop-Down Lists, Buttons and Calendars](../VBFlexGrid/ComboEditing), [Check Boxes](../VBFlexGrid/CheckBoxes) and [Data Binding](../VBFlexGrid/DataBinding) of the [**VBFlexGrid**](../VBFlexGrid/) control use are listed here in alphabetical order. Every enumeration is declared inside the control, and its members are written without a qualifier or with the name of the enumeration, as in `FlexChecked` or `FlexCheckBoxConstants.FlexChecked`.
+The enumerations that the topic pages [Editing Cells](../VBFlexGrid/Editing), [Drop-Down Lists, Buttons and Calendars](../VBFlexGrid/ComboEditing), [Check Boxes](../VBFlexGrid/CheckBoxes) and [Data Binding](../VBFlexGrid/DataBinding) of the [**VBFlexGrid**](../VBFlexGrid/) control use are listed here in alphabetical order. Every enumeration is declared inside the control, and its members are written without a qualifier or with the name of the enumeration, as in `FlexChecked` or `FlexCheckBoxConstants.FlexChecked`.
 
 * TOC
 {:toc}

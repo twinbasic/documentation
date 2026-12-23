@@ -11,7 +11,7 @@ Converts an icon picture into a bitmap picture.
 Syntax: **ConvertIconToBitmap(** *IconPicture* [ **,** *BackColor* ] **)** **As Object**
 
 *IconPicture*
-: *required* **Object**. An **stdole.StdPicture** holding an icon (`vbPicTypeIcon`) or cursor (`vbPicTypeIcon`).
+: *required* **Object**. An **stdole.StdPicture** holding an icon or a cursor, both of type `vbPicTypeIcon`.
 
 *BackColor*
 : *optional* **Variant**. The background colour to flatten transparent pixels onto, given as an OLE colour value. If omitted, the system **Window** colour is used.

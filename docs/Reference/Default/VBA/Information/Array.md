@@ -20,7 +20,7 @@ Syntax:
 : *optional* A comma-delimited list of values that are assigned to the elements of the new array. If no arguments are supplied, an empty array is returned.
 
 *Var1*, *Var2*, ...
-: *required* (destructuring form) The variables to receive successive elements of *RhsArray*. Pass `_` to skip an element.
+: *required* (destructuring form) The variables to receive successive elements of *RhsArray*. Leave an argument out (two commas with nothing between them) to skip that element.
 
 *RhsArray*
 : *required* (destructuring form) An array.
@@ -48,6 +48,8 @@ Dim a As Variant, b As Variant
 Array(a, , b) = Array(1, 2, 3)
 ' a = 1, b = 3; the second element is discarded
 ```
+
+The destructuring form is a twinBASIC addition. VBA and VB6 accept **Array** only on the right of an assignment.
 
 > [!NOTE]
 > A **Variant** that is not declared as an array can still contain an array, and a **Variant** array can hold values of any type except fixed-length strings and user-defined types. Although a **Variant** containing an array is conceptually different from an array of **Variant** elements, indexing works the same way for both.

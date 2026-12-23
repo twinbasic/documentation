@@ -151,7 +151,7 @@ End If
 
 The SCM-reported `dwServiceSpecificExitCode` value. **Long**.
 
-Meaningful only when [**ExitCode**](#exitcode) equals `ERROR_SERVICE_SPECIFIC_ERROR` (1066); otherwise the field is **0** and should be ignored. Services that report custom error codes through [**ServiceManager.ReportStatus**](ServiceManager#reportstatus) populate this field through the package's machinery.
+Meaningful only when [**ExitCode**](#exitcode) equals `ERROR_SERVICE_SPECIFIC_ERROR` (1066); otherwise the field is **0** and should be ignored. For a service built with this package the field is always **0**: [**ServiceManager.ReportStatus**](ServiceManager#reportstatus) has no parameter for it. A service written with other tools can report a value here.
 
 ### Type
 {: .no_toc }

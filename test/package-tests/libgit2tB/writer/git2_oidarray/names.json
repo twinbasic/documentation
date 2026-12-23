@@ -1,0 +1,8 @@
+{
+  "declares": {
+    "git_oidarray_dispose": "Frees the ids of a **git_oidarray** that libgit2 filled. The structure itself is not freed."
+  },
+  "types": {
+    "git_oidarray": "An array of object ids that libgit2 fills: **ids**, the address of an array of **git_oid** structures, and **count**, their number. **git_oidarray_dispose** frees them."
+  }
+}

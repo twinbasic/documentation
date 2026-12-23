@@ -18,7 +18,7 @@ The **tbProjPacker** contributed package unpacks a twinBASIC project file, a `.t
 
 A project file is one binary file, which version control can neither compare nor merge. The folder it unpacks to is made of text files, which it can. A build routine can also unpack a copy of a project, change the copy (remove helper code, edit the `Settings` file) and pack it for release, and the original project is not touched.
 
-The package has one public class, [**ProjPacker**](ProjPacker/), with three methods: **Unpack** and **Pack**, and [**Test**](ProjPacker/Test), which runs the package's own tests. A project that references the package sees nothing else. The code that reads and writes the file format, the Windows calls under it and the tests are in private modules and classes. This section documents version 1.1.0.0, published under the MIT licence.
+The package has one public class, [**ProjPacker**](ProjPacker/), with the methods **Unpack** and **Pack**, and [**Test**](ProjPacker/Test), which runs the package's own tests. A project that references the package sees nothing else. The code that reads and writes the file format, the Windows calls under it and the tests are in private modules and classes. This section documents version 1.1.0.0, published under the MIT licence.
 
 ```tb check_build
 Dim pp As New ProjPacker

@@ -22,8 +22,9 @@ repository, in *Assembler Source Code*. Three behaviours the pages state follow 
 - **The HRESULT of the call is not read**, so an error in the method is lost in a built exe. The IDE
   stops at the error, so the case is in `exe/`.
 
-The thunk's break-mode guard (`EbMode`) is written only in VB6's IDE (`#If VBA7 = 0`), so it does
-nothing in twinBASIC.
+The thunk's break-mode guard (`EbMode`) is written only in VB6's IDE
+(`#If (VBA6 = 0) And (VBA7 = 0)`, 1.0.0.6), and twinBASIC defines both as 1, so it does nothing in
+twinBASIC. That condition is all that 1.0.0.6 changed.
 
 Both classes have `VB_Exposed = False`, and a project that references the package can use them all
 the same (BETA 1063).
@@ -32,3 +33,9 @@ the same (BETA 1063).
 it can no longer change the owner and key of a timer that is stopped (Kr00l: by intention). A
 timer stopped by `Interval = 0` keeps its owner; one stopped by `Terminate` takes a new one.
 The errors no longer pass `"CTimer"` as their source.
+
+**1.0.0.6 on BETA 1064** (2026-12-22): every case passes on win32 and win64, so `expect.json`
+names none; releasing the CTimer in `ITimer_Timer` still works on win64.
+`package-tests.bat CTimerLib` ended with `58 of 58 as documented (win32, win64)`, and
+`examples.bat --only "^Reference/Contributed/CTimerLib/"` with
+`check_examples: 3 sample(s), 3 compile, 0 finding(s), 7.4s -- clean`.

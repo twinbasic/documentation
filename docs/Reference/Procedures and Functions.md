@@ -58,7 +58,7 @@ Lists every procedure and function of the runtime library in alphabetical order,
 - [CurrentComponentName](../tB/Modules/Compilation/CurrentComponentName) -- returns the name of the current component (module or class)
 - [CurrentProcedureName](../tB/Modules/Compilation/CurrentProcedureName) -- returns the name of the procedure in which the function is called
 - [CurrentProjectName](../tB/Modules/Compilation/CurrentProjectName) -- returns the name of the current project
-- [CurrentSourceFile](../tB/Modules/Compilation/CurrentSourceFile) -- returns the full path of the current source file
+- [CurrentSourceFile](../tB/Modules/Compilation/CurrentSourceFile) -- returns the file name of the current source file
 - [CVar](../tB/Modules/Conversion/CVar) -- coerces an expression to a **Variant**
 - [CVDate](../tB/Modules/Conversion/CVDate) -- coerces an expression to a **Variant** of subtype **Date**
 - [CVErr](../tB/Modules/Conversion/CVErr) -- coerces a numeric expression to a **Variant** of subtype **Error**
@@ -159,7 +159,7 @@ Lists every procedure and function of the runtime library in alphabetical order,
 - [LBound](../tB/Modules/Information/LBound) -- returns the smallest valid subscript for a dimension of an array
 - [LCase$, LCase](../tB/Modules/Strings/LCase) -- returns a string converted to lowercase
 - [Left$, Left, LeftB$, LeftB](../tB/Modules/Strings/Left) -- returns the leftmost characters from a string
-- [Len, LenB](../tB/Modules/Strings/Len) -- returns the length of a string, or the storage size of a variable
+- [Len$, Len, LenB$, LenB](../tB/Modules/Strings/Len) -- returns the length of a string, or the storage size of a variable
 - [Load](../tB/Core/Load) -- loads an object (typically a form) into memory without showing it
 - [Loc](../tB/Modules/FileSystem/Loc) -- returns the current read/write position within an open file
 - [LOF](../tB/Modules/FileSystem/LOF) -- returns the size, in bytes, of an open file
@@ -169,6 +169,7 @@ Lists every procedure and function of the runtime library in alphabetical order,
 ## M
 
 - [MacID](../tB/Modules/Conversion/MacID) -- on the Macintosh, converts a 4-character constant to a value usable by **Dir**, **Kill**, **Shell**, or **AppActivate**
+- [MacScript](../tB/Modules/Interaction/MacScript) -- not implemented; raises a run-time error
 - [Mid$, Mid, MidB$, MidB](../tB/Modules/Strings/Mid) -- returns a substring of a string
 - [Minute](../tB/Modules/DateTime/Minute) -- returns the minute of the hour from a time value
 - [MIRR](../tB/Modules/Financial/MIRR) -- returns the modified internal rate of return for a series of periodic cash flows
@@ -212,6 +213,8 @@ Lists every procedure and function of the runtime library in alphabetical order,
 
 - [RaiseEventByName](../tB/Modules/Interaction/RaiseEventByName) -- raises an event by name on an object, taking arguments as a **Variant** array
 - [RaiseEventByName2](../tB/Modules/Interaction/RaiseEventByName2) -- raises an event by name on an object, taking a variable-length argument list
+- [RaiseEventByNameAndIID](../tB/Modules/Interaction/RaiseEventByNameAndIID) -- raises an event by name on an object's event interface named by IID, taking arguments as a **Variant** array
+- [RaiseEventByNameAndIID2](../tB/Modules/Interaction/RaiseEventByNameAndIID2) -- raises an event by name on an object's event interface named by IID, taking a variable-length argument list
 - [Randomize](../tB/Modules/Math/Randomize) -- initializes the random-number generator
 - [Rate](../tB/Modules/Financial/Rate) -- returns the interest rate per period for an annuity
 - [Replace](../tB/Modules/Strings/Replace) -- replaces a substring within a string with another substring
@@ -283,6 +286,7 @@ Lists every procedure and function of the runtime library in alphabetical order,
 - [vbaCopyBytes](../tB/Modules/HiddenModule/vbaCopyBytes) -- copies a block of bytes from one address to another
 - [vbaCopyBytesZero](../tB/Modules/HiddenModule/vbaCopyBytesZero) -- copies a block of bytes from one address to another, then zeros the source
 - [vbaObjAddref](../tB/Modules/HiddenModule/vbaObjAddref) -- increments the COM reference count of an object at a given address
+- [vbaObjRelease](../tB/Modules/HiddenModule/vbaObjRelease) -- releases one COM reference to an object at a given address
 - [vbaObjSet](../tB/Modules/HiddenModule/vbaObjSet) -- assigns an object pointer to an object variable, releasing any prior reference
 - [vbaObjSetAddref](../tB/Modules/HiddenModule/vbaObjSetAddref) -- assigns an object pointer to an object variable, adding a reference and releasing any prior reference
 

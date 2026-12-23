@@ -12,7 +12,7 @@ A **CefBrowser** is a twinBASIC control that hosts the Chromium Embedded Framewo
 
 ![A window titled CefBrowser Demo. Under the line A CefBrowser control on a form, showing a page, the control fills most of the form with a web page on a pale grey-blue ground: the blue heading Hello from a CefBrowser; a paragraph saying that the page is a string of HTML that the form passed to NavigateToString, with NavigateToString in a code font, and that the Chromium Embedded Framework draws it inside the control; three bullet points, Headings, lists and styles, as in a browser, JavaScript, which twinBASIC code can call, and No file and no network needed; and a pale blue box with a dark blue bar at its left, holding This line was set by the form's code, which called the page's setNote function with JsRun.](Images/CefBrowser_Page.png){:width="601" height="381"}
 
-The control spawns a separate browser process the first time it is used in a session and communicates with it across an IPC channel; many properties and methods raise *"CefBrowser control is not ready"* (run-time error 5) when called before the [**Ready**](#ready) event has fired.
+The control spawns a separate browser process the first time it is used in a session and communicates with it across an IPC channel; many properties and methods raise run-time error 5, *CEF Browser control is not ready.*, when called before the control has started its browser --- see [Lifecycle](#lifecycle).
 
 ```tb check_build
 Private Sub Form_Load()
@@ -36,15 +36,18 @@ The control inherits the rect-dockable members (size, layout, **Anchors**, **Doc
 
 ## Lifecycle
 
-A **CefBrowser** control progresses through three distinct phases, each triggered by an asynchronous step in the CEF runtime:
+A **CefBrowser** control raises two events as it starts, each triggered by a step in the CEF runtime:
 
 | Event                          | When                                                                                                              |
 |--------------------------------|-------------------------------------------------------------------------------------------------------------------|
 | [**Create**](#create)          | After the container window exists, before the CEF runtime is launched. Last chance to set [**EnvironmentOptions**](#environmentoptions). |
-| [**Error**](#error)            | The runtime could not be launched --- typically because `libcef.dll` is missing or the user-data folder is locked. |
 | [**Ready**](#ready)            | The browser process is live and IPC has connected. The control is now fully functional.                            |
 
-Calling navigation, scripting, or setting accessors before [**Ready**](#ready) raises run-time error 5 with the message *"CefBrowser control is not ready."* Once **Ready** fires, the control auto-navigates to the [**DocumentURL**](#documenturl) field if it has a non-empty value (the design-time default is `https://www.twinbasic.com`).
+<!-- test: bug cef-error-event-never-raised -->
+> [!WARNING] BETA 1064
+> The control declares an [**Error**](#error) event and never raises it. When `libcef.dll` cannot be loaded, the browser helper process shows a message box titled *twinBASIC CEF runtime error*, with the text *unable to load* and the path it tried. When the box is closed, the helper process does not end: it runs the application's **Sub Main**. In the host, the call that started the browser returns about 25 seconds later with no run-time error, and the control raises neither [**Ready**](#ready) nor **Error**. An application that may be installed without the runtime checks that `libcef.dll` exists before it shows the control, and its **Sub Main** returns at once when the command line contains `--browser=`.
+
+The navigation methods, [**ExecuteScript**](#executescript), [**PrintToPdf**](#printtopdf), the virtual-host methods, [**OpenDevToolsWindow**](#opendevtoolswindow) and the [**CanGoBack**](#cangoback), [**CanGoForward**](#cangoforward), [**UserAgent**](#useragent) and [**ZoomFactor**](#zoomfactor) properties raise run-time error 5, *CEF Browser control is not ready.*, until the control has started its browser. The control starts it on its first layout, or in [**Initialize**](#initialize) when [**CreateInitialized**](#createinitialized) is **False**. [**JsRun**](#jsrun) raises the same error until the renderer process has connected, which happens later. [**JsRunAsync**](#jsrunasync) and [**PostWebMessage**](#postwebmessage) never raise it: a call made too early is queued. Once **Ready** fires, the control auto-navigates to the [**DocumentURL**](#documenturl) field if it has a non-empty value (the design-time default is `https://www.twinbasic.com`).
 
 <!-- test: bug cef-move-before-ready -->
 > [!WARNING] BETA 1063
@@ -58,7 +61,7 @@ By default the control launches the browser helper as soon as the form is loaded
 
 ## JavaScript interop
 
-The control offers three families of BASIC ↔ JavaScript bridges:
+The control offers these families of BASIC ↔ JavaScript bridges:
 
 - **Posting messages** --- [**PostWebMessage**](#postwebmessage) sends a value to the page where it arrives via `window.chrome.webview.addEventListener('message', …)`. The page replies with `window.chrome.webview.postMessage(…)`, which fires the [**JsMessage**](#jsmessage) event.
 - **Executing script** --- [**JsRun**](#jsrun) calls a named JavaScript function and waits for the result, [**JsRunAsync**](#jsrunasync) calls one and fires [**JsAsyncResult**](#jsasyncresult) when the result arrives, and [**ExecuteScript**](#executescript) fires-and-forgets a snippet without awaiting a result.
@@ -132,7 +135,7 @@ The [**CefEnvironmentOptions**](EnvironmentOptions) object that configures the r
 ### Height
 {: .no_toc }
 
-The control's height. **Single**. Inherited.
+The control's height. **Double**. Inherited.
 
 ### hWnd
 {: .no_toc }
@@ -147,7 +150,7 @@ The control-array index when the control is part of an array. **Long**. Read-onl
 ### Left
 {: .no_toc }
 
-The control's x-position inside its container. **Single**. Inherited.
+The control's x-position inside its container. **Double**. Inherited.
 
 ### Name
 {: .no_toc }
@@ -167,7 +170,7 @@ A user-defined string stored on the control. **String**. Inherited.
 ### Top
 {: .no_toc }
 
-The control's y-position inside its container. **Single**. Inherited.
+The control's y-position inside its container. **Double**. Inherited.
 
 ### UserAgent
 {: .no_toc }
@@ -182,20 +185,18 @@ Whether the control is visible. **Boolean**, default **True**.
 ### Width
 {: .no_toc }
 
-The control's width. **Single**. Inherited.
+The control's width. **Double**. Inherited.
 
 ### ZoomFactor
 {: .no_toc }
 
-The overall page zoom factor, where `1.0` is 100%. **Double**. Default: `1.0` (design-time default; reads as `0.0` until the browser is [**Ready**](#ready)).
+The overall page zoom factor, where `1.0` is 100%. **Double**. Default: `1.0` (the design-time default, which the browser starts with).
 
-> [!NOTE]
-> Because the value reads as `0.0` until the browser is ready, arithmetic that multiplies the current value silently starts from zero unless the host clamps it to `1` first:
->
-> ```tb check_build
-> If CefBrowser1.ZoomFactor = 0 Then CefBrowser1.ZoomFactor = 1
-> CefBrowser1.ZoomFactor *= 1.1   ' 110% on first click, 121% on second, …
-> ```
+Reading or assigning the property before the control has started its browser raises run-time error 5, *CEF Browser control is not ready.* Assigning a value of zero or less raises run-time error 5, *ZoomFactor must be > 0*.
+
+```tb check_build
+CefBrowser1.ZoomFactor *= 1.1   ' 110% on first click, 121% on second, …
+```
 
 Methods
 -------
@@ -251,10 +252,21 @@ Calls a named JavaScript function with the given arguments and returns the resul
 Syntax: *object*.**JsRun** ( *FuncName*, [ *args* ] ) **As Variant**
 
 *FuncName*
-: *required* A **String** naming the JavaScript function --- e.g. `"document.querySelector"`.
+: *required* A **String** naming a JavaScript function that is a property of the page's global object (`window`), such as `"multiplyTheseNumbers"`. The control looks the whole string up as one property name, so a dotted path such as `"document.querySelector"` finds nothing.
 
 *args*
-: *optional* Any number of **Variant** arguments. Each is JSON-encoded before being passed to the function.
+: *optional* Any number of **Variant** arguments. Each is converted to a JavaScript value before being passed to the function:
+
+| Variant                                                        | JavaScript value        |
+|----------------------------------------------------------------|-------------------------|
+| **Empty**                                                      | the number `0`          |
+| **Null**                                                       | `null`                  |
+| **Byte**, **Integer**, **Long**                                | an integer number       |
+| **Single**, **Double**, **LongLong**, **Currency**, **Decimal** | a floating-point number |
+| **Boolean**                                                    | `true` or `false`       |
+| **String**                                                     | a string                |
+
+Arrays and objects are not converted.
 
 ```tb check_build
 ' Calls the page-side function `multiplyTheseNumbers(a, b)` and waits for the result.
@@ -276,7 +288,7 @@ Syntax: *object*.**JsRunAsync** *FuncName*, [ *args* ]
 : *required* A **String** naming the JavaScript function.
 
 *args*
-: *optional* Any number of **Variant** arguments, JSON-encoded as in [**JsRun**](#jsrun).
+: *optional* Any number of **Variant** arguments, converted to JavaScript values as in [**JsRun**](#jsrun).
 
 ```tb check_build
 Private Sub btnRun_Click()
@@ -315,7 +327,7 @@ Syntax: *object*.**Navigate** *uri*
 ### NavigateToString
 {: .no_toc }
 
-Loads the given HTML string as if it had been served from `about:blank`. Fires [**NavigationComplete**](#navigationcomplete) when the document is fully loaded.
+Loads the given HTML string. The control encodes the string as UTF-8 and loads it as a base64 `data:` URL, so [**DocumentURL**](#documenturl) reads as that `data:` URL afterwards. Fires [**NavigationComplete**](#navigationcomplete) when the document is fully loaded.
 
 Syntax: *object*.**NavigateToString** *html*
 
@@ -337,7 +349,7 @@ Sends a value to the page; it arrives via `window.chrome.webview.addEventListene
 Syntax: *object*.**PostWebMessage** *Message*
 
 *Message*
-: *required* A **Variant** containing the value to send. Strings, numbers, **Boolean**, **Null**, and **Empty** are JSON-encoded for the page; objects and arrays are not currently supported.
+: *required* A **Variant** containing the value to send. The value is converted to a JavaScript value as the arguments of [**JsRun**](#jsrun) are, and arrives as the `data` property of the event: a **String** as a string, a number as a number, a **Boolean** as `true` or `false`, **Null** as `null`, and **Empty** as the number `0`. Objects and arrays are not currently supported.
 
 If **PostWebMessage** is called before the renderer IPC has connected, the call is queued and dispatched once the connection is established.
 
@@ -364,22 +376,22 @@ Syntax: *object*.**PrintToPdf** *outputPath* [, *Orientation* [, *ScaleFactor* [
 : *optional* A **Variant** with the page height in microns. When omitted, the CEF runtime's default is used.
 
 *MarginTop* / *MarginBottom* / *MarginLeft* / *MarginRight*
-: *optional* **Variant** values for the page margins in microns. When omitted, the runtime's defaults are used.
+: *optional* **Variant** values for the page margins in microns. When omitted, the runtime's defaults are used. The control passes *MarginTop* to CEF as the top margin, *MarginBottom* as the right margin, *MarginLeft* as the bottom margin, and *MarginRight* as the left margin.
 
 *ShouldPrintBackgrounds*
 : *optional* A **Boolean** controlling whether CSS background colors and images are included in the output. Default: **False**.
 
 *ShouldPrintSelectionOnly*
-: *optional* A **Boolean** that limits the output to the current selection. Default: **False**.
+: *optional* A **Boolean**. Default: **False**. The control accepts the argument and does not use it: the whole document is printed either way.
 
 *ShouldPrintHeaderAndFooter*
 : *optional* A **Boolean** controlling whether the page header (title) and footer (URL) are rendered. Default: **True**.
 
 *HeaderTitle*
-: *optional* A **Variant** **String**. When provided, overrides the document title in the header. Otherwise the document's `<title>` is used.
+: *optional* A **Variant** **String**. When provided, the control passes the string to CEF as the header template of the PDF print settings (`header_template`), not as a title to show in the default header.
 
 *FooterUri*
-: *optional* A **Variant** **String**. When provided, overrides the URL printed in the footer. Otherwise the live document URL is used.
+: *optional* A **Variant** **String**. When provided, the control passes the string to CEF as the footer template (`footer_template`), not as a URL to show in the default footer.
 
 ```tb check_build
 Private Sub btnPDF_Click()
@@ -411,7 +423,7 @@ Syntax: *object*.**SetVirtualHostNameToFolderMapping** *hostName*, *folderPath*
 : *required* A **String** with the hostname to install (e.g. `"my.app"`).
 
 *folderPath*
-: *required* A **String** with the absolute path of the folder whose contents should be served under that hostname. Must end with a trailing path separator.
+: *required* A **String** with the absolute path of the folder whose contents should be served under that hostname. A trailing backslash is optional: the control removes it.
 
 ```tb check_build
 Private Sub CefBrowser1_Ready()
@@ -448,15 +460,9 @@ Syntax: *object*\_**DOMContentLoaded**( )
 ### Error
 {: .no_toc }
 
-Raised when the CEF runtime fails to launch --- most commonly because `libcef.dll` was not found at the configured location, or because the user-data folder is locked by another process.
+Declared for errors that occur while the CEF runtime starts. The control does not raise this event: see [Lifecycle](#lifecycle) for what happens when the runtime cannot be loaded.
 
 Syntax: *object*\_**Error**( *code* **As Long**, *msg* **As String** )
-
-```tb check_build
-Private Sub CefBrowser1_Error(ByVal code As Long, ByVal msg As String)
-    MsgBox "CEF error " & Hex$(code) & ": " & msg, vbExclamation, "CEF"
-End Sub
-```
 
 ### JsAsyncResult
 {: .no_toc }
@@ -549,7 +555,7 @@ Raised when [**DocumentURL**](#documenturl) has been updated --- typically after
 Syntax: *object*\_**SourceChanged**( *IsNewDocument* **As Boolean** )
 
 *IsNewDocument*
-: **True** when the change reflects a fresh document load (rather than a same-document fragment / `history.pushState` update).
+: Always **False**. The control does not yet tell a fresh document load from a same-document change (a fragment or `history.pushState` update).
 
 ```tb check_build
 Private Sub CefBrowser1_SourceChanged(ByVal IsNewDocument As Boolean)

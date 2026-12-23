@@ -27,6 +27,12 @@ Two decisions are made by fixed thresholds, and neither holds for every picture:
   levels off fails the rule at once, so a real change is always caught, at any size; the other
   way, one caret or clock pixel in a large window makes it "changed". So the usual override is
   *take new → keep old*; *keep old → take new* is for a faint change (16 levels or less).
+  **Since 2026-12-22 a change of thin lines alone is within noise too** (`thinHolds`, owner):
+  no region of change survives the queue's closing and erosion, and either under 2% of the pixels
+  are more than 1 level off (`THIN_SHARE`) or none is more than the rule's levels off. See
+  [Open](#open) for the evaluation it rests on. `pngRule` switches it on; the light-against-dark
+  comparison of `decidePicture` passes the rule without it, since a light picture found to be the
+  dark one is removed.
 - **Is the SVG close enough?** `SVG_FAITHFUL` (`scripts/svgshot/keep.mjs`): no more than 0.25% of
   the pixels 96 levels or more off. This depends on size: a missing word (about 1,000 strongly-off
   px) is 0.02% of Options_Editor (4.5 M device pixels): accepted; 0.4% of Close_Question (256 k):
@@ -42,8 +48,10 @@ Two decisions are made by fixed thresholds, and neither holds for every picture:
 - **An override is remembered, as a decision or as an allowance.** Either the decision itself is
   overridden, or the parameters it was made on. See [Remembered overrides](#remembered-overrides).
 - **The decision rules keep their parameters** (levels, shares, rectangles left out). The region
-  measure of [the queue](#the-queue) chooses what is shown first and decides nothing; adding it
-  to the rules is a later enhancement.
+  measure of [the queue](#the-queue) chooses what is shown first; **the PNG rule also keeps a
+  change of thin lines alone as noise** (owner, 2026-12-22: "Churn in git is best avoided. [...]
+  As long as they stay representative of the behavior of the software without misleading, we
+  keep them."). The SVG bar does not use the regions.
 - **The queue shows pictures by regions, fringe against block**, not by a band of percentages
   round the bar, which has the size dependence of the bar itself.
 - **A capture that differs from one already decided goes back to the queue**, showing the last
@@ -196,6 +204,18 @@ The session's runs, newest first, each with its kind, options, the command line 
 - **Drover**: that one, and **Retake this picture**, go through Drover when the tool was started
   with `--drover` or the session's newest retake went through it; the form's box is then ticked,
   and a box ticked once stays ticked.
+- **Share IDEs** (unticked, `--no-share-ide`) and **Through the pipe launcher**
+  (`--pipe-launcher`) are two more boxes of the retake form, set from the web page only, never
+  from the command line (owner, 2026-12-21). Share IDEs is ticked at the start, shared IDEs
+  being `shoot_docs.mjs`'s default; the pipe is not. Then each follows the session's newest
+  retake as Drover's box does, and Retake what failed keeps the failed run's. The launcher is the
+  installed tblaunch, found by `scripts/lib/tblaunch-install.mjs`: the newest contract, 50 or
+  later, under the main checkout's `.claude/*/out/launcher/installed.json`, with the client module
+  from the same checkout (`tools/tb-control.mjs`), which the tool puts in `TB_PIPE_CLIENT` for its
+  runs. The program and the client change together, so they always come from one install (the
+  launcher session). There is no stable place for the install yet: when one is decided,
+  `tblaunch-install.mjs` changes, and nothing else. When none is found, the box is disabled and
+  says why.
 
 A form starts a new run: **Retake** (`shoot_docs.mjs`; the IDE from the installs found, the newest
 offered when newer than the baseline's; `--only` or the selected pictures; SVG; jobs), **Replay**
@@ -236,15 +256,18 @@ bar's levels. A picture is in **Needs a look** when:
 - **PNG**: the tool took the new capture but nothing survives (most likely noise) or what survives
   is small (a real change small enough to miss); or the tool kept the old picture as within noise
   (`noise`, or `restored` to `HEAD`'s) but something survives at `FAINT_LEVEL` (owner, 2026-10-31;
-  `pngLook`'s `faint`), which *keep old → take new* is for. Its regions are those of the capture
-  against the picture it was found within noise of (`reviewPicture`).
+  `pngLook`'s `faint`), which *keep old → take new* is for; or the tool kept it only by the
+  thin-change rule, which the noise rule without it would have taken (`thin`, while that rule is
+  new: see [Open](#open)). Its regions are those of the capture against the picture it was found
+  within noise of (`reviewPicture`).
 - **SVG**: the tool accepted it but something survives; or the tool rejected it and nothing
   survives (fringes only, most likely acceptable).
 
 A decision a review made about other bytes of the picture sends it back too. "Small" is at most
 two surviving regions (`WORD_BLOCKS`) of at most 1,200 px of core each (`WORD_CORE`). The same
-regions give the loupes. The closing, the erosion and "small" are constants of the tool
-(`scripts/lib/shot-queue.mjs`), not of the decisions.
+regions give the loupes. The closing, the erosion and `SURVIVES` are in `scripts/lib/shot-change.mjs`,
+since the thin-change rule measures with them too (`shot-queue.mjs` exports them again); "small"
+is the queue's own (`shot-queue.mjs`).
 
 ## Remembered overrides
 
@@ -411,6 +434,7 @@ headers has its API and rules:
 | The noise rule (`withinNoise`, its constants, regions: `strengthOf`, `shareOff`, `changeRegions`) | `scripts/lib/shot-change.mjs`; `pngsNear` in `shot-change-png.mjs` |
 | A PNG's and an SVG's verdict (`decidePicture`, `decideSvg`, `svgFollowsPng`, `pngRule`, `svgRule`, `SVG_FAITHFUL`) | `scripts/lib/shot-policy.mjs` |
 | The queue's rules (`pngLook`, `svgLook`, `reviewPicture`, `reviewSvg`, the queue constants) | `scripts/lib/shot-queue.mjs` |
+| The review decisions that can no longer apply (`staleDecisions`, `pruneDecisions`), for the overview's button and `shot_prune_decisions.mjs` | `scripts/lib/shot-prune.mjs` |
 | A run's stage, events and verdict shapes | `scripts/lib/shot-stage.mjs`; stop protocol in `record-lines.mjs` |
 | The manifest | `scripts/lib/shot-manifest.mjs` |
 | Writing a verdict (`applyPicture`, `applySvg`, `restorePictures`, `dropPicture`) | `scripts/lib/shot-apply.mjs` |
@@ -633,5 +657,66 @@ that still holds.
 
 ## Open
 
-Adding the queue's region measure to the decision rules, a later enhancement
-([Decisions](#decisions-owner)).
+**The thin-change rule's trial** (from 2026-12-22). The PNG rule keeps a change of thin lines
+alone as noise (`thinHolds`; [Why](#why)), and the queue shows each capture kept only so, as
+`thin`. **Drop the `thin` reason** (a consultant's advice, adopted with the rule) after two
+full retakes across a build change in which no `thin` picture was overridden with *take new*,
+one of them with a program window's picture at scale 1 among the `thin` ones: in a window at
+scale 1 a stroke is 1 px, so a check box or a radio button changing state might leave no core.
+The archive has no such case. `scripts/shot_rule_eval.mjs` scores candidate rules against the
+archived sessions ([Tools-IDE](docs/Documentation/Tools-IDE.md#shot-rule-eval)); its row "rule as
+shipped" is the rule as `pngRule` gives it, and agrees with A2L below case for case.
+
+**Stale decisions** are removed by the overview's **Remove stale decisions** button (owner,
+2026-12-22: the web interface rather than the command line), or by
+`scripts/shot_prune_decisions.mjs` ([Tools-IDE](docs/Documentation/Tools-IDE.md#shot-prune-decisions));
+both use `scripts/lib/shot-prune.mjs`. A PNG decision whose capture is neither the file nor the
+picture's last capture in a session (the open one, then the archived ones) never applies again,
+and sends its picture to Needs a look as `earlier` the next time it changes. The button judges
+again each picture of the session whose decision went. Use it after a retake on a new build is
+committed, and commit the manifest from the commit page. On 2026-12-22 it removed 271 of 362 (240 *keep old*, mostly naming BETA 1052
+captures, and 31 *keep new*); 91 remain.
+
+**The owner's measure** (2026-12-22): churn in git is best avoided. A picture is kept as long as
+it stays representative of what the software does and does not mislead; nobody compares single
+pixels. So a wrong take (churn) costs more than a wrong keep that misleads no one.
+
+**What the first runs found** (2026-12-22, 34 archived sessions):
+
+- Nearly all the reviews' PNG decisions (302 of 323 overrides) are from one review, 84686829 on
+  BETA 1052. Later "kept at HEAD by review" counts are mostly those decisions applied again to a
+  capture with the same bytes. Most of its overrides were rendering differences that later work
+  absorbed: the floor and rim of the noise rule (12-12), the title-text allowance (12-18), the
+  caret allowance (12-21). Judged again with today's allowances, 132 verdicts accepted under the
+  old rule turn the other way; the tool leaves them out.
+- With today's rule (without the thin part) there are no wrong keeps left, and 215 wrong takes,
+  nearly all in 84686829: 84 are the panel header's drag-grip dots drawn with other antialiasing
+  (one 18 by 24 block, core 52, the same in every panel picture), and 81 have nothing surviving
+  the erosion. **The grip dots need nothing more**: all 86 of those pictures were taken in the
+  BETA 1060 retake (a8b8e601) and have been `unchanged` in every full run since, so no remembered
+  decision holds one back today.
+- **Candidate A2**: a capture taken where nothing survives *and* under 2% of the pixels are more
+  than 1 level off is kept as noise. It avoids 73 of those takes and keeps 37 captures that were
+  taken, about 20 pictures once the repeats across sessions are counted once. Of the 37, 28 were
+  accepted in a run and 9 were explicit *take new* decisions of 84686829 (`RightClick-File`,
+  `Menu_Run`, `FindReplace_Direction`, `ccCOMCreatable`, each in both themes, and `94490c87`):
+  antialiasing on an arrow, a chevron and rounded corners. The accepted ones are program windows
+  whose difference is the dotted focus rectangle of a default button or tab, or an active against
+  an inactive title bar. None misleads. The share guard lets small icon pictures be taken
+  (`Folder`, `tB-*`, `File-Green`: drawn again whole, 8 to 24% of their pixels, no stroke thick
+  enough to survive). **The share's value is not fixed by the archive**: six cases lie between 2%
+  and 2.7%, and `Toolbox_MoreComponents` (1.7% kept by review, 2.1% taken) and
+  `DebugConsole_AutoScroll` (2.2% kept, 2.7% taken) fall on both sides of it. 2%, the low end,
+  is the value.
+- **A2L, the rule as shipped**: A2, or nothing survives and no pixel is more than the rule's 16
+  levels off. It adds 5 cases kept as the review kept them (`ComboBoxW`, `VirtualCombo`,
+  `FontCombo`, at 5.4% but 15 levels; `DebugConsole_AutoScroll` twice) and keeps 6 captures the
+  BETA 1060 bulk retake took, none more than 13 levels off anywhere (`tB-*.light`,
+  `Toolbox_MoreComponents.light`, `DebugConsole_AutoScroll`): no reader sees such a change, and
+  it brings both `DebugConsole_AutoScroll` cases to one verdict.
+- **The labels are weak evidence**: essentially one review of one build change (84686829), and
+  "accepted" in a8b8e601 means a bulk retake of 580 pictures, not each one looked at.
+- Taking a capture kept as noise because something survives (B) never agrees with a review: the
+  reviews have never overturned a kept-as-noise verdict. The queue's `faint` stays a flag.
+- The SVG candidates disagree with the reviews: 29 SVGs left accepted had a surviving region. The
+  share bar agrees with the reviews in 1,352 of 1,355 cases, and stays.

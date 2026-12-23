@@ -84,7 +84,7 @@ A name or an ID matches without regard to case. A **String** of digits is a name
 
 <!-- test: CollectionTests.Item_ByID_ComputedProperty_ReturnsThePropertyWithThatID -->
 > [!NOTE] 1.7.0.1
-> **Item** raises run-time error 13 (*Generic failure code*) when it is given the ID of some properties, among them `System.ItemTypeText`, `System.ItemFolderNameDisplay`, `System.ItemPathDisplay` and `System.Kind`. Look such a property up by its name or its index.
+> **Item** raises run-time error 13 when it is given the ID of some properties, among them `System.ItemTypeText`, `System.ItemFolderNameDisplay`, `System.ItemPathDisplay` and `System.Kind`. Look such a property up by its name or its index.
 
 <!-- test: CollectionTests.Item_ByID_UnknownID_RaisesElementNotFound, CollectionTests.Item_ByID_UnknownID_ReturnsAPropertyWithNoValue -->
 > [!NOTE] 1.7.0.1
@@ -95,9 +95,7 @@ A name or an ID matches without regard to case. A **String** of digits is a name
 
 Holds the native-code COM object created internally by the Virtual-COM library. **Object**. For internal use only.
 
-<!-- test: none -- a rule of use for an internal member, with nothing a program can observe -->
-> [!WARNING] timeless
-> Do not read, assign, or pass **VCOMObject** to any function. The package marks it as for internal use only, and **Count**, **FilePath** and **Item** forward their calls to it.
+The package marks **VCOMObject** for internal use only. **Count**, **FilePath** and **Item** forward their calls to it, so a program does not read it, assign it or pass it to a function.
 
 ## Example
 

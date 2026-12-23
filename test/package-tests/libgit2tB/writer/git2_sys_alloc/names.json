@@ -1,0 +1,14 @@
+{
+  "declares": {
+    "git_stdalloc_init_allocator": "Fills *allocator* with the functions of libgit2's standard allocator, `stdalloc`.",
+    "git_win32_crtdbg_init_allocator": "Fills *allocator* with the functions of libgit2's allocator for the debug C run-time library of Microsoft's compiler, `crtdbg`, which only a libgit2 built with `MSVC_CRTDBG` has."
+  },
+  "delegates": {
+    "git_allocator_gfree_cb": "The type of **git_allocator.gfree**: frees the block at *ptr*, and does nothing when *ptr* is 0.",
+    "git_allocator_gmalloc_cb": "The type of **git_allocator.gmalloc**: allocates *n* bytes and returns their address. *file* and *line* name the place in libgit2's source that asks.",
+    "git_allocator_grealloc_cb": "The type of **git_allocator.grealloc**: replaces the block at *ptr* with one of *size* bytes and returns the new block's address, or allocates a new block when *ptr* is 0. *file* and *line* name the place in libgit2's source that asks."
+  },
+  "types": {
+    "git_allocator": "A memory allocator for libgit2: the functions **gmalloc**, **grealloc** and **gfree**, which must all be set. **git_libgit2_opts** with **GIT_OPT_SET_ALLOCATOR** makes it the allocator libgit2 uses."
+  }
+}

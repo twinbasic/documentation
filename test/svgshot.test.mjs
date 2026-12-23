@@ -160,6 +160,8 @@ import {
   shareOff,
   strengthOf,
   strengthWithinNoise,
+  THIN_SHARE,
+  thinHolds,
   withCaptions,
   withinNoise,
 } from "../scripts/lib/shot-change.mjs";
@@ -3042,13 +3044,58 @@ describe("changes against a git revision", () => {
   });
 
   test("a picture's allowance widens the noise rule, as --cleanup judges two PNGs", () => {
-    const before = encodePng(image(10, 10));
-    // One pixel 30 levels off, away from the edges: a change by the default rule.
-    const after = encodePng(image(10, 10, 100, setGrey(5, 5, 6, 6, 130)));
+    const before = encodePng(image(20, 20));
+    // A block of 8 by 8 pixels 30 levels off, away from the edges: a change by the default rule,
+    // and too thick to be a thin change.
+    const after = encodePng(image(20, 20, 100, setGrey(6, 6, 14, 14, 130)));
     const resets = (entry) => cleanupResets({ before, after, entry, near: pngsNear });
     assert.equal(resets(null), false);
-    assert.equal(resets({ png: { noise: { levels: 32, share: 1 } } }), true);
-    assert.equal(resets({ png: { ignore: [[5, 5, 6, 6]] } }), true);
+    assert.equal(resets({ png: { noise: { levels: 32, share: 20 } } }), true);
+    assert.equal(resets({ png: { ignore: [[6, 6, 14, 14]] } }), true);
+  });
+
+  test("a change of thin lines alone is within noise, a block or an icon redrawn is not (thinHolds)", () => {
+    const base = image(40, 40);
+    const rule = pngRule(null);
+    const noThin = { ...rule, thin: null };
+    // a line 1 px wide and 20 long, 60 levels off: past the levels and the share, but thin
+    const line = image(40, 40, 100, setGrey(10, 20, 30, 21, 160));
+    assert.equal(withinNoise(base, line, noThin), false);
+    assert.equal(withinNoise(base, line, rule), true);
+    assert.equal(strengthWithinNoise(strengthOf(base, line), rule), true);
+    // a block of 8 by 8 survives the erosion: a change
+    assert.equal(withinNoise(base, image(40, 40, 100, setGrey(10, 10, 18, 18, 160)), rule), false);
+    // lines 6 px apart over a small picture, as an icon redrawn whole: 15% of its pixels, taken...
+    const strokes = (grey) => (rgba, x, _y, i) => {
+      if (x % 6 === 3) rgba.set([grey, grey, grey, 255], i);
+    };
+    const icon = image(20, 20);
+    assert.equal(withinNoise(icon, image(20, 20, 100, strokes(160)), rule), false);
+    // ...unless no pixel is past the rule's levels, which no reader sees
+    assert.equal(withinNoise(icon, image(20, 20, 100, strokes(110)), rule), true);
+    assert.equal(withinNoise(icon, image(20, 20, 100, strokes(110)), noThin), false);
+    // a rule without `thin`, as every caller but pngRule's passes it, is the noise rule alone
+    assert.equal(thinHolds(strengthOf(base, line), noThin), false);
+    assert.equal(withinNoise(base, line, { rects: [] }), false);
+  });
+
+  test("a light picture that differs from the dark one by thin lines is not the dark one", () => {
+    const dark = encodePng(image(40, 40));
+    const light = encodePng(image(40, 40, 100, setGrey(10, 20, 30, 21, 160)));
+    const fate = decidePicture({ png: light, theme: "light", dark, revision: null, disk: null, near: pngsNear });
+    assert.notEqual(fate.state, "dark");
+  });
+
+  test("a capture kept only by the thin-change rule needs a look (thin)", () => {
+    const before = encodePng(image(40, 40));
+    const kept = { state: "noise", by: "rule", earlier: null };
+    const line = encodePng(image(40, 40, 100, setGrey(10, 20, 30, 21, 160)));
+    assert.equal(reviewPicture(kept, line, before).look.why, "thin");
+    // kept by the noise rule alone: one pixel a few levels off
+    const faint = encodePng(image(40, 40, 100, setGrey(20, 20, 21, 21, 105)));
+    assert.equal(reviewPicture(kept, faint, before).look, null);
+    // a review's decision is not the rule's
+    assert.equal(reviewPicture({ ...kept, by: "decision" }, line, before).look, null);
   });
 
   test("applies the noise rule the screenshotter applies", () => {
@@ -4231,9 +4278,9 @@ describe("the title text of a program's window (shot-caption.mjs)", () => {
     const b = windowPicture({ textEnd: 120, textTop: 7 });
     assert.equal(withinNoise(a, b, pngRule(null)), false);
     assert.equal(withinNoise(a, b, pngRule({ scale: 1 })), true);
-    // a change anywhere else still counts
+    // a change anywhere else still counts: a block, which no thin change is
     const c = windowPicture({ textEnd: 120, textTop: 7 });
-    c.rgba.set([0, 0, 0, 255], (60 * c.width + 150) * 4);
+    for (let y = 55; y < 65; y++) for (let x = 145; x < 155; x++) c.rgba.set([0, 0, 0, 255], (y * c.width + x) * 4);
     assert.equal(withinNoise(a, c, pngRule({ scale: 1 })), false);
   });
 
@@ -4283,8 +4330,11 @@ describe("the title text of a program's window (shot-caption.mjs)", () => {
     // a caret 2 px wide and 16 tall drawn in b alone, as a blink catches it
     for (let y = 60; y < 76; y++) for (let x = 100; x < 102; x++) b.rgba.set([0, 0, 0, 255], (y * b.width + x) * 4);
     const [pa, pb] = [encodePng(a), encodePng(b)];
+    // A caret is a thin change too (thinHolds), which keeps it as noise by itself: judged here
+    // without that part of the rule, so that it is the caret's rectangle that leaves it out.
+    const near = (x, y, rule) => pngsNear(x, y, { ...rule, thin: null });
     const judge = (entry) =>
-      decidePicture({ png: pb, theme: "dark", dark: null, revision: pa, disk: pa, near: pngsNear, entry }).state;
+      decidePicture({ png: pb, theme: "dark", dark: null, revision: pa, disk: pa, near, entry }).state;
     assert.equal(judge(null), "updated");
     assert.equal(judge(entryWithCarets(null, [[100, 60, 102, 76]])), "noise");
     // added to what the entry leaves out already, the entry itself untouched
@@ -4584,13 +4634,20 @@ describe("what becomes of a picture and its SVG (shot-policy.mjs, shot-apply.mjs
   });
 
   test("an allowance changes the noise rule the picture is judged with", () => {
-    assert.deepEqual(pngRule(null), { levels: NOISE_LEVELS, share: NOISE_SHARE, rects: [], captions: null });
+    assert.deepEqual(pngRule(null), {
+      levels: NOISE_LEVELS,
+      share: NOISE_SHARE,
+      rects: [],
+      captions: null,
+      thin: THIN_SHARE,
+    });
     const entry = { png: { noise: { levels: 40, share: 1.5 }, ignore: [[1, 2, 30, 40]] } };
     assert.deepEqual(pngRule(entry), {
       levels: 40,
       share: 0.015,
       rects: [{ x0: 1, y0: 2, x1: 30, y1: 40 }],
       captions: null,
+      thin: THIN_SHARE,
     });
     // a program's window, recorded with a scale: its title text is left out too (shot-caption.mjs)
     assert.equal(pngRule({ ...entry, scale: 1.5 }).captions, 1.5);
@@ -5698,6 +5755,10 @@ describe("modules usable outside Node", () => {
       "shot-tooltip.mjs",
       "shot-shown.mjs",
       "shot-build.mjs",
+      "shot-open.mjs",
+      "png-decode.mjs",
+      "shot-debug.mjs",
+      "shot-recipes.mjs",
       "../svgshot/quiet.mjs",
       "../svgshot/annotate.mjs",
     ];

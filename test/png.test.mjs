@@ -1,5 +1,6 @@
 // Tests for the pictures of a bug reproducer: scripts/lib/png.mjs (decoding, encoding, comparing
-// and the side-by-side image), scripts/lib/repro-images.mjs (the files and judgements behind
+// and the side-by-side image), scripts/lib/png-decode.mjs (the decoder usable outside Node),
+// scripts/lib/repro-images.mjs (the files and judgements behind
 // repro.json's `images` and `expect.imagesDiffer`) and what scripts/bug_repro.mjs makes of them
 // (`new --with-images`, and the refusals of `verify`).
 //
@@ -34,6 +35,7 @@ import {
   GUTTER,
   LABEL_CHARS,
 } from "../scripts/lib/png.mjs";
+import { decodePng as decodePngAsync } from "../scripts/lib/png-decode.mjs";
 import {
   addPngModule,
   collectImages,
@@ -879,4 +881,89 @@ describe("the bug reports show their pictures", () => {
       assert.deepEqual(embedProblems(mine[0], REPO_ROOT, images, r.images), []);
     });
   }
+});
+
+// ---------------------------------------------------------------------------- png-decode.mjs
+
+describe("png-decode.mjs, the decoder usable outside Node", () => {
+  // `img`'s pixels as `channels` bytes each: 1 grey (from red), 2 grey and alpha, 3 RGB, 4 RGBA.
+  const pixelsAs = (img, channels) => {
+    const out = new Uint8Array(img.width * img.height * channels);
+    for (let i = 0; i < img.width * img.height; i++) {
+      const p = img.rgba.subarray(i * 4, i * 4 + 4);
+      const v = channels === 1 ? [p[0]] : channels === 2 ? [p[0], p[3]] : channels === 3 ? [p[0], p[1], p[2]] : p;
+      out.set(v, i * channels);
+    }
+    return out;
+  };
+  // A PNG of `img` in colour type `colour`, its rows filtered by turns with each of the five filters.
+  const everyFilter = (img, colour) => {
+    const channels = { 0: 1, 2: 3, 4: 2, 6: 4 }[colour];
+    const px = pixelsAs(img, channels);
+    const stride = img.width * channels;
+    const lines = [];
+    for (let y = 0; y < img.height; y++) {
+      const prev = y ? px.subarray((y - 1) * stride, y * stride) : new Uint8Array(stride);
+      lines.push(filtered(y % 5, px.subarray(y * stride, (y + 1) * stride), prev, channels));
+    }
+    return pngFile(img.width, img.height, Buffer.concat(lines), { colour });
+  };
+  // What each colour type is expected to decode to.
+  const expected = (img, colour) => {
+    const out = Uint8Array.from(img.rgba);
+    for (let i = 0; i < out.length; i += 4) {
+      if (colour === 0 || colour === 4) out[i + 1] = out[i + 2] = out[i];
+      if (colour === 0 || colour === 2) out[i + 3] = 255;
+    }
+    return out;
+  };
+
+  for (const [colour, name] of [
+    [0, "greyscale"],
+    [2, "RGB"],
+    [4, "greyscale with alpha"],
+    [6, "RGBA"],
+  ]) {
+    test(`decodes ${name}, every filter, as png.mjs's own rules say`, async () => {
+      const img = noise(13, 11, colour + 3);
+      const got = await decodePngAsync(new Uint8Array(everyFilter(img, colour)));
+      assert.equal(got.width, 13);
+      assert.equal(got.height, 11);
+      assert.deepEqual(Array.from(got.rgba), Array.from(expected(img, colour)));
+    });
+  }
+
+  test("takes base64 and an ArrayBuffer, as it takes bytes, and agrees with png.mjs", async () => {
+    const file = encodePng(noise(9, 7, 5));
+    const sync = decodePng(file);
+    const fromBytes = await decodePngAsync(new Uint8Array(file));
+    const fromText = await decodePngAsync(file.toString("base64"));
+    const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.length);
+    const fromBuffer = await decodePngAsync(buffer);
+    for (const got of [fromBytes, fromText, fromBuffer]) {
+      assert.equal(got.width, sync.width);
+      assert.deepEqual(Array.from(got.rgba), Array.from(sync.rgba));
+    }
+  });
+
+  test("gives null for any other kind of PNG and for what is no whole PNG", async () => {
+    const row = Buffer.from([0, 1, 2, 3, 4]);
+    const file = encodePng(noise(4, 3));
+    for (const [why, bytes] of [
+      ["16 bits", pngFile(1, 1, Buffer.alloc(9), { depth: 16, colour: 6 })],
+      ["a palette", pngFile(4, 1, row, { colour: 3, extra: [chunk("PLTE", Buffer.alloc(3))] })],
+      ["interlaced", pngFile(1, 1, Buffer.alloc(5), { interlace: 1 })],
+      ["filter 5", pngFile(1, 1, Buffer.from([5, 0, 0, 0, 0]))],
+      ["too few pixel bytes", pngFile(2, 1, Buffer.alloc(5))],
+      ["no IEND", file.subarray(0, file.length - 12)],
+      ["truncated", file.subarray(0, 40)],
+      ["not a PNG", Buffer.from("GIF89a, not a PNG")],
+      [
+        "pixel data that does not inflate",
+        Buffer.concat([SIGNATURE, ihdr(1, 1), chunk("IDAT", Buffer.from([1, 2, 3])), chunk("IEND", Buffer.alloc(0))]),
+      ],
+    ])
+      assert.equal(await decodePngAsync(new Uint8Array(bytes)), null, why);
+    assert.equal(await decodePngAsync(new Uint8Array(0)), null, "no bytes");
+  });
 });

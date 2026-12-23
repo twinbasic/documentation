@@ -11,11 +11,11 @@ vba_attribution: true
 
 Deletes a section or key setting from an application's entry in the Windows registry. <!-- or (on MacOS or Linux) information in the application's configuration file. -->
 
-Syntax: **DeleteSetting** *appname*, *section*, [ *key* ]
+Syntax: **DeleteSetting** *appname* [ **,** *section* [ **,** *key* ] ]
 
 *appname*
 
-: The name of the application or project whose registry settings are to be deleted. <!-- On the Macintosh, this is the filename of the initialization file in the Preferences folder in the System folder. -->
+: *required* The name of the application or project whose registry settings are to be deleted. <!-- On the Macintosh, this is the filename of the initialization file in the Preferences folder in the System folder. -->
 
 *section*
 

@@ -1,0 +1,22 @@
+' ComboTests: the width of the combo buttons that a column reads back.
+[TestFixture]
+Module ComboTests
+
+    ' A column left at -1 uses the grid's ComboButtonWidth, so reading its width gives the
+    ' grid's width, as reading ComboButtonWidth gives it.
+    [TestCase]
+    Public Sub ColComboButtonWidth_Default_ReadsTheGridsWidth()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.Grid
+            .Rows = 3: .Cols = 3
+            .ComboButtonWidth = 600
+            ' compared, not printed: the widths in twips depend on the screen's DPI
+            Expect.IsTrue .ColComboButtonWidth(1) = .ComboButtonWidth, "ColComboButtonWidth(1) of a column left at -1, after ComboButtonWidth = 600, equals ComboButtonWidth"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+End Module

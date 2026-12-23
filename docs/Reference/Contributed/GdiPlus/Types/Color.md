@@ -12,7 +12,7 @@ has_toc: false
 A colour with an alpha (opacity) channel and red, green and blue channels of 8 bits each.
 
 <!-- test: Ty_ColorTests.Color_HoldsOneLongField -->
-**Color** is the colour that pens, brushes, **Clear** and the drawing methods take, and that **GetPixel** returns. It holds one **Long** field, **argb**, laid out as `&HAARRGGBB`: alpha in the top byte, then red, green and blue. Alpha 255 is opaque and 0 is fully transparent. It mirrors the `Color` class of the GDI+ C++ wrapper.
+**Color** is the colour that pens, brushes, **Clear** and the drawing methods take, and that [**Bitmap.Pixel**](../Bitmap#pixel) returns. It holds one **Long** field, **argb**, laid out as `&HAARRGGBB`: alpha in the top byte, then red, green and blue. Alpha 255 is opaque and 0 is fully transparent. It mirrors the `Color` class of the GDI+ C++ wrapper.
 <!-- /test -->
 
 
@@ -241,8 +241,8 @@ Hue is in degrees, from 0 up to but not including 360. Saturation, lightness and
 
 ### GetHSL, GetHSLA
 
-Syntax: *color*.**GetHSL**( *h* As **Single**, *s* As **Single**, *l* As **Single** ) \
-Syntax: *color*.**GetHSLA**( *h* As **Single**, *s* As **Single**, *l* As **Single**, *a* As **Single** )
+Syntax: *color*.**GetHSL**( *hOut* As **Single**, *sOut* As **Single**, *lOut* As **Single** ) \
+Syntax: *color*.**GetHSLA**( *hOut* As **Single**, *sOut* As **Single**, *lOut* As **Single**, *aOut* As **Single** )
 
 <!-- test: Ty_ColorTests.GetHSL_ReturnsHueInDegreesAndPercentages -->
 Return the hue, saturation and lightness, and for **GetHSLA** the alpha as well.
@@ -259,11 +259,11 @@ Set the channels from a hue, saturation and lightness, clamped to their ranges. 
 
 ### RotatedHue, RotateHue
 
-Syntax: *color*.**RotatedHue**( *degrees* ) As **Color** \
-Syntax: *color*.**RotateHue**( *degrees* )
+Syntax: *color*.**RotatedHue**( *by* ) As **Color** \
+Syntax: *color*.**RotateHue**( *by* )
 
 <!-- test: Ty_ColorTests.RotatedHue_KeepsTheAlpha, Ty_ColorTests.RotateHue_KeepsTheAlpha, Ty_ColorTests.RotatedHue_ByZeroKeepsTheAlpha, Ty_ColorTests.RotatedHue_ColoursAreTheRotatedOnesWhenTheAlphaIsSetAgain -->
-**RotatedHue** returns the colour with its hue turned by *degrees*, which may be negative or above 360. **RotateHue** changes the colour itself. Both keep the alpha channel.
+**RotatedHue** returns the colour with its hue turned by *by*, which may be negative or above 360. **RotateHue** changes the colour itself. Both keep the alpha channel.
 <!-- /test -->
 
 ```tb check_build check_run

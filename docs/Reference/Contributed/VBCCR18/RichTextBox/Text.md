@@ -41,7 +41,7 @@ The control ends each paragraph with one carriage return, **vbCr**. A **vbCrLf**
 [**TextRTF**](#textrtf) is the whole text with its formatting, in the Rich Text Format, and an assignment to it replaces the text and its formatting with the document assigned. [**Text**](#text) is the same text without its formatting.
 
 <!-- test: RichTextBoxTextTests.TextMode_Changed_EmptiesTheText, RichTextBoxTextTests.TextMode_PlainText_KeepsNoFormatOfAPart, RichTextBoxTextTests.TextRTF_PlainText_LeavesTheBoxEmpty -->
-With [**TextMode**](#textmode) set to **RtfTextModePlainText** the control holds plain text, in one format for the whole of it. A format given to a part of the text, such as [**SelBold**](CharacterFormatting#selbold), does not change it, and an assignment to **TextRTF** leaves the control empty; **TextRTF** still returns the text as a document. A change of **TextMode** empties the control.
+With [**TextMode**](#textmode) set to **RtfTextModePlainText** the control holds plain text, in one format for the whole of it. A format given to a part of the text, such as [**SelBold**](CharacterFormatting#selbold), does not change it, and an assignment to **TextRTF** leaves the control empty; **TextRTF** still returns the text as a document. An assignment to **TextMode**, even of the value it has, empties the control.
 <!-- /test -->
 
 ```tb check_build check_run arch=win32,win64
@@ -169,7 +169,7 @@ The number of characters in [**Text**](#text). **Long**, read-only.
 ### TextMode
 {: .no_toc }
 
-Whether the box holds formatted text or plain text. A member of [**RtfTextModeConstants**](#rtftextmodeconstants). Default: **RtfTextModeRichText**. A change empties the box. See [Plain text and RTF](#plain-text-and-rtf).
+Whether the box holds formatted text or plain text. A member of [**RtfTextModeConstants**](#rtftextmodeconstants). Default: **RtfTextModeRichText**. An assignment, even of the value it has, empties the box. See [Plain text and RTF](#plain-text-and-rtf).
 
 <!-- test: RichTextBoxTextTests.TextMode_OutOfRange_Raises380 -->
 Another value raises run-time error 380.
@@ -190,7 +190,7 @@ Whether [**Text**](#text) and [**TextLength**](#textlength) give each line break
 ### UseSystemPasswordChar
 {: .no_toc }
 
-Whether the box shows the password dot of Windows in place of each character of its text. **Boolean**. Default: **False**. While it is **True** the control ignores [**PasswordChar**](#passwordchar). A change makes the control's window again, with the same text, so [**hWnd**](../Common#hwnd) returns another handle afterwards.
+Whether the box shows the password dot of Windows in place of each character of its text. **Boolean**. Default: **False**. While it is **True** the control ignores [**PasswordChar**](#passwordchar). An assignment, even of the value it has, makes the control's window again, with the same text, so [**hWnd**](../Common#hwnd) returns another handle afterwards.
 
 ### WantReturn
 {: .no_toc }

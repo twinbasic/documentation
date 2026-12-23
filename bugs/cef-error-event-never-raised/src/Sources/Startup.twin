@@ -1,0 +1,70 @@
+' A CefBrowser declares an Error event and never raises it: cefPackage v145 has no
+' RaiseEvent Error. This program makes the CEF runtime fail to start, by giving the control a
+' BrowserExecutableFolder that has no libcef.dll, and prints what the program sees.
+'
+' The browser process (this exe, started again by the control with --browser=) shows the box
+' "twinBASIC CEF runtime error", "unable to load ...\libcef.dll". Once the box is closed, that
+' process does not end: it runs the program's own Sub Main, which here prints a line and
+' returns. The program's Show returns some 25 seconds later, with no Error event and no
+' run-time error. The exe prints
+'     missing: showing the form
+'     the browser process ran Sub Main
+'     missing: Show returned after 23 s
+'     missing: Ready False, Error event False, events Create, run-time error none
+' The last two lines need a time limit of a minute (--timeout 60); the harness's own 10
+' seconds end the exe before them.
+'
+' A run from the IDE shows the box "Please build the project before trying to run it in the
+' IDE." and ends, so build it and run the exe. It needs no CEF runtime. The folders it uses
+' are made under %TEMP%.
+' Run it with: node scripts/bug_repro.mjs run cef-error-event-never-raised --exe
+Module Startup
+
+    Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
+    Private Declare PtrSafe Function GetCurrentProcessId Lib "kernel32" () As Long
+
+    Public Sub Main()
+        If InStr(Command$, "--browser=") Then
+            TbRun.Out "the browser process ran Sub Main"
+            Exit Sub
+        End If
+        Dim work As String = Environ$("TEMP") & "\cef-error-event-" & GetCurrentProcessId()
+        MkDir work
+        MkDir work & "\none"
+
+        Dim f As New Form1
+        f.RuntimeFolder = work & "\none\"
+        f.DataFolder = work & "\data"
+
+        Dim hostError As String = "none"
+        On Error Resume Next
+        Dim started As Single = Timer
+        TbRun.Out "missing: showing the form"
+        f.Show
+        TbRun.Out "missing: Show returned after " & CLng(Timer - started) & " s"
+        If Err.Number <> 0 Then hostError = "Show " & Err.Number & " " & Err.Description
+        Err.Clear
+        Dim t0 As Single = Timer
+        Do While Not f.IsReady And Not f.ErrorRaised And Timer - t0 < 3
+            DoEvents
+            If Err.Number <> 0 Then
+                hostError = "DoEvents " & Err.Number & " " & Err.Description
+                Err.Clear
+            End If
+            Sleep 50
+        Loop
+        On Error GoTo 0
+
+        TbRun.Out "missing: Ready " & f.IsReady & ", Error event " & f.ErrorRaised & _
+            IIf(f.ErrorRaised, " (" & f.ErrorText & ")", "") & ", events" & _
+            IIf(Len(f.Events), f.Events, " none") & ", run-time error " & hostError
+        Unload f
+    End Sub
+
+    [RunAfterBuild]
+    Private Sub Built()
+        Debug.Cls
+        Debug.Print "Run the exe: it prints whether the CefBrowser raised Ready and Error."
+    End Sub
+
+End Module

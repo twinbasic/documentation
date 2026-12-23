@@ -46,6 +46,17 @@ Module CommonTests
     End Sub
 
     [TestCase]
+    Public Sub Font_NewControl_IsTheContainersFont()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Expect.AreEqual f.Font.Name, f.ProgressBar1.Font.Name, "Font.Name of a new control, against the form's"
+        Expect.AreEqual f.Font.Size, f.ProgressBar1.Font.Size, "Font.Size of a new control, against the form's"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub FontQuality_OutOfRange_Raises380()
         Expect.Begin
         Dim f As HostForm

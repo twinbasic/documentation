@@ -1,0 +1,6 @@
+Dim surface As cairo_surface_t
+Dim title() As Byte = Utf8.ToUtf8("My Document")
+Dim created() As Byte = Utf8.ToUtf8("2015-12-31T23:59+02:00")
+
+cairo_pdf_surface_set_metadata surface, CAIRO_PDF_METADATA_TITLE, VarPtr(title(0))
+cairo_pdf_surface_set_metadata surface, CAIRO_PDF_METADATA_CREATE_DATE, VarPtr(created(0))

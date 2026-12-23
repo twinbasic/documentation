@@ -1,0 +1,41 @@
+{
+  "declares": {
+    "git_oid_cmp": "Compares two ids: returns a negative number if *a* sorts before *b*, 0 if they are equal, and a positive number if *a* sorts after *b*.",
+    "git_oid_cpy": "Copies the id *src* into *out*.",
+    "git_oid_equal": "Returns 1 if two ids are equal, and 0 if not.",
+    "git_oid_fmt": "Writes an id as 40 hexadecimal digits at the address *out*, with no zero byte after them.",
+    "git_oid_fromraw": "Sets *out* from the 20 bytes of an id at the address *raw*.",
+    "git_oid_fromstr": "Sets *out* from the 40 hexadecimal digits at the address *str*, which need not end with a zero byte.",
+    "git_oid_fromstrn": "Sets *out* from the first *length* hexadecimal digits at the address *str*, the start of an id.",
+    "git_oid_fromstrp": "Sets *out* from hexadecimal digits at the address *str* that end with a zero byte.",
+    "git_oid_is_zero": "Returns 1 if every byte of the id is 0, and 0 if not.",
+    "git_oid_ncmp": "Compares the first *len* hexadecimal digits of two ids: returns 0 if they match.",
+    "git_oid_nfmt": "Writes the first *n* hexadecimal digits of an id at the address *out*. Bytes past the 40th are set to 0, and no zero byte is added otherwise.",
+    "git_oid_pathfmt": "Writes an id at the address *out* as the path of its loose object file: two hexadecimal digits, `/`, and the other 38, with no zero byte after them.",
+    "git_oid_shorten_add": "Adds an id, as hexadecimal text at *text_id*, to a **git_oid_shorten**. Returns the fewest digits that tell apart every id added so far, or a negative error code.",
+    "git_oid_shorten_free": "Frees a **git_oid_shorten**.",
+    "git_oid_shorten_new": "Returns a new **git_oid_shorten**, freed with **git_oid_shorten_free**, whose lengths are never less than *min_length*; 0 when there is not enough memory.",
+    "git_oid_strcmp": "Compares an id with the hexadecimal text at *str*: returns 0 if they match, a negative number if the id sorts first, and a positive one if it sorts after. It returns -1 too when *str* is not a valid id.",
+    "git_oid_streq": "Returns 0 if an id equals the hexadecimal text at *str*, and -1 if not.",
+    "git_oid_tostr": "Writes an id as hexadecimal text, ending with a zero byte, into the *n* bytes at *out*, shortened if they are fewer than 41, and returns *out*.",
+    "git_oid_tostr_s": "Returns the address of an id as hexadecimal text, ending with a zero byte, in a buffer that belongs to libgit2, one for each thread; 0 on failure."
+  },
+  "types": {
+    "git_oid": "An object id: the 20 bytes of a SHA-1 hash, in **id**."
+  },
+  "enums": {
+    "git_oid_t": "The kinds of object id: only **GIT_OID_SHA1** (1), a SHA-1 hash."
+  },
+  "consts": {
+    "GIT_OID_DEFAULT": "The kind of object id used by default, **GIT_OID_SHA1**.",
+    "GIT_OID_MAX_HEXSIZE": "The most hexadecimal digits an object id has.",
+    "GIT_OID_MAX_SIZE": "The most bytes an object id has.",
+    "GIT_OID_MINPREFIXLEN": "The fewest hexadecimal digits of the start of an id that a lookup by prefix accepts.",
+    "GIT_OID_SHA1_HEXSIZE": "The number of hexadecimal digits of a SHA-1 id.",
+    "GIT_OID_SHA1_HEXZERO": "A SHA-1 id of all zeros, as hexadecimal text.",
+    "GIT_OID_SHA1_SIZE": "The number of bytes of a SHA-1 id."
+  },
+  "aliases": {
+    "git_oid_shorten": "An id shortener, which finds how many hexadecimal digits tell a set of ids apart: a handle freed with **git_oid_shorten_free**."
+  }
+}

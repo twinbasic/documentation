@@ -120,9 +120,10 @@ of its own from [`tbbroker`](Tools-Compiler#tbbroker). The `lane` reproducers ru
 every lane they need.
 
 `--drover`, with any command, runs the same command line under Drover, as
-[`drover_one.mjs`](Tools-Compiler#drover-one) runs a command: the one unit of
-`jobs/one-wide.job.json`, which asks for a width of the processors, so that `--jobs` is at most the
-width given.
+[`drover_one.mjs`](Tools-Compiler#drover-one) runs a command. With `verify`, which runs several
+reproducers at once, it is the one unit of `jobs/one-wide.job.json`, which asks for a width of the
+processors, so that `--jobs` is at most the width given. With any other command it is the one unit
+of `jobs/one.job.json`, and the command line is as it was given.
 
 Exit codes: **0** done --- a project that compiled, built or ran as it should, or, for `verify`, every reproducer that can be run on its own still reproduces; **1** a finding: the project has errors, or its build failed after a clean compile, or, for `vb6`, VB6 refused the project, or, for `verify`, at least one reproducer no longer reproduces; **2** a refused command line, a `repro.json` that is not valid, no IDE, a project that could not be packed, a harness that failed, or a crash; for `vb6`, no VB6, a reproducer with no `vb6/` folder, a project that has no `Probe.vbp` or calls `MsgBox` or `InputBox`, or VB6 failing to build it; for `verify`, a lane's harness failed; for `file`, an entry that is missing, ambiguous or marked unreadably, or a `bugs/filed/<slug>` already there, with nothing changed; **3** `new` found `bugs/<slug>` or `bugs/filed/<slug>` already there; **4** the compile never settled; **5** the project crashes the compiler; **6** `run`: the probe printed nothing; for `vb6`, the exe wrote no `out.txt`, or an empty one; **7** `run`: the probe ended before it returned; **8** `run --exe`, and `vb6`: the exe exited with a code other than 0, or was still running after `--timeout`, or the Application event log records that it faulted (a VB6 exe that dies of an access violation exits with code 0), or it opened a box, or, with `vb6`, the VB runtime logged an unhandled error for it in the Application log; **9** `run` and `vb6`: a picture that `images` names was not written, or could not be read.
 

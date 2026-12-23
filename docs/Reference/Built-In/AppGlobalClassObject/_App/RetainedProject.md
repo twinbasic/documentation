@@ -21,7 +21,7 @@ This property is meaningful only for ActiveX EXE projects acting as out-of-proce
 
 > [!NOTE]
 >
-> **RetainedProject** is not yet implemented in twinBASIC. Reading the property always returns **False**.
+> **RetainedProject** is not yet implemented in twinBASIC. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used.
 
 ### See Also
 

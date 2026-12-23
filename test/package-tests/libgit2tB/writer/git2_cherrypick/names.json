@@ -1,0 +1,13 @@
+{
+  "declares": {
+    "git_cherrypick": "Cherry-picks *commit*: applies the changes it made to the repository's index and working folder, with the options in *cherrypick_options*.",
+    "git_cherrypick_commit": "Applies the changes of *cherrypick_commit* to *our_commit* in memory, and gives the result in *out*, a new **git_index** freed with **git_index_free**. *mainline* is 0 for a commit with one parent; for a merge commit, it is the number of the parent to compare with, counted from 1.",
+    "git_cherrypick_options_init": "Fills a **git_cherrypick_options** with its default values; *version* is **GIT_CHERRYPICK_OPTIONS_VERSION**."
+  },
+  "types": {
+    "git_cherrypick_options": "The options of **git_cherrypick**: **mainline**, the parent that a merge commit is compared with, and the options of the merge (**merge_opts**) and of the checkout (**checkout_opts**). **git_cherrypick_options_init** fills it."
+  },
+  "consts": {
+    "GIT_CHERRYPICK_OPTIONS_VERSION": "The version of **git_cherrypick_options**, to give **git_cherrypick_options_init**."
+  }
+}

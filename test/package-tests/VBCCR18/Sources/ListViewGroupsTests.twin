@@ -130,6 +130,67 @@ Module ListViewGroupsTests
     End Sub
 
     [TestCase]
+    Public Sub Icon_GroupAddedAfterClear_SetsItsOwnIcon()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = ReportForm()
+        f.ImageList1.ListImages.Add , , Bitmap()
+        f.ImageList1.ListImages.Add , , Bitmap()
+        f.ImageList1.ListImages.Add , , Bitmap()
+        Set f.ListView1.GroupIcons = f.ImageList1
+        f.ListView1.Groups.Add , , "Old"
+        f.ListView1.Groups.Clear
+        Dim g As LvwGroup
+        Set g = f.ListView1.Groups.Add(, , "New")
+        g.Icon = 3
+        Expect.AreEqual 2, WindowGroupImage(f.ListView1, g.ID), "the window's icon of the group given Icon = 3, the only group, added after Groups.Clear"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Key_OwnKeyInOtherCapitals_IsTaken()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = ReportForm()
+        With f.ListView1.Groups
+            .Add , "a", "First"
+            .Add , "b", "Second"
+            On Error Resume Next
+            Err.Clear
+            .Item(1).Key = "A"
+            Expect.IsTrue Err.Number <> 457, "Key = ""A"" on the group whose key is ""a"" raises no error 457"
+            Err.Clear
+            .Item(2).Key = "b"
+            Expect.IsTrue Err.Number <> 457, "Key = ""b"" on the group whose key is ""b"" raises no error 457"
+            On Error GoTo 0
+            Expect.AreEqual "A", .Item(1).Key, "Key after Key = ""A"" on the group whose key was ""a"""
+            Expect.AreEqual "First", .Item("a").Header, "Groups(""a"").Header after Key = ""A"""
+            Expect.AreEqual 2, CLng(.Count), "Count after the keys are assigned"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Key_EmptyThenOtherCapitals_ChangesTheCapitals()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = ReportForm()
+        With f.ListView1.Groups
+            .Add , "a", "First"
+            .Add , "b", "Second"
+            .Item(1).Key = ""
+            .Item(1).Key = "A"
+            Expect.AreEqual "A", .Item(1).Key, "Key after Key = """" and then Key = ""A"" on the group whose key was ""a"""
+            Expect.AreEqual "First", .Item("A").Header, "Groups(""A"").Header after the key was changed"
+            Expect.AreEqual 2, CLng(.Count), "Count after the key was changed"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub Add_DuplicateKey_AddsNoGroup()
         Expect.Begin
         Dim f As HostForm

@@ -400,7 +400,7 @@ It is set at design time: an assignment at run time raises run-time error 382.
 The text of the selected item, or an empty string when none is selected. **String**. It is the control's default property. In a list that selects several items it is the text of the item with the focus rectangle.
 
 <!-- test: ListBoxWTests.Text_MultiSelect_NoSuchText_ChangesNothing -->
-An assignment selects the item whose whole text is the value, without regard to case. When no item has it, the selection is removed; in a list that selects several items the assignment changes nothing.
+An assignment selects the item whose whole text is the value, without regard to case. When no item has it, the selection is removed. In a list that selects several items the selection stays as it is: the item found gets the focus, and the control raises [**Click**](#click) unless that item had the focus already. An assignment that no item has raises **Click** too.
 <!-- /test -->
 
 ### TopIndex
@@ -579,7 +579,7 @@ Events
 ### Click
 {: .no_toc }
 
-Raised when the user selects an item, with the mouse or the keyboard, and when [**ListIndex**](#listindex), [**Selected**](#selected), [**SetSelRange**](#setselrange) or [**Text**](#text) changes the selection. A mouse click on the empty part of the list raises no **Click**.
+Raised when the user selects an item, with the mouse or the keyboard, and when [**ListIndex**](#listindex), [**Selected**](#selected), [**SetSelRange**](#setselrange) or [**Text**](#text) changes the selection. In a list that selects several items, an assignment to **ListIndex** or **Text** raises it too, though the selection stays as it is. A mouse click on the empty part of the list raises no **Click**.
 
 Syntax: *object*\_**Click**( )
 

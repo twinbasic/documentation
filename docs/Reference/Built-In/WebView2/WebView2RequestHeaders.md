@@ -34,7 +34,7 @@ End Sub
 ### AppendHeader
 {: .no_toc }
 
-Sets the value of a header --- replacing the existing value if present, otherwise adding it. The underlying runtime call is `SetHeader`, so existing values for the named header are overwritten rather than appended; the method's name preserves twinBASIC's wrapping convention.
+Sets the value of a header --- replacing the existing value if present, otherwise adding it. Despite its name, the method calls the runtime's `SetHeader`, so an existing value for the named header is overwritten, not appended to. [**WebView2ResponseHeaders.AppendHeader**](WebView2ResponseHeaders#appendheader) calls the runtime's `AppendHeader` and does append.
 
 Syntax: *object*.**AppendHeader** *name*, *value*
 

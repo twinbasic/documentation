@@ -121,6 +121,7 @@ import {
   printHelpAndExit,
   withUsageError,
 } from "../lib/cli.mjs";
+import { APPLIES, droverJobs } from "./lib/bug-repro-cli.mjs";
 import { droverOption } from "./lib/drover-one.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { laneBlocks, testMark } from "./lib/lane-report.mjs";
@@ -261,8 +262,9 @@ Options:
   --existing        file: the issue was already open, and covers this bug; recorded
                     as "existing" in repro.json
   --marked          file: take the issue and the slug from the entries' marks
-  --drover          run under Drover (WIP.md, Lanes), as jobs/one-wide.job.json;
-                    --jobs is at most the width Warden gives
+  --drover          run under Drover (WIP.md, Lanes): verify as the wide job,
+                    jobs/one-wide.job.json, its --jobs at most the width Warden
+                    gives; any other command as jobs/one.job.json's one unit
   -h, --help        print this text and exit
 
 Exit codes:
@@ -294,17 +296,6 @@ Exit codes:
 
 const usageError = { format: (err) => `${err.message}\n${USAGE}` };
 
-// What each command takes besides -h; anything else given is refused.
-const APPLIES = {
-  new: ["template", "withVb6", "withImages"],
-  pack: [],
-  compile: ["ide", "port", "arch", "timeout", "keep", "show", "hide"],
-  build: ["ide", "port", "arch", "timeout", "keep", "show", "hide", "llvm"],
-  run: ["ide", "port", "arch", "timeout", "keep", "show", "hide", "llvm", "exe"],
-  vb6: ["vb6", "timeout", "keep"],
-  verify: ["ide", "timeout", "jobs", "show", "hide"],
-  file: ["existing", "marked"],
-};
 // parseCli keys an option by its camelCase name (`--with-vb6` is `withVb6`).
 const FLAG = (key) => `--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 
@@ -342,8 +333,9 @@ const { values, positionals } = withUsageError(
 );
 if (values.help) printHelpAndExit(USAGE);
 // --drover (WIP.md, Lanes): the same command line, but this option, run under Drover
-// (lib/drover-one.mjs); this process stands in for it and exits with its code.
-await droverOption(process.argv[1], process.argv.slice(2), { jobs: { option: "--jobs", default: 1 } });
+// (lib/drover-one.mjs); this process stands in for it and exits with its code. Only verify, which
+// takes --jobs, runs as the wide job (lib/bug-repro-cli.mjs).
+await droverOption(process.argv[1], process.argv.slice(2), { jobs: droverJobs(positionals[0]) });
 
 const [command, ...args] = positionals;
 if (!command) die(2, USAGE);

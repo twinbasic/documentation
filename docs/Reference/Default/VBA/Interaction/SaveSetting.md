@@ -16,19 +16,19 @@ Syntax: **SaveSetting** *appname*, *section*, *key*, *setting*
 
 *appname*
 
-: String expression containing the name of the application or project to which the setting applies. <!-- On the Macintosh, this is the filename of the initialization file in the Preferences folder in the System folder. -->
+: *required* String expression containing the name of the application or project to which the setting applies. <!-- On the Macintosh, this is the filename of the initialization file in the Preferences folder in the System folder. -->
 
 *section*
 
-: String expression containing the name of the section where the key setting is being saved.
+: *required* String expression containing the name of the section where the key setting is being saved.
 
 *key*
 
-: String expression containing the name of the key setting being saved.
+: *required* String expression containing the name of the key setting being saved.
 
 *setting*
 
-: String expression containing the value that key is being set to.
+: *required* String expression containing the value that key is being set to.
 
 
 The root of these registry settings is: `Computer\HKEY_CURRENT_USER\Software\VB and VBA Program Settings`.

@@ -1,0 +1,72 @@
+' tbSkiaPackage: the format of a surface's pixels, the size a surface may have, and how a
+' paint's alpha combines with a shader.
+[TestFixture]
+Module PixelTests
+
+    [TestCase]
+    Public Sub Clear_HalfTransparentWhite_IsStoredPremultiplied()
+        Expect.Begin
+        Dim px(0 To 3) As Long
+        Dim surface As SkSurface
+        surface.WrapPixels VarPtr(px(0)), 16, 2, 2, 8
+        Dim canvas As SkCanvas
+        surface.GetCanvas canvas
+        canvas.Clear &H80FFFFFF
+        Expect.AreEqual &H80808080, px(0), "a pixel after Clear with &H80FFFFFF"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Clear_OpaqueColour_IsStoredAsTheColour()
+        Expect.Begin
+        Dim px(0 To 3) As Long
+        Dim surface As SkSurface
+        surface.WrapPixels VarPtr(px(0)), 16, 2, 2, 8
+        Dim canvas As SkCanvas
+        surface.GetCanvas canvas
+        canvas.Clear &HFF123456
+        Expect.AreEqual &HFF123456, px(0), "a pixel after Clear with &HFF123456"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub MakeRaster_At64MB_IsMade()
+        Expect.Begin
+        Dim surface As SkSurface
+        On Error Resume Next
+        surface.MakeRasterN32Premul 4096, 4096
+        Expect.AreEqual 0, Err.Number, "run-time error raised by MakeRasterN32Premul of 4096 by 4096"
+        Expect.AreEqual 4096, surface.Height(), "Height of that surface"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub MakeRaster_Over64MB_Raises5()
+        Expect.Begin
+        Dim surface As SkSurface
+        On Error Resume Next
+        surface.MakeRasterN32Premul 4097, 4096
+        Expect.AreEqual 5, Err.Number, "run-time error raised by MakeRasterN32Premul of 4097 by 4096"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Paint_AlphaOfColour_ScalesTheShader()
+        Expect.Begin
+        Dim px(0 To 3) As Long
+        Dim surface As SkSurface
+        surface.WrapPixels VarPtr(px(0)), 16, 2, 2, 8
+        Dim canvas As SkCanvas
+        surface.GetCanvas canvas
+        canvas.Clear 0
+        Dim sh As SkShader
+        sh.MakeColor &HFF00FF00
+        Dim paint As SkPaint
+        paint.Color = &H80000000
+        paint.SetShader sh
+        canvas.DrawPaint paint
+        Expect.AreEqual &H80008000, px(0), "a transparent pixel after DrawPaint with an opaque green shader and a paint of alpha &H80"
+        Expect.Done
+    End Sub
+
+End Module

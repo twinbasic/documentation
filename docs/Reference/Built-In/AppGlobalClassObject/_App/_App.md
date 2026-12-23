@@ -166,7 +166,7 @@ The initial value comes from the project settings. Assigning to **Title** update
 Writes an entry to the application event log.
 
 > [!NOTE]
-> **LogEvent** is currently unimplemented. Calls are accepted but have no effect. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
+> **LogEvent** is currently unimplemented. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 Syntax: **App**.**LogEvent** *LogBuffer*, *EventType*
 
@@ -182,19 +182,19 @@ Syntax: **App**.**LogEvent** *LogBuffer*, *EventType*
 Begins logging application events to the specified target.
 
 > [!NOTE]
-> **StartLogging** is currently unimplemented. Calls are accepted but have no effect. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
+> **StartLogging** is currently unimplemented. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 Syntax: **App**.**StartLogging** *LogTarget*, *LogModes*
 
 *LogTarget*
-: *required* A **String** specifying the log destination (a file path or the Windows event log).
+: *required* A **String**: the path of the log file.
 
 *LogModes*
 : *required* A **Long** composed of **LogModeConstants** flags that controls what is logged.
 
 ## Remarks
 
-The following **_App** properties are declared in the interface but are not yet implemented in twinBASIC. Reading or writing them has no effect:
+The following **_App** properties are declared in the interface but are not yet implemented in twinBASIC. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever one is used:
 
 - **LogPath**
 - **NonModalAllowed**

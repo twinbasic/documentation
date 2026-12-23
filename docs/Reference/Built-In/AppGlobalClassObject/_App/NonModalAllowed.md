@@ -19,7 +19,7 @@ In VB6, **NonModalAllowed** returns **False** when the application is running as
 
 > [!NOTE]
 >
-> **NonModalAllowed** is not yet implemented in twinBASIC. Reading the property always returns **False**.
+> **NonModalAllowed** is not yet implemented in twinBASIC. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used.
 
 ### See Also
 

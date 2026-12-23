@@ -16,7 +16,7 @@ Syntax: **vbaObjSet(** *DstObject* **,** *SrcObjPtr* **)** **As LongPtr**
 *SrcObjPtr*
 : *required* **LongPtr**. The pointer to the COM object that *DstObject* should refer to. The pointer's existing reference count is **not** incremented.
 
-This is the move-without-addref primitive --- used to wrap a freshly-handed-out raw pointer (from a Win32 `IUnknown**` out-parameter, for example) into an **Object** variable without leaking a reference.
+This is the move-without-addref primitive --- used to wrap a raw pointer returned by an API (from a Win32 `IUnknown**` out-parameter, for example) into an **Object** variable without leaking a reference.
 
 The return value mirrors the assigned pointer.
 
@@ -33,4 +33,4 @@ The return value mirrors the assigned pointer.
 
 - [vbaObjSetAddref](vbaObjSetAddref) function -- copy-with-addref counterpart
 - [vbaObjAddref](vbaObjAddref) procedure
-- [ObjPtr](ObjPtr) function
+- [ObjPtr](../Information/ObjPtr) function

@@ -1,6 +1,9 @@
 {
   "version": "1.0.0.15",
   "cases": {
+    "CustomColorsTests.Let_InvalidOleColour_Raises380": {
+      "fails": "2 of 2 checks failed: error assigning an array whose element is &H05000000, which is not an OLE colour: expected 380, got 0; custom colour 0 after assigning &H05000000 is not -1 (it is -1): expected True, got False"
+    },
     "FolderBrowserTests.BrowseForPrinter_SelectedPrinterIsReturned": {
       "fails": "1 of 4 checks failed: ShowFolderBrowser with CdlBIFBrowseForPrinter, after OK with a printer selected, returns False or sets FileName to the printer (it returned True, FileName empty): expected True, got False"
     }

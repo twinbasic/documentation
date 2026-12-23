@@ -68,7 +68,10 @@ CommandButtonW1.Height = H
 
 ## The split button
 
-With [**SplitButton**](#splitbutton) set, in a program with visual styles, the button has a narrow second part with an arrow, at the side that [**SplitButtonAlignment**](#splitbuttonalignment) names. A click on the main part raises [**Click**](#click). A click on the arrow raises [**DropDown**](#dropdown) and no **Click**, and the handler shows what the arrow opens, a popup menu as a rule. The arrow part is drawn as held down while the handler runs.
+With [**SplitButton**](#splitbutton) set, in a program with visual styles, the button has a narrow second part with an arrow, at the side that [**SplitButtonAlignment**](#splitbuttonalignment) names. A click on the main part raises [**Click**](#click).
+
+<!-- test: CommandButtonWTests.DropDown_AClickOnTheArrow_HasDroppedDownTrue -->
+A click on the arrow raises [**DropDown**](#dropdown) and no **Click**, and the handler shows what the arrow opens, a popup menu as a rule. The arrow part is drawn as held down while the handler runs.
 
 ```tb check_build
 Private Sub CommandButtonW1_DropDown()
@@ -76,6 +79,7 @@ Private Sub CommandButtonW1_DropDown()
     Debug.Print CommandButtonW1.DroppedDown        ' True
 End Sub
 ```
+<!-- /test -->
 
 [**SplitButtonGlyph**](#splitbuttonglyph) puts a picture in place of the arrow. [**SplitButtonNoSplit**](#splitbuttonnosplit) removes the line between the two parts.
 
@@ -273,7 +277,11 @@ The picture shown on the arrow part of a split button, in place of the arrow. A 
 ### SplitButtonNoSplit
 {: .no_toc }
 
-Whether a split button is drawn without the line between its two parts. **Boolean**. Default: **False**. Without the line the button has no part of its own for the arrow: a click by the user anywhere on it raises [**Click**](#click) and no [**DropDown**](#dropdown).
+Whether a split button is drawn without the line between its two parts. **Boolean**. Default: **False**.
+
+<!-- test: CommandButtonWTests.SplitButtonNoSplit_AClickAnywhere_RaisesClickAndNoDropDown -->
+Without the line the button has no part of its own for the arrow: a click by the user anywhere on it, on the arrow too, raises [**Click**](#click) and no [**DropDown**](#dropdown).
+<!-- /test -->
 
 ### Style
 {: .no_toc }

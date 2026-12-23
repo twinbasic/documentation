@@ -1,0 +1,30 @@
+' tbCairo: Cairo_LayoutCheck, which compares each structure of the package with the size and the
+' offsets of the C structure it stands for. It needs no Cairo DLL.
+[TestFixture]
+Module LayoutTests
+
+    [TestCase]
+    Public Sub LayoutMismatches_IsEmpty()
+        Expect.Begin
+        Expect.AreEqual "", Cairo_LayoutCheck.LayoutMismatches(), "LayoutMismatches(): the structures that differ from C"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TbLayout_GivesTheSizeAndAnOffset()
+        Expect.Begin
+        Expect.AreEqual 48, Cairo_LayoutCheck.TbLayout("_cairo_matrix", ""), "TbLayout(""_cairo_matrix"", """"), the size of cairo_matrix_t"
+        Expect.AreEqual 32, Cairo_LayoutCheck.TbLayout("_cairo_matrix", "x0"), "TbLayout(""_cairo_matrix"", ""x0""), the offset of x0"
+        Expect.AreEqual 16, Cairo_LayoutCheck.TbLayout("_cairo_path_data_t", ""), "TbLayout(""_cairo_path_data_t"", """"), the size of the union"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TbLayout_UnknownName_IsMinusOne()
+        Expect.Begin
+        Expect.AreEqual -1, Cairo_LayoutCheck.TbLayout("no_such_record", ""), "TbLayout of a record the package does not have"
+        Expect.AreEqual -1, Cairo_LayoutCheck.TbLayout("_cairo_matrix", "no_such_member"), "TbLayout of a member the record does not have"
+        Expect.Done
+    End Sub
+
+End Module

@@ -24,6 +24,8 @@ Debug.Print drive.Parent.Text           ' "My Computer"
 Debug.Print drive.Root.Text             ' "My Computer"
 ```
 
+The VB6 **Node** has an **ExpandedImage** property and a **CreateDragImage** method, which this class does not.
+
 * TOC
 {:toc}
 

@@ -444,6 +444,24 @@ Module UpDownTests
     End Sub
 
     [TestCase]
+    Public Sub BuddyProperty_Default_UsesTheDefaultPropertyOfTheBuddy()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Set f.UpDown1.BuddyControl = f.TextBoxW1
+        On Error Resume Next
+        Err.Clear
+        f.UpDown1.BuddyProperty = "_Default"
+        Expect.IsTrue Err.Number <> 380, "BuddyProperty = ""_Default"" raises no error 380"
+        On Error GoTo 0
+        Expect.AreEqual "_Default", f.UpDown1.BuddyProperty, "BuddyProperty after BuddyProperty = ""_Default"""
+        f.UpDown1.Value = 7
+        Expect.AreEqual "7", f.TextBoxW1.Text, "the Text of the buddy after Value = 7"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub SetAcceleration_BadArrays_RaiseErrors()
         Expect.Begin
         Dim f As HostForm

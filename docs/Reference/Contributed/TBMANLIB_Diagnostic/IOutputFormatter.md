@@ -8,7 +8,7 @@ has_toc: false
 # IOutputFormatter interface
 {: .no_toc }
 
-The contract of a formatter: an object that turns a list of results into one string, group by group and item by item. [**FormatterFactory.FormatResults**](FormatterFactory#formatresults) calls a formatter in the order the interface suggests. The package has three formatters, for [text, JSON and HTML](Formatters), and a class of a program can implement the interface for another format.
+The contract of a formatter: an object that turns a list of results into one string, group by group and item by item. [**FormatterFactory.FormatResults**](FormatterFactory#formatresults) calls a formatter in the order the interface suggests. The package has formatters for [text, JSON and HTML](Formatters), and a class of a program can implement the interface for another format.
 
 A formatter only converts. It does not write to a file or a screen, and it does not read the results itself: it is given the category names, the keys and the values as text, and returns the text of the whole report from its last method.
 
@@ -80,7 +80,7 @@ Next i
 
 ## Order of the calls
 
-**BeginFormat** is called once, first. Then each group of items is one call of **FormatCategory**, one call of **FormatItem** for each item, and one call of **EndCategory**. **EndFormat** comes last and returns the text. The three formatters of the package also accept a call of **FormatCategory** or **EndFormat** while a group is still open, and close the group first, so a program that calls them directly may leave out **EndCategory**. A formatter should start a new report in **BeginFormat**, because one object is used for many reports.
+**BeginFormat** is called once, first. Then each group of items is one call of **FormatCategory**, one call of **FormatItem** for each item, and one call of **EndCategory**. **EndFormat** comes last and returns the text. The formatters of the package also accept a call of **FormatCategory** or **EndFormat** while a group is still open, and close the group first, so a program that calls them directly may leave out **EndCategory**. A formatter should start a new report in **BeginFormat**, because one object is used for many reports.
 
 ## Properties
 
@@ -156,6 +156,6 @@ Syntax: *formatter*.**FormatItem** ( *key*, *value* )
 
 ## See Also
 
-- [Formatters](Formatters) -- the three formatters of the package
+- [Formatters](Formatters) -- the formatters of the package
 - [FormatterFactory](FormatterFactory) module -- creates a formatter and runs it over a list of results
 - [DiagnosticResult](DiagnosticResult) class -- the source of the categories, keys and values

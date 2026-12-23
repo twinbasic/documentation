@@ -1,0 +1,6 @@
+{
+  "delegates": {
+    "git_transport_cb": "A function that creates a transport for the **git_remote** *owner*, with *param*, and gives its address in *out*.",
+    "git_transport_message_cb": "The callback that receives a text message from a transport: *len* bytes at the address *str*. A negative result cancels the network operation."
+  }
+}

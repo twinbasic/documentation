@@ -91,10 +91,10 @@ Dim result As Long, greeting As String
 Assert.Permissive.AreEqual 42, result          ' passes if result equals 42 (numeric promotion applies)
 Assert.Permissive.AreEqual "Hello", greeting   ' passes if greeting equals "hello", "HELLO", etc.
 
-' These all pass under Permissive (would fail under Exact or Strict):
-Assert.Permissive.AreEqual "Hello", "hello"    ' case-insensitive string comparison
-Assert.Permissive.AreEqual 5, 5.0             ' numeric promotion makes them equal
-Assert.Permissive.AreEqual "", vbNullString   ' both treated as the empty string
+' These all pass under Permissive:
+Assert.Permissive.AreEqual "Hello", "hello"    ' case-insensitive; fails under Exact and Strict
+Assert.Permissive.AreEqual 5, 5.0             ' numeric promotion makes them equal; fails under Exact only
+Assert.Permissive.AreEqual "", vbNullString   ' both treated as the empty string; fails under Exact only
 ```
 
 ### AreNotEqual

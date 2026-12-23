@@ -60,7 +60,7 @@ Check1.Value = vbGrayed     ' show the indeterminate state
 ### Anchors
 {: .no_toc }
 
-The **Anchors** object that determines which sides of the control follow the corresponding sides of its container as the container is resized. Read-only --- set the individual sides through the returned object.
+The [**Anchors**](../Anchors/) object that determines which sides of the control follow the corresponding sides of its container as the container is resized. Read-only --- set the individual sides through the returned object.
 
 ### Appearance
 {: .no_toc }
@@ -117,7 +117,7 @@ Determines whether the control reacts to mouse input. A disabled **CheckMark** s
 ### Height
 {: .no_toc }
 
-The control's height, in twips by default (or in the container's **ScaleMode** units). **Single**.
+The control's height, in twips by default (or in the container's **ScaleMode** units). **Double**.
 
 ### Index
 {: .no_toc }
@@ -127,7 +127,7 @@ When the control is part of a control array, the **Long** zero-based index of th
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### MouseIcon
 {: .no_toc }
@@ -144,6 +144,11 @@ The mouse cursor shown when the pointer is over the control. A member of [**Mous
 
 The unique design-time name of the control on its parent form. Read-only at run time.
 
+### OLEDropMode
+{: .no_toc }
+
+How the control responds to OLE drops. A restricted member of [**OLEDropConstants**](../../VBRUN/Constants/OLEDropConstants): **vbOLEDropNone** or **vbOLEDropManual**. Automatic-drop mode is not supported on a CheckMark.
+
 ### Parent
 {: .no_toc }
 
@@ -153,7 +158,7 @@ A reference to the **Form** (or **UserControl**) that contains this control. Rea
 {: .no_toc }
 
 > [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC. The control is not focusable, so the property has no effect at run time.
+> Not currently implemented in twinBASIC. The control is not focusable; the property is meant to keep the tab order for mnemonic access keys.
 
 ### Tag
 {: .no_toc }
@@ -168,7 +173,7 @@ A multi-line **String** displayed as a tooltip when the user hovers over the con
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### Value
 {: .no_toc }
@@ -200,7 +205,7 @@ A **Long** identifying a "What's This?" help-pop-up topic in the application's h
 ### Width
 {: .no_toc }
 
-The control's width. **Single**.
+The control's width. **Double**.
 
 ## Methods
 
@@ -287,6 +292,13 @@ Syntax: *object*\_**DragDrop**( *Source* **As Control**, *X* **As Single**, *Y* 
 Raised on the control under the cursor while a manual drag operation is in progress.
 
 Syntax: *object*\_**DragOver**( *Source* **As Control**, *X* **As Single**, *Y* **As Single**, *State* **As Integer** )
+
+### Initialize
+{: .no_toc }
+
+Raised once, after the control has been created.
+
+Syntax: *object*\_**Initialize**( )
 
 ### MouseDown
 {: .no_toc }

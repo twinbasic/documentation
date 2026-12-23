@@ -1,0 +1,42 @@
+' WinNativeCommonCtls, TreeView. With LabelEdit set to tvwManual, StartLabelEdit should open the
+' label editor on the selected node: that is what tvwManual is for in VB6 (MSCOMCTL.OCX). It
+' opens nothing. HandleTreeLabelEdit cancels TVN_BEGINLABELEDIT when LabelEdit is tvwManual
+' unless IsEdittingNodeText is set, and StartLabelEdit never sets it (TreeView.twin lines 395
+' and 654-659); the ListView's StartLabelEdit sets its flag.
+'
+' Form1 holds the TreeView tv1 and counts its BeforeLabelEdit events. For tvwAutomatic and then
+' tvwManual the probe selects a node, calls StartLabelEdit, and prints whether the event was
+' raised and whether the tree has an edit control (TVM_GETEDITCONTROL).
+' Run it with: node scripts/bug_repro.mjs run treeview-startlabeledit-manual
+Module Startup
+
+    Private Declare PtrSafe Function SendMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal wMsg As Long, _
+        ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
+    Private Const TVM_GETEDITCONTROL As Long = &H110F
+    Private Const TVM_ENDEDITLABELNOW As Long = &H1116
+
+    Public Sub Main()
+        Form1.Show
+        DoEvents
+        Try tvwAutomatic, "tvwAutomatic"
+        Try tvwManual, "tvwManual"
+        Unload Form1
+    End Sub
+
+    Private Sub Try(ByVal Mode As TreeLabelEditConstants, ByVal Name As String)
+        Form1.tv1.Nodes.Clear
+        Form1.tv1.LabelEdit = Mode
+        Dim n As Node = Form1.tv1.Nodes.Add(, , "a", "Alpha")
+        n.Selected = True
+        Form1.tv1.SetFocus
+        DoEvents
+        Form1.BeforeEdits = 0
+        Form1.tv1.StartLabelEdit
+        DoEvents
+        Dim hEdit As LongPtr = SendMessageW(Form1.tv1.hWnd, TVM_GETEDITCONTROL, 0, 0)
+        Debug.Print Name & ": BeforeLabelEdit raised " & Form1.BeforeEdits & " time(s), edit control " & IIf(hEdit <> 0, "open", "none")
+        SendMessageW Form1.tv1.hWnd, TVM_ENDEDITLABELNOW, 1, 0
+        DoEvents
+    End Sub
+
+End Module

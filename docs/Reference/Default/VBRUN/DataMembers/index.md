@@ -12,9 +12,11 @@ has_toc: false
 
 The **DataMembers** object is a collection of names that a data source class advertises at design time, so that a consumer binding to the data source can choose which member to bind to. Each entry is a **String** --- the name of a data member the source can supply on request. The data source manages the list directly with [**Add**](#add), [**Remove**](#remove), and [**Clear**](#clear); the design-time environment reads it back through [**Count**](#count), [**Item**](#item), and **For Each** iteration to populate the data member picker.
 
+twinBASIC declares the **DataMembers** interface for compatibility with VB6, but does not implement it yet. [**UserControl.DataMembers**](../../VB/UserControl/#datamembers) returns **Nothing**, so code such as the following compiles, and raises error 91 (*Object variable or With block variable not set*) when it runs.
+
 ```tb check_build
-' Inside a class whose DataSourceBehavior is set to make it a data source.
-Private Sub Class_Initialize()
+' Inside a UserControl whose DataSourceBehavior makes it a data source.
+Private Sub UserControl_Initialize()
     UserControl.DataMembers.Add "Customers"
     UserControl.DataMembers.Add "Orders"
     UserControl.DataMembers.Add "Invoices"

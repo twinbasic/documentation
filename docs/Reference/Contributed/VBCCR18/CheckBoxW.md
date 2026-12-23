@@ -79,7 +79,7 @@ A picture comes from one of two places:
 The image list holds one picture, which the control shows in every state, or one picture for each state in this order: normal, under the mouse, pressed, disabled, with the focus, under a pen.
 
 ```tb check_build
-CheckBoxW1.ImageList = ImageList1
+Set CheckBoxW1.ImageList = ImageList1
 CheckBoxW1.ImageListAlignment = ChkImageListAlignmentRight
 CheckBoxW1.Caption = "Show &hidden files"
 ```

@@ -1,0 +1,20 @@
+Dim cr As cairo_t, scaled_font As cairo_scaled_font_t, x As Double, y As Double
+Dim text() As Byte = Utf8.ToUtf8("Hello")
+Dim text_len As Long = UBound(text)
+
+' Arrays of the program's own, which Cairo fills when they are large enough.
+Dim buffer_glyphs(39) As cairo_glyph_t, buffer_clusters(39) As cairo_text_cluster_t
+Dim glyphs As LongPtr = VarPtr(buffer_glyphs(0)), num_glyphs As Long = 40
+Dim clusters As LongPtr = VarPtr(buffer_clusters(0)), num_clusters As Long = 40
+Dim cluster_flags As cairo_text_cluster_flags_t
+
+Dim status As cairo_status_t = cairo_scaled_font_text_to_glyphs(scaled_font, x, y, _
+    VarPtr(text(0)), text_len, glyphs, num_glyphs, clusters, num_clusters, cluster_flags)
+
+If status = CAIRO_STATUS_SUCCESS Then
+    cairo_show_text_glyphs cr, VarPtr(text(0)), text_len, ByVal glyphs, num_glyphs, _
+        ByVal clusters, num_clusters, cluster_flags
+
+    If glyphs <> VarPtr(buffer_glyphs(0)) Then cairo_glyph_free ByVal glyphs
+    If clusters <> VarPtr(buffer_clusters(0)) Then cairo_text_cluster_free ByVal clusters
+End If

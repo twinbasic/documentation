@@ -13,7 +13,7 @@ One client-side connection to a named pipe. Produced by [**NamedPipeClientManage
 The class is tagged `[COMCreatable(False)]` and its constructor takes a package-private interface --- reach instances only through [**NamedPipeClientManager.Connect**](NamedPipeClientManager#connect).
 
 > [!IMPORTANT]
-> The package `_README.txt` states: *"you MUST call **AsyncClose** on the client side, otherwise the connection is left alive when the object goes out of scope"*. Either call [**AsyncClose**](#asyncclose) explicitly before dropping the last reference, **or** let the object terminate cleanly through its `Class_Terminate` (which calls [**AsyncClose**](#asyncclose) automatically). Holding the reference forever --- in a module-level **Collection**, for example --- without calling [**AsyncClose**](#asyncclose) keeps the pipe handle open and the IOCP thread alive.
+> The package `_README.txt` states: *"you MUST call **AsyncClose** on the client side, otherwise the connection is left alive when the object goes out of scope"*. Call [**AsyncClose**](#asyncclose) explicitly before dropping the last reference. The [**NamedPipeClientManager**](NamedPipeClientManager) holds a reference of its own to the connection until the connection disconnects ([**NamedPipeClientManager.Stop**](NamedPipeClientManager#stop) raises error 13 before it releases it), so releasing the consumer's reference does not terminate the object and leaves the pipe handle open.
 
 ```tb hidden
 ' Context for the samples on this page: the per-connection session object the
@@ -170,10 +170,10 @@ Syntax: *connection*.**AsyncClose**
 
 Internally, **AsyncClose** calls `CancelIoEx` on the pipe handle to abort any pending reads or writes, then calls `CloseHandle` to release it. Once **AsyncClose** returns, no further I/O is possible on the connection. The [**Disconnected**](#disconnected) event fires asynchronously once every outstanding IOCP completion has been processed and the outstanding-request counter reaches zero.
 
-**AsyncClose** is called automatically from `Class_Terminate` when the last reference to the connection object drops, so letting the variable go out of scope is sufficient when the connection is short-lived and no module-level reference is kept.
+`Class_Terminate` also calls **AsyncClose**, but it runs only when the last reference to the connection object is released.
 
 > [!IMPORTANT]
-> If the connection object is stored in a long-lived container --- a module-level **Collection**, a class field, or a global variable --- `Class_Terminate` does not run until that container is also released. Call **AsyncClose** explicitly before dropping the last reference whenever the lifetime is not guaranteed to be short. Failure to do so keeps the underlying pipe handle open and the IOCP worker thread running.
+> The [**NamedPipeClientManager**](NamedPipeClientManager) that produced the connection keeps a reference of its own to it. The manager releases that reference only when the connection disconnects: [**NamedPipeClientManager.Stop**](NamedPipeClientManager#stop) raises error 13 before it releases it. Releasing the consumer's variable therefore does not run `Class_Terminate`. Call **AsyncClose** explicitly: without it the underlying pipe handle stays open.
 
 ### AsyncRead
 {: .no_toc }
@@ -206,7 +206,7 @@ Syntax: *connection*.**AsyncWrite** *Data*() [**,** *Cookie* ]
 Returns immediately; the actual transmission runs through the IOCP loop. The completion fires [**MessageSent**](#messagesent) on this connection.
 
 > [!WARNING]
-> The bytes are copied into a per-completion buffer sized at [**NamedPipeClientManager.MessageBufferSize**](NamedPipeClientManager#messagebuffersize) (default **131072** bytes) without a bounds check. Passing an array longer than that value overruns the buffer. Raise **MessageBufferSize** above the largest expected message before the first [**NamedPipeClientManager.Connect**](NamedPipeClientManager#connect) call; the value is read once at that point and propagated to every per-connection buffer.
+> The bytes are copied into a per-completion buffer sized at [**NamedPipeClientManager.MessageBufferSize**](NamedPipeClientManager#messagebuffersize) (default **131072** bytes) without a bounds check. Passing an array longer than that value overruns the buffer. Raise **MessageBufferSize** above the largest expected message before the first [**NamedPipeClientManager.Connect**](NamedPipeClientManager#connect) call. The manager's value is read each time a buffer is allocated, so a change made later applies only to buffers allocated after it.
 
 ### Example
 
@@ -253,7 +253,7 @@ Syntax: **New NamedPipeClientConnection**(*server*, *serverPipeName*, *serverCom
 > The constructor signature is package-private. The first parameter type (`INamedPipeClientManagerInternal`) is an internal interface not accessible to consumer code. Do not construct `NamedPipeClientConnection` directly --- obtain instances from [**NamedPipeClientManager.Connect**](NamedPipeClientManager#connect).
 
 *server*
-: *required* An `INamedPipeClientManagerInternal` reference to the owning manager. The constructor reads [**MessageBufferSize**](NamedPipeClientManager#messagebuffersize), [**FreeThreadingEvents**](NamedPipeClientManager#freethreadingevents), and [**ContinuouslyReadFromPipe**](NamedPipeClientManager#continuouslyreadfrompipe) from this object, so the values are frozen at construction time.
+: *required* An `INamedPipeClientManagerInternal` reference to the owning manager. The constructor copies [**FreeThreadingEvents**](NamedPipeClientManager#freethreadingevents) and [**ContinuouslyReadFromPipe**](NamedPipeClientManager#continuouslyreadfrompipe) from this object, so both are fixed for the connection at construction time. The I/O buffers take the manager's [**MessageBufferSize**](NamedPipeClientManager#messagebuffersize) as it is when each buffer is allocated.
 
 *serverPipeName*
 : *required* The leaf pipe name to open, stored as [**PipeName**](#pipename).
@@ -262,7 +262,7 @@ Syntax: **New NamedPipeClientConnection**(*server*, *serverPipeName*, *serverCom
 : *required* A **LongPtr** handle to the manager's I/O Completion Port, used when associating the pipe handle and posting I/O completions.
 
 *serverMessageWindowHandle*
-: *required* A **LongPtr** handle to the manager's hidden message-only window, used to marshal IOCP-thread events back to the UI thread when [**FreeThreadingEvents**](NamedPipeClientManager#freethreadingevents) is **False**.
+: *required* A **LongPtr** handle to the manager's hidden window, used to marshal IOCP-thread events back to the UI thread when [**FreeThreadingEvents**](NamedPipeClientManager#freethreadingevents) is **False**.
 
 ## See Also
 

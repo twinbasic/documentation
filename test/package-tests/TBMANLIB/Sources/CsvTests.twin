@@ -119,6 +119,22 @@ Caught:
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub DeleteColumn_MiddleColumn_ASecondSaveWritesTheSameFile()
+        Expect.Begin
+        Dim T As New cCsv, dir As String, p As String, q As String
+        dir = Sandbox.Fresh("csv1b")
+        p = dir & "\a.csv"
+        q = dir & "\b.csv"
+        T.NewLine "a", "b", "c"
+        Expect.IsTrue T.DeleteColumn(2), "DeleteColumn(2)"
+        Expect.IsTrue T.SaveTo(p), "first SaveTo"
+        Expect.IsTrue T.SaveTo(q), "second SaveTo"
+        Expect.AreEqual Sandbox.AsciiOf(p), Sandbox.AsciiOf(q), "second file of a table saved twice after deleting column 2 of three, against the first"
+        Sandbox.Remove dir
+        Expect.Done
+    End Sub
+
     ' ---- reading and writing fields of the table
 
     [TestCase]

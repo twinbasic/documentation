@@ -94,7 +94,7 @@ Returns the size with both dimensions rounded to whole numbers, halves to the ev
 
 ### SetFrom
 
-Syntax: *size*.**SetFrom**( *source* )
+Syntax: *size*.**SetFrom**( *other* )
 
 <!-- test: Ty_GpSizeFTests.SetFrom_TakesAGpSize -->
 Sets both dimensions from a [**GpSize**](GpSize).
@@ -103,7 +103,7 @@ Sets both dimensions from a [**GpSize**](GpSize).
 ### AsSIZE, SetFromSIZE
 
 Syntax: *size*.**AsSIZE**( ) As **GDIP_SIZE** \
-Syntax: *size*.**SetFromSIZE**( *source* As **GDIP_SIZE** )
+Syntax: *size*.**SetFromSIZE**( *other* As **GDIP_SIZE** )
 
 <!-- test: Ty_GpSizeFTests.AsSIZE_RoundsAndSetFromSIZEConverts -->
 Convert to and from the `SIZE`-shaped structure described under [Creating](#creating). **AsSIZE** rounds as **AsGpSize** does.
@@ -116,7 +116,7 @@ Syntax: *size*.**AsGpRect**( ) As **GpRect** \
 Syntax: *size*.**AsRECT**( ) As **GDIP_RECT**
 
 <!-- test: Ty_GpSizeFTests.AsGpRectF_AsGpRect_AsRECT_ReturnARectangleAtTheOrigin -->
-Return a rectangle of this size with its top left corner at (0, 0). **AsRECT** returns the structure of four **Long** fields `Left`, `Top`, `Right` and `Bottom`, which is the layout of the Windows `RECT`; it is declared as **GDIP_RECT**.
+Return a rectangle of this size with its top left corner at (0, 0). **AsGpRect** and **AsRECT** round the width and the height to whole numbers, as **CLng** rounds. **AsRECT** returns the structure of four **Long** fields `Left`, `Top`, `Right` and `Bottom`, which is the layout of the Windows `RECT`; it is declared as **GDIP_RECT**.
 <!-- /test -->
 
 ```tb check_build check_run
@@ -148,29 +148,29 @@ These change the size they are called on.
 
 ### Add, Sub
 
-Syntax: *size*.**Add**( *other* As **GpSizeF** ) \
-Syntax: *size*.**Sub**( *other* As **GpSizeF** )
+Syntax: *size*.**Add**( *sz* As **GpSizeF** ) \
+Syntax: *size*.**Sub**( *sz* As **GpSizeF** )
 
 <!-- test: Ty_GpSizeFTests.Add_ChangesTheSize, Ty_GpSizeFTests.Sub_ChangesTheSize -->
-Adds *other* to the size, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new size instead.
+Adds *sz* to the size, or subtracts it. [**Sum**](#sum-diff) and [**Diff**](#sum-diff) return the result as a new size instead.
 <!-- /test -->
 
 ### Scale, Scale2
 
-Syntax: *size*.**Scale** *factor* \
-Syntax: *size*.**Scale2**( *widthFactor*, *heightFactor* )
+Syntax: *size*.**Scale** *s* \
+Syntax: *size*.**Scale2**( *sx*, *sy* )
 
 <!-- test: Ty_GpSizeFTests.Scale_MultipliesBothDimensions, Ty_GpSizeFTests.Scale_CallFormMultipliesBothDimensions, Ty_GpSizeFTests.Scale2_MultipliesEachDimensionByItsOwnFactor -->
-Multiplies both dimensions by *factor*, or **Width** by *widthFactor* and **Height** by *heightFactor*.
+Multiplies both dimensions by *s*, or **Width** by *sx* and **Height** by *sy*.
 <!-- /test -->
 
 ### InvScale, InvScale2
 
-Syntax: *size*.**InvScale**( *divisor* ) \
-Syntax: *size*.**InvScale2**( *widthDivisor*, *heightDivisor* )
+Syntax: *size*.**InvScale**( *invs* ) \
+Syntax: *size*.**InvScale2**( *isx*, *isy* )
 
 <!-- test: Ty_GpSizeFTests.InvScale_And_InvScale2_Divide -->
-Divides both dimensions by *divisor*, or **Width** by *widthDivisor* and **Height** by *heightDivisor*.
+Divides both dimensions by *invs*, or **Width** by *isx* and **Height** by *isy*.
 <!-- /test -->
 
 ```tb check_build check_run
@@ -195,31 +195,31 @@ These return a new value and leave the size unchanged.
 
 ### Sum, Diff
 
-Syntax: *size*.**Sum**( *other* As **GpSizeF** ) As **GpSizeF** \
-Syntax: *size*.**Diff**( *other* As **GpSizeF** ) As **GpSizeF**
+Syntax: *size*.**Sum**( *sz* As **GpSizeF** ) As **GpSizeF** \
+Syntax: *size*.**Diff**( *sz* As **GpSizeF** ) As **GpSizeF**
 
-Returns the sum of the two sizes, or the size less *other*.
+Returns the sum of the two sizes, or the size less *sz*.
 
 ### Prod, Prod2
 
-Syntax: *size*.**Prod**( *factor* ) As **GpSizeF** \
-Syntax: *size*.**Prod2**( *widthFactor*, *heightFactor* ) As **GpSizeF**
+Syntax: *size*.**Prod**( *s* ) As **GpSizeF** \
+Syntax: *size*.**Prod2**( *sx*, *sy* ) As **GpSizeF**
 
 Returns the size with its dimensions multiplied.
 
 ### Quot, Quot2
 
-Syntax: *size*.**Quot**( *divisor* ) As **GpSizeF** \
-Syntax: *size*.**Quot2**( *widthDivisor*, *heightDivisor* ) As **GpSizeF**
+Syntax: *size*.**Quot**( *invs* ) As **GpSizeF** \
+Syntax: *size*.**Quot2**( *isx*, *isy* ) As **GpSizeF**
 
 Returns the size with its dimensions divided.
 
 ### Equals
 
-Syntax: *size*.**Equals**( *other* As **GpSizeF** ) As **Boolean**
+Syntax: *size*.**Equals**( *sz* As **GpSizeF** ) As **Boolean**
 
 <!-- test: Ty_GpSizeFTests.Equals_IsExact -->
-**True** when both dimensions are exactly equal to those of *other*.
+**True** when both dimensions are exactly equal to those of *sz*.
 <!-- /test -->
 
 ```tb check_build check_run

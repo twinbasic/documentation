@@ -1,0 +1,11 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^Hour = 0: 380 Invalid property value, time 15:45:30$",
+      "^Minute = 0: 380 Invalid property value, time 15:45:30$",
+      "^Second = 0: 380 Invalid property value, time 15:45:30$"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+Dim cr As cairo_t, scaled_font As cairo_scaled_font_t, x As Double, y As Double
+Dim text() As Byte = Utf8.ToUtf8("Hello")
+Dim glyphs As LongPtr, num_glyphs As Long
+
+Dim status As cairo_status_t = cairo_scaled_font_text_to_glyphs(scaled_font, x, y, _
+    VarPtr(text(0)), UBound(text), glyphs, num_glyphs, ByVal vbNullPtr, ByVal vbNullPtr, ByVal vbNullPtr)
+
+If status = CAIRO_STATUS_SUCCESS Then
+    cairo_show_glyphs cr, ByVal glyphs, num_glyphs
+    cairo_glyph_free ByVal glyphs
+End If

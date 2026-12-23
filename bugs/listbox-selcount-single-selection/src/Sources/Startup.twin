@@ -1,0 +1,40 @@
+' ListBox.SelCount and FileListBox.SelCount return -1 when MultiSelect is vbMultiSelectNone, the
+' default, with no item selected and with one selected. VB6's ListBox returns 0 and 1 (its
+' FileListBox has no SelCount). Both getters return what LB_GETSELCOUNT answers (VB package,
+' ListBox.twin line 708, FileListBox.twin line 378), and Windows answers LB_ERR, -1, for a
+' single-selection list box. With MultiSelect set, the count is right.
+'
+' Sub Main adds a ListBox and a FileListBox to an empty form with Controls.Add.
+' Run it with: node scripts/bug_repro.mjs run listbox-selcount-single-selection
+Module Startup
+
+    Public Sub Main()
+        Dim lb As ListBox
+        Set lb = Form1.Controls.Add("VB.ListBox", "List1")
+        lb.AddItem "a"
+        lb.AddItem "b"
+        lb.AddItem "c"
+        Debug.Print "ListBox, nothing selected: SelCount " & lb.SelCount
+        lb.ListIndex = 1
+        Debug.Print "ListBox, ListIndex 1: SelCount " & lb.SelCount
+
+        Dim fl As FileListBox
+        Set fl = Form1.Controls.Add("VB.FileListBox", "File1")
+        fl.Path = Environ$("WINDIR")
+        Debug.Print "FileListBox, nothing selected: SelCount " & fl.SelCount
+        fl.ListIndex = 0
+        Debug.Print "FileListBox, ListIndex 0: SelCount " & fl.SelCount
+
+        Dim ms As ListBox
+        Set ms = Form1.Controls.Add("VB.ListBox", "List2")
+        ms.AddItem "a"
+        ms.AddItem "b"
+        ms.AddItem "c"
+        ms.MultiSelect = vbMultiSelectSimple
+        ms.Selected(0) = True
+        ms.Selected(2) = True
+        Debug.Print "ListBox, vbMultiSelectSimple, two selected: SelCount " & ms.SelCount
+        Unload Form1
+    End Sub
+
+End Module

@@ -16,7 +16,7 @@ Syntax: **vbaCastObj(** *Obj* **,** *IID* **)** **As IUnknown**
 *IID*
 : *required* **Any**. The address of the interface ID to query for: a 16-byte **GUID** structure, its address given with [**VarPtr**](../Information/VarPtr).
 
-A direct wrapper over **IUnknown::QueryInterface**, as VB6's runtime function `__vbaCastObj` is: the object is asked whether it implements the requested interface, and if so a reference to that interface is returned. If not, error 13, *Type mismatch*, is raised. If *Obj* is **Nothing**, the result is **Nothing**.
+A direct wrapper over **IUnknown::QueryInterface**, as VB6's runtime function `__vbaCastObj` is: the object is asked whether it implements the requested interface, and if so a reference to that interface is returned. If not, the result is **Nothing**. If *Obj* is **Nothing**, the result is **Nothing**.
 
 *IID* is read as the address of a **GUID**. A **String** is not converted: its text is not an interface ID, as `"{00000000-0000-0000-C000-000000000046}"` is not. A **GUID** variable passed itself, rather than its address, ends a 32-bit program with an access violation.
 
@@ -55,11 +55,11 @@ Function AsPicture(ByVal Obj As Object) As IUnknown
     Iid.Data3 = &H101A
     Iid.Data4(0) = &H8B: Iid.Data4(1) = &HBB: Iid.Data4(2) = &H00: Iid.Data4(3) = &HAA
     Iid.Data4(4) = &H00: Iid.Data4(5) = &H30: Iid.Data4(6) = &H0C: Iid.Data4(7) = &HAB
-    Set AsPicture = vbaCastObj(Obj, VarPtr(Iid))    ' error 13 if Obj is not a picture
+    Set AsPicture = vbaCastObj(Obj, VarPtr(Iid))    ' Nothing if Obj is not a picture
 End Function
 ```
 
 ### See Also
 
-- [ObjPtr](ObjPtr) function
+- [ObjPtr](../Information/ObjPtr) function
 - [CreateGUID](CreateGUID) function

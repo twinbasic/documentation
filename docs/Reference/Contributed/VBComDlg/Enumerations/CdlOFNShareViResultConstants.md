@@ -8,7 +8,7 @@ permalink: /tB/Packages/Contributed/VBComDlg/Enumerations/CdlOFNShareViResultCon
 # CdlOFNShareViResultConstants enumeration
 {: .no_toc }
 
-Tells the File Open or File Save dialog how to answer a network sharing violation.
+Tells the File Open or File Save dialog how to answer a sharing violation.
 
 The enumeration is declared inside the [**CommonDialog**](../CommonDialog) class. Its members are used without a qualifier, or with the name of the enumeration. The values are those of the Windows `OFN_SHAREWARN`, `OFN_SHARENOWARN` and `OFN_SHAREFALLTHROUGH` constants. An event handler sets one of them in the *Result* parameter of the [**FileShareViolation**](../CommonDialog#fileshareviolation) event.
 

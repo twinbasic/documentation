@@ -11,6 +11,15 @@ Module Gr_CompileTests
         Dim block As LongPtr = GdiPlusUser.Alloc(64) ' CASE GrUserAllocCompiles: none
     End Sub
 
+    ' GdiPlusBase has no Sub New of its own and no function of its name.
+    Public Sub Gr_NewBase()
+        Dim b As GdiPlusBase = New GdiPlusBase ' CASE GrNewBaseCompiles: none
+    End Sub
+
+    Public Sub Gr_BaseFunction()
+        Dim b As GdiPlusBase = GdiPlusBase() ' CASE GrBaseHasNoFunction: error
+    End Sub
+
     Public Sub Gr_QualifiedImage()
         Dim bmp As Bitmap = Bitmap(4!, 4!)
         Dim img As GdiPlus.GdiPlusImage = bmp ' CASE GrQualifiedImageCompiles: none

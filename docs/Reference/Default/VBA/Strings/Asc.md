@@ -7,7 +7,7 @@ vba_attribution: true
 # Asc, AscB, AscW
 {: .no_toc }
 
-Returns an **Integer** representing the character code corresponding to the first letter in a string.
+Returns an **Integer** (a **Byte** for **AscB**) representing the character code corresponding to the first letter in a string.
 
 Syntax:
 

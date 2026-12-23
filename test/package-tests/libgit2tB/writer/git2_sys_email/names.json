@@ -1,0 +1,5 @@
+{
+  "declares": {
+    "git_email_create_from_diff": "Fills *out* with an email in mbox format for the changes in *diff*, made with the options in *opts*, freed with **git_buf_dispose**. It is patch *patch_idx* of *patch_count*, counted from 1, for the commit *commit_id* with the message *summary* and the author *author*; *body*, which can be 0, is the text above the summary of changes."
+  }
+}

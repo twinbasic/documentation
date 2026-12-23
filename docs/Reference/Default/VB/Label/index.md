@@ -104,7 +104,7 @@ The horizontal placement of [**Caption**](#caption) within the label's rectangle
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the label's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the label's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### Angle
 {: .no_toc }
@@ -385,8 +385,7 @@ Whether the label is shown. **Boolean**, default **True**.
 ### WhatsThisHelpID
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC. See [**ShowWhatsThis**](#showwhatsthis).
+A **Long** identifying a "What's This?" help-pop-up topic in the application's help file. See [**ShowWhatsThis**](#showwhatsthis).
 
 ### Width
 {: .no_toc }
@@ -472,8 +471,7 @@ Syntax: *object*.**Refresh**
 ### ShowWhatsThis
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+Displays the topic identified by [**WhatsThisHelpID**](#whatsthishelpid) as a "What's This?" pop-up.
 
 Syntax: *object*.**ShowWhatsThis**
 

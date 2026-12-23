@@ -38,9 +38,9 @@ window.chrome.webview.addEventListener('message', (e) => {
 });
 ```
 
-Strings arrive as JavaScript strings; numerics, **Boolean**, **Null**, and **Empty** are JSON-encoded for the page. Objects and arrays are not currently supported.
+Strings arrive as JavaScript strings, numerics as numbers, a **Boolean** as `true` or `false`, and **Null** as `null`. **Empty** arrives as the number `0`. Objects and arrays are not currently supported.
 
-If [**PostWebMessage**](../../tB/Packages/CEF/CefBrowser/#postwebmessage) is called before the renderer IPC has connected, the call is queued and dispatched once the connection comes up --- there's no need to wait for [**Ready**](../../tB/Packages/CEF/CefBrowser/#ready) explicitly.
+If [**PostWebMessage**](../../tB/Packages/CEF/CefBrowser/#postwebmessage) is called before the renderer IPC has connected, the call is queued and dispatched once the connection is established --- there's no need to wait for [**Ready**](../../tB/Packages/CEF/CefBrowser/#ready) explicitly.
 
 ### Page → BASIC
 
@@ -100,7 +100,7 @@ Debug.Print product   ' 30
 The call blocks the BASIC thread until the renderer process replies.
 
 > [!WARNING]
-> If the JavaScript function calls back into BASIC during the call --- via `window.chrome.webview.postMessage(...)`, for instance --- the result is a deadlock. Use [**JsRun**](../../tB/Packages/CEF/CefBrowser/#jsrun) only for pure functions; reach for [**JsRunAsync**](../../tB/Packages/CEF/CefBrowser/#jsrunasync) the moment that's not true. See the [Re-entrancy tutorial](Re-entrancy) for the full discussion.
+> If the JavaScript function calls back into BASIC during the call --- via `window.chrome.webview.postMessage(...)`, for instance --- the result is a deadlock. Use [**JsRun**](../../tB/Packages/CEF/CefBrowser/#jsrun) only for pure functions; use [**JsRunAsync**](../../tB/Packages/CEF/CefBrowser/#jsrunasync) the moment that's not true. See the [Re-entrancy tutorial](Re-entrancy) for the full discussion.
 
 ### JsRunAsync (asynchronous)
 
@@ -120,9 +120,9 @@ Private Sub WebView_JsAsyncResult( _
 End Sub
 ```
 
-The [**JsAsyncResult**](../../tB/Packages/CEF/CefBrowser/#jsasyncresult) event includes a *Token* parameter so a single handler can demultiplex multiple in-flight calls. *ErrString* is empty on success.
+The [**JsAsyncResult**](../../tB/Packages/CEF/CefBrowser/#jsasyncresult) event includes a *Token* parameter that identifies the call. [**JsRunAsync**](../../tB/Packages/CEF/CefBrowser/#jsrunasync) is a **Sub** in the CEF package and returns no token, so a handler cannot yet match *Token* with one of several pending calls. *ErrString* is empty on success.
 
-Calls made before the renderer IPC has connected are queued and dispatched once the connection comes up.
+Calls made before the renderer IPC has connected are queued and dispatched once the connection is established.
 
 ### ExecuteScript (fire-and-forget)
 

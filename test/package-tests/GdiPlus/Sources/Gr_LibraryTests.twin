@@ -95,6 +95,18 @@ Module Gr_LibraryTests
         Expect.Done
     End Sub
 
+    ' Alloc and Free are methods of every object of the package (Static means static locals).
+    [TestCase]
+    Public Sub Alloc_OnAnObject_ReturnsABlock()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Gr_White(4, 4)
+        Dim block As LongPtr = bmp.Alloc(64)
+        Expect.IsTrue block <> 0, "bmp.Alloc(64) on a Bitmap returns a block"
+        If block <> 0 Then bmp.Free block
+        Expect.Done
+    End Sub
+
     [TestCase]
     Public Sub Image_AssignedToAVariableOfTheVbType_Fails()
         Expect.Begin

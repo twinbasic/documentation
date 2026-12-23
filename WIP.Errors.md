@@ -459,3 +459,11 @@ Open in the finished modules: assigning `Err.HelpFile`, `Err.HelpContext` or
 `Err.ReturnHResult` in a module procedure fails the build (`err-helpfile-helpcontext-codegen`),
 so the data has no case for those three pages, and each has a hand NOTE. When it is fixed, add
 `Err.HelpFile = Null` and `Err.HelpContext = Null` (94 in VB6 and VBA) as rows.
+
+Waiting for the next batch (owner, 2026-12-23): **MacScript** (`Interaction/MacScript.md`, a page
+made after the Interaction module was done) has no row in `errors/VBA.Interaction.yml`. A scratch
+probe on BETA 1064, not an `errors.mjs run`: `MacScript("return 1")` raises -2147467259,
+*Unspecified error*, in twinBASIC 32-bit and 64-bit; VB6 raises 5, *Invalid procedure call or
+argument*. 64-bit VBA not run. The next batch adds the row and measures it in the four runtimes.
+`InStr$`, `Len$` and `LenB$`, whose pages were made at the same time, have no rows either (94 for
+a Null argument).

@@ -128,6 +128,8 @@ Properties
 Every property of the control is read-only: assigning one raises run-time error 383.
 <!-- /test -->
 
+**hMain** is the exception to that error: it has no assignment at all, so a program that assigns it does not compile.
+
 ### ACStatus
 {: .no_toc }
 

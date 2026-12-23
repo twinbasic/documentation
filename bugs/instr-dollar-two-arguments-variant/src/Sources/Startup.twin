@@ -1,0 +1,20 @@
+' InStr$ is declared with three parameters, start first (VBA package, Strings.twin line 1040).
+' Called with two arguments, one of them a Variant, it is compiled as InStr: the compiler warns
+' TB0007, "Mismatched datatype hint", and the call returns Null for a Null argument, where the
+' three-argument call raises 94, Invalid use of Null.
+' Run it with: node scripts/bug_repro.mjs run instr-dollar-two-arguments-variant
+Module Startup
+
+    Public Sub Main()
+        Dim nv As Variant = Null
+        Dim r As Variant
+        On Error Resume Next
+        r = InStr$(1, nv, "a")
+        Debug.Print "InStr$(1, Null, ""a""): error " & Err.Number & ", result " & TypeName(r)
+        Err.Clear
+        r = Empty
+        r = InStr$(nv, "a")
+        Debug.Print "InStr$(Null, ""a""): error " & Err.Number & ", result " & TypeName(r)
+    End Sub
+
+End Module

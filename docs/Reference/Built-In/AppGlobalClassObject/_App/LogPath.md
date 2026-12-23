@@ -19,7 +19,7 @@ Syntax: *object*.**LogPath**
 
 > [!NOTE]
 >
-> **LogPath** is not yet implemented in twinBASIC. Reading the property always returns an empty string regardless of whether **StartLogging** has been called. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
+> **LogPath** is not yet implemented in twinBASIC. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used. In a project that references the VB package, **App** is that package's, which implements logging: see [**App**](../../VB/App/#logging).
 
 ### See Also
 

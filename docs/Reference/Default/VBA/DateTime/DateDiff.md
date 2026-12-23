@@ -44,7 +44,7 @@ Syntax: **DateDiff** ( *interval*, *date1*, *date2* [, *firstdayofweek* [, *firs
 
 | Constant         | Value | Description       |
 |------------------|-------|-------------------|
-| **vbUseSystem**  | 0     | NLS API setting.  |
+| **vbUseSystemDayOfWeek** | 0 | NLS API setting. |
 | **vbSunday**     | 1     | Sunday (default). |
 | **vbMonday**     | 2     | Monday.           |
 | **vbTuesday**    | 3     | Tuesday.          |

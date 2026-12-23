@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "Fmt 1.0.0.0: 175 test cases"
+        Expect.StartRun "Fmt 1.0.0.0: 178 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -217,8 +217,8 @@ Module RunAll
         Expect.EndCase "EscapeTests.Alert_And_Backspace_AreCodes7And8", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        EscapeTests.VerticalTab_FormFeed_CarriageReturn_AreCodes13_14_15
-        Expect.EndCase "EscapeTests.VerticalTab_FormFeed_CarriageReturn_AreCodes13_14_15", Err.Number, Err.Description
+        EscapeTests.VerticalTab_FormFeed_CarriageReturn_AreCodes11_12_13
+        Expect.EndCase "EscapeTests.VerticalTab_FormFeed_CarriageReturn_AreCodes11_12_13", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         EscapeTests.HexEscape_GivesTheCharactersOfC
@@ -345,8 +345,20 @@ Module RunAll
         Expect.EndCase "FormerStringFormatTests.X_PrefixIsUpperCaseForBothCases", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        FormerStringFormatTests.HexEscape_IsNotExpanded
-        Expect.EndCase "FormerStringFormatTests.HexEscape_IsNotExpanded", Err.Number, Err.Description
+        FormerStringFormatTests.OctalEscape_InTheFormatString_IsExpanded
+        Expect.EndCase "FormerStringFormatTests.OctalEscape_InTheFormatString_IsExpanded", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        FormerStringFormatTests.HexEscape_IsExpanded
+        Expect.EndCase "FormerStringFormatTests.HexEscape_IsExpanded", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        FormerStringFormatTests.OctalEscape_InAValue_IsExpanded
+        Expect.EndCase "FormerStringFormatTests.OctalEscape_InAValue_IsExpanded", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        FormerStringFormatTests.FormatString_CallersVariable_IsNotChanged
+        Expect.EndCase "FormerStringFormatTests.FormatString_CallersVariable_IsNotChanged", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         FormerStringFormatTests.NonNumericValue_WithNumericIdentifier_RaisesInvalidNumberArgument

@@ -10,7 +10,7 @@ has_toc: false
 
 A **CTimer** is a timer that calls the [**Timer**](ITimer#timer) method of its owner at a repeating interval. The owner is an object that implements the [**ITimer**](ITimer) interface. The timer is a Windows timer made with `SetTimer`, and needs no form or window.
 
-To start a timer, set [**Interval**](#interval) and call [**Create**](#create) with the owner. This class counts down from five and then stops its timer.
+To start a timer, set [**Interval**](#interval) and call [**Create**](#create) with the owner. In the sample, the owner prints 4 to 0 on five successive calls and then stops the timer.
 
 ```tb check_build slot=file
 Class Countdown
@@ -48,7 +48,7 @@ The calls come through the message pump of the thread that started the timer. Wh
 > The Win32 `SetTimer` function raises an interval below 10 ms to 10 ms, and delivers its timer messages at the resolution of the system clock, typically 15--16 ms on standard Windows configurations. A short interval therefore does not give sub-15 ms accuracy.
 
 <!-- test: DeliveryTests.Create_DoesNotKeepTheOwner -->
-> [!WARNING] 1.0.0.5
+> [!WARNING] 1.0.0.6
 > A **CTimer** does not keep its owner alive. If the owner ends while the timer runs, the timer goes on and calls an object that no longer exists, which can end the program with an access violation. Keep the **CTimer** in a variable of the owner, so that the two end together, or call [**Terminate**](#terminate) before the owner is released.
 
 ## Releasing a timer

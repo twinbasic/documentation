@@ -5,6 +5,8 @@ parent: Built-In Packages
 nav_order: 6
 permalink: /tB/Packages/CEF/
 has_toc: false
+exclude_from_docs:
+  - CefBrowser.InternalJsRunAsync
 indexed_from: beta-x-1063
 ---
 
@@ -27,11 +29,11 @@ The package is a built-in package shipped with twinBASIC, but the CEF runtime it
 
 CEF and [**WebView2**](../WebView2/) both wrap a Chromium-based browser inside a twinBASIC control. CEF brings advantages that matter for some applications:
 
-- **Cross-platform ready.** CEF runs on Windows, Linux, and macOS. [**WebView2**](../WebView2/) is Windows-only.
+- **A cross-platform framework.** CEF itself runs on Windows, Linux, and macOS, though the twinBASIC package supports only Windows today. [**WebView2**](../WebView2/) is Windows-only.
 - **Full control over the runtime stack.** The application targets a specific Chromium build and distributes it alongside the software. There is no automatic runtime update outside the application's control, so behavior stays consistent across deployments.
 - **Deeper runtime integration.** CEF allows hosting twinBASIC code inside the renderer / JavaScript process --- something the more restricted WebView2 object model cannot do.
 
-[**WebView2**](../WebView2/) is the right fit when targeting only modern Windows and the system-installed Edge runtime is acceptable; **CEF** is preferable when control over the Chromium version or cross-platform readiness matters.
+[**WebView2**](../WebView2/) is the right fit when targeting only modern Windows and the system-installed Edge runtime is acceptable; **CEF** is preferable when control over the Chromium version matters.
 
 ## Supported runtimes
 
@@ -82,7 +84,11 @@ For example, the v145 Win64 runtime ends up at:
 
 The version-stamped folder must contain `libcef.dll` and its sibling runtime files.
 
-At launch, [**CefBrowser**](CefBrowser/) searches for the runtime in this default location. If `libcef.dll` cannot be found, the [**Error**](CefBrowser/#error) event fires with the exact path that was searched.
+At launch, [**CefBrowser**](CefBrowser/) searches for the runtime in this default location.
+
+<!-- test: bug cef-error-event-never-raised -->
+> [!WARNING] BETA 1064
+> If `libcef.dll` cannot be loaded from there, the browser helper process shows a message box that names the path it tried. The [**Error**](CefBrowser/#error) event is not raised, and the helper process then runs the application's **Sub Main**: see [Lifecycle](CefBrowser/#lifecycle).
 
 ### Overriding the runtime location
 {: .no_toc }

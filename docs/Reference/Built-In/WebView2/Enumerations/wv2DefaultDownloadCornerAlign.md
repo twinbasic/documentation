@@ -7,7 +7,7 @@ permalink: /tB/Packages/WebView2/Enumerations/wv2DefaultDownloadCornerAlign
 # wv2DefaultDownloadCornerAlign
 {: .no_toc }
 
-Anchors the built-in download-progress dialog to one corner of the WebView2 control. Mirrors the `COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT` enumeration.
+Names the corner of the WebView2 control that the built-in download-progress dialog is anchored to. Mirrors the `COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT` enumeration. No property or method of the [**WebView2**](../WebView2/) control takes or returns it yet.
 
 | Constant | Value | Description |
 |----------|-------|-------------|

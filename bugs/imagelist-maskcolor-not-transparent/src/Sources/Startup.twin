@@ -1,0 +1,41 @@
+' WinNativeCommonCtls, ImageList. With UseMaskColor True, the pixels of a picture that have the
+' colour MaskColor should be transparent, as in VB6 (MSCOMCTL.OCX). They are drawn.
+'
+' Form1 holds the ImageList il1. For each ColorDepth, with UseMaskColor True and then False, the
+' probe adds one 16 x 16 picture of 24 bits a pixel, a silver ground with a red square, sets
+' MaskColor to silver, and draws the picture on a green canvas, with ListImage.Draw and
+' ImlDrawTransparent and with ImageList_Draw and ILD_TRANSPARENT. It prints the colour at the
+' corner (1, 1), where the picture is silver, and at the centre. A masked picture leaves the
+' corner green ("nothing"); every line says silver.
+' Run it with: node scripts/bug_repro.mjs run imagelist-maskcolor-not-transparent
+Module Startup
+
+    Private Declare PtrSafe Function ImageList_Draw Lib "comctl32" (ByVal himl As LongPtr, ByVal i As Long, _
+        ByVal hdcDst As LongPtr, ByVal x As Long, ByVal y As Long, ByVal fStyle As Long) As Long
+    Private Const ILD_TRANSPARENT As Long = 1
+
+    Public Sub Main()
+        Form1.Show
+        DoEvents
+        Dim il As ImageList = Form1.il1
+        Dim depth As Variant, useMask As Variant
+        For Each depth In Array(ColorDepth4Bit, ColorDepth8Bit, ColorDepth16Bit, ColorDepth24Bit, ColorDepth32Bit)
+            For Each useMask In Array(True, False)
+                il.ListImages.Clear
+                il.ColorDepth = depth
+                il.UseMaskColor = useMask
+                il.MaskColor = SILVER
+                il.ListImages.Add , "a", Pic(vbRed)
+                Dim dc As LongPtr = Canvas()
+                il.ListImages(1).Draw CLng(dc), 0, 0, 2    ' ImlDrawTransparent
+                Dim s As String = "Draw: corner " & ColourAt(1, 1) & ", centre " & ColourAt(8, 8)
+                dc = Canvas()
+                ImageList_Draw il.hImageList, 0, dc, 0, 0, ILD_TRANSPARENT
+                Debug.Print "ColorDepth " & depth & ", UseMaskColor " & useMask & ": " & s & _
+                    "; ImageList_Draw: corner " & ColourAt(1, 1) & ", centre " & ColourAt(8, 8)
+            Next
+        Next
+        Unload Form1
+    End Sub
+
+End Module

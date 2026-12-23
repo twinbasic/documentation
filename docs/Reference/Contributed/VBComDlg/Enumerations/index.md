@@ -10,7 +10,7 @@ nav_order: 99
 # VBComDlg Enumerations
 {: .no_toc }
 
-The 17 public enumerations of the package, in groups by dialog. All of them are declared inside the [**CommonDialog**](../CommonDialog) class, and their members can be written with or without the name of the enumeration, as in `CdlOFNFileMustExist` or `CdlOFNConstants.CdlOFNFileMustExist`.
+The public enumerations of the package, in groups by dialog. All of them are declared inside the [**CommonDialog**](../CommonDialog) class, and their members can be written with or without the name of the enumeration, as in `CdlOFNFileMustExist` or `CdlOFNConstants.CdlOFNFileMustExist`.
 
 Most of them are sets of flags for the [**Flags**](../CommonDialog#flags) property, with the values of the Windows constants of the same names (`OFN_FILEMUSTEXIST` for **CdlOFNFileMustExist**, `CC_FULLOPEN` for **CdlCCFullOpen**). The members are combined with **Or**.
 

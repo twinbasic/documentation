@@ -64,7 +64,7 @@ Whether the row is rendered as ghosted / cut (typically half-transparent). **Boo
 ### Height
 {: .no_toc }
 
-The pixel height of the row's selection rectangle. **Single**, read-only.
+The height of the row's selection rectangle, in the container's scale units (twips on a form whose **ScaleMode** is the default). **Single**, read-only.
 
 ### Icon
 {: .no_toc }
@@ -84,7 +84,7 @@ The string key the row was added under. **String**, read/write. Re-assignment mo
 ### Left
 {: .no_toc }
 
-The row's horizontal pixel position inside the listview. **Single**, read/write. Useful in [**lvwIcon**](.#listviewconstants) view for repositioning items.
+The row's horizontal position inside the listview, in the container's scale units (twips on a form whose **ScaleMode** is the default). **Single**, read/write. Useful in [**lvwIcon**](.#listviewconstants) view for repositioning items.
 
 ### Selected
 {: .no_toc }
@@ -121,12 +121,12 @@ A tooltip string shown when the user hovers over this row. **String**. Exposed t
 ### Top
 {: .no_toc }
 
-The row's vertical pixel position inside the listview. **Single**, read/write.
+The row's vertical position inside the listview, in the container's scale units (twips on a form whose **ScaleMode** is the default). **Single**, read/write.
 
 ### Width
 {: .no_toc }
 
-The pixel width of the row's selection rectangle. **Single**, read-only.
+The width of the row's selection rectangle, in the container's scale units (twips on a form whose **ScaleMode** is the default). **Single**, read-only.
 
 Methods
 -------
@@ -135,7 +135,7 @@ Methods
 {: .no_toc }
 
 > [!NOTE]
-> **CreateDragImage** is tagged `[Unimplemented]` in the current source. Calling it has no useful effect --- the body is empty.
+> **CreateDragImage** carries the `[Unimplemented]` attribute and does nothing: it returns **Nothing**.
 
 ### EnsureVisible
 {: .no_toc }

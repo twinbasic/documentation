@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "BigNumberLib 1.0.0.4: 145 test cases"
+        Expect.StartRun "BigNumberLib 1.0.0.4: 149 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -355,6 +355,22 @@ Module RunAll
         Err.Clear
         ModulusTests.AssignSquaredModulus_NegativeModulus
         Expect.EndCase "ModulusTests.AssignSquaredModulus_NegativeModulus", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ModulusTests.AssignAdditionModulus_NegativeModulus_ZeroRemainderIsZero
+        Expect.EndCase "ModulusTests.AssignAdditionModulus_NegativeModulus_ZeroRemainderIsZero", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ModulusTests.AssignSubtractionModulus_NegativeModulus_ZeroRemainderIsZero
+        Expect.EndCase "ModulusTests.AssignSubtractionModulus_NegativeModulus_ZeroRemainderIsZero", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ModulusTests.AssignMultiplicationModulus_NegativeModulus_ZeroRemainderIsZero
+        Expect.EndCase "ModulusTests.AssignMultiplicationModulus_NegativeModulus_ZeroRemainderIsZero", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ModulusTests.AssignSquaredModulus_NegativeModulus_ZeroRemainderIsZero
+        Expect.EndCase "ModulusTests.AssignSquaredModulus_NegativeModulus_ZeroRemainderIsZero", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         ModulusTests.AssignAdditionModulus_ManualExamples

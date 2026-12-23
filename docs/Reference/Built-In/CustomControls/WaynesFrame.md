@@ -10,7 +10,7 @@ has_toc: false
 
 A rectangular container control whose entire area is painted with a configurable [**BackgroundFill**](#backgroundfill). Used to group other controls on a [**WaynesForm**](WaynesForm/), with the same layout / sizing members as any other custom control.
 
-The default fill is a solid mid-grey ([**WAYNESCOLOR_GREY**](#) --- `&H808080`); change it by accessing the **Fill.ColorPoints** collection.
+The default fill is a solid mid-grey (**WAYNESCOLOR_GREY** --- `&H808080`); change it by accessing the **BackgroundFill.ColorPoints** collection.
 
 ```tb check_build inherits=WaynesForm
 Sub New()

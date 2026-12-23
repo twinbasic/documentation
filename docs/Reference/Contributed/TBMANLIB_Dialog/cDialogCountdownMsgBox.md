@@ -515,7 +515,7 @@ box.ShowWarning "The disk is almost full.", "Disk"
 
 ## Enumerations
 
-The four enumerations are declared in the class and are used by their member names, such as `MB_YESNO` and `DialogResult.drYes`.
+The enumerations are declared in the class and are used by their member names, such as `MB_YESNO` and `DialogResult.drYes`.
 
 ### DialogResult
 {: .no_toc }

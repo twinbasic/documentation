@@ -1,0 +1,101 @@
+' The constructors of GdiPlusFont, FontFamily and StringFormat that take a GDI+ handle. The handles
+' come from the program's own Declares of the flat GDI+ functions, as a reader's would.
+[TestFixture]
+Module Fx_HandleTests
+
+    Private DeclareWide PtrSafe Function ZCreateFontFamilyFromName Lib "gdiplus" Alias "GdipCreateFontFamilyFromName" (ByVal name As String, ByVal fontCollection As LongPtr, family As LongPtr) As Long
+    Private Declare PtrSafe Function ZDeleteFontFamily Lib "gdiplus" Alias "GdipDeleteFontFamily" (ByVal family As LongPtr) As Long
+    Private Declare PtrSafe Function ZCreateFont Lib "gdiplus" Alias "GdipCreateFont" (ByVal family As LongPtr, ByVal emSize As Single, ByVal style As Long, ByVal unit As Long, font As LongPtr) As Long
+    Private Declare PtrSafe Function ZCreateStringFormat Lib "gdiplus" Alias "GdipCreateStringFormat" (ByVal flags As Long, ByVal language As Integer, format As LongPtr) As Long
+
+    ' A GDI+ font of Arial, 12 points, regular, made by the flat functions.
+    Private Function ArialHandle() As LongPtr
+        Dim family As LongPtr
+        If ZCreateFontFamilyFromName("Arial", 0, family) <> 0 Then Return 0
+        Dim font As LongPtr
+        ZCreateFont family, 12!, 0, 3, font    ' 0 is FontStyleRegular, 3 UnitPoint
+        ZDeleteFontFamily family
+        Return font
+    End Function
+
+    ' ---- GdiPlusFont
+
+    [TestCase]
+    Public Sub Font_NewFromAHandle_UsesTheFont()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim h As GpFont
+        h.Native = ArialHandle()
+        Expect.IsTrue h.Native <> 0, "a font handle from GdipCreateFont (Arial, 12 points)"
+        Dim f As GdiPlusFont = New GdiPlusFont(h)
+        Expect.IsTrue f.IsAvailable, "IsAvailable of New GdiPlusFont(handle)"
+        Expect.AreEqual 12!, f.Size, "Size of New GdiPlusFont(handle) of a 12-point font"
+        Expect.AreEqual "Arial", f.Family.FamilyName, "Family.FamilyName of New GdiPlusFont(handle)"
+        Expect.IsTrue f.Ascent > 0, "Ascent of New GdiPlusFont(handle)"
+        Expect.AreEqual CLng(Ok), CLng(f.LastResult), "LastResult of New GdiPlusFont(handle)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Font_NewFromAHandle_TheStatusIsTheResult()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim f As GdiPlusFont = New GdiPlusFont(GpFont(), InvalidParameter)
+        Expect.AreEqual CLng(InvalidParameter), CLng(f.LastResult), "LastResult of New GdiPlusFont(GpFont(), InvalidParameter)"
+        Expect.IsFalse f.IsAvailable, "IsAvailable of New GdiPlusFont(GpFont(), InvalidParameter)"
+        Expect.Done
+    End Sub
+
+    ' ---- FontFamily
+
+    [TestCase]
+    Public Sub FontFamily_NewFromAHandle_UsesTheFamily()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim h As GpFontFamily
+        Expect.AreEqual 0, ZCreateFontFamilyFromName("Arial", 0, h.Native), "status of GdipCreateFontFamilyFromName(""Arial"")"
+        Dim ff As FontFamily = New FontFamily(h)
+        Expect.IsTrue ff.IsAvailable, "IsAvailable of New FontFamily(handle)"
+        Expect.AreEqual "Arial", ff.FamilyName, "FamilyName of New FontFamily(handle)"
+        Expect.AreEqual CLng(Ok), CLng(ff.LastResult), "LastResult of New FontFamily(handle)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FontFamily_NewFromAHandleAndStatus_TheStatusIsTheResult()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim ff As FontFamily = New FontFamily(GpFontFamily(), FontFamilyNotFound)
+        Expect.AreEqual CLng(FontFamilyNotFound), CLng(ff.LastResult), "LastResult of New FontFamily(GpFontFamily(), FontFamilyNotFound)"
+        Expect.IsFalse ff.IsAvailable, "IsAvailable of New FontFamily(GpFontFamily(), FontFamilyNotFound)"
+        Expect.Done
+    End Sub
+
+    ' ---- StringFormat
+
+    [TestCase]
+    Public Sub StringFormat_NewFromAHandle_UsesTheFormat()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim h As GpStringFormat
+        Expect.AreEqual 0, ZCreateStringFormat(&H1000, 0, h.Native), "status of GdipCreateStringFormat(StringFormatFlagsNoWrap, 0)"
+        Dim sf As StringFormat = New StringFormat(h)
+        Expect.AreEqual &H1000&, CLng(sf.Flags), "Flags of New StringFormat(handle) of a format made with StringFormatFlagsNoWrap"
+        Expect.IsTrue sf.NoWrap, "NoWrap of that format"
+        Expect.AreEqual CLng(Ok), CLng(sf.LastResult), "LastResult of New StringFormat(handle)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub StringFormat_NewFromAHandle_TheStatusIsTheResult()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim sf As StringFormat = New StringFormat(GpStringFormat(), InvalidParameter)
+        Expect.AreEqual CLng(InvalidParameter), CLng(sf.LastResult), "LastResult of New StringFormat(GpStringFormat(), InvalidParameter)"
+        Expect.Done
+    End Sub
+
+End Module

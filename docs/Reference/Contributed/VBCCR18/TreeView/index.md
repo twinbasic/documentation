@@ -89,7 +89,7 @@ Debug.Print TreeView1.Nodes.Count
 Debug.Print TreeView1.Nodes("reports").FullPath
 ' Output:
 '  3
-'  Documents\Reports
+' Documents\Reports
 ```
 
 **ColorSquare** in the samples of this page is a function of the program's own. It returns a bitmap of one color, 16 pixels wide and high.
@@ -124,9 +124,9 @@ Do While Not Node Is Nothing
     Set Node = Node.NextSibling
 Loop
 ' Output:
-'  Fig
-'  Pear
-'  Apple
+' Fig
+' Pear
+' Apple
 ```
 <!-- /test -->
 
@@ -204,10 +204,10 @@ Debug.Print TreeView1.SelectedItem.Key
 Set TreeView1.SelectedItem = Nothing
 Debug.Print TypeName(TreeView1.SelectedItem)
 ' Output:
-'  Nothing
-'  Second
-'  a
-'  Nothing
+' Nothing
+' Second
+' a
+' Nothing
 ```
 
 ## Selecting several nodes
@@ -233,10 +233,10 @@ For Each Chosen In TreeView1.SelectedNodes
 Next
 Debug.Print TreeView1.SelectedItem.Text
 ' Output:
-'  B
-'  C
-'  A
-'  A
+' B
+' C
+' A
+' A
 ```
 <!-- /test -->
 
@@ -260,9 +260,9 @@ Debug.Print Node.Checked
 Node.CheckBox = False
 Debug.Print Node.CheckBox; Node.Checked
 ' Output:
-'  TrueFalse
-'  True
-'  FalseFalse
+' TrueFalse
+' True
+' FalseFalse
 ```
 
 ## Editing labels
@@ -275,7 +275,7 @@ Debug.Print Node.CheckBox; Node.Checked
 
 ## Sorting
 
-[**Sorted**](#sorted) of the tree sorts the nodes of the root level, by text, in the order of [**SortOrder**](#sortorder) and the comparison of [**SortType**](#sorttype). Nodes added afterwards go to their sorted place. The branches below are sorted by the **Sorted**, **SortOrder** and **SortType** of their parent [**TvwNode**](TvwNode#sorted), and the tree's settings do not apply to them.
+[**Sorted**](#sorted) of the tree sorts the nodes of the root level, by text, in the order of [**SortOrder**](#sortorder) and the comparison of [**SortType**](#sorttype). Nodes added afterwards go to their sorted place, except in the cases that [**Add**](TvwNodes#add) names. The branches below are sorted by the **Sorted**, **SortOrder** and **SortType** of their parent [**TvwNode**](TvwNode#sorted), and the tree's settings do not apply to them.
 
 <!-- test: TreeViewTests.Sorted_SortsTheRootLevel, TreeViewTests.Sorted_OfANode_SortsItsChildren -->
 ```tb check_build check_run arch=win32,win64
@@ -293,10 +293,10 @@ Debug.Print Node.Child.Text
 TreeView1.SortOrder = TvwSortOrderDescending
 Debug.Print TreeView1.Nodes("a").FirstSibling.Text
 ' Output:
-'  apple
-'  kiwi
-'  banana
-'  pear
+' apple
+' kiwi
+' banana
+' pear
 ```
 <!-- /test -->
 
@@ -316,7 +316,7 @@ End Sub
 ## Finding a node by position
 
 <!-- test: TreeViewTests.HitTest_GivesTheNodeUnderThePosition -->
-**HitTest** gives the node whose label or picture is at a position, measured from the control's top left corner in the scale units of its container, as the OLE drag-and-drop events give it. At a position where no node is, it returns **Nothing**. **HitTestInsertMark** does the same and also says whether the position is in the lower half of the node's row.
+**HitTest** gives the node whose label, picture or check box is at a position, measured from the control's top left corner in the scale units of its container, as the OLE drag-and-drop events give it. At a position where no node is, it returns **Nothing**. **HitTestInsertMark** does the same and also says whether the position is in the lower half of the node's row.
 <!-- /test -->
 
 ```tb check_build check_run arch=win32,win64
@@ -326,10 +326,12 @@ Debug.Print TreeView1.HitTest(500, 100).Key
 Debug.Print TreeView1.HitTest(500, 350).Key
 Debug.Print TypeName(TreeView1.HitTest(500, 3000))
 ' Output:
-'  a
-'  b
-'  Nothing
+' a
+' b
+' Nothing
 ```
+
+The mouse events, **MouseDown** and **MouseUp** among them, give their point in twips. On a container whose scale is not twips, a program converts it before it calls **HitTest**, with the container's **ScaleX** and **ScaleY**.
 
 Properties
 ----------
@@ -633,7 +635,7 @@ Syntax: *object*.**GetVisibleCount**
 ### HitTest
 {: .no_toc }
 
-Returns the node whose label or picture is at a position, or **Nothing** where there is none. See [Finding a node by position](#finding-a-node-by-position).
+Returns the node whose label, picture or check box is at a position, or **Nothing** where there is none. See [Finding a node by position](#finding-a-node-by-position).
 
 Syntax: *object*.**HitTest**( *X*, *Y* ) **As TvwNode**
 

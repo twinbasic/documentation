@@ -41,12 +41,12 @@ con.ExitFullScreenMode
 
 In the syntax lines of this page, *object* is a **cVBar**. Columns and rows are counted from 0 in the buffer.
 
-<!-- test: VBarTests.Render_FilledRowsAreRoundedHalfToEven_AndAnyPercentAboveZeroFillsOneRow, VBarTests.Render_PercentOutsideTheRange_IsLimited, VBarTests.Render_DrawnAgainOverATallerBar_ClearsIt, VBarTests.Render_GivenColours_AreUsed, VBarTests.RenderBars_MaxEqualToMin_RaisesError11, VBarTests.Render_BarMadeBeforeFullScreenMode_RaisesError91 -->
+<!-- test: VBarTests.Render_FilledRowsAreRoundedHalfToEven_AndAnyPercentAboveZeroFillsOneRow, VBarTests.Render_PercentOutsideTheRange_IsLimited, VBarTests.Render_DrawnAgainOverATallerBar_ClearsIt, VBarTests.Render_GivenColours_AreUsed, VBarTests.RenderBars_MaxEqualToMin_RaisesError11, VBarTests.RenderBars_ValueEqualToMinEqualToMax_RaisesError6, VBarTests.Render_BarMadeBeforeFullScreenMode_RaisesError91 -->
 ## How a bar is drawn
 
 A bar of *height* rows is drawn in the rows *row* to *row* + *height* - 1 of one column. The number of filled rows is `CLng(percent / 100 * height)`, which rounds half to even, and a bar with a *percent* above 0 has at least one filled row. The filled rows are the bottom ones, drawn with the bar character in the colours *fore* on *back*. The rows above them are overwritten with spaces in the same colours, so a bar that is drawn again on top of a taller one clears it.
 
-A *percent* outside 0 to 100 is limited to the range. In the members that take *minValue* and *maxValue*, each value is first converted to a percentage with `100 * (value - minValue) / (maxValue - minValue)`; a *maxValue* equal to *minValue* raises error 11, *Division by zero*.
+A *percent* outside 0 to 100 is limited to the range. In the members that take *minValue* and *maxValue*, each value is first converted to a percentage with `100 * (value - minValue) / (maxValue - minValue)`; a *maxValue* equal to *minValue* raises error 11, *Division by zero*, or error 6, *Overflow*, when the first value is equal to them too, since `0 / 0` raises error 6.
 
 A bar that is made before the console enters full-screen mode holds no buffer, and its first draw raises error 91, *Object variable or With block variable not set*; see [How a component works](./#how-a-component-works).
 <!-- /test -->

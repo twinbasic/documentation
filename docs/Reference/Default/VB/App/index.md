@@ -12,7 +12,7 @@ The **App** class wraps the running application's identity and version metadata,
 
 ```tb check_build
 Debug.Print "Running from " & App.Path
-Debug.Print "Version " & App.Major & "." & App.Minor & "." & App.Revision & "." & App.Build
+Debug.Print "Version " & App.Major & "." & App.Minor & "." & App.Build & "." & App.Revision
 
 If App.PrevInstance Then
     MsgBox "Another instance is already running.", vbExclamation
@@ -29,7 +29,7 @@ Most properties are read-only and are populated from the project settings (compi
 
 ## Singleton and access
 
-**App** is not creatable: there is no `New App` and no public coclass to instantiate. The runtime exposes the singleton through the [**App**](../Global/#app) property on the [**Global**](../Global/) app-object, which is itself accessible without qualification. References returned by **App** are cached and stable for the lifetime of the process.
+**App** is not creatable: there is no `New App`, because its coclass is marked `[COMCreatable(False)]`. The runtime exposes the singleton through the [**App**](../Global/#app) property on the [**Global**](../Global/) app-object, which is itself accessible without qualification. References returned by **App** are cached and stable for the lifetime of the process.
 
 ## File and module location
 
@@ -39,15 +39,15 @@ Most properties are read-only and are populated from the project settings (compi
 - [**ModulePath**](#modulepath) returns the full path to the EXE itself (e.g. `"C:\Program Files\MyApp\MyApp.exe"`).
 - [**EXEName**](#exename) returns the EXE's base name without the extension (e.g. `"MyApp"`).
 
-When the project is running inside the twinBASIC IDE --- `App.IsInIDE` is **True** --- [**Path**](#path) is the folder of the *project file* rather than of a compiled EXE, so it remains useful as a "where the application is" anchor for opening relative resources at design time.
+When the project is running inside the twinBASIC IDE --- `App.IsInIDE` is **True** --- [**Path**](#path) is the folder of the *project file* rather than of a compiled EXE, so it remains useful as a "where the application is" anchor for opening relative resources at design time. In the IDE, [**ModulePath**](#modulepath) is the path of the IDE's own twinBASIC runtime DLL, and [**EXEName**](#exename) is the project's name.
 
-[**LastBuildPath**](#lastbuildpath) is a twinBASIC-specific extension that records the path the most recent IDE build wrote its EXE to --- useful for build scripts that need to chain steps after an IDE build.
+[**LastBuildPath**](#lastbuildpath) is a twinBASIC-specific extension that records the path the most recent IDE build wrote its EXE to --- useful for build scripts that need to chain steps after an IDE build. In a compiled EXE it is an empty string.
 
 ## Version metadata
 
 The version-info properties read straight from the EXE's `VERSIONINFO` resource:
 
-- [**Major**](#major), [**Minor**](#minor), [**Revision**](#revision), and [**Build**](#build) -- the four parts of the four-part version number set in the project's *Make* tab.
+- [**Major**](#major), [**Minor**](#minor), [**Build**](#build), and [**Revision**](#revision) -- the four parts of the four-part version number set in the project's *Make* tab.
 - [**Comments**](#comments), [**CompanyName**](#companyname), [**FileDescription**](#filedescription), [**LegalCopyright**](#legalcopyright), [**LegalTrademarks**](#legaltrademarks), and [**ProductName**](#productname) -- the standard text fields of the same resource.
 - [**Title**](#title) -- the friendly application title shown in tasklist and message-box defaults; readable and writable.
 
@@ -101,12 +101,17 @@ The **CompanyName** field of the application's `VERSIONINFO` resource. **String*
 ### EXEName
 {: .no_toc }
 
-The base name of the executable --- the file name minus its `.exe` extension and any directory component. **String**, read-only. When running inside the IDE, this is the project's compile-time output name rather than the IDE host's name.
+The base name of the executable --- the file name minus its `.exe` extension and any directory component. **String**, read-only. When running inside the IDE, this is the project's [Project Name](../../../IDE/Project-Settings#project-name) setting, not the name of the file a build writes: the default [Build Output Path](../../../IDE/Project-Settings#build-output-path) adds `_win32` or `_win64` to the file's name, so a compiled EXE's **EXEName** ends with that suffix.
 
 ### FileDescription
 {: .no_toc }
 
 The **FileDescription** field of the application's `VERSIONINFO` resource. **String**, read-only.
+
+### FusionHostEXEPath
+{: .no_toc }
+
+The path of the Fusion host executable. **String**, readable and writable. The runtime holds the value: both reading and assigning the property call into it. twinBASIC-specific --- VB6 had no equivalent.
 
 ### HelpFile
 {: .no_toc }
@@ -131,7 +136,7 @@ The Win32 module handle (`HINSTANCE`) for the executable. **LongPtr**, read-only
 ### LastBuildPath
 {: .no_toc }
 
-The full path that the IDE wrote the most recent build to. **String**, read-only. Empty when the IDE has not yet produced a build during the current session. twinBASIC-specific --- VB6 had no equivalent.
+The full path that the IDE wrote the most recent build to. **String**, read-only. Empty when the IDE has not yet produced a build during the current session, and in a compiled EXE. twinBASIC-specific --- VB6 had no equivalent.
 
 ### LegalCopyright
 {: .no_toc }
@@ -171,7 +176,7 @@ The **Minor** component of the application's four-part version number. **Integer
 ### ModulePath
 {: .no_toc }
 
-The full path to the executable file. **String**, read-only. This is what `GetModuleFileName(App.hInstance, …)` would return.
+The full path to the executable file. **String**, read-only. This is what `GetModuleFileName(App.hInstance, …)` would return. When running inside the IDE, it is the path of the IDE's twinBASIC runtime DLL, `twinBASIC_win32.dll` or `twinBASIC_win64.dll` in its `bin` folder.
 
 ### NonModalAllowed
 {: .no_toc }
@@ -267,7 +272,7 @@ The Win32 thread ID of the application's main (UI) thread. **Long**, read-only.
 ### Title
 {: .no_toc }
 
-The application title shown to the OS (in the tasklist) and used as the default title for `MsgBox`, `InputBox`, and other system dialogs. **String**, readable and writable. Defaults to the executable's [**FileDescription**](#filedescription) (or [**EXEName**](#exename) if no description is set).
+The application title shown to the OS (in the tasklist) and used as the default title for `MsgBox`, `InputBox`, and other system dialogs. **String**, readable and writable. Its initial value is the project's [Application Title](../../../IDE/Project-Settings#application-title) setting, in the IDE and in a compiled EXE, whatever [**FileDescription**](#filedescription) is.
 
 ### UnattendedApp
 {: .no_toc }

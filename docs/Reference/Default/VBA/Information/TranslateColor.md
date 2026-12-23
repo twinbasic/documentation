@@ -6,7 +6,7 @@ permalink: /tB/Modules/Information/TranslateColor
 # TranslateColor
 {: .no_toc }
 
-Translates an OLE colour value to a plain RGB colour, resolving any reference to the system palette in the process.
+*(twinBASIC)* Translates an OLE colour value to a plain RGB colour, resolving any reference to the system palette in the process.
 
 Syntax: **TranslateColor(** *ColorValue* [ **,** *hPalettePtr* ] **)**
 
@@ -17,6 +17,9 @@ Syntax: **TranslateColor(** *ColorValue* [ **,** *hPalettePtr* ] **)**
 : *optional* A **LongPtr** handle to a palette to use for translation. Defaults to **0**, which selects the default system palette.
 
 The OLE colour format encodes either a literal RGB value or an index into the Windows system palette (such as `&H80000012`, the colour of button text). **TranslateColor** returns the corresponding plain RGB **Long**, suitable for passing to APIs and properties that expect a true colour value rather than a system-palette reference.
+
+> [!NOTE]
+> **TranslateColor** is a twinBASIC extension. VBA and VB6 have no global function of this name; VB6's **TranslateColor** is a method of the **UserControl** object.
 
 <!-- errors: generated from errors/VBA.Information.yml by scripts/errors.mjs write; edit the data, not this section -->
 ### Common Errors
@@ -35,7 +38,7 @@ This example translates an OLE system colour to its current RGB value.
 ```tb check_build
 Dim OleColor As Long
 Dim RgbColor As Long
-OleColor = &H80000012                 ' COLOR_BTNTEXT — the button text colour.
+OleColor = &H80000012                 ' COLOR_BTNTEXT -- the button text colour.
 RgbColor = TranslateColor(OleColor)
 ```
 

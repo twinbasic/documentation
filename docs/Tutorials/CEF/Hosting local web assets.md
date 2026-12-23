@@ -32,7 +32,7 @@ End Sub
 
 Once mapped, every request to `https://myapp.example/<path>` is served from `folderPath\<path>`. A `<script src="/script.js">` on the page resolves to `folderPath\script.js` exactly as if a real web server were sitting on `myapp.example`.
 
-The trailing backslash on the folder path is required --- the runtime concatenates the incoming URL path onto the folder string verbatim, so a missing separator turns `folderPath` + `/index.html` into a nonsense path.
+The trailing backslash on the folder path is optional: the control removes it.
 
 ## Picking a hostname
 

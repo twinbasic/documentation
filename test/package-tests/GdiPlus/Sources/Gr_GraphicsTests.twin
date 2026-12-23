@@ -72,7 +72,7 @@ Module Gr_GraphicsTests
         Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As Graphics = Graphics(Nothing)
-        Expect.IsTrue g.LastResult <> Ok, "LastResult of Graphics(Nothing) is an error status"
+        Expect.AreEqual CLng(InvalidParameter), CLng(g.LastResult), "LastResult of Graphics(Nothing)"
         Expect.Done
     End Sub
 
@@ -82,7 +82,7 @@ Module Gr_GraphicsTests
         Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim g As Graphics = New Graphics(Nothing)
-        Expect.IsTrue g.LastResult <> Ok, "LastResult of New Graphics(Nothing) is an error status"
+        Expect.AreEqual CLng(InvalidParameter), CLng(g.LastResult), "LastResult of New Graphics(Nothing)"
         Expect.Done
     End Sub
 
@@ -384,6 +384,35 @@ Module Gr_GraphicsTests
     End Sub
 
     [TestCase]
+    Public Sub DrawImage_DestPointsOtherThanThree_FailsAndDrawsNothing()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim src As Bitmap = Source()
+        Dim g As Graphics
+        Dim dst As Bitmap = Target(g)
+        Dim two(0 To 1) As GpPointF
+        two(0) = GpPointF(1, 1)
+        two(1) = GpPointF(9, 1)
+        Dim four(0 To 3) As GpPointF
+        four(0) = GpPointF(1, 1)
+        four(1) = GpPointF(9, 1)
+        four(2) = GpPointF(1, 5)
+        four(3) = GpPointF(9, 5)
+        Dim s As GpStatus
+        s = g.DrawImage(src, two)
+        Expect.IsTrue s <> Ok, "DrawImage(image, destPoints) with two points fails: status " & CLng(s)
+        s = g.DrawImage(src, four)
+        Expect.IsTrue s <> Ok, "DrawImage(image, destPoints) with four points fails: status " & CLng(s)
+        s = g.DrawImage(src, two, 0, 0, 4, 2, UnitPixel)
+        Expect.IsTrue s <> Ok, "DrawImage(image, destPoints, 0, 0, 4, 2, UnitPixel) with two points fails: status " & CLng(s)
+        s = g.DrawImage(src, four, 0, 0, 4, 2, UnitPixel)
+        Expect.IsTrue s <> Ok, "DrawImage(image, destPoints, 0, 0, 4, 2, UnitPixel) with four points fails: status " & CLng(s)
+        Expect.AreEqual 0, Gr_CountNot(dst, 0), "pixels drawn by the four calls with two and with four points"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub DrawImage_XYWidthHeight_ScalesTheImage()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
@@ -425,6 +454,39 @@ Module Gr_GraphicsTests
         g.SetClip GpRect(5, 5, 12, 8)
         Dim b As GpRectF = g.ClipBounds
         Expect.IsTrue b.X = 5 And b.Y = 5 And b.Width = 12 And b.Height = 8, "ClipBounds after SetClip(GpRect(5, 5, 12, 8))"
+        Dim bi As GpRect = g.ClipBoundsI
+        Expect.AreEqual "5 5 12 8", bi.X & " " & bi.Y & " " & bi.Width & " " & bi.Height, "ClipBoundsI after SetClip(GpRect(5, 5, 12, 8))"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Clip_ChangingTheCopy_LeavesTheClippingArea()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(40, 40))
+        g.SetClip GpRect(5, 5, 12, 8)
+        Dim r As Region = g.Clip
+        Expect.AreEqual 0, CLng(r.MakeInfinite()), "status of MakeInfinite on the region that Clip returned"
+        Expect.IsFalse g.IsVisible(30, 30), "IsVisible(30, 30), outside the clipping rectangle, after the region that Clip returned was made infinite"
+        Dim b As GpRectF = g.ClipBounds
+        Expect.AreEqual "5 5 12 8", b.X & " " & b.Y & " " & b.Width & " " & b.Height, "ClipBounds after the region that Clip returned was made infinite"
+        Expect.AreEqual 0, CLng(g.SetClip(r)), "status of SetClip with that region"
+        Expect.IsTrue g.IsVisible(30, 30), "IsVisible(30, 30) after SetClip with the region made infinite"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IsVisible_Rectangle_TrueWhenAnyPartIsInside()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(40, 40))
+        g.SetClip GpRect(5, 5, 12, 8)
+        Expect.IsTrue g.IsVisible(GpRectF(0, 0, 6, 6)), "IsVisible(GpRectF(0, 0, 6, 6)), which overlaps a corner of the clipping rectangle (5, 5, 12, 8)"
+        Expect.IsFalse g.IsVisible(GpRectF(20, 20, 5, 5)), "IsVisible(GpRectF(20, 20, 5, 5)), outside the clipping rectangle"
+        Expect.IsTrue g.IsVisible(GpRect(0, 0, 6, 6)), "IsVisible(GpRect(0, 0, 6, 6)), which overlaps a corner"
+        Expect.IsTrue g.IsVisible(0!, 0!, 6!, 6!), "IsVisible(0, 0, 6, 6) with four Single values, which overlaps a corner"
+        Expect.IsTrue g.IsVisibleI(0, 0, 6, 6), "IsVisibleI(0, 0, 6, 6), which overlaps a corner"
+        Expect.IsFalse g.IsVisibleI(20, 20, 5, 5), "IsVisibleI(20, 20, 5, 5), outside the clipping rectangle"
         Expect.Done
     End Sub
 
@@ -553,6 +615,33 @@ Module Gr_GraphicsTests
         Expect.AreEqual 0, CLng(g.GetTransform(m)), "status of GetTransform"
         Expect.AreEqual 3, CLng(m.OffsetX), "OffsetX of the matrix GetTransform fills"
         Expect.AreEqual 4, CLng(m.OffsetY), "OffsetY of the matrix GetTransform fills"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Transform_ChangingTheCopy_LeavesTheWorldTransformation()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(10, 10))
+        g.TranslateTransform 3, 4
+        Dim m As Matrix = g.Transform
+        Expect.AreEqual 0, CLng(m.Translate(10, 20)), "status of Translate 10, 20 on the matrix that Transform returned"
+        Dim w As Matrix = g.Transform
+        Expect.AreEqual "3 4", w.OffsetX & " " & w.OffsetY, "offsets of the world transformation after the matrix that Transform returned was moved by 10, 20"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Transform_AssignedBack_SetsTheWorldTransformation()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(10, 10))
+        g.TranslateTransform 3, 4
+        Dim m As Matrix = g.Transform
+        m.Translate 10, 20
+        g.Transform = m
+        Dim w As Matrix = g.Transform
+        Expect.AreEqual "13 24", w.OffsetX & " " & w.OffsetY, "offsets of the world transformation after the copy, moved by 10, 20, was assigned back to Transform"
         Expect.Done
     End Sub
 
@@ -688,6 +777,25 @@ Module Gr_GraphicsTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub GetHDC_ASecondCallThatFails_KeepsTheFirstDeviceContext()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim g As Graphics = Graphics(Gr_White(4, 4))
+        Dim hdc As LongPtr = g.GetHDC()
+        Expect.IsTrue hdc <> 0, "GetHDC returns a device context"
+        Dim second As LongPtr = g.GetHDC()
+        Expect.AreEqual CLng(ObjectBusy), CLng(g.LastResult), "LastResult after a second GetHDC while the first device context is held"
+        g.ClearResult
+        g.ReleaseHDC
+        Expect.AreEqual 0, CLng(g.LastResult), "LastResult after ReleaseHDC() that follows the failed second GetHDC: ReleaseHDC() releases the first device context"
+        Dim cleared As GpStatus = g.Clear(Color(255, 0, 0))
+        Expect.AreEqual 0, CLng(cleared), "status of Clear after that ReleaseHDC(): the Graphics is no longer busy"
+        If cleared <> Ok Then g.ReleaseHDC hdc
+        Expect.Done
+    End Sub
+
     ' GetHDC makes the object busy, so that every other call on it fails with ObjectBusy.
     [TestCase]
     Public Sub FlushGetNearestColorEndContainer_AFailedCall_RaisesAnError()
@@ -744,6 +852,56 @@ Module Gr_GraphicsTests
         rgn.ClearResult
         Expect.IsTrue rgn.IsInfinite(Graphics(Gr_White(4, 4))), "IsInfinite of a new Region"
         Expect.AreEqual 0, CLng(rgn.LastResult), "LastResult after IsInfinite of a new Region"
+        Expect.Done
+    End Sub
+
+    ' ---- Region: the methods that need a real Graphics
+
+    [TestCase]
+    Public Sub RegionBounds_NothingGraphics_FailsWithInvalidParameter()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim rgn As Region = Region(GpRectF(1, 2, 3, 4))
+        Dim b As GpRectF = rgn.Bounds(Nothing)
+        Expect.AreEqual CLng(InvalidParameter), CLng(rgn.LastResult), "LastResult after Bounds(Nothing) of the region of a rectangle"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub RegionIsEmpty_NothingGraphics_FailsWithInvalidParameter()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim rgn As Region = Region()
+        rgn.MakeEmpty
+        Dim result As Boolean = rgn.IsEmpty(Nothing)
+        Expect.AreEqual CLng(InvalidParameter), CLng(rgn.LastResult), "LastResult after IsEmpty(Nothing) of an empty region"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub RegionIsEqualTo_NothingGraphics_FailsWithInvalidParameter()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim rgn As Region = Region(GpRectF(1, 2, 3, 4))
+        Dim other As Region = rgn.Clone
+        Dim result As Boolean = rgn.IsEqualTo(other, Nothing)
+        Expect.AreEqual CLng(InvalidParameter), CLng(rgn.LastResult), "LastResult after IsEqualTo(its clone, Nothing)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub RegionGetHRGN_NothingGraphics_ReturnsARegion()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim rgn As Region = Region(GpRectF(1, 2, 3, 4))
+        Dim h As LongPtr = rgn.GetHRGN(Nothing)
+        Expect.AreEqual 0, CLng(rgn.LastResult), "LastResult after GetHRGN(Nothing) of the region of a rectangle (0 is Ok)"
+        Expect.IsTrue h <> 0, "GetHRGN(Nothing) returns the handle of a GDI region"
+        If h <> 0 Then ZDeleteObject h
         Expect.Done
     End Sub
 

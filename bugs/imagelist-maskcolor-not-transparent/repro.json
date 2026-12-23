@@ -1,0 +1,16 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^ColorDepth 4, UseMaskColor True: Draw: corner silver, centre red; ImageList_Draw: corner silver, centre red$",
+      "^ColorDepth 8, UseMaskColor True: Draw: corner silver, centre red; ImageList_Draw: corner silver, centre red$",
+      "^ColorDepth 16, UseMaskColor True: Draw: corner &HC6C6C6, centre red; ImageList_Draw: corner &HC6C6C6, centre red$",
+      "^ColorDepth 24, UseMaskColor True: Draw: corner silver, centre red; ImageList_Draw: corner silver, centre red$",
+      "^ColorDepth 32, UseMaskColor True: Draw: corner silver, centre red; ImageList_Draw: corner silver, centre red$"
+    ],
+    "absent": [
+      "UseMaskColor True: .*corner nothing"
+    ]
+  }
+}

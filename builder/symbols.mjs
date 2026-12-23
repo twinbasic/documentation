@@ -702,8 +702,9 @@ export function serializeSymbolIndex({ symbols, interfaces, packages }, api) {
 /**
  * The gaps a maintainer would act on: public members and types no page
  * documents, less what a package's index page lists under
- * `exclude_from_docs:` -- deliberately undocumented modules and classes, and
- * the types inside them -- and types declared inside a type that is not public.
+ * `exclude_from_docs:` -- deliberately undocumented modules and classes, the
+ * types inside them, and single members named `<Type>.<Member>` -- and types
+ * declared inside a type that is not public.
  */
 export function reportableGaps(result, pages, api) {
   const excluded = new Map(); // project -> Set of lowercased names
@@ -718,6 +719,7 @@ export function reportableGaps(result, pages, api) {
     const skip = excluded.get(g.package) ?? new Set();
     if (skip.has(String(g.container ?? "").toLowerCase()) || (!g.container && skip.has(g.name.toLowerCase())))
       return false;
+    if (g.container && skip.has(`${g.container}.${g.name}`.toLowerCase())) return false;
     if (g.page === null && g.container) {
       const container = typeOf(g.package, g.container);
       if (container?.public === false || skip.has(String(container?.in ?? "").toLowerCase())) return false;

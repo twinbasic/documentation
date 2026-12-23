@@ -35,7 +35,7 @@ This example reads the topmost container of a control and reports its type.
 ```tb check_build
 ' Inside a VB control class
 Dim host As Object
-host = GetInheritedOwner(Me)
+Set host = GetInheritedOwner(Me)
 If Not host Is Nothing Then
     Debug.Print "Container: " & TypeName(host)
 End If

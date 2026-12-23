@@ -11,7 +11,7 @@ permalink: /tB/Packages/Contributed/VBComDlg/
 # VBComDlg Package
 {: .no_toc }
 
-**Author:** Krool. **Version:** 1.0.0.15
+**Author:** Krool. **Version:** 1.0.0.15. **On GitHub:** [Kr00l/VBCCR](https://github.com/Kr00l/VBCCR/tree/master/twinBASIC%20Package/VBComDlg), in the folder *twinBASIC Package/VBComDlg*.
 
 The **VBComDlg** contributed package provides the **CommonDialog** class, which wraps the Windows common dialogs (File Open, File Save, Color, Font, Print, Page Setup, Folder Browser, Find, and Replace) and the WinHelp call. Its members are modelled on those of the VB6 CommonDialog control.
 
@@ -21,7 +21,7 @@ The **VBComDlg** contributed package provides the **CommonDialog** class, which 
 
 ## Enumerations
 
-- [Enumerations](Enumerations/) -- the 17 enumerations of the **CommonDialog** class: the flags of each dialog, the printer settings, the help commands and the error numbers.
+- [Enumerations](Enumerations/) -- the enumerations of the **CommonDialog** class: the flags of each dialog, the printer settings, the help commands and the error numbers.
 
 ## Test cases
 

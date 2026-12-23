@@ -98,6 +98,19 @@ Module CustomColorsTests
         Expect.Done
     End Sub
 
+    ' &H05000000 is not an OLE colour: its high byte is none of 0, 1, 2 and &H80, so
+    ' OleTranslateColor refuses it. Assigning it is an invalid property value.
+    [TestCase]
+    Public Sub Let_InvalidOleColour_Raises380()
+        Expect.Begin
+        Dim dlg As New CommonDialog
+        Expect.AreEqual 380, AssignError(dlg, Array(&H05000000)), "error assigning an array whose element is &H05000000, which is not an OLE colour"
+        Dim a As Variant
+        a = dlg.CustomColors
+        Expect.IsTrue a(0) <> -1, "custom colour 0 after assigning &H05000000 is not -1 (it is " & a(0) & ")"
+        Expect.Done
+    End Sub
+
     [TestCase]
     Public Sub Let_ElementNotAColour_RaisesTypeMismatchAndKeepsEarlierElements()
         Expect.Begin

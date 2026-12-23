@@ -1,0 +1,40 @@
+Private Sub BeginStructureTag(ByVal cr As cairo_t, ByVal name As String)
+    Dim b() As Byte = Utf8.ToUtf8(name)
+    cairo_tag_begin cr, VarPtr(b(0)), 0
+End Sub
+
+Private Sub EndStructureTag(ByVal cr As cairo_t, ByVal name As String)
+    Dim b() As Byte = Utf8.ToUtf8(name)
+    cairo_tag_end cr, VarPtr(b(0))
+End Sub
+
+Private Sub ShowStructureText(ByVal cr As cairo_t, ByVal text As String)
+    Dim b() As Byte = Utf8.ToUtf8(text)
+    cairo_show_text cr, VarPtr(b(0))
+End Sub
+
+Private Sub WriteDocumentStructure(ByVal cr As cairo_t)
+    BeginStructureTag cr, "Document"
+
+    BeginStructureTag cr, "Sect"
+    BeginStructureTag cr, "H1"
+    ShowStructureText cr, "Heading 1"
+    EndStructureTag cr, "H1"
+
+    BeginStructureTag cr, "P"
+    ShowStructureText cr, "Paragraph 1"
+    EndStructureTag cr, "P"
+    EndStructureTag cr, "Sect"
+
+    BeginStructureTag cr, "Sect"
+    BeginStructureTag cr, "H1"
+    ShowStructureText cr, "Heading 2"
+    EndStructureTag cr, "H1"
+
+    BeginStructureTag cr, "P"
+    ShowStructureText cr, "Paragraph 2"
+    EndStructureTag cr, "P"
+    EndStructureTag cr, "Sect"
+
+    EndStructureTag cr, "Document"
+End Sub

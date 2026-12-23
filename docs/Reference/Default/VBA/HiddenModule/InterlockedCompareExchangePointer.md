@@ -35,9 +35,10 @@ The compare-and-swap happens as one atomic operation. The return value is the va
 ```tb check_build
 ' Atomically claim ownership of a slot.
 Dim Slot As LongPtr = 0
-Dim NewObj As LongPtr = ObjPtr(New Collection)
+Dim Owner As Collection = New Collection   ' keeps the object alive while Slot points to it
+Dim NewObj As LongPtr = ObjPtr(Owner)
 If InterlockedCompareExchangePointer(Slot, NewObj, 0) = 0 Then
-    ' Won the race — Slot now holds NewObj.
+    ' Won the race -- Slot now holds NewObj.
 End If
 ```
 

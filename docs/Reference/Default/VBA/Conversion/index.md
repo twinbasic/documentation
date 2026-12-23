@@ -7,7 +7,7 @@ has_toc: false
 
 # Conversion module
 
-The **Conversion** module groups together the procedures that produce a value of one type from a value of another --- coercing between the intrinsic numeric types, parsing numbers out of strings, formatting numbers as strings, and a handful of related utilities for handling **Null**, error values, and alternate numeric bases.
+The **Conversion** module groups together the procedures that produce a value of one type from a value of another --- coercing between the intrinsic numeric types, parsing numbers out of strings, formatting numbers as strings, and a few related utilities for handling **Null**, error values, and alternate numeric bases.
 
 ## Coercing to a specific type
 

@@ -34,7 +34,7 @@ Private Sub VBFlexGrid1_CellClick(ByVal Row As Long, ByVal Col As Long, ByVal Bu
 End Sub
 ```
 
-The class has 412 members, which this section groups by topic. The members that every control of a form has, and the few that concern only the control as a whole, are on this page. Every other member is on one of the topic pages below.
+This section groups the members of the class by topic. The members that every control of a form has, and the few that concern only the control as a whole, are on this page. Every other member is on one of the topic pages below.
 
 * TOC
 {:toc}
@@ -76,7 +76,7 @@ In a form's designer, the Properties window shows a message box with the same te
 - [Data Binding](DataBinding) -- binding to a data source or a recordset, and to an object that implements **IVBFlexDataSource**.
 - [Appearance](Appearance) -- colors, grid lines, borders, fonts, the picture of the grid, the wallpaper, visual styles and right-to-left layout.
 
-The constants that the members take are in [Enumerations](../Enumerations/). The interfaces for a data source of your own are [**IVBFlexDataSource**](../IVBFlexDataSource) and [**IVBFlexDataSource2**](../IVBFlexDataSource2).
+The constants that the members take are in [Enumerations](../Enumerations/). The interfaces for a custom data source are [**IVBFlexDataSource**](../IVBFlexDataSource) and [**IVBFlexDataSource2**](../IVBFlexDataSource2).
 
 ## Properties
 

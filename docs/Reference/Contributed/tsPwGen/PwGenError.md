@@ -10,8 +10,12 @@ has_toc: false
 
 The **PwGenError** object reports the last error of the package: whether there is one, its code, its message and the function that found it.
 
-<!-- test: ErrorTests.Members_WhenThereIsNoError_AreEmpty, ErrorTests.NewPwGenError_ReportsTheSameError -->
-**PwGenError** is a predeclared object. It is used by its name, without a variable. The error itself is stored in the package, not in the object, and the package keeps a single last error, so an object created with **New** reports the same error as the predeclared object. There is no member that sets it.
+<!-- test: ErrorTests.NewPwGenError_ReportsTheSameError, bug private-constructor-callable -->
+> [!NOTE] 1.0.0.8, BETA 1064
+> The class declares a **Private** constructor and the attribute `[COMCreatable(False)]`, so that the predeclared object is the only one. twinBASIC does not enforce a **Private** constructor, and a project that references the package can still create an object with **New**. Such an object reports the same error as the predeclared object, and its **Clear** clears that error.
+
+<!-- test: ErrorTests.Members_WhenThereIsNoError_AreEmpty -->
+**PwGenError** is a predeclared object. It is used by its name, without a variable. The error itself is stored in the package, not in the object, and the package keeps a single last error. There is no member that sets it.
 
 The functions of [**PwGen**](PwGen) do not raise run-time errors. A function that fails returns an empty string, or 0, and sets the last error. Each function of **PwGen** clears the last error when it starts, so the last error belongs to the latest call. To keep an error across the next call, copy it with [**Snapshot**](#snapshot).
 <!-- /test -->

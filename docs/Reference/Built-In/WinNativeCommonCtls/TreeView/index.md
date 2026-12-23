@@ -34,7 +34,7 @@ The control inherits the focusable rect-dockable members from `BaseControlFocusa
 
 ## Style: a composite of buttons / lines / icons / text
 
-[**Style**](#style) is the most-clicked property on this control. It is a single enum value but the eight choices encode a 3-bit combination of which visual elements appear:
+[**Style**](#style) is a single enum value, but its choices encode a 3-bit combination of which visual elements appear:
 
 | [**Style**](#style)                                | Buttons | Lines | Icons |
 |----------------------------------------------------|---------|-------|-------|
@@ -71,6 +71,10 @@ Bind an [**ImageList**](../ImageList/) through [**ImageList**](#imagelist). Each
 ## Checkboxes
 
 Setting [**CheckBoxes**](#checkboxes) to **True** adds a leading checkbox to every node. The user can click the checkbox or press **Space** while a node is focused to toggle; the [**NodeCheck**](#nodecheck) event then fires. [**Node.Checked**](Node#checked) reads and writes the check state programmatically.
+
+## VB6 members that are not in this control
+
+The VB6 **TreeView** has an **OLEDragMode** property, which this control does not. A [**Node**](Node) has no **ExpandedImage** property and no **CreateDragImage** method.
 
 Properties
 ----------
@@ -216,9 +220,13 @@ Syntax: *object*.**HitTest** ( *x*, *y* ) **As Node**
 ### StartLabelEdit
 {: .no_toc }
 
-Opens the inline editor on the currently selected node. Used when [**LabelEdit**](#labeledit) is **tvwManual**.
+Opens the inline editor on the currently selected node, and raises [**BeforeLabelEdit**](#beforelabeledit) first, when [**LabelEdit**](#labeledit) is **tvwAutomatic**.
 
 Syntax: *object*.**StartLabelEdit**
+
+<!-- test: bug treeview-startlabeledit-manual -->
+> [!WARNING] BETA 1064
+> When **LabelEdit** is **tvwManual** or **tvwDisabled**, **StartLabelEdit** does nothing: no editor opens and **BeforeLabelEdit** is not raised. Under **tvwManual**, in VB6 the mode for opening the editor from code, no label can be edited at all.
 
 Events
 ------
@@ -302,7 +310,7 @@ Inherited mouse events.
 ### NodeCheck
 {: .no_toc }
 
-Raised when a node's checkbox is toggled --- either by the user clicking it, by **Space** keypress, or by code assigning [**Node.Checked**](Node#checked).
+Raised when a node's checkbox is toggled --- either by the user clicking it or by a **Space** keypress. Code that assigns [**Node.Checked**](Node#checked) does not raise it.
 
 Syntax: *object*\_**NodeCheck**( **ByVal** *Node* **As Node** )
 
@@ -342,5 +350,5 @@ Inherited validation event.
 - [Node](Node) -- a single node in the tree
 - [Nodes](Nodes) -- the collection of nodes
 - [ImageList](../ImageList/) -- the picture source for node icons
-- [TreeBorderStyleConstants](../Enumerations/TreeBorderStyleConstants), [TreeLabelEditConstants](../Enumerations/TreeLabelEditConstants), [TreeLineStyleConstants](../Enumerations/TreeLineStyleConstants), [TreeStyleConstants](../Enumerations/TreeStyleConstants), [TreeRelationshipConstants](../Enumerations/TreeRelationshipConstants), [TreeSortOrderConstants](../Enumerations/TreeSortOrderConstants), [TreeSortTypeConstants](../Enumerations/TreeSortTypeConstants) -- the seven user-facing TreeView enums
+- [TreeBorderStyleConstants](../Enumerations/TreeBorderStyleConstants), [TreeLabelEditConstants](../Enumerations/TreeLabelEditConstants), [TreeLineStyleConstants](../Enumerations/TreeLineStyleConstants), [TreeStyleConstants](../Enumerations/TreeStyleConstants), [TreeRelationshipConstants](../Enumerations/TreeRelationshipConstants), [TreeSortOrderConstants](../Enumerations/TreeSortOrderConstants), [TreeSortTypeConstants](../Enumerations/TreeSortTypeConstants) -- the user-facing TreeView enums
 - [ControlTypeConstants](../../VBRUN/Constants/ControlTypeConstants) -- where **vbTreeView** lives

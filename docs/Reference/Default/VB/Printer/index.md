@@ -63,7 +63,7 @@ The methods that manage the job --- [**EndDoc**](#enddoc), [**KillDoc**](#killdo
 
 ## Coordinate system
 
-A **Printer** has its own coordinate system, configured through [**ScaleMode**](#scalemode), the [**Scale\***](#scaleleft) properties, and [**Scale**](#scale). The default mode is **vbTwips**, with the surface spanning the physical paper area. Drawing primitives consume coordinates in the current units; [**ScaleX**](#scalex) and [**ScaleY**](#scaley) convert distances between any two scale modes without changing the active one.
+A **Printer** has its own coordinate system, configured through [**ScaleMode**](#scalemode), the [**Scale\***](#scaleleft) properties, and [**Scale**](#scale). The default mode is **vbTwips**, with the surface spanning the printable area of the page. Drawing primitives consume coordinates in the current units; [**ScaleX**](#scalex) and [**ScaleY**](#scaley) convert distances between any two scale modes without changing the active one.
 
 ```tb check_build
 Printer.ScaleMode = vbInches
@@ -187,7 +187,7 @@ Indexed access to the names of the typefaces installed on the printer.
 Syntax: *object*.**Fonts**( *Index* ) **As String**
 
 *Index*
-: *required* A zero-based **Long** in the range `0 .. FontCount - 1`. Out-of-range indices return an empty string rather than raising an error.
+: *required* A zero-based **Long** in the range `0 .. FontCount - 1`. An index of **FontCount** or more returns an empty string. A negative index raises run-time error 9 (*Subscript out of range*).
 
 ### FontSize
 {: .no_toc }
@@ -479,7 +479,7 @@ The compiler turns this syntax into a call with a flags argument; see [Line, Cir
 *X2*, *Y2*
 : *required* The coordinate that maps to the bottom-right corner --- sets [**ScaleWidth**](#scalewidth) = `X2 - X1` and [**ScaleHeight**](#scaleheight) = `Y2 - Y1`. [**ScaleMode**](#scalemode) becomes **vbUser**.
 
-Calling **Scale** with coordinates implicitly starts a print job (matching VB6 behaviour); calling it without arguments does not.
+Calling **Scale**, with or without coordinates, starts a print job if none is in progress, as in VB6.
 
 ### ScaleX
 {: .no_toc }

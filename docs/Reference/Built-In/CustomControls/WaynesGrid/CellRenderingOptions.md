@@ -38,7 +38,7 @@ The mouse cursor shown when the pointer is over this category of cell. A member 
 ### Fill
 {: .no_toc }
 
-The [**Fill**](../Styles/Fill) that paints the cell background. Newly-constructed **CellRenderingOptions** instances default to a solid mid-grey background ([**WAYNESCOLOR_GREY**](#) --- `&H808080`).
+The [**Fill**](../Styles/Fill) that paints the cell background. Newly-constructed **CellRenderingOptions** instances default to a solid mid-grey background (**WAYNESCOLOR_GREY** --- `&H808080`).
 
 ### TextRendering
 {: .no_toc }

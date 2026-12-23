@@ -40,11 +40,12 @@ The **BigNumberLib** contributed package provides arbitrary-precision signed int
 
 A number is set and read as a string in decimal, hexadecimal, octal or binary, or is set from a **Long**. The class adds, subtracts, multiplies, divides and squares; takes a remainder, also of a sum, a difference, a product or a square; finds a modular inverse, a greatest common divisor and a least common multiple; shifts; and compares.
 
-<!-- test: GcdLcmTests.Lcm_OfTwoZeros_64Bit, OverflowTests.Overflow_SubtractionBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_MultiplicationOneBitOverTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_ValueBinaryWithTooManyDigits_RaisesErrorOrIsRight, OverflowTests.Overflow_ModulusOfANumberThatFillsTheLibrary_RaisesErrorOrIsRight -->
+<!-- test: GcdLcmTests.Lcm_OfTwoZeros_64Bit, OverflowTests.Overflow_SubtractionBeyondTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_MultiplicationOneBitOverTheLibrary_RaisesErrorOrIsRight, OverflowTests.Overflow_ValueBinaryWithTooManyDigits_RaisesErrorOrIsRight, OverflowTests.Overflow_ModulusOfANumberThatFillsTheLibrary_RaisesErrorOrIsRight, ModulusTests.AssignAdditionModulus_NegativeModulus_ZeroRemainderIsZero -->
 > [!WARNING] 1.0.0.4
 > Some members give wrong results with no error, or do not return. The [**BigNumber**](BigNumber) page describes each:
 >
 > - [**AssignLeastCommonMultiple**](BigNumber#assignleastcommonmultiple) of two zeros leaves the number as it was.
+> - The four [modular-arithmetic methods](BigNumber#assignadditionmodulus) give the modulus in place of a zero remainder when the modulus is negative.
 > - Overflow is trapped by some members only. A value of more bits than the library holds, a little over 4096, gives a wrong result with no error in subtraction, squaring, the modular operations, some multiplications, and **ValueOctal** and **ValueBinary**. A remainder of a number within one word of what the library holds does not return.
 
 ## Classes
@@ -53,7 +54,7 @@ A number is set and read as a string in decimal, hexadecimal, octal or binary, o
 
 ## Test code
 
-The package also contains **BigNumberTests**, a module with one **Sub**, **RunAllTests**, which runs the **RunTests** Sub of 22 test modules, one for each operation and each string conversion (**Addition**, **Divide**, **Modulus**, **ShiftLeft**, **ValueHex**, **Comparisons** and so on). Together they make 777 checks with **Debug.Assert**, which a built program skips. Run in the IDE, version 1.0.0.4 passes all of them. These modules have no pages of their own here.
+The package also contains **BigNumberTests**, a module with one **Sub**, **RunAllTests**, which runs the **RunTests** Sub of the test modules, one for each operation and each string conversion (**Addition**, **Divide**, **Modulus**, **ShiftLeft**, **ValueHex**, **Comparisons** and so on). The modules check with **Debug.Assert**, which a built program skips. These modules have no pages of their own here.
 
 **BigNumber** also declares a structure type, **fp_int**, which holds the number for the library, and a program does not use it.
 

@@ -15,7 +15,7 @@ The indexes are counted from 0 and are inclusive: a figure from 4 to 5 has the p
 
 Each kind of iteration keeps its own position. The calls of **NextSubpath** step through the figures, the calls of **NextMarker** through the sections, and **NextPathType** through the runs of the figure that **NextSubpath** returned last. **Rewind** puts every position back at the start of the path.
 
-Every method exists twice. The *UDT form* has no arguments and returns a user-defined type: [**NextSubpath**](#nextsubpath) returns a [**SubPath**](Types/SubPath), [**NextMarker**](#nextmarker) a [**Marker**](Types/Marker), and so on. The *direct form* has the same name, takes variables for the results, and returns the number of points as a **Long**, as the C++ class does. In both forms the number of points is 0 when the iteration has come to its end. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
+Every method that steps through the path or copies its points exists twice; **Rewind** has one form. The *UDT form* has no arguments and returns a user-defined type: [**NextSubpath**](#nextsubpath) returns a [**SubPath**](Types/SubPath), [**NextMarker**](#nextmarker) a [**Marker**](Types/Marker), and so on. The *direct form* has the same name, takes variables for the results, and returns the number of points as a **Long**, as the C++ class does. In both forms the number of points is 0 when the iteration has come to its end. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
 
 ## Creating
 
@@ -28,7 +28,7 @@ The function **PathIterator** and **New PathIterator** are the same thing.
 *path*
 : *required* The [**GraphicsPath**](GraphicsPath) to read.
 
-## Properties
+## Properties and Rewind
 
 ### Count
 {: .no_toc }
@@ -255,7 +255,7 @@ Syntax: *iterator*.**NextPathType(** *pathType*, *startIndex*, *endIndex* **)** 
 
 Returns the next group of points of the same type, within the figure that **NextSubpath** returned last. The first group includes the start point of the figure. The UDT form returns a [**PathType**](Types/PathType).
 
-<!-- test: Br_PathIteratorTests.NextPathType_BeforeNextSubpath_ReturnsZero -->
+<!-- test: Br_PathIteratorTests.NextPathType_BeforeNextSubpath_ReturnsZero, Br_PathIteratorTests.NextPathType_AfterTheLastRunOfAFigure_ReturnsZeroUntilNextSubpath -->
 Call **NextSubpath** first: before it, and after the last group of a figure, the call returns 0. Each figure then needs its own call of **NextSubpath**.
 <!-- /test -->
 
@@ -300,7 +300,15 @@ Syntax: *iterator*.**Enumerate(** *points*(), *types*(), [ *startIndex*, *endInd
 : *optional* The first and the last point to copy, counted from 0. Both default to -1, which copies the whole path. Giving only one of them is refused with **InvalidParameter**.
 <!-- /test -->
 
-Copies the points and their types. The UDT form returns a [**TypedPoints**](Types/TypedPoints), a structure that holds an array of [**TypedPoint**](Types/TypedPoint) and the count in *resultCount*. The direct form sizes the two arrays and returns the count. The arrays of both forms have indexes 0 to the count less 1.
+Copies the points and their types. The UDT form returns a [**TypedPoints**](Types/TypedPoints), a structure that holds an array of [**TypedPoint**](Types/TypedPoint) and the count in *resultCount*. The direct form sizes the two arrays and returns the count.
+
+<!-- test: Br_PathIteratorTests.Enumerate_UDT_CopiesTheWholePathOrAPart, Br_PathIteratorTests.Enumerate_Direct_SizesTheArraysFromZero -->
+The arrays of both forms have indexes 0 to the count less 1.
+<!-- /test -->
+
+<!-- test: Br_PathIteratorTests.Enumerate_RangePastTheLastPoint_SizesTheArraysToTheCount -->
+> [!WARNING] 1.0.2.0
+> When *endIndex* is past the last point of the path, the arrays have an element for every index from *startIndex* to *endIndex*, more than the count. The elements past the count are not points of the path. Use only the first *count* elements, or keep *endIndex* below [**Count**](#count).
 
 <!-- test: Br_PathIteratorTests.Enumerate_EmptyPath_ReturnsNoElements -->
 On an empty path both forms give a count of 0 and arrays with no elements.

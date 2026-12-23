@@ -18,7 +18,7 @@ Syntax: **ConvertToIso** ( *utc_LocalDate* ) **As String**
 Returns a **String** in the form `yyyy-mm-ddTHH:mm:ss.000Z` representing the equivalent UTC instant. The milliseconds field is always `000`: the format fixes it, and [**ConvertToUtc**](ConvertToUtc) works in whole seconds.
 <!-- /test -->
 
-### Remarks
+## Remarks
 
 <!-- test: DatesTests.ConvertToIso_WritesTheUtcTimeAsIso8601 -->
 **ConvertToIso** first converts *utc_LocalDate* from local time to UTC using [**ConvertToUtc**](ConvertToUtc), then formats the result according to ISO 8601. The trailing `Z` suffix indicates the UTC time zone.
@@ -32,11 +32,10 @@ Returns a **String** in the form `yyyy-mm-ddTHH:mm:ss.000Z` representing the equ
 This function is used internally by [**ConvertToJson**](ConvertToJson) when it encounters a value of type **vbDate**: every **Date** value in a Dictionary, Collection, or array is serialized as a quoted ISO 8601 string.
 <!-- /test -->
 
-On Windows, the UTC offset is read from the system time-zone information via the Win32 `GetTimeZoneInformation` and `TzSpecificLocalTimeToSystemTime` APIs, so the result reflects the current daylight saving time rules of the local machine. On Mac, an equivalent shell command is used.
-
+On Windows, the UTC offset is read from the system time-zone information via the Win32 `GetTimeZoneInformation` and `TzSpecificLocalTimeToSystemTime` APIs, so the result reflects the current daylight saving time rules of the local machine.
 Raises run-time error 10014 (`"ISO 8601 conversion error"`) if an internal error occurs during conversion.
 
-### Example
+## Example
 
 This example converts the current local time to an ISO 8601 UTC string.
 
@@ -58,7 +57,7 @@ Debug.Print Json   ' {"timestamp":"2024-03-15T14:30:00.000Z"} on a machine set t
                    ' (a machine in UTC+01:00 on that date prints 13:30:00)
 ```
 
-### See Also
+## See Also
 
 - [ConvertToUtc](ConvertToUtc) function
 - [ParseIso](ParseIso) function

@@ -1,0 +1,9 @@
+Dim cr As cairo_t
+Dim link() As Byte = Utf8.ToUtf8(CAIRO_TAG_LINK)
+Dim attributes() As Byte = Utf8.ToUtf8("uri='https://cairographics.org'")
+Dim text() As Byte = Utf8.ToUtf8("This is a link to the cairo website.")
+
+cairo_tag_begin cr, VarPtr(link(0)), VarPtr(attributes(0))
+cairo_move_to cr, 50, 50
+cairo_show_text cr, VarPtr(text(0))
+cairo_tag_end cr, VarPtr(link(0))

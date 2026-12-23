@@ -34,11 +34,11 @@ Module EscapeTests
     End Sub
 
     [TestCase]
-    Public Sub VerticalTab_FormFeed_CarriageReturn_AreCodes13_14_15()
+    Public Sub VerticalTab_FormFeed_CarriageReturn_AreCodes11_12_13()
         Expect.Begin
-        Expect.AreEqual 13, Asc(Try0("\v")), "Asc of StringFormat(""\v"")"
-        Expect.AreEqual 14, Asc(Try0("\f")), "Asc of StringFormat(""\f"")"
-        Expect.AreEqual 15, Asc(Try0("\r")), "Asc of StringFormat(""\r"")"
+        Expect.AreEqual 11, Asc(Try0("\v")), "Asc of StringFormat(""\v""), the vertical tab of C"
+        Expect.AreEqual 12, Asc(Try0("\f")), "Asc of StringFormat(""\f""), the form feed of C"
+        Expect.AreEqual 13, Asc(Try0("\r")), "Asc of StringFormat(""\r""), the carriage return of C"
         Expect.Done
     End Sub
 

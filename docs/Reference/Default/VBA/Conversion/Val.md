@@ -38,7 +38,7 @@ Val("&HFFFF")
 > The **Val** function recognizes only the period (`.`) as a valid decimal separator. When different decimal separators are used, as in international applications, use [**CDbl**](CDbl) instead to convert a string to a number.
 
 > [!NOTE]
-> The **Val** function reads a data type suffix after a number as the number's type. Fifty percent written as `"50%"` converts to `50`, but the `%` of `"50.5%"` declares an **Integer**, which `50.5` is not (see Common Errors below). The full list of data type suffixes is **Single** (`!`), **Currency** (`@`), **Double** (`#`), **String** (`$`), **Integer** (`%`), **Long** (`&`), and **LongLong** (`^`) for 64-bit hosts.
+> The **Val** function reads a data type suffix after a number as the number's type. Fifty percent written as `"50%"` converts to `50`, but the `%` of `"50.5%"` declares an **Integer**, which `50.5` is not (see Common Errors below). The full list of data type suffixes is **Single** (`!`), **Currency** (`@`), **Double** (`#`), **String** (`$`), **Integer** (`%`), and **Long** (`&`). The **LongLong** character (`^`) ends the number without declaring a type, in a 32-bit and a 64-bit build alike: `Val("5.5^")` returns `5.5`, and `Val("99999999999999999999^")` returns `1E+20`.
 
 <!-- errors: generated from errors/VBA.Conversion.yml by scripts/errors.mjs write; edit the data, not this section -->
 ### Common Errors
@@ -60,6 +60,17 @@ Dim MyValue
 MyValue = Val("2457")        ' Returns 2457.
 MyValue = Val(" 2 45 7")     ' Returns 2457.
 MyValue = Val("24 and 57")   ' Returns 24.
+```
+
+This example shows how **Val** reads a type-declaration character after the number.
+
+```tb check_run
+Debug.Print Val("50%")       ' 50
+Debug.Print Val("5.5^")      ' 5.5
+
+On Error Resume Next
+Debug.Print Val("50.5%")
+Debug.Print Err.Number       ' 13
 ```
 
 ### See Also

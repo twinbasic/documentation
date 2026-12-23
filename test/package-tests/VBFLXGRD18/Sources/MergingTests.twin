@@ -141,6 +141,74 @@ Module MergingTests
         Expect.Done
     End Sub
 
+    ' Two fixed columns and no fixed row. Row 0 holds p, q, r; row 1 holds a, a, b, and only
+    ' row 1 merges. In a mode that restricts by column, the fixed cells (1,0) and (1,1) are kept
+    ' apart, since the cells above them differ.
+    Private Sub FixedColGrid(ByVal f As HostForm, ByVal Mode As FlexMergeCellsConstants)
+        With f.Grid
+            .Rows = 3: .Cols = 3
+            .FixedRows = 0: .FixedCols = 2
+            .TextMatrix(0, 0) = "p": .TextMatrix(0, 1) = "q": .TextMatrix(0, 2) = "r"
+            .TextMatrix(1, 0) = "a": .TextMatrix(1, 1) = "a": .TextMatrix(1, 2) = "b"
+            .MergeRow(1) = True
+            .MergeCells = Mode
+        End With
+    End Sub
+
+    [TestCase]
+    Public Sub GetMergedRange_RestrictColumns_FixedCol_CurrentRowInTheBody()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        FixedColGrid f, FlexMergeCellsRestrictColumns
+        f.Grid.Row = 2
+        Dim r1 As Long, c1 As Long, r2 As Long, c2 As Long
+        f.Grid.GetMergedRange 1, 0, r1, c1, r2, c2
+        Expect.AreEqual 0, c1, "first column of the range of the fixed cell (1,0), FlexMergeCellsRestrictColumns, FixedCols 2, current row 2"
+        Expect.AreEqual 0, c2, "last column of the range of the fixed cell (1,0), FlexMergeCellsRestrictColumns, FixedCols 2, current row 2"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetMergedRange_RestrictColumns_FixedCol_CurrentRowZero()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        FixedColGrid f, FlexMergeCellsRestrictColumns
+        f.Grid.Row = 0
+        Dim r1 As Long, c1 As Long, r2 As Long, c2 As Long
+        f.Grid.GetMergedRange 1, 0, r1, c1, r2, c2
+        Expect.AreEqual 0, c1, "first column of the range of the fixed cell (1,0), FlexMergeCellsRestrictColumns, FixedCols 2, current row 0"
+        Expect.AreEqual 0, c2, "last column of the range of the fixed cell (1,0), FlexMergeCellsRestrictColumns, FixedCols 2, current row 0"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetMergedRange_RestrictColumns_FixedColRowZero_CurrentRowInTheBody()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.Grid
+            .Rows = 3: .Cols = 3
+            .FixedRows = 0: .FixedCols = 2
+            .TextMatrix(0, 0) = "k": .TextMatrix(0, 1) = "k": .TextMatrix(0, 2) = "m"
+            .MergeRow(0) = True
+            .MergeCells = FlexMergeCellsRestrictColumns
+            .Row = 1
+        End With
+        Dim r1 As Long, c1 As Long, r2 As Long, c2 As Long
+        On Error Resume Next
+        Err.Clear
+        f.Grid.GetMergedRange 0, 0, r1, c1, r2, c2
+        Expect.AreEqual 0, Err.Number, "GetMergedRange of the fixed cell (0,0), FlexMergeCellsRestrictColumns, FixedCols 2, current row 1: error number"
+        On Error GoTo 0
+        Expect.AreEqual 1, c2, "last column of the range of the fixed cell (0,0), whose neighbour holds the same text, FlexMergeCellsRestrictColumns, FixedCols 2, current row 1"
+        Unload f
+        Expect.Done
+    End Sub
+
     [TestCase]
     Public Sub GetMergedRange_MixedMergeRow_RangeContainsTheCell()
         Expect.Begin

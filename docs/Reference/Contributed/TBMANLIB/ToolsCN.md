@@ -8,7 +8,7 @@ has_toc: false
 # ToolsCN module
 {: .no_toc }
 
-Meant to convert Chinese characters to *pinyin*, the Latin spelling of their pronunciation. The module has one function, **GetPinYin**, and a table of 396 syllables. A comment at the head of the code, dated 30 December 2024, says that the author has *discarded this object for now*, and the function does not work in version 1.0.29.0.
+Meant to convert Chinese characters to *pinyin*, the Latin spelling of their pronunciation. The module has the function **GetPinYin** and a table of syllables. A comment at the head of the code, dated 30 December 2024, says that the author has *discarded this object for now*, and the function does not work in version 1.0.29.0.
 
 * TOC
 {:toc}

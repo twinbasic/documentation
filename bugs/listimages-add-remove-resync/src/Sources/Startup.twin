@@ -1,0 +1,72 @@
+' WinNativeCommonCtls, ImageList. ListImages.Add with an Index, and ListImages.Remove, renumber
+' the items in ResyncCollection (ListImages.twin line 209) with InternalImages(i).Index = i.
+' ListImage.Index is Public ReadOnly, so the assignment raises 438, after the item was added or
+' removed. Remove turns the error into 35601, "Element not found". Remove also passes the
+' one-based index to the zero-based ImageList_Remove (line 194), so it deletes the picture of
+' the next item, or none for the last.
+'
+' Form1 holds the ImageList il1. Each list starts with three 16 x 16 pictures, with a red, a
+' yellow and a blue square, under the keys r, y and b. After each call the probe prints every
+' item: its key, its Index, and the colour ListImage.Draw paints at the centre of a green
+' canvas ("nothing" when the canvas stays green).
+' Run it with: node scripts/bug_repro.mjs run listimages-add-remove-resync
+Module Startup
+
+    Private Declare PtrSafe Function ImageList_GetImageCount Lib "comctl32" (ByVal himl As LongPtr) As Long
+
+    Public Sub Main()
+        Form1.Show
+        DoEvents
+        Dim il As ImageList = Form1.il1
+        il.ColorDepth = ColorDepth32Bit
+        il.UseMaskColor = False
+
+        Fresh il
+        Debug.Print "three items: " & Listing(il)
+        On Error Resume Next
+        il.ListImages.Remove 1
+        Debug.Print "Remove 1: " & Err.Number & " " & Err.Description
+        Err.Clear
+        On Error GoTo 0
+        Debug.Print "after Remove 1: " & Listing(il)
+
+        Fresh il
+        On Error Resume Next
+        il.ListImages.Remove "b"
+        Debug.Print "Remove ""b"": " & Err.Number & " " & Err.Description
+        Err.Clear
+        On Error GoTo 0
+        Debug.Print "after Remove ""b"": " & Listing(il)
+
+        Fresh il
+        On Error Resume Next
+        il.ListImages.Add 2, "k", Pic(vbBlack)
+        Debug.Print "Add 2, ""k"": " & Err.Number & " " & Err.Description
+        Err.Clear
+        On Error GoTo 0
+        Debug.Print "after Add 2, ""k"": " & Listing(il)
+
+        Unload Form1
+    End Sub
+
+    Private Sub Fresh(ByVal il As ImageList)
+        il.ListImages.Clear
+        il.ListImages.Add , "r", Pic(vbRed)
+        il.ListImages.Add , "y", Pic(vbYellow)
+        il.ListImages.Add , "b", Pic(vbBlue)
+    End Sub
+
+    Private Function Listing(ByVal il As ImageList) As String
+        Dim s As String = il.ListImages.Count & " items, " & ImageList_GetImageCount(il.hImageList) & " pictures:"
+        Dim i As Long
+        For i = 1 To il.ListImages.Count
+            Dim dc As LongPtr = Canvas()
+            On Error Resume Next
+            il.ListImages(i).Draw CLng(dc), 0, 0
+            On Error GoTo 0
+            s = s & " " & il.ListImages(i).Key & " Index " & il.ListImages(i).Index & " draws " & ColourAt(8, 8) & ";"
+        Next
+        Return s
+    End Function
+
+End Module

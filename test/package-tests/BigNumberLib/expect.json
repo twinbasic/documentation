@@ -7,6 +7,18 @@
         "fails": "1 of 1 checks failed: lcm(0, 0) of a number that held 99: expected \"0\", got \"99\""
       }
     },
+    "ModulusTests.AssignAdditionModulus_NegativeModulus_ZeroRemainderIsZero": {
+      "fails": "2 of 2 checks failed: (3 + 4) Mod -7: expected \"0\", got \"-7\"; (0 + 0) Mod -7: expected \"0\", got \"-7\""
+    },
+    "ModulusTests.AssignSubtractionModulus_NegativeModulus_ZeroRemainderIsZero": {
+      "fails": "1 of 1 checks failed: (10 - 3) Mod -7: expected \"0\", got \"-7\""
+    },
+    "ModulusTests.AssignMultiplicationModulus_NegativeModulus_ZeroRemainderIsZero": {
+      "fails": "1 of 1 checks failed: (2 * 7) Mod -7: expected \"0\", got \"-7\""
+    },
+    "ModulusTests.AssignSquaredModulus_NegativeModulus_ZeroRemainderIsZero": {
+      "fails": "1 of 1 checks failed: (7 * 7) Mod -7: expected \"0\", got \"-7\""
+    },
     "OverflowTests.Overflow_SubtractionBeyondTheLibrary_RaisesErrorOrIsRight": {
       "win32": {
         "fails": "1 of 1 checks failed: 2^4351 - (-2^4351) raised no error; ValueBinary: expected \"1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"... (4353 characters), got \"0\""

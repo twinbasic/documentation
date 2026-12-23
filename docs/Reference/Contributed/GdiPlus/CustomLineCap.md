@@ -24,13 +24,17 @@ Syntax: *cap* **= New CustomLineCap**( *fillPath*, *strokePath* [, *baseCap* [, 
 : *required* A [**GraphicsPath**](GraphicsPath) that is filled, or **Nothing**.
 
 *strokePath*
-: *required* A **GraphicsPath** that is outlined, or **Nothing**. At least one of the two paths must be given; both are accepted.
+: *required* A **GraphicsPath** that is outlined, or **Nothing**. At least one of the two paths must be given.
 
 *baseCap*
 : *optional* A [**GpLineCap**](Enumerations/GpLineCap) value for the shape of the line where it meets the cap. The default is **LineCapFlat**.
 
 *baseInset*
 : *optional* A **Single**: the distance between the end of the line and the base of the cap, as a multiple of the pen width. The default is 0.
+
+<!-- test: Br_CapTests.CustomLineCap_New_BothPaths_IgnoresTheFillPath -->
+When both paths are given, *fillPath* is ignored: the cap is the outline of *strokePath* alone.
+<!-- /test -->
 
 The two forms are one thing. The paths use their own coordinate system, with its origin at the end of the line. The x axis runs across the line. The y axis runs along it: the negative y values are back along the line, towards the other end, and the positive y values lie beyond the end of the line. The cap is scaled by the width of the pen, and a pen narrower than 2 counts as 2.
 
@@ -72,6 +76,10 @@ Next
 ' ..............................
 ```
 <!-- /test -->
+
+<!-- test: compile CustomLineCapClassTerminateIsNotPublic -->
+> [!WARNING] 1.0.2.0
+> **Class_Terminate** of **CustomLineCap**, which [**ArrowCap**](ArrowCap) inherits, is public, so a program can call it: `cap.Class_Terminate` compiles. The call deletes the GDI+ cap, and the object deletes it a second time when it is released. Never call it.
 
 ### Clone
 
@@ -117,7 +125,7 @@ Sets the [**GpLineCap**](Enumerations/GpLineCap) of both ends of each line of th
 
 Syntax: *cap*.**StartStrokeCap** [ **=** *lineCap* ]
 
-<!-- test: Br_CapTests.CustomLineCap_StartStrokeCap_Let_Returns -->
+<!-- test: Br_CapTests.CustomLineCap_StartStrokeCap_Let_Returns, Br_CapTests.CustomLineCap_StrokeCaps_DefaultToFlat -->
 Gets or sets the [**GpLineCap**](Enumerations/GpLineCap) of the start of each line of the stroke path. The default is **LineCapFlat**.
 <!-- /test -->
 
@@ -125,7 +133,7 @@ Gets or sets the [**GpLineCap**](Enumerations/GpLineCap) of the start of each li
 
 Syntax: *cap*.**EndStrokeCap** [ **=** *lineCap* ]
 
-<!-- test: Br_CapTests.CustomLineCap_EndStrokeCap_Let_Returns -->
+<!-- test: Br_CapTests.CustomLineCap_EndStrokeCap_Let_Returns, Br_CapTests.CustomLineCap_StrokeCaps_DefaultToFlat -->
 Gets or sets the [**GpLineCap**](Enumerations/GpLineCap) of the end of each line of the stroke path. The default is **LineCapFlat**.
 <!-- /test -->
 

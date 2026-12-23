@@ -11,3 +11,5 @@ contributed package are in [WIP.Contributed.md](WIP.Contributed.md).
   **JsonNative** and the enumerator classes are **Private**. `JsonBenchmarks.twin` is commented out.
 - `For Each` over a scalar loses the package's error number (the NOTE on JsonValue's page). The
   package's tests keep that check apart as a "Deferred tB runtime issue", so the author knows it.
+  twinBASIC turns an error raised in an enumerator into -2147352567, which the reproducer
+  `for-each-resume-next-loops` shows, so the NOTE names it and is labelled with the build too.

@@ -30,7 +30,7 @@ The **Timer** event fires on every tick of the underlying Win32 timer (`SetTimer
 The [**ElapsedTime**](ElapsedTime) property returns the value that the last event passed, also after the timer stops.
 <!-- /test -->
 
-The argument is derived from the `dwTime` parameter of the Win32 timer callback (a **DWORD** tick count, wrapping at approximately 49.7 days). **TwinTimer** handles the 32-bit wrap-around internally and promotes the result to a **LongLong**, so *ElapsedTime* does not wrap during a session regardless of how long the timer has been running.
+The argument is derived from the `dwTime` parameter of the Win32 timer callback: the number of milliseconds since the system started, the same clock as `GetTickCount`, as a **DWORD** that wraps at approximately 49.7 days. **TwinTimer** handles the 32-bit wrap-around internally and promotes the result to a **LongLong**, so *ElapsedTime* does not wrap during a session regardless of how long the timer has been running.
 
 <!-- test: DeliveryTests.Timer_NoMessagePump_RaisesNoEvents, DeliveryTests.Timer_BlockedPump_DeliversOneMessage -->
 > [!NOTE] timeless

@@ -47,7 +47,7 @@ End Sub
 
 [**SelectedControls**](#selectedcontrols) is a read-only collection of the controls the host wants this tab to edit. The host populates it before raising [**SelectionChanged**](#selectionchanged); the page keeps the references for as long as it is alive. The collection supports indexed access (`SelectedControls(0)`), enumeration (`For Each ctl In SelectedControls`), and a **Count** member.
 
-[**Changed**](#changed) is a two-way flag the page uses to talk to the host. Setting it to **True** enables the host's *Apply* button; the framework notifies the host immediately through **IPropertyPageSite.OnStatusChange**. Setting it to **False** clears the flag --- the framework does this automatically after raising [**ApplyChanges**](#applychanges).
+[**Changed**](#changed) is a two-way flag the page uses to talk to the host. Setting it to **True** enables the host's *Apply* button; the framework notifies the host immediately through **IPropertyPageSite.OnStatusChange**. Setting it to **False** clears the flag --- the framework does this automatically before raising [**ApplyChanges**](#applychanges).
 
 [**EditProperty**](#editproperty) is raised when the host opens the page for one property, as it does for a property tied to the page with the [**PropertyPage**](../../../Core/Attributes#propertypage) attribute. The host passes the property's dispatch ID; the framework looks up the property's name on the first of the [**SelectedControls**](#selectedcontrols) and raises the event with it, after [**SelectionChanged**](#selectionchanged). The event is the page's cue to move the focus to the editor of that property.
 
@@ -74,7 +74,7 @@ The coordinate system is governed by [**ScaleMode**](#scalemode), [**ScaleLeft**
 ### ActiveControl
 {: .no_toc }
 
-The control on this page that currently has the input focus, as a **Control** object, or **Nothing** when no control on this page is focused. Read-only.
+The control on this page that currently has the input focus, as a [**Control**](../Control/) object, or **Nothing** when no control on this page is focused. Read-only.
 
 ### Appearance
 {: .no_toc }
@@ -232,7 +232,7 @@ The pen colour used by [**Circle**](#circle), [**Line**](#line), [**PSet**](#pse
 ### HasDC
 {: .no_toc }
 
-Whether the page keeps a private device context (`CS_OWNDC`) for its drawing surface. **Boolean**, always **True** on a property page. Read-only.
+Whether the page keeps a private device context (`CS_OWNDC`) for its drawing surface. **Boolean**, default **True**. Read-only at run time --- set at design time.
 
 ### hDC
 {: .no_toc }
@@ -242,7 +242,7 @@ The Win32 device context handle for the page, as a **LongPtr**. Read-only. Retur
 ### Height
 {: .no_toc }
 
-The page's outer height, in twips by default (or in the calling code's **ScaleMode** units). **Double**. The host normally sizes the page itself based on [**StandardSize**](#standardsize); assigning **Height** explicitly switches to the custom size.
+The page's outer height, in twips. **Double**. The host normally sizes the page itself based on [**StandardSize**](#standardsize); assigning **Height** explicitly switches to the custom size.
 
 ### HelpContextID
 {: .no_toc }
@@ -253,6 +253,11 @@ A **Long** identifying a topic in the application's help file, retrieved when th
 {: .no_toc }
 
 The Win32 window handle for the page, as a **LongPtr**. Read-only. Useful for passing to API functions.
+
+### Image
+{: .no_toc }
+
+Returns the rendered drawing surface as a **StdPicture**. Read-only. Most useful when [**AutoRedraw**](#autoredraw) is **True** --- the returned picture is the persistent off-screen buffer.
 
 ### KeyPreview
 {: .no_toc }
@@ -379,7 +384,7 @@ The vertical position of the page's outer rectangle within the host's property-s
 ### Width
 {: .no_toc }
 
-The page's outer width, in twips by default (or in the calling code's **ScaleMode** units). **Double**. The host normally sizes the page itself based on [**StandardSize**](#standardsize); assigning **Width** explicitly switches to the custom size.
+The page's outer width, in twips. **Double**. The host normally sizes the page itself based on [**StandardSize**](#standardsize); assigning **Width** explicitly switches to the custom size.
 
 ## Methods
 

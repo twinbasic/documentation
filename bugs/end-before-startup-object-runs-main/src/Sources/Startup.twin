@@ -1,0 +1,29 @@
+' End in a [RunBeforeStartupObject] procedure, which runs before Sub Main in a built exe.
+' The exe prints "before Main: calling End"; if it also prints "Sub Main ran", End did not end
+' the program.
+' Run it with: node scripts/bug_repro.mjs run end-before-startup-object-runs-main --exe
+Module Startup
+
+    [RunBeforeStartupObject]
+    Function BeforeMain() As Boolean
+        TbRun.Out "before Main: calling End"
+        Finish
+        TbRun.Out "before Main: End returned"
+        Return True
+    End Function
+
+    Private Sub Finish()
+        End
+    End Sub
+
+    Public Sub Main()
+        TbRun.Out "Sub Main ran"
+    End Sub
+
+    [RunAfterBuild]
+    Private Sub Built()
+        Debug.Cls
+        Debug.Print "Run the exe."
+    End Sub
+
+End Module

@@ -147,6 +147,10 @@ A new control plays nothing, and has [**AutoPlay**](#autoplay) and [**Center**](
 
 With a transparent [**BackStyle**](#backstyle) the background color of the clip is not drawn, and the control's [**BackColor**](#backcolor) shows in its place; with an opaque one the clip keeps all its colors. With [**Center**](#center) set to **True** the clip is drawn in the middle of the control, and otherwise at its top left corner. Changing **AutoPlay**, **BackStyle** or **Center** loads the clip again, which stops a clip that was playing.
 
+<!-- test: AnimationTests.LoadRes_FromALibrary_ChangingTheLookRaisesNoError -->
+> [!WARNING] 1.8.0.146
+> After [**LoadRes**](#loadres) with the file name of a library, a change of **AutoPlay**, **BackStyle**, **Center** or [**RightToLeft**](Common#righttoleft) loads the clip again from the program's own resources, not from the library. When the program has no clip of that number, the assignment raises run-time error 326. A program sets these properties before it loads a clip from a library.
+
 ![Three animations with the first frame of the samples' clip, a dark gray square: with Center set to False and an opaque BackStyle it is at the top left corner of the control, with Center set to True in the middle, and with a transparent BackStyle the whole frame is its background color, so only the pale yellow BackColor shows](Images/Animation_Look.png){:width="621" height="143"}
 
 Properties

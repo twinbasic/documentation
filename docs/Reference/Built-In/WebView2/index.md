@@ -31,7 +31,7 @@ Beyond the control itself, the package exposes a small set of wrapper objects th
 
 ## Enumerations
 
-- [wv2DefaultDownloadCornerAlign](Enumerations/wv2DefaultDownloadCornerAlign) -- anchors the built-in download-progress dialog to one corner of the control
+- [wv2DefaultDownloadCornerAlign](Enumerations/wv2DefaultDownloadCornerAlign) -- the corner the built-in download-progress dialog is anchored to; no member of the control uses it yet
 - [wv2ErrorStatus](Enumerations/wv2ErrorStatus) -- reason a navigation failed; reported by **NavigationComplete**
 - [wv2HostResourceAccessKind](Enumerations/wv2HostResourceAccessKind) -- access policy for a virtual hostname registered with **SetVirtualHostNameToFolderMapping**
 - [wv2KeyEventKind](Enumerations/wv2KeyEventKind) -- the kind of accelerator-key keyboard message in **AcceleratorKeyPressed**

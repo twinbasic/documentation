@@ -255,7 +255,7 @@ An assignment selects the item or removes its selection, and raises [**Click**](
 
 The text of the selected item, or an empty string when none is selected. **String**. It is the control's default property.
 
-An assignment raises [**FindVirtualItem**](#findvirtualitem) for an item whose whole text is the value, and selects the item that the handler names. When the handler names none, the selection is removed; in a list that selects several items the assignment changes nothing.
+An assignment raises [**FindVirtualItem**](#findvirtualitem) for an item whose whole text is the value, and selects the item that the handler names. When the handler names none, the selection is removed. In a list that selects several items the selection stays as it is: the item named gets the focus, and the control raises [**Click**](#click) unless that item had the focus already. An assignment for which the handler names no item raises **Click** too.
 
 ### TopIndex
 {: .no_toc }
@@ -375,7 +375,7 @@ Events
 ### Click
 {: .no_toc }
 
-Raised when the user selects an item, with the mouse or the keyboard, and when [**ListIndex**](#listindex), [**Selected**](#selected), [**SelectItem**](#selectitem), [**SetSelRange**](#setselrange) or [**Text**](#text) changes the selection. A mouse click on the empty part of the list raises no **Click**.
+Raised when the user selects an item, with the mouse or the keyboard, and when [**ListIndex**](#listindex), [**Selected**](#selected), [**SelectItem**](#selectitem), [**SetSelRange**](#setselrange) or [**Text**](#text) changes the selection. In a list that selects several items, an assignment to **ListIndex** or **Text** raises it too, though the selection stays as it is. A mouse click on the empty part of the list raises no **Click**.
 
 Syntax: *object*\_**Click**( )
 

@@ -1,0 +1,19 @@
+Dim cr As cairo_t
+Dim link() As Byte = Utf8.ToUtf8(CAIRO_TAG_LINK)
+Dim dest() As Byte = Utf8.ToUtf8(CAIRO_TAG_DEST)
+Dim linkAttributes() As Byte = Utf8.ToUtf8("dest='mydest' internal")
+Dim destAttributes() As Byte = Utf8.ToUtf8("name='mydest'")
+Dim text1() As Byte = Utf8.ToUtf8("This is a hyperlink.")
+Dim text2() As Byte = Utf8.ToUtf8("This paragraph is the destination of the above link.")
+
+' Create a hyperlink
+cairo_tag_begin cr, VarPtr(link(0)), VarPtr(linkAttributes(0))
+cairo_move_to cr, 50, 50
+cairo_show_text cr, VarPtr(text1(0))
+cairo_tag_end cr, VarPtr(link(0))
+
+' Create a destination
+cairo_tag_begin cr, VarPtr(dest(0)), VarPtr(destAttributes(0))
+cairo_move_to cr, 50, 250
+cairo_show_text cr, VarPtr(text2(0))
+cairo_tag_end cr, VarPtr(dest(0))

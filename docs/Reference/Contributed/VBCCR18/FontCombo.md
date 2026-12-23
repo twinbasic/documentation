@@ -199,7 +199,7 @@ The background color of the text box and of the list. **OLE_COLOR**. A new contr
 
 The **FontCombo** that lists the sizes of the font selected in this one. **Variant**. Default: none. See [A box of sizes](#a-box-of-sizes).
 
-An assignment takes a **FontCombo** control, or the name of a **FontCombo** control on the same form as a **String**. A name that no **FontCombo** has leaves the control without a buddy, with no error. An object that is not a **FontCombo** raises run-time error 35610, and a value of another type raises 13. A control that is already the buddy of another one cannot be a buddy again, and an assignment of such a control leaves this one without a buddy.
+An assignment takes a **FontCombo** control, or the name of a **FontCombo** control on the same form as a **String**. A name that no **FontCombo** has leaves the control without a buddy, with no error. An object that is not a **FontCombo** raises run-time error 35610, and a value of another type raises 13. A **FontCombo** that is the buddy of another one cannot have a buddy of its own: an assignment to its **BuddyControl** leaves it without one, with no error.
 
 <!-- test: FontComboTests.BuddyControl_Object_IsReturned, FontComboTests.BuddyControl_Nothing_RemovesTheBuddy, FontComboTests.BuddyControl_NotAFontCombo_Raises35610, FontComboTests.BuddyControl_AnotherType_Raises13 -->
 Reading the property returns the buddy, or **Nothing**. An assignment of **Nothing** removes the buddy, which then lists fonts again.
@@ -496,9 +496,9 @@ An empty string, and a name that is not in the list, is skipped, and the names b
 > [!WARNING] 1.8.0.146
 > A name that the list does not have, followed by a name that it has, leaves the recent fonts wrong. [**RecentCount**](#recentcount) counts every name that was found, but the list gets no entry for the names after the unknown one, so the control takes the first fonts of the complete list for recent ones and draws them in the colors of the recent fonts. An array that [**SaveRecent**](#saverecent) returned on a machine with other fonts can hold such a name. A program removes the names that [**FindItem**](#finditem) does not find before it calls **RestoreRecent**.
 
-<!-- test: FontComboTests.RestoreRecent_RecentMaxZero_KeepsTheFonts -->
+<!-- test: FontComboTests.RestoreRecent_RecentMaxZero_KeepsTheFonts, FontComboTests.RestoreRecent_MoreNamesThanRecentMax_KeepsTheFonts -->
 > [!WARNING] 1.8.0.146
-> With [**RecentMax**](#recentmax) at 0, its default, **RestoreRecent** removes fonts from the list: as many from its top as the array has names, so that [**ListCount**](#listcount) is smaller and the first fonts are missing. A program sets **RecentMax** before it calls **RestoreRecent**.
+> An array with more names than [**RecentMax**](#recentmax), whose default is 0, makes **RestoreRecent** remove fonts from the list: as many as the array has names beyond **RecentMax**, from the font that is number **RecentMax** + 1 of the complete list on. [**ListCount**](#listcount) is then smaller, and those fonts are missing: with **RecentMax** at 0 the first fonts of the list, and with **RecentMax** at 2 and three names, the third font. A program sets **RecentMax** before it calls **RestoreRecent**, and passes no more names than **RecentMax**.
 
 ### SaveRecent
 {: .no_toc }

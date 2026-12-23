@@ -23,8 +23,8 @@ MonthView1.Month = 11
 MonthView1.Day = 30
 Debug.Print Format$(MonthView1.Value, "yyyy-mm-dd")
 ' Output:
-'  2026-03-15
-'  2026-11-30
+' 2026-03-15
+' 2026-11-30
 ```
 
 The control stands in place of the MonthView of the Microsoft common controls (`MSCOMCT2.OCX`). The [WinNativeCommonCtls](../../WinNativeCommonCtls/MonthView) package has a **MonthView** too; this one adds [**View**](#view), [**Today**](#today), [**UseShortestDayNames**](#useshortestdaynames), [**CalendarCount**](#calendarcount), [**ComputeControlSize**](#computecontrolsize), [**HitTest**](#hittest), [**SetSelRange**](#setselrange) and the event [**ViewChange**](#viewchange).
@@ -36,7 +36,7 @@ Of the [common members](Common), the control has those under [Name and place](Co
 
 ## The selected date
 
-[**Value**](#value) is the selected date, a **Date** without a time of day: an assignment keeps the day and drops the time. A new control has the date of the day it is made selected. [**Year**](#year), [**Month**](#month), [**Day**](#day) and [**Week**](#week) read and change one part of it, and [**DayCount**](#daycount) and [**DayOfWeek**](#dayofweek) read the length of its month and its weekday.
+[**Value**](#value) is the selected date, a **Date** without a time of day: an assignment keeps the day and drops the time. A new control has the date of the day it is made selected. [**Year**](#year), [**Month**](#month), [**Day**](#day) and [**Week**](#week) read and change one part of it, and [**DayCount**](#daycount) and [**DayOfWeek**](#dayofweek) read the length of its month and its weekday. An assignment to **Month** or **Year** keeps the day, and a day that the new month or year does not have moves the date into the following month, as **DateSerial** does: **Month** = 2 on 31 January 2026 gives 3 March 2026.
 
 <!-- test: MonthViewTests.Value_Assigned_DropsTheTimeOfDay, MonthViewTests.Value_OutsideTheRange_Raises35773, MonthViewTests.MinDate_AboveMaxDate_Raises35775, MonthViewTests.MaxDate_BelowMinDate_Raises35774, MonthViewTests.MinDate_BeforeTheYear1900_Raises380 -->
 [**MinDate**](#mindate) and [**MaxDate**](#maxdate) limit the dates, from 1 January 1900 to 31 December 9999 by default. A **Value** outside them raises run-time error 35773. A **MinDate** after **MaxDate** raises 35775, a **MaxDate** before **MinDate** raises 35774, and a date before 1900 raises 380.
@@ -63,7 +63,7 @@ On Error Resume Next
 MonthView1.SetSelRange DateSerial(2026, 3, 10), DateSerial(2026, 3, 17)     ' 8 days, MaxSelCount is 7
 Debug.Print Err.Number
 ' Output:
-'  2026-03-10    2026-03-14
+' 2026-03-10    2026-03-14
 '  35770
 ```
 <!-- /test -->
@@ -343,7 +343,7 @@ Debug.Print MonthView1.GetMonthRange(False, First, Last)
 Debug.Print Format$(First, "yyyy-mm-dd"), Format$(Last, "yyyy-mm-dd")
 ' Output:
 '  1
-'  2026-03-01    2026-03-31
+' 2026-03-01    2026-03-31
 ```
 
 ### HitTest

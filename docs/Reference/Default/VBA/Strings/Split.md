@@ -21,7 +21,7 @@ Syntax: **Split(** *expression* [ **,** *delimiter* [ **,** *limit* [ **,** *com
 : *optional* Number of substrings to be returned; -1 indicates that all substrings are returned.
 
 *compare*
-: *optional* Numeric value indicating the kind of comparison to use when evaluating substrings. See settings below.
+: *optional* Numeric value indicating the kind of comparison to use when evaluating substrings. If omitted, the [**Option Compare**](../../Core/Option) setting determines the type of comparison. See settings below.
 
 The *compare* argument can have the following values:
 

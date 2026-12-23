@@ -27,7 +27,7 @@ explained; each passed on a retake.
 - **Sample 1b's four Examples, "no browser of it had a renderer window"**: not seen again, under
   load or beside other setups. The error now says what the desktop showed.
 - **Waits that may be too short on a loaded machine** (not explained; look again if the next full
-  run fails them): `SignatureHelp` (no signature help after `i = InStr(`), `Safe_Mode` and
+  run fails them): `Safe_Mode` and
   `Configuration_List` (the build configuration did not settle), the light `Console_Exe`,
   `Console_Failed` and `Console_Locked` (the DEBUG CONSOLE was not cleared), `PackagePublishing` light ("never
   stopped flashing", the 5 s wait in `floatPanel`), `DTPicker` and VBFlexGrid's
@@ -42,6 +42,21 @@ explained; each passed on a retake.
   - **`Safe_Mode`**: not explained: a failure said win64 after Ctrl+F2 too, which in every try
     went back to win32. The take prints its own error as well as that of its way back; look at
     both if it fails again.
+- **`SignatureHelp` and `SignatureHelp_Expanded`, no signature help after the `(`** (through the
+  pipe under `--system-load`, three runs in ten, 2026-12-21): not explained, not retried
+  (owner). The completion sent on `(` went out 1 ms before its edit and came back empty. The
+  shipped IDE failed once too, under heavy load; the compiler seems to answer against the old text
+  when the completion and its edit arrive in one read ([WIP.BugHunt.md](WIP.BugHunt.md), "The
+  IDE's requests to the compiler").
+  `Breakpoint_Glyphs`, whose folding request went unanswered the same way, asks again by an edit
+  undone (`foldingShown`).
+- **`CefBrowser_Page`, "the page had not drawn its note after 20 s; events: Create Ready
+  DOMContentLoaded"** (full review run with `--drover --share-ide`, 2026-12-21, `b43350e4`, the
+  machine shared with another session's jobs): no `JsMessage` came, so the page's
+  `postMessage('painted')`, sent from two nested `requestAnimationFrame` calls after `setNote`
+  (`test/shots/cef`), never arrived. Passed on the retake. Not explained; a guess is that Chromium
+  held the animation frames back while it took the page for hidden. If it fails again, have
+  `frmCef` record whether `JsRun` returned and the page's `document.visibilityState`.
 - **`ComboEditing_DropDown`** failed once ("there is no window") and passed since.
 - **`f48a7254`, "OLE Guid and interface definitions stayed ticked"** (full run, 2026-12-21,
   `ae7e4007`): `untickPackage`'s click left the row ticked for its 30 s. `package-server` passed
@@ -146,11 +161,12 @@ captured as Windows draws them and are not affected.
 - **Modules usable outside Node** (owner, 2026-12-19): `shot-change.mjs`, `shot-caption.mjs`,
   `shot-settle.mjs`, `shot-geometry.mjs`, `shot-page.mjs`, `shot-menus.mjs`, `shot-theme.mjs`,
   `shot-panels.mjs`, `shot-explorer.mjs`, `shot-tabs.mjs`, `shot-code.mjs`, `shot-tooltip.mjs`,
-  `shot-shown.mjs`, `shot-build.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
+  `shot-shown.mjs`, `shot-build.mjs`, `shot-open.mjs`, `shot-debug.mjs`, `shot-recipes.mjs`, `png-decode.mjs`, `tb-input.mjs` and `tb-editor.mjs` in `scripts/lib/`,
   `quiet.mjs` and `annotate.mjs` in `scripts/svgshot/`, and what they import, load in a web page as
   they are on disk. This repository's copy is the only one, so a change to one of them is a change for every user of it. They import only by relative
   names, written as statements, and use no `Buffer`, `process`, dynamic import, `import.meta` or
-  top-level `await`; what needs Node is passed in (`settleCapture`'s `decode` and `sleep`) or is
+  top-level `await`; what needs Node is passed in (`settleCapture`'s `decode` and `sleep`,
+  `shotRecipes`' `capture`, `report` and `userPattern`) or is
   in a module beside it (`shot-change-png.mjs`). `inDialog` takes the caller's own wait for the
   dialog as `settle`. A connection `c` given to one has
   `evaluate(expression, {awaitPromise, timeout})`, which returns the value and throws what the
@@ -330,8 +346,11 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   run that should not wait on other projects is started when Warden has nothing else
   (`python -m drover status`). `--jobs 1` runs one IDE per setup in table order. Per-run state
   lives on the connection (`c.shot`), never in module variables.
-- **Shared IDEs, `--share-ide`** (step B of the launcher work; owner, 2026-12-21: over the port and
-  the pipe alike, capped groups, opt-in until a full run's verdicts match): the setups of `SHARED`,
+- **Shared IDEs, the default of a staged run** (step B of the launcher work; owner, 2026-12-21:
+  over the port and the pipe alike, capped groups; made the default after the full review run of
+  `b43350e4` with them changed no picture). `--no-share-ide` gives each setup an IDE; a run
+  without `--stage` always does; `--share-ide`, once the opt-in, is kept and does nothing (owner).
+  The setups of `SHARED`,
   whole ones only, go in groups of at most `SHARE_SECONDS` of `JOB_SECONDS`, a group one job and
   one Drover unit. `Lane`'s `share` opens the next project the page's way (`switchProject` in
   `tb-session.mjs`). `backToStart` puts the page back as the IDE started before each later
@@ -407,6 +426,52 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   made the defaults: its page ran no hook, even after a reload": `checkDefaults` fails closed, so
   nothing of the user's reaches a picture. Retry such a setup once in a fresh IDE; if the retry
   fails too, stop and leave it to the owner (owner).
+
+## The page code another runner loads (the launcher work)
+
+- **This repository is canonical for the screenshot code** (owner, 2026-12-19). The launcher
+  work's in-page script runner loads `scripts/lib` modules unchanged, from a `blob:` URL, and keeps
+  no copy of what is a module. **A module it loads keeps its page-facing code free of Node-only
+  imports.** It loads `tb-input`, `shot-page`, `shot-menus`, `shot-theme`, `shot-panels`,
+  `shot-build`, `shot-shown`, `svgshot/annotate`, `shot-explorer`, `shot-tabs`, `tb-editor`,
+  `shot-code`, `shot-change`, `shot-settle`, `shot-geometry` and `png`. **Tell the launcher session
+  before changing any of them, or how `tb-ide-control.mjs` calls the pipe's client** (the
+  launcher's own module, which `TB_PIPE_CLIENT` names and `tb-ide-control.mjs` loads), so that it
+  can rerun its pictures; it tells us before changing the client. As each piece of step 3 lands,
+  it loads the new export in place of its copy, reruns its pictures and reports the result.
+- **The launcher's build embeds `shot-change.mjs`, `shot-caption.mjs`, `shot-settle.mjs` and
+  `png-decode.mjs`, with their relative imports, as they are in the main checkout when it builds**
+  (owner, 2026-12-21). A change to one of them reaches the launcher at its next install, and the
+  pipe's client (`TB_PIPE_CLIENT`) at once, since it reads them from the main checkout as each
+  connection is made; so it is told to that session first, as for the modules above. `png-decode.mjs` is the async PNG decoder
+  both sides used to copy: `decodePng(bytes | ArrayBuffer | base64)`, on `DecompressionStream`,
+  for 8-bit grey, grey with alpha, RGB and RGBA, not interlaced; null for anything else.
+  `png.mjs`'s synchronous decoder stays for the rest of the tools.
+- **Its time hook anchors on `runJob`, `setup.start`, `setup.prepare` and `shot.take`** in
+  `shoot_docs.mjs`: keep them, or tell that session when one moves.
+- **Step 3** (owner, 2026-12-20: the control channel, waits for events instead of fixed pauses,
+  and page code into the shared modules, in close coordination with the launcher session):
+  1. Done: the control channel as a second way in (`--pipe-launcher`, `2eb54eeb..7095ed8b`) and
+     shared IDEs (`--share-ide`, `d674d886`).
+  2. Done for 2026 (owner, 2026-12-21): the fixed pauses in `shoot_docs.mjs` and `scripts/lib`
+     became waits for events, among them the capture rule (`57bcecb5`) and the compile wait's race
+     (`9a3210d1`); **every edit there is made here.** `press(build)`'s 2 s quiet
+     (`test/ide/building-kit.mjs`) is left for 2027 (owner).
+  3. Done: the page code that was private to `shoot_docs.mjs` moved into `scripts/lib`
+     exports, which the other runner loads in place of its copies. In this order: the
+     project openers, done (`shot-open.mjs`: `prepareSamplePage`, `prepareProjectPage`,
+     `prepareNoProjectPage`, `pageDefaults`; `shoot_docs.mjs`'s `prepareSample`,
+     `prepareProject` and `prepareNoProject` call them and set `run.step` and `run.defaults`); the
+     debugging states, done (`shot-debug.mjs`: `debugReset`, `pausedInTotal`, `pausedForMenu`,
+     `runningForMenu`, and around them `startRun`, `stopRun`, `codeExecuting`, `isPaused`,
+     `waitStop`, `treeValue`, `addWatch`, `consoleText`, `clearConsole`, `consoleRun`,
+     `fixTimeTaken`, with the `debugging` setup's `CHAPTER_FILE` and `LOOP_LINE`); then the shot
+     recipes, done (`shot-recipes.mjs`: `shotRecipes({capture, report, userPattern})` makes
+     `menuShot`, `dialogShot`, `dialogStill`, `inDialog`, `annotatedPanelShot`, `settingsShot`,
+     `glyphShot`, `linksShot` and `glyphShots`, each taking its pictures with the runner's own
+     `capture`; `OUTLINE`, `CHANGED_COUNT`, `shownRect`, `noFlash`, `inDocked` and `userAsUserJs`
+     are exported as they are). The docs pictures do not depend on it: the other side's picture
+     checks run `shoot_docs.mjs` itself.
 
 ## Standing rules for what a picture shows (owner)
 

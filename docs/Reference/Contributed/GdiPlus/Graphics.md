@@ -99,7 +99,7 @@ Creates a buffered **Graphics** object for a device context. All drawing goes to
 *drawArea*
 : *required* A [**GpRect**](Types/GpRect): the area of *hdc* that is painted, in the coordinates of *hdc*.
 
-This is the way to paint a form without flicker. A buffered **Graphics** object shows its result only when it is destroyed. Set the variable to **Nothing**, or let it go out of scope, before the procedure that painted ends.
+This is the way to paint a form without flicker. A buffered **Graphics** object shows its result only when it is destroyed. Set the variable to **Nothing** when the painting is done, or keep it in a local variable, which is destroyed when the procedure that painted ends.
 
 ### GraphicsFromHWND, GraphicsFromHWNDWithICM
 {: #graphicsfromhwnd }
@@ -635,7 +635,7 @@ Debug.Print bmp.Pixel(6, 2).Value = red.Value     ' False -- a control point is 
 
 ### DrawString
 
-Syntax: *graphics*.**DrawString**( *str*, *font*, *layoutRect*, *format*, *brush* )
+Syntax: *graphics*.**DrawString**( *str*, *font*, *layoutRect*, *stringFormat*, *brush* )
 
 Syntax: *graphics*.**DrawString**( *str*, *font*, *origin*, *brush* )
 
@@ -654,7 +654,7 @@ Draws a string.
 : *required* The [**GdiPlusFont**](GdiPlusFont) that is used.
 
 *layoutRect*
-: *required* A [**GpRectF**](Types/GpRectF): the rectangle that the text is laid out in. The text wraps at its width and is clipped to it, as *format* directs.
+: *required* A [**GpRectF**](Types/GpRectF): the rectangle that the text is laid out in. The text wraps at its width and is clipped to it, as *stringFormat* directs.
 
 *origin*
 : *required* A [**GpPointF**](Types/GpPointF): the upper left corner of the text.
@@ -662,8 +662,8 @@ Draws a string.
 *x*, *y*
 : *required* **Single**: the upper left corner of the text.
 
-*format*
-: *required* A [**StringFormat**](StringFormat) with the alignment, wrapping and trimming, or **Nothing** for the generic default format. The forms without *format* use the default format.
+*stringFormat*, *format*
+: *required* A [**StringFormat**](StringFormat) with the alignment, wrapping and trimming, or **Nothing** for the generic default format. The parameter is named *stringFormat* in the form with *layoutRect* and *format* in the others. The forms without it use the default format.
 
 *brush*
 : *required* The brush that paints the characters.
@@ -730,8 +730,8 @@ Draws characters, or glyphs of the font, at positions that the program gives. Th
 *matrix*
 : *required* A [**Matrix**](Matrix) that transforms the glyph positions, or **Nothing**.
 
-<!-- test: compile GrDriverStringSolidBrushVariable, compile GrDriverStringZeroFlags, compile GrDriverStringBrushVariableCompiles, Gr_GraphicsTests.DrawDriverString_BrushVariableAndOptions_Draws -->
-> [!NOTE] 1.0.2.0
+<!-- test: compile GrDriverStringSolidBrushVariable, compile GrDriverStringZeroFlags, compile GrDriverStringBrushVariableCompiles, Gr_GraphicsTests.DrawDriverString_BrushVariableAndOptions_Draws, bug overload-exact-match-lost-to-conversion -->
+> [!NOTE] 1.0.2.0, BETA 1064
 > A call that passes a **SolidBrush** variable, or the number 0 as *flags*, can match both the *str* and the *glyphs* overloads, and the compiler then reports that it cannot tell the overloads apart. Declare the brush variable as **Brush**, and pass *flags* as a member or a variable of **GpDriverStringOptions**.
 
 ```tb check_build check_run
@@ -925,7 +925,7 @@ GdipErrorHandlingStrategy = RaiseErrors
 
 ### DrawImage
 
-Syntax: *graphics*.**DrawImage**( *image*, *pt* )
+Syntax: *graphics*.**DrawImage**( *image*, *point* )
 
 Syntax: *graphics*.**DrawImage**( *image*, *x*, *y* )
 
@@ -937,18 +937,18 @@ Syntax: *graphics*.**DrawImage**( *image*, *destPoints* )
 
 Syntax: *graphics*.**DrawImage**( *image*, *x*, *y*, *srcX*, *srcY*, *srcWidth*, *srcHeight*, *srcUnit* )
 
-Syntax: *graphics*.**DrawImage**( *image*, *destRect*, *srcRect*, *srcUnit* [, *attributes* [, *callback* [, *callbackData* ] ] ] )
+Syntax: *graphics*.**DrawImage**( *image*, *destRect*, *srcRect*, *srcUnit* [, *imageAttributes* [, *callback* [, *callbackData* ] ] ] )
 
-Syntax: *graphics*.**DrawImage**( *image*, *destPoints*, *srcX*, *srcY*, *srcWidth*, *srcHeight*, *srcUnit* [, *attributes* [, *callback* [, *callbackData* ] ] ] )
+Syntax: *graphics*.**DrawImage**( *image*, *destPoints*, *srcX*, *srcY*, *srcWidth*, *srcHeight*, *srcUnit* [, *imageAttributes* [, *callback* [, *callbackData* ] ] ] )
 
-Syntax: *graphics*.**DrawImage**( *image*, *sourceRect*, *xForm*, *effect*, *attributes*, *srcUnit* )
+Syntax: *graphics*.**DrawImage**( *image*, *sourceRect*, *xForm*, *effect*, *imageAttributes*, *srcUnit* )
 
 Draws an image, or a part of it.
 
 *image*
 : *required* The [**GdiPlusImage**](GdiPlusImage) to draw.
 
-*pt*, *x*, *y*
+*point*, *x*, *y*
 : *required* The upper left corner of the drawn image, in [**GpPointF**](Types/GpPointF) or [**GpPoint**](Types/GpPoint), or as **Single** numbers. The image is drawn at its own size.
 
 *rect*, *width*, *height*
@@ -969,14 +969,14 @@ Draws an image, or a part of it.
 *srcUnit*
 : *required* A [**GpUnit**](Enumerations/GpUnit) that gives the unit of the source: **UnitPixel** for the pixels of a bitmap.
 
-*attributes*
+*imageAttributes*
 : *optional* An [**ImageAttributes**](ImageAttributes) object with colour adjustments. The default is none. The form with an *effect* requires it, and accepts **Nothing**.
 
 *callback*, *callbackData*
 : *optional* **LongPtr**: the address of an abort callback and a value to pass to it. The default is none.
 
 *sourceRect*
-: *required* A [**GpRectF**](Types/GpRectF): the part of the image that is drawn, in pixels.
+: *required* A [**GpRectF**](Types/GpRectF): the part of the image that is drawn, in *srcUnit*.
 
 *xForm*
 : *required* A [**Matrix**](Matrix) that transforms the drawn image, or **Nothing**.
@@ -984,10 +984,10 @@ Draws an image, or a part of it.
 *effect*
 : *required* An [**Effect**](Effect) that is applied to the image, or **Nothing**.
 
-The last form needs GDI+ 1.1, which Windows 7 and later have. Of the overloads with plain coordinates, only the ones with a position, with a position and a size, and with a position and a source part have the integer method **DrawImageI**.
+The last form needs GDI+ 1.1. Of the overloads with plain coordinates, only the ones with a position, with a position and a size, and with a position and a source part have the integer method **DrawImageI**.
 
-<!-- test: Gr_GraphicsTests.DrawImage_DestRectF_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRect_ScalesTheImage, Gr_GraphicsTests.DrawImage_ThreeFloatPointsAndSourcePart_DrawsTheImage, Gr_GraphicsTests.DrawImage_XYWidthHeight_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRectAndSourceRect_DrawsThePart, Gr_GraphicsTests.DrawImage_ThreeIntegerPointsAndSourcePart_DrawsTheImage -->
-The forms with a rectangle scale the image to fit it. The forms with *destPoints* take exactly three points, in floating-point or integer coordinates, with a source part or without one.
+<!-- test: Gr_GraphicsTests.DrawImage_DestRectF_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRect_ScalesTheImage, Gr_GraphicsTests.DrawImage_ThreeFloatPointsAndSourcePart_DrawsTheImage, Gr_GraphicsTests.DrawImage_XYWidthHeight_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRectAndSourceRect_DrawsThePart, Gr_GraphicsTests.DrawImage_ThreeIntegerPointsAndSourcePart_DrawsTheImage, Gr_GraphicsTests.DrawImage_DestPointsOtherThanThree_FailsAndDrawsNothing -->
+The forms with a rectangle scale the image to fit it. The forms with *destPoints* take exactly three points, in floating-point or integer coordinates, with a source part or without one. With another number of points the call fails and draws nothing.
 <!-- /test -->
 
 ```tb check_build check_run
@@ -1102,11 +1102,11 @@ Debug.Print bmp.Pixel(3, 3).Value = red.Value     ' False
 
 ### MeasureString
 
-Syntax: *graphics*.**MeasureString**( *str*, *font*, *layoutRect*, *format*, *boundingBox* [, *codepointsFitted* [, *linesFilled* ] ] )
+Syntax: *graphics*.**MeasureString**( *str*, *font*, *layoutRect*, *stringFormat*, *boundingBox* [, *codepointsFitted* [, *linesFilled* ] ] )
 
 Syntax: *graphics*.**MeasureString**( *str*, *font*, *layoutSize*, *format*, *size* [, *codepointsFitted* [, *linesFilled* ] ] )
 
-Syntax: *graphics*.**MeasureString**( *str*, *font*, *origin*, *format*, *boundingBox* )
+Syntax: *graphics*.**MeasureString**( *str*, *font*, *origin*, *stringFormat*, *boundingBox* )
 
 Syntax: *graphics*.**MeasureString**( *str*, *font*, *layoutRect*, *boundingBox* )
 
@@ -1129,8 +1129,8 @@ Measures a string: the rectangle that **DrawString** would fill with it.
 *origin*
 : *required* A [**GpPointF**](Types/GpPointF): the upper left corner of the text, with no limit to its width.
 
-*format*
-: *required* The [**StringFormat**](StringFormat), or **Nothing** for the default.
+*stringFormat*, *format*
+: *required* The [**StringFormat**](StringFormat), or **Nothing** for the default. The parameter is named *format* in the form with *layoutSize* and *stringFormat* in the others.
 
 *boundingBox*
 : *required* A [**GpRectF**](Types/GpRectF) that receives the rectangle that the text fills.
@@ -1148,9 +1148,9 @@ The text methods have no integer overloads.
 
 ### MeasureCharacterRanges
 
-Syntax: *regions* **=** *graphics*.**MeasureCharacterRanges**( *str*, *font*, *layoutRect*, *format* )
+Syntax: *regions* **=** *graphics*.**MeasureCharacterRanges**( *str*, *font*, *layoutRect*, *stringFormat* )
 
-Syntax: *status* **=** *graphics*.**MeasureCharacterRanges**( *str*, *font*, *layoutRect*, *format*, *regions* )
+Syntax: *status* **=** *graphics*.**MeasureCharacterRanges**( *str*, *font*, *layoutRect*, *stringFormat*, *regions* )
 
 Measures the area that each of a set of character ranges fills when the string is drawn.
 
@@ -1163,7 +1163,7 @@ Measures the area that each of a set of character ranges fills when the string i
 *layoutRect*
 : *required* A [**GpRectF**](Types/GpRectF): the layout rectangle.
 
-*format*
+*stringFormat*
 : *required* A [**StringFormat**](StringFormat) whose **MeasurableCharacterRanges** property holds the ranges, an array of [**CharacterRange**](Types/CharacterRange).
 
 *regions*
@@ -1220,36 +1220,54 @@ Pass *flags* as a **GpDriverStringOptions** value here too, not as the number 0.
 
 ### EnumerateMetaFile
 
-Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *dest*, *callback* [, *callbackData* [, *attributes* ] ] )
+Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *destPoint*, *callback* [, *callbackData* [, *imageAttributes* ] ] )
 
-Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *dest*, *srcRect*, *srcUnit*, *callback* [, *callbackData* [, *attributes* ] ] )
+Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *destRect*, *callback* [, *callbackData* [, *imageAttributes* ] ] )
+
+Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *destPoints*, *callback* [, *callbackData* [, *imageAttributes* ] ] )
+
+Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *destPoint*, *srcRect*, *srcUnit*, *callback* [, *callbackData* [, *imageAttributes* ] ] )
+
+Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *destRect*, *srcRect*, *srcUnit*, *callback* [, *callbackData* [, *imageAttributes* ] ] )
+
+Syntax: *graphics*.**EnumerateMetaFile**( *metafile*, *destPoints*, *srcRect*, *srcUnit*, *callback* [, *callbackData* [, *imageAttributes* ] ] )
 
 Plays a [**Metafile**](Metafile) record by record. GDI+ calls the *callback* for each record. The callback can play the record with the **PlayRecord** method of the metafile, change it, or skip it.
 
 *metafile*
 : *required* The [**Metafile**](Metafile).
 
-*dest*
-: *required* Where the metafile is drawn: a [**GpPointF**](Types/GpPointF) or [**GpPoint**](Types/GpPoint) for its upper left corner, a [**GpRectF**](Types/GpRectF) or [**GpRect**](Types/GpRect) that it is scaled to, or an array of three points that place its corners as in [**DrawImage**](#drawimage).
+*destPoint*
+: *required* A [**GpPointF**](Types/GpPointF) or a [**GpPoint**](Types/GpPoint): where the upper left corner of the metafile is drawn.
+
+*destRect*
+: *required* A [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect) that the metafile is scaled to fit.
+
+*destPoints*
+: *required* An array of three [**GpPointF**](Types/GpPointF) or [**GpPoint**](Types/GpPoint) that place the corners of the metafile, as in [**DrawImage**](#drawimage).
 
 *srcRect*
-: *optional* The part of the metafile that is played, in *srcUnit*: a [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect), the same type as *dest*.
+: *required* in the forms that have it. The part of the metafile that is played, in *srcUnit*: a [**GpRectF**](Types/GpRectF) when the destination is floating-point, a [**GpRect**](Types/GpRect) when it is integer.
 
 *srcUnit*
-: *optional* A [**GpUnit**](Enumerations/GpUnit).
+: *required* in the forms that have it. A [**GpUnit**](Enumerations/GpUnit).
 
 *callback*
 : *required* A function, passed with **AddressOf**, of the delegate type **EnumerateMetafileProc**. Its parameters are the [type of the record](Enumerations/GpEmfPlusRecordType), the flags, the size of the record data, a pointer to the data, and *callbackData*. It returns a **GDIP_BOOL**: **GDIP_CTRUE**, 1, to go on with the next record, or **GDIP_CFALSE**, 0, to stop.
 
 *callbackData*
-: *optional* A **LongPtr** that is passed to the callback. The default is 0.
+: *optional* A **LongPtr** meant for the callback. The default is 0.
 
-*attributes*
+*imageAttributes*
 : *optional* An [**ImageAttributes**](ImageAttributes) object with colour adjustments.
 
 <!-- test: Im_MetafileTests.EnumerateMetaFile_CallsTheCallbackUntilItReturnsFalse -->
 When the callback stops the enumeration, the method fails with **Aborted** (9).
 <!-- /test -->
+
+<!-- test: Gr_MetafileCallbackTests.EnumerateMetaFile_CallbackData_ReachesTheCallback -->
+> [!WARNING] 1.0.2.0
+> The callback does not receive *callbackData*. The package passes the value by reference, so the last argument of the callback is the address of a variable of the package that holds it, and that variable is gone when **EnumerateMetaFile** returns. Pass what the callback needs in a variable of the module instead.
 
 ```tb check_build
 Private Function OnRecord(ByVal nType As GpEmfPlusRecordType, ByVal dwFlags As Long, ByVal cbData As Long, ByVal data As LongPtr, ByVal callbackData As LongPtr) As GDIP_BOOL
@@ -1365,7 +1383,7 @@ Moves the clipping area.
 
 Syntax: *region* **=** *graphics*.**Clip**
 
-<!-- test: Gr_GraphicsTests.Clip_Get_ReturnsTheClippingRegion -->
+<!-- test: Gr_GraphicsTests.Clip_Get_ReturnsTheClippingRegion, Gr_GraphicsTests.Clip_ChangingTheCopy_LeavesTheClippingArea -->
 Returns the clipping area as a new [**Region**](Region). It is a copy: changing it does not change the clipping area. Pass it to [**SetClip**](#setclip) to do that.
 <!-- /test -->
 
@@ -1464,7 +1482,7 @@ Syntax: *flag* **=** *graphics*.**IsVisibleI**( *x*, *y* )
 
 Syntax: *flag* **=** *graphics*.**IsVisibleI**( *x*, *y*, *width*, *height* )
 
-<!-- test: Gr_GraphicsTests.IsVisible_GpPointF_ReturnsWhetherThePointIsInside, Gr_GraphicsTests.IsVisible_Alternatives_Work -->
+<!-- test: Gr_GraphicsTests.IsVisible_GpPointF_ReturnsWhetherThePointIsInside, Gr_GraphicsTests.IsVisible_Alternatives_Work, Gr_GraphicsTests.IsVisible_Rectangle_TrueWhenAnyPartIsInside -->
 Returns **True** when a point, or any part of a rectangle, is inside the visible clipping area.
 <!-- /test -->
 
@@ -1502,15 +1520,15 @@ A **Graphics** object can save its state and restore it later. The state is the 
 
 Syntax: *state* **=** *graphics*.**Save**( )
 
-Saves the state of the **Graphics** object and returns a **Long** cookie that stands for it. Pass the cookie to [**Restore**](#restore).
+Saves the state of the **Graphics** object and returns a cookie that stands for it: a **GraphicsState**, which is another name for **Long**. Pass the cookie to [**Restore**](#restore).
 
 ### Restore
 
-Syntax: *status* **=** *graphics*.**Restore**( *state* )
+Syntax: *status* **=** *graphics*.**Restore**( *gstate* )
 
 Takes a saved state back: the object returns to the state it had when the cookie was made, and the states that were saved after it are discarded.
 
-*state*
+*gstate*
 : *required* The cookie that [**Save**](#save) returned.
 
 ### BeginContainer
@@ -1519,7 +1537,7 @@ Syntax: *container* **=** *graphics*.**BeginContainer**( )
 
 Syntax: *container* **=** *graphics*.**BeginContainer**( *dstRect*, *srcRect*, *unit* )
 
-Starts a container and returns a **Long** cookie for it. The state of the **Graphics** object is saved, and inside the container the world transformation is the identity, the clipping area is open and the smoothing mode is back at its default. With *dstRect* and *srcRect*, the container's coordinates are set so that *srcRect* is mapped onto *dstRect* of the surface.
+Starts a container and returns a cookie for it: a **GraphicsContainer**, which is another name for **Long**. The state of the **Graphics** object is saved, and inside the container the world transformation is the identity, the clipping area is open and the smoothing mode is back at its default. With *dstRect* and *srcRect*, the container's coordinates are set so that *srcRect* is mapped onto *dstRect* of the surface.
 
 *dstRect*, *srcRect*
 : *required* [**GpRectF**](Types/GpRectF) or [**GpRect**](Types/GpRect), both of the same type: the destination rectangle on the surface, and the rectangle of the drawing in the container's own coordinates.
@@ -1529,11 +1547,11 @@ Starts a container and returns a **Long** cookie for it. The state of the **Grap
 
 ### EndContainer
 
-Syntax: *status* **=** *graphics*.**EndContainer**( *container* )
+Syntax: *status* **=** *graphics*.**EndContainer**( *state* )
 
 Closes a container and restores the state that was saved when it began.
 
-*container*
+*state*
 : *required* The cookie that [**BeginContainer**](#begincontainer) returned.
 
 ```tb check_build check_run
@@ -1643,7 +1661,7 @@ Syntax: *mode* **=** *graphics*.**PixelOffsetMode**
 
 Syntax: *graphics*.**PixelOffsetMode** **=** *mode*
 
-A [**GpPixelOffsetMode**](Enumerations/GpPixelOffsetMode): whether the coordinates refer to the corners of the pixels (**PixelOffsetModeNone**, and the default **PixelOffsetModeDefault**) or to their centres (**PixelOffsetModeHalf**, an offset of half a pixel).
+A [**GpPixelOffsetMode**](Enumerations/GpPixelOffsetMode): whether whole-number coordinates are the centres of the pixels (**PixelOffsetModeNone**, and the default **PixelOffsetModeDefault**) or their upper left corners (**PixelOffsetModeHalf**, an offset of half a pixel).
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -1681,7 +1699,7 @@ Syntax: *graphics*.**Transform** **=** *matrix*
 
 Syntax: *status* **=** *graphics*.**GetTransform**( *matrix* )
 
-<!-- test: Gr_GraphicsTests.Transform_Get_ReturnsTheWorldTransformation, Gr_GraphicsTests.GetTransform_CopiesTheWorldTransformation -->
+<!-- test: Gr_GraphicsTests.Transform_Get_ReturnsTheWorldTransformation, Gr_GraphicsTests.GetTransform_CopiesTheWorldTransformation, Gr_GraphicsTests.Transform_ChangingTheCopy_LeavesTheWorldTransformation, Gr_GraphicsTests.Transform_AssignedBack_SetsTheWorldTransformation -->
 **Transform** gets or sets the world transformation as a [**Matrix**](Matrix). The matrix that it returns is a copy: changing it does not change the world transformation until it is assigned back. **GetTransform** copies the transformation into a matrix that the program has created.
 <!-- /test -->
 
@@ -1915,7 +1933,13 @@ Syntax: *graphics*.**ReleaseHDC**( )
 
 Syntax: *graphics*.**ReleaseHDC**( *hdc* )
 
-**GetHDC** returns a **LongPtr**: the handle of a GDI device context for the surface, so that GDI functions can draw on it. **ReleaseHDC** gives it back. The **Graphics** object is locked in between: any other call on it fails with **ObjectBusy** until the device context is released. The form without an argument releases the device context that **GetHDC** returned last.
+**GetHDC** returns a **LongPtr**: the handle of a GDI device context for the surface, so that GDI functions can draw on it. **ReleaseHDC** gives it back. The **Graphics** object is locked in between: any other call on it fails with **ObjectBusy** until the device context is released.
+
+The form without an argument releases the device context that **GetHDC** returned.
+
+<!-- test: Gr_GraphicsTests.GetHDC_ASecondCallThatFails_KeepsTheFirstDeviceContext -->
+> [!WARNING] 1.0.2.0
+> A second **GetHDC** while the device context is held fails with **ObjectBusy**, and under a strategy other than **RaiseErrors** it also makes the object forget the first device context. **ReleaseHDC** without an argument then fails, the object stays locked, and the device context is not released when the object is destroyed. Keep the handle that the first **GetHDC** returned and release it with **ReleaseHDC**( *hdc* ).
 
 *hdc*
 : *required* The handle that **GetHDC** returned.

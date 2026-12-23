@@ -10,7 +10,7 @@ has_toc: false
 
 Reads and writes whole files as text in a chosen character set, or as an array of bytes, and can hold the text as a collection of lines. The class uses the ADODB.Stream object of the ADO 2.8 library, which is part of Windows. [**cJson**](cJson) uses it for its [**LoadFrom**](cJson#loadfrom) and [**SaveTo**](cJson#saveto), and [**cHttpClient**](cHttpClient) for its file transfers.
 
-The package keeps one instance of the class, named **ToolsStream**, in the module [**Tools**](Tools), so a program writes `ToolsStream.LoadFileAsText(...)` without a `New`, and the syntax lines below use that name. In the package's earlier versions **ToolsStream** was a module, and the calls are the same. A program that wants a stream of its own writes `Dim S As New cToolsStream`.
+The package keeps one instance of the class, named **ToolsStream**, in the module [**Tools**](Tools), so a program writes `ToolsStream.LoadFileAsText(...)` without a `New`, and the syntax lines below use that name. A program that wants a stream of its own writes `Dim S As New cToolsStream`.
 
 All the functions of an object work through one stream object, [**Inst**](#inst). The text functions leave it open, which the next text call does not expect; see the warning below.
 

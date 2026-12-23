@@ -49,7 +49,7 @@ The content area is what is left inside. [**ContentRect**](#contentrect) takes o
 
 ## Fields
 
-The class has seven public fields, not properties. They are read and written as `panel.Title`, and a write takes effect at the next [**Render**](#render).
+The members of this section are public fields, not properties. They are read and written as `panel.Title`, and a write takes effect at the next [**Render**](#render).
 
 <!-- test: PanelTests.Render_Title_IsWrittenBetweenTwoSpacesOnTheTopBorder, PanelTests.Render_BorderUsesTheColoursOfTheCall_NotBorderColor -->
 ### BorderColor

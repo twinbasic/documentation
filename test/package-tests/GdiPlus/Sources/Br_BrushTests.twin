@@ -342,4 +342,33 @@ Module Br_BrushTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub TextureBrush_Clone_KeepsTheTileWrapModeAndTransformation()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim tileImage As Bitmap = Tile()
+        Dim brush As TextureBrush = New TextureBrush(tileImage)
+        brush.WrapMode = WrapModeTileFlipX
+        brush.TranslateTransform 1, 0
+        Dim copy As TextureBrush = brush.Clone()
+        Expect.IsFalse copy Is Nothing, "Clone of a TextureBrush returns a brush"
+        If Not copy Is Nothing Then
+            Expect.AreEqual CLng(BrushTypeTextureFill), CLng(copy.Type), "Type of the clone of a TextureBrush"
+            Expect.AreEqual CLng(WrapModeTileFlipX), CLng(copy.WrapMode), "WrapMode of the clone of a brush with WrapModeTileFlipX"
+            Dim m As Matrix = copy.Transform
+            Expect.IsFalse m Is Nothing, "Transform of the clone"
+            If Not m Is Nothing Then Expect.AreEqual 1!, m.OffsetX, "OffsetX of the Transform of the clone of a brush after TranslateTransform 1, 0"
+            Dim fromCopy As Bitmap = Bitmap(6!, 2!)
+            Dim g As Graphics = Graphics(fromCopy)
+            g.FillRectangle copy, 0, 0, 6, 2
+            Dim fromOriginal As Bitmap = Bitmap(6!, 2!)
+            Dim g2 As Graphics = Graphics(fromOriginal)
+            g2.FillRectangle brush, 0, 0, 6, 2
+            Expect.AreEqual TileRow(fromOriginal, 0, 6) & " " & TileRow(fromOriginal, 1, 6), TileRow(fromCopy, 0, 6) & " " & TileRow(fromCopy, 1, 6), "rows 0 and 1 filled with the clone, against those filled with the original"
+            Expect.AreEqual CLng(Ok), CLng(copy.LastResult), "LastResult of the clone after it was read and used"
+        End If
+        Expect.Done
+    End Sub
+
 End Module

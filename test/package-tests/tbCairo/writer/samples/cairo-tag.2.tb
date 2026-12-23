@@ -1,0 +1,24 @@
+Dim cr As cairo_t
+Dim text1() As Byte = Utf8.ToUtf8("This link is split")
+Dim text2() As Byte = Utf8.ToUtf8("across two lines")
+Dim x1 As Double = 450, y1 As Double = 70, x2 As Double = 50, y2 As Double = 70
+Dim text1_extents As cairo_text_extents_t, text2_extents As cairo_text_extents_t
+
+cairo_text_extents cr, VarPtr(text1(0)), text1_extents
+cairo_text_extents cr, VarPtr(text2(0)), text2_extents
+
+' Str$ writes a number with a full stop, as Cairo reads it, whatever the locale.
+Dim attribs() As Byte = Utf8.ToUtf8("rect=[" & _
+    Str$(text1_extents.x_bearing + x1) & Str$(text1_extents.y_bearing + y1) & _
+    Str$(text1_extents.width) & Str$(text1_extents.height) & _
+    Str$(text2_extents.x_bearing + x2) & Str$(text2_extents.y_bearing + y2) & _
+    Str$(text2_extents.width) & Str$(text2_extents.height) & _
+    " ] uri='https://cairographics.org'")
+Dim link() As Byte = Utf8.ToUtf8(CAIRO_TAG_LINK)
+
+cairo_tag_begin cr, VarPtr(link(0)), VarPtr(attribs(0))
+cairo_move_to cr, x1, y1
+cairo_show_text cr, VarPtr(text1(0))
+cairo_move_to cr, x2, y2
+cairo_show_text cr, VarPtr(text2(0))
+cairo_tag_end cr, VarPtr(link(0))

@@ -580,10 +580,24 @@ parts:
         landing_is_target: true
         outline_closed: true
 
+      - title: libgit2tB Package
+        subtitle: Declarations of libgit2, the C library that reads and writes Git repositories
+        landing_page: /tB/Packages/Contributed/libgit2tB/
+        page: /tB/Packages/Contributed/libgit2tB/
+        landing_is_target: true
+        outline_closed: true
+
       - title: OLEGuids Package
         subtitle: OLE and COM interfaces and structures in twinBASIC source, in place of OLEGuids.tlb
         landing_page: /tB/Packages/Contributed/OLEGuids/
         page: /tB/Packages/Contributed/OLEGuids/
+        landing_is_target: true
+        outline_closed: true
+
+      - title: tbCairo Package
+        subtitle: Cairo, a library that draws two-dimensional graphics on images, Windows device contexts, and PNG, PDF, PostScript and SVG files
+        landing_page: /tB/Packages/Contributed/tbCairo/
+        page: /tB/Packages/Contributed/tbCairo/
         landing_is_target: true
         outline_closed: true
 
@@ -747,4 +761,6 @@ left_out:
       - /tB/Packages/Contributed/TBMANLIB_Dialog/
       - /tB/Packages/Contributed/TBMANLIB_ListBoxHScroll/
       - /tB/Packages/Contributed/TBMANLIB_Xml/
+      - /tB/Packages/Contributed/tbSkiaPackage/
+      - /tB/Packages/Contributed/VBSQLite12/
       - /tB/Packages/Contributed/WinReg/

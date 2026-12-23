@@ -254,9 +254,7 @@ import {
   closeMenus,
   closeModal,
   command,
-  dialogStill as untilStill,
   hoverItem,
-  inDialog as openedDialog,
   menuItems,
   menuOpened,
   modals,
@@ -267,6 +265,27 @@ import {
   waitModal,
 } from "./lib/shot-menus.mjs";
 import { atSize, ensureTheme, fixPageSize, pageIsDark, THEME_NAME } from "./lib/shot-theme.mjs";
+import { prepareNoProjectPage, prepareProjectPage, prepareSamplePage } from "./lib/shot-open.mjs";
+import { CHANGED_COUNT, noFlash, OUTLINE, shotRecipes, shownRect, userAsUserJs } from "./lib/shot-recipes.mjs";
+import {
+  addWatch,
+  CHAPTER_FILE,
+  clearConsole,
+  codeExecuting,
+  consoleRun,
+  consoleText,
+  debugReset,
+  fixTimeTaken,
+  isPaused,
+  LOOP_LINE,
+  pausedForMenu,
+  pausedInTotal,
+  runningForMenu,
+  startRun,
+  stopRun,
+  treeValue,
+  waitStop,
+} from "./lib/shot-debug.mjs";
 import {
   defaultLayout,
   dockedRect,
@@ -277,15 +296,7 @@ import {
   undock,
   unfloatPanel,
 } from "./lib/shot-panels.mjs";
-import {
-  PE_SCOPE,
-  peFind,
-  peFolderStates,
-  peFolderStatesBack,
-  peOpen,
-  peRightClick,
-  treeIcon,
-} from "./lib/shot-explorer.mjs";
+import { PE_SCOPE, peFind, peFolderStates, peFolderStatesBack, peOpen, peRightClick } from "./lib/shot-explorer.mjs";
 import { closeTabs, editorTabs } from "./lib/shot-tabs.mjs";
 import { breakpointOn, caretOn, closeFindWidget, codePlace } from "./lib/shot-code.mjs";
 import { tooltipOff, tooltipOn } from "./lib/shot-tooltip.mjs";
@@ -405,6 +416,7 @@ import {
   setCursor,
   typeText,
   waitFor,
+  waitForEditAnswer,
 } from "./lib/tb-operate.mjs";
 import {
   alive,
@@ -462,7 +474,7 @@ const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT} ${NO_GPU}`;
 const PORT_ONLY = new Set(["webpage", "help", "troubleshooting-box"]);
 const PORT_ONLY_LIST = [...PORT_ONLY].join(", ");
 
-// The setups that can share an IDE under --share-ide: each opens one project with Lane.open,
+// The setups that can share an IDE (a staged run's default; --no-share-ide): each opens one project with Lane.open,
 // asks nothing of the IDE's environment, and has no `closing` or `end`, no add-in, no program
 // started outside the IDE, no Office and no first start. Checked against the table as the run
 // starts (sharedRefusal), in case a setup changes. A setup that splits into parts shares only
@@ -509,7 +521,7 @@ function wrapList(text, indent, width) {
 // is one Drover unit, which packs worse the longer it is, and a crash costs all of it.
 const SHARE_SECONDS = 180;
 
-const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--pipe-launcher <exe>] [--share-ide] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
+const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--pipe-launcher <exe>] [--no-share-ide] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
        node scripts/shoot_docs.mjs --list [--only <regex>]
        node scripts/shoot_docs.mjs --recover
@@ -604,14 +616,17 @@ which takes the rule's place for those bytes only (--cleanup too).
                    $TB_PIPE_CLIENT. With --stage only. A setup that reaches a page
                    other than the IDE's own (${PORT_ONLY_LIST}) still uses
                    the port
-  --share-ide      open several setups' projects one after another in one IDE,
-                   each through the IDE's own File > Open Project, instead of an IDE
-                   a setup, for the setups that can share one, in groups of about
-                   ${SHARE_SECONDS / 60} minutes' work, each group one job. With --stage only.
+  --no-share-ide   an IDE for each setup. Without it, a run with --stage opens
+                   several setups' projects one after another in one IDE, each
+                   through the IDE's own File > Open Project, for the setups that
+                   can share one, in groups of about ${SHARE_SECONDS / 60} minutes' work, each
+                   group one job; a run without --stage always has an IDE a setup.
                    Between two setups the page is put back as a new IDE has it, as
                    far as the tool knows how; a setup that fails ends its IDE, and
                    the next starts a new one. The setups that share:
 ${wrapList(SHARED_LIST, 19, 80)}
+  --share-ide      does nothing: sharing is the default (kept for older command
+                   lines)
   --svg           also write each picture as SVG beside its PNG (X.svg),
                    drawn from the page's DOM at the moment of the capture, its
                    text in subsets of the fonts the IDE drew it with (needs
@@ -736,6 +751,7 @@ const { values } = withUsageError(() =>
       ide: { type: "string" },
       "pipe-launcher": { type: "string" },
       "share-ide": { type: "boolean", default: false },
+      "no-share-ide": { type: "boolean", default: false },
       svg: { type: "boolean", default: false },
       against: { type: "string" },
       "against-disk": { type: "boolean", default: false },
@@ -765,6 +781,7 @@ withUsageError(() => {
       "ide",
       "pipe-launcher",
       "share-ide",
+      "no-share-ide",
       "svg",
       "against",
       "against-disk",
@@ -786,6 +803,7 @@ withUsageError(() => {
       "ide",
       "pipe-launcher",
       "share-ide",
+      "no-share-ide",
       "svg",
       "against",
       "against-disk",
@@ -806,11 +824,13 @@ withUsageError(() => {
       "ide",
       "pipe-launcher",
       "share-ide",
+      "no-share-ide",
       "svg",
       "stage",
       "events",
     ])
       refuseTogether(values, ["cleanup", other]);
+  refuseTogether(values, ["share-ide", "no-share-ide"]);
 });
 if (values.dryRun && !values.cleanup) die(2, "--dry-run is for --cleanup");
 // The launcher is only tried on staged runs until its pictures have been compared with the port's.
@@ -821,10 +841,11 @@ if (pipeLauncher) {
   if (refused) die(2, `--pipe-launcher: ${refused}`);
   if (!existsSync(pipeLauncher)) die(2, `--pipe-launcher: ${pipeLauncher} does not exist`);
 }
-// Shared IDEs are only tried on staged runs until their pictures have been compared with one IDE
-// a setup's.
-const shareIde = values.shareIde;
-if (shareIde && values.stage === undefined) die(2, "--share-ide is for --stage");
+// Shared IDEs are the default of a staged run (owner, 2026-12-21, after a full review run with
+// them changed no picture), and a run that writes elsewhere has an IDE a setup. --no-share-ide
+// gives a staged run an IDE a setup; --share-ide is kept, and does nothing, for the command lines
+// written before (owner).
+const shareIde = values.stage !== undefined && !values.noShareIde;
 if (values.systemLoad && !values.drover) die(2, "--system-load is for --drover");
 if (values.timing && !values.drover) die(2, "--timing is for --drover");
 // Warden refuses work that asks for both (job-file.md section 6f).
@@ -1492,71 +1513,6 @@ const SHOWS_ITS_THEME = { dark: ["Dark"], light: ["Light"] };
 // The path of a picture in a theme: the dark one is the path the shot table gives.
 const themedOut = (out, theme) => (theme === "dark" ? out : out.replace(/\.png$/, ".light.png"));
 
-// Keeps the user's machine out of the pictures, in the IDE's page only. The IDE
-// is started with IDE_FLAGS, so it saves no setting and adds nothing to the
-// recent list, now or when it ends; the one call that touches the list and is
-// not guarded, RemoveRecentsList, is replaced by a call that does nothing. Then
-// the IDE's options go back to their defaults, the saved panel layouts and
-// keyboard groups go, the panel features are all allowed, and the recent lists
-// are the tool's own. The title bar shows the window maximized, as the host tells the page
-// when it maximizes the window (the window itself is left alone: maximizing it would have the
-// IDE save its place in the registry). The language is left as the IDE runs it, and so are
-// the options the schema does not list. Returns what differed from the defaults.
-// The host object is wrapped once a page: a second setup in a shared IDE (--share-ide) runs this
-// again, and the rest of it then puts back what the setup before it changed.
-const PAGE_DEFAULTS = `(() => {
-  window.__shotBlocked = new Set(["RemoveRecentsList"]);
-  // The New / Open Project dialog remembers the section it was left on as the setting
-  // NEWFRONTPAGE, which is never read or saved here. Its recent lists, twinBASIC's and VB6's,
-  // are answered by the defaults hook (scripts/lib/tb-defaults.mjs), the outer wrapper of the
-  // host object, from __tbRecents (setRecents) and __tbVb6Recents, before this proxy sees a
-  // call. A native picker a shot goes through is answered from __shotAnswers.
-  window.__tbRecents = "";
-  window.__tbVb6Recents = "";
-  window.__shotAnswers = {};
-  const FRONT_PAGE = "NEWFRONTPAGE";
-  if (!window.__shotProxied) {
-    window.__shotProxied = true;
-    hostAppObject = new Proxy(hostAppObject, {
-      get(target, key) {
-        if (window.__shotBlocked.has(key)) return async () => undefined;
-        if (Object.hasOwn(window.__shotAnswers, key)) return async () => window.__shotAnswers[key];
-        const member = Reflect.get(target, key);
-        if (key === "GetIDESetting" || key === "SaveIDESetting") {
-          return (...a) => (String(a[0]) === FRONT_PAGE ? Promise.resolve("") : member(...a));
-        }
-        return member;
-      },
-    });
-  }
-  const differed = [];
-  for (const o of ideOptionsSchema) {
-    const now = JSON.stringify(liveIDEOptions[o.name]);
-    if (now !== JSON.stringify(o.default)) differed.push(o.name + " was " + now);
-    if (o.default === undefined) delete liveIDEOptions[o.name];
-    else liveIDEOptions[o.name] = structuredClone(o.default);
-  }
-  differed.push(...Object.keys(liveIDEOptions2).filter((k) => k !== "projectExplorerFileMode").map((k) => "panel option " + k));
-  liveIDEOptions2 = {};
-  syncDockPanelOptions();
-  if (Object.keys(customPanelLayouts).length) differed.push("custom panel layouts " + Object.keys(customPanelLayouts).join(","));
-  if (activePanelLayoutName !== "<DEFAULT>") differed.push("active panel layout " + JSON.stringify(activePanelLayoutName));
-  if (Object.keys(customKeyboardShortcutGroups).length) differed.push("keyboard groups " + Object.keys(customKeyboardShortcutGroups).join(","));
-  if (activeKeyboardShortcutGroupNames !== "") differed.push("active keyboard groups " + JSON.stringify(activeKeyboardShortcutGroupNames));
-  customPanelLayouts = {};
-  activePanelLayoutName = "<DEFAULT>";
-  customKeyboardShortcutGroups = {};
-  activeKeyboardShortcutGroupNames = "";
-  window.HostGetRecentsList = (e) => {
-    e.classList.add("frontPageListViewLIST");
-    listviewFromArray(e, [], () => {});
-  };
-  if (!rootMenuMaximize?.classList.contains("isMaximized")) differed.push("the window was not maximized");
-  cefWindowChangeNotification("WINDOW-MAXIMIZED");
-  changedIdeOptions();
-  return JSON.stringify(differed);
-})()`;
-
 // The recent list the New / Open Project dialog shows, from the next time it opens: the
 // projects' paths, each shown as both its name and its path.
 const setRecents = (c, paths) =>
@@ -1638,10 +1594,7 @@ async function prepareHelp(run) {
       `the add-in neither printed its loaded line nor built its pane: ${JSON.stringify(await addinLines(null))}`,
     );
   }
-  await openFile(c, DEMO_FILE, { line: 1, column: 1 });
-  run.defaults = JSON.parse(await c.evaluate(PAGE_DEFAULTS));
-  await ensureTheme(c, "dark");
-  await fixPageSize(c);
+  run.defaults = (await prepareProjectPage(c, DEMO_FILE)).defaults;
   const ctx = {
     c,
     origin,
@@ -1664,10 +1617,7 @@ async function startProject(run) {
 async function prepareProject(run) {
   const { c } = run;
   run.step = "shoot";
-  await openFile(c, DEMO_FILE, { line: 1, column: 1 });
-  run.defaults = JSON.parse(await c.evaluate(PAGE_DEFAULTS));
-  await ensureTheme(c, "dark");
-  await fixPageSize(c);
+  run.defaults = (await prepareProjectPage(c, DEMO_FILE)).defaults;
   return { c };
 }
 
@@ -1683,15 +1633,7 @@ async function startNoProject(run) {
 async function prepareNoProject(run) {
   const { c } = run;
   run.step = "shoot";
-  await fixPageSize(c);
-  // The splash, then the New / Open Project dialog the IDE starts with. Nothing the page shows
-  // changes in the 3 s after it does, and the page's defaults, once set, stay set (BETA 1063).
-  if (!(await waitModal(c, "New / Open", { timeout: 60000 }))) throw new Error("the IDE showed no New / Open dialog");
-  run.defaults = JSON.parse(await c.evaluate(PAGE_DEFAULTS));
-  await closeModal(c, "Cancel");
-  await ensureTheme(c, "dark");
-  await parkMouse(c);
-  await frames(c);
+  run.defaults = (await prepareNoProjectPage(c)).defaults;
   return { c };
 }
 
@@ -1749,12 +1691,7 @@ const startSettings =
 async function prepareSample(run) {
   const { c } = run;
   run.step = "shoot";
-  run.defaults = JSON.parse(await c.evaluate(PAGE_DEFAULTS));
-  // the Project Explorer starts in the file view whatever the IDE saved (in the page only)
-  await c.evaluate("switchToProjectExplorerFileMode()");
-  await ensureTheme(c, "dark");
-  await fixPageSize(c);
-  await parkMouse(c);
+  run.defaults = (await prepareSamplePage(c)).defaults;
   return { c };
 }
 
@@ -2272,51 +2209,12 @@ const SETUPS = {
 
 // ---------------------------------------------------------------- the shots of the no-project setup
 
-// A menu, as a cut-out: the bar item and its drop-down, and the submenu of an
-// item when one is hovered. The menus carry a 1 px outline outside their
-// border box, so the clip is grown by it, which is also what rounds their
-// corners: the outline's corner is what fills the pixel the border's curve leaves.
-const OUTLINE = 1;
-// `before(c)` brings the IDE to the state the menu is shown in, after every menu is closed,
-// and `after(c)`, when given, takes it out of that state once the menu is closed. `check(c)`,
-// when given, runs with the menu open and fails the picture by throwing. `out` is the picture's
-// path when it is not the Menu pages' folder.
-function menuShot(
-  name,
-  top,
-  item = null,
-  { subOnly = false, setup = "no-project", before = null, after = null, check = null, out = null } = {},
-) {
-  return {
-    out: out ?? `IDE/Menu/Images/${name}.png`,
-    setup,
-    async take({ c }) {
-      await resetUi(c);
-      try {
-        if (before) await before(c);
-        const drop = await openMenu(c, top, { close: !before });
-        const title = await rectOf(c, `#${TOP[top]}`);
-        const sub = item ? await hoverItem(c, item) : null;
-        if (check) await check(c);
-        let area;
-        let keep;
-        if (subOnly) {
-          area = grow(sub, OUTLINE);
-          keep = ["#contextMenuSUB"];
-        } else {
-          const u = sub ? union(union(title, drop), sub) : union(title, drop);
-          // the outline is outside the sides and the bottom; the bar is above
-          area = { x: u.x - OUTLINE, y: u.y, width: u.width + 2 * OUTLINE, height: u.height + OUTLINE };
-          keep = [`#${TOP[top]}`, "#contextMenu", ...(sub ? ["#contextMenuSUB"] : [])];
-        }
-        return await capture(c, name, snapOut(area), { keep });
-      } finally {
-        await closeMenus(c);
-        if (after) await after(c);
-      }
-    },
-  };
-}
+// The shot recipes (scripts/lib/shot-recipes.mjs), taking their pictures with this tool's capture:
+// menuShot, dialogShot, inDialog (its wait reported in the setup's lines), annotatedPanelShot,
+// settingsShot (the user's name named "User" in the dialog), and the shots linksShot and
+// glyphShots (glyphShot's).
+const { menuShot, dialogStill, inDialog, dialogShot, linksShot, annotatedPanelShot, settingsShot, glyphShots } =
+  shotRecipes({ capture, report: (c, text) => say(c.shot.name, `  ${text}`), userPattern: USER_PATTERN });
 
 // The menu bar on its own, at a width that puts the window buttons beside the titles.
 const menuBarShot = {
@@ -2343,38 +2241,10 @@ const menuBarShot = {
   },
 };
 
-// dialogStill of lib/shot-menus.mjs, which says in the setup's lines when it gives up.
-const dialogStill = (c, options = {}) => untilStill(c, { report: (text) => say(c.shot.name, `  ${text}`), ...options });
-
-// The top dialog's box, opaque (its shadow falls outside), or `clipOf(box)` of it.
-// `annotate`, a shot's list of primitives (svgshot/annotate.mjs), is drawn over
-// the page for the capture and taken off again however that goes; the clip grows to
-// hold what it drew.
-async function dialogShot(c, name, clipOf = (m) => m, annotate = null, { unsteady = null } = {}) {
-  await c.evaluate("document.activeElement?.blur?.()");
-  await frames(c);
-  const box = (await modals(c)).pop();
-  if (!box) throw new Error(`no dialog is open for ${name}`);
-  let area = await clipOf(box);
-  try {
-    if (annotate) {
-      const { box: drawn } = await annotateOver(c, annotate);
-      if (drawn) area = union(area, drawn);
-    }
-    return await capture(c, name, snapOut(area), { away: () => parkMouse(c), unsteady });
-  } finally {
-    if (annotate) await unannotate(c);
-  }
-}
-
 // The two "See your logo here!" boxes of the VIP Gold supporters on About and the splash, the
 // last two of the logos: their gradient is dithered differently from capture to capture, by a
 // level or two over thousands of pixels, beyond a capture's noise (owner: unsteady).
 const VIP_GOLD_SPARES = [{ on: { css: ".vipGoldX:nth-last-child(2)" } }, { on: { css: ".vipGoldX:last-child" } }];
-
-// inDialog of lib/shot-menus.mjs, its wait the one above: still for `still` milliseconds.
-const inDialog = (c, { still = 250, ...dialog }, run) =>
-  openedDialog(c, { ...dialog, settle: () => dialogStill(c, { ms: still }) }, run);
 
 // The New / Open Project dialog, with no VB6 tab (the tool's own recent lists).
 const inNewProject = (c, run) => inDialog(c, { command: "tbProject_New", title: "New / Open", close: "Cancel" }, run);
@@ -2722,21 +2592,6 @@ const statusBarShot = {
     }),
 };
 
-// The four community icons at the right of the services and licence badges.
-const linksShot = {
-  out: "IDE/Images/Links.png",
-  setup: "no-project",
-  async take({ c }) {
-    await resetUi(c);
-    const bar = await rectOf(c, "#rootStatusBar");
-    const icons = await rectOf(c, "#findUsOnline");
-    if (!bar || !icons) throw new Error("the status bar has no community icons");
-    return capture(c, "Links", snapOut({ x: icons.x, y: bar.y, width: icons.width, height: bar.height }), {
-      away: () => parkMouse(c),
-    });
-  },
-};
-
 // The toolbar at the width of its buttons, the close button of the bar at its right.
 const TOOLBAR_WIDTH = 1128;
 const toolbarShot = {
@@ -2786,74 +2641,6 @@ const panelShot = (
     }
   },
 });
-
-// A panel with annotations: the panel (and the menu `open` shows, if any) on a plain ground
-// of the colour of its own body, the annotations drawn over, and the clip as large as they
-// need. Labels sit on the ground at the panel's left; the primitives are those of
-// svgshot/annotate.mjs. With none, it is the panel and its menu on that ground; `away:
-// false` leaves the mouse where `open` put it, for a menu item's hover look.
-function annotatedPanelShot(
-  name,
-  id,
-  size,
-  {
-    open = null,
-    annotate = [],
-    setup = "no-project",
-    out = `IDE/Images/${name}.png`,
-    before = null,
-    after = null,
-    away = true,
-  },
-) {
-  return {
-    out,
-    setup,
-    async take({ c }) {
-      await resetUi(c);
-      const sel = panelSel(id);
-      try {
-        const box = await floatPanel(c, id, { ...size, left: 280 });
-        if (before) await before(c);
-        // the body's colour, as the first of it and its ancestors that is not transparent
-        const ground = await c.evaluate(`(() => {
-  // the Toolbox has no sectionBody: the panel's own then
-  const body = document.querySelector(${JSON.stringify(`${sel} .sectionBody`)}) ?? document.querySelector(${JSON.stringify(sel)});
-  for (let e = body; e; e = e.parentElement) {
-    const k = getComputedStyle(e).backgroundColor;
-    if (!/^rgba\\(.*, 0\\)$/.test(k) && k !== "transparent") return k;
-  }
-  return null;
-})()`);
-        if (!ground) throw new Error(`the ${id} panel has no background colour`);
-        if (open) await open(c);
-        const menu = open ? await rectOf(c, "#contextMenu") : null;
-        // an empty submenu leaves a box of a few pixels in the page
-        const submenu = open && (await menuItems(c, true)).length ? await rectOf(c, "#contextMenuSUB") : null;
-        let area = menu ? union(box, menu) : box;
-        if (submenu) area = union(area, submenu);
-        try {
-          const { box: drawn } = annotate.length ? await annotateOver(c, annotate) : { box: null };
-          area = grow(drawn ? union(area, drawn) : area, 8);
-          return await capture(c, name, snapOut(area), {
-            away: away ? () => parkMouse(c) : null,
-            // the menus only when they are open: a closed one leaves its box in the page, 2
-            // by 8 pixels and empty, where it last was, which a kept one draws over the panel
-            // (a sliver beside packLicenceFiles' Sources row, after 2b32ab8c's menu)
-            keep: [sel, ...(menu ? ["#contextMenu"] : []), ...(submenu ? ["#contextMenuSUB"] : []), `#${LAYER_ID}`],
-            solid: ground,
-          });
-        } finally {
-          await unannotate(c);
-          await closeMenus(c);
-        }
-      } finally {
-        if (after) await after(c);
-        await unfloatPanel(c, id);
-      }
-    },
-  };
-}
 
 // The Debug Console's header buttons and its input row, with its Options menu open: the menu
 // opens where the mouse is pressed, so the press is at the button's lower left.
@@ -3993,15 +3780,6 @@ async function settingsFilter(c, text) {
 // The section of the group shown in the pane, as a rectangle.
 const settingsSection = (c) => shownRect(c, `${SETTINGS_PANE} .tbps-groupSection`);
 
-// The first element matching `css` that is drawn, as a rectangle.
-const shownRect = (c, css) =>
-  c.evaluate(`(() => {
-  const e = [...document.querySelectorAll(${JSON.stringify(css)})].find((x) => x.getBoundingClientRect().width > 0);
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`);
-
 // Scrolls the pane until the row of `key`, which it shows, is `below` pixels under its top edge.
 async function scrollToSetting(c, key, below = 6) {
   const done = await c.evaluate(`(() => {
@@ -4021,65 +3799,10 @@ const settingRow = (c, key) => shownRect(c, settingRowCss(key));
 // A path in the dialog that holds the Windows user name (the build path the lane stages the
 // project with, a library registered under the profile folder) names the user "User"
 // instead, in the page only, in its text and in its text boxes. nameUserAsUserIn does it in
-// each element `css` selects.
-const nameUserAsUserIn = (c, css) =>
-  c.evaluate(`(() => {
-  const re = new RegExp(${JSON.stringify(USER_PATTERN)}, "gi");
-  const roots = ${css ? `[...document.querySelectorAll(${JSON.stringify(css)})]` : `[[...document.querySelectorAll(".modalDialogContainer")].pop()]`};
-  for (const m of roots) {
-    const walk = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) n.nodeValue = n.nodeValue.replace(re, "User");
-    for (const i of m.querySelectorAll("input, textarea")) i.value = i.value.replace(re, "User");
-  }
-})()`);
+// each element `css` selects (userAsUserJs, scripts/lib/shot-recipes.mjs, whose settingsShot does
+// it for its dialog).
+const nameUserAsUserIn = (c, css) => c.evaluate(userAsUserJs(USER_PATTERN, css));
 const nameUserAsUser = (c) => nameUserAsUserIn(c, null);
-
-// Project > References filters the dialog to the library references and marks their row with a
-// flash for 2.5 s (tbps_applyFilter), whose class stays on the row while it lasts, animations
-// off or not: waits for it to be taken off.
-async function noFlash(c) {
-  // a class that a timer takes off after 2.5 s, and nothing waits on
-  await c.evaluate(
-    `for (const e of document.querySelectorAll(".tbps-highlight")) e.classList.remove("tbps-highlight")`,
-  );
-  await frames(c);
-}
-
-// The dialog of Project > Project Settings (or Project > References, which filters it to the
-// library references), picture `out` of it, Cancel to close it. `prepare(c)` chooses a group
-// or scrolls; `clipOf(box, c)` takes a part of the dialog; `unsteady`, capture's. The settings
-// setups stage the project with the build path the templates have (startSettings), so no row
-// shows a path under the user's folder.
-const settingsShot = (
-  out,
-  {
-    setup = "settings",
-    command: id = "tbProject_ShowSettings",
-    prepare = null,
-    clipOf = (m) => m,
-    annotate = null,
-    unsteady = null,
-  },
-) => ({
-  out,
-  setup,
-  take: ({ c }) =>
-    inDialog(c, { command: id, title: "Project Settings", close: "Cancel", still: 500 }, async () => {
-      await noFlash(c);
-      await nameUserAsUser(c);
-      if (prepare) await prepare(c);
-      // the count's box has no height until the dialog has counted, which can be after it is still
-      if (unsteady?.includes(CHANGED_COUNT)) {
-        await waitFor(c, () => rectOf(c, CHANGED_COUNT.on.css), { timeout: 5000, interval: 100 });
-      }
-      return dialogShot(c, out, (m) => clipOf(m, c), annotate, { unsteady });
-    }),
-});
-
-// The count of changed settings in the dialog's footer, an `unsteady` region of every picture
-// that holds the footer (owner): BETA 1033 counts a setting changed as the dialog opens, and
-// what it counts is no matter to the reader.
-const CHANGED_COUNT = { on: { css: ".tbps-changedCount" } };
 
 const LIBRARY_REFERENCES = "tbProject_ShowReferences";
 
@@ -4286,73 +4009,6 @@ async function referencesListClip(_m, c) {
   return { x, y: label.y - 12, width: list.x + list.width + 12 - x, height: bottom + 12 - (label.y - 12) };
 }
 
-// ---- the IDE's own icons, as the pages show them inline
-
-// An icon clipped to its element's box: `find(c)` returns the rectangle.
-const glyphShot = (name, find, { prepare = null, restore = null, away = true } = {}) => ({
-  out: `IDE/Images/${name}.png`,
-  setup: "glyphs",
-  async take({ c }) {
-    await resetUi(c);
-    try {
-      if (prepare) await prepare(c);
-      const r = await find(c);
-      if (!r) throw new Error(`no element for the ${name} icon`);
-      return await capture(c, name, snapOut(r), { away: away ? () => parkMouse(c) : null });
-    } finally {
-      if (restore) await restore(c);
-    }
-  },
-});
-
-// The element matching `css` in the docked panel headed `title`.
-const inDocked = (title, css) => (c) => dockedRect(c, title, css);
-
-// The icon of an entry of the Add submenu (Sources > right click > Add), the mouse left on Add.
-const addMenuIcon = (text) => ({
-  find: (c) =>
-    c.evaluate(`(() => {
-  const row = [...document.querySelectorAll("#contextMenuSUB > .contextMenuItem")].find((e) => e.innerText.trim().startsWith(${JSON.stringify(text)}));
-  const e = row?.querySelector(".contextMenuItemIcon");
-  if (!e) return null;
-  const r = e.getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
-})()`),
-  options: {
-    away: false,
-    async prepare(c) {
-      await peOpen(c, "Sources", true);
-      await peRightClick(c, "Sources");
-      await hoverItem(c, "Add");
-    },
-    restore: closeMenus,
-  },
-});
-
-const sourcesOpen = (c) => peOpen(c, "Sources", true);
-
-const glyphShots = [
-  glyphShot("Settings", inDocked("PROJECT EXPLORER", '[title="Project Settings"]')),
-  glyphShot("Toggle", inDocked("PROJECT EXPLORER", '[title^="Toggle file view"]')),
-  glyphShot("Add", inDocked("PROJECT EXPLORER", '[title="Add..."]')),
-  glyphShot("Folder", treeIcon("Sources"), { prepare: sourcesOpen }),
-  glyphShot("File-Green", treeIcon("CHANGELOG.md"), { prepare: sourcesOpen }),
-  glyphShot("tB-Green", treeIcon("frmMain.tbform"), { prepare: sourcesOpen }),
-  glyphShot("tB-Red", treeIcon("MainModule.twin"), { prepare: sourcesOpen }),
-  glyphShot("tB-Blue", addMenuIcon("Add Module (.BAS)").find, addMenuIcon("Add Module (.BAS)").options),
-  glyphShot("tB-Orange", addMenuIcon("Add Class (.CLS)").find, addMenuIcon("Add Class (.CLS)").options),
-  glyphShot("DebugConsole_AutoScroll", inDocked("DEBUG CONSOLE", '[title="Auto Scroll"]')),
-  glyphShot("DebugConsole_Clear", inDocked("DEBUG CONSOLE", '[title="Clear Debug Console"]')),
-  glyphShot("DebugConsole_Options", inDocked("DEBUG CONSOLE", ".ellipsesIcon2")),
-  glyphShot("DebugConsole_Input", inDocked("DEBUG CONSOLE", ".debugConsoleEntryMarker")),
-  glyphShot("Clear", (c) => shownRect(c, `${panelSel("WATCHES")} [title="Clear Watches"]`), {
-    async prepare(c) {
-      await floatPanel(c, "WATCHES", { width: 300, height: 76 });
-    },
-    restore: (c) => unfloatPanel(c, "WATCHES"),
-  }),
-];
-
 // ---- the Global Search add-in that the install ships, with Sample 15's project open
 
 const GS_FILE = "/tbGlobalSearchAddIn1/Sources/MainModule.twin";
@@ -4530,26 +4186,6 @@ const searchToolbarShot = (name, setup, before, after = null) => ({
     }
   },
 });
-
-// Whether the IDE is running the project (Start pressed, not yet ended).
-const codeExecuting = (c) => c.evaluate("!!context.codeExecuting?.value");
-
-// The project run, as Start does, once the IDE says it is running; and ended, as Stop does.
-async function startRun(c) {
-  await command(c, "tbDebug_StartOrContinue");
-  if (!(await waitFor(c, () => codeExecuting(c), { timeout: 60000, interval: 100 }))) {
-    throw new Error("the IDE never started running the project");
-  }
-  await frames(c);
-}
-async function stopRun(c) {
-  if (!(await codeExecuting(c))) return;
-  await command(c, "tbDebug_Stop");
-  if (!(await waitFor(c, async () => !(await codeExecuting(c)), { timeout: 30000, interval: 100 }))) {
-    throw new Error("the IDE did not stop running the project");
-  }
-  await frames(c);
-}
 
 const globalSearchShots = [
   {
@@ -10593,7 +10229,6 @@ async function takeFeatureMap({ c }) {
 
 // ---- the "Writing code" chapter (setup code-chapter): FeatureTour with test/shots/codechapter
 
-const CHAPTER_FILE = (name) => `/FeatureTour/Sources/${name}`;
 const CHAPTER_IMAGE = (name) => `IDE/Code/Images/${name}.png`;
 // The editor's three navigation combo boxes, native selects named by their class, left to
 // right, and the bar that holds them.
@@ -10751,7 +10386,13 @@ function signatureShot(name, { after, nth = 1, call, sigs, expand = false }) {
             },
             { timeout: 10000, interval: 100 },
           );
-          if (!open) throw new Error(`typing ( after ${call} showed no signature help with ${sigs} signatures`);
+          if (!open) {
+            const s = await c.evaluate(SIGNATURE);
+            const text = await c.evaluate(`editor.getModel().getLineContent(${line})`);
+            throw new Error(
+              `typing ( after ${call} showed no signature help with ${sigs} signatures: ${JSON.stringify({ on: s.on, shown: s.shown, sigs: s.sigs, line: text })}`,
+            );
+          }
           const marked = await waitFor(
             c,
             () =>
@@ -11738,19 +11379,10 @@ const codeChapterShots = [
 // Every picture starts from nothing running, no breakpoint, no watch, an empty DEBUG CONSOLE and
 // the default layout (debugReset), and leaves it so. The DEBUG CONSOLE's line times and the time
 // a line took change from run to run: they are set in the page once the real ones are shown, as
-// the CodeLens pictures' are.
+// the CodeLens pictures' are. The states the pictures start from, and the run, stop and console
+// helpers, are in scripts/lib/shot-debug.mjs.
 
 const DEBUG_IMAGE = (name) => `IDE/Debugging/Images/${name}.png`;
-const LOOP_LINE = "subtotal = subtotal + items(i).Quantity * price";
-const isPaused = (c) => c.evaluate("!!context.atBreakpoint?.value");
-
-// The value a panel's tree shows for the row at `names` (from the top), or null.
-const treeValue = (c, panel, names) =>
-  c.evaluate(`(() => {
-  let f = ${panel}.tree.rootFolder;
-  for (const n of ${JSON.stringify(names)}) f = f && Object.values(f.entries || {}).find((e) => e.name === n);
-  return f ? ((f.customRenderData || {}).value ?? null) : null;
-})()`);
 
 // The text of the WATCHES panel: each row's expression, value and type on lines of their own.
 const watchesText = (c) =>
@@ -11766,95 +11398,6 @@ const fixObjectAddresses = (c) =>
     if (n.nodeValue.includes("{object: ")) n.nodeValue = n.nodeValue.replace(/\{object: \d+\}/g, "{object: ${OBJECT_ADDRESS}}");
   }
 })()`);
-
-// The DEBUG CONSOLE emptied with its own button.
-async function clearConsole(c) {
-  if (await c.evaluate("debugConsoleContent.dataNodes.length === 0")) return;
-  const clear = await rectOf(c, '[title="Clear Debug Console"]');
-  if (!clear) throw new Error("the DEBUG CONSOLE has no Clear button");
-  await clickAt(c, clear.x + clear.width / 2, clear.y + clear.height / 2);
-  if (!(await waitFor(c, () => c.evaluate("debugConsoleContent.dataNodes.length === 0"), { timeout: 5000 }))) {
-    throw new Error("the DEBUG CONSOLE was not cleared");
-  }
-  await parkMouse(c);
-}
-
-// Nothing running, no breakpoint, no watch, no tab, the default layout and an empty console.
-async function debugReset(c) {
-  await resetUi(c);
-  await removePointer(c);
-  for (let i = 0; i < 3 && (await codeExecuting(c)); i++) {
-    await command(c, "tbDebug_Stop");
-    await waitFor(c, async () => !(await codeExecuting(c)), { timeout: 15000, interval: 100 });
-  }
-  if (await codeExecuting(c)) throw new Error("the program would not end");
-  await command(c, "tbDebug_BreakpointsClear");
-  await command(c, "tbWatches_Clear");
-  await closeTabs(c, [], { discard: true });
-  await defaultLayout(c);
-  await clearConsole(c);
-  await frames(c);
-}
-
-// A watch added with Debug > Add Watch..., its expression typed and entered.
-async function addWatch(c, expression) {
-  await command(c, "tbWatches_Add");
-  const box = await waitFor(c, () => c.evaluate(`document.activeElement?.placeholder === "Expression to watch"`), {
-    timeout: 5000,
-    interval: 50,
-  });
-  if (!box) throw new Error("Add Watch... opened no box");
-  await typeText(c, expression);
-  await pressKey(c, "Enter");
-  const added = await waitFor(
-    c,
-    () =>
-      c.evaluate(
-        `Object.values(watchPanel.tree.rootFolder.entries || {}).some((e) => e.name === ${JSON.stringify(expression)})`,
-      ),
-    { timeout: 5000, interval: 50 },
-  );
-  if (!added) throw new Error(`the watch ${expression} was not added`);
-}
-
-// Waits for the program to be paused with `test` true; throws naming `what` otherwise.
-async function waitStop(c, test, what) {
-  const ok = await waitFor(c, async () => (await isPaused(c)) && (await test()), { timeout: 60000, interval: 150 });
-  if (!ok) throw new Error(`the program did not stop ${what}`);
-  await frames(c);
-}
-
-// Main run with a breakpoint on Total's loop line (and on `also`, if given), stopped there on
-// the loop's first pass (`pass` 1, i = 0) or its second (`pass` 2, i = 1), when the first has
-// printed its line. Inventory is open; `before` runs before Start.
-async function pausedInTotal(c, { pass = 1, also = null, before = null } = {}) {
-  await openFile(c, CHAPTER_FILE("Inventory.twin"));
-  await breakpointOn(c, LOOP_LINE);
-  if (also) await breakpointOn(c, also);
-  if (before) await before(c);
-  await clearConsole(c);
-  await startRun(c);
-  const iIs = (v) => async () => (await treeValue(c, "variablesPanel", ["Locals", "i"])) === v;
-  await waitStop(c, iIs("0"), "at the breakpoint in Total");
-  if (pass === 2) {
-    await command(c, "tbDebug_StartOrContinue");
-    // the console's text, whether or not the layout shows it
-    const printed = async () =>
-      (await c.evaluate(`document.querySelector(".debugConsoleOuter")?.textContent ?? ""`)).includes(": Widget") &&
-      (await iIs("1")());
-    await waitStop(c, printed, "on the loop's second pass");
-  }
-  // the panels fill in turn: wait for the call stack's two frames
-  const frames2 = await waitFor(
-    c,
-    () =>
-      c.evaluate(
-        `Object.values(liveStackTraceInfo).some((t) => Object.values(t || {}).filter((f) => f && f.name).length >= 2)`,
-      ),
-    { timeout: 10000, interval: 100 },
-  );
-  if (!frames2) throw new Error("the Call Stack never showed Total and Main");
-}
 
 // A layout set in the page and saved nowhere.
 async function useLayout(c, layout) {
@@ -11982,9 +11525,58 @@ const debugErrorPanelShot = {
   },
 };
 
+// Whether the code editor's folding arrows are drawn whole: the compiler's folding ranges in the
+// page and none asked for (opening a file empties them, and the margin draws no arrow until they
+// come again; main.js, BETA 1063), and an arrow at full opacity, which the margin shows only while
+// the mouse is over it and fades in.
+const FOLDING_SHOWN_JS = `!cachedFoldingRangesPending && !!cachedFoldingRangesRaw &&
+  [...document.querySelectorAll(".monaco-editor .margin-view-overlays .codicon-folding-expanded")].some((e) => getComputedStyle(e).opacity === "1")`;
+
+// What FOLDING_SHOWN_JS tests, part by part, for a failure's message.
+const FOLDING_STATE_JS = `(() => {
+  const a = [...document.querySelectorAll(".monaco-editor .margin-view-overlays .codicon-folding-expanded")];
+  return JSON.stringify({ pending: cachedFoldingRangesPending, raw: !!cachedFoldingRangesRaw,
+    monacoRanges: (cachedFoldingRanges || []).length, arrows: a.length,
+    opacities: [...new Set(a.map((e) => getComputedStyle(e).opacity))] });
+})()`;
+
+// Whether the page's folding ranges are lost: none in the page and none asked for. Opening a
+// file empties them, and a folding request left unanswered (seen through the pipe launcher)
+// leaves them so; the page asks again only after the next edit (main.js, BETA 1063;
+// WIP.BugHunt.md, "The IDE's requests to the compiler").
+const FOLDING_LOST_JS = `!cachedFoldingRangesPending && !cachedFoldingRangesRaw`;
+
+// The folding arrows of the open file, as the mouse over the margin shows them. When the page's
+// folding ranges are lost, a space put at the end of the first line and taken out again makes
+// the editor ask for them again, as any edit of a person's would; at most three times.
+async function foldingShown(c) {
+  for (let asked = 0; ; asked++) {
+    if (await waitFor(c, () => c.evaluate(FOLDING_SHOWN_JS), { timeout: 3000, interval: 50 })) return;
+    if (asked === 3 || !(await c.evaluate(FOLDING_LOST_JS))) break;
+    console.log(`[folding] the folding ranges were lost; asked again by an edit undone (${asked + 1})`);
+    const version = await c.evaluate("editor.getModel().getAlternativeVersionId()");
+    await c.evaluate(`(() => {
+  const m = editor.getModel();
+  const end = m.getLineMaxColumn(1);
+  editor.executeEdits("shoot_docs", [{ range: new monaco.Range(1, end, 1, end), text: " " }]);
+})()`);
+    if (!(await waitForEditAnswer(c))) throw new Error("the compiler never answered the edit that asks for folding");
+    const back = await c.evaluate(`(() => {
+  const m = editor.getModel();
+  for (let i = 0; i < 10 && m.getAlternativeVersionId() !== ${version} && m.canUndo(); i++) editor.trigger("shoot_docs", "undo");
+  return m.getAlternativeVersionId() === ${version};
+})()`);
+    if (!back) throw new Error("the edit that asks for folding could not be undone");
+    if (!(await waitForEditAnswer(c))) throw new Error("the compiler never answered the undo that asks for folding");
+  }
+  if (!(await waitFor(c, () => c.evaluate(FOLDING_SHOWN_JS), { timeout: 12000, interval: 50 }))) {
+    throw new Error(`the margin showed no folding arrows under the mouse: ${await c.evaluate(FOLDING_STATE_JS)}`);
+  }
+}
+
 // Inventory at Total with a breakpoint on the loop line and the mouse resting in the margin of
-// the line above, which shows the faint dot there; a pointer drawn at the mouse, and the two
-// dots named by labels in the empty TOOLBOX on the editor's left.
+// the line above, which shows the faint dot there and the folding arrows; a pointer drawn at the
+// mouse, and the two dots named by labels in the empty TOOLBOX on the editor's left.
 const debugBreakpointGlyphsShot = {
   out: DEBUG_IMAGE("Breakpoint_Glyphs"),
   setup: "debugging",
@@ -12008,6 +11600,9 @@ const debugBreakpointGlyphsShot = {
       await mouseMove(c, at.x, at.y);
       const ghost = await waitFor(c, () => rectOf(c, ".breakpointInactiveGlyph"), { timeout: 5000, interval: 50 });
       if (!ghost) throw new Error("the margin showed no faint dot under the mouse");
+      // The folding arrows the hover shows: opening the file empties the page's folding ranges
+      // until the compiler sends them again, and the margin draws no arrow meanwhile.
+      await foldingShown(c);
       await drawPointer(c, at);
       const code = await linesBox(c, first + 3, bp + 4);
       const ed = await editorBox(c);
@@ -12086,20 +11681,6 @@ async function toggleRow(c, panel, names, open = true) {
     await waitFor(c, there, { timeout: 3000, interval: 50 });
   }
   throw new Error(`four clicks did not ${open ? "expand" : "collapse"} ${names.join(" > ")}`);
-}
-
-// A line typed into the DEBUG CONSOLE's input row and entered, once the console shows the
-// time it took. The text is put in the row whole: a space typed while the row's completion
-// list is open accepts the list's first entry.
-async function consoleRun(c, line) {
-  const taken = async () => ((await consoleText(c)).match(/\(time taken: /g) || []).length;
-  const before = await taken();
-  await c.evaluate(`(() => { const i = debugConsoleEntry; i.focus(); i.value = ${JSON.stringify(line)}; })()`);
-  await pressKey(c, "Enter");
-  if (!(await waitFor(c, async () => (await taken()) > before, { timeout: 15000, interval: 100 }))) {
-    throw new Error(`the console never finished ${JSON.stringify(line)}`);
-  }
-  await frames(c);
 }
 
 // Inventory paused at its loop line on the loop's first pass, with a second breakpoint on the
@@ -12583,26 +12164,6 @@ const debugConsoleMenuShot = {
     }
   },
 };
-
-// The Debug and Run menus as they are while a program is paused and while one runs: Total
-// paused, the caret in the code; Checks' WaitAWhile run with F6, a loop of a minute at most.
-async function pausedForMenu(c) {
-  await debugReset(c);
-  await pausedInTotal(c);
-  const top = (await codePlace(c, "Public Function Total")).line;
-  await caretOn(c, LOOP_LINE, { offset: 4, top });
-  if (!(await c.evaluate("editor.hasTextFocus()"))) throw new Error("the code editor does not have the focus");
-}
-async function runningForMenu(c) {
-  await debugReset(c);
-  await openFile(c, CHAPTER_FILE("Checks.twin"));
-  await caretOn(c, "started = Timer", { offset: 4 });
-  await command(c, "tbDebug_RunOrPreview");
-  if (!(await waitFor(c, () => codeExecuting(c), { timeout: 30000, interval: 100 }))) {
-    throw new Error("F6 never started WaitAWhile");
-  }
-  await frames(c);
-}
 
 const debuggingShots = [
   debugPausedPanelsShot,
@@ -14784,9 +14345,6 @@ async function startCodeLens(run) {
   return run.lane.open(CODELENS);
 }
 
-// The text of the DEBUG CONSOLE.
-const consoleText = (c) => c.evaluate(`document.querySelector(".debugConsoleOuter")?.innerText ?? ""`);
-
 // The CodeLens bar of `file`, which runs `procedure` (as the bar names it), clicked, and the
 // editor down to the end of the file with the DEBUG CONSOLE below it, once the console holds
 // each of `lines` ([text, how many times], once by default) and the time taken. `size` is the page's; the picture is `width` wide from
@@ -14950,16 +14508,6 @@ const memoryShot = panelShot("Memory_String", "MEMORY 1", [696, 120], {
 
 const PACKAGE_ROOT = TOOL_ROOT;
 const PACKAGE_BUILD_PATH = path.join(PACKAGE_ROOT, "Build", "${ProjectName}_${Architecture}.${FileExtension}");
-
-// Sets the time a run took, which the DEBUG CONSOLE's "time taken" line gives, to `taken`, in the
-// page. Each shot gives a time of its own, so the page rewrite (SHOWN_TEXT) does not do it.
-const fixTimeTaken = (c, taken) =>
-  c.evaluate(`(() => {
-  const walk = document.createTreeWalker(document.querySelector(".debugConsoleOuter"), NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    n.nodeValue = n.nodeValue.replace(/time taken: [\\d.]+s/, ${JSON.stringify(`time taken: ${taken}`)});
-  }
-})()`);
 
 // ---- fusion: test/shots/fusion, FusionDemo, a Standard EXE referencing the 32-bit Microsoft
 // Windows Common Controls 6.0 (MSCOMCTL.OCX, which has to be registered on the machine) with
@@ -19665,7 +19213,7 @@ function sharedRefusal(name) {
   return null;
 }
 
-// --share-ide: the jobs of the setups that can share an IDE, whole setups only, packed in the
+// Shared IDEs: the jobs of the setups that can share an IDE, whole setups only, packed in the
 // table's order into groups expected to take at most SHARE_SECONDS. A group of two or more is one
 // job of `members`, named for them; one alone stays the job it was.
 function shareJobs(jobs) {
@@ -19711,11 +19259,15 @@ const ADDIN_SETTINGS = {
 // The setups that host a sample in Office, and building-ax, which registers a class as they do
 // (OFFICE_HOST, below).
 const OFFICE_SETUPS = new Set(["sample9-access", "sample5-excel", "sample4-access", "sample3-excel", "building-ax"]);
-// What --share-ide needs of the table, checked before anything starts.
+// What shared IDEs need of the table, checked before anything starts.
 if (shareIde) {
   for (const name of SHARED) {
     const why = sharedRefusal(name);
-    if (why) die(2, `--share-ide: the setup ${name} ${why}, so it cannot share an IDE: take it out of SHARED`);
+    if (why)
+      die(
+        2,
+        `shared IDEs: the setup ${name} ${why}, so it cannot share an IDE: take it out of SHARED (or run with --no-share-ide)`,
+      );
   }
 }
 const jobs = planJobs();

@@ -75,9 +75,9 @@ The numeric identifiers ignore the case of the letter, and the letters `X`, `E` 
 |------------|-------|---------------------|----------------------|---------|
 | `C` | [CurrencySFI](CurrencySFI) | Thousands separators, two decimal places and a `$` after the number | *n* decimal places | `{0:C}` of `17.63245` gives `17.63$` |
 | `D` | [DecimalSFI](DecimalSFI) | A whole number, rounded | At least *n* digits, padded with zeros | `{0:D5}` of `42` gives `00042` |
-| `E` | [ExponentialSFI](ExponentialSFI) | Exponential notation with up to six decimal places | *n* decimal places | `{0:E2}` of `12345.678` gives `1.23E4` |
+| `E` | [ExponentialSFI](ExponentialSFI) | Exponential notation with five or six decimal places: the sixth is dropped when it is zero | Up to *n* decimal places: the last is dropped when it is zero | `{0:E2}` of `12345.678` gives `1.23E4` |
 | `F` | [FixedPointSFI](FixedPointSFI) | Two decimal places | *n* decimal places | `{0:F}` of `12345.678` gives `12345.68` |
-| `G` | [GeneralNumericSFI](GeneralNumericSFI) | An **Integer** or **Long** as `D`. A **Double** in exponential notation. Any other type gives an empty string | An **Integer** or **Long** as `D`. A **Double** in fixed-point notation with *n* decimal places when its exponent is above -5 and its size is below *n*, otherwise exponential | `{0:G3}` of `12345.678` gives `1.235E4` |
+| `G` | [GeneralNumericSFI](GeneralNumericSFI) | An **Integer** or **Long** as `D`. A **Double** in exponential notation. Any other type gives an empty string | An **Integer** or **Long** as `D`. A **Double** in fixed-point notation with *n* decimal places when its exponent is above -5 and the absolute value of the exponent is below *n*, otherwise exponential | `{0:G3}` of `12345.678` gives `1.235E4` |
 | `P` | [PercentSFI](PercentSFI) | A whole number of percent | *n* decimal places | `{0:P1}` of `0.12345` gives `12.3%` |
 | `R` | [RoundTripSFI](RoundTripSFI) | The value as a **Double** converted to text, with at most 15 significant digits | Ignored | `{0:R}` of `0.1` gives `0.1` |
 | `X` | [HexSFI](HexSFI) | `&H` and the hexadecimal digits | The digits padded with zeros, or cut from the left, to *n* digits | `{0:X}` of `255` gives `&HFF` |
@@ -141,7 +141,7 @@ Debug.Print StringFormat("{0:Cyyyy-MM-dd}", d)  ' 2026-10-11
 
 ## Escape sequences
 
-<!-- test: EscapeTests.Newline_IsVbNewLine, EscapeTests.Quote_IsADoubleQuote, EscapeTests.Tab_IsVbTab, EscapeTests.Alert_And_Backspace_AreCodes7And8, EscapeTests.VerticalTab_FormFeed_CarriageReturn_AreCodes13_14_15, EscapeTests.HexEscape_GivesTheCharactersOfC, EscapeTests.HexEscape_TwoDigits, EscapeTests.OctalEscape_ThreeDigits, EscapeTests.HexEscape_InvalidDigits_RaisesTypeMismatch, EscapeTests.OctalEscape_InvalidDigits_RaisesTypeMismatch, EscapeTests.DoubledBackslash_IsOneBackslash, EscapeTests.UnknownEscape_StaysAsWritten, EscapeTests.Literal_AtSign_TurnsEscapesOff, EscapeTests.Values_EscapesInAValue_AreExpanded, EscapeTests.Literal_EscapesInAValue_AreNotExpanded -->
+<!-- test: EscapeTests.Newline_IsVbNewLine, EscapeTests.Quote_IsADoubleQuote, EscapeTests.Tab_IsVbTab, EscapeTests.Alert_And_Backspace_AreCodes7And8, EscapeTests.VerticalTab_FormFeed_CarriageReturn_AreCodes11_12_13, EscapeTests.HexEscape_GivesTheCharactersOfC, EscapeTests.HexEscape_TwoDigits, EscapeTests.OctalEscape_ThreeDigits, EscapeTests.HexEscape_InvalidDigits_RaisesTypeMismatch, EscapeTests.OctalEscape_InvalidDigits_RaisesTypeMismatch, EscapeTests.DoubledBackslash_IsOneBackslash, EscapeTests.UnknownEscape_StaysAsWritten, EscapeTests.Literal_AtSign_TurnsEscapesOff, EscapeTests.Values_EscapesInAValue_AreExpanded, EscapeTests.Literal_EscapesInAValue_AreNotExpanded -->
 The formatter replaces these sequences in the finished string, values included. A backslash that starts none of them stays as it is.
 
 | Sequence | Result |
@@ -266,7 +266,7 @@ Each of these implements [**IStringFormatIdentifier**](IStringFormatIdentifier) 
 
 ## Other public names
 
-The package also exposes `HelloWorldClass`, `HelloWorldModule` and `Pootle`. They are test code that was left in the package, and they are not part of its formatting API. `HelloWorldClass.Show` and `HelloWorldModule.Show` each display a message box that says *Hello world!*, and `Pootle.SimpleTest` prints the results of four sample calls to **StringFormat** to the Immediate window. These three names have no pages.
+The package also exposes `HelloWorldClass`, `HelloWorldModule` and `Pootle`. They are test code that was left in the package, and they are not part of its formatting API. `HelloWorldClass.Show` and `HelloWorldModule.Show` each display a message box that says *Hello world!*, and `Pootle.SimpleTest` prints the results of four sample calls to **StringFormat** to the Debug console. These three names have no pages.
 
 ## Test cases
 

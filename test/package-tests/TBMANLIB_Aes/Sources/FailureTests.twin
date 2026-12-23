@@ -211,4 +211,38 @@ Module FailureTests
         Expect.Done
     End Sub
 
+    ' In ECB and CBC, Windows checks its own PKCS #5 padding at every decryption, whatever
+    ' PaddingMode is, so a wrong key makes DecryptBytes fail even with NoPadding, except when
+    ' the wrong bytes happen to end in a valid padding (about 1 in 256).
+    Private Function WrongKeysThatDecrypt(ByVal Mode As AesCipherMode) As Long
+        Dim writer As cAes
+        Dim reader As cAes
+        Dim p() As Byte
+        Dim c() As Byte
+        Dim r() As Byte
+        Dim i As Long
+        Set writer = AesVec.MakeAes(Mode, 128, AesPaddingMode.NoPadding, AesVec.Key128, AesVec.Iv16)
+        p = AesVec.Ascii("Hello, AES! One block and more.")
+        c = AesVec.Enc(writer, p)
+        For i = 0 To 15
+            Set reader = AesVec.MakeAes(Mode, 128, AesPaddingMode.NoPadding, Left$(AesVec.Key128, 30) & Right$("0" & Hex$(i), 2), AesVec.Iv16)
+            r = AesVec.Dec(reader, c)
+            If AesVec.Count(r) > 0 Then WrongKeysThatDecrypt = WrongKeysThatDecrypt + 1
+        Next
+    End Function
+
+    [TestCase]
+    Public Sub DecryptBytes_WrongKeyEcbWithNoPadding_Fails()
+        Expect.Begin
+        Expect.AreEqual 0, WrongKeysThatDecrypt(AesCipherMode.ECB), "ECB decryptions with NoPadding that returned bytes, of 16 with a wrong key"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub DecryptBytes_WrongKeyCbcWithNoPadding_Fails()
+        Expect.Begin
+        Expect.AreEqual 0, WrongKeysThatDecrypt(AesCipherMode.CBC), "CBC decryptions with NoPadding that returned bytes, of 16 with a wrong key"
+        Expect.Done
+    End Sub
+
 End Module

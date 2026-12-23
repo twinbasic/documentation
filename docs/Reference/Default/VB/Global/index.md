@@ -10,10 +10,15 @@ has_toc: false
 
 **Global** is the application's *app object* --- a singleton that the runtime instantiates on startup and whose members are accessible from any code in the project *without qualification*. Writing `App.Path` is in fact a call to `Global.App.Path`; the leading `Global.` is implicit. The class exists so that the language's built-in globals --- the singletons [**App**](../App/), [**Clipboard**](../Clipboard/), and [**Screen**](../Screen/), the [**Forms**](#forms) collection, the **Printer** and **Printers** objects, the resource loaders, and the `Load` / `Unload` form-lifetime helpers --- can be reached uniformly through the same name resolution path.
 
-There is exactly one **Global** per process and it is not creatable from user code: no `New Global`, no public coclass to instantiate. The runtime publishes it via the IDE's special `[AppObject]` mechanism, and the compiler maps unqualified references to its members.
+The runtime creates the **Global** object that unqualified names reach. Its coclass has the `[AppObject]` attribute, so the compiler maps unqualified references to its members. `New Global` also creates an object, a different one each time, and its members return the same singletons as the unqualified names:
+
+```tb check_build check_run
+Dim g As New Global
+Debug.Print g.App Is App   ' True
+```
 
 ```tb check_build
-' All four of these resolve to a method/property on Global:
+' App, Load and Unload below are members of Global:
 Dim p As StdPicture
 Set p = LoadPicture(App.Path & "\splash.png")
 
@@ -78,7 +83,7 @@ twinBASIC compiles project-level resources (bitmaps, strings, raw byte blobs) in
 
 ## Printer and Printers
 
-The compile-time `FEATURE_PRINTER` flag exposes the **Printer** and **Printers** members. [**Printer**](../Printer/) is the currently-selected printer, and [**Printers**](../Printers/) is the collection of all installed printers; assigning a different printer object to **Printer** switches the application's current printer.
+[**Printer**](../Printer/) is the currently-selected printer, and [**Printers**](../Printers/) is the collection of all installed printers; assigning a different printer object to **Printer** switches the application's current printer.
 
 ## Properties
 

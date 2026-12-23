@@ -21,36 +21,22 @@ Syntax: *object*.**ReturnBase64** ( [ *Prefix* ] ) **As String**
 <!-- /test -->
 
 <!-- test: ReturnBase64Tests.ReturnBase64_Prefix_AddsTheDataUriHeader -->
-When *Prefix* is any value other than **Base64Prefix_None**, the corresponding `data:<type>;base64,` header is prepended, producing a data URI that can be used in an `<img src>`, `<video src>`, or `<audio src>` attribute in an HTML context.
-
-The following **Base64Prefix** values are defined:
-
-| Value | Prepended prefix |
-|-------|-----------------|
-| **Base64Prefix_None** | *(none --- raw Base64)* |
-| **Base64Prefix_ImagePNG** | `data:image/png;base64,` |
-| **Base64Prefix_ImageJPEG** | `data:image/jpeg;base64,` |
-| **Base64Prefix_ImageGIF** | `data:image/gif;base64,` |
-| **Base64Prefix_ImageBMP** | `data:image/bmp;base64,` |
-| **Base64Prefix_ImageICO** | `data:image/x-icon;base64,` |
-| **Base64Prefix_ImageWebP** | `data:image/webp;base64,` |
-| **Base64Prefix_VideoMP4** | `data:video/mp4;base64,` |
-| **Base64Prefix_VideoWebM** | `data:video/webm;base64,` |
-| **Base64Prefix_VideoOGG** | `data:video/ogg;base64,` |
-| **Base64Prefix_AudioMP3** | `data:audio/mpeg;base64,` |
-| **Base64Prefix_AudioWAV** | `data:audio/wav;base64,` |
-| **Base64Prefix_AudioOGG** | `data:audio/ogg;base64,` |
+When *Prefix* is any other member of **Base64Prefix**, the corresponding `data:<type>;base64,` header is prepended, producing a data URI that can be used in an `<img src>`, `<video src>`, or `<audio src>` attribute in an HTML context. The [**Base64Prefix**](../Base64Prefix) page lists each member and the prefix it gives.
 <!-- /test -->
+
+<!-- test: ReturnBase64Tests.ReturnBase64_PrefixOutsideTheEnumeration_IsNotAnEmptyString -->
+> [!WARNING] 1.0.4.0
+> A *Prefix* that is not the value of a **Base64Prefix** member, such as 99, gives an empty string and raises no error. The method chooses the prefix with a `Select Case` that has no `Case Else`, so for any other value it returns nothing at all, not even the Base64 text.
 
 <!-- test: ReturnBase64Tests.ReturnBase64_Msxml2DomDocument_IsCreatedAndEncodes -->
 > [!IMPORTANT] 1.0.4.0
-> **ReturnBase64** requires that MSXML2 is registered on the machine. It creates an `MSXML2.DOMDocument` COM object internally. This call will fail at run time on systems where MSXML2 is not available.
+> **ReturnBase64** requires that MSXML2 is registered on the machine. It creates an `MSXML2.DOMDocument` COM object internally. The call fails at run time on a system where MSXML2 is not available.
 
 <!-- test: ReturnBase64Tests.ReturnBase64_BeforeRead_RaisesError -->
 > [!NOTE] timeless
 > Call [**Read**](Read) before **ReturnBase64**. The method encodes whatever bytes are currently stored in the instance, and an instance on which **Read** has not been called holds none, so the call raises a run-time error.
 
-### Example
+## Example
 
 This example loads a PNG image from the resource file and builds an `img` element whose source is a data URI, for a browser control such as WebView2 to show.
 
@@ -69,7 +55,7 @@ Private Sub Form_Load()
 End Sub
 ```
 
-### See Also
+## See Also
 
 - [Read](Read) method
 - [ReturnBytes](ReturnBytes) method

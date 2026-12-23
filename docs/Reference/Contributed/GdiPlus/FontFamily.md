@@ -43,6 +43,25 @@ GdipErrorHandlingStrategy = RaiseErrors
 ```
 <!-- /test -->
 
+### From a GDI+ handle
+
+Syntax: *object* **= New FontFamily**( *nativeFamily* )
+
+Syntax: *object* **= New FontFamily**( *nativeFamily*, *status* )
+
+*nativeFamily*
+: *required* A **GpFontFamily**, the package's structure for the handle of a GDI+ font family: its one field, **Native**, a **LongPtr**, holds the handle. The function **GpFontFamily**( ) returns one that holds 0.
+
+*status*
+: *required* in the second form. A [**GpStatus**](Enumerations/GpStatus) that the new object takes as the result of its creation. A status other than **Ok** is handled as a failed call is, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
+
+This form has no function of the same name: it is written with **New** only.
+
+<!-- test: Fx_HandleTests.FontFamily_NewFromAHandle_UsesTheFamily, Fx_HandleTests.FontFamily_NewFromAHandleAndStatus_TheStatusIsTheResult -->
+Wraps a GDI+ font family that already exists, such as one that a program makes with its own `Declare` of a flat GDI+ function (`GdipCreateFontFamilyFromName`).
+<!-- /test -->
+The new object owns the handle and deletes the family when it ends, so the program does not delete it.
+
 ### Clone
 
 Syntax: *copy* **=** *family*.**Clone**( )
@@ -108,7 +127,7 @@ Syntax: *available* **=** *family*.**IsStyleAvailable**( *style* )
 *style*
 : *required* A [**GpFontStyle**](Enumerations/GpFontStyle) value.
 
-Returns **True** when the family has fonts of that style. Creating a [**GdiPlusFont**](GdiPlusFont) from a family with a style that the family lacks fails with the status **FontStyleNotFound**, which is error 3315.
+Returns **True** when the family has fonts of that style. Creating a [**GdiPlusFont**](GdiPlusFont#from-a-family) from a **FontFamily** object with a style that the family lacks fails with the status **FontStyleNotFound**, which is error 3315. Creating it from the family's name [falls back](GdiPlusFont#from-a-family-name) to the generic sans serif family instead.
 
 ### IsBoldAvailable, IsItalicAvailable, IsBoldItalicAvailable, IsUnderlinedAvailable, IsStrikeoutAvailable
 {: .no_toc }

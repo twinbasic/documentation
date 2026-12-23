@@ -1,0 +1,81 @@
+' tbCairo: text, which Cairo takes and returns as UTF-8 through pointers: Utf8.ToUtf8 to pass it,
+' Utf8.FromUtf8 to read it.
+[TestFixture]
+Module TextTests
+
+    [TestCase]
+    Public Sub ToyFontFace_FamilyIsReadBack()
+        Expect.Begin
+        Dim family As String = ChrW(&HC4) & "rial " & ChrW(&H20AC)
+        Dim b() As Byte = Utf8.ToUtf8(family)
+        Dim ff As cairo_font_face_t = cairo_toy_font_face_create(VarPtr(b(0)), CAIRO_FONT_SLANT_ITALIC, CAIRO_FONT_WEIGHT_BOLD)
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_font_face_status(ff)), "status of a toy font face"
+        Expect.IsTrue Utf8.FromUtf8(cairo_toy_font_face_get_family(ff)) = family, "the family read back, with U+00C4 and U+20AC in it: " & Utf8.FromUtf8(cairo_toy_font_face_get_family(ff))
+        Expect.AreEqual CLng(CAIRO_FONT_SLANT_ITALIC), CLng(cairo_toy_font_face_get_slant(ff)), "its slant"
+        Expect.AreEqual CLng(CAIRO_FONT_WEIGHT_BOLD), CLng(cairo_toy_font_face_get_weight(ff)), "its weight"
+        cairo_font_face_destroy ff
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TextExtents_MeasuresUtf8Text()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 10, 10)
+        Dim cr As cairo_t = cairo_create(s)
+        Dim fam() As Byte = Utf8.ToUtf8("Arial")
+        Dim t() As Byte = Utf8.ToUtf8("H" & ChrW(&HE9) & "llo " & ChrW(&H20AC))
+        Dim e() As Byte = Utf8.ToUtf8("")
+        Dim ext As cairo_text_extents_t
+        cairo_select_font_face cr, VarPtr(fam(0)), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL
+        cairo_set_font_size cr, 20
+        cairo_text_extents cr, VarPtr(t(0)), ext
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_status(cr)), "status after measuring text with U+00E9 and U+20AC"
+        Expect.IsTrue ext.width > 20 And ext.x_advance > 20, "its width and advance, at size 20: " & ext.width & ", " & ext.x_advance
+        Expect.IsTrue ext.height > 10 And ext.height < 30, "its height, at size 20: " & ext.height
+        cairo_text_extents cr, VarPtr(e(0)), ext
+        Expect.AreEqual 0#, ext.x_advance, "the advance of an empty text"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ShowText_Draws()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 40, 30)
+        Dim cr As cairo_t = cairo_create(s)
+        Dim t() As Byte = Utf8.ToUtf8("W")
+        Dim x As Long, y As Long, inked As Long
+        cairo_set_font_size cr, 24
+        cairo_move_to cr, 4, 24
+        cairo_set_source_rgb cr, 0, 0, 0
+        cairo_show_text cr, VarPtr(t(0))
+        For y = 0 To 29
+            For x = 0 To 39
+                If Help.Pixel(s, x, y) <> 0 Then inked = inked + 1
+            Next
+        Next
+        Expect.IsTrue inked > 20, "pixels cairo_show_text drew for ""W"" at size 24: " & inked
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_status(cr)), "the context's status"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Text_NotUtf8_SetsTheStatus()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 10, 10)
+        Dim cr As cairo_t = cairo_create(s)
+        Dim bad(2) As Byte
+        bad(0) = &HE9
+        bad(1) = &H41
+        Dim ext As cairo_text_extents_t
+        cairo_text_extents cr, VarPtr(bad(0)), ext
+        Expect.AreEqual CLng(CAIRO_STATUS_INVALID_STRING), CLng(cairo_status(cr)), "status after measuring the bytes E9 41, which are not UTF-8"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+End Module

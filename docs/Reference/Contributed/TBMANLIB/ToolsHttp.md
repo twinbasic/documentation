@@ -8,7 +8,7 @@ has_toc: false
 # ToolsHttp module
 {: .no_toc }
 
-The helpers of HTTP requests: two enumerations that name the request methods and the content types, URL encoding and decoding, and functions that write and read the `name=value` text of forms and headers. [**cHttpClient**](cHttpClient) uses the enumerations and four of the functions; a program can call all of them.
+The helpers of HTTP requests: two enumerations that name the request methods and the content types, URL encoding and decoding, and functions that write and read the `name=value` text of forms and headers. [**cHttpClient**](cHttpClient) uses the enumerations and the functions **AddToQueryString**, **MakeContent**, **MapMethodName** and **ParseKeyValue**; a program can call all of them.
 
 ```tb check_build check_run
 Dim Form As New Scripting.Dictionary
@@ -30,7 +30,7 @@ Debug.Print ToolsHttp.MapMethodName(ReqPut)
 ## Constants
 
 <!-- test: SharedInstanceTests.Consts_HoldsTheMediaTypesAndHeaderNames -->
-The eight constants repeat the ones in [**Consts**](Consts) under shorter names. All are **String**.
+The constants repeat the ones in [**Consts**](Consts) under shorter names. All are **String**.
 <!-- /test -->
 
 ### C_CONTENT_TYPE_FORM_MULTIPART
@@ -176,8 +176,12 @@ Syntax: **ToolsHttp.ParseContent** ( *Content* **,** *Obj* ) **As Boolean**
 : *required* A **Scripting.Dictionary**. It receives the pairs; an earlier item of the same key is replaced and the other items stay.
 
 <!-- test: HttpToolsTests.ParseContent_ReadsPairsIntoTheDictionary -->
-Each pair is cut at its first `=` and both parts are trimmed. A pair without `=` gets an empty value, and a pair whose name is empty is skipped. The text is not decoded: `%20` stays as it is.
+In each pair the name ends at the first `=`, and both the name and the value are trimmed. A pair without `=` gets an empty value, and a pair whose name is empty is skipped. The text is not decoded: `%20` stays as it is.
 <!-- /test -->
+
+<!-- test: HttpToolsTests.ParseContent_ValueWithEqualsSign_KeepsTheRest -->
+> [!WARNING] 1.0.29.0
+> A value that holds an `=` is cut at it: in `a=b=c` the value is `b`, and in `d=1=2` it is `1`. The rest of the value is lost without an error.
 
 <!-- test: HttpToolsTests.ParseContent_ReturnsTrueWhenThePairsAreRead -->
 > [!WARNING] 1.0.29.0
@@ -259,11 +263,11 @@ Meant to encode a text as UTF-8 escapes. The name is spelled with one *e* less t
 
 Syntax: **ToolsHttp.UrlEncodUtf8** ( *szInput* ) **As String**
 
-*szInput* is a **String** (a **Variant**). A character below hex 80 is copied as it is, so a space, `&` and `=` stay: only the other characters are escaped. A character from hex 1000 up becomes three escapes, `%E4%B8%AD` for the character U+4E2D. The function returns an empty string for an empty text.
+*szInput* is a **Variant** that holds the text. A character below hex 80 is copied as it is, so a space, `&` and `=` stay: only the other characters are escaped. A character from hex 1000 up becomes three escapes, `%E4%B8%AD` for the character U+4E2D. The function returns an empty string for an empty text.
 
 <!-- test: HttpToolsTests.UrlEncodUtf8_CharactersAbove7F_AreWrittenAsPercentEscapes -->
 > [!WARNING] 1.0.29.0
-> A character from hex 80 to hex FFF, such as `é`, is written with only one `%`: `é` becomes `%C3A9` and U+0080 becomes `%C280`. The second byte has no `%` of its own, so the result is not a valid escape, and no decoder gets the character back. Characters from hex 1000 up, such as the Chinese ones, are right.
+> A character from hex 80 to hex FFF, such as `é`, is written as two bytes with only one `%`: `é` becomes `%C3A9` and U+0080 becomes `%C280`. The second byte has no `%` of its own, so the result is not a valid escape, and no decoder gets the character back. From hex 800 to hex FFF the bytes are wrong as well, since UTF-8 needs three bytes for these characters: U+0800 becomes `%E080`, where `%E0%A0%80` is right. Characters from hex 1000 up, such as the Chinese ones, are right.
 
 ```tb check_build check_run
 Debug.Print ToolsHttp.UrlEncodUtf8("a b")
@@ -285,6 +289,10 @@ Syntax: **ToolsHttp.UrlEncode** ( *strURL* ) **As String**
 <!-- test: HttpToolsTests.UrlEncode_EscapesWhatIsNotALetterADigitOrOneOfTheKeptMarks -->
 *strURL* is a **String**, passed by reference. A letter of the English alphabet and the characters `-`, `,`, `.`, `/` and `0` to `9` are copied. Every other character becomes `%` and the hex code of its byte: `%20` for a space, `%5F` for `_`. A character with two bytes in the code page (a Chinese character in GBK) becomes two escapes. On a computer with a single-byte code page, a character such as `é` becomes one escape, `%E9`.
 <!-- /test -->
+
+<!-- test: HttpToolsTests.UrlEncode_CharacterBelowHex10_IsWrittenWithTwoDigits -->
+> [!WARNING] 1.0.29.0
+> A character whose code is below hex 10, such as a tab or a line feed, is written with one hex digit: a tab becomes `%9` and a line feed `%A`, where `%09` and `%0A` are right. A decoder reads the next character of the text as the second digit, so the text it gets back is wrong.
 
 ### Test
 {: .no_toc }

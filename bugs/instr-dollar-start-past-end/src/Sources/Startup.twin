@@ -1,0 +1,13 @@
+' InStr$ with an empty search string and a start one past the end of the string returns 0, where
+' InStr returns start, as it does in VB6 and as InStr$ itself does for any start inside the string.
+' Run it with: node scripts/bug_repro.mjs run instr-dollar-start-past-end
+Module Startup
+
+    Public Sub Main()
+        Debug.Print "InStr(3, ""abc"", """"): " & InStr(3, "abc", "")
+        Debug.Print "InStr$(3, ""abc"", """"): " & InStr$(3, "abc", "")
+        Debug.Print "InStr(4, ""abc"", """"): " & InStr(4, "abc", "")
+        Debug.Print "InStr$(4, ""abc"", """"): " & InStr$(4, "abc", "")
+    End Sub
+
+End Module

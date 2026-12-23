@@ -12,7 +12,7 @@ The JSON parser and writer of the package, and its functions for UTC and ISO 860
 
 The module is the code of **VBA-JSON** version 2.3.1, by Tim Hall (MIT licence, [github.com/VBA-tools/VBA-JSON](https://github.com/VBA-tools/VBA-JSON)), which the source says is based on **JSONLib** by Ryo Yokoyama (BSD licence, `code.google.com/p/vba-json`), together with the code of **VBA-UTC** version 1.0.6, also by Tim Hall (MIT licence, [github.com/VBA-tools/VBA-UTC](https://github.com/VBA-tools/VBA-UTC)), in one module. The licence notice of JSONLib is kept in the source.
 
-The [VBA_JSON](../VBA_JSON/) package of this documentation has the same code in its [**JsonConverter**](../VBA_JSON/JsonConverter/) module, and its pages describe every function in full. The two modules have the same code, line by line, apart from white space, the name of the module, the spelling `ERR.Raise` in one error call, and one line of **ConvertToJson**, which reads a dictionary entry as `JsonValue(json_Key)` where **JsonConverter** reads `JsonValue.Item(CStr(json_Key))`. One difference in what a program sees comes from the name `Dictionary`: in **ToolsJsonVba** it is the `Scripting.Dictionary` of the Microsoft Scripting Runtime, and in **JsonConverter** it is the **Dictionary** class of the VBA_JSON package. So **ParseJson** returns a `Scripting.Dictionary` for a JSON object here. Both modules make a **Collection** for a JSON array, and both write an object whose `TypeName` is `Dictionary` or `Collection`.
+The [VBA_JSON](../VBA_JSON/) package of this documentation has the same code in its [**JsonConverter**](../VBA_JSON/JsonConverter/) module, and its pages describe every function in full. The two modules have the same code, line by line, apart from white space, the name of the module, the spelling `ERR.Raise` in one error call, and one line of **ConvertToJson**, which reads a dictionary entry as `JsonValue(json_Key)` where **JsonConverter** reads `JsonValue.Item(json_Key)`. One difference in what a program sees comes from the name `Dictionary`: in **ToolsJsonVba** it is the `Scripting.Dictionary` of the Microsoft Scripting Runtime, and in **JsonConverter** it is the **Dictionary** class of the VBA_JSON package. So **ParseJson** returns a `Scripting.Dictionary` for a JSON object here. Both modules make a **Collection** for a JSON array, and both write an object whose `TypeName` is `Dictionary` or `Collection`.
 
 Each entry below says what the function does in a sentence or two and refers to the page in the VBA_JSON section for the details.
 
@@ -39,7 +39,7 @@ A public variable of a type that is private to the module, with three **Boolean*
 
 | Field | Effect when **True** |
 |:------|:---------------------|
-| `UseDoubleForLargeNumbers` | **ParseJson** returns every number as a **Double**, also one of 16 or more characters, which it returns as a **String** when the field is **False**. **ConvertToJson** puts quotation marks around every **String**. |
+| `UseDoubleForLargeNumbers` | **ParseJson** returns every number as a **Double**, also one of 16 or more characters (17 or more with a decimal point), which it returns as a **String** when the field is **False**. **ConvertToJson** puts quotation marks around every **String**. |
 | `AllowUnquotedKeys` | **ParseJson** accepts object keys without quotation marks. |
 | `EscapeSolidus` | **ConvertToJson** writes `/` as `\/`. |
 
@@ -101,7 +101,7 @@ Converts JSON text to a **Scripting.Dictionary** or a **Collection**.
 
 Syntax: **ToolsJsonVba.ParseJson** ( *JsonString* ) **As Object**
 
-The text has to start with `{` or `[`. A JSON object becomes a **Scripting.Dictionary**, an array a **Collection** (numbered from 1), a string a **String**, a number a **Double** (a **String** when it has 16 or more characters), `true` and `false` **Boolean** values and `null` **Null**. Raises error 10001, with the source `JSONConverter`, for text that it cannot read. See [ParseJson](../VBA_JSON/JsonConverter/ParseJson).
+The text has to start with `{` or `[`. A JSON object becomes a **Scripting.Dictionary**, an array a **Collection** (numbered from 1), a string a **String**, a number a **Double** (a **String** when it has 16 or more characters, or 17 or more with a decimal point), `true` and `false` **Boolean** values and `null` **Null**. Raises error 10001, with the source `JSONConverter`, for text that it cannot read. See [ParseJson](../VBA_JSON/JsonConverter/ParseJson).
 
 ### ParseUtc
 {: .no_toc }

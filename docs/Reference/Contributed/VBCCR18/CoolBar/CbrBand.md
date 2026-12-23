@@ -32,7 +32,7 @@ A program cannot make a **CbrBand** object with **New**. A band that was removed
 The size of a band is its [**Width**](#width) along the row and its [**Height**](#height), which is that of its row. [**MinWidth**](#minwidth) and [**MinHeight**](#minheight) are the least room the band keeps for its control, and [**IdealWidth**](#idealwidth) is the width at which the band shows all it has. [**Maximize**](#maximize) gives the band its ideal width, and [**Minimize**](#minimize) its smallest. A band narrower than its ideal width shows a chevron button where [**UseChevron**](#usechevron) is **True**.
 
 <!-- test: CoolBarTests.Band_FixedSize_WidthAndNewRowAreRefused -->
-A band of style **CbrBandStyleFixedSize** has a width that the cool bar works out from its contents, and the user cannot change it. An assignment to its **Width** raises run-time error 35800, *Property is read-only if the style property is set to fixed size*, and an assignment of **True** to its **NewRow** raises error 35801.
+A band of style **CbrBandStyleFixedSize** has a width that the cool bar works out from its contents, and the user cannot change it. An assignment to its **Width** raises run-time error 35800, *Property is read-only if the style property is set to fixed size*, and any assignment to its **NewRow**, **False** included, raises error 35801.
 <!-- /test -->
 
 <!-- test: CoolBarTests.Band_Properties_ValuesOutOfRange_Raise380 -->
@@ -179,13 +179,13 @@ The least width of the band's area, in the container's scale units. **Single**. 
 Whether the band starts a row of the cool bar. **Boolean**. Default: **False**.
 
 <!-- test: CoolBarTests.Bands_Add_NewRowOnTheFirstBand_Raises35801 -->
-The first band of the cool bar, at position 1, cannot start a row: **True** for it raises run-time error 35801, *Property is read-only if the style property is set to fixed size or the position property is 1*.
+The first band of the cool bar, at position 1, cannot start a row: any assignment to its **NewRow**, **False** included, raises run-time error 35801, *Property is read-only if the style property is set to fixed size or the position property is 1*. [**Add**](CbrBands#add) raises the same error for **True** at position 1.
 <!-- /test -->
 
 ### Picture
 {: .no_toc }
 
-A bitmap that fills the background of this band, while [**UseCoolBarPicture**](#usecoolbarpicture) is **False**. A picture object. Default: **Nothing**.
+A bitmap that fills the background of this band, while [**UseCoolBarPicture**](#usecoolbarpicture) is **False**. A picture object. Default: **Nothing**. A picture that is not a bitmap, such as an icon, raises run-time error 481.
 
 ### Position
 {: .no_toc }

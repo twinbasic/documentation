@@ -2,7 +2,6 @@
 title: Items
 parent: Collection
 permalink: /tB/Modules/Collection/Items
-vba_attribution: true
 ---
 # Items
 {: .no_toc }

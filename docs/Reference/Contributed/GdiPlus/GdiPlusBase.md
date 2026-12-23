@@ -12,11 +12,13 @@ The base class of the classes of the package. It keeps the result of the last GD
 
 A program does not create a **GdiPlusBase**. Every other class of the package inherits from it: [**GdiPlusUser**](GdiPlusUser), [**Graphics**](Graphics), [**Pen**](Pen), [**Bitmap**](Bitmap) and the rest, so the members below are members of all of them. A variable of the type **GdiPlusBase** holds any one of them.
 
-Almost every method and constructor of the package calls GDI+, and GDI+ reports a failure as a status code, a [**GpStatus**](Enumerations/GpStatus). The package records it in **LastResult** and raises a run-time error, unless the program chooses [another way](#error-handling). A method that returns no value of its own returns the status, which is **Ok** when the call worked.
+Almost every method and constructor of the package calls GDI+, and GDI+ reports a failure as a status code, a [**GpStatus**](Enumerations/GpStatus). The package records it in **LastResult** and raises a run-time error, unless the program chooses [another way](#error-handling). Most methods that return no value of their own return the status, which is **Ok** when the call worked. The others, such as the **SetAlignment...** methods of [**StringFormat**](StringFormat), leave it in **LastResult**.
 
 ## Creating
 
-A **GdiPlusBase** cannot be created. Create one of the classes that inherit from it, such as [**GdiPlusUser**](GdiPlusUser#creating), [**Graphics**](Graphics#creating) or [**Pen**](Pen#creating).
+<!-- test: compile GrNewBaseCompiles, compile GrBaseHasNoFunction -->
+A **GdiPlusBase** is not meant to be created. The package has no function **GdiPlusBase**, and `New GdiPlusBase` makes an object that holds no GDI+ object. Create one of the classes that inherit from it, such as [**GdiPlusUser**](GdiPlusUser#creating), [**Graphics**](Graphics#creating) or [**Pen**](Pen#creating).
+<!-- /test -->
 
 ## Last result
 
@@ -27,7 +29,7 @@ Syntax: *object*.**LastResult** As **GpStatus**
 
 Read-only. Returns the status of the most recent call on the object that failed. **Ok**, the value 0, means that none has failed.
 
-A successful call does not set **LastResult** back to **Ok**. Clear it with **ClearResult** or **GetLastResult** before a call whose result you want to look at.
+A successful call does not set **LastResult** back to **Ok**. Clear it with **ClearResult** or **GetLastResult** before a call whose result is to be read.
 
 ### Status, StatusNL
 
@@ -64,26 +66,26 @@ GdipErrorHandlingStrategy = RaiseErrors
 
 ### Alloc, Free
 
-Syntax: *class*.**Alloc**( *size* As **LongPtr** ) As **LongPtr** \
-Syntax: *class*.**Free**( *pointer* As **LongPtr** )
+Syntax: *object*.**Alloc**( *size* As **LongPtr** ) As **LongPtr** \
+Syntax: *object*.**Free**( *ptr* As **LongPtr** )
 
-Static members. **Alloc** reserves a block of *size* bytes with the allocator of GDI+ and returns its address, or 0. **Free** releases a block that **Alloc** returned. They are for the buffers that GDI+ itself hands over to or takes from a program.
+**Alloc** reserves a block of *size* bytes with the allocator of GDI+ and returns its address, or 0. **Free** releases a block that **Alloc** returned. They are for the buffers that GDI+ itself passes to a program or takes from it. Neither uses the object it is called on.
 
-<!-- test: compile GrBaseAllocIsNotRecognised, compile GrUserAllocCompiles, Gr_LibraryTests.Alloc_ThroughAClass_ReturnsABlock -->
-> [!NOTE] 1.0.2.0
-> Call them through a class that inherits from **GdiPlusBase**, as in `GdiPlusUser.Alloc(64)`. The name `GdiPlusBase.Alloc` is not recognised.
+<!-- test: compile GrBaseAllocIsNotRecognised, compile GrUserAllocCompiles, Gr_LibraryTests.Alloc_ThroughAClass_ReturnsABlock, Gr_LibraryTests.Alloc_OnAnObject_ReturnsABlock -->
+They are methods of every object, not of the class: the source declares them `Static Function` and `Static Sub`, and in twinBASIC, as in VBA, **Static** there means only that their local variables keep their values. So `GdiPlusBase.Alloc(64)` does not compile. `GdiPlusUser.Alloc(64)` compiles because **GdiPlusUser** is also the name of a function: it creates a new [**GdiPlusUser**](GdiPlusUser#creating), which starts GDI+, and calls **Alloc** on it.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
-Dim block As LongPtr = GdiPlusUser.Alloc(64)
+Dim block As LongPtr = user.Alloc(64)
 Debug.Print block <> 0                                           ' True
-GdiPlusUser.Free block
+user.Free block
 ```
 
 ## Error handling
 
 <!-- test: Gr_BaseTests.GdipErrorHandlingStrategy_Default_RaisesErrors, Gr_BaseTests.IgnoreErrors_AFailedCall_RaisesNothing, Gr_BaseTests.RaiseErrors_AFailedCall_RaisesTheStatusPlusTheBase, Gr_BaseTests.RaiseErrors_ACodeBase_IsAddedToTheStatus, Gr_BaseTests.RaiseErrors_AGoodCallAfterARaisedError_RaisesNothing, Gr_BaseTests.HandleErrors_AFailedCall_CallsTheHandler -->
-By default a call that fails raises a run-time error. Three variables of the package, shared by all objects, choose another behaviour.
+By default a call that fails raises a run-time error. The variables **GdipErrorHandlingStrategy**, **GdipErrorCodeBase** and **GdipErrorHandler** of the package, shared by all objects, choose another behaviour.
 
 A method goes by the status of its own call only. An earlier failure that is still in **LastResult** does not make a later call fail.
 
@@ -112,7 +114,7 @@ The number that is added to the status to make the error number under **RaiseErr
 
 Syntax: **GdipErrorHandler** [ = *function* ] As **GdipErrorHandler**
 
-Under **HandleErrors**, the function that is called with the object that failed. Its **LastResult** has been set to the status. The delegate type has the signature **Function**( *obj* As **GdiPlusBase** ). The variable is 0 until a function is assigned.
+Under **HandleErrors**, the function that is called with the object that failed. Its **LastResult** has been set to the status. The delegate type has the signature **Function**( **ByVal** *obj* As **GdiPlusBase** ) As **Variant**. The variable is 0 until a function is assigned.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()

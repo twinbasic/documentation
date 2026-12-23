@@ -13,6 +13,34 @@ Module Br_PathIteratorTests
         Return p
     End Function
 
+    ' A path of three points, from a line of two segments.
+    Private Function ThreePoints() As GraphicsPath
+        Dim p As GraphicsPath = New GraphicsPath()
+        Dim pts(1 To 3) As GpPointF
+        pts(1) = GpPointF(0, 0): pts(2) = GpPointF(10, 0): pts(3) = GpPointF(10, 10)
+        p.AddLines pts
+        Return p
+    End Function
+
+    ' The number of elements of an array, 0 for an array with no elements.
+    Private Function PointElements(values() As GpPointF) As Long
+        On Error Resume Next
+        PointElements = UBound(values) - LBound(values) + 1
+        Err.Clear
+    End Function
+
+    Private Function TypeElements(values() As PathPointType) As Long
+        On Error Resume Next
+        TypeElements = UBound(values) - LBound(values) + 1
+        Err.Clear
+    End Function
+
+    Private Function TypedElements(values() As TypedPoint) As Long
+        On Error Resume Next
+        TypedElements = UBound(values) - LBound(values) + 1
+        Err.Clear
+    End Function
+
     ' ---- the properties
 
     [TestCase]
@@ -248,6 +276,29 @@ Module Br_PathIteratorTests
         Expect.Done
     End Sub
 
+    ' Two figures of one line each: the points 0 and 1, then 2 and 3.
+    [TestCase]
+    Public Sub NextPathType_AfterTheLastRunOfAFigure_ReturnsZeroUntilNextSubpath()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim p As GraphicsPath = New GraphicsPath()
+        p.AddLine 0, 0, 10, 0
+        p.StartFigure
+        p.AddLine 20, 0, 30, 0
+        Dim it As PathIterator = PathIterator(p)
+        Dim sp As SubPath = it.NextSubpath()
+        Dim run As PathType = it.NextPathType()
+        Expect.AreEqual "2 0 1", run.resultCount & " " & run.startIndex & " " & run.endIndex, "count, first and last index of the run of the first figure"
+        run = it.NextPathType()
+        Expect.AreEqual 0, run.resultCount, "resultCount of NextPathType after the last run of the first figure"
+        run = it.NextPathType()
+        Expect.AreEqual 0, run.resultCount, "resultCount of NextPathType called again before NextSubpath: it does not go on into the second figure"
+        sp = it.NextSubpath()
+        run = it.NextPathType()
+        Expect.AreEqual "2 2 3", run.resultCount & " " & run.startIndex & " " & run.endIndex, "count, first and last index of the run of the second figure, after NextSubpath"
+        Expect.Done
+    End Sub
+
     ' ---- copying points
 
     [TestCase]
@@ -317,6 +368,29 @@ Module Br_PathIteratorTests
         Expect.AreEqual 0, all.resultCount, "count of the UDT form of Enumerate on an empty path"
         Expect.AreEqual 0, errDirect, "error raised by the direct form of Enumerate on an empty path"
         Expect.AreEqual 0, n, "count of the direct form of Enumerate on an empty path"
+        Dim allPoints() As TypedPoint
+        allPoints = all.points
+        Expect.AreEqual 0, TypedElements(allPoints), "elements of the array of the UDT form of Enumerate on an empty path"
+        Expect.AreEqual 0, PointElements(outPts), "elements of the points array of the direct form of Enumerate on an empty path"
+        Expect.AreEqual 0, TypeElements(outTypes), "elements of the types array of the direct form of Enumerate on an empty path"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Enumerate_RangePastTheLastPoint_SizesTheArraysToTheCount()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim it As PathIterator = PathIterator(ThreePoints())
+        Dim part As TypedPoints = it.Enumerate(0, 50)
+        Dim partPoints() As TypedPoint
+        partPoints = part.points
+        Expect.AreEqual part.resultCount, TypedElements(partPoints), "elements of the array of Enumerate(0, 50) on a path of 3 points, against its resultCount"
+        Dim outPts() As GpPointF
+        Dim outTypes() As PathPointType
+        Dim n As Long = it.Enumerate(outPts, outTypes, 0, 50)
+        Expect.AreEqual n, PointElements(outPts), "elements of the points array of Enumerate(points, types, 0, 50) on a path of 3 points, against the count it returns"
+        Expect.AreEqual n, TypeElements(outTypes), "elements of the types array of Enumerate(points, types, 0, 50) on a path of 3 points, against the count it returns"
         Expect.Done
     End Sub
 

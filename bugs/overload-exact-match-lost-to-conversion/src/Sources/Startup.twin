@@ -1,0 +1,56 @@
+' Two overloads that differ in their first parameter. The first argument has the type of one
+' overload exactly and can be converted to the type of the other. The call resolves when the
+' second argument has the parameter's type, and is refused with TB5073, "Unable to disambiguate
+' between overloaded methods ... 2 Compatible matches found", when the second argument needs a
+' conversion, the same one in both overloads.
+'
+' The lines marked REFUSED get TB5073; the others compile. A String argument is "compatible"
+' with a Byte or Integer array parameter, since twinBASIC accepts a String for one, so a String
+' overload beside an Integer array overload (GdiPlus's DrawDriverString) is ambiguous too.
+' Compile it with: node scripts/bug_repro.mjs compile overload-exact-match-lost-to-conversion
+Module Startup
+
+    Function Num(ByVal a As Long, ByVal n As Long) As Long
+        Return 1
+    End Function
+    Function Num(ByVal a As Double, ByVal n As Long) As Long
+        Return 2
+    End Function
+
+    Function Var(ByVal s As String, ByVal n As Long) As Long
+        Return 1
+    End Function
+    Function Var(ByVal v As Variant, ByVal n As Long) As Long
+        Return 2
+    End Function
+
+    Function Arr(ByVal s As String, ByVal n As Long) As Long
+        Return 1
+    End Function
+    Function Arr(glyphs() As Integer, ByVal n As Long) As Long
+        Return 2
+    End Function
+
+    ' A String cannot be passed for an array of Long, so these two never compete.
+    Function LongArr(ByVal s As String, ByVal n As Long) As Long
+        Return 1
+    End Function
+    Function LongArr(a() As Long, ByVal n As Long) As Long
+        Return 2
+    End Function
+
+    Public Sub Main()
+        Dim l As Long
+        Dim i As Integer
+        Debug.Print Num(l, l)               ' compiles: the Long overload
+        Debug.Print Num(l, i)               ' REFUSED: TB5073
+        Debug.Print Num(l, CLng(i))         ' compiles
+        Debug.Print Var("Hi", l)            ' compiles: the String overload
+        Debug.Print Var("Hi", i)            ' REFUSED: TB5073
+        Debug.Print Arr("Hi", l)            ' compiles: the String overload
+        Debug.Print Arr("Hi", i)            ' REFUSED: TB5073
+        Debug.Print Arr("Hi", 5)            ' REFUSED: TB5073 (5 is an Integer)
+        Debug.Print LongArr("Hi", i)        ' compiles
+    End Sub
+
+End Module

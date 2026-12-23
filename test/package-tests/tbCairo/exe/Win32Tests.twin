@@ -1,0 +1,105 @@
+' tbCairo: the Win32 surfaces and fonts of cairo_win32, which draw into a GDI device context and
+' take a LOGFONTW.
+[TestFixture]
+Module Win32Tests
+
+    Private Type BITMAPINFOHEADER
+        biSize As Long
+        biWidth As Long
+        biHeight As Long
+        biPlanes As Integer
+        biBitCount As Integer
+        biCompression As Long
+        biSizeImage As Long
+        biXPelsPerMeter As Long
+        biYPelsPerMeter As Long
+        biClrUsed As Long
+        biClrImportant As Long
+    End Type
+
+    Private Declare PtrSafe Function CreateCompatibleDC Lib "gdi32" (ByVal hdc As LongPtr) As LongPtr
+    Private Declare PtrSafe Function CreateDIBSection Lib "gdi32" (ByVal hdc As LongPtr, ByRef pbmi As BITMAPINFOHEADER, ByVal usage As Long, ByRef ppvBits As LongPtr, ByVal hSection As LongPtr, ByVal offset As Long) As LongPtr
+    Private Declare PtrSafe Function SelectObject Lib "gdi32" (ByVal hdc As LongPtr, ByVal h As LongPtr) As LongPtr
+    Private Declare PtrSafe Function DeleteObject Lib "gdi32" (ByVal h As LongPtr) As Long
+    Private Declare PtrSafe Function DeleteDC Lib "gdi32" (ByVal hdc As LongPtr) As Long
+    Private Declare PtrSafe Function GetPixel Lib "gdi32" (ByVal hdc As LongPtr, ByVal x As Long, ByVal y As Long) As Long
+    Private Declare PtrSafe Function GdiFlush Lib "gdi32" () As Long
+
+    [TestCase]
+    Public Sub Win32Surface_DrawsIntoAnExistingDC()
+        Expect.Begin
+        Dim bi As BITMAPINFOHEADER, bits As LongPtr
+        bi.biSize = LenB(bi)
+        bi.biWidth = 8
+        bi.biHeight = -8
+        bi.biPlanes = 1
+        bi.biBitCount = 32
+        Dim dc As LongPtr = CreateCompatibleDC(0)
+        Dim bmp As LongPtr = CreateDIBSection(dc, bi, 0, bits, 0, 0)
+        Dim old As LongPtr = SelectObject(dc, bmp)
+        Dim s As cairo_surface_t = cairo_win32_surface_create(dc)
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_status(s)), "status of cairo_win32_surface_create(hdc) on a memory DC with a 32-bit DIB"
+        Expect.AreEqual CLng(CAIRO_SURFACE_TYPE_WIN32), CLng(cairo_surface_get_type(s)), "its type"
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_set_source_rgb cr, 1, 0, 0
+        cairo_rectangle cr, 0, 0, 4, 8
+        cairo_fill cr
+        cairo_destroy cr
+        cairo_surface_flush s
+        GdiFlush
+        Expect.AreEqual &HFF&, GetPixel(dc, 1, 1), "GetPixel inside the red rectangle: RGB(255, 0, 0)"
+        Expect.AreEqual 0, GetPixel(dc, 6, 1), "GetPixel outside it: black, as the DIB was made"
+        cairo_surface_destroy s
+        SelectObject dc, old
+        DeleteObject bmp
+        DeleteDC dc
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Win32SurfaceWithDib_GivesItsDC()
+        Expect.Begin
+        Dim s As cairo_surface_t = cairo_win32_surface_create_with_dib(CAIRO_FORMAT_RGB24, 6, 4)
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_surface_status(s)), "status of cairo_win32_surface_create_with_dib(CAIRO_FORMAT_RGB24, 6, 4)"
+        Dim dc As LongPtr = cairo_win32_surface_get_dc(s)
+        Expect.IsTrue dc <> 0, "cairo_win32_surface_get_dc gives a DC"
+        Dim cr As cairo_t = cairo_create(s)
+        cairo_set_source_rgb cr, 0, 0, 1
+        cairo_paint cr
+        cairo_destroy cr
+        cairo_surface_flush s
+        GdiFlush
+        Expect.AreEqual &HFF0000, GetPixel(dc, 2, 2), "GetPixel after painting blue: RGB(0, 0, 255)"
+        Dim img As cairo_surface_t = cairo_win32_surface_get_image(s)
+        Expect.AreEqual 6, cairo_image_surface_get_width(img), "the width of the image surface cairo_win32_surface_get_image gives"
+        cairo_surface_destroy s
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Win32FontFace_IsMadeFromALogfont()
+        Expect.Begin
+        Dim lf As tagLOGFONTW
+        Dim face As String = "Arial"
+        lf.lfHeight = -16
+        lf.lfWeight = 700
+        Help.Copy VarPtr(lf.lfFaceName(0)), StrPtr(face), LenB(face)
+        Dim ff As cairo_font_face_t = cairo_win32_font_face_create_for_logfontw(lf)
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_font_face_status(ff)), "status of cairo_win32_font_face_create_for_logfontw"
+        Expect.AreEqual CLng(CAIRO_FONT_TYPE_WIN32), CLng(cairo_font_face_get_type(ff)), "its type"
+        Dim s As cairo_surface_t = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 10, 10)
+        Dim cr As cairo_t = cairo_create(s)
+        Dim t() As Byte = Utf8.ToUtf8("Hi")
+        Dim ext As cairo_text_extents_t
+        cairo_set_font_face cr, ff
+        cairo_set_font_size cr, 16
+        cairo_text_extents cr, VarPtr(t(0)), ext
+        Expect.IsTrue ext.x_advance > 8, "the advance of ""Hi"" in the face, at size 16: " & ext.x_advance
+        Expect.AreEqual CLng(CAIRO_STATUS_SUCCESS), CLng(cairo_status(cr)), "the context's status"
+        cairo_destroy cr
+        cairo_surface_destroy s
+        cairo_font_face_destroy ff
+        Expect.Done
+    End Sub
+
+End Module

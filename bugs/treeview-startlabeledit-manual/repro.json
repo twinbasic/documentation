@@ -1,0 +1,10 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^tvwAutomatic: BeforeLabelEdit raised 1 time\\(s\\), edit control open$",
+      "^tvwManual: BeforeLabelEdit raised 0 time\\(s\\), edit control none$"
+    ]
+  }
+}

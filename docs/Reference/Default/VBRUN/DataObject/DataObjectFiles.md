@@ -8,7 +8,7 @@ permalink: /tB/Packages/VBRUN/DataObject/DataObjectFiles
 
 A **DataObjectFiles** object is the collection of file paths held by a [**DataObject**](.) --- typically the payload of a Windows shell drag-and-drop, which arrives under the `vbCFFiles` clipboard format. Each element is a fully qualified path stored as a **String**. The collection is reachable through the [**Files**](Files) property of the parent **DataObject**.
 
-The collection is mutable: the source side of a drag-and-drop or clipboard operation can build a list with [**Add**](#add), and the destination side reads it back with [**Item**](#item) or **For Each** iteration.
+The collection is writable only on the **DataObject** that a drag source receives in its **OLEStartDrag** and **OLESetData** events: the source builds a list with [**Add**](#add), and the drop target reads it back with [**Item**](#item) or **For Each** iteration. On the drop target's **DataObject** the collection is read-only, and [**Add**](#add), [**Clear**](#clear) and [**Remove**](#remove) raise error 5 (*Invalid procedure call or argument*).
 
 ## Members
 
@@ -25,7 +25,7 @@ Syntax: *object*.**Add** *Filename* [ **,** *Index* ]
 : *required* A **String** giving the fully qualified path of the file to add.
 
 *Index*
-: *optional* A **Variant** identifying an existing entry. When supplied, the new path is inserted before that entry; if numeric, *Index* is a one-based position between `1` and [**Count**](#count). When omitted, the path is appended to the end.
+: *optional* A **Variant** giving the one-based position, between `1` and [**Count**](#count), of an existing entry. When supplied, the new path is inserted before that entry. When omitted, the path is appended to the end.
 
 ### Clear
 
@@ -79,7 +79,7 @@ Syntax: *object*.**Remove** *Index*
 : *required* An object expression that evaluates to a **DataObjectFiles** object.
 
 *Index*
-: *required* A **Variant** identifying the entry to remove. Numeric values are treated as one-based positions between `1` and [**Count**](#count); string values are matched against the stored paths. If no entry matches, an error occurs.
+: *required* A **Variant** giving the one-based position, between `1` and [**Count**](#count), of the entry to remove. The paths are stored without keys, so a path given as a **String** does not identify an entry and raises an error.
 
 ### For Each iteration
 

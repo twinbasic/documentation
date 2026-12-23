@@ -112,7 +112,7 @@ The **UserControl** can host child controls dropped onto it at design time. [**C
 ### ActiveControl
 {: .no_toc }
 
-The control on this surface that currently has the input focus, as a **Control** object, or **Nothing** when no child on this control is focused. Read-only.
+The control on this surface that currently has the input focus, as a [**Control**](../Control/) object, or **Nothing** when no child on this control is focused. Read-only.
 
 ### Alignable
 {: .no_toc }
@@ -124,6 +124,10 @@ The control on this surface that currently has the input focus, as a **Control**
 {: .no_toc }
 
 A snapshot of the host's [**AmbientProperties**](../../VBRUN/AmbientProperties/). Read-only. Returns a live pass-through wrapper around the host's `IDispatch`, so each member access reads the current ambient value. Changes to any ambient property raise [**AmbientChanged**](#ambientchanged) with the property's name.
+
+<!-- test: bug usercontrol-ambient-font-not-the-forms -->
+> [!WARNING] BETA 1064
+> On a twinBASIC form, **Ambient.Font** returns MS Sans Serif, size 8, whatever the form's font is. See [**AmbientProperties.Font**](../../VBRUN/AmbientProperties/Font).
 
 ### Appearance
 {: .no_toc }
@@ -161,6 +165,11 @@ Whether the **UserControl** can take the input focus. **Boolean**, default **Tru
 {: .no_toc }
 
 How the framework clips the control to its assigned **Region** during paint. A member of **VbClipBehavior**: **vbClipNone** (0) or **vbClipUseRegion** (1, default). Only meaningful when the control supplies a non-rectangular **Region** to the host (typically through [**Windowless**](#windowless) hit-testing).
+
+### ClipControls
+{: .no_toc }
+
+Whether child controls are clipped out of the control's drawing region during paint. **Boolean**, default **True**. Read-only at run time --- set at design time.
 
 ### ContainedControls
 {: .no_toc }
@@ -379,7 +388,7 @@ Returns the rendered drawing surface as a **StdPicture**. Read-only. Most useful
 ### Index
 {: .no_toc }
 
-When the control is part of a control array, the **Long** zero-based index of this instance within the array. Read-only at run time. Returns `0` and sets `HRESULT` to `0x800A0157` (*Object not an array*) for controls not in an array.
+When the control is part of a control array, the **Long** zero-based index of this instance within the array. Reading **Index** on a control that is not part of an array raises run-time error 343 (*Object not an array*). Read-only at run time.
 
 ### InvisibleAtRuntime
 {: .no_toc }
@@ -423,6 +432,11 @@ The mouse cursor shown when the pointer is over the control. A member of [**Mous
 
 The unique design-time name of the **UserControl** class. Read-only at run time. Also the class name of the generated user-control class. The host's extender exposes its own **Name** that identifies the instance on the form --- the inner **UserControl**'s **Name** identifies the *class*.
 
+### OLEDropMode
+{: .no_toc }
+
+How the control responds to OLE drops. A restricted member of [**OLEDropConstants**](../../VBRUN/Constants/OLEDropConstants): **vbOLEDropNone** or **vbOLEDropManual**. Automatic-drop mode is not supported on a UserControl.
+
 ### Palette
 {: .no_toc }
 
@@ -448,8 +462,7 @@ A live collection of every sibling control on the host's parent --- useful at de
 ### PictureDpiScaling
 {: .no_toc }
 
-> [!NOTE]
-> The framework recognises this name on **Form** and on most intrinsic controls but does not currently expose it on **UserControl**. The drawing pipeline always renders **Picture** at its natural pixel size.
+When **True**, [**Picture**](#picture) is scaled by the current DPI factor before drawing. **Boolean**, default **False**.
 
 ### Picture
 {: .no_toc }
@@ -460,6 +473,21 @@ A **StdPicture** drawn as the control's background. Painted before any drawing p
 {: .no_toc }
 
 Whether the [**PreKeyDown**](#prekeydown) and [**PreKeyUp**](#prekeyup) events are raised for descendants of this **UserControl**. **Boolean**, read-only at run time --- set at design time. Not available when [**Windowless**](#windowless) is **True**.
+
+### PreKeyLParam
+{: .no_toc }
+
+The `lParam` of the keyboard message, while a [**PreKeyDown**](#prekeydown) or [**PreKeyUp**](#prekeyup) handler runs. **LongPtr**. `0` at any other time.
+
+### PreKeyTargetHwnd
+{: .no_toc }
+
+The handle of the window the keyboard message is addressed to, while a [**PreKeyDown**](#prekeydown) or [**PreKeyUp**](#prekeyup) handler runs. **LongPtr**. `0` at any other time.
+
+### PreKeyWParam
+{: .no_toc }
+
+The `wParam` of the keyboard message, while a [**PreKeyDown**](#prekeydown) or [**PreKeyUp**](#prekeyup) handler runs. **LongPtr**. `0` at any other time.
 
 ### PropertyPages
 {: .no_toc }

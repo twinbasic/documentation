@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "TBMANLIB_ConsoleCore 1.0.1.0: 291 test cases"
+        Expect.StartRun "TBMANLIB_ConsoleCore 1.0.1.0: 294 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -1162,6 +1162,18 @@ Module RunAll
         Err.Clear
         TypesTests.ConsoleKeyInfo_EmptyStructure_HasNoKeyAndNoCharacter
         Expect.EndCase "TypesTests.ConsoleKeyInfo_EmptyStructure_HasNoKeyAndNoCharacter", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        TypesTests.LoWord_HalfOf8000OrMore_ReturnsTheSixteenBits
+        Expect.EndCase "TypesTests.LoWord_HalfOf8000OrMore_ReturnsTheSixteenBits", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        TypesTests.HiWord_HalfOf8000OrMore_ReturnsTheSixteenBits
+        Expect.EndCase "TypesTests.HiWord_HalfOf8000OrMore_ReturnsTheSixteenBits", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        TypesTests.LoWord_HiWord_HalvesBelow8000_AreReturned
+        Expect.EndCase "TypesTests.LoWord_HiWord_HalvesBelow8000_AreReturned", Err.Number, Err.Description
         On Error GoTo 0
         Expect.EndRun
     End Sub

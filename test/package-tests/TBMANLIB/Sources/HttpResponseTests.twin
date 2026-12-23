@@ -423,6 +423,31 @@ Caught:
     End Sub
 
     [TestCase]
+    Public Sub UploadFile_ALaterPost_SendsTheLengthOfItsOwnBody()
+        Expect.Begin
+        Dim port As Long, H As New cHttpClient, root As String, p As String, body As String
+        root = Sandbox.Fresh("http7b")
+        p = root & "\report.txt"
+        Sandbox.WriteAscii p, "file data"
+        port = TestServer.ServerUp()
+        TestServer.Respond 0, Answer("200 OK", "", "stored")
+        TestServer.Respond 1, Answer("200 OK", "", "ok")
+        TestServer.Run 2
+        H.RequestTimeOut = 5
+        H.UploadFile TestServer.Url("/up"), p
+        On Error Resume Next
+        H.SendPost TestServer.Url("/next"), "ab"
+        Expect.AreEqual 0, Err.Number, "SendPost of ab after an UploadFile raised error " & Err.Number & " " & Err.Description
+        On Error GoTo 0
+        TestServer.ServerDown
+        body = Mid$(TestServer.RequestText(1), InStr(TestServer.RequestText(1), vbCrLf & vbCrLf) + 4)
+        Expect.AreEqual "2", TestServer.RequestHeader(1, "Content-Length"), "Content-Length of a POST of ab after an UploadFile"
+        Expect.AreEqual "ab", body, "body of the POST after the UploadFile"
+        Sandbox.Remove root
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub UploadFile_MissingFile_Raises53()
         Expect.Begin
         Dim H As New cHttpClient, root As String

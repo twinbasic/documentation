@@ -5,6 +5,8 @@ Module AnimationTests
 
     Private Declare PtrSafe Function SendMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
 
+    Private Declare PtrSafe Function LockWindowUpdate Lib "user32" (ByVal hWndLock As LongPtr) As Long
+
     Private Const WM_MOUSEMOVE As Long = &H200
 
     Private Sub Put32(b() As Byte, ByRef p As Long, ByVal v As Long)
@@ -206,6 +208,41 @@ Module AnimationTests
         SendMessageW f.Animation1.hWndUserControl, WM_MOUSEMOVE, 0, &H5000A
         Expect.AreEqual "MouseMove " & (10 * Screen.TwipsPerPixelX) & " " & (5 * Screen.TwipsPerPixelY), Rig.Events(), "MouseMove at the pixel (10, 5), on a form whose ScaleMode is vbPixels"
         Set sink.Clip = Nothing
+        Unload f
+        Expect.Done
+    End Sub
+
+    ' A property of the look changed, returning the error the assignment raises, or 0.
+    Private Function ChangeLook(ByVal Clip As VBCCR18.Animation, ByVal Which As String) As Long
+        On Error GoTo Failed
+        Select Case Which
+            Case "AutoPlay": Clip.AutoPlay = Not Clip.AutoPlay
+            Case "BackStyle": Clip.BackStyle = IIf(Clip.BackStyle = CCBackStyleOpaque, CCBackStyleTransparent, CCBackStyleOpaque)
+            Case "Center": Clip.Center = Not Clip.Center
+            Case "RightToLeft": Clip.RightToLeft = Not Clip.RightToLeft
+        End Select
+        Exit Function
+    Failed:
+        ChangeLook = Err.Number
+    End Function
+
+    ' The clip is resource 160 of shell32.dll, a library that ships with Windows. The control loads
+    ' the clip again after each of these changes, and should load it from the same library.
+    [TestCase]
+    Public Sub LoadRes_FromALibrary_ChangingTheLookRaisesNoError()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim lib As String
+        lib = Environ$("SystemRoot") & "\System32\shell32.dll"
+        Dim which As Variant
+        For Each which In Array("AutoPlay", "BackStyle", "Center", "RightToLeft")
+            f.Animation1.LoadRes 160, lib
+            Expect.AreEqual 0, ChangeLook(f.Animation1, which), "the error of a change of " & which & " after LoadRes 160 from shell32.dll"
+            ' A failed reload leaves the control's window locked against drawing.
+            LockWindowUpdate 0
+        Next
+        f.Animation1.Unload
         Unload f
         Expect.Done
     End Sub

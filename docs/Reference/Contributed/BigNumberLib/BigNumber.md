@@ -280,7 +280,7 @@ Syntax: *object*.**AssignAdditionModulus** *a*, *b*, *mod_c*
 *mod_c*
 : *required* A **BigNumber** holding the modulus. It should be positive.
 
-This section describes the methods of modular arithmetic, whose names end in **Modulus**. Each takes the remainder as [**AssignModulus**](#assignmodulus) does: for a positive modulus the result is in the range 0 up to one less than the modulus, whatever the signs of the operands. With a negative modulus the result has the sign of the modulus, except that a result of zero is the modulus itself, so `(3 + 4) Mod -7` is -7.
+This section describes the methods of modular arithmetic, whose names end in **Modulus**. Each takes the remainder as [**AssignModulus**](#assignmodulus) does: for a positive modulus the result is in the range 0 up to one less than the modulus, whatever the signs of the operands. With a negative modulus a remainder other than zero has the sign of the modulus.
 
 ```tb check_build check_run
 Dim a As New BigNumber
@@ -298,6 +298,10 @@ r.AssignMultiplicationModulus a, b, m
 Debug.Print r.ValueString    ' 2
 ```
 <!-- /test -->
+
+<!-- test: ModulusTests.AssignAdditionModulus_NegativeModulus_ZeroRemainderIsZero, ModulusTests.AssignSubtractionModulus_NegativeModulus_ZeroRemainderIsZero, ModulusTests.AssignMultiplicationModulus_NegativeModulus_ZeroRemainderIsZero, ModulusTests.AssignSquaredModulus_NegativeModulus_ZeroRemainderIsZero -->
+> [!WARNING] 1.0.0.4
+> With a negative modulus, the four methods whose names end in **Modulus** give the modulus itself where the remainder is zero, and raise no error: `(3 + 4) Mod -7` gives -7, not 0. [**AssignModulus**](#assignmodulus) gives 0. Use a positive modulus, or set the result to zero when it equals the modulus.
 
 ### AssignSubtractionModulus
 {: .no_toc }

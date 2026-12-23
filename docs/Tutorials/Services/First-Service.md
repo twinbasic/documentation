@@ -177,7 +177,7 @@ Class HeartbeatService
             ByVal dwEventType As Long, ByVal lpEventData As LongPtr) _
             Implements ITbService.ChangeState
         Select Case dwControl
-            Case vbServiceControlStop, vbServiceControlShutdown
+            Case vbServiceControlStop
                 ServiceManager.ReportStatus(vbServiceStatusStopPending)
                 RequestStop
         End Select
@@ -189,7 +189,7 @@ End Class
 The three methods of **ITbService** are the service's side of the conversation with the SCM:
 
 - [**EntryPoint**](../../tB/Packages/WinServicesLib/ITbService#entrypoint) is the service. It reports to the SCM that the service runs, does the work, and reports that it has stopped. The service ends when **EntryPoint** returns.
-- [**ChangeState**](../../tB/Packages/WinServicesLib/ITbService#changestate) receives the SCM's requests. For *stop*, and for *shutdown* when Windows shuts down, it reports that the service is stopping and asks the work to end.
+- [**ChangeState**](../../tB/Packages/WinServicesLib/ITbService#changestate) receives the SCM's requests. For *stop*, it reports that the service is stopping and asks the work to end.
 - [**StartupFailed**](../../tB/Packages/WinServicesLib/ITbService#startupfailed) is called instead of **EntryPoint** when the package cannot connect the service to the SCM. It writes a line, so that the failure leaves a trace.
 
 [**ServiceManager.ReportStatus**](../../tB/Packages/WinServicesLib/ServiceManager#reportstatus) tells the SCM the service's state. The SCM knows nothing else about what the service does, and the Services application and `sc query` show the last state reported.

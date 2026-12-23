@@ -56,7 +56,7 @@ The method can stop its own timer with [**Terminate**](CTimer#terminate), restar
 <!-- /test -->
 
 <!-- test: ErrorTests.Timer_ErrorInTheMethod_IsDiscarded -->
-> [!NOTE] 1.0.0.5
+> [!NOTE] 1.0.0.6
 > In a built program, a run-time error that the **Timer** method does not handle is discarded. The method ends at the error, nothing is reported, and the timer goes on to its next call. In the IDE, the program stops at the error. Handle errors inside the method to learn of them in a built program.
 
 ## See Also

@@ -19,7 +19,7 @@ The **AutoCompleteLib** contributed package provides Windows shell auto-complete
 
 ## Enumerations
 
-- [Enumerations](Enumerations/) -- the three enumerations of the **AutoComplete** class: its options, its file-system options and its sources of suggestions.
+- [Enumerations](Enumerations/) -- the enumerations of the **AutoComplete** class: its options, its file-system options and its sources of suggestions.
 
 ## Test cases
 

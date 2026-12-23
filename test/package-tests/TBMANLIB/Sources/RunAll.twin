@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "TBMANLIB 1.0.29.0: 260 test cases"
+        Expect.StartRun "TBMANLIB 1.0.29.0: 267 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -103,6 +103,10 @@ Module RunAll
         Err.Clear
         CsvTests.DeleteColumn_MiddleColumn_SavesTheRemainingColumns
         Expect.EndCase "CsvTests.DeleteColumn_MiddleColumn_SavesTheRemainingColumns", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        CsvTests.DeleteColumn_MiddleColumn_ASecondSaveWritesTheSameFile
+        Expect.EndCase "CsvTests.DeleteColumn_MiddleColumn_ASecondSaveWritesTheSameFile", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         CsvTests.GetLine_MakesTheLineCurrent
@@ -417,6 +421,10 @@ Module RunAll
         Expect.EndCase "HttpResponseTests.UploadFile_SendsTheFileAsMultipartFormData", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        HttpResponseTests.UploadFile_ALaterPost_SendsTheLengthOfItsOwnBody
+        Expect.EndCase "HttpResponseTests.UploadFile_ALaterPost_SendsTheLengthOfItsOwnBody", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         HttpResponseTests.UploadFile_MissingFile_Raises53
         Expect.EndCase "HttpResponseTests.UploadFile_MissingFile_Raises53", Err.Number, Err.Description
         Expect.StartCase
@@ -449,6 +457,10 @@ Module RunAll
         Expect.EndCase "HttpToolsTests.ParseContent_ReadsPairsIntoTheDictionary", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        HttpToolsTests.ParseContent_ValueWithEqualsSign_KeepsTheRest
+        Expect.EndCase "HttpToolsTests.ParseContent_ValueWithEqualsSign_KeepsTheRest", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         HttpToolsTests.ParseContent_ReturnsTrueWhenThePairsAreRead
         Expect.EndCase "HttpToolsTests.ParseContent_ReturnsTrueWhenThePairsAreRead", Err.Number, Err.Description
         Expect.StartCase
@@ -467,6 +479,10 @@ Module RunAll
         Err.Clear
         HttpToolsTests.UrlEncode_EscapesWhatIsNotALetterADigitOrOneOfTheKeptMarks
         Expect.EndCase "HttpToolsTests.UrlEncode_EscapesWhatIsNotALetterADigitOrOneOfTheKeptMarks", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        HttpToolsTests.UrlEncode_CharacterBelowHex10_IsWrittenWithTwoDigits
+        Expect.EndCase "HttpToolsTests.UrlEncode_CharacterBelowHex10_IsWrittenWithTwoDigits", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         HttpToolsTests.UrlDecode_LowEscapes_AreDecoded
@@ -667,6 +683,10 @@ Module RunAll
         Err.Clear
         MathCnTests.GetRandRange_StaysInTheRangeAndReachesBothEnds
         Expect.EndCase "MathCnTests.GetRandRange_StaysInTheRangeAndReachesBothEnds", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        MathCnTests.GetRandRange_CallsInQuickSuccession_GiveDifferentValues
+        Expect.EndCase "MathCnTests.GetRandRange_CallsInQuickSuccession_GiveDifferentValues", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         MathCnTests.GetPinYin_EnglishLetterDigitAndSpace_AreCopied
@@ -967,6 +987,14 @@ Module RunAll
         Err.Clear
         SubClassTests.Hook_AnotherObjectOnTheSameWindow_Raises457
         Expect.EndCase "SubClassTests.Hook_AnotherObjectOnTheSameWindow_Raises457", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SubClassTests.Hook_AfterUnHook_HooksAnotherWindow
+        Expect.EndCase "SubClassTests.Hook_AfterUnHook_HooksAnotherWindow", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        SubClassTests.Hook_AfterAFailedHook_HooksAnotherWindow
+        Expect.EndCase "SubClassTests.Hook_AfterAFailedHook_HooksAnotherWindow", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         SubClassTests.UnHook_WithNoHookInPlace_Raises5

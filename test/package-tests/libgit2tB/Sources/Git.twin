@@ -1,0 +1,155 @@
+' libgit2tB test project: what the fixtures share.
+'
+' The package declares libgit2's functions in a DLL named libgit2tB that it does not ship. The cases
+' load it from the folder the environment variable LIBGIT2TB_DIR names, or else from
+' %TEMP%\tbdocs-libgit2tB, the folder test/package-tests/libgit2tB/dll/build.mjs of the
+' documentation's repository writes: win32\libgit2tB.dll and win64\libgit2tB.dll, libgit2 1.9.1.
+' Files go under %TEMP%\tbdocs-package-tests\libgit2tB and are removed by the case that made them.
+Module Git
+
+    Private Declare PtrSafe Function lstrlenA Lib "kernel32" (ByVal lpString As LongPtr) As Long
+
+    Public Function DllFolder() As String
+        Dim folder As String = Environ$("LIBGIT2TB_DIR")
+        If Len(folder) = 0 Then folder = Environ$("TEMP") & "\tbdocs-libgit2tB"
+        Return folder
+    End Function
+
+    ' The DLL of the running architecture.
+    Public Function DllPath() As String
+        #If Win64 Then
+            Return DllFolder() & "\win64\libgit2tB.dll"
+        #Else
+            Return DllFolder() & "\win32\libgit2tB.dll"
+        #End If
+    End Function
+
+    ' Loads the DLL if no libgit2tB is loaded yet, and starts libgit2. Each Start is matched by a
+    ' Finish, which libgit2 counts. LoadFile, since Load does not find a file named libgit2tB.dll
+    ' (LoaderTests).
+    Public Sub Start()
+        If Not libgit2tB_Loader.IsLoaded() Then libgit2tB_Loader.LoadFile DllPath()
+        git_libgit2_init
+    End Sub
+
+    Public Sub Finish()
+        git_libgit2_shutdown
+    End Sub
+
+    ' A string as NUL-terminated UTF-8, for a `const char *` parameter: pass VarPtr of its first byte.
+    Public Function Utf8(ByVal s As String) As Byte()
+        Return StrConv(s & vbNullChar, vbUTF8)
+    End Function
+
+    ' The NUL-terminated UTF-8 string at p; "" for a null pointer.
+    Public Function FromUtf8(ByVal p As LongPtr) As String
+        If p = 0 Then Return ""
+        Dim n As Long = lstrlenA(p)
+        If n = 0 Then Return ""
+        Dim b() As Byte
+        ReDim b(0 To n - 1)
+        vbaCopyBytes n, VarPtr(b(0)), p
+        Return StrConv(b, vbFromUTF8)
+    End Function
+
+    ' The message of the last error libgit2 recorded on this thread.
+    Public Function LastMessage() As String
+        Return FromUtf8(CType(Of git_error)(git_error_last()).message)
+    End Function
+
+    ' Raises an error naming what failed when a libgit2 function returns an error code. libgit2's
+    ' message is left out: it can hold a path, and a case's failure text holds none, since
+    ' package-tests.bat --update writes it into expect.json.
+    Public Sub Check(ByVal code As Long, ByVal what As String)
+        If code < 0 Then Err.Raise vbObjectError + 513, , what & " returned " & code
+    End Sub
+
+    ' A new empty folder under %TEMP%\tbdocs-package-tests\libgit2tB, its name starting with name.
+    Public Function NewFolder(ByVal name As String) As String
+        Dim root As String = Environ$("TEMP") & "\tbdocs-package-tests"
+        If Len(Dir$(root, vbDirectory)) = 0 Then MkDir root
+        root &= "\libgit2tB"
+        If Len(Dir$(root, vbDirectory)) = 0 Then MkDir root
+        Randomize
+        Dim folder As String
+        Do
+            folder = root & "\" & name & "-" & Hex$(CLng(Rnd * &H7FFFFFFF))
+        Loop While Len(Dir$(folder, vbDirectory)) > 0
+        MkDir folder
+        Return folder
+    End Function
+
+    ' Removes a folder and everything in it, read-only files included (Git's objects are).
+    Public Sub RemoveFolder(ByVal folder As String)
+        On Error Resume Next
+        CreateObject("Scripting.FileSystemObject").DeleteFolder folder, True
+    End Sub
+
+    ' Writes text to a file as UTF-8.
+    Public Sub WriteText(ByVal path As String, ByVal text As String)
+        Dim b() As Byte = StrConv(text, vbUTF8)
+        Dim f As Integer = FreeFile
+        Open path For Binary Access Write As #f
+        Put #f, , b
+        Close #f
+    End Sub
+
+    ' A new repository in folder; the caller frees it with git_repository_free.
+    Public Function NewRepository(ByVal folder As String) As git_repository
+        Dim repo As git_repository
+        Dim p() As Byte = Utf8(folder)
+        Check git_repository_init(repo, VarPtr(p(0)), 0), "git_repository_init"
+        Return repo
+    End Function
+
+    ' Writes text to file in the repository's working folder, stages it, and commits it on HEAD, with
+    ' HEAD's commit as the parent when there is one. Returns the commit's id.
+    Public Function Commit(ByVal repo As git_repository, ByVal file As String, ByVal text As String, ByVal message As String) As git_oid
+        Dim workdir As String = Replace(FromUtf8(git_repository_workdir(repo)), "/", "\")
+        WriteText workdir & file, text
+
+        Dim index As git_index
+        Check git_repository_index(index, repo), "git_repository_index"
+        Dim f() As Byte = Utf8(file)
+        Check git_index_add_bypath(index, VarPtr(f(0))), "git_index_add_bypath"
+        Check git_index_write(index), "git_index_write"
+        Dim treeId As git_oid
+        Check git_index_write_tree(treeId, index), "git_index_write_tree"
+        git_index_free index
+
+        Dim tree As git_tree
+        Check git_tree_lookup(tree, repo, treeId), "git_tree_lookup"
+
+        ' git_signature_new gives the address of a git_signature: it is passed ByVal to the
+        ' parameters declared ByRef As git_signature.
+        Dim sig As LongPtr
+        Dim name() As Byte = Utf8("Test Author")
+        Dim email() As Byte = Utf8("author@example.com")
+        Check git_signature_new(sig, VarPtr(name(0)), VarPtr(email(0)), 1700000000, 60), "git_signature_new"
+
+        Dim parent As git_commit
+        Dim parents As LongPtr
+        Dim head As git_reference
+        If git_repository_head(head, repo) = 0 Then
+            Check git_commit_lookup(parent, repo, ByVal git_reference_target(head)), "git_commit_lookup"
+            git_reference_free head
+            parents = 1
+        End If
+
+        Dim id As git_oid
+        Dim updateRef() As Byte = Utf8("HEAD")
+        Dim text8() As Byte = Utf8(message)
+        Check git_commit_create(id, repo, VarPtr(updateRef(0)), ByVal sig, ByVal sig, 0, VarPtr(text8(0)), tree, parents, parent), "git_commit_create"
+
+        If parent <> 0 Then git_commit_free parent
+        git_signature_free ByVal sig
+        git_tree_free tree
+        Return id
+    End Function
+
+    ' An id as its 40 hexadecimal digits.
+    Public Function Hex40(ByRef id As git_oid) As String
+        Return FromUtf8(git_oid_tostr_s(id))
+    End Function
+
+End Module

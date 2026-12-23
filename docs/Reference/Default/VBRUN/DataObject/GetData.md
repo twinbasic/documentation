@@ -14,9 +14,19 @@ Syntax: *object*.**GetData(** *Format* **)**
 : *required* An object expression that evaluates to a **DataObject**.
 
 *Format*
-: *required* A **ClipboardConstants** value identifying the format to read back --- for example `vbCFText`, `vbCFUnicodeText`, `vbCFBitmap`. If the **DataObject** does not contain data in *Format*, the result is **Empty**; check first with [**GetFormat**](GetFormat) when the format may not be present.
+: *required* A **ClipboardConstants** value identifying the format to read back --- for example `vbCFText`, `vbCFUnicodeText`, `vbCFBitmap`. If the **DataObject** has no data in *Format*, error 5 (*Invalid procedure call or argument*) is raised; test first with [**GetFormat**](GetFormat) when the format may not be present.
 
-The concrete subtype of the returned **Variant** depends on *Format*: text formats yield a **String**, `vbCFBitmap` yields an **stdole.IPictureDisp**, `vbCFFiles` yields a path or a path collection, and so on. To pull data out by a textual format name rather than a numeric clipboard constant, use [**GetDataByName**](GetDataByName).
+The subtype of the returned **Variant** depends on *Format*:
+
+- `vbCFText`, `vbCFUnicodeText` and `vbCFRTF` give a **String**. A request for `vbCFText` returns the Unicode text when the source offers it, and the ANSI text otherwise.
+- `vbCFBitmap`, `vbCFDIB`, `vbCFMetafile` and `vbCFEMetafile` give a picture object.
+- `vbCFFiles` raises error 5: the list of files is read through the [**Files**](Files) property instead.
+- `vbCFLink` raises error 5.
+- Every other format gives a **Byte** array holding the raw data. VB6 does not return data in these formats.
+
+To read data by a format name rather than a numeric clipboard constant, use [**GetDataByName**](GetDataByName).
+
+**GetData** is available only on the **DataObject** that a drop target receives in its **OLEDragOver** and **OLEDragDrop** events. On the **DataObject** that a drag source receives, it raises error 425 (*Invalid object use*).
 
 ### Example
 

@@ -32,7 +32,7 @@ Debug.Print x.ToXmlString(False)
 
 <!-- test: SelfClosingTests.Parse_BareSelfClosingElement_IsAnElementNamedLikeTheTag, SelfClosingTests.Parse_SelfClosingElementWithAttributes_HasNoChildren, EntityTests.Parse_PredefinedEntitiesInText_AreDecoded, TagTests.Parse_BothKindsOfQuote_KeepEveryAttribute, DeclarationTests.Parse_ProcessingInstructionInsideAnElement_LeavesNoText, DeclarationTests.Parse_UnclosedComment_Returns, DeclarationTests.Parse_UnclosedCDataSection_Returns, DeclarationTests.Parse_DoctypeAfterTheDeclaration_Returns, DeclarationTests.Parse_DoctypeInsideAnElement_Returns -->
 > [!WARNING] 1.0.1.0
-> The parser reads some valid XML wrongly and raises no error: a self-closing element, `&amp;` and other entities in text, a tag that uses both kinds of quote or has a line break between its attributes, and a processing instruction. A comment, a CDATA section or a DOCTYPE declaration in the wrong place makes **Parse** loop forever. [Defects in version 1.0.1.0](#defects) lists each case.
+> The parser reads some valid XML wrongly and raises no error: a self-closing element, `&amp;` and other entities in text, a tag that uses both kinds of quote or has a line break between its attributes, and a processing instruction. A comment or a CDATA section that is not closed, or a DOCTYPE declaration anywhere but at the start, makes **Parse** loop forever. [Defects in version 1.0.1.0](#defects) lists each case.
 
 * TOC
 {:toc}

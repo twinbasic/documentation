@@ -1,0 +1,14 @@
+' Where the exe prints. Out appends a line to the file the TBRUN_OUT environment variable names
+' (scripts/tbrun.mjs sets it and reads the file), or else to out.txt in the current folder.
+Module TbRun
+
+    Public Sub Out(ByVal Text As String)
+        Dim file As String = Environ$("TBRUN_OUT")
+        If Len(file) = 0 Then file = CurDir$() & "\out.txt"
+        Dim f As Integer = FreeFile
+        Open file For Append As #f
+        Print #f, Text
+        Close #f
+    End Sub
+
+End Module

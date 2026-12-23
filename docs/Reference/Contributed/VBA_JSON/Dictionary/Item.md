@@ -71,7 +71,7 @@ Syntax: **Set** *object*.**Item**(*Key*) **=** *value*
 The **Set** accessor has the same replacement behaviour as **Let**: if *Key* already exists, the prior entry is removed first.
 <!-- /test -->
 
-### Example
+## Example
 
 This example stores and retrieves values from a **Dictionary**.
 
@@ -91,6 +91,6 @@ dict("score") = 100
 Debug.Print dict.Item("score")   ' 100
 ```
 
-### See Also
+## See Also
 
 - [Keys](Keys) property

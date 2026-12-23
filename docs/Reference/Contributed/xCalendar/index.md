@@ -13,7 +13,7 @@ permalink: /tB/Packages/Contributed/xCalendar/
 
 The **xCalendar** contributed package provides a calendar control: a grid of the days of one month, in which the user selects a date by clicking a day, by pressing a key, or by choosing a month or a year from a list. It is meant as a replacement for the Calendar control of `MSCAL.OCX`.
 
-The package has one public class, **xCalendar**, a user control that draws itself with GDI calls. The class has 27 properties, 10 methods and 12 events, and four enumerations belong to it. This section documents version 1.0.0.17, published under the MIT licence. The package describes itself as "Calendar MSCAL replacement (Experimental, 32-bit and 64-bit)", and its 32-bit and 64-bit builds behave the same.
+The package has one public class, **xCalendar**, a user control that draws itself with GDI calls. The class, its properties, methods, events and enumerations are described below. This section documents version 1.0.0.17, published under the MIT licence. The package describes itself as "Calendar MSCAL replacement (Experimental, 32-bit and 64-bit)", and its 32-bit and 64-bit builds behave the same.
 
 The package has defects: setting **Value** to a date in another month leaves the grid showing the old month, and setting **FirstDay** leaves the dates of the grid in the old order. [Known problems in version 1.0.0.17](#known-problems-in-version-10017) lists them.
 
@@ -34,7 +34,7 @@ End Sub
 
 ## Adding the control to a form
 
-Add the package to the project as [Importing a package from TWINSERV](../../../../Features/Packages/Importing-TWINSERV) describes. The control is then in the [Toolbox](../../../IDE/Project/Toolbox) like any other: select **xCalendar** and draw it on the form. In code the control is named as any other control on the form is, **xCalendar1** for the first one.
+Add the package to the project as [Importing a package from TWINSERV](../../../../Features/Packages/Importing-TWINSERV) describes. The control is then in the [Toolbox](../../../IDE/Forms/Toolbox) like any other: select **xCalendar** and draw it on the form. In code the control is named as any other control on the form is, **xCalendar1** for the first one.
 
 <!-- test: DefaultsTests.Defaults_Colours, DefaultsTests.Defaults_Fonts, DefaultsTests.Defaults_Enumerations, DefaultsTests.Defaults_Margins, DefaultsTests.Defaults_Flags, DefaultsTests.Defaults_DateIsToday, probe 1 -->
 A control placed on a form starts with today's date selected and with the defaults given with each property. Every property except **ValueStr** is stored with the form. **Year**, **Month** and **Day** are stored as they were when the control was placed, and **Value** is stored only when it was set to a date other than the day of saving. A program that runs on a later day therefore starts with **Value** at today's date and **Year**, **Month** and **Day** of the day the control was placed: the control shows the month of that day, and no cell is selected when today is in another month. To start on a given date, set **Value** in the form's `Form_Load` procedure, or in the Properties panel.
@@ -51,7 +51,7 @@ Debug.Print cal.Year
 ```
 
 <!-- test: compile ProjectNameIsNotAType, compile QualifiedClassNameIsAType -->
-> [!NOTE] BETA 1063
+> [!NOTE] BETA 1064
 > `Dim cal As xCalendar` fails with TB5139, *[xCalendar] is a project or library, not a datatype*.
 >
 > ```tb check_build expect-error=TB5139
@@ -67,7 +67,7 @@ Debug.Print d, m   ' 2 1
 ```
 
 <!-- test: compile BareShortLengthIsAmbiguous, compile BareLongLengthIsAmbiguous, compile QualifiedDayLengthMemberIsAccepted, compile QualifiedMonthLengthMemberIsAccepted -->
-> [!NOTE] BETA 1063
+> [!NOTE] BETA 1064
 > `ShortLength` and `LongLength` written alone fail with TB5073, *'ShortLength' is ambiguous*.
 >
 > ```tb check_build expect-error=TB5073
@@ -86,7 +86,7 @@ The control is drawn in up to three areas, one above the other: the title area, 
 
 ![An xCalendar on a form, showing March 2026 with the 15th selected, in its default colours and fonts. Labels name its parts: the title area, holding March 2026 in orange; the month and year lists at its right; the row of day names, Mon to Sun on light blue; the grid of days, six rows of seven cells from February 23 to April 5, the days of February and April in grey; and the selected date, the cell of the 15th, filled with a darker grey.](Images/Areas.png){:width="648" height="291"}
 
-The two lists are scaled with the DPI of the display, by the [**DpiScale**](../../VB/UserControl#dpiscale) of the control: the sizes given for them below are those at 96 DPI. The other sizes inside the control, the margins, the frame and the lines, are in device pixels and are not scaled. At 144 DPI a control that is 256 pixels wide at design time is 384 pixels wide, and its margins keep their pixel sizes.
+The two lists are scaled with the DPI of the display, by the [**DpiScale**](../../VB/UserControl/#dpiscale) of the control: the sizes given for them below are those at 96 DPI. The other sizes inside the control, the margins, the frame and the lines, are in device pixels and are not scaled. At 144 DPI a control that is 256 pixels wide at design time is 384 pixels wide, and its margins keep their pixel sizes.
 
 ### Title area
 
@@ -699,7 +699,7 @@ The calendar that the sample sets up, with March 15, 2026 selected:
 ## See Also
 
 - [Importing a package from TWINSERV](../../../../Features/Packages/Importing-TWINSERV) -- adding a published package to a project
-- [Toolbox](../../../IDE/Project/Toolbox) -- placing a control on a form
+- [Toolbox](../../../IDE/Forms/Toolbox) -- placing a control on a form
 - [MonthView](../../WinNativeCommonCtls/MonthView) class -- the month calendar of the Windows common controls
 - [DTPicker](../../WinNativeCommonCtls/DTPicker) class -- the date and time picker of the same package
 

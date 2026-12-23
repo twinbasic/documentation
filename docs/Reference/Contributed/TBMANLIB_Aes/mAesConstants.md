@@ -8,7 +8,7 @@ has_toc: false
 # mAesConstants module
 {: .no_toc }
 
-Holds the three enumerations of the package, the sizes of AES keys and blocks, the version string, and the Windows constants that [**cAes**](cAes) and [**cAesHelper**](cAesHelper) pass to the Crypto API.
+Holds the enumerations of the package, the sizes of AES keys and blocks, the version string, and the Windows constants that [**cAes**](cAes) and [**cAesHelper**](cAesHelper) pass to the Crypto API.
 
 The enumerations are the types of the [**CipherMode**](cAes#ciphermode), [**KeySize**](cAes#keysize) and [**PaddingMode**](cAes#paddingmode) properties of **cAes** and of the parameters of its constructor. A member is written with its enumeration, as in `AesCipherMode.GCM`. The constants are written with the module, as in `mAesConstants.KEY_SIZE_256`.
 
@@ -109,7 +109,7 @@ The text `1.0.0`, a **String**. It is the version in the headers of the source f
 ## Windows constants
 
 <!-- test: DefaultsAndConstantsTests.WindowsConstants_MatchWincryptHExceptTheFive -->
-These constants have the names and, with five exceptions, the values of the constants that the Windows header `wincrypt.h` defines. **cAes** and **cAesHelper** pass them to the Crypto API functions. A program does not need them.
+These constants have the names and, with the exceptions in the second table below, the values of the constants that the Windows header `wincrypt.h` defines. **cAes** and **cAesHelper** pass them to the Crypto API functions. A program does not need them.
 
 | Constant | Value | Names | Used by the package |
 |---|---:|---|:---:|
@@ -142,7 +142,7 @@ These constants have the names and, with five exceptions, the values of the cons
 All are **Long** constants. They are meant for the Crypto API functions that the module **mWin32CryptoAPI** wraps, described on the [landing page](.#declaration-modules).
 <!-- /test -->
 
-Five values differ from `wincrypt.h`:
+These values differ from `wincrypt.h`:
 
 | Constant | Package value | Windows value |
 |---|---:|---:|

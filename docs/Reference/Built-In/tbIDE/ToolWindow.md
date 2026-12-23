@@ -55,7 +55,7 @@ Useful for accessing a single child element by ID without holding a separate `As
 
 ## Suggested initial size
 
-[**RootDomElement**](#rootdomelement) accepts `.Properties.suggestedWidth` and `.Properties.suggestedHeight` (CSS-length strings like `"400px"`). These are *one-shot* hints --- used the **first time** the tool window opens as a floating pane; once the user resizes (or after position persistence kicks in through [**ToolWindows.Add**](ToolWindows#add)'s persistence ID), the IDE remembers the user's chosen size and the suggested values are ignored.
+[**RootDomElement**](#rootdomelement) accepts `.Properties.suggestedWidth` and `.Properties.suggestedHeight` (CSS-length strings like `"400px"`). These are *one-shot* hints --- used the **first time** the tool window opens as a floating pane; once the user resizes (or after position persistence takes effect through [**ToolWindows.Add**](ToolWindows#add)'s persistence ID), the IDE remembers the user's chosen size and the suggested values are ignored.
 
 The IDE sets each value as the floating pane's CSS `width` or `height`, then centres the pane in its window. So any CSS length works, including `vw` and `vh`, which are relative to the IDE's window. A pane that should fit in a small IDE window can cap its size with `min()`:
 

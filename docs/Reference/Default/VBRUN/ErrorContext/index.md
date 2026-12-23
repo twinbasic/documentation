@@ -42,7 +42,7 @@ Syntax: *object*.**Callstack**
 *object*
 : *required* An object expression that evaluates to an **ErrorContext** object.
 
-The snapshot lists every active procedure outermost-first; the innermost frame is the procedure that raised the error. The collection is read-only --- see [**ErrorCallstack**](../ErrorCallstack) for how to iterate it.
+The collection is read-only --- see [**ErrorCallstack**](../ErrorCallstack) for how to iterate it.
 
 ### Description
 
@@ -86,7 +86,7 @@ Syntax: *object*.**LastDLLError**
 *object*
 : *required* An object expression that evaluates to an **ErrorContext** object.
 
-twinBASIC's error trapping does not catch failures inside `Declare`d Windows API calls --- those calls report failure through their return value, and the calling code has to inspect this property to learn the underlying Win32 error. The value is meaningful only on Windows.
+twinBASIC's error trapping does not catch failures inside `Declare`d Windows API calls --- those calls report failure through their return value, and the calling code has to inspect this property to learn the underlying Win32 error.
 
 ### Number
 
@@ -119,54 +119,23 @@ Syntax: *object*.**State** [ **=** *value* ]
 *object*
 : *required* An object expression that evaluates to an **ErrorContext** object.
 
-The runtime updates **State** as control flows through error handlers, **Try**/**Catch**/**Finally** blocks, and the various propagation paths. Reading the property tells diagnostic code which construct it is being invoked from. Assigning to it overrides the runtime's idea of what to do next --- a deliberately advanced operation, useful mainly to diagnostic tools and to libraries that manage their own error flow.
+The member names of the **OnErrorStatus** enumeration refer to the **On Error** statement forms, to **Catch** and **Finally** blocks, and to an error being propagated:
 
-The **OnErrorStatus** enumeration values are:
-
-`OnErrorGoto0` (`&H1`)
-: An **On Error GoTo 0** is currently in effect --- no handler is installed.
-
-`OnErrorResumeNext` (`&H2`)
-: An **On Error Resume Next** is currently in effect.
-
-`OnErrorGotoLabel` (`&H3`)
-: An **On Error GoTo** *label* is currently in effect.
-
-`OnErrorEnd` (`&H4`)
-: Execution is being terminated because of an unhandled error.
-
-`OnErrorDebug` (`&H5`)
-: The runtime is about to break into the debugger.
-
-`CalledByLocalHandler` (`&H6`)
-: The currently executing code was called by a local error handler.
-
-`OnErrorRetry` (`&H7`)
-: A retry of the failing statement is in progress (the structured equivalent of **Resume**).
-
-`OnErrorPropagate` (`&H8`)
-: An unhandled error is being propagated up the call stack.
-
-`OnErrorExitProcedure` (`&H9`)
-: An error is forcing the current procedure to exit.
-
-`OnErrorCatch` (`&Ha`)
-: Control is inside a **Catch** block matching a specific error.
-
-`OnErrorCatchAll` (`&Hb`)
-: Control is inside a general "catch all" block.
-
-`OnErrorInsideCatch` (`&Hc`)
-: Control is nested inside a **Catch** block (a further error has been raised inside a handler).
-
-`OnErrorInsideCatchAll` (`&Hd`)
-: Control is nested inside a "catch all" block.
-
-`OnErrorInsideFinally` (`&He`)
-: Control is inside a **Finally** block.
-
-`OnErrorPropagateCatch` (`&Hf`)
-: An error is being propagated out of a **Catch** block.
-
-`OnErrorPropagateCatchAll` (`&H10`)
-: An error is being propagated out of a "catch all" block.
+| Constant | Value |
+|----------|-------|
+| `OnErrorGoto0` | `&H1` |
+| `OnErrorResumeNext` | `&H2` |
+| `OnErrorGotoLabel` | `&H3` |
+| `OnErrorEnd` | `&H4` |
+| `OnErrorDebug` | `&H5` |
+| `CalledByLocalHandler` | `&H6` |
+| `OnErrorRetry` | `&H7` |
+| `OnErrorPropagate` | `&H8` |
+| `OnErrorExitProcedure` | `&H9` |
+| `OnErrorCatch` | `&Ha` |
+| `OnErrorCatchAll` | `&Hb` |
+| `OnErrorInsideCatch` | `&Hc` |
+| `OnErrorInsideCatchAll` | `&Hd` |
+| `OnErrorInsideFinally` | `&He` |
+| `OnErrorPropagateCatch` | `&Hf` |
+| `OnErrorPropagateCatchAll` | `&H10` |

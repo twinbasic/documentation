@@ -9,7 +9,7 @@ vba_attribution: true
 # EOF
 {: .no_toc }
 
-Returns an **Integer** containing the **Boolean** value **True** when the end of a file opened for **Random** or sequential **Input** has been reached.
+Returns a **Boolean**: **True** when the end of a file opened for **Random** or sequential **Input** has been reached.
 
 Syntax: **EOF(** *filenumber* **)**
 

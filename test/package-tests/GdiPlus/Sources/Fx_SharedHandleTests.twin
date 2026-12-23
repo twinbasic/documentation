@@ -1,0 +1,78 @@
+' Fx_SharedHandleTests: the shared objects of GDI+ that the package wraps, the generic sans serif
+' family and the generic string formats. Each object of the package that holds one deletes the
+' handle when it ends; the cases check that the shared object stays usable after many have ended.
+' They are a fixture of their own, as a shared object that GDI+ frees would fail the cases after them.
+[TestFixture]
+Module Fx_SharedHandleTests
+
+    [TestCase]
+    Public Sub Font_AfterManyFallbacks_GenericSansSerifStillWorks()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim name As String = Replace(GenericSansSerif().FamilyName, vbNullChar, "")
+        Dim i As Long
+        Dim fallback As GdiPlusFont
+        For i = 1 To 200
+            Set fallback = GdiPlusFont("No such family", 12!)
+            Set fallback = Nothing
+        Next
+        Dim ff As FontFamily = GenericSansSerif()
+        Expect.AreEqual name, Replace(ff.FamilyName, vbNullChar, ""), "GenericSansSerif().FamilyName after 200 fonts of an unknown name fell back to it"
+        Dim f As GdiPlusFont = GdiPlusFont(ff, 12!, FontStyleRegular, UnitPixel)
+        Expect.AreEqual CLng(Ok), CLng(f.LastResult), "LastResult of a font made from GenericSansSerif() after 200 fallbacks"
+        Dim again As GdiPlusFont = GdiPlusFont("No such family", 12!)
+        Expect.AreEqual name, Replace(again.Family.FamilyName, vbNullChar, ""), "the family of a font of an unknown name after 200 fallbacks"
+        Dim bmp As Bitmap = Bitmap(40!, 20!)
+        Dim g As Graphics = Graphics(bmp)
+        g.Clear Color(255, 255, 255, 255)
+        Dim black As SolidBrush = SolidBrush(Color(255, 0, 0, 0))
+        Expect.AreEqual CLng(Ok), CLng(g.DrawString("I", f, 2!, 2!, black)), "DrawString with a font of GenericSansSerif() after 200 fallbacks"
+        Expect.IsTrue Gr_CountNot(bmp, &HFFFFFFFF) > 0, "DrawString with a font of GenericSansSerif() after 200 fallbacks draws pixels"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GenericDefaultStringFormat_AfterEarlierObjectsEnd_StillMeasures()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim i As Long
+        Dim earlier As StringFormat
+        For i = 1 To 200
+            Set earlier = GenericDefaultStringFormat()
+            Set earlier = Nothing
+        Next
+        Dim d As StringFormat = GenericDefaultStringFormat()
+        Expect.AreEqual CLng(Ok), CLng(d.LastResult), "LastResult of GenericDefaultStringFormat() after 200 earlier ones ended"
+        Expect.AreEqual 0, CLng(d.Flags), "Flags of GenericDefaultStringFormat() after 200 earlier ones ended"
+        Dim bmp As Bitmap = Bitmap(100!, 30!)
+        Dim g As Graphics = Graphics(bmp)
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 12!)
+        Dim box As GpRectF
+        Expect.AreEqual CLng(Ok), CLng(g.MeasureString("Hello", f, GpPointF(0!, 0!), d, box)), "MeasureString with GenericDefaultStringFormat() after 200 earlier ones ended"
+        Expect.IsTrue box.Width > 0, "the width that MeasureString gives with GenericDefaultStringFormat() after 200 earlier ones ended"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GenericTypographicStringFormat_AfterEarlierObjectsEnd_StillMeasures()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim i As Long
+        Dim earlier As StringFormat
+        For i = 1 To 200
+            Set earlier = GenericTypographicStringFormat()
+            Set earlier = Nothing
+        Next
+        Dim t As StringFormat = GenericTypographicStringFormat()
+        Expect.AreEqual CLng(Ok), CLng(t.LastResult), "LastResult of GenericTypographicStringFormat() after 200 earlier ones ended"
+        Expect.IsTrue t.LineLimit, "LineLimit of GenericTypographicStringFormat() after 200 earlier ones ended"
+        Dim bmp As Bitmap = Bitmap(100!, 30!)
+        Dim g As Graphics = Graphics(bmp)
+        Dim f As GdiPlusFont = GdiPlusFont("Arial", 12!)
+        Dim box As GpRectF
+        Expect.AreEqual CLng(Ok), CLng(g.MeasureString("Hello", f, GpPointF(0!, 0!), t, box)), "MeasureString with GenericTypographicStringFormat() after 200 earlier ones ended"
+        Expect.IsTrue box.Width > 0, "the width that MeasureString gives with GenericTypographicStringFormat() after 200 earlier ones ended"
+        Expect.Done
+    End Sub
+
+End Module

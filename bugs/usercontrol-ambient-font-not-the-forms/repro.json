@@ -1,0 +1,10 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^form: Georgia 14, ambient: MS Sans Serif 8$",
+      "^form: Arial 20, ambient: MS Sans Serif 8$"
+    ]
+  }
+}

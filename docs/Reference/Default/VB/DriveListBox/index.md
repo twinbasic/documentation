@@ -37,7 +37,7 @@ The list is populated automatically when the underlying window is created, by as
 
 Each entry is owner-drawn with an icon chosen from the drive type --- closed disk, removable, fixed, CD-ROM, network, or RAM disk. The list cannot be edited from code: [**AddItem**](../ComboBox/#additem), [**RemoveItem**](../ComboBox/#removeitem), and [**Clear**](../ComboBox/#clear) are present in the type library for VB6 source compatibility but raise run-time error 438 (*Object doesn't support this property or method*) when called. Call [**Refresh**](#refresh) to re-read the drive set from the OS --- useful after a removable medium is inserted or a network drive is mapped.
 
-[**ListCount**](#listcount) is the number of entries, [**List**](#list) returns the text of any entry by zero-based index, and [**TopIndex**](#topindex) controls vertical scrolling within the drop-down portion when it is open. [**NewIndex**](#newindex) reports the position of the last entry added during population (useful only when re-reading the list from code).
+[**ListCount**](#listcount) is the number of entries, [**List**](#list) returns the text of any entry by zero-based index, and [**TopIndex**](#topindex) controls vertical scrolling within the drop-down portion when it is open. [**NewIndex**](#newindex) is always `-1`.
 
 ## Drive property semantics
 
@@ -59,7 +59,7 @@ Debug.Print Drive1.Drive    ' "d: [Backup]"  (the displayed text)
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the drive list box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object. The height of a drive list box is set by its font, so anchoring it to both the top and the bottom edge does not change its height.
+The set of edges of the parent that the drive list box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object. The height of a drive list box is set by its font, so anchoring it to both the top and the bottom edge does not change its height.
 
 ### Appearance
 {: .no_toc }
@@ -75,6 +75,11 @@ The background colour of the drop-down list entries, as an **OLE_COLOR**. Defaul
 {: .no_toc }
 
 Determines whether the previously focused control's [**Validate**](#validate) event runs before this control receives the focus. **Boolean**, default **True**.
+
+### Container
+{: .no_toc }
+
+The control that hosts this drive list box --- typically the form, a [**Frame**](../Frame/), or a [**PictureBox**](../PictureBox/). Read with **Get**, change with **Set**.
 
 ### ControlType
 {: .no_toc }
@@ -130,7 +135,7 @@ The text colour for entries that are not currently selected, as an **OLE_COLOR**
 ### Height
 {: .no_toc }
 
-The control's height when the drop-down is closed, in twips by default (or in the container's **ScaleMode** units). **Single**. The drop-down portion is sized by the OS.
+The control's height when the drop-down is closed, in twips by default (or in the container's **ScaleMode** units). **Double**. The drop-down portion is sized by the OS.
 
 ### HelpContextID
 {: .no_toc }
@@ -150,7 +155,7 @@ When the control is part of a control array, the **Long** zero-based index of th
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### List
 {: .no_toc }
@@ -190,7 +195,7 @@ The unique design-time name of the control on its parent form. Read-only at run 
 ### NewIndex
 {: .no_toc }
 
-The zero-based index at which the most recent list-population step inserted an entry, or `-1` if the list is empty. **Long**. Updated while the list is being filled (during [**Initialize**](#initialize) and after [**Refresh**](#refresh)); rarely useful at run time but read by some VB6-compatibility code.
+Always `-1`. **Long**. The control sets it when it is created and does not update it when it fills the list.
 
 ### OLEDropMode
 {: .no_toc }
@@ -230,7 +235,7 @@ A multi-line **String** displayed as a tooltip when the user hovers over the con
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### TopIndex
 {: .no_toc }
@@ -265,7 +270,7 @@ When **True** (default), mouse-wheel notifications over the drop-down list raise
 ### Width
 {: .no_toc }
 
-The control's width. **Single**.
+The control's width. **Double**.
 
 ## Methods
 
@@ -302,7 +307,7 @@ Syntax: *object*.**OLEDrag**
 ### Refresh
 {: .no_toc }
 
-Re-reads the set of currently-attached drives from the operating system and repopulates the list, then redraws the control. Useful after a removable medium is inserted or a network drive is mapped or disconnected --- the control does not watch for these events on its own. Does not raise [**Change**](#change), even if the previously-selected drive is no longer present (the selection moves to entry `0`).
+Re-reads the set of currently-attached drives from the operating system and repopulates the list, then redraws the control. Useful after a removable medium is inserted or a network drive is mapped or disconnected --- the control does not watch for these events on its own. The selection always moves to entry `0`, the first drive, whichever drive was selected before. Does not raise [**Change**](#change).
 
 Syntax: *object*.**Refresh**
 

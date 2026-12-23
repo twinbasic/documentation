@@ -1,0 +1,40 @@
+' Graphics.EnumerateMetaFile: what its callback receives. A GDI call makes the metafile (Im_Files).
+[TestFixture]
+Module Gr_MetafileCallbackTests
+
+    Private mCalls As Long
+    Private mData As LongPtr
+
+    ' The callback of EnumerateMetaFile: keeps the callbackData it is given, and goes on.
+    Private Function KeepData(ByVal nType As GpEmfPlusRecordType, ByVal dwFlags As Long, ByVal cbData As Long, ByVal data As LongPtr, ByVal callbackData As LongPtr) As GDIP_BOOL
+        mCalls += 1
+        mData = callbackData
+        Return GDIP_CTRUE
+    End Function
+
+    [TestCase]
+    Public Sub EnumerateMetaFile_CallbackData_ReachesTheCallback()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim mf As Metafile = MetafileFromHENHMETAFILE(Im_RedRectangleEmf(40, 30), True)
+        Dim g As Graphics = Graphics(Bitmap(60!, 50!))
+        Dim callback As EnumerateMetafileProc = AddressOf KeepData
+
+        mCalls = 0
+        mData = 0
+        Expect.AreEqual 0, CLng(g.EnumerateMetaFile(mf, GpPointF(0, 0), callback, 12345)), "status of EnumerateMetaFile(metafile, destPoint, callback, 12345)"
+        Expect.IsTrue mCalls > 0, "the callback is called for the records of the metafile"
+        Expect.IsTrue mData = 12345, "callbackData that the callback receives from EnumerateMetaFile(metafile, destPoint, callback, 12345) is 12345"
+
+        Dim pts(0 To 2) As GpPointF
+        pts(0) = GpPointF(0, 0)
+        pts(1) = GpPointF(40, 0)
+        pts(2) = GpPointF(0, 30)
+        mCalls = 0
+        mData = 0
+        Expect.AreEqual 0, CLng(g.EnumerateMetaFile(mf, pts, callback, 678)), "status of EnumerateMetaFile(metafile, destPoints, callback, 678)"
+        Expect.IsTrue mData = 678, "callbackData that the callback receives from EnumerateMetaFile(metafile, destPoints, callback, 678) is 678"
+        Expect.Done
+    End Sub
+
+End Module

@@ -13,6 +13,7 @@ test/package-tests/
       <Fixture>.twin       [TestFixture] modules of [TestCase] Subs
       RunAll.twin          generated: Sub Main runs every case
     expect.json            how each case fails on the documented version
+    environment.mjs        optional: variables every run of the package's cases is given
     compile/               optional: compile cases that expect an error
     exe/                   optional: cases that run in a built exe, and a server.mjs for them
     probe/                 optional: a harness for what only a built program shows
@@ -74,7 +75,7 @@ End Module
   `' CASE <Name>: package TB5001 Libs/cThing.twin:21` passes when the compiler reports that code at
   that line of a file under the package's `Sources/`. `win64 package ...` (or `win32`) runs the
   case for that architecture alone, even one `arches` leaves out (TBMANLIB, in a 64-bit build). A
-  package with no test project (ArrayListLib, WinReg, Generics, NewTabCtl) has `compile/` and nothing else;
+  package with no test project (ArrayListLib, WinReg, Generics, NewTabCtl, VBSQLite12) has `compile/` and nothing else;
   `package_tests.mjs` runs it by name, and `--all-packages` includes it.
 - **Resources** a case reads go in the package folder's `Resources/`, laid out as an exported
   project keeps them (`<TYPE>/<NAME>`, such as `BINARY/#101`). The runner stages them and the
@@ -92,6 +93,12 @@ End Module
   in the exe's import table, and the loader looks in the exe's folder before System32, so that its
   `Lib "ntoskrnl.exe"` Declares never reach the kernel).
   The `exe/` folder is not published, and `RunAll` does not run its cases.
+- **What a package needs from the machine**, such as a DLL it declares functions in and does not
+  ship, is named to the cases by the package folder's `environment.mjs`: its default export, awaited
+  once for each architecture before the first run, returns variables that `package_tests.mjs` adds
+  to the environment of every run of the package's cases, in the IDE and in an exe. A case cannot
+  find such a thing from `TEMP`, since each IDE is given a `TEMP` of its own. libgit2tB's names the
+  folder of `libgit2tB.dll` in `LIBGIT2TB_DIR`, and builds the DLL there when it is missing.
 - A claim that needs a dialog operated or a form shown goes in the package's `probe/` harness, as
   TBMANLIB_Dialog's and xCalendar's do, and so does one about what a program built with the package
   holds (tbKMode's builds small drivers and reads their import tables).
@@ -219,7 +226,9 @@ by itself (BETA 1005).
 
 A tool that serves one package alone lives in that package's folder here, with a `README.md` of its
 own: tbKMode's `wdk/` (the WDK cases' generators), `exe/` and `probe/`, `verifier/`, and `writer/`
-(the section's module pages, from a frame and a description of each name).
+(the section's module pages, from a frame and a description of each name); tbCairo's `dlls/` (the
+Cairo DLLs its exe cases run with, built with vcpkg) and `writer/` (the section's pages from Cairo's
+own API reference, under the Mozilla Public License 1.1).
 Rules (owner):
 
 - **It is run when that package's section is updated, never on every change.** It is in no wrapper

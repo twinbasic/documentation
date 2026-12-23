@@ -51,7 +51,7 @@ Returns the [**ListImage**](ListImage) at the given index or with the given key.
 Syntax: *object*.**Item** ( *Index* ) **As ListImage**
 
 *Index*
-: A **Variant** that is either a 1-based **Long** position in the collection or a **String** key (case-sensitive --- the collection uses `vbBinaryCompare`).
+: A **Variant** that is either a 1-based **Long** position in the collection or a **String** key. Keys are case-insensitive: `"Doc"` and `"doc"` name the same image.
 
 Methods
 -------
@@ -63,17 +63,21 @@ Adds a picture to the collection.
 
 Syntax: *object*.**Add** ( [ *Index* ] [, *Key* ] [, *Picture* ] [, *Tag* ] ) **As ListImage**
 
+<!-- test: bug listimages-add-remove-resync -->
+> [!WARNING] BETA 1064
+> An *Index* other than **Count** + 1 inserts the image at that position, and then **Add** raises run-time error 438 (*Object doesn't support this property or method*) instead of returning the new [**ListImage**](ListImage): it cannot renumber the pictures. The pictures after the new one keep their old [**Index**](ListImage#index) values, so [**ListImage.Draw**](ListImage#draw) on one of them draws the picture before it. To insert a picture, rebuild the list in the wanted order after [**Clear**](#clear).
+
 *Index*
-: *optional* A **Long** giving the 1-based position at which to insert the new image. When omitted, the image is appended at the end. Out-of-range values raise run-time error 35600.
+: *optional* A **Long** giving the 1-based position at which to insert the new image. When omitted, the image is appended at the end. Out-of-range values raise run-time error 35600. See the warning below.
 
 *Key*
 : *optional* A **String** name under which the image can be looked up. When omitted, the image has no key. Numeric strings are rejected with run-time error 35603. Keys must be unique within the collection.
 
 *Picture*
-: *required* A **StdPicture** to add. Bitmaps (`vbPicTypeBitmap`) are scaled and masked according to [**MaskColor**](.#maskcolor) / [**UseMaskColor**](.#usemaskcolor). Icons (`vbPicTypeIcon`) are added directly with their own alpha mask. Omitting *Picture* raises run-time error 35607.
+: *required* A **StdPicture** to add. Bitmaps (`vbPicTypeBitmap`) are scaled to the list's size; [**MaskColor**](.#maskcolor) makes none of their pixels transparent (see [Mask color and transparency](.#mask-color-and-transparency)). Icons (`vbPicTypeIcon`) keep their own mask. Omitting *Picture* raises run-time error 35607.
 
 *Tag*
-: *optional* Arbitrary data attached to the new image; available as [**ListImage.Tag**](ListImage#tag).
+: *optional* Data attached to the new image, converted to a **String**; available as [**ListImage.Tag**](ListImage#tag). A value that **CStr** cannot convert, such as an object, raises run-time error 13.
 
 Returns the newly-created [**ListImage**](ListImage).
 
@@ -96,12 +100,12 @@ Returns whether a picture with the given key exists in the collection.
 Syntax: *object*.**Exists** ( *Index* ) **As Boolean**
 
 *Index*
-: A **Variant**, coerced to a **String** for the lookup. Case-sensitive.
+: A **Variant**, coerced to a **String** for the lookup. Case-insensitive.
 
 ### Remove
 {: .no_toc }
 
-Removes a picture from the collection. The remaining pictures' [**Index**](ListImage#index) values are recomputed so subsequent lookups by index still work.
+Removes a picture from the collection.
 
 Syntax: *object*.**Remove** ( *Index* )
 
@@ -109,6 +113,10 @@ Syntax: *object*.**Remove** ( *Index* )
 : A **Variant** --- either a 1-based **Long** position or a **String** key. Out-of-range / non-existent values raise run-time error 35601. Non-string non-numeric values raise run-time error 35603.
 
 Raises run-time error 35617 if the parent [**ImageList**](.) is currently bound to a consuming control.
+
+<!-- test: bug listimages-add-remove-resync -->
+> [!WARNING] BETA 1064
+> **Remove** takes the item out of the collection, but from the underlying Windows image list it removes the picture *after* it, since it passes the 1-based [**Index**](ListImage#index) where Windows expects a 0-based one; for the last picture it removes none. When pictures remain, **Remove** then raises run-time error 35601 (*Element not found*), although the item is gone, and the remaining pictures keep their old **Index** values. After a **Remove**, [**ListImage.Draw**](ListImage#draw) draws another picture, or nothing, for the pictures that followed the removed one. To take a picture out, rebuild the list without it after [**Clear**](#clear).
 
 ### _NewEnum
 {: .no_toc }

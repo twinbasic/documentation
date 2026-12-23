@@ -19,14 +19,14 @@ Syntax: *object*.**UnShow**
 <!-- /test -->
 
 <!-- test: UnShowTests.UnShow_KeepsScrollBarAndExtent, UnShowTests.UnShow_KeepsListBoxReference, UnShowTests.UnShow_ExtentAndBarCanBeClearedByHand -->
-> [!NOTE] timeless
-> **UnShow** does not hide the horizontal scrollbar itself, and does not reset the horizontal extent or release the **ListBox** reference---it removes only the subclass procedure. Call `ShowScrollBar` directly with `SB_HORZ` and `0` if the scrollbar must also be hidden.
+**UnShow** does not hide the horizontal scrollbar itself, and does not reset the horizontal extent or release the **ListBox** reference---it removes only the subclass procedure. Call `ShowScrollBar` directly with `SB_HORZ` and `0` if the scrollbar must also be hidden.
+<!-- /test -->
 
 <!-- test: UnShowTests.Terminate_RemovesTheSubclass -->
-> [!IMPORTANT] timeless
-> The class destructor (`Class_Terminate`) calls the internal `RemoveListBoxSubclass` helper automatically, so **UnShow** need only be called explicitly when the subclass must be removed before the **cListboxHScroll** instance goes out of scope.
+The class destructor (`Class_Terminate`) calls the internal `RemoveListBoxSubclass` helper automatically, so **UnShow** need only be called explicitly when the subclass must be removed before the **cListboxHScroll** instance goes out of scope.
+<!-- /test -->
 
-### Example
+## Example
 
 This example adds a horizontal scrollbar to a ListBox on a form, then removes it when a button is clicked.
 
@@ -43,6 +43,6 @@ Private Sub cmdRemove_Click()
 End Sub
 ```
 
-### See Also
+## See Also
 
 - [Show](Show) method

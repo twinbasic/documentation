@@ -107,7 +107,7 @@ The underlying Win32 named-pipe handle returned by `CreateNamedPipeW`. **LongPtr
 
 Syntax: *connection*.**Handle**
 
-The value is **0** (`vbNullPtr`) before `ConnectNamedPipe` completes and after [**AsyncClose**](#asyncclose) has been called. Once the [**ClientConnected**](NamedPipeServer#clientconnected) event has fired on the parent server, **Handle** holds the pipe handle that the package uses for all subsequent `ReadFile` and `WriteFile` calls against this connection.
+The value is **0** (`vbNullPtr`) until the package has created the pipe instance, which it does before it issues `ConnectNamedPipe`, and again after [**AsyncClose**](#asyncclose) has been called. By the time the [**ClientConnected**](NamedPipeServer#clientconnected) event fires on the parent server, **Handle** holds the pipe handle that the package uses for all subsequent `ReadFile` and `WriteFile` calls against this connection.
 
 > [!WARNING]
 > Do not call `CloseHandle` on this value directly. Use [**AsyncClose**](#asyncclose) instead, so the IOCP loop and the parent server's bookkeeping stay consistent. Closing the handle outside the package leaves pending IOCP completions referencing freed memory.
@@ -149,15 +149,15 @@ End Sub
 ### IsOpening
 {: #isopening .no_toc }
 
-**True** during the brief window between the package creating the connection object and `ConnectNamedPipe` completing. **Boolean**. Read-only in practice.
+**True** from the moment the package creates the connection object until it has created the pipe instance and issued `ConnectNamedPipe`. **Boolean**. Read-only in practice.
 
 Syntax: *connection*.**IsOpening**
 
-**IsOpening** is set to **True** the moment [**NamedPipeServer**](NamedPipeServer) allocates a new `NamedPipeServerConnection` and issues the asynchronous `ConnectNamedPipe` call. It remains **True** until that call completes through the IOCP loop and the [**ClientConnected**](NamedPipeServer#clientconnected) event fires, at which point the package clears it and sets [**IsConnected**](#isconnected) to **True** instead.
+**IsOpening** is set to **True** when [**NamedPipeServer**](NamedPipeServer) allocates a new `NamedPipeServerConnection` as a listener. The package clears it as soon as the pipe instance exists and the asynchronous `ConnectNamedPipe` call has been issued. That is before a client connects: a listener that waits for a client has **IsOpening** and [**IsConnected**](#isconnected) both **False**. The IOCP worker thread sets [**IsConnected**](#isconnected) to **True** later, when the connect completes.
 
-The field is used internally by [**NamedPipeServer.Stop**](NamedPipeServer#stop) to detect connections that are mid-open during shutdown: any connection still opening at that point has its I/O cancelled via `CancelIoEx` so that the IOCP loop can drain cleanly without waiting indefinitely for a `ConnectNamedPipe` that will never complete.
+The field is used internally by [**NamedPipeServer.Stop**](NamedPipeServer#stop) to detect connections that are mid-open during shutdown: **Stop** waits for each such connection to finish opening, so that its `CancelIoEx` call reaches a pipe handle that exists.
 
-Consumer code does not normally need to read **IsOpening**. The [**ClientConnected**](NamedPipeServer#clientconnected) event is the canonical signal that a connection is ready for use; **IsOpening** being **True** means the connection is not yet in that state.
+Consumer code does not normally need to read **IsOpening**. The [**ClientConnected**](NamedPipeServer#clientconnected) event is the canonical signal that a connection is ready for use.
 
 ## Methods
 
@@ -170,10 +170,10 @@ Syntax: *connection*.**AsyncClose**
 
 Internally, **AsyncClose** calls `CancelIoEx` on the pipe handle to abort any pending reads or writes, then calls `CloseHandle` to release it. Once **AsyncClose** returns, no further I/O is possible on the connection. The [**ClientDisconnected**](NamedPipeServer#clientdisconnected) event fires on the parent [**NamedPipeServer**](NamedPipeServer) asynchronously once every outstanding IOCP completion has been processed and the outstanding-request counter reaches zero.
 
-**AsyncClose** is called automatically from `Class_Terminate` when the last reference to the connection object drops, so letting the variable go out of scope is sufficient when the connection is short-lived and no module-level reference is held.
+`Class_Terminate` also calls **AsyncClose**, but it runs only when the last reference to the connection object is released.
 
 > [!IMPORTANT]
-> If the connection object is stored in a long-lived container --- a module-level **Collection**, a class field, or a global variable --- `Class_Terminate` does not run until that container is also released. Call **AsyncClose** explicitly before dropping the last reference whenever the lifetime is not guaranteed to be short. Failure to do so keeps the underlying pipe handle open and the IOCP worker thread running.
+> The parent [**NamedPipeServer**](NamedPipeServer) keeps a reference of its own to every connection, so releasing the consumer's reference does not terminate the object and does not close the pipe. To close one connection from the server side, call **AsyncClose** explicitly. [**NamedPipeServer.Stop**](NamedPipeServer#stop) closes all of them.
 
 #### Example
 
@@ -209,7 +209,7 @@ Syntax: *connection*.**AsyncRead** [ *Cookie* [**,** *OverlappedStruct* ] ]
 
 **AsyncRead** issues a `ReadFile` call against the underlying pipe handle and returns immediately. When the read completes, the IOCP worker thread packages the received bytes and delivers them as the [**ClientMessageReceived**](NamedPipeServer#clientmessagereceived) event on the parent [**NamedPipeServer**](NamedPipeServer).
 
-When [**NamedPipeServer.ContinuouslyReadFromPipe**](NamedPipeServer#continuouslyreadfrompipe) is **True** (the default), the package keeps a read pending against every connection automatically --- each [**ClientMessageReceived**](NamedPipeServer#clientmessagereceived) event is followed by another **AsyncRead** issued internally from within the IOCP worker thread. Calling **AsyncRead** explicitly in that mode is redundant and queues an extra read.
+When [**NamedPipeServer.ContinuouslyReadFromPipe**](NamedPipeServer#continuouslyreadfrompipe) is **True** (the default), the package keeps a read pending against every connection automatically --- the IOCP worker thread issues the next **AsyncRead** internally before it raises or posts each [**ClientMessageReceived**](NamedPipeServer#clientmessagereceived) event. Calling **AsyncRead** explicitly in that mode is redundant and queues an extra read.
 
 When [**ContinuouslyReadFromPipe**](NamedPipeServer#continuouslyreadfrompipe) is **False**, no read is issued automatically after an event. The event handler must call **AsyncRead** to receive the next message. This back-pressure mode is useful when the consumer cannot process messages as fast as they arrive.
 
@@ -244,7 +244,7 @@ Private Sub server_ClientMessageReceived( _
     incoming.Contents = Data    ' deep-copies the bytes; safe to use past the handler
 
     ' process the message, then issue the next read
-    ProcessCommand incoming
+    ProcessCommand incoming.ReadProperty("CommandID")
     Connection.AsyncRead
 End Sub
 ```
@@ -265,7 +265,7 @@ Syntax: *connection*.**AsyncWrite** *Data*() [**,** *Cookie* ]
 Returns immediately; the actual transmission runs through the IOCP loop. The completion fires [**ClientMessageSent**](NamedPipeServer#clientmessagesent) on the parent server.
 
 > [!WARNING]
-> The send path copies *Data* into a fixed-size per-completion buffer. A payload larger than [**NamedPipeServer.MessageBufferSize**](NamedPipeServer#messagebuffersize) (default **131072** bytes) overruns that buffer without a bounds check --- likely a crash or heap corruption rather than a clean error. Raise **MessageBufferSize** above the largest expected message before calling [**NamedPipeServer.Start**](NamedPipeServer#start); the value is read once at that point and propagated to every per-connection buffer.
+> The send path copies *Data* into a fixed-size per-completion buffer. A payload larger than [**NamedPipeServer.MessageBufferSize**](NamedPipeServer#messagebuffersize) (default **131072** bytes) overruns that buffer without a bounds check --- likely a crash or heap corruption rather than a clean error. Raise **MessageBufferSize** above the largest expected message before calling [**NamedPipeServer.Start**](NamedPipeServer#start). The value is read each time a buffer is allocated, so a change made later applies only to buffers allocated after it.
 
 ```tb check_build
 ' Reply to a request using the PropertyBag convention:
@@ -297,7 +297,7 @@ Syntax: **New NamedPipeServerConnection**(*server*, *serverPipeName*, *serverCom
 : *required* A **LongPtr** handle to the server's I/O Completion Port, used when associating the pipe handle and posting I/O completions.
 
 *serverMessageWindowHandle*
-: *required* A **LongPtr** handle to the server's hidden message-only window, used to marshal IOCP-thread events back to the UI thread when [**FreeThreadingEvents**](NamedPipeServer#freethreadingevents) is **False**.
+: *required* A **LongPtr** handle to the server's hidden window, used to marshal IOCP-thread events back to the UI thread when [**FreeThreadingEvents**](NamedPipeServer#freethreadingevents) is **False**.
 
 ## See Also
 

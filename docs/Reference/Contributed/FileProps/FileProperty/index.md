@@ -87,8 +87,8 @@ Assigning a value writes the property into the file. The file must have been ope
 > Assigning a property that is not writable raises run-time error -2147352567 (*Exception occurred*), not *Permission denied* (error 70). An assignment to a property of a collection opened without write support raises the same error.
 
 <!-- test: PropertyTests.Value_MultiValueProperty_IsAnArray -->
-> [!NOTE] timeless
-> Multi-value properties can return a **Variant** array. Check `IsArray(Prop.Value)` before using the result as a scalar.
+Because a multi-value property can return a **Variant** array, a program checks `IsArray(Prop.Value)` before it uses the result as a single value.
+<!-- /test -->
 
 For a string representation of the value in localized form, use [**ValueDesc**](#valuedesc).
 
@@ -112,9 +112,7 @@ Holds the native-code COM object created internally by the Virtual-COM library.
 
 Syntax: *object*.**VCOMObject** **As Object**
 
-<!-- test: none -- a rule of use for an internal member, with nothing a program can observe -->
-> [!WARNING] timeless
-> This member is for internal use only. Do not read or assign **VCOMObject** from application code. All public members of **FileProperty** forward their calls to it.
+The package marks this member for internal use only. All public members of **FileProperty** forward their calls to it, so a program does not read or assign it.
 
 ## Example
 

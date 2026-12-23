@@ -1,0 +1,108 @@
+' CommonDialog: the device context the Print dialog returns, and the settings it starts with.
+'
+' CdlPDReturnDefault makes ShowPrinter return the default printer without showing a dialog. A case
+' that shows the Print dialog presses its OK button with DialogDriver, from a timer which the
+' dialog's own message loop delivers. PrinterDefault is False in every case, so that no case
+' changes the system's default printer. The cases need one installed printer.
+[TestFixture]
+Module PrinterTests
+
+    Private Declare PtrSafe Function GetObjectType Lib "gdi32" (ByVal h As LongPtr) As Long
+    Private Declare PtrSafe Function DeleteDC Lib "gdi32" (ByVal hdc As LongPtr) As Long
+
+    Private Const OBJ_DC As Long = 3
+
+    ' The device context of the default printer, from a ShowPrinter call that shows no dialog.
+    Private Function DefaultPrinterDC(ByVal Dlg As CommonDialog) As LongPtr
+        Dlg.PrinterDefault = False
+        Dlg.Flags = CdlPDReturnDC Or CdlPDReturnDefault
+        If Dlg.ShowPrinter Then DefaultPrinterDC = Dlg.hDC
+    End Function
+
+    [TestCase]
+    Public Sub HDC_ObjectDestroyed_DeviceContextIsDeleted()
+        Expect.Begin
+        Dim dlg As New CommonDialog
+        Dim h As LongPtr
+        h = DefaultPrinterDC(dlg)
+        Expect.AreEqual OBJ_DC, GetObjectType(h), "the object type of hDC after ShowPrinter with CdlPDReturnDC Or CdlPDReturnDefault (needs one installed printer)"
+        Set dlg = Nothing
+        Dim t As Long
+        t = GetObjectType(h)
+        Expect.AreEqual 0, t, "the object type of that hDC after the CommonDialog object is destroyed (0: the handle is no longer valid)"
+        If t = OBJ_DC Then DeleteDC h
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub HDC_NewHandleReturned_OldDeviceContextIsDeleted()
+        Expect.Begin
+        Dim dlg As New CommonDialog
+        Dim h1 As LongPtr, h2 As LongPtr
+        h1 = DefaultPrinterDC(dlg)
+        h2 = DefaultPrinterDC(dlg)
+        Expect.AreEqual OBJ_DC, GetObjectType(h2), "the object type of hDC after a second ShowPrinter with CdlPDReturnDC Or CdlPDReturnDefault (needs one installed printer)"
+        Expect.IsTrue h1 <> h2, "the second ShowPrinter returns a new hDC"
+        Dim t As Long
+        t = GetObjectType(h1)
+        Expect.AreEqual 0, t, "the object type of the first hDC after the second ShowPrinter returned a new one (0: the handle is no longer valid)"
+        If t = OBJ_DC And h1 <> h2 Then DeleteDC h1
+        Expect.Done
+    End Sub
+
+    ' The default printer's own orientation, then the Print dialog started with the other one
+    ' assigned to Orientation and closed with OK: Orientation is the assigned one.
+    [TestCase]
+    Public Sub ShowPrinter_OrientationAssigned_DialogStartsWithIt()
+        Expect.Begin
+        Dim probe As New CommonDialog
+        probe.PrinterDefault = False
+        probe.Flags = CdlPDReturnDefault
+        Dim own As Long
+        If probe.ShowPrinter Then own = probe.Orientation
+        Expect.IsTrue own = CdlPRORPortrait Or own = CdlPRORLandscape, "the default printer's own Orientation, from ShowPrinter with CdlPDReturnDefault (needs one installed printer): " & own
+        Dim other As Long
+        other = IIf(own = CdlPRORLandscape, CdlPRORPortrait, CdlPRORLandscape)
+        Dim dlg As New CommonDialog
+        dlg.PrinterDefault = False
+        dlg.Orientation = other
+        Dim shown As Boolean, n As Long, pressed As Long
+        On Error Resume Next
+        DialogDriver.StartPressingOK
+        shown = dlg.ShowPrinter
+        n = Err.Number
+        pressed = DialogDriver.StopPressingOK()
+        On Error GoTo 0
+        Expect.AreEqual 1, pressed, "Print dialogs ShowPrinter opened, in which the test pressed OK"
+        Expect.AreEqual 0, n, "Err.Number from ShowPrinter, closed with OK"
+        Expect.IsTrue shown, "ShowPrinter returns True after OK"
+        Expect.AreEqual other, dlg.Orientation, "Orientation after the Print dialog, started with Orientation " & other & " assigned where the printer's own is " & own & ", is closed with OK"
+        Expect.Done
+    End Sub
+
+    ' With Orientation never assigned, the Print dialog starts with the printer's own orientation,
+    ' and OK returns it.
+    [TestCase]
+    Public Sub ShowPrinter_OrientationNotAssigned_DialogStartsWithThePrintersOwn()
+        Expect.Begin
+        Dim probe As New CommonDialog
+        probe.PrinterDefault = False
+        probe.Flags = CdlPDReturnDefault
+        Dim own As Long
+        If probe.ShowPrinter Then own = probe.Orientation
+        Dim dlg As New CommonDialog
+        dlg.PrinterDefault = False
+        Dim shown As Boolean, n As Long, pressed As Long
+        On Error Resume Next
+        DialogDriver.StartPressingOK
+        shown = dlg.ShowPrinter
+        n = Err.Number
+        pressed = DialogDriver.StopPressingOK()
+        On Error GoTo 0
+        Expect.AreEqual 1, pressed, "Print dialogs ShowPrinter opened, in which the test pressed OK (needs one installed printer)"
+        Expect.AreEqual 0, n, "Err.Number from ShowPrinter, closed with OK"
+        Expect.AreEqual own, dlg.Orientation, "Orientation after the Print dialog, with Orientation never assigned, is closed with OK (the printer's own is " & own & ")"
+        Expect.Done
+    End Sub
+
+End Module

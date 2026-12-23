@@ -45,7 +45,7 @@ node verify.mjs imports path\to\MyDriver.sys
 
 The folder given to `check` is any folder that holds the package's `.twin` files: a clone of the package's repository, or a package exported with [impexp](../../../../Features/Packages/Import-Export-Tool). `check` prints each declaration with its findings, by module: `error` for a driver that does not load, or a call or a structure that goes wrong; `warning` for a routine that some Windows versions lack, or a **Function** whose routine returns nothing; `note` for a difference in the newer WDK. `--all` also lists what could not be checked, and `--json` prints the findings as JSON. Both commands exit with 0 when they find no error, 1 when they find one, and 2 when they cannot run.
 
-The verifier reads the package with a copy of the twinBASIC scanner that the twinBASIC documentation's tools share. Its `README.md` describes each command and its options in full, and `node --test test/verifier.test.mjs test/wdk.test.mjs` runs its own tests.
+The verifier reads the package with a copy of the twinBASIC scanner. Its `README.md` describes each command and its options in full, and `node --test test/verifier.test.mjs test/wdk.test.mjs` runs its own tests.
 
 ## Where its knowledge comes from
 

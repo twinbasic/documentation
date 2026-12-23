@@ -73,7 +73,7 @@ Inside a Label that has no **DataField**, the following `%` placeholders in the 
 | `%T`        | The current time, formatted as `vbLongTime`.                           |
 | `%i`        | The report's [**Caption**](#caption).                                  |
 
-Use `%%` to embed a literal `%`. A caption with no recognised placeholder is left untouched.
+A `%` that is not followed by one of these letters is kept as written. A placeholder cannot be escaped: `%%p` gives `%` followed by the page number. A caption with no recognised placeholder is left untouched.
 
 ## Built-in preview toolbar
 
@@ -930,7 +930,7 @@ Syntax: *object*\_**QueryUnload**( *Cancel* **As Integer**, *UnloadMode* **As In
 ### Resize
 {: .no_toc }
 
-Raised when the report window is resized --- by the user, by code, by the OS following a [**WindowState**](#windowstate) change, or by initial layout during the first show.
+Declared, but the report does not raise it. When the report window is resized, the report updates its scroll bars and repaints, and runs no event handler.
 
 Syntax: *object*\_**Resize**( )
 

@@ -43,7 +43,7 @@ End Sub
 
 Function ReturnTwice(Optional A As Variant) As Variant
     If IsMissing(A) Then
-        ReturnTwice = Null            ' Argument missing — return Null.
+        ReturnTwice = Null            ' Argument missing -- return Null.
     Else
         ReturnTwice = A * 2           ' Otherwise return twice the value.
     End If

@@ -29,6 +29,23 @@ Syntax: *format* **= New StringFormat**( [ *flags* [, *language*] ] )
 
 A new format has these other settings: near alignment in both directions, trimming to a whole character, no hot key processing, no tab stops, no measurable character ranges and the digit substitution method **StringDigitSubstituteUser**.
 
+### From a GDI+ handle
+
+Syntax: *object* **= New StringFormat**( *newSf* [, *status*] )
+
+*newSf*
+: *required* A **GpStringFormat**, the package's structure for the handle of a GDI+ string format: its one field, **Native**, a **LongPtr**, holds the handle. The function **GpStringFormat**( ) returns one that holds 0.
+
+*status*
+: *optional* A [**GpStatus**](Enumerations/GpStatus) that the new object takes as the result of its creation. The default is **Ok**. Any other status is handled as a failed call is, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
+
+This form has no function of the same name: it is written with **New** only.
+
+<!-- test: Fx_HandleTests.StringFormat_NewFromAHandle_UsesTheFormat, Fx_HandleTests.StringFormat_NewFromAHandle_TheStatusIsTheResult -->
+Wraps a GDI+ string format that already exists, such as one that a program makes with its own `Declare` of a flat GDI+ function (`GdipCreateStringFormat`).
+<!-- /test -->
+The new object owns the handle: it deletes the format when it ends, so the program does not delete it, and does not use the handle after that.
+
 ### Clone
 
 Syntax: *copy* **=** *format*.**Clone**( )
@@ -48,6 +65,10 @@ Syntax: *format* **= GenericTypographicStringFormat**( )
 <!-- test: Fx_StringFormatTests.GenericDefaultStringFormat_ChangeIsSeenByEveryLaterCall, Fx_StringFormatTests.GenericDefaultStringFormat_CloneIsNotShared, Fx_StringFormatTests.GenericTypographicStringFormat_ChangeIsSeenByEveryLaterCall -->
 > [!NOTE] 1.0.2.0
 > Both functions return the shared generic format of GDI+, not a copy. Changing the object changes the generic format for the whole program, and a later call returns the changed format. Call [**Clone**](#clone) and change the copy instead.
+
+<!-- test: Fx_SharedHandleTests.GenericDefaultStringFormat_AfterEarlierObjectsEnd_StillMeasures, Fx_SharedHandleTests.GenericTypographicStringFormat_AfterEarlierObjectsEnd_StillMeasures -->
+An object that either function returns can end at any time: a later call still returns a usable format.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -208,7 +229,7 @@ Debug.Print sf.IsLineAlignmentFar & " " & sf.IsLineAlignmentNear   ' True False
 
 ## Hot key prefix
 
-A hot key prefix is the ampersand (`&`) that marks the character before which an access key is shown, as in `&File`. The values are [**GpHotkeyPrefix**](Enumerations/GpHotkeyPrefix). The default, **HotkeyPrefixNone**, draws the ampersand as it is.
+A hot key prefix is the ampersand (`&`) placed before the character that is the access key, as in `&File`. The values are [**GpHotkeyPrefix**](Enumerations/GpHotkeyPrefix). The default, **HotkeyPrefixNone**, draws the ampersand as it is.
 
 ### HotkeyPrefix
 {: .no_toc }

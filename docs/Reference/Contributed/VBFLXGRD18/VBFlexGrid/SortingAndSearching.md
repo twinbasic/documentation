@@ -8,7 +8,7 @@ permalink: /tB/Packages/Contributed/VBFLXGRD18/VBFlexGrid/SortingAndSearching
 # Sorting and Searching
 {: .no_toc }
 
-Sorting the rows of a grid by code, drawing sort arrows in the column headers, comparing rows with a handler of your own, finding a cell by its text or its tag, and the search that the user starts by typing.
+Sorting the rows of a grid by code, drawing sort arrows in the column headers, comparing rows with a custom handler, finding a cell by its text or its tag, and the search that the user starts by typing.
 
 * TOC
 {:toc}
@@ -97,8 +97,8 @@ End With
 ```
 
 <!-- test: SortingTests.Sort_GenericAscending_ComparesDatesAsText, SortingTests.Sort_DateAscending_ComparesDates, SortingTests.Sort_GenericAscending_NumbersAreComparedAsNumbers -->
-> [!NOTE] 1.8.0.72
-> **FlexSortGenericAscending** and **FlexSortGenericDescending** compare strings and numbers only. Dates are compared as text, which MSFlexGrid does not do; use **FlexSortDateAscending** or **FlexSortDateDescending** for a column of dates. A column that mixes numbers and text has no reliable order in a generic sort, since a number is compared with a number as a number and with text as text.
+**FlexSortGenericAscending** and **FlexSortGenericDescending** compare strings and numbers only. Dates are compared as text, so a column of dates needs **FlexSortDateAscending** or **FlexSortDateDescending**. A column that mixes numbers and text has no reliable order in a generic sort, since a number is compared with a number as a number and with text as text.
+<!-- /test -->
 
 ### Sorting by several columns
 
@@ -202,7 +202,7 @@ End With
 ' 231
 ```
 
-### Sorting with a handler of your own
+### Sorting with a custom handler
 
 **FlexSortCustom** raises [**Compare**](#compare) for pairs of rows, and **FlexSortCustomText** raises [**CompareText**](#comparetext) for the text of two cells. The handler sets *Cmp*: a negative number puts the first of the two before the second, a positive number puts it after, and 0 means they are equal. The sort is a merge sort that makes about *n* times log *n* comparisons, and it does not change the grid until it has finished, so a **Compare** handler can read the text of both rows with [**TextMatrix**](Text#textmatrix).
 
@@ -291,7 +291,7 @@ End With
 
 ### Sort errors
 
-[**Sort**](#sort) raises error 380 for a value that is not in **FlexSortConstants**, and error 5 when the grid shows a [**FlexDataSource**](DataBinding#flexdatasource). It does nothing, and raises no error, when the grid has no cells.
+[**Sort**](#sort) raises error 380 for a value that is not in **FlexSortConstants**, and error 5 when the grid shows a [**FlexDataSource**](DataBinding#flexdatasource) whose flags do not include **FlexDataSourceNoData**. It does nothing, and raises no error, when the grid has no cells.
 
 ## Finding cells
 
@@ -620,7 +620,7 @@ Syntax: *object*.**FindTag** ( *Value* [, *Row* [, *Col* [, *Match* [, *CaseSens
 Returns the row (or column) of the first cell whose tag matches, or -1. A string is compared as text, an object by identity, and any other type by value. **FlexFindMatchPartial**, **FlexFindMatchStartsWith** and **FlexFindMatchEndsWith** need a string for *Value* (error 5 otherwise) and look only at tags that are strings. The errors are those of **FindItem**.
 
 <!-- test: SortingTests.FindTag_StartsWith_Down, SortingTests.FindTag_StartsWith_Right, SortingTests.FindTag_StartsWith_Left, SortingTests.FindTag_StartsWith_Right_IgnoresTheTagOfTheControl, SortingTests.FindTag_Partial_Right -->
-> [!WARNING] 1.8.0.72
+> [!WARNING] 1.8.0.73
 > With **FlexFindMatchStartsWith** and a *Direction* of **FlexFindDirectionRight** or **FlexFindDirectionLeft**, **FindTag** compares the start of each tag with the **Tag** property of the control and not with *Value*. It returns -1 for a tag that does start with *Value*, and the column of a cell whose tag starts with the text of **Tag**. Search down or up, or use a *Match* other than **FlexFindMatchStartsWith**, until this is fixed.
 
 ```tb check_build check_run slot=sub
@@ -648,7 +648,7 @@ End With
 
 Raised when the first character of a search is typed.
 
-Syntax: **Event** *object*\_**BeginIncrementalSearch** ( *Row* **As Long**, *Col* **As Long**, *CaseSensitive* **As Boolean**, *NoWrap* **As Boolean**, *Direction* **As** [**FlexFindDirectionConstants**](../Enumerations/SelectionAndInput#flexfinddirectionconstants), *Cancel* **As Boolean** )
+Syntax: **Private Sub** *object*\_**BeginIncrementalSearch** ( *Row* **As Long**, *Col* **As Long**, *CaseSensitive* **As Boolean**, *NoWrap* **As Boolean**, *Direction* **As** [**FlexFindDirectionConstants**](../Enumerations/SelectionAndInput#flexfinddirectionconstants), *Cancel* **As Boolean** )
 
 *Row*, *Col*
 : The cell at which the search starts. They hold the current cell, with *Row* moved to the first row that is not fixed when the current cell is in a fixed row. A handler can change them.
@@ -670,7 +670,7 @@ Syntax: **Event** *object*\_**BeginIncrementalSearch** ( *Row* **As Long**, *Col
 
 Raised when a search has ended.
 
-Syntax: **Event** *object*\_**EndIncrementalSearch** ( *Row* **As Long**, *Col* **As Long** )
+Syntax: **Private Sub** *object*\_**EndIncrementalSearch** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long** )
 
 *Row*, *Col*
 : The cell that was found last. Both are -1 when the first character of the search found nothing, which ends the search at once.
@@ -680,7 +680,7 @@ Syntax: **Event** *object*\_**EndIncrementalSearch** ( *Row* **As Long**, *Col* 
 
 Raised for each character of a search, after the control has looked for the new search text.
 
-Syntax: **Event** *object*\_**IncrementalSearch** ( *Row* **As Long**, *Col* **As Long**, *CharCode* **As Long**, *CaseSensitive* **As Boolean**, *NoWrap* **As Boolean**, *Direction* **As** [**FlexFindDirectionConstants**](../Enumerations/SelectionAndInput#flexfinddirectionconstants), *FoundIndex* **As Long** )
+Syntax: **Private Sub** *object*\_**IncrementalSearch** ( **ByVal** *Row* **As Long**, **ByVal** *Col* **As Long**, **ByVal** *CharCode* **As Long**, **ByVal** *CaseSensitive* **As Boolean**, **ByVal** *NoWrap* **As Boolean**, **ByVal** *Direction* **As** [**FlexFindDirectionConstants**](../Enumerations/SelectionAndInput#flexfinddirectionconstants), **ByVal** *FoundIndex* **As Long** )
 
 *Row*, *Col*
 : The cell found. For the direction down or up *Row* is -1 when nothing was found, and for the direction right or left *Col* is.
@@ -701,7 +701,7 @@ A character that finds no match does not change the search text of a search that
 
 Raised during a sort with **FlexSortCustom**, to compare two rows.
 
-Syntax: **Event** *object*\_**Compare** ( *Row1* **As Long**, *Row2* **As Long**, *Col* **As Long**, *Cmp* **As Long** )
+Syntax: **Private Sub** *object*\_**Compare** ( **ByVal** *Row1* **As Long**, **ByVal** *Row2* **As Long**, **ByVal** *Col* **As Long**, *Cmp* **As Long** )
 
 *Row1*, *Row2*
 : The two rows, numbered as they are before the sort. The sort does not change the grid until it has finished, so [**TextMatrix**](Text#textmatrix) and other members read the rows as they were.
@@ -712,14 +712,14 @@ Syntax: **Event** *object*\_**Compare** ( *Row1* **As Long**, *Row2* **As Long**
 *Cmp*
 : Set by the handler: a negative number if *Row1* comes before *Row2*, a positive number if it comes after, and 0 if they are equal. It is 0 when the handler is entered.
 
-See [Sorting with a handler of your own](#sorting-with-a-handler-of-your-own).
+See [Sorting with a custom handler](#sorting-with-a-custom-handler).
 
 ### CompareText
 {: .no_toc }
 
 Raised during a sort with **FlexSortCustomText**, to compare the text of two cells.
 
-Syntax: **Event** *object*\_**CompareText** ( *Text1* **As String**, *Text2* **As String**, *Col* **As Long**, *Cmp* **As Long** )
+Syntax: **Private Sub** *object*\_**CompareText** ( **ByVal** *Text1* **As String**, **ByVal** *Text2* **As String**, **ByVal** *Col* **As Long**, *Cmp* **As Long** )
 
 *Text1*, *Text2*
 : The text of the two cells: the stored text, or the displayed text when the [**ColSortMode**](#colsortmode) of the column is **FlexSortModeTextDisplay**.

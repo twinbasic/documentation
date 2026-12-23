@@ -30,8 +30,39 @@ Module TreeViewTests
     Private Declare PtrSafe Function DeleteDC Lib "gdi32" (ByVal hDC As LongPtr) As Long
     Private Declare PtrSafe Function OleCreatePictureIndirect Lib "oleaut32" (ByRef Desc As PictDesc, ByRef IID As PictGuid, ByVal Own As Long, ByRef Pic As IPictureDisp) As Long
 
+    Private Type TvItemW
+        Mask As Long
+        hItem As LongPtr
+        State As Long
+        StateMask As Long
+        pszText As LongPtr
+        cchTextMax As Long
+        iImage As Long
+        iSelectedImage As Long
+        cChildren As Long
+        lParam As LongPtr
+    End Type
+
     Private Const PATCOPY As Long = &HF00021
     Private Const TVM_GETIMAGELIST As Long = &H1108
+    Private Const TVM_GETCOUNT As Long = &H1105
+    Private Const TVM_GETITEMW As Long = &H113E
+    Private Const TVIF_TEXT As Long = &H1
+    Private Const TVIF_HANDLE As Long = &H10
+
+    ' The text the tree view window of Windows holds for a node, read with a buffer of 2000
+    ' characters, so that it is not cut as the control's own Text is.
+    Private Function WindowText(ByVal Tree As TreeView, ByVal Node As TvwNode) As String
+        Dim item As TvItemW, buffer As String
+        buffer = String$(2000, vbNullChar)
+        item.Mask = TVIF_TEXT Or TVIF_HANDLE
+        item.hItem = Node.Handle
+        item.pszText = StrPtr(buffer)
+        item.cchTextMax = 2000
+        SendMessageW Tree.hWnd, TVM_GETITEMW, 0, VarPtr(item)
+        Dim n As Long = InStr(buffer, vbNullChar)
+        If n > 0 Then WindowText = Left$(buffer, n - 1) Else WindowText = buffer
+    End Function
 
     ' A bitmap of one color.
     Private Function ColorSquare(ByVal Color As Long, Optional ByVal Width As Long = 16, Optional ByVal Height As Long = 16) As StdPicture
@@ -134,6 +165,81 @@ Module TreeViewTests
             On Error GoTo 0
             Expect.AreEqual 1, CLng(.Count), "Count after the Add that raised"
             Expect.AreEqual "Fruit", .Item("fruit").Text, "Text of the node that has the key"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Add_RelationshipNotAMember_Raises380_AddsNothing()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim n As TvwNode
+        With f.TreeView1.Nodes
+            .Add , , "r", "R"
+            On Error Resume Next
+            Err.Clear
+            Set n = .Add("r", 99, "x", "X")
+            Expect.AreEqual 380, Err.Number, "Add with the Relationship 99"
+            On Error GoTo 0
+            Expect.AreEqual 1, CLng(.Count), "Count after the Add with the Relationship 99 that raised"
+            Expect.IsFalse .Exists("x"), "Exists(""x"") after the Add with the Relationship 99 that raised"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Add_PreviousWithoutRelative_GoesToTheRootLevel()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.TreeView1.Nodes
+            .Add , , "r", "R"
+            .Add , TvwNodeRelationshipPrevious, "p", "P"
+            Expect.AreEqual 2, CLng(.Count), "Count after Add with Previous and no Relative"
+            Expect.AreEqual 0, CLng(.Item("p").Level), "Level of a node added with Previous and no Relative"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Add_FirstBesideARootLevelNode_TakesItsSortedPlace()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim n As TvwNode
+        With f.TreeView1
+            Set n = .Nodes.Add(, , "a", "apple")
+            .Nodes.Add , , "p", "pear"
+            .Sorted = True
+            .Nodes.Add "p", TvwNodeRelationshipFirst, "z", "zebra"
+            .Nodes.Add "a", TvwNodeRelationshipLast, "b", "banana"
+            Expect.AreEqual "apple banana pear zebra", Siblings(n.FirstSibling), "the root level of a sorted tree after Add with First and with Last beside a node of the root level"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Add_NextBesideAChild_FollowsTheParentsSorted()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim r As TvwNode, s As TvwNode
+        With f.TreeView1.Nodes
+            Set r = .Add(, , "r", "R")
+            .Add r, TvwNodeRelationshipChild, "p", "pear"
+            r.Sorted = True
+            .Add "p", TvwNodeRelationshipNext, "a", "apple"
+            Expect.AreEqual "apple pear", Siblings(r.Child), "the children of a node whose Sorted is True after Add with Next beside its child, whose Sorted is False"
+            Set s = .Add(, , "s", "S")
+            .Add s, TvwNodeRelationshipChild, "k", "kiwi"
+            .Item("k").Sorted = True
+            .Add "k", TvwNodeRelationshipNext, "b", "banana"
+            Expect.AreEqual "kiwi banana", Siblings(s.Child), "the children of a node whose Sorted is False after Add with Next beside its child, whose Sorted is True"
         End With
         Unload f
         Expect.Done
@@ -527,6 +633,49 @@ Module TreeViewTests
     End Sub
 
     [TestCase]
+    Public Sub Key_OwnKeyInOtherCapitals_IsTaken()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim n As TvwNode, m As TvwNode
+        With f.TreeView1.Nodes
+            Set n = .Add(, , "a", "A")
+            Set m = .Add(, , "b", "B")
+            On Error Resume Next
+            Err.Clear
+            n.Key = "A"
+            Expect.IsTrue Err.Number <> 457, "Key = ""A"" on the node whose key is ""a"" raises no error 457"
+            Err.Clear
+            m.Key = "b"
+            Expect.IsTrue Err.Number <> 457, "Key = ""b"" on the node whose key is ""b"" raises no error 457"
+            On Error GoTo 0
+            Expect.AreEqual "A", n.Key, "Key after Key = ""A"" on the node whose key was ""a"""
+            Expect.AreEqual "b", m.Key, "Key after Key = ""b"" on the node whose key was ""b"""
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Key_EmptyThenOtherCapitals_ChangesTheCapitals()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim n As TvwNode
+        With f.TreeView1.Nodes
+            Set n = .Add(, , "a", "A")
+            .Add , , "b", "B"
+            n.Key = ""
+            n.Key = "A"
+            Expect.AreEqual "A", n.Key, "Key after Key = """" and then Key = ""A"" on the node whose key was ""a"""
+            Expect.AreEqual 1, CLng(.Item("A").Index), "Index of the node found by its new key"
+            Expect.AreEqual 2, CLng(.Count), "Count after the key was changed"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub Child_Set_Raises383()
         Expect.Begin
         Dim f As HostForm
@@ -767,6 +916,92 @@ Module TreeViewTests
         Set r.Parent = a
         Expect.AreEqual 35614, Err.Number, "Set Parent of a node to its own child"
         On Error GoTo 0
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Move_FirstBesideARootLevelNode_KeepsTheNodeInTheTree()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim r As TvwNode, s As TvwNode, a As TvwNode
+        With f.TreeView1.Nodes
+            Set r = .Add(, , "r", "R")
+            Set s = .Add(, , "s", "S")
+            Set a = .Add(r, TvwNodeRelationshipChild, "a", "A")
+        End With
+        a.Move s, TvwNodeRelationshipFirst
+        Expect.AreEqual 3, CLng(SendMessageW(f.TreeView1.hWnd, TVM_GETCOUNT, 0, 0)), "the items of the window after Move with First beside a node of the root level"
+        Expect.AreEqual "A R S", Siblings(s.FirstSibling), "the root level after Move with First beside a node of the root level"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Move_LastBesideARootLevelNode_KeepsTheNodeInTheTree()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim r As TvwNode, s As TvwNode, a As TvwNode
+        With f.TreeView1.Nodes
+            Set r = .Add(, , "r", "R")
+            Set s = .Add(, , "s", "S")
+            Set a = .Add(r, TvwNodeRelationshipChild, "a", "A")
+        End With
+        a.Move r, TvwNodeRelationshipLast
+        Expect.AreEqual 3, CLng(SendMessageW(f.TreeView1.hWnd, TVM_GETCOUNT, 0, 0)), "the items of the window after Move with Last beside a node of the root level"
+        Expect.AreEqual "R S A", Siblings(r.FirstSibling), "the root level after Move with Last beside a node of the root level"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Move_PreviousWithoutRelative_GoesToTheRootLevel()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim r As TvwNode, a As TvwNode
+        With f.TreeView1.Nodes
+            Set r = .Add(, , "r", "R")
+            Set a = .Add(r, TvwNodeRelationshipChild, "a", "A")
+        End With
+        a.Move , TvwNodeRelationshipPrevious
+        Expect.AreEqual 0, CLng(a.Level), "Level of a node moved with Previous and no Relative"
+        Expect.AreEqual 2, CLng(SendMessageW(f.TreeView1.hWnd, TVM_GETCOUNT, 0, 0)), "the items of the window after Move with Previous and no Relative"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Move_LongText_KeepsTheWholeText()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim r As TvwNode, a As TvwNode
+        With f.TreeView1.Nodes
+            Set r = .Add(, , "r", "R")
+            Set a = .Add(, , "a", String$(300, "x"))
+        End With
+        Expect.AreEqual 300, Len(WindowText(f.TreeView1, a)), "the length of the window's text of a node added with 300 characters"
+        a.Move r, TvwNodeRelationshipChild
+        Expect.AreEqual 300, Len(WindowText(f.TreeView1, a)), "the length of the window's text of a node of 300 characters after Move"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Parent_Set_LongText_KeepsTheWholeText()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim r As TvwNode, a As TvwNode
+        With f.TreeView1.Nodes
+            Set r = .Add(, , "r", "R")
+            Set a = .Add(, , "a", String$(300, "x"))
+        End With
+        Set a.Parent = r
+        Expect.AreEqual 300, Len(WindowText(f.TreeView1, a)), "the length of the window's text of a node of 300 characters after Set Parent"
         Unload f
         Expect.Done
     End Sub

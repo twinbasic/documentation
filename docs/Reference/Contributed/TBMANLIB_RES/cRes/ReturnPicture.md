@@ -19,7 +19,7 @@ Syntax: *object*.**ReturnPicture**() **As IPictureDisp**
 > [!IMPORTANT] timeless
 > [**Read**](Read) must be called before **ReturnPicture**. An instance on which **Read** has not been called holds no image data for **LoadPicture** to read.
 
-### Example
+## Example
 
 This example loads a PNG image embedded as a custom resource and assigns it to a **PictureBox** control.
 
@@ -31,7 +31,7 @@ Private Sub Form_Load()
 End Sub
 ```
 
-### See Also
+## See Also
 
 - [Read](Read) method
 - [ReturnBytes](ReturnBytes) method

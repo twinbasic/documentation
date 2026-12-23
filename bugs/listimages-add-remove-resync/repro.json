@@ -1,0 +1,14 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^Remove 1: 35601 Element not found$",
+      "^after Remove 1: 2 items, 2 pictures: y Index 2 draws blue; b Index 3 draws nothing;$",
+      "^Remove \"b\": 35601 Element not found$",
+      "^after Remove \"b\": 2 items, 3 pictures: ",
+      "^Add 2, \"k\": 438 Object doesn't support this property or method$",
+      "^after Add 2, \"k\": 4 items, 4 pictures: r Index 1 draws red; k Index 2 draws &H0; y Index 2 "
+    ]
+  }
+}

@@ -27,10 +27,10 @@ Private Sub Form_Load()
     Set ListView1.SmallIcons = ImageList1
     ListView1.View = lvwReport
 
-    ' Define columns
-    ListView1.ColumnHeaders.Add , "name",  "Name",  150
-    ListView1.ColumnHeaders.Add , "type",  "Type",   80
-    ListView1.ColumnHeaders.Add , "size",  "Size",   80, lvwColumnRight
+    ' Define columns; widths are in the form's scale units (twips by default)
+    ListView1.ColumnHeaders.Add , "name",  "Name",  2250
+    ListView1.ColumnHeaders.Add , "type",  "Type",  1200
+    ListView1.ColumnHeaders.Add , "size",  "Size",  1200, lvwColumnRight
 
     ' Add rows
     Dim item As ListItem
@@ -79,6 +79,10 @@ In **lvwReport** view, clicking a column header fires [**ColumnClick**](#columnc
 
 [**hWndHeader**](#hwndheader) is the Win32 handle of the embedded `SysHeader32` window, exposed for raw Win32 customization.
 
+## VB6 members that are not in this control
+
+The VB6 **ListView** has members that this control does not: **FindItem**, **ForeColor**, **HitTest**, **HoverSelection**, **OLEDragMode**, **Picture**, **PictureAlignment**, **Sorted**, **SortKey** and **SortOrder**. A [**ListItem**](ListItem) has no **ListSubItems** collection; its text columns are reached through [**SubItems**](ListItem#subitemsindex).
+
 Properties
 ----------
 
@@ -126,6 +130,10 @@ The [**ColumnHeaders**](ColumnHeaders) collection. Read-only.
 {: .no_toc }
 
 Whether the control uses flat (rather than 3D) scrollbars. **Boolean**. Default: **False**.
+
+<!-- test: bug listview-flatscrollbar-applies-gridlines -->
+> [!WARNING] BETA 1064
+> Assigning **FlatScrollBar** at run time sets the flat-scroll-bar style to the current value of [**GridLines**](#gridlines), not to the value assigned: with **GridLines** **False**, `FlatScrollBar = True` clears the style, and with **GridLines** **True**, `FlatScrollBar = False` sets it. The property itself reads back the value assigned.
 
 ### FullRowSelect
 {: .no_toc }
@@ -195,7 +203,7 @@ The currently focused [**ListItem**](ListItem), or **Nothing** if no row is focu
 ### SelectedItemIndex
 {: .no_toc }
 
-The 1-based index of the currently focused row, or `-1` if no row is focused. **Long**, read-only.
+The 0-based index of the focused row (its [**ListItem.Index**](ListItem#index) less 1), or `-1` when no row has the focus. **Long**, read-only.
 
 ### SmallIcons
 {: .no_toc }
@@ -368,7 +376,7 @@ Inherited OLE drag-and-drop events.
 {: .no_toc }
 
 > [!NOTE]
-> The **Scroll** event is declared on the control but tagged `[Unimplemented]` in the current source. It is reserved for a future release; do not rely on it.
+> The **Scroll** event is new to twinBASIC and carries the `[Unimplemented]` attribute. The control raises it for scroll-bar input.
 
 ### Validate
 {: .no_toc }

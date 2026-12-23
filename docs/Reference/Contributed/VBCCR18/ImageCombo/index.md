@@ -452,7 +452,7 @@ Syntax: *object*.**FindItem**( *Text* [, *Index* [, *Partial* [, *Wrap* ] ] ] ) 
 : *optional* A **Boolean**: **True** goes on from the first item when the search reaches the end of the list without a match. The default is **False**.
 
 <!-- test: ImageComboTests.FindItem_WholeTextOrPartOfIt, ImageComboTests.FindItem_StartsAtIndex, ImageComboTests.FindItem_Wrap_GoesOnFromTheTop, ImageComboTests.FindItem_IndexOutOfRange_Raises380 -->
-An item with an empty text is never found. A call on a list with no item returns **Nothing**, whatever *Index* is.
+An item with an empty text is never found. A call on a list with no item returns **Nothing** for any *Index* of 0 or more.
 <!-- /test -->
 
 ### GetItemHeight
@@ -516,7 +516,7 @@ Syntax: *object*\_**DropDown**( )
 
 Raised when the user has finished editing the text. See [Ending the edit](#ending-the-edit).
 
-Syntax: *object*\_**EndEdit**( *Changed* **As Boolean**, *NewIndex* **As Long**, *NewText* **As String**, *Reason* **As ImcEndEditReasonConstants** )
+Syntax: *object*\_**EndEdit**( **ByVal** *Changed* **As Boolean**, **ByVal** *NewIndex* **As Long**, **ByVal** *NewText* **As String**, **ByVal** *Reason* **As ImcEndEditReasonConstants** )
 
 *Changed*
 : **True** when the user has changed the text.

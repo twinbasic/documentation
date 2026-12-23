@@ -54,9 +54,40 @@ Module FormerStringFormatTests
     End Sub
 
     [TestCase]
-    Public Sub HexEscape_IsNotExpanded()
+    Public Sub OctalEscape_InTheFormatString_IsExpanded()
         Expect.Begin
-        Expect.AreEqual "\x41A", Loc.TryFormer1("\x41\101{0}", ""), "FormerStringFormat(""\x41\101{0}"", """") has \x41 left and \101 expanded"
+        Expect.AreEqual "A", Loc.TryFormer1("\101{0}", ""), "FormerStringFormat(""\101{0}"", """")"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub HexEscape_IsExpanded()
+        Expect.Begin
+        Expect.AreEqual "AA", Loc.TryFormer1("\x41\101{0}", ""), "FormerStringFormat(""\x41\101{0}"", """") expands \x41 as StringFormat does"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub OctalEscape_InAValue_IsExpanded()
+        Expect.Begin
+        Expect.AreEqual "A", Loc.TryFormer1("{0}", "\101"), "FormerStringFormat(""{0}"", ""\101"") expands \101 in the value as StringFormat does"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FormatString_CallersVariable_IsNotChanged()
+        Expect.Begin
+        Dim r As String
+        Dim s As String = "@a{0}"
+        On Error Resume Next
+        r = FormerStringFormat(s, "x")
+        On Error GoTo 0
+        Expect.AreEqual "@a{0}", s, "a String variable holding ""@a{0}"", after FormerStringFormat(s, ""x"")"
+        s = "a\\b{0}"
+        On Error Resume Next
+        r = FormerStringFormat(s, "x")
+        On Error GoTo 0
+        Expect.AreEqual "a\\b{0}", s, "a String variable holding ""a\\b{0}"", after FormerStringFormat(s, ""x"")"
         Expect.Done
     End Sub
 

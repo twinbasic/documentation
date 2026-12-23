@@ -8,7 +8,7 @@ has_toc: false
 # ArrayListLib interfaces
 {: .no_toc }
 
-The package declares nine interfaces. Six have the name and the role of an interface of .NET: **ICloneable**, **ICollection**, **IComparer**, **IEnumerable**, **IEnumerator** and **IList**. **IListRange** and **IArrayList** are the package's own, and **IEnumVARIANT** is the interface of COM that **For Each** uses. Each one adds members to the one it extends:
+**ICloneable**, **ICollection**, **IComparer**, **IEnumerable**, **IEnumerator** and **IList** have the name and the role of an interface of .NET. **IListRange** and **IArrayList** are the package's own, and **IEnumVARIANT** is the interface of COM that **For Each** uses. Each one adds members to the one it extends:
 
 ```
 IEnumerable

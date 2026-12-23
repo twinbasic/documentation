@@ -8,7 +8,7 @@ has_toc: false
 # AddinTimer class
 {: .no_toc }
 
-A simple periodic-callback helper. **AddinTimer** is the **only user-instantiable class** in the package --- every other CoClass is supplied to the addin by the IDE; this one the addin creates with `New`. Internally it wraps the Win32 `SetTimer` / `KillTimer` pair against `hwnd = 0` and fires its [**Timer**](#timer) event from the IDE's UI thread.
+A simple periodic-callback helper. **AddinTimer** is one of the two classes in the package that the addin creates with `New`; the other is [**UnsupportedHostAddin**](UnsupportedHostAddin). Every CoClass is supplied to the addin by the IDE. Internally it wraps the Win32 `SetTimer` / `KillTimer` pair against `hwnd = 0` and fires its [**Timer**](#timer) event at each interval.
 
 ```tb check_build
 Private WithEvents Timer As AddinTimer
@@ -20,7 +20,7 @@ Private Sub Button1_OnClick()
 End Sub
 
 Private Sub Timer_Timer()
-    ' fires every 500 ms on the IDE's UI thread
+    ' fires every 500 ms
 End Sub
 ```
 
@@ -52,8 +52,8 @@ Syntax: *timer*.**Interval** [ = *milliseconds* ]
 ### Timer
 {: .no_toc }
 
-Fires every [**Interval**](#interval) milliseconds while [**Enabled**](#enabled) is **True**. Runs on the IDE's UI thread.
+Fires every [**Interval**](#interval) milliseconds while [**Enabled**](#enabled) is **True**.
 
 Syntax: *timer*_**Timer**()
 
-Long-running work inside the handler will block the UI thread until it returns --- keep the handler short and offload heavy work to a background mechanism when needed.
+Keep the handler short, and move heavy work to a background mechanism when needed.

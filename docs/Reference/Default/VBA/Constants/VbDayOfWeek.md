@@ -18,7 +18,7 @@ vba_attribution: true
 # VbDayOfWeek
 {: .no_toc }
 
-Day-of-week constants used as the *firstdayofweek* argument and the return values of date functions such as [**DateAdd**](../DateTime/DateAdd), [**DateDiff**](../DateTime/DateDiff), [**DatePart**](../DateTime/DatePart), and [**Weekday**](../DateTime/Weekday).
+Day-of-week constants used as the *firstdayofweek* argument of date functions such as [**DateDiff**](../DateTime/DateDiff), [**DatePart**](../DateTime/DatePart), and [**Weekday**](../DateTime/Weekday). **Weekday** also returns one of these values.
 
 | Constant | Value | Description |
 |----------|-------|-------------|

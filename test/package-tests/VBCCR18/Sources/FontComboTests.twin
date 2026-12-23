@@ -798,6 +798,27 @@ Module FontComboTests
     End Sub
 
     [TestCase]
+    Public Sub RestoreRecent_MoreNamesThanRecentMax_KeepsTheFonts()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim a As String, b As String, c As String, firstFour As String, before As Long
+        With f.FontCombo1
+            .RecentMax = 2
+            before = .ListCount
+            firstFour = .List(0) & "|" & .List(1) & "|" & .List(2) & "|" & .List(3)
+            a = .List(10)
+            b = .List(4)
+            c = .List(7)
+            .RestoreRecent Array(a, b, c)
+            Expect.AreEqual 2, .ListCount - before, "the entries added to the list by RestoreRecent of three names with RecentMax 2"
+            Expect.IsTrue .List(2) & "|" & .List(3) & "|" & .List(4) & "|" & .List(5) = firstFour, "List(2) to List(5), after the two recent fonts, are the first four fonts of the list before RestoreRecent of three names with RecentMax 2"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub RestoreRecent_RecentMaxZero_KeepsTheFonts()
         Expect.Begin
         Dim f As HostForm

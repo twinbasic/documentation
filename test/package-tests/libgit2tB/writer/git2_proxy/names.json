@@ -1,0 +1,14 @@
+{
+  "declares": {
+    "git_proxy_options_init": "Fills *opts* with the default options; *version* is **GIT_PROXY_OPTIONS_VERSION**."
+  },
+  "types": {
+    "git_proxy_options": "The options of a connection through a proxy: **type**, a **git_proxy_t** value, **url**, the address of the proxy's URL in UTF-8, and the callbacks **credentials** and **certificate_check**, which receive **payload**. **git_proxy_options_init** fills it."
+  },
+  "enums": {
+    "git_proxy_t": "Which proxy a connection uses: **GIT_PROXY_NONE** (0) for none, **GIT_PROXY_AUTO** (1) for the one Git's configuration names, or **GIT_PROXY_SPECIFIED** (2) for the URL in **git_proxy_options.url**."
+  },
+  "consts": {
+    "GIT_PROXY_OPTIONS_VERSION": "The version of **git_proxy_options**, to give **git_proxy_options_init**."
+  }
+}

@@ -4,7 +4,6 @@ parent: Conversion Module
 permalink: /tB/Modules/Conversion/Nz
 redirect_from:
 -  /tB/Core/Nz
-vba_attribution: true
 ---
 # Nz
 {: .no_toc }

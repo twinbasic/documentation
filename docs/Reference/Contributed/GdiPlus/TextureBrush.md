@@ -84,7 +84,9 @@ Debug.Print brush.Type & " " & brush.WrapMode
 
 Syntax: *copy* **=** *brush*.**Clone**( )
 
+<!-- test: Br_BrushTests.TextureBrush_Clone_KeepsTheTileWrapModeAndTransformation -->
 Returns a new **TextureBrush** with the same tile, wrap mode and transformation.
+<!-- /test -->
 
 ## The tile
 
@@ -196,10 +198,10 @@ Gets or sets the transformation of the brush, as a [**Matrix**](Matrix). Reading
 
 ### GetTransform
 
-Syntax: *brush*.**GetTransform**( *matrix* )
+Syntax: *brush*.**GetTransform**( *outMatrix* )
 
 <!-- test: Br_BrushTests.TextureBrush_GetTransform_CopiesTheMatrix -->
-Copies the transformation of the brush into *matrix*, a **Matrix** that the caller created.
+Copies the transformation of the brush into *outMatrix*, a **Matrix** that the caller created.
 <!-- /test -->
 
 ### ResetTransform

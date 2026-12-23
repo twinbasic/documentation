@@ -16,7 +16,7 @@ Syntax: *object*.**GetFormat(** *Format* **)**
 *Format*
 : *required* A **ClipboardConstants** value identifying the format to test for --- for example `vbCFText`, `vbCFUnicodeText`, `vbCFBitmap`, `vbCFFiles`.
 
-The result is **True** if the **DataObject** can produce a value in *Format*, **False** otherwise. Use this before calling [**GetData**](GetData) when the format may not be present, so that an unknown format does not silently return **Empty**.
+The result is **True** if the **DataObject** can produce a value in *Format*, **False** otherwise. Use this before calling [**GetData**](GetData) when the format may not be present: **GetData** raises error 5 for a format the **DataObject** does not hold.
 
 ### Example
 

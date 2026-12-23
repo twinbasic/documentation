@@ -15,9 +15,9 @@ The class is tagged `[COMCreatable(False)]` --- user code accesses **ColumnHeade
 
 ```tb check_build
 With ListView1.ColumnHeaders
-    .Add , "name", "Name", 150
-    .Add , "size", "Size",  80, lvwColumnRight
-    .Add , "date", "Date", 100, lvwColumnCenter
+    .Add , "name", "Name", 2250  ' twips, on a form with the default ScaleMode
+    .Add , "size", "Size", 1200, lvwColumnRight
+    .Add , "date", "Date", 1500, lvwColumnCenter
 End With
 ```
 

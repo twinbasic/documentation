@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "TBMANLIB_Aes 1.0.4.0: 136 test cases"
+        Expect.StartRun "TBMANLIB_Aes 1.0.4.0: 139 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -123,6 +123,14 @@ Module RunAll
         Err.Clear
         FailureTests.DecryptString_WrongKeyWithNoPadding_ReturnsOtherText
         Expect.EndCase "FailureTests.DecryptString_WrongKeyWithNoPadding_ReturnsOtherText", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        FailureTests.DecryptBytes_WrongKeyEcbWithNoPadding_Fails
+        Expect.EndCase "FailureTests.DecryptBytes_WrongKeyEcbWithNoPadding_Fails", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        FailureTests.DecryptBytes_WrongKeyCbcWithNoPadding_Fails
+        Expect.EndCase "FailureTests.DecryptBytes_WrongKeyCbcWithNoPadding_Fails", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         GcmTests.EncryptBytes_Gcm_Aes128_GivesTheVectorOfTestCase4
@@ -335,6 +343,10 @@ Module RunAll
         Err.Clear
         KeyAndIVTests.GenerateRandomIV_TwoCallsFromTheSameRndStateGiveDifferentIVs
         Expect.EndCase "KeyAndIVTests.GenerateRandomIV_TwoCallsFromTheSameRndStateGiveDifferentIVs", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        KeyAndIVTests.GenerateRandomIV_ByteFFIsAsLikelyAsAnyOther
+        Expect.EndCase "KeyAndIVTests.GenerateRandomIV_ByteFFIsAsLikelyAsAnyOther", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         KeyAndIVTests.EncryptBytes_Cfb_NoIVGivesTheOutputOfAnIVOfZeroBytes

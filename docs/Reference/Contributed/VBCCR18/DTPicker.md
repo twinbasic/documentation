@@ -22,8 +22,8 @@ DTPicker1.Month = 7
 DTPicker1.Day = 31
 Debug.Print Format$(DTPicker1.Value, "yyyy-mm-dd hh:nn:ss")
 ' Output:
-'  2026-03-15 10:20:30
-'  2026-07-31 10:20:30
+' 2026-03-15 10:20:30
+' 2026-07-31 10:20:30
 ```
 
 The control stands in place of the DTPicker of the Microsoft common controls (`MSCOMCT2.OCX`). The [WinNativeCommonCtls](../../WinNativeCommonCtls/DTPicker) package has a **DTPicker** too; this one adds [**AllowUserInput**](#allowuserinput) with its three events, [**CalendarAlignment**](#calendaralignment), [**CalendarFont**](#calendarfont), [**CalendarDayState**](#calendardaystate), [**CalendarUseShortestDayNames**](#calendaruseshortestdaynames), [**DroppedDown**](#droppeddown), [**Selected**](#selected), [**GetIdealSize**](#getidealsize) and the context menu events.
@@ -39,10 +39,10 @@ Of the [common members](Common), the control has those under [Name and place](Co
 
 The box shows the date or the time by [**Format**](#format): a long or a short date, a time, or a [custom format](#custom-formats).
 <!-- test: DTPickerTests.Value_Date_KeepsTheTimeOfDay, DTPickerTests.Value_Number_BecomesADate, DTPickerTests.Value_NotADate_Raises380 -->
-**Value** keeps the seconds of a time, and the control shows them if its format does. A value that is neither a date nor a number raises run-time error 380.
+**Value** keeps the seconds of a time, and the control shows them if its format does. A value that is neither a date, a number nor a string that reads as a date raises run-time error 380.
 <!-- /test -->
 
-The parts of the date are also properties: [**Year**](#year), [**Month**](#month), [**Day**](#day), [**Hour**](#hour), [**Minute**](#minute), [**Second**](#second) and [**Week**](#week). Each one reads the part of **Value**, and an assignment to it changes that part and nothing else, as an assignment to **Value** does. [**DayCount**](#daycount) and [**DayOfWeek**](#dayofweek) read the length of the month and the weekday.
+The parts of the date are also properties: [**Year**](#year), [**Month**](#month), [**Day**](#day), [**Hour**](#hour), [**Minute**](#minute), [**Second**](#second) and [**Week**](#week). Each one reads the part of **Value**, and an assignment to it changes that part and nothing else, as an assignment to **Value** does. An assignment to **Month** or **Year** keeps the day, and a day that the new month or year does not have moves the date into the following month, as **DateSerial** does: **Month** = 2 on 31 January 2026 gives 3 March 2026. [**DayCount**](#daycount) and [**DayOfWeek**](#dayofweek) read the length of the month and the weekday.
 
 <!-- test: DTPickerTests.Parts_Assigned_ChangeThatPartOfTheValue, DTPickerTests.Parts_OutOfRange_Raise380 -->
 A part outside its range raises run-time error 380: a **Month** from 1 to 12, a **Day** from 1 to the **DayCount** of the month, an **Hour** from 0 to 23, a **Minute** and a **Second** from 0 to 59, and a **Week** from 1 to 53.
@@ -50,7 +50,7 @@ A part outside its range raises run-time error 380: a **Month** from 1 to 12, a 
 
 ## The range of dates
 
-[**MinDate**](#mindate) and [**MaxDate**](#maxdate) limit the dates the control accepts, both from 1 January 1900 to the end of 31 December 9999, which is the default range. They limit what the user can pick and what a program assigns.
+[**MinDate**](#mindate) and [**MaxDate**](#maxdate) limit the dates the control accepts. Both can be set from 1 January 1900 to the end of 31 December 9999. The default range is from 1 January 1900 to 31 December 9999 at midnight, so a time later on that last day is outside it. They limit what the user can pick and what a program assigns.
 
 <!-- test: DTPickerTests.Value_OutsideTheRange_Raises35773, DTPickerTests.MinDate_AboveMaxDate_Raises35775, DTPickerTests.MaxDate_BelowMinDate_Raises35774, DTPickerTests.MinDate_BeforeTheYear1900_Raises380 -->
 A **Value** outside the range raises run-time error 35773 and changes nothing. A **MinDate** after **MaxDate** raises 35775, a **MaxDate** before **MinDate** raises 35774, and a date before 1900 raises 380.
@@ -91,8 +91,8 @@ Debug.Print DTPicker1.Selected, IsNull(DTPicker1.Value)
 DTPicker1.Selected = True
 Debug.Print DTPicker1.Selected, Format$(DTPicker1.Value, "yyyy-mm-dd")
 ' Output:
-'  False         True
-'  True          2026-03-15
+' False         True
+' True          2026-03-15
 ```
 <!-- /test -->
 
@@ -136,8 +136,8 @@ DTPicker1.CustomFormat = "'Day 'd' of month 'M"
 N = DtpGetWindowText(DTPicker1.hWnd, StrPtr(Shown), 100)
 Debug.Print Left$(Shown, N)
 ' Output:
-'  2026-03-05 14:07
-'  Day 5 of month 3
+' 2026-03-05 14:07
+' Day 5 of month 3
 ```
 
 A run of the letter **X** that is not between quotes is a field whose text the program supplies. The control raises [**FormatSize**](#formatsize) to learn how many characters the field needs, [**FormatString**](#formatstring) to learn its text, and [**CallbackKeyDown**](#callbackkeydown) when the user presses a key in it.
@@ -211,6 +211,8 @@ Which edge of the control the calendar lines up with when it drops down. A membe
 <!-- test: DTPickerTests.CalendarAlignment_OutOfRange_Raises380 -->
 Any other value raises run-time error 380. When **RightToLeft** and **RightToLeftLayout** are both **True** the control sets this to **CCLeftRightAlignmentRight** itself.
 <!-- /test -->
+
+An assignment to **RightToLeft**, **RightToLeftLayout** or **RightToLeftMode** while the two are not both **True** sets a **CalendarAlignment** of **CCLeftRightAlignmentRight** back to **CCLeftRightAlignmentLeft**.
 
 ### CalendarBackColor
 {: .no_toc }

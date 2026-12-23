@@ -71,6 +71,8 @@ Debug.Print RichTextBox1.SelLink
 The control raises [**LinkEvent**](#linkevent) when the user presses or releases a mouse button over a link, and with the window message that says which: **WM_LBUTTONDOWN** (&H201), **WM_LBUTTONUP** (&H202) and the like. The control does nothing else with the link: a program that opens it does so in the handler, with the text that [**GetTextRange**](Selection#gettextrange) returns for it.
 <!-- /test -->
 
+Windows also sends the notification behind the event while the pointer moves over a link, so **LinkEvent** comes with **WM_MOUSEMOVE** (&H200) and **WM_SETCURSOR** (&H20) as well. A handler checks *wMsg*, as the one below does.
+
 ```tb check_build
 Private Sub RichTextBox1_LinkEvent(ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr, ByVal LinkStart As Long, ByVal LinkEnd As Long)
     Const WM_LBUTTONUP As Long = &H202
@@ -114,12 +116,12 @@ Events
 ### LinkEvent
 {: .no_toc }
 
-Raised when the user presses or releases a mouse button over a link. See [Links](#links).
+Raised when the user presses or releases a mouse button over a link, and while the pointer moves over one. See [Links](#links).
 
 Syntax: *object*\_**LinkEvent**( **ByVal** *wMsg* **As Long**, **ByVal** *wParam* **As LongPtr**, **ByVal** *lParam* **As LongPtr**, **ByVal** *LinkStart* **As Long**, **ByVal** *LinkEnd* **As Long** )
 
 *wMsg*
-: The window message of the mouse, such as **WM_LBUTTONUP** (&H202).
+: The window message of the mouse, such as **WM_LBUTTONUP** (&H202), **WM_MOUSEMOVE** (&H200) or **WM_SETCURSOR** (&H20).
 
 *wParam*, *lParam*
 : The two parameters of that message: the keys and buttons held down, and the place of the pointer in pixels from the top left corner of the box.

@@ -1,0 +1,10 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^InStr\\$\\(1, Null, \"a\"\\): error 94, result Empty$",
+      "^InStr\\$\\(Null, \"a\"\\): error 0, result Null$"
+    ]
+  }
+}

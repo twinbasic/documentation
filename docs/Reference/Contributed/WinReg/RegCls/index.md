@@ -21,6 +21,7 @@ reg.WriteString HKEY_CURRENT_USER, "Software\MyApp", "UserName", "Alice"
 ' Read it back
 Dim name As String
 name = reg.ReadString(HKEY_CURRENT_USER, "Software\MyApp", "UserName", "DefaultUser")
+name = Split(name, vbNullChar)(0)   ' ReadString pads the text with NUL characters
 Debug.Print name   ' Alice
 
 ' Check for the key
@@ -34,270 +35,21 @@ End If
 
 ## Methods
 
-### ConvertValueToString (overload 1)
-{: .no_toc }
-
-Reads a registry value from an already-open key and converts it to a **String** representation. The caller is responsible for closing the key handle after the call.
-
-Syntax: *object*.**ConvertValueToString** ( *hKey*, *subkey*, *lType* ) **As String**
-
-*hKey*
-: *required* A **Long** handle to an already-open registry key, as returned by `RegOpenKeyEx`.
-
-*subkey*
-: *required* A **String** naming the value to read within the open key.
-
-*lType*
-: *required* A **Long** identifying the registry value type (e.g. `REG_SZ`, `REG_DWORD`, `REG_BINARY`). Use the `REGTYPES` constants from **WinDevLib**.
-
-Returns an empty string when the call fails. For `REG_SZ` / `REG_EXPAND_SZ` values, returns the raw string. For `REG_DWORD` / `REG_DWORD_LITTLE_ENDIAN` / `REG_DWORD_BIG_ENDIAN` values, returns an 8-character zero-padded hexadecimal string in the form `0x00000000`. For `REG_BINARY` values, returns a space-separated hex dump prefixed with `"Binary (N bytes): "`. Unsupported types return `"Unsupported type: "` followed by the numeric type code.
-
-> [!NOTE] 1.0.1.1
-> This overload queries the value through the provided key handle. The caller must keep the handle open for the duration of the call and close it with `RegCloseKey` afterwards. The source comments mark this overload as not yet tested.
-
-> [!WARNING] 1.0.1.1
-> This overload does not find the value. It passes `StrPtr(subkey)` to a parameter that `RegQueryValueEx` declares `ByVal` **String**, so the name that reaches the function is not *subkey*, the query fails with error 2 (file not found), and the overload returns an empty string for `REG_SZ`, `REG_EXPAND_SZ`, the DWORD types and `REG_BINARY`. Any other type code returns `"Unsupported type: "` followed by the code. Overload 2 and [**EnumValues**](#enumvalues) are not affected.
-
-### ConvertValueToString (overload 2)
-{: .no_toc }
-
-Converts an already-read byte buffer and its type code to a **String** representation.
-
-Syntax: *object*.**ConvertValueToString** ( *buf*(), *lType* ) **As String**
-
-*buf*
-: *required* A **Byte** array containing the raw data read by a prior `RegQueryValueEx` call.
-
-*lType*
-: *required* A **Long** identifying the registry value type. Use the `REGTYPES` constants from **WinDevLib**.
-
-For `REG_SZ` / `REG_EXPAND_SZ` values, returns the buffer content as a **String** up to the first null character. For the three DWORD types, returns the bytes last byte first as upper-case hex pairs, with no `0x` prefix: eight hex digits for a 4-byte buffer, which for `REG_DWORD` is the number itself. For `REG_BINARY` values, returns the bytes in order as a concatenated hex string without separators or a prefix. Unsupported types return `"Unsupported type: "` followed by the numeric type code.
-
-### CreateKey
-{: .no_toc }
-
-Creates a registry key, including any intermediate sub-keys that do not yet exist.
-
-Syntax: *object*.**CreateKey** ( *RootKey*, *KeyPath* ) **As BOOL**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive, such as `HKEY_CURRENT_USER` or `HKEY_LOCAL_MACHINE`.
-
-*KeyPath*
-: *required* A **String** with the backslash-delimited sub-key path beneath *RootKey*, e.g. `"Software\MyApp\Settings\Advanced"`. Multi-level paths are created in one call.
-
-Returns **True** on success, **False** if the key could not be created (typically due to insufficient privileges).
-
-> [!IMPORTANT] timeless
-> Creating keys under `HKEY_LOCAL_MACHINE` typically requires the application to run with administrator rights.
-
-### DeleteKey
-{: .no_toc }
-
-Deletes a registry key. The key must have no sub-keys for this call to succeed; its values are deleted with it. Use [**DeleteKeyEx**](#deletekeyex) to delete a key together with all its sub-keys.
-
-Syntax: *object*.**DeleteKey** ( *RootKey*, *KeyPath* ) **As BOOL**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive.
-
-*KeyPath*
-: *required* A **String** with the sub-key path to delete beneath *RootKey*.
-
-Returns **True** on success, **False** if the key could not be deleted (for example, because it still has sub-keys, does not exist, or because of insufficient privileges).
-
-### DeleteKeyEx
-{: .no_toc }
-
-Recursively deletes a registry key together with all its sub-keys and values.
-
-Syntax: *object*.**DeleteKeyEx** ( *RootKey*, *KeyPath* ) **As BOOL**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive.
-
-*KeyPath*
-: *required* A **String** with the sub-key path to delete beneath *RootKey*.
-
-Returns **True** on success, **False** if the key could not be deleted. The method first enumerates and recursively deletes all sub-keys (calling itself for each one), then deletes all values in the key, closes the handle, and finally removes the key itself with `RegDeleteKey`. Both enumeration loops always request index 0, so each deletion must succeed for the loop to advance; a sub-key or value that cannot be deleted (for example, for lack of permission) leaves the loop repeating on the same entry.
-
-> [!WARNING] timeless
-> This operation cannot be undone. The entire key tree is permanently removed from the registry. Double-check the *KeyPath* argument before calling.
-
-### DeleteValue
-{: .no_toc }
-
-Deletes a single named value from a registry key.
-
-Syntax: *object*.**DeleteValue** ( *RootKey*, *KeyPath*, *ValueName* ) **As BOOL**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive.
-
-*KeyPath*
-: *required* A **String** with the sub-key path containing the value.
-
-*ValueName*
-: *required* A **String** naming the value to delete.
-
-Returns **True** on success, **False** if the value does not exist or could not be deleted.
-
-### EnumValues
-{: .no_toc }
-
-Returns all named values under a registry key as a **Dictionary** mapping each value name to its data converted to a **String**.
-
-Syntax: *object*.**EnumValues** ( *RootKey*, *KeyPath* ) **As Dictionary**
-
-*RootKey*
-: *required* A **Long** identifying the root hive. Pass a member of [**RegKeyspace**](../RegKeyspace).
-
-*KeyPath*
-: *required* A **String** with the sub-key path to enumerate.
-
-Returns a **Dictionary** (the `Scripting.Dictionary` class of the Microsoft Scripting Runtime, which the package references) where each key is a value name and each associated value is the data formatted as a **String** via [**ConvertValueToString (overload 2)**](#convertvaluetostring-overload-2). Returns **Nothing** if the key cannot be opened. If a value cannot be enumerated or read, the loop stops and the entries collected up to that point are returned.
-
-The method opens the key with `KEY_READ Or KEY_WOW64_64KEY` so that 64-bit registry values are visible from a 32-bit process. The other methods open keys without that flag.
-
-### GetRegistryValueType
-{: .no_toc }
-
-Returns the type code of a named value without reading its data.
-
-Syntax: *object*.**GetRegistryValueType** ( *hKey*, *subKey*, *valueName* ) **As REGTYPES**
-
-*hKey*
-: *required* A **Long** key handle, usually a predefined root such as `HKEY_CURRENT_USER`.
-
-*subKey*
-: *required* A **String** with the sub-key path to open beneath *hKey*.
-
-*valueName*
-: *required* A **String** naming the value whose type is queried.
-
-Returns a member of the `REGTYPES` enumeration (from **WinDevLib**), such as `REG_SZ`, `REG_DWORD`, or `REG_BINARY`. Returns `REG_NONE` if the sub-key cannot be opened or the value does not exist.
-
-> [!WARNING] 1.0.1.1
-> The method returns `REG_NONE` for every value that holds data. It asks `RegQueryValueEx` for the type with a data pointer and a size of zero, and the call fails with error 234 (*more data*) when the value has any data. Only a value of zero length, such as an empty `REG_BINARY`, gets its type.
-
-### KeyExists
-{: .no_toc }
-
-Returns whether a registry key exists.
-
-Syntax: *object*.**KeyExists** ( *RootKey*, *KeyPath* ) **As Boolean**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive.
-
-*KeyPath*
-: *required* A **String** with the sub-key path to test.
-
-Returns **True** if the key can be opened for query; **False** otherwise.
-
-### ReadDWORD
-{: .no_toc }
-
-Reads a `REG_DWORD` value from the registry and returns it as a **Long**.
-
-Syntax: *object*.**ReadDWORD** ( *RootKey*, *KeyPath*, *ValueName* [, *DefaultValue* ] ) **As Long**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive.
-
-*KeyPath*
-: *required* A **String** with the sub-key path containing the value.
-
-*ValueName*
-: *required* A **String** naming the `REG_DWORD` value to read.
-
-*DefaultValue*
-: *optional* A **Long** returned when the key or value does not exist, or when the stored type is not `REG_DWORD`. Default: `-1`.
-
-### ReadString
-{: .no_toc }
-
-Reads a `REG_SZ` value from the registry and returns it as a **String**.
-
-Syntax: *object*.**ReadString** ( *RootKey*, *KeyPath*, *ValueName* [, *DefaultValue* ] ) **As String**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive.
-
-*KeyPath*
-: *required* A **String** with the sub-key path containing the value.
-
-*ValueName*
-: *required* A **String** naming the `REG_SZ` value to read.
-
-*DefaultValue*
-: *optional* A **String** returned when the key or value does not exist, or when the stored type is not `REG_SZ`. Default: `""` (empty string).
-
-> [!WARNING] 1.0.1.1
-> The string that **ReadString** returns is longer than the stored text. For a text of *n* characters the result has 2*n* + 1: the text, then *n* + 1 NUL characters (`Chr(0)`). The method cuts its buffer to the size that `RegQueryValueEx` reports, less one, and that size counts bytes while a character of the buffer is two bytes. `ReadString(...) = "Alice"` is therefore **False** for a stored `Alice`. A *DefaultValue* is returned as it is, with no NUL characters. To get the text, cut the result at the first NUL: `Split(ReadString(...), vbNullChar)(0)`.
-
-### ValueExists
-{: .no_toc }
-
-Returns whether a named value exists within a registry key.
-
-Syntax: *object*.**ValueExists** ( *RootKey*, *KeyPath*, *ValueName* ) **As Boolean**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive.
-
-*KeyPath*
-: *required* A **String** with the sub-key path containing the value.
-
-*ValueName*
-: *required* A **String** naming the value to test.
-
-Returns **True** if the key can be opened and the named value is found; **False** otherwise.
-
-### WriteDWORD
-{: .no_toc }
-
-Creates or updates a `REG_DWORD` value in the registry.
-
-Syntax: *object*.**WriteDWORD** ( *RootKey*, *KeyPath*, *ValueName*, *ValueData* ) **As BOOL**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive.
-
-*KeyPath*
-: *required* A **String** with the sub-key path. The key is created if it does not exist.
-
-*ValueName*
-: *required* A **String** naming the value to write.
-
-*ValueData*
-: *required* A **Long** containing the DWORD to store.
-
-Returns **True** on success, **False** if the key could not be created or the value could not be written.
-
-### WriteString
-{: .no_toc }
-
-Creates or updates a `REG_SZ` value in the registry.
-
-Syntax: *object*.**WriteString** ( *RootKey*, *KeyPath*, *ValueName*, *ValueData* ) **As BOOL**
-
-*RootKey*
-: *required* A [**RegKeyspace**](../RegKeyspace) constant identifying the root hive.
-
-*KeyPath*
-: *required* A **String** with the sub-key path. The key is created if it does not exist.
-
-*ValueName*
-: *required* A **String** naming the value to write.
-
-*ValueData*
-: *required* A **String** containing the text to store.
-
-Returns **True** on success, **False** if the key could not be created or the value could not be written.
-
-> [!NOTE] 1.0.1.1
-> The byte count passed to `RegSetValueEx` is `LenB(ValueData) + 2`: the byte length of the string plus the two-byte null terminator.
+Each method has a page of its own.
+
+- [ConvertValueToString](ConvertValueToString) -- converts a registry value, from an open key handle or from a byte array, to a **String**
+- [CreateKey](CreateKey) -- creates a key, with any intermediate keys that do not exist
+- [DeleteKey](DeleteKey) -- deletes a key that has no subkeys
+- [DeleteKeyEx](DeleteKeyEx) -- deletes a key together with all its subkeys and values
+- [DeleteValue](DeleteValue) -- deletes a named value from a key
+- [EnumValues](EnumValues) -- returns a **Dictionary** of the names and the string forms of all values under a key
+- [GetRegistryValueType](GetRegistryValueType) -- returns the type code of a named value
+- [KeyExists](KeyExists) -- returns whether a key exists
+- [ReadDWORD](ReadDWORD) -- reads a `REG_DWORD` value as a **Long**
+- [ReadString](ReadString) -- reads a `REG_SZ` value as a **String**
+- [ValueExists](ValueExists) -- returns whether a named value exists under a key
+- [WriteDWORD](WriteDWORD) -- writes a `REG_DWORD` value, creating the key if needed
+- [WriteString](WriteString) -- writes a `REG_SZ` value, creating the key if needed
 
 ## Remarks
 

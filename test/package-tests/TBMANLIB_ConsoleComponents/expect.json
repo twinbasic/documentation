@@ -85,6 +85,15 @@
     "LayoutTests.AddPanel_NameInUse_AddsNoPanelToTheList": {
       "fails": "2 of 2 checks failed: PanelCount after AddPanel with a name in use: expected 1, got 2; panels returned by GetAllPanels: expected 1, got 2"
     },
+    "LayoutTests.GetPanelNames_AfterAnAddPanelWithANameInUse_ReturnsOnlyTheNamesInUse": {
+      "fails": "2 of 2 checks failed: names returned by GetPanelNames after AddPanel with a name in use: expected 1, got 2; last name returned by GetPanelNames: expected \"root\", got \"\""
+    },
+    "LayoutTests.GetPanelNames_EmptyLayout_ReturnsAnArrayWithNoElement": {
+      "fails": "1 of 1 checks failed: Err.Number of GetPanelNames on a layout with no panel: expected 0, got 9"
+    },
+    "LayoutTests.GetAllPanels_EmptyLayout_ReturnsAnArrayWithNoElement": {
+      "fails": "1 of 1 checks failed: Err.Number of GetAllPanels on a layout with no panel: expected 0, got 9"
+    },
     "LayoutTests.SplitHorizontal_AndLayoutHelperSplitHorizontal_DivideInTheSameDirection": {
       "fails": "1 of 1 checks failed: the two parts of cConsoleLayout.SplitHorizontal side by side (True), the two of cLayoutHelper.SplitHorizontal side by side (False): expected True, got False"
     },

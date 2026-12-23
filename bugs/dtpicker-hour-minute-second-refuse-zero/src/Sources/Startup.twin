@@ -1,0 +1,30 @@
+' WinNativeCommonCtls, DTPicker. Hour, Minute and Second refuse 0 with error 380: each Property
+' Let tests "If Value <= 0" (DTPicker.twin lines 631, 642 and 653). Midnight, and any whole hour
+' or minute, can be set only through Value.
+'
+' Form1 holds the DTPicker dtp1. The probe sets Value to 15:45:30, assigns 0 to each of the
+' three, and prints the error and the control's time after each.
+' Run it with: node scripts/bug_repro.mjs run dtpicker-hour-minute-second-refuse-zero
+Module Startup
+
+    Public Sub Main()
+        Form1.Show
+        DoEvents
+        Form1.dtp1.Value = #1/14/2025 3:45:30 PM#
+        On Error Resume Next
+        Form1.dtp1.Hour = 0
+        Debug.Print "Hour = 0: " & Err.Number & " " & Err.Description & ", time " & Format$(Form1.dtp1.Value, "hh:nn:ss")
+        Err.Clear
+        Form1.dtp1.Minute = 0
+        Debug.Print "Minute = 0: " & Err.Number & " " & Err.Description & ", time " & Format$(Form1.dtp1.Value, "hh:nn:ss")
+        Err.Clear
+        Form1.dtp1.Second = 0
+        Debug.Print "Second = 0: " & Err.Number & " " & Err.Description & ", time " & Format$(Form1.dtp1.Value, "hh:nn:ss")
+        Err.Clear
+        Form1.dtp1.Value = #1/14/2025#
+        Debug.Print "Value = midnight: " & Err.Number & ", Hour reads " & Form1.dtp1.Hour
+        On Error GoTo 0
+        Unload Form1
+    End Sub
+
+End Module

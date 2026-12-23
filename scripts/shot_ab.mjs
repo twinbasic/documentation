@@ -1,7 +1,8 @@
 // Times the screenshot runs two ways, turn about. With --compare pipe, the default: each IDE
 // reached over its DevTools port (`port`), and through the named pipe of a launcher program
 // (`pipe`, shoot_docs's --pipe-launcher). With --compare share: an IDE for each setup (`own`), and
-// the setups that can share one sharing it (`shared`, shoot_docs's --share-ide), both through the
+// the setups that can share one sharing it (`shared`, shoot_docs's default for a staged run; `own`
+// passes --no-share-ide); with --compare pipe both sides share. Both through the
 // pipe when --pipe-launcher is given. Every run is `shoot_docs --drover --timing` (WIP.md, Lanes: a
 // run whose result is a time is a `timing` job), staged, on the same setups.
 //
@@ -38,7 +39,8 @@ then the first, and so on.
   --setups <a,b,...>     the setups, by the names shoot_docs --list gives
   --compare <what>       pipe (the default): over the DevTools port (port) and
                          through the launcher's pipe (pipe); share: an IDE for
-                         each setup (own) and shared IDEs (shared, --share-ide)
+                         each setup (own, --no-share-ide) and shared IDEs
+                         (shared, shoot_docs's default)
   --pipe-launcher <exe>  the launcher program: for the pipe runs, and needed, with
                          --compare pipe; for both sides with --compare share.
                          TB_PIPE_CLIENT names its client module
@@ -72,8 +74,8 @@ const WAYS = {
     ["pipe", () => ["--pipe-launcher", launcher]],
   ],
   share: [
-    ["own", () => (launcher ? ["--pipe-launcher", launcher] : [])],
-    ["shared", () => ["--share-ide", ...(launcher ? ["--pipe-launcher", launcher] : [])]],
+    ["own", () => ["--no-share-ide", ...(launcher ? ["--pipe-launcher", launcher] : [])]],
+    ["shared", () => (launcher ? ["--pipe-launcher", launcher] : [])],
   ],
 };
 if (!WAYS[values.compare]) die(2, `--compare: ${values.compare} is not pipe or share`);

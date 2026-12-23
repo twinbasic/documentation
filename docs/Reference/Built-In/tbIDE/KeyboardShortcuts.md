@@ -45,7 +45,7 @@ Syntax: *keyboardShortcuts*.**Add** *keyString*, *Callback*
 *keyString*
 : *required* A **String** naming the key, after any of the prefixes `{CTRL}`, `{SHIFT}` and `{ALT}`. The prefixes must come in that order: the IDE builds the string it compares in that order, so `"{SHIFT}{CTRL}d"` never matches. **Add** converts the string to lower case and removes its spaces, so `"{SHIFT}F12"` and `"{shift} f12"` are the same shortcut. A letter names the key that types it on a US keyboard, whatever the active layout. Any other key is named as the browser names it --- `f1`, `enter`, `escape` --- and a key pressed with Shift by the character it types, so Shift+1 is `"{SHIFT}!"` on a US layout.
 
-  | Example            | Combination       | Fires in BETA 1010 |
+  | Example            | Combination       | Fires              |
   |--------------------|-------------------|-------------------|
   | `"f1"`             | F1                | yes               |
   | `"{SHIFT}F12"`     | Shift + F12       | yes               |

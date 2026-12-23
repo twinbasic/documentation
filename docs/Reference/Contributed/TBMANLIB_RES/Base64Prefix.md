@@ -29,6 +29,6 @@ Specifies whether, and with what MIME type, a data URI prefix is prepended to th
 
 The default value used by **ReturnBase64** when *Prefix* is omitted is **Base64Prefix_None**.
 
-### See Also
+## See Also
 
 - [cRes](cRes/) class -- loads and converts embedded resources

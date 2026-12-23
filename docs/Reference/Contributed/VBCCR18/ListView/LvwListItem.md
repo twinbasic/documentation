@@ -103,6 +103,10 @@ The item's key in the [**LvwListItems**](LvwListItems) collection. **String**. E
 An assignment gives the item another key, and the collection no longer finds it by the old one. An empty string takes the key away. A key that another item has raises run-time error 457, and the item keeps its key.
 <!-- /test -->
 
+<!-- test: ListViewItemsTests.Key_OwnKeyInOtherCapitals_IsTaken, ListViewItemsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals -->
+> [!WARNING] 1.8.0.146
+> Assigning the item its own key, in the same or other capitals, raises run-time error 457, and the key stays as it was: after `Key = "A"`, an item whose key is `"a"` still has `"a"`. A program compares the new key with **Key** first, without regard to capitals, and to change only the capitals assigns an empty string before the new key.
+
 ### Left, Top
 {: .no_toc }
 

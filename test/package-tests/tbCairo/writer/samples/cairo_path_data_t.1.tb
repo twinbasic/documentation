@@ -1,0 +1,34 @@
+Private Sub PrintPathElements(ByVal cr As cairo_t)
+    Dim path As cairo_path_t, data As cairo_path_data_t
+    Dim header As _cairo_path_data_t_header, point As _cairo_path_data_t_point
+    Dim i As Long, k As Long
+
+    ' cairo_copy_path returns the address of the path; copy the structure to read it.
+    Dim p As LongPtr = cairo_copy_path(cr)
+    Utf8.RtlMoveMemory VarPtr(path), p, LenB(path)
+
+    Do While i < path.num_data
+        ' Copy each element into a variable before reading its header or a point.
+        Utf8.RtlMoveMemory VarPtr(data), path.data + i * LenB(data), LenB(data)
+        header = data.header
+        Select Case header.type
+            Case CAIRO_PATH_MOVE_TO, CAIRO_PATH_LINE_TO
+                Utf8.RtlMoveMemory VarPtr(data), path.data + (i + 1) * LenB(data), LenB(data)
+                point = data.point
+                Debug.Print IIf(header.type = CAIRO_PATH_MOVE_TO, "move to", "line to"), point.x, point.y
+            Case CAIRO_PATH_CURVE_TO
+                Debug.Print "curve to";
+                For k = 1 To 3
+                    Utf8.RtlMoveMemory VarPtr(data), path.data + (i + k) * LenB(data), LenB(data)
+                    point = data.point
+                    Debug.Print " ("; point.x; ","; point.y; ")";
+                Next
+                Debug.Print
+            Case CAIRO_PATH_CLOSE_PATH
+                Debug.Print "close path"
+        End Select
+        i = i + header.length
+    Loop
+
+    cairo_path_destroy ByVal p
+End Sub

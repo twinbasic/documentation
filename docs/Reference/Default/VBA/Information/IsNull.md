@@ -30,10 +30,10 @@ This example uses **IsNull** to determine whether a variable contains a **Null**
 ```tb check_build
 Dim MyVar As Variant
 Dim MyCheck As Boolean
-MyCheck = IsNull(MyVar)               ' False — MyVar is Empty.
+MyCheck = IsNull(MyVar)               ' False -- MyVar is Empty.
 
 MyVar = ""
-MyCheck = IsNull(MyVar)               ' False — empty string is not Null.
+MyCheck = IsNull(MyVar)               ' False -- empty string is not Null.
 
 MyVar = Null
 MyCheck = IsNull(MyVar)               ' True.

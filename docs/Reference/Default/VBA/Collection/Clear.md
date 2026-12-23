@@ -2,7 +2,6 @@
 title: Clear
 parent: Collection
 permalink: /tB/Modules/Collection/Clear
-vba_attribution: true
 ---
 # Clear
 {: .no_toc }

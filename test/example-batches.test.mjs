@@ -23,7 +23,7 @@ import path from "node:path";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
-import { runProbes } from "../scripts/lib/example-batches.mjs";
+import { runProbes, TEMPLATE_ARCH, TEMPLATE_BASE } from "../scripts/lib/example-batches.mjs";
 import {
   HarnessError,
   harnessProblems,
@@ -47,6 +47,7 @@ import { watchCompiles } from "../scripts/lib/tb-wire.mjs";
 import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
 import { embeddedFolders, settingsVersion, stageLocalPackage } from "../scripts/lib/local-package.mjs";
+import { APPLIES as BUG_REPRO_APPLIES, droverJobs } from "../scripts/lib/bug-repro-cli.mjs";
 import { exitOf as droverOneExit, innerCommand } from "../scripts/lib/drover-one.mjs";
 import { laneUnits, SETTINGS_RESOURCE } from "../scripts/lib/lane-runner.mjs";
 import { relayRun } from "../scripts/lib/lanes.mjs";
@@ -744,4 +745,32 @@ test("one command under Drover: its --jobs within the width, and its own exit co
   assert.equal(droverOneExit(1, null), 2, "no code written");
   assert.equal(droverOneExit(5, 0), 2, "stopped on request");
   assert.equal(droverOneExit(3, 6), 6, "Warden lost after the command ended badly: its own, as it is higher");
+});
+
+// bug_repro's --drover: only a command that takes --jobs is run as the wide job, so no other is
+// handed a --jobs it refuses ("--jobs does not apply to run", 2026-12-23).
+test("bug_repro --drover: only verify runs as the wide job, and every other command line is as given", () => {
+  assert.deepEqual(droverJobs("verify"), { option: "--jobs", default: 1 });
+  for (const command of Object.keys(BUG_REPRO_APPLIES)) {
+    const cmd = ["node", "scripts/bug_repro.mjs", command, "some-slug"];
+    const inner = innerCommand(cmd, { jobs: droverJobs(command), width: 4 });
+    if (BUG_REPRO_APPLIES[command].includes("jobs")) {
+      assert.deepEqual(inner, [...cmd, "--jobs", "1"], `${command}: its --jobs, within the width`);
+    } else {
+      assert.equal(droverJobs(command), undefined, `${command}: the one unit of jobs/one.job.json`);
+      assert.deepEqual(inner, cmd, `${command}: as given`);
+    }
+  }
+  assert.equal(droverJobs("nonsense"), undefined, "an unknown command is refused by the tool itself");
+  assert.equal(droverJobs("toString"), undefined, "not a command because Object has it");
+});
+
+test("a template built for one target is a template, and the target is one the IDE offers", () => {
+  // A name that is no template, or a misspelt one, would leave its samples built for win32,
+  // where tbSkiaPackage's #Error stops every batch.
+  assert.equal(TEMPLATE_ARCH["contributed-tbSkiaPackage"], "win64");
+  for (const [name, arch] of Object.entries(TEMPLATE_ARCH)) {
+    assert.ok(name in TEMPLATE_BASE, `${name} is a template (TEMPLATE_BASE)`);
+    assert.ok(["win32", "win64"].includes(arch), `${name}'s target ${arch} is win32 or win64`);
+  }
 });

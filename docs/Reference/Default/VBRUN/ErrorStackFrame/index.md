@@ -47,8 +47,6 @@ Syntax: *object*.**ProcedureName**
 *object*
 : *required* An object expression that evaluates to an **ErrorStackFrame** object.
 
-For property accessors, this is the property name without the `Get`/`Let`/`Set` prefix; for event handlers, it is the compiler-generated handler name in the usual `<Object>_<Event>` form.
-
 ### ProjectName
 
 Returns the name of the twinBASIC project that contains the procedure for this frame, as a **String**.
@@ -57,5 +55,3 @@ Syntax: *object*.**ProjectName**
 
 *object*
 : *required* An object expression that evaluates to an **ErrorStackFrame** object.
-
-For frames from a referenced package or compiled DLL, this is the name of the originating project.

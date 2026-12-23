@@ -6,7 +6,7 @@
 // shot-apply.mjs.
 
 import { pngSize } from "./png.mjs";
-import { NOISE_LEVELS, NOISE_SHARE, shareOff } from "./shot-change.mjs";
+import { NOISE_LEVELS, NOISE_SHARE, shareOff, THIN_SHARE } from "./shot-change.mjs";
 import { earlierPngDecision, earlierSvgDecision, pngDecision, SHOT_SCALE, svgDecision } from "./shot-manifest.mjs";
 import { pictureFate } from "./shot-revision.mjs";
 
@@ -81,7 +81,9 @@ const rectsOf = (list) => (list ?? []).map(([x0, y0, x1, y1]) => ({ x0, y0, x1, 
  * `captions` is the picture's scale when it is a program's window, which the manifest records
  * with a scale of its own (a page picture's is SHOT_SCALE and not recorded), else null: the title
  * text of its windows is then left out too, wherever withinNoise finds it (owner, 2026-12-18;
- * withCaptions in shot-change.mjs).
+ * withCaptions in shot-change.mjs). `thin` (THIN_SHARE) makes a change of thin lines alone
+ * within noise as well (owner, 2026-12-22; thinHolds in shot-change.mjs); a comparison that must
+ * not have it passes the rule with `thin` null.
  */
 export function pngRule(entry) {
   const noise = entry?.png?.noise ?? {};
@@ -90,6 +92,7 @@ export function pngRule(entry) {
     share: noise.share === undefined ? NOISE_SHARE : noise.share / 100,
     rects: rectsOf(entry?.png?.ignore),
     captions: entry?.scale ?? null,
+    thin: THIN_SHARE,
   };
 }
 
@@ -173,7 +176,9 @@ export function decidePicture({ png, theme, dark, revision, disk, near, entry = 
     if (Math.abs(d.w - size.w) > SIZE_SLACK || Math.abs(d.h - size.h) > SIZE_SLACK)
       return { state: "too-far", write: null, against: "dark", size, dark: d, ...why };
     if (d.w !== size.w || d.h !== size.h) other = d;
-    if (decided !== "new" && byRule(dark, png))
+    // Without the thin-change rule: a light picture found to be the dark one is removed, and one
+    // that differs from it only by thin lines of any strength is not the dark one.
+    if (decided !== "new" && near(dark, png, { ...rule, thin: null }))
       return { state: "dark", write: null, against: "dark", size, dark: other, ...why };
   }
   const nearBy = decided === "new" ? () => false : decided === "old" ? () => true : byRule;

@@ -150,6 +150,23 @@ Module Fx_EffectTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub RedEyeCorrection_ParametersGetWithoutAreas_HasNoElements()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim fx As RedEyeCorrection = RedEyeCorrection()
+        Dim p As RedEyeCorrectionParams = fx.Parameters
+        Expect.AreEqual 0, p.numberOfAreas, "numberOfAreas of the Parameters of a RedEyeCorrection with no areas"
+        Dim n As Long, e As Long
+        On Error Resume Next
+        n = UBound(p.areas) - LBound(p.areas) + 1
+        e = Err.Number
+        On Error GoTo 0
+        If e <> 0 Then n = 0
+        Expect.AreEqual 0, n, "the number of elements of the areas of the Parameters of a RedEyeCorrection with no areas"
+        Expect.Done
+    End Sub
+
     ' ---- Effect.ParameterSize
 
     [TestCase]
@@ -532,6 +549,109 @@ Module Fx_EffectTests
         Expect.AreEqual 90, p.highlight, "LevelsParams(90, 10, 5).highlight"
         Expect.AreEqual 10, p.midtone, "LevelsParams(90, 10, 5).midtone"
         Expect.AreEqual 5, p.shadow, "LevelsParams(90, 10, 5).shadow"
+        Expect.Done
+    End Sub
+
+    ' ---- Levels: a shadow level that is not below the highlight level
+
+    [TestCase]
+    Public Sub Levels_ShadowAboveHighlight_IsAccepted()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim fx As Levels = Levels(20, 0, 80)
+        Expect.AreEqual CLng(Ok), CLng(fx.LastResult), "LastResult of Levels(20, 0, 80), a shadow level above the highlight level"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Levels_ShadowEqualToHighlight_IsAccepted()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim fx As Levels = Levels(50, 0, 50)
+        Expect.AreEqual CLng(Ok), CLng(fx.LastResult), "LastResult of Levels(50, 0, 50), a shadow level equal to the highlight level"
+        Expect.Done
+    End Sub
+
+    ' ---- Tint: the hue angle. A gray picture shows which channel the tint raises.
+
+    [TestCase]
+    Public Sub Tint_HueZero_TintsTowardRed()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Fx_Flat(128, 128, 128)
+        Expect.AreEqual 0, CLng(bmp.ApplyEffect(Tint(0, 100), GpRect(0, 0, 4, 4))), "ApplyEffect with Tint(0, 100) on gray"
+        Dim c As Color = bmp.Pixel(1, 1)
+        Expect.IsTrue c.R > c.G And c.R > c.B, "red is the strongest channel of gray after Tint(0, 100), pixel " & Fx_Px(bmp)
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Tint_Hue120_TintsTowardGreen()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Fx_Flat(128, 128, 128)
+        Expect.AreEqual 0, CLng(bmp.ApplyEffect(Tint(120, 100), GpRect(0, 0, 4, 4))), "ApplyEffect with Tint(120, 100) on gray"
+        Dim c As Color = bmp.Pixel(1, 1)
+        Expect.IsTrue c.G > c.R And c.G > c.B, "green is the strongest channel of gray after Tint(120, 100), pixel " & Fx_Px(bmp)
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Tint_HueMinus120_TintsTowardBlue()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Fx_Flat(128, 128, 128)
+        Expect.AreEqual 0, CLng(bmp.ApplyEffect(Tint(-120, 100), GpRect(0, 0, 4, 4))), "ApplyEffect with Tint(-120, 100) on gray"
+        Dim c As Color = bmp.Pixel(1, 1)
+        Expect.IsTrue c.B > c.R And c.B > c.G, "blue is the strongest channel of gray after Tint(-120, 100), pixel " & Fx_Px(bmp)
+        Expect.Done
+    End Sub
+
+    ' ---- ColorLUT and ColorLUTParams: an array that does not have 256 entries
+
+    [TestCase]
+    Public Sub ColorLUT_NewWithAShortArray_Fails()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim same(0 To 255) As Byte, tooShort(0 To 254) As Byte
+        Dim i As Long
+        For i = 0 To 255
+            same(i) = i
+            If i < 255 Then tooShort(i) = 255 - i
+        Next
+        Dim fx As ColorLUT = ColorLUT(tooShort, same, same, same)
+        Expect.IsTrue fx.LastResult <> Ok, "LastResult of ColorLUT with a blue table of 255 entries is a failure (0 is Ok: the effect was made, with tables of zeros)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ColorLUTParams_FromAShortArray_ReturnsTablesOfZeros()
+        Expect.Begin
+        Dim same(0 To 255) As Byte, tooShort(0 To 254) As Byte
+        Dim i As Long
+        For i = 0 To 255
+            same(i) = i
+            If i < 255 Then tooShort(i) = 255 - i
+        Next
+        Dim p As ColorLUTParams = ColorLUTParams(tooShort, same, same, same)
+        Expect.AreEqual 0, CLng(p.lutB.b(0)), "lutB.b(0) of ColorLUTParams with a blue table of 255 entries"
+        Expect.AreEqual 0, CLng(p.lutG.b(200)), "lutG.b(200) of ColorLUTParams with a blue table of 255 entries"
+        Expect.AreEqual 0, CLng(p.lutA.b(255)), "lutA.b(255) of ColorLUTParams with a blue table of 255 entries"
+        Expect.Done
+    End Sub
+
+    ' ---- HueSaturationLightnessParams: the C++ names of the fields
+
+    [TestCase]
+    Public Sub HueSaturationLightnessParams_LevelProperties_ReadTheFields()
+        Expect.Begin
+        Dim p As HueSaturationLightnessParams = HueSaturationLightnessParams(120, -20, 10)
+        Expect.AreEqual 120, p.hueLevel, "hueLevel of HueSaturationLightnessParams(120, -20, 10)"
+        Expect.AreEqual -20, p.saturationLevel, "saturationLevel of HueSaturationLightnessParams(120, -20, 10)"
+        Expect.AreEqual 10, p.lightnessLevel, "lightnessLevel of HueSaturationLightnessParams(120, -20, 10)"
         Expect.Done
     End Sub
 

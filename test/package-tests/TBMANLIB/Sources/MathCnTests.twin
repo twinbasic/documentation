@@ -48,6 +48,20 @@ Module MathCnTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub GetRandRange_CallsInQuickSuccession_GiveDifferentValues()
+        Expect.Begin
+        Dim i As Long, v As Long, a As Long, b As Long, D As New Scripting.Dictionary
+        a = 1
+        b = 1000000
+        For i = 1 To 1000
+            v = ToolsMath.GetRandRange(a, b)
+            If Not D.Exists(v) Then D.Add v, 0
+        Next i
+        Expect.IsTrue D.Count >= 990, "at least 990 different values in 1000 calls of GetRandRange(1, 1000000) in a row"
+        Expect.Done
+    End Sub
+
     ' ---- ToolsCN
 
     [TestCase]

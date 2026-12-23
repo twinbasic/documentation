@@ -1,0 +1,10 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^GridLines False, FlatScrollBar = True: FlatScrollBar reads True, LVS_EX_FLATSB clear$",
+      "^GridLines True, FlatScrollBar = False: FlatScrollBar reads False, LVS_EX_FLATSB set$"
+    ]
+  }
+}

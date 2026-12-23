@@ -9,6 +9,7 @@ Module CoolBarTests
     Private Const WM_MOUSEMOVE As Long = &H200
     Private Const WM_LBUTTONDOWN As Long = &H201
     Private Const WM_LBUTTONUP As Long = &H202
+    Private Const WM_LBUTTONDBLCLK As Long = &H203
     Private Const WM_MOUSELEAVE As Long = &H2A3
 
     ' The keys of the bands, in the order of the collection, as one string.
@@ -507,7 +508,67 @@ Module CoolBarTests
         Expect.Done
     End Sub
 
+    ' The point of the grip of the first band, in pixels, as an lParam.
+    Private Function GripPoint(ByVal Bar As VBCCR18.CoolBar) As LongPtr
+        Dim y As Long
+        y = CLng(Bar.Bands(1).Height / Screen.TwipsPerPixelY / 2)
+        GripPoint = CLngPtr((y * &H10000) Or 3&)
+    End Function
+
+    [TestCase]
+    Public Sub DblClickToggle_False_ASingleClickTogglesTheBand()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        TwoBands f.CoolBar1
+        Dim sink As New CoolBarMinMaxSink
+        Set sink.Bar = f.CoolBar1
+        Dim p As LongPtr
+        p = GripPoint(f.CoolBar1)
+        Rig.ClearLog
+        SendMessageW f.CoolBar1.hWnd, WM_LBUTTONDOWN, 1, p
+        SendMessageW f.CoolBar1.hWnd, WM_LBUTTONUP, 0, p
+        Expect.AreEqual "MinMax", Rig.Events(), "the events of a single click on the grip of a band, with DblClickToggle False"
+        Set sink.Bar = Nothing
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub DblClickToggle_True_ADoubleClickTogglesTheBand()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        TwoBands f.CoolBar1
+        f.CoolBar1.DblClickToggle = True
+        Dim sink As New CoolBarMinMaxSink
+        Set sink.Bar = f.CoolBar1
+        Dim p As LongPtr
+        p = GripPoint(f.CoolBar1)
+        Rig.ClearLog
+        SendMessageW f.CoolBar1.hWnd, WM_LBUTTONDOWN, 1, p
+        SendMessageW f.CoolBar1.hWnd, WM_LBUTTONUP, 0, p
+        Expect.AreEqual "", Rig.Events(), "the events of a single click on the grip of a band, with DblClickToggle True"
+        SendMessageW f.CoolBar1.hWnd, WM_LBUTTONDBLCLK, 1, p
+        SendMessageW f.CoolBar1.hWnd, WM_LBUTTONUP, 0, p
+        Expect.AreEqual "MinMax", Rig.Events(), "the events of the second click of a double-click on the grip, with DblClickToggle True"
+        Set sink.Bar = Nothing
+        Unload f
+        Expect.Done
+    End Sub
+
 End Module
+
+' The MinMax event of a CoolBar, written to Rig.Log.
+Class CoolBarMinMaxSink
+
+    Public WithEvents Bar As VBCCR18.CoolBar
+
+    Private Sub Bar_MinMax(ByRef Cancel As Boolean) Handles Bar.MinMax
+        Rig.Ev "MinMax"
+    End Sub
+
+End Class
 
 ' The events of a CoolBar, written to Rig.Log.
 Class CoolBarSink

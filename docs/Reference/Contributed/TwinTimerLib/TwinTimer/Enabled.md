@@ -11,7 +11,7 @@ Returns or sets a value that determines whether the timer responds to elapsed-in
 
 ## Get
 
-Returns a **Boolean** indicating whether the timer is active.
+Returns a **Boolean** indicating whether the timer is enabled.
 
 Syntax: *object*.**Enabled**
 

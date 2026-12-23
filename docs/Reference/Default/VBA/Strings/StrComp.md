@@ -55,7 +55,7 @@ The *compare* argument settings are:
 
 ### Example
 
-This example uses the **StrComp** function to return the results of a string comparison. If the third argument is 1, a textual comparison is performed; if the third argument is 0 or omitted, a binary comparison is performed.
+This example uses the **StrComp** function to return the results of a string comparison. If the third argument is 1, a textual comparison is performed; if the third argument is 0, or is omitted under **Option Compare Binary**, a binary comparison is performed.
 
 ```tb check_build
 Dim MyStr1, MyStr2, MyComp

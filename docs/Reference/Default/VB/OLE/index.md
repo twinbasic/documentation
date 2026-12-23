@@ -65,7 +65,7 @@ A run-time-only **Integer** that, when assigned, performs one of the predefined 
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the OLE control's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the OLE control's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### Appearance
 {: .no_toc }
@@ -244,7 +244,7 @@ The clipboard format identifier currently associated with the [**Data**](#data) 
 ### Height
 {: .no_toc }
 
-The control's height, in twips by default (or in the container's **ScaleMode** units). **Single**.
+The control's height, in twips by default (or in the container's **ScaleMode** units). **Double**.
 
 ### HelpContextID
 {: .no_toc }
@@ -275,7 +275,7 @@ When the control is part of a control array, the **Long** zero-based index of th
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### LpOleObject
 {: .no_toc }
@@ -459,7 +459,7 @@ A free-form **String** the application can use to associate custom data with the
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### UpdateOptions
 {: .no_toc }
@@ -493,7 +493,7 @@ A **Long** identifying a "What's This?" help-pop-up topic in the application's h
 ### Width
 {: .no_toc }
 
-The control's width. **Single**.
+The control's width. **Double**.
 
 ## Methods
 
@@ -750,18 +750,12 @@ Syntax: *object*\_**DragOver**( *Source* **As Control**, *X* **As Single**, *Y* 
 ### GotFocus
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the control receives the input focus.
 
 Syntax: *object*\_**GotFocus**( )
 
 ### Initialize
 {: .no_toc }
-
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
 
 Raised once, after the control's underlying window has been created.
 
@@ -770,18 +764,12 @@ Syntax: *object*\_**Initialize**( )
 ### KeyDown
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the user presses any key while the control has focus.
 
 Syntax: *object*\_**KeyDown**( *KeyCode* **As Integer**, *Shift* **As Integer** )
 
 ### KeyPress
 {: .no_toc }
-
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
 
 Raised when the user types a character that produces an ANSI keystroke.
 
@@ -790,18 +778,12 @@ Syntax: *object*\_**KeyPress**( *KeyAscii* **As Integer** )
 ### KeyUp
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the user releases a key while the control has focus.
 
 Syntax: *object*\_**KeyUp**( *KeyCode* **As Integer**, *Shift* **As Integer** )
 
 ### LostFocus
 {: .no_toc }
-
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
 
 Raised when the control loses the input focus.
 
@@ -810,9 +792,6 @@ Syntax: *object*\_**LostFocus**( )
 ### MouseDown
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the user presses any mouse button over the control.
 
 Syntax: *object*\_**MouseDown**( *Button* **As Integer**, *Shift* **As Integer**, *X* **As Single**, *Y* **As Single** )
@@ -820,18 +799,12 @@ Syntax: *object*\_**MouseDown**( *Button* **As Integer**, *Shift* **As Integer**
 ### MouseMove
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the cursor moves over the control.
 
 Syntax: *object*\_**MouseMove**( *Button* **As Integer**, *Shift* **As Integer**, *X* **As Single**, *Y* **As Single** )
 
 ### MouseUp
 {: .no_toc }
-
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
 
 Raised when the user releases a mouse button over the control.
 

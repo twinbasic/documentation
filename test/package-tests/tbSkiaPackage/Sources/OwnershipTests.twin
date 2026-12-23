@@ -1,0 +1,142 @@
+' tbSkiaPackage: what a copy of each kind of type holds, how long a native object lives, and the
+' error a failure raises.
+[TestFixture]
+Module OwnershipTests
+
+    Private Sub TwoPointPath(ByRef p As SkPath)
+        p.MoveTo 0, 0
+        p.LineTo 10, 0
+    End Sub
+
+    Private Sub AddPointByVal(ByVal p As SkPath)
+        p.LineTo 10, 10
+    End Sub
+
+    Private Sub AddPointByRef(ByRef p As SkPath)
+        p.LineTo 10, 10
+    End Sub
+
+    [TestCase]
+    Public Sub Path_Assignment_CopiesThePath()
+        Expect.Begin
+        Dim a As SkPath
+        TwoPointPath a
+        Dim b As SkPath
+        b = a
+        b.LineTo 10, 10
+        Expect.AreEqual 2, a.CountPoints(), "points of a path after a point is added to a copy made by assignment"
+        Expect.AreEqual 3, b.CountPoints(), "points of the copy made by assignment, after a point is added to it"
+        Expect.IsTrue a.Handle() <> b.Handle(), "a path and its copy made by assignment have different native objects"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Path_CopyFrom_CopiesThePath()
+        Expect.Begin
+        Dim a As SkPath
+        TwoPointPath a
+        Dim b As SkPath
+        b.CopyFrom a
+        b.LineTo 10, 10
+        Expect.AreEqual 2, a.CountPoints(), "points of a path after a point is added to a copy made by CopyFrom"
+        Expect.AreEqual 3, b.CountPoints(), "points of the copy made by CopyFrom"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Path_PassedByRef_IsChangedByTheProcedure()
+        Expect.Begin
+        Dim a As SkPath
+        TwoPointPath a
+        AddPointByRef a
+        Expect.AreEqual 3, a.CountPoints(), "points of a path passed ByRef to a Sub that adds one"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Path_PassedByVal_LeavesTheCallersPathUnchanged()
+        Expect.Begin
+        Dim a As SkPath
+        TwoPointPath a
+        AddPointByVal a
+        Expect.AreEqual 2, a.CountPoints(), "points of a path passed ByVal to a Sub that adds one"
+        a.LineTo 20, 20
+        Expect.AreEqual 3, a.CountPoints(), "points of that path after a point is added to it afterwards"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Image_Assignment_SharesTheImage()
+        Expect.Begin
+        Dim bmp As SkBitmap
+        bmp.AllocN32Pixels 4, 4
+        Dim a As SkImage
+        bmp.AsImage a
+        Dim b As SkImage
+        b = a
+        Expect.IsTrue a.Handle() <> 0, "an image made from a bitmap has a native object"
+        Expect.AreEqual a.Handle(), b.Handle(), "an image and its copy made by assignment share one native object"
+        a.Dispose
+        Expect.AreEqual 4, b.Width(), "Width of the copy after the first image is disposed"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Paint_Assignment_SharesTheShaderAndCopiesTheFields()
+        Expect.Begin
+        Dim sh As SkShader
+        sh.MakeColor &HFF00FF00
+        Dim a As SkPaint
+        a.SetShader sh
+        a.StrokeWidth = 3
+        Dim b As SkPaint
+        b = a
+        Expect.AreEqual a.ShaderHandle(), b.ShaderHandle(), "a paint and its copy made by assignment hold one shader"
+        Expect.AreEqual 3!, b.StrokeWidth, "StrokeWidth of the copy"
+        b.StrokeWidth = 5
+        Expect.AreEqual 3!, a.StrokeWidth, "StrokeWidth of a paint after its copy's is changed"
+        a.ResetShader
+        Expect.IsTrue b.ShaderHandle() <> 0, "the copy keeps its shader after the first paint's is reset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Canvas_KeepsItsSurfaceAfterTheSurfaceIsDisposed()
+        Expect.Begin
+        Dim px(0 To 3) As Long
+        Dim surface As SkSurface
+        surface.WrapPixels VarPtr(px(0)), 16, 2, 2, 8
+        Dim canvas As SkCanvas
+        surface.GetCanvas canvas
+        surface.Dispose
+        canvas.Clear &HFF112233
+        Expect.AreEqual &HFF112233, px(3), "a pixel after Clear of a canvas whose surface variable was disposed"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Canvas_NotMade_Raises5()
+        Expect.Begin
+        Dim canvas As SkCanvas
+        On Error Resume Next
+        canvas.Clear &HFFFFFFFF
+        Expect.AreEqual 5, Err.Number, "run-time error raised by Clear of a canvas no surface gave"
+        Expect.AreEqual "Skia", Err.Source, "Source of that error"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Surface_TooLarge_Raises5()
+        Expect.Begin
+        Dim surface As SkSurface
+        On Error Resume Next
+        surface.MakeRasterN32Premul 20000, 10
+        Expect.AreEqual 5, Err.Number, "run-time error raised by MakeRasterN32Premul of 20000 by 10"
+        Err.Clear
+        surface.MakeRasterN32Premul 16383, 1
+        Expect.AreEqual 0, Err.Number, "run-time error raised by MakeRasterN32Premul of 16383 by 1"
+        Expect.AreEqual 16383, surface.Width(), "Width of that surface"
+        Expect.Done
+    End Sub
+
+End Module

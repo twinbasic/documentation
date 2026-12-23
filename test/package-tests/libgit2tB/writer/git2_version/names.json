@@ -1,0 +1,11 @@
+{
+  "consts": {
+    "LIBGIT2_SOVERSION": "The version of libgit2's binary interface, as text: it changes only when a change to the library breaks programs built against an older one, so it can differ from the version.",
+    "LIBGIT2_VERSION": "The version of libgit2 the package declares, as text: major, minor and revision, separated by dots.",
+    "LIBGIT2_VERSION_MAJOR": "The major version of libgit2 the package declares.",
+    "LIBGIT2_VERSION_MINOR": "The minor version of libgit2 the package declares.",
+    "LIBGIT2_VERSION_NUMBER": "The version as one number: major × 1,000,000 + minor × 10,000 + revision × 100.",
+    "LIBGIT2_VERSION_PATCH": "The patch number of libgit2's Windows DLL, 0 for the version as published.",
+    "LIBGIT2_VERSION_REVISION": "The revision of libgit2 the package declares, the third part of its version."
+  }
+}

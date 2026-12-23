@@ -15,7 +15,7 @@ Syntax: **NPV(** *rate*, *values()* **)**
 : *required* **Double** specifying discount rate over the length of the period, expressed as a decimal.
 
 *values()*
-: *required* Array of **Double** specifying cash flow values.
+: *required* Array of **Double** specifying cash flow values. As a named argument, it is written `ValueArray:=`.
 <!-- VBA: twinBASIC, VB6 and 64-bit VBA take values with no negative or no positive element, and an array of one element.
 The array must contain at least one negative value (a payment) and one positive value (a receipt).
 -->

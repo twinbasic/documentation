@@ -28,10 +28,10 @@ Each table is a [**ColorChannelLUT**](ColorChannelLUT), a structure with one fie
 Syntax: *params* **= ColorLUTParams**( *lutB*, *lutG*, *lutR*, *lutA* )
 
 *lutB*, *lutG*, *lutR*, *lutA*
-: *required* Arrays of **Byte** with 256 elements, any lower bound. If one of the arrays has another length, the function returns a structure of zeros.
+: *required* Arrays of **Byte** with 256 elements, any lower bound.
 
-<!-- test: Fx_EffectTests.ColorLUTParams_FromFourArrays_TakesTheAlphaTableFromLutA -->
-The function copies each array into the field of the same name.
+<!-- test: Fx_EffectTests.ColorLUTParams_FromFourArrays_TakesTheAlphaTableFromLutA, Fx_EffectTests.ColorLUTParams_FromAShortArray_ReturnsTablesOfZeros -->
+The function copies each array into the field of the same name. If one of the arrays has another length, it returns a structure of zeros and raises no error.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()

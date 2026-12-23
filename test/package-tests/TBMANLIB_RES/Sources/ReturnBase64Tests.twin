@@ -74,6 +74,21 @@ Module ReturnBase64Tests
     End Sub
 
     [TestCase]
+    Public Sub ReturnBase64_PrefixOutsideTheEnumeration_IsNotAnEmptyString()
+        Expect.Begin
+        Dim r As New cRes
+        Dim s As String
+        Dim n As Long
+        r.Read 101, "BINARY"
+        On Error Resume Next
+        s = r.ReturnBase64(99)
+        n = Err.Number
+        On Error GoTo 0
+        Expect.IsTrue n <> 0 Or s <> "", "ReturnBase64(99), a value that no Base64Prefix member has, raises an error or returns the Base64, and does not return an empty string"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub ReturnBase64_BeforeRead_RaisesError()
         Expect.Begin
         Dim r As New cRes

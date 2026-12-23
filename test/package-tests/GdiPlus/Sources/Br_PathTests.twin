@@ -292,6 +292,17 @@ Module Br_PathTests
     End Sub
 
     [TestCase]
+    Public Sub LastPoint_EmptyPath_Fails()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim p As GraphicsPath = New GraphicsPath()
+        Dim pt As GpPointF = p.LastPoint
+        Expect.IsTrue p.LastResult <> Ok, "LastResult after reading LastPoint of an empty path is a failure: got " & CLng(p.LastResult) & ", and the point " & pt.X & ", " & pt.Y
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub GetPoints_ListsThePointsFromIndexZero()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
@@ -400,6 +411,19 @@ Module Br_PathTests
         Expect.AreEqual 2!, b.Y, "Y of the bounds"
         Expect.AreEqual 10!, b.Width, "Width of the bounds"
         Expect.AreEqual 20!, b.Height, "Height of the bounds"
+        Expect.Done
+    End Sub
+
+    ' The rectangle from (1.6, 2.6) to (5.8, 6.8): GDI+ gives 1 2 6 6, which contains it.
+    [TestCase]
+    Public Sub GetWorldBounds_GpRect_ContainsTheRectangle()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim p As GraphicsPath = New GraphicsPath()
+        p.AddRectangle 1.6!, 2.6!, 4.2!, 4.2!
+        Dim b As GpRect
+        Expect.AreEqual 0, CLng(p.GetWorldBounds(b, Nothing, Nothing)), "status of GetWorldBounds with a GpRect"
+        Expect.AreEqual "1 2 6 6", b.X & " " & b.Y & " " & b.Width & " " & b.Height, "the GpRect that GetWorldBounds gives for the rectangle from (1.6, 2.6) to (5.8, 6.8)"
         Expect.Done
     End Sub
 

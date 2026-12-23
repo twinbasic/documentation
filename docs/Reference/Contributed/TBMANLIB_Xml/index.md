@@ -18,7 +18,7 @@ permalink: /tB/Packages/Contributed/TBMANLIB_Xml/
 
 **Author:** woeoio. **Version:** 1.0.1.0
 
-The **TBMANLIB_Xml** contributed package reads, changes and writes XML documents. It has the shape of a small DOM. A [**cXml**](cXml) object holds a document as a tree of [**cXmlNode**](cXmlNode) objects, finds elements by a path such as `library/book` or by an XPath expression, and reads and writes the document as a string or as a UTF-8 file. The [**mXml**](mXml) module holds the node types, the error numbers and two functions that convert between strings and UTF-8 bytes, and the [**mXPath**](mXPath) module evaluates the XPath expressions. The package is written in twinBASIC and calls two functions of the Windows API for the conversion. This section documents version 1.0.1.0, published under the MIT licence.
+The **TBMANLIB_Xml** contributed package reads, changes and writes XML documents. It has the shape of a small DOM. A [**cXml**](cXml) object holds a document as a tree of [**cXmlNode**](cXmlNode) objects, finds elements by a path such as `library/book` or by an XPath expression, and reads and writes the document as a string or as a UTF-8 file. The [**mXml**](mXml) module holds the node types, the error numbers and the functions that convert between strings and UTF-8 bytes, and the [**mXPath**](mXPath) module evaluates the XPath expressions. The package is written in twinBASIC and calls two functions of the Windows API for the conversion. This section documents version 1.0.1.0, published under the MIT licence.
 
 ```tb check_build check_run
 Dim x As New cXml
@@ -43,7 +43,7 @@ Debug.Print y.ToXmlString(False)
 
 <!-- test: SelfClosingTests.Parse_BareSelfClosingElement_IsAnElementNamedLikeTheTag, EntityTests.Parse_PredefinedEntitiesInText_AreDecoded, TagTests.Parse_BothKindsOfQuote_KeepEveryAttribute, DeclarationTests.Parse_ProcessingInstructionInsideAnElement_LeavesNoText, DeclarationTests.Parse_UnclosedComment_Returns, DeclarationTests.Parse_UnclosedCDataSection_Returns, DeclarationTests.Parse_DoctypeAfterTheDeclaration_Returns -->
 > [!WARNING] 1.0.1.0
-> The parser reads some valid XML wrongly and raises no error, and for some text it never returns. [Defects in version 1.0.1.0](cXml#defects) lists the cases: self-closing elements, entities in text, tags with both kinds of quote or with line breaks, processing instructions, and comments, CDATA sections and DOCTYPE declarations in some positions.
+> The parser reads some valid XML wrongly and raises no error, and for some text it never returns. [Defects in version 1.0.1.0](cXml#defects) lists the cases: self-closing elements, entities in text, tags with both kinds of quote or with line breaks, processing instructions, comments and CDATA sections that are not closed, and DOCTYPE declarations in some positions.
 
 <!-- test: XPathStepTests.ParentStep_AfterChildSteps_SelectsTheParent, XPathStepTests.Axes_Ancestor_SelectsTheAncestors, XPathPredicateTests.Positions_AfterDoubleSlash_CountPerParent, XPathPredicateTests.Logic_AndBeforeOr_BindsAndTighter, XPathPredicateTests.Logic_OrBeforeAnd_BindsAndTighter -->
 > [!WARNING] 1.0.1.0
@@ -75,7 +75,7 @@ The [**ParseOption**](mXml#parseoption) enumeration, with members such as **Pres
 
 ## Failures
 
-No member of the package ends a program with an error of its own. A member that cannot do its work returns **False**, **Nothing**, an empty string or an empty collection, and in the IDE writes a line that names the member to the Debug Console, for example `Parse failed: XML string cannot be empty`. The error stays in the **Err** object after the call. The error numbers are constants of [**mXml**](mXml#constants), and only [**ERR_EMPTY_DOCUMENT**](mXml#err_empty_document) is used. [Reporting failures](cXml#reporting-failures) has the details. The two functions of [**mXPath**](mXPath#selectnodes) are the exception: they handle no error, and the error of an evaluation reaches the program that called them.
+No member of the package ends a program with an error of its own. A member that cannot do its work returns **False**, **Nothing**, an empty string or an empty collection, and in the IDE writes a line that names the member to the Debug Console, for example `Parse failed: XML string cannot be empty`. The error stays in the **Err** object after the call. The error numbers are constants of [**mXml**](mXml#constants), and only [**ERR_EMPTY_DOCUMENT**](mXml#err_empty_document) is used. [Reporting failures](cXml#reporting-failures) has the details. The functions of [**mXPath**](mXPath#selectnodes), **SelectNodes** and **SelectSingleNode**, are the exception: they handle no error, and the error of an evaluation reaches the program that called them.
 
 ## Classes and modules
 
@@ -129,7 +129,7 @@ No member of the package ends a program with an error of its own. A member that 
   - [XPathText](cXmlNode#xpathtext) -- returns the text directly inside the first node that an XPath expression selects
 - [mXml](mXml) -- the node types, the parse options, the error numbers, the defaults and the UTF-8 conversion functions
   - [XmlNodeType](mXml#xmlnodetype) -- the kinds of node
-  - [ParseOption](mXml#parseoption) -- four flags that no member reads
+  - [ParseOption](mXml#parseoption) -- flags that no member reads
   - [ERR_BASE](mXml#err_base) and the other [error numbers](mXml#constants) -- the base of the package's error numbers, and the numbers
   - [DEFAULT_XML_VERSION](mXml#default_xml_version), [DEFAULT_ENCODING](mXml#default_encoding) and [DEFAULT_INDENT](mXml#default_indent) -- the defaults
   - [StringToUTF8Bytes](mXml#stringtoutf8bytes) -- converts a string to UTF-8 bytes

@@ -26,6 +26,10 @@ To specify a date, such as December 31, 1991, the range of numbers for each **Da
 
 The following example uses numeric expressions instead of absolute date numbers. The **DateSerial** function returns a date that is the day before the first day (`1 - 1`), two months before August (`8 - 2`), 10 years before 1990 (`1990 - 10`) --- in other words, May 31, 1980.
 
+```tb check_build
+Debug.Print DateSerial(1990 - 10, 8 - 2, 1 - 1)   ' Prints May 31, 1980, e.g. 5/31/1980
+```
+
 When any argument exceeds the accepted range, it increments to the next larger unit as appropriate. For example, 35 days is evaluated as one month and some number of days, depending on where in the year it is applied. If any single argument is outside the range -32,768 to 32,767, an error occurs.
 
 Two-digit years for the *year* argument are interpreted based on user-defined machine settings. The default settings are that values between 0 and 29 are interpreted as the years 2000--2029, and values between 30 and 99 are interpreted as the years 1930--1999. For all other *year* arguments, use a four-digit year.

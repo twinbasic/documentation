@@ -54,9 +54,9 @@ End Sub
 - [Description](Description) -- returns or sets a string describing the error
 - [HelpContext](HelpContext) -- returns or sets the context ID of a Help topic associated with the error
 - [HelpFile](HelpFile) -- returns or sets the path to the Help file associated with the error
-- [LastDllError](LastDllError) -- returns the last system error code from a call into a DLL
+- [LastDllError](LastDllError) -- returns or sets the last system error code from a call into a DLL
 - [LastHresult](LastHresult) -- returns the last HRESULT returned from a COM object method call
 - [Number](Number) -- returns or sets the error number; the default member of **Err**
 - [Raise](Raise) -- generates a run-time error
-- [ReturnHResult](ReturnHResult) -- sets a custom HRESULT to be returned from the current method
+- [ReturnHResult](ReturnHResult) -- returns or sets a custom HRESULT to be returned from the current method
 - [Source](Source) -- returns or sets the name of the object or application that generated the error

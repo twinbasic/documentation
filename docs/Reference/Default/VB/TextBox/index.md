@@ -80,12 +80,12 @@ Horizontal alignment of the text within the control.
 Syntax: *object*.**Alignment** [ = *value* ]
 
 *value*
-: A member of [**AlignmentConstants**](../../VBRUN/Constants/AlignmentConstants): **vbLeftJustify** (0, default), **vbRightJustify** (1), or **vbCenter** (2). Centred and right-aligned text require [**MultiLine**](#multiline) to be **True** when the platform's edit control does not natively support those alignments in single-line mode; tB supports them in both modes.
+: A member of [**AlignmentConstants**](../../VBRUN/Constants/AlignmentConstants): **vbLeftJustify** (0, default), **vbRightJustify** (1), or **vbCenter** (2). Centred and right-aligned text work whether [**MultiLine**](#multiline) is **True** or **False**.
 
 ### Anchors
 {: .no_toc }
 
-The set of edges of the parent that the text box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned **Anchors** object.
+The set of edges of the parent that the text box's corresponding edges follow when the parent resizes. Read-only --- assign individual `.Left`, `.Top`, `.Right`, `.Bottom` flags through the returned [**Anchors**](../Anchors/) object.
 
 ### Appearance
 {: .no_toc }
@@ -218,7 +218,7 @@ The text colour, as an **OLE_COLOR**. Defaults to the system window-text colour.
 ### Height
 {: .no_toc }
 
-The control's height, in twips by default (or in the container's **ScaleMode** units). **Single**.
+The control's height, in twips by default (or in the container's **ScaleMode** units). **Double**.
 
 ### HelpContextID
 {: .no_toc }
@@ -243,7 +243,7 @@ When the control is part of a control array, the **Long** zero-based index of th
 ### Left
 {: .no_toc }
 
-The horizontal distance from the left edge of the container to the left edge of the control. **Single**.
+The horizontal distance from the left edge of the container to the left edge of the control. **Double**.
 
 ### LinkItem
 {: .no_toc }
@@ -418,7 +418,7 @@ A multi-line **String** displayed as a tooltip when the user hovers over the con
 ### Top
 {: .no_toc }
 
-The vertical distance from the top of the container to the top of the control. **Single**.
+The vertical distance from the top of the container to the top of the control. **Double**.
 
 ### TransparencyKey
 {: .no_toc }
@@ -443,12 +443,12 @@ A **Long** identifying a "What's This?" help-pop-up topic in the application's h
 ### WheelScrollEvent
 {: .no_toc }
 
-When **True** (default), mouse-wheel notifications over a multi-line text box raise the [**Scroll**](#scroll) event; when **False**, the wheel still scrolls the contents but [**Scroll**](#scroll) is suppressed. **Boolean**. VB6 never raised **Scroll** for wheel events; set this to **False** to match that behaviour exactly.
+When **True** (default), mouse-wheel notifications over a multi-line text box raise the [**Scroll**](#scroll) event; when **False**, the wheel still scrolls the contents but [**Scroll**](#scroll) is suppressed. **Boolean**. VB6's **TextBox** has no **Scroll** event.
 
 ### Width
 {: .no_toc }
 
-The control's width. **Single**.
+The control's width. **Double**.
 
 ## Methods
 
@@ -719,7 +719,7 @@ Syntax: *object*\_**OLEStartDrag**( *Data* **As DataObject**, *AllowedEffects* *
 ### Scroll
 {: .no_toc }
 
-Raised when a multi-line text box is scrolled --- by the scroll bar (including thumb-track dragging), the keyboard, or the mouse wheel. Wheel-driven scrolling can be silenced by setting [**WheelScrollEvent**](#wheelscrollevent) to **False**. New in twinBASIC --- there is no equivalent VB6 event.
+Raised when a multi-line text box is scrolled --- by the scroll bar (including thumb-track dragging), the keyboard, or the mouse wheel. Scrolling by the mouse wheel can be silenced by setting [**WheelScrollEvent**](#wheelscrollevent) to **False**. New in twinBASIC --- there is no equivalent VB6 event.
 
 Syntax: *object*\_**Scroll**( )
 

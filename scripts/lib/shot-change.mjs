@@ -20,6 +20,28 @@ export const NOISE_RIM = 4;
 /** The most levels a pixel of the band along the edges may differ by, in a capture's noise. */
 export const NOISE_RIM_LEVELS = 48;
 
+// The pixels a region of change's gaps are closed by and it is eroded by (changeRegions).
+// Closing first joins a word's strokes into one block: a stroke of the IDE's text at 2x is 2 or 3
+// pixels thick, and the erosion alone takes every one of them (Designer_Zoom50's SVG, its text
+// drawn at the wrong size, keeps no core without the closing, and ten regions with it). The
+// review's queue (shot-queue.mjs) and the thin-change rule (thinHolds) measure with them.
+export const QUEUE_CLOSE = 2;
+export const QUEUE_ERODE = 2;
+
+/**
+ * The fewest pixels of core that make a region survive: a block of 4 by 4 device pixels, 2 by
+ * 2 CSS pixels. Where two fringes cross, the closing leaves a few pixels of core (1 to 15
+ * in the SVGs of the 476 bundles of 2026-10-31, none of them a part missing).
+ */
+export const SURVIVES = 16;
+
+/**
+ * The most pixels, as a share of all, more than NOISE_FLOOR levels off in a thin change, unless
+ * none is more than the rule's levels off (thinHolds). A small icon redrawn whole has strokes too
+ * thin to survive the erosion and changes 8 to 24% of its pixels.
+ */
+export const THIN_SHARE = 0.02;
+
 /** Whether the pixel (x, y) is inside one of `rects`, each {x0, y0, x1, y1} (x1 and y1 not included). */
 export const inRects = (rects, x, y) => rects.some((r) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1);
 
@@ -91,7 +113,38 @@ function noiseHolds(
  */
 export function withinNoise(A, B, rule = {}) {
   if (A.width !== B.width || A.height !== B.height) return false;
-  return noiseHolds(A.width, A.height, (p) => pixelDiff(A, p * 4, B, p * 4), withCaptions(rule, A, B));
+  const r = withCaptions(rule, A, B);
+  if (noiseHolds(A.width, A.height, (p) => pixelDiff(A, p * 4, B, p * 4), r)) return true;
+  return !!r.thin && thinHolds(strengthOf(A, B), r);
+}
+
+/**
+ * Whether a change the noise rule refuses is still only thin (owner, 2026-12-22; WIP.ShotReview.md,
+ * Open): when `rule.thin` (THIN_SHARE, which pngRule sets) is given, no region of change survives
+ * the closing and the erosion the review's queue measures with (QUEUE_CLOSE, QUEUE_ERODE,
+ * SURVIVES), every pixel that differs at all counting and those inside `rule.rects` left out; and
+ * either under `rule.thin` of the pixels are more than NOISE_FLOOR levels off, or none is more
+ * than `rule.levels` off. Such a change is lines a pixel or two wide: antialiasing along an edge,
+ * a dotted focus rectangle, a 1-px shift of a border. A picture that differs only so stays
+ * representative, and taking it is churn in git. A renamed label, or text that changed, leaves a
+ * block that survives.
+ */
+export function thinHolds(strength, rule) {
+  if (!rule?.thin) return false;
+  const rects = rule.rects ?? [];
+  const regions = changeRegions(strength, { level: 1, close: QUEUE_CLOSE, erode: QUEUE_ERODE, rects });
+  if (regions.length && regions[0].core >= SURVIVES) return false;
+  const levels = rule.levels ?? NOISE_LEVELS;
+  const { width, data } = strength;
+  let off = 0;
+  let most = 0;
+  for (let i = 0; i < data.length; i++) {
+    const d = data[i];
+    if (d <= NOISE_FLOOR || (rects.length && inRects(rects, i % width, Math.floor(i / width)))) continue;
+    off++;
+    if (d > most) most = d;
+  }
+  return off < data.length * rule.thin || most <= levels;
 }
 
 /**
@@ -110,7 +163,7 @@ export function withCaptions(rule, A, B) {
  * alone: the same rule, the same answer.
  */
 export const strengthWithinNoise = (strength, rule = {}) =>
-  noiseHolds(strength.width, strength.height, (p) => strength.data[p], rule);
+  noiseHolds(strength.width, strength.height, (p) => strength.data[p], rule) || thinHolds(strength, rule);
 
 // ---- the strength map and its regions ---------------------------------------------------
 //

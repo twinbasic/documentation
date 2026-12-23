@@ -10,7 +10,7 @@ has_toc: false
 
 A **cIni** reads and writes INI files. It keeps the settings of an INI file in a two-level **Scripting.Dictionary**, [**Root**](#root): the sections are the keys of **Root**, and each item is a dictionary of the keys and values of that section. [**LoadFrom**](#loadfrom) fills **Root** from a file and [**SaveTo**](#saveto) writes **Root** to a file. The package keeps one ready-made instance, [**TBMAN.Ini**](TBMAN#ini).
 
-The error messages of the class name `iniTools`, the name the code had before it was a class of the package.
+The error messages of the class name `iniTools`, not `cIni`.
 
 ```tb check_build check_run
 Dim Cfg As New cIni

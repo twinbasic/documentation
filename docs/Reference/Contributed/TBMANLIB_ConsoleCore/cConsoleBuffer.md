@@ -74,7 +74,7 @@ Debug.Print r.Left & " " & r.Top & " " & r.Right & " " & r.Bottom
 ## Batch updates
 
 <!-- test: BufferTests.Batch_DoesNotGrowTheDirtyRectangle_AndEndMarksTheWholeGrid, BufferTests.Batch_Nested_MarksTheGridWhenTheOutermostEnds, BufferTests.EndBatchUpdate_WithoutABegin_DoesNothing, BufferTests.CopyRegion_InABatch_DirtyRectangleHoldsOnlyTheDestination -->
-A program that changes most of the grid in one pass can skip the bookkeeping. Between [**BeginBatchUpdate**](#beginbatchupdate) and [**EndBatchUpdate**](#endbatchupdate) the members do not grow the dirty rectangle, and [**EndBatchUpdate**](#endbatchupdate) marks the whole grid as dirty, so the next [**Flush**](#flush) writes everything. Batches nest: the grid is marked when the outermost one ends.
+A program that changes most of the grid in one pass can skip the bookkeeping. Between [**BeginBatchUpdate**](#beginbatchupdate) and [**EndBatchUpdate**](#endbatchupdate) the drawing members do not grow the dirty rectangle ([**Clear**](#clear) and [**Resize**](#resize) still mark the whole grid), and [**EndBatchUpdate**](#endbatchupdate) marks the whole grid as dirty, so the next [**Flush**](#flush) writes everything. Batches nest: the grid is marked when the outermost one ends.
 <!-- /test -->
 
 ```tb check_build check_run
@@ -172,7 +172,7 @@ Starts a batch update.
 
 Syntax: *object*.**BeginBatchUpdate**
 
-Adds 1 to a counter. While the counter is above 0, [**SetChar**](#setchar), [**WriteAt**](#writeat), [**FillRect**](#fillrect), [**CopyRegion**](#copyregion) and the other members do not grow the dirty rectangle.
+Adds 1 to a counter. While the counter is above 0, [**SetChar**](#setchar), [**WriteAt**](#writeat), [**FillRect**](#fillrect), [**CopyRegion**](#copyregion) and the other drawing members do not grow the dirty rectangle. [**Clear**](#clear), and [**Resize**](#resize), which calls it, still mark the whole grid as dirty.
 
 ### Clear
 {: .no_toc }
@@ -524,4 +524,4 @@ Debug.Print line
 
 - [cConsole](cConsole) class -- the console, and the full-screen mode that owns a buffer
 - [Types](Types) -- **ConsoleColor**, **ConsoleCharInfo** and **ConsoleRect**
-- [cProgressBar](../TBMANLIB_ConsoleComponents/cProgressBar), [cDataGrid](../TBMANLIB_ConsoleComponents/cDataGrid) and the other components, which draw into a buffer
+- [cProgressBar](../TBMANLIB_ConsoleComponents/cProgressBar), [cDataGrid](../TBMANLIB_ConsoleComponents/cDataGrid) and the other components, written to draw into a buffer, which cannot take a **cConsole** of this package as published (see [The two packages](../TBMANLIB_ConsoleComponents/#the-two-packages))

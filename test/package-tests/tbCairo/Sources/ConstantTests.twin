@@ -1,0 +1,26 @@
+' tbCairo: the constants of the Cairo headers the package was generated from. They need no DLL.
+[TestFixture]
+Module ConstantTests
+
+    [TestCase]
+    Public Sub Version_IsCairo1_18_4()
+        Expect.Begin
+        Expect.AreEqual 1, cairo_version_h.CAIRO_VERSION_MAJOR, "CAIRO_VERSION_MAJOR"
+        Expect.AreEqual 18, cairo_version_h.CAIRO_VERSION_MINOR, "CAIRO_VERSION_MINOR"
+        Expect.AreEqual 4, cairo_version_h.CAIRO_VERSION_MICRO, "CAIRO_VERSION_MICRO"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Enums_HaveTheValuesOfC()
+        Expect.Begin
+        Expect.AreEqual 0, CLng(CAIRO_FORMAT_ARGB32), "CAIRO_FORMAT_ARGB32"
+        Expect.AreEqual 7, CLng(CAIRO_FORMAT_RGBA128F), "CAIRO_FORMAT_RGBA128F"
+        Expect.AreEqual -1, CLng(CAIRO_FORMAT_INVALID), "CAIRO_FORMAT_INVALID"
+        Expect.AreEqual &H3000&, CLng(CAIRO_CONTENT_COLOR_ALPHA), "CAIRO_CONTENT_COLOR_ALPHA"
+        Expect.AreEqual 45, CLng(CAIRO_STATUS_LAST_STATUS), "CAIRO_STATUS_LAST_STATUS"
+        Expect.AreEqual 2, CLng(CAIRO_FONT_TYPE_WIN32), "CAIRO_FONT_TYPE_WIN32"
+        Expect.Done
+    End Sub
+
+End Module

@@ -18,7 +18,7 @@ The type mirrors the GDI+ [LevelsParams](https://learn.microsoft.com/en-us/windo
 |:------|:-----|:--------|
 | **highlight** | **Long** | The highlight level, from 0 to 100. 100 leaves the top of the range alone. |
 | **midtone** | **Long** | The midtone adjustment, from -100 to 100. 0 changes nothing. |
-| **shadow** | **Long** | The shadow level, from 0 to 100. 0 leaves the bottom of the range alone. It has to be lower than the highlight level. |
+| **shadow** | **Long** | The shadow level, from 0 to 100. 0 leaves the bottom of the range alone. A [**Levels**](../Levels#creating) effect accepts a shadow level equal to the highlight level or above it. |
 
 ## Creating
 

@@ -15,7 +15,7 @@ A **ColorMatrix** has one field, the array **m**(0 To 4, 0 To 4) of **Single**, 
 
 ## How the matrix is read
 
-A colour is a row of five numbers: red, green, blue and alpha, each from 0 to 1 (the channel divided by 255), and a fifth number that is always 1. The new colour is that row multiplied by the matrix. The five positions, numbered 0 to 4, are red, green, blue, alpha and the translation (the amount added).
+A colour is five numbers: red, green, blue and alpha, each from 0 to 1 (the channel divided by 255), and a fifth number that is always 1. The new colour is the matrix multiplied by those five numbers as a column. The five positions, numbered 0 to 4, are red, green, blue, alpha and the translation (the amount added).
 
 The array is indexed by the **output** component first and the **input** component second:
 

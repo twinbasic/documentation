@@ -47,6 +47,7 @@ import {
 import { entryWithCarets, pngRule, svgRule } from "./shot-policy.mjs";
 import { commitPaths, workingChanges } from "./shot-revision.mjs";
 import { referenceIndex, shownSizeOfFile, withShownSizes } from "./shot-sizes.mjs";
+import { pruneDecisions } from "./shot-prune.mjs";
 import { createApplier } from "./shot-verdicts.mjs";
 import {
   allPictures,
@@ -201,7 +202,10 @@ export function kept(read, fallback, onChange) {
  * of shots, a promise of [{out, setup, once, window}] (shot-runs.mjs's listShots), or null for
  * no page of every picture; `readOnly` serves an archived session: nothing may be changed; and
  * `drover`, {available, checked}, whether a retake may go through Drover (the Lanes clone is
- * there, lib/lanes.mjs) and whether the runs page offers that ticked.
+ * there, lib/lanes.mjs) and whether the runs page offers that ticked; `pipe`, {available,
+ * launcher, version, checked} or {available: false, refusal}, whether a retake may reach its IDEs
+ * through the installed pipe launcher (lib/tblaunch-install.mjs; its client module is in the
+ * tool's environment, which the runs inherit), and through which program.
  * Returns {server, listen(port, host), start({tool, args}), live(), committing(), close(), model(),
  * applyPending(), session()}: `listen` resolves to the port it listens on; `start` starts a run
  * (runOf's), and returns startRun's handle, or throws while another runs or a commit is under
@@ -232,6 +236,7 @@ export function createReviewServer({
   shots = null,
   readOnly = false,
   drover = { available: false, checked: false },
+  pipe = { available: false, checked: false },
 }) {
   const newestIde = ides[0]?.build ?? null;
   // a ping every 5 s, by which a page tells a stream that runs from one that has stopped (shot-pages.mjs)
@@ -555,10 +560,15 @@ export function createReviewServer({
   // session's newest retake went through it, so that a box ticked once stays ticked. The runs page's
   // box is drawn so, and a retake that says nothing of Drover (Retake this picture, and what a replay
   // failed on) goes so.
-  const throughDrover = () => {
-    const newest = [...runs.values()].findLast((r) => r.record.tool === "shoot_docs");
-    return drover.available && (drover.checked || !!newest?.record.args.includes("--drover"));
-  };
+  const newestRetake = () => [...runs.values()].findLast((r) => r.record.tool === "shoot_docs");
+  const throughDrover = () =>
+    drover.available && (drover.checked || !!newestRetake()?.record.args.includes("--drover"));
+  // So too an IDE a setup (--no-share-ide; shared IDEs are the default) and the pipe launcher
+  // (--pipe-launcher), each when the session's newest retake had it; the pipe only while an
+  // install is found.
+  const sharingIde = () => !newestRetake()?.record.args.includes("--no-share-ide");
+  const throughPipe = () =>
+    pipe.available && (pipe.checked || !!newestRetake()?.record.args.includes("--pipe-launcher"));
   // A run the runs page asks for: its IDE named by its build, which is looked up among the installs.
   function startRequest(body) {
     let ide;
@@ -567,8 +577,18 @@ export function createReviewServer({
       if (!found) throw new Error(`no install of BETA ${body.ide} was found`);
       ide = found.exe;
     }
-    const through = body.drover ?? (body.kind === "retake" && throughDrover());
-    return start(runOf({ ...body, ide, drover: through }, session.data.baseline, browser));
+    const retake = body.kind === "retake";
+    const through = body.drover ?? (retake && throughDrover());
+    const shareIde = retake ? (body.shareIde ?? sharingIde()) : undefined;
+    const viaPipe = body.pipe ?? (retake && throughPipe());
+    if (viaPipe && !pipe.available) throw new Error(`no pipe launcher: ${pipe.refusal}`);
+    return start(
+      runOf(
+        { ...body, ide, drover: through, shareIde, pipeLauncher: viaPipe ? pipe.launcher : undefined },
+        session.data.baseline,
+        browser,
+      ),
+    );
   }
   // Stop asks a run to stop (its own stop: its IDEs end and the registry is put back); kill ends
   // its process, and is offered only once a stop has been asked for.
@@ -751,6 +771,8 @@ export function createReviewServer({
       entry,
       archived: readOnly ? (session.data.closed ?? {}) : null,
       committing: committing ? { message: committing.message, at: committing.at } : null,
+      decisions: readOnly ? 0 : decisionCount(),
+      pruned: lastPrune,
     });
   }
   // What keeps a new run from starting, as the pages say so: the run that is running, {n,
@@ -769,7 +791,8 @@ export function createReviewServer({
     };
     // What "Retake what failed" retakes of a retake that has ended: the pictures it failed on
     // (failedOf), with its --svg, through Drover if it went through it (said only where the Lanes
-    // clone is there to go through), and its IDE, by the build it is among the installs found
+    // clone is there to go through), with --no-share-ide if it had it, through the pipe launcher if it
+    // went through it (said only while an install is found; the one found now), and its IDE, by the build it is among the installs found
     // (missing: no longer found). A run that named no IDE ran on the newest install then, whose
     // build its run event records: that build, not the newest install now. Of a replay that has
     // ended: the pictures it failed on and those it says need a retake, with their SVGs, on the
@@ -805,6 +828,8 @@ export function createReviewServer({
         pictures,
         svg: r.record.args.includes("--svg"),
         ...(drover.available ? { drover: r.record.args.includes("--drover") } : {}),
+        shareIde: !r.record.args.includes("--no-share-ide"),
+        ...(pipe.available ? { pipe: r.record.args.includes("--pipe-launcher") } : {}),
         ide: found?.build ?? null,
         missing: found ? null : exe ? exe : build ? `BETA ${build}` : null,
       };
@@ -820,6 +845,8 @@ export function createReviewServer({
       ides: ides.map(({ build }) => build),
       busy: busyRun(),
       drover: { ...drover, checked: throughDrover() },
+      shareIde: { checked: sharingIde() },
+      pipe: { ...pipe, checked: throughPipe() },
     });
   }
   // `wanted` the filter the page was opened from, `pinned` the group it was opened in (the
@@ -1056,6 +1083,39 @@ export function createReviewServer({
     }
     return { judged: outs.length - failed.length, failed };
   }
+
+  // Removes the manifest's review decisions that can no longer apply (shot-prune.mjs), over this
+  // session's captures and then the archived sessions', the newest first; then judges again each
+  // picture of the session whose decision went, so that its "decided before, other bytes" goes
+  // with it (owner, 2026-12-22: from the overview rather than the command line). Refused while a
+  // commit is under way. A run under way is no reason: a capture it has reported is its picture's
+  // last, so a decision a review made about it stays. Returns {removed, kept, at, failed:
+  // [{out, error}]}.
+  let lastPrune = null;
+  function pruneStale() {
+    refuseWhileCleaning();
+    if (committing) throw new Error("the session is being committed");
+    const here = path.resolve(session.root);
+    const roots = [
+      session.root,
+      ...archived().flatMap((a) => (a.root && path.resolve(a.root) !== here ? [a.root] : [])),
+    ];
+    const { stale, kept } = pruneDecisions(manifest(), { docsRoot, roots });
+    const gone = new Set(stale.map((s) => s.out));
+    const failed = [];
+    for (const p of model().pictures)
+      if (gone.has(p.out) && !p.untaken && (p.png || p.svg))
+        try {
+          act(p.out, { action: "judge" });
+        } catch (e) {
+          failed.push({ out: p.out, error: e.message });
+        }
+    lastPrune = { removed: stale.length, kept, at: new Date().toISOString(), failed };
+    return lastPrune;
+  }
+  // How many PNG decisions the manifest holds now.
+  const decisionCount = () =>
+    Object.values(JSON.parse(manifest().text()).pictures).filter((e) => e?.png?.decision).length;
 
   // Moves the session to HEAD: the new baseline's picture is what a capture is judged against.
   // The session moved to the baseline `b` ({hash, short, build}). Nothing under docs/ changes:
@@ -1313,6 +1373,15 @@ export function createReviewServer({
             error: `${done.judged} judged again; not ${done.failed.length}: ${done.failed.map((f) => `${f.out}: ${f.error}`).join("; ")}`,
           });
         return sendJson(res, 200, { ok: true, judged: done.judged });
+      }
+      if (url.pathname === hrefs.pruneDecisions) {
+        const done = pruneStale();
+        sse.send("update", { outs: model().pictures.map((p) => p.out), runs: false });
+        if (done.failed.length)
+          return sendJson(res, 500, {
+            error: `${done.removed} removed; not judged again: ${done.failed.map((f) => `${f.out}: ${f.error}`).join("; ")}`,
+          });
+        return sendJson(res, 200, { ok: true, removed: done.removed, kept: done.kept });
       }
       if (url.pathname === hrefs.commit) {
         const done = await commit(body);

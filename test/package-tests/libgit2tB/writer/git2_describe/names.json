@@ -1,0 +1,26 @@
+{
+  "declares": {
+    "git_describe_commit": "Describes a commit, or an object that leads to one, by the nearest tag or reference it comes from, as the `git describe` command does: gives a new **git_describe_result** in *result*, freed with **git_describe_result_free**.",
+    "git_describe_format": "Fills *out* with the text of a **git_describe_result**, formatted by *opts*, freed with **git_buf_dispose**.",
+    "git_describe_format_options_init": "Fills a **git_describe_format_options** with its default values; *version* is **GIT_DESCRIBE_FORMAT_OPTIONS_VERSION**.",
+    "git_describe_options_init": "Fills a **git_describe_options** with its default values; *version* is **GIT_DESCRIBE_OPTIONS_VERSION**.",
+    "git_describe_result_free": "Frees a **git_describe_result**.",
+    "git_describe_workdir": "Describes the commit at HEAD as **git_describe_commit** does, and marks the description as dirty when the working folder has changes: gives a new **git_describe_result** in *out*, freed with **git_describe_result_free**."
+  },
+  "types": {
+    "git_describe_format_options": "The options of **git_describe_format**, filled by **git_describe_format_options_init**. **abbreviated_size** is the least number of digits of an abbreviated commit id, and **always_use_long_format** asks for the long format even where a shorter one would do. **dirty_suffix** is the address of the text in UTF-8 added to the description of a working folder with changes.",
+    "git_describe_options": "The options of **git_describe_commit** and **git_describe_workdir**, filled by **git_describe_options_init**. **describe_strategy** is a **git_describe_strategy_t** value, **max_candidates_tags** is the number of tags considered, and **pattern** is the address of a pattern in UTF-8 that a tag's name must match. With **show_commit_oid_as_fallback** not 0, a commit that no tag or reference matches is described by its id."
+  },
+  "enums": {
+    "git_describe_strategy_t": "The references that a description can use, in **git_describe_options.describe_strategy**. **GIT_DESCRIBE_DEFAULT** (0) uses annotated tags only, **GIT_DESCRIBE_TAGS** (1) any tag, as the `--tags` option of `git describe` does, and **GIT_DESCRIBE_ALL** (2) any reference, as its `--all` option does."
+  },
+  "consts": {
+    "GIT_DESCRIBE_DEFAULT_ABBREVIATED_SIZE": "The default of **git_describe_format_options.abbreviated_size**.",
+    "GIT_DESCRIBE_DEFAULT_MAX_CANDIDATES_TAGS": "The default of **git_describe_options.max_candidates_tags**, and its largest value: a larger value counts as 10.",
+    "GIT_DESCRIBE_FORMAT_OPTIONS_VERSION": "The version of **git_describe_format_options**, to give **git_describe_format_options_init**.",
+    "GIT_DESCRIBE_OPTIONS_VERSION": "The version of **git_describe_options**, to give **git_describe_options_init**."
+  },
+  "aliases": {
+    "git_describe_result": "The result of **git_describe_commit** or **git_describe_workdir**, turned into text by **git_describe_format**."
+  }
+}

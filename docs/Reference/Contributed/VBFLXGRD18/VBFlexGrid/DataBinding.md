@@ -8,7 +8,7 @@ permalink: /tB/Packages/Contributed/VBFLXGRD18/VBFlexGrid/DataBinding
 # Data Binding
 {: .no_toc }
 
-Filling the grid from a recordset, binding it to a data source, and feeding it from an object of your own through the **IVBFlexDataSource** interface.
+Filling the grid from a recordset, binding it to a data source, and feeding it from a custom object through the **IVBFlexDataSource** interface.
 
 * TOC
 {:toc}
@@ -19,7 +19,7 @@ Filling the grid from a recordset, binding it to a data source, and feeding it f
 |:----|:---------|:-----------|
 | [**CopyFromRecordset**](#copyfromrecordset) | Copies the records of an ADO or DAO recordset into a range of cells once, and keeps no link to the recordset. | Filling a part of the grid from a query. |
 | [**DataSource**](#datasource) | Takes the records and the field names of an ADO recordset, or another data source, sizes itself to them, and copies them once. | Showing a table, as a bound grid of Visual Basic 6 does. |
-| [**FlexDataSource**](#flexdatasource) | Keeps no data of its own in the cells, and asks the object that you give it for the text of a cell whenever it needs it. | A large table, data that already is in memory in another form, data that is changed elsewhere. |
+| [**FlexDataSource**](#flexdatasource) | Keeps no data of its own in the cells, and asks the object it is given for the text of a cell whenever it needs it. | A large table, data that already is in memory in another form, data that is changed elsewhere. |
 
 A change that the user makes in the grid is not written back to a recordset by **CopyFromRecordset** or **DataSource**. With a **FlexDataSource** the object receives each new text and can store it where it likes.
 

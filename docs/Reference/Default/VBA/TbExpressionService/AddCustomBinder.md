@@ -37,7 +37,7 @@ Service.AddStdLibraryBinder()
 Service.AddCustomBinderObject "Report", Me, IsAppObject
 Service.AddCustomBinder Me
 
-Dim Expr As ITbExpression = Service.Compile("UCase(FieldName) & "" — "" & Title")
+Dim Expr As ITbExpression = Service.Compile("UCase(FieldName) & "" - "" & Title")
 ```
 
 ### See Also

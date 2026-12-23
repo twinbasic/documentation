@@ -40,7 +40,7 @@ Debug.Print "[" & StringFormat("{0:G}", 3.14!) & "]"  ' []
 > The value is lost without an error when its type is not **Integer**, **Long** or **Double**: `{0:G}` of a **Single**, **Currency**, **Byte**, **Decimal** or numeric **String** gives an empty string, and alignment pads it. Convert the value to a **Double** or a **Long** first, as in `CDbl(x)`.
 
 > [!NOTE] 1.0.0.0
-> **FormerStringFormat** treats a missing precision differently: it derives one from the count of digits after the decimal point in the value. `{0:G}` of `123.456` gives `123.46` there and `1.23456E2` here. See [FormerStringFormat](FormerEntryPoint/FormerStringFormat).
+> **FormerStringFormat** treats a missing precision differently. It uses the count of digits after the decimal point in the value to choose between fixed-point and exponential notation, and fixed-point notation then has two decimal places. `{0:G}` of `123.456` gives `123.46` there and `1.23456E2` here. See [FormerStringFormat](FormerEntryPoint/FormerStringFormat).
 
 ## Members
 

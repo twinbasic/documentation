@@ -2,26 +2,24 @@
 // The queue): those whose verdict the rule may well have got wrong. The changed pixels are
 // grouped into regions (shot-change.mjs's changeRegions) and eroded: a fringe or a caret,
 // a line a few pixels thick, is gone after the erosion; text that changed, or a part the SVG
-// lacks, is a block, part of which survives. The measure chooses what is shown first and
-// decides nothing: the verdicts are shot-policy.mjs's.
+// lacks, is a block, part of which survives. The measure chooses what is shown first; the
+// verdicts are shot-policy.mjs's, whose noise rule uses the same measure for a thin change
+// (shot-change.mjs's thinHolds).
 
 import { decodePng } from "./png.mjs";
-import { changeRegions, strengthOf, withCaptions } from "./shot-change.mjs";
+import {
+  changeRegions,
+  QUEUE_CLOSE,
+  QUEUE_ERODE,
+  SURVIVES,
+  strengthOf,
+  strengthWithinNoise,
+  withCaptions,
+} from "./shot-change.mjs";
 import { pngRule, svgRule } from "./shot-policy.mjs";
 
-// The pixels a region's gaps are closed by and it is eroded by. Closing first joins a word's
-// strokes into one block: a stroke of the IDE's text at 2x is 2 or 3 pixels thick, and the
-// erosion alone takes every one of them (Designer_Zoom50's SVG, its text drawn at the wrong
-// size, keeps no core without the closing, and ten regions with it).
-export const QUEUE_CLOSE = 2;
-export const QUEUE_ERODE = 2;
-
-/**
- * The fewest pixels of core that make a region survive: a block of 4 by 4 device pixels, 2 by
- * 2 CSS pixels. Where two fringes cross, the closing leaves a few pixels of core (1 to 15
- * in the SVGs of the 476 bundles of 2026-10-31, none of them a part missing).
- */
-export const SURVIVES = 16;
+// Measured with the thin-change rule, so they live beside it.
+export { QUEUE_CLOSE, QUEUE_ERODE, SURVIVES };
 
 /**
  * The most core a surviving region of a small change may have: a word of the IDE's text.
@@ -89,15 +87,21 @@ export const keptAsNoise = (state) => state === "noise" || state === "restored";
  *             a real change small enough to miss
  *   faint     the old picture was kept as within noise, but something survives: a tint of
  *             a few levels, or a change over less than the noise rule's share
+ *   thin      the old picture was kept only by the thin-change rule (`thin` true): the noise
+ *             rule without it would have taken the capture. Shown while the rule is new
+ *             (WIP.ShotReview.md, Open)
  */
-export function pngLook({ state, by, earlier }, regions) {
+export function pngLook({ state, by, earlier }, regions, thin = false) {
   if (by === "decision") return null;
   if (earlier) return { why: "earlier", text: `a review kept the ${earlier} picture of other bytes` };
   if (!regions) return null;
-  if (keptAsNoise(state))
-    return surviving(regions).length
-      ? { why: "faint", text: "kept as within noise, but a part of the change survives the erosion" }
+  if (keptAsNoise(state)) {
+    if (surviving(regions).length)
+      return { why: "faint", text: "kept as within noise, but a part of the change survives the erosion" };
+    return thin
+      ? { why: "thin", text: "kept, as the change is only thin lines; the noise rule alone would take it" }
       : null;
+  }
   if (state !== "updated") return null;
   const kept = surviving(regions);
   if (!kept.length) return { why: "noise", text: "taken, but nothing survives the erosion: most likely noise" };
@@ -129,23 +133,29 @@ export function svgLook({ faithful, by, earlier }, regions) {
  * its strength map and its regions of change against `reference`, the picture
  * `verdict.against` names (the revision's, the file or the dark picture, as PNG bytes; null
  * for a new picture), with the picture's noise rule (pngRule of its `entry`), counted at
- * FAINT_LEVEL for a capture kept as within noise, and why it needs a look (pngLook). Returns {strength, regions, look}: `strength` is null when there is
- * nothing to measure (no reference, one of another size, or the same bytes), and `regions`
- * null when the capture cannot be measured, [] when it is the reference.
+ * FAINT_LEVEL for a capture kept as within noise, and why it needs a look (pngLook), `thin`
+ * when the rule kept it only by its thin-change part. Returns {strength, regions, look}:
+ * `strength` is null when there is nothing to measure (no reference, one of another size, or
+ * the same bytes), and `regions` null when the capture cannot be measured, [] when it is the
+ * reference.
  */
 export function reviewPicture(verdict, png, reference, entry = null) {
   let strength = null;
   let regions = null;
+  let thin = false;
   if (reference?.equals(png)) regions = [];
   else if (reference) {
     const A = decodePng(reference);
     const B = decodePng(png);
     if (A.width === B.width && A.height === B.height) {
       strength = strengthOf(A, B);
-      regions = pngRegions(strength, withCaptions(pngRule(entry), A, B), keptAsNoise(verdict.state) ? FAINT_LEVEL : 1);
+      const rule = withCaptions(pngRule(entry), A, B);
+      const kept = keptAsNoise(verdict.state);
+      regions = pngRegions(strength, rule, kept ? FAINT_LEVEL : 1);
+      thin = kept && verdict.by === "rule" && !strengthWithinNoise(strength, { ...rule, thin: null });
     }
   }
-  return { strength, regions, look: pngLook(verdict, regions) };
+  return { strength, regions, look: pngLook(verdict, regions, thin) };
 }
 
 /**

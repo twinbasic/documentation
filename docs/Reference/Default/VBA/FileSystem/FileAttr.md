@@ -11,13 +11,16 @@ vba_attribution: true
 
 Returns a **Long** representing the file mode for files opened with the **Open** statement.
 
-Syntax: **FileAttr(** *filenumber* **,** *returntype* **)**
+Syntax: **FileAttr(** *filenumber* [ **,** *returntype* ] **)**
 
 *filenumber*
 : *required* **Integer** containing any valid file number.
 
 *returntype*
-: *required* **Integer** indicating the type of information to return. Must be **1** to return the file access mode.
+: *optional* **Integer** indicating the type of information to return. The only value accepted is **1**, which returns the file access mode. Defaults to **1**.
+
+> [!NOTE]
+> In VBA, *returntype* is required. In twinBASIC it is optional.
 
 ### Return Values
 

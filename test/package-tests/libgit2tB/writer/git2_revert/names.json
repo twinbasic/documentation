@@ -1,0 +1,13 @@
+{
+  "declares": {
+    "git_revert": "Reverts the commit *commit*: makes the changes that undo it in the repository's index and working folder, with the options *given_opts*, a **git_revert_options**.",
+    "git_revert_commit": "Reverts the commit *revert_commit* against the commit *our_commit*, and gives the result as a new **git_index** in *out*, freed with **git_index_free**. When *revert_commit* is a merge, *mainline* is the number of its parent that is treated as the main line.",
+    "git_revert_options_init": "Fills a **git_revert_options** with the default values; *version* is **GIT_REVERT_OPTIONS_VERSION**."
+  },
+  "types": {
+    "git_revert_options": "The options of **git_revert**: **mainline**, the number of the parent treated as the main line when the commit is a merge, and **merge_opts** and **checkout_opts**, a **git_merge_options** and a **git_checkout_options**. **git_revert_options_init** fills it."
+  },
+  "consts": {
+    "GIT_REVERT_OPTIONS_VERSION": "The version of **git_revert_options**, to give **git_revert_options_init**."
+  }
+}

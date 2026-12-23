@@ -1,0 +1,33 @@
+' NamedPipeClientManager.Stop raises run-time error 13, Type mismatch, at its first statement,
+' Log "Clients-Stop.0" (WinNamedPipesLib, NamedPipeClientManager.twin line 336). The package has
+' no Log procedure, so the name is VBA's Log function, given a String. Stop therefore does
+' nothing: on a new manager, on a second call, and on a manager that has connected.
+' Class_Terminate calls Stop, so it ends there too, before it restores the window procedure of
+' its hidden window and destroys the window.
+'
+' The exe prints
+'     Stop: 13 Type mismatch
+'     second Stop: 13 Type mismatch
+' Run it with: node scripts/bug_repro.mjs run namedpipeclientmanager-stop-raises-13 --exe
+' (In the IDE, releasing the manager with no error handler stops at line 336, and the compiler
+' has then sometimes ended with an access violation: build it and run the exe.)
+Module Startup
+
+    Public Sub Main()
+        Dim m As NamedPipeClientManager = New NamedPipeClientManager
+        On Error Resume Next
+        m.Stop
+        TbRun.Out "Stop: " & Err.Number & " " & Err.Description
+        Err.Clear
+        m.Stop
+        TbRun.Out "second Stop: " & Err.Number & " " & Err.Description
+        Err.Clear
+    End Sub
+
+    [RunAfterBuild]
+    Private Sub Built()
+        Debug.Cls
+        Debug.Print "Run the exe: it prints the error each call of Stop raises."
+    End Sub
+
+End Module

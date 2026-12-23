@@ -43,7 +43,7 @@ Two controls show nothing at run time, **ImageList** and **SysInfo**: of the mem
 | [Keyboard and focus](#keyboard-and-focus), [**HelpContextID**](#helpcontextid) | the controls that never take the focus: **CoolBar**, **FrameW**, **LabelW**, **Pager**, **ProgressBar**, **StatusBar**, **ToolBar**, **UpDown**, **WindowedLabel** |
 | [**RightToLeft**](#righttoleft), [**RightToLeftMode**](#righttoleftmode) | **MCIWnd** |
 
-[**RightToLeftLayout**](#righttoleftlayout) is on the controls that Windows can mirror: **Animation**, **CoolBar**, **DTPicker**, **ImageCombo**, **ListView**, **MonthView**, **Pager**, **ProgressBar**, **Slider**, **StatusBar**, **TabStrip**, **ToolBar**, **TreeView** and **UpDown**.
+[**RightToLeftLayout**](#righttoleftlayout) is on the controls that Windows can mirror: **Animation**, **CommandLink**, **CoolBar**, **DTPicker**, **ImageCombo**, **ListView**, **MonthView**, **Pager**, **ProgressBar**, **Slider**, **StatusBar**, **TabStrip**, **ToolBar**, **TreeView** and **UpDown**.
 
 ## Name and place
 
@@ -143,11 +143,11 @@ The window of [**hWnd**](#hwnd) is a child of the window of **hWndUserControl**.
 ### Font
 {: .no_toc }
 
-The font of the control's text. A **StdFont** object. A new control has the font of its container.
+The font of the control's text. A **StdFont** object. A new control takes the font of its container, and assigning **Nothing** gives it that font again. The control asks for it with the UserControl's **Ambient.Font**.
 
-<!-- test: CommonTests.Font_Nothing_IsTheContainersFont -->
-Assigning **Nothing** gives the control the font of its container again.
-<!-- /test -->
+<!-- test: CommonTests.Font_NewControl_IsTheContainersFont, CommonTests.Font_Nothing_IsTheContainersFont, bug usercontrol-ambient-font-not-the-forms -->
+> [!WARNING] 1.8.0.146, BETA 1064
+> **Ambient.Font** returns MS Sans Serif of size 8, whatever the font of the form. So a new control, and a control given **Nothing**, show MS Sans Serif 8 and not the form's font. A program that wants the form's font assigns it: `Set ProgressBar1.Font = Me.Font`.
 
 ### FontQuality
 {: .no_toc }

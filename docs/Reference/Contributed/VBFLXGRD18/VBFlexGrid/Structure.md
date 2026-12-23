@@ -577,7 +577,7 @@ The rows below it move up by one and **Rows** decreases. The current cell and th
 
 Occurs after the user has dragged a freeze divider and the grid has applied the new number of frozen rows or columns. See [**AllowUserFreezing**](#allowuserfreezing).
 
-Syntax: *object*\_**AfterUserFreeze**( )
+Syntax: **Private Sub** *object*\_**AfterUserFreeze** ( )
 
 ```tb check_build
 Private Sub VBFlexGrid1_AfterUserFreeze()

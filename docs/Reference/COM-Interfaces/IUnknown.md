@@ -42,7 +42,7 @@ Syntax: *object*.**QueryInterface** *riid*, *ppvObject*
 Returns `S_OK` and a pointer with one reference added for the caller, or `E_NOINTERFACE` (`&H80004002`) and a null pointer.
 
 <!-- test: bug queryinterface-leaves-out-pointer -->
-> [!NOTE] BETA 1063
+> [!WARNING] BETA 1063
 > An object of a class that the project compiles --- a class, a form, a control --- returns `E_NOINTERFACE` for an interface it does not support but leaves *ppvObject* as it was, instead of setting it to a null pointer. The runtime's own objects, such as a **Collection**, set it to a null pointer, as every object of VB6 does. A caller tests the result, not the pointer.
 
 Three rules govern the answer:

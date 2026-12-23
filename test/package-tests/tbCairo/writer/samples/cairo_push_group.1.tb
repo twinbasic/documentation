@@ -1,0 +1,10 @@
+Dim cr As cairo_t, fill_pattern As cairo_pattern_t, stroke_pattern As cairo_pattern_t
+Dim alpha As Double = 0.5
+
+cairo_push_group cr
+cairo_set_source cr, fill_pattern
+cairo_fill_preserve cr
+cairo_set_source cr, stroke_pattern
+cairo_stroke cr
+cairo_pop_group_to_source cr
+cairo_paint_with_alpha cr, alpha

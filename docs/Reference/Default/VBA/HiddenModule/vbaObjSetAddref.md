@@ -33,4 +33,4 @@ The return value mirrors the assigned pointer.
 
 - [vbaObjSet](vbaObjSet) function -- move-without-addref counterpart
 - [vbaObjAddref](vbaObjAddref) procedure
-- [ObjPtr](ObjPtr) function
+- [ObjPtr](../Information/ObjPtr) function

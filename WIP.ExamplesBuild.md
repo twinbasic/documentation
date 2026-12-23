@@ -202,6 +202,10 @@ embeds WinDevLib, 14 MB.
   row still fails, and samples are judged by their own rows. WinReg and ArrayListLib do not
   compile (TB5001, a pointer to a `ByRef` structure without `ByVal`); their landing pages say
   so in a NOTE and both sections stay under Experimental Packages until they compile.
+- **A package that builds for one target alone gets that target for its template's every batch**
+  (`TEMPLATE_ARCH`, `scripts/lib/example-batches.mjs`): tbSkiaPackage's `#Error` stops a win32
+  build, and `arch=` copies only run samples, so without it a compile-only sample could not be
+  checked. `stageBatch` takes a batch's own `arch` first, then the template's, then win32.
 - **When a section's `indexed_from` moves to a new version, change the version fields in its
   `test/example-projects/contributed-<Package>/Settings` with it**, or its samples compile
   against the old package. A new contributed section needs a template: a copy of another's

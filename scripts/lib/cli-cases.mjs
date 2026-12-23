@@ -164,6 +164,8 @@ const CASES = [
   { tool: "scripts/shoot_docs.mjs", args: ["--against", "HEAD", "--against-disk"], exit: 2, stderr: "--against and --against-disk cannot be given together\n" },
   { tool: "scripts/shoot_docs.mjs", args: ["--against", ""], exit: 2, stderr: "--against needs a non-empty value\n" },
   { tool: "scripts/shoot_docs.mjs", args: ["--dry-run"], exit: 2, stderr: "--dry-run is for --cleanup\n" },
+  { tool: "scripts/shoot_docs.mjs", args: ["--share-ide", "--no-share-ide"], exit: 2, stderr: "--share-ide and --no-share-ide cannot be given together\n" },
+  { tool: "scripts/shoot_docs.mjs", args: ["--list", "--no-share-ide"], exit: 2, stderr: "--list and --no-share-ide cannot be given together\n" },
   { tool: "scripts/shoot_docs.mjs", args: ["--cleanup", "--ide", "no-such.exe"], exit: 2, stderr: "--cleanup and --ide cannot be given together\n" },
   { tool: "scripts/shoot_docs.mjs", args: ["--cleanup", "--svg"], exit: 2, stderr: "--cleanup and --svg cannot be given together\n" },
   { tool: "scripts/shoot_docs.mjs", args: ["--cleanup", "--jobs", "2"], exit: 2, stderr: "--cleanup and --jobs cannot be given together\n" },

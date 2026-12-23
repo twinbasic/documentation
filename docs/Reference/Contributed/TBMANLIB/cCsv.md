@@ -10,8 +10,6 @@ has_toc: false
 
 A **cCsv** holds a table of text in memory and reads and writes it as a file of comma-separated values (CSV). The table is a dictionary of lines, [**Data**](#data), and each line is a dictionary of fields. [**NewLine**](#newline) and [**NewColumn**](#newcolumn) build the table, [**GetLine**](#getline) and [**value**](#value) read it, and [**LoadFrom**](#loadfrom) and [**SaveTo**](#saveto) read and write the file. The package keeps one ready-made instance, [**TBMAN.Csv**](TBMAN#csv).
 
-In version 1.0.5.0 the class of this name was a reader and writer of INI files. That code is now the class [**cIni**](cIni).
-
 ```tb check_build check_run
 Dim T As New cCsv
 Dim Path As String
@@ -155,15 +153,17 @@ Meant to remove a column from every line.
 Syntax: *object*.**DeleteColumn** ( [ *ColumnNumber* ] ) **As Boolean**
 
 *ColumnNumber*
-: *optional* A **Long**, the column to remove. If it is left out, or 0, the last column of the current line is removed.
+: *optional* A **Long**, the column to remove. If it is left out, or 0, the last column of line 1 is removed.
 
 <!-- test: CsvTests.DeleteColumn_LastColumn_RemovesIt, CsvTests.DeleteColumn_NoFirstLine_ReturnsFalse -->
 The function needs line 1 to exist; when it does not, it returns **False** and sets [**LastError**](#lasterror). Otherwise it removes the column from every line, its title and its width, and returns **True**. The other columns keep their numbers.
 <!-- /test -->
 
-<!-- test: CsvTests.DeleteColumn_MiddleColumn_SavesTheRemainingColumns -->
+The function reads line 1 with [**GetLine**](#getline) before it does anything else, so after a call line 1 is the current line: [**CurrentLineDic**](#currentlinedic) and [**CurrentLineNumber**](#currentlinenumber) refer to it, and a later [**SetCurrentLineData**](#setcurrentlinedata) writes to it.
+
+<!-- test: CsvTests.DeleteColumn_MiddleColumn_SavesTheRemainingColumns, CsvTests.DeleteColumn_MiddleColumn_ASecondSaveWritesTheSameFile -->
 > [!WARNING] 1.0.29.0
-> Only the last column can be removed without damage. A column in front of others leaves a gap in the column numbers, which the other methods do not expect. [**SaveTo**](#saveto) writes the columns for the numbers 1 to the new count of columns, so it writes an empty field in the place of the missing one and leaves out the last column: after removing column 2 of three, a line `a,b,c` is saved as `a,`. [**value**](#value) with the old numbers still finds the fields that remain.
+> Only the last column can be removed without damage. A column in front of others leaves a gap in the column numbers, which the other methods do not expect. [**SaveTo**](#saveto) writes the columns for the numbers 1 to the new count of columns, so it writes an empty field in the place of the missing one and leaves out the last column: after removing column 2 of three, a line `a,b,c` is saved as `a,`. Reading the missing number also adds it back to each line, empty, so a second **SaveTo** of the same table writes `a,,c`. [**value**](#value) with the old numbers still finds the fields that remain.
 
 ```tb check_build check_run
 Dim T As New cCsv
@@ -479,6 +479,6 @@ Fills *LineDic* or cuts it to the number of columns of the first line, stores it
 ## See Also
 
 - [TBMAN](TBMAN) module -- the shared instance **TBMAN.Csv**
-- [cIni](cIni) class -- reads and writes INI files; the code that this class held in version 1.0.5.0
+- [cIni](cIni) class -- reads and writes INI files
 - [ToolsDic](ToolsDic) module -- **DeepCopy**, which **NewLine** uses for a dictionary
 - [TBMANLIB](.) package -- overview

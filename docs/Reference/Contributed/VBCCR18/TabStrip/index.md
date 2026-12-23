@@ -99,6 +99,8 @@ Debug.Print TabStrip1.SelectedItem.Caption
 When the user clicks a tab, the argument of **TabBeforeClick** is the tab that is selected now and is about to be left, and that of **TabClick** is the tab clicked. The two events come before the **MouseDown** event of the click. A program that assigns **Selected** gets the tab that is to be selected in both events.
 <!-- /test -->
 
+The other ways the user changes the tab follow one of these two. An arrow key, which the tab control of Windows handles itself, comes as a click does: **TabBeforeClick** gets the tab selected now. The mouse wheel and a tab's access key come as an assignment of **Selected** does: both events get the tab that is to be selected. The access key of the tab that is already selected raises neither event.
+
 <!-- test: TabStripTests.TabScrollWheel_TurnsToTheNextAndThePreviousTab, TabStripTests.TabScrollWheel_RaisesTheTabEvents -->
 While [**TabScrollWheel**](#tabscrollwheel) is **True**, a turn of the mouse wheel over the strip selects the next tab or the previous one, with the same two events.
 <!-- /test -->
@@ -401,6 +403,8 @@ Syntax: *object*.**HitTest**( *X*, *Y* [, *HitResult* ] ) **As TbsTab**
 A point that is on no tab returns **Nothing**.
 <!-- /test -->
 
+At such a point the method leaves *HitResult* as it was.
+
 Events
 ------
 
@@ -434,7 +438,7 @@ Raised before the selected tab changes, by a click, the wheel, an access key or 
 Syntax: *object*\_**TabBeforeClick**( *TabItem* **As TbsTab**, *Cancel* **As Boolean** )
 
 *TabItem*
-: A [**TbsTab**](TbsTab): the tab that is selected now when the user clicks, and the tab that is to be selected when the program assigns [**Selected**](TbsTab#selected).
+: A [**TbsTab**](TbsTab): the tab that is selected now when the user clicks or presses an arrow key, and the tab that is to be selected when the user turns the mouse wheel or presses an access key, or the program assigns [**Selected**](TbsTab#selected).
 
 *Cancel*
 : **False** when the event is raised. A handler that sets it to **True** keeps the change from happening.
@@ -513,7 +517,7 @@ The values that [**HitTest**](#hittest) gives its *HitResult* argument.
 
 | Member | Value | Description |
 |---|---|---|
-| **TbsHitResultNoWhere**{: #TbsHitResultConstants_TbsHitResultNoWhere } | 0 | The point is on no tab. |
+| **TbsHitResultNoWhere**{: #TbsHitResultConstants_TbsHitResultNoWhere } | 0 | The point is on no tab. **HitTest** does not set this value: at a point on no tab it leaves *HitResult* as it was. |
 | **TbsHitResultItem**{: #TbsHitResultConstants_TbsHitResultItem } | 1 | The point is on a tab, away from its picture and caption. |
 | **TbsHitResultItemIcon**{: #TbsHitResultConstants_TbsHitResultItemIcon } | 2 | The point is on a tab's picture. |
 | **TbsHitResultItemLabel**{: #TbsHitResultConstants_TbsHitResultItemLabel } | 3 | The point is on a tab's caption. |

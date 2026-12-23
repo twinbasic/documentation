@@ -1,0 +1,15 @@
+' PropertyBag.ReadProperty of a name the bag does not hold, with no default value, raises 327,
+' as in VB6, but its description is "Automation error". VB6 says "Data value named 'Missing'
+' not found".
+' Run it with: node scripts/bug_repro.mjs run propertybag-missing-name-automation-error
+Module Startup
+
+    Public Sub Main()
+        Dim bag As New PropertyBag
+        Dim v As Variant
+        On Error Resume Next
+        v = bag.ReadProperty("Missing")
+        Debug.Print "ReadProperty(""Missing""): " & Err.Number & " " & Err.Description
+    End Sub
+
+End Module

@@ -15,12 +15,9 @@ A **WebView2** is a twinBASIC control that hosts the Microsoft Edge **WebView2**
 The control wraps the underlying `ICoreWebView2*` COM interfaces and exposes them as ordinary BASIC properties, methods, and events. Most of the work happens asynchronously inside the browser process --- the control raises [**Ready**](#ready) once the WebView2 environment and controller have been created, and most members raise *"WebView2 control is not ready"* (run-time error 5) if called before then.
 
 ```tb check_build
-Private Sub Form_Load()
-    WebView21.Navigate "https://www.twinbasic.com"
-End Sub
-
 Private Sub WebView21_Ready()
     Debug.Print "WebView2 ready: browser process " & WebView21.BrowserProcessId
+    WebView21.Navigate "https://www.twinbasic.com"
 End Sub
 
 Private Sub WebView21_NavigationComplete( _
@@ -50,11 +47,13 @@ If the [**DocumentURL**](#documenturl) field has a non-empty value when [**Ready
 
 ## Deferred events
 
-Several runtime callbacks --- [**PermissionRequested**](#permissionrequested), [**NavigationStarting**](#navigationstarting), [**WebResourceRequested**](#webresourcerequested), [**ScriptDialogOpening**](#scriptdialogopening), [**DownloadStarting**](#downloadstarting), and [**NewWindowRequested**](#newwindowrequested) --- are reentrant from the Edge side, meaning they fire on the WebView2 thread while it expects the host to either return synchronously or hold a *deferral* until the decision is made. Calling back into the control from inside a synchronous handler can deadlock the browser process.
+Several runtime callbacks --- [**PermissionRequested**](#permissionrequested), [**WebResourceRequested**](#webresourcerequested), [**ScriptDialogOpening**](#scriptdialogopening), [**DownloadStarting**](#downloadstarting), and [**NewWindowRequested**](#newwindowrequested) --- are reentrant from the Edge side, meaning they fire on the WebView2 thread while it expects the host to either return synchronously or hold a *deferral* until the decision is made. Calling back into the control from inside a synchronous handler can deadlock the browser process.
 
 When [**UseDeferredEvents**](#usedeferredevents) is **True** (the default), the control takes the runtime's deferral on the host's behalf, posts the event onto the BASIC message-loop, and completes the deferral after the handler returns. Application code is therefore safe to call any other **WebView2** method from inside these events. Set [**UseDeferredEvents**](#usedeferredevents) to **False** only when synchronous semantics are required and the host has arranged its own re-entrancy guard.
 
-[**AcceleratorKeyPressed**](#acceleratorkeypressed) is always synchronous --- its runtime arguments do not expose a deferral.
+The same setting posts the events that need no decision from the host onto the message-loop: [**Ready**](#ready), [**NavigationComplete**](#navigationcomplete), [**SourceChanged**](#sourcechanged), [**DocumentTitleChanged**](#documenttitlechanged), [**DOMContentLoaded**](#domcontentloaded), [**ProcessFailed**](#processfailed), [**SuspendCompleted**](#suspendcompleted), [**SuspendFailed**](#suspendfailed), [**PrintToPdfCompleted**](#printtopdfcompleted), [**PrintToPdfFailed**](#printtopdffailed), [**JsMessage**](#jsmessage) and [**JsAsyncResult**](#jsasyncresult). With **UseDeferredEvents** set to **False**, the control raises them from inside the runtime's callback.
+
+[**NavigationStarting**](#navigationstarting) and [**AcceleratorKeyPressed**](#acceleratorkeypressed) are always synchronous, whatever the setting: the control raises them from inside the runtime's callback and takes no deferral. A **NavigationStarting** handler therefore runs while the runtime waits for it to return, as a handler of any event above does when **UseDeferredEvents** is **False**. [**UserContextMenu**](#usercontextmenu) is raised synchronously too, from the control's own mouse handling.
 
 ## JavaScript interop
 
@@ -66,7 +65,7 @@ The control offers three families of BASIC ↔ JavaScript bridges:
 
 ## Intercepting requests
 
-To rewrite, mock, or simply observe HTTP traffic from the page, register a URL filter with [**AddWebResourceRequestedFilter**](#addwebresourcerequestedfilter) and handle [**WebResourceRequested**](#webresourcerequested). The event arguments expose a [**WebView2Request**](../WebView2Request) (read-only metadata, mutable body) and a [**WebView2Response**](../WebView2Response) --- assign **StatusCode**, **ReasonPhrase**, **Headers**, and content to the response object to short-circuit the network fetch; leave it untouched to let the runtime proceed normally.
+To rewrite, mock, or simply observe HTTP traffic from the page, register a URL filter with [**AddWebResourceRequestedFilter**](#addwebresourcerequestedfilter) and handle [**WebResourceRequested**](#webresourcerequested). The event arguments expose a [**WebView2Request**](../WebView2Request) (read-only metadata, mutable body) and a [**WebView2Response**](../WebView2Response) --- assign **StatusCode**, **ReasonPhrase** or content to the response object to short-circuit the network fetch, and add headers through **Headers**; leave it untouched to let the runtime proceed normally. Adding headers alone does not replace the response.
 
 Properties
 ----------
@@ -81,7 +80,7 @@ Additional `Content-Security-Policy: frame-ancestors` directives allowed when th
 ### Anchors
 {: .no_toc }
 
-The container-edge anchors that control automatic resizing when the parent **Form** is resized. Inherited from `BaseControlRectDockable`.
+The container-edge anchors that control automatic resizing when the parent **Form** is resized. Inherited.
 
 ### AreBrowserAcceleratorKeysEnabled
 {: .no_toc }
@@ -176,7 +175,7 @@ The [**WebView2EnvironmentOptions**](EnvironmentOptions) object that configures 
 ### Height
 {: .no_toc }
 
-The control's height. **Single**. Inherited.
+The control's height. **Double**. Inherited.
 
 ### hWnd
 {: .no_toc }
@@ -331,7 +330,7 @@ Whether the loaded runtime supports the swipe-navigation setting --- i.e. expose
 ### SupportsTaskManagerFeatures
 {: .no_toc }
 
-Whether the loaded runtime supports [**OpenTaskManagerWindow**](#opentaskmanagerwindow) --- i.e. exposes `ICoreWebView2_6`. **Boolean**. Read-only.
+Whether the loaded runtime supports [**OpenTaskManagerWindow**](#opentaskmanagerwindow) --- i.e. exposes `ICoreWebView2_7`. **Boolean**. Read-only.
 
 ### SupportsUserAgentFeatures
 {: .no_toc }
@@ -361,7 +360,7 @@ The control's vertical position within its container. **Double**. Inherited.
 ### UseDeferredEvents
 {: .no_toc }
 
-Whether the re-entrant runtime events ([**PermissionRequested**](#permissionrequested), [**NavigationStarting**](#navigationstarting), [**WebResourceRequested**](#webresourcerequested), [**ScriptDialogOpening**](#scriptdialogopening), [**DownloadStarting**](#downloadstarting), [**NewWindowRequested**](#newwindowrequested)) are deferred onto the BASIC message-loop before they fire. **Boolean**, default **True**. See [Deferred events](#deferred-events).
+Whether the re-entrant runtime events ([**PermissionRequested**](#permissionrequested), [**WebResourceRequested**](#webresourcerequested), [**ScriptDialogOpening**](#scriptdialogopening), [**DownloadStarting**](#downloadstarting), [**NewWindowRequested**](#newwindowrequested)) and the notification events are deferred onto the BASIC message-loop before they fire. **Boolean**, default **True**. [**NavigationStarting**](#navigationstarting) and [**AcceleratorKeyPressed**](#acceleratorkeypressed) are never deferred. See [Deferred events](#deferred-events).
 
 ### UserAgent
 {: .no_toc }
@@ -376,20 +375,16 @@ Whether the control is shown. **Boolean**, default **True**. Inherited.
 ### Width
 {: .no_toc }
 
-The control's width. **Single**. Inherited.
+The control's width. **Double**. Inherited.
 
 ### ZoomFactor
 {: .no_toc }
 
-The current zoom factor --- `1.0` is 100%, `1.5` is 150%, and so on. **Double**. The design-time default is `0`, which means "do not override Edge's default of 1.0".
+The current zoom factor --- `1.0` is 100%, `1.5` is 150%, and so on. **Double**. The design-time default is `0`, which means "do not override Edge's default of 1.0". At run time the property reads the live zoom factor of the runtime, never the design-time `0`. Reading or assigning it before [**Ready**](#ready) raises run-time error 5.
 
-> [!NOTE]
-> Because the design-time default is `0`, not `1.0`, arithmetic that multiplies the current value silently starts from zero unless the host clamps it to `1` first:
->
-> ```tb check_build
-> If WebView21.ZoomFactor = 0 Then WebView21.ZoomFactor = 1
-> WebView21.ZoomFactor *= 1.1   ' 110% on first click, 121% on second, …
-> ```
+```tb check_build
+WebView21.ZoomFactor *= 1.1   ' 110% on first click, 121% on second, …
+```
 
 Methods
 -------
@@ -410,18 +405,22 @@ Syntax: *object*.**AddObject** *ObjName*, *Object* [, *UseDeferredInvoke* ]
 *UseDeferredInvoke*
 : *optional* A **Boolean**, default **False**. When **True**, calls from the page are deferred onto the BASIC message-loop --- safe to re-enter the WebView2 control from within them, but the page cannot read a return value back. Use **False** when the page needs to read return values.
 
-```tb check_build slot=file
-Module WebView2AddObjectDemo
-    Private Sub WebView21_Ready()
-        WebView21.AddObject "myCalculator", New MyCalculator
-    End Sub
-End Module
+The object to publish is an instance of a class of the project:
 
+```tb check_build
 Class MyCalculator
     Public Function MultiplyByTen(ByVal Value As Long) As Long
         Return Value * 10
     End Function
 End Class
+```
+
+The form that holds the control publishes it once the control is ready:
+
+```tb check_build
+Private Sub WebView21_Ready()
+    WebView21.AddObject "myCalculator", New MyCalculator
+End Sub
 ```
 
 ```js
@@ -534,7 +533,7 @@ Syntax: *object*.**JsProp** ( *PropName* ) **As Variant**
 *PropName*
 : *required* A **String** containing the expression to evaluate.
 
-Returns the result decoded from the JSON the runtime returns --- **Boolean**, **Double**, **String**, **Null**, or **Empty** (for `undefined`). Object and array results are not yet supported --- accessing them raises run-time error 5.
+Returns the result decoded from the JSON the runtime returns --- **Boolean**, **Double**, **String**, **Null**, or **Empty** (for `undefined`). Object and array results are not yet supported: an array result raises run-time error 5, and an object result raises run-time error 13 (type mismatch).
 
 ### JsRun
 {: .no_toc }
@@ -547,7 +546,7 @@ Syntax: *object*.**JsRun** ( *FuncName*, [ *args* ] ) **As Variant**
 : *required* A **String** naming the JavaScript function --- e.g. `"document.querySelector"`.
 
 *args*
-: *optional* Any number of **Variant** arguments. Each is JSON-encoded before being passed to the function. Strings, numerics, **Boolean**, **Null**, and **Empty** are supported.
+: *optional* Any number of **Variant** arguments. Each is JSON-encoded before being passed to the function. Strings, numerics, **Boolean**, **Null**, **Empty** (sent as `undefined`) and arrays of these are supported. A **Date** is sent as its **Double** value.
 
 ```tb check_build
 ' Calls the page-side function `multiplyTheseNumbers(a, b)` and waits for the result.
@@ -737,7 +736,7 @@ Syntax: *object*.**PrintToPdf** *outputPath* [, *Orientation* [, *ScaleFactor* [
 : *optional* A member of [**wv2PrintOrientation**](../Enumerations/wv2PrintOrientation). Default **wv2PrintPortrait**.
 
 *ScaleFactor*, *PageWidth*, *PageHeight*, *MarginTop*, *MarginBottom*, *MarginLeft*, *MarginRight*
-: *optional* **Double**s describing the page layout. Omit any of them to use the runtime defaults.
+: *optional* **Double**s describing the page layout. Omit all of them to use the runtime defaults. The control sets the page size and the margins only when *ScaleFactor* is passed, and it then converts every one of them to a **Double**, so pass either all of them or none.
 
 *ShouldPrintBackgrounds*
 : *optional* A **Boolean**, default **False**.
@@ -810,7 +809,7 @@ Syntax: *object*.**SetFocus**
 ### SetVirtualHostNameToFolderMapping
 {: .no_toc }
 
-Maps a virtual hostname to a local folder so that a page can reference local files through HTTPS URLs --- e.g. `https://app.local/index.html` resolves to `C:\MyApp\html\index.html`. Useful for hosting local assets without setting up an HTTP server.
+Maps a virtual hostname to a local folder so that a page can reference local files through HTTPS URLs --- e.g. `https://myapp.example/index.html` resolves to `C:\MyApp\html\index.html`. Useful for hosting local assets without setting up an HTTP server.
 
 Syntax: *object*.**SetVirtualHostNameToFolderMapping** *hostName*, *folderPath* [, *accessKind* ]
 
@@ -891,7 +890,7 @@ Syntax: *object*\_**DocumentTitleChanged**( )
 ### DOMContentLoaded
 {: .no_toc }
 
-Raised when the page reaches the `DOMContentLoaded` lifecycle event --- the DOM tree is built and JavaScript can safely walk it, but external resources may still be loading.
+Raised when the page reaches the `DOMContentLoaded` lifecycle event --- the DOM tree is built and JavaScript can safely traverse it, but external resources may still be loading.
 
 Syntax: *object*\_**DOMContentLoaded**( )
 
@@ -949,7 +948,7 @@ Syntax: *object*\_**NavigationComplete**( *IsSuccess* **As Boolean**, *WebErrorS
 ### NavigationStarting
 {: .no_toc }
 
-Raised before each navigation begins. Set *Cancel* to **True** to block the navigation; modify *RequestHeaders* to alter the HTTP request the runtime is about to send. Can be deferred --- see [Deferred events](#deferred-events).
+Raised before each navigation begins. Set *Cancel* to **True** to block the navigation; modify *RequestHeaders* to alter the HTTP request the runtime is about to send. Always synchronous: the control never defers it, whatever [**UseDeferredEvents**](#usedeferredevents) is --- see [Deferred events](#deferred-events).
 
 Syntax: *object*\_**NavigationStarting**( *Uri* **As String**, *IsUserInitiated* **As Boolean**, *IsRedirected* **As Boolean**, *RequestHeaders* **As** [**WebView2RequestHeaders**](../WebView2RequestHeaders), *Cancel* **As Boolean** )
 

@@ -1,0 +1,29 @@
+' GdiPlus, GdiPlusImage.GetThumbnail: the callback of the delegate type GetThumbnailImageAbort.
+[TestFixture]
+Module Im_ThumbnailTests
+
+    Private mCalls As Long
+    Private mData As LongPtr
+
+    ' The callback: counts the calls, keeps what GDI+ passed, and lets GDI+ go on.
+    Private Function CountAbort(ByVal pv As LongPtr) As GDIP_BOOL
+        mCalls += 1
+        mData = pv
+        Return 0
+    End Function
+
+    [TestCase]
+    Public Sub GetThumbnail_Callback_IsNotCalled()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Im_Noisy(64, 32)
+        Dim callback As GetThumbnailImageAbort = AddressOf CountAbort
+        mCalls = 0
+        mData = 0
+        Dim thumb As GdiPlusImage = bmp.GetThumbnail(16, 8, callback, 12345)
+        Expect.IsFalse thumb Is Nothing, "GetThumbnail(16, 8, callback, 12345) of a 64 by 32 bitmap returns a thumbnail"
+        Expect.AreEqual 0, mCalls, "calls of the GetThumbnailImageAbort callback while GetThumbnail makes a 16 by 8 thumbnail of a 64 by 32 bitmap"
+        Expect.Done
+    End Sub
+
+End Module

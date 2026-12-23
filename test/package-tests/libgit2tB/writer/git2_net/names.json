@@ -1,0 +1,11 @@
+{
+  "types": {
+    "git_remote_head": "A reference that a remote advertises, as **git_remote_ls** gives it: **name**, the address of its name in UTF-8, **oid**, the id it points to, **symref_target**, the name of the reference it points to when the server gives one, and **local**, 1 when the object is already in the local repository."
+  },
+  "enums": {
+    "git_direction": "The direction of a connection to a remote: **GIT_DIRECTION_FETCH** (0) or **GIT_DIRECTION_PUSH** (1)."
+  },
+  "consts": {
+    "GIT_DEFAULT_PORT": "The default port of the `git://` protocol, as text."
+  }
+}

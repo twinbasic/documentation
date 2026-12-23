@@ -1,0 +1,34 @@
+{
+  "declares": {
+    "git_rebase_abort": "Stops the rebase, and puts the repository and the working folder back as they were before it began. Returns **GIT_ENOTFOUND** when no rebase is in progress.",
+    "git_rebase_commit": "Commits the changes of the current operation, and gives the new commit's id in *id*; *author* given as `ByVal vbNullPtr` keeps the author of the original commit, and *message* 0, with *message_encoding* 0, keeps its message. Returns **GIT_EUNMERGED** when the index has conflicts, and **GIT_EAPPLIED** when the changes are already in the upstream and there is nothing to commit.",
+    "git_rebase_finish": "Ends the rebase once every operation is applied. *signature*, who finishes the rebase, can be `ByVal vbNullPtr`.",
+    "git_rebase_free": "Frees a **git_rebase**.",
+    "git_rebase_init": "Starts a rebase that applies the commits of *branch* that are not in *upstream* on top of *onto*, and gives a new **git_rebase** in *out*, freed with **git_rebase_free**. *branch* 0 takes the current branch, *upstream* 0 takes every commit that can be reached, and *onto* 0 takes *upstream*. **git_rebase_next** applies the first operation.",
+    "git_rebase_inmemory_index": "Gives in *index* the index that the last operation of an in-memory rebase made, which **git_rebase_commit** commits, freed with **git_index_free**.",
+    "git_rebase_next": "Applies the next operation of the rebase, and gives the address of its **git_rebase_operation** in *operation*. Returns **GIT_ITEROVER** when no operation is left.",
+    "git_rebase_onto_id": "Returns the address of the **git_oid** of the commit that the rebase applies the commits onto.",
+    "git_rebase_onto_name": "Returns the address of the name of the reference that the rebase applies the commits onto, in UTF-8.",
+    "git_rebase_open": "Gives in *out* a **git_rebase** for the rebase in progress in *repo*, started by **git_rebase_init** or by another Git program, freed with **git_rebase_free**. Returns **GIT_ENOTFOUND** when no rebase is in progress.",
+    "git_rebase_operation_byindex": "Returns the address of the **git_rebase_operation** at *idx*, counted from 0, or 0 when there is none.",
+    "git_rebase_operation_current": "Returns the position of the operation being applied, counted from 0, or **GIT_REBASE_NO_OPERATION** before the first call of **git_rebase_next**.",
+    "git_rebase_operation_entrycount": "Returns the number of operations of the rebase.",
+    "git_rebase_options_init": "Fills a **git_rebase_options** with its default values; *version* is **GIT_REBASE_OPTIONS_VERSION**.",
+    "git_rebase_orig_head_id": "Returns the address of the **git_oid** of the commit that HEAD pointed to when the rebase began.",
+    "git_rebase_orig_head_name": "Returns the address of the name of the reference that HEAD pointed to when the rebase began, in UTF-8."
+  },
+  "delegates": {
+    "git_rebase_options_signing_cb_cb": "The type of **git_rebase_options.signing_cb**, an older way to sign each rebased commit, which is not called when **commit_create_cb** is set. It receives the commit's content in its third argument, and fills its first **git_buf** with the signature and its second with the name of the header field that holds it; a result of **GIT_PASSTHROUGH** makes the commit without a signature."
+  },
+  "types": {
+    "git_rebase_operation": "One operation of a rebase: **type**, a **git_rebase_operation_t** value, **id**, the commit to apply, and **exec**, the address of the command to run for **GIT_REBASE_OPERATION_EXEC**, in UTF-8.",
+    "git_rebase_options": "The options of a rebase: **inmemory**, 1 for a rebase that leaves the working folder and HEAD alone, the options of the merge (**merge_options**) and of the checkout (**checkout_options**), and **commit_create_cb**, a callback that makes each commit in place of **git_rebase_commit**. **git_rebase_options_init** fills it."
+  },
+  "enums": {
+    "git_rebase_operation_t": "The kinds of rebase operation: **GIT_REBASE_OPERATION_PICK** (0) applies a commit, **GIT_REBASE_OPERATION_REWORD** (1) and **GIT_REBASE_OPERATION_EDIT** (2) apply it so that its message or its changes can be changed, **GIT_REBASE_OPERATION_SQUASH** (3) and **GIT_REBASE_OPERATION_FIXUP** (4) join it to the previous commit, and **GIT_REBASE_OPERATION_EXEC** (5) runs a command."
+  },
+  "consts": {
+    "GIT_REBASE_NO_OPERATION": "The value of **git_rebase_operation_current** before the first operation: the largest value of C's `size_t`, which is -1 in a **LongPtr**.",
+    "GIT_REBASE_OPTIONS_VERSION": "The version of **git_rebase_options**, to give **git_rebase_options_init**."
+  }
+}

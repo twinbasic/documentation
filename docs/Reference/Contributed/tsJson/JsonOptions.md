@@ -10,7 +10,7 @@ has_toc: false
 
 A **JsonOptions** object holds the options of one call to the package: the syntax that [**Json.Parse**](Json#parse) accepts, the layout that [**Json.Serialize**](Json#serialize) writes, the limits on input, and how a schema is checked. It is passed as the last argument of the functions that take options, and **Nothing** there means the defaults of [**Rfc**](#rfc).
 
-An options object is created from a preset. The predeclared object **JsonOptions**, written without a variable, is a factory: its four properties [**Rfc**](#rfc), [**Jsonc**](#jsonc), [**Minified**](#minified) and [**Pretty**](#pretty) each return a new object with every property set, and [**Clone**](#clone) copies one.
+An options object is created from a preset. The predeclared object **JsonOptions**, written without a variable, is a factory: its properties [**Rfc**](#rfc), [**Jsonc**](#jsonc), [**Minified**](#minified) and [**Pretty**](#pretty) each return a new object with every property set, and [**Clone**](#clone) copies one.
 
 ```tb check_build check_run
 Dim o As JsonOptions = JsonOptions.Minified
@@ -44,8 +44,8 @@ A property of an options object checks nothing when it is set. The value is used
 > ' 0|0|False||0|0
 > ```
 
-<!-- test: OptionsTests.New_Object_HasTheEmptyValueOfEachProperty, OptionsTests.New_Object_WritesNoLineBreaksButASpaceAfterEachColon, OptionsTests.New_Object_HasNoLimits -->
-> [!NOTE] BETA 1063
+<!-- test: OptionsTests.New_Object_HasTheEmptyValueOfEachProperty, OptionsTests.New_Object_WritesNoLineBreaksButASpaceAfterEachColon, OptionsTests.New_Object_HasNoLimits, bug private-constructor-callable -->
+> [!NOTE] 1.0.0.15, BETA 1064
 > The class declares a **Private** constructor and the attribute `[COMCreatable(False)]`, so that only its presets create options objects. twinBASIC does not enforce a **Private** constructor, and a project that references the package can still create an object with **New**. Every property of such an object has the empty value of its type: **Indent** 0, an empty **Newline**, **Syntax** **jsRfc8259**, and a limit of 0, which means no limit. The text it writes has no line breaks and no indentation, but still a space after each colon. The presets are the way to get the defaults.
 >
 > ```tb check_build check_run
@@ -250,7 +250,7 @@ Debug.Print Json.Serialize(Json.Parse(text, o), JsonOptions.Minified)   ' {"a":3
 ```
 
 <!-- test: compile QualifiedEnumMember -->
-The members of the three enumerations are written without a qualifier, as `jdkLastWins` is above; so are their names as types. The qualified form `JsonOptions.eJsonSyntax.jsJsonc` does not compile (TB5027, *Unrecognized member*).
+The members of the enumerations are written without a qualifier, as `jdkLastWins` is above; so are their names as types. The qualified form `JsonOptions.eJsonSyntax.jsJsonc` does not compile (TB5027, *Unrecognized member*).
 
 ```tb check_build check_run
 Dim s As eJsonSyntax = jsJsonc

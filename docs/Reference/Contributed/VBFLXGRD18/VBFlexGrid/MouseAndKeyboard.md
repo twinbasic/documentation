@@ -388,7 +388,7 @@ Debug.Print "Home: " & g.Row & "," & g.Col
 
 **Files.** With [**AllowDropFiles**](#allowdropfiles) set, files dropped from the shell raise [**DropFiles**](#dropfiles). This works only while **OLEDropMode** is **FlexOLEDropModeNone**: a grid that is an OLE drop target receives the files through **OLEDragDrop**.
 
-**Showing the target.** [**InsertMark**](#insertmark) draws a line between two rows or two columns, to show where dropped data will be inserted, and [**DropHighlight**](#drophighlight) draws a row or column in the highlight colours, to show what dropped data will go onto. [**InsertMarkMode**](#insertmarkmode) and [**DropHighlightMode**](#drophighlightmode) choose whether they work on rows or columns, and each is independent of the other. [**HitTestInsertMark**](#hittestinsertmark) turns the position of the pointer into the row or column for the mark, and tells which side of it the pointer is on. The handler for **OLEDragOver** sets the mark and the handler for **OLEDragDrop** removes it:
+**Showing the target.** [**InsertMark**](#insertmark) draws a line between two rows or two columns, to show where dropped data will be inserted, and [**DropHighlight**](#drophighlight) draws a row or column in the highlight colors, to show what dropped data will go onto. [**InsertMarkMode**](#insertmarkmode) and [**DropHighlightMode**](#drophighlightmode) choose whether they work on rows or columns, and each is independent of the other. [**HitTestInsertMark**](#hittestinsertmark) turns the position of the pointer into the row or column for the mark, and tells which side of it the pointer is on. The handler for **OLEDragOver** sets the mark and the handler for **OLEDragDrop** removes it:
 
 ```tb check_build
 Private Sub Form_Load()
@@ -437,9 +437,9 @@ Private Sub VBFlexGrid1_DropFiles(FileList As Variant, ByVal X As Single, ByVal 
 End Sub
 ```
 
-The marks are drawn with [**InsertMarkColor**](#insertmarkcolor) and with the selection colours, and they stay until the code sets them back to -1.
+The marks are drawn with [**InsertMarkColor**](#insertmarkcolor) and with the selection colors, and they stay until the code sets them back to -1.
 
-![Three grids with columns A to C and rows 1 to 6. The first has an insert mark by row, a black line between rows 3 and 4. The second has an insert mark by column, a black line between columns A and B. The third has a drop highlight on row 4, drawn in the selection colours, its header cell in black.](Images/MouseAndKeyboard_InsertMarks.png){:width="609" height="189"}
+![Three grids with columns A to C and rows 1 to 6. The first has an insert mark by row, a black line between rows 3 and 4. The second has an insert mark by column, a black line between columns A and B. The third has a drop highlight on row 4, drawn in the selection colors, its header cell in black.](Images/MouseAndKeyboard_InsertMarks.png){:width="609" height="189"}
 
 ```tb check_build check_run slot=sub id=mouse-insertmark arch=win32,win64
 Dim g As VBFLXGRD18.VBFlexGrid
@@ -449,9 +449,9 @@ Dim After As Boolean, Row As Long
 
 Debug.Print "no mark: " & g.InsertMark(After) & " " & After
 
-Row = g.HitTestInsertMark(5, g.RowPos(3) + 5, After)           ' the upper half of row 3
+Row = g.HitTestInsertMark(5, g.RowPos(3) + g.RowHeight(3) \ 4, After)       ' the upper half of row 3
 Debug.Print "upper half: row " & Row & ", after " & After
-Row = g.HitTestInsertMark(5, g.RowPos(3) + g.RowHeight(3) - 5, After)   ' the lower half
+Row = g.HitTestInsertMark(5, g.RowPos(3) + g.RowHeight(3) * 3 \ 4, After)   ' the lower half
 Debug.Print "lower half: row " & Row & ", after " & After
 
 g.InsertMark(True) = 2                                         ' below row 2
@@ -635,13 +635,13 @@ Syntax: *object*.**InsertMark** [ ( *After* ) ] [ **=** *value* ]
 A row outside the grid raises error 30009. See the note below for columns.
 
 <!-- test: InsertMarkTests.InsertMark_ByColumn_ColumnOutOfRangeRaises, InsertMarkTests.InsertMark_ByColumn_DropHighlightByColumn_ColumnOutOfRangeRaises, InsertMarkTests.InsertMark_ByRow_RowOutOfRangeRaises -->
-> [!NOTE] 1.8.0.72
+> [!NOTE] 1.8.0.73
 > The column number is checked only when **DropHighlightMode** is **FlexDropTargetModeByColumn**: with **InsertMarkMode** set to by column and **DropHighlightMode** left at by row, any column number, 99 in a grid of six, is accepted and stored, and nothing is drawn.
 
 ### InsertMarkColor
 {: .no_toc }
 
-Returns or sets the colour of the insert mark. **OLE_COLOR**. Default: **vbBlack**.
+Returns or sets the color of the insert mark. **OLE_COLOR**. Default: **vbBlack**.
 
 Syntax: *object*.**InsertMarkColor** [ **=** *value* ]
 
@@ -906,7 +906,7 @@ Syntax: **Private Sub** *object*\_**OLEGiveFeedback** ( *Effect* **As Long**, *D
 : The effect the target would carry out.
 
 *DefaultCursors*
-: Set to **False** to use a cursor of your own.
+: Set to **False** to use a custom cursor.
 
 ### OLESetData
 {: .no_toc }

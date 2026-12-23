@@ -49,6 +49,6 @@ Variant subtype codes returned by the **VarType** function. Most calls return a 
 | **vbDataObject**{: #vbDataObject } | 13 | A data access object. |
 | **vbDecimal**{: #vbDecimal } | 14 | **Decimal** value. |
 | **vbByte**{: #vbByte } | 17 | **Byte** value. |
-| **vbLongLong**{: #vbLongLong } | 20 | **LongLong** integer (64-bit only). |
+| **vbLongLong**{: #vbLongLong } | 20 | **LongLong** integer. Unlike VBA, which has **LongLong** only in 64-bit hosts, twinBASIC has it in 32-bit builds too. |
 | **vbUserDefinedType**{: #vbUserDefinedType } | 36 | **Variant** containing a user-defined type. |
 | **vbArray**{: #vbArray } | 8192 | Array. Always added to another value when returned. |

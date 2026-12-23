@@ -96,7 +96,7 @@ Syntax: *status* **=** *img*.**Save**( *stream*, *clsidEncoder* [ , *encoderPara
 : *required* An **IStream** to write to.
 
 *clsidEncoder*
-: *required* A **GDIP_UUID**: the class ID of the encoder. The functions [**ImageCodecPNG**](ImageCodec#image-codec-ids), **ImageCodecJPG** and the others return the IDs of the built-in encoders.
+: *required* A **GDIP_UUID**: the class ID of the encoder. The functions [**ImageCodecPNG**](ImageCodec#image-codec-ids), **ImageCodecJPG**, **ImageCodecBMP**, **ImageCodecGIF** and **ImageCodecTIF** return the IDs of the built-in encoders.
 
 *encoderParams*
 : *optional* An array of [**GpEncoderParameter**](Types/GpEncoderParameter). The array may start at any index, and each of its elements is a parameter. An array with no elements is the same as none.
@@ -220,9 +220,9 @@ Returns the width and height as a [**GpSizeF**](Types/GpSizeF) in the unit of th
 Syntax: *r* **=** *img*.**Bounds**( *srcUnit* )
 
 *srcUnit*
-: *required* A [**GpUnit**](Enumerations/GpUnit) giving the unit of the returned rectangle.
+: *required* A [**GpUnit**](Enumerations/GpUnit) variable that receives the unit of the returned rectangle. GDI+ chooses the unit, which for a bitmap is **UnitPixel**; a value passed in is not used.
 
-Returns a [**GpRectF**](Types/GpRectF) whose upper left corner is (0, 0) for a bitmap and whose size is the size of the picture in *srcUnit*.
+Returns a [**GpRectF**](Types/GpRectF) whose upper left corner is (0, 0) for a bitmap and whose size is the size of the picture in the unit that *srcUnit* receives.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -232,13 +232,16 @@ Debug.Print bmp.Type & " " & bmp.Width & " " & bmp.Height
 Debug.Print bmp.Size.Width & " " & bmp.Size.Height
 Debug.Print bmp.Dimension.Width & " " & bmp.Dimension.Height
 
-Dim b As GpRectF = bmp.Bounds(UnitPixel)
+Dim unit As GpUnit
+Dim b As GpRectF = bmp.Bounds(unit)
 Debug.Print b.X & " " & b.Y & " " & b.Width & " " & b.Height
+Debug.Print unit = UnitPixel
 ' Output:
 ' 1 8 6
 ' 8 6
 ' 8 6
 ' 0 0 8 6
+' True
 ```
 
 ### HorizontalResolution, VerticalResolution
@@ -330,10 +333,14 @@ Syntax: *thumb* **=** *img*.**GetThumbnail**( *thumbWidth*, *thumbHeight* [ , *c
 : *required* **Long** values for the same size.
 
 *callback*
-: *optional* A function of the delegate type **GetThumbnailImageAbort**, that GDI+ can call to ask whether it should stop. Omit it.
+: *optional* A function of the delegate type [**GetThumbnailImageAbort**](Helpers#imageabort-drawimageabort-getthumbnailimageabort).
 
 *callbackData*
-: *optional* A **LongPtr** passed to *callback*. The default is 0.
+: *optional* A **LongPtr** for *callback*. The default is 0.
+
+<!-- test: Im_ThumbnailTests.GetThumbnail_Callback_IsNotCalled -->
+GDI+ does not call *callback*, so a program leaves out both *callback* and *callbackData*.
+<!-- /test -->
 
 Returns a new **GdiPlusImage** of the requested size. The thumbnail is the embedded one when the file has one, and a scaled copy of the picture otherwise.
 
@@ -542,7 +549,7 @@ Next
 
 ## Items of image data
 
-Some formats store data beside the pixels. **FindFirstItem**, **FindNextItem** and **GetItemData** list and read these items, each a [**GpImageItemData**](Types/GpImageItemData). The members need GDI+ 1.1 and Windows 7 or later, and work only for the codecs that provide such data.
+Some formats store data beside the pixels. **FindFirstItem**, **FindNextItem** and **GetItemData** list and read these items, each a [**GpImageItemData**](Types/GpImageItemData). The members need GDI+ 1.1, and work only for the codecs that provide such data.
 
 ### FindFirstItem
 

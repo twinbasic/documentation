@@ -1,4 +1,41 @@
 {
   "version": "1.0.2.0",
-  "cases": {}
+  "cases": {
+    "HslParamsHueLevelPlainAssignment": {
+      "fails": "expected none on Fx_CompileTests.twin line 17, got TB5103"
+    },
+    "HslParamsSaturationLevelPlainAssignment": {
+      "fails": "expected none on Fx_CompileTests.twin line 18, got TB5103"
+    },
+    "HslParamsLightnessLevelPlainAssignment": {
+      "fails": "expected none on Fx_CompileTests.twin line 19, got TB5103"
+    },
+    "HslNewNamedLightness": {
+      "fails": "expected none on Fx_CompileTests.twin line 34, got TB5073"
+    },
+    "FontCollectionNewIsRefused": {
+      "fails": "expected an error on Fx_CompileTests.twin line 44, got none; the compiler reported TB5103 fx_compiletests.twin:17, TB5103 fx_compiletests.twin:18, TB5103 fx_compiletests.twin:19, TB5073 fx_compiletests.twin:34 and 19 more"
+    },
+    "CustomLineCapClassTerminateIsNotPublic": {
+      "fails": "expected an error on Im_CompileTests.twin line 44, got none; the compiler reported TB5103 fx_compiletests.twin:17, TB5103 fx_compiletests.twin:18, TB5103 fx_compiletests.twin:19, TB5073 fx_compiletests.twin:34 and 19 more"
+    },
+    "Br_PathIteratorTests.Enumerate_RangePastTheLastPoint_SizesTheArraysToTheCount": {
+      "fails": "3 of 3 checks failed: elements of the array of Enumerate(0, 50) on a path of 3 points, against its resultCount: expected 0, got 51; elements of the points array of Enumerate(points, types, 0, 50) on a path of 3 points, against the count it returns: expected 0, got 51; elements of the types array of Enumerate(points, types, 0, 50) on a path of 3 points, against the count it returns: expected 0, got 51"
+    },
+    "Fx_EffectTests.ColorLUT_NewWithAShortArray_Fails": {
+      "fails": "1 of 1 checks failed: LastResult of ColorLUT with a blue table of 255 entries is a failure (0 is Ok: the effect was made, with tables of zeros): expected True, got False"
+    },
+    "Gr_GraphicsTests.GetHDC_ASecondCallThatFails_KeepsTheFirstDeviceContext": {
+      "fails": "2 of 4 checks failed: LastResult after ReleaseHDC() that follows the failed second GetHDC: ReleaseHDC() releases the first device context: expected 0, got 2; status of Clear after that ReleaseHDC(): the Graphics is no longer busy: expected 0, got 4"
+    },
+    "Gr_MetafileCallbackTests.EnumerateMetaFile_CallbackData_ReachesTheCallback": {
+      "fails": "2 of 5 checks failed: callbackData that the callback receives from EnumerateMetaFile(metafile, destPoint, callback, 12345) is 12345: expected True, got False; callbackData that the callback receives from EnumerateMetaFile(metafile, destPoints, callback, 678) is 678: expected True, got False"
+    },
+    "Im_AttributeTests.SetColorMatrix_AltGrayWithoutAGrayMatrix_IsRefused": {
+      "fails": "2 of 2 checks failed: status of SetColorMatrix(identity, ColorMatrixFlagsAltGray), which gives no gray matrix (2 is InvalidParameter, as the C++ method returns): expected 2, got 0; the pixels 128,128,128, 200,100,50, black, white and 10,10,10 drawn through the attributes after that call (each should be unchanged): expected \"FF808080 FFC86432 FF000000 FFFFFFFF FF0A0A0A\", got \"FF000000 FFC86432 FF000000 FF000000 FF000000\""
+    },
+    "Im_BitmapTests.SetResolution_KeepsAFraction": {
+      "fails": "2 of 3 checks failed: HorizontalResolution after SetResolution 96.5, 72.25 (GDI+ takes a Single): expected 96.5, got 96; VerticalResolution after SetResolution 96.5, 72.25: expected 72.25, got 72"
+    }
+  }
 }

@@ -17,10 +17,10 @@ The **DetoursLib** contributed package detours a function of the program's own p
 
 The package wraps **SlimDetours**, a C library based on Microsoft Detours, which is linked into the program with [**Import Library**](../../../../Features/Advanced/Static-Linking), so the program needs no DLL beside it. It works in 32-bit and 64-bit programs. Its source stops the compile with an error on a twinBASIC build older than BETA 1006. This section documents version 1.0.0.0, published under the MIT licence.
 
-The package has two public modules:
+The package has these public modules:
 
 - [**Detours**](Detours/) places and removes a detour: [**CreateDetourAtDLLEntry**](Detours/CreateDetourAtDLLEntry) detours a function of a loaded DLL, named by the DLL and the function, [**CreateDetourAtFuncAddress**](Detours/CreateDetourAtFuncAddress) detours the function at an address, and [**RemoveDetour**](Detours/RemoveDetour) puts the function back.
-- [**DetoursMod**](DetoursMod/) declares [**SlimDetoursInlineHook**](DetoursMod/SlimDetoursInlineHook), the SlimDetours function that the three procedures call.
+- [**DetoursMod**](DetoursMod/) declares [**SlimDetoursInlineHook**](DetoursMod/SlimDetoursInlineHook), the SlimDetours function that the procedures of **Detours** call.
 
 A third public module, **DetoursTest**, is the package's own demonstration. Its one public procedure, **TestDetours**, detours the **SetFocus** API of `user32`, calls it, removes the detour and calls it again, and shows each result in a message box. It is not part of the package's interface and is not documented further.
 
@@ -67,7 +67,7 @@ A detour that calls the original and then does more work can change the thread's
 ## Errors
 
 <!-- test: DllEntryTests.CreateDetourAtDLLEntry_DllNotLoaded_RaisesError5, DllEntryTests.CreateDetourAtDLLEntry_NoSuchFunction_RaisesError5, DllEntryTests.CreateDetourAtDLLEntry_NoDetour_RaisesError5, FuncAddressTests.CreateDetourAtFuncAddress_ZeroAddress_RaisesError5, RemoveTests.RemoveDetour_ZeroPatchedAddress_RaisesError5, RemoveTests.RemoveDetour_ZeroNewAddress_RaisesError5, RemoveTests.RemoveDetour_AnotherDetour_RaisesAndLeavesTheDetourInPlace -->
-The three procedures of [**Detours**](Detours/) raise run-time error 5, *Invalid procedure call or argument*, for an argument that is 0 or names nothing, with a description that names the procedure and the argument. The one argument they do not check is the detour's address passed to **CreateDetourAtFuncAddress**. When SlimDetours itself refuses to place or remove a detour, they raise its result as the error number, an **HRESULT** with its top bit set, and the description is the procedure's name, `SlimDetoursInlineHook failed: ` and the number in hexadecimal. Either way the function is left as it was. [**Detours**](Detours/#errors) lists the errors.
+The procedures of [**Detours**](Detours/) raise run-time error 5, *Invalid procedure call or argument*, for an argument that is 0 or names nothing, with a description that names the procedure and the argument. The one argument they do not check is the detour's address passed to **CreateDetourAtFuncAddress**. When SlimDetours itself refuses to place or remove a detour, they raise its result as the error number, an **HRESULT** with its top bit set, and the description is the procedure's name, `SlimDetoursInlineHook failed: ` and the number in hexadecimal. Either way the function is left as it was. [**Detours**](Detours/#errors) lists the errors.
 <!-- /test -->
 
 ## Ending the program

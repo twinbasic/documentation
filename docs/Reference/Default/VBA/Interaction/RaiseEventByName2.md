@@ -19,12 +19,16 @@ Syntax: **RaiseEventByName2(** *object* **,** *procname* [ **,** *arg1* **,** *a
 *arg1*, *arg2*, ...
 : *optional* **ParamArray** of **Variant**. The arguments to pass to the event handler(s), in declaration order.
 
-Returns a **Variant**. The returned value is the value left in the last `ByRef` event argument by the handler --- useful only when the event has a `ByRef` "out" or "cancel" parameter.
+Returns a **Variant** that is **Empty**. An argument that is a variable is passed by reference: a handler's change to a `ByRef` parameter, such as a "cancel" or "out" parameter, is in the variable when **RaiseEventByName2** returns.
 
 > [!NOTE]
 > The array-based variant of this function --- [**RaiseEventByName**](RaiseEventByName) --- takes the argument list as a single packed **Variant** array, which is more convenient when the argument list is itself constructed dynamically. Use **RaiseEventByName2** when the argument list is fixed at the call site.
 
-If *procname* doesn't match any event declared on *object*, or the supplied arity doesn't match the event declaration, a run-time error occurs.
+If *procname* doesn't match any event declared on *object*, a run-time error occurs.
+
+<!-- test: sample raiseeventbyname-arguments -->
+> [!WARNING] BETA 1064
+> When more or fewer arguments are supplied than the event has parameters, or an argument cannot be converted to its parameter's type, **RaiseEventByName2** calls no handler and raises no error.
 
 <!-- test: bug raiseeventbyname-no-events-crash -->
 > [!WARNING] BETA 1063

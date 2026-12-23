@@ -101,4 +101,4 @@ Some enumerations are tagged **\[MustBeQualified\]** in the source --- their mem
 - [ZOrderConstants](ZOrderConstants) -- selectors for **BringToFront** / **SendToBack**
 
 > [!NOTE]
-> The enumeration name `StorageTypeContants` (note the missing `s`) is preserved here exactly as the runtime exposes it; the misspelling is a long-standing VB6 holdover.
+> The enumeration name `StorageTypeContants` (note the missing `s`) is spelt here exactly as the runtime declares it, and code that names the enumeration uses that spelling.

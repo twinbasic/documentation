@@ -1,0 +1,11 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^Draw hDC: 13 Type mismatch, draws nothing$",
+      "^Draw hDC, 0: 13 Type mismatch, draws nothing$",
+      "^Draw hDC, 0, 0: 0 , draws red$"
+    ]
+  }
+}

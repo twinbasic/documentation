@@ -4,6 +4,26 @@ parent: Default Packages
 nav_order: 1
 permalink: /tB/Packages/VB/
 has_toc: false
+exclude_from_docs:
+  - HiddenModule2
+  - HiddenModuleLogging
+  - SVGHookInstaller
+  - FusionController
+  - SharedFusionPortal
+  - tbIConnectionPoint
+  - tbIConnectionPointContainer
+  - tbIEnumConnections
+  - IEnumConnectionPoints
+  - IAdodbRecordset15
+  - IAdodbRecordsetEvents
+  - Fusion
+  - HwndBaseCtl
+  - ITbRecordset
+  - DirListBox.SyncDirs
+  - FileListBox.SyncFiles
+  - PictureBox.AutoSizeNow
+  - Image.AutoSizeNow
+  - Label.AutoSizeNow
 indexed_from: beta-x-1063
 ---
 
@@ -15,8 +35,10 @@ These classes are in the VB built-in package, which provides the standard set of
 
 ### Non-Controls
 
+- [Anchors](Anchors) -- the four edges of a control that follow its container's edges when the container is resized, as returned by a control's **Anchors** property
 - [App](App) -- singleton wrapping the running application's identity, version metadata, and process-level state
 - [Clipboard](Clipboard) -- singleton wrapper around the system clipboard for inter-application copy and paste
+- [Control](Control) -- the interface every VB control implements, through which a control of any class is reached late-bound
 - [Global](Global) -- the application's app object -- singleton whose members (**App**, **Screen**, **Clipboard**, **Forms**, …) are reachable without qualification
 - [IVBPrint](IVBPrint) -- the interface the [**Print**](../../Core/Print) statement dispatches through; implement it to make a class a **Print** target
 - [Printer](Printer) -- drawing-surface wrapper around one Windows printer device, recording graphics calls into a spooled print job
@@ -57,4 +79,5 @@ These classes are in the VB built-in package, which provides the standard set of
 - [TextBox](TextBox) -- Win32 native edit control for single- or multi-line text entry
 - [Timer](Timer) -- non-visual control that raises a **Timer** event at a programmable interval
 - [UserControl](UserControl) -- base class for designing a reusable ActiveX control
+- [VBControlExtender](VBControlExtender) -- the VB6 type of a control added at run time; declared, not yet implemented
 - [VScrollBar](VScrollBar) -- Win32 native stand-alone vertical scroll bar

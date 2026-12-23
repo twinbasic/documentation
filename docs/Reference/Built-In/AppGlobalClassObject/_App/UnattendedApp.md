@@ -19,7 +19,7 @@ In VB6, **UnattendedApp** returns **True** when the project was compiled as an u
 
 > [!NOTE]
 >
-> **UnattendedApp** is not yet implemented in twinBASIC. Reading the property always returns **False**.
+> **UnattendedApp** is not yet implemented in twinBASIC. The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever it is used.
 
 ### See Also
 

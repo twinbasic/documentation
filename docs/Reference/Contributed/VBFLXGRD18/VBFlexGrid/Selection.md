@@ -105,7 +105,7 @@ Debug.Print "no selection: " & g.Row & "," & g.Col & " range " & g.RowSel & "," 
 
 ## Highlighting and the focus rectangle
 
-[**HighLight**](#highlight) chooses when selected cells are drawn in the selection colours: never, always, or only while the grid has the focus. [**FocusRect**](#focusrect) chooses how the current cell is outlined. The colours are [**BackColorSel**](Appearance#backcolorsel) and [**ForeColorSel**](Appearance#forecolorsel). Rows flagged by [**RowSelected**](#rowselected) are drawn selected as well.
+[**HighLight**](#highlight) chooses when selected cells are drawn in the selection colors: never, always, or only while the grid has the focus. [**FocusRect**](#focusrect) chooses how the current cell is outlined. The colors are [**BackColorSel**](Appearance#backcolorsel) and [**ForeColorSel**](Appearance#forecolorsel). Rows flagged by [**RowSelected**](#rowselected) are drawn selected as well.
 
 ## Multiple selection
 
@@ -273,7 +273,7 @@ Debug.Print VBFlexGrid1.SelectedRows & " rows"
 **Cancel** in **BeforeRowColChange** keeps **Row** and **Col** where they are. **Cancel** in **BeforeSelChange** keeps **RowSel** and **ColSel**. Each cancels only its own pair: a move that one event refuses and the other allows leaves the current cell and the opposite corner apart, and the range between them is selected. To refuse a move completely, cancel both, as the second sample below does.
 
 <!-- test: SelectionTests.BeforeRowColChange_Cancel_RowAndColStay, SelectionTests.BeforeRowColChange_Cancel_RowSelAndColSelStay, SelectionTests.BeforeRowColChange_Cancel_RaisesNoSelChange, SelectionTests.BeforeRowColChange_CancelBoth_NothingMoves, SelectionTests.BeforeRowColChange_Cancel_ClickKeepsTheSelection -->
-> [!WARNING] 1.8.0.72
+> [!WARNING] 1.8.0.73
 > Cancelling **BeforeRowColChange** does not stop the selection. The current cell stays, but **BeforeSelChange** follows and **SelChange** is raised, and **RowSel** and **ColSel** move to the cell that was refused, so the range then runs from the old cell to it. A click on a cell that the handler refuses selects the same range. Cancel **BeforeSelChange** as well, when the new cell is also refused.
 
 ```tb check_build check_run projname=selection-trace slot=sub id=selection-cancel-rowcol
@@ -460,7 +460,7 @@ A change made by code is reported at once, whatever this value is.
 ### HighLight
 {: .no_toc }
 
-Returns or sets when selected cells are drawn in the selection colours. A [**FlexHighLightConstants**](../Enumerations/SelectionAndInput#flexhighlightconstants) member. Default: **FlexHighLightAlways**.
+Returns or sets when selected cells are drawn in the selection colors. A [**FlexHighLightConstants**](../Enumerations/SelectionAndInput#flexhighlightconstants) member. Default: **FlexHighLightAlways**.
 
 Syntax: *object*.**HighLight** [ **=** *value* ]
 
@@ -473,7 +473,7 @@ Returns or sets how the current cell is outlined. A [**FlexFocusRectConstants**]
 
 Syntax: *object*.**FocusRect** [ **=** *value* ]
 
-**FlexFocusRectNone** draws nothing. **FlexFocusRectLight** draws one dotted focus rectangle, **FlexFocusRectHeavy** draws a second one inside the first, and **FlexFocusRectFlat** draws a solid rectangle of [**FocusRectWidth**](#focusrectwidth) pixels in the colour **BackColorSel**. Any other value raises error 380.
+**FlexFocusRectNone** draws nothing. **FlexFocusRectLight** draws one dotted focus rectangle, **FlexFocusRectHeavy** draws a second one inside the first, and **FlexFocusRectFlat** draws a solid rectangle of [**FocusRectWidth**](#focusrectwidth) pixels in the color **BackColorSel**. Any other value raises error 380.
 
 ### FocusRectWidth
 {: .no_toc }
