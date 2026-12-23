@@ -474,6 +474,21 @@ No browser, no built tree, under a second.
 
 Exit codes: **0** every test passed, **1** a test failed.
 
+## typeset.test.mjs
+{: #typeset-test }
+
+    node --test test/typeset.test.mjs
+
+Unit tests for the book's typesetter, the modules under `book/typeset/`. The typesetter is to write the PDF book without a browser. It is unfinished, and no build calls it: [`book.bat`](Tools#bookbat) still renders the book with Chromium. So no build output can show a fault in it, and these tests are what checks it.
+
+- **The font reader.** On the static fonts committed under `book/fonts/`, a run of text becomes the glyphs it should: `office` has the ligature for its three middle letters, `A` and `V` are kerned together, every glyph of the monospaced face advances alike, and a character the font lacks is glyph 0. A family, weight or style the book has no font for is refused, and the message names the script that makes one.
+- **PDF's syntax for values.** A number has no exponent and at most three decimals, a name escapes the characters it cannot hold, and a text string is a literal where it is ASCII and UTF-16 otherwise.
+- **The PDF writer.** One small document holds text in two fonts, a rectangle, a line, a picture drawn twice, both kinds of link and an outline with a folded entry. The tests follow its cross-reference table to every object, and check that writing it twice gives the same bytes. They then read it with pdf-lib: the page sizes, each link's rectangle and target, the outline's counts, the fonts' kinds, the text a ligature stands for, and the picture, which is in the file once. The embedded TrueType program has the checksum a font file needs, keeps the outline of a glyph the document draws and drops one it does not.
+
+No browser, no built tree, well under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
 ## check_page_baseline.mjs
 {: #check-page-baseline }
 

@@ -47,8 +47,9 @@ How the work is approached:
   and style, and refuses a face the book has no instance of.
 - `book/typeset/pdf.mjs`, the [PDF writer](#the-pdf-writer), with `pdf-font.mjs` (a font as
   the PDF holds it) and `pdf-syntax.mjs` (PDF's syntax for values).
-- `test/typeset.test.mjs`, the unit tests of all of these. **It is not in `test.bat` yet**: run
-  it with `node --test test/typeset.test.mjs` after a change to `book/typeset/`.
+- `test/typeset.test.mjs`, the unit tests of all of these, which `test.bat` and CI run
+  (owner, 2026-12-23: the typesetter is gated from the start). A new module of
+  `book/typeset/` gets its tests there.
 - The measuring tools, in `perf/` beside those of the present pipeline. Each says in its
   first lines what it prints and how to run it: `inventory-book.mjs`, `inventory-assets.mjs`,
   `inventory-pdf.mjs`, `census-faces.mjs`, `describe-fonts.mjs`, `measure-widths.mjs`,
@@ -218,5 +219,3 @@ For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12
 2. One chapter end to end: the style table, line breaking, the paginator, the page's
    furniture.
 3. The other blocks, then the whole book with PNG pictures.
-4. `test/typeset.test.mjs` into `test.bat`, the gates' action and the Tools pages, when the
-   owner says the typesetter's tests are to be gates.

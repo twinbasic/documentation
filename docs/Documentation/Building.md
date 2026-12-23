@@ -92,6 +92,7 @@ Do not drop `--check-audit-index` when typing the underlying build command: with
       && node --test test/wisdom-merge.test.mjs \
       && node --test test/listen.test.mjs \
       && node --test test/webp.test.mjs \
+      && node --test test/typeset.test.mjs \
       && node scripts/check_regex_safety.mjs \
       && node scripts/check_code_regions.mjs \
       && node scripts/check_page_baseline.mjs \
