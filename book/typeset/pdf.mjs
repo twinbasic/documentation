@@ -1,0 +1,419 @@
+// A PDF writer for the book, and nothing more general than the book needs: pages of
+// text in embedded fonts, filled and stroked rectangles and lines, links, an outline,
+// and the document's information. The layout hands it positions in points measured
+// from the top left of the page, y downwards; a PDF's own origin is the bottom left,
+// and the conversion is made here and nowhere else.
+//
+// The file is written the plain way: every object in the body, one cross-reference
+// table. Nothing is taken from the clock or the machine, so the same input gives the
+// same bytes.
+
+import { createHash } from "node:crypto";
+import { deflateSync } from "node:zlib";
+import { EmbeddedFont } from "./pdf-font.mjs";
+import { num, ref, ser, str } from "./pdf-syntax.mjs";
+
+// ---- objects and the file ---------------------------------------------------
+
+export class PdfWriter {
+  #objects = [];
+
+  /** Reserves an object number, for an object that others refer to before it is written. */
+  alloc() {
+    this.#objects.push(null);
+    return this.#objects.length;
+  }
+
+  put(n, value) {
+    const body = ser(value);
+    if (/[^\t\n\r -~]/.test(body))
+      throw new Error(`object ${n} holds a character that is not ASCII: use str() or name()`);
+    this.#objects[n - 1] = { body };
+    return n;
+  }
+
+  add(value) {
+    return this.put(this.alloc(), value);
+  }
+
+  /** A stream object. `data` is a Buffer, or a string of ASCII; it is deflated unless `compress` is false. */
+  putStream(n, dict, data, { compress = true } = {}) {
+    let bytes = Buffer.isBuffer(data) ? data : Buffer.from(data, "latin1");
+    const entries = { ...dict };
+    if (compress) {
+      bytes = deflateSync(bytes);
+      entries.Filter = "/FlateDecode";
+    }
+    entries.Length = bytes.length;
+    this.#objects[n - 1] = { body: ser(entries), stream: bytes };
+    return n;
+  }
+
+  addStream(dict, data, options) {
+    return this.putStream(this.alloc(), dict, data, options);
+  }
+
+  /** The whole file. `root` is the catalog's object number, `info` the information dictionary's. */
+  build({ root, info }) {
+    const chunks = [];
+    let offset = 0;
+    const push = (chunk) => {
+      const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, "latin1");
+      chunks.push(b);
+      offset += b.length;
+    };
+    // The second line is four bytes above 127, which tells a tool that the file is binary.
+    push("%PDF-1.7\n%\xE2\xE3\xCF\xD3\n");
+    const offsets = [];
+    this.#objects.forEach((object, i) => {
+      if (!object) throw new Error(`object ${i + 1} was reserved and never written`);
+      offsets.push(offset);
+      if (object.stream) {
+        push(`${i + 1} 0 obj\n${object.body}\nstream\n`);
+        push(object.stream);
+        push("\nendstream\nendobj\n");
+      } else push(`${i + 1} 0 obj\n${object.body}\nendobj\n`);
+    });
+    const hash = createHash("md5");
+    for (const chunk of chunks) hash.update(chunk);
+    const id = `<${hash.digest("hex").toUpperCase()}>`;
+    const size = this.#objects.length + 1;
+    const startxref = offset;
+    let table = `xref\n0 ${size}\n0000000000 65535 f \n`;
+    for (const at of offsets) table += `${String(at).padStart(10, "0")} 00000 n \n`;
+    push(table);
+    push(`trailer\n${ser({ Size: size, Root: ref(root), Info: info ? ref(info) : undefined, ID: [id, id] })}\n`);
+    push(`startxref\n${startxref}\n%%EOF\n`);
+    return Buffer.concat(chunks);
+  }
+}
+
+// ---- a page's content -------------------------------------------------------
+
+const colour = ([r, g, b]) => `${num(r)} ${num(g)} ${num(b)}`;
+
+/**
+ * What one page draws. Positions and sizes are in points from the page's top left.
+ * A colour is [r, g, b], each from 0 to 1.
+ */
+export class Content {
+  #ops = [];
+  #inText = false;
+  #font = null;
+  #size = 0;
+  #fill = "";
+  #stroke = "";
+  #lineWidth = -1;
+
+  constructor(height) {
+    this.height = height;
+    /** The embedded fonts this page draws with. */
+    this.fonts = new Set();
+    /** The pictures this page draws. */
+    this.images = new Set();
+  }
+
+  #endText() {
+    if (this.#inText) {
+      this.#ops.push("ET");
+      this.#inText = false;
+    }
+  }
+
+  #setFill(rgb) {
+    const c = colour(rgb);
+    if (c !== this.#fill) {
+      this.#ops.push(`${c} rg`);
+      this.#fill = c;
+    }
+  }
+
+  /** A filled rectangle. */
+  fillRect(x, y, width, height, rgb) {
+    this.#endText();
+    this.#setFill(rgb);
+    this.#ops.push(`${num(x)} ${num(this.height - y - height)} ${num(width)} ${num(height)} re f`);
+  }
+
+  /** A picture (PdfDocument.image's result) scaled to fill a rectangle. */
+  image(picture, x, y, width, height) {
+    this.#endText();
+    this.images.add(picture);
+    this.#ops.push(
+      `q ${num(width)} 0 0 ${num(height)} ${num(x)} ${num(this.height - y - height)} cm /${picture.resource} Do Q`,
+    );
+  }
+
+  /** A straight line. */
+  line(x1, y1, x2, y2, rgb, width) {
+    this.#endText();
+    const c = colour(rgb);
+    if (c !== this.#stroke) {
+      this.#ops.push(`${c} RG`);
+      this.#stroke = c;
+    }
+    if (width !== this.#lineWidth) {
+      this.#ops.push(`${num(width)} w`);
+      this.#lineWidth = width;
+    }
+    this.#ops.push(`${num(x1)} ${num(this.height - y1)} m ${num(x2)} ${num(this.height - y2)} l S`);
+  }
+
+  /**
+   * A run of shaped text (Font.shape's result) with its left end at x and its baseline
+   * at y. `spacing` is added after every glyph, in points (letter-spacing).
+   *
+   * @param {EmbeddedFont} font
+   */
+  text(font, size, x, y, shaped, rgb, spacing = 0) {
+    if (shaped.glyphs.length === 0) return;
+    if (!this.#inText) {
+      this.#ops.push("BT");
+      this.#inText = true;
+      this.#font = null;
+    }
+    this.#setFill(rgb);
+    if (font !== this.#font || size !== this.#size) {
+      this.#ops.push(`/${font.resource} ${num(size)} Tf`);
+      this.#font = font;
+      this.#size = size;
+      this.fonts.add(font);
+    }
+    this.#ops.push(`1 0 0 1 ${num(x)} ${num(this.height - y)} Tm`);
+    font.use(shaped);
+    // A number in the array moves the next glyph left by that many thousandths of the
+    // font size: the kerning, and any spacing, are the difference between the advance
+    // the layout gave a glyph and the width the font gives it.
+    const perEm = 1000 / font.font.unitsPerEm;
+    const extra = (spacing * 1000) / size;
+    let array = "";
+    let hex = "";
+    for (let i = 0; i < shaped.glyphs.length; i++) {
+      const glyph = shaped.glyphs[i];
+      hex += glyph.toString(16).padStart(4, "0");
+      const adjust = (shaped.advances[i] - font.font.advances[glyph]) * perEm + extra;
+      if (Math.abs(adjust) >= 0.0005 && i + 1 < shaped.glyphs.length) {
+        array += `<${hex}>${num(-adjust)}`;
+        hex = "";
+      }
+    }
+    if (hex) array += `<${hex}>`;
+    this.#ops.push(`[${array}] TJ`);
+  }
+
+  toString() {
+    this.#endText();
+    return this.#ops.join("\n");
+  }
+}
+
+// ---- the document -----------------------------------------------------------
+
+const PAGES_PER_NODE = 32;
+
+export class PdfDocument {
+  #writer = new PdfWriter();
+  #pages = [];
+  #fonts = new Map();
+  #images = new Map();
+  #outline = [];
+
+  /**
+   * @param {{ title?: string, author?: string, subject?: string, keywords?: string,
+   *   creator?: string, producer?: string, date?: Date, lang?: string }} [info]
+   */
+  constructor(info = {}) {
+    this.info = info;
+  }
+
+  get pageCount() {
+    return this.#pages.length;
+  }
+
+  /** The embedded form of a font: one for each Font, however many pages draw with it. */
+  font(font) {
+    let embedded = this.#fonts.get(font);
+    if (!embedded) {
+      embedded = new EmbeddedFont(font, `F${this.#fonts.size + 1}`, this.#writer.alloc());
+      this.#fonts.set(font, embedded);
+    }
+    return embedded;
+  }
+
+  /**
+   * A picture in the document, from its pixels: `{ width, height, rgba }`, four bytes a
+   * pixel, rows from the top, as scripts/lib/png.mjs decodes a PNG. The same `key` (the
+   * picture's path) gives the same picture, stored once however many pages draw it;
+   * `pixels` is called only the first time.
+   *
+   * @param {string} key
+   * @param {() => { width: number, height: number, rgba: Uint8Array }} pixels
+   * @returns {{ resource: string, ref: number, width: number, height: number }}
+   */
+  image(key, pixels) {
+    let picture = this.#images.get(key);
+    if (!picture) {
+      const { width, height, rgba } = pixels();
+      // Colour and transparency are separate images in a PDF. Each row is stored as its
+      // difference from the row above (PNG's "up" filter), which is what makes a
+      // screenshot's flat areas deflate to little.
+      const rgb = Buffer.alloc(height * (1 + 3 * width));
+      const alpha = Buffer.alloc(height * (1 + width));
+      let opaque = true;
+      for (let y = 0, c = 0, a = 0, p = 0; y < height; y++) {
+        rgb[c++] = 2;
+        alpha[a++] = 2;
+        for (let x = 0; x < width; x++, p += 4) {
+          const up = y > 0 ? p - 4 * width : -1;
+          rgb[c++] = rgba[p] - (up < 0 ? 0 : rgba[up]);
+          rgb[c++] = rgba[p + 1] - (up < 0 ? 0 : rgba[up + 1]);
+          rgb[c++] = rgba[p + 2] - (up < 0 ? 0 : rgba[up + 2]);
+          alpha[a++] = rgba[p + 3] - (up < 0 ? 0 : rgba[up + 3]);
+          if (rgba[p + 3] !== 255) opaque = false;
+        }
+      }
+      const common = { Type: "/XObject", Subtype: "/Image", Width: width, Height: height, BitsPerComponent: 8 };
+      const parms = (colours) => ({ Predictor: 15, Colors: colours, BitsPerComponent: 8, Columns: width });
+      const mask = opaque
+        ? undefined
+        : this.#writer.addStream({ ...common, ColorSpace: "/DeviceGray", DecodeParms: parms(1) }, alpha);
+      const n = this.#writer.addStream(
+        { ...common, ColorSpace: "/DeviceRGB", DecodeParms: parms(3), SMask: mask ? ref(mask) : undefined },
+        rgb,
+      );
+      picture = { resource: `Im${this.#images.size + 1}`, ref: n, width, height };
+      this.#images.set(key, picture);
+    }
+    return picture;
+  }
+
+  /**
+   * Adds a page and returns its index.
+   *
+   * @param {Content} content
+   * @param {number} width in points
+   * @param {{ x: number, y: number, width: number, height: number, uri?: string,
+   *   to?: { page: number, x?: number, y?: number } }[]} [links]
+   *   each a rectangle on the page that opens a web address or goes to a place in the book
+   */
+  addPage(content, width, links = []) {
+    const resources = {};
+    for (const f of content.fonts) (resources.Font ??= {})[f.resource] = ref(f.ref);
+    for (const p of content.images) (resources.XObject ??= {})[p.resource] = ref(p.ref);
+    const contents = this.#writer.addStream({}, content.toString());
+    this.#pages.push({ n: this.#writer.alloc(), width, height: content.height, contents, resources, links });
+    return this.#pages.length - 1;
+  }
+
+  /**
+   * The bookmarks, as a tree: each entry has a title, the place it goes to, whether it
+   * shows its children folded, and its children.
+   *
+   * @param {{ title: string, to: { page: number, x?: number, y?: number }, closed?: boolean, children?: object[] }[]} entries
+   */
+  setOutline(entries) {
+    this.#outline = entries;
+  }
+
+  // A place in the book as an explicit destination: the page, with its top left corner
+  // at the place.
+  #dest({ page, x = 0, y = 0 }) {
+    const target = this.#pages[page];
+    if (!target) throw new Error(`a link goes to page ${page + 1}, and the book has ${this.#pages.length}`);
+    return [ref(target.n), "/XYZ", x, target.height - y, "null"];
+  }
+
+  #writeOutline(entries, parent) {
+    const numbers = entries.map(() => this.#writer.alloc());
+    let shown = 0;
+    entries.forEach((entry, i) => {
+      const kids = entry.children?.length ? this.#writeOutline(entry.children, numbers[i]) : null;
+      // Count is the number of entries shown under this one when it is open, and the
+      // same number negated when it is folded.
+      const open = kids && !entry.closed;
+      shown += 1 + (open ? kids.shown : 0);
+      this.#writer.put(numbers[i], {
+        Title: str(entry.title),
+        Parent: ref(parent),
+        Prev: i > 0 ? ref(numbers[i - 1]) : undefined,
+        Next: i + 1 < entries.length ? ref(numbers[i + 1]) : undefined,
+        First: kids ? ref(kids.first) : undefined,
+        Last: kids ? ref(kids.last) : undefined,
+        Count: kids ? (open ? kids.shown : -kids.shown) : undefined,
+        Dest: this.#dest(entry.to),
+      });
+    });
+    return { first: numbers[0], last: numbers[numbers.length - 1], shown };
+  }
+
+  /** Writes everything that waited for the last page, and returns the file. */
+  finish() {
+    const w = this.#writer;
+    if (this.#pages.length === 0) throw new Error("the book has no pages");
+    for (const font of this.#fonts.values()) font.write(w);
+
+    // The page tree: the pages in groups, so that a viewer finds a page without reading them all.
+    const root = w.alloc();
+    const kids = [];
+    for (let at = 0; at < this.#pages.length; at += PAGES_PER_NODE) {
+      const group = this.#pages.slice(at, at + PAGES_PER_NODE);
+      const node = w.alloc();
+      kids.push(ref(node));
+      for (const page of group) {
+        const annots = page.links.map((link) =>
+          ref(
+            w.add({
+              Type: "/Annot",
+              Subtype: "/Link",
+              Rect: [link.x, page.height - link.y - link.height, link.x + link.width, page.height - link.y],
+              Border: [0, 0, 0],
+              // A URI is ASCII: whatever else an address holds is percent-encoded.
+              A: link.uri ? { S: "/URI", URI: str(link.uri.replace(/[^!-~]+/g, encodeURIComponent)) } : undefined,
+              Dest: link.uri ? undefined : this.#dest(link.to),
+            }),
+          ),
+        );
+        w.put(page.n, {
+          Type: "/Page",
+          Parent: ref(node),
+          MediaBox: [0, 0, page.width, page.height],
+          Resources: page.resources,
+          Contents: ref(page.contents),
+          Annots: annots.length ? annots : undefined,
+        });
+      }
+      w.put(node, { Type: "/Pages", Parent: ref(root), Kids: group.map((p) => ref(p.n)), Count: group.length });
+    }
+    w.put(root, { Type: "/Pages", Kids: kids, Count: this.#pages.length });
+
+    let outlines;
+    if (this.#outline.length) {
+      outlines = w.alloc();
+      const { first, last, shown } = this.#writeOutline(this.#outline, outlines);
+      w.put(outlines, { Type: "/Outlines", First: ref(first), Last: ref(last), Count: shown });
+    }
+
+    const { title, author, subject, keywords, creator, producer, date, lang } = this.info;
+    const stamp = date ? str(`D:${date.toISOString().replace(/[-:T]/g, "").slice(0, 14)}Z`) : undefined;
+    const text = (s) => (s ? str(s) : undefined);
+    const info = w.add({
+      Title: text(title),
+      Author: text(author),
+      Subject: text(subject),
+      Keywords: text(keywords),
+      Creator: text(creator),
+      Producer: text(producer),
+      CreationDate: stamp,
+      ModDate: stamp,
+    });
+    const catalog = w.add({
+      Type: "/Catalog",
+      Pages: ref(root),
+      Outlines: outlines ? ref(outlines) : undefined,
+      PageMode: outlines ? "/UseOutlines" : undefined,
+      Lang: text(lang),
+      ViewerPreferences: title ? { DisplayDocTitle: true } : undefined,
+    });
+    return w.build({ root: catalog, info });
+  }
+}

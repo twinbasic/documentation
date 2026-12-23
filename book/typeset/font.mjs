@@ -38,6 +38,19 @@ function tableDirectory(buf) {
   return tables;
 }
 
+// The font's PostScript name (name 6), which is what a PDF calls the font.
+function readPostScriptName(t) {
+  const strings = u16(t, 4);
+  for (let i = 0; i < u16(t, 2); i++) {
+    const o = 6 + 12 * i;
+    if (u16(t, o + 6) !== 6) continue;
+    const raw = t.subarray(strings + u16(t, o + 10), strings + u16(t, o + 10) + u16(t, o + 8));
+    // Windows and Unicode names are UTF-16, big end first; a Macintosh one is a byte a character.
+    return u16(t, o) === 1 ? raw.toString("latin1") : Buffer.from(raw).swap16().toString("utf16le");
+  }
+  throw new Error("font has no PostScript name");
+}
+
 // Character to glyph, from the best Unicode subtable: the full repertoire (format 12)
 // where the font has one, else the Basic Multilingual Plane (format 4).
 function readCmap(cmap) {
@@ -270,6 +283,10 @@ export class Font {
     this.italicAngle = u32(need("post"), 4) / 65536;
     if (this.italicAngle > 32768) this.italicAngle -= 65536;
     this.isCff = this.tables.has("CFF ");
+    this.psName = readPostScriptName(need("name"));
+    // OS/2's family class: classes 1 to 7 are the serif ones.
+    const familyClass = os2[30];
+    this.serif = familyClass >= 1 && familyClass <= 7;
 
     const hmtx = need("hmtx");
     const metrics = u16(hhea, 34);

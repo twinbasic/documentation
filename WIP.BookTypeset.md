@@ -43,13 +43,18 @@ How the work is approached:
 
 - `scripts/build_book_fonts.py` and its output, `book/fonts/`.
 - `book/typeset/font.mjs`: one static font read for the typesetter (`Font`: `glyphOf`,
-  `covers`, `kern`, `shape`, `describeLayout`).
+  `covers`, `kern`, `shape`, `describeLayout`). `faces.mjs` finds the font of a family, weight
+  and style, and refuses a face the book has no instance of.
+- `book/typeset/pdf.mjs`, the [PDF writer](#the-pdf-writer), with `pdf-font.mjs` (a font as
+  the PDF holds it) and `pdf-syntax.mjs` (PDF's syntax for values).
+- `test/typeset.test.mjs`, the unit tests of all of these. **It is not in `test.bat` yet**: run
+  it with `node --test test/typeset.test.mjs` after a change to `book/typeset/`.
 - The measuring tools, in `perf/` beside those of the present pipeline. Each says in its
   first lines what it prints and how to run it: `inventory-book.mjs`, `inventory-assets.mjs`,
   `inventory-pdf.mjs`, `census-faces.mjs`, `describe-fonts.mjs`, `measure-widths.mjs`,
-  `compare-widths.mjs`.
+  `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`.
 
-Nothing else exists: no layout, no PDF writer.
+There is no layout yet: nothing reads `book.html` and places it on pages.
 
 ## What the book uses
 
@@ -143,6 +148,53 @@ Not read, and to be decided when the layout meets them:
   ([WIP.Typography.md](WIP.Typography.md#the-pdf-and-two-things-the-book-pipeline-does-differently));
   Chromium draws them in a font of the machine.
 
+## The PDF writer
+
+`pdf.mjs` writes what the book needs and nothing more general: pages of text in embedded
+fonts, filled rectangles and lines, pictures, links to a web address or to a place in the
+book, the outline with folded entries, and the document's information. The layout gives it
+positions in points from the top left of a page; the conversion to PDF's bottom-left origin
+is made in `pdf.mjs` and nowhere else.
+
+- **The same input gives the same bytes.** Nothing is taken from the clock or the machine: a
+  date is in the file only when the caller gives one, and a subset font's tag follows from its
+  glyphs.
+- **Every font is a Type 0 font with `Identity-H`**, so a character code in a page is a glyph
+  index. Inter and Cascadia Mono are `CIDFontType2` holding a TrueType program cut down to the
+  glyphs drawn, and the glyphs those are composed of. Source Serif 4 is `CIDFontType0` holding
+  its CFF table whole. Each has a `ToUnicode` map, in which a ligature stands for its letters.
+- **A link holds its destination itself**, the page and the place on it. The file has no named
+  destinations, so a web address cannot name a heading in it; Chromium's file had them.
+- **A picture is stored once however many pages draw it**, as colour and, where it has any
+  transparency, a soft mask, each row as its difference from the row above. A screenshot
+  comes out about the size of its PNG.
+- **Kerning is in the page's content**, as the adjustments of a `TJ` array: the difference
+  between the advance the layout gave a glyph and the width the font gives it. Letter-spacing
+  goes the same way.
+
+**It is drawn the same by three engines.** `node perf/pdf-specimen.mjs <out.pdf>` writes two
+pages with a line in every face, kerning and ligatures on and off, both kinds of link, an
+outline and a screenshot with transparency. On 2026-12-23 Poppler, MuPDF and PDFium, which is
+Chromium's own, drew it alike and as meant, gave back its text with the ligatures as letters,
+and found its links and outline. The CID-keyed CFF was the doubt, and it is drawn. **Acrobat
+and Firefox have not been tried.**
+
+**Speed**, on 2026-12-23, one thread, `node perf/bench-writer.mjs`: all the text of the book,
+8.9 million characters, cut into lines with no layout, takes 4.4 s to shape and 3.3 s to
+write as 1,906 pages, a file of 6.9 MB. Shaping has no cache of words yet, and the book has
+48,000 distinct ones.
+
+Not written yet:
+
+- **Paths**, which the diagrams and the callouts' icons need.
+- **A cut-down CFF.** Source Serif 4's instances go in whole, 44 to 57 KB each deflated.
+  Overwriting the charstrings of the glyphs not drawn, in place, would leave little of that
+  once deflated, without rewriting the table's offsets.
+- **Object streams.** The file is written the plain way, every object in the body, which is
+  larger for the many small objects that links are.
+- **Page labels**, so that a viewer shows the numbers the pages print, which restart with
+  each part.
+
 ## Pictures
 
 For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12-23:
@@ -162,8 +214,9 @@ For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12
 
 ## Next
 
-1. A PDF writer of our own, small: pages, fonts (a CFF as `CIDFontType0C`, a TrueType as
-   `CIDFontType2`, both with `Identity-H`), links, destinations, the outline. Whether a
-   viewer draws the CID-keyed CFF as it should is the first thing to look at.
-2. One chapter end to end: line breaking, the paginator, the page's furniture.
+1. The reader: `book.html` to the closed document, refusing what it does not know.
+2. One chapter end to end: the style table, line breaking, the paginator, the page's
+   furniture.
 3. The other blocks, then the whole book with PNG pictures.
+4. `test/typeset.test.mjs` into `test.bat`, the gates' action and the Tools pages, when the
+   owner says the typesetter's tests are to be gates.
