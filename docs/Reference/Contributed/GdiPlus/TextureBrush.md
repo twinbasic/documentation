@@ -84,7 +84,9 @@ Debug.Print brush.Type & " " & brush.WrapMode
 
 Syntax: *copy* **=** *brush*.**Clone**( )
 
+<!-- test: Br_BrushTests.TextureBrush_Clone_KeepsTheTileWrapModeAndTransformation -->
 Returns a new **TextureBrush** with the same tile, wrap mode and transformation.
+<!-- /test -->
 
 ## The tile
 

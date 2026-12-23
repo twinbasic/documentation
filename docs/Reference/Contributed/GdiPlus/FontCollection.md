@@ -10,11 +10,15 @@ has_toc: false
 
 The base class of the two classes that hold a set of font families: [**InstalledFontCollection**](InstalledFontCollection) and [**PrivateFontCollection**](PrivateFontCollection).
 
-A **FontCollection** is not created on its own. It gives its two derived classes the members that list the families in the collection. A variable declared **As FontCollection** can hold either of them, which is how the *fontCollection* parameter of [**FontFamily**](FontFamily) and of [**GdiPlusFont**](GdiPlusFont) accepts both. The class mirrors the GDI+ [FontCollection](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-fontcollection) class.
+A **FontCollection** is not meant to be created on its own. It gives its two derived classes the members that list the families in the collection. A variable declared **As FontCollection** can hold either of them, which is how the *fontCollection* parameter of [**FontFamily**](FontFamily) and of [**GdiPlusFont**](GdiPlusFont) accepts both. The class mirrors the GDI+ [FontCollection](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-fontcollection) class.
 
 ## Creating
 
-A **FontCollection** cannot be created. Create an [**InstalledFontCollection**](InstalledFontCollection#creating) or a [**PrivateFontCollection**](PrivateFontCollection#creating) instead.
+A **FontCollection** is not meant to be created. Create an [**InstalledFontCollection**](InstalledFontCollection#creating) or a [**PrivateFontCollection**](PrivateFontCollection#creating) instead.
+
+<!-- test: compile FontCollectionNewIsRefused, Fx_FontCollectionTests.FontCollection_New_HoldsNoCollection -->
+> [!NOTE] 1.0.2.0
+> `New FontCollection` compiles, and gives an object that holds no collection: [**FamilyCount**](#familycount) and [**Families**](#families) fail with the status **InvalidParameter**, which is [error 3302](GdiPlusBase#error-handling).
 
 ## Members
 

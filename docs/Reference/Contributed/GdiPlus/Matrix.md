@@ -376,7 +376,11 @@ Syntax: *m*.**TransformPoints(** *pts*() **)** **As GpStatus**
 *pts*
 : *required* An array of **GpPointF** or **GpPoint**. The call replaces every element.
 
-The translation elements apply. The integer overloads round the result to whole numbers.
+The translation elements apply.
+
+<!-- test: Gr_MatrixTests.TransformPoint_GpPoint_RoundsToTheNearestWholeNumber -->
+The integer overloads round the result to the nearest whole number: a point that comes to (3.2, 4.8) becomes (3, 5).
+<!-- /test -->
 
 <!-- test: Gr_MatrixTests.TransformPoints_ArrayFromFive_TransformsEveryPoint -->
 The array may start at any index.

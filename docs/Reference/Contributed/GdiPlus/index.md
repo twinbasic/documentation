@@ -128,7 +128,7 @@ Dim user As GdiPlusUser = GdiPlusUser()
 A **GdiPlusUser** declared `Dim user As New GdiPlusUser` is not created until the variable is first used, so the GDI+ objects made before that fail with status 18. Use `Dim user As GdiPlusUser = GdiPlusUser()`, or `Set` the variable in the load handler. See [**GdiPlusUser**](GdiPlusUser#keeping-the-instance-alive).
 <!-- /test -->
 
-Every class is created in two ways that are one thing: `New Pen(...)` and the function `Pen(...)`. This section documents both under *Creating* on the page of the class. The structures of the package, such as [**GpPointF**](Types/GpPointF) and [**GpRect**](Types/GpRect), have such functions too: `GpRect(0, 0, 10, 10)`.
+A class that a program creates is created in two ways that are one thing: `New Pen(...)` and the function `Pen(...)`. This section documents both under *Creating* on the page of the class. The structures of the package, such as [**GpPointF**](Types/GpPointF) and [**GpRect**](Types/GpRect), have such functions too: `GpRect(0, 0, 10, 10)`.
 
 An object made from something that already exists, such as a window, a device context or a GDI handle, comes from a function with a name of its own: [**GraphicsFromHDC**](Graphics#creating), [**BitmapFromHBITMAP**](Bitmap#creating), [**GdiPlusFont**](GdiPlusFont#creating)'s **FontFromHFONT**, [**RegionFromHRGN**](Region#creating).
 
@@ -207,9 +207,9 @@ A property that returns an object, such as **Transform**, **Clip** or **PathData
 
 The package declares more than a program uses. These parts are left out of this section:
 
-- the handle types, such as **GpGraphics**, **GpPen**, **GpBitmap** and **GpPath**. Each holds the handle of one GDI+ object, and the classes of the package use them in their implementation. A member that takes or returns one says so in words, and the constructors that take one, which the package uses to wrap a handle it has made, are left out with the types;
+- the handle types, such as **GpGraphics**, **GpPen**, **GpBitmap** and **GpPath**. Each holds the handle of one GDI+ object, and the classes of the package use them in their implementation. A member that takes or returns one says so in words. The constructors that take one are left out with the types, except those of [**GdiPlusFont**](GdiPlusFont#from-a-gdi-handle), [**FontFamily**](FontFamily#from-a-gdi-handle) and [**StringFormat**](StringFormat#from-a-gdi-handle), which wrap a handle that a program has made;
 - the structures and enumerations with the prefix **GDIP_**, the **Gdip...** modules that hold the flat function declarations (**GdipGraphics**, **GdipBitmap** and the others), and **GDIPDEF_UUID**. They are the package's own layer over the flat API;
-- the protected members that the classes use among themselves, such as **Native**, which returns the handle of the object, and **Class_Terminate**, which releases it;
+- the protected members that the classes use among themselves, such as **Native**, which returns the handle of the object, and **Class_Terminate**, which releases it. **Class_Terminate** of [**CustomLineCap**](CustomLineCap#creating), which [**ArrowCap**](ArrowCap) inherits, is public, and a program must not call it;
 - the test code of the package, the modules **ModMain** and **TypesTest**.
 
 ## Classes and interfaces

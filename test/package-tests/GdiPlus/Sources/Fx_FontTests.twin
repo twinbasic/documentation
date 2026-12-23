@@ -157,7 +157,7 @@ Module Fx_FontTests
     ' ---- the name of the class, GdiPlusFont, so that it does not hide the Font of the OLE Automation library
 
     [TestCase]
-    Public Sub Font_VariableDeclaredAsFont_HoldsAGdiPlusFont()
+    Public Sub Font_VariableDeclaredAsGdiPlusFont_HoldsAGdiPlusFont()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
         Dim f As GdiPlusFont

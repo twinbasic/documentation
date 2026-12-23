@@ -14,7 +14,7 @@ Describes a font by its family, size, style and unit, for drawing and measuring 
 
 A **GdiPlusFont** object is what [**Graphics.DrawString**](Graphics) and [**Graphics.MeasureString**](Graphics) take to draw and measure text. It holds one [**FontFamily**](FontFamily), a size, a style such as bold or italic, and the unit of the size. A **GdiPlusFont** is read-only after it is created: to change the size or the style, create another one. The class mirrors the GDI+ [Font](https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nl-gdiplusheaders-font) class.
 
-<!-- test: Fx_FontTests.Font_VariableDeclaredAsFont_HoldsAGdiPlusFont, Gr_GraphicsTests.Font_AssignedToAVariableOfTheStdoleType_Fails, compile NewFontWithoutPrefix, compile GrNewBareFontIsNotThePackagesClass -->
+<!-- test: Fx_FontTests.Font_VariableDeclaredAsGdiPlusFont_HoldsAGdiPlusFont, Gr_GraphicsTests.Font_AssignedToAVariableOfTheStdoleType_Fails, compile NewFontWithoutPrefix, compile GrNewBareFontIsNotThePackagesClass -->
 > [!NOTE] 1.0.2.0
 > The class is not named **Font**, which is the OLE type of that name in every project that references OLE Automation, as a default project does. A **GdiPlusFont** cannot be assigned to a variable declared **As Font**, and `New Font(...)` does not create one.
 
@@ -46,8 +46,10 @@ Syntax: *font* **= GdiPlusFont**( *familyName*, *emSize* [, *style* [, *unit* [,
 *fontCollection*
 : *optional* A [**FontCollection**](FontCollection) in which to look for the family. When it is omitted, the installed fonts are searched.
 
-<!-- test: Fx_FontTests.Font_FromAFamilyName_KeepsSizeStyleAndUnit, Fx_FontTests.Font_UnknownFamilyName_FallsBackToGenericSansSerif -->
-A *familyName* that is not found is not a failure. The font is created in the generic sans serif family instead, as the GDI+ C++ class does, and no error is raised. The same happens when the family is found and the font cannot be created from it, as when the family lacks *style*. To find out whether a name exists, create a [**FontFamily**](FontFamily#creating) from it, which fails when it does not.
+When the family of *familyName* is found and the font cannot be created from it, as when the family lacks *style*, the font is created in the generic sans serif family, as the GDI+ C++ class does, and no error is raised. To find out whether a name exists, create a [**FontFamily**](FontFamily#creating) from it, which fails when it does not, and to find out whether it has a style, use [**IsStyleAvailable**](FontFamily#isstyleavailable).
+
+<!-- test: Fx_FontTests.Font_FromAFamilyName_KeepsSizeStyleAndUnit, Fx_FontTests.Font_UnknownFamilyName_FallsBackToGenericSansSerif, Fx_SharedHandleTests.Font_AfterManyFallbacks_GenericSansSerifStillWorks -->
+A *familyName* that is not found is not a failure. The font is created in the generic sans serif family instead, as the GDI+ C++ class does, and no error is raised. The generic family stays usable however many fonts fall back to it.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -140,6 +142,30 @@ Debug.Print f.IsAvailable    ' True
 Debug.Print f.Size > 0       ' True
 ```
 <!-- /test -->
+
+### From a GDI+ handle
+
+Syntax: *object* **= New GdiPlusFont**( *font* [, *status*] )
+
+*font*
+: *required* A **GpFont**, the package's structure for the handle of a GDI+ font: its one field, **Native**, a **LongPtr**, holds the handle. The function **GpFont**( ) returns one that holds 0.
+
+*status*
+: *optional* A [**GpStatus**](Enumerations/GpStatus) that the new object takes as the result of its creation. The default is **Ok**. Any other status is handled as a failed call is, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes.
+
+This form has no function of the same name: it is written with **New** only.
+
+<!-- test: Fx_HandleTests.Font_NewFromAHandle_UsesTheFont, Fx_HandleTests.Font_NewFromAHandle_TheStatusIsTheResult -->
+Wraps a GDI+ font that already exists, such as one that a program makes with its own `Declare` of a flat GDI+ function (`GdipCreateFont`, `GdipCreateFontFromDC`).
+
+```tb
+Dim h As GpFont
+h.Native = fontHandle      ' from the program's own GdipCreateFont
+Dim f As GdiPlusFont = New GdiPlusFont(h)
+```
+<!-- /test -->
+
+The new object owns the handle: it deletes the font when it ends, so the program does not delete it, and does not use the handle after that.
 
 ### Clone
 

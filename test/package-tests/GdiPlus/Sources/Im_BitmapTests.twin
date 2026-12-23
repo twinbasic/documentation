@@ -282,6 +282,53 @@ Module Im_BitmapTests
     End Sub
 
     [TestCase]
+    Public Sub New_FromADib_UsesTheMemoryOfData()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bi As GDIP_BITMAPINFO
+        bi.bmiHeader.biSize = LenB(bi.bmiHeader)
+        bi.bmiHeader.biWidth = 2
+        bi.bmiHeader.biHeight = 2
+        bi.bmiHeader.biPlanes = 1
+        bi.bmiHeader.biBitCount = 32
+        Dim px(0 To 15) As Byte
+        px(0) = &H44: px(1) = &H33: px(2) = &H22
+        Dim bmp As Bitmap = Bitmap(bi, px(0))
+        Expect.AreEqual CLng(Ok), CLng(bmp.LastResult), "LastResult of Bitmap(bi, px(0))"
+        Expect.AreEqual "FF223344", Hex$(bmp.Pixel(0, 1).Value), "bottom left pixel of Bitmap(bi, px(0))"
+        px(0) = &H11
+        Expect.AreEqual "FF223311", Hex$(bmp.Pixel(0, 1).Value), "bottom left pixel of Bitmap(bi, px(0)) after px(0) was changed from &H44 to &H11"
+        Set bmp = Nothing
+        Expect.Done
+    End Sub
+
+    Private Declare PtrSafe Function ZGetModuleHandle Lib "kernel32" Alias "GetModuleHandleW" (ByVal moduleName As LongPtr) As LongPtr
+
+    [TestCase]
+    Public Sub BitmapFromResource_MissingResource_IsInvalidParameter()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim hUser32 As LongPtr = ZGetModuleHandle(StrPtr("user32.dll"))
+        Expect.IsTrue hUser32 <> 0, "the handle of user32.dll"
+        Dim bmp As Bitmap = BitmapFromResource(hUser32, "TBDOCS_NO_SUCH_BITMAP")
+        Expect.IsFalse bmp Is Nothing, "BitmapFromResource of a missing resource returns an object"
+        If Not bmp Is Nothing Then Expect.AreEqual CLng(InvalidParameter), CLng(bmp.LastResult), "LastResult of BitmapFromResource(the handle of user32.dll, a name it has no bitmap of) (2 is InvalidParameter)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SetResolution_KeepsAFraction()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bmp As Bitmap = Bitmap(4!, 4!)
+        Expect.AreEqual CLng(Ok), CLng(bmp.SetResolution(96.5!, 72.25!)), "status of SetResolution 96.5, 72.25"
+        Expect.AreEqual 96.5!, bmp.HorizontalResolution, "HorizontalResolution after SetResolution 96.5, 72.25 (GDI+ takes a Single)"
+        Expect.AreEqual 72.25!, bmp.VerticalResolution, "VerticalResolution after SetResolution 96.5, 72.25"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub New_FromNoDirectDrawSurface_IsRefused()
         Expect.Begin
         Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors

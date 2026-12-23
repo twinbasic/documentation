@@ -35,7 +35,7 @@ The effect created without arguments has no areas, and [**Bitmap.ApplyEffect**](
 
 Syntax: *fx*.**Parameters** [ **=** *params* ]
 
-<!-- test: Fx_EffectTests.RedEyeCorrection_NewWithParams_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_NewKeywordWithParams_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_ParametersLet_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_ParametersGet_AfterSettingAreas_ReturnsTheAreaCount, Fx_EffectTests.RedEyeCorrection_ParametersGetWithoutSize_SetsNoError -->
+<!-- test: Fx_EffectTests.RedEyeCorrection_NewWithParams_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_NewKeywordWithParams_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_ParametersLet_StoresTheAreas, Fx_EffectTests.RedEyeCorrection_ParametersGet_AfterSettingAreas_ReturnsTheAreaCount, Fx_EffectTests.RedEyeCorrection_ParametersGetWithoutSize_SetsNoError, Fx_EffectTests.RedEyeCorrection_ParametersGetWithoutAreas_HasNoElements -->
 Gets or sets the [**RedEyeCorrectionParams**](Types/RedEyeCorrectionParams). An effect created with *params* starts with them. The value read is a copy, whose array **areas** starts at 0 and has no elements when the effect has no areas: see [**Effect**](Effect#parameters).
 <!-- /test -->
 

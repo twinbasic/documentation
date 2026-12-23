@@ -36,6 +36,10 @@ Each form is also available as **New HueSaturationLightness**( ... ) with the sa
 *lightness*
 : *required* A **Long** from -100 to 100. A positive value lightens the picture, and a negative one darkens it.
 
+<!-- test: compile HslFactoryNamedLightness, compile HslNewNamedLightness, compile HslNewNamedBrightness -->
+> [!NOTE] 1.0.2.0
+> The third parameter is named *lightness* in the function **HueSaturationLightness** and *brightness* in **New HueSaturationLightness**. A named argument has the name of the form it is given to: `HueSaturationLightness(hue:=10, saturation:=0, lightness:=0)`, but `New HueSaturationLightness(hue:=10, saturation:=0, brightness:=0)`.
+
 A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
 ## Parameters

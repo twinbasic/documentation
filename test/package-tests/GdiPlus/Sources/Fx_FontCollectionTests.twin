@@ -8,6 +8,22 @@ Module Fx_FontCollectionTests
         Fx_ArialFile = Environ$("SystemRoot") & "\Fonts\arial.ttf"
     End Function
 
+    ' ---- FontCollection itself
+
+    [TestCase]
+    Public Sub FontCollection_New_HoldsNoCollection()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim fonts As FontCollection = New FontCollection
+        Expect.AreEqual 0, fonts.FamilyCount, "FamilyCount of New FontCollection"
+        Expect.AreEqual CLng(InvalidParameter), CLng(fonts.LastResult), "LastResult after FamilyCount of New FontCollection"
+        fonts.ClearResult
+        Dim families() As FontFamily = fonts.Families
+        Expect.AreEqual CLng(InvalidParameter), CLng(fonts.LastResult), "LastResult after Families of New FontCollection"
+        Expect.Done
+    End Sub
+
     ' ---- InstalledFontCollection
 
     [TestCase]

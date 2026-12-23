@@ -98,9 +98,17 @@ Debug.Print Hex$(shared.Pixel(0, 0).argb)
 ' FF223311
 ```
 
-The form with *gdiBitmapInfo* and *gdiBitmapData* copies the pixels, so *gdiBitmapData* is not needed afterwards. As in every device-independent bitmap of Windows, the rows go from the bottom up when the height in *gdiBitmapInfo* is positive.
+<!-- test: Im_BitmapTests.New_FromNoDirectDrawSurface_IsRefused -->
+The form with *surface* fails when the surface is **Nothing**.
+<!-- /test -->
 
-<!-- test: Im_BitmapTests.New_FromADib_HasItsPixels, Im_BitmapTests.New_FromNoDirectDrawSurface_IsRefused -->
+<!-- test: Im_BitmapTests.New_FromADib_UsesTheMemoryOfData -->
+> [!NOTE] timeless
+> The form with *gdiBitmapInfo* and *gdiBitmapData* does not copy the pixels: the bitmap uses the memory of *gdiBitmapData*, as the memory form uses *scan0*. The memory must stay valid, and unmoved, for the life of the bitmap, and a change to it changes the bitmap.
+
+<!-- test: Im_BitmapTests.New_FromADib_HasItsPixels -->
+As in every device-independent bitmap of Windows, the rows go from the bottom up when the height in *gdiBitmapInfo* is positive.
+
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
 
@@ -152,7 +160,9 @@ Syntax: *bmp* **= BitmapFromResource**( *hInstance*, *bitmapName* )
 *bitmapName*
 : *required* A **String**: the name of a bitmap resource in that module.
 
+<!-- test: Im_BitmapTests.BitmapFromResource_MissingResource_IsInvalidParameter -->
 Returns a **Bitmap** with the picture of a bitmap resource. A resource that does not exist fails with the status **InvalidParameter**.
+<!-- /test -->
 
 ## Copying
 
@@ -214,6 +224,10 @@ Syntax: *bmp*.**Pixel**( *x*, *y* ) **=** *c*
 Gets or sets one pixel as a [**Color**](Types/Color). **Pixel** is the default member, so `bmp(x, y)` is the same. Coordinates count from 0 at the upper left corner. A pixel outside the bitmap fails with the status **InvalidParameter** and leaves the bitmap alone. In a bitmap with a palette, setting a pixel is not supported.
 
 The call goes to GDI+ for every pixel. To read or write many, use [**LockBits**](#lockbits).
+
+<!-- test: compile ImOwnPrivateGetPixelDeclare, compile ImOwnPublicGetPixelDeclare -->
+The package's module **GdipBitmap** declares a public **GetPixel**, the GDI+ function that **Pixel** calls. A program's own `Declare` of the gdi32 function **GetPixel** is still the one its calls reach: in the module that declares it and, when the `Declare` is public, in the program's other modules.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -298,7 +312,7 @@ Syntax: *status* **=** *bmp*.**ConvertFormat**( *format*, *ditherType*, *palette
 *alphaThresholdPercent*
 : *optional* in the first form, *required* in the second. A **Single** from 0 to 100: the alpha value, in percent, below which a pixel becomes transparent in a format that has only on-off transparency. The default of the first form is 0.
 
-Converts the bitmap itself, in place, to the new pixel format. It needs GDI+ 1.1 (Windows 7 or later). A conversion that GDI+ refuses fails and leaves the bitmap as it was.
+Converts the bitmap itself, in place, to the new pixel format. It needs GDI+ 1.1. A conversion that GDI+ refuses fails and leaves the bitmap as it was.
 
 <!-- test: Im_BitmapTests.ConvertFormat_FixedBWWithoutAPalette, Im_BitmapTests.ConvertFormat_OptimalWithoutAPalette, Im_BitmapTests.ConvertFormat_WithoutAPalette_OtherFormats -->
 The first form makes the palette itself when *format* is an indexed one. The palette is of the kind *paletteType*, and has as many colours as the format holds. With **PaletteTypeOptimal** the colours are chosen from those of the bitmap. An *alphaThresholdPercent* above 0 gives the palette a transparent entry. **PaletteTypeCustom** has no colours of its own, so with it this form fails with the status **InvalidParameter**, unless *format* has no palette.
@@ -339,7 +353,7 @@ Syntax: *status* **=** *bmp*.**ApplyEffect**( *effect*, *roi* )
 *roi*
 : *required* A [**GpRect**](Types/GpRect): the part of the bitmap the effect changes.
 
-Applies the effect to the pixels in *roi*, in place. It needs GDI+ 1.1 (Windows 7 or later). The effect keeps the auxiliary data that GDI+ returns, if any, in [**AuxData**](Effect#auxdata).
+Applies the effect to the pixels in *roi*, in place. It needs GDI+ 1.1. The effect keeps the auxiliary data that GDI+ returns, if any, in [**AuxData**](Effect#auxdata).
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -406,6 +420,10 @@ Debug.Print HistogramChannelCount(HistogramFormatARGB) & " " & HistogramChannelC
 Syntax: *status* **=** *bmp*.**SetResolution**( *xDpi*, *yDpi* )
 
 Sets the resolution in dots per inch, as **Long** values. The pixels are not changed. The resolution decides how big the bitmap is when it is drawn in a physical unit.
+
+<!-- test: Im_BitmapTests.SetResolution_KeepsAFraction -->
+> [!WARNING] 1.0.2.0
+> **SetResolution** takes **Long** values where GDI+ takes **Single** ones, so a resolution with a fraction is rounded to a whole number, as **CLng** rounds: `bmp.SetResolution 96.5, 72.25` sets 96 and 72.
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()

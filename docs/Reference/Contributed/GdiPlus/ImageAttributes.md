@@ -97,6 +97,10 @@ Syntax: *status* **=** *attrs*.**SetColorMatrix**( *colorMatrix* [ , *mode* [ , 
 *type*
 : *optional* A [**ColorAdjustType**](Enumerations/ColorAdjustType).
 
+<!-- test: Im_AttributeTests.SetColorMatrix_AltGrayWithoutAGrayMatrix_IsRefused -->
+> [!WARNING] 1.0.2.0
+> **SetColorMatrix** with the *mode* **ColorMatrixFlagsAltGray** returns **Ok** and makes every gray pixel transparent black, so the destination shows where the grays of the image were. The package passes GDI+ a gray matrix of zeros where the GDI+ C++ method passes none, which GDI+ refuses with **InvalidParameter**. To adjust the grays separately, call [**SetColorMatrices**](#setcolormatrices) with a gray matrix.
+
 ### ClearColorMatrix
 
 Syntax: *status* **=** *attrs*.**ClearColorMatrix**( [ *type* ] )
@@ -228,7 +232,7 @@ Syntax: *status* **=** *attrs*.**SetColorKey**( *colorLow*, *colorHigh* [ , *typ
 *colorLow*, *colorHigh*
 : *required* [**Color**](Types/Color) values: the corners of a range of colours.
 
-<!-- test: Im_AttributeTests.ColorKey_ColorFormKeysOutTheColour, Im_AttributeTests.ColorKey_FromAVBColour, Im_AttributeTests.ColorKey_FromAnARGBValue -->
+<!-- test: Im_AttributeTests.ColorKey_Range_KeysOutTheColoursInsideAndAtTheBounds, Im_AttributeTests.ColorKey_Range_KeepsTheColoursOutside, Im_AttributeTests.ColorKey_ColorFormKeysOutTheColour, Im_AttributeTests.ColorKey_FromAVBColour, Im_AttributeTests.ColorKey_FromAnARGBValue -->
 Makes the pixels whose colour lies in the range (every channel at or above *colorLow* and at or below *colorHigh*) transparent. Use the same colour twice to key out one colour. A Visual Basic colour goes through [**ColorFromVB**](Types/Color#creating), and an ARGB value through **ColorFromARGB**.
 <!-- /test -->
 
@@ -365,7 +369,11 @@ Syntax: *status* **=** *attrs*.**SetWrapMode**( *wrap*, *color* [ , *clamp* ] )
 : *required* A [**Color**](Types/Color) used with **WrapModeClamp**, for the area outside the image.
 
 *clamp*
-: *optional* A **Boolean**. **True** draws only the part of the image inside the source rectangle. The default is **False**.
+: *optional* A **Boolean** that the package passes to GDI+. The default is **False**.
+
+<!-- test: Im_AttributeTests.SetWrapMode_Clamp_DrawsTheSameAsWithout -->
+*clamp* makes no difference to what is drawn: an image drawn with **True** is the same as one drawn with **False**.
+<!-- /test -->
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -385,7 +393,7 @@ Debug.Print attrs.SetWrapMode(WrapModeTileFlipXY, NoColor(), True)
 Syntax: *status* **=** *attrs*.**SetCachedBackground**( *enabled* )
 
 *enabled*
-: *required* A **Boolean**. GDI+ may keep the background of the destination for faster repeated drawing when it is **True**.
+: *required* A **Boolean**, passed to the GDI+ function `GdipSetImageAttributesCachedBackground`.
 
 ### GetAdjustedPalette
 

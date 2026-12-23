@@ -187,7 +187,13 @@ Debug.Print pal.count & " " & Hex$(pal.entries(0).argb)
 
 Syntax: **EmfToWmfBits**( *hEmf* As **LongPtr**, *cbData16* As **Long**, *pData16* As **Byte** [, *iMapMode* [, *eFlags* ]] ) As **Long**
 
-Converts an enhanced metafile to the bits of a Windows metafile. *hEmf* is the handle of the enhanced metafile, and *pData16* the first byte of a buffer of *cbData16* bytes that receives the result. *iMapMode* is the mapping mode of the Windows metafile, one of the `MM_` numbers of Windows from 1 (`MM_TEXT`) to 8 (`MM_ANISOTROPIC`); the default is 8. The package does not make the names of the mapping modes public, so a program passes the number. *eFlags* is a combination of [**GpEmfToWmfBitsFlags**](Enumerations/GpEmfToWmfBitsFlags); the default is **EmfToWmfBitsFlagsDefault**. Returns the number of bytes, or 0 on failure.
+Converts an enhanced metafile to the bits of a Windows metafile. *hEmf* is the handle of the enhanced metafile, and *pData16* the first byte of a buffer of *cbData16* bytes that receives the result. *iMapMode* is the mapping mode of the Windows metafile, one of the `MM_` numbers of Windows from 1 (`MM_TEXT`) to 8 (`MM_ANISOTROPIC`); the default is 8.
+
+<!-- test: compile ImEmfToWmfBitsTakesANumber, compile ImEmfToWmfBitsModeNamesArePrivate -->
+The package does not make the names of the mapping modes public, so a program passes the number.
+<!-- /test -->
+
+*eFlags* is a combination of [**GpEmfToWmfBitsFlags**](Enumerations/GpEmfToWmfBitsFlags); the default is **EmfToWmfBitsFlagsDefault**. Returns the number of bytes, or 0 on failure.
 
 ### GetMetafileHeader
 
@@ -329,7 +335,7 @@ Syntax: *status* **= ApplyEffect**( *inputs*( ) As **Bitmap**, *effect* As **Eff
 *output*
 : *required* Receives a new **Bitmap** that holds the result; the inputs are not changed. It is **Nothing** when the call fails.
 
-Applies the effect to the input bitmaps and returns the result in a new bitmap, where [**Bitmap.ApplyEffect**](Bitmap#applyeffect) changes the pixels of one bitmap. It needs GDI+ 1.1 (Windows 7 or later). Any auxiliary data of the effect from an earlier call is freed first, and the data of this call is stored in the effect ([**Effect.AuxData**](Effect#auxdata)).
+Applies the effect to the input bitmaps and returns the result in a new bitmap, where [**Bitmap.ApplyEffect**](Bitmap#applyeffect) changes the pixels of one bitmap. It needs GDI+ 1.1. Any auxiliary data of the effect from an earlier call is freed first, and the data of this call is stored in the effect ([**Effect.AuxData**](Effect#auxdata)).
 
 ```tb check_build check_run
 Dim user As GdiPlusUser = GdiPlusUser()
@@ -724,7 +730,11 @@ Delegate types for the callbacks that some methods take. The methods that accept
 
 ### ImageAbort, DrawImageAbort, GetThumbnailImageAbort
 
-**Function**( *pv* As **LongPtr** ) As **GDIP_BOOL**. GDI+ calls the function while it works, with the *callbackData* pointer that the caller passed; a non-zero result asks it to stop. **GetThumbnailImageAbort** is the type of the callback of the **GetThumbnail** method of [**GdiPlusImage**](GdiPlusImage).
+**Function**( *pv* As **LongPtr** ) As **GDIP_BOOL**. GDI+ calls the function while it works, with the *callbackData* pointer that the caller passed; a non-zero result asks it to stop.
+
+<!-- test: Im_ThumbnailTests.GetThumbnail_Callback_IsNotCalled -->
+**GetThumbnailImageAbort** is the type of the callback of the [**GetThumbnail**](GdiPlusImage#getthumbnail) method of **GdiPlusImage**, which GDI+ does not call.
+<!-- /test -->
 
 ### EnumerateMetafileProc
 

@@ -28,7 +28,11 @@ Each form is also available as **New ColorLUT**( ... ) with the same arguments.
 : *required* A [**ColorLUTParams**](Types/ColorLUTParams) for the parameters.
 
 *lutB*, *lutG*, *lutR*, *lutA*
-: *required* Arrays of 256 **Byte** values, any lower bound: the tables for blue, green, red and alpha. If one of them has another length, all four tables of the effect are filled with 0, which turns every channel to 0.
+: *required* Arrays of 256 **Byte** values, any lower bound: the tables for blue, green, red and alpha.
+
+<!-- test: Fx_EffectTests.ColorLUT_NewWithAShortArray_Fails, Fx_EffectTests.ColorLUTParams_FromAShortArray_ReturnsTablesOfZeros -->
+> [!WARNING] 1.0.2.0
+> An array that does not have 256 elements is not refused. All four tables of the effect are then filled with 0 and no error is raised, so the effect turns every channel of the picture to 0: transparent black.
 
 A constructor that fails [raises an error](GdiPlusBase#error-handling).
 

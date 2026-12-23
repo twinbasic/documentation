@@ -34,7 +34,7 @@ Each form can also be written with **New**: *cap* **= New ArrowCap**( ... ). The
 *isFilled*
 : *optional* A **Boolean**: **True** for a filled arrowhead and **False** for an outline. The default is **True**.
 
-<!-- test: Br_CapTests.ArrowCap_New_HeightComesBeforeWidth -->
+<!-- test: Br_CapTests.ArrowCap_New_HeightComesBeforeWidth, Br_CapTests.ArrowCap_Size_IsInPenWidths, Br_CapTests.ArrowCap_PenNarrowerThanTwo_CountsAsTwo -->
 Note that the height comes before the width. Both are multiples of the pen width, and a pen narrower than 2 counts as 2. A new arrow cap has the base cap **LineCapTriangle**.
 <!-- /test -->
 

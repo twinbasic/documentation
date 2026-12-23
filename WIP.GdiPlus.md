@@ -49,6 +49,25 @@ else.
 - **`ColorFromVB` refuses what Windows' `OleTranslateColor` refuses.** An opaque ARGB value is refused, and
   one with an alpha of 0, 2 or `&H80` can be a valid VB colour; the Color page says so.
 
+- **The handle constructors of GdiPlusFont, FontFamily and StringFormat are documented** (owner,
+  2026-12-23), under *From a GDI+ handle* on each page: the handle structure (`GpFont`, `GpFontFamily`,
+  `GpStringFormat`) is named there only as far as a caller needs (its `Native` field and the zero
+  function), and the object owns the handle. Every other constructor that takes a handle type stays out
+  with the types (index.md, What is not documented). `Fx_HandleTests` makes the handles with its own
+  Declares of the flat functions.
+- **`Alloc` and `Free` are methods of every object**, not class members: `Static Function` in the source
+  means static locals. `GdiPlusUser.Alloc(64)` compiles only because `GdiPlusUser()` is a factory, which
+  starts GDI+ for the call.
+- **The font fallback is the C++ class's own**: `gdiplusfont.h` of the Windows SDK falls back to
+  `GenericSansSerif` when the family is not found and when `GdipCreateFont` fails on a family that was
+  found, as Font.twin does. No case makes a family that lacks a style (a private collection of
+  `arialbd.ttf` alone still reports Regular available), so the second fallback is stated from the header.
+- **What no case settles is stated as the source passes it**: SetCachedBackground's *enabled* (no visible
+  effect), IImageBytes' IID (rests on `[InterfaceId]`). "Windows 7 or later" was dropped beside GDI+ 1.1:
+  the Windows version needs Microsoft's documentation.
+- **Open: VBGraphics.Class_Terminate** (does it run Graphics'?). `GetObjectType` of the HDC cannot tell,
+  since GDI+ keeps its memory DC after a Graphics is destroyed too; it needs another observable.
+
 ## Compiler defects the section works round
 
 - A method or a property of an element of an array of a user-defined type ends the program

@@ -10,4 +10,38 @@ Module Fx_CompileTests
         p.highlight = 90 ' CASE LevelsParamsHighlightField: none
     End Sub
 
+    ' hueLevel, saturationLevel and lightnessLevel are the C++ names of hue, saturation and lightness.
+    ' A plain assignment of a Long is what the C++ structure and ColorCurveParams.adjustValue take.
+    Public Sub Fx_HslParams_LevelPlainAssignment()
+        Dim p As HueSaturationLightnessParams
+        p.hueLevel = 5 ' CASE HslParamsHueLevelPlainAssignment: none
+        p.saturationLevel = 5 ' CASE HslParamsSaturationLevelPlainAssignment: none
+        p.lightnessLevel = 5 ' CASE HslParamsLightnessLevelPlainAssignment: none
+    End Sub
+
+    ' The form that the package's Property Set takes.
+    Public Sub Fx_HslParams_LevelSetAssignment()
+        Dim p As HueSaturationLightnessParams
+        Set p.hueLevel = 5 ' CASE HslParamsHueLevelSetAssignment: none
+    End Sub
+
+    ' The third value has one name in both forms, as the structure's field lightness has.
+    Public Sub Fx_Hsl_FactoryNamedLightness()
+        Dim fx As HueSaturationLightness = HueSaturationLightness(hue:=10, saturation:=0, lightness:=0) ' CASE HslFactoryNamedLightness: none
+    End Sub
+
+    Public Sub Fx_Hsl_NewNamedLightness()
+        Dim fx As HueSaturationLightness = New HueSaturationLightness(hue:=10, saturation:=0, lightness:=0) ' CASE HslNewNamedLightness: none
+    End Sub
+
+    ' The name that the constructor has in the package.
+    Public Sub Fx_Hsl_NewNamedBrightness()
+        Dim fx As HueSaturationLightness = New HueSaturationLightness(hue:=10, saturation:=0, brightness:=0) ' CASE HslNewNamedBrightness: none
+    End Sub
+
+    ' FontCollection is the base class of InstalledFontCollection and PrivateFontCollection, not meant to be created.
+    Public Sub Fx_FontCollection_New()
+        Dim fc As FontCollection = New FontCollection ' CASE FontCollectionNewIsRefused: error
+    End Sub
+
 End Module

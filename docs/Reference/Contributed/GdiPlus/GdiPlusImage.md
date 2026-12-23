@@ -333,10 +333,14 @@ Syntax: *thumb* **=** *img*.**GetThumbnail**( *thumbWidth*, *thumbHeight* [ , *c
 : *required* **Long** values for the same size.
 
 *callback*
-: *optional* A function of the delegate type **GetThumbnailImageAbort**, that GDI+ can call to ask whether it should stop. Omit it.
+: *optional* A function of the delegate type [**GetThumbnailImageAbort**](Helpers#imageabort-drawimageabort-getthumbnailimageabort).
 
 *callbackData*
-: *optional* A **LongPtr** passed to *callback*. The default is 0.
+: *optional* A **LongPtr** for *callback*. The default is 0.
+
+<!-- test: Im_ThumbnailTests.GetThumbnail_Callback_IsNotCalled -->
+GDI+ does not call *callback*, so a program leaves out both *callback* and *callbackData*.
+<!-- /test -->
 
 Returns a new **GdiPlusImage** of the requested size. The thumbnail is the embedded one when the file has one, and a scaled copy of the picture otherwise.
 
@@ -545,7 +549,7 @@ Next
 
 ## Items of image data
 
-Some formats store data beside the pixels. **FindFirstItem**, **FindNextItem** and **GetItemData** list and read these items, each a [**GpImageItemData**](Types/GpImageItemData). The members need GDI+ 1.1 and Windows 7 or later, and work only for the codecs that provide such data.
+Some formats store data beside the pixels. **FindFirstItem**, **FindNextItem** and **GetItemData** list and read these items, each a [**GpImageItemData**](Types/GpImageItemData). The members need GDI+ 1.1, and work only for the codecs that provide such data.
 
 ### FindFirstItem
 

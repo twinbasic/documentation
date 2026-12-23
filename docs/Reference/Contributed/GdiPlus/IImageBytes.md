@@ -52,7 +52,7 @@ Releases the range that **LockBytes** locked.
 
 ## Example
 
-The interface ID is what GDI+ asks a stream for. A program that implements the interface in a class compares the requested ID with this one.
+The interface ID is what GDI+ asks a stream for, with **QueryInterface**. The package declares the interface with this ID, so a twinBASIC class that has `Implements IImageBytes` answers the request without code of its own.
 
 ```tb check_build check_run
 Dim wanted As GDIP_UUID = CodecIImageBytes()

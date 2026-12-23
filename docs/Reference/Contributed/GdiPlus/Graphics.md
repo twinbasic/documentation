@@ -730,8 +730,8 @@ Draws characters, or glyphs of the font, at positions that the program gives. Th
 *matrix*
 : *required* A [**Matrix**](Matrix) that transforms the glyph positions, or **Nothing**.
 
-<!-- test: compile GrDriverStringSolidBrushVariable, compile GrDriverStringZeroFlags, compile GrDriverStringBrushVariableCompiles, Gr_GraphicsTests.DrawDriverString_BrushVariableAndOptions_Draws -->
-> [!NOTE] 1.0.2.0
+<!-- test: compile GrDriverStringSolidBrushVariable, compile GrDriverStringZeroFlags, compile GrDriverStringBrushVariableCompiles, Gr_GraphicsTests.DrawDriverString_BrushVariableAndOptions_Draws, bug overload-exact-match-lost-to-conversion -->
+> [!NOTE] 1.0.2.0, BETA 1064
 > A call that passes a **SolidBrush** variable, or the number 0 as *flags*, can match both the *str* and the *glyphs* overloads, and the compiler then reports that it cannot tell the overloads apart. Declare the brush variable as **Brush**, and pass *flags* as a member or a variable of **GpDriverStringOptions**.
 
 ```tb check_build check_run
@@ -984,10 +984,10 @@ Draws an image, or a part of it.
 *effect*
 : *required* An [**Effect**](Effect) that is applied to the image, or **Nothing**.
 
-The last form needs GDI+ 1.1, which Windows 7 and later have. Of the overloads with plain coordinates, only the ones with a position, with a position and a size, and with a position and a source part have the integer method **DrawImageI**.
+The last form needs GDI+ 1.1. Of the overloads with plain coordinates, only the ones with a position, with a position and a size, and with a position and a source part have the integer method **DrawImageI**.
 
-<!-- test: Gr_GraphicsTests.DrawImage_DestRectF_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRect_ScalesTheImage, Gr_GraphicsTests.DrawImage_ThreeFloatPointsAndSourcePart_DrawsTheImage, Gr_GraphicsTests.DrawImage_XYWidthHeight_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRectAndSourceRect_DrawsThePart, Gr_GraphicsTests.DrawImage_ThreeIntegerPointsAndSourcePart_DrawsTheImage -->
-The forms with a rectangle scale the image to fit it. The forms with *destPoints* take exactly three points, in floating-point or integer coordinates, with a source part or without one.
+<!-- test: Gr_GraphicsTests.DrawImage_DestRectF_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRect_ScalesTheImage, Gr_GraphicsTests.DrawImage_ThreeFloatPointsAndSourcePart_DrawsTheImage, Gr_GraphicsTests.DrawImage_XYWidthHeight_ScalesTheImage, Gr_GraphicsTests.DrawImage_DestRectAndSourceRect_DrawsThePart, Gr_GraphicsTests.DrawImage_ThreeIntegerPointsAndSourcePart_DrawsTheImage, Gr_GraphicsTests.DrawImage_DestPointsOtherThanThree_FailsAndDrawsNothing -->
+The forms with a rectangle scale the image to fit it. The forms with *destPoints* take exactly three points, in floating-point or integer coordinates, with a source part or without one. With another number of points the call fails and draws nothing.
 <!-- /test -->
 
 ```tb check_build check_run
@@ -1256,7 +1256,7 @@ Plays a [**Metafile**](Metafile) record by record. GDI+ calls the *callback* for
 : *required* A function, passed with **AddressOf**, of the delegate type **EnumerateMetafileProc**. Its parameters are the [type of the record](Enumerations/GpEmfPlusRecordType), the flags, the size of the record data, a pointer to the data, and *callbackData*. It returns a **GDIP_BOOL**: **GDIP_CTRUE**, 1, to go on with the next record, or **GDIP_CFALSE**, 0, to stop.
 
 *callbackData*
-: *optional* A **LongPtr** that is passed to the callback. The default is 0.
+: *optional* A **LongPtr** meant for the callback. The default is 0.
 
 *imageAttributes*
 : *optional* An [**ImageAttributes**](ImageAttributes) object with colour adjustments.
@@ -1264,6 +1264,10 @@ Plays a [**Metafile**](Metafile) record by record. GDI+ calls the *callback* for
 <!-- test: Im_MetafileTests.EnumerateMetaFile_CallsTheCallbackUntilItReturnsFalse -->
 When the callback stops the enumeration, the method fails with **Aborted** (9).
 <!-- /test -->
+
+<!-- test: Gr_MetafileCallbackTests.EnumerateMetaFile_CallbackData_ReachesTheCallback -->
+> [!WARNING] 1.0.2.0
+> The callback does not receive *callbackData*. The package passes the value by reference, so the last argument of the callback is the address of a variable of the package that holds it, and that variable is gone when **EnumerateMetaFile** returns. Pass what the callback needs in a variable of the module instead.
 
 ```tb check_build
 Private Function OnRecord(ByVal nType As GpEmfPlusRecordType, ByVal dwFlags As Long, ByVal cbData As Long, ByVal data As LongPtr, ByVal callbackData As LongPtr) As GDIP_BOOL
@@ -1379,7 +1383,7 @@ Moves the clipping area.
 
 Syntax: *region* **=** *graphics*.**Clip**
 
-<!-- test: Gr_GraphicsTests.Clip_Get_ReturnsTheClippingRegion -->
+<!-- test: Gr_GraphicsTests.Clip_Get_ReturnsTheClippingRegion, Gr_GraphicsTests.Clip_ChangingTheCopy_LeavesTheClippingArea -->
 Returns the clipping area as a new [**Region**](Region). It is a copy: changing it does not change the clipping area. Pass it to [**SetClip**](#setclip) to do that.
 <!-- /test -->
 
@@ -1478,7 +1482,7 @@ Syntax: *flag* **=** *graphics*.**IsVisibleI**( *x*, *y* )
 
 Syntax: *flag* **=** *graphics*.**IsVisibleI**( *x*, *y*, *width*, *height* )
 
-<!-- test: Gr_GraphicsTests.IsVisible_GpPointF_ReturnsWhetherThePointIsInside, Gr_GraphicsTests.IsVisible_Alternatives_Work -->
+<!-- test: Gr_GraphicsTests.IsVisible_GpPointF_ReturnsWhetherThePointIsInside, Gr_GraphicsTests.IsVisible_Alternatives_Work, Gr_GraphicsTests.IsVisible_Rectangle_TrueWhenAnyPartIsInside -->
 Returns **True** when a point, or any part of a rectangle, is inside the visible clipping area.
 <!-- /test -->
 
@@ -1695,7 +1699,7 @@ Syntax: *graphics*.**Transform** **=** *matrix*
 
 Syntax: *status* **=** *graphics*.**GetTransform**( *matrix* )
 
-<!-- test: Gr_GraphicsTests.Transform_Get_ReturnsTheWorldTransformation, Gr_GraphicsTests.GetTransform_CopiesTheWorldTransformation -->
+<!-- test: Gr_GraphicsTests.Transform_Get_ReturnsTheWorldTransformation, Gr_GraphicsTests.GetTransform_CopiesTheWorldTransformation, Gr_GraphicsTests.Transform_ChangingTheCopy_LeavesTheWorldTransformation, Gr_GraphicsTests.Transform_AssignedBack_SetsTheWorldTransformation -->
 **Transform** gets or sets the world transformation as a [**Matrix**](Matrix). The matrix that it returns is a copy: changing it does not change the world transformation until it is assigned back. **GetTransform** copies the transformation into a matrix that the program has created.
 <!-- /test -->
 
@@ -1929,7 +1933,13 @@ Syntax: *graphics*.**ReleaseHDC**( )
 
 Syntax: *graphics*.**ReleaseHDC**( *hdc* )
 
-**GetHDC** returns a **LongPtr**: the handle of a GDI device context for the surface, so that GDI functions can draw on it. **ReleaseHDC** gives it back. The **Graphics** object is locked in between: any other call on it fails with **ObjectBusy** until the device context is released. The form without an argument releases the device context that **GetHDC** returned last.
+**GetHDC** returns a **LongPtr**: the handle of a GDI device context for the surface, so that GDI functions can draw on it. **ReleaseHDC** gives it back. The **Graphics** object is locked in between: any other call on it fails with **ObjectBusy** until the device context is released.
+
+The form without an argument releases the device context that **GetHDC** returned.
+
+<!-- test: Gr_GraphicsTests.GetHDC_ASecondCallThatFails_KeepsTheFirstDeviceContext -->
+> [!WARNING] 1.0.2.0
+> A second **GetHDC** while the device context is held fails with **ObjectBusy**, and under a strategy other than **RaiseErrors** it also makes the object forget the first device context. **ReleaseHDC** without an argument then fails, the object stays locked, and the device context is not released when the object is destroyed. Keep the handle that the first **GetHDC** returned and release it with **ReleaseHDC**( *hdc* ).
 
 *hdc*
 : *required* The handle that **GetHDC** returned.

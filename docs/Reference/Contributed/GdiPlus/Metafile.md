@@ -266,7 +266,7 @@ Syntax: *status* **=** *mf*.**ConvertToEmfPlus**( *refGraphics*, *stream* [ , *c
 : *optional* A **String** stored in the metafile.
 
 <!-- test: Im_MetafileTests.ConvertToEmfPlus_WithoutFileNameOrStream, Im_MetafileTests.ConvertToEmfPlus_WithFileName, Im_MetafileTests.ConvertToEmfPlus_AFailedCall_IsInLastResult -->
-Converts an EMF metafile into an EMF+ metafile. The **Metafile** itself becomes the converted one. It needs GDI+ 1.1 (Windows 7 or later).
+Converts an EMF metafile into an EMF+ metafile. The **Metafile** itself becomes the converted one. It needs GDI+ 1.1.
 <!-- /test -->
 
 ```tb check_build check_run projname=gdiplus-metafile

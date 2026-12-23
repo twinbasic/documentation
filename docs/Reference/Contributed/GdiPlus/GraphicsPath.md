@@ -113,7 +113,11 @@ The number of points in the path. The same number of point types exists.
 
 Syntax: *path*.**LastPoint** **As GpPointF**
 
-The last point of the path: the end of the last figure. An empty path has no last point, and reading the property fails.
+The last point of the path: the end of the last figure.
+
+<!-- test: Br_PathTests.LastPoint_EmptyPath_Fails -->
+An empty path has no last point, and reading the property fails.
+<!-- /test -->
 
 <!-- test: Br_PathTests.LastPoint_IsTheEndOfTheLastFigure -->
 ```tb check_build check_run
@@ -699,8 +703,10 @@ Debug.Print s                         ' (1,2) (11,2) (11,22) (1,22)
 
 Syntax: *path*.**GetWorldBounds(** *bounds*, *matrix*, *pen* **)** **As GpStatus**
 
+<!-- test: Br_PathTests.GetWorldBounds_OfARectangle, Br_PathTests.GetWorldBounds_GpRect_ContainsTheRectangle -->
 *bounds*
-: *required* A [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect) variable that receives the rectangle. The integer form rounds outward.
+: *required* A [**GpRectF**](Types/GpRectF) or a [**GpRect**](Types/GpRect) variable that receives the rectangle. The integer form gives whole numbers that contain the rectangle: for the rectangle from (1.6, 2.6) to (5.8, 6.8), its X, Y, width and height are 1, 2, 6 and 6.
+<!-- /test -->
 
 *matrix*
 : *required* A [**Matrix**](Matrix) applied to the path before its bounds are found, or **Nothing**.

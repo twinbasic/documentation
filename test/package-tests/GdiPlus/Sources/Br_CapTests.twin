@@ -123,6 +123,54 @@ Module Br_CapTests
     End Sub
 
     [TestCase]
+    Public Sub CustomLineCap_StrokeCaps_DefaultToFlat()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim cap As CustomLineCap = SmallCap()
+        Expect.AreEqual CLng(LineCapFlat), CLng(cap.StartStrokeCap), "StartStrokeCap of a new cap, read before anything is set"
+        Expect.AreEqual CLng(LineCapFlat), CLng(cap.EndStrokeCap), "EndStrokeCap of a new cap, read before anything is set"
+        Expect.AreEqual CLng(Ok), CLng(cap.LastResult), "LastResult after reading the two stroke caps of a new cap"
+        Expect.Done
+    End Sub
+
+    ' A line from (4, 10) to (30, 10), drawn by a pen 2 wide that ends in the cap, on a 40 by 20
+    ' bitmap: its rows as Br_Row writes them, separated by |.
+    Private Function DrawnWithEndCap(cap As CustomLineCap) As String
+        Dim linePen As Pen = Pen(Color(255, 255, 0, 0), 2)
+        linePen.CustomEndCap = cap
+        Dim bmp As Bitmap = Br_White(40, 20)
+        Dim g As Graphics = Graphics(bmp)
+        g.DrawLine linePen, 4, 10, 30, 10
+        Dim y As Long, s As String
+        For y = 0 To 19
+            If y > 0 Then s = s & "|"
+            s = s & Br_Row(bmp, y, 0, 39)
+        Next
+        Return s
+    End Function
+
+    [TestCase]
+    Public Sub CustomLineCap_New_BothPaths_IgnoresTheFillPath()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim bigFill As GraphicsPath = New GraphicsPath()
+        bigFill.AddRectangle -3, -3, 6, 3
+        Dim smallStroke As GraphicsPath = New GraphicsPath()
+        smallStroke.AddRectangle -1, -1, 2, 1
+        Dim noPath As GraphicsPath
+        Dim bothCap As CustomLineCap = New CustomLineCap(bigFill, smallStroke)
+        Dim strokeCap As CustomLineCap = New CustomLineCap(noPath, smallStroke)
+        Dim fillCap As CustomLineCap = New CustomLineCap(bigFill, noPath)
+        Expect.AreEqual CLng(Ok), CLng(bothCap.LastResult), "LastResult of New CustomLineCap(fillPath, strokePath) with both paths"
+        Dim both As String = DrawnWithEndCap(bothCap)
+        Dim strokeOnly As String = DrawnWithEndCap(strokeCap)
+        Dim fillOnly As String = DrawnWithEndCap(fillCap)
+        Expect.IsTrue strokeOnly <> fillOnly, "a line with the cap of the fill path alone differs from one with the cap of the stroke path alone"
+        Expect.AreEqual strokeOnly, both, "the rows of a line whose cap has a 6 by 3 fill path and a 2 by 1 stroke path, against the cap of the stroke path alone"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub CustomLineCap_BaseInset_EndsTheLineEarly()
         Expect.Begin
         Dim user As GdiPlusUser = GdiPlusUser()
@@ -252,6 +300,59 @@ Module Br_CapTests
         Expect.AreEqual "########........", Br_Row(bmp, 5, 20, 35), "row 5"
         Expect.AreEqual "##########......", Br_Row(bmp, 6, 20, 35), "row 6"
         Expect.AreEqual "....####........", Br_Row(bmp, 7, 20, 35), "row 7"
+        Expect.Done
+    End Sub
+
+    ' The arrowhead of ArrowCap(8, 6) at the end of a line from (5, 20) to (50, 20), drawn by a pen
+    ' of the width on a 60 by 40 bitmap. across is the number of rows that hold a pixel of the pen;
+    ' along is the distance from the end of the line back to the first pixel of the top row, which
+    ' is the base of the arrowhead.
+    Private Sub ArrowExtent(ByVal penWidth As Single, ByRef across As Long, ByRef along As Long)
+        Dim linePen As Pen = Pen(Color(255, 255, 0, 0), penWidth)
+        linePen.CustomEndCap = ArrowCap(8, 6)
+        Dim bmp As Bitmap = Br_White(60, 40)
+        Dim g As Graphics = Graphics(bmp)
+        g.DrawLine linePen, 5, 20, 50, 20
+        Dim y As Long, first As Long, last As Long
+        first = -1
+        last = -1
+        For y = 0 To 39
+            If InStr(Br_Row(bmp, y, 0, 59), "#") > 0 Then
+                If first = -1 Then first = y
+                last = y
+            End If
+        Next
+        across = 0
+        along = 0
+        If first >= 0 Then
+            across = last - first + 1
+            along = 50 - (InStr(Br_Row(bmp, first, 0, 59), "#") - 1)
+        End If
+    End Sub
+
+    [TestCase]
+    Public Sub ArrowCap_Size_IsInPenWidths()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim across2 As Long, along2 As Long, across4 As Long, along4 As Long
+        ArrowExtent 2, across2, along2
+        ArrowExtent 4, across4, along4
+        Expect.IsTrue Br_Near(16, along2, 3), "length of the arrowhead of ArrowCap(8, 6) on a pen 2 wide, expected about 8 x 2 = 16: " & along2
+        Expect.IsTrue Br_Near(12, across2, 3), "width of the arrowhead of ArrowCap(8, 6) on a pen 2 wide, expected about 6 x 2 = 12: " & across2
+        Expect.IsTrue Br_Near(2 * along2, along4, 3), "length of the arrowhead on a pen 4 wide, expected about twice the " & along2 & " of a pen 2 wide: " & along4
+        Expect.IsTrue Br_Near(2 * across2, across4, 3), "width of the arrowhead on a pen 4 wide, expected about twice the " & across2 & " of a pen 2 wide: " & across4
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ArrowCap_PenNarrowerThanTwo_CountsAsTwo()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim across1 As Long, along1 As Long, across2 As Long, along2 As Long
+        ArrowExtent 1, across1, along1
+        ArrowExtent 2, across2, along2
+        Expect.IsTrue Br_Near(along2, along1, 1), "length of the arrowhead of ArrowCap(8, 6) on a pen 1 wide, expected that of a pen 2 wide, " & along2 & ": " & along1
+        Expect.IsTrue Br_Near(across2, across1, 1), "width of the arrowhead of ArrowCap(8, 6) on a pen 1 wide, expected that of a pen 2 wide, " & across2 & ": " & across1
         Expect.Done
     End Sub
 

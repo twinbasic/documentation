@@ -241,7 +241,7 @@ Syntax: *brush*.**WrapMode** [ **=** *wrapMode* ]
 
 Gets or sets what the brush does outside its line: a [**GpWrapMode**](Enumerations/GpWrapMode) value. The default is **WrapModeTile**.
 
-<!-- test: Br_GradientBrushTests.Linear_WrapMode_TileRepeatsAndFlipMirrors -->
+<!-- test: Br_GradientBrushTests.Linear_WrapMode_TileRepeatsAndFlipMirrors, Br_GradientBrushTests.Linear_WrapMode_FlipXY_IsLikeFlipX, Br_GradientBrushTests.Linear_WrapMode_FlipY_IsLikeTile -->
 | Value | Outside the gradient |
 |:------|:---------------------|
 | **WrapModeTile** | The gradient repeats, from the start colour again. |

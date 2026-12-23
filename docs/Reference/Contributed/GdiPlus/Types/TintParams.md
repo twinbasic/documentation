@@ -16,7 +16,7 @@ The type mirrors the GDI+ [TintParams](https://learn.microsoft.com/en-us/windows
 
 | Field | Type | Meaning |
 |:------|:-----|:--------|
-| **hue** | **Long** | The hue to tint with, an angle in degrees from -180 to 180. |
+| **hue** | **Long** | The hue to tint with, an angle in degrees from -180 to 180: 0 is red, 120 green and -120 blue (see [**Tint**](../Tint#creating)). |
 | **amount** | **Long** | The strength of the tint, from -100 to 100. 0 changes nothing. |
 
 ## Creating

@@ -173,6 +173,44 @@ Module Br_GradientBrushTests
         Expect.Done
     End Sub
 
+    ' A black-to-white gradient over the 10 by 10 square, in the mode and with the wrap mode, filled
+    ' over 20 by 20: the red of row 0 and then of column 0, each pixel's, separated by spaces.
+    Private Function LinearWrapped(ByVal mode As GpLinearGradientMode, ByVal wrap As GpWrapMode) As String
+        Dim brush As LinearGradientBrush = New LinearGradientBrush(GpRectF(0, 0, 10, 10), Color(255, 0, 0, 0), Color(255, 255, 255, 255), mode)
+        brush.WrapMode = wrap
+        Dim bmp As Bitmap = Bitmap(20!, 20!)
+        Dim g As Graphics = Graphics(bmp)
+        g.FillRectangle brush, 0, 0, 20, 20
+        Dim i As Long, s As String
+        For i = 0 To 19
+            s = s & Br_Red(bmp, i, 0) & " "
+        Next
+        s = s & "|"
+        For i = 0 To 19
+            s = s & " " & Br_Red(bmp, 0, i)
+        Next
+        Return s
+    End Function
+
+    [TestCase]
+    Public Sub Linear_WrapMode_FlipY_IsLikeTile()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Expect.AreEqual LinearWrapped(LinearGradientModeHorizontal, WrapModeTile), LinearWrapped(LinearGradientModeHorizontal, WrapModeTileFlipY), "red of row 0 and column 0 of a horizontal gradient with WrapModeTileFlipY, against WrapModeTile"
+        Expect.AreEqual LinearWrapped(LinearGradientModeVertical, WrapModeTile), LinearWrapped(LinearGradientModeVertical, WrapModeTileFlipY), "red of row 0 and column 0 of a vertical gradient with WrapModeTileFlipY, against WrapModeTile"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Linear_WrapMode_FlipXY_IsLikeFlipX()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Expect.AreEqual LinearWrapped(LinearGradientModeHorizontal, WrapModeTileFlipX), LinearWrapped(LinearGradientModeHorizontal, WrapModeTileFlipXY), "red of row 0 and column 0 of a horizontal gradient with WrapModeTileFlipXY, against WrapModeTileFlipX"
+        Expect.AreEqual LinearWrapped(LinearGradientModeVertical, WrapModeTileFlipX), LinearWrapped(LinearGradientModeVertical, WrapModeTileFlipXY), "red of row 0 and column 0 of a vertical gradient with WrapModeTileFlipXY, against WrapModeTileFlipX"
+        Expect.IsTrue LinearWrapped(LinearGradientModeVertical, WrapModeTileFlipX) <> LinearWrapped(LinearGradientModeVertical, WrapModeTile), "a vertical gradient with WrapModeTileFlipX is mirrored, unlike WrapModeTile"
+        Expect.Done
+    End Sub
+
     [TestCase]
     Public Sub Linear_Transform_Get_ReturnsTheMatrix()
         Expect.Begin
@@ -384,6 +422,136 @@ Module Br_GradientBrushTests
         g.Clear Color(255, 255, 0, 255)
         g.FillRectangle brush, 0, 0, 30, 10
         Expect.IsTrue Br_Px(bmp, 15, 5) <> &HFFFF00FF, "pixel outside the path with WrapModeTile is not the cleared colour"
+        Expect.Done
+    End Sub
+
+    ' The red of the pixel at the centre of the 10 by 10 path gradient, white at the centre and black
+    ' at the edge, after SetBlendBellShape (bell True) or SetBlendTriangularShape with focus 1.
+    ' A scale below 0 means the call leaves it out.
+    Private Function CentreRed(ByVal bell As Boolean, ByVal scale As Single) As Long
+        Dim brush As PathGradientBrush = PathGradient()
+        If bell Then
+            If scale < 0 Then brush.SetBlendBellShape 1 Else brush.SetBlendBellShape 1, scale
+        Else
+            If scale < 0 Then brush.SetBlendTriangularShape 1 Else brush.SetBlendTriangularShape 1, scale
+        End If
+        Dim bmp As Bitmap = Bitmap(10!, 10!)
+        Dim g As Graphics = Graphics(bmp)
+        g.FillRectangle brush, 0, 0, 10, 10
+        Return Br_Red(bmp, 5, 5)
+    End Function
+
+    [TestCase]
+    Public Sub Path_SetBlendBellShape_ScaleIsTheShareOfTheCentreColour()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim half As Long = CentreRed(True, 0.5)
+        Dim whole As Long = CentreRed(True, -1)
+        Expect.IsTrue Br_Near(128, half, 30), "red at the centre after SetBlendBellShape 1, 0.5, white at the centre and black at the edge: expected about 128, got " & half
+        Expect.IsTrue whole > 225, "red at the centre after SetBlendBellShape 1, with the default scale: expected about 255, got " & whole
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Path_SetBlendTriangularShape_ScaleIsTheShareOfTheCentreColour()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim half As Long = CentreRed(False, 0.5)
+        Dim whole As Long = CentreRed(False, -1)
+        Expect.IsTrue Br_Near(128, half, 30), "red at the centre after SetBlendTriangularShape 1, 0.5, white at the centre and black at the edge: expected about 128, got " & half
+        Expect.IsTrue whole > 225, "red at the centre after SetBlendTriangularShape 1, with the default scale: expected about 255, got " & whole
+        Expect.Done
+    End Sub
+
+    ' The 10 by 10 path gradient with its white centre moved to (2, 2), in the wrap mode, filled over
+    ' 20 by 20. tileX is the x of the brightest pixel of row 2 from x = 10 to 19, and tileY the y of
+    ' the brightest pixel of column 2 from y = 10 to 19: about 12 where the second tile repeats the
+    ' first, about 17 where it is mirrored.
+    Private Sub PathBrightest(ByVal wrap As GpWrapMode, ByRef tileX As Long, ByRef tileY As Long)
+        Dim brush As PathGradientBrush = PathGradient()
+        brush.CenterPoint = GpPointF(2, 2)
+        brush.WrapMode = wrap
+        Dim bmp As Bitmap = Bitmap(20!, 20!)
+        Dim g As Graphics = Graphics(bmp)
+        g.FillRectangle brush, 0, 0, 20, 20
+        Dim i As Long, best As Long
+        best = -1
+        For i = 10 To 19
+            If Br_Red(bmp, i, 2) > best Then
+                best = Br_Red(bmp, i, 2)
+                tileX = i
+            End If
+        Next
+        best = -1
+        For i = 10 To 19
+            If Br_Red(bmp, 2, i) > best Then
+                best = Br_Red(bmp, 2, i)
+                tileY = i
+            End If
+        Next
+    End Sub
+
+    [TestCase]
+    Public Sub Path_WrapMode_Tile_RepeatsWithoutMirroring()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim tileX As Long, tileY As Long
+        PathBrightest WrapModeTile, tileX, tileY
+        Expect.IsTrue tileX <= 13, "x of the brightest pixel of the tile to the right, with WrapModeTile and the centre at (2, 2): expected about 12, got " & tileX
+        Expect.IsTrue tileY <= 13, "y of the brightest pixel of the tile below, with WrapModeTile: expected about 12, got " & tileY
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Path_WrapMode_FlipX_MirrorsInX()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim tileX As Long, tileY As Long
+        PathBrightest WrapModeTileFlipX, tileX, tileY
+        Expect.IsTrue tileX >= 16, "x of the brightest pixel of the tile to the right, with WrapModeTileFlipX and the centre at (2, 2): expected about 17 (mirrored), got " & tileX
+        Expect.IsTrue tileY <= 13, "y of the brightest pixel of the tile below, with WrapModeTileFlipX: expected about 12 (not mirrored), got " & tileY
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Path_WrapMode_FlipY_MirrorsInY()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim tileX As Long, tileY As Long
+        PathBrightest WrapModeTileFlipY, tileX, tileY
+        Expect.IsTrue tileX <= 13, "x of the brightest pixel of the tile to the right, with WrapModeTileFlipY and the centre at (2, 2): expected about 12 (not mirrored), got " & tileX
+        Expect.IsTrue tileY >= 16, "y of the brightest pixel of the tile below, with WrapModeTileFlipY: expected about 17 (mirrored), got " & tileY
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Path_WrapMode_FlipXY_MirrorsInBoth()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim tileX As Long, tileY As Long
+        PathBrightest WrapModeTileFlipXY, tileX, tileY
+        Expect.IsTrue tileX >= 16, "x of the brightest pixel of the tile to the right, with WrapModeTileFlipXY and the centre at (2, 2): expected about 17 (mirrored), got " & tileX
+        Expect.IsTrue tileY >= 16, "y of the brightest pixel of the tile below, with WrapModeTileFlipXY: expected about 17 (mirrored), got " & tileY
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Path_Transform_LetNothing_FailsAndKeepsTheMatrix()
+        Expect.Begin
+        Dim quiet As Gr_IgnoringErrors = New Gr_IgnoringErrors
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim brush As PathGradientBrush = PathGradient()
+        brush.TranslateTransform 3, 4
+        Dim noMatrix As Matrix
+        brush.Transform = noMatrix
+        Expect.AreEqual CLng(InvalidParameter), CLng(brush.LastResult), "LastResult after Transform = a Matrix variable that is Nothing"
+        brush.ClearResult
+        Dim m As Matrix = brush.Transform
+        Expect.IsFalse m Is Nothing, "Transform can be read after the refused assignment"
+        If Not m Is Nothing Then
+            Expect.AreEqual 3!, m.OffsetX, "OffsetX of Transform after the refused assignment"
+            Expect.AreEqual 4!, m.OffsetY, "OffsetY of Transform after the refused assignment"
+        End If
         Expect.Done
     End Sub
 

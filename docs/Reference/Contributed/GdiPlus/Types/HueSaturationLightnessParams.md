@@ -22,7 +22,12 @@ The type mirrors the GDI+ [HueSaturationLightnessParams](https://learn.microsoft
 
 ## Properties
 
-**hueLevel**, **saturationLevel** and **lightnessLevel** are other names for **hue**, **saturation** and **lightness**, the names that the C++ structure has. They are declared as object properties, so the value is read with `params.hueLevel` and written with the **Set** statement: `Set params.hueLevel = 5`.
+<!-- test: compile HslParamsHueLevelPlainAssignment, compile HslParamsSaturationLevelPlainAssignment, compile HslParamsLightnessLevelPlainAssignment, compile HslParamsHueLevelSetAssignment, Fx_EffectTests.HueSaturationLightnessParams_LevelProperties_ReadTheFields -->
+**hueLevel**, **saturationLevel** and **lightnessLevel** are other names for **hue**, **saturation** and **lightness**, the names that the C++ structure has. Reading one gives the field: `params.hueLevel`.
+
+> [!NOTE] 1.0.2.0
+> The three are declared as object properties (**Property Set**) over a **Long**, so a plain assignment such as `params.hueLevel = 5` does not compile. Write `Set params.hueLevel = 5`, or assign the field: `params.hue = 5`. The C++ structure, and [**adjustValue**](ColorCurveParams#properties) of **ColorCurveParams**, take a plain assignment.
+<!-- /test -->
 
 ## Creating
 

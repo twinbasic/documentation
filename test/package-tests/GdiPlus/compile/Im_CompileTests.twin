@@ -31,4 +31,38 @@ Module Im_CompileTests
         Dim copy As GdiPlusImage = img.Clone() ' CASE ImImageCloneWithoutArguments: none
     End Sub
 
+    Public Sub Im_EmfToWmfBitsMappingMode()
+        Dim bits(0 To 0) As Byte
+        Dim n As Long = EmfToWmfBits(0, 0, bits(0), 8) ' CASE ImEmfToWmfBitsTakesANumber: none
+        Dim m As Long = EmfToWmfBits(0, 0, bits(0), GdiPlus.MM_ANISOTROPIC) ' CASE ImEmfToWmfBitsModeNamesArePrivate: error
+    End Sub
+
+    Public Sub Im_CustomLineCapClassTerminate()
+        Dim fill As GraphicsPath = New GraphicsPath()
+        Dim noStroke As GraphicsPath
+        Dim cap As CustomLineCap = New CustomLineCap(fill, noStroke)
+        cap.Class_Terminate ' CASE CustomLineCapClassTerminateIsNotPublic: error
+    End Sub
+
+End Module
+
+' A program's own Declare of the gdi32 function GetPixel, in the module that calls it: the
+' package's module GdipBitmap has a public Declare of the same name.
+Module Im_OwnGetPixelHere
+    Private Declare PtrSafe Function GetPixel Lib "gdi32" (ByVal hdc As LongPtr, ByVal x As Long, ByVal y As Long) As Long
+
+    Public Function Im_PixelOfDc(ByVal hdc As LongPtr) As Long
+        Return GetPixel(hdc, 1, 2) ' CASE ImOwnPrivateGetPixelDeclare: none
+    End Function
+End Module
+
+' The same with a public Declare in one module of the program, called from another.
+Module Im_OwnGetPixelDeclare
+    Public Declare PtrSafe Function GetPixel Lib "gdi32" (ByVal hdc As LongPtr, ByVal x As Long, ByVal y As Long) As Long
+End Module
+
+Module Im_OwnGetPixelCaller
+    Public Function Im_PixelOfDc2(ByVal hdc As LongPtr) As Long
+        Return GetPixel(hdc, 1, 2) ' CASE ImOwnPublicGetPixelDeclare: none
+    End Function
 End Module

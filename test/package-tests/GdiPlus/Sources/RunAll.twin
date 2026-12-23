@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "GdiPlus 1.0.2.0: 617 test cases"
+        Expect.StartRun "GdiPlus 1.0.2.0: 675 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -161,6 +161,10 @@ Module RunAll
         Expect.EndCase "Br_BrushTests.TextureBrush_GetTransform_CopiesTheMatrix", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Br_BrushTests.TextureBrush_Clone_KeepsTheTileWrapModeAndTransformation
+        Expect.EndCase "Br_BrushTests.TextureBrush_Clone_KeepsTheTileWrapModeAndTransformation", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Br_CapTests.CustomLineCap_New_BaseInset_KeepsTheFraction
         Expect.EndCase "Br_CapTests.CustomLineCap_New_BaseInset_KeepsTheFraction", Err.Number, Err.Description
         Expect.StartCase
@@ -195,6 +199,14 @@ Module RunAll
         Err.Clear
         Br_CapTests.CustomLineCap_EndCap_IsDrawn
         Expect.EndCase "Br_CapTests.CustomLineCap_EndCap_IsDrawn", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_CapTests.CustomLineCap_StrokeCaps_DefaultToFlat
+        Expect.EndCase "Br_CapTests.CustomLineCap_StrokeCaps_DefaultToFlat", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_CapTests.CustomLineCap_New_BothPaths_IgnoresTheFillPath
+        Expect.EndCase "Br_CapTests.CustomLineCap_New_BothPaths_IgnoresTheFillPath", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_CapTests.CustomLineCap_BaseInset_EndsTheLineEarly
@@ -237,6 +249,14 @@ Module RunAll
         Expect.EndCase "Br_CapTests.ArrowCap_EndCap_IsDrawnAsAnArrowhead", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Br_CapTests.ArrowCap_Size_IsInPenWidths
+        Expect.EndCase "Br_CapTests.ArrowCap_Size_IsInPenWidths", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_CapTests.ArrowCap_PenNarrowerThanTwo_CountsAsTwo
+        Expect.EndCase "Br_CapTests.ArrowCap_PenNarrowerThanTwo_CountsAsTwo", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Br_GradientBrushTests.Linear_LinearColors_HasTwoElements
         Expect.EndCase "Br_GradientBrushTests.Linear_LinearColors_HasTwoElements", Err.Number, Err.Description
         Expect.StartCase
@@ -275,6 +295,14 @@ Module RunAll
         Err.Clear
         Br_GradientBrushTests.Linear_WrapMode_TileRepeatsAndFlipMirrors
         Expect.EndCase "Br_GradientBrushTests.Linear_WrapMode_TileRepeatsAndFlipMirrors", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_GradientBrushTests.Linear_WrapMode_FlipY_IsLikeTile
+        Expect.EndCase "Br_GradientBrushTests.Linear_WrapMode_FlipY_IsLikeTile", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_GradientBrushTests.Linear_WrapMode_FlipXY_IsLikeFlipX
+        Expect.EndCase "Br_GradientBrushTests.Linear_WrapMode_FlipXY_IsLikeFlipX", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_GradientBrushTests.Linear_Transform_Get_ReturnsTheMatrix
@@ -335,6 +363,34 @@ Module RunAll
         Err.Clear
         Br_GradientBrushTests.Path_WrapMode_ClampDrawsNothingOutsideAndTileRepeats
         Expect.EndCase "Br_GradientBrushTests.Path_WrapMode_ClampDrawsNothingOutsideAndTileRepeats", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_GradientBrushTests.Path_SetBlendBellShape_ScaleIsTheShareOfTheCentreColour
+        Expect.EndCase "Br_GradientBrushTests.Path_SetBlendBellShape_ScaleIsTheShareOfTheCentreColour", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_GradientBrushTests.Path_SetBlendTriangularShape_ScaleIsTheShareOfTheCentreColour
+        Expect.EndCase "Br_GradientBrushTests.Path_SetBlendTriangularShape_ScaleIsTheShareOfTheCentreColour", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_GradientBrushTests.Path_WrapMode_Tile_RepeatsWithoutMirroring
+        Expect.EndCase "Br_GradientBrushTests.Path_WrapMode_Tile_RepeatsWithoutMirroring", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_GradientBrushTests.Path_WrapMode_FlipX_MirrorsInX
+        Expect.EndCase "Br_GradientBrushTests.Path_WrapMode_FlipX_MirrorsInX", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_GradientBrushTests.Path_WrapMode_FlipY_MirrorsInY
+        Expect.EndCase "Br_GradientBrushTests.Path_WrapMode_FlipY_MirrorsInY", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_GradientBrushTests.Path_WrapMode_FlipXY_MirrorsInBoth
+        Expect.EndCase "Br_GradientBrushTests.Path_WrapMode_FlipXY_MirrorsInBoth", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_GradientBrushTests.Path_Transform_LetNothing_FailsAndKeepsTheMatrix
+        Expect.EndCase "Br_GradientBrushTests.Path_Transform_LetNothing_FailsAndKeepsTheMatrix", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_GradientBrushTests.Path_Transform_Get_ReturnsTheMatrix
@@ -461,6 +517,10 @@ Module RunAll
         Expect.EndCase "Br_PathIteratorTests.NextPathType_BeforeNextSubpath_ReturnsZero", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Br_PathIteratorTests.NextPathType_AfterTheLastRunOfAFigure_ReturnsZeroUntilNextSubpath
+        Expect.EndCase "Br_PathIteratorTests.NextPathType_AfterTheLastRunOfAFigure_ReturnsZeroUntilNextSubpath", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Br_PathIteratorTests.Enumerate_UDT_CopiesTheWholePathOrAPart
         Expect.EndCase "Br_PathIteratorTests.Enumerate_UDT_CopiesTheWholePathOrAPart", Err.Number, Err.Description
         Expect.StartCase
@@ -475,6 +535,10 @@ Module RunAll
         Err.Clear
         Br_PathIteratorTests.Enumerate_EmptyPath_ReturnsNoElements
         Expect.EndCase "Br_PathIteratorTests.Enumerate_EmptyPath_ReturnsNoElements", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_PathIteratorTests.Enumerate_RangePastTheLastPoint_SizesTheArraysToTheCount
+        Expect.EndCase "Br_PathIteratorTests.Enumerate_RangePastTheLastPoint_SizesTheArraysToTheCount", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_PathIteratorTests.CopyData_DoesWhatEnumerateDoes
@@ -549,6 +613,10 @@ Module RunAll
         Expect.EndCase "Br_PathTests.LastPoint_IsTheEndOfTheLastFigure", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Br_PathTests.LastPoint_EmptyPath_Fails
+        Expect.EndCase "Br_PathTests.LastPoint_EmptyPath_Fails", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Br_PathTests.GetPoints_ListsThePointsFromIndexZero
         Expect.EndCase "Br_PathTests.GetPoints_ListsThePointsFromIndexZero", Err.Number, Err.Description
         Expect.StartCase
@@ -575,6 +643,10 @@ Module RunAll
         Err.Clear
         Br_PathTests.GetWorldBounds_OfARectangle
         Expect.EndCase "Br_PathTests.GetWorldBounds_OfARectangle", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Br_PathTests.GetWorldBounds_GpRect_ContainsTheRectangle
+        Expect.EndCase "Br_PathTests.GetWorldBounds_GpRect_ContainsTheRectangle", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Br_PathTests.IsVisible_AndIsOutlineVisible
@@ -713,6 +785,10 @@ Module RunAll
         Expect.EndCase "Fx_EffectTests.RedEyeCorrection_ParametersGetWithoutSize_SetsNoError", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Fx_EffectTests.RedEyeCorrection_ParametersGetWithoutAreas_HasNoElements
+        Expect.EndCase "Fx_EffectTests.RedEyeCorrection_ParametersGetWithoutAreas_HasNoElements", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Fx_EffectTests.ParameterSize_BrightnessContrast_IsTheSizeOfItsParameters
         Expect.EndCase "Fx_EffectTests.ParameterSize_BrightnessContrast_IsTheSizeOfItsParameters", Err.Number, Err.Description
         Expect.StartCase
@@ -809,6 +885,42 @@ Module RunAll
         Expect.EndCase "Fx_EffectTests.LevelsParams_HighlightField_HoldsTheHighlightLevel", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Fx_EffectTests.Levels_ShadowAboveHighlight_IsAccepted
+        Expect.EndCase "Fx_EffectTests.Levels_ShadowAboveHighlight_IsAccepted", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_EffectTests.Levels_ShadowEqualToHighlight_IsAccepted
+        Expect.EndCase "Fx_EffectTests.Levels_ShadowEqualToHighlight_IsAccepted", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_EffectTests.Tint_HueZero_TintsTowardRed
+        Expect.EndCase "Fx_EffectTests.Tint_HueZero_TintsTowardRed", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_EffectTests.Tint_Hue120_TintsTowardGreen
+        Expect.EndCase "Fx_EffectTests.Tint_Hue120_TintsTowardGreen", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_EffectTests.Tint_HueMinus120_TintsTowardBlue
+        Expect.EndCase "Fx_EffectTests.Tint_HueMinus120_TintsTowardBlue", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_EffectTests.ColorLUT_NewWithAShortArray_Fails
+        Expect.EndCase "Fx_EffectTests.ColorLUT_NewWithAShortArray_Fails", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_EffectTests.ColorLUTParams_FromAShortArray_ReturnsTablesOfZeros
+        Expect.EndCase "Fx_EffectTests.ColorLUTParams_FromAShortArray_ReturnsTablesOfZeros", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_EffectTests.HueSaturationLightnessParams_LevelProperties_ReadTheFields
+        Expect.EndCase "Fx_EffectTests.HueSaturationLightnessParams_LevelProperties_ReadTheFields", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_FontCollectionTests.FontCollection_New_HoldsNoCollection
+        Expect.EndCase "Fx_FontCollectionTests.FontCollection_New_HoldsNoCollection", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Fx_FontCollectionTests.InstalledFontCollection_Create_ReturnsACollection
         Expect.EndCase "Fx_FontCollectionTests.InstalledFontCollection_Create_ReturnsACollection", Err.Number, Err.Description
         Expect.StartCase
@@ -897,12 +1009,48 @@ Module RunAll
         Expect.EndCase "Fx_FontTests.Font_GetLogFontW_GivesANegativeHeightForAPixelFont", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
-        Fx_FontTests.Font_VariableDeclaredAsFont_HoldsAGdiPlusFont
-        Expect.EndCase "Fx_FontTests.Font_VariableDeclaredAsFont_HoldsAGdiPlusFont", Err.Number, Err.Description
+        Fx_FontTests.Font_VariableDeclaredAsGdiPlusFont_HoldsAGdiPlusFont
+        Expect.EndCase "Fx_FontTests.Font_VariableDeclaredAsGdiPlusFont_HoldsAGdiPlusFont", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Fx_FontTests.FontFromHFONT_OfTheDefaultGuiFont_IsAvailable
         Expect.EndCase "Fx_FontTests.FontFromHFONT_OfTheDefaultGuiFont_IsAvailable", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_HandleTests.Font_NewFromAHandle_UsesTheFont
+        Expect.EndCase "Fx_HandleTests.Font_NewFromAHandle_UsesTheFont", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_HandleTests.Font_NewFromAHandle_TheStatusIsTheResult
+        Expect.EndCase "Fx_HandleTests.Font_NewFromAHandle_TheStatusIsTheResult", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_HandleTests.FontFamily_NewFromAHandle_UsesTheFamily
+        Expect.EndCase "Fx_HandleTests.FontFamily_NewFromAHandle_UsesTheFamily", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_HandleTests.FontFamily_NewFromAHandleAndStatus_TheStatusIsTheResult
+        Expect.EndCase "Fx_HandleTests.FontFamily_NewFromAHandleAndStatus_TheStatusIsTheResult", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_HandleTests.StringFormat_NewFromAHandle_UsesTheFormat
+        Expect.EndCase "Fx_HandleTests.StringFormat_NewFromAHandle_UsesTheFormat", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_HandleTests.StringFormat_NewFromAHandle_TheStatusIsTheResult
+        Expect.EndCase "Fx_HandleTests.StringFormat_NewFromAHandle_TheStatusIsTheResult", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_SharedHandleTests.Font_AfterManyFallbacks_GenericSansSerifStillWorks
+        Expect.EndCase "Fx_SharedHandleTests.Font_AfterManyFallbacks_GenericSansSerifStillWorks", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_SharedHandleTests.GenericDefaultStringFormat_AfterEarlierObjectsEnd_StillMeasures
+        Expect.EndCase "Fx_SharedHandleTests.GenericDefaultStringFormat_AfterEarlierObjectsEnd_StillMeasures", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Fx_SharedHandleTests.GenericTypographicStringFormat_AfterEarlierObjectsEnd_StillMeasures
+        Expect.EndCase "Fx_SharedHandleTests.GenericTypographicStringFormat_AfterEarlierObjectsEnd_StillMeasures", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Fx_StringFormatTests.GenericDefaultStringFormat_ChangeIsSeenByEveryLaterCall
@@ -1113,6 +1261,10 @@ Module RunAll
         Expect.EndCase "Gr_GraphicsTests.DrawImage_ThreeIntegerPointsAndSourcePart_DrawsTheImage", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Gr_GraphicsTests.DrawImage_DestPointsOtherThanThree_FailsAndDrawsNothing
+        Expect.EndCase "Gr_GraphicsTests.DrawImage_DestPointsOtherThanThree_FailsAndDrawsNothing", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Gr_GraphicsTests.DrawImage_XYWidthHeight_ScalesTheImage
         Expect.EndCase "Gr_GraphicsTests.DrawImage_XYWidthHeight_ScalesTheImage", Err.Number, Err.Description
         Expect.StartCase
@@ -1123,6 +1275,14 @@ Module RunAll
         Err.Clear
         Gr_GraphicsTests.ClipBounds_AfterSetClip_ReturnsTheRectangle
         Expect.EndCase "Gr_GraphicsTests.ClipBounds_AfterSetClip_ReturnsTheRectangle", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.Clip_ChangingTheCopy_LeavesTheClippingArea
+        Expect.EndCase "Gr_GraphicsTests.Clip_ChangingTheCopy_LeavesTheClippingArea", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.IsVisible_Rectangle_TrueWhenAnyPartIsInside
+        Expect.EndCase "Gr_GraphicsTests.IsVisible_Rectangle_TrueWhenAnyPartIsInside", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_GraphicsTests.IsVisible_GpPointF_ReturnsWhetherThePointIsInside
@@ -1151,6 +1311,14 @@ Module RunAll
         Err.Clear
         Gr_GraphicsTests.GetTransform_CopiesTheWorldTransformation
         Expect.EndCase "Gr_GraphicsTests.GetTransform_CopiesTheWorldTransformation", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.Transform_ChangingTheCopy_LeavesTheWorldTransformation
+        Expect.EndCase "Gr_GraphicsTests.Transform_ChangingTheCopy_LeavesTheWorldTransformation", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.Transform_AssignedBack_SetsTheWorldTransformation
+        Expect.EndCase "Gr_GraphicsTests.Transform_AssignedBack_SetsTheWorldTransformation", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_GraphicsTests.ShearTransform_ShearsTheCoordinates
@@ -1189,6 +1357,10 @@ Module RunAll
         Expect.EndCase "Gr_GraphicsTests.ReleaseHDC_NotCalled_TheGraphicsIsDestroyedWithoutAnError", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Gr_GraphicsTests.GetHDC_ASecondCallThatFails_KeepsTheFirstDeviceContext
+        Expect.EndCase "Gr_GraphicsTests.GetHDC_ASecondCallThatFails_KeepsTheFirstDeviceContext", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Gr_GraphicsTests.FlushGetNearestColorEndContainer_AFailedCall_RaisesAnError
         Expect.EndCase "Gr_GraphicsTests.FlushGetNearestColorEndContainer_AFailedCall_RaisesAnError", Err.Number, Err.Description
         Expect.StartCase
@@ -1199,6 +1371,22 @@ Module RunAll
         Err.Clear
         Gr_GraphicsTests.RegionIsInfinite_AFailedCall_HasItsOwnStatus
         Expect.EndCase "Gr_GraphicsTests.RegionIsInfinite_AFailedCall_HasItsOwnStatus", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.RegionBounds_NothingGraphics_FailsWithInvalidParameter
+        Expect.EndCase "Gr_GraphicsTests.RegionBounds_NothingGraphics_FailsWithInvalidParameter", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.RegionIsEmpty_NothingGraphics_FailsWithInvalidParameter
+        Expect.EndCase "Gr_GraphicsTests.RegionIsEmpty_NothingGraphics_FailsWithInvalidParameter", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.RegionIsEqualTo_NothingGraphics_FailsWithInvalidParameter
+        Expect.EndCase "Gr_GraphicsTests.RegionIsEqualTo_NothingGraphics_FailsWithInvalidParameter", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_GraphicsTests.RegionGetHRGN_NothingGraphics_ReturnsARegion
+        Expect.EndCase "Gr_GraphicsTests.RegionGetHRGN_NothingGraphics_ReturnsARegion", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_LibraryTests.GdiPlusUser_BitmapOfTwoWholeNumbers_IsCreated
@@ -1231,6 +1419,10 @@ Module RunAll
         Err.Clear
         Gr_LibraryTests.Alloc_ThroughAClass_ReturnsABlock
         Expect.EndCase "Gr_LibraryTests.Alloc_ThroughAClass_ReturnsABlock", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_LibraryTests.Alloc_OnAnObject_ReturnsABlock
+        Expect.EndCase "Gr_LibraryTests.Alloc_OnAnObject_ReturnsABlock", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_LibraryTests.Image_AssignedToAVariableOfTheVbType_Fails
@@ -1345,6 +1537,10 @@ Module RunAll
         Expect.EndCase "Gr_MatrixTests.TransformPoints_ArrayFromFive_TransformsEveryPoint", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Gr_MatrixTests.TransformPoint_GpPoint_RoundsToTheNearestWholeNumber
+        Expect.EndCase "Gr_MatrixTests.TransformPoint_GpPoint_RoundsToTheNearestWholeNumber", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Gr_MatrixTests.SetFrom_NoMatrix_ReportsTheFailure
         Expect.EndCase "Gr_MatrixTests.SetFrom_NoMatrix_ReportsTheFailure", Err.Number, Err.Description
         Expect.StartCase
@@ -1371,6 +1567,10 @@ Module RunAll
         Err.Clear
         Gr_MatrixTests.GetTransform_OnGraphics_ThroughTheInterface_CopiesTheTransformation
         Expect.EndCase "Gr_MatrixTests.GetTransform_OnGraphics_ThroughTheInterface_CopiesTheTransformation", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Gr_MetafileCallbackTests.EnumerateMetaFile_CallbackData_ReachesTheCallback
+        Expect.EndCase "Gr_MetafileCallbackTests.EnumerateMetaFile_CallbackData_ReachesTheCallback", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Gr_VBGraphicsTests.Line_VBColourRed_DrawsRed
@@ -1501,6 +1701,22 @@ Module RunAll
         Expect.EndCase "Im_AttributeTests.ColorKey_FromAnARGBValue", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        Im_AttributeTests.ColorKey_Range_KeysOutTheColoursInsideAndAtTheBounds
+        Expect.EndCase "Im_AttributeTests.ColorKey_Range_KeysOutTheColoursInsideAndAtTheBounds", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_AttributeTests.ColorKey_Range_KeepsTheColoursOutside
+        Expect.EndCase "Im_AttributeTests.ColorKey_Range_KeepsTheColoursOutside", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_AttributeTests.SetColorMatrix_AltGrayWithoutAGrayMatrix_IsRefused
+        Expect.EndCase "Im_AttributeTests.SetColorMatrix_AltGrayWithoutAGrayMatrix_IsRefused", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_AttributeTests.SetWrapMode_Clamp_DrawsTheSameAsWithout
+        Expect.EndCase "Im_AttributeTests.SetWrapMode_Clamp_DrawsTheSameAsWithout", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         Im_BitmapTests.GetHistogram_FourChannels_CountsThePixels
         Expect.EndCase "Im_BitmapTests.GetHistogram_FourChannels_CountsThePixels", Err.Number, Err.Description
         Expect.StartCase
@@ -1567,6 +1783,18 @@ Module RunAll
         Err.Clear
         Im_BitmapTests.New_FromADib_HasItsPixels
         Expect.EndCase "Im_BitmapTests.New_FromADib_HasItsPixels", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_BitmapTests.New_FromADib_UsesTheMemoryOfData
+        Expect.EndCase "Im_BitmapTests.New_FromADib_UsesTheMemoryOfData", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_BitmapTests.BitmapFromResource_MissingResource_IsInvalidParameter
+        Expect.EndCase "Im_BitmapTests.BitmapFromResource_MissingResource_IsInvalidParameter", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_BitmapTests.SetResolution_KeepsAFraction
+        Expect.EndCase "Im_BitmapTests.SetResolution_KeepsAFraction", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Im_BitmapTests.New_FromNoDirectDrawSurface_IsRefused
@@ -1723,6 +1951,10 @@ Module RunAll
         Err.Clear
         Im_MetafileTests.MetafileHeader_IsDisplay_TestsTheFlag
         Expect.EndCase "Im_MetafileTests.MetafileHeader_IsDisplay_TestsTheFlag", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        Im_ThumbnailTests.GetThumbnail_Callback_IsNotCalled
+        Expect.EndCase "Im_ThumbnailTests.GetThumbnail_Callback_IsNotCalled", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         Im_TypeTests.GpPropertyItem_TheSByteReadsASignedByte

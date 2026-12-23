@@ -13,7 +13,11 @@ Regions are used to clip drawing, with the **SetClip** methods of [**Graphics**]
 
 A new region is *infinite*: it covers the whole plane. [**MakeEmpty**](#makeempty) turns it into an area with no points, and the combining methods [**Intersect**](#intersect), [**Union**](#union), [**Xor**](#xor), [**Exclude**](#exclude) and [**Complement**](#complement) change it by a rectangle, a path or another region.
 
-The methods that describe a region in terms of a drawing surface, such as **Bounds**, **IsEmpty** and **IsVisible**, take a [**Graphics**](Graphics) argument *g* for its transformation. It can be any graphics object. For **Bounds**, **IsEmpty**, **IsInfinite**, **IsEqualTo** and **GetHRGN** it must be a real object: with **Nothing** the call fails. The **IsVisible** methods accept **Nothing**, which means no transformation.
+The methods that describe a region in terms of a drawing surface, such as **Bounds**, **IsEmpty** and **IsVisible**, take a [**Graphics**](Graphics) argument *g* for its transformation. It can be any graphics object.
+
+<!-- test: Gr_GraphicsTests.RegionBounds_NothingGraphics_FailsWithInvalidParameter, Gr_GraphicsTests.RegionIsEmpty_NothingGraphics_FailsWithInvalidParameter, Gr_GraphicsTests.RegionIsInfinite_AFailedCall_HasItsOwnStatus, Gr_GraphicsTests.RegionIsEqualTo_NothingGraphics_FailsWithInvalidParameter, Gr_GraphicsTests.RegionGetHRGN_NothingGraphics_ReturnsARegion, Gr_GraphicsTests.PointsFromAnArray_MoveAndTest, Gr_GraphicsTests.RegionFromHRGN_HoldsTheRectangle -->
+For **Bounds**, **IsEmpty**, **IsInfinite** and **IsEqualTo** it must be a real object: with **Nothing** the call fails with **InvalidParameter**. The **IsVisible** methods accept **Nothing**, which means no transformation, and **GetHRGN** accepts it too.
+<!-- /test -->
 
 Most members return a [**GpStatus**](Enumerations/GpStatus), which is **Ok** when the call worked. A call that fails raises an error, as [**GdiPlusBase**](GdiPlusBase#error-handling) describes. Members that take coordinates have a floating-point and an integer form. The floating-point form takes **Single** values or a [**GpRectF**](Types/GpRectF) or [**GpPointF**](Types/GpPointF). The integer form takes [**GpRect**](Types/GpRect) or [**GpPoint**](Types/GpPoint), or is the method with the extra letter **I**, such as **TranslateI**.
 
@@ -195,8 +199,8 @@ Syntax: *r*.**IsEmpty(** *g* **)** **As Boolean**
 
 Syntax: *r*.**IsInfinite(** *g* **)** **As Boolean**
 
-<!-- test: Gr_GraphicsTests.RegionIsInfinite_AFailedCall_HasItsOwnStatus -->
-**True** when the region covers nothing, or the whole plane. **IsInfinite** fails with **InvalidParameter** when *g* is **Nothing**.
+<!-- test: Gr_GraphicsTests.RegionIsInfinite_AFailedCall_HasItsOwnStatus, Gr_GraphicsTests.RegionIsEmpty_NothingGraphics_FailsWithInvalidParameter -->
+**True** when the region covers nothing, or the whole plane. Both fail with **InvalidParameter** when *g* is **Nothing**.
 <!-- /test -->
 
 ### IsEqualTo

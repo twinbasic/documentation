@@ -179,6 +179,23 @@ Module Gr_MatrixTests
         Expect.Done
     End Sub
 
+    ' Scaling (2, 3) by 1.6 gives (3.2, 4.8): rounding gives (3, 5), cutting off the fraction (3, 4).
+    [TestCase]
+    Public Sub TransformPoint_GpPoint_RoundsToTheNearestWholeNumber()
+        Expect.Begin
+        Dim user As GdiPlusUser = GdiPlusUser()
+        Dim m As Matrix = Matrix(1.6!, 0!, 0!, 1.6!, 0!, 0!)
+        Dim pt As GpPoint = GpPoint(2, 3)
+        Expect.AreEqual 0, CLng(m.TransformPoint(pt)), "status of TransformPoint with a GpPoint"
+        Expect.AreEqual "3 5", pt.X & " " & pt.Y, "the GpPoint (2, 3) after TransformPoint with a scale of 1.6, which gives (3.2, 4.8)"
+        Dim pts(0 To 0) As GpPoint
+        pts(0) = GpPoint(2, 3)
+        Expect.AreEqual 0, CLng(m.TransformPoints(pts)), "status of TransformPoints with an array of GpPoint"
+        Dim q As GpPoint = pts(0)
+        Expect.AreEqual "3 5", q.X & " " & q.Y, "the GpPoint (2, 3) in an array after TransformPoints with a scale of 1.6"
+        Expect.Done
+    End Sub
+
     [TestCase]
     Public Sub SetFrom_NoMatrix_ReportsTheFailure()
         Expect.Begin

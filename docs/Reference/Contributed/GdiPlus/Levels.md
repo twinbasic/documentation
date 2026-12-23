@@ -34,7 +34,11 @@ Each form is also available as **New Levels**( ... ) with the same arguments.
 : *required* A **Long** from -100 to 100. A positive value lightens the middle values and a negative one darkens them. 0 changes nothing.
 
 *shadow*
-: *required* A **Long** from 0 to 100: the level, in percent of the range, that becomes black. 0 leaves the bottom of the range alone. It has to be lower than *highlight*.
+: *required* A **Long** from 0 to 100: the level, in percent of the range, that becomes black. 0 leaves the bottom of the range alone.
+
+<!-- test: Fx_EffectTests.Levels_ShadowAboveHighlight_IsAccepted, Fx_EffectTests.Levels_ShadowEqualToHighlight_IsAccepted -->
+The constructor accepts a shadow level equal to the highlight level, or above it.
+<!-- /test -->
 
 A constructor that fails [raises an error](GdiPlusBase#error-handling).
 

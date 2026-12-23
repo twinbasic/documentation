@@ -28,10 +28,14 @@ Each form is also available as **New Tint**( ... ) with the same arguments.
 : *required* A [**TintParams**](Types/TintParams) for the parameters.
 
 *hue*
-: *required* A **Long** from -180 to 180: the hue to tint with, as an angle in degrees. 0 is the base of the colour wheel, and the angle runs around it.
+: *required* A **Long** from -180 to 180: the hue to tint with, as an angle in degrees on the colour wheel.
 
 *amount*
 : *required* A **Long** from -100 to 100: the strength of the tint. 0 changes nothing, and a negative value tints toward the opposite hue.
+
+<!-- test: Fx_EffectTests.Tint_HueZero_TintsTowardRed, Fx_EffectTests.Tint_Hue120_TintsTowardGreen, Fx_EffectTests.Tint_HueMinus120_TintsTowardBlue -->
+On the colour wheel of *hue*, 0 is red, 120 is green and -120 is blue.
+<!-- /test -->
 
 A constructor that fails [raises an error](GdiPlusBase#error-handling).
 
