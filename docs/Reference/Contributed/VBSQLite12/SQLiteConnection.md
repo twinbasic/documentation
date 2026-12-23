@@ -106,7 +106,7 @@ The value is **True** for a database opened with `SQLiteReadOnly`, and for one t
 ### Version
 {: .no_toc }
 
-The version of SQLite in the package, `"3.53.4"` in version 1.2.0.60 of the package. **String**. Read-only.
+The version of SQLite in the package, `"3.53.4"` in version 1.2.0.61 of the package. **String**. Read-only.
 
 The property can be read before the connection is opened.
 
@@ -246,7 +246,7 @@ Syntax: *object*.**SetProgressHandler** *Handler* [, *VMInstructions* ]
 
 While a statement runs, the connection calls the handler's [**Callback**](ISQLiteProgressHandler#callback) method. A program can use the calls to keep its windows responsive, or to stop a statement that takes too long: when **Callback** sets its *Cancel* argument to **True**, the statement stops and raises `vbObjectError + 9` (`SQLITE_INTERRUPT`). A connection has one handler; a second call replaces the first. A negative *VMInstructions* raises run-time error 380.
 
-> [!WARNING] 1.2.0.60
+> [!WARNING] 1.2.0.61
 > The connection does not keep the handler alive: it holds the handler's address and no reference to it. Keep a reference to the handler for as long as it is set, such as in a variable of the form or class that owns the connection, or remove it with `SetProgressHandler Nothing` before it is released. A handler released while it is set is called after it no longer exists, which can end the program with an access violation.
 
 ## SQLiteOpenMode

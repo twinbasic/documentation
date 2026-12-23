@@ -4,9 +4,10 @@ The contributed VBSQLite12 package, documented at `docs/Reference/Contributed/VB
 file holds what its section decided and what is known about the package beyond its pages; the
 rules for every contributed package are in [WIP.Contributed.md](WIP.Contributed.md).
 
-**Listed under Experimental Packages** (the rule of WIP.Contributed.md, owner): version 1.2.0.60,
-the newest on TWINSERV and the same as the author's GitHub copy (uploaded 2026-11-13), does not
-compile on BETA 1064, nor on BETA 1063 or 1055, in a 32-bit or a 64-bit build. Its test project is
+**Listed under Experimental Packages** (the rule of WIP.Contributed.md, owner): version 1.2.0.61,
+the newest on TWINSERV (Krool, 2026-12-23: it fixes the 64-bit `pvData` offset; nothing else in it
+changed, the object files included), does not compile on BETA 1064, as 1.2.0.60 did not on BETA
+1064, 1063 or 1055, in a 32-bit or a 64-bit build. Its test project is
 `compile/` alone, and the section is in `PENDING` of `check_package_tests.mjs`. The package's own
 description calls it experimental, and Krool wrote in the Discord thread *VB SQLite Library 1.2
 (Experimental, 32-bit and 64-bit)* (2026-03-10) that it was "currently with tB unstable and
@@ -75,11 +76,11 @@ leaves `PENDING`, and each NOTE and WARNING gets its marker.
 - `SetProgressHandler` passes `ObjPtr(Handler)` and keeps no reference, so a handler released
   while it is set is called after it is freed. The page states it as a WARNING, as CTimerLib's
   page does for the same pattern; whether it is intended is the author's to say.
-- **A 64-bit program reads every array's `pvData` at offset 12** (`UnsignedAdd(pArray, 12)`, no
-  `Win64` branch: SQLiteCommand.cls 151, 194, 204, 220, 247 and SQLiteCursor.cls 194, 242, 252,
-  268, 295), where a 64-bit `SAFEARRAY` has it at 16. So a BLOB parameter, and a carray of
-  **Long**, **LongLong**, **Double** or of BLOBs, passes a wrong address. WARNINGs on
-  SetParameterValue and SetParameterValueCArray (SQLiteCommand.md; the cursor's refer to them).
+- 1.2.0.60 read every array's `pvData` at offset 12 in a 64-bit program too, so a BLOB
+  parameter and a carray of **Long**, **LongLong**, **Double** or BLOBs passed a wrong address.
+  1.2.0.61 fixed it (`SA_PVDATA_OFFSET`, 16 under `Win64`), and its two WARNINGs went. When a
+  version compiles, a case for a 64-bit BLOB parameter and a carray of **Long** belongs in the
+  test project, so the fix stays checked.
 - **The replaced `like()` reads NULL as `""`** (`SQLiteUTF8PtrToStr(0)`), so it returns 0 or 1
   where SQL gives NULL; **`lower`/`upper` return `''` for NULL** (`value_bytes16` is 0). WARNINGs
   on SQL-Extensions.md. The overloaded `like()` also turns off SQLite's LIKE optimisation.
