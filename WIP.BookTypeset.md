@@ -138,7 +138,7 @@ has CFF2 outlines, which a PDF cannot hold, and they are converted to TrueType o
 each file, so the same webfonts give the same bytes on every run. The files are 3.1 MB
 together, uncompressed, much of it kerning, which the PDF does not carry.
 
-**Not decided**: whether they are committed as they are or compressed.
+**They are committed as they are**, uncompressed (owner, 2026-12-23).
 
 ### The light shaper against Chromium
 
