@@ -55,10 +55,27 @@ Syntax: *object*.**ReadProperty(** *Name* [ **,** *DefaultValue* ] **)**
 : *required* An object expression that evaluates to a **PropertyBag** object.
 
 *Name*
-: *required* A **String** giving the key the value was written under. Names are matched case-insensitively.
+: *required* A **String** giving the key the value was written under. Names are matched case-insensitively, but an entry whose name has the same case as *Name* is taken before one that differs only in case. When several entries match equally, the one written first is returned.
 
 *DefaultValue*
-: *optional* The value to return when the bag does not contain an entry called *Name*. May be of any type assignable to a **Variant**. If omitted, **ReadProperty** returns **Null** for a missing entry.
+: *optional* The value to return when the bag does not contain an entry called *Name*. May be of any type assignable to a **Variant**. If omitted, **ReadProperty** raises run-time error 327 for a missing entry.
+
+<!-- test: bug propertybag-missing-name-automation-error -->
+> [!NOTE] BETA 1064
+> The description of error 327 is *Automation error*. VB6's names the entry: *Data value named 'Name' not found*.
+
+```tb check_build check_run
+Dim Bag As New PropertyBag
+Bag.WriteProperty "Width", 800
+Debug.Print Bag.ReadProperty("WIDTH", 0)    ' 800
+Bag.WriteProperty "Width", 1024
+Debug.Print Bag.ReadProperty("Width", 0)    ' 800 -- the first entry written
+Debug.Print Bag.ReadProperty("Height", 600) ' 600 -- no such entry
+On Error Resume Next
+Dim v As Variant
+v = Bag.ReadProperty("Height")
+Debug.Print Err.Number                      ' 327
+```
 
 Inside a control's **ReadProperties** event, it is conventional to pass the same default to **ReadProperty** as was passed to [**WriteProperty**](#writeproperty), so that the control falls back to its design-time default when no value was persisted.
 
@@ -72,10 +89,10 @@ Syntax: *object*.**WriteProperty** *Name* **,** *Value* [ **,** *DefaultValue* ]
 : *required* An object expression that evaluates to a **PropertyBag** object.
 
 *Name*
-: *required* A **String** giving the key to store the value under. If a value was previously stored under the same name, it is replaced.
+: *required* A **String** giving the key to store the value under. Writing a name that is already in the bag adds another entry and leaves the earlier one in place, so [**ReadProperty**](#readproperty) still returns the earlier value. To change a value, write every entry again to a new **PropertyBag**.
 
 *Value*
 : *required* The value to store. May be any expression assignable to a **Variant**.
 
 *DefaultValue*
-: *optional* A value that the consumer will treat as the default when reading the property. If *Value* is equal to *DefaultValue*, the bag may skip writing the entry at all --- the read side will fall back to the same default --- keeping the serialised form small. Pass the same default that the matching call to [**ReadProperty**](#readproperty) will use.
+: *optional* A value that the consumer will treat as the default when reading the property. If *Value* is equal to *DefaultValue*, the entry is not written at all, which keeps the serialised form small; the read side then falls back to its own default. Pass the same default that the matching call to [**ReadProperty**](#readproperty) will use, because a **ReadProperty** without one raises error 327 for the entry that was not written.

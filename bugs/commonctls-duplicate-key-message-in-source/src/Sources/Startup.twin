@@ -1,0 +1,32 @@
+' WinNativeCommonCtls. Adding an item whose key is already in the collection raises 35602, as
+' VB6's MSCOMCTL.OCX does, but the message is in Err.Source and Err.Description is "Automation
+' error". The three Add procedures write
+'     Err.Raise 35602, "Key is not unique in collection"
+' (Nodes.twin line 56, ListItems.twin line 57, ColumnHeaders.twin line 64), which passes the
+' message as Err.Raise's second argument, the source.
+'
+' Form1 holds the TreeView tv1 and the ListView lv1.
+' Run it with: node scripts/bug_repro.mjs run commonctls-duplicate-key-message-in-source
+Module Startup
+
+    Public Sub Main()
+        Form1.Show
+        DoEvents
+        On Error Resume Next
+        Form1.tv1.Nodes.Add , , "k", "one"
+        Form1.tv1.Nodes.Add , , "k", "two"
+        Debug.Print "Nodes.Add: " & Err.Number & ", Description [" & Err.Description & "], Source [" & Err.Source & "]"
+        Err.Clear
+        Form1.lv1.ListItems.Add , "k", "one"
+        Form1.lv1.ListItems.Add , "k", "two"
+        Debug.Print "ListItems.Add: " & Err.Number & ", Description [" & Err.Description & "], Source [" & Err.Source & "]"
+        Err.Clear
+        Form1.lv1.ColumnHeaders.Add , "k", "one"
+        Form1.lv1.ColumnHeaders.Add , "k", "two"
+        Debug.Print "ColumnHeaders.Add: " & Err.Number & ", Description [" & Err.Description & "], Source [" & Err.Source & "]"
+        Err.Clear
+        On Error GoTo 0
+        Unload Form1
+    End Sub
+
+End Module

@@ -13,7 +13,7 @@ One client-side connection to a named pipe. Produced by [**NamedPipeClientManage
 The class is tagged `[COMCreatable(False)]` and its constructor takes a package-private interface --- reach instances only through [**NamedPipeClientManager.Connect**](NamedPipeClientManager#connect).
 
 > [!IMPORTANT]
-> The package `_README.txt` states: *"you MUST call **AsyncClose** on the client side, otherwise the connection is left alive when the object goes out of scope"*. Call [**AsyncClose**](#asyncclose) explicitly before dropping the last reference. The [**NamedPipeClientManager**](NamedPipeClientManager) holds a reference of its own to the connection until the connection disconnects or [**NamedPipeClientManager.Stop**](NamedPipeClientManager#stop) runs, so releasing the consumer's reference does not terminate the object and leaves the pipe handle open.
+> The package `_README.txt` states: *"you MUST call **AsyncClose** on the client side, otherwise the connection is left alive when the object goes out of scope"*. Call [**AsyncClose**](#asyncclose) explicitly before dropping the last reference. The [**NamedPipeClientManager**](NamedPipeClientManager) holds a reference of its own to the connection until the connection disconnects ([**NamedPipeClientManager.Stop**](NamedPipeClientManager#stop) raises error 13 before it releases it), so releasing the consumer's reference does not terminate the object and leaves the pipe handle open.
 
 ```tb hidden
 ' Context for the samples on this page: the per-connection session object the
@@ -173,7 +173,7 @@ Internally, **AsyncClose** calls `CancelIoEx` on the pipe handle to abort any pe
 `Class_Terminate` also calls **AsyncClose**, but it runs only when the last reference to the connection object is released.
 
 > [!IMPORTANT]
-> The [**NamedPipeClientManager**](NamedPipeClientManager) that produced the connection keeps a reference of its own to it. The manager releases that reference when the connection disconnects, or when [**NamedPipeClientManager.Stop**](NamedPipeClientManager#stop) runs. Releasing the consumer's variable therefore does not run `Class_Terminate`. Call **AsyncClose** explicitly: without it the underlying pipe handle stays open.
+> The [**NamedPipeClientManager**](NamedPipeClientManager) that produced the connection keeps a reference of its own to it. The manager releases that reference only when the connection disconnects: [**NamedPipeClientManager.Stop**](NamedPipeClientManager#stop) raises error 13 before it releases it. Releasing the consumer's variable therefore does not run `Class_Terminate`. Call **AsyncClose** explicitly: without it the underlying pipe handle stays open.
 
 ### AsyncRead
 {: .no_toc }

@@ -58,7 +58,105 @@ unchanged), with Windows' app theme dark. Not narrowed, not checked with a light
   theme, CEF's own default, or the pages' missing `color-scheme`. **Page affected**: the
   Sample 1b tutorial's pictures of Examples 2 and 4 show it (owner: keep them as drawn).
 
+Read in cefPackage v145's sources (BETA 1063's, unchanged in 1064) by the package reviews. None
+run.
+
+- **A `Date` argument of `JsRun` or `JsRunAsync` reaches JavaScript as the current time**:
+  `CEF/Misc.twin` 128-138, `Case vbDate`, fills the CEF time from `Dim dtNow = Now()`, never from
+  the value passed. **Page affected**: the JsRun argument table leaves `Date` out.
+- **`PrintToPdf` puts three margins in the wrong place**: `BrowserOM.twin` 334-337 assigns
+  *MarginBottom* to `margin_right`, *MarginLeft* to `margin_bottom` and *MarginRight* to
+  `margin_left`. **Page affected**: the PrintToPdf entry states the mapping as it is, with no
+  callout. Not known either: the unit of the page size and the margins (the page says microns;
+  CEF's own may be inches).
+
+### WebView2 package
+
+Read in the package's sources (BETA 1063's) by the package reviews. Not run.
+
+- **`PrintToPdf` uses its page size and margins only when *ScaleFactor* is passed**:
+  `WebView2.twin` 1206-1212 tests `IsMissing(ScaleFactor)` on every line, so without it
+  *PageWidth*, *PageHeight* and the margins are ignored, and with it each of the others goes
+  through `CDbl` whether it was passed or not, which should raise 13 for a missing one. **Page
+  affected**: the PrintToPdf entry.
+
 ### VB package
+
+Seen on BETA 1064 by `tbrun` probes of the package reviews (win32 and win64, a form with controls
+added by `Controls.Add`), or read in the sources where the lead says so.
+
+- **`ListBox` `ItemCheck` at index 32768**: the guard is `If Index <= 32768 Then RaiseEvent
+  ItemCheck(CInt(Index))` (ListBox.twin 805-807, 817-819), and `CInt(32768)` overflows. Read in
+  the source, not run.
+- **A Report never raises `Resize`**: Report.twin declares the event, has no `RaiseEvent Resize`
+  and does not implement the `RaiseResize` hook Form and MDIForm use (its `HandleResize`,
+  1954-1960, only moves the scroll bars and repaints). Read in the source. **Page affected**:
+  Report/index.md says the event is declared and not raised.
+- **Assigning `Printer.Width` or `Height` writes `dmPaperSize = 0`**, where VB6 sets PaperSize to
+  `vbPRPSUser` (256): Printer.twin 499-506 and 531-538. Read in the source; a run needs a
+  printer. **Page affected**: Printer/index.md still says 256.
+- **`[Unimplemented]` is on members that work**: OLE's Initialize, GotFocus, LostFocus, the
+  three Key and the three Mouse events are raised for a control placed at design time (Click and
+  DblClick are not), though OLE.twin 190-231 marks all of them; `Frame.WhatsThisHelpID` keeps its
+  value, and each use of it gets warning TB0009 (Frame.twin 66).
+- **`App.Title` with no `project.appTitle` in Settings** was the `project.description` value.
+  One run; every template sets the title.
+- **`CurDir$` in a run from the IDE** was the project's folder on win32 and the IDE's install
+  folder on win64. One run each.
+
+### VBRUN package
+
+Seen on BETA 1064 by the package reviews.
+
+- **`MenuAccelConstants` and `ShortcutConstants` number Ctrl+F1 to F12 and Shift+F1 to F12 the
+  other way round** (Constants.twin 596-676 and 1090-1168: 38-48 and 49-59 swapped), so
+  `Menu.ShortcutId = vbMenuAccelCtrlF1` gives Shift+F1. Read in the source. May be meant:
+  ShortcutId takes ShortcutConstants. **Page affected**: MenuAccelConstants.md says how the
+  values differ.
+
+### VBA package
+
+Seen on BETA 1064 by `tbrun` and `tbrun --exe` probes of the package reviews, win32 and win64,
+the IDE and the exe agreeing. VB6 by `vb6run` where it is named.
+
+- **`IRR` with *guess* left out starts from 0, not 0.1.** For the cash flows -100, 210, -110,
+  `IRR(v)` is 0 (1.69E-21 on win64), as `IRR(v, 0)` is, and `IRR(v, 0.1)` is 0.1; VB6's `IRR(v)`
+  is 0.1. Financial.twin 177 declares `Optional ByVal Guess As Double` with no default. Not
+  known: 64-bit VBA, and whether Rate and MIRR have the same. **Page affected**: IRR.md has a
+  WARNING with the probe sample `irr-guess-omitted`.
+- **`RaiseEventByName` and `RaiseEventByName2` do nothing when the arguments do not fit the
+  event**: with a handler for `Query(ByRef Value As Long)`, a call with two arguments, with none,
+  or with `"abc"` calls no handler and leaves `Err.Number` 0. A handler's change to a `ByRef`
+  parameter never reaches the element of *argsarray* (it does reach a variable passed to the `2`
+  form); that part may be meant. No VB6 counterpart. **Page affected**: both pages have a
+  WARNING with the probe sample `raiseeventbyname-arguments`.
+- **`RaiseEventByNameAndIID` and `RaiseEventByNameAndIID2` do nothing unless the IID is the
+  class's own, in braces**: without braces, with the zero GUID, IDispatch's IID, `""` or `"not a
+  guid"`, and with a name the class does not declare, no handler is called and no error is
+  raised; nor is one raised when no handler is attached, where `RaiseEventByName` raises
+  -2147467259. Not run: an object with no events, which crashes `RaiseEventByName`. **Page
+  affected**: both pages have a WARNING with the probe sample
+  `raiseeventbynameandiid-arguments`.
+- **`MacScript` raises -2147467259, *Unspecified error***, where VB6 raises 5. 64-bit VBA not
+  run. It waits for the next errors batch (WIP.Errors.md, Batches). **Page affected**:
+  MacScript.md names no error.
+
+### Language
+
+- **A named argument that no overload has is reported as TB5073, an ambiguity.** BETA 1064,
+  GdiPlus 1.0.2.0: `New HueSaturationLightness(hue:=10, saturation:=0, lightness:=0)`, where the
+  three-argument constructor names its third parameter *brightness*, gets TB5073 (the package's
+  compile case `HslNewNamedLightness`); with `brightness:=0` it compiles. Not the cause of
+  `overload-exact-match-lost-to-conversion` (BUGS-TO-REPORT.md): here no overload fits, and the
+  message should say the name is unknown. Not narrowed outside the package. **Page affected**:
+  HueSaturationLightness.md has a NOTE on the two names.
+
+- **A String is accepted for a `ByRef Byte()` parameter**, which VB6 refuses: the procedure gets
+  a temporary copy of the string's UTF-16 bytes (`"hello"` arrives as 10 bytes). BETA 1064, met
+  with WinNamedPipesLib's `AsyncBroadcast`. May be meant. **Page affected**: NamedPipeServer.md
+  says so for *Data*; no language page does.
+
+### VB package (earlier builds)
 
 Seen on BETA 1042 by the `vb` setup of `shoot_docs` (fixture `test/shots/vb`). None checked in
 VB6.
@@ -202,6 +300,22 @@ Seen on BETA 1042 by the `commonctls` setup (fixture `test/shots/commonctls`).
 - **`DTPicker.HandleDropDown`** tests `styles And MCS_NOTODAY = 0`, which by operator
   precedence is `styles And (MCS_NOTODAY = 0)` and never true. Seen in the source, not run.
 
+Read in the sources by the package reviews, not run. (What their probes confirmed on BETA 1064
+is in BUGS-TO-REPORT.md: ListImages, ListImage.Draw, MaskColor, StartLabelEdit, FlatScrollBar,
+error 35602, DTPicker's zero.)
+
+- **ListView's `AllowColumnReorder` carries `CustomDesigner("designer_RestrictedOLEDropMode")`**,
+  another property's designer.
+- **Assigning Null to a DTPicker's `Value` with `CheckBox` True reaches `CDate(Null)`**
+  (DTPicker.twin 562).
+
+- **`Cancel` set in `BeforeExpand` or `BeforeCollapse` may be ignored when code expands a
+  node**: Node.twin 271 raises the event through `RaiseEventByName` with `Array(Node, Cancel)`
+  and then tests `Cancel`, and a handler's `ByRef` change does not reach the array (the VBA lead
+  above).
+- **`Nodes.Add` sets the new node's Parent only for `tvwChild`, and its sort on insert reads the
+  sibling's `Sorted`** (Nodes.twin 40-42, 53, 133-137).
+
 ### WinServicesLib and WinNamedPipesLib (from the Windows Services tutorials)
 
 Seen on BETA 1052 by `test/services/run.mjs` (elevated) and `tbrun` probes. Not narrowed.
@@ -220,10 +334,34 @@ Seen on BETA 1052 by `test/services/run.mjs` (elevated) and `tbrun` probes. Not 
   Seen in the source, and in `run.mjs`'s `first.install-marked`. **Page affected**:
   `First-Service.md`, the IMPORTANT under *Remove it*.
 
+Met on BETA 1064 in the package reviews.
+
+- **After a `NamedPipeClientManager` is released in a run from the IDE, the compiler has ended
+  with a native access violation** (USER32 on win32, KERNEL32 on win64) and restarted, in 2
+  runs of 4. The release fails in `Class_Terminate`
+  (BUGS-TO-REPORT.md, `namedpipeclientmanager-stop-raises-13`), which leaves the manager's
+  hidden window subclassed with a procedure of a released object: likely the cause. Not
+  narrowed.
+- **The server's `RemoveClientConnection` frees the list item without `Set .Connection =
+  Nothing`** (NamedPipeServer.twin 461-470), which the client's does: perhaps a reference kept
+  for each client that disconnects. Read in the source, not run.
+
 ### CustomControls
 
 - **`Class_Initialize` and `Sub New` together in a WaynesForm class** give TB5135. BETA 1042,
   the `waynes` setup.
+
+Read in the package's sources (BETA 1063's) by the package reviews. None run.
+
+- **A WaynesForm shows a message box when it is released**: `Class_Terminate` in
+  WaynesForm.twin is `MsgBox "WaynesForm::Terminated"`. **Page affected**: the WaynesForm page
+  says nothing of it.
+- **A WaynesButton prints to the DEBUG CONSOLE at every hover**: `Debug.Print "WaynesButton
+  Hover: ..."` in `BtnMouseEnter` and `BtnMouseLeave`.
+- **Nothing calls an `ICustomForm`**: the sources only declare it, and WaynesForm implements
+  `ICustomControl`. Whether the runtime calls an implementation is not known. **Page
+  affected**: Framework/index.md recommends it, and ICustomForm.md says when the framework
+  calls **Destroy**.
 
 ### tbIDE and the add-ins that ship with the IDE
 

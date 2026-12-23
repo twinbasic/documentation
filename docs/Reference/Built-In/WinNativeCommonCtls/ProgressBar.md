@@ -149,7 +149,7 @@ The amount [**StepIt**](#stepit) advances [**Value**](#value) by. **Long**. Defa
 ### Value
 {: .no_toc }
 
-The current position in the range. **Long**. The default member. Default: `40`. Reads and writes via `PBM_GETPOS` / `PBM_SETPOS`. Fires [**Change**](#change) when the value is changed past the control's initialization phase.
+The current position in the range. **Long**. The default member. Default: `40`. VB6's ProgressBar starts at `0`, and its **Value** is a **Single**. Reads and writes via `PBM_GETPOS` / `PBM_SETPOS`. Fires [**Change**](#change) when the value is changed past the control's initialization phase.
 
 Methods
 -------

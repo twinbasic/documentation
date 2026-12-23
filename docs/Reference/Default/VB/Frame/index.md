@@ -287,8 +287,7 @@ Whether the OS theme engine should be used when drawing the frame border and cap
 ### WhatsThisHelpID
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC. See [**ShowWhatsThis**](#showwhatsthis).
+A **Long** identifying a "What's This?" help-pop-up topic in the application's help file. See [**ShowWhatsThis**](#showwhatsthis). The compiler reports warning [TB0009](../../../../Features/Compiler-IDE/Compiler-Warnings#tb0009-unimplemented) wherever code uses it, but the value is kept, and **ShowWhatsThis** reads it.
 
 ### Width
 {: .no_toc }
@@ -344,8 +343,7 @@ Syntax: *object*.**SetFocus**
 ### ShowWhatsThis
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for compatibility with VB6; not currently implemented in twinBASIC.
+Displays the topic identified by [**WhatsThisHelpID**](#whatsthishelpid) as a "What's This?" pop-up. It does nothing unless the form's [**WhatsThisHelp**](../Form/#whatsthishelp) is **True** and [**App.HelpFile**](../App/#helpfile) names a help file.
 
 Syntax: *object*.**ShowWhatsThis**
 

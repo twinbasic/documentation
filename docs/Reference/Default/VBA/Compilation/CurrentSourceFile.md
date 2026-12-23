@@ -10,7 +10,7 @@ Returns the name of the source file in which the function is called, as a **Stri
 
 Syntax: **CurrentSourceFile** [ **()** ]
 
-The value is the file name (without directory components) of the source file that lexically contains the call --- for example, `"Form1.twin"`.
+The value is the file name of the source file that lexically contains the call, with no folder --- for example, `"Form1.twin"`. A file in a folder under *Sources* gives its file name alone too, and the value is the same in the IDE and in the built program.
 
 > [!NOTE]
 > **CurrentSourceFile** is a compile-time intrinsic: the name is captured when the source is compiled and embedded as a literal in the output.

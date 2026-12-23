@@ -331,7 +331,11 @@ A reference to the [**Form**](../Form/) (or **UserControl**) that ultimately con
 ### SelCount
 {: .no_toc }
 
-The number of items currently selected, as a **Long**. Read-only. Always `0` or `1` when [**MultiSelect**](#multiselect) is **vbMultiSelectNone** or when [**Style**](#style) is non-standard.
+The number of items currently selected, as a **Long**. Read-only.
+
+<!-- test: bug listbox-selcount-single-selection -->
+> [!WARNING] BETA 1064
+> When [**MultiSelect**](#multiselect) is **vbMultiSelectNone**, **SelCount** returns `-1`, whether or not an item is selected. In VB6 it returns `0` or `1`. Use [**ListIndex**](#listindex) to find the selected item of such a list.
 
 ### Selected
 {: .no_toc }
@@ -381,7 +385,21 @@ The text of the focused item, or an empty string when [**ListIndex**](#listindex
 
 Syntax: *object*.**Text** [ = *string* ]
 
-Reading **Text** returns `List(ListIndex)` --- reading it when no item is focused raises run-time error 5 (*Invalid procedure call or argument*). Setting **Text** searches the list for an exact, case-insensitive match (using `LB_FINDSTRINGEXACT`) and selects the matching item if found; if no item matches, [**ListIndex**](#listindex) is set to `-1` and the current selection is cleared.
+Reading **Text** returns `List(ListIndex)`, and an empty string, with no error, when no item is focused:
+
+```tb check_build check_run project=form
+Load Form1
+Dim lst As ListBox
+Set lst = Form1.Controls.Add("VB.ListBox", "lstNames")
+lst.AddItem "Ann"
+lst.AddItem "Bob"
+Debug.Print "[" & lst.Text & "]"   ' [] -- ListIndex is -1
+lst.ListIndex = 1
+Debug.Print lst.Text               ' Bob
+Unload Form1
+```
+
+Setting **Text** searches the list for an exact, case-insensitive match (using `LB_FINDSTRINGEXACT`) and selects the matching item if found; if no item matches, [**ListIndex**](#listindex) is set to `-1` and the current selection is cleared.
 
 ### ToolTipText
 {: .no_toc }

@@ -750,18 +750,12 @@ Syntax: *object*\_**DragOver**( *Source* **As Control**, *X* **As Single**, *Y* 
 ### GotFocus
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the control receives the input focus.
 
 Syntax: *object*\_**GotFocus**( )
 
 ### Initialize
 {: .no_toc }
-
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
 
 Raised once, after the control's underlying window has been created.
 
@@ -770,18 +764,12 @@ Syntax: *object*\_**Initialize**( )
 ### KeyDown
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the user presses any key while the control has focus.
 
 Syntax: *object*\_**KeyDown**( *KeyCode* **As Integer**, *Shift* **As Integer** )
 
 ### KeyPress
 {: .no_toc }
-
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
 
 Raised when the user types a character that produces an ANSI keystroke.
 
@@ -790,18 +778,12 @@ Syntax: *object*\_**KeyPress**( *KeyAscii* **As Integer** )
 ### KeyUp
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the user releases a key while the control has focus.
 
 Syntax: *object*\_**KeyUp**( *KeyCode* **As Integer**, *Shift* **As Integer** )
 
 ### LostFocus
 {: .no_toc }
-
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
 
 Raised when the control loses the input focus.
 
@@ -810,9 +792,6 @@ Syntax: *object*\_**LostFocus**( )
 ### MouseDown
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the user presses any mouse button over the control.
 
 Syntax: *object*\_**MouseDown**( *Button* **As Integer**, *Shift* **As Integer**, *X* **As Single**, *Y* **As Single** )
@@ -820,18 +799,12 @@ Syntax: *object*\_**MouseDown**( *Button* **As Integer**, *Shift* **As Integer**
 ### MouseMove
 {: .no_toc }
 
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
-
 Raised when the cursor moves over the control.
 
 Syntax: *object*\_**MouseMove**( *Button* **As Integer**, *Shift* **As Integer**, *X* **As Single**, *Y* **As Single** )
 
 ### MouseUp
 {: .no_toc }
-
-> [!NOTE]
-> Reserved for VB6 compatibility; not currently implemented in twinBASIC.
 
 Raised when the user releases a mouse button over the control.
 

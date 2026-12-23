@@ -1,0 +1,14 @@
+' A user control that reports the font its container offers it.
+
+[FormDesignerId("EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA11")]
+[ClassId("EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA10")]
+[InterfaceId("EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA12")]
+[EventInterfaceId("EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA13")]
+[COMControl]
+Public Class UC1
+
+    Public Function AmbientFont() As String
+        AmbientFont = Ambient.Font.Name & " " & Ambient.Font.Size
+    End Function
+
+End Class

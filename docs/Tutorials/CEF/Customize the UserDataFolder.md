@@ -36,7 +36,11 @@ CEF reads the environment options *once*, when the helper browser process is lau
 
 A single user-data folder cannot be opened by two CEF processes at once --- the runtime takes an exclusive lock on it for the lifetime of the browser process. Two **CefBrowser** controls in the *same* application share the helper process and therefore the same lock, so they cooperate fine; two *separate* applications pointing at the same folder collide.
 
-When a collision is detected and [**UserDataFolder**](../../tB/Packages/CEF/CefBrowser/EnvironmentOptions#userdatafolder) is left at its default, the control automatically retries with the next `instance-N` sub-folder. When the host has explicitly set a path, the control tries no other folder and the browser does not start. The control does not raise its [**Error**](../../tB/Packages/CEF/CefBrowser/#error) event for this, so an application that sets its own path and may run more than once gives each copy a folder of its own.
+When a collision is detected and [**UserDataFolder**](../../tB/Packages/CEF/CefBrowser/EnvironmentOptions#userdatafolder) is left at its default, the control automatically retries with the next `instance-N` sub-folder.
+
+<!-- test: bug cef-locked-user-data-folder-hangs -->
+> [!WARNING] BETA 1064
+> When the host has explicitly set a path that another process's **CefBrowser** is using, the control tries no other folder, and the call that starts the browser never returns: the application stops responding. No run-time error is raised, and the control does not raise its [**Error**](../../tB/Packages/CEF/CefBrowser/#error) event. An application that sets its own path and may run more than once gives each running copy a folder of its own.
 
 ## Logging the runtime's output
 

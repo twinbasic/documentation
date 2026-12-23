@@ -1,0 +1,115 @@
+' A CefBrowser whose EnvironmentOptions.UserDataFolder names a folder that another process's
+' CefBrowser already uses never returns from the call that starts its browser: the form's Show,
+' since the control starts the browser at its first layout. The program gets no Error event and
+' no run-time error, and stops answering. cefPackage v145's CreateCEFBrowser has an
+' Err.Raise 5, "(CEF cache path already locked by another process)", for this case
+' (CefControl.twin), which is never reached, or never seen.
+'
+' The exe starts itself once more with the argument "first": that process shows a CefBrowser
+' with a user data folder of its own, prints a line when the control raises Ready, and stays
+' for 20 seconds, so that the folder stays locked. The first process then shows a CefBrowser
+' with the same folder. Its browser process (this exe, started again by the control with
+' --browser=) does not end when CEF refuses the folder: it runs the program's own Sub Main,
+' which here prints a line and returns. In a program whose Sub Main shows its form whatever the
+' command line is, that process shows the form again and starts a browser process of its own,
+' and so on. The exe prints
+'     first: Ready True, Error event False, events Create Ready
+'     locked: showing the form
+'     the browser process ran Sub Main
+' and never prints "locked: Show returned": it is still running when the harness ends it,
+' after 10 seconds or after 60.
+'
+' A run from the IDE shows the box "Please build the project before trying to run it in the
+' IDE." and ends, so build it and run the exe.
+'
+' The CEF runtime is the folder the TB_CEF_RUNTIME environment variable names, else the copy
+' under tb-cef in the temp folder, else the package's default folder. The folders the program
+' uses are made under %TEMP%.
+' Run it with: node scripts/bug_repro.mjs run cef-locked-user-data-folder-hangs --exe
+Module Startup
+
+    Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
+    Private Declare PtrSafe Function GetCurrentProcessId Lib "kernel32" () As Long
+
+    Public Sub Main()
+        Dim cmd As String = Trim$(Command$)
+        If InStr(cmd, "--browser=") Then
+            TbRun.Out "the browser process ran Sub Main"
+            Exit Sub
+        End If
+        If Left$(cmd, 6) = "first|" Then
+            First Mid$(cmd, 7)
+            Exit Sub
+        End If
+
+        Dim work As String = Environ$("TEMP") & "\cef-locked-folder-" & GetCurrentProcessId()
+        MkDir work
+        Shell """" & App.ModulePath & """ first|" & work, vbNormalFocus
+        Dim t0 As Single = Timer
+        Do While Len(Dir$(work & "\first.shown")) = 0 And Timer - t0 < 8
+            Sleep 100
+        Loop
+        If Len(Dir$(work & "\first.shown")) = 0 Then
+            TbRun.Out "first: no answer"
+            Exit Sub
+        End If
+
+        Dim f As New Form1
+        f.RuntimeFolder = RuntimeFolder()
+        f.DataFolder = work & "\data"
+        TbRun.Out "locked: showing the form"
+        f.Show
+        TbRun.Out "locked: Show returned"
+        Wait f, 5
+        TbRun.Out "locked: Ready " & f.IsReady & ", Error event " & f.ErrorRaised & ", events" & f.Events
+        Unload f
+    End Sub
+
+    ' The process that holds the user data folder.
+    Private Sub First(ByVal Work As String)
+        Dim f As New Form1
+        f.RuntimeFolder = RuntimeFolder()
+        f.DataFolder = Work & "\data"
+        f.Show
+        Wait f, 7
+        TbRun.Out "first: Ready " & f.IsReady & ", Error event " & f.ErrorRaised & ", events" & f.Events
+        Dim n As Integer = FreeFile
+        Open Work & "\first.shown" For Output As #n
+        Close #n
+        Dim t0 As Single = Timer
+        Do While Timer - t0 < 20
+            DoEvents
+            Sleep 50
+        Loop
+        Unload f
+    End Sub
+
+    ' Until the control raises Ready or Error, or Seconds have passed.
+    Private Sub Wait(ByVal f As Form1, ByVal Seconds As Single)
+        Dim t0 As Single = Timer
+        Do While Not f.IsReady And Not f.ErrorRaised And Timer - t0 < Seconds
+            DoEvents
+            Sleep 50
+        Loop
+    End Sub
+
+    ' The folder of the CEF runtime, or an empty string for the package's default.
+    Private Function RuntimeFolder() As String
+        Const BUILD As String = "\tb-cef\145_win32\145_0_7632_160_Win32\"
+        Dim named As String = Environ$("TB_CEF_RUNTIME")
+        If Len(named) Then
+            If Right$(named, 1) <> "\" Then named &= "\"
+            Return named
+        End If
+        If Len(Dir$(Environ$("TEMP") & BUILD & "libcef.dll")) Then Return Environ$("TEMP") & BUILD
+        If Len(Dir$(Environ$("LOCALAPPDATA") & "\Temp" & BUILD & "libcef.dll")) Then Return Environ$("LOCALAPPDATA") & "\Temp" & BUILD
+        Return ""
+    End Function
+
+    [RunAfterBuild]
+    Private Sub Built()
+        Debug.Cls
+        Debug.Print "Run the exe: it never prints 'locked: Show returned'."
+    End Sub
+
+End Module

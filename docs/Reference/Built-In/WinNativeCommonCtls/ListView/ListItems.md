@@ -64,6 +64,10 @@ Syntax: *object*.**Add** ( [ *Index* ] [, *Key* ] [, *Text* ] [, *Icon* ] [, *Sm
 *Key*
 : *optional* A **String** name under which the row can be looked up. When omitted, the row has no key. Keys must be unique within the collection (otherwise run-time error 35602).
 
+<!-- test: bug commonctls-duplicate-key-message-in-source -->
+> [!NOTE] BETA 1064
+> For error 35602, **Err.Description** reads *Automation error*, and **Err.Source** holds the message, *Key is not unique in collection*.
+
 *Text*
 : *optional* A **String** giving the row's main label.
 

@@ -58,7 +58,7 @@ Lists every procedure and function of the runtime library in alphabetical order,
 - [CurrentComponentName](../tB/Modules/Compilation/CurrentComponentName) -- returns the name of the current component (module or class)
 - [CurrentProcedureName](../tB/Modules/Compilation/CurrentProcedureName) -- returns the name of the procedure in which the function is called
 - [CurrentProjectName](../tB/Modules/Compilation/CurrentProjectName) -- returns the name of the current project
-- [CurrentSourceFile](../tB/Modules/Compilation/CurrentSourceFile) -- returns the full path of the current source file
+- [CurrentSourceFile](../tB/Modules/Compilation/CurrentSourceFile) -- returns the file name of the current source file
 - [CVar](../tB/Modules/Conversion/CVar) -- coerces an expression to a **Variant**
 - [CVDate](../tB/Modules/Conversion/CVDate) -- coerces an expression to a **Variant** of subtype **Date**
 - [CVErr](../tB/Modules/Conversion/CVErr) -- coerces a numeric expression to a **Variant** of subtype **Error**

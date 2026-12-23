@@ -1,0 +1,16 @@
+{
+  "mode": "run",
+  "exe": true,
+  "expect": {
+    "exit": 6,
+    "output": [
+      "^--- exe: a box, closed: twinBASIC CEF runtime error: unable to load .*\\\\none\\\\libcef\\.dll$",
+      "^missing: showing the form$",
+      "^the browser process ran Sub Main$"
+    ],
+    "absent": [
+      "^Error event raised",
+      "Error event True"
+    ]
+  }
+}

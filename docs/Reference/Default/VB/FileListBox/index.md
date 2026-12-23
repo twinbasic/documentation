@@ -299,7 +299,11 @@ When **True** (default), files with the read-only attribute are included in the 
 ### SelCount
 {: .no_toc }
 
-The number of items currently selected, as a **Long**. Read-only. Equal to `0` or `1` when [**MultiSelect**](#multiselect) is **vbMultiSelectNone**.
+The number of items currently selected, as a **Long**. Read-only. VB6's **FileListBox** has no **SelCount** property.
+
+<!-- test: bug listbox-selcount-single-selection -->
+> [!WARNING] BETA 1064
+> When [**MultiSelect**](#multiselect) is **vbMultiSelectNone**, **SelCount** returns `-1`, whether or not a file is selected. Use [**ListIndex**](#listindex) to find the selected file of such a list.
 
 ### Selected
 {: .no_toc }

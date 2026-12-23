@@ -1600,6 +1600,10 @@ A procedure with the attribute in a package that the project references runs too
 > [!WARNING] BETA 1063
 > The compiler accepts the attribute on more than one procedure, with no error or warning, and the built program runs only the last of them; the others never run. It also accepts the attribute on a procedure with parameters, which then runs with arbitrary values for its parameters, even for an **Optional** parameter that has a default. Give the attribute to one procedure, with no parameters.
 
+<!-- test: bug end-before-startup-object-runs-main -->
+> [!WARNING] BETA 1064
+> [**End**](End) does not end the program when a procedure that the attributed procedure calls reaches it. The attributed procedure stops at that call, its remaining statements do not run, and the startup object then runs as if the procedure had returned **False**. To keep the startup object from running, return **True** from the attributed procedure itself.
+
 <!-- BETA 1010 (bug_repro run --exe, win32 and win64): of three procedures with
      the attribute in one module, only the last ran; with a ByVal Long
      parameter it ran with an arbitrary value, and with an Optional one with

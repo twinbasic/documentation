@@ -84,7 +84,11 @@ For example, the v145 Win64 runtime ends up at:
 
 The version-stamped folder must contain `libcef.dll` and its sibling runtime files.
 
-At launch, [**CefBrowser**](CefBrowser/) searches for the runtime in this default location. If `libcef.dll` cannot be loaded from there, the browser helper process shows a message box that names the path it tried, and then ends. The [**Error**](CefBrowser/#error) event is not raised.
+At launch, [**CefBrowser**](CefBrowser/) searches for the runtime in this default location.
+
+<!-- test: bug cef-error-event-never-raised -->
+> [!WARNING] BETA 1064
+> If `libcef.dll` cannot be loaded from there, the browser helper process shows a message box that names the path it tried. The [**Error**](CefBrowser/#error) event is not raised, and the helper process then runs the application's **Sub Main**: see [Lifecycle](CefBrowser/#lifecycle).
 
 ### Overriding the runtime location
 {: .no_toc }

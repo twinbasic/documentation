@@ -129,7 +129,11 @@ The display format. A member of [**DTPickerFormatConstants**](Enumerations/DTPic
 ### Hour
 {: .no_toc }
 
-The hour component of [**Value**](#value), in 24-hour form. **Integer** (0--23 on read). Assigning `0`, or a value above 23, raises run-time error 380, so the setter accepts only 1--23.
+The hour component of [**Value**](#value), in 24-hour form. **Integer** (0--23). Assigning a value above 23 raises run-time error 380.
+
+<!-- test: bug dtpicker-hour-minute-second-refuse-zero -->
+> [!WARNING] BETA 1064
+> Assigning `0` to **Hour**, [**Minute**](#minute) or [**Second**](#second) raises run-time error 380 (*Invalid property value*) and leaves the time unchanged. To set midnight, a whole hour or a whole minute, assign [**Value**](#value).
 
 ### hWndCalendar
 {: .no_toc }
@@ -149,7 +153,7 @@ The lower bound of the navigable date range. **Date**. Default: `1601-01-01`. As
 ### Minute
 {: .no_toc }
 
-The minute component of [**Value**](#value). **Integer** (1--59 on assignment; 0--59 on read).
+The minute component of [**Value**](#value). **Integer** (0--59). Assigning `0` raises an error: see the warning under [**Hour**](#hour).
 
 ### Month
 {: .no_toc }
@@ -167,7 +171,7 @@ A **Boolean**.
 ### Second
 {: .no_toc }
 
-The seconds component of [**Value**](#value). **Integer** (1--59 on assignment; 0--59 on read).
+The seconds component of [**Value**](#value). **Integer** (0--59). Assigning `0` raises an error: see the warning under [**Hour**](#hour).
 
 ### StartOfWeek
 {: .no_toc }

@@ -58,6 +58,10 @@ Syntax: *object*.**Add** ( [ *Index* ] [, *Key* ] [, *Text* ] [, *Width* ] [, *A
 *Key*
 : *optional* A **String** name under which the column can be looked up. Keys must be unique within the collection (otherwise run-time error 35602).
 
+<!-- test: bug commonctls-duplicate-key-message-in-source -->
+> [!NOTE] BETA 1064
+> For error 35602, **Err.Description** reads *Automation error*, and **Err.Source** holds the message, *Key is not unique in collection*.
+
 *Text*
 : *optional* A **String** giving the column header label.
 

@@ -39,9 +39,11 @@ Once the first image has been added, attempting to assign [**ImageWidth**](#imag
 
 ## Mask color and transparency
 
-When [**UseMaskColor**](#usemaskcolor) is **True** (the default), every bitmap added through [**ListImages.Add**](ListImages#add) is masked: pixels matching [**MaskColor**](#maskcolor) become transparent when the image is rendered into a consuming control. The default [**MaskColor**](#maskcolor) is `&H00C0C0C0` (silver), which matches the classic VB6 transparency convention. Icons (passed as `StdPicture` of type `vbPicTypeIcon`) include their own alpha mask and are unaffected by **MaskColor** / **UseMaskColor**.
+<!-- test: bug imagelist-maskcolor-not-transparent -->
+> [!WARNING] BETA 1064
+> In VB6, when **UseMaskColor** is **True**, the pixels of a bitmap that match **MaskColor** (silver, `&H00C0C0C0`, by default) become transparent. Here [**UseMaskColor**](#usemaskcolor) and [**MaskColor**](#maskcolor) make no pixel transparent: [**ListImages.Add**](ListImages#add) converts each picture to the list's size and depth first, and a bitmap's pixels of the mask color are drawn as they are, at every [**ColorDepth**](#colordepth). A picture's transparent pixels are the ones the picture itself marks: an icon's (`vbPicTypeIcon`) own mask, or, in a list of a depth below **ColorDepth32Bit**, the pixels of a 32-bit bitmap whose alpha value is 0. A 24-bit bitmap has no alpha channel and is drawn whole at every depth.
 
-Setting [**ColorDepth**](#colordepth) to **ColorDepth32Bit** disables masking entirely --- the alpha channel is preserved directly.
+A bitmap made on a 32-bit display with `CreateCompatibleBitmap` and GDI drawing has an alpha value of 0 in every pixel. A list of **ColorDepth32Bit** draws such a bitmap whole; a list of a lower depth draws none of it.
 
 ![A picture of an image list drawn with ListImage.Draw in each Style over a chequered ground, from a list of ColorDepth32Bit and one of ColorDepth24Bit: Normal and Transparent draw the picture alone, Selected blends it with the highlight colour and Focus a quarter as much, NoMask draws the 24-bit picture's masked pixels black, and with UseBackColor Normal fills the transparent pixels with the list's BackColor](../Enumerations/Images/ImlDrawConstants.png){:width="885" height="213"}
 
@@ -85,7 +87,7 @@ The [**ListImages**](ListImages) collection holding the pictures. Read-only.
 ### MaskColor
 {: .no_toc }
 
-The color treated as transparent when adding bitmap pictures. **OLE_COLOR**. Default: `&H00C0C0C0` (silver). Only honoured when [**UseMaskColor**](#usemaskcolor) is **True** and [**ColorDepth**](#colordepth) is not **ColorDepth32Bit**.
+The color to treat as transparent when bitmap pictures are added, as in VB6. **OLE_COLOR**. Default: `&H00C0C0C0` (silver). It makes no pixel transparent, at any [**ColorDepth**](#colordepth): see [Mask color and transparency](#mask-color-and-transparency).
 
 ### UseBackColor
 {: .no_toc }
@@ -95,7 +97,7 @@ Whether the image list reports a fixed background color (via `ImageList_SetBkCol
 ### UseMaskColor
 {: .no_toc }
 
-Whether [**MaskColor**](#maskcolor) is treated as transparent when bitmaps are added. **Boolean**. Default: **True**.
+Whether [**MaskColor**](#maskcolor) is to be treated as transparent when bitmaps are added, as in VB6. **Boolean**. Default: **True**. Neither value makes a pixel transparent: see [Mask color and transparency](#mask-color-and-transparency).
 
 Methods
 -------
@@ -126,7 +128,7 @@ Determines the pixel depth of the bitmap storage in an [**ImageList**](.). Decla
 | **ColorDepth8Bit**{: #ImageListColorDepth_ColorDepth8Bit }   | 8  | 256-color palette.                         |
 | **ColorDepth16Bit**{: #ImageListColorDepth_ColorDepth16Bit } | 16 | High color (RGB565).                       |
 | **ColorDepth24Bit**{: #ImageListColorDepth_ColorDepth24Bit } | 24 | True color (RGB888), no alpha.             |
-| **ColorDepth32Bit**{: #ImageListColorDepth_ColorDepth32Bit } | 32 | True color with full alpha channel; masking is disabled at this depth. |
+| **ColorDepth32Bit**{: #ImageListColorDepth_ColorDepth32Bit } | 32 | True color with full alpha channel. |
 
 ## See Also
 

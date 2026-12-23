@@ -125,6 +125,10 @@ The control on this surface that currently has the input focus, as a [**Control*
 
 A snapshot of the host's [**AmbientProperties**](../../VBRUN/AmbientProperties/). Read-only. Returns a live pass-through wrapper around the host's `IDispatch`, so each member access reads the current ambient value. Changes to any ambient property raise [**AmbientChanged**](#ambientchanged) with the property's name.
 
+<!-- test: bug usercontrol-ambient-font-not-the-forms -->
+> [!WARNING] BETA 1064
+> On a twinBASIC form, **Ambient.Font** returns MS Sans Serif, size 8, whatever the form's font is. See [**AmbientProperties.Font**](../../VBRUN/AmbientProperties/Font).
+
 ### Appearance
 {: .no_toc }
 

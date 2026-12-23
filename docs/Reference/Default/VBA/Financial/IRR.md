@@ -15,13 +15,25 @@ Syntax: **IRR(** *values()* [ **,** *guess* ] **)**
 : *required* Array of **Double** specifying cash flow values. The array must contain at least one negative value (a payment) and one positive value (a receipt). As a named argument, it is written `ValueArray:=`.
 
 *guess*
-: *optional* **Double** specifying an estimate of the value to be returned by **IRR**. If omitted, *guess* is 0.1 (10 percent).
+: *optional* **Double** specifying an estimate of the value to be returned by **IRR**. If omitted, *guess* is 0 (see the warning below).
 
 The internal rate of return is the interest rate received for an investment consisting of payments and receipts that occur at regular intervals.
 
 The **IRR** function uses the order of values within the array to interpret the order of payments and receipts. The payment and receipt values must be in the correct sequence. The cash flow for each period doesn't have to be fixed, as it is for an annuity.
 
 **IRR** is calculated by iteration. Starting with the value of *guess*, **IRR** cycles through the calculation until the result is accurate to within 0.00001 percent, and fails if it finds none in 20 tries.
+
+<!-- test: sample irr-guess-omitted -->
+> [!WARNING] BETA 1064
+> An omitted *guess* is 0, where VB6 uses 0.1 (10 percent). For cash flows that have more than one rate of return, **IRR** can then return a different one with no error: for the cash flows -100, 210 and -110, whose rates of return are 0 and 10 percent, `IRR(Values)` returns 0, where VB6 returns 0.1. Pass 0.1 as *guess* to get the result VB6 gives.
+
+```tb probe check_run id=irr-guess-omitted arch=win32,win64
+Dim Values(2) As Double
+Values(0) = -100: Values(1) = 210: Values(2) = -110
+Debug.Print Round(IRR(Values), 6)         ' 0
+Debug.Print Round(IRR(Values, 0), 6)      ' 0
+Debug.Print Round(IRR(Values, 0.1), 6)    ' 0.1
+```
 
 <!-- test: bug financial-array-arguments -->
 > [!WARNING] BETA 1063

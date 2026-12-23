@@ -1,0 +1,40 @@
+' WinNativeCommonCtls, ImageList. ListImage.Draw declares x and y as Optional Variants, and
+' divides both by the scale before anything else (ListImage.twin lines 36-37:
+' x /= .GetScaleX(), y /= .GetScaleY()). A missing Variant cannot be divided, so a call that
+' leaves either out raises 13, Type mismatch, and draws nothing. In VB6 (MSCOMCTL.OCX) both
+' default to 0.
+'
+' Form1 holds the ImageList il1, with one 16 x 16 picture that has a red square at its centre.
+' Each call draws on a green canvas, and the probe prints the error and the colour at the
+' canvas's centre.
+' Run it with: node scripts/bug_repro.mjs run listimage-draw-without-x-y
+Module Startup
+
+    Public Sub Main()
+        Form1.Show
+        DoEvents
+        Dim il As ImageList = Form1.il1
+        il.ColorDepth = ColorDepth32Bit
+        il.UseMaskColor = False
+        il.ListImages.Clear
+        il.ListImages.Add , "r", Pic(vbRed)
+
+        Dim dc As LongPtr
+        On Error Resume Next
+        dc = Canvas()
+        il.ListImages(1).Draw CLng(dc)
+        Debug.Print "Draw hDC: " & Err.Number & " " & Err.Description & ", draws " & ColourAt(8, 8)
+        Err.Clear
+        dc = Canvas()
+        il.ListImages(1).Draw CLng(dc), 0
+        Debug.Print "Draw hDC, 0: " & Err.Number & " " & Err.Description & ", draws " & ColourAt(8, 8)
+        Err.Clear
+        dc = Canvas()
+        il.ListImages(1).Draw CLng(dc), 0, 0
+        Debug.Print "Draw hDC, 0, 0: " & Err.Number & " " & Err.Description & ", draws " & ColourAt(8, 8)
+        Err.Clear
+        On Error GoTo 0
+        Unload Form1
+    End Sub
+
+End Module

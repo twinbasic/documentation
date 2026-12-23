@@ -220,9 +220,13 @@ Syntax: *object*.**HitTest** ( *x*, *y* ) **As Node**
 ### StartLabelEdit
 {: .no_toc }
 
-Opens the inline editor on the currently selected node. Used when [**LabelEdit**](#labeledit) is **tvwManual**.
+Opens the inline editor on the currently selected node, and raises [**BeforeLabelEdit**](#beforelabeledit) first, when [**LabelEdit**](#labeledit) is **tvwAutomatic**.
 
 Syntax: *object*.**StartLabelEdit**
+
+<!-- test: bug treeview-startlabeledit-manual -->
+> [!WARNING] BETA 1064
+> When **LabelEdit** is **tvwManual** or **tvwDisabled**, **StartLabelEdit** does nothing: no editor opens and **BeforeLabelEdit** is not raised. Under **tvwManual**, in VB6 the mode for opening the editor from code, no label can be edited at all.
 
 Events
 ------

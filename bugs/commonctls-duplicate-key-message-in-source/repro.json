@@ -1,0 +1,11 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^Nodes\\.Add: 35602, Description \\[Automation error\\], Source \\[Key is not unique in collection\\]$",
+      "^ListItems\\.Add: 35602, Description \\[Automation error\\], Source \\[Key is not unique in collection\\]$",
+      "^ColumnHeaders\\.Add: 35602, Description \\[Automation error\\], Source \\[Key is not unique in collection\\]$"
+    ]
+  }
+}

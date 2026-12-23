@@ -27,7 +27,7 @@ Properties
 ### Index
 {: .no_toc }
 
-The 1-based position of the image within the parent collection. **Long**, read-only. Equals [**ListImages.Item**](ListImages#item)(*key*).Index for the same image.
+The 1-based position of the image within the parent collection when it was added. **Long**, read-only. [**ListImages.Add**](ListImages#add) with an *Index* and [**ListImages.Remove**](ListImages#remove) do not update it for the images that follow, so it can then differ from the image's position: see the warnings on those two members.
 
 ### Key
 {: .no_toc }
@@ -54,14 +54,18 @@ Renders the image into a Win32 device context at a given position. Useful for ow
 
 Syntax: *object*.**Draw** *hDC* [, *x* [, *y* [, *Style* ] ] ]
 
+<!-- test: bug listimage-draw-without-x-y -->
+> [!WARNING] BETA 1064
+> *x* and *y* are declared optional, but a call that omits either raises run-time error 13 (*Type mismatch*) and draws nothing. Pass both; in VB6 each defaults to 0.
+
 *hDC*
-: An **OLE_HANDLE** to the destination device context.
+: An **OLE_HANDLE** to the destination device context. **OLE_HANDLE** is a **Long**, so in a 64-bit project a **LongPtr** handle, such as one from `GetDC`, is passed through **CLng**; without the conversion the call does not compile.
 
 *x*
-: *optional* A **Variant** containing the horizontal offset, in the scale units of the **ImageList**'s container (twips on a form whose **ScaleMode** is the default). Default: 0.
+: *optional* A **Variant** containing the horizontal offset, in the scale units of the **ImageList**'s container (twips on a form whose **ScaleMode** is the default). See the warning below.
 
 *y*
-: *optional* A **Variant** containing the vertical offset, in the scale units of the **ImageList**'s container (twips on a form whose **ScaleMode** is the default). Default: 0.
+: *optional* A **Variant** containing the vertical offset, in the same units. See the warning below.
 
 *Style*
 : *optional* A combination of [**ImlDrawConstants**](../Enumerations/ImlDrawConstants) flags controlling the draw mode (normal, transparent, masked, selected, focused). Multiple flags can be **Or**-combined.

@@ -49,7 +49,9 @@ Private Sub CefBrowser1_Create()
 End Sub
 ```
 
-If `libcef.dll` cannot be loaded from the configured (or default) location, the browser helper process shows a message box that names the path it tried, and then ends. The [**Error**](.#error) event is not raised.
+<!-- test: bug cef-error-event-never-raised -->
+> [!WARNING] BETA 1064
+> If `libcef.dll` cannot be loaded from the configured (or default) location, the browser helper process shows a message box that names the path it tried. The [**Error**](.#error) event is not raised, and the helper process then runs the application's **Sub Main**: see [Lifecycle](.#lifecycle).
 
 ### LogFilePath
 {: .no_toc }
@@ -70,7 +72,11 @@ Set to **CefLogWarning** or **CefLogError** when investigating runtime issues, a
 
 Path to the folder CEF uses for the user profile --- cache, cookies, history, local storage, and so on. **String**. Default: empty (the package uses `%LocalAppData%\twinBASIC_CEF_Cache\<ProjectName>\instance-<N>\`).
 
-Set a writable, application-specific path when the default would end up in a read-only location, or when multiple deployments of the same application must keep their profiles separate. The same folder cannot be opened by two CEF processes simultaneously. When the default folder is already locked, the control tries the next `instance-<N>` folder. When a folder assigned here is already locked, the control tries no other folder and the browser does not start; the [**Error**](.#error) event is not raised.
+Set a writable, application-specific path when the default would end up in a read-only location, or when multiple deployments of the same application must keep their profiles separate. The same folder cannot be opened by two CEF processes simultaneously. When the default folder is already locked, the control tries the next `instance-<N>` folder.
+
+<!-- test: bug cef-locked-user-data-folder-hangs -->
+> [!WARNING] BETA 1064
+> When a folder assigned here is in use by a **CefBrowser** of another process, the call that starts the browser never returns, and the application stops responding. That call is the form's **Show**, since the control starts the browser on its first layout, or [**Initialize**](.#initialize) when [**CreateInitialized**](.#createinitialized) is **False**. No run-time error is raised, and the [**Error**](.#error) event is not raised. An application that assigns its own folder and can be started more than once gives each running copy a folder of its own.
 
 ### See Also
 

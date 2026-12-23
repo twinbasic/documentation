@@ -44,7 +44,7 @@ A few intrinsics ask questions about the surrounding type without running anythi
 
 ## Codegen injection and stack inspection
 
-[**Emit**](Emit) and [**EmitAny**](EmitAny) splice raw bytes or typed literals into the codegen output of the enclosing procedure --- the vehicle for inline assembly. [**StackOffset**](StackOffset) and [**StackArgsSize**](StackArgsSize) report layout information at the current call site; [**UnprotectedAccess**](UnprotectedAccess) returns an object reference that bypasses the usual access checks on private members.
+[**Emit**](Emit) and [**EmitAny**](EmitAny) splice raw bytes or typed literals into the codegen output of the enclosing procedure --- the vehicle for inline assembly. [**StackOffset**](StackOffset) and [**StackArgsSize**](StackArgsSize) report layout information at the current call site; [**UnprotectedAccess**](UnprotectedAccess) lets the member access written after it reach the **Private**, **Protected** and **Friend** members of a class.
 
 ## Runtime expression evaluation
 
@@ -154,7 +154,7 @@ Some members are declared **Hidden** and **Restricted**, so IntelliSense lists l
 - [ShowPropertyPageEditor](GetNameFromDispID#showpropertypageeditor) -- shows the property page that edits one property of a control
 - [StackArgsSize](StackArgsSize) -- returns the total size, in bytes, of the arguments on the current procedure's stack frame
 - [StackOffset](StackOffset) -- returns the stack-frame offset of a variable
-- [UnprotectedAccess](UnprotectedAccess) -- returns an object reference that bypasses access checks on private members
+- [UnprotectedAccess](UnprotectedAccess) -- lets a member access reach the private members of a class
 - [vbaAryMove](vbaAryMove) -- moves the contents of one array variable into another
 - [vbaCastObj](vbaCastObj) -- returns an object reinterpreted as another COM interface
 - [vbaCopyBytes](vbaCopyBytes) -- copies a block of bytes from one address to another

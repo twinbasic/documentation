@@ -1,0 +1,17 @@
+{
+  "mode": "run",
+  "exe": true,
+  "expect": {
+    "exit": 6,
+    "output": [
+      "^--- exe: still running after \\d+ s, ended$",
+      "^first: Ready True, Error event False, events Create Ready$",
+      "^locked: showing the form$",
+      "^the browser process ran Sub Main$"
+    ],
+    "absent": [
+      "^locked: Show returned",
+      "^Error event raised"
+    ]
+  }
+}

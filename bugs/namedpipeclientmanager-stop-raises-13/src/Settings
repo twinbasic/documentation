@@ -1,0 +1,47 @@
+{
+	"configuration.inherits": "Defaults",
+	"project.appTitle": "NamedpipeclientmanagerStopRaises13",
+	"project.buildPath": "${SourcePath}\\Build\\${ProjectName}_${Architecture}.${FileExtension}",
+	"project.buildType": "Standard EXE",
+	"project.description": "Reproduces: NamedPipeClientManager.Stop raises error 13 at its first line, and so does the class's Class_Terminate",
+	"project.exportPathIsV2": true,
+	"project.id": "{AAB364DE-D77A-4DAB-8F97-E05CF83B60B6}",
+	"project.name": "NamedpipeclientmanagerStopRaises13",
+	"project.optionExplicit": true,
+	"project.references": [
+		{
+			"id": "{00020430-0000-0000-C000-000000000046}",
+			"lcid": 0,
+			"name": "OLE Automation",
+			"path32": "C:\\Windows\\SysWOW64\\stdole2.tlb",
+			"path64": "C:\\Windows\\System32\\stdole2.tlb",
+			"symbolId": "stdole",
+			"versionMajor": 2,
+			"versionMinor": 0
+		},
+		{
+			"id": "{C1C6E5F9-E3EF-4961-9C29-73F8E9A2FAD0}",
+			"isCompilerPackage": true,
+			"licence": "MIT",
+			"name": "[COMPILER PACKAGE] twinBASIC - WinNamedPipesLib",
+			"path32": "",
+			"path64": "",
+			"publisher": "TWINBASIC-COMPILER",
+			"symbolId": "WinNamedPipesLib",
+			"versionBuild": 0,
+			"versionMajor": 0,
+			"versionMinor": 1,
+			"versionRevision": 0
+		}
+	],
+	"project.settingsVersion": 1,
+	"project.startupObject": "Sub Main",
+	"project.warnings": {
+		"errors": [],
+		"hints": [],
+		"ignored": [],
+		"info": [],
+		"warnings": []
+	},
+	"runtime.useUnicodeStandardLibrary": true
+}

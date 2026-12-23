@@ -348,7 +348,7 @@ Issues an [**AsyncWrite**](NamedPipeServerConnection#asyncwrite) against every c
 Syntax: *server*.**AsyncBroadcast** *Data*() [, *Cookie* ]
 
 *Data*
-: *required* The message bytes to send, as a **Byte** array passed **ByRef**.
+: *required* The message bytes to send, as a **Byte** array passed **ByRef**. A **String** argument is also accepted: it is passed as a temporary copy of its UTF-16 bytes, two per character. For single-byte text, pass `StrConv(text, vbFromUnicode)`.
 
 *Cookie*
 : *optional* A **Variant** correlation value, attached to *each* per-client [**ClientMessageSent**](#clientmessagesent) event. Default **Empty**.

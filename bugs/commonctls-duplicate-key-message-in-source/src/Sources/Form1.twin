@@ -1,0 +1,15 @@
+[Description("")]
+[FormDesignerId("6A1D3E52-8C47-4F0B-9E25-1B7D4C6A2E82")]
+[PredeclaredId]
+Class Form1
+
+    Public BeforeEdits As Long
+
+    Sub New()
+    End Sub
+
+    Private Sub tv1_BeforeLabelEdit(Cancel As Boolean)
+        BeforeEdits += 1
+    End Sub
+
+End Class

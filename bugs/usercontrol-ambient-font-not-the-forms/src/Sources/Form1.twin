@@ -1,0 +1,7 @@
+' A form whose font is Georgia 14 in the designer, holding one UC1.
+
+[FormDesignerId("EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01")]
+[PredeclaredId]
+Class Form1
+
+End Class

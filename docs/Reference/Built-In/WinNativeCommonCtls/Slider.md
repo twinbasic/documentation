@@ -74,7 +74,7 @@ Whether the draggable thumb is hidden. **Boolean**. Default: **False**. When **T
 ### LargeChange
 {: .no_toc }
 
-The amount **PgUp** / **PgDn** moves the thumb by. **Long**. Default: `2`.
+The amount **PgUp** / **PgDn** moves the thumb by. **Long**. Default: `2`; VB6's Slider defaults to `5`.
 
 ### Max
 {: .no_toc }

@@ -1,0 +1,7 @@
+' An empty form: Sub Main adds the list boxes to it.
+
+[FormDesignerId("EAEAEAEA-EAEA-EAEA-EAEA-EAEAEAEAEA01")]
+[PredeclaredId]
+Class Form1
+
+End Class

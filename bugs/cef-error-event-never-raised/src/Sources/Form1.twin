@@ -1,0 +1,35 @@
+' A form holding one CefBrowser, which records the events the control raises.
+
+[FormDesignerId("C3F1A8D2-6B4E-4F17-9A25-0E7D5B3C8F41")]
+[PredeclaredId]
+Class Form1
+
+    ' Set before the form is shown.
+    Public RuntimeFolder As String      ' empty: the package's default folder
+    Public DataFolder As String
+
+    Public IsReady As Boolean
+    Public ErrorRaised As Boolean
+    Public ErrorText As String
+    ' The events the control has raised, in order.
+    Public Events As String
+
+    Private Sub CefBrowser1_Create()
+        Events &= " Create"
+        If Len(RuntimeFolder) Then CefBrowser1.EnvironmentOptions.BrowserExecutableFolder = RuntimeFolder
+        CefBrowser1.EnvironmentOptions.UserDataFolder = DataFolder
+    End Sub
+
+    Private Sub CefBrowser1_Ready()
+        Events &= " Ready"
+        IsReady = True
+    End Sub
+
+    Private Sub CefBrowser1_Error(ByVal code As Long, ByVal msg As String)
+        Events &= " Error"
+        ErrorRaised = True
+        ErrorText = code & ": " & msg
+        TbRun.Out "Error event raised: " & ErrorText
+    End Sub
+
+End Class

@@ -3507,7 +3507,7 @@ Not tried: a `Private Sub New` in a class of a package built from the project's 
 
 Severity: low. The compiler accepts code that the class's author meant to forbid, and nothing else goes wrong. For a class that relies on it, such as a settings object that is meant to be created only from presets, an object made with `New` is in the state that the constructor leaves, which the class never intended anybody to use.
 
-<!-- Reproducer: bugs/private-constructor-callable/ (mode compile; the bug state is a clean compile, so expect is exit 0 and noDiagnostics, the first reproducer to use that key; verify reproduces on BETA 1005, and says NO LONGER REPRODUCES once a diagnostic appears). `bug_repro.mjs run` prints the 11 lines of V values. The package half is the small package CtorLib, made from the BoxLib package of package-generic-new-untyped-target. The `Friend` variants and the check that a `Private Sub` is refused (TB5027) in a project and in a package were run once in a scratch copy with `tbrun --tests` compile cases, not kept. No VB6 comparison: VB6 has no `Sub New`. Found documenting the contributed package tsPwGen, whose PwGenOptions is `[PredeclaredId] [COMCreatable(False)]` with `Private Sub New()`: docs/Reference/Contributed/tsPwGen/PwGenOptions.md and docs/Features/Advanced/Classes-and-Modules.md ("Parameterized Class Constructors") carry a NOTE naming BETA 1005: when fixed, remove both NOTEs. -->
+<!-- Reproducer: bugs/private-constructor-callable/ (mode compile; the bug state is a clean compile, so expect is exit 0 and noDiagnostics, the first reproducer to use that key; verify reproduces on BETA 1005, and says NO LONGER REPRODUCES once a diagnostic appears). `bug_repro.mjs run` prints the 11 lines of V values. The package half is the small package CtorLib, made from the BoxLib package of package-generic-new-untyped-target. The `Friend` variants and the check that a `Private Sub` is refused (TB5027) in a project and in a package were run once in a scratch copy with `tbrun --tests` compile cases, not kept. No VB6 comparison: VB6 has no `Sub New`. Found documenting the contributed package tsPwGen, whose PwGenOptions is `[PredeclaredId] [COMCreatable(False)]` with `Private Sub New()`: docs/Reference/Contributed/tsPwGen/PwGenOptions.md, docs/Reference/Contributed/tsPwGen/PwGenError.md, docs/Reference/Contributed/tsJson/JsonOptions.md and docs/Features/Advanced/Classes-and-Modules.md ("Parameterized Class Constructors") each carry a labelled NOTE for it (the three contributed pages BETA 1064, Classes-and-Modules.md BETA 1063): when fixed, remove the four NOTEs. Verified again on BETA 1064, 2026-12-23. -->
 
 
 ---
@@ -4521,7 +4521,7 @@ The first error also differs from VB6's, which the handler cases show (VB6 in pa
 
 Severity: high. The program stops responding with no error, in code written to go on after an error, and a program that loops over what a package returns cannot see it coming.
 
-<!-- Reproducer: bugs/for-each-resume-next-loops/ (mode run: expect lists the control, the four Resume Next loops with body=6 and the first handler line); verified on BETA 1005 by `bug_repro.mjs verify`, and run with --arch win64 too. VB6 side in vb6/ (VB6 6.0): `bug_repro.mjs vb6`. The narrowed module above was run on its own in a scratch project with tbrun (output 1000). Pages: docs/Reference/Core/For-Each-Next.md carries a WARNING after the paragraph on [Enumerator]; it goes when a fixed build is released, and with it the two mentions of "a twinBASIC defect" in docs/Reference/Contributed/ArrayListLib/index.md (Known problems: For Each over a list with no items, ToString). Found 2026-10-13 documenting the ArrayListLib package. -->
+<!-- Reproducer: bugs/for-each-resume-next-loops/ (mode run: expect lists the control, the four Resume Next loops with body=6 and the first handler line); verified on BETA 1005 by `bug_repro.mjs verify`, and run with --arch win64 too. VB6 side in vb6/ (VB6 6.0): `bug_repro.mjs vb6`. The narrowed module above was run on its own in a scratch project with tbrun (output 1000). Pages: docs/Reference/Core/For-Each-Next.md carries a WARNING after the paragraph on [Enumerator]; it goes when a fixed build is released, and with it the two mentions of "a twinBASIC defect" in docs/Reference/Contributed/ArrayListLib/index.md (Known problems: For Each over a list with no items, ToString). docs/Reference/Contributed/yyjson/JsonValue.md carries a NOTE (BETA 1064) that names it too; it goes with the fix. Verified again on BETA 1064, 2026-12-23. Found 2026-10-13 documenting the ArrayListLib package. -->
 
 ---
 
@@ -4583,7 +4583,7 @@ The same in a 32-bit and a 64-bit compile. Met in the contributed package TBMANL
 
 Severity: low. The line is refused at compile time and the default member written out is a workaround.
 
-<!-- Reproducer: bugs/field-default-member-named-argument/ (mode compile: expect is TB5090; the project has the Scripting Runtime referenced for the Dictionary case); verified on BETA 1005 by `bug_repro.mjs verify`, and compiled with --arch win64 too. VB6 side in vb6/ (VB6 6.0): `bug_repro.mjs vb6`; VB6 refuses the same lines, so that side lists them as comments and builds the rest. Pages: docs/Reference/Contributed/TBMANLIB/cHttpClient.md carries a NOTE (after its table of error codes) that names the TB5090 refusal and the `.Item` workaround; update it when a fixed build is released (if the fix accepts the assignment, the NOTE goes). Found 2026-10-13 documenting the TBMANLIB package. -->
+<!-- Reproducer: bugs/field-default-member-named-argument/ (mode compile: expect is TB5090; the project has the Scripting Runtime referenced for the Dictionary case); verified on BETA 1005 by `bug_repro.mjs verify`, and compiled with --arch win64 too. VB6 side in vb6/ (VB6 6.0): `bug_repro.mjs vb6`; VB6 refuses the same lines, so that side lists them as comments and builds the rest. Checked again 2026-12-23 for the Dictionary line alone: a scratch copy of vb6/ with `h.Dict("a") = 1` active (not kept) fails VB6's build with the compile error *Wrong number of arguments or invalid property assignment* on that line (VB6's build log gives no error number). Pages: docs/Reference/Contributed/TBMANLIB/cHttpClient.md carries a NOTE (after its table of error codes) that names the TB5090 refusal and the `.Item` workaround; update it when a fixed build is released (if the fix accepts the assignment, the NOTE goes). Found 2026-10-13 documenting the TBMANLIB package. -->
 
 ---
 
@@ -14517,3 +14517,600 @@ Either the function's own address, so that a call through `AddressOf` calls it (
 Severity: medium. The result is wrong and silent. It is the same in a 32-bit and a 64-bit build, for a `stdcall` `Declare` and a `CDecl` `DeclareWide`, and for a `Delegate` variable and a `Delegate` field of a `Type`. A built exe gives the same results (seen with a probe of the same calls; `bug_repro.mjs run --exe` timed out waiting for the build's run line).
 
 <!-- Reproducer: bugs/addressof-declare-calls-nothing/ (mode run; expect lists the three defective lines); run on BETA 1064, 32-bit and 64-bit, with `bug_repro.mjs run`, 2026-12-22. VB6's compile error checked with vb6run.mjs (a .bas, not kept). Found documenting libgit2tB 0.0.0.1, whose git_credential_userpass and git_diff_print_callback__to_buf are Declares meant as callbacks. Stated in a WARNING (BETA 1064) under Callbacks on docs/Reference/Contributed/libgit2tB/Calling.md, and under Functions on git2_credential_helpers.md and git2_sys_diff.md (written from test/package-tests/libgit2tB/writer/<Module>/frame.md); when fixed, the WARNINGs go, and Samples/Authentication.md's sentence on why it wraps git_credential_userpass. -->
+
+---
+
+## End in a RunBeforeStartupObject procedure does not end the program: the startup object still runs
+
+**Describe the bug**
+In a built exe, `End` called from a `[RunBeforeStartupObject]` procedure, or from a procedure it calls, leaves that procedure at once, but the program goes on: `Sub Main` runs. The statements after the call that reached `End` do not run, so the procedure's `Return True`, which would keep the startup object from running, is never reached.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `end-before-startup-object-runs-main.twinproj` (attached as `end-before-startup-object-runs-main.zip`), build it, and run the exe.
+2. Or, in a Standard EXE project whose startup object is `Sub Main`:
+
+   ```vb
+   Module Startup
+
+       [RunBeforeStartupObject]
+       Function BeforeMain() As Boolean
+           Finish
+           MsgBox "before Main: End returned"
+           Return True
+       End Function
+
+       Private Sub Finish()
+           End
+       End Sub
+
+       Public Sub Main()
+           MsgBox "Sub Main ran"
+       End Sub
+
+   End Module
+   ```
+3. See the attached exe write `before Main: calling End` and then `Sub Main ran` to `out.txt` in the current folder (the code above shows the box *Sub Main ran*). It does not print `before Main: End returned`. It exits with 0.
+
+**Expected behavior**
+The program ends at `End`, and `Sub Main` does not run.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: medium. The CEF package depends on it. Its `[RunBeforeStartupObject]` function `PreSubMain.BeforeMain` starts CEF in the browser process, and both of its failure paths end with `End`: `ShowCefFatalError` (`CEF/Misc.twin`), after the box that says `libcef.dll` could not be loaded, and `InitializeCef` (`CEF/Initialize.twin`), when `cef_initialize` fails. In both cases the browser process then runs the program's own `Sub Main`, and a program that shows its main form there shows it a second time, from the browser process. See the two CefBrowser entries below. The same in a 32-bit and a 64-bit exe.
+
+<!-- Reproducer: bugs/end-before-startup-object-runs-main/ (mode run, exe: the two lines, and no "End returned"); run on BETA 1064, win32 and win64, with `bug_repro.mjs run --exe` under drover_one, 2026-12-23. Not tried: End directly in the attributed procedure with no call between, a startup form in place of Sub Main, a run in the IDE (the attribute applies to a built exe). Found narrowing the CefBrowser Error entry below. The WARNING under RunBeforeStartupObject in docs/Reference/Attributes.md (labelled BETA 1064) is its callout. -->
+
+---
+
+## A CefBrowser never raises its Error event, and a failed start runs the program's Sub Main in the browser process
+
+**Describe the bug**
+`CefBrowser` declares `Event Error(ByVal code As Long, ByVal msg As String)`, and cefPackage v145 has no `RaiseEvent Error`: nothing raises it. When the CEF runtime cannot start, the program learns nothing.
+
+With a `BrowserExecutableFolder` that holds no `libcef.dll`:
+
+- The browser process (the program's exe, started again with `--browser=`) shows the box *twinBASIC CEF runtime error*, *unable to load ...\libcef.dll*.
+- When the box is closed, that process does not end. It runs the program's own `Sub Main` (see the entry above: `End` in a `[RunBeforeStartupObject]` procedure).
+- In the program, the call that started the browser (the form's `Show`, since the control starts at its first layout) returns about 25 seconds later. It raises no run-time error, and the control raises `Create` and nothing else.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `cef-error-event-never-raised.twinproj` (attached as `cef-error-event-never-raised.zip`), build it, and run the exe. Run from the IDE, it shows "Please build the project before trying to run it in the IDE." and ends. It needs no CEF runtime: it gives the control an empty folder.
+2. Close the box *twinBASIC CEF runtime error*.
+3. See the exe write to `out.txt` in the current folder, over about half a minute:
+
+   ```
+   missing: showing the form
+   the browser process ran Sub Main
+   missing: Show returned after 23 s
+   missing: Ready False, Error event False, events Create, run-time error none
+   ```
+
+   The second line is printed by `Sub Main` when its command line holds `--browser=`.
+
+**Expected behavior**
+The control raises `Error` with a code and a message, soon after the browser process fails, and the browser process ends.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064, cefPackage v145
+
+**Additional context**
+Severity: medium. A program cannot tell its user why the browser is empty, and cannot fall back to another runtime folder. A program whose `Sub Main` shows its main form shows it again from the browser process, and that form's `CefBrowser` starts a browser process of its own. Checked as a 32-bit exe only.
+
+<!-- Reproducer: bugs/cef-error-event-never-raised/ (mode run, exe: the box, "missing: showing the form", "the browser process ran Sub Main", and no "Error event raised"; the harness's 10 s limit ends the exe before Show returns, and `bug_repro.mjs run cef-error-event-never-raised --exe --timeout 60` prints all four lines). Run on BETA 1064, win32, under drover_one, 2026-12-23; `verify` says it reproduces. Not run as win64. docs/Reference/Built-In/CEF/CefBrowser/index.md (Lifecycle, and the Error event), CefBrowser/EnvironmentOptions.md (BrowserExecutableFolder) and CEF/index.md (the runtime's location) carry a WARNING labelled BETA 1064 for it; when a fixed build is released, the WARNINGs go and the Error entry says when the event is raised. Found in the package reviews of 2026-12 (the review read that no source raises the event). -->
+
+---
+
+## A CefBrowser given a user data folder that another process has locked never returns from its start
+
+**Describe the bug**
+When `EnvironmentOptions.UserDataFolder` names a folder that a `CefBrowser` of another process is using, the call that starts the browser never returns: the form's `Show`, since the control starts at its first layout, or `Initialize` when `CreateInitialized` is `False`. The program stops answering. It gets no run-time error and no `Error` event.
+
+`CreateCEFBrowser` (`CefControl.twin`) has code for this case: `Err.Raise 5, , "CEF initialization failed with error code: 24 (CEF cache path already locked by another process)"`. The program never gets it. In the browser process, `InitializeCef` (`CEF/Initialize.twin`) calls `RuntimeFusionCancelLinkedChannel` and then `End` when `cef_initialize` fails, and after that `End` the browser process runs the program's own `Sub Main` (see the entry above on `End` in a `[RunBeforeStartupObject]` procedure).
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `cef-locked-user-data-folder-hangs.twinproj` (attached as `cef-locked-user-data-folder-hangs.zip`), build it, and run the exe. Run from the IDE, it shows "Please build the project before trying to run it in the IDE." and ends. It uses the CEF runtime in the folder the `TB_CEF_RUNTIME` environment variable names, or else the package's default folder.
+2. The exe starts itself a second time. That process shows a `CefBrowser` with a user data folder of its own and keeps it for 20 seconds. The first process then shows a `CefBrowser` with the same folder.
+3. See the exe write to `out.txt` in the current folder:
+
+   ```
+   first: Ready True, Error event False, events Create Ready
+   locked: showing the form
+   the browser process ran Sub Main
+   ```
+
+   It never prints `locked: Show returned`, and has to be ended. The third line is printed by `Sub Main` when its command line holds `--browser=`.
+
+What decides it:
+- The folder: a second process whose control has a folder of its own raises `Ready` while the first runs.
+- Not the first layout: with `CreateInitialized` set to `False` in the `Create` event, `Show` returns, and the program's own call of `Initialize` never does.
+
+**Expected behavior**
+The call returns, and the program is told: run-time error 5 with the text the package has for it, or the `Error` event.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064, cefPackage v145, with the CEF runtime 145.0.7632.160 (`cefRuntime145_win32.zip` of the twinbasic/cef-runtimes release v1.0.0)
+
+**Additional context**
+Severity: high for a program that sets its own `UserDataFolder` and can be started twice: the second copy hangs with no window that answers. A program whose `Sub Main` shows its main form whatever the command line is also shows that form again from the browser process, whose `CefBrowser` starts another browser process with the same folder, and so on. Left at its default, the folder is not affected: the control tries the next `instance-<N>` folder. Checked as a 32-bit exe only; the calls had not returned after 150 seconds.
+
+<!-- Reproducer: bugs/cef-locked-user-data-folder-hangs/ (mode run, exe: "still running after", the three lines, and no "locked: Show returned"). Run on BETA 1064, win32, under drover_one, 2026-12-23; `verify` says it reproduces. The two "what decides it" cases come from an earlier form of the reproducer, which ran each case in a process of its own (cases other, locked, locked-init; not kept): other raised Ready, locked printed nothing after "showing the form" for 150 s, locked-init printed "Show returned" and "calling Initialize" and nothing more. Not run as win64. Not known: whether the host's wait ever ends, and why the cancelled channel does not raise in the host. docs/Reference/Built-In/CEF/CefBrowser/EnvironmentOptions.md (UserDataFolder) and docs/Tutorials/CEF/Customize the UserDataFolder.md carry a WARNING labelled BETA 1064 for it; when a fixed build is released, the WARNINGs go and the pages say what the program gets. Found in the package reviews of 2026-12, settling whether the host sees error 5. -->
+
+---
+
+## NamedPipeClientManager.Stop raises error 13 at its first line, and so does the class's Class_Terminate
+
+**Describe the bug**
+`NamedPipeClientManager.Stop` (WinNamedPipesLib) raises run-time error 13, *Type mismatch*, before it does anything. Its first statement is `Log "Clients-Stop.0"` (`NamedPipeClientManager.twin`, line 336). The package has no `Log` procedure, so the name is VBA's `Log` function, given a String.
+
+- `Stop` never stops the worker threads and never releases the connections: on a new manager, on a second call, and on a manager that has connected to a running `NamedPipeServer`.
+- `Class_Terminate` calls `Stop()`, so it ends there too, before it restores the window procedure of the manager's hidden window and destroys the window.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `namedpipeclientmanager-stop-raises-13.twinproj` (attached as `namedpipeclientmanager-stop-raises-13.zip`), build it, and run the exe. It writes its lines to `out.txt` in the current folder.
+2. Or, in a project that references WinNamedPipesLib:
+
+   ```vb
+   Dim m As NamedPipeClientManager = New NamedPipeClientManager
+   On Error Resume Next
+   m.Stop
+   Debug.Print Err.Number, Err.Description
+   ```
+3. See `13 Type mismatch` for the first call and for a second one.
+
+**Expected behavior**
+`Stop` raises nothing, stops the manager's threads and releases its connections, as `NamedPipeServer.Stop` does. Releasing a manager raises nothing.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: high for the package: the documented way to shut a client down does nothing, and every manager that is released fails in its terminator. Run in the IDE with no error handler, releasing the manager stops at line 336. The same in a 32-bit and a 64-bit build, in the IDE and in a built exe. In two IDE runs of four the compiler process then ended with a native access violation (in USER32 on win32, in KERNEL32 on win64) and restarted; the reproducer runs as an exe for that reason. With a server running and `Connect` returning a connection, `Stop` raises the same error, and the server's own `Stop` works (a scratch probe, not kept).
+
+<!-- Reproducer: bugs/namedpipeclientmanager-stop-raises-13/ (mode run, exe: the two lines). Run on BETA 1064, win32, under drover_one, 2026-12-23; the win64 and connected runs are the review's probes (pipesA to pipesD, not kept). docs/Reference/Built-In/WinNamedPipesLib/NamedPipeClientManager.md (Stop) carries a WARNING labelled BETA 1064 for it, and the package's index.md and NamedPipeClientConnection.md say in their IMPORTANT callouts that Stop does not work; the page's sample does not call Stop (owner, 2026-12-23). When fixed: the WARNING goes, the callouts and the sample get Stop back. Found in the package reviews of 2026-12. -->
+
+---
+
+## ListImages.Add with an Index raises 438, and Remove raises 35601 and leaves the wrong pictures
+
+**Describe the bug**
+In WinNativeCommonCtls' ImageList, `ListImages.Add` with an *Index* and `ListImages.Remove` both renumber the items in `ResyncCollection` (`ListImages.twin`, line 209) with `InternalImages(i).Index = i`. `ListImage.Index` is `Public ReadOnly`, so that assignment raises 438 after the item has been added or removed, and the items keep their old numbers. `Remove` reports it as 35601, *Element not found*.
+
+`Remove` also passes the item's one-based index to the zero-based `ImageList_Remove` (line 194): it deletes the picture of the next item, or none when the item is the last.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `listimages-add-remove-resync.twinproj` (attached as `listimages-add-remove-resync.zip`) and run it. Form1 holds an ImageList. Each list starts with three pictures, a red, a yellow and a blue square, under the keys r, y and b. After each call the probe prints every item: key, Index, and the colour `ListImage.Draw` paints.
+2. See the DEBUG CONSOLE:
+
+   ```
+   three items: 3 items, 3 pictures: r Index 1 draws red; y Index 2 draws yellow; b Index 3 draws blue;
+   Remove 1: 35601 Element not found
+   after Remove 1: 2 items, 2 pictures: y Index 2 draws blue; b Index 3 draws nothing;
+   Remove "b": 35601 Element not found
+   after Remove "b": 2 items, 3 pictures: r Index 1 draws red; y Index 2 draws yellow;
+   Add 2, "k": 438 Object doesn't support this property or method
+   after Add 2, "k": 4 items, 4 pictures: r Index 1 draws red; k Index 2 draws &H0; y Index 2 draws &H0; b Index 3 draws yellow;
+   ```
+
+**Expected behavior**
+No error. After `Remove 1`: y with Index 1 drawing yellow and b with Index 2 drawing blue. After `Add 2, "k"`: r 1, k 2, y 3, b 4, each drawing its own picture.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: high for the control: an ImageList cannot have a picture removed or inserted without every later item drawing another item's picture, which a ListView, TreeView or Toolbar bound to it then shows. `Add` without an *Index* and `Clear` work. The same in a 32-bit and a 64-bit build.
+
+<!-- Reproducer: bugs/listimages-add-remove-resync/ (mode run; expect lists the two errors and the three listings). Run on BETA 1064, win32, under drover_one, 2026-12-23; win64 by the review's probe (wncc1, not kept). docs/Reference/Built-In/WinNativeCommonCtls/ImageList/ListImages.md (Add, Remove) carries WARNINGs labelled BETA 1064 for it, and ListImage.md (Index) points to them; when fixed, the WARNINGs go. Found in the package reviews of 2026-12. -->
+
+---
+
+## ListImage.Draw with x or y left out raises error 13
+
+**Describe the bug**
+`ListImage.Draw` (WinNativeCommonCtls) declares *x* and *y* as optional Variants and divides both by the scale before anything else: `x /= .GetScaleX()` and `y /= .GetScaleY()` (`ListImage.twin`, lines 36-37). A missing Variant cannot be divided, so a call that leaves either out raises 13, *Type mismatch*, and draws nothing.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `listimage-draw-without-x-y.twinproj` (attached as `listimage-draw-without-x-y.zip`) and run it.
+2. Or, with an ImageList that holds a picture and a device context `dc`: `ImageList1.ListImages(1).Draw dc`.
+3. See the DEBUG CONSOLE:
+
+   ```
+   Draw hDC: 13 Type mismatch, draws nothing
+   Draw hDC, 0: 13 Type mismatch, draws nothing
+   Draw hDC, 0, 0: 0 , draws red
+   ```
+
+**Expected behavior**
+A missing *x* or *y* is 0, as in VB6's MSCOMCTL.OCX.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: low: pass both. In a 64-bit project the *hDC* parameter is `OLE_HANDLE`, a Long, so a `LongPtr` handle has to be converted with `CLng`.
+
+<!-- Reproducer: bugs/listimage-draw-without-x-y/ (mode run; the three lines). Run on BETA 1064, win32, under drover_one, 2026-12-23. docs/Reference/Built-In/WinNativeCommonCtls/ImageList/ListImage.md (Draw) carries a WARNING labelled BETA 1064; when fixed, it goes and x and y are "Default: 0" again. Found in the package reviews of 2026-12. -->
+
+---
+
+## An ImageList's MaskColor makes no pixel transparent
+
+**Describe the bug**
+With `UseMaskColor` True, WinNativeCommonCtls' ImageList should make the pixels of an added picture that have the colour `MaskColor` transparent, as VB6's MSCOMCTL.OCX does. It draws them, at every `ColorDepth`, the same as with `UseMaskColor` False.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `imagelist-maskcolor-not-transparent.twinproj` (attached as `imagelist-maskcolor-not-transparent.zip`) and run it. For each `ColorDepth`, with `UseMaskColor` True and then False, it adds a 16 x 16 picture of 24 bits a pixel, a silver ground with a red square, with `MaskColor` silver, and draws it on a green canvas with `ListImage.Draw` (ImlDrawTransparent) and with `ImageList_Draw` (ILD_TRANSPARENT).
+2. See ten lines like this one, where the corner of a masked picture would be green ("nothing"):
+
+   ```
+   ColorDepth 32, UseMaskColor True: Draw: corner silver, centre red; ImageList_Draw: corner silver, centre red
+   ```
+
+   (At 16 bits the silver reads back as &HC6C6C6.)
+
+**Expected behavior**
+With `UseMaskColor` True the silver pixels are not drawn.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: medium. Programs ported from VB6 that mask their toolbar and list pictures with a colour get opaque squares. `ListImages.Add` (`ListImages.twin`, lines 76-93) calls `ImageList_AddMasked` when `UseMaskColor` is True, on the picture `RuntimeCreateScaledPicture` returns; what that picture holds at each depth is not known. A screen-compatible bitmap whose pixels have alpha 0 is drawn whole at 32 bits and not at all at 24 and 8 bits, so below 32 bits the picture's alpha channel decides what is drawn.
+
+<!-- Reproducer: bugs/imagelist-maskcolor-not-transparent/ (mode run; the five UseMaskColor True lines, and no "corner nothing"). Run on BETA 1064, win32, under drover_one, 2026-12-23, all five colour depths. The alpha observation is the review's probe (wncc1, not kept), and the "ColorDepth24Bit draws on black" lead of WIP.BugHunt.md is likely the same. docs/Reference/Built-In/WinNativeCommonCtls/ImageList/index.md (the masking section, MaskColor, UseMaskColor) carries a WARNING labelled BETA 1064; when fixed, it goes and the section says again what masking does. Found in the package reviews of 2026-12. -->
+
+---
+
+## TreeView.StartLabelEdit opens no editor when LabelEdit is tvwManual
+
+**Describe the bug**
+With `LabelEdit` set to `tvwManual`, a WinNativeCommonCtls TreeView should edit a label only when the program calls `StartLabelEdit`. The call opens nothing: no `BeforeLabelEdit` event, no edit control. `HandleTreeLabelEdit` cancels `TVN_BEGINLABELEDIT` when `LabelEdit` is `tvwManual` unless `IsEdittingNodeText` is set, and `StartLabelEdit` never sets it (`TreeView.twin`, lines 395 and 654-659). The ListView's `StartLabelEdit` sets its flag.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `treeview-startlabeledit-manual.twinproj` (attached as `treeview-startlabeledit-manual.zip`) and run it.
+2. Or: a TreeView with `LabelEdit = tvwManual`, a selected node, and `TreeView1.StartLabelEdit`.
+3. See the DEBUG CONSOLE:
+
+   ```
+   tvwAutomatic: BeforeLabelEdit raised 1 time(s), edit control open
+   tvwManual: BeforeLabelEdit raised 0 time(s), edit control none
+   ```
+
+**Expected behavior**
+Under `tvwManual`, `StartLabelEdit` raises `BeforeLabelEdit` and opens the editor, as in VB6's MSCOMCTL.OCX.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: medium: under `tvwManual` a node's text cannot be edited by the user at all.
+
+<!-- Reproducer: bugs/treeview-startlabeledit-manual/ (mode run; the two lines). Run on BETA 1064, win32, under drover_one, 2026-12-23; win64 by the review's probe. docs/Reference/Built-In/WinNativeCommonCtls/TreeView/index.md (LabelEdit, StartLabelEdit) and Enumerations/TreeLabelEditConstants.md carry a WARNING labelled BETA 1064; when fixed, they go. Found in the package reviews of 2026-12. -->
+
+---
+
+## Setting ListView.FlatScrollBar at run time applies the value of GridLines
+
+**Describe the bug**
+In WinNativeCommonCtls' ListView, `ChangedFlatScrollBar` passes `Me.GridLines` where it should pass the new value (`ListView.twin`, lines 848-852). Assigning `FlatScrollBar` at run time therefore sets or clears the list's `LVS_EX_FLATSB` style by the value of `GridLines`. The property reads back what was assigned.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `listview-flatscrollbar-applies-gridlines.twinproj` (attached as `listview-flatscrollbar-applies-gridlines.zip`) and run it.
+2. See the DEBUG CONSOLE:
+
+   ```
+   GridLines False, FlatScrollBar = True: FlatScrollBar reads True, LVS_EX_FLATSB clear
+   GridLines True, FlatScrollBar = False: FlatScrollBar reads False, LVS_EX_FLATSB set
+   ```
+
+**Expected behavior**
+`LVS_EX_FLATSB` follows the value assigned to `FlatScrollBar`.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: low.
+
+<!-- Reproducer: bugs/listview-flatscrollbar-applies-gridlines/ (mode run; the two lines). Run on BETA 1064, win32, under drover_one, 2026-12-23. docs/Reference/Built-In/WinNativeCommonCtls/ListView/index.md (FlatScrollBar) carries a WARNING labelled BETA 1064; when fixed, it goes. Found in the package reviews of 2026-12. -->
+
+---
+
+## A duplicate key in Nodes, ListItems or ColumnHeaders raises 35602 with its message in Err.Source
+
+**Describe the bug**
+WinNativeCommonCtls' `Nodes.Add`, `ListItems.Add` and `ColumnHeaders.Add` raise 35602 for a key that is already in the collection, with `Err.Raise 35602, "Key is not unique in collection"` (`Nodes.twin` line 56, `ListItems.twin` line 57, `ColumnHeaders.twin` line 64). The second argument of `Err.Raise` is the source, so the message arrives in `Err.Source`, and `Err.Description` is *Automation error*.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `commonctls-duplicate-key-message-in-source.twinproj` (attached as `commonctls-duplicate-key-message-in-source.zip`) and run it.
+2. See the DEBUG CONSOLE:
+
+   ```
+   Nodes.Add: 35602, Description [Automation error], Source [Key is not unique in collection]
+   ListItems.Add: 35602, Description [Automation error], Source [Key is not unique in collection]
+   ColumnHeaders.Add: 35602, Description [Automation error], Source [Key is not unique in collection]
+   ```
+
+**Expected behavior**
+`Err.Description` is *Key is not unique in collection*, as in VB6's MSCOMCTL.OCX: `Err.Raise 35602, , "Key is not unique in collection"`.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: low. The number is right; a program that shows `Err.Description` shows *Automation error*.
+
+<!-- Reproducer: bugs/commonctls-duplicate-key-message-in-source/ (mode run; the three lines). Run on BETA 1064, win32, under drover_one, 2026-12-23. The Key parameter on docs/Reference/Built-In/WinNativeCommonCtls/TreeView/Nodes.md, ListView/ListItems.md and ListView/ColumnHeaders.md carries a NOTE labelled BETA 1064; when fixed, the NOTEs go. Found in the package reviews of 2026-12. -->
+
+---
+
+## DTPicker's Hour, Minute and Second refuse 0
+
+**Describe the bug**
+In WinNativeCommonCtls' DTPicker, each of `Hour`, `Minute` and `Second` raises 380, *Invalid property value*, when assigned 0: the three Property Let procedures test `If Value <= 0` (`DTPicker.twin`, lines 631, 642 and 653). Midnight, a whole hour and a whole minute can be set only through `Value`.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `dtpicker-hour-minute-second-refuse-zero.twinproj` (attached as `dtpicker-hour-minute-second-refuse-zero.zip`) and run it. It sets `Value` to 15:45:30 and assigns 0 to each property.
+2. See the DEBUG CONSOLE:
+
+   ```
+   Hour = 0: 380 Invalid property value, time 15:45:30
+   Minute = 0: 380 Invalid property value, time 15:45:30
+   Second = 0: 380 Invalid property value, time 15:45:30
+   Value = midnight: 0, Hour reads 0
+   ```
+
+**Expected behavior**
+0 is accepted: `Hour` takes 0 to 23, `Minute` and `Second` 0 to 59.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: medium. VB6's own control was not compared: a DTPicker made with `CreateObject`, off a form, refuses every assignment.
+
+<!-- Reproducer: bugs/dtpicker-hour-minute-second-refuse-zero/ (mode run; the three 380 lines). Run on BETA 1064, win32, under drover_one, 2026-12-23. docs/Reference/Built-In/WinNativeCommonCtls/DTPicker.md (Hour, Minute, Second) carries a WARNING labelled BETA 1064; when fixed, it goes and the ranges start at 0. Found in the package reviews of 2026-12. -->
+
+---
+
+## ListBox.SelCount and FileListBox.SelCount return -1 in a single-selection list
+
+**Describe the bug**
+With `MultiSelect` at its default, `vbMultiSelectNone`, `ListBox.SelCount` returns -1, with no item selected and with one selected. VB6 returns 0 and 1. `FileListBox.SelCount`, which VB6 does not have, returns -1 the same way. Both getters return what `LB_GETSELCOUNT` answers (VB package, `ListBox.twin` line 708, `FileListBox.twin` line 378), and Windows answers `LB_ERR`, -1, for a single-selection list box.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `listbox-selcount-single-selection.twinproj` (attached as `listbox-selcount-single-selection.zip`) and run it. `Sub Main` adds the list boxes to an empty form with `Controls.Add`.
+2. Or: a ListBox with three items, `List1.ListIndex = 1`, and `Debug.Print List1.SelCount`.
+3. See the DEBUG CONSOLE:
+
+   ```
+   ListBox, nothing selected: SelCount -1
+   ListBox, ListIndex 1: SelCount -1
+   FileListBox, nothing selected: SelCount -1
+   FileListBox, ListIndex 0: SelCount -1
+   ListBox, vbMultiSelectSimple, two selected: SelCount 2
+   ```
+
+**Expected behavior**
+0 with nothing selected and 1 with an item selected, as in VB6.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: medium: `If List1.SelCount > 0` and `If List1.SelCount = 0`, both common in VB6 code, go the wrong way in a single-selection list. The same in a 32-bit and a 64-bit build. VB6's values come from the same code built with VB6 (ListBox: 0 and 1).
+
+<!-- Reproducer: bugs/listbox-selcount-single-selection/ (mode run; the five lines). Run on BETA 1064, win32, under drover_one, 2026-12-23; win64 and VB6 (vb6run --docs of the page's former sample) by the review's probe. Not run: a list placed at design time, a built exe (Controls.Add of a class no form holds fails in an exe, a lead of WIP.BugHunt.md). docs/Reference/Default/VB/ListBox/index.md and FileListBox/index.md (SelCount) carry a WARNING labelled BETA 1064; when fixed, they go. Found in the package reviews of 2026-12. -->
+
+---
+
+## PropertyBag.ReadProperty of a missing name raises 327 with the description Automation error
+
+**Describe the bug**
+`PropertyBag.ReadProperty` of a name the bag does not hold, with no *DefaultValue*, raises 327 as VB6 does, but `Err.Description` is *Automation error*, where VB6 says *Data value named 'Missing' not found*.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `propertybag-missing-name-automation-error.twinproj` (attached as `propertybag-missing-name-automation-error.zip`) and run it.
+2. Or:
+
+   ```vb
+   Dim bag As New PropertyBag
+   Dim v As Variant
+   On Error Resume Next
+   v = bag.ReadProperty("Missing")
+   Debug.Print Err.Number, Err.Description
+   ```
+3. See `327 Automation error`.
+
+**Expected behavior**
+The description names the value, as VB6's does.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: low. The same for a name that `WriteProperty` did not write because its *Value* equalled its *DefaultValue*, in a 32-bit and a 64-bit build, and in a built exe.
+
+<!-- Reproducer: bugs/propertybag-missing-name-automation-error/ (mode run; the line). Run on BETA 1064, win32, under drover_one, 2026-12-23; VB6's text by vb6run in the review's probe. docs/Reference/Default/VBRUN/PropertyBag/index.md (ReadProperty) carries a NOTE labelled BETA 1064; when fixed, it goes. Found in the package reviews of 2026-12. -->
+
+---
+
+## InStr$ with an empty search string and a start past the end returns 0, where InStr returns start
+
+**Describe the bug**
+`InStr$(4, "abc", "")` returns 0. `InStr(4, "abc", "")` returns 4, as in VB6: an empty search string is found at *start* when *start* is at most one past the end of the string. `InStr$` agrees with `InStr` for every *start* inside the string (`InStr$(3, "abc", "")` is 3).
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `instr-dollar-start-past-end.twinproj` (attached as `instr-dollar-start-past-end.zip`) and run it.
+2. See the DEBUG CONSOLE:
+
+   ```
+   InStr(3, "abc", ""): 3
+   InStr$(3, "abc", ""): 3
+   InStr(4, "abc", ""): 4
+   InStr$(4, "abc", ""): 0
+   ```
+
+**Expected behavior**
+`InStr$` returns what `InStr` returns for the same String arguments.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: low. `InStr$` is twinBASIC's own (VBA has no such function), so this may be meant; nothing says so. The same in a 32-bit and a 64-bit build.
+
+<!-- Reproducer: bugs/instr-dollar-start-past-end/ (mode run; the two start-4 lines). Run on BETA 1064, win32, under drover_one, 2026-12-23. docs/Reference/Default/VBA/Strings/InStr.md carries a WARNING labelled BETA 1064; when fixed, or when the developers say it is meant, it goes or becomes plain prose. Found in the package reviews of 2026-12. -->
+
+---
+
+## InStr$ without start is compiled as InStr when an argument is a Variant
+
+**Describe the bug**
+The VBA package declares `InStr$` with three parameters, *start* first (`Strings.twin`, line 1040). A call with two arguments, one of them a Variant, compiles with warning TB0007, *Mismatched datatype hint*, and runs as `InStr`: for a Null argument it returns Null, where the three-argument `InStr$` raises 94, *Invalid use of Null*.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `instr-dollar-two-arguments-variant.twinproj` (attached as `instr-dollar-two-arguments-variant.zip`) and run it.
+2. Or:
+
+   ```vb
+   Dim nv As Variant = Null
+   Dim r As Variant
+   r = InStr$(nv, "a")
+   Debug.Print TypeName(r)    ' Null
+   ```
+3. See the DEBUG CONSOLE:
+
+   ```
+   InStr$(1, Null, "a"): error 94, result Empty
+   InStr$(Null, "a"): error 0, result Null
+   ```
+
+**Expected behavior**
+The two-argument call is `InStr$` too, and raises 94 for Null, or the compiler refuses it.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: low. A `$` function is written so that the result is never Null; here it can be.
+
+<!-- Reproducer: bugs/instr-dollar-two-arguments-variant/ (mode run; the two lines). Run on BETA 1064, win32, under drover_one, 2026-12-23. docs/Reference/Default/VBA/Strings/InStr.md carries a WARNING labelled BETA 1064; when fixed, it goes. Found in the package reviews of 2026-12. -->
+
+---
+
+## A call is ambiguous (TB5073) between two overloads, though one argument matches only one of them exactly, when another argument needs a conversion
+
+**Describe the bug**
+Two overloads differ in their first parameter. A call's first argument has the type of one of them exactly and can be converted to the type of the other. The call compiles when the other arguments have their parameters' types. When another argument needs a conversion, the same one in both overloads, the compiler refuses the call with TB5073, *Unable to disambiguate between overloaded methods in call to '...'. 2 Compatible matches found*. The exact match no longer decides.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `overload-exact-match-lost-to-conversion.twinproj` (attached as `overload-exact-match-lost-to-conversion.zip`) and let the IDE compile it.
+2. Or:
+
+   ```vb
+   Module Startup
+       Function Num(ByVal a As Long, ByVal n As Long) As Long
+           Return 1
+       End Function
+       Function Num(ByVal a As Double, ByVal n As Long) As Long
+           Return 2
+       End Function
+
+       Public Sub Main()
+           Dim l As Long
+           Dim i As Integer
+           Debug.Print Num(l, l)           ' compiles: the Long overload
+           Debug.Print Num(l, i)           ' TB5073
+           Debug.Print Num(l, CLng(i))     ' compiles
+       End Sub
+   End Module
+   ```
+3. See four errors, one at each line marked `REFUSED`, and no other: `TB5073 Unable to disambiguate between overloaded methods in call to 'Num'. 2 Compatible matches found: ...`.
+
+The same with these pairs of first parameters, each called with a String and an Integer for the `Long`:
+- `ByVal s As String` against `ByVal v As Variant`;
+- `ByVal s As String` (or `ByRef`) against `glyphs() As Integer`, or an array of `Byte`. twinBASIC accepts a String for a `Byte` or `Integer` array parameter, so the array overload counts as compatible. The literal `5`, an Integer, for the `Long` is enough.
+
+These resolve, since a String cannot be passed for the other overload's parameter at all: an array of `Long` or of `String`, a `Collection`, a user-defined type, and a `Date`.
+
+**Expected behavior**
+The overload whose parameter the first argument matches exactly is called, as it is when the other argument needs no conversion. No argument fits the other overload better.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+Severity: medium. Overloads in a module, no class needed; VB6 has no overloads. Met in the contributed package GdiPlus, whose `Graphics.DrawDriverString` has `str As String` and `glyphs() As Integer` overloads: a call with a string is refused when its brush is a `SolidBrush` variable for the `Brush` parameter (a derived class for a `ByRef` base-class parameter), or when its *flags* is the literal `0` for an enumeration. The workaround is to give each other argument the exact type of its parameter.
+
+<!-- Reproducer: bugs/overload-exact-match-lost-to-conversion/ (mode compile: TB5073 on the four REFUSED lines, lines 46, 49, 51 and 52, and on no other). Run on BETA 1064, win32, under drover_one, 2026-12-23. The pairs that resolve, and ByRef String and the Byte array, were compile cases of a scratch form of the reproducer (tbrun --tests; not kept). The derived-class and enum-literal conversions are the GdiPlus worker's probe and the package's compile cases GrDriverStringSolidBrushVariable and GrDriverStringZeroFlags. docs/Reference/Contributed/GdiPlus/Graphics.md (DrawDriverString) carries a NOTE labelled 1.0.2.0, BETA 1064 that names this reproducer; when fixed, the NOTE goes and those two cases pass. Found 2026-12-23 documenting GdiPlus 1.0.2.0. -->
+
+---
+
+## Ambient.Font of a UserControl is MS Sans Serif 8, not the font of the form it is on (BETA 1064)
+
+**Describe the bug**
+In BETA 1064 a user control's `Ambient.Font` on a twinBASIC form is MS Sans Serif, size 8, whatever the form's font is, set in the designer or in code. In BETA 1063 it is a copy of the form's font. The form's own `Font` is right in both builds.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open `usercontrol-ambient-font-not-the-forms.twinproj` (attached as `usercontrol-ambient-font-not-the-forms.zip`) and run it. `Form1`'s font is Georgia 14 in the designer, and the form holds the user control `UC1`, whose function `AmbientFont` returns `Ambient.Font.Name & " " & Ambient.Font.Size`. `Sub Main` prints the form's font and the control's ambient font, then sets the form's font to Arial 20 in code and prints both again.
+2. See the DEBUG CONSOLE:
+
+   ```
+   form: Georgia 14, ambient: MS Sans Serif 8
+   form: Arial 20, ambient: MS Sans Serif 8
+   ```
+
+**Expected behavior**
+As in BETA 1063, and as a VB6 form does for its controls:
+
+```
+form: Georgia 14, ambient: Georgia 14
+form: Arial 20, ambient: Arial 20
+```
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064 (BETA 1063 is right)
+
+**Additional context**
+The VB package's `ActiveXExtender.twin` is the one source file that differs between the two builds. BETA 1063's ambient font read the form's font late-bound (`Dim formObject As Object = GetForm`, then `formObject.Font`). BETA 1064 adds `GetContainerFont`, which casts the container to the base class, `Dim frm = CType(Of Form)(containerObject)`, calls `frm.SyncFont()` and returns `frm.Font`, "to prevent reading any overridden Font property from the outer Form". The font it gets that way is the default one, not the form's. The new `GetContainerBackColor` and `GetContainerForeColor` read the colours the same way; they were not checked here.
+
+Severity: medium. A user control that takes its font from its container, as VB6 controls do when their font is not set, now shows MS Sans Serif 8 on every form. VBCCR18's controls do this for a new control and for `Set <control>.Font = Nothing`. The same in a 32-bit and a 64-bit run from the IDE.
+
+<!-- Reproducer: bugs/usercontrol-ambient-font-not-the-forms/ (mode run; the two lines). Run on BETA 1064, win32 and win64, under drover_one, 2026-12-23; the same reproducer run on BETA 1063 (`run --ide <the 1063 install>`) prints "ambient: Georgia 14" and "ambient: Arial 20", so it does not reproduce there. Not run: a built exe, a control on an MDIForm or inside another UserControl, Ambient.BackColor and ForeColor. The source comparison is of the two installs' VB package, exported with impexp. docs/Reference/Default/VBRUN/AmbientProperties/Font.md and docs/Reference/Default/VB/UserControl/index.md (Ambient) carry a WARNING labelled BETA 1064, and docs/Reference/Contributed/VBCCR18/Common.md (Font) a WARNING labelled 1.8.0.146, BETA 1064 whose marker names this reproducer beside its two cases; when fixed, the three go. Found 2026-12-23 by VBCCR18's test cases on BETA 1064. -->

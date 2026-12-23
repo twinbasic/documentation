@@ -10,6 +10,8 @@ permalink: /tB/Packages/WinNativeCommonCtls/Enumerations/ImlDrawConstants
 
 Flag combinations passed to the *Style* parameter of [**ListImage.Draw**](../ImageList/ListImage#draw). Multiple flags can be **Or**-combined to compose render styles.
 
+The enumeration takes the place of VB6's **ImageDrawConstants**, whose members have other names and values: `imlNormal` (0), `imlTransparent` (1), `imlSelected` (2) and `imlFocus` (3). Those values are not flags, so VB6 code that passes them as numbers draws a different style here: 1 is **ImlDrawNormal**, 2 is **ImlDrawTransparent** rather than selected, and 3 is **ImlDrawNormal** **Or** **ImlDrawTransparent** rather than focused.
+
 ```tb check_build project=packages
 ' Draw a small icon blended a quarter with the highlight colour:
 ImageList1.ListImages("doc").Draw _

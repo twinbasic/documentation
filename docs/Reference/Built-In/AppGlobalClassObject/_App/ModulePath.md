@@ -15,7 +15,7 @@ Syntax: *object*.**ModulePath**
 *object*
 : *required* An object expression that evaluates to an **_App** object. In practice this is the global **App** object.
 
-**ModulePath** returns the full path of the binary module that is currently executing. In a compiled executable, this is the path to the executable or DLL. When running inside the twinBASIC IDE, the twinBASIC debugger DLL path is returned.
+**ModulePath** returns the full path of the binary module that is currently executing. In a compiled executable, this is the path to the executable or DLL. When running inside the twinBASIC IDE, it returns the path of the IDE's twinBASIC runtime DLL, `twinBASIC_win32.dll` or `twinBASIC_win64.dll` in its `bin` folder.
 
 > [!NOTE]
 >

@@ -10,7 +10,12 @@ has_toc: false
 
 **Global** is the application's *app object* --- a singleton that the runtime instantiates on startup and whose members are accessible from any code in the project *without qualification*. Writing `App.Path` is in fact a call to `Global.App.Path`; the leading `Global.` is implicit. The class exists so that the language's built-in globals --- the singletons [**App**](../App/), [**Clipboard**](../Clipboard/), and [**Screen**](../Screen/), the [**Forms**](#forms) collection, the **Printer** and **Printers** objects, the resource loaders, and the `Load` / `Unload` form-lifetime helpers --- can be reached uniformly through the same name resolution path.
 
-There is exactly one **Global** per process and it is not creatable from user code: there is no `New Global`. Its coclass has the `[AppObject]` attribute, so the compiler maps unqualified references to its members.
+The runtime creates the **Global** object that unqualified names reach. Its coclass has the `[AppObject]` attribute, so the compiler maps unqualified references to its members. `New Global` also creates an object, a different one each time, and its members return the same singletons as the unqualified names:
+
+```tb check_build check_run
+Dim g As New Global
+Debug.Print g.App Is App   ' True
+```
 
 ```tb check_build
 ' App, Load and Unload below are members of Global:

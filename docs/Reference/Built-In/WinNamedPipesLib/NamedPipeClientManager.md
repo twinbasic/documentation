@@ -34,7 +34,6 @@ End Sub
 
 Private Sub Form_Unload(Cancel As Integer)
     connection.AsyncClose                ' required — see README
-    manager.Stop                         ' or just let the manager go out of scope
 End Sub
 ```
 
@@ -149,11 +148,15 @@ Next
 ### Stop
 {: .no_toc }
 
-Cancels every outstanding I/O on every connection produced by this manager, posts the IOCP shutdown sentinel to each worker, waits for the threads to exit, closes every pipe handle, and frees the completion port. Automatically invoked from `Class_Terminate`, so a manager going out of scope closes resources implicitly.
+Shuts down the manager. Its code cancels every outstanding I/O on every connection produced by this manager, posts the IOCP shutdown sentinel to each worker, waits for the threads to exit, closes every pipe handle, and frees the completion port. `Class_Terminate` calls it.
 
 Syntax: *manager*.**Stop**
 
-[**NamedPipeClientConnection**](NamedPipeClientConnection) objects produced by this manager remain valid as references after [**Stop**](#stop), but their underlying pipe handles are closed and they cannot perform I/O.
+<!-- test: bug namedpipeclientmanager-stop-raises-13 -->
+> [!WARNING] BETA 1064
+> None of that code runs: **Stop** raises run-time error 13 (*Type mismatch*) at its first statement, on a manager that has connected and on one that has not. Its first statement, `Log "Clients-Stop.0"`, calls VBA's [**Log**](../../Modules/Math/Log) function with a **String**. The worker threads therefore keep running, and the manager keeps its reference to each [**NamedPipeClientConnection**](NamedPipeClientConnection) and the connection's pipe handle. Close each connection with [**AsyncClose**](NamedPipeClientConnection#asyncclose) instead.
+>
+> The same error ends `Class_Terminate` before it restores the window procedure and destroys the hidden window (see [**New**](#new)). In the IDE, a release of the manager in a procedure with no error handler stops the program at the **Log** line; in a built executable the release raises nothing.
 
 ### New
 {: .no_toc }
@@ -166,7 +169,7 @@ Syntax: **New NamedPipeClientManager**
 
 The window is created in the constructor because the marshalling infrastructure must be in place before any connection is opened. No IOCP threads are started at this point --- those are deferred to the first [**Connect**](#connect) call.
 
-`Class_Terminate` reverses the construction: it calls [**Stop**](#stop) (which cancels all I/O and joins the worker threads), then restores the original `WndProc` and destroys the message window. Letting the manager go out of scope is therefore equivalent to calling [**Stop**](#stop) explicitly before releasing the reference.
+`Class_Terminate`'s code reverses the construction: it calls [**Stop**](#stop), then restores the original `WndProc` and destroys the message window. Because **Stop** raises error 13, `Class_Terminate` ends at that call, and the window stays subclassed with the released manager's procedure.
 
 ## See Also
 

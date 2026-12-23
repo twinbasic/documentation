@@ -24,7 +24,7 @@ End If
 
 ## Lexical context
 
-The `Current...` family records the source location of the call site as a literal string, captured when the source is compiled. [**CurrentProjectName**](CurrentProjectName) names the project (executable or library) that owns the call, [**CurrentComponentName**](CurrentComponentName) names the enclosing module, class, or form, [**CurrentProcedureName**](CurrentProcedureName) names the surrounding **Sub**, **Function**, or **Property**, and [**CurrentSourceFile**](CurrentSourceFile) returns the full path of the source file as it was on the build machine. For COM classes, [**CurrentComponentCLSID**](CurrentComponentCLSID) returns the GUID supplied by the class's [`[ClassId(...)]`](../../Core/Attributes#classid) attribute, or the all-zero GUID when none is set.
+The `Current...` family records the source location of the call site as a literal string, captured when the source is compiled. [**CurrentProjectName**](CurrentProjectName) names the project (executable or library) that owns the call, [**CurrentComponentName**](CurrentComponentName) names the enclosing module, class, or form, [**CurrentProcedureName**](CurrentProcedureName) names the surrounding **Sub**, **Function**, or **Property**, and [**CurrentSourceFile**](CurrentSourceFile) returns the file name of the source file, with no folder. For COM classes, [**CurrentComponentCLSID**](CurrentComponentCLSID) returns the GUID supplied by the class's [`[ClassId(...)]`](../../Core/Attributes#classid) attribute, or the all-zero GUID when none is set.
 
 Because each value is fixed at compile time, wrapping a call in a helper records the *helper's* name rather than its caller's. These intrinsics are most useful in diagnostic output --- logging, tracing, assertions --- where they replace hard-coded identifier strings that would otherwise drift as code is renamed.
 
@@ -47,6 +47,6 @@ End Sub
 - [CurrentComponentName](CurrentComponentName) -- returns the name of the current component (module or class)
 - [CurrentProcedureName](CurrentProcedureName) -- returns the name of the procedure in which the function is called
 - [CurrentProjectName](CurrentProjectName) -- returns the name of the current project
-- [CurrentSourceFile](CurrentSourceFile) -- returns the full path of the current source file
+- [CurrentSourceFile](CurrentSourceFile) -- returns the file name of the current source file
 - [ProcessorArchitecture](ProcessorArchitecture) -- returns the processor architecture of the running application
 - [UnrollLoop](UnrollLoop) -- asks the LLVM compiler to unroll the loop that contains it

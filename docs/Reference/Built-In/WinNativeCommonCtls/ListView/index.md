@@ -131,6 +131,10 @@ The [**ColumnHeaders**](ColumnHeaders) collection. Read-only.
 
 Whether the control uses flat (rather than 3D) scrollbars. **Boolean**. Default: **False**.
 
+<!-- test: bug listview-flatscrollbar-applies-gridlines -->
+> [!WARNING] BETA 1064
+> Assigning **FlatScrollBar** at run time sets the flat-scroll-bar style to the current value of [**GridLines**](#gridlines), not to the value assigned: with **GridLines** **False**, `FlatScrollBar = True` clears the style, and with **GridLines** **True**, `FlatScrollBar = False` sets it. The property itself reads back the value assigned.
+
 ### FullRowSelect
 {: .no_toc }
 

@@ -1,0 +1,14 @@
+{
+  "mode": "run",
+  "exe": true,
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^before Main: calling End$",
+      "^Sub Main ran$"
+    ],
+    "absent": [
+      "^before Main: End returned$"
+    ]
+  }
+}

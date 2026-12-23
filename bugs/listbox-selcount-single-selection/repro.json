@@ -1,0 +1,13 @@
+{
+  "mode": "run",
+  "expect": {
+    "exit": 0,
+    "output": [
+      "^ListBox, nothing selected: SelCount -1$",
+      "^ListBox, ListIndex 1: SelCount -1$",
+      "^FileListBox, nothing selected: SelCount -1$",
+      "^FileListBox, ListIndex 0: SelCount -1$",
+      "^ListBox, vbMultiSelectSimple, two selected: SelCount 2$"
+    ]
+  }
+}

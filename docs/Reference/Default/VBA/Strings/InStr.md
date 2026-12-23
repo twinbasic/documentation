@@ -51,6 +51,16 @@ The *compare* argument settings are:
 
 **InStr$** takes *start* as a **Long** and *string1* and *string2* as **String** values, and returns a **Long**. **InStr** and **InStrB** take **Variant** arguments and return a **Variant** (**Long**).
 
+**InStr$** follows the table above, except that a **Null** *string1* or *string2*, as from a **Variant** that holds **Null**, raises error 94, *Invalid use of Null*.
+
+<!-- test: bug instr-dollar-start-past-end -->
+> [!WARNING] BETA 1064
+> When *string2* is zero-length and *start* is greater than **Len**(*string1*), **InStr$** returns 0, where **InStr** returns *start*: `InStr$(4, "abc", "")` is 0 and `InStr(4, "abc", "")` is 4.
+
+<!-- test: bug instr-dollar-two-arguments-variant -->
+> [!WARNING] BETA 1064
+> Without *start*, a **Variant** argument makes an **InStr$** call an **InStr** call, which returns **Null** for a **Null** argument and raises no error. The compiler warns of it with TB0007, *Mismatched datatype hint*. Pass *start* to get error 94.
+
 The **InStrB** function is used with byte data contained in a string. Instead of returning the character position of the first occurrence of one string within another, **InStrB** returns the byte position.
 
 <!-- errors: generated from errors/VBA.Strings.yml by scripts/errors.mjs write; edit the data, not this section -->
@@ -102,6 +112,20 @@ Debug.Print IsNull(InStr(1, Null, "a"))   ' True
 On Error Resume Next
 Debug.Print InStr(0, "abc", "a")
 Debug.Print Err.Number                    ' 5
+```
+
+This example shows where **InStr$** differs from **InStr**.
+
+```tb check_run
+Debug.Print InStr$(3, "abc", "")          ' 3
+Debug.Print InStr$(4, "abc", "")          ' 0
+Debug.Print InStr(4, "abc", "")           ' 4
+
+Dim Missing As Variant
+Missing = Null
+On Error Resume Next
+Debug.Print InStr$(1, Missing, "a")
+Debug.Print Err.Number                    ' 94
 ```
 
 ### See Also

@@ -22,7 +22,7 @@ Syntax:
 
 One (and only one) of the two possible arguments must be specified. With user-defined types, **Len** returns the size as it will be written to the file.
 
-The `$`-suffixed forms take a **String** only: **Len$** returns the number of characters in it, and **LenB$** the number of bytes. All four forms return a **Long**.
+The `$`-suffixed forms take a **String** only: **Len$** returns the number of characters in it, and **LenB$** the number of bytes, as a **Long**. Given a **Null**, as from a **Variant** that holds **Null**, they raise error 94, *Invalid use of Null*. **Len** and **LenB** return a **Long**, or **Null** for a **Null** argument.
 
 > [!NOTE]
 > Use the **LenB** function with byte data contained in a string, as in double-byte character set (DBCS) languages. Instead of returning the number of characters in a string, **LenB** returns the number of bytes used to represent that string. With user-defined types, **LenB** returns the in-memory size, including any padding between elements.
@@ -55,6 +55,22 @@ Sub Demo()
     MyLen = Len(MyString)        ' Returns 11.
     MyLen = Len(MyCur)           ' Returns 8.
 End Sub
+```
+
+This example shows how the forms treat **Null**.
+
+```tb check_run
+Dim Missing As Variant
+Missing = Null
+Debug.Print IsNull(Len(Missing))     ' True
+Debug.Print IsNull(LenB(Missing))    ' True
+
+On Error Resume Next
+Debug.Print Len$(Missing)
+Debug.Print Err.Number               ' 94
+Err.Clear
+Debug.Print LenB$(Missing)
+Debug.Print Err.Number               ' 94
 ```
 
 ### See Also
