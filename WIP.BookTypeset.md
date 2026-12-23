@@ -64,8 +64,8 @@ How the work is approached:
   icon and the diagrams), `paginate.mjs` (rows as pages), `paint.mjs` (a page's rows as what the writer draws) and `book.mjs` (the whole book: running
   heads, page numbers, links, bookmarks).
 - The [pictures](#pictures): `picture.mjs` (a screenshot's SVG as a form of the PDF),
-  `picture-bake.mjs` (its filters), `bitmap.mjs` (the bitmaps it embeds) and `woff2.mjs`
-  (its fonts).
+  `picture-bake.mjs` (its filters), `bitmap.mjs` (the bitmaps it embeds), `woff2.mjs`
+  (its fonts) and `joined-font.mjs` (the pictures' subsets of one face as one font).
 - `book/typeset.mjs`, the command that sets the book or some of its sections:
   `node book/typeset.mjs docs/_site-pdf/book.html -o <out.pdf> [--sections <n>|<from>-<to>]
   [--report <file.json>]`, and `--list` to print the sections with their numbers. It exits
@@ -85,9 +85,9 @@ How the work is approached:
 after the first tightening ([below](#the-tightening-so-far)). The book of the same day after
 the branch was rebased, which has the pages of BETA 1064, is 5,073 pages from 1,848
 sections, and 67.9 MB with its [named destinations](#named-destinations). **With its
-pictures drawn from their SVGs it is 47.5 MB** ([Pictures](#pictures)), which is what the
-tree `build.bat` makes gives. What it does not draw yet is listed under
-[Not set yet](#not-set-yet).
+pictures drawn from their SVGs it is 47.5 MB, and 41.2 MB with the pictures' fonts joined**
+([Pictures](#pictures)), which is what the tree `build.bat` makes gives. What it does not
+draw yet is listed under [Not set yet](#not-set-yet).
 
 **A book with PNG pictures** is what `picture_svg.book: false` gives, and the committed
 `_config.yml` says `true`. To make one: set it to `false` in the working tree, run
@@ -197,7 +197,11 @@ is made in `pdf.mjs` and nowhere else.
 
 - **The same input gives the same bytes.** Nothing is taken from the clock or the machine: a
   date is in the file only when the caller gives one, and a subset font's tag follows from its
-  glyphs.
+  program. (It followed from the numbers of its glyphs until 2026-12-23, which gave two
+  different cuts of one face the same name where they happened to number alike.)
+- **A font is fixed-pitch where its `post` table says so.** The writer used to compare the
+  advances of `i` and `W`, which a subset with neither has alike: 242 of the pictures' 812
+  subsets were so marked wrongly.
 - **Every font is a Type 0 font with `Identity-H`**, so a character code in a page is a glyph
   index. Its descendant is a `CIDFontType2` holding a TrueType program cut down to the glyphs
   drawn, and the glyphs those are composed of. Each has a `ToUnicode` map, in which a ligature
@@ -488,6 +492,8 @@ on the tree `build.bat` makes, whose book names each picture's SVG, draws every 
 PDF's own operators, with its text as text. A picture that has no SVG is still its PNG.
 On the book of that day: 5,073 pages, **47.5 MB against 67.9 MB with the PNGs**, set in 36
 to 42 s; the pictures themselves are 11.9 MB, where the book's PNGs were about 32 MB.
+**With the pictures' fonts joined** (owner, the same day;
+[below](#the-pictures-fonts-are-joined)) **the book is 41.2 MB and the pictures 5.7 MB.**
 
 - `book/typeset/picture.mjs` (`PictureDrawer`) draws a picture as a form of the PDF. The
   comment at its top says how each construct is drawn; [How a picture is drawn](#how-a-picture-is-drawn)
@@ -505,6 +511,10 @@ to 42 s; the pictures themselves are 11.9 MB, where the book's PNGs were about 3
   pictures. fontTools packs hmtx only when asked, so no picture's font has it packed;
   `test/fixtures/typeset/inter-few.woff2` (`python perf/make-woff2-fixture.py`) is a font
   that has, for the unit test.
+- `book/typeset/joined-font.mjs` (`JoinedFonts`) makes one font of the PDF of the subsets
+  of a face that the pictures embed ([The pictures' fonts are joined](#the-pictures-fonts-are-joined)).
+  The same script writes `inter-more.woff2`, a second cut of the same face that numbers
+  its glyphs otherwise, for its test.
 - `node perf/inventory-pictures.mjs docs/_site-pdf` says what the pictures ask of something
   that draws them. Its figures of 2026-12-23 are under
   [What an SVG picture holds](#what-an-svg-picture-holds).
@@ -531,10 +541,9 @@ to 42 s; the pictures themselves are 11.9 MB, where the book's PNGs were about 3
 - **A picture nested as SVG is a form kept by its text and its filter.** An icon the IDE
   shows in every picture is in the book once. It is a document of its own: its style rules
   are its own (some are inside a CDATA section), and `currentColor` is black there.
-- **Each font a picture embeds is one font of the PDF, kept by its bytes**: 812 for 1,246
-  uses. The same face cut for two pictures is two fonts, since each subset numbers its
-  glyphs anew. The fonts are 5.4 MB of the pictures' 11.9 MB, the largest part; joining the
-  subsets of a face, or leaving out their hinting programs, is what would shrink it.
+- **Each font a picture embeds is read once, kept by its bytes** (812 for 1,246 uses),
+  **and the subsets of one face are one font of the PDF**
+  ([below](#the-pictures-fonts-are-joined)).
 - **`textLength` is honoured as SVG says**: the difference between it and the width the
   run has in the embedded font is shared among the gaps between the glyphs.
 - **A face asked to be bold or italic that is neither is thickened or slanted**, as
@@ -576,6 +585,62 @@ owner's to change):
   editor's own icon) is set in the book's face of that kind.
 - **A picture of no bytes** (`data:image/png;base64,` and nothing more, in 14 pictures: the
   converter writes it for a canvas it could not read) draws nothing.
+
+### The pictures' fonts are joined
+
+Owner, 2026-12-23: the pictures' fonts "get merged and aren't repeated in the pdf". A
+picture embeds a subset of each font its text is drawn in, cut for that picture's
+characters, and a subset numbers its glyphs anew. Embedded as they came, Segoe UI was 225
+fonts of the book, each with the letters its picture shows and the face's hinting programs.
+`joined-font.mjs` makes one font of the subsets of a face; the comment at its top is the
+contract.
+
+- **Two subsets are of one face when they have the same name, measures and hinting
+  programs** (`fpgm`, `prep`, `cvt`). A glyph's own instructions call those programs, so a
+  glyph goes only into a font that has the ones it was cut with. The name alone is not
+  enough: the converter cuts the variable Inter at each weight it was drawn at, and every
+  cut is called `InterVariable`. The box round a font's glyphs is not a measure: the joined
+  font's holds each subset's.
+- **A glyph is known by its bytes, its advance and its left side bearing.**
+  `subset_font.py` leaves a glyph's bytes as the font has them, so the same glyph is the
+  same bytes in every subset. A glyph composed of others names them by number, so its bytes
+  are compared once they name the joined font's numbers. The bearing is part of it because
+  a viewer places an outline by it (`subset_font.py` says so of codicon).
+- **A glyph stands for one text.** Two glyphs of a face that are drawn alike (a Latin and
+  a Cyrillic letter of one shape) stay two in the joined font, so each gives back its own
+  character. One glyph that a subset draws several characters with stands for the lowest
+  of them, as in a font of the book's own: a no-break space drawn with the space's glyph
+  is given back as a space.
+- **Only what a picture draws is taken**, with the glyphs a drawn glyph is composed of, as
+  before: a subset holds the characters of its whole page.
+- **A text set in a face of the book's own** (a picture that asks for any monospaced face)
+  is drawn in that face as it is, not in a joined font.
+- **The joined font keeps the hinting programs.** They are the same bytes in every subset
+  of a face, so joining needs nothing left out, and Poppler, which follows them, draws
+  every picture as it did.
+
+Measured on 2026-12-23, on the book of that day, `perf/pictures-pdf.mjs`'s file before and
+after:
+
+- **812 font programs became 34**: the pictures' 33 faces, and the book's own bold
+  Cascadia Mono for one icon's text. They were 5.40 MB deflated and are 0.26 MB.
+- **The pictures' file went from 11.95 MB to 5.72 MB and the book from 47.46 MB to 41.22
+  MB**: the programs, and the widths, descriptor and text map each font brought.
+- **Poppler draws all 352 pictures the same**, pixel for pixel at 96 dots an inch. It
+  follows the hinting programs, so this is the check that a glyph still meets the
+  programs it was cut with.
+- **MuPDF draws 350 the same** at two pixels to a unit. In the other two
+  (`IDE/AddIns/Images/DataExplorer.light` and `DataExplorer_Settings.light`) one line of
+  text in Tahoma, "of 12 records", differs by at most 4 levels of 255 in some hundreds of
+  samples, which is not to be seen. Tahoma has one subset, so its joined font is that
+  subset's program with the same glyphs, byte for byte, in another order; a descriptor's
+  flags do not change the result. Why MuPDF draws the two otherwise was not found.
+- **The pictures against their PNGs are as they were** ([below](#the-pictures-against-their-pngs)):
+  351 of 352 within the bar in MuPDF.
+- **The text a reader gets back is the same**, but for 1,277 no-break spaces in 38
+  pictures, which MuPDF now gives back as spaces. Each is drawn with a glyph its subset
+  also draws the space with, and was a no-break space only where its picture showed no
+  space in that font. `pdftotext` gives the same text for the whole book before and after.
 
 ### The pictures against their PNGs
 
@@ -690,8 +755,9 @@ were asked for the same day and are done. What is open:
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
 2. The owner's word on the WebP picture, the one problem the book reports
    ([Not set yet](#not-set-yet)).
-3. The pictures' fonts, the largest part of them: joining the subsets of one face, or
-   leaving out the hinting programs.
+3. Nothing more of the pictures' fonts: they are joined, and are 0.26 MB of the book.
+   Leaving out their hinting programs would save little now, and would change how Poppler
+   draws the text.
 4. A look at the pictures in Acrobat and in PDFium; a capture of a PDF in Acrobat on a
    private desktop, which the owner allows.
 5. Object streams and page labels in the writer.

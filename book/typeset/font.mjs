@@ -282,6 +282,9 @@ export class Font {
     this.capHeight = u16(os2, 0) >= 2 ? i16(os2, 88) : 0;
     this.italicAngle = u32(need("post"), 4) / 65536;
     if (this.italicAngle > 32768) this.italicAngle -= 65536;
+    // What the font says of itself, which a subset still says when it has lost the
+    // letters a guess would measure.
+    this.fixedPitch = u32(need("post"), 12) !== 0;
     // The typesetter embeds TrueType outlines and no other kind.
     if (!this.tables.has("glyf")) {
       throw new Error("font has no glyf table: the book's fonts have TrueType outlines (scripts/build_book_fonts.py)");

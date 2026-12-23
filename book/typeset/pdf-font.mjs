@@ -67,6 +67,22 @@ function buildSfnt(tables) {
   return file;
 }
 
+/**
+ * Where a composite glyph names each glyph it is composed of: the offsets, in the
+ * glyph's bytes, of the two bytes that hold a component's number.
+ *
+ * @param {Buffer} data one glyph of a glyf table, whose count of contours is negative
+ */
+export function* componentOffsets(data) {
+  for (let p = 10; ; ) {
+    const flags = u16(data, p);
+    yield p + 2;
+    p += 4 + (flags & ARGS_ARE_WORDS ? 4 : 2);
+    p += flags & HAS_SCALE ? 2 : flags & HAS_XY_SCALE ? 4 : flags & HAS_2X2 ? 8 : 0;
+    if (!(flags & MORE_COMPONENTS)) break;
+  }
+}
+
 // The font's TrueType program holding the outlines of `glyphs` and of the glyphs those
 // are composed of. Every glyph keeps its index; one that is not kept has no outline.
 function subsetTrueType(font, glyphs) {
@@ -83,16 +99,13 @@ function subsetTrueType(font, glyphs) {
     const g = pending.pop();
     const start = at(g);
     if (at(g + 1) === start || glyf.readInt16BE(start) >= 0) continue;
-    for (let p = start + 10; ; ) {
-      const flags = u16(glyf, p);
-      const component = u16(glyf, p + 2);
+    const data = glyf.subarray(start, at(g + 1));
+    for (const o of componentOffsets(data)) {
+      const component = u16(data, o);
       if (!keep.has(component)) {
         keep.add(component);
         pending.push(component);
       }
-      p += 4 + (flags & ARGS_ARE_WORDS ? 4 : 2);
-      p += flags & HAS_SCALE ? 2 : flags & HAS_XY_SCALE ? 4 : flags & HAS_2X2 ? 8 : 0;
-      if (!(flags & MORE_COMPONENTS)) break;
     }
   }
 
@@ -167,7 +180,9 @@ export class EmbeddedFont {
   #glyphText = new Map([[0, ""]]);
 
   /**
-   * @param {import("./font.mjs").Font} font
+   * @param {import("./font.mjs").Font | import("./joined-font.mjs").JoinedFont} font a
+   *   font, or the font several subsets of one face are joined as, which has the same
+   *   name, measures, advances and tables
    * @param {string} resource the name pages refer to it by, such as F1
    * @param {number} objectNumber the number reserved for its font dictionary
    */
@@ -213,17 +228,15 @@ export class EmbeddedFont {
     }
 
     // A font that holds some of its glyphs is named with a tag of six letters, which
-    // here follows from which glyphs they are.
-    const digest = createHash("md5")
-      .update(`${font.psName}:${glyphs.join(",")}`)
-      .digest();
+    // here follows from the program: two cuts of one face that differ have two names,
+    // whichever glyphs each numbers.
+    const file = subsetTrueType(font, glyphs);
+    const digest = createHash("md5").update(font.psName).update(file).digest();
     const tag = [...digest.subarray(0, 6)].map((b) => String.fromCharCode(65 + (b % 26))).join("");
     const baseFont = name(`${tag}+${font.psName}`);
-    const file = subsetTrueType(font, glyphs);
 
-    const mono = font.advances[font.glyphOf(0x69)] === font.advances[font.glyphOf(0x57)];
     const flags =
-      SYMBOLIC | (mono ? FIXED_PITCH : 0) | (font.serif ? SERIF : 0) | (font.italicAngle !== 0 ? ITALIC : 0);
+      SYMBOLIC | (font.fixedPitch ? FIXED_PITCH : 0) | (font.serif ? SERIF : 0) | (font.italicAngle !== 0 ? ITALIC : 0);
     const descriptor = writer.add({
       Type: "/FontDescriptor",
       FontName: baseFont,

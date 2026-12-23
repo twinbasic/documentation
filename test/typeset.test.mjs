@@ -16,9 +16,11 @@ import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
 import { typesetBook } from "../book/typeset/book.mjs";
 import { Faces } from "../book/typeset/faces.mjs";
 import { Font } from "../book/typeset/font.mjs";
+import { JoinedFonts } from "../book/typeset/joined-font.mjs";
 import { TextSetter } from "../book/typeset/lines.mjs";
 import { paginate } from "../book/typeset/paginate.mjs";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
+import { componentOffsets } from "../book/typeset/pdf-font.mjs";
 import { name, num, ser, str } from "../book/typeset/pdf-syntax.mjs";
 import { PictureDrawer } from "../book/typeset/picture.mjs";
 import { blur, chained, colourFilter, coverage, mapPixels } from "../book/typeset/picture-bake.mjs";
@@ -1739,6 +1741,146 @@ test("what a PDF cannot hold of a picture's font is reported of each picture, un
     assert.match(src, /^[^\\]+\/Images\/[^/]+\.svg$/, src);
     assert.ok(accepted.length > 0 && accepted.every((what) => what === "colours" || what === "variable"), src);
   }
+});
+
+test("the subsets of one face that pictures embed are one font, with each glyph once", async () => {
+  // Two cuts of the book's Inter, as two pictures would embed (perf/make-woff2-fixture.py).
+  const packed = (file) => readFileSync(new URL(`./fixtures/typeset/${file}`, import.meta.url));
+  const few = new Font(woff2ToSfnt(packed("inter-few.woff2")));
+  const more = new Font(woff2ToSfnt(packed("inter-more.woff2")));
+  // They number the glyphs they share differently: i, and the parts of the accented e.
+  assert.notEqual(few.glyphOf(0x69), more.glyphOf(0x69));
+  // One glyph that draws two characters, as most fonts draw both spaces with one.
+  few.cmap.set(0xa0, few.glyphOf(0x20));
+
+  const fonts = new JoinedFonts();
+  const [a, b] = [fonts.part(few), fonts.part(more)];
+  const font = a.font;
+  assert.equal(b.font, font);
+  assert.equal(font.psName, few.psName);
+  assert.deepEqual([font.unitsPerEm, font.ascent, font.fixedPitch], [few.unitsPerEm, few.ascent, false]);
+  // Each of these cuts has the box of its own glyphs; the font's holds both.
+  assert.notDeepEqual(few.bbox, more.bbox);
+  assert.deepEqual(
+    font.bbox,
+    [0, 1]
+      .map((i) => Math.min(few.bbox[i], more.bbox[i]))
+      .concat([2, 3].map((i) => Math.max(few.bbox[i], more.bbox[i]))),
+  );
+  // Until a picture draws, the font holds the mark for a missing glyph alone.
+  assert.equal(font.numGlyphs, 1);
+
+  // A composed glyph brings its parts, which come first: the e and its accent, then the
+  // accented e; the i without its dot, the dot, the i.
+  const first = a.shaped(few.shape("\u{E9}i"));
+  assert.deepEqual(first.glyphs, [3, 6]);
+  // The second subset's glyphs are the first's where they are the same glyph, whatever
+  // each subset calls them, and only the new one is taken.
+  const shaped = more.shape("i\u{E9}B");
+  const second = b.shaped(shaped);
+  assert.deepEqual(second.glyphs, [6, 3, 7]);
+  assert.deepEqual(second.advances, shaped.advances);
+  assert.deepEqual(second.chars, shaped.chars);
+  assert.equal(font.numGlyphs, 8);
+  assert.deepEqual(
+    second.glyphs.map((g) => font.advances[g]),
+    shaped.glyphs.map((g) => more.advances[g]),
+  );
+
+  // The shared font's tables: each glyph's bytes as its subset has them, and a composed
+  // glyph naming its parts by the shared font's numbers.
+  const glyphsOf = (tables) => {
+    const [loca, glyf] = [tables.get("loca"), tables.get("glyf")];
+    const long = tables.get("head").readInt16BE(50) === 1;
+    const at = (g) => (long ? loca.readUInt32BE(4 * g) : 2 * loca.readUInt16BE(2 * g));
+    return (g) => glyf.subarray(at(g), at(g + 1));
+  };
+  const [ofFont, ofFew, ofMore] = [glyphsOf(font.tables), glyphsOf(few.tables), glyphsOf(more.tables)];
+  assert.equal(font.tables.get("maxp").readUInt16BE(4), 8);
+  assert.equal(font.tables.get("hhea").readUInt16BE(34), 8);
+  assert.equal(font.tables.get("hmtx").length, 32);
+  assert.ok(ofFont(0).equals(ofFew(0)));
+  assert.ok(ofFont(7).subarray(0, ofMore(1).length).equals(ofMore(1)), "B, which the second subset alone has");
+  const accented = ofFont(3);
+  assert.equal(accented.readInt16BE(0), -1);
+  assert.deepEqual(
+    [...componentOffsets(accented)].map((o) => accented.readUInt16BE(o)),
+    [1, 2],
+  );
+  assert.ok(ofFont(1).subarray(0, ofFew(2).length).equals(ofFew(2)));
+  assert.equal(font.tables.get("hmtx").readUInt16BE(4 * 3), few.advances[3]);
+  // A left side bearing goes with its glyph.
+  assert.equal(font.tables.get("hmtx").readInt16BE(4 * 7 + 2), more.tables.get("hmtx").readInt16BE(4 * 1 + 2));
+
+  // A glyph stands for the plainest character its subset draws with it, so a no-break
+  // space drawn with the space's glyph is the space; two glyphs drawn alike, as the
+  // second subset has for the two spaces, each stand for their own character.
+  const space = b.shaped(more.shape(" ")).glyphs[0];
+  assert.deepEqual(a.shaped(few.shape("\u{A0} ")).glyphs, [space, space]);
+  assert.notEqual(b.shaped(more.shape("\u{A0}")).glyphs[0], space);
+  assert.equal(font.numGlyphs, 10);
+  // A character its subset lacks is the mark for a missing glyph, which is not glyph 0:
+  // that one stands for no text.
+  const lacking = a.shaped(few.shape("Z")).glyphs[0];
+  assert.notEqual(lacking, 0);
+  // The tables are built again of the glyphs the font holds by now.
+  const now = glyphsOf(font.tables);
+  assert.ok(now(lacking).equals(now(0)));
+  assert.equal(font.tables.get("maxp").readUInt16BE(4), 11);
+
+  // A subset with other hinting programs is of another face: a glyph's own
+  // instructions call the programs it was cut with.
+  const hinted = new Font(woff2ToSfnt(packedPlain(new Map([...more.tables, ["fpgm", Buffer.from([0xb0, 0x00])]]))));
+  assert.notEqual(fonts.part(hinted).font, font);
+
+  // Two pictures, each with its own subset, drawn into one document: one font, which
+  // holds what the two show and nothing they hold out of view.
+  const doc = new PdfDocument();
+  const drawer = new PictureDrawer(doc, faces);
+  for (const [file, text] of [
+    ["inter-few.woff2", "\u{E9}i"],
+    ["inter-more.woff2", "i\u{E9}B"],
+  ]) {
+    const face = `@font-face{font-family:"f0";src:url(data:font/woff2;base64,${packed(file).toString("base64")})}`;
+    const form = drawer.draw(
+      pictureOf(`<style>${face}.t{font-family:"f0";font-size:10px;fill:#000}</style>
+        <text class="t" x="5" y="20">${text}</text><text class="t" x="500" y="20">i i</text>`),
+      (message) => assert.fail(message),
+    );
+    const content = new Content(form.height);
+    content.image(form, 0, 0, form.width, form.height);
+    doc.addPage(content, form.width);
+  }
+  const pdf = await PDFDocument.load(doc.finish(), { updateMetadata: false });
+  const found = { fonts: [], programs: [], texts: [] };
+  for (const [, object] of pdf.context.enumerateIndirectObjects()) {
+    const dict = object instanceof PDFRawStream ? object.dict : object instanceof PDFDict ? object : null;
+    if (dict?.get(PDFName.of("Subtype"))?.toString() === "/CIDFontType2") found.fonts.push(dict);
+    if (!(object instanceof PDFRawStream)) continue;
+    const body = inflateSync(Buffer.from(object.contents));
+    if (dict.has(PDFName.of("Length1"))) found.programs.push(body);
+    else if (body.includes("beginbfchar")) found.texts.push(body.toString("latin1"));
+  }
+  assert.equal(found.fonts.length, 1);
+  assert.equal(found.programs.length, 1);
+  assert.match(found.fonts[0].get(PDFName.of("BaseFont")).toString(), /^\/[A-Z]{6}\+Inter-Regular$/);
+  const tables = new Map();
+  const program = found.programs[0];
+  for (let i = 0; i < program.readUInt16BE(4); i++) {
+    const o = 12 + 16 * i;
+    const [at, length] = [program.readUInt32BE(o + 8), program.readUInt32BE(o + 12)];
+    tables.set(program.toString("latin1", o, o + 4), program.subarray(at, at + length));
+  }
+  assert.equal(tables.get("maxp").readUInt16BE(4), 8);
+  // Each glyph gives its character back: the accented e is 3, the i 6 and the B 7.
+  assert.match(found.texts[0], /<0003> <00E9>\n<0006> <0069>\n<0007> <0042>/);
+  // The two pictures' forms draw with the one font, in the glyphs' shared numbers.
+  const drawn = [];
+  for (const [, object] of pdf.context.enumerateIndirectObjects()) {
+    if (object instanceof PDFRawStream && object.dict.get(PDFName.of("Subtype"))?.toString() === "/Form")
+      drawn.push(/\[(<.*>)\] TJ/.exec(inflateSync(Buffer.from(object.contents)).toString("latin1"))[1]);
+  }
+  assert.deepEqual(drawn, ["<00030006>", "<000600030007>"]);
 });
 
 test("opacity, blending and masks compose a group as one; opacity round one thing is its own", async () => {

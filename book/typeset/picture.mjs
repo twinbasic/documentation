@@ -16,6 +16,8 @@
 //     book's own text is. `textLength` is the width the run had where the picture was
 //     taken: the difference is shared among the gaps between the glyphs. A face asked
 //     to be bold or italic that is neither is thickened or slanted, as Chromium does.
+//     Each picture has a subset of its own of each font; the subsets of one face are
+//     one font of the PDF (joined-font.mjs).
 //   - Everything is drawn with y downwards, as SVG has it: the form's matrix turns the
 //     picture over, and each run of text and each bitmap is turned back.
 //   - A group that is part transparent, blended or masked is a form of its own, composed
@@ -30,6 +32,7 @@ import { parseDocument } from "htmlparser2";
 import { readGif, readPng } from "./bitmap.mjs";
 import { Faces } from "./faces.mjs";
 import { Font } from "./font.mjs";
+import { JoinedFonts } from "./joined-font.mjs";
 import { Resources, shownText } from "./pdf.mjs";
 import { num, ref } from "./pdf-syntax.mjs";
 import { blur, chained, colourFilter, coverage, mapPixels } from "./picture-bake.mjs";
@@ -353,8 +356,11 @@ export class PictureDrawer {
   #doc;
   #faces;
   // Each font a picture embeds, by its packed bytes: the same subset in two pictures is
-  // one font of the PDF.
+  // read once. The subsets of one face are one font of the PDF (joined-font.mjs), and
+  // each font read has its place in that one.
   #fonts = new Map();
+  #joined = new JoinedFonts();
+  #parts = new Map();
   // Each nested picture read, by its text; and its form, by its text and the colour
   // function it is drawn under.
   #nestedDocs = new Map();
@@ -470,6 +476,7 @@ export class PictureDrawer {
     if (read === undefined) {
       try {
         read = { font: new Font(woff2ToSfnt(Buffer.from(data, "base64"))), fault: null };
+        this.#parts.set(read.font, this.#joined.part(read.font));
       } catch (e) {
         read = { font: null, fault: e.message };
       }
@@ -949,11 +956,14 @@ export class PictureDrawer {
     out.push(...this.#alpha(out, alpha, halo ? alpha / 2 : alpha), "BT", `${colour} rg`);
     if (outline > 0) out.push(`${colour} RG ${num(outline)} w 1 j 2 Tr`);
     for (const run of runs) {
-      const font = this.#doc.font(run.font);
+      // A font of the picture's own is drawn as the font its face's subsets share, its
+      // glyphs numbered as that one's; a face of the book's is drawn as it is.
+      const part = this.#parts.get(run.font);
+      const font = this.#doc.font(part ? part.font : run.font);
       out.push(
         `/${out.resources.add("Font", font)} ${num(size)} Tf`,
         `1 0 ${slanted ? num(SLANT) : 0} -1 ${num(x)} ${num(y)} Tm`,
-        `${shownText(font, size, run.shaped, gap)} TJ`,
+        `${shownText(font, size, part ? part.shaped(run.shaped) : run.shaped, gap)} TJ`,
       );
       x += run.width + gap * run.shaped.glyphs.length;
     }
