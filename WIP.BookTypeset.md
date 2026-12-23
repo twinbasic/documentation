@@ -420,6 +420,15 @@ built so.
   box fits on a line. Where it does not, it is cut after a space if it has one. Its text
   stands on the line's baseline, at 0.9 of the size of the text round it; `print.css` set no
   size, and Chromium's chip stood a little lower than the text.
+- **A line of a code block too long for the block goes on in marked lines** (owner,
+  2026-12-23). Each line it goes on as begins with a mark, a hooked arrow in grey, where the
+  line's own text begins, and its text stands after the mark; without it such a line read
+  as a new line of the code. The line's own indent counts for no more than half the
+  block's width, and a line and what it goes on as stay on one page. The mark is in Inter,
+  since Cascadia Mono has no such arrow, and is text: a reader who copies the code out of
+  the PDF gets the mark too. `code.wrap` in `style.mjs` holds the mark, its colour and the
+  space after it. On the book of that day 1,044 lines are so marked, and the book is no
+  page longer for it.
 - **A line is as tall as its block's style says**, whatever fonts are on it, so the lines of a
   paragraph are evenly spaced. Only a picture in a line makes the line taller.
 - **A table's columns** are found as CSS finds them: from the narrowest each can be (its
@@ -781,7 +790,18 @@ were asked for the same day and are done. What is open:
 3. Nothing more of the pictures' fonts: they are joined, and are 0.26 MB of the book.
    Leaving out their hinting programs would save little now, and would change how Poppler
    draws the text.
-4. A look at the pictures in Acrobat and in PDFium; a capture of a PDF in Acrobat on a
-   private desktop, which the owner allows.
-5. Object streams and page labels in the writer.
+4. A look at the pictures in Acrobat and in PDFium, and at the file with its object streams;
+   a capture of a PDF in Acrobat on a private desktop, which the owner allows.
+5. Page labels in the writer. The object streams are done ([The PDF writer](#the-pdf-writer)).
 6. A tagged PDF, which the staging puts after the SVG pictures.
+
+**Where the book's length is**, measured on 2026-12-23 for when the layout is taken up
+again. The pages are full: 4,545 of 5,073 were filled to nine tenths or more, and all
+the blank space at the feet of pages came to 308 pages, the dividers' included. Set in
+one column of 84 mm, which is one of two with 6 mm between, the book was 7,924 pages,
+so two columns are about 4,000 pages at the same sizes, and about 3,800 with the leading
+at 1.35. Of the height of the pages' blocks, each set by itself: paragraphs 32%, headings
+16% (17,095 of them, 448 pages of their rows and up to 320 of the space round them),
+code 14%, tables 14%, lists 9%, definition lists 7%, callouts 4%, pictures 3%. At 84 mm a
+line of code holds about 42 characters, so most blocks of code would have lines that go
+on.

@@ -965,6 +965,22 @@ test("a line of code keeps its white space, and a tab goes to the next stop", ()
   assert.deepEqual(wrapped.map(said), ["   Dim|  x   ", "= 1"]);
   // The space a line of code ends with hangs outside its width.
   assert.ok(Math.abs(wrapped[0].width - 9 * column) < 0.001);
+
+  // The white space a line begins with, whatever pieces it is in; a line with none has 0.
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.001, `${a} is not ${b}`);
+  near(set.indentOf(set.prepareCode(pieces, base, 3)), 3 * column);
+  const split = [
+    { text: "  ", colour: red },
+    { text: "  x", colour: red },
+  ];
+  near(set.indentOf(set.prepareCode(split, base, 3)), 4 * column);
+  assert.equal(set.indentOf(set.prepareCode([{ text: "x  y", colour: red }], base, 3)), 0);
+  // The lines after the first are narrower by what the block keeps to set them in.
+  const words = [{ text: "aaaa bbbb cccc dddd eeee", colour: red }];
+  const lines = (hang) => set.breakLines(set.prepareCode(words, base, 3), base, 14.5 * column, hang).map(said);
+  assert.deepEqual(lines(0), ["aaaa bbbb cccc ", "dddd eeee"]);
+  assert.deepEqual(lines(5 * column), ["aaaa bbbb cccc ", "dddd eeee"]);
+  assert.deepEqual(lines(6 * column), ["aaaa bbbb cccc ", "dddd ", "eeee"]);
 });
 
 // ---- pages -----------------------------------------------------------------------
@@ -1158,6 +1174,47 @@ test("a code block and a callout are framed, their padding rows of its own", () 
     rows.map((r) => r.keep),
     [2, 2, 2, 2, 0],
   );
+
+  // A line too long for the block goes on in lines that begin with a mark where the
+  // line's own text begins, their text after the mark; the lines round it are as before.
+  const long = `    Call ${Array.from({ length: 30 }, (_, i) => `argument${i},`).join(" ")} last`;
+  const wrapping =
+    '<div class="language-tb highlighter-rouge"><div class="highlight"><pre class="highlight"><code>' +
+    `<span class="code-line">Sub A()\n</span><span class="code-line">${long}\n</span>` +
+    '<span class="code-line">End Sub\n</span><span class="code-line">\n</span><span class="code-line">x\n</span>' +
+    "</code></pre></div></div>";
+  const wrappedRows = rowsOf(wrapping).rows.slice(1, -1);
+  const texts = wrappedRows.map((r) => r.items.map((i) => said(i.line)));
+  const W = STYLE.code.wrap;
+  const goesOn = texts.map((t) => t[1] === W.mark);
+  assert.ok(goesOn.filter(Boolean).length >= 2, "the line goes on more than once");
+  assert.deepEqual(
+    goesOn,
+    texts.map((_, i) => i >= 2 && i < texts.length - 3),
+  );
+  assert.deepEqual(texts[0], ["Sub A()"]);
+  assert.equal(texts[1][0].replace(/\|/g, "").slice(0, 9), "    Call ");
+  assert.deepEqual(texts.slice(-3), [["End Sub"], [""], ["x"]]);
+  // Nothing of the line is lost or said twice.
+  const whole = texts.slice(1, -3).map((t) => t[0].replace(/\|/g, ""));
+  assert.equal(whole.join(""), long);
+  const column = wrappedRows[0].items[0].line.width / 7;
+  const first = wrappedRows[1].items[0];
+  for (const row of wrappedRows.slice(2, -3)) {
+    const [textItem, markItem] = row.items;
+    // The mark stands under the first letter of the line, four columns in.
+    assert.ok(Math.abs(markItem.x - (first.x + 4 * column)) < 0.001);
+    assert.ok(Math.abs(textItem.x - (markItem.x + markItem.line.width + W.gap)) < 0.001);
+    assert.deepEqual(markItem.line.texts[0].seg.colour, W.colour);
+    assert.ok(Math.abs(markItem.y + markItem.line.baseline - row.baseline) < 0.001, "the mark is on the baseline");
+    // What goes on reaches no further right than the first line may.
+    assert.ok(
+      textItem.x + textItem.line.width <=
+        first.x + (STYLE.page.width - STYLE.page.left - STYLE.page.right - 2 * STYLE.code.padX) + 0.001,
+    );
+  }
+  // A line and the lines it goes on as stay on one page.
+  assert.ok(wrappedRows.slice(1, -4).every((r) => r.keep === 2));
 
   const callout =
     '<div class="markdown-alert markdown-alert-warning" role="note"><p class="markdown-alert-title">' +

@@ -157,6 +157,10 @@ export const STYLE = {
     radius: 3,
     // A tab goes to the next column that is a multiple of this.
     tab: 3,
+    // A line too long for the block goes on in further lines, each begun by `mark` where
+    // the line's own text begins, in `family` and `colour`, with the space `gap` after
+    // it. The line's own indent counts for no more than `most` of the block's width.
+    wrap: { mark: "\u{21AA}", family: SANS, colour: rgb("#8a8a8a"), gap: em(0.4, 9), most: 0.5 },
   },
 
   quote: {

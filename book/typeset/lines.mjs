@@ -8,6 +8,10 @@
 //   prepare(inlines, base)  -> elements: words, the spaces between them, forced breaks
 //   breakLines(elements, base, width) -> lines
 //
+// A line of code is prepared by prepareCode, which keeps its white space: such a line
+// ends only after white space, or where a word wider than the line is cut. indentOf
+// gives the width of the white space it begins with.
+//
 // A word is what stays on one line: boxes with no place between them where a line may
 // end. A box is a run of glyphs in one font, or code in its tinted box (a "chip"), or a
 // picture. A line may end at a space, after a hyphen or a dash between letters, and
@@ -346,6 +350,17 @@ export class TextSetter {
     return out.list;
   }
 
+  /** How wide the white space is that a line of code (prepareCode's elements) begins with. */
+  indentOf(elements) {
+    let indent = 0;
+    for (const el of elements) {
+      // A word of kept white space alone has no width of its own, only what trails.
+      if (!el.boxes || el.width > 0) break;
+      indent += el.trail;
+    }
+    return indent;
+  }
+
   /** Plain text in a style as one line, however long: a marker, a label, a running head. */
   line(text, base) {
     const elements = this.prepare([{ type: "text", text }], base);
@@ -520,23 +535,27 @@ export class TextSetter {
   }
 
   /**
-   * Elements set into lines no wider than `width`.
+   * Elements set into lines no wider than `first`.
    *
+   * @param {number} [hang] how much narrower than that every line after the first is: the
+   *   room a block keeps to set those lines in from the first (a line of code that goes on)
    * @returns {object[]} the lines, top to bottom; none for a block with no content
    */
-  breakLines(elements, base, width) {
+  breakLines(elements, base, first, hang = 0) {
     const m = this.metrics(base);
     const lines = [];
     let boxes = [];
     let anchors = [];
     let used = 0;
     let space = null;
+    let width = first;
     const flush = () => {
       lines.push(this.#line(boxes, anchors, m));
       boxes = [];
       anchors = [];
       used = 0;
       space = null;
+      width = first - hang;
     };
     const add = (box) => {
       boxes.push(box);

@@ -345,18 +345,37 @@ export class BlockSetter {
     const frame = { x: ctx.left, width: ctx.width, fill: C.fill, radius: C.radius };
     const inner = { ...ctx, left: ctx.left + C.padX, width: ctx.width - 2 * C.padX, frames: [...ctx.frames, frame] };
     const base = { family: C.family, weight: 400, italic: false, size: C.size, leading: C.leading, colour: C.colour };
+    // A line of code too long for the block goes on in further lines. Each of those
+    // begins where the line's own text begins, with a mark that it goes on, and its text
+    // stands after the mark: so it cannot be taken for a line of the code.
+    const mark = this.#text.line(C.wrap.mark, { ...base, family: C.wrap.family, colour: C.wrap.colour });
     const lines = [];
+    const marks = [];
     for (const pieces of b.lines) {
       const coloured = pieces.map((piece) => {
         const colour = piece.cls == null ? C.colour : this.#syntax[piece.cls];
         if (!colour) this.#report(`code has the syntax class c${piece.cls}, which the palette has no colour for`);
         return { text: piece.text, colour: colour ?? C.colour };
       });
-      const set = this.#text.breakLines(this.#text.prepareCode(coloured, base, C.tab), base, inner.width);
-      if (set.length) for (const line of set) lines.push(line);
-      else lines.push(this.#text.emptyLine(base));
+      const elements = this.#text.prepareCode(coloured, base, C.tab);
+      const indent = Math.min(this.#text.indentOf(elements), C.wrap.most * inner.width);
+      const hang = indent + mark.width + C.wrap.gap;
+      const set = this.#text.breakLines(elements, base, inner.width, hang);
+      if (!set.length) set.push(this.#text.emptyLine(base));
+      set.forEach((line, i) => {
+        lines.push(line);
+        marks.push(i > 0 ? { indent, hang } : null);
+      });
     }
-    return this.#framed(this.#lineRows(lines, inner), inner, frame, C.padY, C.padY, C.space);
+    const rows = this.#lineRows(lines, inner);
+    rows.forEach((row, i) => {
+      if (!marks[i]) return;
+      row.items[0].x += marks[i].hang;
+      row.items.push({ x: inner.left + marks[i].indent, y: row.baseline - mark.baseline, line: mark });
+      // A line and what it goes on as stay on one page.
+      rows[i - 1].keep = KEEP;
+    });
+    return this.#framed(rows, inner, frame, C.padY, C.padY, C.space);
   }
 
   #quote(b, ctx) {
