@@ -11,6 +11,7 @@ import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
 import { PictureDrawer } from "../book/typeset/picture.mjs";
+import { STYLE } from "../book/typeset/style.mjs";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -48,7 +49,8 @@ for (const file of files) {
   const before = performance.now();
   let form = null;
   try {
-    form = drawer.draw(readFileSync(file, "utf8"), (message) => problems.push(message));
+    // What the book accepts of a picture is not a problem here either.
+    form = drawer.draw(readFileSync(file, "utf8"), (message) => problems.push(message), STYLE.acceptedPictures[name]);
   } catch (e) {
     problems.push(`not drawn: ${e.message}`);
   }

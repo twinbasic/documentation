@@ -45,6 +45,17 @@ export const STYLE = {
   // which is what the page says of them, and is not reported. Any other is.
   missing: ["\u{2714}", "\u{22EE}"],
 
+  // The pictures whose text a PDF cannot hold as the picture means, accepted as they are
+  // drawn (owner, 2026-12-23), each by the address the book gives it: "colours" where
+  // the text is in a font whose glyphs have colours, which is drawn in the text's one
+  // colour, and "variable" where it is in a variable font, which is drawn as the font is
+  // by default. The same in any other picture is reported.
+  acceptedPictures: {
+    "Features/Images/IDE-FeatureMap.light.svg": ["colours"],
+    "IDE/Menu/Images/Menu_Window_KeyboardShortcuts_ManageKeyboardShortcuts.light.svg": ["colours"],
+    "Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d.svg": ["variable"],
+  },
+
   body: { family: SERIF, weight: 400, italic: false, size: BODY_SIZE, leading: 1.45, colour: INK },
   strongWeight: 700,
   link: rgb("#1d4ed8"),

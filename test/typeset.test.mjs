@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { crc32, deflateSync, inflateSync } from "node:zlib";
+import { brotliCompressSync, crc32, deflateSync, inflateSync } from "node:zlib";
 import { parseDocument } from "htmlparser2";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { readGif, readPng } from "../book/typeset/bitmap.mjs";
@@ -1664,6 +1664,77 @@ test("a picture reports what it has no rule for, once, and a text with no font o
   ]);
   // A text that asks for any monospaced face is set in the book's, at its own bold weight.
   assert.match(own.text, /BT\n0 0 0 rg\n\/F1 12 Tf\n1 0 0 -1 5 40 Tm/);
+});
+
+// A font's tables as a WOFF2 file with every table as it is: the plain form, which a
+// file may use for glyf, loca and hmtx as well.
+function packedPlain(tables) {
+  const entries = [];
+  for (const [tag, body] of tables) {
+    // The number 63 says the tag follows; glyf and loca are as they are at version 3.
+    const version = tag === "glyf" || tag === "loca" ? 3 : 0;
+    const length = [];
+    for (let v = body.length; ; v = Math.floor(v / 128)) {
+      length.unshift((v % 128) | (length.length ? 0x80 : 0));
+      if (v < 128) break;
+    }
+    entries.push(Buffer.from([(version << 6) | 63]), Buffer.from(tag, "latin1"), Buffer.from(length));
+  }
+  const data = brotliCompressSync(Buffer.concat([...tables.values()]));
+  const header = Buffer.alloc(48);
+  header.writeUInt32BE(0x774f4632, 0);
+  header.writeUInt32BE(0x00010000, 4);
+  header.writeUInt16BE(tables.size, 12);
+  header.writeUInt32BE(data.length, 20);
+  return Buffer.concat([header, ...entries, data]);
+}
+
+test("what a PDF cannot hold of a picture's font is reported of each picture, unless accepted of it", async () => {
+  const few = new Font(woff2ToSfnt(readFileSync(new URL("./fixtures/typeset/inter-few.woff2", import.meta.url))));
+  // The same font unpacked from the plain form is the same font.
+  const plain = new Font(woff2ToSfnt(packedPlain(few.tables)));
+  assert.equal(plain.psName, few.psName);
+  assert.deepEqual([...plain.advances], [...few.advances]);
+  assert.ok(plain.tables.get("glyf").equals(few.tables.get("glyf")));
+
+  const pictureIn = (extra) => {
+    const tables = new Map([...few.tables, [extra, Buffer.alloc(16)]]);
+    const face = `@font-face{font-family:"f0";src:url(data:font/woff2;base64,${packedPlain(tables).toString("base64")})}`;
+    return pictureOf(
+      `<style>${face}.t{font-family:"f0";font-size:12px;fill:#000}</style><text class="t" x="5" y="20">A</text>`,
+    );
+  };
+  const drawer = new PictureDrawer(new PdfDocument(), faces);
+  const saidOf = (svg, accepted) => {
+    const said = [];
+    drawer.draw(svg, (message) => said.push(message), accepted);
+    return said;
+  };
+  const colours = [`text in ${few.psName}, whose glyphs have colours, drawn in one`];
+  const variable = [`text in ${few.psName}, a variable font, which is drawn as it is by default`];
+  assert.deepEqual(saidOf(pictureIn("COLR")), colours);
+  // A second picture with the same font is told the same, though the font is read once.
+  assert.deepEqual(saidOf(pictureIn("COLR")), colours);
+  assert.deepEqual(saidOf(pictureIn("COLR"), ["colours"]), []);
+  assert.deepEqual(saidOf(pictureIn("COLR"), ["variable"]), colours);
+  assert.deepEqual(saidOf(pictureIn("gvar")), variable);
+  assert.deepEqual(saidOf(pictureIn("gvar"), ["variable"]), []);
+
+  // The book accepts it of the pictures the design names, and of no other.
+  const figure = (src) =>
+    `<div class="fig-wrap" data-kind="picture"><div class="fig-container"><img src="${src}" alt="A picture" width="100" height="50"></div></div>`;
+  const result = typesetBook(
+    readBook(bookOf(`<h2 id="ch-a-t">A</h2>${figure("a/named.svg")}${figure("a/other.svg")}`)),
+    {
+      lightPalette: PALETTE,
+      pixels: () => assert.fail("no bitmap"),
+      svg: () => pictureIn("COLR"),
+      style: { ...STYLE, acceptedPictures: { "a/named.svg": ["colours"] } },
+    },
+  );
+  assert.deepEqual(result.problems, [`the picture a/other.svg: ${colours[0]} (in "Running head")`]);
+  // The three the owner accepted are named by the addresses the book gives them.
+  assert.deepEqual(Object.values(STYLE.acceptedPictures), [["colours"], ["colours"], ["variable"]]);
 });
 
 test("opacity, blending and masks compose a group as one; opacity round one thing is its own", async () => {

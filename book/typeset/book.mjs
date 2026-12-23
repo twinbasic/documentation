@@ -81,7 +81,7 @@ export function typesetBook(book, { lightPalette, pixels, svg, sections = null, 
       if (!drawn.has(src))
         drawn.set(
           src,
-          drawer.draw(svg(src), (message) => report(`the picture ${src}: ${message}`)),
+          drawer.draw(svg(src), (message) => report(`the picture ${src}: ${message}`), style.acceptedPictures?.[src]),
         );
       return drawn.get(src);
     } catch (e) {

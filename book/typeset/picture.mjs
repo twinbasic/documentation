@@ -362,6 +362,7 @@ export class PictureDrawer {
   #shades = new Map();
   #report = () => {};
   #said = new Set();
+  #accepted = new Set();
 
   /**
    * @param {import("./pdf.mjs").PdfDocument} doc
@@ -376,10 +377,14 @@ export class PictureDrawer {
    * @param {string} svg the picture's file
    * @param {(message: string) => void} report called once for each thing the picture
    *   holds that is not drawn as it means
+   * @param {string[]} [accepted] what is accepted of this picture and so not reported
+   *   (style.mjs's `acceptedPictures`): "colours" for text in a font whose glyphs have
+   *   colours, "variable" for text in a variable font
    * @returns {{ resource: string, ref: number, width: number, height: number }} a form
    *   whose box is the unit square, with the picture's size in its own units
    */
-  draw(svg, report) {
+  draw(svg, report, accepted = []) {
+    this.#accepted = new Set(accepted);
     this.#said = new Set();
     this.#report = (message) => {
       if (this.#said.has(message)) return;
@@ -461,18 +466,24 @@ export class PictureDrawer {
     const data = scope.faces.get(family);
     if (data === undefined) return null;
     const key = createHash("sha1").update(data).digest("hex");
-    let font = this.#fonts.get(key);
-    if (font === undefined) {
+    let read = this.#fonts.get(key);
+    if (read === undefined) {
       try {
-        font = new Font(woff2ToSfnt(Buffer.from(data, "base64")));
-        if (font.tables.has("gvar"))
-          this.#report(`text in ${font.psName}, a variable font, which is drawn as it is by default`);
-        if (font.tables.has("COLR")) this.#report(`text in ${font.psName}, whose glyphs have colours, drawn in one`);
+        read = { font: new Font(woff2ToSfnt(Buffer.from(data, "base64"))), fault: null };
       } catch (e) {
-        this.#report(`a font that cannot be read: ${e.message}`);
-        font = null;
+        read = { font: null, fault: e.message };
       }
-      this.#fonts.set(key, font);
+      this.#fonts.set(key, read);
+    }
+    // What a PDF cannot hold of a font is said of each picture that draws with it,
+    // unless it is accepted of that picture.
+    const font = read.font;
+    if (!font) this.#report(`a font that cannot be read: ${read.fault}`);
+    else {
+      if (font.tables.has("gvar") && !this.#accepted.has("variable"))
+        this.#report(`text in ${font.psName}, a variable font, which is drawn as it is by default`);
+      if (font.tables.has("COLR") && !this.#accepted.has("colours"))
+        this.#report(`text in ${font.psName}, whose glyphs have colours, drawn in one`);
     }
     return font;
   }

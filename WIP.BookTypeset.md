@@ -596,15 +596,29 @@ against its PNG; the bar there is a quarter of a percent. On 2026-12-23, 352 pic
   icons under filters) were looked at in its viewer and are drawn as meant.
 - PDFium and Acrobat were not tried.
 
-**What the book reports of its pictures** (each a picture to change, or to keep as its
-PNG with `png` in its attribute block, which is the owner's to say):
+**Text a PDF cannot hold as the picture means** is reported of each picture that has it,
+unless the design accepts it of that picture: `acceptedPictures` in `style.mjs` names a
+picture by the address the book gives it, with `colours` or `variable`.
 
-- `Features/Images/IDE-FeatureMap.light` and
-  `IDE/Menu/Images/Menu_Window_KeyboardShortcuts_ManageKeyboardShortcuts.light` have text
-  in Segoe UI Emoji, whose glyphs have colours a PDF's font cannot hold: they are drawn in
-  the text's one colour.
-- `Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d` has text in Segoe UI
-  Variable, cut with its variation tables: a PDF draws the font as it is by default.
+- **Text in Segoe UI Emoji, whose glyphs have colours**: a PDF's font holds outlines of
+  one colour, so the emoji is drawn as its outline in the colour of the text round it. A
+  yellow waving hand in a line of blue code is a blue hand drawn in lines. Twelve pictures
+  of the book have one: the waving hand, U+1F44B, of the sample text "Grüße 👋 こんにちは"
+  in `Features/Images/IDE-FeatureMap.light`, `IDE/Code/Images/Hints.light` and
+  `Object_Browser.light`, and in `IDE/Debugging/Images/` `Breakpoint_Glyphs.light`,
+  `Console_Menu.light`, `Console_Run.light`, `Paused_Line.light`, `Paused_Panels.light`,
+  `Variables_Edit.light` and `Variables_Tooltip.light`; and a grinning face, U+1F601, in
+  `IDE/Menu/Images/Menu_Window_KeyboardShortcuts_ManageKeyboardShortcuts.light` and
+  `..._ManageKeyboardShortcuts_1.light`.
+- **Text in Segoe UI Variable**, cut with its variation tables, which a PDF draws as the
+  font is by default: `Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d`.
+
+**The owner accepted three as drawn on 2026-12-23**: `IDE-FeatureMap.light`,
+`..._ManageKeyboardShortcuts.light` and `94490c87-...`, which were the three the book
+reported then. **The other ten were not reported then, by a fault of the drawer**: a font
+is read once however many pictures embed the same subset, and what a PDF cannot hold of it
+was said only where it was read, so of the first picture alone. It is said of each picture
+now. The ten are reported until the owner says the same of them.
 
 ### What an SVG picture holds
 
@@ -672,7 +686,7 @@ The layout is set aside (owner, 2026-12-23); the named destinations and the SVG 
 were asked for the same day and are done. What is open:
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
-2. The owner's word on the WebP picture, and on the three pictures the book reports
+2. The owner's word on the WebP picture, and on the ten pictures with an emoji that the book reports
    ([The pictures against their PNGs](#the-pictures-against-their-pngs)).
 3. The pictures' fonts, the largest part of them: joining the subsets of one face, or
    leaving out the hinting programs.
