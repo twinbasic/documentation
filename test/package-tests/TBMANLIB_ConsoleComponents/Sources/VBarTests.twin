@@ -228,6 +228,23 @@ Module VBarTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub RenderBars_ValueEqualToMinEqualToMax_RaisesError6()
+        Expect.Begin
+        Dim con As cConsole = Screen.Open()
+        Dim chart As cVBar = New cVBar(con)
+        Dim v(0 To 1) As Double
+        v(0) = 5: v(1) = 5
+        On Error Resume Next
+        chart.RenderBars 0, 0, 4, v, 1, 5, 5
+        Expect.AreEqual 6, Err.Number, "Err.Number of RenderBars with every value, minValue and maxValue equal to 5"
+        On Error GoTo 0
+        Set chart = Nothing
+        Set con = Nothing
+        Screen.Close
+        Expect.Done
+    End Sub
+
     ' ---- RenderWithGradient
 
     [TestCase]

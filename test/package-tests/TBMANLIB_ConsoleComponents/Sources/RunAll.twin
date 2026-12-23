@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "TBMANLIB_ConsoleComponents 1.0.1.0: 214 test cases"
+        Expect.StartRun "TBMANLIB_ConsoleComponents 1.0.1.0: 219 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -295,6 +295,18 @@ Module RunAll
         Err.Clear
         LayoutTests.AddPanel_NameInUse_AddsNoPanelToTheList
         Expect.EndCase "LayoutTests.AddPanel_NameInUse_AddsNoPanelToTheList", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        LayoutTests.GetPanelNames_AfterAnAddPanelWithANameInUse_ReturnsOnlyTheNamesInUse
+        Expect.EndCase "LayoutTests.GetPanelNames_AfterAnAddPanelWithANameInUse_ReturnsOnlyTheNamesInUse", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        LayoutTests.GetPanelNames_EmptyLayout_ReturnsAnArrayWithNoElement
+        Expect.EndCase "LayoutTests.GetPanelNames_EmptyLayout_ReturnsAnArrayWithNoElement", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        LayoutTests.GetAllPanels_EmptyLayout_ReturnsAnArrayWithNoElement
+        Expect.EndCase "LayoutTests.GetAllPanels_EmptyLayout_ReturnsAnArrayWithNoElement", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         LayoutTests.GetPanelNames_AndGetAllPanels_FollowTheOrderOfCreation
@@ -609,6 +621,10 @@ Module RunAll
         Expect.EndCase "SparklineTests.Render_MinValueEqualToMaxValue_RaisesError11", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        SparklineTests.Render_ValueEqualToMinValueEqualToMaxValue_RaisesError6
+        Expect.EndCase "SparklineTests.Render_ValueEqualToMinValueEqualToMaxValue_RaisesError6", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         SparklineTests.Render_WidthOfZero_RaisesError11
         Expect.EndCase "SparklineTests.Render_WidthOfZero_RaisesError11", Err.Number, Err.Description
         Expect.StartCase
@@ -823,6 +839,10 @@ Module RunAll
         Err.Clear
         VBarTests.RenderBars_MaxEqualToMin_RaisesError11
         Expect.EndCase "VBarTests.RenderBars_MaxEqualToMin_RaisesError11", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        VBarTests.RenderBars_ValueEqualToMinEqualToMax_RaisesError6
+        Expect.EndCase "VBarTests.RenderBars_ValueEqualToMinEqualToMax_RaisesError6", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         VBarTests.RenderWithGradient_ColourOfABarIsOneOfThree

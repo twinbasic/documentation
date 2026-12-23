@@ -46,10 +46,13 @@ con.Restore
 
 ## Known problems in version 1.0.1.0
 
-<!-- test: StyleTests.RepeatStr_LongerStringIsRepeatedWhole, StyleTests.StripAnsi_SequenceEndingInAnotherLetter_KeepsTheTextAfterIt -->
-- [**RepeatStr**](#repeatstr) repeats the first character of its string, not the string.
-- [**StripAnsi**](#stripansi) ends a sequence only at one of eight letters, so it also removes the text after the sequences that end in another letter, such as the one made by **CursorHide**.
-<!-- /test -->
+<!-- test: StyleTests.RepeatStr_LongerStringIsRepeatedWhole -->
+> [!WARNING] 1.0.1.0
+> [**RepeatStr**](#repeatstr) repeats the first character of its string, not the string.
+
+<!-- test: StyleTests.StripAnsi_SequenceEndingInAnotherLetter_KeepsTheTextAfterIt -->
+> [!WARNING] 1.0.1.0
+> [**StripAnsi**](#stripansi) ends a sequence only at one of eight letters, so it also removes the text after the sequences that end in another letter, such as the one made by **CursorHide**.
 
 ## Cursor movement
 

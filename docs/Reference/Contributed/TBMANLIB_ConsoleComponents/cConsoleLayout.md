@@ -275,6 +275,10 @@ Syntax: *object*.**GetAllPanels** ( ) **As Variant**
 Returns a **Variant** that holds an array of **cConsolePanel** in the order of creation, with indexes from 0.
 <!-- /test -->
 
+<!-- test: LayoutTests.GetAllPanels_EmptyLayout_ReturnsAnArrayWithNoElement -->
+> [!NOTE] 1.0.1.0
+> On a layout that has no panel, **GetAllPanels** raises error 9, *Subscript out of range*, and returns no array. A program tests [**PanelCount**](#panelcount) first.
+
 <!-- test: LayoutTests.GetPanel_NameIsCaseSensitive_AndAnUnknownNameGivesNothing -->
 ### GetPanel
 {: .no_toc }
@@ -299,6 +303,10 @@ Syntax: *object*.**GetPanelNames** ( ) **As Variant**
 
 Returns a **Variant** that holds an array of **String**, with indexes from 0, in the order of the dictionary, which is the order in which the names were added.
 <!-- /test -->
+
+<!-- test: LayoutTests.GetPanelNames_EmptyLayout_ReturnsAnArrayWithNoElement, LayoutTests.GetPanelNames_AfterAnAddPanelWithANameInUse_ReturnsOnlyTheNamesInUse -->
+> [!WARNING] 1.0.1.0
+> On a layout that has no panel, **GetPanelNames** raises error 9, *Subscript out of range*, and returns no array. The array has one element for each panel in the list, not for each name, so after an [**AddPanel**](#addpanel) that raised error 457 for a name in use, its last elements are empty strings.
 
 ### HasPanel
 {: .no_toc }

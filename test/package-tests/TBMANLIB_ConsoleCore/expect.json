@@ -120,6 +120,12 @@
     },
     "TypesTests.ConsoleKey_NavigationAndFunctionMembersAreVirtualKeyCodes": {
       "fails": "15 of 15 checks failed: ConsoleKey.KeyUp against vbKeyUp: expected 38, got 72; ConsoleKey.KeyDown against vbKeyDown: expected 40, got 80; ConsoleKey.KeyLeft against vbKeyLeft: expected 37, got 75; ConsoleKey.KeyRight against vbKeyRight: expected 39, got 77; ConsoleKey.KeyHome against vbKeyHome: expected 36, got 71; ConsoleKey.KeyEnd against vbKeyEnd: expected 35, got 79; ConsoleKey.KeyPageUp against vbKeyPageUp: expected 33, got 73; ConsoleKey.KeyPageDown against vbKeyPageDown: expected 34, got 81; ConsoleKey.KeyInsert against vbKeyInsert: expected 45, got 82; ConsoleKey.KeyDelete against vbKeyDelete: expected 46, got 83; ConsoleKey.KeyF1 against vbKeyF1: expected 112, got 59; ConsoleKey.KeyF5 against vbKeyF5: expected 116, got 63; ConsoleKey.KeyF10 against vbKeyF10: expected 121, got 68; ConsoleKey.KeyF11 against vbKeyF11: expected 122, got 133; ConsoleKey.KeyF12 against vbKeyF12: expected 123, got 134"
+    },
+    "TypesTests.LoWord_HalfOf8000OrMore_ReturnsTheSixteenBits": {
+      "fails": "4 of 4 checks failed: Err.Number of LoWord(&H1234FFFF): expected 0, got 6; LoWord(&H1234FFFF): expected -1, got 0; Err.Number of LoWord(&H8000&): expected 0, got 6; LoWord(&H8000&): expected -32768, got 0"
+    },
+    "TypesTests.HiWord_HalfOf8000OrMore_ReturnsTheSixteenBits": {
+      "fails": "4 of 4 checks failed: Err.Number of HiWord(&HFFFF1234): expected 0, got 6; HiWord(&HFFFF1234): expected -1, got 0; Err.Number of HiWord(&H80000000): expected 0, got 6; HiWord(&H80000000): expected -32768, got 0"
     }
   }
 }

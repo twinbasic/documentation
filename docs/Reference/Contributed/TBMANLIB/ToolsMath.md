@@ -64,6 +64,10 @@ Syntax: **ToolsMath.GetRandRange** ( *a* **,** *b* ) **As Long**
 Each call runs **Randomize** with no argument, which seeds the generator from the system timer, then returns `Int((b - a + 1) * Rnd() + a)`. The numbers come from the generator of the language and are not suitable for passwords, keys or any other use where they have to be unpredictable.
 <!-- /test -->
 
+<!-- test: MathCnTests.GetRandRange_CallsInQuickSuccession_GiveDifferentValues -->
+> [!WARNING] 1.0.29.0
+> Calls made one after another often return the same number. The system timer changes only at intervals, and each call seeds the generator again from it, so calls between two changes of the timer start from the same seed. In a loop of a thousand calls for a number from 1 to 1,000,000, many of the numbers repeat. [**ToolsStr.GetRandStr**](cToolsStr#getrandstr) calls the function for each character, so its strings repeat characters in the same way. To avoid this, call **Randomize** once and **Rnd** directly.
+
 ## See Also
 
 - [cToolsStr](cToolsStr) class -- **GetRandStr** and **GetRandByte** use the generator

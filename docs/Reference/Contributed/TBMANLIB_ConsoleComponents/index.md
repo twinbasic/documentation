@@ -85,16 +85,65 @@ No component reads a key or a mouse event. A program that reacts to them uses [*
 
 ## Defects in version 1.0.1.0
 
-<!-- test: SparklineTests.Render_Braille_TallChart_HoldsTheUpperHalfOfTheRangeInTheUpperRow, SparklineTests.Render_Braille_ValueEqualToTheMinimum_SetsADot, SparklineTests.Render_Braille_LowestPositionOfACell_SetsTheBottomLeftDot, DataGridTests.Render_WithoutRowColors_DrawsTheRows, DataGridTests.Render_WithoutColumnAlignments_DrawsTheRows, DataGridTests.Render_WithoutColumnWidths_DrawsTheRows, DataGridTests.Render_WithoutRows_DrawsNothing, DataGridTests.SetRowColors_FirstDataRowTakesTheFirstColour, DataGridTests.ScrollTo_ShowsTheRowInABufferTooSmallForTheTable, compile GridHeaderColorRead, compile GridSelectionColorRead, compile GridSelectedRowRead, compile GridShowHeaderRead, compile GridShowBordersRead, LayoutTests.Resize_ScalesThePanelsToTheNewSize, LayoutTests.AddPanel_NameInUse_AddsNoPanelToTheList, LayoutTests.CreateSidebar_AfterAnArrangementOnAnEmptyLayout_StillUsesTheWholeConsole, LayoutTests.SplitHorizontal_AndLayoutHelperSplitHorizontal_DivideInTheSameDirection, ColorHelperTests.BrightenColor_DarkGray_IsAConsoleColour, ColorHelperTests.DimColor_DarkColour_IsNotBrighter, ColorHelperTests.IntensityColor_UsesItsBaseColour, ColorHelperTests.GradientColor_ChoosesAmongTheThreeColoursAtAQuarterAndThreeQuarters, VBarTests.Render_CustomStyle_DrawsACharacterOfItsOwn, ProgressBarTests.RenderWithBrackets_DrawsThePercentage, VBarTests.RenderWithLabel_LabelIsCentredUnderTheBar, SparklineTests.Render_SeriesStartingAtOne_DrawsTheChart, VBarTests.RenderHistory_ArrayStartingAtOne_DrawsTheChart, ColorHelperTests.CycleColor_ListStartingAtOne_GivesTheFirstElementForIndexZero -->
-- [**cSparkline**](cSparkline#braille) with the Braille character set draws a chart taller than 4 dots with its character rows in reverse order, and draws nothing for a value equal to the minimum when the height is a multiple of 4.
-- [**cDataGrid**](cDataGrid) raises error 9 in **Render** unless all four of its arrays are set; [**SetRowColors**](cDataGrid#setrowcolors) is indexed like the data array, header included; [**ScrollTo**](cDataGrid#scrollto) only selects a row and scrolls nothing; its properties can be set and not read.
-- [**cConsoleLayout.Resize**](cConsoleLayout#resize) computes the scale factors after it stores the new size, so they are always 1 and no panel changes. [**AddPanel**](cConsoleLayout#addpanel) with a name in use raises error 457 after it has added the panel to the list, which then counts it. The first panel added becomes the root panel whatever method adds it.
-- [**cConsoleLayout.SplitHorizontal**](cConsoleLayout#splithorizontal) makes a left and a right panel, and [**cLayoutHelper.SplitHorizontal**](Helpers#splithorizontal) makes a top and a bottom rectangle.
-- [**cColorHelper.BrightenColor**](Helpers#brightencolor) returns 16 for **DarkGray**, which is not a **ConsoleColor**. [**DimColor**](Helpers#dimcolor) of a dark colour returns **DarkGray**. [**IntensityColor**](Helpers#intensitycolor) ignores its base colour, and [**GradientColor**](Helpers#gradientcolor) is a three-step choice, not a gradient.
-- [**cVBar**](cVBar#barcharstyle) has a style, **Custom**, that draws the same character as **Block**, and [**cProgressBar.RenderWithBrackets**](cProgressBar#renderwithbrackets) draws no percentage.
-- [**cVBar.RenderWithLabel**](cVBar#renderwithlabel) writes the label one column to the right of the centre of the bar.
-- [**cSparkline.Render**](cSparkline#the-series), [**cVBar.RenderHistory**](cVBar#renderhistory) and [**cColorHelper.CycleColor**](Helpers#cyclecolor) address their array from index 0, and raise error 9, or give a wrong element, for an array with another lower bound.
-<!-- /test -->
+<!-- test: SparklineTests.Render_Braille_TallChart_HoldsTheUpperHalfOfTheRangeInTheUpperRow, SparklineTests.Render_Braille_ValueEqualToTheMinimum_SetsADot, SparklineTests.Render_Braille_LowestPositionOfACell_SetsTheBottomLeftDot -->
+> [!WARNING] 1.0.1.0
+> [**cSparkline**](cSparkline#braille) with the Braille character set draws a chart taller than 4 dots with its character rows in reverse order, and draws nothing for a value equal to the minimum when the height is a multiple of 4.
+
+<!-- test: DataGridTests.Render_WithoutRowColors_DrawsTheRows, DataGridTests.Render_WithoutColumnAlignments_DrawsTheRows, DataGridTests.Render_WithoutColumnWidths_DrawsTheRows, DataGridTests.Render_WithoutRows_DrawsNothing -->
+> [!NOTE] 1.0.1.0
+> [**cDataGrid**](cDataGrid) raises error 9 in **Render** unless all four of its arrays are set.
+
+<!-- test: DataGridTests.SetRowColors_FirstDataRowTakesTheFirstColour -->
+> [!WARNING] 1.0.1.0
+> [**cDataGrid.SetRowColors**](cDataGrid#setrowcolors) is indexed like the data array, header included.
+
+<!-- test: DataGridTests.ScrollTo_ShowsTheRowInABufferTooSmallForTheTable -->
+> [!WARNING] 1.0.1.0
+> [**cDataGrid.ScrollTo**](cDataGrid#scrollto) only selects a row and scrolls nothing.
+
+<!-- test: compile GridHeaderColorRead, compile GridSelectionColorRead, compile GridSelectedRowRead, compile GridShowHeaderRead, compile GridShowBordersRead -->
+> [!NOTE] 1.0.1.0
+> The properties of [**cDataGrid**](cDataGrid) can be set and not read: the compiler refuses a read of each.
+
+<!-- test: LayoutTests.Resize_ScalesThePanelsToTheNewSize -->
+> [!WARNING] 1.0.1.0
+> [**cConsoleLayout.Resize**](cConsoleLayout#resize) computes the scale factors after it stores the new size, so they are always 1 and no panel changes.
+
+<!-- test: LayoutTests.AddPanel_NameInUse_AddsNoPanelToTheList -->
+> [!WARNING] 1.0.1.0
+> [**cConsoleLayout.AddPanel**](cConsoleLayout#addpanel) with a name in use raises error 457 after it has added the panel to the list, which then counts it.
+
+<!-- test: LayoutTests.GetPanelNames_EmptyLayout_ReturnsAnArrayWithNoElement, LayoutTests.GetAllPanels_EmptyLayout_ReturnsAnArrayWithNoElement -->
+> [!NOTE] 1.0.1.0
+> [**cConsoleLayout.GetPanelNames**](cConsoleLayout#getpanelnames) and [**GetAllPanels**](cConsoleLayout#getallpanels) raise error 9 on a layout that has no panel.
+
+<!-- test: LayoutTests.CreateSidebar_AfterAnArrangementOnAnEmptyLayout_StillUsesTheWholeConsole -->
+> [!WARNING] 1.0.1.0
+> The first panel added to a [**cConsoleLayout**](cConsoleLayout) becomes its root panel, whatever method adds it.
+
+<!-- test: LayoutTests.SplitHorizontal_AndLayoutHelperSplitHorizontal_DivideInTheSameDirection -->
+> [!WARNING] 1.0.1.0
+> [**cConsoleLayout.SplitHorizontal**](cConsoleLayout#splithorizontal) makes a left and a right panel, and [**cLayoutHelper.SplitHorizontal**](Helpers#splithorizontal) makes a top and a bottom rectangle.
+
+<!-- test: ColorHelperTests.BrightenColor_DarkGray_IsAConsoleColour, ColorHelperTests.DimColor_DarkColour_IsNotBrighter, ColorHelperTests.IntensityColor_UsesItsBaseColour, ColorHelperTests.GradientColor_ChoosesAmongTheThreeColoursAtAQuarterAndThreeQuarters -->
+> [!WARNING] 1.0.1.0
+> [**cColorHelper.BrightenColor**](Helpers#brightencolor) returns 16 for **DarkGray**, which is not a **ConsoleColor**. [**DimColor**](Helpers#dimcolor) of a dark colour returns **DarkGray**. [**IntensityColor**](Helpers#intensitycolor) ignores its base colour, and [**GradientColor**](Helpers#gradientcolor) is a three-step choice, not a gradient.
+
+<!-- test: VBarTests.Render_CustomStyle_DrawsACharacterOfItsOwn -->
+> [!WARNING] 1.0.1.0
+> [**cVBar**](cVBar#barcharstyle) has a style, **Custom**, that draws the same character as **Block**.
+
+<!-- test: ProgressBarTests.RenderWithBrackets_DrawsThePercentage -->
+> [!WARNING] 1.0.1.0
+> [**cProgressBar.RenderWithBrackets**](cProgressBar#renderwithbrackets) draws no percentage.
+
+<!-- test: VBarTests.RenderWithLabel_LabelIsCentredUnderTheBar -->
+> [!WARNING] 1.0.1.0
+> [**cVBar.RenderWithLabel**](cVBar#renderwithlabel) writes the label one column to the right of the centre of the bar.
+
+<!-- test: SparklineTests.Render_SeriesStartingAtOne_DrawsTheChart, VBarTests.RenderHistory_ArrayStartingAtOne_DrawsTheChart, ColorHelperTests.CycleColor_ListStartingAtOne_GivesTheFirstElementForIndexZero -->
+> [!WARNING] 1.0.1.0
+> [**cSparkline.Render**](cSparkline#the-series), [**cVBar.RenderHistory**](cVBar#renderhistory) and [**cColorHelper.CycleColor**](Helpers#cyclecolor) address their array from index 0, and raise error 9, or give a wrong element, for an array with another lower bound. **RenderHistory** has drawn the wrong values before it raises the error.
 
 ## Classes and modules
 

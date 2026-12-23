@@ -64,7 +64,7 @@ Several error texts of the class are written in Chinese. The ones that are not a
 
 <!-- test: compile RequestHeadersDefaultMemberAssignment, compile RequestHeadersItemAssignment, compile RequestHeadersDefaultMemberRead -->
 > [!NOTE] BETA 1063
-> The compiler refuses an assignment written through a public dictionary field of an object, such as `Http.RequestHeaders("X-Key") = "1"`, with TB5090. Write the default member out: `Http.RequestHeaders.Item("X-Key") = "1"`. Reading `Http.RequestHeaders("X-Key")` is accepted.
+> The compiler refuses an assignment written through a public dictionary field of an object, such as `Http.RequestHeaders("X-Key") = "1"`, with TB5090. VB6 refuses the same assignment, with the compile error *Wrong number of arguments or invalid property assignment*. Write the default member out: `Http.RequestHeaders.Item("X-Key") = "1"`. Reading `Http.RequestHeaders("X-Key")` is accepted.
 
 ## Request settings
 
@@ -521,10 +521,10 @@ Syntax: *object*.**UploadFile** ( *url* **,** *filePath* [ **,** *fieldName* ] [
 *additionalFormData*
 : *optional* A **Scripting.Dictionary** of more form fields, as names and text values.
 
-<!-- test: HttpResponseTests.UploadFile_SendsTheFileAsMultipartFormData, HttpResponseTests.UploadFile_MissingFile_Raises53 -->
+<!-- test: HttpResponseTests.UploadFile_SendsTheFileAsMultipartFormData, HttpResponseTests.UploadFile_MissingFile_Raises53, HttpResponseTests.UploadFile_ALaterPost_SendsTheLengthOfItsOwnBody -->
 The body has a part with the file and a part for each item of *additionalFormData*. The file is always sent with the type `application/octet-stream` and the file name of the path. The boundary is `----WebKitFormBoundary` followed by a random number. The call waits [**RequestTimeOut**](#requesttimeout) seconds for the answer and raises the status of a 400 or higher as an error, and error 900 for a timeout. It reads [**ResponseHeaders**](#responseheaders) and returns the object itself.
 
-The call sends neither the items of **RequestHeaders** nor the extra header of [**Fetch**](#fetch), and it follows redirects as **EnableRedirects** says. It leaves two things behind: **RequestContentType** keeps the multipart value, and **RequestHeaders** gets an item `Content-Length` with the size of the body. A later request therefore has the multipart content type, as the warning at [**RequestContentType**](#requestcontenttype) says. The `Content-Length` item does not reach the server with a later GET request.
+The call sends neither the items of **RequestHeaders** nor the extra header of [**Fetch**](#fetch), and it follows redirects as **EnableRedirects** says. It leaves two things behind: **RequestContentType** keeps the multipart value, and **RequestHeaders** gets an item `Content-Length` with the size of the body. A later request therefore has the multipart content type, as the warning at [**RequestContentType**](#requestcontenttype) says. The `Content-Length` item does not reach the server with a later request: a later POST goes with the length of its own body.
 <!-- /test -->
 
 <!-- test: HttpResponseTests.UploadFile_ErrorStatus_RaisesWithTheTextOfTheFailure, HttpResponseTests.UploadFile_NoAnswerWithinTheTimeOut_RaisesWithTheTextOfTheFailure, HttpResponseTests.UploadFileSimple_Failure_LastErrorHoldsTheTextOfTheFailure -->

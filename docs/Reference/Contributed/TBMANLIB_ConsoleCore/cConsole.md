@@ -92,13 +92,29 @@ With the input read from the null device or from a file, [**ReadLine**](#readlin
 > [!WARNING] 1.0.1.0
 > [**ReadKey**](#readkey) and [**ReadPassword**](#readpassword) never return when the program has no console input: `ReadKey` loops until `ReadConsoleInputW` delivers a key-down event, and the call fails at once when the program has no console or its input is not a console. A comparison of a key with a member of the [**ConsoleKey**](Types#consolekey) enumeration is true for the wrong key and raises no error: [**KeyCode**](Types#consolekeyinfo) holds Windows virtual-key codes, but the arrow, navigation and function keys of **ConsoleKey** have other values, so `keyInfo.KeyCode = ConsoleKey.KeyUp` is false for the Up Arrow key (38) and true for the H key (72).
 
-<!-- test: ReadTests.KeyAvailable_KeyReleaseOnly_IsFalse, ReadTests.KeyAvailable_AfterReadKey_IsFalse, ReadTests.KeyAvailable_MouseEventOnly_IsFalse, ReadTests.KeyAvailable_FocusEventOnly_IsFalse, ReadTests.ReadKeyTimeout_OnlyAKeyReleaseInTheQueue_ReturnsWhenTheTimeIsOver, OutputTests.WriteColored_NoBackground_KeepsTheCurrentBackground, OutputTests.WriteLineColored_NoBackground_KeepsTheCurrentBackground, OutputTests.WriteAtColored_NoBackground_KeepsTheCurrentBackground, OutputTests.WriteColored_LeavesTheConsoleInTheColoursItHad, OutputTests.WriteLineColored_LeavesTheConsoleInTheColoursItHad, OutputTests.WriteAtColored_LeavesTheConsoleInTheColoursItHad, FullScreenTests.Refresh_WindowShowsAnotherPartOfTheScreenBuffer_DrawsInTheWindow, FlushTests.WriteAt_NegativeColumn_NextFlushStillDrawsTheChangedCells, compile KeyHandlerZero, compile KeyHandlerNothing, compile MouseHandlerZero, compile MouseHandlerNothing, compile ResizeHandlerZero, compile ResizeHandlerNothing, compile CtrlHandlerZero, compile CtrlHandlerNothing, EventTests.OnCtrlEvent_Restore_RemovesTheRegistration, EventTests.OnCtrlEvent_AnotherProcedure_ReplacesTheFirst, EventTests.OnResize_IsGivenTheSizeOfTheWindow -->
-- **KeyAvailable and the key-up events.** [**KeyAvailable**](#keyavailable) is true while the input queue holds any event, including the event for a key that was released, so a loop that tests it and then calls [**ReadKey**](#readkey) can block in **ReadKey** until the next key press.
-- **The colours of the Write members.** [**WriteColored**](#writecolored), [**WriteLineColored**](#writelinecolored) and [**WriteAtColored**](#writeatcolored) use a black background unless one is given, and put back the colours that the object tracks, which are Gray on Black until a property sets others, and not the colours that the console had.
-- **Full-screen drawing.** [**Refresh**](#refresh) writes the buffer at the top left of the screen buffer, not of the window; see [**EnterFullScreenMode**](#enterfullscreenmode). A negative column or row in the buffer's dirty rectangle makes the next **Refresh** draw nothing; see [The dirty rectangle](cConsoleBuffer#the-dirty-rectangle).
-- **The handlers.** The compiler refuses `0` and **Nothing** (TB5001) for all four handler properties, so none can be cleared. The procedure set with [**OnCtrlEvent**](#onctrlevent) stays registered with Windows: [**Restore**](#restore) does not remove it, and setting another procedure adds a second registration.
-- **The resize sizes.** [**OnResize**](#onresize) is given the size of the screen buffer, and not of the window that [**Width**](#width) and [**Height**](#height) report.
-<!-- /test -->
+<!-- test: ReadTests.KeyAvailable_KeyReleaseOnly_IsFalse, ReadTests.KeyAvailable_AfterReadKey_IsFalse, ReadTests.KeyAvailable_MouseEventOnly_IsFalse, ReadTests.KeyAvailable_FocusEventOnly_IsFalse, ReadTests.ReadKeyTimeout_OnlyAKeyReleaseInTheQueue_ReturnsWhenTheTimeIsOver -->
+> [!WARNING] 1.0.1.0
+> [**KeyAvailable**](#keyavailable) is true while the input queue holds any event, including the event for a key that was released, so a loop that tests it and then calls [**ReadKey**](#readkey) can block in **ReadKey** until the next key press.
+
+<!-- test: OutputTests.WriteColored_NoBackground_KeepsTheCurrentBackground, OutputTests.WriteLineColored_NoBackground_KeepsTheCurrentBackground, OutputTests.WriteAtColored_NoBackground_KeepsTheCurrentBackground, OutputTests.WriteColored_LeavesTheConsoleInTheColoursItHad, OutputTests.WriteLineColored_LeavesTheConsoleInTheColoursItHad, OutputTests.WriteAtColored_LeavesTheConsoleInTheColoursItHad -->
+> [!WARNING] 1.0.1.0
+> [**WriteColored**](#writecolored), [**WriteLineColored**](#writelinecolored) and [**WriteAtColored**](#writeatcolored) use a black background unless one is given, and put back the colours that the object tracks, which are Gray on Black until a property sets others, and not the colours that the console had.
+
+<!-- test: FullScreenTests.Refresh_WindowShowsAnotherPartOfTheScreenBuffer_DrawsInTheWindow, FullScreenTests.Refresh_AfterAWriteAtWithANegativeColumn_DrawsTheChangedCells, FlushTests.WriteAt_NegativeColumn_NextFlushStillDrawsTheChangedCells -->
+> [!WARNING] 1.0.1.0
+> [**Refresh**](#refresh) writes the buffer at the top left of the screen buffer, not of the window; see [**EnterFullScreenMode**](#enterfullscreenmode). A negative column or row in the buffer's dirty rectangle makes the next **Refresh** draw nothing; see [The dirty rectangle](cConsoleBuffer#the-dirty-rectangle).
+
+<!-- test: EventTests.OnCtrlEvent_Restore_RemovesTheRegistration, EventTests.OnCtrlEvent_AnotherProcedure_ReplacesTheFirst -->
+> [!WARNING] 1.0.1.0
+> The procedure set with [**OnCtrlEvent**](#onctrlevent) stays registered with Windows: [**Restore**](#restore) does not remove it, and setting another procedure adds a second registration.
+
+<!-- test: EventTests.OnResize_IsGivenTheSizeOfTheWindow -->
+> [!WARNING] 1.0.1.0
+> [**OnResize**](#onresize) is given the size of the screen buffer, and not of the window that [**Width**](#width) and [**Height**](#height) report.
+
+<!-- test: compile KeyHandlerZero, compile KeyHandlerNothing, compile MouseHandlerZero, compile MouseHandlerNothing, compile ResizeHandlerZero, compile ResizeHandlerNothing, compile CtrlHandlerZero, compile CtrlHandlerNothing -->
+> [!NOTE] 1.0.1.0
+> The compiler refuses `0` and **Nothing** (TB5001) for all four handler properties, so none of them can be cleared.
 
 ## Constructor
 

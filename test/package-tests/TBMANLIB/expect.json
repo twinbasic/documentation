@@ -22,6 +22,9 @@
     "CsvTests.DeleteColumn_MiddleColumn_SavesTheRemainingColumns": {
       "fails": "1 of 3 checks failed: file after deleting column 2 of three: expected \"a,c d,f \", got \"a, d, \""
     },
+    "CsvTests.DeleteColumn_MiddleColumn_ASecondSaveWritesTheSameFile": {
+      "fails": "1 of 4 checks failed: second file of a table saved twice after deleting column 2 of three, against the first: expected \"a, \", got \"a,,c \""
+    },
     "CsvTests.value_Assignment_ChangesTheField": {
       "fails": "2 of 2 checks failed: assignment to value(2, 2) raised error -2147467259 Unspecified error: expected 0, got -2147467259; value(2, 2) after the assignment: expected \"Zed\", got \"Ann\""
     },
@@ -32,7 +35,7 @@
       "fails": "2 of 2 checks failed: field with a space at each end: expected \" Ann \", got \"Ann\"; quoted field with a space at each end: expected \" x \", got \"x\""
     },
     "CsvTests.NewLine_AfterABlankLineInTheFile_AddsALine": {
-      "fails": "2 of 2 checks failed: NewLine after loading a file with a blank line raised error 457 Automation error: expected 0, got 457; number of lines after NewLine: expected 3, got 2"
+      "fails": "2 of 2 checks failed: NewLine after loading a file with a blank line raised error 457 This key is already associated with an element of this collection: expected 0, got 457; number of lines after NewLine: expected 3, got 2"
     },
     "CsvTests.SaveTo_FieldWithALineBreak_ReadsBackAsOneField": {
       "fails": "2 of 2 checks failed: number of lines read back from a table of one line: expected 1, got 2; second field read back: expected \"x y\", got \"x\""
@@ -109,6 +112,9 @@
     "HttpResponseTests.UploadFileSimple_Failure_LastErrorHoldsTheTextOfTheFailure": {
       "fails": "1 of 3 checks failed: LastError ends with 404#Not Found: Application-defined or object-defined error: expected True, got False"
     },
+    "HttpToolsTests.ParseContent_ValueWithEqualsSign_KeepsTheRest": {
+      "fails": "2 of 2 checks failed: value of a in a=b=c: expected \"b=c\", got \"b\"; value of d in d=1=2: expected \"1=2\", got \"1\""
+    },
     "HttpToolsTests.ParseContent_ReturnsTrueWhenThePairsAreRead": {
       "fails": "1 of 2 checks failed: result of ParseContent after it read a pair: expected True, got False"
     },
@@ -118,11 +124,14 @@
     "HttpToolsTests.ParseKeyValue_ReturnsTrueWhenTheLinesAreRead": {
       "fails": "1 of 2 checks failed: result of ParseKeyValue after it read a line: expected True, got False"
     },
+    "HttpToolsTests.UrlEncode_CharacterBelowHex10_IsWrittenWithTwoDigits": {
+      "fails": "2 of 2 checks failed: UrlEncode of a, a tab and b: expected \"a%09b\", got \"a%9b\"; UrlEncode of a, a line feed and b: expected \"a%0Ab\", got \"a%Ab\""
+    },
     "HttpToolsTests.UrlDecodeUtf8_PercentEscapes_AreDecoded": {
       "fails": "4 of 4 checks failed: UrlDecodeUtf8 of a text with %20 raised error 13 Type mismatch: expected 0, got 13; UrlDecodeUtf8 of a%20b: expected \"a b\", got \"\"; UrlDecodeUtf8 of the escapes of U+4E2D raised error 13 Type mismatch: expected 0, got 13; UrlDecodeUtf8 of %E4%B8%AD: expected \"中\", got \"\""
     },
     "HttpToolsTests.UrlEncodUtf8_CharactersAbove7F_AreWrittenAsPercentEscapes": {
-      "fails": "2 of 5 checks failed: UrlEncodUtf8 of cafe acute: expected \"caf%C3%A9\", got \"caf%C3A9\"; UrlEncodUtf8 of U+0080: expected \"%C2%80\", got \"%C280\""
+      "fails": "3 of 6 checks failed: UrlEncodUtf8 of cafe acute: expected \"caf%C3%A9\", got \"caf%C3A9\"; UrlEncodUtf8 of U+0080: expected \"%C2%80\", got \"%C280\"; UrlEncodUtf8 of U+0800: expected \"%E0%A0%80\", got \"%E080\""
     },
     "JsonTests.Decode_WhiteSpaceBeforeArray_ReadsTheArray": {
       "fails": "6 of 8 checks failed: Decode of white space code 13 and [1,2] raised error -2147467262 No such interface supported# [1,2]: expected 0, got -2147467262; number of items after Decode of white space code 13 and [1,2]: expected 2, got 0; Decode of white space code 10 and [1,2] raised error -2147467262 No such interface supported# [1,2]: expected 0, got -2147467262; number of items after Decode of white space code 10 and [1,2]: expected 2, got 0; Decode of white space code 9 and [1,2] raised error -2147467262 No such interface supported# [1,2]: expected 0, got -2147467262; number of items after Decode of white space code 9 and [1,2]: expected 2, got 0"
@@ -177,6 +186,9 @@
     },
     "MathCnTests.Ceil_ExactDecimalNumber_IsNotRoundedUp": {
       "fails": "1 of 3 checks failed: Ceil(0.07, 2): expected 0.07, got 0.08"
+    },
+    "MathCnTests.GetRandRange_CallsInQuickSuccession_GiveDifferentValues": {
+      "fails": "1 of 1 checks failed: at least 990 different values in 1000 calls of GetRandRange(1, 1000000) in a row: expected True, got False"
     },
     "MathCnTests.GetPinYin_EnglishLetterDigitAndSpace_AreCopied": {
       "fails": "2 of 2 checks failed: GetPinYin of ab 1 raised error -2147467259 Unspecified error: expected 0, got -2147467259; GetPinYin of ab 1: expected \"ab 1\", got \"\""
@@ -258,6 +270,12 @@
     },
     "StreamTests.SaveFileAsText_DataOmittedInLineMode_WritesTheLines": {
       "fails": "2 of 2 checks failed: SaveFileAsText with the text left out raised error 3001 Arguments are of the wrong type, are out of acceptable range, or are in conflict with one another.: expected 0, got 3001; the file holds the lines, not only a byte order mark: expected True, got False"
+    },
+    "SubClassTests.Hook_AfterUnHook_HooksAnotherWindow": {
+      "fails": "2 of 2 checks failed: mHWnd after Hook of a second window that follows UnHook of the first is the handle of the second window: expected True, got False; Msg of the event for a message to the second window: expected 1027, got 0"
+    },
+    "SubClassTests.Hook_AfterAFailedHook_HooksAnotherWindow": {
+      "fails": "2 of 2 checks failed: mHWnd after Hook of a free window that follows a Hook that raised 457 is the handle of the free window: expected True, got False; Msg of the event for a message to the free window: expected 1028, got 0"
     },
     "TimerTests.cTimer_EnabledTimerReleased_IsDestroyed": {
       "fails": "1 of 2 checks failed: registered timers after the last reference to the timer was released: expected 0, got 1"

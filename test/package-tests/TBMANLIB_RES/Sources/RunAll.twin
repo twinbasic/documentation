@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "TBMANLIB_RES 1.0.4.0: 40 test cases"
+        Expect.StartRun "TBMANLIB_RES 1.0.4.0: 41 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -75,6 +75,10 @@ Module RunAll
         Err.Clear
         ReturnBase64Tests.ReturnBase64_Prefix_AddsTheDataUriHeader
         Expect.EndCase "ReturnBase64Tests.ReturnBase64_Prefix_AddsTheDataUriHeader", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ReturnBase64Tests.ReturnBase64_PrefixOutsideTheEnumeration_IsNotAnEmptyString
+        Expect.EndCase "ReturnBase64Tests.ReturnBase64_PrefixOutsideTheEnumeration_IsNotAnEmptyString", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         ReturnBase64Tests.ReturnBase64_BeforeRead_RaisesError

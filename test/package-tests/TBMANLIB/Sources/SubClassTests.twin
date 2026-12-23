@@ -108,6 +108,55 @@ Module SubClassTests
     End Sub
 
     [TestCase]
+    Public Sub Hook_AfterUnHook_HooksAnotherWindow()
+        Expect.Begin
+        Dim h1 As Long, h2 As Long, S As New WindowSink
+        h1 = NewWindow()
+        h2 = NewWindow()
+        S.Create
+        S.Hooker.Hook h1
+        S.Hooker.UnHook
+        S.Hooker.Hook h2
+        Expect.IsTrue S.Hooker.mHWnd = h2, "mHWnd after Hook of a second window that follows UnHook of the first is the handle of the second window"
+        SendMessageW h2, WM_USER + 3, 7, 8
+        Expect.AreEqual WM_USER + 3, S.LastMsg, "Msg of the event for a message to the second window"
+        ' S is unhooked only when it hooked the second window; otherwise nothing is hooked.
+        If S.Hooker.mHWnd = h2 Then S.Hooker.UnHook
+        S.Release
+        DestroyWindow h1
+        DestroyWindow h2
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Hook_AfterAFailedHook_HooksAnotherWindow()
+        Expect.Begin
+        Dim h1 As Long, h2 As Long, S As New WindowSink, T As New WindowSink
+        h1 = NewWindow()
+        h2 = NewWindow()
+        S.Create
+        T.Create
+        S.Hooker.Hook h1
+        On Error Resume Next
+        T.Hooker.Hook h1
+        Err.Clear
+        On Error GoTo 0
+        T.Hooker.Hook h2
+        Expect.IsTrue T.Hooker.mHWnd = h2, "mHWnd after Hook of a free window that follows a Hook that raised 457 is the handle of the free window"
+        SendMessageW h2, WM_USER + 4, 0, 0
+        Expect.AreEqual WM_USER + 4, T.LastMsg, "Msg of the event for a message to the free window"
+        ' T is unhooked only when it hooked the free window: an UnHook of T while its mHWnd is
+        ' still the first window would remove the entry of S from the package's collection.
+        If T.Hooker.mHWnd = h2 Then T.Hooker.UnHook
+        S.Hooker.UnHook
+        S.Release
+        T.Release
+        DestroyWindow h1
+        DestroyWindow h2
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub UnHook_WithNoHookInPlace_Raises5()
         Expect.Begin
         Dim h As Long, S As New WindowSink

@@ -21,8 +21,12 @@ Syntax: *object*.**ReturnBase64** ( [ *Prefix* ] ) **As String**
 <!-- /test -->
 
 <!-- test: ReturnBase64Tests.ReturnBase64_Prefix_AddsTheDataUriHeader -->
-When *Prefix* is any value other than **Base64Prefix_None**, the corresponding `data:<type>;base64,` header is prepended, producing a data URI that can be used in an `<img src>`, `<video src>`, or `<audio src>` attribute in an HTML context. The [**Base64Prefix**](../Base64Prefix) page lists each member and the prefix it gives.
+When *Prefix* is any other member of **Base64Prefix**, the corresponding `data:<type>;base64,` header is prepended, producing a data URI that can be used in an `<img src>`, `<video src>`, or `<audio src>` attribute in an HTML context. The [**Base64Prefix**](../Base64Prefix) page lists each member and the prefix it gives.
 <!-- /test -->
+
+<!-- test: ReturnBase64Tests.ReturnBase64_PrefixOutsideTheEnumeration_IsNotAnEmptyString -->
+> [!WARNING] 1.0.4.0
+> A *Prefix* that is not the value of a **Base64Prefix** member, such as 99, gives an empty string and raises no error. The method chooses the prefix with a `Select Case` that has no `Case Else`, so for any other value it returns nothing at all, not even the Base64 text.
 
 <!-- test: ReturnBase64Tests.ReturnBase64_Msxml2DomDocument_IsCreatedAndEncodes -->
 > [!IMPORTANT] 1.0.4.0

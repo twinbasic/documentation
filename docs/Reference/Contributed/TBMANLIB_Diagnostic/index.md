@@ -20,7 +20,7 @@ The **TBMANLIB_Diagnostic** contributed package makes a diagnostic report of a W
 
 The package is the reusable part of woeoio's entry for [twinBASIC Monthly Challenge #1](../../../../Challenges/1), *Self-Contained Diagnostic Tool*. The entry is a console program that shows the values on a live screen, or writes a report when it is started with an argument such as `/json`. That program is not in the package; [**FormatterFactory.CreateFormatterFromArg**](FormatterFactory#createformatterfromarg) reads such an argument.
 
-This section documents version 1.0.1.0, published on TWINSERV on 3 February 2026 under the MIT licence. The package compiles in BETA 1055, as a 32-bit and as a 64-bit program. The repository [woeoio/tbman](https://github.com/woeoio/tbman), the toolkit of the same author whose package is [**TBMANLIB**](../TBMANLIB/), does not hold the code of this package.
+This section documents version 1.0.1.0, published on TWINSERV on 3 February 2026 under the MIT licence. The package compiles in BETA 1064, as a 32-bit and as a 64-bit program. The repository [woeoio/tbman](https://github.com/woeoio/tbman), the toolkit of the same author whose package is [**TBMANLIB**](../TBMANLIB/), does not hold the code of this package.
 
 The package has defects: the **Dictionary** class cannot be used, and several members give a wrong result without an error. [Known problems in version 1.0.1.0](#known-problems-in-version-1010) lists them. The sample below uses the parts that work.
 
@@ -114,7 +114,7 @@ Dim b As Dictionary(Of String, Long)
 Dim d As TBMANLIB_Diagnostic.Dictionary(Of String, Long)
 ```
 
-The modules of the package are public, so a project that references it can use their names without the name of the module: `GetTickCount64`, `FILETIME` and `KEY_READ` of the **WinAPI** modules are visible, and so is `FileTimeToLongLong`. Where a name is declared in the project as well, such as its own `Declare` of `CloseHandle`, its own `Type FILETIME` or its own `Const KEY_READ`, written **Private** or **Public**, the project compiles and uses its own declaration. A call of **FormatDateTime** without the module name reaches the function of the runtime library, not the one of [**FormatHelper**](FormatHelper#formatdatetime). Write the name of the module before a name of the package that another declaration has too, as in `WinAPIStructures.KEY_READ` and `FormatHelper.FormatDateTime`.
+The modules of the package are public, so a project that references it can use their names without the name of the module: `GetTickCount64`, `FILETIME` and `KEY_READ` of the **WinAPI** modules are visible, and so is `FileTimeToLongLong`. Where a name is declared in the project as well, such as its own `Declare` of `CloseHandle`, its own `Type FILETIME` or its own `Const KEY_READ`, written **Private** or **Public**, the project compiles and uses its own declaration. A call of **FormatDateTime** or **FormatPercent** without the module name reaches the function of the runtime library, not the one of [**FormatHelper**](FormatHelper#formatdatetime). Write the name of the module before a name of the package that another declaration has too, as in `WinAPIStructures.KEY_READ`, `FormatHelper.FormatDateTime` and `FormatHelper.FormatPercent`.
 
 ## Types that have no page
 

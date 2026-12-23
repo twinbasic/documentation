@@ -10,15 +10,29 @@ has_toc: false
 
 Functions that turn numbers, times and text into the strings of a report: sizes in bytes, durations, percentages, dates, padded and shortened text, and text that is escaped for JSON and for HTML. The collectors and the formatters of the package use them, and a program can call them for its own reports.
 
-The functions are called with the name of the module, as in `FormatHelper.FormatBytes(1536)`. The module has a function named **FormatDateTime**, which the runtime library has too. A call without the module name reaches the function of the runtime library, with one argument as well as with two, and no error is reported for the two names. Write `FormatHelper.FormatDateTime` for the one of the package:
+The functions are called with the name of the module, as in `FormatHelper.FormatBytes(1536)`. The module has two functions whose names the runtime library has too: **FormatDateTime** and **FormatPercent**. A call without the module name reaches the function of the runtime library, whatever its arguments, and no error is reported for the two names. Write `FormatHelper.FormatDateTime` and `FormatHelper.FormatPercent` for the ones of the package:
 
 ```tb check_build check_run
 Dim d As Date = DateSerial(2026, 3, 15) + TimeSerial(14, 30, 0)
 Debug.Print FormatDateTime(d, vbShortTime)
 Debug.Print FormatHelper.FormatDateTime(d)
+Debug.Print FormatPercent(1, 3)
+Debug.Print FormatHelper.FormatPercent(1, 3, 1)
 ' Output:
 ' 14:30
 ' 2026-03-15 14:30:00
+' 100.000%
+' 33.3%
+```
+
+The third argument of the function of the runtime library is a **VbTriState** value, so `FormatPercent(1, 3, 1)` without the module name raises error 5, *Invalid procedure call or argument*:
+
+```tb check_build check_run
+On Error Resume Next
+Dim s As String = FormatPercent(1, 3, 1)
+Debug.Print Err.Number
+' Output:
+' 5
 ```
 
 ```tb check_build check_run
@@ -177,6 +191,8 @@ Syntax: **FormatHelper.FormatPercent** ( *value*, *total* [ , *decimals* ] ) **A
 <!-- test: FormatHelperTests.FormatPercent_WritesTheShare -->
 Returns *value* divided by *total*, times 100, and `%`. With *decimals* set to 0 the number is made with **CLng**, which rounds a .5 to the even number. When *total* is 0 the function returns `0%`, also when *decimals* is above 0.
 <!-- /test -->
+
+A call without the module name reaches the **FormatPercent** function of the runtime library; see the top of this page.
 
 ### FormatPercentValue
 {: .no_toc }

@@ -58,11 +58,21 @@ Module HttpToolsTests
     Public Sub ParseContent_ReadsPairsIntoTheDictionary()
         Expect.Begin
         Dim D As New Scripting.Dictionary, r As Boolean
-        r = ToolsHttp.ParseContent("a=1&b= two &c&=x&d=1=2", D)
+        r = ToolsHttp.ParseContent("a=1&b= two &c&=x&d=1", D)
         Expect.AreEqual 4, D.Count, "number of pairs read"
         Expect.AreEqual "two", D("b"), "value of b"
         Expect.AreEqual "", D("c"), "value of c"
-        Expect.AreEqual "1", D("d"), "value of d, which is cut at its second ="
+        Expect.AreEqual "1", D("d"), "value of d"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ParseContent_ValueWithEqualsSign_KeepsTheRest()
+        Expect.Begin
+        Dim D As New Scripting.Dictionary, r As Boolean
+        r = ToolsHttp.ParseContent("a=b=c&d=1=2", D)
+        Expect.AreEqual "b=c", D("a"), "value of a in a=b=c"
+        Expect.AreEqual "1=2", D("d"), "value of d in d=1=2"
         Expect.Done
     End Sub
 
@@ -120,6 +130,14 @@ Module HttpToolsTests
     End Sub
 
     [TestCase]
+    Public Sub UrlEncode_CharacterBelowHex10_IsWrittenWithTwoDigits()
+        Expect.Begin
+        Expect.AreEqual "a" & PCT & "09b", ToolsHttp.UrlEncode("a" & vbTab & "b"), "UrlEncode of a, a tab and b"
+        Expect.AreEqual "a" & PCT & "0Ab", ToolsHttp.UrlEncode("a" & vbLf & "b"), "UrlEncode of a, a line feed and b"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub UrlDecode_LowEscapes_AreDecoded()
         Expect.Begin
         Expect.AreEqual "New York/a&b", ToolsHttp.UrlDecode("New%20York/a%26b"), "UrlDecode(New%20York/a%26b)"
@@ -158,6 +176,7 @@ Module HttpToolsTests
         Expect.AreEqual PCT & "E4" & PCT & "B8" & PCT & "AD", ToolsHttp.UrlEncodUtf8(ChrW(&H4E2D)), "UrlEncodUtf8 of U+4E2D"
         Expect.AreEqual "caf" & PCT & "C3" & PCT & "A9", ToolsHttp.UrlEncodUtf8("caf" & ChrW(233)), "UrlEncodUtf8 of cafe acute"
         Expect.AreEqual PCT & "C2" & PCT & "80", ToolsHttp.UrlEncodUtf8(ChrW(&H80)), "UrlEncodUtf8 of U+0080"
+        Expect.AreEqual PCT & "E0" & PCT & "A0" & PCT & "80", ToolsHttp.UrlEncodUtf8(ChrW(&H800)), "UrlEncodUtf8 of U+0800"
         Expect.Done
     End Sub
 

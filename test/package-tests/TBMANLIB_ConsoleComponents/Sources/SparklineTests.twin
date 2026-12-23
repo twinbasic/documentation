@@ -99,6 +99,23 @@ Module SparklineTests
     End Sub
 
     [TestCase]
+    Public Sub Render_ValueEqualToMinValueEqualToMaxValue_RaisesError6()
+        Expect.Begin
+        Dim con As cConsole = Screen.Open()
+        Dim chart As cSparkline = New cSparkline(con)
+        Dim d() As Double
+        d = Series(5, 5, 5)
+        On Error Resume Next
+        chart.Render 0, 0, 4, 4, d, 5, 5
+        Expect.AreEqual 6, Err.Number, "Err.Number of Render with every value, minValue and maxValue equal to 5"
+        On Error GoTo 0
+        Set chart = Nothing
+        Set con = Nothing
+        Screen.Close
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub Render_WidthOfZero_RaisesError11()
         Expect.Begin
         Dim con As cConsole = Screen.Open()

@@ -161,9 +161,9 @@ The function needs line 1 to exist; when it does not, it returns **False** and s
 
 The function reads line 1 with [**GetLine**](#getline) before it does anything else, so after a call line 1 is the current line: [**CurrentLineDic**](#currentlinedic) and [**CurrentLineNumber**](#currentlinenumber) refer to it, and a later [**SetCurrentLineData**](#setcurrentlinedata) writes to it.
 
-<!-- test: CsvTests.DeleteColumn_MiddleColumn_SavesTheRemainingColumns -->
+<!-- test: CsvTests.DeleteColumn_MiddleColumn_SavesTheRemainingColumns, CsvTests.DeleteColumn_MiddleColumn_ASecondSaveWritesTheSameFile -->
 > [!WARNING] 1.0.29.0
-> Only the last column can be removed without damage. A column in front of others leaves a gap in the column numbers, which the other methods do not expect. [**SaveTo**](#saveto) writes the columns for the numbers 1 to the new count of columns, so it writes an empty field in the place of the missing one and leaves out the last column: after removing column 2 of three, a line `a,b,c` is saved as `a,`. [**value**](#value) with the old numbers still finds the fields that remain.
+> Only the last column can be removed without damage. A column in front of others leaves a gap in the column numbers, which the other methods do not expect. [**SaveTo**](#saveto) writes the columns for the numbers 1 to the new count of columns, so it writes an empty field in the place of the missing one and leaves out the last column: after removing column 2 of three, a line `a,b,c` is saved as `a,`. Reading the missing number also adds it back to each line, empty, so a second **SaveTo** of the same table writes `a,,c`. [**value**](#value) with the old numbers still finds the fields that remain.
 
 ```tb check_build check_run
 Dim T As New cCsv
