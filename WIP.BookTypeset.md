@@ -86,7 +86,8 @@ after the first tightening ([below](#the-tightening-so-far)). The book of the sa
 the branch was rebased, which has the pages of BETA 1064, is 5,073 pages from 1,848
 sections, and 67.9 MB with its [named destinations](#named-destinations). **With its
 pictures drawn from their SVGs it is 47.5 MB, and 41.2 MB with the pictures' fonts joined**
-([Pictures](#pictures)), which is what the tree `build.bat` makes gives. What it does not
+([Pictures](#pictures)), which is what the tree `build.bat` makes gives. **With its small
+objects in object streams it is 30.1 MB** ([The PDF writer](#the-pdf-writer)). What it does not
 draw yet is listed under [Not set yet](#not-set-yet).
 
 **A book with PNG pictures** is what `picture_svg.book: false` gives, and the committed
@@ -202,6 +203,18 @@ is made in `pdf.mjs` and nowhere else.
 - **A font is fixed-pitch where its `post` table says so.** The writer used to compare the
   advances of `i` and `W`, which a subset with neither has alike: 242 of the pictures' 812
   subsets were so marked wrongly.
+- **Only streams are objects of the file's body; every other object is in an object
+  stream**, 200 to a stream in the order of their numbers, and a cross-reference stream
+  stands where the table would. A book's links, named destinations, pages and bookmarks
+  are 53,644 small objects: written plainly, with the table, they were 12.3 MB of 41.2,
+  and packed they are 1.2 MB, so **the book is 30.1 MB** (2026-12-23). Every object keeps
+  its number: MuPDF reads all 62,012 of the plain file from the packed one, the same in
+  their values and in their streams' bytes, and Poppler gives the same information, names,
+  text and pages. Firefox 162 opens it at a name. PDFium and Acrobat have not been given
+  it. The cross-reference stream's rows are stored as differences from the row above. The
+  page contents are 18.0 MB, the largest part by far, and nothing tried made them smaller
+  by more than a hundredth: deflate's highest level, strings as bytes where they are
+  hexadecimal. The kerning is 1.5 MB of them.
 - **Every font is a Type 0 font with `Identity-H`**, so a character code in a page is a glyph
   index. Its descendant is a `CIDFontType2` holding a TrueType program cut down to the glyphs
   drawn, and the glyphs those are composed of. Each has a `ToUnicode` map, in which a ligature

@@ -1,6 +1,6 @@
 // Unit tests for the book's typesetter (book/typeset/): the font reader and its light
 // shaper on the committed static fonts, PDF's value syntax, the PDF writer, whose file
-// is checked by its own cross-reference table and read back with pdf-lib, and the reader
+// is checked by its own cross-reference stream and read back with pdf-lib, and the reader
 // of book.html, on small books written here, and the layout: lines, rows, pages and the
 // whole of a small book.
 //   node --test test/typeset.test.mjs
@@ -205,24 +205,113 @@ function sample() {
   return doc.finish();
 }
 
-test("the file's cross-reference table finds every object, and the same input gives the same bytes", () => {
-  const bytes = sample();
-  assert.ok(bytes.equals(sample()), "two runs differ");
+// A file's objects, found as a viewer finds them, from the end: the cross-reference
+// stream, read here by its own rules, must say where every object is. Returns how many
+// objects are streams in the body, how many are inside object streams, and how many
+// object streams hold them.
+function crossReferenced(bytes) {
   const text = bytes.toString("latin1");
   assert.ok(text.startsWith("%PDF-1.7\n"));
   assert.ok(text.endsWith("%%EOF\n"));
+  // A stream object at an offset: its number, its dictionary and its data, inflated.
+  const streamAt = (at) => {
+    const m = /^(\d+) 0 obj\n(<< .* >>)\nstream\n/.exec(text.slice(at, at + 4000));
+    assert.ok(m, `no stream object begins at ${at}`);
+    const length = Number(/\/Length (\d+)/.exec(m[2])[1]);
+    const from = at + m[0].length;
+    assert.equal(text.slice(from + length, from + length + 18), "\nendstream\nendobj\n");
+    const stored = bytes.subarray(from, from + length);
+    return { n: Number(m[1]), dict: m[2], data: m[2].includes("/FlateDecode") ? inflateSync(stored) : stored };
+  };
   const startxref = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(text)[1]);
-  assert.equal(text.slice(startxref, startxref + 5), "xref\n");
-  const [, count] = /^xref\n0 (\d+)\n/.exec(text.slice(startxref));
-  const entries = text
-    .slice(startxref)
-    .split("\n")
-    .slice(2, 2 + Number(count));
-  assert.equal(entries[0], "0000000000 65535 f ");
-  entries.slice(1).forEach((entry, i) => {
-    const at = Number(entry.slice(0, 10));
-    assert.ok(text.startsWith(`${i + 1} 0 obj\n`, at), `object ${i + 1} is not at the offset the table gives`);
+  const xref = streamAt(startxref);
+  assert.match(xref.dict, /\/Type \/XRef /);
+  assert.match(xref.dict, /\/Root \d+ 0 R /);
+  assert.match(xref.dict, /\/ID \[<[0-9A-F]{32}> <[0-9A-F]{32}>\]/);
+  const size = Number(/\/Size (\d+)/.exec(xref.dict)[1]);
+  const widths = /\/W \[(\d+) (\d+) (\d+)\]/.exec(xref.dict).slice(1).map(Number);
+  const columns = widths[0] + widths[1] + widths[2];
+  assert.match(xref.dict, new RegExp(`/DecodeParms << /Predictor 12 /Columns ${columns} >>`));
+  assert.equal(xref.data.length, size * (1 + columns));
+  // Each row is the filter's byte, 2, and its difference from the row above.
+  const row = Buffer.alloc(columns);
+  const entries = [];
+  for (let i = 0; i < size; i++) {
+    const at = i * (1 + columns);
+    assert.equal(xref.data[at], 2);
+    for (let k = 0; k < columns; k++) row[k] = (row[k] + xref.data[at + 1 + k]) & 255;
+    entries.push([
+      row.readUIntBE(0, widths[0]),
+      row.readUIntBE(widths[0], widths[1]),
+      row.readUIntBE(widths[0] + widths[1], widths[2]),
+    ]);
+  }
+  assert.deepEqual(entries[0], [0, 0, 65535]);
+  assert.equal(xref.n, size - 1, "the cross-reference stream is the last object");
+  const packs = new Map();
+  let inBody = 0;
+  let packed = 0;
+  entries.forEach(([type, a, b], n) => {
+    if (n === 0) return;
+    if (type === 1) {
+      assert.equal(b, 0);
+      assert.equal(streamAt(a).n, n, `object ${n} is not at the offset the stream gives`);
+      inBody++;
+      return;
+    }
+    assert.equal(type, 2, `object ${n} has an entry of the type ${type}`);
+    if (!packs.has(a)) {
+      assert.equal(entries[a][0], 1, "an object stream is in the body");
+      const pack = streamAt(entries[a][1]);
+      assert.match(pack.dict, /\/Type \/ObjStm /);
+      const first = Number(/\/First (\d+)/.exec(pack.dict)[1]);
+      const index = pack.data.toString("latin1", 0, first).trim().split(" ").map(Number);
+      assert.equal(index.length, 2 * Number(/\/N (\d+)/.exec(pack.dict)[1]));
+      packs.set(a, { index, body: pack.data.toString("latin1", first) });
+    }
+    const { index, body } = packs.get(a);
+    assert.equal(index[2 * b], n, `object ${n} is not at the place in the object stream that its entry gives`);
+    // An object in an object stream is a value with no "obj" round it, and no stream.
+    const value = body.slice(index[2 * b + 1], index[2 * b + 3] ?? body.length);
+    assert.match(value, /^(<< .* >>|\[.*\])\n$/s, `object ${n}`);
+    packed++;
   });
+  // Nothing in the body but streams: every other object is in an object stream.
+  assert.equal(text.match(/\d+ 0 obj\n/g).length, inBody);
+  return { inBody, packed, packs: packs.size };
+}
+
+test("the file's cross-reference stream finds every object, and the same input gives the same bytes", () => {
+  const bytes = sample();
+  assert.ok(bytes.equals(sample()), "two runs differ");
+  // A picture's colour and its transparency, two pages' content, and each of two fonts'
+  // program and map to Unicode; then the one object stream and the cross-reference stream.
+  const found = crossReferenced(bytes);
+  assert.equal(found.packs, 1);
+  assert.equal(found.inBody, 2 + 2 + 4 + 1 + 1);
+  // Three dictionaries to a font, the two pages and their two links, the two nodes of
+  // the page tree, the outline and its four entries, the names, the information and
+  // the catalog.
+  assert.equal(found.packed, 6 + 4 + 2 + 5 + 3);
+});
+
+test("more objects than an object stream holds are in several, and another reader finds them all", async () => {
+  const doc = new PdfDocument();
+  const serif = faces.get("Source Serif 4", 400);
+  const content = new Content(800);
+  content.text(doc.font(serif), 10, 50, 60, serif.shape("x"), [0, 0, 0]);
+  // Each link is an object.
+  const links = Array.from({ length: 450 }, (_, i) => ({ x: i, y: 0, width: 1, height: 10, to: { page: 0, y: i } }));
+  doc.addPage(content, 600, links);
+  const bytes = doc.finish();
+  const found = crossReferenced(bytes);
+  assert.equal(found.packs, 3);
+  assert.ok(found.packed > 450);
+  const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
+  const annots = pdf.getPages()[0].node.lookup(PDFName.of("Annots"), PDFArray);
+  assert.equal(annots.size(), 450);
+  for (const i of [0, 199, 200, 449])
+    assert.equal(annots.lookup(i, PDFDict).lookup(PDFName.of("Dest"), PDFArray).lookup(3).asNumber(), 800 - i);
 });
 
 // The named destinations another reader finds, in the order the tree holds them: each

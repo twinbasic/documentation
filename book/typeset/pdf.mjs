@@ -4,9 +4,11 @@
 // from the top left of the page, y downwards; a PDF's own origin is the bottom left,
 // and the conversion is made here and nowhere else.
 //
-// The file is written the plain way: every object in the body, one cross-reference
-// table. Nothing is taken from the clock or the machine, so the same input gives the
-// same bytes.
+// The file is written as PDF 1.5 packs one: the streams in the body, every other object
+// deflated in object streams, and a cross-reference stream in place of the table. A
+// book's links, named destinations, pages and bookmarks are tens of thousands of small
+// objects, a quarter of the file where each is written plainly. Nothing is taken from
+// the clock or the machine, so the same input gives the same bytes.
 
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
@@ -14,6 +16,10 @@ import { EmbeddedFont } from "./pdf-font.mjs";
 import { num, ref, ser, str } from "./pdf-syntax.mjs";
 
 // ---- objects and the file ---------------------------------------------------
+
+// The objects one object stream holds. More deflate a little better; a viewer inflates
+// the whole of a stream to read any object in it.
+const OBJECTS_PER_STREAM = 200;
 
 export class PdfWriter {
   #objects = [];
@@ -64,25 +70,80 @@ export class PdfWriter {
     };
     // The second line is four bytes above 127, which tells a tool that the file is binary.
     push("%PDF-1.7\n%\xE2\xE3\xCF\xD3\n");
-    const offsets = [];
+    const stream = (n, dict, bytes) => {
+      push(`${n} 0 obj\n${dict}\nstream\n`);
+      push(bytes);
+      push("\nendstream\nendobj\n");
+    };
+    // Where each object is, as the cross-reference stream says it: [1, its offset in the
+    // file, 0], or [2, the object stream it is in, its place in that stream]. Object 0 is
+    // the head of the list of free numbers, which is otherwise empty.
+    const entries = [[0, 0, 65535]];
+    const plain = [];
     this.#objects.forEach((object, i) => {
       if (!object) throw new Error(`object ${i + 1} was reserved and never written`);
-      offsets.push(offset);
-      if (object.stream) {
-        push(`${i + 1} 0 obj\n${object.body}\nstream\n`);
-        push(object.stream);
-        push("\nendstream\nendobj\n");
-      } else push(`${i + 1} 0 obj\n${object.body}\nendobj\n`);
+      if (!object.stream) plain.push(i + 1);
+      else {
+        entries[i + 1] = [1, offset, 0];
+        stream(i + 1, object.body, object.stream);
+      }
     });
+    // The objects that are no streams, in the order of their numbers, in object streams
+    // numbered after them. An object stream begins with each object's number and where
+    // it starts, counted from the first object.
+    let next = this.#objects.length + 1;
+    for (let at = 0; at < plain.length; at += OBJECTS_PER_STREAM) {
+      const group = plain.slice(at, at + OBJECTS_PER_STREAM);
+      let index = "";
+      let bodies = "";
+      group.forEach((n, k) => {
+        index += `${n} ${bodies.length} `;
+        bodies += `${this.#objects[n - 1].body}\n`;
+        entries[n] = [2, next, k];
+      });
+      const bytes = deflateSync(Buffer.from(index + bodies, "latin1"));
+      entries[next] = [1, offset, 0];
+      const dict = { Type: "/ObjStm", N: group.length, First: index.length, Filter: "/FlateDecode" };
+      stream(next++, ser({ ...dict, Length: bytes.length }), bytes);
+    }
     const hash = createHash("md5");
     for (const chunk of chunks) hash.update(chunk);
     const id = `<${hash.digest("hex").toUpperCase()}>`;
-    const size = this.#objects.length + 1;
+
+    // The cross-reference stream: an entry for each object, itself included, each of the
+    // same few bytes. A row is stored as its difference from the row above (PNG's "up"
+    // filter), since the offsets rise slowly and most of the other bytes repeat.
     const startxref = offset;
-    let table = `xref\n0 ${size}\n0000000000 65535 f \n`;
-    for (const at of offsets) table += `${String(at).padStart(10, "0")} 00000 n \n`;
-    push(table);
-    push(`trailer\n${ser({ Size: size, Root: ref(root), Info: info ? ref(info) : undefined, ID: [id, id] })}\n`);
+    entries[next] = [1, offset, 0];
+    let wide = 1;
+    while (offset >= 2 ** (8 * wide)) wide++;
+    const widths = [1, wide, 2];
+    const columns = 1 + wide + 2;
+    const rows = Buffer.alloc(entries.length * (1 + columns));
+    const above = Buffer.alloc(columns);
+    const row = Buffer.alloc(columns);
+    entries.forEach((entry, i) => {
+      row[0] = entry[0];
+      row.writeUIntBE(entry[1], 1, wide);
+      row.writeUInt16BE(entry[2], 1 + wide);
+      const at = i * (1 + columns);
+      rows[at] = 2;
+      for (let k = 0; k < columns; k++) rows[at + 1 + k] = row[k] - above[k];
+      row.copy(above);
+    });
+    const packed = deflateSync(rows);
+    const trailer = {
+      Type: "/XRef",
+      Size: entries.length,
+      W: widths,
+      Root: ref(root),
+      Info: info ? ref(info) : undefined,
+      ID: [id, id],
+      Filter: "/FlateDecode",
+      DecodeParms: { Predictor: 12, Columns: columns },
+      Length: packed.length,
+    };
+    stream(next, ser(trailer), packed);
     push(`startxref\n${startxref}\n%%EOF\n`);
     return Buffer.concat(chunks);
   }
