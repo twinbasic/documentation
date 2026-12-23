@@ -244,11 +244,14 @@ codepoints than Inter, so Inter second in the chain stops a Times New Roman subs
 pulled in for the footnote back-arrows and U+2194. Both stylesheets name the mono face for
 `kbd` and `samp` too, so keys are not set in whatever the machine calls `monospace`.
 
-Check which fonts the PDF *actually embedded*, not only the CSS. Three glyphs in the book still
-fall back (a clock emoji, and the U+2714 and U+22EE that
+Check which fonts the PDF *actually embedded*, not only the CSS. Two glyphs in the book still
+fall back, on purpose: the U+2714 and U+22EE that
 [Authoring](docs/Documentation/Authoring.md) prints as examples of characters the subsets do
-not carry; those two are deliberate): they are why a font census reports a Segoe UI Symbol and
-a Cambria Math subset. To list the embedded fonts:
+not carry. They are why a font census reports a Segoe UI Symbol and a Cambria Math subset.
+**No other page holds a character that no face has** (owner, 2026-12-23): a clock emoji and a
+braille grip that stood for things the IDE draws were replaced by words, since the book's
+typesetter uses no font of the machine ([WIP.BookTypeset.md](WIP.BookTypeset.md)) and reports
+any such character but those two. To list the embedded fonts:
 
 ```sh
 node -e "const z=require('zlib'),f=require('fs'),b=f.readFileSync('docs/_pdf/twinBASIC Book.pdf'),s=b.toString('latin1'),h={},a=t=>{for(const m of t.matchAll(/\/(BaseFont|FontFamily)\s*(?:\/|\()([\w+\-,. ]+)/g))h[m[2]]=(h[m[2]]||0)+1};a(s);for(const m of s.matchAll(/stream\r?\n/g)){const i=m.index+m[0].length,e=s.indexOf('endstream',i);try{a(z.inflateSync(b.subarray(i,e)).toString('latin1'))}catch{}}console.log(h)"

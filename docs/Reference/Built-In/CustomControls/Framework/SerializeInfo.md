@@ -97,7 +97,7 @@ Syntax: *SerializeInfo*.**RuntimeUISrzGetRootClassDispatch** ( ) **As Object**
 ### RuntimeUISrzIsDesignMode
 {: .no_toc }
 
-Returns **True** if the control is being created at design time (inside the form designer) rather than at run time. Controls that want to render a placeholder at design time only --- like [**WaynesTimer**](../WaynesTimer), which draws its 🕑 glyph only when **IsDesignMode** is **True** --- read this flag during **Initialize**.
+Returns **True** if the control is being created at design time (inside the form designer) rather than at run time. Controls that want to render a placeholder at design time only --- like [**WaynesTimer**](../WaynesTimer), which draws its clock face only when **IsDesignMode** is **True** --- read this flag during **Initialize**.
 
 Syntax: *SerializeInfo*.**RuntimeUISrzIsDesignMode** ( ) **As Boolean**
 

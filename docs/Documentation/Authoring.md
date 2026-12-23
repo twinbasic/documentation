@@ -436,7 +436,7 @@ The site ships its own fonts, so a page renders the same on every platform: **In
 
 **Characters outside the shipped subsets fall back to a system font**, visible as a glyph in the wrong face. The subsets cover Latin (including Latin Extended-A and -B), Greek, punctuation, arrows, mathematical operators, currency, fractions, geometric shapes, dingbats, and --- for code --- box drawing. Emoji are excluded and come from the platform's own emoji font. Write the check mark as **U+2713** (✓), not **U+2714** (✔), which no text face in the stack carries. Prefer `:` over **U+22EE** (⋮) inside a monospaced ASCII diagram, where a fallback glyph of a different width shears the box borders.
 
-Those two example glyphs are the only characters on the site that fall back, so the ✔ and ⋮ above are drawn by your system's symbol font, next to text that is not. That difference in weight and shape is the effect to avoid.
+Those two example glyphs are the only characters on the site that no shipped face carries, so the ✔ and ⋮ above are not drawn in the site's fonts. A browser takes them from the system's symbol font, next to text that is not from it, and where no such font is at hand each shows as a small box, the mark for a missing glyph. That difference in weight and shape is the effect to avoid.
 
 Diagram exports carry the font with them. The Download / Copy SVG and PNG buttons of each diagram embed the typeface into the exported file, because an exported SVG cannot use the site's stylesheet. All four buttons work on every diagram.
 

@@ -40,6 +40,11 @@ export const STYLE = {
   // The families tried, in order, for a character the text's own family lacks.
   fallback: [SERIF, SANS, MONO],
 
+  // The characters no face has that a page shows on purpose: Authoring Pages prints them
+  // as examples of such characters. Each is drawn as the font's mark for a missing glyph,
+  // which is what the page says of them, and is not reported. Any other is.
+  missing: ["\u{2714}", "\u{22EE}"],
+
   body: { family: SERIF, weight: 400, italic: false, size: BODY_SIZE, leading: 1.45, colour: INK },
   strongWeight: 700,
   link: rgb("#1d4ed8"),

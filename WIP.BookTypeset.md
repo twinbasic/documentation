@@ -170,7 +170,7 @@ Not read, and to be decided when the layout meets them:
 - `font-variant-numeric: tabular-nums` on a callout's label (the `tnum` feature).
 - The characters no face of the book has, which Chromium draws in a font of the machine
   ([WIP.Typography.md](WIP.Typography.md#the-pdf-and-two-things-the-book-pipeline-does-differently)).
-  The layout reports each: [Not set yet](#not-set-yet).
+  Decided: [The layout](#the-layout) says what the typesetter does with them.
 
 ## The PDF writer
 
@@ -341,6 +341,13 @@ built so.
   widest word) and the widest it need be (its longest line). A table is as wide as its
   column of text. Its head is placed again on each page it goes on to: a row names the rows
   it `repeat`s, and the paginator places them when the row begins a page.
+- **A character no face has is reported, but for the two the design names** (owner,
+  2026-12-23): `missing` in `style.mjs` lists U+2714 and U+22EE, which Authoring Pages prints
+  as examples of characters the fonts lack. Each is drawn as the mark for a missing glyph, a
+  small box with a cross in it, which is what that page says a reader sees where no font has them. The book
+  embeds no font for them. The other two the book had, a clock emoji and a braille grip that
+  stood for things the IDE draws, were replaced by words on their pages. So a new character
+  no face has is a page to change, not a font to add.
 - **A list's indent grows where a number is too wide for it**, as in a list of a hundred items.
 - **A drawing is read by `svg.mjs`, which reads no more of SVG than the book's drawings
   use**: groups with a transform of scaling and moving, paths, polygons, text and links. So
@@ -378,10 +385,6 @@ built so.
 
 - **The one WebP picture** (`Tutorials/WebView2/Images/tbWebView2InAForm.webp`): reported, and
   its place left empty.
-- **The characters no face has**, each reported and drawn as the mark for a missing glyph. On
-  2026-12-23: U+22EE and U+2714, which Authoring prints as examples on purpose, U+1F551 (a
-  clock, on CustomControls' form designer page) and U+283F (on References and packages). The
-  owner decides what becomes of them.
 - **`tabular-nums`** on a callout's label, and Inter's contextual alternates, as before.
 - **A list of the `command-index` kind** (Keyboard Shortcuts) is set as a plain list.
 - **Footnotes** are set as a numbered list where the page has them, with no rule above.
@@ -406,7 +409,7 @@ For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12
 ## Next
 
 1. The owner looks at the book and says what to tighten in `style.mjs`.
-2. The owner's word on the WebP picture and the characters no face has.
+2. The owner's word on the WebP picture.
 3. The picture work's speed: the pictures are a file each and independent, so they can be
    prepared apart from the layout, or kept between runs.
 4. A capture of a PDF in Acrobat on a private desktop, which the owner allows.

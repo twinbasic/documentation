@@ -147,7 +147,7 @@ export class TextSetter {
       const cp = ch.codePointAt(0);
       let font = chain.find((f) => f.cmap.has(cp));
       if (!font) {
-        this.#report(`no face of the book has the character ${codePoint(ch)}`);
+        if (!this.#style.missing.includes(ch)) this.#report(`no face of the book has the character ${codePoint(ch)}`);
         font = chain[0];
       }
       if (last?.font === font) last.text += ch;

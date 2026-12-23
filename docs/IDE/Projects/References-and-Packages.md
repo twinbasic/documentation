@@ -64,7 +64,7 @@ Unticking a row removes the reference. The IDE manages the project's `Packages` 
 
 ### Priority
 
-The list is in order of priority. Drag a row by its handle, **⠿**, at the left of the row, with the tooltip **Drag to reorder**, to move it up or down the list. A row also shows two arrows at the right of its name while the pointer is over it, grey until the pointer is on one, which turns it pink. They move the row up, which gives it a higher priority, or down, which gives it a lower one. An arrow that cannot move the row is greyed out. The **VBA** and **VBRUN** rows stay at the top.
+The list is in order of priority. Drag a row by its handle, the six dots at the left of the row with the tooltip **Drag to reorder**, to move it up or down the list. A row also shows two arrows at the right of its name while the pointer is over it, grey until the pointer is on one, which turns it pink. They move the row up, which gives it a higher priority, or down, which gives it a lower one. An arrow that cannot move the row is greyed out. The **VBA** and **VBRUN** rows stay at the top.
 
 ### The library symbol
 

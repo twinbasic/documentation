@@ -668,6 +668,12 @@ test("a character the text's face lacks is drawn in another, and one no face has
   assert.deepEqual(problems, []);
   set.prepare([text("at \u{1F551}")], BODY);
   assert.deepEqual(problems, ["no face of the book has the character U+1F551"]);
+  // A character the design names as shown on purpose is drawn as the mark for a missing
+  // glyph, and is not reported.
+  const [shown] = set.breakLines(set.prepare([text(STYLE.missing[0])], BODY), BODY, 1000);
+  assert.deepEqual(shown.texts[0].seg.glyphs, [0]);
+  assert.ok(shown.width > 0);
+  assert.equal(problems.length, 1);
 });
 
 test("a line gives its links, the ids on it and the look of raised text", () => {
