@@ -172,6 +172,10 @@ Debug.Print StatusBar1.Align
 
 Whether the bar may have a size grip at its right end, the corner by which the user changes the size of the form. **Boolean**. Default: **True**. The grip is there when the bar is attached to the bottom edge of a form whose border the user can drag, and it is hidden while the form is maximized. [**IncludesSizeGrip**](#includessizegrip) says whether it is there. A change makes the bar's window again.
 
+<!-- test: StatusBarTests.AllowSizeGrip_BarAtTheBottomOfAShownSizableForm_IncludesTheGrip -->
+> [!NOTE] 1.8.0.146
+> The bar has no size grip: **IncludesSizeGrip** returns **False**, also for a bar placed along the bottom edge of a shown form whose border the user can drag. The control keeps the grip only on a bar whose [**Align**](#align) is **vbAlignBottom**, and **Align** always reads **vbAlignNone**.
+
 ### BackColor
 {: .no_toc }
 

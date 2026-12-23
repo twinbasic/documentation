@@ -496,9 +496,9 @@ An empty string, and a name that is not in the list, is skipped, and the names b
 > [!WARNING] 1.8.0.146
 > A name that the list does not have, followed by a name that it has, leaves the recent fonts wrong. [**RecentCount**](#recentcount) counts every name that was found, but the list gets no entry for the names after the unknown one, so the control takes the first fonts of the complete list for recent ones and draws them in the colors of the recent fonts. An array that [**SaveRecent**](#saverecent) returned on a machine with other fonts can hold such a name. A program removes the names that [**FindItem**](#finditem) does not find before it calls **RestoreRecent**.
 
-<!-- test: FontComboTests.RestoreRecent_RecentMaxZero_KeepsTheFonts -->
+<!-- test: FontComboTests.RestoreRecent_RecentMaxZero_KeepsTheFonts, FontComboTests.RestoreRecent_MoreNamesThanRecentMax_KeepsTheFonts -->
 > [!WARNING] 1.8.0.146
-> With [**RecentMax**](#recentmax) at 0, its default, **RestoreRecent** removes fonts from the list: as many from its top as the array has names, so that [**ListCount**](#listcount) is smaller and the first fonts are missing. A program sets **RecentMax** before it calls **RestoreRecent**.
+> An array with more names than [**RecentMax**](#recentmax), whose default is 0, makes **RestoreRecent** remove fonts from the list: as many as the array has names beyond **RecentMax**, from the font that is number **RecentMax** + 1 of the complete list on. [**ListCount**](#listcount) is then smaller, and those fonts are missing: with **RecentMax** at 0 the first fonts of the list, and with **RecentMax** at 2 and three names, the third font. A program sets **RecentMax** before it calls **RestoreRecent**, and passes no more names than **RecentMax**.
 
 ### SaveRecent
 {: .no_toc }

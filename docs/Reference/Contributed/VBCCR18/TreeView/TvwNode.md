@@ -90,6 +90,14 @@ Debug.Print File.Level
 ```
 <!-- /test -->
 
+<!-- test: TreeViewTests.Move_FirstBesideARootLevelNode_KeepsTheNodeInTheTree, TreeViewTests.Move_LastBesideARootLevelNode_KeepsTheNodeInTheTree -->
+> [!WARNING] 1.8.0.146
+> A **Move** with **TvwNodeRelationshipFirst** or **TvwNodeRelationshipLast** beside a node of the root level takes the node, with its children, out of the tree, with no error. The node stays in **Nodes**, but the tree no longer shows it. A program that moves a node to the root level moves it with no *Relative*, or with **TvwNodeRelationshipNext** beside a node of the root level.
+
+<!-- test: TreeViewTests.Move_PreviousWithoutRelative_GoesToTheRootLevel -->
+> [!WARNING] 1.8.0.146
+> A **Move** with **TvwNodeRelationshipPrevious** and no *Relative* never returns, as the same call of [**Add**](TvwNodes#add) does. A program that places a node before another names that node as the *Relative*.
+
 ## Pictures
 
 A node shows the picture [**Image**](#image) names. While it is selected it shows [**SelectedImage**](#selectedimage) instead, or its **Image** if that is 0. While its branch is open and it has an [**ExpandedImage**](#expandedimage), it shows that in place of **Image**, and in place of **SelectedImage** too if that is 0. [**NoImages**](#noimages) draws a node without a picture. All of them name a picture of the tree's image list, by number from 1 or, when the tree holds the **ImageList** control, by key.
@@ -226,6 +234,10 @@ The key of the node in the collection. **String**. An assignment changes the key
 A key that another node has raises run-time error 457 and leaves the key as it was.
 <!-- /test -->
 
+<!-- test: TreeViewTests.Key_OwnKeyInOtherCapitals_IsTaken, TreeViewTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals -->
+> [!WARNING] 1.8.0.146
+> Assigning the node its own key, in the same or other capitals, raises run-time error 457, and the key stays as it was: after `Key = "A"`, a node whose key is `"a"` still has `"a"`. A program compares the new key with **Key** first, without regard to capitals, and to change only the capitals assigns an empty string before the new key.
+
 ### LastSibling
 {: .no_toc }
 
@@ -332,9 +344,9 @@ A value of the program's own, which the node does not use. **Variant**. A new no
 
 The label of the node. **String**. It is the default member, so `Node = "New"` sets the text.
 
-<!-- test: TreeViewTests.Text_LongerThan259_IsReadBackWhole -->
+<!-- test: TreeViewTests.Text_LongerThan259_IsReadBackWhole, TreeViewTests.Move_LongText_KeepsTheWholeText, TreeViewTests.Parent_Set_LongText_KeepsTheWholeText -->
 > [!WARNING] 1.8.0.146
-> The property returns at most 259 characters of a longer text, with no error. The same holds for the node's part of [**FullPath**](#fullpath) and for the texts the sorting compares. A program that keeps longer texts keeps them itself, for instance in [**Tag**](#tag).
+> The property returns at most 259 characters of a longer text, with no error. The same holds for the node's part of [**FullPath**](#fullpath) and for the texts the sorting compares. A [**Move**](#move), or an assignment to [**Parent**](#parent), also cuts the text the tree holds to 259 characters, so the tree shows the shorter text from then on. A program that keeps longer texts keeps them itself, for instance in [**Tag**](#tag).
 
 ### ToolTipText
 {: .no_toc }
@@ -375,7 +387,7 @@ Takes the node, with all its children, to another place in the tree. See [Moving
 Syntax: *object*.**Move** [ *Relative* ] [, *Relationship* ]
 
 *Relative*
-: *optional* The node that the moved one is placed by: a **TvwNode**, or the number or the key of one. Without it the node goes to the root level, and **TvwNodeRelationshipFirst** puts it before every other node of the root level and every other relationship after the last.
+: *optional* The node that the moved one is placed by: a **TvwNode**, or the number or the key of one. Without it the node goes to the root level, and **TvwNodeRelationshipFirst** puts it before every other node of the root level and every other relationship except **TvwNodeRelationshipPrevious** after the last (see [Moving a node](#moving-a-node)).
 
 *Relationship*
 : *optional* A member of [**TvwNodeRelationshipConstants**](.#tvwnoderelationshipconstants). The default is **TvwNodeRelationshipNext**.

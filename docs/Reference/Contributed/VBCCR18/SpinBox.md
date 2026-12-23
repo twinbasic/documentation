@@ -43,7 +43,7 @@ A **Value** outside the range becomes the nearest end of it. A **Min** above **M
 <!-- /test -->
 
 <!-- test: SpinBoxTests.Text_Assigned_ChangesTheValue, SpinBoxTests.Text_NotANumber_LeavesTheValue, SpinBoxTests.Text_OutsideTheRange_ClampsTheValueNotTheText, SpinBoxTests.ValidateText_ReplacesTheText -->
-Text that is a number changes **Value**, when the program next processes messages, and a number outside the range makes **Value** the nearest end while the text stays as typed. Text that is not a number leaves **Value** as it was. [**ValidateText**](#validatetext) writes **Value** in the box in place of the text.
+Text that is a number changes **Value**, when the program next processes messages, and a number outside the range makes **Value** the nearest end while the text stays as typed. Text that is not a number leaves **Value** as it was. [**ValidateText**](#validatetext) writes **Value** in the box in place of the text, as a plain decimal number.
 
 ```tb check_build check_run arch=win32,win64
 SpinBox1.Text = "250"                      ' Max is 100
@@ -245,6 +245,10 @@ SpinBox1.SetAcceleration Array(0, 2, 5), Array(1, 5, 20)   ' 1 at first, 5 after
 Writes [**Value**](#value) in the box when the box holds other text. See [The value and the text](#the-value-and-the-text).
 
 Syntax: *object*.**ValidateText**
+
+<!-- test: SpinBoxTests.ValidateText_ThousandsSeparator_KeepsTheSeparator, SpinBoxTests.ValidateText_Hexadecimal_KeepsTheHexadecimalText -->
+> [!WARNING] 1.8.0.146
+> **ValidateText** writes **Value** as a plain decimal number, whatever [**NumberStyle**](#numberstyle) and [**ThousandsSeparator**](#thousandsseparator) say, and it does so also when the box already shows **Value** in its own format: 12345 shown as `12,345` becomes `12345`, and 255 shown as `0x00FF` becomes `255`.
 
 Events
 ------

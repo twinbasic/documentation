@@ -1,8 +1,17 @@
 {
   "version": "1.8.0.146",
   "cases": {
+    "AnimationTests.LoadRes_FromALibrary_ChangingTheLookRaisesNoError": {
+      "fails": "4 of 4 checks failed: the error of a change of AutoPlay after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of BackStyle after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of Center after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of RightToLeft after LoadRes 160 from shell32.dll: expected 0, got 326"
+    },
     "CommandLinkTests.GetIdealHeight_NoteThatWraps_IsHigher": {
       "fails": "1 of 2 checks failed: GetIdealHeight with a note of three lines at 300 pixels is more than with a note of one word: expected True, got False"
+    },
+    "CommonTests.Font_Nothing_IsTheContainersFont": {
+      "fails": "1 of 3 checks failed: Font.Name after Set Font = Nothing, against the form's: expected \"Segoe UI\", got \"MS Sans Serif\""
+    },
+    "CommonTests.Font_NewControl_IsTheContainersFont": {
+      "fails": "1 of 2 checks failed: Font.Name of a new control, against the form's: expected \"Segoe UI\", got \"MS Sans Serif\""
     },
     "CoolBarTests.Bands_Add_DuplicateKey_AddsNothingToTheWindow": {
       "fails": "1 of 1 checks failed: the bands the window of the cool bar has after the refused Add: expected 2, got 3"
@@ -12,6 +21,9 @@
     },
     "FontComboTests.RestoreRecent_UnknownNameBeforeAKnownOne_KeepsTheKnownOnes": {
       "fails": "2 of 3 checks failed: the entries added to the list by RestoreRecent of two names with an unknown one between them: expected 2, got 1; the recent fonts after RestoreRecent of two names with an unknown one between them: expected \"Bahnschrift Light SemiCondensed Arial Narrow\", got \"Bahnschrift Light SemiCondensed Agency FB\""
+    },
+    "FontComboTests.RestoreRecent_MoreNamesThanRecentMax_KeepsTheFonts": {
+      "fails": "2 of 2 checks failed: the entries added to the list by RestoreRecent of three names with RecentMax 2: expected 2, got 1; List(2) to List(5), after the two recent fonts, are the first four fonts of the list before RestoreRecent of three names with RecentMax 2: expected True, got False"
     },
     "FontComboTests.RestoreRecent_RecentMaxZero_KeepsTheFonts": {
       "fails": "2 of 2 checks failed: the change of ListCount by RestoreRecent of one name with RecentMax 0: expected 0, got -1; List(0) after RestoreRecent of one name with RecentMax 0 is the font it was before: expected True, got False"
@@ -34,14 +46,23 @@
     "ImageListTests.Add_DuplicateKey_LeavesTheWindowsListAsItWas": {
       "fails": "1 of 1 checks failed: the pictures in the Windows image list of a list with one picture, after an Add that raised error 457 for its key: expected 1, got 2"
     },
+    "ImageListTests.Add_AtAnIndexDuplicateKey_LeavesThePicturesAsTheyWere": {
+      "fails": "3 of 4 checks failed: the pictures in the Windows image list of a list with two pictures, after an Add 1 that raised error 457 for its key: expected 2, got 3; the color the item 1, a red bitmap, draws after the refused Add 1 of a green one: expected 255, got 65280; the color the item 2, a blue bitmap, draws after the refused Add 1 of a green one: expected 16711680, got 255"
+    },
+    "ImageListTests.Key_OwnKeyInOtherCapitals_IsTaken": {
+      "fails": "3 of 5 checks failed: Key = \"Open\" on the picture whose key is \"open\" raises no error 457: expected True, got False; Key = \"save\" on the picture whose key is \"save\" raises no error 457: expected True, got False; Key after Key = \"Open\" on the picture whose key was \"open\": expected \"Open\", got \"open\""
+    },
     "LabelWTests.Moved_IsDrawnAtItsNewPlace": {
       "fails": "1 of 3 checks failed: a label whose Top was set is drawn in its back color at its new place: expected True, got False"
     },
     "LinkLabelTests.Link_WrappedOverTwoLines_PlaceAndTipCoverTheFirstLine": {
-      "fails": "2 of 6 checks failed: Top in pixels of a link that begins on the first line: expected 0, got 21; the tip's area (0,21)-(101,42) holds (166,10): expected True, got False"
+      "fails": "2 of 6 checks failed: Top in pixels of a link that begins on the first line: expected 0, got 20; the tip's area (0,20)-(106,40) holds (172,10): expected True, got False"
     },
     "ListBoxWTests.HitTest_EmptyList_ReturnsMinus1": {
       "fails": "1 of 2 checks failed: HitTest(0, 0) of an empty list: expected -1, got 0"
+    },
+    "ListViewColumnsTests.Key_OwnKeyInOtherCapitals_IsTaken": {
+      "fails": "3 of 5 checks failed: Key = \"Name\" on the column whose key is \"name\" raises no error 457: expected True, got False; Key = \"size\" on the column whose key is \"size\" raises no error 457: expected True, got False; Key after Key = \"Name\" on the column whose key was \"name\": expected \"Name\", got \"name\""
     },
     "ListViewColumnsTests.Add_NegativeWidth_AddsNoColumn": {
       "fails": "1 of 3 checks failed: ColumnHeaders.Count after the refused Add: expected 1, got 2"
@@ -58,8 +79,17 @@
     "ListViewGroupsTests.Icon_SetsTheIconOfItsOwnGroup": {
       "fails": "2 of 2 checks failed: the window's icon of the group given Icon = 3, added at Index 1: expected 2, got -1; the window's icon of the other group: expected -1, got 2"
     },
+    "ListViewGroupsTests.Icon_GroupAddedAfterClear_SetsItsOwnIcon": {
+      "fails": "1 of 1 checks failed: the window's icon of the group given Icon = 3, the only group, added after Groups.Clear: expected 2, got -1"
+    },
+    "ListViewGroupsTests.Key_OwnKeyInOtherCapitals_IsTaken": {
+      "fails": "3 of 5 checks failed: Key = \"A\" on the group whose key is \"a\" raises no error 457: expected True, got False; Key = \"b\" on the group whose key is \"b\" raises no error 457: expected True, got False; Key after Key = \"A\" on the group whose key was \"a\": expected \"A\", got \"a\""
+    },
     "ListViewGroupsTests.Add_DuplicateKey_AddsNoGroup": {
       "fails": "1 of 3 checks failed: the groups of the window after the refused Add: expected 1, got 2"
+    },
+    "ListViewItemsTests.Key_OwnKeyInOtherCapitals_IsTaken": {
+      "fails": "3 of 5 checks failed: Key = \"A\" on the item whose key is \"a\" raises no error 457: expected True, got False; Key = \"b\" on the item whose key is \"b\" raises no error 457: expected True, got False; Key after Key = \"A\" on the item whose key was \"a\": expected \"A\", got \"a\""
     },
     "ListViewItemsTests.SubItems_LongText_IsReturnedWhole": {
       "fails": "1 of 2 checks failed: Len(SubItems(1)) of a subitem of 300 characters: expected 300, got 259"
@@ -73,7 +103,7 @@
     "RichTextBoxLinksTests.LinkEvent_Click_GivesTheRangeOfTheLink": {
       "win32": "pass",
       "win64": {
-        "fails": "1 of 1 checks failed: LinkStart and LinkEnd of a click on the link at 4 to 22: Change | LinkEvent &H201 22 0 | SelChange 0 9 9 | LinkEvent &H202 22 0: expected True, got False"
+        "fails": "1 of 1 checks failed: LinkStart and LinkEnd of a click on the link at 4 to 22: Change | LinkEvent &H201 22 0 | SelChange 0 8 8 | LinkEvent &H202 22 0: expected True, got False"
       }
     },
     "RichTextBoxLinksTests.ModifyProtected_GivesTheRangeOfTheChange": {
@@ -85,8 +115,20 @@
     "RichTextBoxTextTests.Typing_AfterALongerTextWasAssigned_IsLimitedToMaxLength": {
       "fails": "1 of 2 checks failed: Text after typing five characters into \"ab\" with MaxLength 3, once Text was \"abcdef\": expected \"abx\", got \"abxxxx\""
     },
+    "SliderTests.GetTickPosition_TickFrequencyAboveOne_CountsTheMarksDrawn": {
+      "fails": "3 of 4 checks failed: GetTickPosition(1) is the middle of the thumb at the value 10: 209.7638 against 395.1496 (at the value 1: 214.8661): expected True, got False; GetTickPosition(9) is the middle of the thumb at the value 90: 370.2047 against 2005.228 (at the value 9: 375.3071): expected True, got False; GetTickPosition(10), GetNumTicks - 1: expected 380, got 0"
+    },
+    "SpinBoxTests.ValidateText_ThousandsSeparator_KeepsTheSeparator": {
+      "fails": "1 of 1 checks failed: Text of 12345 with a separator, after ValidateText: expected \"12,345\", got \"12345\""
+    },
+    "SpinBoxTests.ValidateText_Hexadecimal_KeepsTheHexadecimalText": {
+      "fails": "1 of 1 checks failed: Text of 255 in hexadecimal, Max 1000, after ValidateText: expected \"0x00FF\", got \"255\""
+    },
     "StatusBarTests.Add_InvalidStyle_Raises380AndAddsNothing": {
       "fails": "2 of 3 checks failed: Count after the refused call: expected 1, got 2; Exists of the key of the refused call: expected False, got True"
+    },
+    "StatusBarTests.AllowSizeGrip_BarAtTheBottomOfAShownSizableForm_IncludesTheGrip": {
+      "fails": "1 of 2 checks failed: IncludesSizeGrip once the form is shown (before it was shown: False): expected True, got False"
     },
     "TabStripTests.Add_DuplicateKey_LeavesNoTabInTheWindow": {
       "fails": "1 of 1 checks failed: the tabs of the window against Tabs.Count after the refused call: expected 2, got 3"
@@ -103,11 +145,44 @@
     "ToolBarTests.Buttons_HeldAcrossRightToLeftChange_StillReachTheirButtons": {
       "fails": "1 of 1 checks failed: Position of the button the variable held, after RightToLeft changed: expected 1, got 0"
     },
+    "TreeViewTests.Add_RelationshipNotAMember_Raises380_AddsNothing": {
+      "fails": "2 of 3 checks failed: Count after the Add with the Relationship 99 that raised: expected 1, got 2; Exists(\"x\") after the Add with the Relationship 99 that raised: expected False, got True"
+    },
+    "TreeViewTests.Add_PreviousWithoutRelative_GoesToTheRootLevel": {
+      "hangs": true
+    },
+    "TreeViewTests.Add_FirstBesideARootLevelNode_TakesItsSortedPlace": {
+      "fails": "1 of 1 checks failed: the root level of a sorted tree after Add with First and with Last beside a node of the root level: expected \"apple banana pear zebra\", got \"zebra apple pear banana\""
+    },
+    "TreeViewTests.Add_NextBesideAChild_FollowsTheParentsSorted": {
+      "fails": "2 of 2 checks failed: the children of a node whose Sorted is True after Add with Next beside its child, whose Sorted is False: expected \"apple pear\", got \"pear apple\"; the children of a node whose Sorted is False after Add with Next beside its child, whose Sorted is True: expected \"kiwi banana\", got \"banana kiwi\""
+    },
+    "TreeViewTests.Key_OwnKeyInOtherCapitals_IsTaken": {
+      "fails": "3 of 4 checks failed: Key = \"A\" on the node whose key is \"a\" raises no error 457: expected True, got False; Key = \"b\" on the node whose key is \"b\" raises no error 457: expected True, got False; Key after Key = \"A\" on the node whose key was \"a\": expected \"A\", got \"a\""
+    },
     "TreeViewTests.Text_LongerThan259_IsReadBackWhole": {
       "fails": "2 of 2 checks failed: Len of Text for a node added with 300 characters: expected 300, got 259; Len of Text after 1000 characters were assigned: expected 1000, got 259"
     },
+    "TreeViewTests.Move_FirstBesideARootLevelNode_KeepsTheNodeInTheTree": {
+      "fails": "2 of 2 checks failed: the items of the window after Move with First beside a node of the root level: expected 3, got 2; the root level after Move with First beside a node of the root level: expected \"A R S\", got \"R S\""
+    },
+    "TreeViewTests.Move_LastBesideARootLevelNode_KeepsTheNodeInTheTree": {
+      "fails": "2 of 2 checks failed: the items of the window after Move with Last beside a node of the root level: expected 3, got 2; the root level after Move with Last beside a node of the root level: expected \"R S A\", got \"R S\""
+    },
+    "TreeViewTests.Move_PreviousWithoutRelative_GoesToTheRootLevel": {
+      "hangs": true
+    },
+    "TreeViewTests.Move_LongText_KeepsTheWholeText": {
+      "fails": "1 of 2 checks failed: the length of the window's text of a node of 300 characters after Move: expected 300, got 259"
+    },
+    "TreeViewTests.Parent_Set_LongText_KeepsTheWholeText": {
+      "fails": "1 of 1 checks failed: the length of the window's text of a node of 300 characters after Set Parent: expected 300, got 259"
+    },
     "UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy": {
       "fails": "2 of 2 checks failed: SyncBuddy = True: expected 0, got 380; the Text of the buddy after Value = 7: expected \"7\", got \"TextBoxW1\""
+    },
+    "UpDownTests.BuddyProperty_Default_UsesTheDefaultPropertyOfTheBuddy": {
+      "fails": "3 of 3 checks failed: BuddyProperty = \"_Default\" raises no error 380: expected True, got False; BuddyProperty after BuddyProperty = \"_Default\": expected \"_Default\", got \"\"; the Text of the buddy after Value = 7: expected \"7\", got \"TextBoxW1\""
     },
     "VListBoxTests.HitTest_EmptyList_ReturnsMinus1": {
       "fails": "1 of 2 checks failed: HitTest(0, 0) of an empty list: expected -1, got 0"

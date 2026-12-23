@@ -63,8 +63,8 @@ Debug.Print Err.Number
 ```
 <!-- /test -->
 
-<!-- test: SliderTests.Keys_MoveByTheSmallAndTheLargeChange -->
-A slider that has the focus takes the arrow keys, Page Up, Page Down, Home and End. The Left, Up, Page Up and Home keys move the thumb toward **Min**, and the Right, Down, Page Down and End keys toward **Max**. The arrow keys move it by [**SmallChange**](#smallchange), and Page Up and Page Down by [**LargeChange**](#largechange); Home and End go to the ends.
+<!-- test: SliderTests.Keys_MoveByTheSmallAndTheLargeChange, SliderTests.Keys_UpAndDown_MoveTowardMinAndMax, SliderTests.Reversed_True_UpMovesTowardMaxAndDownTowardMin -->
+A slider that has the focus takes the arrow keys, Page Up, Page Down, Home and End. The Left, Up, Page Up and Home keys move the thumb toward **Min**, and the Right, Down, Page Down and End keys toward **Max**. The arrow keys move it by [**SmallChange**](#smallchange), and Page Up and Page Down by [**LargeChange**](#largechange); Home and End go to the ends. With [**Reversed**](#reversed) set to **True**, the Up key moves the thumb toward **Max** and the Down key toward **Min**.
 <!-- /test -->
 
 A click in the channel at the side of the thumb moves it by **LargeChange** too.
@@ -239,7 +239,11 @@ Whether the slider is horizontal or vertical. A member of [**SldOrientationConst
 ### Reversed
 {: .no_toc }
 
-Whether the Windows styles TBS_REVERSED and TBS_DOWNISLEFT are set on the slider. **Boolean**. Default: **False**. Windows' slider ignores both: the thumb stands where it did for each value, and the keys keep their directions.
+Whether the Windows styles TBS_REVERSED and TBS_DOWNISLEFT are set on the slider. **Boolean**. Default: **False**.
+
+<!-- test: SliderTests.Reversed_True_UpMovesTowardMaxAndDownTowardMin, SliderTests.Reversed_True_LeavesTheThumbWhereItIs -->
+With **True** the Up and Down keys change places: Up moves the thumb toward [**Max**](#max), as Right does, and Down toward [**Min**](#min), as Left does. The thumb stands where it did for each value.
+<!-- /test -->
 
 ### SelectRange
 {: .no_toc }
@@ -338,9 +342,13 @@ Syntax: *object*.**GetTickPosition**( *Index* )
 *Index*
 : *required* A **Long**: the number of the tick mark, counted from 1 over the marks between the two ends of the range. Number 1 is the first mark after the start, and the last number is [**GetNumTicks**](#getnumticks) - 2. The marks at the two ends have no number.
 
-<!-- test: SliderTests.GetTickPosition_IndexBelowOne_Raises380 -->
+<!-- test: SliderTests.GetTickPosition_CountsTheMarksBetweenTheEnds, SliderTests.GetTickPosition_IndexBelowOne_Raises380 -->
 An *Index* below 1, or one for which Windows reports no such mark, raises run-time error 380.
 <!-- /test -->
+
+<!-- test: SliderTests.GetTickPosition_TickFrequencyAboveOne_CountsTheMarksDrawn -->
+> [!WARNING] 1.8.0.146
+> With a [**TickFrequency**](#tickfrequency) above 1, *Index* counts the values of the range, not the marks drawn. **GetTickPosition**( *n* ) returns the place of the value **Min** + *n*, where no mark may be drawn: on a slider from 0 to 100 with marks every 10 values, **GetTickPosition**(1) is the place of 1, not of 10. An *Index* of **GetNumTicks** - 1 then raises no error.
 
 Events
 ------

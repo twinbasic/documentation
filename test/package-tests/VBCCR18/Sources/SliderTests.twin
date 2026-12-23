@@ -440,6 +440,118 @@ Module SliderTests
         Expect.Done
     End Sub
 
+    [TestCase]
+    Public Sub Keys_UpAndDown_MoveTowardMinAndMax()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.Slider1
+            .Min = 0: .Max = 100: .Value = 50
+            .SmallChange = 7
+            PressKey f.Slider1, vbKeyUp
+            Expect.AreEqual 43, .Value, "Value after the Up key, from 50"
+            PressKey f.Slider1, vbKeyDown
+            Expect.AreEqual 50, .Value, "Value after the Down key, from 43"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    ' The package describes Reversed as making Down equal Left and Up equal Right.
+    [TestCase]
+    Public Sub Reversed_True_UpMovesTowardMaxAndDownTowardMin()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.Slider1
+            .Min = 0: .Max = 100: .Value = 50
+            .SmallChange = 7
+            .Reversed = True
+            PressKey f.Slider1, vbKeyUp
+            Expect.AreEqual 57, .Value, "Value after the Up key on a reversed slider, from 50"
+            PressKey f.Slider1, vbKeyDown
+            Expect.AreEqual 50, .Value, "Value after the Down key on a reversed slider, from 57"
+            PressKey f.Slider1, vbKeyLeft
+            Expect.AreEqual 43, .Value, "Value after the Left key on a reversed slider, from 50"
+            PressKey f.Slider1, vbKeyRight
+            Expect.AreEqual 50, .Value, "Value after the Right key on a reversed slider, from 43"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Reversed_True_LeavesTheThumbWhereItIs()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.Slider1
+            .Min = 0: .Max = 100: .Value = 20
+            Dim before As Single
+            before = .ThumbLeft
+            .Reversed = True
+            Expect.AreEqual CLng(before), CLng(.ThumbLeft), "ThumbLeft for the value 20 after Reversed = True"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    ' The middle of the thumb of a horizontal slider when it stands at a value.
+    Private Function ThumbMiddleAt(ByVal Bar As VBCCR18.Slider, ByVal Value As Long) As Single
+        Bar.Value = Value
+        ThumbMiddleAt = Bar.ThumbLeft + Bar.ThumbWidth / 2
+    End Function
+
+    ' Index 1 is the first mark after Min, and GetNumTicks - 2 the last before Max.
+    [TestCase]
+    Public Sub GetTickPosition_CountsTheMarksBetweenTheEnds()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim tx As Single
+        tx = Screen.TwipsPerPixelX
+        With f.Slider1
+            .Min = 0: .Max = 10
+            .TickFrequency = 1
+            Expect.AreEqual 11, .GetNumTicks, "GetNumTicks for 0 to 10 with TickFrequency 1"
+            Expect.IsTrue Abs(.GetTickPosition(1) - ThumbMiddleAt(f.Slider1, 1)) <= 2 * tx, "GetTickPosition(1) is the middle of the thumb at the value 1: " & .GetTickPosition(1) & " against " & ThumbMiddleAt(f.Slider1, 1)
+            Expect.IsTrue Abs(.GetTickPosition(9) - ThumbMiddleAt(f.Slider1, 9)) <= 2 * tx, "GetTickPosition(9) is the middle of the thumb at the value 9: " & .GetTickPosition(9) & " against " & ThumbMiddleAt(f.Slider1, 9)
+            Dim t As Single
+            On Error Resume Next
+            Err.Clear
+            t = .GetTickPosition(10)
+            Expect.AreEqual 380, Err.Number, "GetTickPosition(10), GetNumTicks - 1"
+            On Error GoTo 0
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    ' With TickFrequency 10 on 0 to 100 the marks between the ends are at 10, 20, ... 90.
+    [TestCase]
+    Public Sub GetTickPosition_TickFrequencyAboveOne_CountsTheMarksDrawn()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim tx As Single
+        tx = Screen.TwipsPerPixelX
+        With f.Slider1
+            .Min = 0: .Max = 100
+            .TickFrequency = 10
+            Expect.AreEqual 11, .GetNumTicks, "GetNumTicks for 0 to 100 with TickFrequency 10"
+            Expect.IsTrue Abs(.GetTickPosition(1) - ThumbMiddleAt(f.Slider1, 10)) <= 2 * tx, "GetTickPosition(1) is the middle of the thumb at the value 10: " & .GetTickPosition(1) & " against " & ThumbMiddleAt(f.Slider1, 10) & " (at the value 1: " & ThumbMiddleAt(f.Slider1, 1) & ")"
+            Expect.IsTrue Abs(.GetTickPosition(9) - ThumbMiddleAt(f.Slider1, 90)) <= 2 * tx, "GetTickPosition(9) is the middle of the thumb at the value 90: " & .GetTickPosition(9) & " against " & ThumbMiddleAt(f.Slider1, 90) & " (at the value 9: " & ThumbMiddleAt(f.Slider1, 9) & ")"
+            Dim t As Single
+            On Error Resume Next
+            Err.Clear
+            t = .GetTickPosition(10)
+            Expect.AreEqual 380, Err.Number, "GetTickPosition(10), GetNumTicks - 1"
+            On Error GoTo 0
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
 End Module
 
 ' The events of a Slider, written to Rig.Log.

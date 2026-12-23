@@ -87,9 +87,9 @@ A **BuddyProperty**, or a **SyncBuddy** of **True**, with no buddy raises run-ti
 **BuddyProperty** can name a property of the buddy's own class, such as **Text** of a **TextBoxW**, as well as one that every control has on its form, such as **Tag**.
 <!-- /test -->
 
-<!-- test: UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy -->
+<!-- test: UpDownTests.SyncBuddy_True_UsesTheDefaultPropertyOfTheBuddy, UpDownTests.BuddyProperty_Default_UsesTheDefaultPropertyOfTheBuddy -->
 > [!NOTE] 1.8.0.146, BETA 1063
-> **SyncBuddy** set to **True** without a **BuddyProperty** raises run-time error 380, where it should take the buddy's default property. Set **BuddyProperty** to the name of the property instead, such as `"Text"`.
+> **SyncBuddy** set to **True** without a **BuddyProperty**, and **BuddyProperty** set to `"_Default"`, raise run-time error 380, where they should take the buddy's default property. Set **BuddyProperty** to the name of the property instead, such as `"Text"`.
 
 ```tb check_build
 Set UpDown1.BuddyControl = TextBoxW1      ' TextBoxW1 must be on the form of UpDown1
@@ -108,7 +108,7 @@ The control that shows the number of the **UpDown**. A control, or the name of o
 ### BuddyProperty
 {: .no_toc }
 
-The property of the buddy that is written with [**Value**](#value) and read by [**SyncFromBuddy**](#syncfrombuddy). **String**. Default: empty, with which the buddy is not synchronized. The name `_Default` stands for the buddy's default property. See [A buddy](#a-buddy).
+The property of the buddy that is written with [**Value**](#value) and read by [**SyncFromBuddy**](#syncfrombuddy). **String**. Default: empty, with which the buddy is not synchronized. The name `_Default` is meant for the buddy's default property, but its assignment raises run-time error 380: see the NOTE under [A buddy](#a-buddy).
 
 ### HotTracking
 {: .no_toc }

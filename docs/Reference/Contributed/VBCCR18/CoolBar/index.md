@@ -93,7 +93,11 @@ A control that is not on the cool bar, though it is on the same form, and the co
 
 ## Moving and resizing by the user
 
-The user drags a band by its grip to another place in the same row or in another row, and drags the boundary between two bands of a row to give one of them more room. [**FixedOrder**](#fixedorder) set to **True** keeps the order of the bands, though a band can still go to another row, and a band's [**Gripper**](CbrBand#gripper) says whether its grip shows. [**BandBeforeDrag**](#bandbeforedrag) is raised when a drag begins, and a handler can refuse it. [**BandAfterDrag**](#bandafterdrag) is raised when it ends, and [**LayoutChanged**](#layoutchanged) after the layout has changed. The user maximizes or minimizes a band with a single click on it, or with a double-click while [**DblClickToggle**](#dblclicktoggle) is **True**, and [**MinMax**](#minmax) is raised before.
+The user drags a band by its grip to another place in the same row or in another row, and drags the boundary between two bands of a row to give one of them more room. [**FixedOrder**](#fixedorder) set to **True** keeps the order of the bands, though a band can still go to another row, and a band's [**Gripper**](CbrBand#gripper) says whether its grip shows. [**BandBeforeDrag**](#bandbeforedrag) is raised when a drag begins, and a handler can refuse it. [**BandAfterDrag**](#bandafterdrag) is raised when it ends, and [**LayoutChanged**](#layoutchanged) after the layout has changed.
+
+<!-- test: CoolBarTests.DblClickToggle_False_ASingleClickTogglesTheBand, CoolBarTests.DblClickToggle_True_ADoubleClickTogglesTheBand -->
+The user maximizes or minimizes a band with a single click on its grip, or with a double-click while [**DblClickToggle**](#dblclicktoggle) is **True**, and [**MinMax**](#minmax) is raised before.
+<!-- /test -->
 
 ```tb check_build
 Private Sub CoolBar1_BandBeforeDrag(ByVal Band As CbrBand, Cancel As Boolean)
@@ -188,7 +192,11 @@ The controls that were put onto the cool bar. A [**ContainedControls**](../../..
 ### DblClickToggle
 {: .no_toc }
 
-Whether the user maximizes or minimizes a band with a double-click or with a single click. **Boolean**. Default: **False**. **True**: a double-click toggles the band. **False**: a single click does.
+Whether the user maximizes or minimizes a band with a double-click or with a single click. **Boolean**. Default: **False**.
+
+<!-- test: CoolBarTests.DblClickToggle_False_ASingleClickTogglesTheBand, CoolBarTests.DblClickToggle_True_ADoubleClickTogglesTheBand -->
+**True**: a double-click on the band's grip toggles the band, and a single click does not. **False**: a single click does.
+<!-- /test -->
 
 ### DoubleBuffer
 {: .no_toc }

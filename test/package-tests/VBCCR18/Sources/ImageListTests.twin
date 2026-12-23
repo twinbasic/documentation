@@ -617,6 +617,26 @@ Module ImageListTests
     End Sub
 
     [TestCase]
+    Public Sub Add_AtAnIndexDuplicateKey_LeavesThePicturesAsTheyWere()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.ImageList1.ListImages
+            .Add , "open", ColorSquare(vbRed)
+            .Add , "save", ColorSquare(vbBlue)
+            On Error Resume Next
+            .Add 1, "save", ColorSquare(vbGreen)
+            On Error GoTo 0
+            Expect.AreEqual 2, CLng(.Count), "Count after Add 1 with the key ""save"" that the list has"
+            Expect.AreEqual 2, ImageList_GetImageCount(f.ImageList1.hImageList), "the pictures in the Windows image list of a list with two pictures, after an Add 1 that raised error 457 for its key"
+            Expect.AreEqual CLng(vbRed), DrawnColor(.Item(1)), "the color the item 1, a red bitmap, draws after the refused Add 1 of a green one"
+            Expect.AreEqual CLng(vbBlue), DrawnColor(.Item(2)), "the color the item 2, a blue bitmap, draws after the refused Add 1 of a green one"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub Exists_SaysWhetherTheListHasTheNumberOrKey()
         Expect.Begin
         Dim f As HostForm
@@ -682,6 +702,48 @@ Module ImageListTests
         Expect.AreEqual 457, Err.Number, "Key = ""open"" on the second picture, where the first has that key"
         On Error GoTo 0
         Expect.AreEqual "save", f.ImageList1.ListImages(2).Key, "Key after the refused assignment"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Key_OwnKeyInOtherCapitals_IsTaken()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.ImageList1.ListImages
+            .Add , "open", ColorSquare(vbRed)
+            .Add , "save", ColorSquare(vbBlue)
+            On Error Resume Next
+            Err.Clear
+            .Item(1).Key = "Open"
+            Expect.IsTrue Err.Number <> 457, "Key = ""Open"" on the picture whose key is ""open"" raises no error 457"
+            Err.Clear
+            .Item(2).Key = "save"
+            Expect.IsTrue Err.Number <> 457, "Key = ""save"" on the picture whose key is ""save"" raises no error 457"
+            On Error GoTo 0
+            Expect.AreEqual "Open", .Item(1).Key, "Key after Key = ""Open"" on the picture whose key was ""open"""
+            Expect.AreEqual 1, CLng(.Item("open").Index), "Index of the picture found by its key"
+            Expect.AreEqual 2, CLng(.Count), "Count after the keys are assigned"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Key_EmptyThenOtherCapitals_ChangesTheCapitals()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.ImageList1.ListImages
+            .Add , "open", ColorSquare(vbRed)
+            .Add , "save", ColorSquare(vbBlue)
+            .Item(1).Key = ""
+            .Item(1).Key = "Open"
+            Expect.AreEqual "Open", .Item(1).Key, "Key after Key = """" and then Key = ""Open"" on the picture whose key was ""open"""
+            Expect.AreEqual 1, CLng(.Item("Open").Index), "Index of the picture found by its new key"
+            Expect.AreEqual 2, CLng(.Count), "Count after the key was changed"
+        End With
         Unload f
         Expect.Done
     End Sub

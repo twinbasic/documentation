@@ -3,6 +3,19 @@
 [TestFixture]
 Module CommandButtonWTests
 
+    Private Type RECT
+        Left As Long
+        Top As Long
+        Right As Long
+        Bottom As Long
+    End Type
+
+    Private Declare PtrSafe Function SendMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
+    Private Declare PtrSafe Function GetClientRect Lib "user32" (ByVal hWnd As LongPtr, ByRef lpRect As RECT) As Long
+
+    Private Const WM_LBUTTONDOWN As Long = &H201
+    Private Const WM_LBUTTONUP As Long = &H202
+
     [TestCase]
     Public Sub Value_True_RaisesClick()
         Expect.Begin
@@ -228,6 +241,55 @@ Module CommandButtonWTests
         Expect.AreEqual 380, Err.Number, "ImageListMargin = -1"
         On Error GoTo 0
         Expect.AreEqual 0, CLng(f.CommandButtonW1.ImageListMargin), "ImageListMargin after the refused assignment"
+        Unload f
+        Expect.Done
+    End Sub
+
+    ' A click of the left button at a point of the button's window, given from its right edge.
+    Private Sub ClickAt(ByVal Btn As VBCCR18.CommandButtonW, ByVal FromRight As Long)
+        Dim rc As RECT
+        GetClientRect Btn.hWnd, rc
+        Dim p As LongPtr
+        p = CLngPtr(((rc.Bottom \ 2) * &H10000) Or (rc.Right - FromRight))
+        SendMessageW Btn.hWnd, WM_LBUTTONDOWN, 1, p
+        SendMessageW Btn.hWnd, WM_LBUTTONUP, 0, p
+    End Sub
+
+    [TestCase]
+    Public Sub DropDown_AClickOnTheArrow_HasDroppedDownTrue()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim sink As New CommandButtonWSink
+        Set sink.Btn = f.CommandButtonW1
+        f.CommandButtonW1.SplitButton = True
+        Rig.ClearLog
+        ClickAt f.CommandButtonW1, 6
+        Expect.AreEqual "DropDown True", Rig.Events(), "the events of a click on the arrow part of a split button, with DroppedDown in the handler"
+        Expect.IsFalse f.CommandButtonW1.DroppedDown, "DroppedDown after the DropDown event"
+        Set sink.Btn = Nothing
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SplitButtonNoSplit_AClickAnywhere_RaisesClickAndNoDropDown()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim sink As New CommandButtonWSink
+        Set sink.Btn = f.CommandButtonW1
+        f.CommandButtonW1.SplitButton = True
+        f.CommandButtonW1.SplitButtonNoSplit = True
+        Dim rc As RECT
+        GetClientRect f.CommandButtonW1.hWnd, rc
+        Rig.ClearLog
+        ClickAt f.CommandButtonW1, rc.Right \ 2
+        Expect.AreEqual "Click True", Rig.Events(), "the events of a click in the middle of a split button with SplitButtonNoSplit"
+        Rig.ClearLog
+        ClickAt f.CommandButtonW1, 6
+        Expect.AreEqual "Click True", Rig.Events(), "the events of a click where the arrow is, on a split button with SplitButtonNoSplit"
+        Set sink.Btn = Nothing
         Unload f
         Expect.Done
     End Sub

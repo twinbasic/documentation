@@ -188,6 +188,44 @@ Module ListViewColumnsTests
     End Sub
 
     [TestCase]
+    Public Sub Key_OwnKeyInOtherCapitals_IsTaken()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = ReportForm("Name", "Size")
+        With f.ListView1.ColumnHeaders
+            On Error Resume Next
+            Err.Clear
+            .Item(1).Key = "Name"
+            Expect.IsTrue Err.Number <> 457, "Key = ""Name"" on the column whose key is ""name"" raises no error 457"
+            Err.Clear
+            .Item(2).Key = "size"
+            Expect.IsTrue Err.Number <> 457, "Key = ""size"" on the column whose key is ""size"" raises no error 457"
+            On Error GoTo 0
+            Expect.AreEqual "Name", .Item(1).Key, "Key after Key = ""Name"" on the column whose key was ""name"""
+            Expect.AreEqual 1, CLng(.Item("name").Index), "Index of the column found by its key"
+            Expect.AreEqual 2, CLng(.Count), "Count after the keys are assigned"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Key_EmptyThenOtherCapitals_ChangesTheCapitals()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = ReportForm("Name", "Size")
+        With f.ListView1.ColumnHeaders
+            .Item(1).Key = ""
+            .Item(1).Key = "Name"
+            Expect.AreEqual "Name", .Item(1).Key, "Key after Key = """" and then Key = ""Name"" on the column whose key was ""name"""
+            Expect.AreEqual 1, CLng(.Item("Name").Index), "Index of the column found by its new key"
+            Expect.AreEqual 2, CLng(.Count), "Count after the key was changed"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub Add_NegativeWidth_AddsNoColumn()
         Expect.Begin
         Dim f As HostForm

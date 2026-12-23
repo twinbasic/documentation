@@ -160,6 +160,33 @@ Module SpinBoxTests
     End Sub
 
     [TestCase]
+    Public Sub ValidateText_ThousandsSeparator_KeepsTheSeparator()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        f.SpinBox1.Max = 100000
+        f.SpinBox1.Value = 12345
+        f.SpinBox1.ValidateText
+        Expect.AreEqual Format$(12345, "#,##0"), f.SpinBox1.Text, "Text of 12345 with a separator, after ValidateText"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ValidateText_Hexadecimal_KeepsTheHexadecimalText()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        f.SpinBox1.Max = 1000
+        f.SpinBox1.NumberStyle = SpbNumberStyleHexadecimal
+        f.SpinBox1.Value = 255
+        f.SpinBox1.ValidateText
+        Expect.AreEqual "0x00FF", f.SpinBox1.Text, "Text of 255 in hexadecimal, Max 1000, after ValidateText"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub NumberStyle_Hexadecimal_ShowsEightDigits()
         Expect.Begin
         Dim f As HostForm
