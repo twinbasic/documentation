@@ -379,8 +379,8 @@ the owner's machine.
   package's `compile` and `exe` projects, its run-time cases split by fixture module, and each
   case that never returns, on each architecture, between a `prepare` unit and a `report` unit.
   `tbbuild`, `tbrun`, `bug_repro` and `check_examples` take `--drover` too, which runs the same
-  command line as the one unit of `jobs/one.job.json` (`bug_repro` and `check_examples`, which run
-  several IDEs at once, `jobs/one-wide.job.json`, whose width caps their `--jobs`); any other
+  command line as the one unit of `jobs/one.job.json` (`bug_repro verify` and `check_examples`, which
+  run several IDEs at once, `jobs/one-wide.job.json`, whose width caps their `--jobs`); any other
   probe goes through `node scripts/drover_one.mjs -- <command>`
   ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#drover-one)). A tool used for the GdiPlus
   work that starts an IDE or the compiler and has neither gets `--drover` before it is used.
