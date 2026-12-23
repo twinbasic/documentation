@@ -424,11 +424,13 @@ built so.
   2026-12-23). Each line it goes on as begins with a mark, a hooked arrow in grey, where the
   line's own text begins, and its text stands after the mark; without it such a line read
   as a new line of the code. The line's own indent counts for no more than half the
-  block's width, and a line and what it goes on as stay on one page. The mark is in Inter,
-  since Cascadia Mono has no such arrow, and is text: a reader who copies the code out of
-  the PDF gets the mark too. `code.wrap` in `style.mjs` holds the mark, its colour and the
-  space after it. On the book of that day 1,044 lines are so marked, and the book is no
-  page longer for it.
+  block's width, and a line and what it goes on as stay on one page. **The mark is a shape
+  and no text** (owner, the same day), so that code copied out of the PDF has nothing added
+  to it: a path, drawn as a line, that `code.wrap` in `style.mjs` holds with its size, its
+  colour and the space after it. It was first a glyph, Inter's U+21AA, which a reader
+  copied with the code. On the book of that day 1,040 lines are so marked, and the book is
+  no page longer for it. (The first count, 1,044, took in four such arrows that are in
+  the pictures' own text.)
 - **A line is as tall as its block's style says**, whatever fonts are on it, so the lines of a
   paragraph are evenly spaced. Only a picture in a line makes the line taller.
 - **A table's columns** are found as CSS finds them: from the narrowest each can be (its

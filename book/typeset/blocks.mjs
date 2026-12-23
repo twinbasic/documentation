@@ -21,7 +21,7 @@
 // narrower column: the context carries the column's left edge and width, the style its
 // text is set in, and the frames round it.
 
-import { readDrawing } from "./svg.mjs";
+import { parsePath, readDrawing } from "./svg.mjs";
 
 const KEEP = 2;
 const TOGETHER = 1;
@@ -348,7 +348,15 @@ export class BlockSetter {
     // A line of code too long for the block goes on in further lines. Each of those
     // begins where the line's own text begins, with a mark that it goes on, and its text
     // stands after the mark: so it cannot be taken for a line of the code.
-    const mark = this.#text.line(C.wrap.mark, { ...base, family: C.wrap.family, colour: C.wrap.colour });
+    // The mark is drawn, an arrow of the size of a letter, and is no text.
+    const size = C.wrap.size * C.size;
+    const arrow = parsePath(C.wrap.mark).map((s) => [s[0], ...s.slice(1).map((v) => v * size)]);
+    const mark = {
+      ...shapes([]),
+      width: size,
+      height: size,
+      paths: [{ segments: arrow, stroke: C.wrap.colour, strokeWidth: C.wrap.stroke * C.size }],
+    };
     const lines = [];
     const marks = [];
     for (const pieces of b.lines) {
@@ -371,7 +379,7 @@ export class BlockSetter {
     rows.forEach((row, i) => {
       if (!marks[i]) return;
       row.items[0].x += marks[i].hang;
-      row.items.push({ x: inner.left + marks[i].indent, y: row.baseline - mark.baseline, line: mark });
+      row.items.push({ x: inner.left + marks[i].indent, y: row.baseline - size, line: mark });
       // A line and what it goes on as stay on one page.
       rows[i - 1].keep = KEEP;
     });

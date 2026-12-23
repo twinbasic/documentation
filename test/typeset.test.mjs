@@ -1186,8 +1186,10 @@ test("a code block and a callout are framed, their padding rows of its own", () 
   const wrappedRows = rowsOf(wrapping).rows.slice(1, -1);
   const texts = wrappedRows.map((r) => r.items.map((i) => said(i.line)));
   const W = STYLE.code.wrap;
-  const goesOn = texts.map((t) => t[1] === W.mark);
+  // The mark is a shape and no text, so the text a reader copies is the code's alone.
+  const goesOn = wrappedRows.map((r) => r.items[1]?.line.paths?.length === 1);
   assert.ok(goesOn.filter(Boolean).length >= 2, "the line goes on more than once");
+  assert.ok(texts.every((t) => t.length === 1 || t[1] === ""));
   assert.deepEqual(
     goesOn,
     texts.map((_, i) => i >= 2 && i < texts.length - 3),
@@ -1205,8 +1207,16 @@ test("a code block and a callout are framed, their padding rows of its own", () 
     // The mark stands under the first letter of the line, four columns in.
     assert.ok(Math.abs(markItem.x - (first.x + 4 * column)) < 0.001);
     assert.ok(Math.abs(textItem.x - (markItem.x + markItem.line.width + W.gap)) < 0.001);
-    assert.deepEqual(markItem.line.texts[0].seg.colour, W.colour);
-    assert.ok(Math.abs(markItem.y + markItem.line.baseline - row.baseline) < 0.001, "the mark is on the baseline");
+    // An arrow drawn as a line in the mark's colour, inside its square, whose foot is
+    // the text's baseline.
+    const [arrow] = markItem.line.paths;
+    assert.deepEqual([arrow.stroke, arrow.fill], [W.colour, undefined]);
+    assert.equal(arrow.strokeWidth, W.stroke * STYLE.code.size);
+    const size = W.size * STYLE.code.size;
+    assert.equal(markItem.line.width, size);
+    assert.ok(Math.abs(markItem.y + size - row.baseline) < 0.001, "the mark stands on the baseline");
+    const points = arrow.segments.flatMap((s) => s.slice(1));
+    assert.ok(points.length > 10 && points.every((v) => v >= 0 && v <= size));
     // What goes on reaches no further right than the first line may.
     assert.ok(
       textItem.x + textItem.line.width <=

@@ -157,10 +157,21 @@ export const STYLE = {
     radius: 3,
     // A tab goes to the next column that is a multiple of this.
     tab: 3,
-    // A line too long for the block goes on in further lines, each begun by `mark` where
-    // the line's own text begins, in `family` and `colour`, with the space `gap` after
-    // it. The line's own indent counts for no more than `most` of the block's width.
-    wrap: { mark: "\u{21AA}", family: SANS, colour: rgb("#8a8a8a"), gap: em(0.4, 9), most: 0.5 },
+    // A line too long for the block goes on in further lines, each begun where the line's
+    // own text begins by a hooked arrow, with the space `gap` after it. `mark` is the
+    // arrow as the data of an SVG path, in a square of one unit whose foot is the text's
+    // baseline. It is drawn `size` wide, as a line `stroke` thick, both parts of the
+    // code's size, in `colour`. It is a shape and no text, so that code copied out of the
+    // book has nothing added to it. The line's own indent counts for no more than `most`
+    // of the block's width.
+    wrap: {
+      mark: "M0.42 0.3H0.3C0.16 0.3 0.06 0.39 0.06 0.51S0.16 0.72 0.3 0.72H0.92M0.71 0.5L0.93 0.72L0.71 0.94",
+      size: 1,
+      stroke: 0.085,
+      colour: rgb("#8a8a8a"),
+      gap: em(0.4, 9),
+      most: 0.5,
+    },
   },
 
   quote: {
