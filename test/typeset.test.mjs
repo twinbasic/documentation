@@ -16,8 +16,9 @@ const faces = new Faces();
 test("a font gives glyphs, advances, ligatures and kerning", () => {
   const serif = faces.get("Source Serif 4", 400);
   assert.equal(serif.psName, "SourceSerif4-Regular");
-  assert.equal(serif.isCff, true);
   assert.equal(serif.unitsPerEm, 1000);
+  // Every font of the book has TrueType outlines, the one kind the typesetter embeds.
+  assert.ok(serif.tables.has("glyf") && !serif.tables.has("CFF "));
 
   const office = serif.shape("office");
   assert.deepEqual(office.chars, ["o", "ffi", "c", "e"]);
@@ -189,7 +190,7 @@ test("another reader finds the pages, links, outline, fonts and picture", async 
     "latin1",
   );
   assert.match(cmap, /<[0-9A-F]{4}> <006600660069>/);
-  assert.equal(byBase["/SourceSerif4-Regular"].descendant.lookup(PDFName.of("Subtype")).asString(), "/CIDFontType0");
+  assert.equal(byBase["/SourceSerif4-Regular"].descendant.lookup(PDFName.of("Subtype")).asString(), "/CIDFontType2");
 
   // The TrueType program sums to the value a font file must, keeps the outlines of the
   // glyphs drawn, and has none for a glyph that is not.

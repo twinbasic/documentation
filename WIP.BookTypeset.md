@@ -23,6 +23,11 @@ Owner's decisions, all of 2026-12-23:
   whitespace: the book is far too long. So Chromium's book is no reference for where a line
   or a page breaks. It is a reference for one thing, the width of a run of text
   ([below](#the-light-shaper-against-chromium)).
+- **Every font of the book has TrueType outlines**, Source Serif 4 included, whose own are
+  converted ([why](#source-serif-4-has-truetype-outlines)).
+- **A run that checks a PDF in Acrobat may change Acrobat's own settings**, its list of recent
+  files for one. This is the owner's leave for Acrobat, not for any other program, and is an
+  exception to the rule that a run leaves the registry as it found it.
 
 How the work is approached:
 
@@ -102,13 +107,12 @@ Serif 4 at 400, 500, 600 and 700, and italic at 400, 600 and 700; Inter at 400, 
 upright and italic; Cascadia Mono at 400, 600 and 700, and italic at 400. Code takes its
 weight from the text around it, which is where Cascadia Mono 600 and 700 come from.
 
-**The instances.** `build_book_fonts.py` pins `wght` with fontTools' instancer. Inter and
-Cascadia Mono have glyf outlines and are written as `.ttf`. Source Serif 4 has CFF2 outlines,
-which a PDF cannot hold, and is converted to CFF and written as `.otf`: the curves and hints
-stay. fontTools writes a CID-keyed CFF whose glyphs are in glyph order, the form a PDF's
-`CIDFontType0` wants, but leaves the font's own glyph order naming the old glyphs, so that the
-font no longer saves; `cff2_to_cff` in the script says how that is got round. The files are
-3.1 MB together, uncompressed, most of it kerning, which the PDF will not carry.
+**The instances.** `build_book_fonts.py` pins `wght` with fontTools' instancer and writes each
+instance as a `.ttf`. Inter and Cascadia Mono have TrueType outlines already. Source Serif 4
+has CFF2 outlines, which a PDF cannot hold, and they are converted to TrueType ones
+([below](#source-serif-4-has-truetype-outlines)). The script keeps the webfont's own date in
+each file, so the same webfonts give the same bytes on every run. The files are 3.1 MB
+together, uncompressed, much of it kerning, which the PDF does not carry.
 
 **Not decided**: whether they are committed as they are or compressed.
 
@@ -161,9 +165,9 @@ is made in `pdf.mjs` and nowhere else.
   date is in the file only when the caller gives one, and a subset font's tag follows from its
   glyphs.
 - **Every font is a Type 0 font with `Identity-H`**, so a character code in a page is a glyph
-  index. Inter and Cascadia Mono are `CIDFontType2` holding a TrueType program cut down to the
-  glyphs drawn, and the glyphs those are composed of. Source Serif 4 is `CIDFontType0` holding
-  its CFF table whole. Each has a `ToUnicode` map, in which a ligature stands for its letters.
+  index. Its descendant is a `CIDFontType2` holding a TrueType program cut down to the glyphs
+  drawn, and the glyphs those are composed of. Each has a `ToUnicode` map, in which a ligature
+  stands for its letters.
 - **A link holds its destination itself**, the page and the place on it. The file has no named
   destinations, so a web address cannot name a heading in it; Chromium's file had them.
 - **A picture is stored once however many pages draw it**, as colour and, where it has any
@@ -177,55 +181,55 @@ is made in `pdf.mjs` and nowhere else.
 pages with a line in every face, kerning and ligatures on and off, both kinds of link, an
 outline and a screenshot with transparency. On 2026-12-23 Poppler, MuPDF and PDFium, which is
 Chromium's own, drew it alike and as meant, gave back its text with the ligatures as letters,
-and found its links and outline. The CID-keyed CFF was the doubt, and it is drawn.
+and found its links and outline.
 
-**Firefox reads it too**, with one fault that is not the file's. `node
-perf/view-pdf-firefox.mjs <file.pdf> <out-dir>` opens a PDF in the installed Firefox's own
-viewer, pdf.js, headless and with a profile of its own, and writes each page as a picture and
-its text. On 2026-12-23, Firefox 162: the pages, the text with its ligatures as letters, both
-links and the outline with its folded entry are all found, and the viewer's one warning is
-about a `file:` address, not the file. What it draws differs:
-[below](#source-serif-4-as-cff-or-as-truetype-outlines).
+**Firefox reads it too.** `node perf/view-pdf-firefox.mjs <file.pdf> <out-dir>` opens a PDF in
+the installed Firefox's own viewer, pdf.js, headless and with a profile of its own, and writes
+each page as a picture and its text. On 2026-12-23, Firefox 162: the pages, the text with its
+ligatures as letters, both links and the outline with its folded entry are all found, every
+face is drawn at its weight, and the viewer's one warning is about a `file:` address, not the
+file.
 
-**Acrobat has not been tried, and cannot be driven here.** Its automation classes are
-registered, and creating one fails with `E_NOINTERFACE`, as Acrobat does when it runs as the
-free Reader. It could be started on a private desktop through the broker and its window
-captured, but it would then write to the user's own Acrobat settings in the registry (its
-recent files at least), which a run must not. So the owner opens a file in Acrobat, or says
-that a run may.
+**Acrobat is the owner's to look in, so far.** Its automation classes are registered, and
+creating one fails with `E_NOINTERFACE`, as Acrobat does when it runs as the free Reader. It
+can be started on a private desktop through the broker and its window captured, which the
+owner allows ([Rules](#rules)); that is not written. The owner looked at the comparison below
+in Acrobat on 2026-12-23.
 
-### Source Serif 4 as CFF or as TrueType outlines
+### Source Serif 4 has TrueType outlines
 
-**Not decided (owner).** The instances are CFF today. On 2026-12-23 the same four lines of
-body text at 10.5pt were set in Source Serif 4 as CFF and as TrueType outlines (made from the
-CFF with fontTools' `cu2qu`, the curves within one font unit of the originals), upright, bold
-and italic:
+Owner, 2026-12-23. A PDF cannot hold CFF2 outlines, so Source Serif 4's become either CFF or
+TrueType. The first instances were CFF, with the curves and hints as they were. The same four
+lines of body text at 10.5pt were then set both ways, upright, bold and italic, the TrueType
+outlines made from the CFF with fontTools' `cu2qu`, each curve within one font unit of the
+original:
 
-- **PDFium draws the two alike**, at every size looked at.
-- **Firefox, at one device pixel to a CSS pixel, draws the CFF text much heavier**, the regular
+- **Acrobat left parts of the CFF letters unfilled** (owner), and showed the TrueType ones well.
+- **Firefox, at one device pixel to a CSS pixel, drew the CFF text much heavier**, the regular
   weight near a semibold, and the bold ragged, with marks along the tops of the letters. It
-  draws the TrueType outlines at their weight, as it draws Inter. At three device pixels to a
-  CSS pixel it draws the two alike, and as PDFium does. This is headless Firefox on Windows;
-  the same file in a Firefox window has not been looked at.
-- With TrueType outlines every font of the book is embedded one way, cut down to the glyphs
-  drawn, and `pdf-font.mjs` loses its CFF branch and the cut-down CFF it still lacks.
-- What CFF keeps is the font's hints, which matter to a viewer that uses them; Acrobat is the
-  one that may. Chromium's book has neither form: it draws these faces as Type 3 fonts, with
-  no hints at all.
-- [WIP.Fonts.md](WIP.Fonts.md) records a declined proposal to switch the **web** font to Source
-  Serif's glyf cut. That was to suit a tool's defect, and does not settle this.
+  drew the TrueType outlines at their weight, as it draws Inter. At three device pixels to a
+  CSS pixel it drew the two alike. This was headless Firefox on Windows.
+- **PDFium drew the two alike**, at every size looked at.
+
+**The cause is overlapping contours.** A variable font is drawn with contours that overlap,
+and an instance keeps them. CFF does not allow them. TrueType does, with a flag on each glyph
+that has them, which the instancer sets on Inter and Cascadia Mono and `build_book_fonts.py`
+sets on the converted glyphs. So converting to CFF is not a way back without first removing
+the overlaps, which fontTools does only with `skia-pathops`.
+
+What is given up is the font's hints. Chromium's book has none either: it draws these faces
+as Type 3 fonts. [WIP.Fonts.md](WIP.Fonts.md) records a declined proposal to switch the
+**web** font to Source Serif's glyf cut; that was to suit a tool's defect, and is a different
+question.
 
 **Speed**, on 2026-12-23, one thread, `node perf/bench-writer.mjs`: all the text of the book,
-8.9 million characters, cut into lines with no layout, takes 4.4 s to shape and 3.3 s to
-write as 1,906 pages, a file of 6.9 MB. Shaping has no cache of words yet, and the book has
+8.9 million characters, cut into lines with no layout, takes 2.4 to 4.4 s to shape (two runs)
+and 3.4 s to write as 1,906 pages, a file of 6.8 MB. Shaping has no cache of words yet, and the book has
 48,000 distinct ones.
 
 Not written yet:
 
 - **Paths**, which the diagrams and the callouts' icons need.
-- **A cut-down CFF.** Source Serif 4's instances go in whole, 44 to 57 KB each deflated.
-  Overwriting the charstrings of the glyphs not drawn, in place, would leave little of that
-  once deflated, without rewriting the table's offsets.
 - **Object streams.** The file is written the plain way, every object in the body, which is
   larger for the many small objects that links are.
 - **Page labels**, so that a viewer shows the numbers the pages print, which restart with

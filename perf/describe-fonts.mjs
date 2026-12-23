@@ -14,10 +14,10 @@ const GPOS_TYPES = { 1: "single", 2: "pair", 3: "cursive", 4: "mark-base", 5: "m
 const DEFAULT_ON = new Set(["ccmp", "locl", "rlig", "rvrn", "calt", "clig", "liga", "rclt", "kern", "mark", "mkmk", "curs", "dist", "abvm", "blwm"]);
 
 for (const name of readdirSync(dir).sort()) {
-  if (!/\.(ttf|otf)$/.test(name)) continue;
+  if (!name.endsWith(".ttf")) continue;
   const font = new Font(readFileSync(join(dir, name)));
   const em = font.unitsPerEm;
-  console.log(`\n${name}  (${font.isCff ? "CFF" : "glyf"}, ${font.numGlyphs} glyphs, ${font.cmap.size} characters, ${em} units per em)`);
+  console.log(`\n${name}  (${font.numGlyphs} glyphs, ${font.cmap.size} characters, ${em} units per em)`);
   console.log(`  ascent ${font.ascent}  descent ${font.descent}  line gap ${font.lineGap}  x-height ${font.xHeight}  cap height ${font.capHeight}  weight ${font.weight}  italic angle ${font.italicAngle}`);
   const layout = font.describeLayout();
   for (const [table, types] of [

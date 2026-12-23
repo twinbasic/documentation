@@ -8,11 +8,11 @@ import { Font } from "./font.mjs";
 
 const FONT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "fonts");
 
-// family -> the stem of its files and their extension
+// family -> the stem of its files
 const FAMILIES = {
-  "Source Serif 4": ["source-serif-4", "otf"],
-  Inter: ["inter", "ttf"],
-  "Cascadia Mono": ["cascadia-mono", "ttf"],
+  "Source Serif 4": "source-serif-4",
+  Inter: "inter",
+  "Cascadia Mono": "cascadia-mono",
 };
 
 export class Faces {
@@ -33,9 +33,9 @@ export class Faces {
     const key = `${family}|${weight}|${italic}`;
     let font = this.#fonts.get(key);
     if (!font) {
-      const known = FAMILIES[family];
-      if (!known) throw new Error(`the book has no font family "${family}"`);
-      const file = join(this.dir, `${known[0]}-${weight}${italic ? "-italic" : ""}.${known[1]}`);
+      const stem = FAMILIES[family];
+      if (!stem) throw new Error(`the book has no font family "${family}"`);
+      const file = join(this.dir, `${stem}-${weight}${italic ? "-italic" : ""}.ttf`);
       if (!existsSync(file)) {
         throw new Error(
           `the book has no instance of ${family} at weight ${weight}${italic ? " italic" : ""}: ` +

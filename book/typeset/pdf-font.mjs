@@ -2,10 +2,9 @@
 // with the widths of those glyphs and the text each stands for.
 //
 // Every font is a composite (Type 0) font with the Identity-H encoding, so a character
-// code in a page's content is a glyph index, two bytes. A font with glyf outlines is a
-// CIDFontType2 holding a TrueType program; one with CFF outlines is a CIDFontType0
-// holding the bare CFF table, which scripts/build_book_fonts.py writes CID-keyed with
-// its glyphs in glyph order, so that there too a character code is the glyph index.
+// code in a page's content is a glyph index, two bytes, and its descendant is a
+// CIDFontType2 holding a TrueType program. Every font of the book has TrueType outlines:
+// scripts/build_book_fonts.py converts the one family that is drawn otherwise.
 
 import { createHash } from "node:crypto";
 import { name, num, ref } from "./pdf-syntax.mjs";
@@ -219,16 +218,8 @@ export class EmbeddedFont {
       .update(`${font.psName}:${glyphs.join(",")}`)
       .digest();
     const tag = [...digest.subarray(0, 6)].map((b) => String.fromCharCode(65 + (b % 26))).join("");
-    let program;
-    let baseFont;
-    if (font.isCff) {
-      program = { FontFile3: ref(writer.addStream({ Subtype: "/CIDFontType0C" }, font.tables.get("CFF "))) };
-      baseFont = name(font.psName);
-    } else {
-      const file = subsetTrueType(font, glyphs);
-      program = { FontFile2: ref(writer.addStream({ Length1: file.length }, file)) };
-      baseFont = name(`${tag}+${font.psName}`);
-    }
+    const baseFont = name(`${tag}+${font.psName}`);
+    const file = subsetTrueType(font, glyphs);
 
     const mono = font.advances[font.glyphOf(0x69)] === font.advances[font.glyphOf(0x57)];
     const flags =
@@ -244,16 +235,16 @@ export class EmbeddedFont {
       CapHeight: Math.round(font.capHeight * scale),
       // A viewer uses StemV only when it must imitate the font; this is the usual estimate from the weight.
       StemV: Math.round(50 + (font.weight / 65) ** 2),
-      ...program,
+      FontFile2: ref(writer.addStream({ Length1: file.length }, file)),
     });
     const descendant = writer.add({
       Type: "/Font",
-      Subtype: font.isCff ? "/CIDFontType0" : "/CIDFontType2",
+      Subtype: "/CIDFontType2",
       BaseFont: baseFont,
       CIDSystemInfo: { Registry: "(Adobe)", Ordering: "(Identity)", Supplement: 0 },
       FontDescriptor: ref(descriptor),
       W: widths,
-      CIDToGIDMap: font.isCff ? undefined : "/Identity",
+      CIDToGIDMap: "/Identity",
     });
     writer.put(this.ref, {
       Type: "/Font",

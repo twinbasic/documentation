@@ -13,7 +13,7 @@ const showAt = args.indexOf("--show");
 const show = showAt >= 0 ? Number(args[showAt + 1]) : 12;
 const { strings, widths } = JSON.parse(readFileSync(args[0], "utf8"));
 const fontDir = join(dirname(fileURLToPath(import.meta.url)), "..", "book", "fonts");
-const STEMS = { "Source Serif 4": ["source-serif-4", "otf"], Inter: ["inter", "ttf"], "Cascadia Mono": ["cascadia-mono", "ttf"] };
+const STEMS = { "Source Serif 4": "source-serif-4", Inter: "inter", "Cascadia Mono": "cascadia-mono" };
 
 // Chromium keeps a width in sixty-fourths of a pixel and rounds each glyph's advance
 // to that, so a string of n glyphs may be off by n/128 px before anything is wrong.
@@ -23,8 +23,7 @@ const totals = { strings: 0, same: 0, rounded: 0, uncovered: 0 };
 const worst = [];
 for (const [key, sets] of Object.entries(widths)) {
   const [family, style, weight] = key.split("|");
-  const [stem, ext] = STEMS[family];
-  const font = new Font(readFileSync(join(fontDir, `${stem}-${weight}${style === "italic" ? "-italic" : ""}.${ext}`)));
+  const font = new Font(readFileSync(join(fontDir, `${STEMS[family]}-${weight}${style === "italic" ? "-italic" : ""}.ttf`)));
   const em = (units) => (units * 1000) / font.unitsPerEm;
   // A static instance holds each advance and each kerning value rounded to a whole font
   // unit. Chromium interpolates the variable font's kerning and does not round it: half
