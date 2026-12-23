@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VBSQLite12",
   "project": "VBSQLite12",
-  "version": "1.2.0.60",
+  "version": "1.2.0.61",
   "types": [
     {
       "name": "Common",
@@ -674,6 +674,7 @@
         {"name":"ParameterIndex","kind":"property","vis":"public","signature":"Public Property Get ParameterIndex(ByVal Name As String) As Long","returnType":"Long","accessor":"Get"},
         {"name":"PropDBConnection","kind":"field","vis":"private","signature":"Private PropDBConnection As SQLiteConnection"},
         {"name":"PropHandle","kind":"field","vis":"private","signature":"Private PropHandle As LongPtr"},
+        {"name":"SA_PVDATA_OFFSET","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const SA_PVDATA_OFFSET As Long = 16"},{"cond":"Not (Win64)","signature":"Private Const SA_PVDATA_OFFSET As Long = 12"}]},
         {"name":"SQL","kind":"property","vis":"public","signature":"Public Property Get SQL() As String","returnType":"String","accessor":"Get"},
         {"name":"SetParameterValue","kind":"sub","vis":"public","signature":"Public Sub SetParameterValue(ByVal Index As Long, ByRef Value As Variant)"},
         {"name":"SetParameterValueCArray","kind":"sub","vis":"public","signature":"Public Sub SetParameterValueCArray(ByVal Index As Long, ByRef Value As Variant, Optional ByVal LegacySyntax As Boolean)"},
@@ -804,6 +805,7 @@
         {"name":"PropPosition","kind":"field","vis":"private","signature":"Private PropPosition As Long"},
         {"name":"PropRecordCount","kind":"field","vis":"private","signature":"Private PropRecordCount(0 To 1) As Long"},
         {"name":"RecordCount","kind":"property","vis":"public","signature":"Public Property Get RecordCount() As Long","returnType":"Long","accessor":"Get"},
+        {"name":"SA_PVDATA_OFFSET","kind":"const","vis":"private","signatures":[{"cond":"Win64","signature":"Private Const SA_PVDATA_OFFSET As Long = 16"},{"cond":"Not (Win64)","signature":"Private Const SA_PVDATA_OFFSET As Long = 12"}]},
         {"name":"SQL","kind":"property","vis":"public","signature":"Public Property Get SQL() As String","returnType":"String","accessor":"Get"},
         {"name":"SetParameterValue","kind":"sub","vis":"public","signature":"Public Sub SetParameterValue(ByVal Index As Long, ByRef Value As Variant)"},
         {"name":"SetParameterValueCArray","kind":"sub","vis":"public","signature":"Public Sub SetParameterValueCArray(ByVal Index As Long, ByRef Value As Variant, Optional ByVal LegacySyntax As Boolean)"},

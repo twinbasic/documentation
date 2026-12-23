@@ -218,7 +218,7 @@ Syntax: *object*.**SetParameterValue** *Index*, *Value*
 *Value*
 : *required* A **Variant** with the value.
 
-The types that *Value* can have, the errors and the warning are those of [**SetParameterValue**](SQLiteCommand#setparametervalue) of a **SQLiteCommand**. If the query has run, the cursor goes back to the state [before the query runs](#before-the-query-runs).
+The types that *Value* can have and the errors are those of [**SetParameterValue**](SQLiteCommand#setparametervalue) of a **SQLiteCommand**. If the query has run, the cursor goes back to the state [before the query runs](#before-the-query-runs).
 
 ### SetParameterValueCArray
 {: .no_toc }
@@ -227,7 +227,7 @@ Gives a parameter of the query an array of values, for SQLite's **carray** table
 
 Syntax: *object*.**SetParameterValueCArray** *Index*, *Value* [, *LegacySyntax* ]
 
-The arguments, the errors and the warning are those of [**SetParameterValueCArray**](SQLiteCommand#setparametervaluecarray) of a **SQLiteCommand**. If the query has run, the cursor goes back to the state [before the query runs](#before-the-query-runs).
+The arguments and the errors are those of [**SetParameterValueCArray**](SQLiteCommand#setparametervaluecarray) of a **SQLiteCommand**. If the query has run, the cursor goes back to the state [before the query runs](#before-the-query-runs).
 
 ## See Also
 

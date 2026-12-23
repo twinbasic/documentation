@@ -89,7 +89,7 @@ The modifiers are written in upper or lower case. **oadate** accepts these:
 
 Any other modifier gives NULL, including `ceiling` and `floor`, and the `±HH:MM` and `±YYYY-MM-DD` forms. Text that is not a date gives NULL too.
 
-> [!NOTE] 1.2.0.60
+> [!NOTE] 1.2.0.61
 > A number of months or years added by **oadate** gives the last day of the month when the day does not exist in it, as **DateAdd** does: `oadate('2026-01-31', '+1 month')` is 28 February 2026. SQLite's own functions go on into the next month by default, so `date('2026-01-31', '+1 month')` is `2026-03-03`.
 
 ## Conversions

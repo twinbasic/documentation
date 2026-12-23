@@ -150,9 +150,6 @@ Syntax: *object*.**SetParameterValue** *Index*, *Value*
 
 The SQLite type that the value is stored as depends on its **Variant** type, as the [package page](./#values) shows: a number of an integer type is stored as INTEGER, a **Double** as REAL, a **String** as TEXT, an array of **Byte** as BLOB, and **Null** as NULL. A **Date**, **Boolean**, **Single**, **Empty** or an array of another type raises run-time error 380, and a **Decimal** outside the range of a 64-bit integer raises run-time error 6, *Overflow*. An *Index* that the statement has no parameter at raises `vbObjectError + 25` (`SQLITE_RANGE`).
 
-> [!WARNING] 1.2.0.60
-> In a 64-bit program, an array of **Byte** is not stored as its contents. The method reads the address of the array's elements at the place where a 32-bit array holds it, which in a 64-bit array is another field, and passes SQLite a wrong address. SQLite then stores other bytes from memory, or the program ends with an access violation. In a 32-bit program the array is stored correctly.
-
 ### SetParameterValueCArray
 {: .no_toc }
 
@@ -181,9 +178,6 @@ End Function
 ```
 
 The method copies the elements, so a change to the array after the call does not change the parameter. An array that has not been dimensioned gives NULL. A *Value* that is not an array raises run-time error 380, an array of more than one dimension raises run-time error 5, and an array of another type, or a **Variant** array with an element that is not an array of **Byte**, raises run-time error 13, *Type mismatch*.
-
-> [!WARNING] 1.2.0.60
-> In a 64-bit program, an array of **Long**, **LongLong** or **Double**, and a **Variant** array of BLOBs, is not passed as its elements. The method reads the address of the elements at the place where a 32-bit array holds it, which in a 64-bit array is another field, so **carray** reads other memory, or the program ends with an access violation. Arrays of the other types are copied element by element, and are passed correctly.
 
 ## See Also
 
