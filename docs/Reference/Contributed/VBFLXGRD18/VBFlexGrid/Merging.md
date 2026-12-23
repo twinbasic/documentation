@@ -187,7 +187,7 @@ Debug.Print r1 & "," & c1 & " to " & r2 & "," & c2   ' 0,1 to 1,1
 ```
 
 <!-- test: MergingTests.GetMergedRange_MixedMergeRow_RangeContainsTheCell -->
-> [!WARNING] 1.8.0.74
+> [!WARNING] 1.8.0.76
 > In that situation **GetMergedRange** gives the cell in row 0 and column 1 the range 0,0 to 1,0, which does not contain it, while the cell below it gets 0,1 to 1,1. To avoid it, give **MergeRow** **True** to every row that has cells of a merged column, or to none.
 
 The text of the cells that merge is compared exactly, so that *k* and *K* do not merge.
