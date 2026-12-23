@@ -613,12 +613,14 @@ picture by the address the book gives it, with `colours` or `variable`.
 - **Text in Segoe UI Variable**, cut with its variation tables, which a PDF draws as the
   font is by default: `Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d`.
 
-**The owner accepted three as drawn on 2026-12-23**: `IDE-FeatureMap.light`,
-`..._ManageKeyboardShortcuts.light` and `94490c87-...`, which were the three the book
-reported then. **The other ten were not reported then, by a fault of the drawer**: a font
-is read once however many pictures embed the same subset, and what a PDF cannot hold of it
-was said only where it was read, so of the first picture alone. It is said of each picture
-now. The ten are reported until the owner says the same of them.
+**The owner accepted every one of them as drawn on 2026-12-23**, and `acceptedPictures`
+names them all, so the book reports none. They were accepted in two goes: first
+`IDE-FeatureMap.light`, `..._ManageKeyboardShortcuts.light` and `94490c87-...`, the three
+the book reported then; and then the other ten, which a fault of the drawer had hidden. A
+font is read once however many pictures embed the same subset, and what a PDF cannot hold
+of it was said only where it was read, so of the first picture alone. It is said of each
+picture now. **A picture taken later with an emoji in it is reported until it is named
+there too**, which is the owner's to say each time.
 
 ### What an SVG picture holds
 
@@ -686,8 +688,8 @@ The layout is set aside (owner, 2026-12-23); the named destinations and the SVG 
 were asked for the same day and are done. What is open:
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
-2. The owner's word on the WebP picture, and on the ten pictures with an emoji that the book reports
-   ([The pictures against their PNGs](#the-pictures-against-their-pngs)).
+2. The owner's word on the WebP picture, the one problem the book reports
+   ([Not set yet](#not-set-yet)).
 3. The pictures' fonts, the largest part of them: joining the subsets of one face, or
    leaving out the hinting programs.
 4. A look at the pictures in Acrobat and in PDFium; a capture of a PDF in Acrobat on a

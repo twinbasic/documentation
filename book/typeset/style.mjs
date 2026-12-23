@@ -52,7 +52,17 @@ export const STYLE = {
   // by default. The same in any other picture is reported.
   acceptedPictures: {
     "Features/Images/IDE-FeatureMap.light.svg": ["colours"],
+    "IDE/Code/Images/Hints.light.svg": ["colours"],
+    "IDE/Code/Images/Object_Browser.light.svg": ["colours"],
+    "IDE/Debugging/Images/Breakpoint_Glyphs.light.svg": ["colours"],
+    "IDE/Debugging/Images/Console_Menu.light.svg": ["colours"],
+    "IDE/Debugging/Images/Console_Run.light.svg": ["colours"],
+    "IDE/Debugging/Images/Paused_Line.light.svg": ["colours"],
+    "IDE/Debugging/Images/Paused_Panels.light.svg": ["colours"],
+    "IDE/Debugging/Images/Variables_Edit.light.svg": ["colours"],
+    "IDE/Debugging/Images/Variables_Tooltip.light.svg": ["colours"],
     "IDE/Menu/Images/Menu_Window_KeyboardShortcuts_ManageKeyboardShortcuts.light.svg": ["colours"],
+    "IDE/Menu/Images/Menu_Window_KeyboardShortcuts_ManageKeyboardShortcuts_1.light.svg": ["colours"],
     "Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d.svg": ["variable"],
   },
 

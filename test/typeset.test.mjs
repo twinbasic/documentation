@@ -1733,8 +1733,12 @@ test("what a PDF cannot hold of a picture's font is reported of each picture, un
     },
   );
   assert.deepEqual(result.problems, [`the picture a/other.svg: ${colours[0]} (in "Running head")`]);
-  // The three the owner accepted are named by the addresses the book gives them.
-  assert.deepEqual(Object.values(STYLE.acceptedPictures), [["colours"], ["colours"], ["variable"]]);
+  // The pictures the owner accepted are named by the addresses the book gives them, each
+  // with what is accepted of it in the words the drawer knows.
+  for (const [src, accepted] of Object.entries(STYLE.acceptedPictures)) {
+    assert.match(src, /^[^\\]+\/Images\/[^/]+\.svg$/, src);
+    assert.ok(accepted.length > 0 && accepted.every((what) => what === "colours" || what === "variable"), src);
+  }
 });
 
 test("opacity, blending and masks compose a group as one; opacity round one thing is its own", async () => {
