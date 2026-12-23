@@ -51,11 +51,17 @@ export function checkProject(project) {
 /**
  * Pack a source tree into a project file, replacing the file.
  *
+ * A linked file is packed as an ordinary one, with the text the tree holds for
+ * it, and the tree's .links is left out. The tree is usually a copy, packed
+ * into a project in another folder than the one it was exported from, and a
+ * link stored relative to the project file's folder would name a file that is
+ * not there; the copy's text is the text the project was exported with.
+ *
  * @returns {object} impexp's counts
  */
 export function packTree(project, tree) {
   try {
-    return importProject(project, tree, { overwrite: true });
+    return importProject(project, tree, { overwrite: true, embedLinks: true });
   } catch (e) {
     throw new Error(`packing failed: ${why(e)}`);
   }

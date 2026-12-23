@@ -283,7 +283,7 @@ node scripts/check_pdf_shims_equiv.mjs
 @rem of commands runs through each edition, comparing exit codes, output
 @rem and written files. Without Python it says SKIPPED and passes here;
 @rem in CI (CI=true) it fails instead. No tree, no browser, ~4 s, most of
-@rem it Python starting 21 times.
+@rem it Python starting 30 times.
 node scripts/check_impexp_parity.mjs
 @if errorlevel 1 goto :fail
 @rem check_a11y.mjs injects a PATCHED axe bundle (plain-color-fields,

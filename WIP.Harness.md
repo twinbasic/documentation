@@ -73,7 +73,24 @@ constructs appear in exactly one sample.
 
 The tooling unpacks and packs in process, through `unpackProject` and `packTree` in
 [scripts/lib/tb-project.mjs](scripts/lib/tb-project.mjs), which call impexp's
-`exportProject` and `importProject`. Only `bug_repro`'s `cli` mode, which runs a reproducer's
+`exportProject` and `importProject`.
+
+**Linked files** (flag `0x08`, `FLAGS.Linked`; the entry's content is the stored path, with a
+leading backslash for one relative to the folder holding the `.twinproj`) round-trip through a
+sidecar, decided with the owner (option B): `export` writes each linked file's text in its place
+and lists the links in `.links` at the top of the tree (`<path in project>` TAB `<stored path>`
+CRLF, in tree order); `import` turns each listed file back into a link and does not pack
+`.links`. The linked file on disk is the authoritative copy, since it is what the IDE reads:
+`import` refuses (exit 5) when the tree's copy differs from it, line endings aside, and both
+verbs refuse (exit 4) a link they cannot read, so an edit made only to the tree is never lost
+in silence. A relative link resolves against the project file being read or written, so
+**`packTree` passes `{ embedLinks: true }`**, which ignores `.links` and packs the tree's copies
+as ordinary files: a staged copy lives in another folder, where the links would name nothing.
+`unpackProject` keeps `.links`, and refuses a project whose linked file is missing. `packFiles`
+refuses a `.links`; the twinBASIC edition's `PackTree` (tblaunch's) packs it as a plain file.
+All three editions do this, and `check_impexp_parity.mjs` compares a linked project.
+
+Only `bug_repro`'s `cli` mode, which runs a reproducer's
 own command line, and `test/ide/export.test.mjs` run the executable's `import` or `export`.
 The tooling does not, because:
 

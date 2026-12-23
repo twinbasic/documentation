@@ -11,6 +11,10 @@ Module ProjectFormat
     Public Const FLAG_HIDDEN As Long = 1
     Public Const FLAG_SUPER_HIDDEN As Long = 2
     Public Const FLAG_VIRTUAL As Long = 4
+    ' A linked file: its text is in a file on disk, and the entry's content is that file's path, as
+    ' the IDE stored it -- with a leading backslash, relative to the folder holding the project file,
+    ' or else absolute.
+    Public Const FLAG_LINKED As Long = 8
 
     Public Const CATEGORY_DEFAULT As Long = 0
     Public Const CATEGORY_REFERENCES As Long = 1 ' always virtual; never in a file

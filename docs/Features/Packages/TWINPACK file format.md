@@ -97,7 +97,7 @@ In practice only the low 16 bits vary; the upper 48 bits are always zero.
 
 ### flags
 
-A 32-bit bitmask describing file-system-level properties of the entry.  In practice every entry has `flags == 0`, but the IDE recognises the following bits:
+A 32-bit bitmask describing file-system-level properties of the entry.  In practice every entry has `flags == 0` except a linked file's, which has `Linked`.  The IDE recognises the following bits:
 
 | Bit value    | Name          | Meaning |
 |--------------|---------------|---------|
@@ -105,6 +105,9 @@ A 32-bit bitmask describing file-system-level properties of the entry.  In pract
 | `0x00000001` | `Hidden`      | Hidden from the user, but accessible via the VFS. |
 | `0x00000002` | `SuperHidden` | Not accessible via the VFS --- internal only. |
 | `0x00000004` | `Virtual`     | Virtual items are skipped during serialization. |
+| `0x00000008` | `Linked`      | A linked file: its text is in a file on disk, and the entry's content blob is that file's path instead of its text. |
+
+A linked file's path is stored as it was given. A path relative to the folder that holds the project file starts with a backslash, as in `\MyProject\Sources\Util.twin` or `\outside\Outside.twin`; any other path is stored whole, as in `C:\Work\Util.twin`. The entry is otherwise an ordinary file entry.
 
 Other bits are reserved.
 

@@ -28,6 +28,13 @@ Module Impexp
     ' Git's own folder, never packed and never written.
     Private Const GIT_NAME As String = ".git"
 
+    ' Where export records the project's linked files, at the top of the folder: one line for each,
+    ' its path in the project, a tab and the path the project stores, in the order export meets them.
+    ' Import makes each file it names a linked file again, after checking that the folder's copy is
+    ' the linked file's text, and never packs it. PackTree, which reads no project file's folder,
+    ' packs it as any other file.
+    Private Const LINKS_NAME As String = ".links"
+
     ' The folders the IDE writes into every project and package it exports, even when empty.
     Private Const STANDARD_FOLDERS As String = "ImportedTypeLibraries|Miscellaneous|Packages|Resources|Sources"
 
@@ -37,6 +44,8 @@ Module Impexp
     Private mFileEntries As Collection
     Private mInProject As Object
     Private mResult As Outcome
+    ' Export's linked files, each an Array(rel, link, entry): the entry gets the linked file's text.
+    Private mLinks As Collection
 
     Public Sub Refuse(ByVal reason As String, ByVal message As String, Optional ByVal details As Collection = Nothing)
         LastReason = reason
@@ -156,7 +165,31 @@ Module Impexp
         Set mFileEntries = New Collection
         Set mInProject = CreateObject("Scripting.Dictionary")
         mInProject.CompareMode = 0
+        Set mLinks = New Collection
         Collect root, ""
+
+        ' A linked file's text is read from the file it links to, and .links records the link.
+        Dim link As Variant, unreadable As New Collection, fileCount As Long, linksText As String
+        For Each link In mLinks
+            n = 0
+            If ReadLinked(projectPath, link(1), b, n) Then
+                link(2).SetContent b, 0, n
+            Else
+                unreadable.Add link(0) & " (" & link(1) & ")"
+            End If
+        Next
+        If unreadable.Count > 0 Then RefuseUnreadable unreadable
+        fileCount = mFileRels.Count
+        If mLinks.Count > 0 Then
+            For Each link In mLinks
+                linksText = linksText & link(0) & vbTab & link(1) & vbCrLf
+                mResult.Linked.Add Array(link(0), link(1))
+            Next
+            n = TextKit.Utf8Encode(linksText, b)
+            mFileRels.Add LINKS_NAME
+            mFileEntries.Add ProjectFormat.NewFile(LINKS_NAME, b, n)
+            mInProject.Add LINKS_NAME, Array(True, LINKS_NAME)
+        End If
 
         Dim inTheWay As New Collection, existing As New Collection
         If FileSys.KindOf(folder) = FileSys.KIND_FILE Then Refuse "failed", folder & " is a file, not a folder"
@@ -202,10 +235,11 @@ Module Impexp
         ScanStale folder, "", FileSys.PathKey(projectPath)
 
         mResult.Name = root.Name
-        mResult.Files = mFileRels.Count
+        mResult.Files = fileCount
         mResult.Folders = mFolders.Count
         Set ExportProject = mResult
         Set mInProject = Nothing
+        Set mLinks = Nothing
     End Function
 
     Private Function OnDisk(ByVal folder As String, ByVal rel As String) As String
@@ -218,6 +252,9 @@ Module Impexp
             If Len(rel) > 0 Then entryRel = rel & "/" & e.Name Else entryRel = e.Name
             If Not IsSafeName(e.Name) Then
                 Refuse "invalid", "the project holds a name that cannot be written safely: " & TextKit.JsonQuote(entryRel)
+            End If
+            If LCase$(entryRel) = LINKS_NAME Then
+                Refuse "invalid", "the project holds " & LINKS_NAME & " at its top, the name export records the project's linked files under"
             End If
             ' A project can hold one name more than once, and a folder cannot. The first entry
             ' wins, as it does with the compiler's export --overwrite, and a repeated folder
@@ -240,12 +277,53 @@ Module Impexp
                 ElseIf Not e.IsFile Then
                     mFolders.Add entryRel
                     Collect e, entryRel
+                ElseIf (e.Flags And ProjectFormat.FLAG_LINKED) <> 0 Then
+                    Dim none(0 To 0) As Byte, copy As Entry, lb() As Byte, ln As Long
+                    Set copy = ProjectFormat.NewFile(e.Name, none, 0)
+                    ln = e.GetContent(lb)
+                    mLinks.Add Array(entryRel, TextKit.Utf8Decode(lb, 0, ln), copy)
+                    mFileRels.Add entryRel
+                    mFileEntries.Add copy
                 ElseIf e.Name <> META_NAME Then
                     mFileRels.Add entryRel
                     mFileEntries.Add e
                 End If
             End If
         Next
+    End Sub
+
+    ' The file a linked entry's stored path names. A leading backslash, and not two, is the folder
+    ' holding the project file; any other path is taken as it is, against that folder if it is
+    ' relative. Either slash separates.
+    Private Function LinkTarget(ByVal projectPath As String, ByVal link As String) As String
+        Dim base As String, first As String, second As String
+        base = FileSys.ParentOf(FileSys.FullPath(projectPath))
+        first = Left$(link, 1)
+        second = Mid$(link, 2, 1)
+        If (first = "\" Or first = "/") And second <> "\" And second <> "/" Then
+            LinkTarget = FileSys.JoinPath(base, Mid$(link, 2))
+        ElseIf second = ":" Or first = "\" Or first = "/" Then
+            LinkTarget = FileSys.FullPath(link)
+        Else
+            LinkTarget = FileSys.FullPath(FileSys.JoinPath(base, link))
+        End If
+    End Function
+
+    ' A linked file's bytes into b and their count into n, or False when it cannot be read.
+    Private Function ReadLinked(ByVal projectPath As String, ByVal link As String, b() As Byte, n As Long) As Boolean
+        Dim target As String
+        target = LinkTarget(projectPath, link)
+        If FileSys.KindOf(target) <> FileSys.KIND_FILE Then Exit Function
+        On Error GoTo Unreadable
+        n = FileSys.ReadAllBytes(target, b)
+        ReadLinked = True
+        Exit Function
+    Unreadable:
+        n = 0
+    End Function
+
+    Private Sub RefuseUnreadable(ByVal items As Collection)
+        Refuse "missing", TextKit.Count(items.Count, "linked file") & " cannot be read:", Listed(items)
     End Sub
 
     Private Function Contains(ByVal c As Collection, ByVal s As String) As Boolean
@@ -444,6 +522,7 @@ Module Impexp
 
         src.Init FileSys.FullPath(folder), FileSys.PathKey(projectPath)
         Set root = RootTree(src, FileSys.BaseName(FileSys.FullPath(folder)), r)
+        ApplyLinks root, projectPath, r
         n = ProjectFormat.Serialize(root, b)
         WriteReplacing projectPath, b, n
 
@@ -451,6 +530,105 @@ Module Impexp
         r.Size = n
         Tally root, r
         Set ImportProject = r
+    End Function
+
+    ' The links .links records, from its content, each an Array(rel, link) in its order.
+    Private Function ParseLinks(ByVal sidecar As Entry) As Collection
+        Dim b() As Byte, n As Long, lines() As String, k As Long, line As String, tab As Long, rel As String
+        Dim links As New Collection, seen As Object
+        Set seen = CreateObject("Scripting.Dictionary")
+        seen.CompareMode = 0
+        n = sidecar.GetContent(b)
+        lines = Split(Replace(TextKit.Utf8Decode(b, 0, n), vbCrLf, vbLf), vbLf)
+        For k = 0 To UBound(lines)
+            line = lines(k)
+            If Len(line) > 0 Then
+                tab = InStr(line, vbTab)
+                If tab <= 1 Or tab = Len(line) Then
+                    Refuse "invalid", LINKS_NAME & " line " & (k + 1) & " is not a path in the project, a tab and the path it links to: " & TextKit.JsonQuote(line)
+                End If
+                rel = Left$(line, tab - 1)
+                If seen.Exists(LCase$(rel)) Then Refuse "invalid", LINKS_NAME & " names " & rel & " twice"
+                seen.Add LCase$(rel), True
+                links.Add Array(rel, Mid$(line, tab + 1))
+            End If
+        Next
+        Set ParseLinks = links
+    End Function
+
+    Private Sub FilesByPath(ByVal dir As Entry, ByVal rel As String, ByVal byRel As Object)
+        Dim c As Entry, r As String
+        For Each c In dir.Children
+            If Len(rel) > 0 Then r = rel & "/" & c.Name Else r = c.Name
+            If c.IsFile Then
+                If Not byRel.Exists(LCase$(r)) Then byRel.Add LCase$(r), c Else Set byRel(LCase$(r)) = c
+            Else
+                FilesByPath c, r, byRel
+            End If
+        Next
+    End Sub
+
+    ' Takes .links out of the root's entries and makes each file it names a linked file again.
+    ' Refuses, writing nothing, a link to a file the tree does not hold, one that cannot be read,
+    ' and one whose file differs from the folder's copy.
+    Private Sub ApplyLinks(ByVal root As Entry, ByVal projectPath As String, ByVal r As Outcome)
+        Dim i As Long, e As Entry, sidecar As Entry, links As Collection, link As Variant, byRel As Object
+        For i = 1 To root.Children.Count
+            Set e = root.Children(i)
+            If e.IsFile And LCase$(e.Name) = LINKS_NAME Then
+                Set sidecar = e
+                root.Children.Remove i
+                Exit For
+            End If
+        Next
+        If sidecar Is Nothing Then Exit Sub
+        Set links = ParseLinks(sidecar)
+        Set byRel = CreateObject("Scripting.Dictionary")
+        byRel.CompareMode = 0
+        FilesByPath root, "", byRel
+
+        Dim absent As New Collection, unreadable As New Collection, differ As New Collection
+        For Each link In links
+            If Not byRel.Exists(LCase$(link(0))) Then absent.Add link(0)
+        Next
+        If absent.Count > 0 Then
+            Refuse "invalid", LINKS_NAME & " names " & TextKit.Count(absent.Count, "file") & " the folder does not hold:", Listed(absent)
+        End If
+        Dim b() As Byte, n As Long, crlf() As Byte, nc As Long, have() As Byte, nh As Long
+        For Each link In links
+            Set e = byRel(LCase$(link(0)))
+            If Not ReadLinked(projectPath, link(1), b, n) Then
+                unreadable.Add link(0) & " (" & link(1) & ")"
+            Else
+                nc = ToCrlf(e.Name, b, n, crlf)
+                nh = e.GetContent(have)
+                If Not SameBytes(crlf, nc, have, nh) Then differ.Add link(0) & " (" & link(1) & ")"
+            End If
+        Next
+        If unreadable.Count > 0 Then RefuseUnreadable unreadable
+        If differ.Count > 0 Then
+            Dim details As Collection
+            Set details = Listed(differ)
+            details.Add "Make the change in the linked file, or take its line out of " & LINKS_NAME & " to embed the folder's copy."
+            Refuse "invalid", "the folder's copy of " & TextKit.Count(differ.Count, "linked file") & _
+                " differs from the file it links to, which is the text the project reads:", details
+        End If
+        For Each link In links
+            Set e = byRel(LCase$(link(0)))
+            e.Flags = ProjectFormat.FLAG_LINKED
+            n = TextKit.Utf8Encode(link(1), b)
+            e.SetContent b, 0, n
+            r.Linked.Add Array(link(0), link(1))
+        Next
+    End Sub
+
+    Private Function SameBytes(a() As Byte, ByVal na As Long, b() As Byte, ByVal nb As Long) As Boolean
+        Dim i As Long
+        If na <> nb Then Exit Function
+        For i = 0 To na - 1
+            If a(i) <> b(i) Then Exit Function
+        Next
+        SameBytes = True
     End Function
 
     Private Sub Tally(ByVal e As Entry, ByVal r As Outcome)

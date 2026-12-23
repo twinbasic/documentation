@@ -136,6 +136,32 @@ const COMMANDS = [
     why: "warns, in UTF-8: a file the project lacks, with a name outside the ANSI code page",
     setup: (dir) => writeFileSync(path.join(dir, "names", "Sources", "\u{3A9}\u{1F600}.txt"), "\r\n"),
   },
+  {
+    args: ["import", "linked.twinproj", "linked"],
+    exit: 0,
+    why: "a linked file, by a path relative to the project file's folder, from .links",
+    setup: (dir) => {
+      cpSync(path.join(dir, "console"), path.join(dir, "linked"), { recursive: true });
+      mkdirSync(path.join(dir, "linked-files"));
+      for (const p of ["linked/Sources/Util.twin", "linked-files/Util.twin"])
+        writeFileSync(path.join(dir, p), "Module Util\r\nEnd Module\r\n");
+      writeFileSync(path.join(dir, "linked", ".links"), "Sources/Util.twin\t\\linked-files\\Util.twin\r\n");
+    },
+  },
+  { args: ["export", "linked.twinproj", "linked-out"], exit: 0, why: "writes the linked file's text and .links" },
+  {
+    args: ["import", "linked.twinproj", "linked-out", "--overwrite"],
+    exit: 5,
+    why: "refused: the folder's copy differs from the linked file",
+    setup: (dir) =>
+      writeFileSync(path.join(dir, "linked-out", "Sources", "Util.twin"), "Module Util\r\n' X\r\nEnd Module\r\n"),
+  },
+  {
+    args: ["export", "linked.twinproj", "linked-gone"],
+    exit: 4,
+    why: "refused: the linked file cannot be read",
+    setup: (dir) => rmSync(path.join(dir, "linked-files", "Util.twin")),
+  },
   { args: ["settings", "sample.twinpack"], exit: 0 },
   { args: ["licence", "sample.twinpack"], exit: 0 },
   { args: ["changelog", "sample.twinpack"], exit: 0 },

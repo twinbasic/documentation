@@ -30,6 +30,8 @@ Module MainModule
             "", _
             "<project> is a .twinproj or .twinpack file. It always comes first, and the", _
             "verb says what happens to it: export takes source out, import puts source in.", _
+            "Export writes a linked file's text in its place and records its link in", _
+            ".links, at the top of the folder; import makes it a linked file again.", _
             "The commands and their arguments are those of the tB executable,", _
             "twinBASIC_win32.exe.", _
             "", _
@@ -38,8 +40,10 @@ Module MainModule
             "  1  failed for another reason, such as a file that could not be written", _
             "  2  a mistake in the command line", _
             "  3  refused, because a file exists and --overwrite is not set", _
-            "  4  the project file, the folder or the file to print does not exist", _
-            "  5  the project file is damaged or is not one, or the folder has no Settings", _
+            "  4  the project file, the folder, the file to print or a linked file does", _
+            "     not exist", _
+            "  5  the project file is damaged or is not one, the folder has no Settings,", _
+            "     or a linked file differs from the folder's copy of it", _
             "  6  done, with a warning: the folder holds files the project does not,", _
             "     or the project holds one name twice"), vbLf)
     End Function
@@ -269,6 +273,9 @@ Module MainModule
             Next
             For Each s In r.Added
                 WriteOut "  added " & s & " (an empty folder the IDE expects)"
+            Next
+            For Each s In r.Linked
+                WriteOut "  linked " & s(0) & " (" & s(1) & ")"
             Next
             If r.Size >= 0 Then sizeText = ", " & Format$(r.Size, "0") & " bytes"
             WriteOut "  " & TextKit.Count(r.Files, "file") & ", " & TextKit.Count(r.Folders, "folder") & sizeText
