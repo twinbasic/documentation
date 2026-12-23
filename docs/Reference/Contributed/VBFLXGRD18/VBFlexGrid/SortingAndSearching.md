@@ -620,8 +620,7 @@ Syntax: *object*.**FindTag** ( *Value* [, *Row* [, *Col* [, *Match* [, *CaseSens
 Returns the row (or column) of the first cell whose tag matches, or -1. A string is compared as text, an object by identity, and any other type by value. **FlexFindMatchPartial**, **FlexFindMatchStartsWith** and **FlexFindMatchEndsWith** need a string for *Value* (error 5 otherwise) and look only at tags that are strings. The errors are those of **FindItem**.
 
 <!-- test: SortingTests.FindTag_StartsWith_Down, SortingTests.FindTag_StartsWith_Right, SortingTests.FindTag_StartsWith_Left, SortingTests.FindTag_StartsWith_Right_IgnoresTheTagOfTheControl, SortingTests.FindTag_Partial_Right -->
-> [!WARNING] 1.8.0.73
-> With **FlexFindMatchStartsWith** and a *Direction* of **FlexFindDirectionRight** or **FlexFindDirectionLeft**, **FindTag** compares the start of each tag with the **Tag** property of the control and not with *Value*. It returns -1 for a tag that does start with *Value*, and the column of a cell whose tag starts with the text of **Tag**. Search down or up, or use a *Match* other than **FlexFindMatchStartsWith**, until this is fixed.
+**FlexFindMatchStartsWith** compares the start of each tag with *Value* in every direction. The **Tag** property of the control plays no part: in the next sample, the search for *zzz* finds nothing although **Tag** is *t2*.
 
 ```tb check_build check_run slot=sub
 With VBFlexGrid1
@@ -637,9 +636,10 @@ With VBFlexGrid1
 End With
 ' Output:
 ' 1
+' 1
 ' -1
-' 2
 ```
+<!-- /test -->
 
 ## Events
 

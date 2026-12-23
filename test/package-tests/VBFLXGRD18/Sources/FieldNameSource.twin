@@ -1,0 +1,27 @@
+' FieldNameSource: a FlexDataSource of two fields, Name and Qty, and two records, that counts how
+' often the grid asks for a field name.
+Class FieldNameSource
+    Implements IVBFlexDataSource
+
+    Public NameCalls As Long
+
+    Private Function IVBFlexDataSource_GetFieldCount() As Long
+        Return 2
+    End Function
+
+    Private Function IVBFlexDataSource_GetRecordCount() As Long
+        Return 2
+    End Function
+
+    Private Function IVBFlexDataSource_GetFieldName(ByVal Field As Long) As String
+        NameCalls = NameCalls + 1
+        Return IIf(Field = 0, "Name", "Qty")
+    End Function
+
+    Private Function IVBFlexDataSource_GetData(ByVal Field As Long, ByVal Record As Long) As String
+        Return IIf(Field = 0, "item" & Record, CStr(10 * (Record + 1)))
+    End Function
+
+    Private Sub IVBFlexDataSource_SetData(ByVal Field As Long, ByVal Record As Long, ByVal NewData As String)
+    End Sub
+End Class

@@ -1,6 +1,77 @@
-' ScrollingTests: CellEnsureVisible in a grid whose ScrollBars leaves out a direction.
+' ScrollingTests: CellEnsureVisible in a grid whose ScrollBars leaves out a direction, and the
+' mouse wheel with WheelScrollLines at -2, one page for each notch.
 [TestFixture]
 Module ScrollingTests
+
+    Private Declare PtrSafe Function SendMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
+
+    Private Const WM_VSCROLL As Long = &H115
+    Private Const WM_MOUSEWHEEL As Long = &H20A
+    Private Const SB_PAGEDOWN As Long = 3
+
+    ' One notch of the wheel towards the user, a delta of -120 in the high word of wParam.
+    Private Sub WheelDown(ByVal f As HostForm)
+        SendMessageW f.Grid.hWnd, WM_MOUSEWHEEL, CLngPtr(&HFF880000), 0
+    End Sub
+
+    [TestCase]
+    Public Sub WheelScrollLines_MinusTwo_ReadsMinusOne()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        On Error Resume Next
+        f.Grid.WheelScrollLines = -2
+        Expect.AreEqual 0, Err.Number, "error number of WheelScrollLines = -2"
+        On Error GoTo 0
+        Expect.AreEqual -1, f.Grid.WheelScrollLines, "WheelScrollLines read after -2 was assigned"
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub WheelScrollLines_MinusThree_Raises380()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        On Error Resume Next
+        f.Grid.WheelScrollLines = -3
+        Expect.AreEqual 380, Err.Number, "error number of WheelScrollLines = -3"
+        On Error GoTo 0
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub WheelScrollLines_MinusTwo_OneNotchScrollsAPage()
+        Expect.Begin
+        Dim byWheel As HostForm, byPage As HostForm
+        Set byWheel = Rig.NewForm()
+        Set byPage = Rig.NewForm()
+        byWheel.Grid.Rows = 100: byWheel.Grid.Cols = 3
+        byPage.Grid.Rows = 100: byPage.Grid.Cols = 3
+        byWheel.Grid.WheelScrollLines = -2
+        WheelDown byWheel
+        SendMessageW byPage.Grid.hWnd, WM_VSCROLL, SB_PAGEDOWN, 0
+        Expect.IsTrue byPage.Grid.TopRow > 4, "TopRow after a Page Down of the scroll bar is past row 4"
+        Expect.AreEqual byPage.Grid.TopRow, byWheel.Grid.TopRow, "TopRow after one notch of the wheel, WheelScrollLines -2, against a Page Down of the scroll bar"
+        Unload byWheel
+        Unload byPage
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub WheelScrollLines_Three_OneNotchScrollsThreeRows()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        f.Grid.Rows = 100: f.Grid.Cols = 3
+        f.Grid.WheelScrollLines = 3
+        Dim before As Long = f.Grid.TopRow
+        WheelDown f
+        Expect.AreEqual before + 3, f.Grid.TopRow, "TopRow after one notch of the wheel, WheelScrollLines 3"
+        Unload f
+        Expect.Done
+    End Sub
 
     [TestCase]
     Public Sub CellEnsureVisible_NoScrollBars_ScrollsToTheRow()
