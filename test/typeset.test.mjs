@@ -1,17 +1,23 @@
 // Unit tests for the book's typesetter (book/typeset/): the font reader and its light
 // shaper on the committed static fonts, PDF's value syntax, the PDF writer, whose file
 // is checked by its own cross-reference table and read back with pdf-lib, and the reader
-// of book.html, on small books written here.
+// of book.html, on small books written here, and the layout: lines, rows, pages and the
+// whole of a small book.
 //   node --test test/typeset.test.mjs
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inflateSync } from "node:zlib";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
+import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
+import { typesetBook } from "../book/typeset/book.mjs";
 import { Faces } from "../book/typeset/faces.mjs";
+import { TextSetter } from "../book/typeset/lines.mjs";
+import { paginate } from "../book/typeset/paginate.mjs";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
 import { name, num, ser, str } from "../book/typeset/pdf-syntax.mjs";
 import { BookReadError, readBook } from "../book/typeset/read.mjs";
+import { STYLE, syntaxColours } from "../book/typeset/style.mjs";
 
 const faces = new Faces();
 
@@ -558,4 +564,438 @@ test("the reader refuses what it has no rule for, and says where each fault is",
     () => readBook(many),
     /book\.html holds what the typesetter has no rule for:\n {2}class "k0"[\s\S]*and 20 more$/,
   );
+});
+
+// ---- lines -----------------------------------------------------------------------
+
+const BODY = STYLE.body;
+// A text setter, and the list its reports go to.
+function setter() {
+  const problems = [];
+  return { problems, set: new TextSetter(faces, STYLE, (message) => problems.push(message)) };
+}
+// What a line's pieces of text say, a "|" between two pieces.
+const said = (line) => line.texts.map((t) => t.seg.chars.slice(t.from, t.to).join("")).join("|");
+const code = (s) => ({ type: "code", text: s, hidden: "" });
+
+test("text is set in lines no wider than asked, which end at spaces", () => {
+  const { set } = setter();
+  const sentence = "The quick brown fox jumps over the lazy dog and then runs far away from it.";
+  const elements = set.prepare([text(sentence)], BODY);
+  const [whole] = set.breakLines(elements, BODY, 1000);
+  assert.equal(said(whole), sentence, "a line of one style is one piece of text, its spaces in it");
+  assert.equal(whole.height, 10.5 * 1.45);
+  assert.ok(whole.baseline > 10.5 * 0.9 && whole.baseline < whole.height);
+
+  const limit = whole.width / 3;
+  const lines = set.breakLines(elements, BODY, limit);
+  assert.ok(lines.length === 3 || lines.length === 4, String(lines.length));
+  for (const line of lines) assert.ok(line.width <= limit, `${line.width} is wider than ${limit}`);
+  // The space a line ends at is not on either line.
+  assert.equal(lines.map(said).join(" "), sentence);
+
+  // How narrow and how wide: the widest word, and the whole on one line.
+  const { min, max } = set.measure(elements);
+  assert.ok(Math.abs(max - whole.width) < 0.001);
+  assert.ok(min > 10 && min < 40, String(min));
+  assert.deepEqual(set.breakLines(set.prepare([], BODY), BODY, 100), []);
+});
+
+test("a line may end after a hyphen between letters, and a word too wide is cut", () => {
+  const { set } = setter();
+  const narrowest = (s) => set.measure(set.prepare([text(s)], BODY));
+  assert.ok(narrowest("well-known").min < narrowest("well-known").max);
+  assert.ok(narrowest("either/or").min < narrowest("either/or").max);
+  // Not before a number, and not where the hyphen begins or ends the word.
+  for (const s of ["x-1", "-known", "well-", "1/2"]) assert.equal(narrowest(s).min, narrowest(s).max, s);
+
+  const word = "Pneumonoultramicroscopicsilicovolcanoconiosis";
+  const lines = set.breakLines(set.prepare([text(word)], BODY), BODY, 60);
+  assert.ok(lines.length > 2);
+  for (const line of lines) assert.ok(line.width <= 60.001);
+  assert.equal(lines.map(said).join(""), word);
+
+  // A forced break ends a line, and two of them leave an empty one.
+  const broken = set.breakLines(
+    set.prepare([text("a"), { type: "break" }, { type: "break" }, text("b")], BODY),
+    BODY,
+    100,
+  );
+  assert.deepEqual(broken.map(said), ["a", "", "b"]);
+});
+
+test("code in a line of text is a tinted box, in the weight of the text round it", () => {
+  const { set } = setter();
+  const inlines = [text("call "), code("Foo Bar"), text(" now")];
+  const [line] = set.breakLines(set.prepare(inlines, BODY), BODY, 1000);
+  assert.equal(said(line), "call |Foo Bar| now");
+  const [, chip] = line.texts;
+  assert.equal(chip.seg.font.psName, "CascadiaMono-Regular");
+  assert.equal(chip.seg.size, 10.5 * STYLE.chip.scale);
+  assert.equal(line.rects.length, 1);
+  const [box] = line.rects;
+  // The box holds its text with the padding to either side of it.
+  assert.ok(Math.abs(chip.x - box.x - STYLE.chip.pad * chip.seg.size) < 0.001);
+  assert.ok(box.y < line.baseline && box.y + box.height > line.baseline);
+
+  // A line does not end inside the box while the box fits on a line.
+  const narrow = set.breakLines(set.prepare(inlines, BODY), BODY, box.width + 2);
+  assert.deepEqual(narrow.map(said), ["call", "Foo Bar", "now"]);
+  // Where it does not fit, it is cut after a space, into two boxes.
+  const cut = set.breakLines(set.prepare([code("Foo Bar")], BODY), BODY, box.width - 2);
+  assert.deepEqual(cut.map(said), ["Foo ", "Bar"]);
+  assert.deepEqual(
+    cut.map((l) => l.rects.length),
+    [1, 1],
+  );
+
+  const strong = [{ type: "strong", id: null, children: [text("a "), code("b")] }];
+  const [bold] = set.breakLines(set.prepare(strong, BODY), BODY, 1000);
+  assert.deepEqual(
+    bold.texts.map((t) => t.seg.font.psName),
+    ["SourceSerif4-Bold", "CascadiaMono-Bold"],
+  );
+});
+
+test("a character the text's face lacks is drawn in another, and one no face has is reported", () => {
+  const { set, problems } = setter();
+  const [line] = set.breakLines(set.prepare([text("A \u{2194} B")], BODY), BODY, 1000);
+  assert.deepEqual(
+    line.texts.map((t) => t.seg.font.psName),
+    ["SourceSerif4-Regular", "Inter-Regular", "SourceSerif4-Regular"],
+  );
+  assert.deepEqual(problems, []);
+  set.prepare([text("at \u{1F551}")], BODY);
+  assert.deepEqual(problems, ["no face of the book has the character U+1F551"]);
+});
+
+test("a line gives its links, the ids on it and the look of raised text", () => {
+  const { set } = setter();
+  const inlines = [
+    text("See "),
+    { type: "link", href: "https://example.com/", to: null, id: null, note: null, children: [text("the site")] },
+    text(" or "),
+    { type: "link", href: "#ch-b", to: "ch-b", id: "ch-a-ref", note: null, children: [text("B")] },
+    { type: "sup", id: null, children: [text("2")] },
+  ];
+  const [line] = set.breakLines(set.prepare(inlines, BODY), BODY, 1000);
+  assert.deepEqual(
+    line.links.map((l) => l.link),
+    [{ uri: "https://example.com/" }, { to: "ch-b" }],
+  );
+  const site = line.texts[1];
+  assert.equal(said({ texts: [site] }), "the site");
+  assert.deepEqual(site.seg.colour, STYLE.link);
+  assert.ok(Math.abs(line.links[0].x - site.x) < 0.001);
+  assert.deepEqual(line.anchors, ["ch-a-ref"]);
+  const raised = line.texts.at(-1);
+  assert.equal(raised.seg.size, 10.5 * STYLE.raised.scale);
+  assert.ok(raised.y < line.baseline);
+});
+
+test("a line of code keeps its white space, and a tab goes to the next stop", () => {
+  const { set } = setter();
+  const base = { family: "Cascadia Mono", weight: 400, italic: false, size: 9, leading: 1.4, colour: [0, 0, 0] };
+  const red = [1, 0, 0];
+  const pieces = [
+    { text: "\tDim", colour: red },
+    { text: "  x\t= 1", colour: [0, 0, 0] },
+  ];
+  const [line] = set.breakLines(set.prepareCode(pieces, base, 3), base, 1000);
+  assert.equal(said(line), "   Dim|  x   = 1");
+  assert.deepEqual(line.texts[0].seg.colour, red);
+  // Every glyph of a monospaced font is as wide as the next.
+  const column = line.width / 15;
+  const wrapped = set.breakLines(set.prepareCode(pieces, base, 3), base, 12.5 * column);
+  assert.deepEqual(wrapped.map(said), ["   Dim|  x   ", "= 1"]);
+  // The space a line of code ends with hangs outside its width.
+  assert.ok(Math.abs(wrapped[0].width - 9 * column) < 0.001);
+});
+
+// ---- pages -----------------------------------------------------------------------
+
+const row = (height, more = {}) => ({ height, before: 0, after: 0, keep: 0, ...more });
+const placesOf = (pages) => pages.map((page) => page.map((p) => p.y));
+
+test("rows are placed with the larger of the two spaces between them, and none at a page's top", () => {
+  assert.deepEqual(placesOf(paginate([row(10, { after: 4 }), row(10, { before: 6 }), row(10)], 100)), [[0, 16, 26]]);
+  assert.deepEqual(placesOf(paginate([row(60), row(60, { before: 10 })], 100)), [[0], [0]]);
+  assert.deepEqual(paginate([], 100), [[]]);
+});
+
+test("rows that must stay together move to the next page together", () => {
+  // A heading stays with what follows it.
+  assert.deepEqual(placesOf(paginate([row(50), row(30, { keep: 2 }), row(30)], 100)), [[0], [0, 30]]);
+  // A callout goes to the next page whole where it fits on one.
+  const callout = (h) => [row(h, { keep: 1 }), row(h, { keep: 1 }), row(10)];
+  assert.deepEqual(placesOf(paginate([row(50), ...callout(40)], 100)), [[0], [0, 40, 80]]);
+  // One taller than a page is cut where a page is full.
+  assert.deepEqual(placesOf(paginate([row(30), ...callout(60)], 100)), [
+    [0, 30],
+    [0, 60],
+  ]);
+  // Rows that must stay together and are taller than a page are placed one by one.
+  const problems = [];
+  const tall = [row(70, { keep: 2 }), row(70, { keep: 2 }), row(120)];
+  assert.deepEqual(placesOf(paginate(tall, 100, (m) => problems.push(m))), [[0], [0], [0]]);
+  assert.deepEqual(problems, ["a row 120.0pt tall does not fit in a page's 100.0pt"]);
+});
+
+test("a table's head is placed again where the table goes on to a new page", () => {
+  const head = row(10, { keep: 2 });
+  const body = [1, 2, 3].map(() => row(40, { repeat: [head] }));
+  const pages = paginate([head, ...body], 100);
+  assert.deepEqual(placesOf(pages), [
+    [0, 10, 50],
+    [0, 10],
+  ]);
+  assert.equal(pages[1][0].row, head);
+  assert.equal(pages[1][0].repeated, true);
+  assert.equal(pages[0][0].repeated, undefined);
+});
+
+// ---- rows ------------------------------------------------------------------------
+
+const RED = [1, 0, 0];
+// The rows of a page that holds `body`, and what the layout reported.
+function rowsOf(body, pageClass = "page") {
+  const { set, problems } = setter();
+  const blocks = new BlockSetter(set, STYLE, { syntax: [undefined, RED], report: (m) => problems.push(m) });
+  const html = bookOf(body).replace('class="page"', `class="${pageClass}"`);
+  return { rows: blocks.page(readBook(html).sections[0]), problems, width: blocks.width };
+}
+const sizeOf = (r) => r.items[0].line.texts[0].seg.size;
+
+test("a heading looks as its place in the page says, and stays with what follows", () => {
+  const body =
+    '<h2 id="ch-a-t">Title</h2><h3 id="ch-a-s">Section</h3><h4 id="ch-a-u">Under</h4><h5 id="ch-a-v">Deep</h5>';
+  const { rows } = rowsOf(body);
+  assert.deepEqual(rows.map(sizeOf), [24, 18, 14, 12]);
+  assert.deepEqual(
+    rows.map((r) => r.keep),
+    [2, 2, 2, 2],
+  );
+  assert.deepEqual(rows[0].anchors, ["ch-a-t", "ch-a"]);
+  // A section's heading has a rule under it, as wide as the column.
+  assert.equal(rows[0].items.length, 1);
+  assert.equal(rows[1].items[1].line.rects[0].width, STYLE.page.width - STYLE.page.left - STYLE.page.right);
+  // The bookmarks list the first four levels.
+  assert.deepEqual(
+    rows.map((r) => r.outline),
+    [
+      { level: 2, title: "Title", closed: false },
+      { level: 3, title: "Section", closed: false },
+      { level: 4, title: "Under", closed: false },
+      null,
+    ],
+  );
+  // The same tags one level deeper, in a part that has chapters and on a chapter's sub-page.
+  const deeper = '<h4 id="ch-a-t">Title</h4><h5 id="ch-a-s">Section</h5>';
+  assert.deepEqual(rowsOf(deeper, "page chaptered sub-chapter").rows.map(sizeOf), [20, 14]);
+  assert.deepEqual(rowsOf('<h3 id="ch-a-t">Title</h3>', "page chaptered").rows.map(sizeOf), [24]);
+});
+
+test("a paragraph's first two lines and last two stay together", () => {
+  const words = Array.from({ length: 120 }, (_, i) => `word${i}`).join(" ");
+  const { rows } = rowsOf(`<p>${words}</p><p>Short.</p>`);
+  const long = rows.slice(0, -1);
+  assert.ok(long.length >= 4);
+  assert.deepEqual(
+    long.map((r) => r.keep),
+    long.map((_, i) => (i === 0 || i === long.length - 2 ? 2 : 0)),
+  );
+  assert.equal(rows.at(-1).keep, 0);
+  assert.equal(rows[0].before, STYLE.paragraph.space);
+  assert.equal(long.at(-1).after, STYLE.paragraph.space);
+});
+
+test("a list's items stand in from their markers", () => {
+  const { rows } = rowsOf('<ul><li>One</li><li id="ch-a-two">Two<ol><li>Inner</li></ol></li></ul>');
+  assert.equal(rows.length, 3);
+  const [one, two, inner] = rows.map((r) => r.items);
+  // An item's text, then its marker to the left of it.
+  assert.deepEqual(
+    one.map((i) => said(i.line)),
+    ["One", "\u{2022}"],
+  );
+  assert.equal(one[0].x, STYLE.list.indent);
+  assert.ok(one[1].x + one[1].line.width <= one[0].x - STYLE.list.gap + 0.001);
+  assert.deepEqual(
+    inner.map((i) => said(i.line)),
+    ["Inner", "1."],
+  );
+  assert.equal(inner[0].x, 2 * STYLE.list.indent);
+  assert.deepEqual(rows[1].anchors, ["ch-a-two"]);
+  assert.equal(two.length, 2);
+});
+
+test("a code block and a callout are framed, their padding rows of its own", () => {
+  const codeBlock =
+    '<div class="language-tb highlighter-rouge"><div class="highlight"><pre class="highlight"><code>' +
+    '<span class="code-line"><span class="c1">Dim</span> x\n</span><span class="code-line">\n</span>' +
+    '<span class="code-line">y\n</span></code></pre></div></div>';
+  const { rows, problems } = rowsOf(codeBlock);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(
+    rows.map((r) => r.height),
+    [STYLE.code.padY, 12.6, 12.6, 12.6, STYLE.code.padY],
+  );
+  const [frame] = rows[0].frames;
+  assert.deepEqual(frame.fill, STYLE.code.fill);
+  assert.equal(frame.first, rows[0]);
+  assert.equal(frame.last, rows[4]);
+  for (const r of rows) assert.deepEqual(r.frames, [frame]);
+  assert.deepEqual(rows[1].items[0].line.texts[0].seg.colour, RED);
+  assert.equal(rows[1].items[0].x, STYLE.code.padX);
+  // The padding stays with the code, and the block's three lines stay together.
+  assert.deepEqual(
+    rows.map((r) => r.keep),
+    [2, 2, 2, 2, 0],
+  );
+
+  const callout =
+    '<div class="markdown-alert markdown-alert-warning" role="note"><p class="markdown-alert-title">' +
+    '<svg class="octicon octicon-alert" viewBox="0 0 16 16"><path d="M0 0"/></svg>Warning' +
+    '<span class="markdown-alert-label">BETA 1</span></p><p>Take care.</p></div><p>After.</p>';
+  const alert = rowsOf(callout).rows;
+  assert.deepEqual(alert[0].frames[0].rule, { colour: STYLE.alert.kinds.warning, width: STYLE.alert.ruleWidth });
+  // Every row of the callout but its last asks to stay with the next.
+  assert.deepEqual(
+    alert.map((r) => r.keep),
+    [2, 2, 2, 0, 0],
+  );
+  const title = alert[1].items;
+  assert.deepEqual(
+    title.map((i) => said(i.line)),
+    ["Warning", "", "BETA 1"],
+  );
+  assert.equal(title[1].line.rects[0].stroke, STYLE.alert.kinds.warning);
+  assert.deepEqual(alert[4].frames, []);
+});
+
+test("a table's columns share its width, and its head is repeated", () => {
+  const table =
+    "<table><thead><tr><th>Name</th><th>What it is</th></tr></thead><tbody>" +
+    '<tr id="ch-a-r"><td>A</td><td style="text-align: right">Something a good deal longer than a name</td></tr>' +
+    "<tr><td>B</td><td>Short</td></tr></tbody></table>";
+  const { rows, width } = rowsOf(table);
+  assert.equal(rows.length, 3);
+  const [head, first, second] = rows;
+  assert.equal(head.keep, 2);
+  assert.deepEqual(first.repeat, [head]);
+  assert.deepEqual(second.repeat, [head]);
+  assert.deepEqual(first.anchors, ["ch-a-r"]);
+  assert.equal(head.items[1].line.texts[0].seg.font.psName, "SourceSerif4-SemiBold");
+  // The borders: one line over and one under the row, one before each column and one after the last.
+  const rects = first.items[0].line.rects;
+  assert.equal(rects.length, 5);
+  assert.equal(rects[0].width, width);
+  assert.ok(Math.abs(rects.at(-1).x + STYLE.table.border - width) < 0.001);
+  // Text set to the right ends at the cell's padding.
+  const long = first.items[2];
+  assert.ok(Math.abs(long.x + long.line.width - (width - STYLE.table.border - STYLE.table.padX)) < 0.001);
+  // Only the last row holds the line under it.
+  assert.ok(Math.abs(second.height - first.height - STYLE.table.border) < 0.001);
+
+  assert.deepEqual(columnWidths([10, 10], [20, 60], 160), [40, 120]);
+  assert.deepEqual(columnWidths([10, 10], [20, 60], 50), [15, 35]);
+  assert.deepEqual(columnWidths([30, 10], [50, 60], 20), [15, 5]);
+});
+
+test("the layout reports a block it has no rule for", () => {
+  const drawing =
+    '<div class="fig-wrap" data-kind="diagram"><div class="fig-container" data-svg-src="a.svg">' +
+    '<svg viewBox="0 0 1 1"><path d="M0 0"/></svg></div></div>';
+  const { rows, problems } = rowsOf(drawing);
+  assert.deepEqual(problems, ["the layout has no rule yet for a drawing"]);
+  assert.equal(rows.length, 1, "the page's own id still has a row to be on");
+});
+
+// ---- the book --------------------------------------------------------------------
+
+test("the syntax colours are read from the palette, which may set a colour and nothing else", () => {
+  const colours = syntaxColours({ c2: { color: "#ff0000", "font-style": "normal", "text-decoration": "none" } });
+  assert.deepEqual(colours[2], [1, 0, 0]);
+  assert.equal(colours[1], undefined);
+  assert.throws(
+    () => syntaxColours({ c1: { color: "#000000", "font-style": "oblique" } }),
+    /c1 sets font-style: oblique/,
+  );
+});
+
+const SMALL_BOOK = `<html lang="en"><head><title>Small book</title></head><body>
+  <section class="title-page" id="title-page"><div class="title-block"><h1 class="book-title">Small book</h1>
+    <p class="book-subtitle">A test</p></div><div class="title-footer"><p class="build-info">Built today</p></div></section>
+  <article class="front-matter" id="ch-intro"><span class="header-string">Welcome</span>
+    <h2 id="ch-intro-t">Welcome</h2><p>Go to <a href="#ch-b-s">the section</a> or <a href="https://example.com/">out</a>.</p></article>
+  <article class="part-divider" id="pt-1"><span class="part-title-string">Features</span>
+    <p class="part-number">Part I</p><h1 id="pt-1-t" data-pdf-bookmark-closed>Features</h1></article>
+  <article class="chapter-divider silent" id="chd-a"><p class="chapter-title-silent">Quiet</p></article>
+  <article class="page" id="ch-b"><span class="header-string">Chapter B</span><h2 id="ch-b-t">Chapter B</h2>
+    ${Array.from({ length: 40 }, (_, i) => `<p>Paragraph ${i}.</p>`).join("")}
+    <h3 id="ch-b-s">A section</h3><p>The end.</p></article>
+  </body></html>`;
+const PALETTE = { c1: { color: "#385ba9" } };
+
+test("a small book is set whole: its pages, its bookmarks and its links", async () => {
+  const set = (options) =>
+    typesetBook(readBook(SMALL_BOOK), { lightPalette: PALETTE, pixels: () => assert.fail("no picture"), ...options });
+  const result = set({});
+  assert.deepEqual(result.problems, []);
+  assert.deepEqual(
+    result.sections.map((s) => [s.type, s.firstPage, s.pages]),
+    [
+      ["title-page", 1, 1],
+      ["page", 2, 1],
+      ["part", 3, 1],
+      ["chapter-divider", 4, 1],
+      ["page", 5, 2],
+    ],
+  );
+  assert.equal(result.pageCount, 6);
+  assert.ok(result.bytes.equals(set({}).bytes), "the same book gives the same bytes");
+
+  const pdf = await PDFDocument.load(result.bytes, { updateMetadata: false });
+  assert.equal(pdf.getPageCount(), 6);
+  assert.equal(pdf.getTitle(), "Small book");
+  const pages = pdf.getPages();
+
+  // The link into the book goes to the page its section is on; the other opens its address.
+  const annots = pages[1].node.lookup(PDFName.of("Annots"), PDFArray);
+  assert.equal(annots.size(), 2);
+  assert.equal(annots.lookup(0, PDFDict).lookup(PDFName.of("Dest"), PDFArray).get(0), pages[5].ref);
+  assert.equal(
+    annots.lookup(1, PDFDict).lookup(PDFName.of("A"), PDFDict).lookup(PDFName.of("URI")).decodeText(),
+    "https://example.com/",
+  );
+
+  // The bookmarks: the book's title with the front matter under it, then the part, folded,
+  // with the chapter under it and the section under that. A silent divider is not listed.
+  const titleOf = (entry) => entry.lookup(PDFName.of("Title")).decodeText();
+  const outlines = pdf.catalog.lookup(PDFName.of("Outlines"), PDFDict);
+  const book = outlines.lookup(PDFName.of("First"), PDFDict);
+  assert.equal(titleOf(book), "Small book");
+  assert.equal(titleOf(book.lookup(PDFName.of("First"), PDFDict)), "Welcome");
+  const part = book.lookup(PDFName.of("Next"), PDFDict);
+  assert.equal(titleOf(part), "Features");
+  assert.equal(part.lookup(PDFName.of("Count")).asNumber(), -2);
+  assert.equal(part.lookup(PDFName.of("Dest"), PDFArray).get(0), pages[2].ref);
+  const chapter = part.lookup(PDFName.of("First"), PDFDict);
+  assert.equal(titleOf(chapter), "Chapter B");
+  assert.equal(titleOf(chapter.lookup(PDFName.of("First"), PDFDict)), "A section");
+  assert.equal(chapter.lookup(PDFName.of("First"), PDFDict).lookup(PDFName.of("Dest"), PDFArray).get(0), pages[5].ref);
+
+  // The running head and the page number are text of the page: a chapter's pages draw
+  // with Inter for them and for the headings; the title page has neither.
+  const text = (page) =>
+    inflateSync(Buffer.from(page.node.lookup(PDFName.of("Contents"), PDFRawStream).contents)).toString("latin1");
+  assert.equal(text(pages[0]).match(/ Tf/g).length, 3, "the title, the subtitle and the footer");
+  assert.ok(text(pages[4]).match(/ Tm/g).length > text(pages[0]).match(/ Tm/g).length);
+
+  // Some sections alone: a link to a place outside them is left out.
+  const some = set({ sections: { from: 2, to: 2 } });
+  assert.deepEqual(some.problems, []);
+  assert.equal(some.pageCount, 1);
+  const alone = await PDFDocument.load(some.bytes, { updateMetadata: false });
+  assert.equal(alone.getPages()[0].node.lookup(PDFName.of("Annots"), PDFArray).size(), 1);
 });

@@ -1,0 +1,202 @@
+// The book as a PDF: each section's rows (blocks.mjs) cut into pages (paginate.mjs) and
+// drawn (paint.mjs), with what belongs to the book as a whole: the running head and the
+// page number of each page, the links from one place in the book to another, and the
+// bookmarks.
+//
+// Every section starts a page and nothing in the text names a page number, so the
+// sections are set one after another in a single pass. A link into the book is joined to
+// its place once every page is known.
+
+import { BlockSetter, plainText } from "./blocks.mjs";
+import { Faces } from "./faces.mjs";
+import { TextSetter } from "./lines.mjs";
+import { paginate } from "./paginate.mjs";
+import { paintLine, paintPage } from "./paint.mjs";
+import { PdfDocument } from "./pdf.mjs";
+import { STYLE, syntaxColours } from "./style.mjs";
+
+const EPS = 0.01;
+// A link into the book shows its place this far below the top of the window.
+const ABOVE = 6;
+
+// The bookmarks as a tree, from the listed headings in the book's order: a heading is
+// under the nearest one before it of a higher level.
+function outlineTree(entries) {
+  const root = { level: 0, children: [] };
+  const open = [root];
+  for (const entry of entries) {
+    while (open.at(-1).level >= entry.level) open.pop();
+    const node = { level: entry.level, title: entry.title, to: entry.to, closed: entry.closed, children: [] };
+    open.at(-1).children.push(node);
+    open.push(node);
+  }
+  return root.children;
+}
+
+/**
+ * @param {{ lang: string, title: string, sections: object[] }} book read.mjs's readBook result
+ * @param {object} options
+ * @param {Record<string, object>} options.lightPalette the syntax colours (builder/highlight-theme.mjs)
+ * @param {(src: string) => { width: number, height: number, rgba: Uint8Array }} options.pixels
+ *   the pixels of a picture, by the address the book gives it
+ * @param {{ from: number, to: number }} [options.sections] the sections to set, counted
+ *   from 1, where not the whole book. Links to places outside them are then left out.
+ * @param {typeof STYLE} [options.style]
+ * @param {Faces} [options.faces]
+ * @returns {{ bytes: Buffer, pageCount: number, problems: string[], sections: object[] }}
+ *   `problems` lists what the layout could not set as the book means it; the file is
+ *   written all the same, for looking at
+ */
+export function typesetBook(book, { lightPalette, pixels, sections = null, style = STYLE, faces = new Faces() }) {
+  const problems = [];
+  let where = "";
+  const report = (message) => problems.push(where ? `${message} (${where})` : message);
+  const text = new TextSetter(faces, style, report);
+  const blocks = new BlockSetter(text, style, { syntax: syntaxColours(lightPalette), report });
+  const doc = new PdfDocument({
+    title: book.title,
+    lang: book.lang,
+    creator: "twinBASIC documentation",
+    producer: "tbdocs book typesetter",
+  });
+  // A picture that cannot be read is reported, and its place on the page is left empty.
+  const unreadable = new Set();
+  const picture = (src) => {
+    if (unreadable.has(src)) return null;
+    try {
+      return doc.image(src, () => pixels(src));
+    } catch (e) {
+      unreadable.add(src);
+      report(`the picture ${src} cannot be drawn: ${e.message}`);
+      return null;
+    }
+  };
+
+  const P = style.page;
+  const F = style.furniture;
+  const column = { width: P.width - P.left - P.right, height: P.height - P.top - P.bottom };
+  const places = new Map();
+  const pending = [];
+  const listed = [];
+  const summary = [];
+  let part = "";
+  let number = 0;
+
+  // What a section is set as, and which furniture its pages have.
+  const rowsOf = (section) => {
+    if (section.type === "page") {
+      return {
+        rows: blocks.page(section),
+        head: section.role === "chapter" ? section.running : "",
+        foot: section.role === "front-matter" ? "number" : "part",
+      };
+    }
+    if (section.type === "title-page") {
+      const T = style.titlePage;
+      const title = { level: 1, title: plainText(section.title), closed: false };
+      return {
+        rows: blocks.titles(
+          [
+            T.top,
+            { inlines: section.title, style: T.title, outline: title },
+            { inlines: section.subtitle, style: T.subtitle },
+            T.footerTop,
+            ...section.footer.map((inlines) => ({ inlines, style: T.footer })),
+          ],
+          section.id,
+        ),
+      };
+    }
+    const isPart = section.type === "part";
+    const S = isPart ? style.part : style.chapter;
+    const title = section.title;
+    const outline = section.silent
+      ? null
+      : { level: isPart ? 1 : 2, title: plainText(title.inlines), closed: title.closed };
+    const entries = [S.top];
+    if (isPart) entries.push({ inlines: section.number, style: S.number });
+    entries.push({ inlines: title.inlines, style: S.title, id: title.id, outline });
+    if (section.subtitle) entries.push({ inlines: section.subtitle, style: S.subtitle, width: S.subtitleWidth });
+    return { rows: blocks.titles(entries, section.id), foot: isPart ? "" : "part" };
+  };
+
+  // The running head and the page number: one line each, set flush right.
+  const furnish = (content, head, foot) => {
+    const right = P.width - P.right;
+    for (const [words, baseline] of [
+      [head, F.head],
+      [foot, P.height - F.foot],
+    ]) {
+      if (!words) continue;
+      const line = text.line(words, F);
+      paintLine(doc, content, line, right - line.width, baseline - line.baseline, picture);
+    }
+  };
+
+  book.sections.forEach((section, at) => {
+    // A part's pages are numbered from 1; its divider is the page before, and shows no number.
+    const skipped = sections && (at + 1 < sections.from || at + 1 > sections.to);
+    if (section.type === "part") {
+      part = section.running;
+      number = skipped ? 0 : -1;
+    }
+    if (skipped) return;
+    where = section.type === "page" ? `in "${section.running}"` : `on a ${section.type}`;
+    const { rows, head = "", foot = "" } = rowsOf(section);
+    const pages = paginate(rows, column.height, report);
+    const first = doc.pageCount;
+
+    for (const placed of pages) {
+      number++;
+      for (const { row, y } of placed) {
+        if (y < -EPS || y + row.height > column.height + EPS) report("a row lies outside the page's text");
+        for (const item of row.items) {
+          const reach = Math.max(item.line.width, ...item.line.rects.map((r) => r.x + r.width));
+          if (item.x < -EPS || item.x + reach > column.width + EPS)
+            report(`a line reaches ${(item.x + reach - column.width).toFixed(1)}pt outside the text's column`);
+        }
+      }
+      const painted = paintPage(doc, placed, { width: P.width, height: P.height, top: P.top, left: P.left }, picture);
+      // Before the first part there is no part to name beside the number.
+      const numbered = foot === "number" || !part ? String(number) : `${part}${F.separator}${number}`;
+      furnish(painted.content, head, foot ? numbered : "");
+      const links = [];
+      for (const link of painted.links) {
+        if (link.uri != null) links.push(link);
+        else {
+          const joined = { x: link.x, y: link.y, width: link.width, height: link.height, to: null };
+          links.push(joined);
+          pending.push({ links, link: joined, id: link.to, where });
+        }
+      }
+      const index = doc.addPage(painted.content, P.width, links);
+      for (const { id, y } of painted.anchors) {
+        if (!places.has(id)) places.set(id, { page: index, y: Math.max(0, y - ABOVE) });
+      }
+      for (const entry of painted.outline)
+        listed.push({ ...entry, to: { page: index, y: Math.max(0, entry.y - ABOVE) } });
+    }
+    const placedRows = pages.reduce((n, page) => n + page.filter((p) => !p.repeated).length, 0);
+    if (placedRows !== rows.length) report(`${rows.length} rows were set and ${placedRows} placed`);
+    summary.push({
+      index: at + 1,
+      type: section.type,
+      running: section.running ?? "",
+      firstPage: first + 1,
+      pages: pages.length,
+    });
+  });
+
+  where = "";
+  for (const { links, link, id, where: from } of pending) {
+    const place = places.get(id);
+    if (place) link.to = place;
+    else {
+      links.splice(links.indexOf(link), 1);
+      // With only some sections set, a link may well go to one that is not among them.
+      if (!sections) problems.push(`a link goes to "#${id}", which the layout placed nowhere (${from})`);
+    }
+  }
+  doc.setOutline(outlineTree(listed));
+  return { bytes: doc.finish(), pageCount: doc.pageCount, problems, sections: summary };
+}

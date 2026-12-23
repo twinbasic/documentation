@@ -128,11 +128,65 @@ export class Content {
     }
   }
 
+  #setStroke(rgb, width) {
+    const c = colour(rgb);
+    if (c !== this.#stroke) {
+      this.#ops.push(`${c} RG`);
+      this.#stroke = c;
+    }
+    if (width !== this.#lineWidth) {
+      this.#ops.push(`${num(width)} w`);
+      this.#lineWidth = width;
+    }
+  }
+
   /** A filled rectangle. */
   fillRect(x, y, width, height, rgb) {
     this.#endText();
     this.#setFill(rgb);
     this.#ops.push(`${num(x)} ${num(this.height - y - height)} ${num(width)} ${num(height)} re f`);
+  }
+
+  /**
+   * A rectangle that is filled, outlined, or both. The outline lies inside the rectangle.
+   * `radius` rounds the corners: one number for all four, or four, clockwise from the top
+   * left.
+   *
+   * @param {{ fill?: number[], stroke?: number[], strokeWidth?: number, radius?: number | number[] }} look
+   */
+  rect(x, y, width, height, { fill, stroke, strokeWidth = 1, radius = 0 }) {
+    if (!fill && !stroke) return;
+    this.#endText();
+    if (fill) this.#setFill(fill);
+    if (stroke) this.#setStroke(stroke, strokeWidth);
+    const paint = fill && stroke ? "B" : fill ? "f" : "S";
+    // An outline is drawn half its width to either side of the path, so the path is
+    // moved in by that much.
+    const inset = stroke ? strokeWidth / 2 : 0;
+    const [l, t, r, b] = [x + inset, y + inset, x + width - inset, y + height - inset];
+    const most = Math.min(r - l, b - t) / 2;
+    const radii = (Array.isArray(radius) ? radius : [radius, radius, radius, radius]).map((v) =>
+      Math.max(0, Math.min(v - inset, most)),
+    );
+    if (radii.every((v) => v === 0)) {
+      this.#ops.push(`${num(l)} ${num(this.height - b)} ${num(r - l)} ${num(b - t)} re ${paint}`);
+      return;
+    }
+    const [tl, tr, br, bl] = radii;
+    // A quarter of a circle as one curve: its control points lie this part of the radius
+    // from its ends.
+    const K = 0.5523;
+    const p = (px, py) => `${num(px)} ${num(this.height - py)}`;
+    const curve = (x1, y1, x2, y2, x3, y3) => `${p(x1, y1)} ${p(x2, y2)} ${p(x3, y3)} c`;
+    const path = [`${p(l + tl, t)} m`, `${p(r - tr, t)} l`];
+    if (tr) path.push(curve(r - tr + K * tr, t, r, t + tr - K * tr, r, t + tr));
+    path.push(`${p(r, b - br)} l`);
+    if (br) path.push(curve(r, b - br + K * br, r - br + K * br, b, r - br, b));
+    path.push(`${p(l + bl, b)} l`);
+    if (bl) path.push(curve(l + bl - K * bl, b, l, b - bl + K * bl, l, b - bl));
+    path.push(`${p(l, t + tl)} l`);
+    if (tl) path.push(curve(l, t + tl - K * tl, l + tl - K * tl, t, l + tl, t));
+    this.#ops.push(`${path.join(" ")} h ${paint}`);
   }
 
   /** A picture (PdfDocument.image's result) scaled to fill a rectangle. */
@@ -147,15 +201,7 @@ export class Content {
   /** A straight line. */
   line(x1, y1, x2, y2, rgb, width) {
     this.#endText();
-    const c = colour(rgb);
-    if (c !== this.#stroke) {
-      this.#ops.push(`${c} RG`);
-      this.#stroke = c;
-    }
-    if (width !== this.#lineWidth) {
-      this.#ops.push(`${num(width)} w`);
-      this.#lineWidth = width;
-    }
+    this.#setStroke(rgb, width);
     this.#ops.push(`${num(x1)} ${num(this.height - y1)} m ${num(x2)} ${num(this.height - y2)} l S`);
   }
 

@@ -54,6 +54,15 @@ How the work is approached:
   the PDF holds it) and `pdf-syntax.mjs` (PDF's syntax for values).
 - `book/typeset/read.mjs`, the [reader](#the-reader): `book.html` as the document the
   typesetter sets.
+- The [layout](#the-layout): `style.mjs` (the design as a table), `lines.mjs` (inline content
+  as lines), `blocks.mjs` (a section's blocks as rows), `paginate.mjs` (rows as pages),
+  `paint.mjs` (a page's rows as what the writer draws) and `book.mjs` (the whole book: running
+  heads, page numbers, links, bookmarks).
+- `book/typeset.mjs`, the command that sets the book or some of its sections:
+  `node book/typeset.mjs docs/_site-pdf/book.html -o <out.pdf> [--sections <n>|<from>-<to>]
+  [--report <file.json>]`, and `--list` to print the sections with their numbers. It exits
+  with 1 when the layout reports problems, and writes the file all the same. It is for looking
+  at what the typesetter does; it is on no public page until it makes the book.
 - `test/typeset.test.mjs`, the unit tests of all of these, which `test.bat` and CI run
   (owner, 2026-12-23: the typesetter is gated from the start). A new module of
   `book/typeset/` gets its tests there.
@@ -63,7 +72,14 @@ How the work is approached:
   `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`,
   `read-book.mjs`.
 
-There is no layout yet: nothing places what the reader gives on pages.
+**The whole book is set, with its screenshots as PNGs** (2026-12-23): 6,177 pages, 64.8 MB.
+What it does not draw yet is listed under [Not set yet](#not-set-yet).
+
+**A book with PNG pictures** is what `picture_svg.book: false` gives, and the committed
+`_config.yml` says `true`. To make one: set it to `false` in the working tree, run
+`node builder/tbdocs.mjs --src docs --no-offline --no-help-archive`, and restore the file
+(`git checkout docs/_config.yml`). The build refuses a `--dest` outside the project, so the
+tree is the usual `docs/_site-pdf`; build again with the committed setting before `check.bat`.
 
 ## What the book uses
 
@@ -152,9 +168,9 @@ an advance on the first glyph).
 Not read, and to be decided when the layout meets them:
 
 - `font-variant-numeric: tabular-nums` on a callout's label (the `tnum` feature).
-- The characters no face of the book has. Three of them are in the book on purpose
-  ([WIP.Typography.md](WIP.Typography.md#the-pdf-and-two-things-the-book-pipeline-does-differently));
-  Chromium draws them in a font of the machine.
+- The characters no face of the book has, which Chromium draws in a font of the machine
+  ([WIP.Typography.md](WIP.Typography.md#the-pdf-and-two-things-the-book-pipeline-does-differently)).
+  The layout reports each: [Not set yet](#not-set-yet).
 
 ## The PDF writer
 
@@ -279,6 +295,90 @@ the id `chd-attributes`. A divider named by its title now carries its part's num
 (`chd-pt-1-attributes`). Nothing links to a divider's id, and `compare_trees.mjs` shows the
 change in `book.html` alone.
 
+## The layout
+
+A section's blocks become a **column of rows**, the rows are cut into pages, and each page's
+rows are drawn. The comment at the top of each module is its contract; this is why it is
+built so.
+
+- **The design is `style.mjs` and nothing else.** No other module holds a size, a space or a
+  colour. It began as `print.css`'s values, so that the first book could be compared with
+  Chromium's; tightening it is the owner's to steer. The syntax colours come from
+  `loadHighlightTheme().lightPalette` (`builder/highlight-theme.mjs`), which gives the light
+  palette as data; a class that sets more than a colour is refused.
+- **A row is what a page break never falls inside**: a line of a paragraph, a whole heading, a
+  table's row, a picture. A row asks for space `before` and `after`; between two rows the
+  larger is left, and none at a page's top. `keep` joins a row to the next: 2 for rows that
+  must share a page (a heading and what follows, two lines at a paragraph's start and end, a
+  term and its definition), 1 for rows that should where they fit on one page (a callout).
+- **A frame is a background or a left rule behind rows** (a code block, a callout, a
+  quotation, an add-in box). Its padding is rows of its own, above and below, so a frame's
+  piece on a page is simply what lies between its first and last row there, and nothing
+  tracks offsets inside a row. Its corners are rounded only where the frame itself begins
+  and ends.
+- **A heading's look follows its depth, not its tag.** The build shifts heading levels by
+  the kind of page, so the depth is the level less 2, or less 3 in a part that has chapters.
+  A page's first heading is its title where it is no deeper than a title is (one deeper on a
+  sub-page). This keeps what `print.css` did for the bulk of the book, the reference pages,
+  whose sections are at the 14pt look. What differs from Chromium's book: a chapter's
+  title moved onto its landing page has the title look (it had the section look), the front
+  matter's headings follow the same scale as a chapter's, and every divider's title is in
+  Inter (a silent divider's was in the serif face).
+- **Text is shaped a run at a time, not a word at a time**, so the kerning between a word and
+  the space beside it is the font's. A line's glyphs that follow one another in a run are
+  drawn as one piece of text with its spaces in it, which is what lets a PDF reader give the
+  text back with its spaces.
+- **Where a line may end**: at a space, after a hyphen or an en dash between letters, after an
+  em dash, and after a slash before a letter. A word wider than a whole line is cut where
+  the line is full, since nothing may reach outside the column. Chromium's book let such a
+  word overflow.
+- **Code in a line of text is one box (a "chip")** that a line does not end inside while the
+  box fits on a line. Where it does not, it is cut after a space if it has one. Its text
+  stands on the line's baseline, at 0.9 of the size of the text round it; `print.css` set no
+  size, and Chromium's chip stood a little lower than the text.
+- **A line is as tall as its block's style says**, whatever fonts are on it, so the lines of a
+  paragraph are evenly spaced. Only a picture in a line makes the line taller.
+- **A table's columns** are found as CSS finds them: from the narrowest each can be (its
+  widest word) and the widest it need be (its longest line). A table is as wide as its
+  column of text. Its head is placed again on each page it goes on to: a row names the rows
+  it `repeat`s, and the paginator places them when the row begins a page.
+- **A list's indent grows where a number is too wide for it**, as in a list of a hundred items.
+- **The book is set in one pass, section after section.** A link into the book is joined to
+  its place after the last page; the reader has already checked that every such link names
+  an id, so a link the layout cannot place is the layout having lost an id, and is reported.
+  A place is the top of the row its id is on.
+- **The layout checks itself**, in place of Chromium's `[code]` and `[layout]` probes: every
+  row is placed once and inside the page's text, and no line or box reaches outside the
+  column. A fault is a reported problem, not a thrown error, so one run lists them all.
+
+**Measured on 2026-12-23**, the book of that day (1,847 sections), one thread:
+
+- **6,177 pages.** November's Chromium book has 3,715, and the difference is the book having
+  grown: for the 1,184 running heads the two share, Chromium's has 3,591 pages and the
+  typesetter's 3,759, which is 1.05 times as many, and the 541 heads only the new book has
+  take 2,418 pages. So the layout is as dense as Chromium's was, and no denser: the
+  whitespace the owner wants gone is still there, in `style.mjs`. 765 sections are one page
+  long and 424 are two.
+- **About 10 s to set and write the book without its pictures**, and 30 to 53 s with the PNGs
+  (two runs), nearly all of the difference being the pictures read, split into colour and
+  transparency, and deflated on the one thread. The file is 64.8 MB with them, 32.7 MB
+  without.
+
+### Not set yet
+
+- **The diagrams**, and **a callout's icon**: both are drawings, which need the writer
+  to draw paths and something to read an SVG path's data. A diagram is reported as a problem
+  and left out; a callout's title has no icon.
+- **The one WebP picture** (`Tutorials/WebView2/Images/tbWebView2InAForm.webp`): reported, and
+  its place left empty.
+- **The characters no face has**, each reported and drawn as the mark for a missing glyph. On
+  2026-12-23: U+22EE and U+2714, which Authoring prints as examples on purpose, U+1F551 (a
+  clock, on CustomControls' form designer page) and U+283F (on References and packages). The
+  owner decides what becomes of them.
+- **`tabular-nums`** on a callout's label, and Inter's contextual alternates, as before.
+- **A list of the `command-index` kind** (Keyboard Shortcuts) is set as a plain list.
+- **Footnotes** are set as a numbered list where the page has them, with no rule above.
+
 ## Pictures
 
 For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12-23:
@@ -298,8 +398,9 @@ For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12
 
 ## Next
 
-1. One chapter end to end: the style table, line breaking, the paginator, the page's
-   furniture.
-2. The other blocks, then the whole book with PNG pictures.
-3. A capture of a PDF in Acrobat on a private desktop, which the owner allows, when there is
-   a chapter to look at.
+1. The owner looks at the book and says what to tighten in `style.mjs`.
+2. Paths in the writer, and a reader of SVG path data: the diagrams and the callouts' icons.
+3. The picture work's speed: the pictures are a file each and independent, so they can be
+   prepared apart from the layout, or kept between runs.
+4. A capture of a PDF in Acrobat on a private desktop, which the owner allows.
+5. Object streams and page labels in the writer.

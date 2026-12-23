@@ -22,6 +22,17 @@ export class Faces {
     this.dir = dir;
   }
 
+  #file(family, weight, italic) {
+    const stem = FAMILIES[family];
+    if (!stem) throw new Error(`the book has no font family "${family}"`);
+    return join(this.dir, `${stem}-${weight}${italic ? "-italic" : ""}.ttf`);
+  }
+
+  /** Whether the book has an instance of a family at a weight, upright or italic. */
+  has(family, weight = 400, italic = false) {
+    return this.#fonts.has(`${family}|${weight}|${italic}`) || existsSync(this.#file(family, weight, italic));
+  }
+
   /**
    * The font of a family at a weight, upright or italic. A face the book has no
    * instance of is an error, not a nearby weight: the layout sets text only in what
@@ -33,9 +44,7 @@ export class Faces {
     const key = `${family}|${weight}|${italic}`;
     let font = this.#fonts.get(key);
     if (!font) {
-      const stem = FAMILIES[family];
-      if (!stem) throw new Error(`the book has no font family "${family}"`);
-      const file = join(this.dir, `${stem}-${weight}${italic ? "-italic" : ""}.ttf`);
+      const file = this.#file(family, weight, italic);
       if (!existsSync(file)) {
         throw new Error(
           `the book has no instance of ${family} at weight ${weight}${italic ? " italic" : ""}: ` +
