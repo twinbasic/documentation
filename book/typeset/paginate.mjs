@@ -13,6 +13,9 @@
 // A row that begins a page brings the rows its `repeat` names, placed before it and
 // marked `repeated`: the head of a table that goes on from the page before.
 //
+// A row with `room` begins a page where less than that is left for it on this one: the
+// first row of a section that goes on from the section before it.
+//
 // A row taller than a whole page cannot be placed inside one. It is put on a page of its
 // own and reported: the layout must not make such a row.
 
@@ -21,7 +24,7 @@ const EPS = 0.001;
 /**
  * @param {object[]} rows
  * @param {number} height the height of a page's text
- * @param {(message: string) => void} [report] called for a row taller than a page
+ * @param {(message: string, row: object) => void} [report] called for a row taller than a page
  * @returns {{ row: object, y: number }[][]} the pages, each its rows with the distance of
  *   each from the top of the page's text
  */
@@ -73,6 +76,7 @@ export function paginate(rows, height, report = () => {}) {
 
   open();
   for (let i = 0; i < rows.length; ) {
+    if (page.length && rows[i].room && y + gap(last, rows[i]) + rows[i].room > height + EPS) open();
     let j = -1;
     for (const strength of [1, 2]) {
       const end = joined(i, strength);
@@ -88,7 +92,7 @@ export function paginate(rows, height, report = () => {}) {
       j = i;
       if (page.length && y + extent(i, i, last) > height + EPS) open();
       if (rows[i].height > height + EPS)
-        report(`a row ${rows[i].height.toFixed(1)}pt tall does not fit in a page's ${height.toFixed(1)}pt`);
+        report(`a row ${rows[i].height.toFixed(1)}pt tall does not fit in a page's ${height.toFixed(1)}pt`, rows[i]);
     }
     place(i, j);
     i = j + 1;

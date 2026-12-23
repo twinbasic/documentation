@@ -761,6 +761,14 @@ test("a table's head is placed again where the table goes on to a new page", () 
   assert.equal(pages[0][0].repeated, undefined);
 });
 
+test("a row that asks for room begins a page where this one has less left", () => {
+  const section = (room) => [row(50), row(10, { before: 10, room }), row(10)];
+  assert.deepEqual(placesOf(paginate(section(40), 100)), [[0, 60, 70]]);
+  assert.deepEqual(placesOf(paginate(section(41), 100)), [[0], [0, 10]]);
+  // At the top of a page it has all the room there is.
+  assert.deepEqual(placesOf(paginate([row(10, { room: 500 })], 100)), [[0]]);
+});
+
 // ---- rows ------------------------------------------------------------------------
 
 const RED = [1, 0, 0];
@@ -1122,4 +1130,44 @@ test("a small book is set whole: its pages, its bookmarks and its links", async 
   assert.equal(some.pageCount, 1);
   const alone = await PDFDocument.load(some.bytes, { updateMetadata: false });
   assert.equal(alone.getPages()[0].node.lookup(PDFName.of("Annots"), PDFArray).size(), 1);
+});
+
+test("a chapter's pages follow one another on a page, and a divider has a page of its own", async () => {
+  const page = (id, body) =>
+    `<article class="page" id="${id}"><span class="header-string">${id}</span><h2 id="${id}-t">${id}</h2>${body}</article>`;
+  const paragraphs = (n) => Array.from({ length: n }, (_, i) => `<p>Paragraph ${i}.</p>`).join("");
+  const html = `<html lang="en"><head><title>Flow</title></head><body>
+    ${page("ch-a", '<p><a href="#ch-b">B</a> <a href="#ch-c">C</a> <a href="#ch-d">D</a></p>')}
+    ${page("ch-b", paragraphs(20))}${page("ch-c", paragraphs(20))}
+    <article class="chapter-divider silent" id="chd-x"><p class="chapter-title-silent">Quiet</p></article>
+    ${page("ch-d", paragraphs(1))}</body></html>`;
+  const result = typesetBook(readBook(html), { lightPalette: PALETTE, pixels: () => assert.fail("no picture") });
+  assert.deepEqual(result.problems, []);
+  // A section's pages are those it has rows on: C begins on the page A and B are on.
+  assert.deepEqual(
+    result.sections.map((s) => [s.running, s.firstPage, s.pages]),
+    [
+      ["ch-a", 1, 1],
+      ["ch-b", 1, 1],
+      ["ch-c", 1, 2],
+      ["", 3, 1],
+      ["ch-d", 4, 1],
+    ],
+  );
+  assert.equal(result.pageCount, 4);
+
+  // A link to a section goes to where the section begins: below the one before it by
+  // the space between sections at least, or on the page after the divider.
+  const pdf = await PDFDocument.load(result.bytes, { updateMetadata: false });
+  const pages = pdf.getPages();
+  const annots = pages[0].node.lookup(PDFName.of("Annots"), PDFArray);
+  const dest = (i) => annots.lookup(i, PDFDict).lookup(PDFName.of("Dest"), PDFArray);
+  const top = (i) => dest(i).lookup(3).asNumber();
+  assert.deepEqual(
+    [0, 1, 2].map((i) => dest(i).get(0)),
+    [pages[0].ref, pages[0].ref, pages[3].ref],
+  );
+  assert.ok(top(0) < STYLE.page.height - STYLE.page.top - STYLE.section.before);
+  assert.ok(top(1) < top(0) - STYLE.section.before);
+  assert.ok(top(2) >= STYLE.page.height - STYLE.page.top, "a section that begins a page is linked at its text's top");
 });

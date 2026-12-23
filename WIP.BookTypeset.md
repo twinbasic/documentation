@@ -72,8 +72,9 @@ How the work is approached:
   `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`,
   `read-book.mjs`.
 
-**The whole book is set, with its screenshots as PNGs** (2026-12-23): 6,181 pages, 65 MB.
-What it does not draw yet is listed under [Not set yet](#not-set-yet).
+**The whole book is set, with its screenshots as PNGs** (2026-12-23): 5,067 pages, 64.5 MB,
+after the first tightening ([below](#the-tightening-so-far)). What it does not draw yet is
+listed under [Not set yet](#not-set-yet).
 
 **A book with PNG pictures** is what `picture_svg.book: false` gives, and the committed
 `_config.yml` says `true`. To make one: set it to `false` in the working tree, run
@@ -98,9 +99,10 @@ tree is the usual `docs/_site-pdf`; build again with the committed setting befor
 - **Text** is Latin with punctuation, arrows, a little Greek and, in code, box-drawing
   characters. No combining mark, no right-to-left or complex script. `print.css` neither
   justifies nor hyphenates.
-- **Nothing in the text refers to a page number**, so the layout is one pass. Every `article`
-  starts a page, so a chapter's layout does not depend on another's; only the page numbers
-  and the running heads do, and those are added afterwards.
+- **Nothing in the text refers to a page number**, so the layout is one pass. In Chromium's
+  book every `article` starts a page. In the typesetter's only a divider does
+  ([The layout](#the-layout)), so what follows one divider is laid out without regard to what
+  follows another; only the page numbers depend on what came before.
 
 ## What Chromium writes
 
@@ -302,7 +304,8 @@ built so.
 
 - **The design is `style.mjs` and nothing else.** No other module holds a size, a space or a
   colour. It began as `print.css`'s values, so that the first book could be compared with
-  Chromium's; tightening it is the owner's to steer. The syntax colours come from
+  Chromium's; tightening it is the owner's to steer
+  ([The tightening so far](#the-tightening-so-far)). The syntax colours come from
   `loadHighlightTheme().lightPalette` (`builder/highlight-theme.mjs`), which gives the light
   palette as data; a class that sets more than a colour is refused.
 - **A row is what a page break never falls inside**: a line of a paragraph, a whole heading, a
@@ -310,6 +313,20 @@ built so.
   larger is left, and none at a page's top. `keep` joins a row to the next: 2 for rows that
   must share a page (a heading and what follows, two lines at a paragraph's start and end, a
   term and its definition), 1 for rows that should where they fit on one page (a callout).
+- **A section does not start a page; a divider does** (owner, 2026-12-23). The title page
+  and each divider of a part or a chapter have pages of their own. The page sections that
+  follow one another with the same role are a **run**: `book.mjs` joins their rows into one
+  column and cuts that into pages, so a section begins where the one before it ends, below
+  the space `section.before`. Where the page has less than `section.room` left below that
+  space, the section begins the next page: the first row of a joined section carries
+  `room`, which the paginator reads. A run ends at a divider and where the role changes
+  (front matter, a part's foreword, a chapter's pages), since the page number's form
+  follows the role.
+- **A page's running head is that of the section its first row belongs to**: the section
+  that goes on from the page before, or the one that begins at the page's top. A section
+  that begins lower on the page is not named in the head.
+- **A section's pages, in `--report`, are those it has rows on**, so the first and the last
+  may be a neighbour's too, and the counts of the sections add up to more than the book has.
 - **A frame is a background or a left rule behind rows** (a code block, a callout, a
   quotation, an add-in box). Its padding is rows of its own, above and below, so a frame's
   piece on a page is simply what lies between its first and last row there, and nothing
@@ -367,7 +384,8 @@ built so.
   row is placed once and inside the page's text, and no line or box reaches outside the
   column. A fault is a reported problem, not a thrown error, so one run lists them all.
 
-**Measured on 2026-12-23**, the book of that day (1,847 sections), one thread:
+**Measured on 2026-12-23, before the tightening**, the book of that day (1,847 sections),
+one thread, every section starting a page:
 
 - **6,177 pages** before the diagrams were drawn, which add four. November's Chromium book
   has 3,715, and the difference is the book having
@@ -380,6 +398,25 @@ built so.
   (two runs), nearly all of the difference being the pictures read, split into colour and
   transparency, and deflated on the one thread. The file is 64.8 MB with them, 32.7 MB
   without.
+
+### The tightening so far
+
+Owner, 2026-12-23: sections that do not each start a page, less space round headings, and
+slightly smaller margins. Each was measured on the book of that day, with its PNG pictures,
+on top of the one before:
+
+| Change | Pages |
+|---|---|
+| As `print.css` had it | 6,182 |
+| A section goes on from the one before it (a space of 2.4 em, and 40 mm of room asked for) | 5,500 |
+| A heading's space before 1.6 em to 1 em and after 0.5 em to 0.3 em, of its own size; a title's after 0.8 em (0.7 em on a sub-page) to 0.5 em | 5,289 |
+| Margins 22 mm top and bottom and 20 mm at the sides to 18 mm all round; the head and the number 2 mm nearer the edges | 5,076 |
+| The room asked for at a section's start, 40 mm to 30 mm | 5,067 |
+
+The sizes of the type, the leading, and the spaces round paragraphs, lists, code, tables and
+callouts are as they were. Not done, and the owner's to ask for: a part's and a chapter's
+divider still take a page each (97 pages), and the text's column is now 174 mm wide, a long
+line for 10.5pt type.
 
 ### Not set yet
 
@@ -408,7 +445,7 @@ For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12
 
 ## Next
 
-1. The owner looks at the book and says what to tighten in `style.mjs`.
+1. The owner looks at the tightened book and says what to tighten next in `style.mjs`.
 2. The owner's word on the WebP picture.
 3. The picture work's speed: the pictures are a file each and independent, so they can be
    prepared apart from the layout, or kept between runs.

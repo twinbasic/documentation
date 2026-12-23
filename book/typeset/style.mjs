@@ -35,7 +35,7 @@ const heading = (size, weight, before, after, more = {}) => ({
 
 export const STYLE = {
   // A4, with the margins the text keeps clear of.
-  page: { width: 595.276, height: 841.89, top: mm(22), right: mm(20), bottom: mm(22), left: mm(20) },
+  page: { width: 595.276, height: 841.89, top: mm(18), right: mm(18), bottom: mm(18), left: mm(18) },
 
   // The families tried, in order, for a character the text's own family lacks.
   fallback: [SERIF, SANS, MONO],
@@ -76,10 +76,15 @@ export const STYLE = {
     size: 9,
     leading: 1.2,
     colour: rgb("#555555"),
-    head: mm(11) + 3,
-    foot: mm(11) - 3,
+    head: mm(9) + 3,
+    foot: mm(9) - 3,
     separator: " - ",
   },
+
+  // A section that goes on from the one before it, on the same page: the space `before`
+  // its first row, and the `room` the page must still have below that space, without
+  // which the section begins the next page.
+  section: { before: em(2.4), room: mm(30) },
 
   paragraph: { space: em(0.6) },
 
@@ -88,15 +93,15 @@ export const STYLE = {
     leading: 1.25,
     colour: rgb("#111111"),
     // A page's own title, and the title of a page that is a chapter's sub-page.
-    title: heading(24, 700, 0, 0.8),
-    subTitle: heading(20, 700, 0, 0.7),
+    title: heading(24, 700, 0, 0.5),
+    subTitle: heading(20, 700, 0, 0.5),
     // The headings under the title, by how deep they are. The deepest look serves any deeper.
     ranks: [
-      heading(18, 700, 1.6, 0.5, { rule: { colour: rgb("#bbbbbb"), width: 0.5, gap: em(0.2, 18) } }),
-      heading(14, 600, 1.6, 0.5),
-      heading(12, 600, 1.6, 0.5),
-      heading(11, 600, 1.6, 0.5),
-      heading(10.5, 600, 1.6, 0.5, { colour: rgb("#444444") }),
+      heading(18, 700, 1, 0.3, { rule: { colour: rgb("#bbbbbb"), width: 0.5, gap: em(0.2, 18) } }),
+      heading(14, 600, 1, 0.3),
+      heading(12, 600, 1, 0.3),
+      heading(11, 600, 1, 0.3),
+      heading(10.5, 600, 1, 0.3, { colour: rgb("#444444") }),
     ],
   },
 

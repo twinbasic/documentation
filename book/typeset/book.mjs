@@ -3,9 +3,14 @@
 // page number of each page, the links from one place in the book to another, and the
 // bookmarks.
 //
-// Every section starts a page and nothing in the text names a page number, so the
-// sections are set one after another in a single pass. A link into the book is joined to
-// its place once every page is known.
+// The title page and each divider have pages of their own. The page sections that follow
+// one another with the same role (a chapter's pages, say) are a run: their rows are one
+// column, so a section begins on the page the one before it ends on, below a space
+// (style.mjs's `section`). A page's running head is that of the section its first row
+// belongs to.
+//
+// Nothing in the text names a page number, so the runs are set one after another in a
+// single pass. A link into the book is joined to its place once every page is known.
 
 import { BlockSetter, plainText } from "./blocks.mjs";
 import { Faces } from "./faces.mjs";
@@ -133,22 +138,34 @@ export function typesetBook(book, { lightPalette, pixels, sections = null, style
     }
   };
 
-  book.sections.forEach((section, at) => {
-    // A part's pages are numbered from 1; its divider is the page before, and shows no number.
-    const skipped = sections && (at + 1 < sections.from || at + 1 > sections.to);
-    if (section.type === "part") {
-      part = section.running;
-      number = skipped ? 0 : -1;
-    }
-    if (skipped) return;
-    where = section.type === "page" ? `in "${section.running}"` : `on a ${section.type}`;
-    const { rows, head = "", foot = "" } = rowsOf(section);
-    const pages = paginate(rows, column.height, report);
-    const first = doc.pageCount;
+  // The run being gathered: the sections whose rows share pages. `owner` gives the
+  // section each row belongs to.
+  let run = null;
+
+  // Cuts the run into pages and draws them.
+  const setRun = () => {
+    if (!run) return;
+    const { rows, foot, parts, owner } = run;
+    run = null;
+    const pages = paginate(rows, column.height, (message, row) => {
+      where = owner.get(row).where;
+      report(message);
+    });
+    const start = doc.pageCount;
 
     for (const placed of pages) {
       number++;
-      for (const { row, y } of placed) {
+      const at = doc.pageCount;
+      // The section the page's first row belongs to, which the running head names.
+      let top = null;
+      for (const { row, y, repeated } of placed) {
+        const own = owner.get(row);
+        where = own.where;
+        if (!repeated) {
+          top ??= own;
+          own.first ??= at;
+          own.last = at;
+        }
         if (y < -EPS || y + row.height > column.height + EPS) report("a row lies outside the page's text");
         for (const item of row.items) {
           const reach = Math.max(item.line.width, ...item.line.rects.map((r) => r.x + r.width));
@@ -156,10 +173,12 @@ export function typesetBook(book, { lightPalette, pixels, sections = null, style
             report(`a line reaches ${(item.x + reach - column.width).toFixed(1)}pt outside the text's column`);
         }
       }
+      top ??= parts[0];
+      where = top.where;
       const painted = paintPage(doc, placed, { width: P.width, height: P.height, top: P.top, left: P.left }, picture);
       // Before the first part there is no part to name beside the number.
       const numbered = foot === "number" || !part ? String(number) : `${part}${F.separator}${number}`;
-      furnish(painted.content, head, foot ? numbered : "");
+      furnish(painted.content, top.head, foot ? numbered : "");
       const links = [];
       for (const link of painted.links) {
         if (link.uri != null) links.push(link);
@@ -176,16 +195,60 @@ export function typesetBook(book, { lightPalette, pixels, sections = null, style
       for (const entry of painted.outline)
         listed.push({ ...entry, to: { page: index, y: Math.max(0, entry.y - ABOVE) } });
     }
+    where = parts[0].where;
     const placedRows = pages.reduce((n, page) => n + page.filter((p) => !p.repeated).length, 0);
     if (placedRows !== rows.length) report(`${rows.length} rows were set and ${placedRows} placed`);
-    summary.push({
+    // A section's pages are those its rows are on: the first and the last may be shared
+    // with its neighbours. One with no rows alone in its run has the run's empty page.
+    for (const own of parts) {
+      const alone = own.first == null && parts.length === 1;
+      summary.push({
+        index: own.index,
+        type: own.type,
+        running: own.running,
+        firstPage: (own.first ?? start) + 1,
+        pages: own.first == null ? (alone ? pages.length : 0) : own.last - own.first + 1,
+      });
+    }
+  };
+
+  book.sections.forEach((section, at) => {
+    // A part's pages are numbered from 1; its divider is the page before, and shows no number.
+    const skipped = sections && (at + 1 < sections.from || at + 1 > sections.to);
+    if (section.type === "part" || skipped) setRun();
+    if (section.type === "part") {
+      part = section.running;
+      number = skipped ? 0 : -1;
+    }
+    if (skipped) return;
+    where = section.type === "page" ? `in "${section.running}"` : `on a ${section.type}`;
+    const { rows, head = "", foot = "" } = rowsOf(section);
+    const role = section.type === "page" ? section.role : null;
+    // A page section goes on from the one before it where both have the same role.
+    const joins = run != null && role != null && run.role === role;
+    if (!joins) {
+      setRun();
+      run = { role, foot, rows: [], parts: [], owner: new Map() };
+    } else if (rows.length) {
+      rows[0].before = Math.max(rows[0].before, style.section.before);
+      rows[0].room = style.section.room;
+    }
+    const own = {
       index: at + 1,
       type: section.type,
       running: section.running ?? "",
-      firstPage: first + 1,
-      pages: pages.length,
-    });
+      head,
+      where,
+      first: null,
+      last: null,
+    };
+    run.parts.push(own);
+    for (const row of rows) {
+      run.rows.push(row);
+      run.owner.set(row, own);
+    }
   });
+  setRun();
 
   where = "";
   for (const { links, link, id, where: from } of pending) {
