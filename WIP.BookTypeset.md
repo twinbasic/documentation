@@ -16,7 +16,9 @@ Owner's decisions, all of 2026-12-23:
 
 - **The work is staged.** First the whole book with its screenshots as PNGs, which
   `picture_svg.book: false` in `_config.yml` already gives. The SVG pictures come once the
-  layout and the output are as wanted. A tagged PDF comes after the SVG pictures.
+  layout and the output are as wanted. A tagged PDF comes after the SVG pictures. **The
+  owner asked for the SVG pictures on 2026-12-23**, before two columns, and they are in
+  ([Pictures](#pictures)).
 - **Shaping is light.** Characters to glyphs, standard ligatures, pair kerning, and nothing
   else of OpenType layout. No harfbuzzjs.
 - **No detail of the old layout needs to persist.** The layout will change, mostly to remove
@@ -61,6 +63,9 @@ How the work is approached:
   as lines), `blocks.mjs` (a section's blocks as rows), `svg.mjs` (the drawings: a callout's
   icon and the diagrams), `paginate.mjs` (rows as pages), `paint.mjs` (a page's rows as what the writer draws) and `book.mjs` (the whole book: running
   heads, page numbers, links, bookmarks).
+- The [pictures](#pictures): `picture.mjs` (a screenshot's SVG as a form of the PDF),
+  `picture-bake.mjs` (its filters), `bitmap.mjs` (the bitmaps it embeds) and `woff2.mjs`
+  (its fonts).
 - `book/typeset.mjs`, the command that sets the book or some of its sections:
   `node book/typeset.mjs docs/_site-pdf/book.html -o <out.pdf> [--sections <n>|<from>-<to>]
   [--report <file.json>]`, and `--list` to print the sections with their numbers. It exits
@@ -73,13 +78,16 @@ How the work is approached:
   first lines what it prints and how to run it: `inventory-book.mjs`, `inventory-assets.mjs`,
   `inventory-pdf.mjs`, `census-faces.mjs`, `describe-fonts.mjs`, `measure-widths.mjs`,
   `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`,
-  `read-book.mjs`.
+  `read-book.mjs`, `inventory-pictures.mjs`, `pictures-pdf.mjs`, `compare-pictures.py`,
+  `check-woff2.py`, `make-woff2-fixture.py`.
 
 **The whole book is set, with its screenshots as PNGs** (2026-12-23): 5,067 pages, 64.5 MB,
 after the first tightening ([below](#the-tightening-so-far)). The book of the same day after
 the branch was rebased, which has the pages of BETA 1064, is 5,073 pages from 1,848
-sections, and 67.9 MB with its [named destinations](#named-destinations). What it does not
-draw yet is listed under [Not set yet](#not-set-yet).
+sections, and 67.9 MB with its [named destinations](#named-destinations). **With its
+pictures drawn from their SVGs it is 47.5 MB** ([Pictures](#pictures)), which is what the
+tree `build.bat` makes gives. What it does not draw yet is listed under
+[Not set yet](#not-set-yet).
 
 **A book with PNG pictures** is what `picture_svg.book: false` gives, and the committed
 `_config.yml` says `true`. To make one: set it to `false` in the working tree, run
@@ -475,8 +483,20 @@ own (spanning both, or made smaller), which is the part to decide.
 
 ## Pictures
 
-**The SVG pictures are being put into the book** (owner, 2026-12-23). What is there so far:
+**The book's pictures are drawn from their SVGs** (owner, 2026-12-23): `book/typeset.mjs`
+on the tree `build.bat` makes, whose book names each picture's SVG, draws every one by the
+PDF's own operators, with its text as text. A picture that has no SVG is still its PNG.
+On the book of that day: 5,073 pages, **47.5 MB against 67.9 MB with the PNGs**, set in 36
+to 42 s; the pictures themselves are 11.9 MB, where the book's PNGs were about 32 MB.
 
+- `book/typeset/picture.mjs` (`PictureDrawer`) draws a picture as a form of the PDF. The
+  comment at its top says how each construct is drawn; [How a picture is drawn](#how-a-picture-is-drawn)
+  says why.
+- `book/typeset/picture-bake.mjs` works out what a PDF has no operator for: a filter that
+  changes colours as a function of a colour, and a blurred shape as a picture of the blur.
+- `book/typeset/bitmap.mjs` reads the bitmaps a picture embeds: a PNG of any kind, and a GIF.
+  `scripts/lib/png.mjs` reads the 8-bit PNGs the screenshot tools write and refuses the rest
+  on purpose; an icon of the IDE may be one bit to a pixel or 16 bits to a channel.
 - `book/typeset/woff2.mjs` unpacks a WOFF2 file as the font file it packs, which `font.mjs`
   reads: a picture's SVG embeds a WOFF2 subset of each font its text is drawn in. It puts
   back the three tables WOFF2 packs in a form of its own (glyf, loca, hmtx).
@@ -488,6 +508,103 @@ own (spanning both, or made smaller), which is the part to decide.
 - `node perf/inventory-pictures.mjs docs/_site-pdf` says what the pictures ask of something
   that draws them. Its figures of 2026-12-23 are under
   [What an SVG picture holds](#what-an-svg-picture-holds).
+- `node perf/pictures-pdf.mjs docs/_site-pdf docs -o <out.pdf> --list <out.json>` draws
+  every picture on a page of its own, and `python perf/compare-pictures.py <out.pdf>
+  <out.json> <dir>` renders each page and compares it with the picture's PNG
+  ([The pictures against their PNGs](#the-pictures-against-their-pngs)). **Run both after
+  any change to the three modules**, and after pictures are retaken.
+
+### How a picture is drawn
+
+- **The drawer reads a closed list, and reports the rest.** The SVGs are the ones
+  `scripts/svgshot/snapshot-svg.mjs` writes, so what they hold is known. An element, an
+  attribute, a style, a transform, a colour or a filter the drawer has no rule for is
+  reported once for the picture and left out, as the book's reader refuses a tag. A
+  converter change that writes something new shows up as a report here.
+- **What a picture does not show is not in the PDF.** A picture holds its whole page and
+  shows a part. Every shape, text and nested picture is tried against the picture's view
+  and the clips round it before it is written, text above all: a search of the book would
+  otherwise find text no page shows.
+- **A picture is a form, drawn with y downwards.** The form's matrix turns the picture
+  over, and each run of text and each bitmap is turned back. So every coordinate of the
+  SVG is written as it is, and nothing converts one but the matrix.
+- **A picture nested as SVG is a form kept by its text and its filter.** An icon the IDE
+  shows in every picture is in the book once. It is a document of its own: its style rules
+  are its own (some are inside a CDATA section), and `currentColor` is black there.
+- **Each font a picture embeds is one font of the PDF, kept by its bytes**: 812 for 1,246
+  uses. The same face cut for two pictures is two fonts, since each subset numbers its
+  glyphs anew. The fonts are 5.4 MB of the pictures' 11.9 MB, the largest part; joining the
+  subsets of a face, or leaving out their hinting programs, is what would shrink it.
+- **`textLength` is honoured as SVG says**: the difference between it and the width the
+  run has in the embedded font is shared among the gaps between the glyphs.
+- **A face asked to be bold or italic that is neither is thickened or slanted**, as
+  Chromium does it: the converter writes `font-weight: bold` only where Chromium did so
+  (`fonts.mjs`'s `css`). Thickened is the glyph's outline drawn as well as filled, a 24th
+  of the size wide at 9 px and a 32nd at 36 px, which are Skia's figures; slanted is a
+  skew of a quarter.
+- **Opacity round one thing drawn in one go is that thing's own opacity.** A group of
+  more, a blended group and a masked one are each a form of their own, composed as one:
+  two shapes that overlap in a half-transparent group must not show through each other.
+- **A filter that changes colours is applied, not drawn.** It is a function of a colour:
+  every colour under it goes through the function, and so does every pixel of a bitmap
+  under it, which is then another bitmap of the PDF.
+- **A blurred shape is a picture of the blur**: how much of each pixel the shape covers,
+  blurred, as the opacity of one colour. Two pixels to a unit for a blur under 2, one
+  under 8, half above: a blur has nothing finer in it. Only the part the picture shows is
+  worked out.
+- **A gradient that starts again is a pattern**: one turn of it as a tile, laid along the
+  gradient's line. Writing every turn into one function does not work: MuPDF refuses a
+  function of that many pieces, and a viewer reads a gradient's colours at a few hundred
+  places along it whatever its length, so 300 turns come out as noise. A pattern is placed
+  in the coordinates of the form it is in, not of the shape it fills, which is why the
+  drawer keeps the matrix to the form (`toForm`) beside the one to the picture (`toRoot`).
+- **A gradient with transparent stops is drawn through a mask of greys**, a second
+  gradient of the stops' opacities.
+
+**Drawn otherwise than the SVG means, by decision of this work, and not reported** (the
+owner's to change):
+
+- **A shadow of text or of a group** (`feGaussianBlur > feOffset > feFlood > feComposite`,
+  11 uses in 5 pictures). Nothing here works out the blur of text and pictures. A shadow
+  blurred by no more than one unit is the thing itself in the shadow's colour, moved, its
+  text with an outline half as strong for the soft edge: that is the IDE's icon glyphs.
+  A softer one is left out: the one picture that has such, `Designer_GridOptions`, has a
+  white glow on a light ground.
+- **An outline drawn with a gradient** is drawn in the mean of the gradient's stops (one
+  small mark in `Help_Search`).
+- **A text that names no face of its picture but a kind of face** (`monospace`, in the hex
+  editor's own icon) is set in the book's face of that kind.
+- **A picture of no bytes** (`data:image/png;base64,` and nothing more, in 14 pictures: the
+  converter writes it for a canvas it could not read) draws nothing.
+
+### The pictures against their PNGs
+
+`python perf/compare-pictures.py` renders each page of `perf/pictures-pdf.mjs`'s file at
+its PNG's size and counts the pixels whose lightness is 96 levels or more from the PNG's
+at the same place and at the eight places round it, which is how `diffSvg` judges an SVG
+against its PNG; the bar there is a quarter of a percent. On 2026-12-23, 352 pictures:
+
+- **MuPDF: 351 within the bar**, 312 of them under a twentieth of a percent. The one over,
+  `Documentation/Images/confirm-merge.light`, at 0.34%, is the picture and not the drawing:
+  **its SVG has "Staging3" in the commit message's field where its PNG has "Document BETA
+  1045: tbIDE additions, ..."**. The website shows the SVG.
+- **Poppler** (`--poppler`): 25 over the bar, the worst at 2.5%. The two looked at are
+  Poppler's own drawing: it follows the fonts' hinting programs, which moves a stroke of
+  the bold text by a pixel, and it enlarges a small bitmap otherwise. Nothing is missing
+  or misplaced in them.
+- **Firefox**: two pictures with much in them (a gradient laid as a pattern, a shadow,
+  icons under filters) were looked at in its viewer and are drawn as meant.
+- PDFium and Acrobat were not tried.
+
+**What the book reports of its pictures** (each a picture to change, or to keep as its
+PNG with `png` in its attribute block, which is the owner's to say):
+
+- `Features/Images/IDE-FeatureMap.light` and
+  `IDE/Menu/Images/Menu_Window_KeyboardShortcuts_ManageKeyboardShortcuts.light` have text
+  in Segoe UI Emoji, whose glyphs have colours a PDF's font cannot hold: they are drawn in
+  the text's one colour.
+- `Miscellaneous/Images/94490c87-fafe-4d5b-ae39-d3cedba1c21d` has text in Segoe UI
+  Variable, cut with its variation tables: a PDF draws the font as it is by default.
 
 ### What an SVG picture holds
 
@@ -551,11 +668,15 @@ nested in them as SVG of their own.
 
 ## Next
 
-The work is set aside (owner, 2026-12-23). When it is taken up again:
+The layout is set aside (owner, 2026-12-23); the named destinations and the SVG pictures
+were asked for the same day and are done. What is open:
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
-2. The owner's word on the WebP picture.
-3. The picture work's speed: the pictures are a file each and independent, so they can be
-   prepared apart from the layout, or kept between runs.
-4. A capture of a PDF in Acrobat on a private desktop, which the owner allows.
+2. The owner's word on the WebP picture, and on the three pictures the book reports
+   ([The pictures against their PNGs](#the-pictures-against-their-pngs)).
+3. The pictures' fonts, the largest part of them: joining the subsets of one face, or
+   leaving out the hinting programs.
+4. A look at the pictures in Acrobat and in PDFium; a capture of a PDF in Acrobat on a
+   private desktop, which the owner allows.
 5. Object streams and page labels in the writer.
+6. A tagged PDF, which the staging puts after the SVG pictures.

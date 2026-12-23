@@ -9,6 +9,9 @@
 //   --list      print the book's sections with their numbers, and set nothing
 //   --report    write a JSON file of every problem and of each section's pages
 //
+// A picture the book names as SVG is drawn from its SVG (book/typeset/picture.mjs), and
+// any other from its PNG: the tree build.bat makes names the SVGs.
+//
 // It exits with 1 when the layout reports problems, having written the file all the same.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -76,6 +79,7 @@ const root = dirname(input);
 const result = typesetBook(book, {
   lightPalette: theme.lightPalette,
   pixels: (src) => decodePng(readFileSync(join(root, decodeURIComponent(src)))),
+  svg: (src) => readFileSync(join(root, decodeURIComponent(src)), "utf8"),
   sections: range ? { from: Number(range[1]), to: Number(range[2] ?? range[1]) } : null,
 });
 writeFileSync(args.values.output, result.bytes);

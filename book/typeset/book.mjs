@@ -18,6 +18,7 @@ import { TextSetter } from "./lines.mjs";
 import { paginate } from "./paginate.mjs";
 import { paintLine, paintPage } from "./paint.mjs";
 import { PdfDocument } from "./pdf.mjs";
+import { PictureDrawer } from "./picture.mjs";
 import { STYLE, syntaxColours } from "./style.mjs";
 
 const EPS = 0.01;
@@ -46,6 +47,7 @@ function outlineTree(entries) {
  * @param {Record<string, object>} options.lightPalette the syntax colours (builder/highlight-theme.mjs)
  * @param {(src: string) => { width: number, height: number, rgba: Uint8Array }} options.pixels
  *   the pixels of a picture, by the address the book gives it
+ * @param {(src: string) => string} options.svg the text of a picture that is SVG, by its address
  * @param {{ from: number, to: number }} [options.sections] the sections to set, counted
  *   from 1, where not the whole book. Links to places outside them are then left out.
  * @param {typeof STYLE} [options.style]
@@ -54,7 +56,7 @@ function outlineTree(entries) {
  *   `problems` lists what the layout could not set as the book means it; the file is
  *   written all the same, for looking at
  */
-export function typesetBook(book, { lightPalette, pixels, sections = null, style = STYLE, faces = new Faces() }) {
+export function typesetBook(book, { lightPalette, pixels, svg, sections = null, style = STYLE, faces = new Faces() }) {
   const problems = [];
   let where = "";
   const report = (message) => problems.push(where ? `${message} (${where})` : message);
@@ -67,11 +69,21 @@ export function typesetBook(book, { lightPalette, pixels, sections = null, style
     producer: "tbdocs book typesetter",
   });
   // A picture that cannot be read is reported, and its place on the page is left empty.
+  // A picture that is SVG is drawn by the PDF's own operators (picture.mjs), once however
+  // many pages show it; what it holds that is not drawn as it means is reported.
   const unreadable = new Set();
+  const drawer = new PictureDrawer(doc, faces);
+  const drawn = new Map();
   const picture = (src) => {
     if (unreadable.has(src)) return null;
     try {
-      return doc.image(src, () => pixels(src));
+      if (!/\.svg$/i.test(src)) return doc.image(src, () => pixels(src));
+      if (!drawn.has(src))
+        drawn.set(
+          src,
+          drawer.draw(svg(src), (message) => report(`the picture ${src}: ${message}`)),
+        );
+      return drawn.get(src);
     } catch (e) {
       unreadable.add(src);
       report(`the picture ${src} cannot be drawn: ${e.message}`);

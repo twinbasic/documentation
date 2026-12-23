@@ -8,8 +8,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { inflateSync } from "node:zlib";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
+import { parseDocument } from "htmlparser2";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
+import { readGif, readPng } from "../book/typeset/bitmap.mjs";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
 import { typesetBook } from "../book/typeset/book.mjs";
 import { Faces } from "../book/typeset/faces.mjs";
@@ -18,6 +20,8 @@ import { TextSetter } from "../book/typeset/lines.mjs";
 import { paginate } from "../book/typeset/paginate.mjs";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
 import { name, num, ser, str } from "../book/typeset/pdf-syntax.mjs";
+import { PictureDrawer } from "../book/typeset/picture.mjs";
+import { blur, chained, colourFilter, coverage, mapPixels } from "../book/typeset/picture-bake.mjs";
 import { BookReadError, readBook } from "../book/typeset/read.mjs";
 import { STYLE, syntaxColours } from "../book/typeset/style.mjs";
 import { parsePath, readDrawing } from "../book/typeset/svg.mjs";
@@ -1347,4 +1351,519 @@ test("a chapter's pages follow one another on a page, and a divider has a page o
   assert.ok(top(0) < STYLE.page.height - STYLE.page.top - STYLE.section.before);
   assert.ok(top(1) < top(0) - STYLE.section.before);
   assert.ok(top(2) >= STYLE.page.height - STYLE.page.top, "a section that begins a page is linked at its text's top");
+});
+
+// ---- the bitmaps a picture embeds ---------------------------------------------------
+
+const pngChunk = (type, data) => {
+  const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+};
+// A PNG of rows that are already filtered: each begins with the byte that says how.
+function pngOf(width, height, depth, colour, rows, extra = [], interlace = 0) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([depth, colour, 0, 0, interlace], 8);
+  return Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"),
+    pngChunk("IHDR", header),
+    ...extra,
+    pngChunk("IDAT", deflateSync(Buffer.concat(rows.map((r) => Buffer.from(r))))),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+test("a PNG of any kind is read: few bits to a pixel, a palette, 16 bits, a colour that is see-through", () => {
+  // Two bits a pixel, each the number of a colour; the palette's first three have an opacity.
+  const palette = pngChunk("PLTE", Buffer.from([255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9]));
+  const opacities = pngChunk("tRNS", Buffer.from([255, 128, 0]));
+  const four = readPng(
+    pngOf(
+      4,
+      2,
+      2,
+      3,
+      [
+        [0, 0b00011011],
+        [0, 0b11100100],
+      ],
+      [palette, opacities],
+    ),
+  );
+  assert.deepEqual([four.width, four.height], [4, 2]);
+  // biome-ignore format: a pixel to a line
+  assert.deepEqual([...four.rgba], [
+    255, 0, 0, 255,   0, 255, 0, 128,   0, 0, 255, 0,     9, 9, 9, 255,
+    9, 9, 9, 255,     0, 0, 255, 0,     0, 255, 0, 128,   255, 0, 0, 255,
+  ]);
+  // One bit a pixel, black or white, the row's last byte part used.
+  assert.deepEqual(
+    [...readPng(pngOf(3, 1, 1, 0, [[0, 0b10100000]])).rgba],
+    [255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255],
+  );
+  // Sixteen bits a sample: the upper byte is the one kept.
+  const deep = readPng(pngOf(1, 1, 16, 6, [[0, 0x12, 0x34, 0xab, 0xcd, 0xff, 0xff, 0x80, 0x00]]));
+  assert.deepEqual([...deep.rgba], [0x12, 0xab, 0xff, 0x80]);
+  // One colour of a picture without opacity may be named as the see-through one.
+  const key = pngChunk("tRNS", Buffer.from([0, 255, 0, 0, 0, 0]));
+  assert.deepEqual(
+    [...readPng(pngOf(2, 1, 8, 2, [[0, 255, 0, 0, 1, 2, 3]], [key])).rgba],
+    [255, 0, 0, 0, 1, 2, 3, 255],
+  );
+
+  // Each way a row may be filtered gives back the pixels that were filtered.
+  const [w, h] = [5, 5];
+  const pixels = Buffer.from(Array.from({ length: w * h * 4 }, (_, i) => (i * 37 + (i >> 3) * 11) & 0xff));
+  const rows = [];
+  for (let y = 0; y < h; y++) {
+    const row = [y];
+    for (let x = 0; x < 4 * w; x++) {
+      const at = y * 4 * w + x;
+      const a = x >= 4 ? pixels[at - 4] : 0;
+      const b = y > 0 ? pixels[at - 4 * w] : 0;
+      const c = x >= 4 && y > 0 ? pixels[at - 4 * w - 4] : 0;
+      const p = a + b - c;
+      const paeth =
+        Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c)
+          ? a
+          : Math.abs(p - b) <= Math.abs(p - c)
+            ? b
+            : c;
+      row.push((pixels[at] - [0, a, b, (a + b) >> 1, paeth][y]) & 0xff);
+    }
+    rows.push(row);
+  }
+  assert.deepEqual(Buffer.from(readPng(pngOf(w, h, 8, 6, rows)).rgba), pixels);
+
+  assert.throws(() => readPng(Buffer.from("GIF89a and so on")), /not a PNG/);
+  assert.throws(() => readPng(pngOf(1, 1, 8, 6, [[0, 1, 2, 3, 4]], [], 1)), /interlaced/);
+  assert.throws(() => readPng(pngOf(1, 1, 4, 6, [[0, 1, 2]])), /colour type 6 at 4 bits/);
+});
+
+test("a GIF's first picture is read, its see-through colour included", () => {
+  // The picture's codes, three bits each, a clearing code before every colour number so
+  // that no code grows: clear is 4 and the end is 5 where the colours need two bits.
+  const codes = [4, 0, 4, 1, 4, 2, 4, 3, 5];
+  const packed = [];
+  let bits = 0;
+  let held = 0;
+  for (const code of codes) {
+    bits |= code << held;
+    held += 3;
+    while (held >= 8) {
+      packed.push(bits & 0xff);
+      bits >>= 8;
+      held -= 8;
+    }
+  }
+  if (held) packed.push(bits & 0xff);
+  const gif = Buffer.from([
+    ...Buffer.from("GIF89a", "latin1"),
+    ...[2, 0, 2, 0, 0x81, 0, 0],
+    ...[255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255],
+    // The colour numbered 3 is see-through.
+    ...[0x21, 0xf9, 4, 1, 0, 0, 3, 0],
+    ...[0x2c, 0, 0, 0, 0, 2, 0, 2, 0, 0],
+    ...[2, packed.length, ...packed, 0],
+    0x3b,
+  ]);
+  const picture = readGif(gif);
+  assert.deepEqual([picture.width, picture.height], [2, 2]);
+  assert.deepEqual([...picture.rgba], [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 0, 0, 0, 0]);
+  assert.throws(() => readGif(Buffer.from("not a GIF at all")), /not a GIF/);
+});
+
+// ---- what a picture's filters come to ----------------------------------------------------
+
+const svgElement = (text) => parseDocument(text, { xmlMode: true }).children.find((c) => c.type === "tag");
+
+test("a filter that changes colours is a function of a colour; any other is none", () => {
+  const filter = svgElement(`<filter color-interpolation-filters="sRGB">
+    <feComponentTransfer in="SourceGraphic" result="a"><feFuncR type="table" tableValues="1 0"/>
+      <feFuncG type="table" tableValues="1 0"/><feFuncB type="table" tableValues="1 0"/></feComponentTransfer>
+    <feComponentTransfer in="a" result="b"><feFuncR type="linear" slope="0.5" intercept="0.25"/>
+      <feFuncG type="linear" slope="0.5"/><feFuncB type="linear" slope="2"/></feComponentTransfer>
+    <feColorMatrix in="b" type="matrix" values="0 1 0 0 0  1 0 0 0 0  0 0 1 0 0  0 0 0 0.5 0"/></filter>`);
+  const colour = colourFilter(filter);
+  // Turned over, then scaled, then red and green changed places and the opacity halved.
+  const close = (got, want) => {
+    for (let i = 0; i < 4; i++) assert.ok(Math.abs(got[i] - want[i]) < 1e-9, `${got} is not ${want}`);
+  };
+  close(colour.apply([1, 0.5, 0, 1]), [0.25, 0.25, 1, 0.5]);
+  close(colour.apply([0, 0, 0.75, 0.5]), [0.5, 0.75, 0.5, 0.25]);
+  assert.equal(colourFilter(filter).key, colour.key);
+
+  // On linear light unless it says otherwise: half of white is not the grey written 0.5.
+  const half = colourFilter(
+    svgElement('<filter><feComponentTransfer><feFuncR type="linear" slope="0.5"/></feComponentTransfer></filter>'),
+  );
+  assert.ok(Math.abs(half.apply([1, 1, 1, 1])[0] - 0.7354) < 1e-3);
+  assert.notEqual(half.key, colour.key);
+
+  assert.equal(colourFilter(svgElement('<filter><feGaussianBlur stdDeviation="2"/></filter>')), null);
+  assert.equal(colourFilter(svgElement('<filter><feColorMatrix type="hueRotate" values="90"/></filter>')), null);
+  // A step that works on anything but the step before it is no chain.
+  const split =
+    '<filter><feColorMatrix result="a" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/><feComponentTransfer in="SourceGraphic"/></filter>';
+  assert.equal(colourFilter(svgElement(split)), null);
+
+  const twice = chained(half, half);
+  assert.ok(twice.apply([1, 1, 1, 1])[0] < half.apply([1, 1, 1, 1])[0]);
+  assert.equal(chained(null, half), half);
+  const rgba = Uint8Array.from([255, 128, 0, 255, 0, 0, 0, 0, 255, 128, 0, 255]);
+  mapPixels(rgba, colour);
+  assert.deepEqual([...rgba], [64, 64, 255, 128, 128, 191, 255, 0, 64, 64, 255, 128]);
+});
+
+test("a shape is worked out as the part of each pixel it covers, and blurred", () => {
+  const square = [["M", 1, 1], ["L", 3, 1], ["L", 3, 2.5], ["L", 1, 2.5], ["Z"]]; // biome-ignore format: a path
+  const grid = { x: 0, y: 0, width: 4, height: 4, scale: 1 };
+  // biome-ignore format: a row to a line
+  assert.deepEqual([...coverage(square, false, grid)], [
+    0, 0, 0, 0,
+    0, 1, 1, 0,
+    0, 0.5, 0.5, 0,
+    0, 0, 0, 0,
+  ]);
+  // Two pixels to a unit, from another corner: the same square is twice the size.
+  const fine = coverage(square, false, { x: 1, y: 1, width: 4, height: 4, scale: 2 });
+  assert.deepEqual([...fine.subarray(0, 4), ...fine.subarray(12, 16)], [1, 1, 1, 1, 0, 0, 0, 0]);
+  // A square inside a square, drawn the same way round: a hole by one rule, none by the other.
+  const ring = [["M", 0, 0], ["L", 4, 0], ["L", 4, 4], ["L", 0, 4], ["Z"], ["M", 1, 1], ["L", 3, 1], ["L", 3, 3], ["L", 1, 3], ["Z"]]; // biome-ignore format: a path
+  assert.equal(coverage(ring, true, grid)[5], 0);
+  assert.equal(coverage(ring, false, grid)[5], 1);
+  assert.equal(coverage(ring, true, grid)[0], 1);
+  // A curve is covered where it bulges: a circle of radius 2 covers about pi times 4.
+  const k = 0.5523 * 2;
+  const circle = [["M", 4, 2], ["C", 4, 2 + k, 2 + k, 4, 2, 4], ["C", 2 - k, 4, 0, 2 + k, 0, 2], ["C", 0, 2 - k, 2 - k, 0, 2, 0], ["C", 2 + k, 0, 4, 2 - k, 4, 2], ["Z"]]; // biome-ignore format: a path
+  const area = coverage(circle, false, grid).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(area - Math.PI * 4) < 0.2, `the circle covers ${area}`);
+
+  // A blur spreads a dot and keeps how much there is of it, where it stays inside.
+  const dot = new Float32Array(81);
+  dot[40] = 1;
+  const soft = blur(dot, 9, 9, 1);
+  assert.ok(soft[40] < 0.2 && soft[40] > soft[41] && soft[41] > soft[42]);
+  assert.equal(soft[39], soft[41]);
+  assert.equal(soft[31], soft[49]);
+  assert.ok(Math.abs(soft.reduce((a, b) => a + b, 0) - 1) < 0.01);
+  assert.equal(blur(dot, 9, 9, 0), dot);
+});
+
+// ---- a picture drawn as SVG ---------------------------------------------------------------
+
+const FEW = readFileSync(new URL("./fixtures/typeset/inter-few.woff2", import.meta.url)).toString("base64");
+const FACE = `@font-face{font-family:"f0";src:url(data:font/woff2;base64,${FEW})}`;
+const pictureOf = (inside, view = "0 0 100 50") =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="${view}" data-clip="${view}">${inside}</svg>`;
+
+// A picture drawn on a page of its size: what the drawer said of it, and the PDF as
+// another reader finds it, with each form's content as text, the picture's own last.
+async function drawnPicture(svg) {
+  const doc = new PdfDocument();
+  const said = [];
+  const form = new PictureDrawer(doc, faces).draw(svg, (message) => said.push(message));
+  const content = new Content(form.height);
+  content.image(form, 0, 0, form.width, form.height);
+  doc.addPage(content, form.width);
+  const pdf = await PDFDocument.load(doc.finish(), { updateMetadata: false });
+  const forms = [];
+  const kinds = {};
+  for (const [, object] of pdf.context.enumerateIndirectObjects()) {
+    const dict = object instanceof PDFRawStream ? object.dict : object instanceof PDFDict ? object : null;
+    const kind = dict?.get(PDFName.of("Subtype"))?.toString() ?? dict?.get(PDFName.of("Type"))?.toString();
+    if (!kind) continue;
+    kinds[kind] = (kinds[kind] ?? 0) + 1;
+    if (kind === "/Form" || kind === "/Pattern")
+      forms.push({ dict, kind, text: inflateSync(Buffer.from(object.contents)).toString("latin1") });
+  }
+  return { said, form, pdf, forms, kinds, own: forms.at(-1) };
+}
+
+test("a picture is a form of its own size, and what its view does not show is left out", async () => {
+  const svg = pictureOf(
+    `<style>text{white-space:pre}${FACE}.t0{font-family:"f0";font-weight:normal;font-style:normal;font-size:10px;fill:rgb(255, 0, 0)}</style>
+     <defs><clipPath id="c"><rect x="0" y="0" width="5" height="5"/></clipPath><clipPath id="far"><rect x="900" y="0" width="5" height="5"/></clipPath></defs>
+     <rect x="110" y="20" width="10" height="10" fill="rgb(0, 0, 255)"/>
+     <rect x="900" y="20" width="10" height="10" fill="rgb(1, 1, 1)"/>
+     <text class="t0" x="112" y="40" textLength="30" lengthAdjust="spacing">fi A</text>
+     <text class="t0" x="900" y="40">A</text>
+     <g clip-path="url(#far)"><rect x="100" y="10" width="100" height="50" fill="rgb(2, 2, 2)"/></g>
+     <g clip-path="url(#c)" transform="translate(150 20)"><path d="M0 0h20v20h-20Z" fill="#0f0" stroke="black" stroke-width="2" stroke-dasharray="3 1" stroke-linecap="round"/></g>`,
+    "100 10 100 50",
+  );
+  const { said, form, own, kinds } = await drawnPicture(svg);
+  assert.deepEqual(said, []);
+  assert.deepEqual([form.width, form.height], [100, 50]);
+  // The form's box is the view, and its matrix makes that the unit square, turned over.
+  assert.equal(own.dict.get(PDFName.of("BBox")).toString(), "[ 100 10 200 60 ]");
+  assert.equal(own.dict.get(PDFName.of("Matrix")).toString(), "[ 0.01 0 0 -0.02 -1 1.2 ]");
+  assert.equal(kinds["/Form"], 1);
+
+  // The rect and the text inside the view are drawn; those far from it, and the group
+  // whose clip is far from it, are not: one rect, one run of text.
+  assert.match(own.text, /0 0 1 rg\n110 20 m 120 20 l 120 30 l 110 30 l h f/);
+  assert.equal(own.text.match(/ rg/g).length, 3);
+  assert.equal(own.text.match(/BT/g).length, 1);
+  assert.doesNotMatch(own.text, /900/);
+  // Text is upright in a picture drawn upside down, in the picture's own font, and the
+  // gaps between its glyphs make up the width it is to have.
+  assert.match(
+    own.text,
+    /BT\n1 0 0 rg\n\/F1 10 Tf\n1 0 0 -1 112 40 Tm\n\[<[0-9a-f]{4}>-?[\d.]+<[0-9a-f]{4}>.*\] TJ\nET/,
+  );
+  assert.equal(kinds["/CIDFontType2"], 1);
+  // A group that is moved and clipped: the move, the clip, then the shape with its outline.
+  assert.match(
+    own.text,
+    /q\n1 0 0 1 150 20 cm\n0 0 m 5 0 l 5 5 l 0 5 l h W n\nq\n0 1 0 rg\n0 0 0 RG 2 w\n1 J 0 j 4 M\n\[3 1\] 0 d\n0 0 m 20 0 l 20 20 l 0 20 l h B\nQ\nQ/,
+  );
+});
+
+test("a picture's text is thickened or slanted where its class asks that of a plain face", async () => {
+  const rule = (name, more) => `.${name}{font-family:"f0","f9";font-size:12px;fill:#000;${more}}`;
+  const { said, own } = await drawnPicture(
+    pictureOf(`<style>${FACE}${rule("b", "font-weight:bold;font-style:normal")}${rule("i", "font-weight:normal;font-style:italic")}</style>
+      <text class="b" x="5" y="20">A</text><text class="i" x="5" y="40">A</text>
+      <g opacity="0.4"><text class="i" x="50" y="40" text-anchor="end" dominant-baseline="central">A</text></g>
+      <text class="b" x="50" y="20"> </text><text class="b" x="60" y="20">fi\nA</text>`),
+  );
+  assert.deepEqual(said, []);
+  // Bold is the outline drawn as well as the fill, a 24th of the size wide at this size.
+  assert.match(own.text, /q\nBT\n0 0 0 rg\n0 0 0 RG 0\.\d+ w 1 j 2 Tr\n\/F1 12 Tf\n1 0 0 -1 5 20 Tm/);
+  assert.match(own.text, /1 0 0\.25 -1 5 40 Tm/);
+  // A group's opacity round one text is the text's own; the text ends at its x, with
+  // the middle of the face's height on its y.
+  assert.match(own.text, /q\n\/GS1 gs\nBT\n0 0 0 rg\n\/F1 12 Tf\n1 0 0\.25 -1 (4\d\.\d+) (4\d\.\d+) Tm/);
+  // A text of spaces draws nothing, and a line's end in a text is a space.
+  assert.equal(own.text.match(/BT/g).length, 4);
+});
+
+test("a picture reports what it has no rule for, once, and a text with no font of its own", async () => {
+  const { said, own } = await drawnPicture(
+    pictureOf(`<style>.t{font-family:"Segoe UI";font-size:12px}.m{font-family:monospace;font-size:12px;font-weight:bold}
+        div{fill:red}</style>
+      <foreignObject x="0" y="0" width="5" height="5"/><foreignObject x="0" y="0" width="5" height="5"/>
+      <rect x="0" y="0" width="5" height="5" fill="rebeccapurple" wobble="1" transform="skewX(10)"/>
+      <rect x="0" y="0" width="5" height="5" filter="url(#none)"/>
+      <text class="t" x="5" y="20">A</text><text class="m" x="5" y="40">A</text>`),
+  );
+  assert.deepEqual(said, [
+    'a style rule for "div"',
+    "a foreignObject element",
+    "the attribute wobble of a rect",
+    "the transform skewX(10)",
+    'the colour "rebeccapurple"',
+    "the filter url(#none)",
+    "text in a font the picture does not hold",
+  ]);
+  // A text that asks for any monospaced face is set in the book's, at its own bold weight.
+  assert.match(own.text, /BT\n0 0 0 rg\n\/F1 12 Tf\n1 0 0 -1 5 40 Tm/);
+});
+
+test("opacity, blending and masks compose a group as one; opacity round one thing is its own", async () => {
+  const { said, own, forms, pdf } = await drawnPicture(
+    pictureOf(`<defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" style="mask-type:alpha">
+        <circle cx="10" cy="10" r="8"/></mask></defs>
+      <g opacity="0.5"><rect x="0" y="0" width="10" height="10" fill="rgba(255, 0, 0, 0.5)"/></g>
+      <g opacity="0.5"><rect x="20" y="0" width="10" height="10" fill="#f00"/><rect x="25" y="5" width="10" height="10" fill="#00f"/></g>
+      <g style="isolation:isolate;mix-blend-mode:hard-light"><rect x="40" y="0" width="10" height="10" fill="#0f0"/></g>
+      <g mask="url(#m)"><rect x="0" y="0" width="20" height="20" fill="#0ff"/></g>
+      <g opacity="0"><rect x="60" y="0" width="10" height="10"/></g>`),
+  );
+  assert.deepEqual(said, []);
+  const states = {};
+  const resources = own.dict.lookup(PDFName.of("Resources"), PDFDict);
+  for (const [name, value] of resources.lookup(PDFName.of("ExtGState"), PDFDict).entries())
+    states[name.toString()] = pdf.context.lookup(value, PDFDict);
+  const stateOf = (pattern) => states[pattern.exec(own.text)[1]];
+  // One thing in a group: its fill is as opaque as the two say together, and no form is made.
+  assert.equal(
+    stateOf(/q\n(\/GS\d+) gs\n1 0 0 rg\n0 0 m/)
+      .get(PDFName.of("ca"))
+      .toString(),
+    "0.25",
+  );
+  // Two things that overlap are a form, drawn half opaque as one.
+  const [, twoState] = /q\n(\/GS\d+) gs\n\/Fm\d+ Do\nQ/.exec(own.text);
+  assert.equal(states[twoState].get(PDFName.of("ca")).toString(), "0.5");
+  assert.equal(forms.length, 5, "a form for each group composed as one, the mask's, and the picture's own");
+  const two = forms.find((f) => /20 0 m/.test(f.text));
+  assert.match(two.text, /^1 0 0 rg\n20 0 m .* f\n0 0 1 rg\n25 5 m .* f$/);
+  assert.equal(two.dict.lookup(PDFName.of("Group"), PDFDict).get(PDFName.of("S")).toString(), "/Transparency");
+  // A blended group is a form drawn in the blend's mode; a masked one is drawn through
+  // the mask's form, whose own opacity is what masks.
+  assert.ok(Object.values(states).some((s) => s.get(PDFName.of("BM"))?.toString() === "/HardLight"));
+  const masked = Object.values(states).find((s) => s.has(PDFName.of("SMask")));
+  const mask = masked.lookup(PDFName.of("SMask"), PDFDict);
+  assert.equal(mask.get(PDFName.of("S")).toString(), "/Alpha");
+  assert.match(
+    inflateSync(Buffer.from(mask.lookup(PDFName.of("G"), PDFRawStream).contents)).toString("latin1"),
+    /^0 0 0 rg\n18 10 m .* c h f$/,
+  );
+  // What is wholly transparent is not drawn.
+  assert.doesNotMatch(own.text, /60 0 m/);
+});
+
+test("a nested picture is a form kept by its text; a filter of colours is applied to what is under it", async () => {
+  const icon =
+    "data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 4'&gt;&lt;style&gt;&lt;![CDATA[.a{fill:%23ff0000}]]&gt;&lt;/style&gt;&lt;rect class='a' width='8' height='2'/&gt;&lt;rect y='2' width='8' height='2' fill='currentColor'/&gt;&lt;/svg&gt;";
+  const dot = pngOf(1, 1, 8, 6, [[0, 255, 255, 255, 255]]).toString("base64");
+  const svg = pictureOf(`<defs>
+      <image id="i" width="1" height="1" preserveAspectRatio="none" href="${icon}"/>
+      <image id="p" width="1" height="1" preserveAspectRatio="none" href="data:image/png;base64,${dot}"/>
+      <image id="e" width="1" height="1" preserveAspectRatio="none" href="data:image/png;base64,"/>
+      <filter id="f" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0.5"/></feComponentTransfer></filter>
+      <g id="g" filter="url(#f)"><use href="#i"/></g><g id="q" filter="url(#f)"><use href="#p"/></g>
+    </defs>
+    <use href="#i" transform="translate(10 10) scale(16 8)"/><use href="#i" transform="translate(40 10) scale(16 8)"/>
+    <use href="#g" transform="translate(70 10) scale(16 8)"/>
+    <use href="#p" transform="translate(10 30) scale(4 4)"/><use href="#q" transform="translate(20 30) scale(4 4)"/>
+    <use href="#e" transform="translate(30 30) scale(4 4)"/>
+    <rect x="50" y="30" width="4" height="4" fill="#ffffff" filter="url(#f)"/>`);
+  const { said, own, forms, kinds, pdf } = await drawnPicture(svg);
+  assert.deepEqual(said, []);
+  // The icon is in the PDF once as it is and once under the filter, however often it is drawn.
+  assert.equal(forms.length, 3);
+  const [plain, filtered] = forms;
+  assert.equal(plain.dict.get(PDFName.of("BBox")).toString(), "[ 0 0 8 4 ]");
+  assert.equal(plain.dict.get(PDFName.of("Matrix")).toString(), "[ 0.125 0 0 0.25 0 0 ]");
+  // Its rules are its own, read from inside the CDATA, and currentColor is black there.
+  assert.equal(plain.text, "1 0 0 rg\n0 0 m 8 0 l 8 2 l 0 2 l h f\n0 0 0 rg\n0 2 m 8 2 l 8 4 l 0 4 l h f");
+  assert.match(filtered.text, /^0\.5 0 0 rg/);
+  assert.equal(own.text.match(/\/Fm1 Do/g).length, 2);
+  assert.match(own.text, /q\n16 0 0 8 10 10 cm\nq\n1 0 0 1 0 0 cm\n\/Fm1 Do\nQ\nQ/);
+  // A bitmap is turned back the right way up; under the filter it is another bitmap,
+  // its pixels changed. A picture of no bytes is nothing.
+  assert.match(own.text, /q\n1 0 0 -1 0 1 cm\n\/Im1 Do\nQ/);
+  assert.equal(kinds["/Image"], 2, "the bitmap as it is, and under the filter");
+  const images = [];
+  for (const [, object] of pdf.context.enumerateIndirectObjects())
+    if (object instanceof PDFRawStream && object.dict.get(PDFName.of("ColorSpace"))?.toString() === "/DeviceRGB")
+      images.push([...inflateSync(Buffer.from(object.contents))]);
+  assert.deepEqual(images, [[2, 255, 255, 255], [2, 128, 255, 255]]); // biome-ignore format: a picture to a pair
+  // The filter is applied to a plain colour too.
+  assert.match(own.text, /0\.5 1 1 rg\n50 30 m/);
+});
+
+test("a blurred shape is a picture of the blur, and a shadow of text is the text with a soft edge", async () => {
+  const { said, own, kinds, pdf } = await drawnPicture(
+    pictureOf(`<style>${FACE}.t{font-family:"f0";font-size:12px;fill:rgb(255, 255, 255)}</style><defs>
+        <filter id="b" filterUnits="userSpaceOnUse" x="0" y="0" width="60" height="50"><feGaussianBlur stdDeviation="3"/></filter>
+        <filter id="s"><feGaussianBlur in="SourceAlpha" stdDeviation="0.5" result="b"/><feOffset in="b" dx="1" dy="2" result="o"/>
+          <feFlood flood-color="rgb(0, 0, 255)"/><feComposite in2="o" operator="in"/></filter>
+        <filter id="wide"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b"/><feOffset in="b" dx="1" dy="2" result="o"/>
+          <feFlood flood-color="rgb(0, 255, 0)"/><feComposite in2="o" operator="in"/></filter></defs>
+      <rect x="20" y="20" width="20" height="10" fill="rgba(255, 0, 0, 0.5)" filter="url(#b)"/>
+      <g filter="url(#s)"><text class="t" x="70" y="20">A</text></g>
+      <g filter="url(#wide)"><text class="t" x="70" y="40">A</text></g>`),
+  );
+  assert.deepEqual(said, []);
+  // The blur reaches three times its measure beyond the shape, one pixel to a unit at this
+  // measure: a picture of 38 by 28, placed 9 units out from the shape and turned back.
+  assert.match(own.text, /q 38 0 0 -28 11 39 cm \/Sd1 Do Q/);
+  assert.equal(kinds["/Image"], 2, "the colour, of one pixel, and how opaque it is");
+  let cover = null;
+  for (const [, object] of pdf.context.enumerateIndirectObjects())
+    if (object instanceof PDFRawStream && object.dict.get(PDFName.of("ColorSpace"))?.toString() === "/DeviceGray")
+      cover = object;
+  assert.deepEqual(
+    [cover.dict.get(PDFName.of("Width")).toString(), cover.dict.get(PDFName.of("Height")).toString()],
+    ["38", "28"],
+  );
+  const alpha = inflateSync(Buffer.from(cover.contents));
+  // The shape is half opaque, and ten units high under a blur of three: nine tenths of
+  // it are left at its middle. Nothing at the picture's corner.
+  assert.ok(Math.abs(alpha[14 * 38 + 19] - 115) <= 2, `the middle is ${alpha[14 * 38 + 19]}`);
+  assert.equal(alpha[0], 0);
+  assert.ok(alpha[9 * 38 + 9] > 20 && alpha[9 * 38 + 9] < 50, "a quarter of the fill at the shape's corner");
+  // The shadow is the text in the shadow's colour, moved, with an outline for the soft edge;
+  // one too soft for that is left out.
+  assert.match(
+    own.text,
+    /q\n1 0 0 1 1 2 cm\nq\n\/GS\d+ gs\nBT\n0 0 1 rg\n0 0 1 RG 1 w 1 j 2 Tr\n\/F1 12 Tf\n1 0 0 -1 70 20 Tm/,
+  );
+  assert.equal(own.text.match(/BT/g).length, 1);
+});
+
+test("a gradient fills a shape as a shading, a mask where it is part transparent, a pattern where it starts again", async () => {
+  const { said, own, forms, kinds } = await drawnPicture(
+    pictureOf(`<defs>
+        <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="10" y2="0">
+          <stop offset="0" stop-color="rgb(255, 0, 0)"/><stop offset="0.5" stop-color="#00ff00"/><stop offset="100%" style="stop-color:#0000ff"/></linearGradient>
+        <linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></linearGradient>
+        <linearGradient id="r" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="43" y2="4" spreadMethod="repeat">
+          <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+        <radialGradient id="c" href="#a" gradientUnits="userSpaceOnUse" cx="80" cy="10" fx="78" fy="8" r="10"/></defs>
+      <rect x="0" y="0" width="10" height="10" fill="url(#a)"/>
+      <rect x="20" y="0" width="10" height="20" fill="url(#t)"/>
+      <g transform="translate(1 2)"><rect x="40" y="0" width="30" height="30" fill="url(#r)"/></g>
+      <circle cx="80" cy="10" r="10" fill="url(#c)"/>`),
+  );
+  assert.deepEqual(said, []);
+  const resources = own.dict.lookup(PDFName.of("Resources"), PDFDict);
+  const shadings = resources.lookup(PDFName.of("Shading"), PDFDict);
+  const shadingOf = (pattern) => shadings.lookup(PDFName.of(pattern.exec(own.text)[1]), PDFDict);
+  // The shape is the clip, and the gradient is drawn in it: two straight pieces between three stops.
+  const plain = shadingOf(/q\n0 0 m 10 0 l 10 10 l 0 10 l h W n\n\/(Sh\d+) sh\nQ/);
+  assert.equal(plain.get(PDFName.of("Coords")).toString(), "[ 0 0 10 0 ]");
+  const fn = plain.lookup(PDFName.of("Function"), PDFDict);
+  assert.equal(fn.get(PDFName.of("Bounds")).toString(), "[ 0.5 ]");
+  assert.equal(
+    fn.lookup(PDFName.of("Functions"), PDFArray).lookup(1, PDFDict).get(PDFName.of("C1")).toString(),
+    "[ 0 0 1 ]",
+  );
+  // One placed by its shape's box, part transparent: a mask of greys under the colours.
+  assert.match(own.text, /q\n20 0 m 30 0 l 30 20 l 20 20 l h W n\n10 0 0 20 20 0 cm\n\/GS\d+ gs\n\/Sh\d+ sh\nQ/);
+  const greys = forms.find(
+    (f) => f.dict.lookup(PDFName.of("Group"), PDFDict)?.get(PDFName.of("CS"))?.toString() === "/DeviceGray",
+  );
+  assert.match(greys.text, /^\/Sh\d+ sh$/);
+  // A radial one takes its stops from the gradient it names, and begins at its focus.
+  assert.equal(
+    shadingOf(/c h W n\n\/(Sh\d+) sh\nQ/)
+      .get(PDFName.of("Coords"))
+      .toString(),
+    "[ 78 8 0 80 10 10 ]",
+  );
+  // One that starts again is a tile of one turn, five units long, laid along the gradient's
+  // line from where the gradient begins, in the picture's coordinates whatever moved the shape.
+  assert.equal(kinds["/Pattern"], 1);
+  const tile = forms.find((f) => f.kind === "/Pattern");
+  assert.equal(tile.dict.get(PDFName.of("XStep")).toString(), "5");
+  assert.equal(tile.dict.get(PDFName.of("Matrix")).toString(), "[ 0.6 0.8 -0.8 0.6 41 2 ]");
+  assert.match(own.text, /q\n1 0 0 1 1 2 cm\nq\n\/Pattern cs \/Pt1 scn\n40 0 m 70 0 l 70 30 l 40 30 l h f\nQ\nQ/);
+});
+
+test("a book's picture that is SVG is drawn once, however many pages show it", async () => {
+  const figure =
+    '<div class="fig-wrap" data-kind="picture"><div class="fig-container"><img src="a/b.svg" alt="A picture" width="100" height="50"></div></div>';
+  const html = bookOf(`<h2 id="ch-a-t">A</h2>${figure}<p>Between.</p>${figure}`);
+  const asked = [];
+  const result = typesetBook(readBook(html), {
+    lightPalette: PALETTE,
+    pixels: () => assert.fail("no bitmap"),
+    svg: (src) => {
+      asked.push(src);
+      return pictureOf(
+        '<rect x="0" y="0" width="100" height="50" fill="#f00"/><rect x="0" y="0" width="5" height="5" wobble="1"/>',
+      );
+    },
+  });
+  assert.deepEqual(asked, ["a/b.svg"]);
+  assert.deepEqual(result.problems, ['the picture a/b.svg: the attribute wobble of a rect (in "Running head")']);
+  const pdf = await PDFDocument.load(result.bytes, { updateMetadata: false });
+  const page = pdf.getPages()[0];
+  const drawn = inflateSync(Buffer.from(page.node.lookup(PDFName.of("Contents"), PDFRawStream).contents)).toString(
+    "latin1",
+  );
+  // Shown at its size in the book's units, three quarters of a point to a pixel.
+  assert.equal(drawn.match(/q 75 0 0 37\.5 [\d.]+ [\d.]+ cm \/Fm1 Do Q/g).length, 2);
+  const forms = page.node.lookup(PDFName.of("Resources"), PDFDict).lookup(PDFName.of("XObject"), PDFDict);
+  assert.equal(forms.entries().length, 1);
 });

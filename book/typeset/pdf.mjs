@@ -93,6 +93,67 @@ export class PdfWriter {
 const colour = ([r, g, b]) => `${num(r)} ${num(g)} ${num(b)}`;
 
 /**
+ * A run of shaped text (Font.shape's result) as the operand of the operator that shows
+ * it: the glyphs, with a number between two of them wherever the layout's advance is not
+ * the width the font gives the glyph. It marks the glyphs as in use.
+ *
+ * @param {EmbeddedFont} font
+ * @param {number} size
+ * @param {{ glyphs: number[], advances: number[], chars: string[] }} shaped
+ * @param {number} [spacing] added after every glyph, in the units of the size
+ */
+export function shownText(font, size, shaped, spacing = 0) {
+  font.use(shaped);
+  // A number in the array moves the next glyph left by that many thousandths of the
+  // font size: the kerning, and any spacing, are the difference between the advance
+  // the layout gave a glyph and the width the font gives it.
+  const perEm = 1000 / font.font.unitsPerEm;
+  const extra = (spacing * 1000) / size;
+  let array = "";
+  let hex = "";
+  for (let i = 0; i < shaped.glyphs.length; i++) {
+    const glyph = shaped.glyphs[i];
+    hex += glyph.toString(16).padStart(4, "0");
+    const adjust = (shaped.advances[i] - font.font.advances[glyph]) * perEm + extra;
+    if (Math.abs(adjust) >= 0.0005 && i + 1 < shaped.glyphs.length) {
+      array += `<${hex}>${num(-adjust)}`;
+      hex = "";
+    }
+  }
+  if (hex) array += `<${hex}>`;
+  return `[${array}]`;
+}
+
+/**
+ * What a content stream draws with, by the names it calls them: fonts, pictures and
+ * forms, graphics states, shadings. Each is `{ resource, ref }` as the document gave it.
+ */
+export class Resources {
+  #kinds = new Map();
+
+  /** Notes that the stream uses `item`, of the kind a resource dictionary files it under. */
+  add(kind, item) {
+    let named = this.#kinds.get(kind);
+    if (!named) {
+      named = new Map();
+      this.#kinds.set(kind, named);
+    }
+    named.set(item.resource, item.ref);
+    return item.resource;
+  }
+
+  /** The resource dictionary. */
+  dict() {
+    const out = {};
+    for (const [kind, named] of this.#kinds) {
+      out[kind] = {};
+      for (const [resource, n] of named) out[kind][resource] = ref(n);
+    }
+    return out;
+  }
+}
+
+/**
  * What one page draws. Positions and sizes are in points from the page's top left.
  * A colour is [r, g, b], each from 0 to 1.
  */
@@ -253,25 +314,7 @@ export class Content {
       this.fonts.add(font);
     }
     this.#ops.push(`1 0 0 1 ${num(x)} ${num(this.height - y)} Tm`);
-    font.use(shaped);
-    // A number in the array moves the next glyph left by that many thousandths of the
-    // font size: the kerning, and any spacing, are the difference between the advance
-    // the layout gave a glyph and the width the font gives it.
-    const perEm = 1000 / font.font.unitsPerEm;
-    const extra = (spacing * 1000) / size;
-    let array = "";
-    let hex = "";
-    for (let i = 0; i < shaped.glyphs.length; i++) {
-      const glyph = shaped.glyphs[i];
-      hex += glyph.toString(16).padStart(4, "0");
-      const adjust = (shaped.advances[i] - font.font.advances[glyph]) * perEm + extra;
-      if (Math.abs(adjust) >= 0.0005 && i + 1 < shaped.glyphs.length) {
-        array += `<${hex}>${num(-adjust)}`;
-        hex = "";
-      }
-    }
-    if (hex) array += `<${hex}>`;
-    this.#ops.push(`[${array}] TJ`);
+    this.#ops.push(`${shownText(font, size, shaped, spacing)} TJ`);
   }
 
   toString() {
@@ -281,6 +324,21 @@ export class Content {
 }
 
 // ---- the document -----------------------------------------------------------
+
+// A JPEG file's size in pixels and its number of colour components, from the frame
+// header, which is the first marker of its kind.
+function jpegSize(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error("not a JPEG: the signature is wrong");
+  for (let at = 2; at + 9 < bytes.length; ) {
+    if (bytes[at] !== 0xff) throw new Error("the JPEG's markers are out of step");
+    const marker = bytes[at + 1];
+    // A frame header is one of C0 to CF, less the three that are tables.
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc)
+      return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7), components: bytes[at + 9] };
+    at += 2 + bytes.readUInt16BE(at + 2);
+  }
+  throw new Error("the JPEG has no frame header");
+}
 
 const PAGES_PER_NODE = 32;
 // The names in a leaf of the tree of named destinations, and the nodes under one above it.
@@ -293,6 +351,11 @@ export class PdfDocument {
   #images = new Map();
   #outline = [];
   #destinations = new Map();
+  #states = new Map();
+  #shadings = new Map();
+  #forms = 0;
+  #shades = 0;
+  #patterns = 0;
 
   /**
    * @param {{ title?: string, author?: string, subject?: string, keywords?: string,
@@ -361,6 +424,160 @@ export class PdfDocument {
       this.#images.set(key, picture);
     }
     return picture;
+  }
+
+  /**
+   * A JPEG picture, stored as the file is: a PDF reads that form itself. The same `key`
+   * gives the same picture.
+   *
+   * @param {string} key
+   * @param {() => Buffer} file the JPEG file's bytes
+   */
+  jpeg(key, file) {
+    let picture = this.#images.get(key);
+    if (!picture) {
+      const bytes = file();
+      const { width, height, components } = jpegSize(bytes);
+      const space = components === 1 ? "/DeviceGray" : components === 3 ? "/DeviceRGB" : null;
+      if (!space) throw new Error(`a JPEG of ${components} colour components is not drawn`);
+      const n = this.#writer.addStream(
+        {
+          Type: "/XObject",
+          Subtype: "/Image",
+          Width: width,
+          Height: height,
+          BitsPerComponent: 8,
+          ColorSpace: space,
+          Filter: "/DCTDecode",
+        },
+        bytes,
+        { compress: false },
+      );
+      picture = { resource: `Im${this.#images.size + 1}`, ref: n, width, height };
+      this.#images.set(key, picture);
+    }
+    return picture;
+  }
+
+  /**
+   * One colour seen through a picture of how opaque it is at each place: a blurred
+   * shape, a shadow. `alpha` is a byte a pixel, rows from the top.
+   *
+   * @param {number[]} rgb
+   * @param {{ width: number, height: number, alpha: Uint8Array }} cover
+   */
+  shade(rgb, { width, height, alpha }) {
+    const mask = this.#writer.addStream(
+      {
+        Type: "/XObject",
+        Subtype: "/Image",
+        Width: width,
+        Height: height,
+        BitsPerComponent: 8,
+        ColorSpace: "/DeviceGray",
+      },
+      Buffer.from(alpha.buffer, alpha.byteOffset, alpha.byteLength),
+    );
+    // The colour is a picture of one pixel; a mask may be of any size.
+    const n = this.#writer.addStream(
+      {
+        Type: "/XObject",
+        Subtype: "/Image",
+        Width: 1,
+        Height: 1,
+        BitsPerComponent: 8,
+        ColorSpace: "/DeviceRGB",
+        SMask: ref(mask),
+      },
+      Buffer.from(rgb.map((v) => Math.round(255 * v))),
+    );
+    return { resource: `Sd${++this.#shades}`, ref: n, width, height };
+  }
+
+  /**
+   * A graphics state a content stream sets by name: how opaque what is drawn is, how it
+   * blends with what is under it, a soft mask. The same entries give the same state.
+   *
+   * @param {object} entries the entries of an ExtGState dictionary
+   */
+  graphicsState(entries) {
+    const key = ser(entries);
+    let state = this.#states.get(key);
+    if (!state) {
+      state = { resource: `GS${this.#states.size + 1}`, ref: this.#writer.add({ Type: "/ExtGState", ...entries }) };
+      this.#states.set(key, state);
+    }
+    return state;
+  }
+
+  /** A shading (a gradient), by its dictionary. The same dictionary gives the same shading. */
+  shading(dict) {
+    const key = ser(dict);
+    let shading = this.#shadings.get(key);
+    if (!shading) {
+      shading = { resource: `Sh${this.#shadings.size + 1}`, ref: this.#writer.add(dict) };
+      this.#shadings.set(key, shading);
+    }
+    return shading;
+  }
+
+  /**
+   * A pattern: a tile of content that fills a shape, laid side by side and row on row.
+   *
+   * @param {string} content the tile's content stream
+   * @param {object} options
+   * @param {(number | string)[]} options.bbox the tile's box
+   * @param {number} options.xStep how far apart tiles are laid, across
+   * @param {number} options.yStep and down
+   * @param {number[]} options.matrix from the tile's coordinates to those of the page or
+   *   form whose content fills with the pattern
+   * @param {Resources} options.resources what the tile draws with
+   */
+  pattern(content, { bbox, xStep, yStep, matrix, resources }) {
+    const n = this.#writer.addStream(
+      {
+        Type: "/Pattern",
+        PatternType: 1,
+        PaintType: 1,
+        TilingType: 1,
+        BBox: bbox,
+        XStep: num(xStep, 5),
+        YStep: num(yStep, 5),
+        Matrix: matrix.map((v) => num(v, 8)),
+        Resources: resources.dict(),
+      },
+      content,
+    );
+    return { resource: `Pt${++this.#patterns}`, ref: n };
+  }
+
+  /**
+   * A form: content of its own that a page, or another form, draws by name, any number
+   * of times. Content.image draws one whose `matrix` brings its box to the unit square.
+   *
+   * @param {string} content the form's content stream
+   * @param {object} options
+   * @param {number[]} options.bbox [left, bottom, right, top], which the content is cut to
+   * @param {number[]} [options.matrix] from the form's coordinates to those it is drawn in
+   * @param {Resources} options.resources what the content draws with
+   * @param {{ isolated?: boolean, colour?: string }} [options.group] given where the form
+   *   is composed as one: drawn part transparent, blended, or used as a mask
+   */
+  form(content, { bbox, matrix, resources, group }) {
+    const n = this.#writer.addStream(
+      {
+        Type: "/XObject",
+        Subtype: "/Form",
+        BBox: bbox,
+        Matrix: matrix ? matrix.map((v) => num(v, 8)) : undefined,
+        Resources: resources.dict(),
+        Group: group
+          ? { S: "/Transparency", CS: group.colour ?? "/DeviceRGB", I: group.isolated ? true : undefined }
+          : undefined,
+      },
+      content,
+    );
+    return { resource: `Fm${++this.#forms}`, ref: n };
   }
 
   /**
