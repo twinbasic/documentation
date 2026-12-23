@@ -167,6 +167,42 @@ function walk(node, ctx) {
 
 walk(doc, { inSvg: false, inCode: false, listDepth: 0, tableDepth: 0, bqDepth: 0 });
 
+// --grammar prints, instead of the rest, which element holds which: each element as its tag
+// and classes (a syntax class as c*, a code block's language as language-*), with the kinds
+// of its children and how many of each. What is inside an <svg> is left out.
+if (process.argv.includes("--grammar")) {
+  const sig = (node) => {
+    if (node.type === "text") return node.data.trim() ? "#text" : null;
+    if (node.type !== "tag" && node.type !== "script" && node.type !== "style") return null;
+    const cls = (node.attribs.class ?? "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((c) => (/^c\d+$/.test(c) ? "c*" : c.startsWith("language-") ? "language-*" : c))
+      .sort();
+    return [node.name, ...new Set(cls)].join(".");
+  };
+  const grammar = new Map();
+  const count = new Map();
+  const visit = (node) => {
+    const parent = node.type === "root" ? "#root" : sig(node);
+    if (node.type !== "root") bump(count, parent);
+    if (node.name === "svg") return;
+    const kids = (grammar.get(parent) ?? grammar.set(parent, new Map()).get(parent));
+    for (const c of node.children ?? []) {
+      const s = sig(c);
+      if (!s) continue;
+      bump(kids, s);
+      if (c.type !== "text") visit(c);
+    }
+  };
+  visit(doc);
+  for (const [parent, kids] of [...grammar].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    console.log(`\n${parent}  (${count.get(parent) ?? 1})`);
+    for (const [k, n] of top(kids)) console.log(`${String(n).padStart(9)}  ${k}`);
+  }
+  process.exit(0);
+}
+
 console.log(`book.html: ${(html.length / 1e6).toFixed(2)} MB, ${textChars} text chars, ${ids} ids`);
 show("HTML tags", tags);
 show("classes (top 80)", classes, 80);

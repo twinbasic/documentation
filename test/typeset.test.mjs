@@ -1,6 +1,7 @@
 // Unit tests for the book's typesetter (book/typeset/): the font reader and its light
-// shaper on the committed static fonts, PDF's value syntax, and the PDF writer, whose
-// file is checked by its own cross-reference table and read back with pdf-lib.
+// shaper on the committed static fonts, PDF's value syntax, the PDF writer, whose file
+// is checked by its own cross-reference table and read back with pdf-lib, and the reader
+// of book.html, on small books written here.
 //   node --test test/typeset.test.mjs
 
 import assert from "node:assert/strict";
@@ -10,6 +11,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { Faces } from "../book/typeset/faces.mjs";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
 import { name, num, ser, str } from "../book/typeset/pdf-syntax.mjs";
+import { BookReadError, readBook } from "../book/typeset/read.mjs";
 
 const faces = new Faces();
 
@@ -235,4 +237,325 @@ test("a link to a page the book does not have is an error", () => {
   doc.addPage(content, 600, [{ x: 0, y: 0, width: 10, height: 10, to: { page: 3 } }]);
   assert.throws(() => doc.finish(), /goes to page 4, and the book has 1/);
   assert.throws(() => new PdfDocument().finish(), /no pages/);
+});
+
+// ---- the reader ------------------------------------------------------------------
+
+// A book of one page that holds `body`, with the least a book has around it.
+const bookOf = (body) =>
+  '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>A book</title>' +
+  '<link rel="stylesheet" href="x.css"></head><body><article class="page" id="ch-a">' +
+  `<span class="header-string">Running head</span>${body}</article></body></html>`;
+const blocksOf = (body) => readBook(bookOf(body)).sections[0].blocks;
+const text = (s) => ({ type: "text", text: s });
+// Every fault the reader finds in a book it refuses.
+function problemsOf(html) {
+  try {
+    readBook(html);
+  } catch (e) {
+    assert.ok(e instanceof BookReadError, String(e));
+    return e.problems;
+  }
+  return assert.fail("the book was read");
+}
+
+test("the reader gives a book's sections", () => {
+  const book = readBook(`<html lang="en-GB"><head><title> My book </title></head><body>
+    <section class="title-page" id="title-page"><div class="title-block"><h1 class="book-title">Book</h1>
+      <p class="book-subtitle">Sub &amp; title</p></div>
+      <div class="title-footer"><p class="build-info">Built today</p><p class="copyright-line">Copyright</p></div></section>
+    <article class="part-divider" id="pt-1"><span class="part-title-string">Features</span>
+      <p class="part-number">Part I</p><h1 id="pt-1-title" data-pdf-bookmark-closed>Features</h1>
+      <p class="part-subtitle">Things</p></article>
+    <article class="part-divider silent" id="pt-2"><span class="part-title-string">FAQ</span>
+      <p class="part-number">Part II</p><p class="part-title-silent">FAQ</p></article>
+    <article class="chapter-divider" id="chd-x"><h2 id="chd-x-title">Chapter</h2></article>
+    <article class="chapter-divider silent" id="chd-y"><p class="chapter-title-silent">Quiet</p>
+      <p class="chapter-subtitle">About it</p></article>
+    <article class="front-matter" id="ch-intro"><span class="header-string">Welcome</span><p>Hello.</p></article>
+    <article class="page sub-chapter chaptered" id="ch-b" data-pdf-bookmark-closed>
+      <span class="header-string"> A  -  B </span><h4 id="ch-b-t">Title</h4></article>
+    </body></html>`);
+  assert.equal(book.lang, "en-GB");
+  assert.equal(book.title, "My book");
+  const [title, part, silentPart, divider, silentDivider, front, page] = book.sections;
+  assert.equal(book.sections.length, 7);
+  assert.deepEqual(title, {
+    type: "title-page",
+    id: "title-page",
+    title: [text("Book")],
+    subtitle: [text("Sub & title")],
+    footer: [[text("Built today")], [text("Copyright")]],
+  });
+  assert.deepEqual(part, {
+    type: "part",
+    id: "pt-1",
+    silent: false,
+    running: "Features",
+    number: [text("Part I")],
+    title: { id: "pt-1-title", closed: true, inlines: [text("Features")] },
+    subtitle: [text("Things")],
+  });
+  // A silent divider's title is no heading: it has no id, and the outline does not list it.
+  assert.deepEqual(silentPart.title, { id: null, closed: false, inlines: [text("FAQ")] });
+  assert.equal(silentPart.subtitle, null);
+  assert.deepEqual(divider.title, { id: "chd-x-title", closed: false, inlines: [text("Chapter")] });
+  assert.deepEqual(silentDivider.subtitle, [text("About it")]);
+  assert.deepEqual(
+    [front.type, front.role, front.running, front.subChapter, front.closed],
+    ["page", "front-matter", "Welcome", false, false],
+  );
+  assert.deepEqual(
+    [page.role, page.running, page.subChapter, page.chaptered, page.closed, page.id],
+    ["chapter", "A - B", true, true, true, "ch-b"],
+  );
+  assert.deepEqual(page.blocks, [
+    { type: "heading", level: 4, id: "ch-b-t", closed: false, divider: false, inlines: [text("Title")] },
+  ]);
+});
+
+test("the reader settles white space as HTML does, and keeps it in code", () => {
+  const [p] = blocksOf(
+    '<p>  Some   <strong> bold </strong>  text<br>  next <code class="language-plaintext highlighter-rouge">a  b</code> ' +
+      "<em></em> end  </p>",
+  );
+  assert.deepEqual(p.inlines, [
+    text("Some "),
+    { type: "strong", id: null, children: [text("bold ")] },
+    text("text"),
+    { type: "break" },
+    text("next "),
+    { type: "code", text: "a  b", hidden: "" },
+    text(" "),
+    text("end"),
+  ]);
+  // An element with nothing in it stays where a link goes to it.
+  const [anchor] = blocksOf('<p><strong id="ch-a-here"></strong>x <a href="#ch-a-here">there</a></p>');
+  assert.equal(anchor.inlines[0].id, "ch-a-here");
+});
+
+test("the reader gives inline content: links, code, keys, pictures", () => {
+  const [p] = blocksOf(
+    '<p id="ch-a-p"><a href="#ch-a-p">in</a> <a href="https://example.com/x" download>out</a> <a href="#">top</a> ' +
+      '<a href="#ch-a-fn" class="footnote" rel="footnote" role="doc-noteref">1</a> ' +
+      "<kbd>Ctrl</kbd>+<kbd>S</kbd> H<sub>2</sub>O x<sup>2</sup> <b>b</b> " +
+      '<code><span class="command-prefix">tbBuild_</span>Clean</code> ' +
+      '<img src="a/b.png" alt="A picture" width="16" height="12" /></p><p id="ch-a-fn">note</p>',
+  );
+  const links = p.inlines.filter((n) => n.type === "link");
+  assert.deepEqual(
+    links.map((l) => [l.href, l.to, l.note]),
+    [
+      ["#ch-a-p", "ch-a-p", null],
+      ["https://example.com/x", null, null],
+      // A page's link to its own top goes to the page.
+      ["#", "ch-a", null],
+      ["#ch-a-fn", "ch-a-fn", "reference"],
+    ],
+  );
+  assert.deepEqual(
+    p.inlines.filter((n) => n.type === "kbd").map((k) => k.children),
+    [[text("Ctrl")], [text("S")]],
+  );
+  assert.deepEqual(
+    p.inlines.filter((n) => ["sub", "sup", "strong"].includes(n.type)).map((n) => n.type),
+    ["sub", "sup", "strong"],
+  );
+  assert.deepEqual(
+    p.inlines.find((n) => n.type === "code"),
+    { type: "code", text: "Clean", hidden: "tbBuild_" },
+  );
+  assert.deepEqual(p.inlines.at(-1), { type: "image", src: "a/b.png", alt: "A picture", width: 16, height: 12 });
+});
+
+test("the reader gives each kind of block", () => {
+  const blocks = blocksOf(
+    '<h2 data-divider-heading id="ch-a-t" data-pdf-bookmark-closed class="no_toc">A <em>title</em></h2>' +
+      '<span id="ch-a-q"><b>A question?</b></span>' +
+      '<ul id="ch-a-list"><li>one <ul><li>inner</li></ul> after</li><li id="ch-a-two"><p>two</p></li></ul>' +
+      "<ol><li>first</li></ol>" +
+      '<dl><dt id="ch-a-term"><em>path</em></dt><dd><em>required</em> The path.<p>More.</p></dd></dl>' +
+      '<table><thead><tr><th scope="col" style="text-align: left">Name</th><th scope="col">Value</th></tr></thead>' +
+      '<tbody><tr id="ch-a-row"><td style="text-align: left">a</td><td style="text-align: right">1<br>2</td></tr></tbody></table>' +
+      "<blockquote><p>Quoted.</p></blockquote><hr>" +
+      '<div class="markdown-alert markdown-alert-warning" role="alert"><p class="markdown-alert-title">' +
+      '<svg class="octicon octicon-alert" viewBox="0 0 16 16"><path d="M0 0h1z"></path></svg> Warning ' +
+      '<span class="markdown-alert-label">1.0.2.0</span><span class="w"> </span><span class="markdown-alert-label">BETA 1064</span></p>' +
+      "<p>Careful.</p><ul><li>x</li></ul></div>" +
+      '<div class="fig-wrap" data-kind="picture" data-tall data-scale="0.75"><div class="fig-controls"><span class="fig-group" ' +
+      'data-format="raster"><button type="button" class="btn-reset">x</button></span></div><div class="fig-container">' +
+      '<img src="Images/a.light.png" alt="A menu" width="219" height="362" /></div></div>' +
+      '<div class="fig-wrap" data-kind="diagram"><div class="fig-controls"></div><div class="fig-container" ' +
+      'data-svg-src="a.svg" role="img" aria-label="Boxes"><!-- drawn by Graphviz --><svg viewBox="0 0 10 10"><g id="ch-a-g">' +
+      '<text x="1">Label</text></g></svg></div></div>' +
+      '<div class="ide-addin"><span><span class="ide-addin-title">With the add-in</span></span><p>It helps.</p></div>' +
+      '<div class="command-index"><ul><li><a href="#ch-a-t">tb_</a></li></ul></div>' +
+      '<div class="footnotes" role="doc-endnotes"><ol><li id="ch-a-fn:1"><p>A note. ' +
+      '<a href="#ch-a-t" class="reversefootnote" role="doc-backlink">back</a></p></li></ol></div>',
+  );
+  assert.deepEqual(
+    blocks.map((b) => b.type),
+    [
+      "heading",
+      "summary",
+      "list",
+      "list",
+      "definitions",
+      "table",
+      "quote",
+      "rule",
+      "alert",
+      "figure",
+      "figure",
+      "addin",
+      "list",
+      "footnotes",
+    ],
+  );
+  const [heading, summary, list, ordered, definitions, table, quote, , alert, picture, diagram, addin, index, notes] =
+    blocks;
+  assert.deepEqual([heading.level, heading.id, heading.closed, heading.divider], [2, "ch-a-t", true, true]);
+  assert.deepEqual(heading.inlines, [text("A "), { type: "em", id: null, children: [text("title")] }]);
+  assert.deepEqual(summary, {
+    type: "summary",
+    id: "ch-a-q",
+    inlines: [{ type: "strong", id: null, children: [text("A question?")] }],
+  });
+
+  // Text beside a block in a list item is a paragraph of its own, on each side of the block.
+  assert.deepEqual([list.ordered, list.id, list.role, ordered.ordered], [false, "ch-a-list", null, true]);
+  assert.deepEqual(
+    list.items[0].blocks.map((b) => [b.type, b.implicit ?? null]),
+    [
+      ["paragraph", true],
+      ["list", null],
+      ["paragraph", true],
+    ],
+  );
+  assert.deepEqual(list.items[0].blocks[0].inlines, [text("one")]);
+  assert.deepEqual(list.items[0].blocks[2].inlines, [text("after")]);
+  assert.deepEqual(list.items[1], {
+    id: "ch-a-two",
+    blocks: [{ type: "paragraph", id: null, implicit: false, inlines: [text("two")] }],
+  });
+
+  assert.deepEqual(definitions.entries[0], {
+    term: true,
+    id: "ch-a-term",
+    inlines: [{ type: "em", id: null, children: [text("path")] }],
+  });
+  assert.deepEqual(
+    definitions.entries[1].blocks.map((b) => b.implicit),
+    [true, false],
+  );
+
+  assert.deepEqual(
+    table.head[0].cells.map((c) => [c.header, c.align]),
+    [
+      [true, "left"],
+      [true, null],
+    ],
+  );
+  assert.equal(table.body[0].id, "ch-a-row");
+  assert.deepEqual(table.body[0].cells[1], {
+    header: false,
+    align: "right",
+    inlines: [text("1"), { type: "break" }, text("2")],
+  });
+  assert.equal(quote.blocks[0].type, "paragraph");
+
+  assert.deepEqual([alert.kind, alert.title, alert.labels], ["warning", "Warning", ["1.0.2.0", "BETA 1064"]]);
+  assert.equal(alert.icon.children[0].attrs.d, "M0 0h1z");
+  assert.deepEqual(
+    alert.blocks.map((b) => b.type),
+    ["paragraph", "list"],
+  );
+
+  // The website's buttons round a figure and over a code block are passed over.
+  assert.deepEqual([picture.kind, picture.tall, picture.scale], ["picture", true, 0.75]);
+  assert.deepEqual(picture.image, { type: "image", src: "Images/a.light.png", alt: "A menu", width: 219, height: 362 });
+  assert.deepEqual([diagram.kind, diagram.tall, diagram.scale, diagram.label], ["diagram", false, null, "Boxes"]);
+  assert.equal(diagram.svg.source, "a.svg");
+  assert.deepEqual(diagram.svg.tree.children[0].children[0], {
+    name: "text",
+    attrs: { x: "1" },
+    children: [{ text: "Label" }],
+  });
+
+  assert.deepEqual(addin.title, [text("With the add-in")]);
+  assert.equal(addin.blocks.length, 1);
+  assert.equal(index.role, "command-index");
+  assert.equal(notes.items[0].id, "ch-a-fn:1");
+  assert.equal(notes.items[0].blocks[0].inlines.at(-1).note, "back");
+});
+
+test("the reader gives a code block as lines of coloured pieces", () => {
+  const [code] = blocksOf(
+    '<div class="language-tb highlighter-rouge"><button type="button" class="copy-code" aria-label="Copy">' +
+      '<svg class="copy-icon"><use href="#x"></use></svg></button><div class="highlight" tabindex="0">' +
+      '<pre class="highlight"><code><span class="code-line"><span class="c1">Dim</span><span class="w"> </span>x' +
+      '<span class="w">\n</span></span><span class="code-line">    y<span class="w"></span><span class="w">\n</span></span>' +
+      '<span class="code-line"><span class="w">\n</span></span><span class="code-line"><span class="c12">End</span></span>' +
+      "</code></pre></div></div>",
+  );
+  assert.equal(code.language, "tb");
+  assert.deepEqual(code.lines, [
+    [
+      { text: "Dim", cls: 1 },
+      { text: " ", cls: null },
+      { text: "x", cls: null },
+    ],
+    [{ text: "    y", cls: null }],
+    [],
+    [{ text: "End", cls: 12 }],
+  ]);
+});
+
+test("the reader refuses what it has no rule for, and says where each fault is", () => {
+  const problems = problemsOf(
+    bookOf(
+      '<h3 id="ch-a-h">A heading</h3>' +
+        '<p class="lead">x</p>' +
+        '<p onclick="go()">y</p>' +
+        "<video></video>" +
+        "loose text" +
+        '<p id="ch-a-dup">a</p><p id="ch-a-dup">b</p>' +
+        '<p><a href="#ch-a-nowhere">gone</a> <a href="mailto:a@example.com">post</a> <em><span>z</span></em></p>' +
+        '<table><thead><tr><th>h</th></tr></thead><tbody><tr><td style="color: red">c</td></tr></tbody></table>' +
+        '<div class="language-tb highlighter-rouge"><div class="highlight"><pre class="highlight"><code>' +
+        '<span class="code-line">a\nb<span class="w">\n</span></span></code></pre></div></div>' +
+        '<div class="markdown-alert markdown-alert-danger"><p>d</p></div>' +
+        '<div class="fig-wrap" data-kind="chart"><div class="fig-container"><img src="x.png" alt="" width="1" height="1" /></div></div>',
+    ),
+  );
+  const found = (pattern) =>
+    assert.ok(
+      problems.some((p) => pattern.test(p)),
+      `no fault like ${pattern}:\n${problems.join("\n")}`,
+    );
+  found(/^class "lead" is not known here: <p class="lead"> "x" \(in "Running head", after the heading "A heading"\)$/);
+  found(/^attribute onclick is not known here: <p> "y"/);
+  found(/^an element there is no rule for: <video>/);
+  found(/^text where <article> holds only blocks: "loose text"/);
+  found(/^the id "ch-a-dup" is on more than one element: <p> "b"/);
+  found(/^the link goes to "#ch-a-nowhere", which no element has as its id: <a> "gone" \(in "Running head"/);
+  found(/^a link to "mailto:a@example.com", which is neither in the book nor on the web/);
+  found(/^an element a line of text has no rule for: <span> "z"/);
+  found(/^the style "color: red" is not an alignment: <td> "c"/);
+  found(/^a line of code that holds a line break/);
+  found(/^a callout of no known kind: <div class="markdown-alert markdown-alert-danger">/);
+  found(/^a figure of the unknown kind "chart"/);
+  assert.equal(problems.length, 12, problems.join("\n"));
+
+  // A page says first what its running head is.
+  assert.match(
+    problemsOf('<html><head></head><body><article class="page" id="ch-a"><p>x</p></article></body></html>')[0],
+    /^the article does not begin with its running head/,
+  );
+  // The message lists the faults, and no more than fit a screen.
+  const many = bookOf(Array.from({ length: 60 }, (_, i) => `<p class="k${i}">x</p>`).join(""));
+  assert.throws(
+    () => readBook(many),
+    /book\.html holds what the typesetter has no rule for:\n {2}class "k0"[\s\S]*and 20 more$/,
+  );
 });

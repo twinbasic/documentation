@@ -217,9 +217,10 @@ runs:
       run: node --test test/webp.test.mjs
     # Unit tests for the book's typesetter, book/typeset/, which is to write the
     # PDF without a browser and which no build calls yet: the font reader and
-    # its shaper on the committed static fonts, PDF's syntax for values, and the
-    # PDF writer, whose file is checked by its own cross-reference table and
-    # read back with pdf-lib. No browser, no built tree.
+    # its shaper on the committed static fonts, PDF's syntax for values, the PDF
+    # writer, whose file is checked by its own cross-reference table and read
+    # back with pdf-lib, and the reader of book.html, which refuses what it has
+    # no rule for. No browser, no built tree.
     - name: Unit-test the book's typesetter (test/typeset.test.mjs)
       shell: bash
       run: node --test test/typeset.test.mjs

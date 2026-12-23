@@ -52,15 +52,18 @@ How the work is approached:
   and style, and refuses a face the book has no instance of.
 - `book/typeset/pdf.mjs`, the [PDF writer](#the-pdf-writer), with `pdf-font.mjs` (a font as
   the PDF holds it) and `pdf-syntax.mjs` (PDF's syntax for values).
+- `book/typeset/read.mjs`, the [reader](#the-reader): `book.html` as the document the
+  typesetter sets.
 - `test/typeset.test.mjs`, the unit tests of all of these, which `test.bat` and CI run
   (owner, 2026-12-23: the typesetter is gated from the start). A new module of
   `book/typeset/` gets its tests there.
 - The measuring tools, in `perf/` beside those of the present pipeline. Each says in its
   first lines what it prints and how to run it: `inventory-book.mjs`, `inventory-assets.mjs`,
   `inventory-pdf.mjs`, `census-faces.mjs`, `describe-fonts.mjs`, `measure-widths.mjs`,
-  `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`.
+  `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`,
+  `read-book.mjs`.
 
-There is no layout yet: nothing reads `book.html` and places it on pages.
+There is no layout yet: nothing places what the reader gives on pages.
 
 ## What the book uses
 
@@ -235,6 +238,47 @@ Not written yet:
 - **Page labels**, so that a viewer shows the numbers the pages print, which restart with
   each part.
 
+## The reader
+
+`readBook(html)` in `read.mjs` gives `book.html` as plain data: sections (the title page, a
+part's divider, a chapter's divider, a page), each page's blocks, and each block's inline
+content. The comment at the top of `read.mjs` lists every kind and its fields, and is the
+contract the layout is written against. `node perf/read-book.mjs docs/_site-pdf/book.html`
+reads the built book and counts what it holds; on 2026-12-23 that took 5 s for 27.5 MB, most
+of it the HTML parser.
+
+- **It refuses what it has no rule for**: a tag, a class, an attribute, an inline style, a
+  nesting. It reads on, and then raises one `BookReadError` that lists every fault with the
+  page's running head and the heading it follows. So a construct new to the book is a rule
+  added to `read.mjs`, with its test, before the book is set again.
+- **It also refuses an id that two elements have, and a link into the book that no id
+  answers.** An id can be on a heading, a paragraph, a list or its item, a term, a table's
+  row, a link, or a `strong`: every one is a place a link may go to.
+- **A class that means nothing on paper is named in `HEADING_CLASSES`**: the classes a page
+  gives a heading for the website's sake (`no_toc`, and the three of Project Settings).
+- **The website's buttons are passed over** without being read: the copy button of a code
+  block and the controls of a figure. A comment, and a drawing's `<!DOCTYPE>`, are too.
+- **White space is settled in the reader**, as HTML settles it: a run is one space, none at a
+  block's start or end or beside a line break, across the elements of a line. Code keeps its
+  own.
+- **Text beside blocks is a paragraph of its own.** A list item or a definition often holds
+  text and then a list or a code block. Each run of text becomes a paragraph marked
+  `implicit`, which the layout sets without a paragraph's margins.
+- **A link written `#` goes to the top of its own page.** Seven links of the CustomControls
+  pages are written so (`[**Corners**](#)`), and the book's build leaves them as they are,
+  with no page named in them. What Chromium's book does with them was not looked at.
+- **A code block is lines of coloured pieces**, a piece being text and the number of its
+  syntax class, or none. The book's build puts each line in an element of its own, for
+  paged.js; the reader relies on that, and refuses a line that holds a line break.
+- **A drawing is kept as a tree** (`{ name, attrs, children }`), not drawn: the diagrams and a
+  callout's icon, for the step that writes paths.
+
+**The first read of the whole book found one fault of the book's build**, fixed in
+`builder/book.mjs`: two parts each have a chapter called Attributes, and both dividers had
+the id `chd-attributes`. A divider named by its title now carries its part's number
+(`chd-pt-1-attributes`). Nothing links to a divider's id, and `compare_trees.mjs` shows the
+change in `book.html` alone.
+
 ## Pictures
 
 For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12-23:
@@ -254,7 +298,8 @@ For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12
 
 ## Next
 
-1. The reader: `book.html` to the closed document, refusing what it does not know.
-2. One chapter end to end: the style table, line breaking, the paginator, the page's
+1. One chapter end to end: the style table, line breaking, the paginator, the page's
    furniture.
-3. The other blocks, then the whole book with PNG pictures.
+2. The other blocks, then the whole book with PNG pictures.
+3. A capture of a PDF in Acrobat on a private desktop, which the owner allows, when there is
+   a chapter to look at.

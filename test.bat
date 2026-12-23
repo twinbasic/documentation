@@ -185,9 +185,9 @@ node --test test/webp.test.mjs
 @rem Unit tests for the book's typesetter, book/typeset/, which is to write
 @rem the PDF without a browser and which no build calls yet: the font reader
 @rem and its shaper on the committed static fonts, PDF's syntax for values,
-@rem and the PDF writer, whose file is checked by its own cross-reference
-@rem table and read back with pdf-lib. No tree, no browser, well under a
-@rem second.
+@rem the PDF writer, whose file is checked by its own cross-reference table
+@rem and read back with pdf-lib, and the reader of book.html, which refuses
+@rem what it has no rule for. No tree, no browser, well under a second.
 node --test test/typeset.test.mjs
 @if errorlevel 1 goto :fail
 @rem A regex that backtracks exponentially is a hang waiting for the

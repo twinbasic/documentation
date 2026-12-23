@@ -205,14 +205,20 @@ export function chapterAnchorFromUrl(url, fallbackTitle = null) {
 
 // Shared id-seed for a chapter divider article and its title heading.
 // Called from both renderChapterDivider and emitPart (landing_is_target).
-function chapterDividerId(chEntry) {
+//
+// A chapter with a landing page is named by that page's URL, which no other
+// chapter has. One without is named by its title, and two parts can each
+// have a chapter of one title (Attributes, in Features and in the Reference),
+// so its id also carries its part's number: an id belongs to one element.
+// This is where the id differs from the one docs/book.html's template wrote.
+function chapterDividerId(chEntry, partNum) {
   let idSeed;
   if (chEntry.landing_page) {
     idSeed = String(chEntry.landing_page).replaceAll("/", "-").replace(/^-/, "").replace(/-$/, "");
   } else {
-    idSeed = String(chEntry.title ?? "")
+    idSeed = `pt-${partNum}-${String(chEntry.title ?? "")
       .toLowerCase()
-      .replaceAll(" ", "-");
+      .replaceAll(" ", "-")}`;
   }
   return `chd-${idSeed}`;
 }
@@ -787,8 +793,8 @@ export function prerenderPartText(bookData, md) {
 }
 
 // Chapter divider matches book.html lines 218-227.
-function renderChapterDivider(chEntry) {
-  const dividerId = chapterDividerId(chEntry);
+function renderChapterDivider(chEntry, partNum) {
+  const dividerId = chapterDividerId(chEntry, partNum);
   // landing_is_target: the chapter title heading moves to the landing page
   // article (see emitPart), so the divider always renders silently.
   const useSilent = chEntry.no_outline_entry || chEntry.landing_is_target;
@@ -881,7 +887,7 @@ function emitPart(out, part, partIdx, site, baseurl, imagePaths) {
 
   if (part.chapters) {
     for (const chEntry of part.chapters) {
-      out.push(renderChapterDivider(chEntry));
+      out.push(renderChapterDivider(chEntry, partNum));
       const state = { currentIndexUrl: "", currentIndexKind: "class", currentIndexName: "" };
       // For no_outline_entry chapters the outline entry is the first content
       // heading; stamp the first non-empty article so parseOutline can find it.
@@ -893,7 +899,7 @@ function emitPart(out, part, partIdx, site, baseurl, imagePaths) {
           closedPending = false;
         }
         if (chEntry.landing_is_target && chEntry.landing_page && chapter.permalink === chEntry.landing_page) {
-          const dividerId = chapterDividerId(chEntry);
+          const dividerId = chapterDividerId(chEntry, partNum);
           const closedAttr = chEntry.outline_closed ? ` data-pdf-bookmark-closed` : ``;
           flags.prependHtml = `<h2 data-divider-heading id="${dividerId}-title"${closedAttr}>${chEntry.title}</h2>\n`;
         }
