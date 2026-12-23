@@ -52,7 +52,7 @@ Some commands save the project besides **Save Project**: **Save Project As** sav
 
 <!-- test: bug import-file-saves, bug import-cancel-saves, bug rename-project-saves, bug package-needed-saves -->
 > [!NOTE] BETA 1063
-> Several actions save the project although you did not ask. They are [**Import...**](Adding-Files#the-project-is-saved) of ordinary files; the **Import** and **Cancel** buttons of the **Import from twinproj...** dialog; [renaming the project](Files-and-Folders#the-project); and the button of a [Package needed](References-and-Packages#package-needed) box in a project that has a file. Importing ordinary files, **Cancel** in the import dialog and renaming the project write the unsaved changes of the open editors into the file as well.
+> Several actions save the project although you did not ask. They are [**Import Files (Embed)...**](Adding-Files#the-project-is-saved) of ordinary files; the **Import** and **Cancel** buttons of the **Import from twinproj...** dialog; [renaming the project](Files-and-Folders#the-project); and the button of a [Package needed](References-and-Packages#package-needed) box in a project that has a file. Importing ordinary files, **Cancel** in the import dialog and renaming the project write the unsaved changes of the open editors into the file as well.
 
 ## Save Project As
 

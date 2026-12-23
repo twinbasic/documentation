@@ -22,15 +22,24 @@ The commands that change files change the project in memory. Nothing reaches the
 
 A right click on a row opens the menu for the rows selected. A right click on a row that is not selected selects it first. A right click on the empty space below the tree opens the menu with nothing selected, and then only **Add** and **Export...** are available.
 
-![The right-click menu of Startup.twin, with the add-ins that ship with the IDE loaded. Open, and Open with with a submenu arrow, are above a line, Add with a submenu arrow is above another, then Cut, Copy, Paste, Copy Name, Copy Path, Rename, Export... and Delete Permanently, and below a third line the Diff Compare add-in's Select for compare and Compare With. Paste is greyed out. Cut, Copy, Paste, Rename and Delete Permanently show their keys.](Images/RightClick-File.png){:width="219" height="339"}
+![The right-click menu of Startup.twin, an embedded file, with the add-ins that ship with the IDE loaded. Open and Open with are in the first group, File storage and Add in groups of their own, then the commands that change files, from Cut to Delete From This Project, and last the Diff Compare add-in's Select for compare and Compare With. Paste is greyed out.](Images/RightClick-File.png){:width="233" height="372"}
 
-An item that does not apply is greyed out, not hidden, except **Open** and **Open with**. The keys work when the tree has the focus in the file view.
+An item that does not apply is greyed out, not hidden, except **Open**, **Open with** and the three items of [linked files](Linked-Files): **Reveal in Explorer**, **File storage** and **Change Link Path...**. The keys work when the tree has the focus in the file view.
 
 **Open**
 : Opens the file, as a double-click does. It is shown for a file that is not read-only.
 
 **Open with**
 : Opens a submenu of the other ways to open the file: **JSON Preview** and **Monaco editor** for a form, a user control, a property page or a report, **Markdown Preview** for a `.md` file, and each editor that an add-in offers for the file, such as the [Hex Editor](../AddIns/HexEditor), which is offered for every file. Choosing one closes the file if it is open, asking first to save its changes, and opens it again that way. **Open with** is shown for a file that is not read-only, when an add-in offers an editor for it: with the add-ins that ship with the IDE, that is every such file.
+
+**Reveal in Explorer**
+: Opens Windows Explorer on the folder of a linked file, with the file selected. It is shown for a linked file only. See [Reveal in Explorer](Linked-Files#reveal-in-explorer).
+
+**File storage**
+: Opens a submenu of the two ways to keep the file, with a tick against the one it has: **Embedded In Project**, inside the `.twinproj` file, or **Linked File**, as a file of its own on disk. It is shown when **Open with** is. See [Link a file of the project](Linked-Files#link-a-file-of-the-project).
+
+**Change Link Path...**
+: Points the links of the selected files at other files on disk. It is shown when every selected file is linked. See [Point a link at another file](Linked-Files#point-a-link-at-another-file).
 
 **Add**
 : Opens a submenu of the things that can be added. See [Adding files](Adding-Files).
@@ -47,12 +56,12 @@ An item that does not apply is greyed out, not hidden, except **Open** and **Ope
 **Export...**
 : Writes the selected rows to a folder on disk. See [Export a file](#export-a-file).
 
-**Delete Permanently** (<kbd>Delete</kbd>)
+**Delete From This Project** (<kbd>Delete</kbd>)
 : Removes the selected rows from the project. See [Delete](#delete).
 
 An add-in can add items of its own at the end of the menu, below a line: the [Diff Compare](../AddIns/DiffCompare) add-in adds **Select for compare** and **Compare With**, and **Compare with selected** once a file has been selected for compare.
 
-**Cut**, **Rename** and **Delete Permanently** are greyed out when any selected row is read-only, as the files of a package are. The menu has no item that duplicates a file, and none that opens a file's folder in Windows Explorer. **Project → Open Project Folder...** opens the folder of the `.twinproj` file.
+**Cut**, **Rename** and **Delete From This Project** are greyed out when any selected row is read-only, as the files of a package are. The menu has no item that duplicates a file. Only **Reveal in Explorer** opens a file's folder in Windows Explorer, and only for a linked file. **Project → Open Project Folder...** opens the folder of the `.twinproj` file.
 
 ## Rename
 
@@ -76,6 +85,8 @@ The notification reads **Cannot rename: the new name entered is invalid.** The s
 > A rename that changes only the case of a name, or nothing, is refused with the same message as an invalid name, so `legacy.bas` cannot be changed to `Legacy.bas` in the tree.
 
 If the file is open in a tab with changes you have not saved, the IDE refuses the rename and shows a box, **Rename/Move failed. Please close the following editors that are preventing the operation:**, with the paths of the files. The same box appears for a folder that holds such a file. Save the file, or close its tab, and rename again. A tab on a file with no unsaved changes does not stop the rename. The tab closes, and the IDE does not open it again under the new name. Bookmarks move with the file.
+
+A linked file loses its link when it is renamed, and the file on disk keeps its old name: see [Rename and delete](Linked-Files#rename-and-delete).
 
 ### A form and its code
 
@@ -152,7 +163,7 @@ The first lines of the tab are a comment that gives the `URI:` of the file and t
 ## Delete
 {: index="remove [a] file; remove file from project" }
 
-Select the rows, and press <kbd>Delete</kbd> or choose **Delete Permanently**. The IDE removes the rows from the project. Nothing goes to the Recycle Bin, because the files never existed on disk. The tabs open on a deleted file, or on a file in a deleted folder, are closed.
+Select the rows, and press <kbd>Delete</kbd> or choose **Delete From This Project**. The IDE removes the rows from the project. Nothing goes to the Recycle Bin, because the files never existed on disk. A [linked file](Linked-Files) is the exception: it exists on disk, and stays there. The tabs open on a deleted file, or on a file in a deleted folder, are closed.
 
 When **Ask Before Delete Files** is on, which is the default, a box asks first. [IDE Options](../Customising/IDE-Options#project-explorer-tabs-and-start-up) describes the option. The box depends on the selection, and each says that you will not be able to undo the operation.
 

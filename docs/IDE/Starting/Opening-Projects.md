@@ -29,7 +29,7 @@ A saved project is one `.twinproj` file. This page describes the ways to open it
 | The **Recent (VB6)** section | Loads the `.vbp` by a route of its own. See [Importing a VB6 project](Importing-VB6#the-routes). |
 | A card of **New** or **Samples** | Makes a new, unsaved project from a template or a sample. See [New Project](New-Project). |
 | The **Import from VBP...** and **Import from folder...** cards | Open a native picker, then import. See [Import from folder](New-Project#import-from-folder). |
-| **Project → Add → Import...** | Is not an open. It copies files of another project into the open one. See [Import](../Projects/Adding-Files#import). |
+| **Project → Add → Import Files (Embed)...** | Is not an open. It copies files of another project into the open one. See [Import](../Projects/Adding-Files#import). |
 
 A `.twin` file, or a folder, is not a project: the IDE answers with the [failure box](#when-a-project-will-not-open).
 
@@ -131,7 +131,7 @@ The project then opens with what the compiler could read. It is not marked as ch
 
 <!-- test: bug recovered-project-save-overwrites -->
 > [!WARNING] BETA 1063
-> A project that opens after the *bad file format* box is not marked as changed, and the next save writes only what was recovered over the damaged file, with no question and no backup. **File → Save Project** (<kbd>Ctrl</kbd>+<kbd>S</kbd>), **Project → Add → Import...** and **Apply Changes** in Project Settings, when the change restarts the compiler, all save it. Save a damaged project only with **File → Save Project As...** under a new name: the new file holds what was recovered, and the damaged file stays as it was. Closing without saving leaves it as it was too. Copy the damaged file before you open it.
+> A project that opens after the *bad file format* box is not marked as changed, and the next save writes only what was recovered over the damaged file, with no question and no backup. **File → Save Project** (<kbd>Ctrl</kbd>+<kbd>S</kbd>), **Project → Add → Import Files (Embed)...** and **Apply Changes** in Project Settings, when the change restarts the compiler, all save it. Save a damaged project only with **File → Save Project As...** under a new name: the new file holds what was recovered, and the damaged file stays as it was. Closing without saving leaves it as it was too. Copy the damaged file before you open it.
 
 <!-- test: bug damaged-settings-box-loop -->
 > [!NOTE] BETA 1063

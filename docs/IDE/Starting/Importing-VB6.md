@@ -23,7 +23,7 @@ The IDE turns a VB6 project file, a `.vbp`, into a new twinBASIC project. The co
 | **File → Open Project...** (<kbd>Ctrl</kbd>+<kbd>O</kbd>), or **Browse...** in the dialog, with a `.vbp` chosen | The same import. A name that ends `.vbp` goes to the importer. |
 | The **Recent (VB6)** section of the dialog | Loads the `.vbp` by another route, described [below](#the-other-two-routes). |
 | A `.vbp` on the command line | The same as **Recent (VB6)**. |
-| **Project → Add → Import...** with a `.vbp` | Is not a new project. It copies files of the VB6 project into the open project. See [Single files and the Import tree](#single-files-and-the-import-tree). |
+| **Project → Add → Import Files (Embed)...** with a `.vbp` | Is not a new project. It copies files of the VB6 project into the open project. See [Single files and the Import tree](#single-files-and-the-import-tree). |
 
 ![The New / Open Project dialog on its New section, with a red arrow pointing at the Import from VBP card.](../../Miscellaneous/Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png){:width="1002" height="728"}
 
@@ -92,7 +92,7 @@ A `.res` file named by `ResFile32=` is imported as the project's resources, and 
 - **The code.** The importer does not change it. A `.bas` or `.cls` file is copied as it is, and the `.twin` file of a form holds the form's code as VB6 wrote it. twinBASIC compiles it as VB code.
 - **The `Attribute` lines.** They stay as VB6 wrote them, and none becomes a twinBASIC attribute.
 - **The linker switches** other than `/SUBSYSTEM:CONSOLE` in capitals.
-- **A `.frm` chosen alone** with **Project → Add → Import...**, with no `.vbp`. It is copied unconverted.
+- **A `.frm` chosen alone** with **Project → Add → Import Files (Embed)...**, with no `.vbp`. It is copied unconverted.
 - **The controls of an OCX.** The importer adds the reference, and the OCX has to be registered on the machine.
 
 ## The import log
@@ -127,7 +127,7 @@ If the `.vbp` names a module, form, class, user control or resource file that is
 
 ## Single files and the Import tree
 
-**Project → Add → Import...** imports files into the open project, not a new project. See [Import](../Projects/Adding-Files#import). Three cases:
+**Project → Add → Import Files (Embed)...** imports files into the open project, not a new project. See [Import](../Projects/Adding-Files#import). Three cases:
 
 - **A `.bas` or `.cls` file** is copied as it is.
 - **A `.frm` chosen alone** is copied unconverted, as `Sources\Form1.frm`, with its text. Its `.frx` is not copied. No box opens, and the project is saved.
@@ -139,7 +139,7 @@ If the `.vbp` names a module, form, class, user control or resource file that is
 
 - [New Project](New-Project) -- the dialog and the **New Project Options** box
 - [Opening projects](Opening-Projects) -- the other ways to open a project
-- [Adding files](../Projects/Adding-Files) -- **Import...** and resources
+- [Adding files](../Projects/Adding-Files) -- **Import Files (Embed)...** and resources
 - [Project Settings](../Project-Settings) -- the settings the importer fills
 - [Project Types](../../../Features/Project-Configuration/Project-Types) -- the kinds of project twinBASIC builds
 - [FAQ: How do I import my VB6 project](../../../FAQ#vb6-import) -- the `Attribute` lines

@@ -228,7 +228,10 @@ The usual reason to export is version control. The exported folder is plain text
 diff and merge, where a `.twinproj` is one binary file. The steps below use the tB executable
 or the script, and everything they take is described above. The IDE can also keep the folder
 up to date by itself, on every save: see [Keeping a project in Git from the
-IDE](#keeping-a-project-in-git-from-the-ide).
+IDE](#keeping-a-project-in-git-from-the-ide). A third way needs no export: a [linked
+file](../../tB/IDE/Projects/Linked-Files) is a plain file on disk that the project names by
+its path, so Git can track it where it is. Read that page's warnings first: they say when the
+IDE does not notice a change made to a linked file by another program.
 
 > [!WARNING]
 > The IDE's **File → Export Project** empties its folder before it writes --- a `.git` folder
@@ -284,7 +287,9 @@ The steps, in order:
 
 The IDE can export the project by itself every time it is saved, into a folder that Git
 tracks, so the repository is ready to commit after every save. Two project settings set this
-up, and a fresh clone is opened in the IDE too; the import/export tool is not needed.
+up, and a fresh clone is opened in the IDE too; the import/export tool is not needed. To keep
+some files on disk all the time, rather than as exported copies, link them: see
+[Linked files](../../tB/IDE/Projects/Linked-Files).
 
 **Set these two project settings**, under *Export* in [Project
 Settings](../../tB/IDE/Project-Settings#export) (**Project → Project Settings...**):

@@ -275,7 +275,7 @@ Paste on a blank line, or with the caret at the end of the indent. Pasting at th
 
 <!-- test: lane ide:object-browser, lane ide:code-find -->
 > [!NOTE] BETA 1063
-> Rename Symbol does nothing: choosing it from the right-click menu opens no box and changes no name. To rename a name that is used in one file, use **Change All Occurrences**. For a name used in several files, use the [Find / Replace](Finding) panel with **Whole Word Only** and **Current Project**, and replace one match at a time, because **Replace All** does not work in project scope.
+> Rename Symbol does nothing: choosing it from the right-click menu opens no box and changes no name. To rename a name that is used in one file, use **Change All Occurrences**. For a name used in several files, use **Replace All** in the [Find / Replace](Finding) panel with **Whole Word Only** and **Current Project**. Like **Change All Occurrences**, it matches text, so it also changes the name inside strings and comments, and it does not look in forms.
 
 **Change All Occurrences**, on the right-click menu only, gives a cursor to every occurrence of the word under the caret in the file. Type the new name to replace them all. The match is on text, not on meaning: the word is also changed inside strings and comments. A longer name that contains the word, such as `totalPrice` for `total`, is not changed. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> restores all of them. Other files are not touched.
 

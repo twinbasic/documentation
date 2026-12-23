@@ -83,7 +83,7 @@ The labels of the panel are in English whatever the IDE language is.
 : Replaces the selected match and finds the next one. The first press only finds a match; later presses replace.
 
 **Replace All**
-: Replaces every match in the scope. A project search refuses it; see [Search the whole project](#search-the-whole-project).
+: Replaces every match in the scope. In a project search it replaces in every file the search looks in; see [Search the whole project](#search-the-whole-project).
 
 **Cancel**
 : Closes the panel. It shows only while the panel floats.

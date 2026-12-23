@@ -278,6 +278,7 @@ A command with no default key runs from a menu, a button or another command. Any
 | <code><span class="command-prefix">tbFileSystem_</span>AddWindowsReport</code> | Adds a Windows report to the project, with a name box for its name. If the project does not reference the WinNativeForms package, asks to add it. |
 | <code><span class="command-prefix">tbFileSystem_</span>AddWindowsUserControl</code> | Adds a Windows user control to the project, with a name box for its name. If the project does not reference the WinNativeForms package, asks to add it. |
 | <code><span class="command-prefix">tbFileSystem_</span>ImportFile</code> | Opens the dialog for choosing files to import into the project. |
+| <code><span class="command-prefix">tbFileSystem_</span>LinkFile</code> | Opens the dialog for choosing files to link to the project: each stays a file on disk, and the project keeps its path. |
 
 ## `tbFindReplace_`
 
@@ -628,6 +629,7 @@ A command with no default key runs from a menu, a button or another command. Any
 | <code><span class="command-prefix">tbProjectExplorer_</span>ObjectList_ViewSelectedCode</code> |  | In the object view of the Project Explorer, opens the code of the selected object. |
 | <code><span class="command-prefix">tbProjectExplorer_</span>ObjectList_ViewSelectedObject</code> |  | In the object view of the Project Explorer, opens the form of the selected object. |
 | <code><span class="command-prefix">tbProjectExplorer_</span>OpenWithMonacoEditor</code> |  | In the Project Explorer's file view, opens the selected file in the code editor as text; for a designer file, that is its JSON. |
+| <code><span class="command-prefix">tbProjectExplorer_</span>RevealInExplorer</code> |  | In the Project Explorer's file view, opens Windows Explorer on the folder of the selected linked file, with the file selected. |
 | <code><span class="command-prefix">tbProjectExplorer_</span>Search</code> |  | Opens the search box of the Project Explorer's object view, or moves the focus to it. |
 | <code><span class="command-prefix">tbProjectExplorer_</span>SelectedItemsClipboardCopy</code> | <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Insert</kbd> | In the Project Explorer's file view, copies the selected items to the clipboard. |
 | <code><span class="command-prefix">tbProjectExplorer_</span>SelectedItemsClipboardCopyName</code> |  | In the Project Explorer's file view, copies the names of the selected items to the clipboard. |

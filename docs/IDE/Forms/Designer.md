@@ -93,7 +93,7 @@ A file that the designer cannot use opens in one of three ways:
 
 ### The two files of a form
 
-A form's designer file and its `.twin` file belong together. Renaming one in the Project Explorer asks *Rename* the partner *to* the new name *also?*, and **YES** renames both. **Delete Permanently** on one of the pair offers **Delete Both**, **Delete** the file's name, and **Cancel**, when the IDE asks before it deletes files. See [IDE Options](../Customising/IDE-Options#project-explorer-tabs-and-start-up) for **Ask Before Delete Files**.
+A form's designer file and its `.twin` file belong together. Renaming one in the Project Explorer asks *Rename* the partner *to* the new name *also?*, and **YES** renames both. **Delete From This Project** on one of the pair offers **Delete Both**, **Delete** the file's name, and **Cancel**, when the IDE asks before it deletes files. See [IDE Options](../Customising/IDE-Options#project-explorer-tabs-and-start-up) for **Ask Before Delete Files**.
 
 ### View a form as JSON
 

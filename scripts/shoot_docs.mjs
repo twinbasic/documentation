@@ -1985,14 +1985,18 @@ function stageProjects(run, { refs = false } = {}) {
 // With `addins`, the add-ins the IDE ships are in the lane's copy of the install first, as the addins
 // setup has them: projects-addins, for the right-click menu's Open with, which the IDE shows only when
 // an add-in offers an editor for the file (owner, 2026-12-17).
+// With `folder`, the project is on a folder of the tool's own of that name, which every picture
+// shows under SHOWN_ROOT, and the setup's `end` (endBuilding) removes it: projects-addins, whose
+// Store_Linked names the path a linked file would be written to.
 const startProjects =
-  ({ refs = false, addins = false } = {}) =>
+  ({ refs = false, addins = false, folder = null } = {}) =>
   async (run) => {
     run.step = "open";
     if (addins)
       for (const dll of SHIPPED_ADDINS) run.lane.placeAddin(path.join(path.dirname(ide), "addins", "win32", dll));
     say(run.name, `opening ${path.relative(REPO_ROOT, PROJECTS)}${refs ? " with two references changed" : ""}`);
-    return run.lane.open(stageProjects(run, { refs }));
+    const src = stageProjects(run, { refs });
+    return folder ? run.lane.open(src, { folder: runFolder(run, folder) }) : run.lane.open(src);
   };
 
 // Project Settings, which the IDE opens by itself a second or so after it loads a project with
@@ -2069,7 +2073,11 @@ const SETUPS = {
   tour: { start: startTour, prepare: prepareTour, end: endBuilding },
   projects: { start: startProjects(), prepare: prepareSample },
   "projects-refs": { start: startProjects({ refs: true }), prepare: prepareProjectsRefs },
-  "projects-addins": { start: startProjects({ addins: true }), prepare: prepareAddins },
+  "projects-addins": {
+    start: startProjects({ addins: true, folder: "Projects" }),
+    prepare: prepareAddins,
+    end: endBuilding,
+  },
   "projects-start": { start: startNoProject, prepare: prepareNoProject },
   building: { start: (run) => startBuilding("exe", "Building")(run), prepare: prepareSample, end: endBuilding },
   "building-new": { start: startNoProject, prepare: prepareBuildingNew },
@@ -3492,7 +3500,7 @@ const sampleShots = [
     prepare: toggleFileView,
     restore: toggleFileView,
   }),
-  // the context menu of the Sources folder with the Add submenu, the way to Import marked
+  // the context menu of the Sources folder with the Add submenu, the way to Import Files (Embed) marked
   annotatedPanelShot(
     "2b32ab8c",
     "PROJECT EXPLORER",
@@ -3500,6 +3508,8 @@ const sampleShots = [
     {
       setup: "sample",
       out: "Miscellaneous/Images/2b32ab8c-fabc-4f42-9e6b-06e85574eaf4.png",
+      // the mouse left on Add: since BETA 1064 moving it away closes the submenu before the capture
+      away: false,
       async before(c) {
         // folded, so that the arrow to Add crosses no file name
         await peOpen(c, "Resources", false);
@@ -3510,11 +3520,11 @@ const sampleShots = [
         await hoverItem(c, "Add");
       },
       annotate: [
-        { type: "ring", on: { css: "#contextMenuSUB > *", text: "Import...", own: true } },
+        { type: "ring", on: { css: "#contextMenuSUB > *", text: "Import Files (Embed)...", own: true } },
         {
           type: "arrow",
-          from: { of: { css: "#contextMenuSUB > *", text: "Import..." }, at: "right", dx: 60 },
-          to: { css: "#contextMenuSUB > *", text: "Import...", own: true },
+          from: { of: { css: "#contextMenuSUB > *", text: "Import Files (Embed)..." }, at: "right", dx: 60 },
+          to: { css: "#contextMenuSUB > *", text: "Import Files (Embed)...", own: true },
           tipGap: 9,
         },
         // from the Sources row, past its name (the offsets count from the menu row's left
@@ -6439,6 +6449,56 @@ const projectsShots = [
           keep: ["#contextMenu"],
         });
       } finally {
+        await closeMenus(c);
+      }
+    },
+  },
+  {
+    // the right-click menu of Startup.twin with File storage open beside it, Embedded In Project
+    // ticked; File storage shows only when an add-in offers an editor for the file
+    out: PJ_IMAGE("FileStorage_Menu"),
+    setup: "projects-addins",
+    async take({ c }) {
+      await projectsReset(c);
+      try {
+        await peFolders(c, SOURCES_OPEN);
+        await peRightClick(c, "Startup.twin");
+        const sub = await hoverItem(c, "File storage");
+        const menu = await rectOf(c, "#contextMenu");
+        return await capture(c, "FileStorage_Menu", snapOut(grow(union(menu, sub), OUTLINE)), {
+          keep: ["#contextMenu", "#contextMenuSUB"],
+        });
+      } finally {
+        await closeMenus(c);
+      }
+    },
+  },
+  {
+    // File storage > Linked File on Startup.twin: the Store as Linked File dialog as it opens, at
+    // the file's folder under the project's; Cancel, so nothing is written
+    out: PJ_IMAGE("Store_Linked"),
+    setup: "projects-addins",
+    async take({ c }) {
+      await projectsReset(c);
+      let open = false;
+      try {
+        await peFolders(c, SOURCES_OPEN);
+        await peRightClick(c, "Startup.twin");
+        await hoverItem(c, "File storage");
+        const it = (await menuItems(c, true)).find((i) => i.text === "Linked File");
+        if (!it) throw new Error("the File storage submenu has no Linked File");
+        await mouseMove(c, it.x + 20, it.y + it.height / 2);
+        await frames(c);
+        await clickAt(c, it.x + 20, it.y + it.height / 2);
+        open = !!(await waitFor(c, () => c.evaluate(`!!document.querySelector(".linkedFileDialog")`), {
+          timeout: 5000,
+          interval: 100,
+        }));
+        if (!open) throw new Error("Linked File opened no Store as Linked File dialog");
+        await dialogStill(c);
+        return await dialogShot(c, "Store_Linked");
+      } finally {
+        if (open) await closeModal(c, "Cancel").catch(() => pressKey(c, "Escape"));
         await closeMenus(c);
       }
     },
