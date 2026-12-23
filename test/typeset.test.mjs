@@ -6,12 +6,14 @@
 //   node --test test/typeset.test.mjs
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { inflateSync } from "node:zlib";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
 import { typesetBook } from "../book/typeset/book.mjs";
 import { Faces } from "../book/typeset/faces.mjs";
+import { Font } from "../book/typeset/font.mjs";
 import { TextSetter } from "../book/typeset/lines.mjs";
 import { paginate } from "../book/typeset/paginate.mjs";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
@@ -19,6 +21,7 @@ import { name, num, ser, str } from "../book/typeset/pdf-syntax.mjs";
 import { BookReadError, readBook } from "../book/typeset/read.mjs";
 import { STYLE, syntaxColours } from "../book/typeset/style.mjs";
 import { parsePath, readDrawing } from "../book/typeset/svg.mjs";
+import { woff2Directory, woff2ToSfnt } from "../book/typeset/woff2.mjs";
 
 const faces = new Faces();
 
@@ -60,6 +63,69 @@ test("a face the book has no instance of is refused, naming the script that make
   assert.throws(() => faces.get("Inter", 500), /no instance of Inter at weight 500.*build_book_fonts\.py/);
   assert.throws(() => faces.get("Cascadia Mono", 700, true), /weight 700 italic/);
   assert.throws(() => faces.get("Georgia"), /no font family "Georgia"/);
+});
+
+test("a WOFF2 file is unpacked as the font file it packs", () => {
+  // A few glyphs of the book's Inter, with glyf, loca and hmtx in their packed forms
+  // (perf/make-woff2-fixture.py writes it).
+  const packed = readFileSync(new URL("./fixtures/typeset/inter-few.woff2", import.meta.url));
+  const listed = woff2Directory(packed).tables;
+  assert.deepEqual(
+    listed
+      .filter((t) => t.transformed)
+      .map((t) => t.tag)
+      .sort(),
+    ["glyf", "hmtx", "loca"],
+  );
+  const sfnt = woff2ToSfnt(packed);
+  assert.ok(sfnt.equals(woff2ToSfnt(packed)), "two runs differ");
+  // A font file's four-byte words sum to this.
+  let sum = 0;
+  for (let i = 0; i < sfnt.length; i += 4) sum = (sum + sfnt.readUInt32BE(i)) >>> 0;
+  assert.equal(sum, 0xb1b0afba);
+
+  // It is the same font as the one it was cut from: the same advances and kerning, and
+  // each glyph's box.
+  const few = new Font(sfnt);
+  const whole = faces.get("Inter", 400);
+  assert.equal(few.psName, whole.psName);
+  assert.equal(few.numGlyphs, 10);
+  assert.equal(few.covers("A\u{E9} fi"), true);
+  assert.equal(few.covers("B"), false);
+  for (const ch of "A\u{E9} fi") {
+    const cp = ch.codePointAt(0);
+    assert.equal(few.advances[few.glyphOf(cp)], whole.advances[whole.glyphOf(cp)], ch);
+  }
+  const pair = (font) => font.kern(font.glyphOf(0x66), font.glyphOf(0x41));
+  assert.equal(pair(few), pair(whole));
+  assert.ok(pair(few) < 0, "f and A are kerned together");
+
+  const glyphOf = (font, ch) => {
+    const loca = font.tables.get("loca");
+    const long = font.tables.get("head").readInt16BE(50) === 1;
+    const at = (g) => (long ? loca.readUInt32BE(4 * g) : 2 * loca.readUInt16BE(2 * g));
+    const g = font.glyphOf(ch.codePointAt(0));
+    return font.tables.get("glyf").subarray(at(g), at(g + 1));
+  };
+  // The count of contours and the box: the first ten bytes of a glyph.
+  for (const ch of "A\u{E9}fi")
+    assert.deepEqual(glyphOf(few, ch).subarray(0, 10), glyphOf(whole, ch).subarray(0, 10), ch);
+  assert.equal(glyphOf(few, "A").readInt16BE(0), 2);
+  assert.equal(glyphOf(few, "\u{E9}").readInt16BE(0), -1, "an accented letter is composed of two glyphs");
+  assert.equal(glyphOf(few, " ").length, 0);
+  // A left side bearing that the file left out is the left edge of the glyph's box.
+  const a = few.glyphOf(0x41);
+  assert.equal(few.tables.get("hmtx").readInt16BE(4 * a + 2), glyphOf(few, "A").readInt16BE(2));
+
+  // The PDF's font program can be cut from it: the composed letter brings its parts.
+  const doc = new PdfDocument();
+  const content = new Content(100);
+  content.text(doc.font(few), 10, 10, 50, few.shape("\u{E9}"), [0, 0, 0]);
+  doc.addPage(content, 100);
+  assert.ok(doc.finish().length > 0);
+
+  assert.throws(() => woff2ToSfnt(Buffer.from("this is not a font file, whatever its name says")), /not a WOFF2 file/);
+  assert.throws(() => woff2ToSfnt(packed.subarray(0, packed.length - 40)), /end too soon/);
 });
 
 test("values are written as PDF syntax", () => {

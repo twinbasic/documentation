@@ -475,7 +475,66 @@ own (spanning both, or made smaller), which is the part to decide.
 
 ## Pictures
 
-For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12-23:
+**The SVG pictures are being put into the book** (owner, 2026-12-23). What is there so far:
+
+- `book/typeset/woff2.mjs` unpacks a WOFF2 file as the font file it packs, which `font.mjs`
+  reads: a picture's SVG embeds a WOFF2 subset of each font its text is drawn in. It puts
+  back the three tables WOFF2 packs in a form of its own (glyf, loca, hmtx).
+  `python perf/check-woff2.py <dir>` compares what it unpacks with what fontTools unpacks,
+  table by table and glyph by glyph: on 2026-12-23, the same for all 812 fonts of the
+  pictures. fontTools packs hmtx only when asked, so no picture's font has it packed;
+  `test/fixtures/typeset/inter-few.woff2` (`python perf/make-woff2-fixture.py`) is a font
+  that has, for the unit test.
+- `node perf/inventory-pictures.mjs docs/_site-pdf` says what the pictures ask of something
+  that draws them. Its figures of 2026-12-23 are under
+  [What an SVG picture holds](#what-an-svg-picture-holds).
+
+### What an SVG picture holds
+
+`node perf/inventory-pictures.mjs docs/_site-pdf`, on 2026-12-23: 352 pictures (the other
+SVG files of the tree are diagrams, which the book has inline), and 76 distinct pictures
+nested in them as SVG of their own.
+
+- **A picture holds the whole page it was taken from**, and its `viewBox` shows a part: a
+  picture of one 16-pixel button has every layer of the IDE's window in it. So whatever
+  draws it must leave out what the `viewBox` and the clips do not show, text above all,
+  which would otherwise be in the PDF for a search to find.
+- **Fonts**: 1,246 embedded, 812 of them distinct, 6.5 MB packed and 14.0 MB unpacked. All
+  have TrueType outlines, and `font.mjs` reads every one. Most are Segoe UI in its weights,
+  Consolas and the IDE's icon font (codicon). One keeps its variation tables (Segoe UI
+  Variable), three have colour glyphs (Segoe UI Emoji), one has bitmaps. The layout features
+  are `kern` and, off by default, fractions; Inter has `calt`.
+- **Text** is a `text` element with a class and one run of characters, no `tspan`. Most
+  have `textLength` with `lengthAdjust="spacing"`: the width the IDE gave the run, which
+  the spaces between the glyphs are to make up. A class names up to three faces, and one
+  class in four names a face the file does not hold (no character needed it). A class may
+  ask for `font-weight: bold` or an italic style of a face that is neither: the converter
+  writes that where Chromium thickened or slanted the face itself (`fonts.mjs`'s `css`).
+  The annotation layer's text is anchored (`text-anchor`, `dominant-baseline="central"`).
+- **Shapes**: `rect` (some rounded), `path`, `polygon`, `circle`, `ellipse`, `line`,
+  `polyline`; colours as `rgb()`, `rgba()`, hexadecimal, a few names, `currentColor`.
+  Transforms are `translate`, `scale`, `matrix` and, three times, `rotate`.
+- **Clips**: 13,000 uses, of rectangles, paths and polygons, some with a `clip-rule`.
+- **`use`**: of an `image` (6,018), of a filtered group that holds a `use` (2,651), of a
+  `rect`, a `path` and a `symbol`. An image is one unit square, placed by the `use`'s
+  transform; its data is PNG (1,718 in all the files), SVG (1,135), one JPEG and one GIF.
+- **Group opacity** on 1,867 groups; `mix-blend-mode: hard-light` with `isolation` on 176;
+  13 masks, all of the alpha kind, each holding a `use`.
+- **Gradients**: linear, 37 of them repeating, and five radial with a focus; in the nested
+  pictures also with `gradientTransform`, with one gradient taking its stops from another,
+  and in the units of the shape's box.
+- **Filters that change colours** are round a group that holds a `use` of a PNG (1,010
+  uses) or of an SVG (815): chains of one to three of `feComponentTransfer` (linear and
+  table functions of red, green and blue) and `feColorMatrix` (a matrix).
+- **Blurs**: `feGaussianBlur` alone on a `rect` or a `path` with a plain fill and no
+  outline (403 uses; a shadow), of 0.5 to 35 pixels; and a shadow's chain of four steps
+  round a group, 11 times.
+- **Nested pictures** style themselves with a `style` element of class rules, `style`
+  attributes and inherited attributes (`fill` on the root, `color` with `currentColor`).
+
+### The rest, from the asset inventory
+
+`node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12-23:
 
 - **The PNGs are taken at twice the size they are shown at**, about 192 dots an inch on the
   page, and are 8-bit RGBA. One picture is WebP.
