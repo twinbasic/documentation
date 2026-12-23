@@ -17,6 +17,8 @@ The shape drawn at the start and the end of a stroked line, or of a contour of a
 | **Round**{: #Round } | `1` | Adds a half circle at each end, whose diameter is the width of the stroke. |
 | **Square**{: #Square } | `2` | Adds a half square at each end: the stroke goes on past the end for half its width. |
 
+![A thick line drawn with each cap, the thin lines marking its end points: Butt ends at them, Round adds a half circle and Square a half square past each of them](../Images/Stroke-Cap.png){:width="360" height="100"}
+
 A closed contour has no ends, and so no caps. The caps also give the shape of the dots of a dashed line whose dashes have no length ([**MakeDots**](../SkPathEffect#makedots)).
 
 Write a member with the name of the enumeration, as `SkStrokeCap.Round`: **Round** is also a member of [**SkStrokeJoin**](SkStrokeJoin).

@@ -98,7 +98,45 @@ Seen on BETA 1064 while the section was written; each page states the behaviour,
 - **Calling a method of an element of an array of SkPoint hangs** (`pts(0).SetXY`) where the
   twinBASIC defect behind `udt-array-element-method-call-crash` crashes; not narrowed.
 
+## Pictures
+
+The pictures under `Images/` are drawn by the package itself: `scripts/skia-pictures/Pictures.twin`,
+run by `node scripts/skia_pictures.mjs --drover` ([Tools-Samples](docs/Documentation/Tools-Samples.md#skia-pictures)).
+Never edit one by hand or take it from elsewhere; change the program and run the tool again.
+
+- **Both themes, each opaque** (owner, 2026-12-23: "same pictures but with background and other
+  colors set to be dark-ish"): `<Name>.png` on a dark panel with lighter shapes,
+  `<Name>.light.png` on a light one. `Render` sets the colours of each theme. The panels are a
+  little apart from the page behind them (`&HFF323137` and `&HFFF6F6F8`).
+- **The tutorial's card is the one exception**, written once with transparent corners: it is
+  the output of the tutorial's program, and its `DrawCard` is that program's drawing, changed
+  together with `Tutorial.md`.
+- **Drawn at twice the size shown**, as the screenshots are; the page's `{:width height}` is half
+  the PNG's, which the tool prints. `check_shot_sizes` does not check them: they are not in
+  the screenshot manifest, and the staging hook's ledger does not cover them either.
+- **Labels are Segoe UI**, the font the package finds installed, not Inter: a picture shows
+  what Skia draws, as a screenshot shows the IDE's fonts.
+- **Where each is shown**: SkCanvas (shapes, matrix, clip), SkPaint (style, cap, join), SkShader
+  (gradients), SkPathEffect, SkMaskFilter, and the enumerations SkPaintStyle, SkStrokeCap,
+  SkStrokeJoin, SkTileMode, SkBlendMode and SkBlurStyle.
+- **The program avoids the defects it documents**: no method of an array element, no path
+  assigned to another, and every loop-local paint starts with `Reset`, since a `Dim` inside a
+  loop runs once.
+
+## Tutorial
+
+`Tutorial.md`, at `/tB/Packages/Contributed/tbSkiaPackage/Tutorial`, inside the section rather
+than under `docs/Tutorials/`: an Experimental section is left out of the book whole, and the
+tutorial goes with it. Its steps are one `concat_group=card`, built and run; its whole program
+and its form procedure are built.
+
 ## Status
 
-Contributed, not Experimental: it compiles on the newest BETA, and the SkPath assignment hang has
-a way round (`CopyFrom`) stated in a WARNING, as tsJson's defects are.
+**Experimental** (owner, 2026-12-23: "The package goes to Experimental for now"), after the
+review, with TWINSERV's newest still 0.0.2.0. The owner moved it directly; no separate agent
+reproduced the defects for the move, as the rule for a move for defects asks, since the owner's
+word decided it. Its defects (the SkPath assignment hang, `ByVal` sharing the native object, and
+twinBASIC's array-element defects) are each stated with a way round. It moves back to
+Contributed on the owner's word: its line goes from `docs/Community/Experimental.md` to
+`docs/Reference/Contributed.md`, its landing page's `parent:` and the sentence under its
+version line change, and its book chapter returns from `left_out:` in `_book.yml`.

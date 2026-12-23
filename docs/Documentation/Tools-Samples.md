@@ -154,6 +154,23 @@ It is outside every gate and CI: it needs Windows and a twinBASIC install. [`pac
 
 Exit codes: **0** every case did what `expect.json` says; **1** a case was fixed or changed; **2** a refused command line, a package with no test project, or the harness failed.
 
+## skia_pictures.mjs
+{: #skia-pictures }
+
+```text
+node scripts/skia_pictures.mjs [--drover] [--dry-run]
+```
+
+Draws the pictures of the [tbSkiaPackage](../../tB/Packages/Contributed/tbSkiaPackage/) section with the package itself, and writes them into `docs/Reference/Contributed/tbSkiaPackage/Images/`. The drawing is the twinBASIC module `scripts/skia-pictures/Pictures.twin`. The tool stages it in a copy of the `contributed-tbSkiaPackage` sample template, with the package from the TWINSERV cache that [`check_examples.mjs`](#check-examples) uses, and runs it with `tbrun` for **win64**, the one target the package builds for.
+
+Each picture is written twice, `<Name>.png` for the dark theme and `<Name>.light.png` for the light one, each on a background of its theme and in colours of its own, at twice the size a page shows it at. The tutorial's card is written once: it is the output of the tutorial's own program. The tool lists each file with its size, and the `{:width height}` that a page gives the dark one.
+
+`--drover` runs `tbrun` under Drover. `--dry-run` leaves the pictures in the temp folder, `%TEMP%\skia-pictures\out`, and copies nothing.
+
+It is outside every gate and CI: it needs Windows and a twinBASIC install. Run it after a change to the module, or when the section moves to a new version of the package, and look at the pictures before committing them.
+
+Exit codes: **0** every picture was drawn; **1** the program did not run, or a picture it names is missing; **2** a refused command line, or the package could not be had.
+
 ## vba_host_test.mjs
 {: #vba-host-test }
 

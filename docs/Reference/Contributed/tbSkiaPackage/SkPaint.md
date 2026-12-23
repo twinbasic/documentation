@@ -55,7 +55,7 @@ Whether the edges of shapes are drawn with antialiasing, so that a pixel that a 
 
 How the colour of the drawing is combined with the colour of the pixels below it. [**SkBlendMode**](Enumerations/SkBlendMode). **SrcOver** in a new paint, which draws the colour over the pixels, weighted by its alpha.
 
-[**SetBlendMode**](#setblendmode) sets the field, and checks the value.
+[**SetBlendMode**](#setblendmode) sets the field, and checks the value. [**SkBlendMode**](Enumerations/SkBlendMode) has a picture of each mode.
 
 ### Color
 {: .no_toc }
@@ -73,10 +73,14 @@ The alpha of the colour also applies when the paint has a shader: it multiplies 
 
 The shape of the ends of a stroked line or open contour. [**SkStrokeCap**](Enumerations/SkStrokeCap). **Butt** in a new paint, which ends the line where it ends.
 
+![A thick line drawn with each cap: Butt ends at the end points, Round adds a half circle and Square a half square past each of them](Images/Stroke-Cap.png){:width="360" height="100"}
+
 ### StrokeJoin
 {: .no_toc }
 
 The shape of the corners where two segments of a stroke meet. [**SkStrokeJoin**](Enumerations/SkStrokeJoin). **Miter** in a new paint, which gives sharp corners.
+
+![A thick stroke with one corner, drawn with each join: Miter gives a sharp corner, Round a rounded one, and Bevel a corner cut straight across](Images/Stroke-Join.png){:width="360" height="110"}
 
 ### StrokeMiter
 {: .no_toc }
@@ -96,6 +100,10 @@ A width of `0` draws a *hairline*: a line one pixel wide, whatever the matrix.
 {: .no_toc }
 
 Whether shapes are filled, stroked, or both. [**SkPaintStyle**](Enumerations/SkPaintStyle). **Fill** in a new paint.
+
+![A circle drawn with each style, its outline shown as a thin line: Fill fills the circle, Stroke draws a wide line centred on the outline, and StrokeAndFill does both](Images/Paint-Style.png){:width="300" height="110"}
+
+The stroke is centred on the outline, half its width on each side: a stroked circle reaches half the stroke's width further than a filled one.
 
 [**DrawLine**](SkCanvas#drawline) and [**DrawPoints**](SkCanvas#drawpoints) always stroke, whatever the style: a line has no inside.
 

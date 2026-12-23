@@ -1,0 +1,597 @@
+' The pictures of the tbSkiaPackage section, drawn by the package itself.
+'
+' scripts/skia_pictures.mjs stages this module in a copy of the
+' contributed-tbSkiaPackage sample template, with a module of its own that
+' declares OUT_DIR, runs it with tbrun and copies what it writes into
+' docs/Reference/Contributed/tbSkiaPackage/Images/. Each picture is written
+' twice: <Name>.png for the dark theme and <Name>.light.png for the light one,
+' which the build pairs. The two are the same drawing in two sets of colours
+' (Render sets them): a dark background with lighter shapes, and a light one.
+' The tutorial's card is the one exception, written once: it is the output of
+' the tutorial's program, and its corners are transparent in both themes.
+'
+' Every picture is drawn at twice the size the page shows it at, so that it is
+' sharp on a high-density screen: the page's {:width height} is half the PNG's.
+'
+' Two defects of the package and of twinBASIC on BETA 1064 shape the code. A
+' method of an element of an array of the package's types is never called: the
+' elements of the SkPoint arrays are set through their fields. A path is never
+' assigned to another (b = a never returns): every path is built where it is
+' used.
+
+Module Pictures
+
+    Private mBack As Long       ' the background of the picture
+    Private mAccent As Long     ' blue: the shapes
+    Private mAccent2 As Long    ' orange: the second shape
+    Private mAccent3 As Long    ' yellow: the third gradient colour
+
+    Private mText As Long       ' the labels
+    Private mGuide As Long      ' the thin lines that show the geometry
+    Private mCheck1 As Long     ' the backdrop of the blend modes
+    Private mCheck2 As Long
+
+    ' tbrun runs the [RunAfterBuild] Sub after the build, in the compiler.
+    [RunAfterBuild]
+    Public Sub DrawPictures()
+        Debug.Cls
+        Dim names As Variant
+        names = Array("Canvas-Shapes", "Canvas-Transform", "Canvas-Clip", "Paint-Style", _
+            "Stroke-Cap", "Stroke-Join", "Shader-Gradients", "Tile-Mode", "Path-Effect", _
+            "Blend-Mode", "Blur-Style", "Tutorial-Card")
+        Dim n As Variant
+        For Each n In names
+            Render CStr(n), False
+            ' The card is the same in both themes: it has no label and no guide.
+            If n <> "Tutorial-Card" Then Render CStr(n), True
+        Next
+        Debug.Print "pictures done"
+    End Sub
+
+    ' The size the page shows a picture at; the PNG is twice as large.
+    Private Sub SizeOf(ByVal name As String, ByRef w As Long, ByRef h As Long)
+        Select Case name
+            Case "Canvas-Shapes": w = 600: h = 110
+            Case "Canvas-Transform": w = 400: h = 110
+            Case "Canvas-Clip": w = 260: h = 110
+            Case "Paint-Style": w = 300: h = 110
+            Case "Stroke-Cap": w = 360: h = 100
+            Case "Stroke-Join": w = 360: h = 110
+            Case "Shader-Gradients": w = 480: h = 110
+            Case "Tile-Mode": w = 480: h = 100
+            Case "Path-Effect": w = 600: h = 110
+            Case "Blend-Mode": w = 540: h = 450
+            Case "Blur-Style": w = 400: h = 110
+            Case "Tutorial-Card": w = 320: h = 180
+            Case Else: Err.Raise 5, , "no size for " & name
+        End Select
+    End Sub
+
+    Private Sub Render(ByVal name As String, ByVal light As Boolean)
+        ' The light picture on a light panel, the dark one on a dark panel, each a
+        ' little apart from the page behind it; the shapes' colours are a little
+        ' lighter on the dark panel, so that they keep their contrast.
+        If light Then
+            mBack = &HFFF6F6F8
+            mText = &HFF3C3B40
+            mGuide = &HFF8E8C93
+            mAccent = &HFF3B82D6
+            mAccent2 = &HFFE0663A
+            mAccent3 = &HFFF2C14E
+            mCheck1 = &HFFE3E2E8
+            mCheck2 = &HFFFFFFFF
+        Else
+            mBack = &HFF323137
+            mText = &HFFD8D6DB
+            mGuide = &HFF9A98A0
+            mAccent = &HFF5B9BEA
+            mAccent2 = &HFFEB7F55
+            mAccent3 = &HFFF5CF6B
+            mCheck1 = &HFF46454C
+            mCheck2 = &HFF3A393F
+        End If
+
+        Dim w As Long, h As Long
+        SizeOf name, w, h
+        Dim surface As SkSurface
+        surface.MakeRasterN32Premul w * 2, h * 2
+        Dim canvas As SkCanvas
+        surface.GetCanvas canvas
+        ' The tutorial's card is its program's own output, corners transparent.
+        If name = "Tutorial-Card" Then canvas.Clear &H00000000 Else canvas.Clear mBack
+        canvas.Scale 2, 2
+
+        Dim font As SkFont
+        Dim face As SkTypeface
+        face.MakeFromName "Segoe UI"
+        font.SetTypeface face
+        font.SetSize 12
+        font.SetEdging SkFontEdging.AntiAlias
+
+        Select Case name
+            Case "Canvas-Shapes": DrawShapes canvas, font
+            Case "Canvas-Transform": DrawTransforms canvas, font
+            Case "Canvas-Clip": DrawClips canvas, font
+            Case "Paint-Style": DrawStyles canvas, font
+            Case "Stroke-Cap": DrawCaps canvas, font
+            Case "Stroke-Join": DrawJoins canvas, font
+            Case "Shader-Gradients": DrawGradients canvas, font
+            Case "Tile-Mode": DrawTileModes canvas, font
+            Case "Path-Effect": DrawPathEffects canvas, font
+            Case "Blend-Mode": DrawBlendModes canvas, font
+            Case "Blur-Style": DrawBlurStyles canvas, font
+            Case "Tutorial-Card": DrawCard canvas
+        End Select
+
+        Dim image As SkImage
+        surface.MakeImageSnapshot image
+        Dim png As SkData
+        SkPngEncoder.Encode image, png
+        Dim file As String = name & IIf(light, ".light", "") & ".png"
+        png.SaveToFile OUT_DIR & "\" & file
+        Debug.Print "picture " & file & " " & (w * 2) & "x" & (h * 2)
+    End Sub
+
+    ' A label centred on cx, its baseline at y.
+    Private Sub Label(ByRef canvas As SkCanvas, ByRef font As SkFont, ByVal text As String, ByVal cx As Single, ByVal y As Single)
+        Dim paint As SkPaint
+        paint.AntiAlias = True
+        paint.Color = mText
+        canvas.DrawString text, cx - font.MeasureText(text) / 2, y, font, paint
+    End Sub
+
+    Private Sub GuidePaint(ByRef paint As SkPaint)
+        paint.AntiAlias = True
+        paint.Color = mGuide
+        paint.Style = SkPaintStyle.Stroke
+        paint.StrokeWidth = 1
+    End Sub
+
+    ' A Dim inside a loop runs once, not on each pass: a paint declared there
+    ' keeps what the last pass set, so every paint starts with Reset.
+    Private Sub FillPaint(ByRef paint As SkPaint, ByVal color As Long)
+        paint.Reset
+        paint.AntiAlias = True
+        paint.Color = color
+    End Sub
+
+    ' A five-pointed star centred on cx, cy.
+    Private Sub AddStar(ByRef path As SkPath, ByVal cx As Single, ByVal cy As Single, ByVal radius As Single)
+        Const PI As Double = 3.14159265358979
+        Dim i As Long, a As Double
+        For i = 0 To 4
+            a = -PI / 2 + i * 4 * PI / 5
+            If i = 0 Then
+                path.MoveTo cx + radius * Cos(a), cy + radius * Sin(a)
+            Else
+                path.LineTo cx + radius * Cos(a), cy + radius * Sin(a)
+            End If
+        Next
+        path.Close
+    End Sub
+
+    ' --- SkCanvas -----------------------------------------------------------
+
+    Private Sub DrawShapes(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("DrawRect", "DrawRoundRect", "DrawCircle", "DrawOval", "DrawArc", "DrawPath")
+        Dim fill As SkPaint
+        FillPaint fill, mAccent
+        Dim r As SkRect
+        Dim i As Long
+        For i = 0 To 5
+            canvas.Save
+            canvas.Translate i * 100, 0
+            Select Case i
+                Case 0
+                    r.SetLTRB 22, 16, 78, 72
+                    canvas.DrawRect r, fill
+                Case 1
+                    r.SetLTRB 22, 16, 78, 72
+                    canvas.DrawRoundRect r, 14, 14, fill
+                Case 2
+                    canvas.DrawCircle 50, 44, 29, fill
+                Case 3
+                    r.SetLTRB 12, 24, 88, 64
+                    canvas.DrawOval r, fill
+                Case 4
+                    r.SetLTRB 21, 15, 79, 73
+                    canvas.DrawArc r, -90, 270, True, fill
+                Case 5
+                    Dim star As SkPath
+                    AddStar star, 50, 46, 31
+                    canvas.DrawPath star, fill
+            End Select
+            Label canvas, font, CStr(labels(i)), 50, 100
+            canvas.Restore
+        Next
+    End Sub
+
+    Private Sub DrawTransforms(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("Translate", "Rotate", "Scale", "Skew")
+        Dim fill As SkPaint
+        FillPaint fill, mAccent
+        fill.Alpha = 200
+        Dim guide As SkPaint
+        GuidePaint guide
+        Dim r As SkRect
+        r.SetLTRB 34, 28, 66, 60
+        Dim i As Long
+        For i = 0 To 3
+            canvas.Save
+            canvas.Translate i * 100, 0
+            canvas.Save
+            Select Case i
+                Case 0
+                    canvas.Translate 12, 10
+                Case 1
+                    canvas.Translate 50, 44
+                    canvas.Rotate 30
+                    canvas.Translate -50, -44
+                Case 2
+                    canvas.Translate 50, 44
+                    canvas.Scale 1.5, 1.5
+                    canvas.Translate -50, -44
+                Case 3
+                    canvas.Translate 50, 44
+                    canvas.Skew 0.5, 0
+                    canvas.Translate -50, -44
+            End Select
+            canvas.DrawRect r, fill
+            canvas.Restore
+            canvas.DrawRect r, guide
+            Label canvas, font, CStr(labels(i)), 50, 100
+            canvas.Restore
+        Next
+    End Sub
+
+    Private Sub DrawClips(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim fill As SkPaint
+        FillPaint fill, mAccent
+        Dim guide As SkPaint
+        GuidePaint guide
+        Dim r As SkRect
+        Dim i As Long, y As Long
+        For i = 0 To 1
+            canvas.Save
+            canvas.Translate i * 130, 0
+            Dim circle As SkPath
+            circle.Reset
+            circle.AddCircle 65, 44, 28
+            canvas.Save
+            If i = 0 Then
+                canvas.ClipPath circle, SkClipOp.Intersect, True
+            Else
+                canvas.ClipPath circle, SkClipOp.Difference, True
+            End If
+            For y = 8 To 76 Step 8
+                r.SetLTRB 15, y, 115, y + 4
+                canvas.DrawRect r, fill
+            Next
+            canvas.Restore
+            canvas.DrawCircle 65, 44, 28, guide
+            Label canvas, font, IIf(i = 0, "Intersect", "Difference"), 65, 100
+            canvas.Restore
+        Next
+    End Sub
+
+    ' --- SkPaint ------------------------------------------------------------
+
+    Private Sub DrawStyles(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("Fill", "Stroke", "StrokeAndFill")
+        Dim guide As SkPaint
+        GuidePaint guide
+        Dim i As Long
+        For i = 0 To 2
+            canvas.Save
+            canvas.Translate i * 100, 0
+            Dim paint As SkPaint
+            FillPaint paint, mAccent
+            paint.StrokeWidth = 10
+            Select Case i
+                Case 0: paint.Style = SkPaintStyle.Fill
+                Case 1: paint.Style = SkPaintStyle.Stroke
+                Case 2: paint.Style = SkPaintStyle.StrokeAndFill
+            End Select
+            canvas.DrawCircle 50, 44, 26, paint
+            canvas.DrawCircle 50, 44, 26, guide
+            Label canvas, font, CStr(labels(i)), 50, 100
+            canvas.Restore
+        Next
+    End Sub
+
+    Private Sub DrawCaps(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("Butt", "Round", "Square")
+        Dim guide As SkPaint
+        GuidePaint guide
+        Dim i As Long
+        For i = 0 To 2
+            canvas.Save
+            canvas.Translate i * 120, 0
+            Dim paint As SkPaint
+            FillPaint paint, mAccent
+            paint.Style = SkPaintStyle.Stroke
+            paint.StrokeWidth = 20
+            Select Case i
+                Case 0: paint.StrokeCap = SkStrokeCap.Butt
+                Case 1: paint.StrokeCap = SkStrokeCap.Round
+                Case 2: paint.StrokeCap = SkStrokeCap.Square
+            End Select
+            canvas.DrawLine 35, 40, 85, 40, paint
+            canvas.DrawLine 35, 40, 85, 40, guide
+            canvas.DrawLine 35, 22, 35, 58, guide
+            canvas.DrawLine 85, 22, 85, 58, guide
+            Label canvas, font, CStr(labels(i)), 60, 90
+            canvas.Restore
+        Next
+    End Sub
+
+    Private Sub DrawJoins(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("Miter", "Round", "Bevel")
+        Dim guide As SkPaint
+        GuidePaint guide
+        Dim i As Long
+        For i = 0 To 2
+            canvas.Save
+            canvas.Translate i * 120, 0
+            Dim paint As SkPaint
+            FillPaint paint, mAccent
+            paint.Style = SkPaintStyle.Stroke
+            paint.StrokeWidth = 18
+            Select Case i
+                Case 0: paint.StrokeJoin = SkStrokeJoin.Miter
+                Case 1: paint.StrokeJoin = SkStrokeJoin.Round
+                Case 2: paint.StrokeJoin = SkStrokeJoin.Bevel
+            End Select
+            Dim corner As SkPath
+            corner.Reset
+            corner.MoveTo 25, 72
+            corner.LineTo 60, 26
+            corner.LineTo 95, 72
+            canvas.DrawPath corner, paint
+            canvas.DrawPath corner, guide
+            Label canvas, font, CStr(labels(i)), 60, 100
+            canvas.Restore
+        Next
+    End Sub
+
+    ' --- SkShader -----------------------------------------------------------
+
+    Private Sub DrawGradients(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("MakeLinear", "MakeRadial", "MakeSweep", "MakeTwoPointConical")
+        Dim colors(0 To 2) As Long
+        colors(0) = mAccent
+        colors(1) = mAccent2
+        colors(2) = mAccent3
+        Dim r As SkRect
+        r.SetLTRB 12, 8, 108, 80
+        Dim p0 As SkPoint, p1 As SkPoint
+        Dim i As Long
+        For i = 0 To 3
+            canvas.Save
+            canvas.Translate i * 120, 0
+            Dim shader As SkShader
+            Select Case i
+                Case 0
+                    p0.SetXY 12, 8
+                    p1.SetXY 108, 80
+                    shader.MakeLinear p0, p1, colors
+                Case 1
+                    p0.SetXY 60, 44
+                    shader.MakeRadial p0, 48, colors
+                Case 2
+                    p0.SetXY 60, 44
+                    shader.MakeSweep p0, colors
+                Case 3
+                    p0.SetXY 40, 50
+                    p1.SetXY 66, 40
+                    shader.MakeTwoPointConical p0, 4, p1, 40, colors
+            End Select
+            Dim paint As SkPaint
+            FillPaint paint, &HFF000000
+            paint.SetShader shader
+            canvas.DrawRoundRect r, 6, 6, paint
+            Label canvas, font, CStr(labels(i)), 60, 100
+            canvas.Restore
+        Next
+    End Sub
+
+    Private Sub DrawTileModes(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("Clamp", "Repeat", "Mirror", "Decal")
+        Dim colors(0 To 1) As Long
+        colors(0) = mAccent
+        colors(1) = mAccent2
+        Dim r As SkRect
+        r.SetLTRB 10, 10, 110, 66
+        Dim guide As SkPaint
+        GuidePaint guide
+        Dim p0 As SkPoint, p1 As SkPoint
+        p0.SetXY 46, 0
+        p1.SetXY 74, 0
+        Dim i As Long
+        For i = 0 To 3
+            canvas.Save
+            canvas.Translate i * 120, 0
+            Dim shader As SkShader
+            shader.MakeLinear p0, p1, colors, CLng(i)
+            Dim paint As SkPaint
+            FillPaint paint, &HFF000000
+            paint.SetShader shader
+            canvas.DrawRect r, paint
+            canvas.DrawRect r, guide
+            canvas.DrawLine 46, 4, 46, 72, guide
+            canvas.DrawLine 74, 4, 74, 72, guide
+            Label canvas, font, CStr(labels(i)), 60, 90
+            canvas.Restore
+        Next
+    End Sub
+
+    ' --- SkPathEffect -------------------------------------------------------
+
+    Private Sub DrawPathEffects(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("No effect", "MakeDash", "MakeDots", "MakeCorner", "MakeDiscrete", "MakeTrim")
+        Dim intervals(0 To 1) As Single
+        intervals(0) = 9
+        intervals(1) = 5
+        Dim i As Long
+        For i = 0 To 5
+            canvas.Save
+            canvas.Translate i * 100, 0
+            Dim zigzag As SkPath
+            zigzag.Reset
+            zigzag.MoveTo 14, 70
+            zigzag.LineTo 32, 20
+            zigzag.LineTo 50, 70
+            zigzag.LineTo 68, 20
+            zigzag.LineTo 86, 70
+            Dim paint As SkPaint
+            FillPaint paint, mAccent
+            paint.Style = SkPaintStyle.Stroke
+            paint.StrokeWidth = 4
+            Dim effect As SkPathEffect
+            Select Case i
+                Case 1: effect.MakeDash intervals
+                Case 2
+                    effect.MakeDots 9
+                    paint.StrokeCap = SkStrokeCap.Round
+                    paint.StrokeWidth = 6
+                Case 3: effect.MakeCorner 12
+                Case 4: effect.MakeDiscrete 6, 3, 1
+                Case 5: effect.MakeTrim 0.2, 0.8
+            End Select
+            If i > 0 Then paint.SetPathEffect effect
+            canvas.DrawPath zigzag, paint
+            Label canvas, font, CStr(labels(i)), 50, 100
+            canvas.Restore
+        Next
+    End Sub
+
+    ' --- SkBlendMode --------------------------------------------------------
+
+    Private Sub DrawBlendModes(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("Clear", "Src", "Dst", "SrcOver", "DstOver", "SrcIn", "DstIn", "SrcOut", _
+            "DstOut", "SrcATop", "DstATop", "XorMode", "Plus", "Modulate", "Screen", "Overlay", _
+            "Darken", "Lighten", "ColorDodge", "ColorBurn", "HardLight", "SoftLight", "Difference", _
+            "Exclusion", "Multiply", "Hue", "Saturation", "Color", "Luminosity")
+        Dim check1 As SkPaint, check2 As SkPaint
+        FillPaint check1, mCheck1
+        FillPaint check2, mCheck2
+        check1.AntiAlias = False
+        check2.AntiAlias = False
+        Dim dst As SkPaint
+        FillPaint dst, mAccent2
+        Dim r As SkRect
+        Dim i As Long, x As Long, y As Long
+        For i = 0 To 28
+            canvas.Save
+            canvas.Translate (i Mod 6) * 90, (i \ 6) * 90
+            ' The backdrop: what shows where the layer is transparent.
+            For y = 0 To 5
+                For x = 0 To 5
+                    r.SetXYWH 15 + x * 10, 4 + y * 10, 10, 10
+                    If (x + y) Mod 2 = 0 Then canvas.DrawRect r, check1 Else canvas.DrawRect r, check2
+                Next
+            Next
+            r.SetXYWH 15, 4, 60, 60
+            canvas.SaveLayerAlpha r, 255
+            canvas.DrawCircle 37, 26, 18, dst
+            Dim src As SkPaint
+            FillPaint src, mAccent
+            src.SetBlendMode CLng(i)
+            r.SetLTRB 37, 26, 71, 60
+            canvas.DrawRect r, src
+            canvas.Restore
+            Label canvas, font, CStr(labels(i)), 45, 80
+            canvas.Restore
+        Next
+    End Sub
+
+    ' --- The tutorial -------------------------------------------------------
+
+    ' The drawing of docs/Reference/Contributed/tbSkiaPackage/Tutorial.md, as its
+    ' whole program has it, from the surface's Clear to the last DrawString: change
+    ' the two together.
+    Private Sub DrawCard(ByRef canvas As SkCanvas)
+        Dim card As SkRect
+        card.SetLTRB 10, 10, 310, 170
+        Dim p0 As SkPoint, p1 As SkPoint
+        p0.SetXY 10, 10
+        p1.SetXY 310, 170
+        Dim colors(0 To 1) As Long
+        colors(0) = &HFF2F6FD0
+        colors(1) = &HFF7A3FC4
+        Dim background As SkShader
+        background.MakeLinear p0, p1, colors
+        Dim paint As SkPaint
+        paint.AntiAlias = True
+        paint.SetShader background
+        canvas.DrawRoundRect card, 16, 16, paint
+
+        Dim star As SkPath
+        Dim i As Long, a As Double
+        For i = 0 To 4
+            a = (-90 + i * 144) * 3.14159265358979 / 180
+            If i = 0 Then
+                star.MoveTo 70 + 38 * Cos(a), 92 + 38 * Sin(a)
+            Else
+                star.LineTo 70 + 38 * Cos(a), 92 + 38 * Sin(a)
+            End If
+        Next
+        star.Close
+        Dim fill As SkPaint
+        fill.AntiAlias = True
+        fill.Color = &HFFF2C14E
+        canvas.DrawPath star, fill
+        Dim outline As SkPaint
+        outline.AntiAlias = True
+        outline.Color = &HFFFFFFFF
+        outline.Style = SkPaintStyle.Stroke
+        outline.StrokeWidth = 3
+        outline.StrokeJoin = SkStrokeJoin.Round
+        canvas.DrawPath star, outline
+
+        Dim face As SkTypeface
+        face.MakeFromName "Segoe UI", 700
+        Dim font As SkFont
+        font.SetTypeface face
+        font.SetSize 30
+        Dim ink As SkPaint
+        ink.AntiAlias = True
+        ink.Color = &HFFFFFFFF
+        canvas.DrawString "Hello, Skia", 128, 94, font, ink
+        font.SetSize 14
+        ink.Alpha = 210
+        canvas.DrawString "drawn with tbSkiaPackage", 130, 118, font, ink
+    End Sub
+
+    ' --- SkMaskFilter -------------------------------------------------------
+
+    Private Sub DrawBlurStyles(ByRef canvas As SkCanvas, ByRef font As SkFont)
+        Dim labels As Variant
+        labels = Array("Normal", "Solid", "Outer", "Inner")
+        Dim r As SkRect
+        r.SetLTRB 28, 20, 72, 68
+        Dim i As Long
+        For i = 0 To 3
+            canvas.Save
+            canvas.Translate i * 100, 0
+            Dim blur As SkMaskFilter
+            blur.MakeBlur CLng(i), 6
+            Dim paint As SkPaint
+            FillPaint paint, mAccent
+            paint.SetMaskFilter blur
+            canvas.DrawRoundRect r, 6, 6, paint
+            Label canvas, font, CStr(labels(i)), 50, 100
+            canvas.Restore
+        Next
+    End Sub
+
+End Module

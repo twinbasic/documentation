@@ -313,6 +313,12 @@ writes byte-identical project files. `check_impexp_parity.mjs` compares it only 
 `launchOnDesktop` with `cwd` set to each case's scratch folder, so it never runs on the user's
 desktop. See [Tools and Scripts](docs/Documentation/Tools-Compiler.md#impexp).
 
+**`scripts/skia-pictures/Pictures.twin`** draws the pictures of the tbSkiaPackage section with
+the package itself, which only twinBASIC can call: a picture of what Skia draws is then Skia's
+own output. It is one module, not a project: `scripts/skia_pictures.mjs` stages it in a copy of
+the `contributed-tbSkiaPackage` sample template and runs it with `tbrun`
+([WIP.tbSkiaPackage.md](WIP.tbSkiaPackage.md#pictures)).
+
 Two `.mjs` files also run a little PowerShell inline, for Windows state Node has no API
 for, and neither adds a file: `scripts/tbrun.mjs` takes a process snapshot with
 `Get-Process`, and `scripts/lib/tb-registry.mjs` reads and restores the IDE's registry
@@ -374,6 +380,9 @@ can build the twinBASIC ones:
   version's suffix, the server's command line) is in `BrokerHost` and nowhere else, so a change
   to its members, a renamed or added module, or a public name tblaunch also has, is made with
   the tblaunch session.
+- **`scripts/skia-pictures/Pictures.twin`**: after a change to it, run
+  `node scripts/skia_pictures.mjs --drover`, look at every picture it writes in both themes, and
+  commit them with the change.
 
 ## The gates, and the machinery they guard
 

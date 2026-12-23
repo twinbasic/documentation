@@ -1,6 +1,6 @@
 ---
 title: tbSkiaPackage Package
-parent: Contributed Packages
+parent: Experimental Packages
 has_toc: false
 indexed_from: 0.0.2.0
 permalink: /tB/Packages/Contributed/tbSkiaPackage/
@@ -17,6 +17,8 @@ The **tbSkiaPackage** contributed package is a twinBASIC interface to Skia, the 
 The package holds a build of Skia that draws in memory only, on the processor, linked into the program, so a program built with it needs no Skia DLL. Its fonts are the fonts installed in Windows. Its types follow the C++ classes of Skia, with the same names: an [**SkSurface**](SkSurface) holds the pixels, its [**SkCanvas**](SkCanvas) draws on them, and an [**SkPaint**](SkPaint) says how. Much of the text of these pages is adapted from Skia's own documentation; the [Skia License](Skia-License) page says from where. The package is published under Skia's BSD-3-Clause licence.
 
 The package needs twinBASIC BETA 1064 or newer, and builds for 64-bit Windows only: a project that uses it is built with the **win64** target.
+
+The package is listed under [Experimental Packages](../../Experimental/): version 0.0.2.0 is its first published version, and a program meets the defects that [Conventions](#conventions) states, each with its way round. [Tutorial: Drawing a Card](Tutorial) draws a picture with it, one step at a time.
 
 ```tb check_build check_run
 Dim px(0 To 15) As Long
@@ -251,6 +253,7 @@ The [enumerations](Enumerations/) are listed on a page of their own.
 
 ## See Also
 
+- [Tutorial: Drawing a Card](Tutorial) -- a picture with a gradient, a path and text, saved as a PNG file
 - [GdiPlus](../GdiPlus/) package -- drawing with Windows GDI+, in 32-bit and 64-bit programs
 - [Skia License](Skia-License) -- the licence of the text adapted from Skia's documentation
 - [skia.org](https://skia.org) -- Skia's own documentation, for C++

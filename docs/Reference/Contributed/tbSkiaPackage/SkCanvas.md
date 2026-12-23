@@ -53,6 +53,10 @@ A variable that no surface or recorder filled holds no canvas. Each of its drawi
 
 ## Drawing shapes
 
+Each method draws its shape with a paint: here, a fill of one colour.
+
+![A square, a square with rounded corners, a circle, an oval, three quarters of a circle and a five-pointed star, each labelled with the method that drew it](Images/Canvas-Shapes.png){:width="600" height="110"}
+
 ### Clear
 {: .no_toc }
 
@@ -473,6 +477,10 @@ Syntax: *canvas*.**DrawPicture** *picture*
 
 The matrix maps the coordinates of each drawing call to the pixels of the surface. A new canvas has the identity matrix, which changes nothing: a coordinate is a pixel. [**Translate**](#translate), [**Scale**](#scale), [**Rotate**](#rotate), [**Skew**](#skew) and [**Concat**](#concat) each combine a change with the matrix, so that the change applies first to what is drawn, and then the matrix as it was.
 
+![The same square drawn after each of Translate, Rotate, Scale and Skew, with an outline where it is drawn without them](Images/Canvas-Transform.png){:width="400" height="110"}
+
+The outline is the square drawn with the identity matrix. **Rotate**, **Scale** and **Skew** change the matrix around the origin, so each of these squares is drawn after a **Translate** to its centre, the change, and a **Translate** back.
+
 ```tb check_build check_run
 Dim surface As SkSurface
 surface.MakeRasterN32Premul 10, 10
@@ -576,6 +584,8 @@ Syntax: *canvas*.**Translate** *tx*, *ty*
 ## The clip
 
 The clip is the area outside which nothing is drawn. A new canvas's clip is the whole surface. [**ClipRect**](#cliprect), [**ClipRRect**](#cliprrect) and [**ClipPath**](#clippath) make it smaller: each maps its shape by the matrix, then replaces the clip with the part of the clip inside the shape, or with the part outside it. Nothing makes a clip larger but [**Restore**](#restore).
+
+![Stripes drawn after ClipPath with a circle: with Intersect only the stripes inside the circle are drawn, with Difference only those outside it](Images/Canvas-Clip.png){:width="260" height="110"}
 
 ### ClipPath
 {: .no_toc }

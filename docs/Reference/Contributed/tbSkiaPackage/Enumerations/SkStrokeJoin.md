@@ -17,6 +17,8 @@ The shape of the outside of a corner, where two segments of a stroke meet: at th
 | **Round**{: #Round } | `1` | Adds a circle at the corner, whose diameter is the width of the stroke. |
 | **Bevel**{: #Bevel } | `2` | Joins the outer edges of the two segments with a straight line, which cuts the corner off. |
 
+![A thick stroke with one corner, its centre line shown thin, drawn with each join: Miter gives a sharp corner, Round a rounded one, and Bevel a corner cut straight across](../Images/Stroke-Join.png){:width="360" height="110"}
+
 Write a member with the name of the enumeration, as `SkStrokeJoin.Round`: **Round** is also a member of [**SkStrokeCap**](SkStrokeCap).
 
 ## Example

@@ -161,8 +161,9 @@ digraph tools_groups {
         e1 [label="check_examples"]     e2 [label="gen_attribute_probes"]
         e3 [label="census_attributes"]  e4 [label="sweep_attributes"]
         e5 [label="package_tests"]  e6 [label="vba_host_test"]
+        e7 [label="skia_pictures"]
         e1 -> e3 -> e5
-        e4 -> e6
+        e4 -> e6 -> e7
         e2 -> e4
         { rank=same; e3 e4 }
     }
@@ -400,6 +401,8 @@ digraph tools_groups {
 
     e6 [URL="Tools-Samples#vba-host-test"
         tooltip="Hosts an ActiveX sample control on an Access form in a Trusted Location, by automation in 64-bit Access, and reads back what its events and methods did."]
+    e7 [URL="Tools-Samples#skia-pictures"
+        tooltip="Draws the pictures of the tbSkiaPackage section with the package itself, in both themes, and writes them beside its pages."]
 
     i1 [URL="Tools-IDE#addin-test"
         tooltip="Runs the add-in scenarios under test/addin/, each lane in its own process with a private copy of the twinBASIC install."]

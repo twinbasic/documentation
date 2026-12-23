@@ -59,6 +59,10 @@ The modes from **Clear** to **Screen** compute each component from the same comp
 | **Color**{: #Color } | `27` | The hue and saturation of the source, with the luminosity of the destination. |
 | **Luminosity**{: #Luminosity } | `28` | The luminosity of the source, with the hue and saturation of the destination. |
 
+![Each blend mode, labelled: an orange circle is drawn first, the destination, and a blue square over it with the mode, the source; a checkerboard shows where the result is transparent](../Images/Blend-Mode.png){:width="540" height="450"}
+
+In each tile the circle and the square are drawn into a transparent layer, which is then drawn over the checkerboard: where the mode leaves the layer transparent, as **Clear** does, the checkerboard shows.
+
 Write a member with the name of the enumeration, as `SkBlendMode.Multiply`: **Difference** is also a member of [**SkClipOp**](SkClipOp) and of [**SkPathOp**](SkPathOp), and **Color** is also the name of a field of [**SkPaint**](../SkPaint).
 
 ## Example

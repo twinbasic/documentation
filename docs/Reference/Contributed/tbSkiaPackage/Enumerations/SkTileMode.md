@@ -18,6 +18,10 @@ What a shader or a blur draws outside its own area: outside the two ends of a gr
 | **Mirror**{: #Mirror } | `2` | Repeats the gradient or the image, every second copy reversed, so that copies side by side meet at the same colour. |
 | **Decal**{: #Decal } | `3` | Draws only within the gradient or the image, and transparent black everywhere else. |
 
+![A rectangle filled with a short linear gradient from blue to orange, between the two thin lines, with each tile mode: Clamp extends the end colours, Repeat repeats the gradient, Mirror repeats it reversed every other time, and Decal leaves the rest transparent](../Images/Tile-Mode.png){:width="480" height="100"}
+
+The gradient goes from the first thin line to the second. Each tile mode decides the colours on either side of it.
+
 Write a member with the name of the enumeration, as `SkTileMode.Repeat`.
 
 ## Example

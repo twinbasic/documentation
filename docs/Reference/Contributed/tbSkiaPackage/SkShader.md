@@ -77,7 +77,11 @@ The paint's green is not drawn. Its alpha of `&H80` draws the red shader at half
 
 ## Gradients
 
-A gradient goes through a list of colours: along a line, out from a centre, round a centre, or between two circles. The methods for each take the same arguments for the colours:
+A gradient goes through a list of colours: along a line, out from a centre, round a centre, or between two circles.
+
+![The same three colours, blue, orange and yellow, as each kind of gradient: along a diagonal line, out from a centre, round a centre, and between a small circle and a larger one beside it](Images/Shader-Gradients.png){:width="480" height="110"}
+
+[**SkTileMode**](Enumerations/SkTileMode) has a picture of what each tile mode does past the ends of a gradient. The methods for each kind take the same arguments for the colours:
 
 *colors*
 : *required* An array of **Long** colours, `&HAARRGGBB`, at least two. A gradient of one colour raises run-time error 5.

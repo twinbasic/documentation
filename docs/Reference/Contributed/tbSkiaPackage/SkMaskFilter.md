@@ -10,6 +10,8 @@ attribution: skia
 
 An **SkMaskFilter** changes the *coverage* of a shape before it is drawn: how much of each pixel the shape covers, and so how much of the paint's colour the pixel gets. The package's mask filter is a blur, which makes the edges of shapes soft.
 
+![A rounded square drawn with a blur of each SkBlurStyle: Normal, Solid, Outer and Inner](Images/Blur-Style.png){:width="400" height="110"}
+
 [**SetMaskFilter**](SkPaint#setmaskfilter) gives a mask filter to an [**SkPaint**](SkPaint). It changes the shape alone, so the colour of each pixel still comes from the paint and its shader. An [**SkImageFilter**](SkImageFilter) made with [**MakeBlur**](SkImageFilter#makeblur-makeblurinput) blurs the drawn result instead, colours and all.
 
 ```tb check_build check_run

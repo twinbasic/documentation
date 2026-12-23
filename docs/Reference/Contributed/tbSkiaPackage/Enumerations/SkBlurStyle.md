@@ -18,6 +18,8 @@ Where the blur of an [**SkMaskFilter**](../SkMaskFilter) is drawn: inside the sh
 | **Outer**{: #Outer } | `2` | Nothing inside the shape, blurred outside it. |
 | **Inner**{: #Inner } | `3` | Blurred inside the shape, nothing outside it. |
 
+![A rounded square drawn with a blur of each style: Normal blurs inside and outside the edge, Solid keeps the inside solid and blurs outside, Outer draws only the blur outside, and Inner only the blur inside](../Images/Blur-Style.png){:width="400" height="110"}
+
 Write a member with the name of the enumeration, as `SkBlurStyle.Normal`.
 
 ## Example

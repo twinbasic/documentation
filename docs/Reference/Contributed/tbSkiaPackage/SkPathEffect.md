@@ -12,6 +12,10 @@ An **SkPathEffect** changes the outline of a shape before it is filled or stroke
 
 [**SetPathEffect**](SkPaint#setpatheffect) gives a path effect to an [**SkPaint**](SkPaint). It changes every shape the paint draws: lines, rectangles, circles and paths alike.
 
+![One zigzag path, stroked without an effect and with each of MakeDash, MakeDots, MakeCorner, MakeDiscrete and MakeTrim](Images/Path-Effect.png){:width="600" height="110"}
+
+The dots are drawn with a **Round** [**StrokeCap**](SkPaint#strokecap), the trimmed path keeps the part from 0.2 to 0.8 of its length, and the discrete one moves its outline by up to 3 every 6 along it.
+
 ```tb check_build check_run
 Dim px(0 To 15) As Long
 Dim surface As SkSurface
