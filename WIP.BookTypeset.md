@@ -1,0 +1,169 @@
+# twinBASIC Documentation --- The book's typesetter
+
+The work of making the PDF book without Chromium: a typesetter in Node that reads
+`book.html` and writes the PDF itself, in place of headless Chromium, the forked paged.js
+and pdf-lib. [WIP.md](WIP.md) points here.
+
+**It is an investigation in progress. `book.bat` and `book/render-book.mjs` are unchanged,
+and are how the book is made**; [PDF Generation](docs/Documentation/PDF-Generation.md)
+describes them. Neighbours: [WIP.Typography.md](WIP.Typography.md) (the faces) and
+[WIP.Fonts.md](WIP.Fonts.md) (the webfont generator, whose output the book's fonts are made
+from).
+
+## Rules
+
+Owner's decisions, all of 2026-12-23:
+
+- **The work is staged.** First the whole book with its screenshots as PNGs, which
+  `picture_svg.book: false` in `_config.yml` already gives. The SVG pictures come once the
+  layout and the output are as wanted. A tagged PDF comes after the SVG pictures.
+- **Shaping is light.** Characters to glyphs, standard ligatures, pair kerning, and nothing
+  else of OpenType layout. No harfbuzzjs.
+- **No detail of the old layout needs to persist.** The layout will change, mostly to remove
+  whitespace: the book is far too long. So Chromium's book is no reference for where a line
+  or a page breaks. It is a reference for one thing, the width of a run of text
+  ([below](#the-light-shaper-against-chromium)).
+
+How the work is approached:
+
+- **The typesetter knows one closed document, not CSS.** A reader maps `book.html`'s tags and
+  classes to a small set of block and inline kinds, and refuses a tag, class, attribute or
+  character it does not know, as the publish allowlist refuses a file type. Styles are a table
+  in JavaScript, not a parsed stylesheet. Both renderers read the same `book.html` until
+  `book.bat` changes over.
+- **Every font the book embeds is a static instance under `book/fonts/`**, written by
+  `python scripts/build_book_fonts.py` from the committed webfonts and committed like them. A
+  PDF cannot hold a variable font. The typesetter uses no font of the machine it runs on: a
+  character that no face of the book has is a decision to make, not a fallback to find.
+- **A face the layout asks for is in `FAMILIES` of `build_book_fonts.py`**, which
+  `perf/census-faces.mjs` fills from what `print.css` sets today. A new weight or style in the
+  style table needs its instance made first.
+
+## What is there
+
+- `scripts/build_book_fonts.py` and its output, `book/fonts/`.
+- `book/typeset/font.mjs`: one static font read for the typesetter (`Font`: `glyphOf`,
+  `covers`, `kern`, `shape`, `describeLayout`).
+- The measuring tools, in `perf/` beside those of the present pipeline. Each says in its
+  first lines what it prints and how to run it: `inventory-book.mjs`, `inventory-assets.mjs`,
+  `inventory-pdf.mjs`, `census-faces.mjs`, `describe-fonts.mjs`, `measure-widths.mjs`,
+  `compare-widths.mjs`.
+
+Nothing else exists: no layout, no PDF writer.
+
+## What the book uses
+
+`node perf/inventory-book.mjs docs/_site-pdf/book.html`, on the book of 2026-12-23 (27 MB,
+9.1 million characters of text):
+
+- **Blocks**: headings, paragraphs, lists (at most three deep), definition lists, tables,
+  code blocks, callouts, block quotes (never nested), pictures, rules, and the title, part
+  and chapter divider pages.
+- **Tables** are never nested and have no spanned cells. A cell holds inline content and
+  `<br>` only: no list, paragraph, code block or picture. The widest has seven columns, the
+  longest over two hundred rows.
+- **Inline**: text, `strong`, `em`, `code`, `kbd`, links, `sup`, `sub`, `br`, and the spans of
+  syntax colouring, which in the light palette set a colour and nothing else.
+- **Inline styles**: `text-align` on table cells, nothing else.
+- **Text** is Latin with punctuation, arrows, a little Greek and, in code, box-drawing
+  characters. No combining mark, no right-to-left or complex script. `print.css` neither
+  justifies nor hyphenates.
+- **Nothing in the text refers to a page number**, so the layout is one pass. Every `article`
+  starts a page, so a chapter's layout does not depend on another's; only the page numbers
+  and the running heads do, and those are added afterwards.
+
+## What Chromium writes
+
+`node perf/inventory-pdf.mjs` on the book of 2026-11-06 (3,715 pages, 61.7 MB):
+
+- **It is tagged**: 496,000 structure elements, 310,000 of them `NonStruct`. The page content
+  streams are 34 MB of the file.
+- **The book's own faces are drawn as Type 3 fonts.** The file has 244 Type 3 fonts, and no
+  embedded font program for Source Serif 4 or for Cascadia Mono's weights. Skia writes an
+  instance of a variable font as glyph procedures. This is read from the object counts; no
+  Type 3 font was traced to its descriptor.
+- **Each SVG picture brings its own font subsets**: 852 embedded TrueType programs, 6.5 MB.
+
+## Fonts
+
+`node perf/census-faces.mjs docs/_site-pdf/book.html` lists the faces `print.css` sets text
+in, as Chromium resolves it in the light scheme, with the characters and sizes of each. (The
+tool asks for the light scheme. Without that, on this machine, the page took
+`tb-highlight.css`'s dark palette, whose string literals are oblique, and the census counted
+80,000 characters of Cascadia Mono italic that the book does not have: the PDF of 2026-11-06
+has its code in the light palette.) On 2026-12-23: Source
+Serif 4 at 400, 500, 600 and 700, and italic at 400, 600 and 700; Inter at 400, 600 and 700,
+upright and italic; Cascadia Mono at 400, 600 and 700, and italic at 400. Code takes its
+weight from the text around it, which is where Cascadia Mono 600 and 700 come from.
+
+**The instances.** `build_book_fonts.py` pins `wght` with fontTools' instancer. Inter and
+Cascadia Mono have glyf outlines and are written as `.ttf`. Source Serif 4 has CFF2 outlines,
+which a PDF cannot hold, and is converted to CFF and written as `.otf`: the curves and hints
+stay. fontTools writes a CID-keyed CFF whose glyphs are in glyph order, the form a PDF's
+`CIDFontType0` wants, but leaves the font's own glyph order naming the old glyphs, so that the
+font no longer saves; `cff2_to_cff` in the script says how that is got round. The files are
+3.1 MB together, uncompressed, most of it kerning, which the PDF will not carry.
+
+**Not decided**: whether they are committed as they are or compressed.
+
+### The light shaper against Chromium
+
+`perf/measure-widths.mjs` has Chromium set the book's own words, and samples of its lines of
+prose and of code, in each face at 1000px, in the variable webfonts. `perf/compare-widths.mjs`
+shapes the same strings with `font.mjs` in the static instances. On 2026-12-23, with 25,000
+words and 2,000 lines of prose in each text face:
+
+- **Source Serif 4 and Cascadia Mono: every string is the width Chromium gives it.** At 400,
+  the weight the variable fonts are drawn at, the widths are equal. At the other weights they
+  differ by the rounding of a static instance, which holds each advance and each kerning value
+  as a whole font unit: Chromium interpolates the variable font's kerning and does not round
+  it, and now and then rounds an advance to the other side. The mean difference is under a
+  thousandth of an em. The static font is the one the PDF embeds, so its widths are the right
+  ones.
+- **Inter differs in a dozen strings at 400 and about one in three hundred at 600 and 700, and
+  each of them has a bracket, a parenthesis, a brace or a colon beside a capital or a digit,
+  or a doubled backslash.** That is where Inter's contextual alternates apply (`calt`, which
+  the light shaper does not read): it draws the punctuation in a form of capital height, with
+  kerning of its own. The book sets headings and running heads in Inter, so a heading such as
+  "IPC (DLL)" gets the plain parentheses. Reading `calt` means chained-context lookups.
+  `calt` was not read to confirm it; the pattern of the strings is the evidence.
+- Kerning and ligatures both matter: without kerning Source Serif's strings are off by 56
+  thousandths of an em on average, without ligatures by 3.
+- Source Serif 4 also kerns through chained-context lookups, which are not read. No string of
+  the book needed them.
+
+`node perf/describe-fonts.mjs` lists, for each instance, the features on by default and the
+types of their lookups, and what of the kerning is not applied (nothing: every pair value is
+an advance on the first glyph).
+
+Not read, and to be decided when the layout meets them:
+
+- `font-variant-numeric: tabular-nums` on a callout's label (the `tnum` feature).
+- The characters no face of the book has. Three of them are in the book on purpose
+  ([WIP.Typography.md](WIP.Typography.md#the-pdf-and-two-things-the-book-pipeline-does-differently));
+  Chromium draws them in a font of the machine.
+
+## Pictures
+
+For the later stage. `node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12-23:
+
+- **The PNGs are taken at twice the size they are shown at**, about 192 dots an inch on the
+  page, and are 8-bit RGBA. One picture is WebP.
+- **The Graphviz diagrams and the callouts' icons are inline SVG and have no PNG.** Their
+  vocabulary is small (`path`, `polygon`, `text`, `g`), and the diagrams' text is Inter. The
+  first stage needs them.
+- **An SVG screenshot is written by our own converter** (`scripts/svgshot/snapshot-svg.mjs`),
+  so its vocabulary is closed too. Most of it is in PDF's imaging model as it stands: clip
+  paths, opacity, gradients, masks, the `hard-light` blend, images, and text in the font
+  subsets each picture embeds (WOFF2, so the typesetter needs to read that form).
+- **Two things are not**: a Gaussian blur, on plain rectangles and paths (shadows), and the
+  colour filters round groups that hold an icon. Either is baked, in the translator or in the
+  converter. The icons nested in the pictures as SVG use paths, shapes and gradients.
+
+## Next
+
+1. A PDF writer of our own, small: pages, fonts (a CFF as `CIDFontType0C`, a TrueType as
+   `CIDFontType2`, both with `Identity-H`), links, destinations, the outline. Whether a
+   viewer draws the CID-keyed CFF as it should is the first thing to look at.
+2. One chapter end to end: line breaking, the paginator, the page's furniture.
+3. The other blocks, then the whole book with PNG pictures.

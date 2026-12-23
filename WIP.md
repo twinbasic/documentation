@@ -22,6 +22,7 @@ you are about to change.
 | change `builder/`, `scripts/`, or any gate | [WIP.Build.md](WIP.Build.md) --- the pipeline and why each gate exists |
 | make the build faster, or measure it | [WIP.BuildSpeed.md](WIP.BuildSpeed.md) --- the rules, how to measure, where the time is, and the work that is open |
 | touch fonts, diagrams, or the PDF's type | [WIP.Typography.md](WIP.Typography.md), then [WIP.Fonts.md](WIP.Fonts.md) for the generator |
+| work on the book's typesetter, which is to make the PDF without Chromium (`book/typeset/`, `book/fonts/`, `scripts/build_book_fonts.py`) | [WIP.BookTypeset.md](WIP.BookTypeset.md) --- the owner's decisions, what the book uses, the fonts and the measurements; `book.bat` is unchanged until it changes over |
 | change the accessibility scan | [WIP.A11y.md](WIP.A11y.md) --- the axe scan, the sample, the fingerprint gate |
 | work on the sample-compiling harness | [WIP.ExamplesBuild.md](WIP.ExamplesBuild.md) |
 | change test/harness.json, a timeout, an exclusion or the stage rules | [test/harness.md](test/harness.md) |

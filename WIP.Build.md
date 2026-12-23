@@ -252,6 +252,11 @@ These `.py` files stay, each for a reason:
   without recalculating glyph bounds (the IDE's icon font stores loose glyph boxes, and
   recalculating moved icons a pixel), and keeps the hinting (owner's decision) and the font's
   timestamp, so a picture's SVG is the same bytes from one run to the next.
+- **`scripts/build_book_fonts.py`** makes the static fonts under `book/fonts/` from the
+  committed webfonts, for the book's typesetter ([WIP.BookTypeset.md](WIP.BookTypeset.md)):
+  it pins the weight axis and converts Source Serif 4's CFF2 outlines to CFF, with fontTools
+  as `build_fonts.py` does, and for its reason. Like it, it writes committed files and no
+  build runs it.
 - **`scripts/lib/tb_windows.py`** is Win32 calls (`CreateDesktop`, `CreateProcess` with
   `STARTUPINFO.lpDesktop`, the IDE's job object, window listing and capture) that Node cannot
   make without a native FFI addon, which would mean `npm install` no longer suffices; Python
