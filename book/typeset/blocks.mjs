@@ -180,7 +180,10 @@ export class BlockSetter {
       case "paragraph":
         return this.#paragraph(b, ctx);
       case "list":
-        return this.#list(b, ctx);
+        // A page's own list of contents is left out of the book, with the ids in it:
+        // the bookmarks list the same headings beside every page, and nothing links
+        // into the list (book.mjs reports a link that did).
+        return b.role === "contents" ? [] : this.#list(b, ctx);
       case "definitions":
         return this.#definitions(b, ctx);
       case "code":

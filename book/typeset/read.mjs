@@ -19,6 +19,9 @@
 //             { type: "paragraph", id, implicit, inlines }
 //             { type: "summary", id, inlines }
 //             { type: "list", ordered, id, role, items: [{ id, blocks }] }
+//               role is null, "command-index", or "contents": the list of a page's own
+//               headings, which the build writes where the page asks for one, whether
+//               or not it is also a command index
 //             { type: "definitions", entries: [{ term: true, id, inlines } | { term: false, blocks }] }
 //             { type: "table", head: [row], body: [row] }, row { id, cells: [{ header, align, inlines }] }
 //             { type: "code", language, lines: [[{ text, cls }]] }
@@ -53,6 +56,9 @@ const isContent = (node) => !isAside(node) && (node.type !== "text" || !isBlank(
 // The tags that are inline content. A <span> is not among them: each use of it has a rule of its own.
 const INLINE = new Set(["a", "strong", "b", "em", "code", "kbd", "sup", "sub", "br", "img"]);
 const HEADING = /^h([1-6])$/;
+// The id of the list of a page's headings (builder/render.mjs), before the book's build
+// puts the page's id in front of it.
+const CONTENTS_ID = "markdown-toc";
 const ALERT_KINDS = { note: "info", tip: "light-bulb", important: "report", warning: "alert", caution: "stop" };
 // Classes a page gives a heading for the website's sake, which mean nothing on paper.
 const HEADING_CLASSES = ["no_toc", "toc", "la-aware", "dep-aware", "ts-aware"];
@@ -378,6 +384,9 @@ class Reader {
   list(node, role) {
     this.check(node, { attrs: ["id"] });
     const list = { type: "list", ordered: node.name === "ol", id: this.id(node), role, items: [] };
+    // The build gives the list it makes of a page's headings this id, under the page's
+    // own. It is that list whatever the website wraps it in to set it in columns.
+    if (list.id != null && list.id === `${this.sectionId}-${CONTENTS_ID}`) list.role = "contents";
     for (const li of this.elements(node)) {
       if (li.name !== "li") {
         this.problem(li, "a list holds only items");

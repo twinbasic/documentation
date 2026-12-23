@@ -1092,6 +1092,49 @@ test("a list's items stand in from their markers", () => {
   assert.equal(two.length, 2);
 });
 
+test("a page's own list of contents is read as one, and left out of the book", () => {
+  // The build gives the list the page's id and "markdown-toc", and each link an id.
+  const contents =
+    '<ul id="ch-a-markdown-toc"><li><a href="#ch-a-one" id="ch-a-markdown-toc-one">One</a>' +
+    '<ul><li><a href="#ch-a-two" id="ch-a-markdown-toc-two">Two</a></li></ul></li></ul>';
+  const body = `<p>Before.</p>${contents}<h2 id="ch-a-one">One</h2><h3 id="ch-a-two">Two</h3>`;
+  const blocks = blocksOf(body);
+  assert.deepEqual(
+    blocks.map((b) => [b.type, b.role ?? null]),
+    [
+      ["paragraph", null],
+      ["list", "contents"],
+      ["heading", null],
+      ["heading", null],
+    ],
+  );
+  // Its links are read and checked like any other: one that goes nowhere is a fault.
+  assert.match(problemsOf(bookOf(body.replace("#ch-a-one", "#ch-a-none"))).join("\n"), /goes to "#ch-a-none"/);
+  // Any other list of links, and a list with that id in another page's name, is a list.
+  for (const other of ['<ul id="ch-a-list">', '<ul id="ch-b-markdown-toc">', "<ul>"])
+    assert.equal(
+      blocksOf(
+        `${contents.replace('<ul id="ch-a-markdown-toc">', other)}<p id="ch-a-one">x</p><p id="ch-a-two">y</p>`,
+      )[0].role,
+      null,
+    );
+  // It is the same list where the website wraps it to set it in columns.
+  const wrapped = `<div class="command-index">${contents}</div><p id="ch-a-one">x</p><p id="ch-a-two">y</p>`;
+  assert.equal(blocksOf(wrapped)[0].role, "contents");
+
+  const { rows, problems } = rowsOf(body);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(
+    rows.map((r) => said(r.items[0].line)),
+    ["Before.", "One", "Two"],
+  );
+  // None of its ids is on a row, so none is a place in the book.
+  assert.deepEqual(
+    rows.flatMap((r) => r.anchors),
+    ["ch-a", "ch-a-one", "ch-a-two"],
+  );
+});
+
 test("a code block and a callout are framed, their padding rows of its own", () => {
   const codeBlock =
     '<div class="language-tb highlighter-rouge"><div class="highlight"><pre class="highlight"><code>' +

@@ -264,7 +264,8 @@ catalog's `/Names`, and a viewer given `file.pdf#nameddest=<name>` looks the nam
 - **The place is the one a link to the id goes to**: the top of the row the id is on, less
   the few points `book.mjs` leaves above it.
 - **The ids inside a diagram are not named.** Graphviz gives each group of a drawing an id,
-  and the layout places none of them. Every other id is named.
+  and the layout places none of them. Nor are the ids inside a page's own list of contents,
+  which the book leaves out ([The layout](#the-layout)). Every other id is named.
 - **A name is printable ASCII.** `setDestinations` refuses any other, and `book.mjs` reports
   an id it cannot name and names the rest; the links to that id still go to it. What bytes
   a name with other characters should have is not settled among viewers, and the book has
@@ -274,7 +275,8 @@ catalog's `/Names`, and a viewer given `file.pdf#nameddest=<name>` looks the nam
   above, each node but the root saying the first and the last name under it.
 
 Measured on 2026-12-23, on the book of that day: **31,820 names**, which is every id on an
-element outside a diagram. Poppler (`pdfinfo -dests`) and MuPDF list them all. Firefox 162,
+element outside a diagram (26,721 since the lists of contents were left out). Poppler
+(`pdfinfo -dests`) and MuPDF list them all. Firefox 162,
 opened at `#nameddest=` with an ordinary name and with one that has a space, begins its
 window at the named place: `node perf/view-pdf-firefox.mjs <file.pdf> <out-dir> --at <name>`
 checks that. PDFium and Acrobat were not tried.
@@ -432,6 +434,15 @@ built so.
   stood for things the IDE draws, were replaced by words on their pages. So a new character
   no face has is a page to change, not a font to add.
 - **A list's indent grows where a number is too wide for it**, as in a list of a hundred items.
+- **A page's own list of contents is left out** (owner, 2026-12-23): the list the build
+  writes of a page's headings where the page says `{:toc}`, which the reader knows by its
+  id, the page's own and `markdown-toc`, and gives the role `contents`. The bookmarks list
+  the same headings beside every page. The Keyboard Shortcuts page's command index is that
+  list in a wrapper that sets it in columns on the website, and is left out with the rest.
+  A list of links that an author wrote stays. The ids in a list left out are placed
+  nowhere, so none is a named destination, and a link to one would be reported: the book
+  has no such link. On the book of that day: 523 lists, and **4,956 pages where there were
+  5,073**.
 - **A drawing is read by `svg.mjs`, which reads no more of SVG than the book's drawings
   use**: groups with a transform of scaling and moving, paths, polygons, text and links. So
   it draws a callout's icon and the Graphviz diagrams, and reports an element, a transform
@@ -495,7 +506,6 @@ own (spanning both, or made smaller), which is the part to decide.
 - **The one WebP picture** (`Tutorials/WebView2/Images/tbWebView2InAForm.webp`): reported, and
   its place left empty.
 - **`tabular-nums`** on a callout's label, and Inter's contextual alternates, as before.
-- **A list of the `command-index` kind** (Keyboard Shortcuts) is set as a plain list.
 - **Footnotes** are set as a numbered list where the page has them, with no rule above.
 
 ## Pictures
