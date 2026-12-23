@@ -13,6 +13,9 @@
     "ClipboardTests.Paste_ClipboardBusyAtTheSecondOpen_KeepsTheText": {
       "fails": "1 of 1 checks failed: Paste left the selection holding only the text on the clipboard ('sentinel') in 400 pastes while another process opened and closed the clipboard without a pause: expected False, got True"
     },
+    "ComboTests.ColComboButtonWidth_Default_ReadsTheGridsWidth": {
+      "fails": "1 of 1 checks failed: ColComboButtonWidth(1) of a column left at -1, after ComboButtonWidth = 600, equals ComboButtonWidth: expected True, got False"
+    },
     "InsertMarkTests.InsertMark_ByColumn_ColumnOutOfRangeRaises": {
       "fails": "1 of 1 checks failed: InsertMark = 99 in a grid of six columns, InsertMarkMode by column, DropHighlightMode by row: expected 30010, got 0"
     },
@@ -24,6 +27,12 @@
     },
     "MergingTests.GetMergedRange_RestrictColumns_RowZero_CurrentRowInTheBody": {
       "fails": "2 of 2 checks failed: GetMergedRange of cell (0,0), FlexMergeCellsRestrictColumns, current row 1: error number: expected 0, got 9; last column of the range of cell (0,0), whose neighbour holds the same text, FlexMergeCellsRestrictColumns, current row 1: expected 1, got 0"
+    },
+    "MergingTests.GetMergedRange_RestrictColumns_FixedCol_CurrentRowZero": {
+      "fails": "1 of 2 checks failed: last column of the range of the fixed cell (1,0), FlexMergeCellsRestrictColumns, FixedCols 2, current row 0: expected 0, got 1"
+    },
+    "MergingTests.GetMergedRange_RestrictColumns_FixedColRowZero_CurrentRowInTheBody": {
+      "fails": "2 of 2 checks failed: GetMergedRange of the fixed cell (0,0), FlexMergeCellsRestrictColumns, FixedCols 2, current row 1: error number: expected 0, got 9; last column of the range of the fixed cell (0,0), whose neighbour holds the same text, FlexMergeCellsRestrictColumns, FixedCols 2, current row 1: expected 1, got 0"
     },
     "MergingTests.GetMergedRange_MixedMergeRow_RangeContainsTheCell": {
       "fails": "1 of 4 checks failed: the range of cell (0,1) contains its column: 0 to 0: expected True, got False"

@@ -62,6 +62,19 @@ Module DialogDriver
         TypeText = True
     End Function
 
+    ' The most characters the edit box with the given ID accepts (EM_GETLIMITTEXT); -1 when the
+    ' dialog has no such box.
+    Public Function TextLimit(ByVal hDlg As LongPtr, ByVal ControlId As Long) As Long
+        Const EM_GETLIMITTEXT As Long = &HD5
+        Dim hEdit As LongPtr
+        hEdit = GetDlgItem(hDlg, ControlId)
+        If hEdit = 0 Then
+            TextLimit = -1
+        Else
+            TextLimit = CLng(SendMessageW(hEdit, EM_GETLIMITTEXT, 0, 0))
+        End If
+    End Function
+
     ' Sends the owner of the dialog the message the dialog sends it when a button with these
     ' FR_ flags is pressed. The edit boxes are not read (the strings are Null).
     Public Sub SendToOwner(ByVal hDlg As LongPtr, ByVal FrFlags As Long)
@@ -114,6 +127,47 @@ Module DialogDriver
             End If
         End If
         DismissWindow = 1
+    End Function
+
+    ' ---- a modal dialog confirmed with OK
+
+    Private mOkTimer As LongPtr
+    Private mOkTicks As Long
+    Private mOkPressed As Long
+
+    ' Arms a timer which, while the next modal call runs, presses the OK button (IDOK) of the
+    ' dialog box that call opens, as a click does. A box whose OK cannot be pressed is closed after
+    ' ten seconds. Call StopPressingOK after the call; it returns how many boxes OK was pressed in.
+    Public Sub StartPressingOK()
+        mOkPressed = 0
+        mOkTicks = 0
+        mOkTimer = SetTimer(0, 0, 250, AddressOf OkTick)
+    End Sub
+
+    Public Function StopPressingOK() As Long
+        If mOkTimer <> 0 Then KillTimer 0, mOkTimer
+        mOkTimer = 0
+        StopPressingOK = mOkPressed
+    End Function
+
+    Private Sub OkTick(ByVal hWnd As LongPtr, ByVal uMsg As Long, ByVal idEvent As LongPtr, ByVal dwTime As Long)
+        mOkTicks = mOkTicks + 1
+        If mOkTicks > 40 Then
+            EnumThreadWindows GetCurrentThreadId(), AddressOf DismissWindow, 0
+            Exit Sub
+        End If
+        EnumThreadWindows GetCurrentThreadId(), AddressOf OkWindow, 0
+    End Sub
+
+    Private Function OkWindow(ByVal hWnd As LongPtr, ByVal lParam As LongPtr) As Long
+        OkWindow = 1
+        Dim cls As String
+        cls = Space$(64)
+        Dim n As Long
+        n = GetClassNameW(hWnd, StrPtr(cls), 64)
+        If Left$(cls, n) <> "#32770" Then Exit Function
+        If IsWindowVisible(hWnd) = 0 Then Exit Function
+        If Press(hWnd, 1) Then mOkPressed = mOkPressed + 1
     End Function
 
     ' Closes the dialog, as its close button does; the dialog then tells its owner it is ending.

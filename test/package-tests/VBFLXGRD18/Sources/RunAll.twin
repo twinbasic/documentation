@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "VBFLXGRD18 1.8.0.73: 35 test cases"
+        Expect.StartRun "VBFLXGRD18 1.8.0.73: 39 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -31,6 +31,10 @@ Module RunAll
         Err.Clear
         ClipboardTests.Paste_ClipboardBusyAtTheSecondOpen_KeepsTheText
         Expect.EndCase "ClipboardTests.Paste_ClipboardBusyAtTheSecondOpen_KeepsTheText", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        ComboTests.ColComboButtonWidth_Default_ReadsTheGridsWidth
+        Expect.EndCase "ComboTests.ColComboButtonWidth_Default_ReadsTheGridsWidth", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         InsertMarkTests.InsertMark_ByColumn_ColumnOutOfRangeRaises
@@ -67,6 +71,18 @@ Module RunAll
         Err.Clear
         MergingTests.GetMergedRange_RestrictRows_FirstBodyColumn_NotComparedWithTheFixedColumn
         Expect.EndCase "MergingTests.GetMergedRange_RestrictRows_FirstBodyColumn_NotComparedWithTheFixedColumn", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        MergingTests.GetMergedRange_RestrictColumns_FixedCol_CurrentRowInTheBody
+        Expect.EndCase "MergingTests.GetMergedRange_RestrictColumns_FixedCol_CurrentRowInTheBody", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        MergingTests.GetMergedRange_RestrictColumns_FixedCol_CurrentRowZero
+        Expect.EndCase "MergingTests.GetMergedRange_RestrictColumns_FixedCol_CurrentRowZero", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        MergingTests.GetMergedRange_RestrictColumns_FixedColRowZero_CurrentRowInTheBody
+        Expect.EndCase "MergingTests.GetMergedRange_RestrictColumns_FixedColRowZero_CurrentRowInTheBody", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         MergingTests.GetMergedRange_MixedMergeRow_RangeContainsTheCell

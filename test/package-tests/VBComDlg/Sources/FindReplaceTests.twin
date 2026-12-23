@@ -255,4 +255,30 @@ Module FindReplaceTests
         Expect.Done
     End Sub
 
+    ' The class gives the dialog a buffer length of 256, which the dialog reads as characters, so
+    ' each box takes 255 characters and the null that ends them. Nothing is typed: the limit is
+    ' read from the boxes.
+    [TestCase]
+    Public Sub ShowFind_FindWhatBoxTakes255Characters()
+        Expect.Begin
+        Dim dlg As New CommonDialog
+        Dim h As LongPtr
+        h = dlg.ShowFind
+        Expect.AreEqual 255, DialogDriver.TextLimit(h, DialogDriver.IDC_FIND_WHAT), "the most characters the Find what box of the Find dialog accepts"
+        DialogDriver.CloseDialog h
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ShowReplace_BoxesTake255Characters()
+        Expect.Begin
+        Dim dlg As New CommonDialog
+        Dim h As LongPtr
+        h = dlg.ShowReplace
+        Expect.AreEqual 255, DialogDriver.TextLimit(h, DialogDriver.IDC_FIND_WHAT), "the most characters the Find what box of the Replace dialog accepts"
+        Expect.AreEqual 255, DialogDriver.TextLimit(h, DialogDriver.IDC_REPLACE_WITH), "the most characters the Replace with box of the Replace dialog accepts"
+        DialogDriver.CloseDialog h
+        Expect.Done
+    End Sub
+
 End Module

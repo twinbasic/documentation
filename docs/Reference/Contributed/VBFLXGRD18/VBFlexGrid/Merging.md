@@ -138,9 +138,9 @@ VBFlexGrid1.GetMergedRange 2, 1, r1, c1, r2, c2
 Debug.Print r1 & "," & c1 & " to " & r2 & "," & c2   ' 1,1 to 3,1
 ```
 
-<!-- test: MergingTests.GetMergedRange_RestrictColumns_FixedRow_CurrentRowInTheBody, MergingTests.GetMergedRange_RestrictColumns_FixedRow_CurrentRowZero, MergingTests.GetMergedRange_RestrictAll_FixedRow_CurrentRowZero, MergingTests.GetMergedRange_RestrictColumns_RowZero_CurrentRowInTheBody -->
+<!-- test: MergingTests.GetMergedRange_RestrictColumns_FixedRow_CurrentRowInTheBody, MergingTests.GetMergedRange_RestrictColumns_FixedRow_CurrentRowZero, MergingTests.GetMergedRange_RestrictAll_FixedRow_CurrentRowZero, MergingTests.GetMergedRange_RestrictColumns_RowZero_CurrentRowInTheBody, MergingTests.GetMergedRange_RestrictColumns_FixedCol_CurrentRowInTheBody, MergingTests.GetMergedRange_RestrictColumns_FixedCol_CurrentRowZero, MergingTests.GetMergedRange_RestrictColumns_FixedColRowZero_CurrentRowInTheBody -->
 > [!WARNING] 1.8.0.73
-> With **FlexMergeCellsRestrictColumns** or **FlexMergeCellsRestrictAll**, merging along a fixed row compares with the row above the *current* row ([**Row**](Selection#row)) and not with the row above the cell's own row. When the current row is 0 the restriction is skipped, so that cells merge that the mode should keep apart. When the current row is greater than 0, a cell of row 0 whose neighbour holds the same text makes **GetMergedRange** raise run-time error 9, *Subscript out of range*. Use **FlexMergeCellsFree** or **FlexMergeCellsRestrictRows** for such a row.
+> With **FlexMergeCellsRestrictColumns** or **FlexMergeCellsRestrictAll**, merging along a fixed row, or along the fixed columns of any row, compares the cells above only when the *current* row ([**Row**](Selection#row)) is greater than 0, whatever the cell's own row is. When the current row is 0 the restriction is skipped, so that cells merge that the mode should keep apart. When the current row is greater than 0, a cell of row 0 whose neighbour holds the same text makes **GetMergedRange** raise run-time error 9, *Subscript out of range*. Use **FlexMergeCellsFree** or **FlexMergeCellsRestrictRows** for such a row.
 
 ## The shape of a range
 

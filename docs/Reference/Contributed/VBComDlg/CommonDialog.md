@@ -48,7 +48,9 @@ When the thread has no active window --- in a program that has no form, for exam
 
 ## Printer settings
 
+<!-- test: PrinterTests.ShowPrinter_OrientationAssigned_DialogStartsWithIt, PrinterTests.ShowPrinter_OrientationNotAssigned_DialogStartsWithThePrintersOwn -->
 The Print and extended Print dialogs start with the printer's own orientation, paper size, paper bin, print quality, color mode and duplex setting, and the Page Setup dialog with its own orientation, paper size and paper bin. A setting comes from the property instead --- [**Orientation**](#orientation), [**PaperSize**](#papersize), [**PaperBin**](#paperbin), [**PrintQuality**](#printquality), [**ColorMode**](#colormode) or [**Duplex**](#duplex) --- once the property has been assigned, or once a dialog has returned a value for it. Until then, the default given for each property is only the value that the property returns. [**Copies**](#copies) is always passed to the Print dialogs.
+<!-- /test -->
 
 ## Properties
 
@@ -119,6 +121,10 @@ The getter returns a **Variant** array of 16 **Long** values (index 0 to 15).
 
 Default: a gradient from white (`&HFFFFFF`) through progressively darker greys to near-black. The Color dialog reads and writes its custom colors in this array.
 <!-- /test -->
+
+<!-- test: CustomColorsTests.Let_InvalidOleColour_Raises380 -->
+> [!WARNING] 1.0.0.15
+> An element that is a number but not an OLE color, such as `&H05000000`, raises no error: the class stores -1 for it, which is not a color.
 
 ### DefaultExt
 {: .no_toc }
@@ -192,6 +198,10 @@ Syntax: *object*.**FilterIndex** [ = *value* ]
 The search string displayed in the Find or Replace dialog's "Find what" field. **String**.
 
 Syntax: *object*.**FindWhat** [ = *value* ]
+
+<!-- test: FindReplaceTests.ShowFind_FindWhatBoxTakes255Characters, FindReplaceTests.ShowReplace_BoxesTake255Characters -->
+The field takes at most 255 characters.
+<!-- /test -->
 
 ### Flags
 {: .no_toc }
@@ -293,7 +303,9 @@ A handle to a device context or information context, as returned by the Print or
 
 Syntax: *object*.**hDC**
 
-When the **CommonDialog** object is destroyed, or when a later Print dialog returns a new handle, the class passes the old handle to `DeleteObject`. It does not call `DeleteDC`.
+<!-- test: PrinterTests.HDC_ObjectDestroyed_DeviceContextIsDeleted, PrinterTests.HDC_NewHandleReturned_OldDeviceContextIsDeleted -->
+When the **CommonDialog** object is destroyed, or when a later Print dialog returns a new handle, the class deletes the old device context, and its handle is no longer valid. A program that needs the device context longer keeps the object, and does not delete the handle itself.
+<!-- /test -->
 
 ### HelpCommand
 {: .no_toc }
@@ -528,6 +540,10 @@ Syntax: *object*.**PrintQuality** [ = *value* ]
 The replacement string displayed in the Replace dialog's "Replace with" field. **String**.
 
 Syntax: *object*.**ReplaceWith** [ = *value* ]
+
+<!-- test: FindReplaceTests.ShowReplace_BoxesTake255Characters -->
+The field takes at most 255 characters.
+<!-- /test -->
 
 ### RootFolder
 {: .no_toc }

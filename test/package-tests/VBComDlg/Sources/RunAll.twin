@@ -5,7 +5,7 @@
 Module RunAll
 
     Public Sub Main()
-        Expect.StartRun "VBComDlg 1.0.0.15: 58 test cases"
+        Expect.StartRun "VBComDlg 1.0.0.15: 65 test cases"
         On Error Resume Next
         Expect.StartCase
         Err.Clear
@@ -31,6 +31,10 @@ Module RunAll
         Err.Clear
         CustomColorsTests.Let_OleColourIsTranslated
         Expect.EndCase "CustomColorsTests.Let_OleColourIsTranslated", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        CustomColorsTests.Let_InvalidOleColour_Raises380
+        Expect.EndCase "CustomColorsTests.Let_InvalidOleColour_Raises380", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         CustomColorsTests.Let_ElementNotAColour_RaisesTypeMismatchAndKeepsEarlierElements
@@ -117,8 +121,32 @@ Module RunAll
         Expect.EndCase "FindReplaceTests.ReplaceAll_ButtonRaisesNoOtherEvent", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
+        FindReplaceTests.ShowFind_FindWhatBoxTakes255Characters
+        Expect.EndCase "FindReplaceTests.ShowFind_FindWhatBoxTakes255Characters", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        FindReplaceTests.ShowReplace_BoxesTake255Characters
+        Expect.EndCase "FindReplaceTests.ShowReplace_BoxesTake255Characters", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
         FolderBrowserTests.BrowseForPrinter_SelectedPrinterIsReturned
         Expect.EndCase "FolderBrowserTests.BrowseForPrinter_SelectedPrinterIsReturned", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        PrinterTests.HDC_ObjectDestroyed_DeviceContextIsDeleted
+        Expect.EndCase "PrinterTests.HDC_ObjectDestroyed_DeviceContextIsDeleted", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        PrinterTests.HDC_NewHandleReturned_OldDeviceContextIsDeleted
+        Expect.EndCase "PrinterTests.HDC_NewHandleReturned_OldDeviceContextIsDeleted", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        PrinterTests.ShowPrinter_OrientationAssigned_DialogStartsWithIt
+        Expect.EndCase "PrinterTests.ShowPrinter_OrientationAssigned_DialogStartsWithIt", Err.Number, Err.Description
+        Expect.StartCase
+        Err.Clear
+        PrinterTests.ShowPrinter_OrientationNotAssigned_DialogStartsWithThePrintersOwn
+        Expect.EndCase "PrinterTests.ShowPrinter_OrientationNotAssigned_DialogStartsWithThePrintersOwn", Err.Number, Err.Description
         Expect.StartCase
         Err.Clear
         PropertyTests.Action_Read_Raises394

@@ -97,8 +97,8 @@ End With
 ```
 
 <!-- test: SortingTests.Sort_GenericAscending_ComparesDatesAsText, SortingTests.Sort_DateAscending_ComparesDates, SortingTests.Sort_GenericAscending_NumbersAreComparedAsNumbers -->
-> [!NOTE] 1.8.0.73
-> **FlexSortGenericAscending** and **FlexSortGenericDescending** compare strings and numbers only. Dates are compared as text, which MSFlexGrid does not do; use **FlexSortDateAscending** or **FlexSortDateDescending** for a column of dates. A column that mixes numbers and text has no reliable order in a generic sort, since a number is compared with a number as a number and with text as text.
+**FlexSortGenericAscending** and **FlexSortGenericDescending** compare strings and numbers only. Dates are compared as text, so a column of dates needs **FlexSortDateAscending** or **FlexSortDateDescending**. A column that mixes numbers and text has no reliable order in a generic sort, since a number is compared with a number as a number and with text as text.
+<!-- /test -->
 
 ### Sorting by several columns
 
