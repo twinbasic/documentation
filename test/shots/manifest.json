@@ -341,10 +341,10 @@
       "build": 1060
     },
     "IDE/AddIns/Images/DiffCompare_Menu.light.png": {
-      "build": 1060
+      "build": 1064
     },
     "IDE/AddIns/Images/DiffCompare_Menu.png": {
-      "build": 1060
+      "build": 1064
     },
     "IDE/AddIns/Images/GlobalSearch.light.png": {
       "build": 1060
@@ -1169,10 +1169,10 @@
       "build": 1060
     },
     "IDE/Images/RightClick-Add.light.png": {
-      "build": 1060
+      "build": 1064
     },
     "IDE/Images/RightClick-Add.png": {
-      "build": 1060
+      "build": 1064
     },
     "IDE/Images/Settings.png": {
       "build": 1060
@@ -1468,6 +1468,12 @@
         ]
       }
     },
+    "IDE/Projects/Images/FileStorage_Menu.light.png": {
+      "build": 1064
+    },
+    "IDE/Projects/Images/FileStorage_Menu.png": {
+      "build": 1064
+    },
     "IDE/Projects/Images/Menu_File_Project.light.png": {
       "build": 1060
     },
@@ -1521,10 +1527,10 @@
       "build": 1060
     },
     "IDE/Projects/Images/RightClick-File.light.png": {
-      "build": 1063
+      "build": 1064
     },
     "IDE/Projects/Images/RightClick-File.png": {
-      "build": 1063
+      "build": 1064
     },
     "IDE/Projects/Images/Settings_Close.light.png": {
       "build": 1060,
@@ -1545,6 +1551,12 @@
           "png": "e086a9f70a093c3f44d41ae253d63f759789e2bf"
         }
       }
+    },
+    "IDE/Projects/Images/Store_Linked.light.png": {
+      "build": 1064
+    },
+    "IDE/Projects/Images/Store_Linked.png": {
+      "build": 1064
     },
     "IDE/Projects/Images/Title_Changed.light.png": {
       "build": 1063
@@ -1741,10 +1753,10 @@
       "build": 1060
     },
     "Miscellaneous/Images/2b32ab8c-fabc-4f42-9e6b-06e85574eaf4.light.png": {
-      "build": 1060
+      "build": 1064
     },
     "Miscellaneous/Images/2b32ab8c-fabc-4f42-9e6b-06e85574eaf4.png": {
-      "build": 1060
+      "build": 1064
     },
     "Miscellaneous/Images/71ddde83-a091-47e3-b5b8-681954b0639d.light.png": {
       "build": 1063

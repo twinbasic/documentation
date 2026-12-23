@@ -131,6 +131,7 @@ message that names only `export` and `import`; given no arguments at all, it doe
 | `export` refused because `--overwrite` is missing | writes the files that were not there yet | writes nothing |
 | Files in the folder that the project does not hold | left in place, with no warning | left in place, and listed in a warning |
 | A `.git` folder | packed by `import`, and written back by `export` | skipped by both |
+| A linked file | not tested here | `export` writes its text, and `import` links it again; see below |
 | The IDE's empty folders, when the folder lacks them | left out | added by `import`, see below |
 | A damaged project file | shows a message box and waits until it is closed | fails with an error |
 | A printing command, when the project lacks the file | prints nothing | fails with an error |
@@ -160,6 +161,28 @@ from a repository usually lacks some of them. `import` adds each missing one as 
 in the project and in each package under its `Packages` folder, and lists what it added. The
 folder on disk is not changed.
 
+**The script writes a linked file's text, and records the link.** A linked file is stored in
+the project file as the path to a file on disk, not as its text. `export` reads that file and
+writes its text in the folder, where the file sits in the project, as it writes any other file.
+It also writes a file named `.links` at the top of the folder, with one line for each linked
+file: its path in the project, a tab, and the path the project stores. A path that starts with
+a backslash is relative to the folder that holds the project file, so the file is looked for
+beside the project file that `export` reads:
+
+```text
+Sources/Helpers/Util.twin	\MyProject\Sources\Helpers\Util.twin
+```
+
+`import` reads `.links`, and stores each file it names as a link again, with the path from
+`.links`. `.links` itself is not packed. A relative path is now taken from the folder that holds
+the project file that `import` writes, so import into the same folder you exported from, or
+the links name files that are not there. The project reads the linked file, not the folder's
+copy, so `import` first checks that the two hold the same text, line endings aside. If they do
+not, it writes nothing and exits `5`: make the change in the linked file itself, or delete the
+file's line from `.links` to store the folder's copy in the project instead. When a linked file
+cannot be read, `export` and `import` both write nothing and exit `4`. A project that holds a
+file named `.links` at its top cannot be exported.
+
 ## Checking the result
 
 The tB executable's exit code is `0` after every failure it reports itself, so a build script
@@ -187,8 +210,8 @@ read at all. A warning counts, so an `export` that did its work but warned exits
 | `1` | failed for a reason not listed here, such as a file that could not be written |
 | `2` | a mistake in the command line |
 | `3` | refused, because a file exists and `--overwrite` is not set |
-| `4` | the project file, the folder, or the file to print does not exist |
-| `5` | the project file is damaged or is not one, or the folder has no `Settings` file |
+| `4` | the project file, the folder, the file to print, or a linked file does not exist |
+| `5` | the project file is damaged or is not one, the folder has no `Settings` file, or a linked file differs from the folder's copy of it |
 | `6` | done, with a warning: the folder holds files the project does not, or the project holds one name twice |
 
 ```batch
@@ -205,7 +228,10 @@ The usual reason to export is version control. The exported folder is plain text
 diff and merge, where a `.twinproj` is one binary file. The steps below use the tB executable
 or the script, and everything they take is described above. The IDE can also keep the folder
 up to date by itself, on every save: see [Keeping a project in Git from the
-IDE](#keeping-a-project-in-git-from-the-ide).
+IDE](#keeping-a-project-in-git-from-the-ide). A third way needs no export: a [linked
+file](../../tB/IDE/Projects/Linked-Files) is a plain file on disk that the project names by
+its path, so Git can track it where it is. Read that page's warnings first: they say when the
+IDE does not notice a change made to a linked file by another program.
 
 > [!WARNING]
 > The IDE's **File → Export Project** empties its folder before it writes --- a `.git` folder
@@ -261,7 +287,9 @@ The steps, in order:
 
 The IDE can export the project by itself every time it is saved, into a folder that Git
 tracks, so the repository is ready to commit after every save. Two project settings set this
-up, and a fresh clone is opened in the IDE too; the import/export tool is not needed.
+up, and a fresh clone is opened in the IDE too; the import/export tool is not needed. To keep
+some files on disk all the time, rather than as exported copies, link them: see
+[Linked files](../../tB/IDE/Projects/Linked-Files).
 
 **Set these two project settings**, under *Export* in [Project
 Settings](../../tB/IDE/Project-Settings#export) (**Project → Project Settings...**):

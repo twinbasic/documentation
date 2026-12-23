@@ -2619,23 +2619,15 @@ _Reviewer note: Package Core, no symbol. IDE designer behaviour (BETA 974); find
 
 ## UNMAPPED · after-remarks
 
-Notes on using WinDevLib:
-
-- Declarations take **ByVal** user-defined types where the C API does. Parameters that were once **LongLong**, such as the size argument of **GetFileSizeEx**, are now **LARGE_INTEGER**, and passing a **LongLong** can crash at run time with no diagnostic. Pass `someLI.QuadPart` through a **LARGE_INTEGER** variable.
-- Breaking changes are listed in `changelog.md` inside the package, visible under `Packages\WinDevLib` in the project explorer. Union placeholder fields such as `STGMEDIUM.data` have been replaced by real names such as `.hGlobal` and `.pstg`.
-- Updating a linked package moves it to the end of the reference resolve order. When two packages define the same name, change the order with the reference arrows rather than prefixing every use.
-- To go back to an older version, replace the package file in `%APPDATA%\twinBASIC\packages` with an older one from the repository history.
-- `WINDEVLIB_LITE = 1`, set under Project Settings in the conditional compilation arguments, reduces the IntelliSense load because it affects the IDE as well as the compiled output. Other flags are `WDL_NO_DIRECTX`, `WDL_QUALIFY` (experimental; requires the `WinDevLib.` prefix) and `WINDEVLIB_NOQUADLI`.
+> [!NOTE]
+> A single procedure with tens of thousands of lines (for example a generated function with over 40,000 lines of large **Select Case** blocks) can make a project take more than ten minutes to reach the first line of `Main`, with nothing shown in the Diagnostics panel. Split very large procedures.
 
 > [!NOTE]
-> **PropVariantToVariant** converts `LPWSTR` values to **BSTR** and vectors to arrays, but it does not convert types that a **Variant** cannot hold natively. A **PROPVARIANT** of type `VT_UI4` stays `VT_UI4` (**VarType** 19). **WinRTPropertyValueToPropVariant** returns a raw **PROPVARIANT**, which needs a conversion call and **PropVariantClear** to free its memory. A **Select Case** on **VarType** is an alternative to the conversion call.
+> **PropVariantToVariant** converts string types (including vectors of strings) to **BSTR** Variants but leaves other types, such as `VT_UI4`, unchanged, so **VarType** still returns 19. Check **VarType** and convert unsigned integers in code. A **PROPVARIANT** returned by an API such as `WinRTPropertyValueToPropVariant` must be released with **PropVariantClear**.
 
-> [!NOTE]
-> A single procedure with tens of thousands of lines, such as a very large **Select Case**, can make the compiler take many minutes. The debug console then stays at *Executing Main...* and the Diagnostics panel is empty. Split such procedures up. Keep the Diagnostics panel open, since warnings and errors from referenced packages appear only there.
-
-_Source threads: 1125359845936205844 · confidence: high_
-_Date range: 2025-11-18 to 2026-11-09_
-_Reviewer note: Package WinDevLib, symbol STGMEDIUM (also covers WINDEVLIB_LITE and related flags). No WinDevLib page in the index; triage placement on a WinDevLib package page. Build numbers (Beta 896, 923) omitted from the draft per style rules; version detail is in the thread. // Package WinDevLib, symbol PropVariantToVariant. No page in the index; triage placement. // Package Core, symbol Compiler. No suitable page; possibly a performance or troubleshooting page. Anecdotal, low confidence._
+_Source threads: 1125359845936205844 · confidence: medium_
+_Date range: 2026-08-15 to 2026-11-09_
+_Reviewer note: Package Core, no symbol. Candidate placement: docs/Features/Compiler-IDE/IDE-Features.md or a performance/FAQ page. Verify the figure. // Package Core, symbol PropVariantToVariant (a WinDevLib API, not documented in the site). Triage placement, likely a WinDevLib or Variant page._
 
 ---
 
@@ -2940,7 +2932,6 @@ _Reviewer note: Package: Core, no symbol. Suited to a debugging or troubleshooti
 > [!NOTE]
 > Code that generates machine-code thunks at run time may need to call **FlushInstructionCache** after writing them. Intel and AMD processors normally need no flush, but Windows-on-ARM emulation and tools such as Time Travel Debugging are sensitive to it and may run stale code. An ordinary `CALL` instruction to any destination also makes the processor see the changes.
 
-
 _Source threads: 1579747168170803260 · confidence: medium_
 _Date range: 2026-12-09_
 _Reviewer note: UNMAPPED: package Core, symbol none (runtime-generated thunks / FlushInstructionCache). Possibly suits a Features/Advanced page about thunks or API declarations; reviewer to choose placement or drop._
@@ -3029,6 +3020,39 @@ TBNameSpaceExtension is a shell namespace extension, written in twinBASIC, that 
 _Source threads: 1577974357303758930 · confidence: medium_
 _Date range: 2026-12-03_
 _Reviewer note: Package Core, no symbol. Suggested placement is docs/Community/Tools.md (or a new Community page), as it is not an IDE add-in. Single community post; confirm project name and availability before publishing._
+
+---
+
+## UNMAPPED · example
+
+A generic helper can read and write memory at a pointer without **CopyMemory**.
+
+```tb inert=external
+Public Property Get Deref(Of T)(ByVal Ptr As LongPtr) As T
+    DerefPtrGet(Ptr, Deref)
+End Property
+
+Private Sub DerefPtrGet(Of T, T)(Ptr As T, Value As T)
+    Value = Ptr
+End Sub
+```
+
+A matching **Property Let** writes the value. It works with any type, including user-defined types, for example `Deref(Of Integer)(VarPtr(Var)) = vbInteger` to change the type of a **Variant**.
+
+_Source threads: 1125359845936205844 · confidence: low_
+_Date range: 2026-08-31_
+_Reviewer note: Package Core, symbol Property Get. Only preliminarily tested in the thread; the helper's generic signature (Of T, T) looks suspicious and must be compiled before use. Candidate placement: Property or Generics feature page._
+
+---
+
+## UNMAPPED · new-section
+
+> [!NOTE]
+> External files let a project keep its source as separate files outside the project file. There is no automatic option for using external files with imported VBP projects. CLS and BAS files remain supported but are ANSI-based, so `.twin` files are the better choice for full Unicode content. A `.twin` file can hold several components, so there are no separate module and class file types. The external file layout is designed to be edited in external editors such as Notepad++.
+
+_Source threads: 927834661298798602-2026-12 · confidence: high_
+_Date range: 2026-12-18 to 2026-12-22_
+_Reviewer note: Package Core, no symbol (external files support, BETA 1064, Stage 1). No existing page found; triage placement, perhaps under docs/IDE/Projects. Partly from Wayne in a related thread. Also dropped: Collection small-list performance and the partial compilation roadmap statement (not stable reference content)._
 
 ---
 
@@ -4465,6 +4489,22 @@ _Reviewer note: A maintainer said on 2026-11-11 that support for external source
 
 ---
 
+## docs/Features/Packages/Linked Packages.md · new-section
+
+### Package order, constants and downgrading
+
+When two referenced packages define the same symbol, the one earlier in the reference list wins, and the other must be qualified with its package name. The order can be changed with the arrows in the References dialog. Updating a package removes and re-adds it, so it moves to the end of the list.
+
+Conditional compilation arguments set in a project are not passed on to the packages it references. A package flag such as `WDL_NO_DIRECTX` takes effect only when the package's own project is opened, the constant is defined there, and a custom `.twinpack` is built and imported.
+
+To go back to an older version of a linked package, replace its `.twinpack` file in `%APPDATA%\twinBASIC\packages` with the older build. A package's `changelog.md` can be viewed by opening the package folder in the Project Explorer.
+
+_Source threads: 1125359845936205844 · confidence: high_
+_Date range: 2025-06-07 to 2026-06-18_
+_Reviewer note: Merges the conditional-constant (high) and package-management (medium) findings. The AppData path was given as Roaming\twinBASIC\packages; verify. Confirm the page's existing content does not already cover resolve order._
+
+---
+
 ## docs/Features/Packages/TWINPACK file format.md · after-remarks [DUPLICATE? -- see also thread 1368264887448371372]
 
 > [!NOTE]
@@ -5210,12 +5250,11 @@ _Reviewer note: Check against the compiler source. The page lists eleven flags; 
 
 ## docs/IDE/Project Settings.md · after-remarks
 
-> [!NOTE]
-> When **Runtime SVG support** is on, the build writes a `License.txt` file beside the built executable. It carries the license text of the open source resvg library that draws the SVG. The file is meant to be included in the distribution of the program.
+With **Runtime SVG support** on, the SVG drawing is done by the open-source resvg library. A build then writes a `License.txt` file next to the built executable, and the developer is expected to include that file when distributing the program.
 
 _Source threads: 927834661298798602-2026-12 · confidence: high_
-_Date range: 2026-12-07 to 2026-12-12_
-_Reviewer note: From BETA 1058. Verify the file name, its location for each build type and that the text is the resvg license. Insert after the Runtime SVG support paragraph (~line 384)._
+_Date range: 2026-12-07 to 2026-12-13_
+_Reviewer note: Source: BETA 1053 (resvg) and BETA 1058 (License.txt). Insert after the Runtime SVG support paragraph (line ~384). Verify the exact license file name and location against a real build._
 
 ---
 
@@ -6111,27 +6150,16 @@ _Reviewer note: This draft is a description body for the sparse [COMControl] ent
 
 ## docs/Reference/Attributes.md · after-remarks [DUPLICATE? -- see also thread 1120535095279886416, 1172641655631908884, 1202939463630594079, 1212815197501395054, 1218599950359855186, 1230934350959345735, 1252891072774803487, 1333587859474747413, 1352268312117252126, 1079642242429489262, 1082767362253668474, 1083119492789448824, 1103494252811526164, 1113738858408988713, 1135126325783449711, 1146837274357678203, 1165150931554418698, 1167815153253892156, 1169508594341916712, 1173257226610290699, 1179991719551442975, 1206670811172306954, 1358081642052190318, 1398715673508843731, 1396063342417674291, 1421815804172701708, 1432054854016045096, 1432054854016045096, 1291780674772275220, 1357558567447695391, 1382015106380075078, 1387416025892393042, 1414587677574959165, 1431348682271363182, 1455320119239643390, 1459605334502150206, 1462420288280068323, 1491119090306256906, 1106637635818094733, 1222086643737956494, 1292578507674746951, 1427261753544409168]
 
-An **[AppObject]** class is constructed only when one of its members is first used, not at program start, and a project may contain several of them. This makes the attribute a way to initialize global state lazily. A library that needs function pointers available only once a graphics context exists, for example, can assign them in **Class_Initialize** and expose them as members that callers use like global variables:
-
-```tb
-[AppObject]
-Class GLInit
-    Public glArrayElementEXT As Long
-
-    Private Sub Class_Initialize()
-        glArrayElementEXT = 123
-    End Sub
-End Class
-```
-
 > [!NOTE]
-> If a module also declares a global variable with the same name as an **[AppObject]** member, a bare reference binds to the module variable first, and the **[AppObject]** member is never reached. Remove the duplicate declaration.
+> Without **[PreserveSig]**, a **Sub** in a COM interface stands for a method returning an HRESULT, and a negative result is raised as a runtime error. A **Function** takes the last (retval) parameter of the C signature as its return value. So the C method `HRESULT myFunc(int x, int *y)` is written as `Function myFunc(ByVal x As Long) As Long`. Writing `[PreserveSig] Function myFunc(ByVal x As Long, ByRef y As Long) As Long` returns the raw HRESULT and raises no error.
+>
+> A method whose C signature returns `void` or a non-HRESULT type must be marked **[PreserveSig]**, otherwise the call misbehaves.
 
-Without **[PreserveSig]**, the compiler maps a COM method onto its raw signature as follows. A **Sub** is a method that returns an HRESULT, which the runtime consumes and turns into a run-time error when it is negative. A **Function** takes the last (out) parameter of the C signature as its return value, so `HRESULT myFunc(int x, int *y)` is declared as `Function myFunc(ByVal x As Long) As Long`. With **[PreserveSig]**, the method is declared exactly as in C, and the raw return value reaches the caller. Use it for methods that return **void** or a value that is not an HRESULT, and for methods where a negative or **S_FALSE** result is expected, such as enumerators.
+A class cannot implement an interface that has any member marked **[PreserveSig]**; the compiler reports an error such as *Implemented interface member must return HRESULT or void*. To implement such an interface, copy its definition into the project and remove the **[PreserveSig]** attributes. This is safe for members that really return `void`.
 
 _Source threads: 1125359845936205844 · confidence: high_
-_Date range: 2025-11-03 to 2026-01-09_
-_Reviewer note: Insert in the AppObject section, after the paragraph on bare-name calls. Verify lazy construction and the name-shadowing behaviour against the compiler; the thread test used a Class_Initialize that sets a member to 123. Source build not recorded. // Insert in the PreserveSig section after the paragraph on COM interfaces. The Implements limitation is already documented in Interfaces-CoClasses.md and API-Declarations.md, so only the signature mapping is drafted here. Wayne's suggestion of a clearer attribute name was not included._
+_Date range: 2026-11-03_
+_Reviewer note: Interface.md already says a class cannot implement [PreserveSig] members; the new parts are the retval mapping, the void-method requirement and the copy-locally workaround. Verify the 'void' exemption wording against the compiler. Source build: Nov 2026 thread._
 
 ---
 
@@ -6351,27 +6379,27 @@ _Reviewer note: Based on user experiments in Discord; verify in the IDE. Thread 
 
 ## docs/Reference/Attributes.md · example
 
-A class tagged **AppObject** exposes its **Public** members as globals. Its `Class_Initialize` procedure runs when one of those members is first used, not when the program starts. That makes the class suitable for one-time initialization that depends on run-time state. The following class resolves an OpenGL extension function once a GL context exists. A module-level variable cannot do this, because module-level initialization runs before the context exists, and **wglGetProcAddress** then returns Null.
+The constructor of an **[AppObject]** class runs when one of its members is first used, not at program start. This suits globals that can only be set up later, such as OpenGL extension functions, whose pointers are valid only once a GL context exists.
 
-```tb
+```tb inert=external
 [AppObject]
-Class WdlGLInit
-    Public glArrayElementEXT As PFNGLARRAYELEMENTEXTPROC
+Class _WDLGLInit
+    Public glFoo As PFNGLFOOPROC
 
     Private Sub Class_Initialize()
-        glArrayElementEXT = wglGetProcAddress("glArrayElementEXT")
+        glFoo = wglGetProcAddress("glFoo")
     End Sub
 End Class
 ```
 
-A project can contain more than one **AppObject** class.
+A module can then call `glFoo` by its bare name. More than one **[AppObject]** class may exist in a project.
 
 > [!NOTE]
-> If a global of the same name is still defined elsewhere in the project, such as a leftover **Public** variable in a module, unqualified references bind to that global first. The **AppObject** member is then never used, and its value stays 0.
+> If a global variable with the same name is still declared elsewhere (for example a leftover **Public** variable in a module), the bare name binds to that variable first, and the **[AppObject]** member is never reached.
 
 _Source threads: 1125359845936205844 · confidence: high_
 _Date range: 2026-01-09_
-_Reviewer note: The Attributes page lists AppObject as applicable to CoClass only, while the thread applies it to a Class. Verify against the compiler and adjust the 'Applicable to' line if a Class is valid. The class and type names in the sample are adapted from WinDevLib; the sample is not compiled (it needs the OpenGL declarations)._
+_Reviewer note: Insert under the AppObject section after the existing remarks. Example is adapted from the thread and not compiled; verify, including the name-resolution precedence._
 
 ---
 
@@ -6562,7 +6590,6 @@ The attribute is a workaround for slow early-bound calls from Microsoft Office V
 
 Adding the folder of the workbook or document to the Office *Trusted Locations* list in the Trust Center removes the slowdown without changing the control. In one test on both 32-bit and 64-bit Office, calls dropped from 9.4 to about 0 microseconds for a small control and from 39.4 to 0.16 microseconds for a 302-member control. Trusting the location is preferred where it is practical.
 
-
 _Source threads: 1579842317060149350 · confidence: high_
 _Date range: 2026-12-08 to 2026-12-17_
 _Reviewer note: Merges the AMSI cause, [TypeLibDispatchOnly] (from BETA 1057) and Trusted Locations findings into a new alphabetical section placed after TypeHint. Applicable-to line and TOC placement need verification against the compiler; syntax assumed to follow other optional Bool attributes._
@@ -6574,23 +6601,23 @@ _Reviewer note: Merges the AMSI cause, [TypeLibDispatchOnly] (from BETA 1057) an
 ## TypeLibDispatchOnly  (optional Bool)
 {: #typelibdispatchonly }
 
-Syntax: **[TypeLibDispatchOnly** [ **( True** \| **False )** ] **]**
+Syntax: **[TypeLibDispatchOnly]**
 
-Applicable to: [class](../Gloss#class)
+Applicable to: [**Class**](Class)
 
-Makes type library generation describe the default implicit interface of the class as a non-dual dispinterface instead of a dual interface. Clients of the type library can then reach the members only through **IDispatch**, not through the vtable.
+When a type library is generated for the project, the default implicit interface of the class is normally written as a dual interface. With **[TypeLibDispatchOnly]**, the type library describes that interface as a non-dual dispinterface instead, so clients can reach its members only through **IDispatch** late binding and not through the vtable.
 
-```tb inert=skeleton
+```tb
 [TypeLibDispatchOnly]
-Class Scriptable
-    Public Sub Hello()
+Public Class Widget
+    Public Sub Run()
     End Sub
 End Class
 ```
 
 _Source threads: 927834661298798602-2026-12 · confidence: high_
 _Date range: 2026-12-11_
-_Reviewer note: From BETA 1057. Insert between TypeHint and Unimplemented (alphabetical). Verify syntax line, the Gloss link and that the attribute is accepted with no argument; compare with the DispInterface/DualInterface entries._
+_Reviewer note: Source: BETA 1057. Insert alphabetically after TypeHint (before Unimplemented). Verify attribute target, and whether the example compiles, against the .twin source._
 
 ---
 
@@ -6758,7 +6785,6 @@ _Reviewer note: From BETA 616/617. Existing page says only 'bit-compatible with 
 > [!WARNING]
 > A pointer taken with **AddressOf** *instance*.*procedurename* is a small runtime stub owned by the object, and it is freed when the object is destroyed. A callback must not release the last reference to its own object. If it does, for example by removing the object from a **Collection**, the object survives only through the implicit **Me** reference until the procedure ends. When the procedure returns, the object is destroyed and its stubs are freed, including the stub that made the call, so execution returns into freed memory and the program crashes with an access violation. The crash is more likely in a 64-bit build. To avoid it, defer the removal until after the callback has returned, or keep another reference to the object elsewhere.
 
-
 _Source threads: 1579747168170803260 · confidence: high_
 _Date range: 2026-12-09_
 _Reviewer note: Crash was in the TODO Manager addin delete path, fixed in BETA 1055 (the addin's own fix); the underlying stub-lifetime behaviour is described as current. Verify the stub-lifetime claim against the runtime source._
@@ -6799,12 +6825,12 @@ _Reviewer note: Single unconfirmed report of a compiler defect. Consider moving 
 
 ## docs/Reference/Core/Alias.md · after-remarks
 
-> [!WARNING]
-> A function whose return type is an **Alias** of another **Alias**, such as `Public Alias D2D1_COLOR_F As D2D_COLOR_F` where `D2D_COLOR_F` is itself an alias of a **Type**, can crash the program at startup if any code refers to the function, even when it is never called. Point each alias directly at the underlying type to avoid this.
+> [!NOTE]
+> A known defect: when an **Alias** is declared as an alias of another alias (for example `Public Alias D2D1_COLOR_F As D2D_COLOR_F`, where `D2D_COLOR_F` is itself an alias of a **Type**), any code that references a function returning the second alias can crash at startup, even if the function is never called. Declare the alias directly against the underlying **Type** instead.
 
 _Source threads: 1125359845936205844 · confidence: medium_
-_Date range: 2026-01-13 to 2026-09-14_
-_Reviewer note: Known defect: the thread reports the crash in Sept 2026 builds (exact build not given), and a ByRef Alias array bug in Jan 2026 builds. This conflicts with the syntax text saying type may be another Alias. Confirm current status and add a BETA tag and test marker if it still reproduces._
+_Date range: 2026-09-14_
+_Reviewer note: Bug reported in WinDevLib thread, Sept 2026; build not identified. Verify it still reproduces and add the build to the callout if so._
 
 ---
 
@@ -7537,14 +7563,11 @@ _Date range: 2026-07-24_
 ## docs/Reference/Core/Declare.md · after-remarks
 
 > [!NOTE]
-> A parameter of a user-defined type cannot be declared **Optional**. An API with an optional structure pointer, such as the `lpOverlapped` parameter of **ReadFile**, is declared with the **Type** and called with `ByVal vbNullPtr` to pass no structure. An **Optional** parameter of another type has no run-time cost, as it is initialized with its default value. To use a different declaration style, for example `Optional ByVal lpOverlapped As LongPtr`, copy the declaration into the project and edit it.
-
-> [!NOTE]
-> A **String** member in a **Type** that stands for a C `LPWSTR` or `LPSTR` field, such as `lpDesktop` in **STARTUPINFO**, works in a 32-bit build, but can crash a 64-bit build. It is acceptable for an input parameter and not for an output one. Declare such fields as **LongPtr**, optionally with **Property Get** and **Property Let** wrappers that convert to and from **String**.
+> When a **Declare** takes a **ByVal** user-defined type, such as `LARGE_INTEGER` in `GetFileSizeEx`, the argument must be a value of that type (or its `.QuadPart` member where the API expects one). Passing a plain **LongLong** variable is not rejected by Diagnostics but crashes at run time. **Optional** UDT parameters are not supported, so a parameter that was once a **LongPtr** must be given `vbNullPtr` or **Nothing** explicitly. If a packaged declaration is inconvenient, copy it into the project with a different signature.
 
 _Source threads: 1125359845936205844 · confidence: medium_
-_Date range: 2025-11-21 to 2026-12-17_
-_Reviewer note: Two findings merged. Verify that Optional is still rejected on UDT parameters and that String members in UDTs crash only in 64-bit builds._
+_Date range: 2025-11-19 to 2025-11-22_
+_Reviewer note: Specific to WinDevLib's declaration style; verify the crash behaviour and that Optional UDT is still unsupported._
 
 ---
 
@@ -7818,7 +7841,6 @@ Private Delegate Sub pfnCopyMemory (Dest As Any, Source As Any, ByVal Length As 
 
 > [!NOTE]
 > A delegate does not perform the implicit Unicode-to-ANSI conversion of a **String** that a [**Declare**](Declare) statement applies to an **As Any** parameter. A **Naked** procedure also has no compiler-generated prolog or epilog.
-
 
 _Source threads: 1578050666075656192 · confidence: low_
 _Date range: 2026-12-04_
@@ -9494,15 +9516,11 @@ _Reviewer note: Source builds: BETA 349 (warning added), BETA 391 (ability to di
 ## docs/Reference/Core/ReDim.md · after-remarks
 
 > [!NOTE]
-> A fixed-size array member of a user-defined type, such as the `fgd(0 To 0)` member that models a variable-length trailing array in a C structure, cannot be resized with **ReDim**; the compiler reports that the array has already been dimensioned. Options:
->
-> - Declare a private copy of the type with a fixed array large enough for the data.
-> - To read data received from an API, mark the procedure with [**[ArrayBoundsChecks(False)]**](../Attributes#arrayboundschecks) and index past the declared bound through `With CType(Of FILEGROUPDESCRIPTORW)(pointer)`.
-> - Build the structure on the heap.
+> A fixed-size array that is a member of a user-defined type cannot be resized with **ReDim**; the attempt raises the error *array has already been dimensioned*. This matters for C structures that end in a variable-length array, usually declared as `x(0 To 0)`. Options are to define a private copy of the **Type** with an array large enough for the data, or to read through a pointer with `CType(Of T)(ptr)` in a procedure marked `[ArrayBoundsChecks(False)]`, so that any valid index can be used. A structure of variable length that the program creates must be built on the heap.
 
 _Source threads: 1125359845936205844 · confidence: high_
-_Date range: 2025-03-09 to 2026-11-03_
-_Reviewer note: Source thread says builds before 1036 silently ignored this ReDim; build omitted from the draft by rule. Verify the error message and link anchor._
+_Date range: 2026-11-03_
+_Reviewer note: Thread also mentions overlaying a SAFEARRAY on the memory, omitted as unverified. Older builds silently skipped the ReDim; not stated in the draft per the rules._
 
 ---
 
@@ -10297,23 +10315,28 @@ _Reviewer note: The StrRef helper function is referenced but not shown -- verify
 
 ## docs/Reference/Core/Type.md · example
 
-**Emulating a C union.** twinBASIC has no union type. A **Type** can keep one real field, so that the size and alignment match what the API expects, and expose the other union members as **Property Get** and **Property Let** procedures that read and write the real field:
+Member procedures can simulate a C union over one real backing field. The Type holds the real bytes, and **Property Get**/**Property Let** members reinterpret them, so that external APIs see only the real layout.
 
-```tb
-Public Type LARGE_INTEGER
+```tb inert=external
+Public Type LARGE_INTEGER_U
     QuadPart As LongLong
 
-    Public Property Get LowPart() As Long
-        Return CType(Of Long)(Me.QuadPart And &HFFFFFFFF^)
+    Property Get LowPart() As Long
+        Return CType(Of Long)(VarPtr(Me.QuadPart))
     End Property
+
+    Private Sub Type_Assignment(ByVal x As LongLong)
+        Me.QuadPart = x
+    End Sub
 End Type
 ```
 
-The real field is the one to pass to **VarPtr**; the address of an emulated member has no meaning. Use `QuadPart As LongLong` rather than separate low and high **Long** fields for **LARGE_INTEGER**, because only the **LongLong** layout has the 8-byte alignment that 64-bit code needs.
+> [!NOTE]
+> **VarPtr** is meaningful only for the real backing field, not for the simulated members. This technique does not work for types that contain nested **Type**s.
 
 _Source threads: 1125359845936205844 · confidence: high_
 _Date range: 2025-12-09 to 2026-09-02_
-_Reviewer note: Code is illustrative and not compiled; verify with check_build before publishing. Union emulation pattern taken from WinDevLib (LARGE_INTEGER, PDH_FMT_COUNTERVALUE)._
+_Reviewer note: Code is a minimal sketch assembled from the description (CType(Of T)(ptr) pointer read) and not compiled; verify it builds before publishing._
 
 ---
 
@@ -10342,19 +10365,14 @@ _Reviewer note: Example code is a sketch derived from the thread description (CT
 
 ## docs/Reference/Core/Type.md · after-remarks
 
-**Fixed-size arrays that overlay API memory.** C structures that end in a variable-length array are commonly declared with a single element, such as `fgd(0 To 0)`. That array cannot be resized with **ReDim**, and indexing beyond its declared bound is a run-time error. The options are:
-
-- Declare a private copy of the type whose array is large enough.
-- Allocate the structure on the heap, sized for the real element count.
-- For read-only access to memory supplied by an API, put [**[ArrayBoundsChecks(False)]**](Attributes#arrayboundschecks) on the procedure and view the memory with `With CType(Of FILEGROUPDESCRIPTORW)(pPtr)`, then index past element 0.
-- Overlay a **SAFEARRAY** on the memory instead of using **ReDim**.
-
 > [!NOTE]
-> A C union that contains pointer-sized members changes the layout of the enclosing structure in a 64-bit build: the union starts at an offset aligned to 8 bytes rather than 4, its size is rounded up (for example to 16 bytes), and trailing padding is added to the structure. Replacing the union with a plain **Byte** array gives the wrong layout. Compare **sizeof** and **offsetof** from a small C++ program with **LenB** and the field offsets of the **Type**, and add explicit padding fields, for example under `#If Win64`, until they agree.
+> When a **Type** mirrors a C structure that contains a **union**, a byte array standing in for the union must match the union's size and alignment. On 64-bit targets, a union holding a pointer or other 8-byte member starts at an 8-byte aligned offset (for example offset 8, not 4, after an `int`), is as large as its largest member, and the whole structure is padded at the end to a multiple of 8. Missing either point shifts every following field. Verify layouts with `sizeof` and `offsetof` from a C++ program.
+
+Declaring the string members of an API structure **As String** (for example `lpDesktop` and `lpTitle` in STARTUPINFO) works in 32-bit builds but can crash in 64-bit builds, because the API owns or allocates the string differently. A **String** is safe only as an input parameter, not for output. Use **LongPtr** fields, optionally with **Property Get**/**Property Let** wrappers that convert to and from **String**.
 
 _Source threads: 1125359845936205844 · confidence: high_
-_Date range: 2023-12-16 to 2025-11-03_
-_Reviewer note: ReDim on a fixed array member (TB5118) is already documented in ReDim.md; this draft covers only the workarounds. Verify that [ArrayBoundsChecks(False)] with CType(Of T)(pointer) allows indexing past the declared bound. // Verify the #If Win64 padding approach against a sizeof/offsetof check from C++._
+_Date range: 2025-03-09 to 2025-12-17_
+_Reviewer note: Merges the x64 union-padding finding (high) and the String-in-UDT finding (medium, Dec 2025); the String part should be verified in a 64-bit build._
 
 ---
 
@@ -19723,11 +19741,11 @@ _Reviewer note: Finding was filed under package VBA with no symbol, which resolv
 ## docs/Reference/Default/VBA/Strings/StrConv.md · after-remarks
 
 > [!NOTE]
-> **StrConv** returns a **Variant**. Passed directly to a parameter that has both **String** and **LongPtr** overloads, the call fails with a *could not disambiguate* error. Wrapping the result in **CStr** (or `CType(Of String)(...)`) selects the **String** overload. Neither wrapper makes an extra copy of the string data.
+> **StrConv** returns a **Variant**. Passing its result directly to an API declared with both **String** and **LongPtr** overloads gives an error that the call cannot be disambiguated. Wrap the call in **CStr** (or `CType(Of String)`) to select the **String** overload. No extra copy of the string is made.
 
 _Source threads: 1125359845936205844 · confidence: medium_
 _Date range: 2025-11-20_
-_Reviewer note: Verify the overload ambiguity error and exact message against the compiler._
+_Reviewer note: Verify the no-copy claim (same StrPtr was observed in the thread)._
 
 ---
 
@@ -19759,11 +19777,12 @@ _Reviewer note: Source: BETA 818. Verify against the compiler that the Integer-a
 
 ## docs/Reference/Default/VBA/HiddenModule/vbaObjSetAddref.md · after-remarks
 
-The **vba** functions of this module are built in and need no **Declare** statement. A program that declares its own version of one of them should type the object parameters as **Any**: a strongly typed object parameter makes the call perform an extra **QueryInterface**, **AddRef** and **Release**.
+> [!NOTE]
+> All **vba\*** functions of the hidden module can be called without a **Declare** statement. If a local declaration is needed, for example in code that manipulates raw pointers, declare the object parameter **As Any**. A strongly typed object parameter makes the compiler add extra **QueryInterface**, **AddRef** and **Release** calls.
 
 _Source threads: 1125359845936205844 · confidence: medium_
 _Date range: 2026-09-02 to 2026-09-03_
-_Reviewer note: Verify the extra QueryInterface/AddRef/Release claim for strongly typed object parameters when a user-declared copy is written._
+_Reviewer note: Verify the As Any claim against generated code._
 
 ---
 
@@ -20247,11 +20266,11 @@ _Reviewer note: Example bytes were composed by the drafter from standard x86/x64
 ## docs/Reference/Default/VBA/HiddenModule/Emit.md · after-remarks
 
 > [!NOTE]
-> Keep procedures that use **Emit** in standard modules. In a class module the compiler adds a hidden `this` argument, so the register that would hold the first real argument holds the object pointer instead, and machine code written for the module version reads the wrong value.
+> A **Naked** procedure that reads its first argument from a register, such as `rcx` or `eax`, works only in a standard module. In a class module the compiler passes an implicit `this` pointer as the first argument, so the register holds that pointer instead of the first real argument and the result is wrong.
 
 _Source threads: 1125359845936205844 · confidence: high_
 _Date range: 2026-11-14_
-_Reviewer note: Verify against a Naked Emit function moved into a Class._
+_Reviewer note: Thread says rax/eax for a LOWORD x64 branch; verify the register naming against the calling convention before publishing._
 
 ---
 
@@ -21494,6 +21513,17 @@ _Reviewer note: Insert under the DataFormat heading, after the existing 'not cur
 
 ---
 
+## docs/Reference/Default/VB/TextBox/index.md · after-remarks
+
+> [!NOTE]
+> A single-line **TextBox** raises **KeyPress** with *KeyAscii* = 9 when the user presses **TAB**, and focus also moves to the next control. VB6 does not raise **KeyPress** for **TAB**. A handler that acts on every key should test for *KeyAscii* = 9 and ignore it.
+
+_Source threads: 1584734334752006335 · confidence: low_
+_Date range: 2026-12-22_
+_Reviewer note: Unconfirmed user bug report, not acknowledged by a maintainer. Verify against the current build before publishing. Insert under the KeyPress event (line ~598)._
+
+---
+
 ## docs/Reference/Default/VBA/HiddenModule/SetThreadGlobalErrorTrap.md · example
 
 The callback receives an [**ErrorContext**](../../VBRUN/ErrorContext/) object. When its **State** is `OnErrorGoto0`, the error was unhandled. The callback reports the error and sets **State** to tell the runtime what to do next; `OnErrorEnd` ends the program and `OnErrorResumeNext` continues with the next statement.
@@ -21812,11 +21842,11 @@ _Reviewer note: Verify against current Project Explorer behaviour._
 ## docs/Reference/Default/VB/Image/index.md · after-remarks
 
 > [!NOTE]
-> An **Image** that shows a picture with transparency, such as an SVG or a PNG, flickers when it repaints unless the **AutoRedraw** property of its parent is on.
+> An **Image** is a windowless control, so a picture with transparency, such as an SVG or a PNG, can flicker when the control repaints. To paint such a control without flicker, set **AutoRedraw** to **True** on its container.
 
-_Source threads: 927834661298798602-2026-12 · confidence: high_
-_Date range: 2026-12-13 to 2026-12-14_
-_Reviewer note: From BETA 1060/1061 (flicker fix requires AutoRedraw; 1061 fixed glitches from it). Image has no AutoRedraw property of its own; verify whose AutoRedraw the thread means (parent Form/PictureBox) and whether it still applies. Place at the end of the Windowless rendering section._
+_Source threads: 927834661298798602-2026-12 · confidence: medium_
+_Date range: 2026-12-07 to 2026-12-13_
+_Reviewer note: Source: BETA 1060 note, which says only that AutoRedraw must be used for flicker-free windowless controls with transparency. Confirm that the container (Form or PictureBox) is the object whose AutoRedraw is meant._
 
 ---
 

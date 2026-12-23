@@ -24,7 +24,7 @@ A Windows service is a program that the *Service Control Manager* (SCM) starts a
 ## Create the project
 
 1. Choose **File → New Project...**, select the **Standard EXE** card and press **Open**. In the **New Project Options** box, type `FirstService` as the **Project Name**, and press **Continue**. [New Project](../../tB/IDE/Starting/New-Project#new-project-options) describes the box.
-2. A service has no form. In the Project Explorer, right-click `Form1.tbform`, choose **Delete Permanently**, and choose **Delete Both** in the box that asks, so that `Form1.twin` goes too. [Delete](../../tB/IDE/Projects/Files-and-Folders#delete) describes the box.
+2. A service has no form. In the Project Explorer, right-click `Form1.tbform`, choose **Delete From This Project**, and choose **Delete Both** in the box that asks, so that `Form1.twin` goes too. [Delete](../../tB/IDE/Projects/Files-and-Folders#delete) describes the box.
 3. Add the package. Open **Project → References...** (<kbd>Ctrl</kbd>+<kbd>T</kbd>), select the **Available Packages** tab, tick **twinBASIC - WinServicesLib**, the row whose library symbol is **WinServicesLib**, and press **Apply Changes**. [References and packages](../../tB/IDE/Projects/References-and-Packages#available-packages) describes the tab.
 4. Add the files. Right-click the `Sources` folder and choose **Add → Add Module (.TWIN supporting Unicode)** twice, naming the modules `Startup` and `Heartbeat`, then **Add → Add Class (.TWIN supporting Unicode)**, naming the class `HeartbeatService`. [Adding files](../../tB/IDE/Projects/Adding-Files) describes the menu.
 

@@ -20,7 +20,7 @@ The add-in adds its commands to the menu you get by right-clicking a file in the
 1. Right-click the first file and choose **Select for compare**.
 2. Right-click the second file and choose **Compare with selected**. This command shows only after a file has been selected for compare.
 
-![The right-click menu of a file in the Project Explorer. Under the IDE's own commands, from Open to Delete Permanently, are the add-in's three: Select for compare, Compare with selected and Compare With, which opens a submenu.](Images/DiffCompare_Menu.png){:width="219" height="362"}
+![The right-click menu of a file in the Project Explorer. Under the IDE's own commands, from Open to Delete From This Project, are the add-in's three: Select for compare, Compare with selected and Compare With, which opens a submenu.](Images/DiffCompare_Menu.png){:width="233" height="395"}
 
 The comparison opens in a tab of its own, named *first* ↔ *second*. The first file is on the left, under **ORIGINAL**, and the second on the right, under **MODIFIED**. Hold the pointer over a name in the header to see the file's full path.
 

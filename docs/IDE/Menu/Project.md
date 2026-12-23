@@ -19,7 +19,7 @@ Every command needs an open project, and is greyed out until one is.
 ## Add
 
 **Add**
-: Opens the submenu of things to add: a folder, forms and other designers, modules and classes, other files, imports and three resources. It lists the same items as the **Add** entry of the right-click menu of the Project Explorer. See [Adding files](../../Projects/Adding-Files).
+: Opens the submenu of things to add: a folder, forms and other designers, modules and classes, other files, files imported or linked from disk, and three resources. It lists the same items as the **Add** entry of the right-click menu of the Project Explorer. See [Adding files](../../Projects/Adding-Files).
 
 ## References and settings
 {: index_also="add reference" }

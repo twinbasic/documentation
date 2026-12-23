@@ -154,7 +154,7 @@ The foot of the dialog has, at the right, the number of settings changed, such a
 
 The `References` folder of the Project Explorer has one entry for each library the project uses. The entry is named with the library's symbol and its identifier. It is not a file of the project, and it is not in the saved `.twinproj`. A double-click opens it in the code editor, as the declarations that the compiler generates for the library, with a comment that names the library's original file.
 
-**Cut**, **Rename** and **Delete Permanently** are greyed out on the right-click menu for these entries.
+**Cut**, **Rename** and **Delete From This Project** are greyed out on the right-click menu for these entries.
 
 <!-- test: bug delete-reference-row -->
 > [!NOTE] BETA 1063

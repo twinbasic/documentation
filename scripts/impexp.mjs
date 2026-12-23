@@ -25,8 +25,11 @@
 // It can also be imported as a module. exportProject and importProject do what
 // the two verbs do, with the same arguments and { overwrite }. Each returns
 // what the command line prints -- the counts, the skipped and added entries,
-// the warnings -- and throws where it reports an error: a Refusal, whose
-// reason names its exit code, has written nothing. packFiles(files, name)
+// the warnings, the linked files -- and throws where it reports an error: a
+// Refusal, whose reason names its exit code, has written nothing.
+// importProject also takes { embedLinks }, which the command line does not
+// offer: it packs the files .links names as the folder holds them, and
+// leaves .links out. packFiles(files, name)
 // packs a list of { rel, bytes } held in memory as importProject packs the
 // same files in a folder of that name, and returns the project file's bytes
 // without touching the disk. readProject(file) reads a
@@ -50,6 +53,10 @@ const FLAGS = {
   Hidden: 0x00000001,
   SuperHidden: 0x00000002,
   Virtual: 0x00000004,
+  // A linked file: its text is in a file on disk, and the entry's content is
+  // that file's path, as the IDE stored it -- with a leading backslash, relative
+  // to the folder holding the project file, or else absolute.
+  Linked: 0x00000008,
 };
 
 export const CATEGORY = {
@@ -104,6 +111,15 @@ const META_NAME = ".meta";
 // the whole repository into the project file -- and the next export with
 // --overwrite writes it back over the live one.
 const GIT_NAME = ".git";
+
+// Where export records the project's linked files, at the top of the folder:
+// one line for each, its path in the project, a tab and the path the project
+// stores, in the order export meets them. Export writes each linked file's
+// text in its place, as it writes any file, and import makes each file this
+// names a linked file again -- after checking that the folder's copy is the
+// linked file's text, since the project reads the linked file and an edit
+// made only to the copy would be lost. It is never packed itself.
+const LINKS_NAME = ".links";
 
 // The folders the IDE writes into every project and package it exports, even
 // when they are empty. Git keeps no empty folder, so a tree cloned from a
@@ -348,6 +364,33 @@ function writeReplacing(file, data) {
   }
 }
 
+// The file a linked entry's stored path names. A leading backslash, and not
+// two, is the folder holding the project file; any other path is taken as it
+// is, against that folder if it is relative. Either slash separates. Where
+// the separator is a forward slash, a leading one is an absolute path, so only
+// a leading backslash names the folder.
+function linkTarget(projectPath, link) {
+  const base = path.dirname(path.resolve(projectPath));
+  const folderForm = path.sep === "/" ? /^\\(?![\\/])/ : /^[\\/](?![\\/])/;
+  if (folderForm.test(link)) return path.join(base, ...link.slice(1).split(/[\\/]/));
+  return path.resolve(base, path.sep === "/" ? link.replaceAll("\\", "/") : link);
+}
+
+// A linked file's bytes, or null when it cannot be read.
+function readLinked(projectPath, link) {
+  try {
+    return fs.readFileSync(linkTarget(projectPath, link));
+  } catch {
+    return null;
+  }
+}
+
+const linkLine = (l) => `${l.rel} (${l.link})`;
+
+function unreadableLinks(items) {
+  return new Refusal("missing", `${count(items.length, "linked file")} cannot be read:`, listed(items.map(linkLine)));
+}
+
 const HINT_EXPORT = [
   "export writes the project into the folder.",
   "To write the folder into the project instead, use import.",
@@ -376,7 +419,8 @@ export function exportProject(projectPath, folder, { overwrite = false } = {}) {
   const folders = [],
     files = [],
     skipped = [],
-    repeated = [];
+    repeated = [],
+    linked = [];
   const inProject = new Map(); // lower-case path -> { kind, rel } of its first entry
   (function collect(dir, rel) {
     for (const entry of dir.children) {
@@ -385,6 +429,11 @@ export function exportProject(projectPath, folder, { overwrite = false } = {}) {
         throw new Refusal(
           "invalid",
           `the project holds a name that cannot be written safely: ${JSON.stringify(entryRel)}`,
+        );
+      if (entryRel.toLowerCase() === LINKS_NAME)
+        throw new Refusal(
+          "invalid",
+          `the project holds ${LINKS_NAME} at its top, the name export records the project's linked files under`,
         );
       // A project can hold one name more than once -- the IDE has written
       // both the VB package and one of its own samples that way -- and a
@@ -403,9 +452,30 @@ export function exportProject(projectPath, folder, { overwrite = false } = {}) {
       else if (entry.kind === "directory") {
         folders.push(entryRel);
         collect(entry, entryRel);
+      } else if (entry.flags & FLAGS.Linked) {
+        const l = { rel: entryRel, link: entry.content.toString("utf8") };
+        linked.push(l);
+        files.push(l);
       } else if (entry.name !== META_NAME) files.push({ rel: entryRel, content: entry.content });
     }
   })(root, "");
+
+  // A linked file's text is read from the file it links to, and .links
+  // records the link.
+  const unreadable = [];
+  for (const l of linked) {
+    l.content = readLinked(projectPath, l.link);
+    if (l.content === null) unreadable.push(l);
+  }
+  if (unreadable.length) throw unreadableLinks(unreadable);
+  const fileCount = files.length;
+  if (linked.length) {
+    files.push({
+      rel: LINKS_NAME,
+      content: Buffer.from(linked.map((l) => `${l.rel}\t${l.link}\r\n`).join(""), "utf8"),
+    });
+    inProject.set(LINKS_NAME, { kind: "file", rel: LINKS_NAME });
+  }
 
   const onDisk = (rel) => path.join(folder, ...rel.split("/"));
   if (kindOf(folder) === "file") throw new Refusal("failed", `${folder} is a file, not a folder`);
@@ -450,7 +520,15 @@ export function exportProject(projectPath, folder, { overwrite = false } = {}) {
     }
   })(folder, "");
 
-  return { name: root.name, files: files.length, folders: folders.length, skipped, repeated, stale };
+  return {
+    name: root.name,
+    files: fileCount,
+    folders: folders.length,
+    skipped,
+    linked: linked.map(({ rel, link }) => ({ rel, link })),
+    repeated,
+    stale,
+  };
 }
 
 // -------------------------- Import (disk -> binary) --------------------------
@@ -603,7 +681,87 @@ function tally(root) {
   return { files, folders };
 }
 
-export function importProject(projectPath, folder, { overwrite = false } = {}) {
+// The links .links records, from its bytes: { rel, link } in its order.
+function parseLinks(bytes) {
+  const links = [],
+    seen = new Set();
+  const lines = bytes.toString("utf8").split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line === "") continue;
+    const tab = line.indexOf("\t");
+    if (tab <= 0 || tab === line.length - 1)
+      throw new Refusal(
+        "invalid",
+        `${LINKS_NAME} line ${i + 1} is not a path in the project, a tab and the path it links to: ${JSON.stringify(line)}`,
+      );
+    const l = { rel: line.slice(0, tab), link: line.slice(tab + 1) };
+    if (seen.has(l.rel.toLowerCase())) throw new Refusal("invalid", `${LINKS_NAME} names ${l.rel} twice`);
+    seen.add(l.rel.toLowerCase());
+    links.push(l);
+  }
+  return links;
+}
+
+// Takes .links out of the root's entries and, unless embed is set, makes each
+// file it names a linked file again. Refuses, writing nothing, a link to a file
+// the tree does not hold, one that cannot be read, and one whose file differs
+// from the folder's copy. Returns the links made.
+function applyLinks(root, projectPath, embed) {
+  const at = root.children.findIndex((c) => c.kind === "file" && c.name.toLowerCase() === LINKS_NAME);
+  if (at < 0) return [];
+  const [sidecar] = root.children.splice(at, 1);
+  if (embed) return [];
+  const links = parseLinks(sidecar.content);
+  const byRel = new Map();
+  (function walk(dir, rel) {
+    for (const c of dir.children) {
+      const r = rel ? `${rel}/${c.name}` : c.name;
+      if (c.kind === "file") byRel.set(r.toLowerCase(), c);
+      else walk(c, r);
+    }
+  })(root, "");
+  const absent = links.filter((l) => !byRel.has(l.rel.toLowerCase()));
+  if (absent.length)
+    throw new Refusal(
+      "invalid",
+      `${LINKS_NAME} names ${count(absent.length, "file")} the folder does not hold:`,
+      listed(absent.map((l) => l.rel)),
+    );
+  const unreadable = [],
+    differ = [];
+  for (const l of links) {
+    const entry = byRel.get(l.rel.toLowerCase());
+    const bytes = readLinked(projectPath, l.link);
+    if (bytes === null) unreadable.push(l);
+    else if (Buffer.compare(toCrlf(entry.name, bytes), entry.content) !== 0) differ.push(l);
+  }
+  if (unreadable.length) throw unreadableLinks(unreadable);
+  if (differ.length)
+    throw new Refusal(
+      "invalid",
+      `the folder's copy of ${count(differ.length, "linked file")} differs from the file it links to, ` +
+        "which is the text the project reads:",
+      [
+        ...listed(differ.map(linkLine)),
+        `Make the change in the linked file, or take its line out of ${LINKS_NAME} to embed the folder's copy.`,
+      ],
+    );
+  for (const l of links) {
+    const entry = byRel.get(l.rel.toLowerCase());
+    entry.flags = FLAGS.Linked;
+    entry.content = Buffer.from(l.link, "utf8");
+  }
+  return links;
+}
+
+/**
+ * Pack a folder into a project file. With embedLinks, which the command line
+ * does not offer, a .links file in the folder is ignored and the files it names
+ * are packed as the folder holds them, so that a tree staged in another folder
+ * does not resolve its links against that folder.
+ */
+export function importProject(projectPath, folder, { overwrite = false, embedLinks = false } = {}) {
   // Everything is checked before the tree is read, so a refusal leaves the
   // project file exactly as it was.
   if (kindOf(folder) !== "folder") throw new Refusal("missing", `input folder does not exist: ${folder}`, HINT_IMPORT);
@@ -623,9 +781,10 @@ export function importProject(projectPath, folder, { overwrite = false } = {}) {
     added = [];
   const top = path.resolve(folder);
   const root = projectRoot(diskSource(top, pathKey(projectPath)), path.basename(top), skipped, added);
+  const linked = applyLinks(root, projectPath, embedLinks);
   const buf = serialize(root);
   writeReplacing(projectPath, buf);
-  return { name: root.name, size: buf.length, ...tally(root), skipped, added };
+  return { name: root.name, size: buf.length, ...tally(root), skipped, added, linked };
 }
 
 /**
@@ -643,6 +802,11 @@ export function packFiles(files, folderName) {
   const src = memorySource(files);
   if (src.read("Settings") === undefined)
     throw new Refusal("invalid", "the files have no Settings file at the top, so they are not a project", HINT_IMPORT);
+  if (src.read(LINKS_NAME) !== undefined)
+    throw new Refusal(
+      "invalid",
+      `the files hold ${LINKS_NAME}, and only import can make linked files, against the project file's folder`,
+    );
   const skipped = [],
     added = [];
   const root = projectRoot(src, folderName, skipped, added);
@@ -1014,6 +1178,113 @@ function selfTest() {
       eq(quoteMistake(['export"'], "impexp").split("\n").length, 5, "no command when it would be refused");
     });
 
+    // A project with two linked files: one by a path relative to the folder
+    // holding the project file, as the IDE stores it, and one by an absolute
+    // path.
+    const linkDir = at("linked");
+    const absolute = at("linked", "outside", "Abs.twin");
+    const linkedFile = (name, link) => ({ ...file(name, link), flags: FLAGS.Linked });
+    const linkedProbe = () =>
+      dir("Probe", [
+        file("Settings", SETTINGS),
+        dir("Sources", [
+          linkedFile("Abs.twin", absolute),
+          file("Module1.twin", "Module Module1\r\nEnd Module\r\n"),
+          linkedFile("Util.twin", "\\Probe\\Sources\\Util.twin"),
+        ]),
+      ]);
+    const LINKS = `Sources/Abs.twin\t${absolute}\r\nSources/Util.twin\t\\Probe\\Sources\\Util.twin\r\n`;
+    function writeLinked() {
+      fs.mkdirSync(path.join(linkDir, "Probe", "Sources"), { recursive: true });
+      fs.mkdirSync(path.dirname(absolute), { recursive: true });
+      fs.writeFileSync(path.join(linkDir, "Probe", "Sources", "Util.twin"), "Module Util\r\nEnd Module\r\n");
+      fs.writeFileSync(absolute, "Module Abs\r\nEnd Module\r\n");
+      return write(path.join(linkDir, "Linked.twinproj"), linkedProbe());
+    }
+
+    test("Export writes a linked file's text in its place, and records the link in .links", () => {
+      const p = writeLinked();
+      const out = path.join(linkDir, "out");
+      const r = exportProject(p, out);
+      eq(text(path.join(out, "Sources", "Util.twin")), "Module Util\r\nEnd Module\r\n", "Util.twin");
+      eq(text(path.join(out, "Sources", "Abs.twin")), "Module Abs\r\nEnd Module\r\n", "Abs.twin");
+      eq(text(path.join(out, LINKS_NAME)), LINKS, LINKS_NAME);
+      eq(
+        r.linked.map((l) => `${l.rel}=${l.link}`).join(),
+        `Sources/Abs.twin=${absolute},Sources/Util.twin=\\Probe\\Sources\\Util.twin`,
+        "linked",
+      );
+      eq(`${r.files} ${r.folders} ${r.stale.length}`, "4 1 0", "files, folders, stale");
+    });
+
+    test("Export refuses a linked file it cannot read, and writes nothing", () => {
+      const p = writeLinked();
+      fs.rmSync(absolute);
+      const out = path.join(linkDir, "unread");
+      refused(() => exportProject(p, out), /1 linked file cannot be read/, "missing");
+      eq(exists(out), false, "something was written");
+      const clash = write(
+        path.join(linkDir, "Clash.twinproj"),
+        dir("Clash", [file("Settings", "{}"), file(".Links", "x")]),
+      );
+      refused(() => exportProject(clash, out), /holds \.links at its top/, "invalid");
+      eq(exists(out), false, "something was written");
+    });
+
+    test("Import makes each file .links names a linked file again, and leaves .links out", () => {
+      const p = writeLinked();
+      const out = path.join(linkDir, "out");
+      exportProject(p, out, { overwrite: true });
+      const back = path.join(linkDir, "Back.twinproj");
+      const r = importProject(back, out);
+      eq(r.linked.length, 2, "linked");
+      eq(`${r.files} ${r.folders}`, "4 5", "files, folders");
+      const tree = parse(fs.readFileSync(back));
+      const want = linkedProbe();
+      const sources = (t) => t.children.find((c) => c.name === "Sources").children;
+      eq(
+        JSON.stringify(sources(tree).map((c) => [c.name, c.flags, c.content.toString("utf8")])),
+        JSON.stringify(sources(want).map((c) => [c.name, c.flags, c.content.toString("utf8")])),
+        "Sources",
+      );
+      eq(
+        tree.children.some((c) => c.name === LINKS_NAME),
+        false,
+        `${LINKS_NAME} packed`,
+      );
+      importProject(back, out, { overwrite: true, embedLinks: true });
+      eq(
+        sources(parse(fs.readFileSync(back)))
+          .map((c) => c.flags)
+          .join(),
+        "0,0,0",
+        "embedLinks",
+      );
+    });
+
+    test("Import refuses a link it cannot make, and leaves the project alone", () => {
+      const p = writeLinked();
+      const out = path.join(linkDir, "out");
+      exportProject(p, out, { overwrite: true });
+      const back = path.join(linkDir, "Refused.twinproj");
+      const util = path.join(out, "Sources", "Util.twin");
+      fs.writeFileSync(util, "Module Util\nEnd Module\n");
+      importProject(back, out); // the same text with LF is the same file
+      fs.rmSync(back);
+      fs.writeFileSync(util, "Module Util\r\n' CHANGED\r\nEnd Module\r\n");
+      refused(() => importProject(back, out), /differs from the file it links to/, "invalid");
+      fs.rmSync(absolute);
+      refused(() => importProject(back, out), /1 linked file cannot be read/, "missing");
+      const links = path.join(out, LINKS_NAME);
+      fs.writeFileSync(links, "Sources/Gone.twin\t\\Probe\\Sources\\Gone.twin\r\n");
+      refused(() => importProject(back, out), /names 1 file the folder does not hold/, "invalid");
+      fs.writeFileSync(links, "Sources/Util.twin \\Probe\\Sources\\Util.twin\r\n");
+      refused(() => importProject(back, out), /line 1 is not a path in the project, a tab/, "invalid");
+      fs.writeFileSync(links, "Sources/Util.twin\ta\r\nsources/util.twin\tb\r\n");
+      refused(() => importProject(back, out), /names sources\/util\.twin twice/, "invalid");
+      eq(exists(back), false, "a project file was written");
+    });
+
     test("The exit code says why a command failed, and that it warned", () => {
       eq(Object.values(EXIT).join(), "0,1,2,3,4,5,6", "the documented codes");
       refused(() => readProject(at("nowhere.twinproj")), /does not exist/, "missing");
@@ -1080,6 +1351,8 @@ const USAGE = `Usage:
 
 <project> is a .twinproj or .twinpack file. It always comes first, and the
 verb says what happens to it: export takes source out, import puts source in.
+Export writes a linked file's text in its place and records its link in
+.links, at the top of the folder; import makes it a linked file again.
 The commands and their arguments are those of the tB executable,
 twinBASIC_win32.exe.
 
@@ -1088,8 +1361,10 @@ The exit code says what happened, so the output need not be read:
   1  failed for another reason, such as a file that could not be written
   2  a mistake in the command line
   3  refused, because a file exists and --overwrite is not set
-  4  the project file, the folder or the file to print does not exist
-  5  the project file is damaged or is not one, or the folder has no Settings
+  4  the project file, the folder, the file to print or a linked file does
+     not exist
+  5  the project file is damaged or is not one, the folder has no Settings,
+     or a linked file differs from the folder's copy of it
   6  done, with a warning: the folder holds files the project does not,
      or the project holds one name twice`;
 
@@ -1238,6 +1513,7 @@ function main(argv) {
       const r = verb === "export" ? exportProject(project, folder, opts) : importProject(project, folder, opts);
       for (const s of r.skipped) console.log(`  skipped ${s.rel} (${s.why})`);
       for (const a of r.added ?? []) console.log(`  added ${a} (an empty folder the IDE expects)`);
+      for (const l of r.linked) console.log(`  linked ${linkLine(l)}`);
       console.log(
         `  ${count(r.files, "file")}, ${count(r.folders, "folder")}` +
           (r.size === undefined ? "" : `, ${r.size} bytes`),

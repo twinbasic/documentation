@@ -36,6 +36,10 @@ FLAGS_NONE = 0x00000000
 FLAGS_HIDDEN = 0x00000001
 FLAGS_SUPER_HIDDEN = 0x00000002
 FLAGS_VIRTUAL = 0x00000004
+# A linked file: its text is in a file on disk, and the entry's content is
+# that file's path, as the IDE stored it -- with a leading backslash, relative
+# to the folder holding the project file, or else absolute.
+FLAGS_LINKED = 0x00000008
 
 CATEGORY_DEFAULT = 0x00
 CATEGORY_REFERENCES = 0x01  # always virtual; never present in serialized files
@@ -87,6 +91,15 @@ META_NAME = '.meta'
 # the whole repository into the project file -- and the next export with
 # --overwrite writes it back over the live one.
 GIT_NAME = '.git'
+
+# Where export records the project's linked files, at the top of the folder:
+# one line for each, its path in the project, a tab and the path the project
+# stores, in the order export meets them. Export writes each linked file's
+# text in its place, as it writes any file, and import makes each file this
+# names a linked file again -- after checking that the folder's copy is the
+# linked file's text, since the project reads the linked file and an edit
+# made only to the copy would be lost. It is never packed itself.
+LINKS_NAME = '.links'
 
 # The folders the IDE writes into every project and package it exports, even
 # when they are empty. Git keeps no empty folder, so a tree cloned from a
@@ -329,6 +342,40 @@ def _write_replacing(path, data):
         raise
 
 
+def _link_target(project_path, link):
+    # The file a linked entry's stored path names. A leading backslash, and
+    # not two, is the folder holding the project file; any other path is
+    # taken as it is, against that folder if it is relative. Either slash
+    # separates. Where the separator is a forward slash, a leading one is an
+    # absolute path, so only a leading backslash names the folder.
+    base = os.path.dirname(os.path.abspath(project_path))
+    folder_form = r'\\(?![\\/])' if os.sep == '/' else r'[\\/](?![\\/])'
+    if re.match(folder_form, link):
+        return os.path.normpath(os.path.join(base, *re.split(r'[\\/]', link[1:])))
+    if os.sep == '/':
+        link = link.replace('\\', '/')
+    return os.path.normpath(os.path.join(base, link))
+
+
+def _read_linked(project_path, link):
+    # A linked file's bytes, or None when it cannot be read.
+    try:
+        with open(_link_target(project_path, link), 'rb') as f:
+            return f.read()
+    except (OSError, ValueError):
+        return None
+
+
+def _link_line(l):
+    return f"{l['rel']} ({l['link']})"
+
+
+def _unreadable_links(items):
+    return Refusal('missing',
+                   f'{_count(len(items), "linked file")} cannot be read:',
+                   _listed([_link_line(l) for l in items]))
+
+
 HINT_EXPORT = ['export writes the project into the folder.',
                'To write the folder into the project instead, use import.']
 HINT_IMPORT = ['import replaces the project file with the folder.',
@@ -353,7 +400,7 @@ def export_project(project_path, folder, overwrite=False):
 
     # Everything is checked before anything is written, so a refusal leaves
     # the folder exactly as it was.
-    folders, files, skipped, repeated = [], [], [], []
+    folders, files, skipped, repeated, linked = [], [], [], [], []
     in_project = {}  # lower-case path -> kind and path of its first entry
 
     def collect(d, rel):
@@ -364,6 +411,11 @@ def export_project(project_path, folder, overwrite=False):
                               'the project holds a name that cannot be '
                               'written safely: '
                               + json.dumps(entry_rel, ensure_ascii=False))
+            if entry_rel.lower() == LINKS_NAME:
+                raise Refusal('invalid',
+                              f'the project holds {LINKS_NAME} at its top, '
+                              'the name export records the project\'s '
+                              'linked files under')
             # A project can hold one name more than once -- the IDE has
             # written both the VB package and one of its own samples that
             # way -- and a folder cannot. The first entry wins, as it does
@@ -387,10 +439,32 @@ def export_project(project_path, folder, overwrite=False):
             elif entry['kind'] == 'directory':
                 folders.append(entry_rel)
                 collect(entry, entry_rel)
+            elif entry['flags'] & FLAGS_LINKED:
+                l = dict(rel=entry_rel,
+                         link=entry['content'].decode('utf-8', 'replace'))
+                linked.append(l)
+                files.append([entry_rel, None, l])
             elif entry['name'] != META_NAME:
-                files.append((entry_rel, entry['content']))
+                files.append([entry_rel, entry['content'], None])
 
     collect(root, '')
+
+    # A linked file's text is read from the file it links to, and .links
+    # records the link.
+    unreadable = []
+    for f in files:
+        if f[2] is not None:
+            f[1] = _read_linked(project_path, f[2]['link'])
+            if f[1] is None:
+                unreadable.append(f[2])
+    if unreadable:
+        raise _unreadable_links(unreadable)
+    file_count = len(files)
+    if linked:
+        files.append([LINKS_NAME, ''.join(
+            f"{l['rel']}\t{l['link']}\r\n" for l in linked).encode('utf-8'),
+            None])
+        in_project[LINKS_NAME] = dict(kind='file', rel=LINKS_NAME)
 
     def on_disk(rel):
         return os.path.join(folder, *rel.split('/'))
@@ -401,7 +475,7 @@ def export_project(project_path, folder, overwrite=False):
     for rel in folders:
         if _kind_of(on_disk(rel)) == 'file':
             in_the_way.append(on_disk(rel))
-    for rel, _ in files:
+    for rel, _, _ in files:
         k = _kind_of(on_disk(rel))
         if k == 'folder':
             in_the_way.append(on_disk(rel))
@@ -422,7 +496,7 @@ def export_project(project_path, folder, overwrite=False):
     os.makedirs(folder, exist_ok=True)
     for rel in folders:
         os.makedirs(on_disk(rel), exist_ok=True)
-    for rel, content in files:
+    for rel, content, _ in files:
         with open(on_disk(rel), 'wb') as f:
             f.write(content)
 
@@ -445,8 +519,8 @@ def export_project(project_path, folder, overwrite=False):
                 stale.append(full)
 
     scan(folder, '')
-    return dict(name=root['name'], files=len(files), folders=len(folders),
-                skipped=skipped, repeated=repeated, stale=stale)
+    return dict(name=root['name'], files=file_count, folders=len(folders),
+                skipped=skipped, linked=linked, repeated=repeated, stale=stale)
 
 
 # -------------------------- Import (disk -> binary) --------------------------
@@ -534,7 +608,86 @@ def _build_tree(dir_path, rel, self_key, skipped, added):
     )
 
 
-def import_project(project_path, folder, overwrite=False):
+def _parse_links(data):
+    # The links .links records, from its bytes, in its order.
+    links, seen = [], set()
+    for i, line in enumerate(re.split(r'\r?\n',
+                                      data.decode('utf-8', 'replace'))):
+        if line == '':
+            continue
+        tab = line.find('\t')
+        if tab <= 0 or tab == len(line) - 1:
+            raise Refusal('invalid',
+                          f'{LINKS_NAME} line {i + 1} is not a path in the '
+                          'project, a tab and the path it links to: '
+                          + json.dumps(line, ensure_ascii=False))
+        l = dict(rel=line[:tab], link=line[tab + 1:])
+        if l['rel'].lower() in seen:
+            raise Refusal('invalid', f"{LINKS_NAME} names {l['rel']} twice")
+        seen.add(l['rel'].lower())
+        links.append(l)
+    return links
+
+
+def _apply_links(root, project_path, embed):
+    # Takes .links out of the root's entries and, unless embed is set, makes
+    # each file it names a linked file again. Refuses, writing nothing, a link
+    # to a file the tree does not hold, one that cannot be read, and one whose
+    # file differs from the folder's copy. Returns the links made.
+    at = next((i for i, c in enumerate(root['children'])
+               if c['kind'] == 'file' and c['name'].lower() == LINKS_NAME),
+              None)
+    if at is None:
+        return []
+    sidecar = root['children'].pop(at)
+    if embed:
+        return []
+    links = _parse_links(sidecar['content'])
+    by_rel = {}
+
+    def walk(d, rel):
+        for c in d['children']:
+            r = f"{rel}/{c['name']}" if rel else c['name']
+            if c['kind'] == 'file':
+                by_rel[r.lower()] = c
+            else:
+                walk(c, r)
+
+    walk(root, '')
+    absent = [l['rel'] for l in links if l['rel'].lower() not in by_rel]
+    if absent:
+        raise Refusal('invalid',
+                      f'{LINKS_NAME} names {_count(len(absent), "file")} '
+                      'the folder does not hold:', _listed(absent))
+    unreadable, differ = [], []
+    for l in links:
+        entry = by_rel[l['rel'].lower()]
+        data = _read_linked(project_path, l['link'])
+        if data is None:
+            unreadable.append(l)
+        elif _to_crlf(entry['name'], data) != entry['content']:
+            differ.append(l)
+    if unreadable:
+        raise _unreadable_links(unreadable)
+    if differ:
+        raise Refusal(
+            'invalid',
+            f'the folder\'s copy of {_count(len(differ), "linked file")} '
+            'differs from the file it links to, which is the text the '
+            'project reads:',
+            _listed([_link_line(l) for l in differ])
+            + ['Make the change in the linked file, or take its line out '
+               f'of {LINKS_NAME} to embed the folder\'s copy.'])
+    for l in links:
+        entry = by_rel[l['rel'].lower()]
+        entry['flags'] = FLAGS_LINKED
+        entry['content'] = l['link'].encode('utf-8')
+    return links
+
+
+def import_project(project_path, folder, overwrite=False, embed_links=False):
+    # embed_links, which the command line does not offer, packs the files
+    # .links names as the folder holds them, and leaves .links out.
     # Everything is checked before the tree is read, so a refusal leaves the
     # project file exactly as it was.
     if _kind_of(folder) != 'folder':
@@ -557,6 +710,7 @@ def import_project(project_path, folder, overwrite=False):
                        skipped, added)
     root['name'] = _project_name_in(settings) or root['name']
     root['category'] = CATEGORY_DEFAULT
+    linked = _apply_links(root, project_path, embed_links)
     buf = serialize(root)
     _write_replacing(project_path, buf)
 
@@ -572,7 +726,8 @@ def import_project(project_path, folder, overwrite=False):
 
     count(root)
     return dict(name=root['name'], size=len(buf), files=tally['files'],
-                folders=tally['folders'], skipped=skipped, added=added)
+                folders=tally['folders'], skipped=skipped, added=added,
+                linked=linked)
 
 
 # -------------------------- Printing a root document -------------------------
@@ -975,6 +1130,130 @@ def _self_test():
         test('A double quote in an argument is answered with the command it meant',
              t_quote_mistake)
 
+        # A project with two linked files: one by a path relative to the
+        # folder holding the project file, as the IDE stores it, and one by
+        # an absolute path.
+        link_dir = at('linked')
+        absolute = at('linked', 'outside', 'Abs.twin')
+
+        def linked_file(name, link):
+            e = file(name, '')
+            e['flags'] = FLAGS_LINKED
+            e['content'] = link.encode('utf-8')
+            return e
+
+        def linked_probe():
+            return folder('Probe', [
+                file('Settings', SETTINGS),
+                folder('Sources', [
+                    linked_file('Abs.twin', absolute),
+                    file('Module1.twin', 'Module Module1\r\nEnd Module\r\n'),
+                    linked_file('Util.twin', '\\Probe\\Sources\\Util.twin'),
+                ]),
+            ])
+        links_text = (f'Sources/Abs.twin\t{absolute}\r\n'
+                      'Sources/Util.twin\t\\Probe\\Sources\\Util.twin\r\n')
+
+        def put(p, data):
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'wb') as f:
+                f.write(data.encode('utf-8'))
+
+        def write_linked():
+            put(os.path.join(link_dir, 'Probe', 'Sources', 'Util.twin'),
+                'Module Util\r\nEnd Module\r\n')
+            put(absolute, 'Module Abs\r\nEnd Module\r\n')
+            return write(os.path.join(link_dir, 'Linked.twinproj'), linked_probe())
+
+        def t_export_linked():
+            p = write_linked()
+            out = os.path.join(link_dir, 'out')
+            r = export_project(p, out)
+            eq(text(os.path.join(out, 'Sources', 'Util.twin')),
+               'Module Util\r\nEnd Module\r\n', 'Util.twin')
+            eq(text(os.path.join(out, 'Sources', 'Abs.twin')),
+               'Module Abs\r\nEnd Module\r\n', 'Abs.twin')
+            with open(os.path.join(out, LINKS_NAME), 'rb') as f:
+                eq(f.read().decode('utf-8'), links_text, LINKS_NAME)
+            eq(','.join(f"{l['rel']}={l['link']}" for l in r['linked']),
+               f'Sources/Abs.twin={absolute},'
+               'Sources/Util.twin=\\Probe\\Sources\\Util.twin', 'linked')
+            eq(f"{r['files']} {r['folders']} {len(r['stale'])}", '4 1 0',
+               'files, folders, stale')
+        test("Export writes a linked file's text in its place, and records "
+             'the link in .links', t_export_linked)
+
+        def t_export_unreadable():
+            p = write_linked()
+            os.remove(absolute)
+            out = os.path.join(link_dir, 'unread')
+            refused(lambda: export_project(p, out),
+                    r'1 linked file cannot be read', 'missing')
+            eq(exists(out), False, 'something was written')
+            clash = write(os.path.join(link_dir, 'Clash.twinproj'),
+                          folder('Clash', [file('Settings', '{}'),
+                                           file('.Links', 'x')]))
+            refused(lambda: export_project(clash, out),
+                    r'holds \.links at its top', 'invalid')
+            eq(exists(out), False, 'something was written')
+        test('Export refuses a linked file it cannot read, and writes nothing',
+             t_export_unreadable)
+
+        def sources(t):
+            return next(c for c in t['children']
+                        if c['name'] == 'Sources')['children']
+
+        def t_import_linked():
+            p = write_linked()
+            out = os.path.join(link_dir, 'out')
+            export_project(p, out, overwrite=True)
+            back = os.path.join(link_dir, 'Back.twinproj')
+            r = import_project(back, out)
+            eq(len(r['linked']), 2, 'linked')
+            eq(f"{r['files']} {r['folders']}", '4 5', 'files, folders')
+            tree = read_parsed(back)
+
+            def shape(t):
+                return [(c['name'], c['flags'], c['content'].decode('utf-8'))
+                        for c in sources(t)]
+            eq(shape(tree), shape(linked_probe()), 'Sources')
+            eq(any(c['name'] == LINKS_NAME for c in tree['children']), False,
+               f'{LINKS_NAME} packed')
+            import_project(back, out, overwrite=True, embed_links=True)
+            eq(','.join(str(c['flags']) for c in sources(read_parsed(back))),
+               '0,0,0', 'embed_links')
+        test('Import makes each file .links names a linked file again, and '
+             'leaves .links out', t_import_linked)
+
+        def t_import_refused():
+            p = write_linked()
+            out = os.path.join(link_dir, 'out')
+            export_project(p, out, overwrite=True)
+            back = os.path.join(link_dir, 'Refused.twinproj')
+            util = os.path.join(out, 'Sources', 'Util.twin')
+            put(util, 'Module Util\nEnd Module\n')
+            import_project(back, out)  # the same text with LF is the same file
+            os.remove(back)
+            put(util, "Module Util\r\n' CHANGED\r\nEnd Module\r\n")
+            refused(lambda: import_project(back, out),
+                    r'differs from the file it links to', 'invalid')
+            os.remove(absolute)
+            refused(lambda: import_project(back, out),
+                    r'1 linked file cannot be read', 'missing')
+            links = os.path.join(out, LINKS_NAME)
+            put(links, 'Sources/Gone.twin\t\\Probe\\Sources\\Gone.twin\r\n')
+            refused(lambda: import_project(back, out),
+                    r'names 1 file the folder does not hold', 'invalid')
+            put(links, 'Sources/Util.twin \\Probe\\Sources\\Util.twin\r\n')
+            refused(lambda: import_project(back, out),
+                    r'line 1 is not a path in the project, a tab', 'invalid')
+            put(links, 'Sources/Util.twin\ta\r\nsources/util.twin\tb\r\n')
+            refused(lambda: import_project(back, out),
+                    r'names sources/util\.twin twice', 'invalid')
+            eq(exists(back), False, 'a project file was written')
+        test('Import refuses a link it cannot make, and leaves the project alone',
+             t_import_refused)
+
         def t_exit_codes():
             eq(','.join(str(v) for v in EXIT.values()), '0,1,2,3,4,5,6',
                'the documented codes')
@@ -1049,6 +1328,8 @@ Usage:
 
 <project> is a .twinproj or .twinpack file. It always comes first, and the
 verb says what happens to it: export takes source out, import puts source in.
+Export writes a linked file's text in its place and records its link in
+.links, at the top of the folder; import makes it a linked file again.
 The commands and their arguments are those of the tB executable,
 twinBASIC_win32.exe.
 
@@ -1057,8 +1338,10 @@ The exit code says what happened, so the output need not be read:
   1  failed for another reason, such as a file that could not be written
   2  a mistake in the command line
   3  refused, because a file exists and --overwrite is not set
-  4  the project file, the folder or the file to print does not exist
-  5  the project file is damaged or is not one, or the folder has no Settings
+  4  the project file, the folder, the file to print or a linked file does
+     not exist
+  5  the project file is damaged or is not one, the folder has no Settings,
+     or a linked file differs from the folder's copy of it
   6  done, with a warning: the folder holds files the project does not,
      or the project holds one name twice"""
 
@@ -1242,6 +1525,8 @@ def main(argv):
                 _out(f"  skipped {s['rel']} ({s['why']})")
             for a in r.get('added', []):
                 _out(f'  added {a} (an empty folder the IDE expects)')
+            for l in r['linked']:
+                _out(f'  linked {_link_line(l)}')
             _out(f"  {_count(r['files'], 'file')}, {_count(r['folders'], 'folder')}"
                  + (f", {r['size']} bytes" if 'size' in r else ''))
             if r.get('repeated'):

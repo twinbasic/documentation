@@ -49,6 +49,8 @@ export default [
   { file: "projects-loss.test.mjs" },
   { file: "projects-import-crash.test.mjs" },
   { file: "projects-import-lf.test.mjs" },
+  // Linked files: File storage, Change Link Path..., Import Files (Link)... Saves the lane's copy.
+  { file: "projects-linked.test.mjs" },
   { file: "building.test.mjs" },
   { file: "building-hklm.test.mjs" },
   { file: "building-llvm-box.test.mjs" },

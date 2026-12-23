@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VBFLXGRD18",
   "project": "VBFLXGRD18",
-  "version": "1.8.0.73",
+  "version": "1.8.0.74",
   "types": [
     {
       "name": "Common",
@@ -2443,6 +2443,7 @@
         {"name":"Visible","kind":"property","vis":"public","signature":"Public Property Let Visible(ByVal Value As Boolean)","accessor":"Let"},
         {"name":"VisualStyles","kind":"property","vis":"public","signature":"Public Property Get VisualStyles() As Boolean","returnType":"Boolean","accessor":"Get"},
         {"name":"VisualStyles","kind":"property","vis":"public","signature":"Public Property Let VisualStyles(ByVal Value As Boolean)","accessor":"Let"},
+        {"name":"WHEEL_PAGESCROLL","kind":"const","vis":"private","signature":"Private Const WHEEL_PAGESCROLL As Long = &HFFFFFFFF"},
         {"name":"WM_CANCELMODE","kind":"const","vis":"private","signature":"Private Const WM_CANCELMODE As Long = &H1F"},
         {"name":"WM_CAPTURECHANGED","kind":"const","vis":"private","signature":"Private Const WM_CAPTURECHANGED As Long = &H215"},
         {"name":"WM_CHAR","kind":"const","vis":"private","signature":"Private Const WM_CHAR As Long = &H102"},

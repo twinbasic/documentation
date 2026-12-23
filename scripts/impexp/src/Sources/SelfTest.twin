@@ -58,6 +58,10 @@ Module SelfTest
         RunOne "The printing commands read the documents at the root", 16
         RunOne "A command line in the wrong shape is refused before anything is read", 17
         RunOne "A double quote in an argument is answered with the command it meant", 18
+        RunOne "Export writes a linked file's text in its place, and records the link in .links", 22
+        RunOne "Export refuses a linked file it cannot read, and writes nothing", 23
+        RunOne "Import makes each file .links names a linked file again, and leaves .links out", 24
+        RunOne "Import refuses a link it cannot make, and leaves the project alone", 25
         RunOne "The exit code says why a command failed, and that it warned", 19
 
         ' The documentation repository's own sample, when run from a checkout.
@@ -95,6 +99,10 @@ Module SelfTest
             Case 19: ExitCodes
             Case 20: ParseSample
             Case 21: SampleSurvivesRoundTrip
+            Case 22: ExportWritesLinkedText
+            Case 23: ExportRefusesUnreadableLink
+            Case 24: ImportMakesLinksAgain
+            Case 25: ImportRefusesLinks
         End Select
         MainModule.WriteOut "  [PASS] " & name
         mPassed = mPassed + 1
@@ -497,6 +505,157 @@ Module SelfTest
 
     Private Sub EqN(ByVal actual As Double, ByVal expected As Double, ByVal message As String)
         If actual <> expected Then Fail message & ": expected " & CStr(expected) & ", got " & CStr(actual)
+    End Sub
+
+    ' ---------------------------------------------------------------- linked files
+
+    ' A project with two linked files: one by a path relative to the folder holding the project
+    ' file, as the IDE stores it, and one by an absolute path.
+    Private Function LinkDir() As String
+        LinkDir = At("linked")
+    End Function
+
+    Private Function AbsPath() As String
+        AbsPath = At("linked", "outside", "Abs.twin")
+    End Function
+
+    Private Function LinkedFile(ByVal name As String, ByVal link As String) As Entry
+        Dim e As Entry, b() As Byte, n As Long
+        Set e = F(name, "")
+        e.Flags = ProjectFormat.FLAG_LINKED
+        n = TextKit.Utf8Encode(link, b)
+        e.SetContent b, 0, n
+        Set LinkedFile = e
+    End Function
+
+    Private Function LinkedProbe() As Entry
+        Set LinkedProbe = D("Probe", _
+            F("Settings", SettingsText()), _
+            D("Sources", _
+                LinkedFile("Abs.twin", AbsPath()), _
+                F("Module1.twin", "Module Module1" & vbCrLf & "End Module" & vbCrLf), _
+                LinkedFile("Util.twin", "\Probe\Sources\Util.twin")))
+    End Function
+
+    Private Function LinksText() As String
+        LinksText = "Sources/Abs.twin" & vbTab & AbsPath() & vbCrLf & "Sources/Util.twin" & vbTab & "\Probe\Sources\Util.twin" & vbCrLf
+    End Function
+
+    Private Function WriteLinked() As String
+        FileSys.MakeDirs FileSys.JoinPath(LinkDir(), "Probe", "Sources")
+        FileSys.MakeDirs FileSys.ParentOf(AbsPath())
+        WriteText FileSys.JoinPath(LinkDir(), "Probe", "Sources", "Util.twin"), "Module Util" & vbCrLf & "End Module" & vbCrLf
+        WriteText AbsPath(), "Module Abs" & vbCrLf & "End Module" & vbCrLf
+        WriteLinked = WriteTree(FileSys.JoinPath(LinkDir(), "Linked.twinproj"), LinkedProbe())
+    End Function
+
+    Private Function Utf8Text(ByVal p As String) As String
+        Dim b() As Byte, n As Long
+        n = FileSys.ReadAllBytes(p, b)
+        Utf8Text = TextKit.Utf8Decode(b, 0, n)
+    End Function
+
+    ' Each entry of the tree's Sources as its name, flags and content as UTF-8.
+    Private Function SourcesShape(ByVal tree As Entry) As String
+        Dim c As Entry, b() As Byte, n As Long, s As String
+        For Each c In ChildNamed(tree, "Sources").Children
+            n = c.GetContent(b)
+            s = s & "[" & c.Name & "|" & c.Flags & "|" & TextKit.Utf8Decode(b, 0, n) & "]"
+        Next
+        SourcesShape = s
+    End Function
+
+    Private Sub ExpectExportRefused(ByVal p As String, ByVal out As String, ByVal pattern As String, ByVal reason As String)
+        Dim number As Long, description As String
+        Err.Clear
+        On Error Resume Next
+        Impexp.ExportProject p, out, False
+        number = Err.Number
+        description = Err.Description
+        On Error GoTo 0
+        ExpectRefused number, description, pattern, reason
+    End Sub
+
+    Private Sub ExpectImportRefused(ByVal p As String, ByVal folder As String, ByVal pattern As String, ByVal reason As String)
+        Dim number As Long, description As String
+        Err.Clear
+        On Error Resume Next
+        Impexp.ImportProject p, folder, False
+        number = Err.Number
+        description = Err.Description
+        On Error GoTo 0
+        ExpectRefused number, description, pattern, reason
+    End Sub
+
+    Private Sub ExportWritesLinkedText()
+        Dim p As String, out As String, r As Outcome, s As String, v As Variant
+        p = WriteLinked()
+        out = FileSys.JoinPath(LinkDir(), "out")
+        Set r = Impexp.ExportProject(p, out, False)
+        EqS Text(FileSys.JoinPath(out, "Sources", "Util.twin")), "Module Util" & vbCrLf & "End Module" & vbCrLf, "Util.twin"
+        EqS Text(FileSys.JoinPath(out, "Sources", "Abs.twin")), "Module Abs" & vbCrLf & "End Module" & vbCrLf, "Abs.twin"
+        EqS Utf8Text(FileSys.JoinPath(out, ".links")), LinksText(), ".links"
+        For Each v In r.Linked
+            If Len(s) > 0 Then s = s & ","
+            s = s & v(0) & "=" & v(1)
+        Next
+        EqS s, "Sources/Abs.twin=" & AbsPath() & ",Sources/Util.twin=\Probe\Sources\Util.twin", "linked"
+        EqS r.Files & " " & r.Folders & " " & r.Stale.Count, "4 1 0", "files, folders, stale"
+    End Sub
+
+    Private Sub ExportRefusesUnreadableLink()
+        Dim p As String, out As String, clash As String
+        p = WriteLinked()
+        FileSys.RemovePath AbsPath()
+        out = FileSys.JoinPath(LinkDir(), "unread")
+        ExpectExportRefused p, out, "1 linked file cannot be read", "missing"
+        EqB Exists(out), False, "something was written"
+        clash = WriteTree(FileSys.JoinPath(LinkDir(), "Clash.twinproj"), D("Clash", F("Settings", "{}"), F(".Links", "x")))
+        ExpectExportRefused clash, out, "holds .links at its top", "invalid"
+        EqB Exists(out), False, "something was written"
+    End Sub
+
+    ' The Node and Python editions also check here that importProject's embedLinks, which the
+    ' command line does not offer, packs the folder's copies; this edition has no such option.
+    Private Sub ImportMakesLinksAgain()
+        Dim p As String, out As String, back As String, r As Outcome, tree As Entry, c As Entry, found As Boolean
+        p = WriteLinked()
+        out = FileSys.JoinPath(LinkDir(), "out")
+        Impexp.ExportProject p, out, True
+        back = FileSys.JoinPath(LinkDir(), "Back.twinproj")
+        Set r = Impexp.ImportProject(back, out, False)
+        EqN r.Linked.Count, 2, "linked"
+        EqS r.Files & " " & r.Folders, "4 5", "files, folders"
+        Set tree = ParseFile(back)
+        EqS SourcesShape(tree), SourcesShape(LinkedProbe()), "Sources"
+        For Each c In tree.Children
+            If c.Name = ".links" Then found = True
+        Next
+        EqB found, False, ".links packed"
+    End Sub
+
+    Private Sub ImportRefusesLinks()
+        Dim p As String, out As String, back As String, util As String, links As String
+        p = WriteLinked()
+        out = FileSys.JoinPath(LinkDir(), "out")
+        Impexp.ExportProject p, out, True
+        back = FileSys.JoinPath(LinkDir(), "Refused.twinproj")
+        util = FileSys.JoinPath(out, "Sources", "Util.twin")
+        WriteText util, "Module Util" & vbLf & "End Module" & vbLf
+        Impexp.ImportProject back, out, False ' the same text with LF is the same file
+        FileSys.RemovePath back
+        WriteText util, "Module Util" & vbCrLf & "' CHANGED" & vbCrLf & "End Module" & vbCrLf
+        ExpectImportRefused back, out, "differs from the file it links to", "invalid"
+        FileSys.RemovePath AbsPath()
+        ExpectImportRefused back, out, "1 linked file cannot be read", "missing"
+        links = FileSys.JoinPath(out, ".links")
+        WriteText links, "Sources/Gone.twin" & vbTab & "\Probe\Sources\Gone.twin" & vbCrLf
+        ExpectImportRefused back, out, "names 1 file the folder does not hold", "invalid"
+        WriteText links, "Sources/Util.twin \Probe\Sources\Util.twin" & vbCrLf
+        ExpectImportRefused back, out, "line 1 is not a path in the project, a tab", "invalid"
+        WriteText links, "Sources/Util.twin" & vbTab & "a" & vbCrLf & "sources/util.twin" & vbTab & "b" & vbCrLf
+        ExpectImportRefused back, out, "names sources/util.twin twice", "invalid"
+        EqB Exists(back), False, "a project file was written"
     End Sub
 
     Private Sub EqB(ByVal actual As Boolean, ByVal expected As Boolean, ByVal message As String)

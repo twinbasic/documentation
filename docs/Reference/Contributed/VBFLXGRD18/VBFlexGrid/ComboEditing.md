@@ -485,7 +485,7 @@ Syntax: *object*.**ColComboButtonWidth**( *Index* ) [ = *value* ]
 -1 uses [**ComboButtonWidth**](#combobuttonwidth). Reading returns the column's width in twips, and for a column at -1 the width of a scroll bar. A value below -1 raises error 30014 (*Invalid Col Width value*). Only the button mode has a button that can be widened: a drop-down button always has the width of a scroll bar.
 
 <!-- test: ComboTests.ColComboButtonWidth_Default_ReadsTheGridsWidth -->
-> [!WARNING] 1.8.0.73
+> [!WARNING] 1.8.0.74
 > For a column at -1, reading **ColComboButtonWidth** returns the width of a scroll bar even when **ComboButtonWidth** gives the grid another width, and the button is drawn in the grid's width. Read **ComboButtonWidth** for such a column.
 
 ### ColComboCue

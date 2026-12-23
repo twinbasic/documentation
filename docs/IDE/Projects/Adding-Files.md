@@ -26,7 +26,7 @@ The **Add** menu opens in three ways, and the three lists are the same.
 - Choose the **Add...** button in the title bar of the panel.
 - Choose **Project → Add**.
 
-![The Project Explorer's right-click menu on the Sources folder, with the Add submenu open beside it. The submenu runs from folders and forms through modules and classes to Import and the three resources. Cut, Copy, Paste and both View As entries of the main menu are greyed out.](../Images/RightClick-Add.png){:width="513" height="452"}
+![The Project Explorer's right-click menu on the Sources folder, with the Add submenu open beside it. The submenu runs from folders and forms through modules and classes to Import Files (Embed) and Import Files (Link) and the three resources. Cut, Copy and Paste in the main menu are greyed out.](../Images/RightClick-Add.png){:width="527" height="475"}
 
 Choosing an item from the object view switches the panel to the file view first, because the new file appears in the tree.
 
@@ -39,7 +39,8 @@ Choosing an item from the object view switches the panel to the file view first,
 | **Add Module (.BAS)** | `MyModule.bas`, a module in the VB6 file format. | `MyModule` |
 | **Add Class (.CLS)** | `MyClass.cls`, a class in the VB6 file format. | `MyClass` |
 | **Add Other File** | An empty file, with the name you type. | `MyFile`, with no extension |
-| **Import...** | Files copied from disk. See [Import](#import). | |
+| **Import Files (Embed)...** | Files copied from disk. See [Import](#import). | |
+| **Import Files (Link)...** | Files left on disk and linked to the project. See [Linked files](Linked-Files#link-a-file-that-is-on-disk). | |
 | **Add Resource: Visual Styles Manifest**, **Add Resource: String Table**, **Add Resource: MESSAGETABLE** | A resource file. See [Resources](#resources). | None: no name box opens |
 
 The items for the Windows forms and for the CustomControls form are always listed, whether or not the project refers to the package they need. If it does not, a box asks to add the package first. See [Package needed](References-and-Packages#package-needed).
@@ -99,7 +100,7 @@ The `.twin` files are written as UTF-8 with Windows line endings. The `.bas` and
 ## Import
 {: index="add existing file; import bas file" }
 
-**Import...** opens the Windows **Open** dialog. It accepts several files at once. What the IDE does with each file depends on its extension.
+**Import Files (Embed)...** opens the Windows **Open** dialog. It accepts several files at once. What the IDE does with each file depends on its extension.
 
 ### Ordinary files
 
@@ -144,7 +145,7 @@ An icon opens in the [ICO Designer](../AddIns/IcoEditor), an add-in that ships w
 
 ![The editor with a tab named Logo.bmp, the twinBASIC logo drawn in the middle of it, beside the Project Explorer. In the tree, Resources is open over BITMAP, ICON and MANIFEST, and BITMAP is open over Logo.bmp, which is selected.](Images/Resource_Preview.png){:width="898" height="302"}
 
-The compiler decides which folder names are resource types. The [FAQ](../../../FAQ#resources) lists them. To add a resource of another type, make a folder with its name under `Resources`: choose **Add Folder** with `Resources` selected. Then select the new folder and use **Import...**. A file that is imported over a resource of the same name replaces it.
+The compiler decides which folder names are resource types. The [FAQ](../../../FAQ#resources) lists them. To add a resource of another type, make a folder with its name under `Resources`: choose **Add Folder** with `Resources` selected. Then select the new folder and use **Import Files (Embed)...**. A file that is imported over a resource of the same name replaces it.
 
 The [FAQ](../../../FAQ#app-icon) describes how the program gets its icon, from the [Icon Form](../Project-Settings#icon-form) setting or from `Resources/ICON`.
 

@@ -103,6 +103,15 @@ added by `Controls.Add`), or read in the sources where the lead says so.
   One run; every template sets the title.
 - **`CurDir$` in a run from the IDE** was the project's folder on win32 and the IDE's install
   folder on win64. One run each.
+- **A PictureBox's `BackColor` set to the colour it already has still erases the drawing**,
+  though BETA 1034's notes say it was fixed to match Form ("fixed: (regression) setting
+  PictureBox.BackColor always implicitly clears the existing content, regardless of if the value
+  has not changed"). One `tbrun` run on BETA 1064, win32, `AutoRedraw` True, the
+  `backcolor-resets-current-xy` project with its `Main` swapped: `PSet (5, 5), vbRed`, then
+  `BackColor = vbWhite` again; `Point(5, 5)` was `&HFF` before and `&HFFFFFF` after on a
+  PictureBox, `&HFF` after on the Form. Not tried with `AutoRedraw` False or on a visible form,
+  which may be the case the fix covers. **Page affected**: PictureBox/index.md, BackColor, says
+  "even when the colour is the one already set", which this run bears out.
 
 ### VBRUN package
 
@@ -521,6 +530,35 @@ file and folder pickers not shown.
   folder's parent. Export Project with `exportPathIsV2` does not do this (its v1 form has an
   entry, `export-path-v1-no-separator`). **Page affected**: Files-and-Folders.md, under Export a
   file, says the files go into the folder you choose.
+
+### Linked files
+
+BETA 1064, the lane `ide:projects-linked` (test/ide/projects-linked.test.mjs), win32, the
+project ProjectsProbe with the Hex Editor in the lane's copy. The first two are asserted by the
+lane and carry WARNINGs on Linked-Files.md; they want reproducers under `bugs/` and entries.
+
+- **A file linked during the session is not watched.** After Store as Linked File or Import
+  Files (Link)..., a change written to the file by another program does not reach the open tab or
+  the compiler's copy within 10 s, and the next Ctrl+S writes the IDE's text over it with no box.
+  After `tbCompiler_Restart` ("restarting from FILE") the same file is watched: the change reaches
+  the tab within a few seconds. **Page affected**: Linked-Files.md, the first WARNING.
+- **Rename of a linked file makes it embedded.** The row loses `isLinked` at once; the next save
+  writes an entry of flags 0 holding the text under the new name, and the file on disk keeps its
+  old name. Rename in `main.js` is `fs.moveItem` with no link handling. **Page affected**:
+  Linked-Files.md, the second WARNING.
+- **A file put back after a delete is not always noticed.** Of three runs that reached it, two
+  cleared the error mark within 7 s and one kept it for 30 s; in that one, Ctrl+S asked "the file
+  on disk has changed" (`-10` in `doCommonDesignerSave`). Not narrowed. The page says nothing of
+  putting a file back.
+- **Cancel in "the file on disk is no longer available" clears the tab's changed mark**, though
+  the tab still holds the unsaved edit (it was saved by a later Ctrl+S). One run each way.
+- **File storage is shown only when an editor is offered for the file**: its `isHidden` is the
+  same expression as Open with's (`c.length === 0`, `getAllDesignersForExtension`), so with no
+  editor add-in loaded no file has it. Read in the code; seen in a lane copy with no add-ins.
+  Most likely copied from Open with. **Page affected**: Linked-Files.md and Files-and-Folders.md
+  state the condition.
+- **A restart with a linked file missing prints `restarting from MEMORY [<project file>]`**, not
+  `from FILE`, and the compiler holds the file as empty text. One run.
 
 ### VBFLXGRD18
 

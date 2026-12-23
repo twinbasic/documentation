@@ -630,8 +630,18 @@ text in the lanes, which load none. The project file the lane opens is `project.
 `projects-refs`, `projects-addins` and `projects-start` are variants (their differences are in
 the setups' code). `projects-addins` has the add-ins the IDE ships in the lane's copy, for
 `RightClick-File` (owner, 2026-12-17): the IDE shows **Open with** only when an add-in offers an
-editor for the file, and a reader's IDE has those add-ins. Pictures under
+editor for the file, and a reader's IDE has those add-ins. Its project is on a folder of the
+tool's own, `PACKAGE_ROOT\Projects`, removed at the setup's end (`endBuilding`), because
+`Store_Linked` shows the full path a linked file would be written to: under `SHOWN_ROOT` that is
+`C:\tbshots\Projects\MyProject\...`. `FileStorage_Menu` and `Store_Linked` are in it for the same
+reason as `RightClick-File`: **File storage** shows only where **Open with** does. Pictures under
 `docs/IDE/Projects/Images/`; `Menu_File_Project` is the File menu with the project open.
+
+**Since BETA 1064, moving the mouse off an item with a submenu closes the submenu**, so a shot
+that shows one keeps the mouse on its item (`away: false` for `annotatedPanelShot`, as
+`2b32ab8c` has; `RightClick-Add` and `FileStorage_Menu` never park it). With the mouse parked,
+the submenu was gone by the capture and `2b32ab8c` came out with its ring over empty ground and no
+error. A full run after a new BETA is looked at, not only read from its summary.
 
 - **Each picture starts from nothing** (`projectsReset`) and opens the tree's folders it shows
   itself (`peFolders`).

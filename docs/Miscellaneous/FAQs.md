@@ -342,9 +342,9 @@ The easiest way is through the import wizard. When the twinBASIC IDE starts with
 
 ![The New / Open Project dialog on its New section, showing a grid of project template cards from Standard EXE to Import from folder, with a red arrow pointing up at the icon of the Import from VBP card.](Images/7e1cb69c-6db3-4f3f-aea1-c1fae25938a2.png){:width="1002" height="728"}
 
-You can import individual files, from VB projects of any type, through the **Import...** item of the Add menu, under Project or by right clicking the desired folder in the Project Explorer pane:
+You can import individual files, from VB projects of any type, through the **Import Files (Embed)...** item of the Add menu, under Project or by right clicking the desired folder in the Project Explorer pane:
 
-![The Project Explorer context menu opened on a project's Sources folder, with the Add submenu expanded beside it. A red arrow points at Add, and a second arrow points at Import, which is ringed among the Add Folder, Add Windows Form and Add Resource entries.](Images/2b32ab8c-fabc-4f42-9e6b-06e85574eaf4.png){:width="757" height="630"}
+![The Project Explorer context menu opened on a project's Sources folder, with the Add submenu expanded beside it. A red arrow points at Add, and a second arrow points at Import Files (Embed), which is ringed, above Import Files (Link).](Images/2b32ab8c-fabc-4f42-9e6b-06e85574eaf4.png){:width="771" height="653"}
 
 You can select `.bas` and `.cls` files individually, but to import forms, user controls, property pages and resource files you must select the `.vbp` file they belong to. The IDE then lists the files it can import, with their new twinBASIC extensions, and you tick both files of a form, `Form1.frm.tbform` and `Form1.frm.twin`.
 

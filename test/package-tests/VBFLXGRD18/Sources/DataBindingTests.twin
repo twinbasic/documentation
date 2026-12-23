@@ -1,0 +1,89 @@
+' DataBindingTests: the keys and types of the columns that DataSource and FlexDataSource set, which
+' they set only in a grid with a fixed row.
+[TestFixture]
+Module DataBindingTests
+
+    ' A client-side ADO recordset of two fields, Name (adVarChar) and Qty (adInteger), and two records.
+    Private Function TwoRecords() As Object
+        Dim r As Object = CreateObject("ADODB.Recordset")
+        r.CursorLocation = 3
+        r.Fields.Append "Name", 200, 20
+        r.Fields.Append "Qty", 3
+        r.Open
+        r.AddNew: r.Fields("Name").Value = "bolt": r.Fields("Qty").Value = 10: r.Update
+        r.AddNew: r.Fields("Name").Value = "nut": r.Fields("Qty").Value = 20: r.Update
+        r.MoveFirst
+        Return r
+    End Function
+
+    [TestCase]
+    Public Sub DataSource_FixedRow_SetsKeysAndTypes()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.Grid
+            .FixedRows = 1: .FixedCols = 0
+            Set .DataSource = TwoRecords()
+            Expect.AreEqual "Qty", .TextMatrix(0, 1), "the text of cell (0,1) after DataSource, FixedRows 1"
+            Expect.AreEqual "Qty", .ColKey(1), "ColKey(1) after DataSource, FixedRows 1"
+            Expect.AreEqual 3, CLng(.ColDataType(1)), "ColDataType(1) after DataSource, FixedRows 1"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub DataSource_NoFixedRow_SetsNoKeysAndNoTypes()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        With f.Grid
+            .FixedRows = 0: .FixedCols = 0
+            Set .DataSource = TwoRecords()
+            Expect.AreEqual "2x2", .Rows & "x" & .Cols, "the size of the grid after DataSource, FixedRows 0"
+            Expect.AreEqual "bolt", .TextMatrix(0, 0), "the text of cell (0,0) after DataSource, FixedRows 0"
+            Expect.AreEqual "", .ColKey(0), "ColKey(0) after DataSource, FixedRows 0"
+            Expect.AreEqual "", .ColKey(1), "ColKey(1) after DataSource, FixedRows 0"
+            Expect.AreEqual 0, CLng(.ColDataType(1)), "ColDataType(1) after DataSource, FixedRows 0"
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FlexDataSource_FixedRow_AsksForTheFieldNames()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim s As New FieldNameSource
+        With f.Grid
+            .FixedRows = 1: .FixedCols = 0
+            Set .FlexDataSource = s
+            Expect.AreEqual 2, s.NameCalls, "calls of GetFieldName when FlexDataSource is set, FixedRows 1"
+            Expect.AreEqual "Qty", .ColKey(1), "ColKey(1) after FlexDataSource, FixedRows 1"
+            Set .FlexDataSource = Nothing
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FlexDataSource_NoFixedRow_AsksForNoFieldNames()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim s As New FieldNameSource
+        With f.Grid
+            .FixedRows = 0: .FixedCols = 0
+            Set .FlexDataSource = s
+            Expect.AreEqual 0, s.NameCalls, "calls of GetFieldName when FlexDataSource is set, FixedRows 0"
+            Expect.AreEqual "2x2", .Rows & "x" & .Cols, "the size of the grid after FlexDataSource, FixedRows 0"
+            Expect.AreEqual "item0", .TextMatrix(0, 0), "the text of cell (0,0) after FlexDataSource, FixedRows 0"
+            Expect.AreEqual "", .ColKey(1), "ColKey(1) after FlexDataSource, FixedRows 0"
+            Set .FlexDataSource = Nothing
+        End With
+        Unload f
+        Expect.Done
+    End Sub
+
+End Module
