@@ -54,6 +54,21 @@ export function decodePicture(bytes) {
 }
 
 /**
+ * decodePicture, or null for an animation this module cannot read: a lossy one, which no
+ * tool here writes (webp.mjs reads and writes lossless WebP only). The animation that the
+ * tool's first one replaces is such a file. What compares a capture with a picture takes a
+ * null as a picture that cannot be measured, and so as another picture.
+ */
+export function readPicture(bytes) {
+  if (!isWebp(bytes)) return decodePng(bytes);
+  try {
+    return decodePicture(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The size of a picture file's pixels as decodePicture gives them, [width, height], from
  * its headers alone; null for bytes that are no picture.
  */
@@ -79,11 +94,12 @@ export function shownPixels(bytes) {
  * withinNoise of two picture files (bytes), `rule` its limits and rectangles: the `near`
  * that decidePicture and cleanupResets (shot-policy.mjs) take. Two animations whose frames
  * are shown for other times, or that play another number of times, are not near, alike
- * though their pixels may be.
+ * though their pixels may be, and neither is an animation that cannot be read (readPicture).
  */
 export function picturesNear(a, b, rule = {}) {
-  const A = decodePicture(a);
-  const B = decodePicture(b);
+  const A = readPicture(a);
+  const B = readPicture(b);
+  if (!A || !B) return false;
   if (!A.frames !== !B.frames) return false;
   if (A.frames && (A.frames.loop !== B.frames.loop || A.frames.durations.join() !== B.frames.durations.join()))
     return false;

@@ -1,6 +1,8 @@
 // Tests for scripts/lib/webp.mjs: lossless WebP read and written, a still picture and an
-// animation's frames; and for scripts/lib/shot-animation.mjs, which lays an animation's
-// frames out as one picture and cuts them out of it again.
+// animation's frames; for scripts/lib/shot-animation.mjs, which lays an animation's
+// frames out as one picture and cuts them out of it again; and for what the screenshot tools
+// know a picture file by, its name (scripts/lib/shot-kinds.mjs) and its bytes
+// (scripts/lib/shot-pictures.mjs), a PNG or an animation.
 //
 // The module is checked against libwebp from both sides. What libwebp wrote is in
 // test/fixtures/webp/, each file beside the picture it was made from, and the module must
@@ -19,6 +21,30 @@ import { describe, test } from "node:test";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { decodePng, encodePng } from "../scripts/lib/png.mjs";
 import { framesOf, stripOf } from "../scripts/lib/shot-animation.mjs";
+import {
+  darkOf,
+  isAnimation,
+  isDark,
+  isLight,
+  isPicture,
+  lightOf,
+  pngOf,
+  slugOf,
+  stemOf,
+  stripColumns,
+  svgOf,
+  themedOut,
+  themeOf,
+} from "../scripts/lib/shot-kinds.mjs";
+import {
+  animationOf,
+  decodePicture,
+  isWebp,
+  pictureSize,
+  picturesNear,
+  readPicture,
+  shownPixels,
+} from "../scripts/lib/shot-pictures.mjs";
 import { decodeAnimation, decodeWebp, encodeAnimation, encodeWebp, webpInfo } from "../scripts/lib/webp.mjs";
 
 const FIXTURES = path.join(REPO_ROOT, "test", "fixtures", "webp");
@@ -449,24 +475,140 @@ describe("an animation's frames as one picture, the strip", () => {
   });
 });
 
-describe("what is not a lossless WebP", () => {
-  const riff = (...chunks) => {
-    const body = Buffer.concat(chunks);
-    const head = Buffer.alloc(12);
-    head.write("RIFF", 0, "latin1");
-    head.writeUInt32LE(4 + body.length, 4);
-    head.write("WEBP", 8, "latin1");
-    return Buffer.concat([head, body]);
-  };
-  const chunk = (type, data) => {
-    const head = Buffer.alloc(8);
-    head.write(type, 0, "latin1");
-    head.writeUInt32LE(data.length, 4);
-    return Buffer.concat([head, data, Buffer.alloc(data.length & 1)]);
-  };
-  // the header of lossy data: a frame tag, the start code, and a size of 100 by 50
-  const lossy = chunk("VP8 ", Buffer.from([0x10, 0x02, 0x00, 0x9d, 0x01, 0x2a, 100, 0, 50, 0, 0, 0]));
+// A WebP file of the chunks given, a chunk, and the header of lossy data (a frame tag, the
+// start code, and a size of 100 by 50): for files the module does not write.
+const riff = (...chunks) => {
+  const body = Buffer.concat(chunks);
+  const head = Buffer.alloc(12);
+  head.write("RIFF", 0, "latin1");
+  head.writeUInt32LE(4 + body.length, 4);
+  head.write("WEBP", 8, "latin1");
+  return Buffer.concat([head, body]);
+};
+const chunk = (type, data) => {
+  const head = Buffer.alloc(8);
+  head.write(type, 0, "latin1");
+  head.writeUInt32LE(data.length, 4);
+  return Buffer.concat([head, data, Buffer.alloc(data.length & 1)]);
+};
+const lossy = chunk("VP8 ", Buffer.from([0x10, 0x02, 0x00, 0x9d, 0x01, 0x2a, 100, 0, 50, 0, 0, 0]));
 
+describe("a picture file by its name (shot-kinds.mjs)", () => {
+  test("a PNG and an animation, each in two themes", () => {
+    for (const out of ["A/X.png", "A/X.light.png", "A/X.webp", "A/X.light.webp"])
+      assert.ok(isPicture(out), `${out} is a picture`);
+    for (const out of ["A/X.svg", "A/X.gif", "A/X.png.txt"]) assert.ok(!isPicture(out), `${out} is none`);
+    assert.ok(isAnimation("A/X.webp") && isAnimation("A/X.light.webp") && !isAnimation("A/X.png"));
+    assert.ok(isLight("A/X.light.webp") && isLight("A/X.light.png") && !isLight("A/X.webp"));
+    assert.ok(isDark("A/X.webp") && isDark("A/X.png") && !isDark("A/X.light.webp") && !isDark("A/X.svg"));
+    assert.equal(themeOf("A/X.light.webp"), "light");
+    assert.equal(themeOf("A/X.webp"), "dark");
+  });
+
+  test("the other theme's picture is of the same kind", () => {
+    assert.equal(lightOf("A/X.png"), "A/X.light.png");
+    assert.equal(lightOf("A/X.webp"), "A/X.light.webp");
+    assert.equal(lightOf("A/X.light.webp"), "A/X.light.webp");
+    assert.equal(darkOf("A/X.light.png"), "A/X.png");
+    assert.equal(darkOf("A/X.light.webp"), "A/X.webp");
+    assert.equal(darkOf("A/X.webp"), "A/X.webp");
+    assert.equal(themedOut("A/X.webp", "dark"), "A/X.webp");
+    assert.equal(themedOut("A/X.webp", "light"), "A/X.light.webp");
+    assert.equal(stemOf("A/X.light.webp"), "A/X");
+    assert.equal(stemOf("A/X.png"), "A/X");
+  });
+
+  test("an animation's SVG is a name of its own, which is neither the animation nor a PNG's SVG", () => {
+    assert.equal(svgOf("A/X.png"), "A/X.svg");
+    assert.equal(svgOf("A/X.light.png"), "A/X.light.svg");
+    assert.equal(svgOf("A/X.webp"), "A/X.webp.svg");
+    assert.equal(svgOf("A/X.light.webp"), "A/X.light.webp.svg");
+    assert.equal(pngOf("A/X.light.svg"), "A/X.light.png");
+  });
+
+  test("a name in a flat folder keeps an animation's extension", () => {
+    assert.equal(slugOf("A/B/X.light.png"), "A__B__X.light");
+    assert.equal(slugOf("A/B/X.webp"), "A__B__X.webp");
+    assert.notEqual(slugOf("A/X.webp"), slugOf("A/X.png"));
+  });
+
+  test("a strip has as many rows as columns, or a column more", () => {
+    assert.deepEqual([1, 2, 4, 5, 9, 25, 26].map(stripColumns), [1, 2, 2, 3, 3, 5, 6]);
+  });
+});
+
+describe("a picture file by its bytes (shot-pictures.mjs)", () => {
+  const shades = [10, 60, 110, 160, 210];
+  const five = shades.map((v) => picture(4, 3, (x, y) => [v, x * 60, y * 100, 255]));
+  const timed = (ms) => five.map((f, n) => ({ ...f, duration: ms[n] }));
+  const times = [100, 200, 300, 400, 500];
+  const file = animationOf(timed(times));
+  // a picture that is not a WebP's start, with a frame that is lossy
+  const lossyFile = (() => {
+    const frame = Buffer.concat([Buffer.alloc(16), lossy]);
+    const head = Buffer.alloc(10);
+    head[0] = 0x02;
+    head.writeUIntLE(3, 4, 3);
+    head.writeUIntLE(2, 7, 3);
+    return riff(chunk("VP8X", head), chunk("ANIM", Buffer.alloc(6)), chunk("ANMF", frame), chunk("ANMF", frame));
+  })();
+
+  test("a PNG is its own pixels, and has no frames", () => {
+    const png = encodePng(five[0]);
+    assert.ok(!isWebp(png));
+    const back = decodePicture(png);
+    samePixels(back, five[0], "the PNG");
+    assert.equal(back.frames, undefined);
+    assert.deepEqual(pictureSize(png), [4, 3]);
+    assert.deepEqual(shownPixels(png), [4, 3]);
+  });
+
+  test("an animation is the strip of its frames, and says what the strip does not hold", () => {
+    assert.ok(isWebp(file));
+    const back = decodePicture(file);
+    assert.deepEqual(back.frames, { count: 5, columns: 3, width: 4, height: 3, durations: times, loop: 0 });
+    samePixels(back, stripOf(five, 3), "the strip");
+    assert.deepEqual(pictureSize(file), [back.width, back.height]);
+    assert.deepEqual(shownPixels(file), [4, 3], "a page shows a frame");
+    keepFile("pictures-five", file, five);
+  });
+
+  test("every frame is one of the file's, one that changes nothing too", () => {
+    const same = animationOf([five[0], five[0], five[1]].map((f) => ({ ...f, duration: 50 })));
+    assert.equal(webpInfo(same).frames, 3);
+    assert.deepEqual(decodePicture(same).frames.durations, [50, 50, 50]);
+    assert.throws(
+      () =>
+        animationOf([
+          { ...five[0], duration: 1 },
+          { ...picture(5, 3, () => [0, 0, 0, 255]), duration: 1 },
+        ]),
+      /frame 2 is 5 by 3 pixels, and the first is 4 by 3/,
+    );
+  });
+
+  test("two animations are near when their pixels are and their times are the same", () => {
+    assert.ok(picturesNear(file, animationOf(timed(times))));
+    assert.ok(!picturesNear(file, animationOf(timed([100, 200, 300, 400, 900]))), "another time");
+    assert.ok(!picturesNear(file, animationOf(timed(times), 1)), "played once");
+    const other = five.map((f, n) => (n === 2 ? picture(4, 3, () => [255, 255, 255, 255]) : f));
+    assert.ok(!picturesNear(file, animationOf(other.map((f, n) => ({ ...f, duration: times[n] })))), "another frame");
+    assert.ok(!picturesNear(file, encodePng(stripOf(five, 3))), "an animation and a PNG of its strip");
+    assert.ok(picturesNear(encodePng(five[0]), encodePng(five[0])));
+  });
+
+  test("an animation that cannot be read is no picture to measure, and is near nothing", () => {
+    assert.ok(isWebp(lossyFile));
+    assert.throws(() => decodePicture(lossyFile), /is lossy/);
+    assert.equal(readPicture(lossyFile), null);
+    assert.ok(readPicture(file));
+    assert.ok(!picturesNear(lossyFile, file));
+    assert.ok(!picturesNear(file, lossyFile));
+    assert.deepEqual(shownPixels(lossyFile), [4, 3], "its headers still give a frame's size");
+  });
+});
+
+describe("what is not a lossless WebP", () => {
   test("lossy data is named and refused", () => {
     const bytes = riff(lossy);
     assert.deepEqual(webpInfo(bytes), { width: 100, height: 50, animated: false, frames: 1, lossless: false });

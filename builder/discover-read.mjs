@@ -86,12 +86,25 @@ export function pageText(sab, offset, length) {
   return Buffer.from(sab, offset, length).toString("utf8");
 }
 
-// A PNG file's width and height in pixels, from its header; null when it is no PNG.
+// A picture file's width and height in pixels, from its header: a PNG's, or a WebP's canvas
+// (an animation's frame; theme-pictures.mjs), when the file has the extended header an
+// animation always has or is a still lossless one. Null for any other file.
 function pngSize(file) {
   const fd = openSync(file, "r");
   try {
-    const b = Buffer.alloc(24);
-    const bytesRead = readSync(fd, b, 0, 24, 0);
+    const b = Buffer.alloc(30);
+    const bytesRead = readSync(fd, b, 0, 30, 0);
+    if (bytesRead >= 30 && b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP") {
+      const kind = b.toString("latin1", 12, 16);
+      // VP8X: the canvas's width and height less one, three bytes each
+      if (kind === "VP8X") return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+      // VP8L: a signature byte, then 14 bits of each less one
+      if (kind === "VP8L" && b[20] === 0x2f) {
+        const bits = b.readUInt32LE(21);
+        return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
+      }
+      return null;
+    }
     if (bytesRead < 24 || b.toString("latin1", 12, 16) !== "IHDR") return null;
     return [b.readUInt32BE(16), b.readUInt32BE(20)];
   } finally {

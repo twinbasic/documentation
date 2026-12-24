@@ -16,8 +16,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { markdownFilesSync } from "../../lib/markdown-files.mjs";
 import { maskCode } from "../../lib/markdown.mjs";
-import { pngSize } from "./png.mjs";
+import { isDark } from "./shot-kinds.mjs";
 import { SHOT_SCALE } from "./shot-manifest.mjs";
+import { shownPixels } from "./shot-pictures.mjs";
 
 export { SHOT_SCALE };
 
@@ -37,18 +38,19 @@ export const shownSize = ([w, h], scale = SHOT_SCALE) => ({
 export function shownSizeOfFile(docsRoot, out, entry) {
   const file = path.join(docsRoot, out);
   if (!existsSync(file)) return null;
-  const size = pngSize(readFileSync(file));
+  // an animation is shown at a frame's size (shot-pictures.mjs)
+  const size = shownPixels(readFileSync(file));
   return size ? shownSize(size, scaleOf(entry)) : null;
 }
 
-const LIGHT = /\.light\.png$/i;
-/** Whether `out` is a dark picture, the one pages reference. */
-export const isDark = (out) => /\.png$/i.test(out) && !LIGHT.test(out);
+// Whether `out` is a dark picture, the one pages reference: shot-kinds.mjs's, exported from
+// here as it always was.
+export { isDark };
 
-// An image whose source is a PNG, and its attribute list when it has one. The alt text is on one
-// line, as every page writes it; a source may hold spaces ("project settings description
-// text.png") and be in angle brackets.
-const REF = /!\[(?:[^\]\\\n]|\\.)*\]\(\s*<?([^()<>\n]+?\.png)>?\s*\)(\{:([^}\n]*)\})?/gi;
+// An image whose source is a PNG or an animation, and its attribute list when it has one. The
+// alt text is on one line, as every page writes it; a source may hold spaces ("project settings
+// description text.png") and be in angle brackets.
+const REF = /!\[(?:[^\]\\\n]|\\.)*\]\(\s*<?([^()<>\n]+?\.(?:png|webp))>?\s*\)(\{:([^}\n]*)\})?/gi;
 
 /**
  * The picture under docs/ that `src`, written on the page `page` (its path under docs/ with
@@ -133,7 +135,7 @@ export function referenceIndex(docsRoot) {
   const index = new Map();
   for (const page of markdownFilesSync(docsRoot)) {
     const text = readFileSync(path.join(docsRoot, page), "utf8");
-    if (!/\.png/i.test(text)) continue;
+    if (!/\.(png|webp)/i.test(text)) continue;
     for (const { out } of pictureRefs(text, page)) {
       if (!index.has(out)) index.set(out, []);
       const pages = index.get(out);

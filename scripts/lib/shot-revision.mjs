@@ -71,7 +71,8 @@ const untrackedFiles = (text) =>
 /** The PNGs of a list of paths from `git ls-files -z` (NUL separated), as [{out, status: "added"}]. */
 export const parseUntracked = (text) => keepFiles(untrackedFiles(text), PNG);
 
-const PNG = /\.png$/i;
+// a picture file: a PNG, or a stop-frame animation (shot-kinds.mjs)
+const PNG = /\.(png|webp)$/i;
 const SVG = /\.svg$/i;
 
 // The files of `list` whose name `kind` matches, outside the build's output trees, each once, sorted.

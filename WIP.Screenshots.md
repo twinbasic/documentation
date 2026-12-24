@@ -80,8 +80,6 @@ several clips. Running programs' windows and a few web pages are taken beside th
 - **`packPublishPackage1`**: `packagePublisherPublish` opens the sign-in form when no publisher
   is signed in, and a package is never actually published, so the old file stays.
   **`packPublishComplete1`** is the result of a real publish, so it stays too.
-- **`Tutorials/WebView2/Images/tbWebView2InAForm.webp`** is skipped (owner): an animated WebP made
-  from a GIF; a lossless WebP is larger than the GIF, because the GIF's dithering changes every frame.
 - **`favicon.png`** is never changed by this work (owner).
 
 ## Decisions (owner)
@@ -838,6 +836,45 @@ page quotes. Pictures under `docs/IDE/Troubleshooting/Images/`.
   one request.
 - **Two captures that must be equal are one blink of a text cursor apart** (`STABLE_GAP`,
   1060 ms): at 500 ms a blinking one is found on and off in turn.
+
+## Stop-frame animations
+
+A shot may take an animation: its steps one after another, a frame captured at each, written as
+one lossless animated WebP (owner, 2026-12-24: "Animated WebP first", "Keep only the WebP").
+`drawAnimationShot` is the one so far, `Tutorials/WebView2/Images/tbWebView2InAForm.webp`: a
+WebView2 control drawn on a form and the form previewed.
+
+- **The file is the picture.** `X.webp` and `X.light.webp` are picture files as `X.png` and
+  `X.light.png` are (`scripts/lib/shot-kinds.mjs`, the one place that reads a picture's kind from
+  its name), and the build pairs them the same way (`builder/theme-pictures.mjs`). Nothing else
+  is kept under `docs/` for it.
+- **The tools judge it by the strip of its frames** (`scripts/lib/shot-pictures.mjs`): its
+  pixels are the frames laid out in rows, so the noise rule, the difference maps and the review
+  tool's pages take it as they take a PNG, and its frames' times are held against each other
+  beside that (`picturesNear`, which `pngsNear` is). The size a page declares, and the size
+  held against the other theme's, is a frame's (`shownPixels`).
+- **It has no SVG.** `svgOf` gives a name no tool writes, `X.webp.svg`, so what looks for a
+  picture's SVG finds none, as for a program's window; a run with `--svg` reports
+  `ANIMATION_WHY`. A frame is captured with `c.shot.noSvg` set, and with no rectangles left
+  out, since the picture's are places in the strip.
+- **`scripts/lib/webp.mjs` reads and writes lossless WebP only**, with no library, and is held
+  against libwebp from both sides by `test/webp.test.mjs`. A lossy animation, as the file this
+  one replaces was, cannot be measured: it is near nothing, and so is replaced (`readPicture`).
+- **Every frame taken is a frame of the file** (`animationOf`, `every`), one that changes
+  nothing too, so that a capture's noise in one take does not change how many frames the file
+  has.
+- **A previewed form's WebView2 needs variables of its own.** The tool starts the IDE with
+  `WEBVIEW2_USER_DATA_FOLDER` and `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`, a previewed form runs
+  in the IDE's process and inherits them, and its control then makes no browser (8007139F, as
+  `bug_repro.mjs`'s probe records). The staged form's `Sub New` gives the control a folder
+  under the IDE's `TEMP` and clears the arguments (`test/shots/designer/webview2`).
+- **The two themes lay the Toolbox out otherwise** (three columns of tiles in Light, four in
+  dark), and a frame is 3 CSS pixels lower in Light. The pointer's way to a tile does not cross
+  the form, whose readout of the pointer's place would differ between the themes.
+- **The review tool shows an animation as its strip**, a PNG its server draws
+  (`shownBytes`, `scripts/lib/shot-server.mjs`). Still to come (owner, 2026-12-24): a verdict
+  that names the frames that changed, each frame's step name in the manifest, a page with a
+  filmstrip and both animations playing, and a collage of key frames as a PNG for the book.
 
 ## Pictures of a running program
 

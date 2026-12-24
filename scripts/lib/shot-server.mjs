@@ -28,8 +28,10 @@ import { isOutputTree } from "../../lib/markdown-files.mjs";
 import { DOCS_DIR, REPO_ROOT } from "../../lib/repo-paths.mjs";
 import { createSseChannel } from "../../lib/sse.mjs";
 import { readBundle } from "../svgshot/bundle.mjs";
-import { decodePng, pngSize } from "./png.mjs";
+import { encodePng } from "./png.mjs";
 import { svgOf } from "./shot-apply.mjs";
+import { darkOf, isAnimation } from "./shot-kinds.mjs";
+import { decodePicture, isWebp, pictureSize, readPicture, shownPixels } from "./shot-pictures.mjs";
 import { shareOff } from "./shot-change.mjs";
 import { changeMap, strengthPicture } from "./shot-change-png.mjs";
 import { recordPictures } from "./shot-ledger.mjs";
@@ -102,7 +104,29 @@ function closedSessionPictures(root) {
 // A path under docs/ as a URL gives it: forward slashes, no empty or parent segment.
 const isDocsFile = (p) => !p.includes("\\") && !p.startsWith("/") && !p.split("/").some((s) => s === "" || s === "..");
 // A picture's or an SVG's path, which a review can act on, and any image's, which it can only show.
-const isDocsPath = (p) => /\.(png|svg)$/i.test(p) && isDocsFile(p);
+const isDocsPath = (p) => /\.(png|svg|webp)$/i.test(p) && isDocsFile(p);
+
+// A picture file as the pages show it. An animation is shown as the strip of its frames, a PNG
+// (shot-pictures.mjs), so that the pages size it, lay their overlays on it and cut their
+// loupes from it as they do a PNG's. One this tool cannot read, a lossy one, is shown as the
+// file it is, at a frame's size. The strips last drawn are kept, by the file's hash.
+const STRIPS_KEPT = 8;
+const strips = new Map();
+function shownBytes(bytes) {
+  if (!bytes || !isWebp(bytes)) return bytes;
+  const key = hashOf(bytes);
+  if (!strips.has(key)) {
+    const picture = readPicture(bytes);
+    strips.set(key, picture ? encodePng(picture) : null);
+    if (strips.size > STRIPS_KEPT) strips.delete(strips.keys().next().value);
+  }
+  return strips.get(key) ?? bytes;
+}
+// The size of what shownBytes gives, [width, height], from the file's headers; null for no picture.
+function pageSize(bytes) {
+  if (!isWebp(bytes)) return pictureSize(bytes);
+  return shownBytes(bytes) === bytes ? shownPixels(bytes) : pictureSize(bytes);
+}
 const isDocsImage = (p) => isImage(p) && isDocsFile(p);
 
 // Every image under `root`, the build's output trees left out, as its path under it.
@@ -447,7 +471,7 @@ export function createReviewServer({
     const value = shotTable.value;
     if (!value || exists(out)) return false;
     if (named.of !== value) named = { of: value, outs: new Set(value.map((s) => s.out)) };
-    return !named.outs.has(out.replace(/\.light\.png$/, ".png"));
+    return !named.outs.has(darkOf(out));
   }
   // The SVG verdicts any session gave each picture, newest first: this session's as its overview
   // has them, then each archived session's, the newest closed first (read once each: a closed
@@ -509,7 +533,7 @@ export function createReviewServer({
     const place = neighbours(all.pictures, out);
     if (place.index < 0) return null;
     const p = all.pictures[place.index];
-    const file = (src, bytes) => (bytes ? { src, size: p.uncaptured ? null : pngSize(bytes) } : null);
+    const file = (src, bytes) => (bytes ? { src, size: p.uncaptured ? null : pageSize(bytes) } : null);
     const atBaseline = revision.bytes(out);
     const now = readIf(path.join(docsRoot, out));
     return plainHtml({
@@ -708,7 +732,7 @@ export function createReviewServer({
     if (against === "revision") return revision.bytes(out);
     if (against === "disk") return applier.heldPng(n, out) ?? readIf(path.join(docsRoot, out));
     if (against === "dark") {
-      const dark = out.replace(/\.light\.png$/i, ".png");
+      const dark = darkOf(out);
       const staged = verdictOf(n, dark)?.png?.capture;
       return staged ? readIf(stageFile(n, staged)) : readIf(path.join(docsRoot, dark));
     }
@@ -729,7 +753,7 @@ export function createReviewServer({
     if (!v?.strength) return null;
     const base = part === "png" ? readIf(stageFile(n, v.capture)) : svgPngBytes(n, out);
     if (!base) return null;
-    const bytes = strengthPicture(readStrength(stageFile(n, v.strength)), decodePng(base));
+    const bytes = strengthPicture(readStrength(stageFile(n, v.strength)), decodePicture(base));
     maps.set(key, bytes);
     if (maps.size > MAPS_KEPT) maps.delete(maps.keys().next().value);
     return bytes;
@@ -877,7 +901,7 @@ export function createReviewServer({
     }
     if (filter === "look") session.setPlace(out);
     if (filter === "updated") session.setPlace(out, "updated");
-    const file = (src, bytes) => (bytes ? { src, size: pngSize(bytes) } : null);
+    const file = (src, bytes) => (bytes ? { src, size: pageSize(bytes) } : null);
     const pager = {
       filter,
       place: { index: place.index, total: list.length },
@@ -889,7 +913,7 @@ export function createReviewServer({
     const svgFiles = () => {
       const s = svgOf(out);
       const png = readIf(path.join(docsRoot, out)) ?? revision.bytes(out);
-      const size = png ? pngSize(png) : null;
+      const size = png ? pageSize(png) : null;
       return {
         head: revision.bytes(s) ? { src: hrefs.head(s), size } : null,
         docs: exists(s) ? { src: hrefs.docs(s), size } : null,
@@ -1314,9 +1338,11 @@ export function createReviewServer({
   const notFound = (res, what = "not found") => send(res, 404, "text/plain; charset=utf-8", `${what}\n`);
   // A file is asked for again on every visit to a page (no-cache), and answered with its
   // bytes only when they are not the ones the browser holds: its tag is their hash.
-  const sendFile = (req, res, name, bytes) => {
-    if (!bytes) return notFound(res);
-    const type = TYPES[path.extname(name).toLowerCase()];
+  const sendFile = (req, res, name, file) => {
+    if (!file) return notFound(res);
+    // an animation the tool reads goes as the strip of its frames, a PNG (shownBytes)
+    const bytes = shownBytes(file);
+    const type = bytes === file ? TYPES[path.extname(name).toLowerCase()] : TYPES[".png"];
     if (!type) return notFound(res);
     const etag = `"${hashOf(bytes)}"`;
     const headers = {
@@ -1400,7 +1426,9 @@ export function createReviewServer({
         return sendJson(res, 200, { ok: true, ...done });
       }
       if (out !== null) {
-        if (!isDocsPath(out)) return sendJson(res, 404, { error: "no such picture" });
+        // a .webp is a picture only when the session has it: any other is an image no shot takes
+        const known = !isAnimation(out) || model().pictures.some((q) => q.out === out);
+        if (!isDocsPath(out) || !known) return sendJson(res, 404, { error: "no such picture" });
         act(out, body);
         sse.send("update", { outs: [out] });
         return sendJson(res, 200, { ok: true });
@@ -1485,7 +1513,9 @@ export function createReviewServer({
       if (!isDocsPath(out)) return notFound(res);
       const [a, b] = [revision.bytes(out), readIf(path.join(docsRoot, out))];
       if (!a || !b) return notFound(res);
-      return sendFile(req, res, "map.png", changeMap(decodePng(a), decodePng(b)));
+      const [A, B] = [readPicture(a), readPicture(b)];
+      if (!A || !B) return notFound(res);
+      return sendFile(req, res, "map.png", changeMap(A, B));
     }
     if (first === "map") {
       const [nText, part, ...more] = rest;

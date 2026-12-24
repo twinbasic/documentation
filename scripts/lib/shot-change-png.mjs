@@ -4,14 +4,17 @@
 //
 // Images are what png.mjs's decodePng returns: {width, height, rgba}.
 
-import { decodePng, encodePng } from "./png.mjs";
-import { pixelDiff, withinNoise } from "./shot-change.mjs";
+import { encodePng } from "./png.mjs";
+import { pixelDiff } from "./shot-change.mjs";
+import { picturesNear } from "./shot-pictures.mjs";
 
 /**
- * withinNoise of two PNG files (bytes), `rule` its limits and rectangles: the `near` that
- * decidePicture and cleanupResets (shot-policy.mjs) take.
+ * withinNoise of two picture files (bytes), `rule` its limits and rectangles: the `near` that
+ * decidePicture and cleanupResets (shot-policy.mjs) take. A file is a PNG or an animation,
+ * whose pixels are the strip of its frames and whose times count too (shot-pictures.mjs's
+ * picturesNear, which this is).
  */
-export const pngsNear = (a, b, rule = {}) => withinNoise(decodePng(a), decodePng(b), rule);
+export const pngsNear = picturesNear;
 
 // A pixel over white, as [r, g, b].
 const overWhite = (img, i) => {

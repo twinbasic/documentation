@@ -49,6 +49,7 @@ import {
   unpairedLightPictures,
 } from "../builder/theme-pictures.mjs";
 import { encodePng } from "../scripts/lib/png.mjs";
+import { encodeAnimation } from "../scripts/lib/webp.mjs";
 
 const md = createMarkdownIt({
   highlighter: null,
@@ -519,6 +520,50 @@ describe("themePairPlugin and lightOnly", () => {
       "a/Z.light.png",
       "b/Y.light.png",
     ]);
+    // an animation's light file needs the animation, not a PNG of its name
+    assert.deepEqual(unpairedLightPictures(["a/V.webp", "a/V.light.webp", "a/W.png", "a/W.light.webp"]), [
+      "a/W.light.webp",
+    ]);
+  });
+
+  test("an animation is paired as a PNG is, each file of its own kind, and has no SVG", () => {
+    const animated = createMarkdownIt({
+      highlighter: null,
+      linkTables: { byPath: new Map(), byUrl: new Map(), byRedirect: new Map() },
+      baseurl: "",
+      // V.svg is no SVG of the animation: only a PNG has one
+      staticFiles: new Set(["IDE/Images/V.webp", "IDE/Images/V.light.webp", "IDE/Images/V.svg"]),
+      pictureSizes: { "IDE/Images/V.light.webp": [200, 96, 200, 100] },
+    });
+    const render = (src) => bare(animated.render(src, { page: { srcRel: "IDE/Page.md" } }).trim());
+    const html = render('![An animation](Images/V.webp){:width="100" height="50"}');
+    const imgs = html.match(/<img\b[^>]*>/g);
+    assert.equal(imgs.length, 2);
+    assert.match(imgs[0], /src="\/IDE\/Images\/V\.light\.webp"/);
+    assert.match(imgs[0], /class="pic-light"/);
+    assert.match(imgs[0], /width="100" height="48"/, "the light one's height follows its file's");
+    assert.match(imgs[1], /src="\/IDE\/Images\/V\.webp"/);
+    assert.match(imgs[1], /class="pic-dark"/);
+    assert.match(imgs[1], /width="100" height="50"/);
+    assert.throws(() => render("![x](Images/V.light.webp)"), /names a light picture directly/);
+  });
+
+  test("an animation's size is read from its header, the canvas's", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "theme-pictures-"));
+    try {
+      const frame = (w, h, v) => ({ rgba: new Uint8Array(w * h * 4).fill(v), duration: 100 });
+      const animation = (w, h) =>
+        Buffer.from(encodeAnimation({ width: w, height: h, every: true, frames: [frame(w, h, 255), frame(w, h, 9)] }));
+      writeFileSync(path.join(dir, "V.webp"), animation(6, 4));
+      writeFileSync(path.join(dir, "V.light.webp"), animation(300, 70));
+      const files = ["V.webp", "V.light.webp"].map((f) => ({ srcRel: `x/${f}`, src: f }));
+      const pairs = picturePairs(files);
+      assert.deepEqual(pairs, [["x/V.light.webp", "V.light.webp", "V.webp"]]);
+      const { pairSizes } = readPiece(dir, { pageRels: [], statSrcs: [], pairs: pairs.map(([, l, d]) => [l, d]) });
+      assert.deepEqual(pairSizes, [[300, 70, 6, 4]]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

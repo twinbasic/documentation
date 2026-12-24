@@ -25,7 +25,9 @@ import { pathToFileURL } from "node:url";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { pngHash, readBundle, writeBundle } from "../scripts/svgshot/bundle.mjs";
 import { decodePng, encodePng } from "../scripts/lib/png.mjs";
+import { animationOf } from "../scripts/lib/shot-pictures.mjs";
 import {
+  ANIMATION_WHY,
   pngVerdict,
   readReviewed,
   stageCapture,
@@ -1608,6 +1610,75 @@ describe("the screenshot review's writes under docs (shot-verdicts.mjs)", () => 
     assert.equal(fs.readFileSync(page, "utf8"), text(20, 15));
     // (an entry left with nothing in it is not written)
     assert.equal(openManifest(manifestFile).entry(A), null);
+  });
+
+  test("an animation is written as its file, the page sized to a frame, with no SVG looked for, and undone", (t) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-verdicts-animation-"));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const V = "IDE/Images/V.webp";
+    const docs = path.join(root, "docs");
+    fs.mkdirSync(path.join(docs, "IDE", "Images"), { recursive: true });
+    // what was there before: a file the tools cannot read as an animation, as the first one replaced is
+    const BEFORE = Buffer.from("RIFF\x04\x00\x00\x00WEBP", "latin1");
+    fs.writeFileSync(path.join(docs, V), BEFORE);
+    // a PNG of the same name, with its SVG, is another picture
+    fs.writeFileSync(path.join(docs, "IDE/Images/V.svg"), "<svg/>");
+    const page = path.join(docs, "IDE", "Page.md");
+    const text = (w, h) => `# Page\n\n![V](Images/V.webp){:width="${w}" height="${h}"}\n`;
+    fs.writeFileSync(page, text(1000, 530));
+    const base = "a".repeat(40);
+    const session = openSession(root, () => ({ hash: base, short: "aaaaaaaa", build: 1010 }));
+    const revision = {
+      hash: base,
+      short: "aaaaaaaa",
+      bytes: (out) => (out === V ? BEFORE : null),
+      read: () => new Map(),
+    };
+    const manifestFile = path.join(root, "manifest.json");
+    const applier = createApplier({
+      session,
+      docsRoot: docs,
+      bundlesRoot: null,
+      revision: () => revision,
+      manifest: () => openManifest(manifestFile),
+    });
+    // three frames of 40 x 30 device pixels, shown at 20 x 15
+    const frame = (v) => ({ width: 40, height: 30, rgba: new Uint8Array(40 * 30 * 4).fill(v), duration: 100 });
+    const FILE = animationOf([frame(40), frame(90), frame(200)]);
+    session.addRun({ tool: "shoot_docs", args: ["--against", base] });
+    const stage = runPaths(root, 1).stage;
+    const fate = {
+      state: "updated",
+      write: FILE,
+      against: "revision",
+      size: { w: 40, h: 30 },
+      dark: null,
+      by: "rule",
+      earlier: null,
+    };
+    writeVerdict(
+      stage,
+      V,
+      "png",
+      pngVerdict({ decision: fate, review: null, build: 1501, scale: 2, staged: stageCapture(stage, V, FILE, null) }),
+    );
+    writeVerdict(stage, V, "svg", svgVerdict({ state: "not written", why: ANIMATION_WHY }));
+    assert.equal(applier.arrive(1, V, "png"), true);
+    assert.equal(applier.arrive(1, V, "svg"), true);
+    assert.equal(applier.errors.has(V), false);
+    assert.deepEqual(fs.readFileSync(path.join(docs, V)), FILE);
+    assert.equal(fs.readFileSync(page, "utf8"), text(20, 15), "the page declares a frame's size, not the strip's");
+    assert.equal(openManifest(manifestFile).entry(V).build, 1501);
+    assert.equal(fs.readFileSync(path.join(docs, "IDE/Images/V.svg"), "utf8"), "<svg/>", "another picture's SVG stays");
+    assert.deepEqual(
+      fs.readdirSync(path.join(docs, "IDE", "Images")).sort(),
+      ["V.svg", "V.webp"],
+      "nothing is written beside the animation",
+    );
+    const { failed } = applier.undo(1);
+    assert.equal(failed.size, 0);
+    assert.deepEqual(fs.readFileSync(path.join(docs, V)), BEFORE);
+    assert.deepEqual(fs.readdirSync(path.join(docs, "IDE", "Images")).sort(), ["V.svg", "V.webp"]);
   });
 
   test("an SVG a run found the same picture as the baseline's goes back to its bytes, one the same as the file's stays, while that still holds", (t) => {

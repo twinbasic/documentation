@@ -245,8 +245,10 @@ import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
-import { laidOver, scaled, stripOf } from "./lib/shot-animation.mjs";
-import { inRects, withinNoise } from "./lib/shot-change.mjs";
+import { laidOver, scaled } from "./lib/shot-animation.mjs";
+import { darkOf, isAnimation, isLight, lightOf, stemOf, themedOut, themeOf } from "./lib/shot-kinds.mjs";
+import { animationOf, readPicture } from "./lib/shot-pictures.mjs";
+import { inRects } from "./lib/shot-change.mjs";
 import { pngsNear } from "./lib/shot-change-png.mjs";
 import { clamp, grow, IDE_SIZE, inside, SCALE, snapOut, union, unsteadyRects } from "./lib/shot-geometry.mjs";
 import { CAPTURE_BUDGET_MS, CAPTURE_GAPS, settleCapture } from "./lib/shot-settle.mjs";
@@ -338,6 +340,7 @@ import {
 import { hashOf, MANIFEST, openManifest, svgDecision } from "./lib/shot-manifest.mjs";
 import { reviewPicture, reviewSvg } from "./lib/shot-queue.mjs";
 import {
+  ANIMATION_WHY,
   pngVerdict,
   stageCapture,
   stageFolders,
@@ -989,15 +992,15 @@ if (values.cleanup) {
   }
   // --only as a shot's: a picture is chosen when it matches its dark path or its light one.
   const chosen = (out) => {
-    const dark = out.replace(/\.light\.png$/i, ".png");
-    return !only || only.test(dark) || only.test(dark.replace(/\.png$/i, ".light.png"));
+    const dark = darkOf(out);
+    return !only || only.test(dark) || only.test(lightOf(dark));
   };
   const pictures = found.pictures.filter((p) => chosen(p.out));
   const modified = pictures.filter((p) => p.status === "modified").map((p) => p.out);
   const before = revision.read(modified);
-  const decoded = (bytes, what) => {
+  const there = (bytes, what) => {
     if (!bytes) throw new Error(`${what} has no such file`);
-    return decodePng(bytes);
+    return bytes;
   };
   const plan = planCleanup(
     pictures,
@@ -1008,7 +1011,8 @@ if (values.cleanup) {
         before: a,
         after: b,
         entry: entryOf(out),
-        near: (x, y, rule) => withinNoise(decoded(x, AGAINST), decoded(y, "the working tree"), rule),
+        // the noise rule over two picture files, an animation's times counted (pngsNear)
+        near: (x, y, rule) => pngsNear(there(x, AGAINST), there(y, "the working tree"), rule),
       }),
   );
   const verb = values.dryRun ? "would be put back" : "put back";
@@ -1245,9 +1249,11 @@ const complain = (name, text) => console.error(`[${name}] ${text}`);
 // nothing. Returns the name written, or null.
 function writeDiff(name, out, before, after, { suffix = "", labels } = {}) {
   if (!diffsRoot) return null;
-  const theme = /\.light\.png$/i.test(out) ? "light" : "dark";
-  const base = out.replace(/[\\/]/g, "__").replace(/(\.light)?\.png$/i, "");
+  const theme = themeOf(out);
+  const base = stemOf(out).replace(/[\\/]/g, "__");
   const file = path.join(diffsRoot, `${base}.${theme}${suffix}.png`);
+  // an animation this tool cannot read, a lossy one, has no pixels to lay beside another's
+  if (!readPicture(before) || !readPicture(after)) return null;
   try {
     mkdirSync(diffsRoot, { recursive: true });
     writeFileSync(file, diffPicture(before, after, labels));
@@ -1444,7 +1450,8 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
         read && (!frame || framed) ? [read, framed].flatMap((r) => [...(r?.whole ?? []), ...(r?.cut ?? [])]) : null;
       noteShown(inPicture ? inPicture.join("\n") : text, conn.shot.name, name, "the page as captured");
       if (frame) conn.shot.text.whole.push(await inFrame(conn, frame, "document.body.innerText"));
-      if (values.svg) {
+      // a frame of an animation is drawn as no SVG: an animation has none (conn.shot.noSvg)
+      if (values.svg && !conn.shot.noSvg) {
         const [width, height] = pngSize(png);
         const size = { width: width / SCALE, height: height / SCALE };
         await showRootBoxes(conn);
@@ -1512,8 +1519,8 @@ const THEMES = ["dark", "light"];
 // A shot's `themeWords`: the words its two themes must differ by, for themeTextDifference. A shot
 // that shows the list of colour themes shows the theme it is taken in.
 const SHOWS_ITS_THEME = { dark: ["Dark"], light: ["Light"] };
-// The path of a picture in a theme: the dark one is the path the shot table gives.
-const themedOut = (out, theme) => (theme === "dark" ? out : out.replace(/\.png$/, ".light.png"));
+// The path of a picture in a theme is themedOut's (lib/shot-kinds.mjs): the dark one is the path
+// the shot table gives.
 
 // The recent list the New / Open Project dialog shows, from the next time it opens: the
 // projects' paths, each shown as both its name and its path.
@@ -4779,7 +4786,8 @@ const EXPLORER_CROP_WIDTH = 642;
 const WEB_TILE = { css: `${panelSel("TOOLBOX")} .toolboxItemOuter[title="WebView2"]` };
 
 // ---- a stop-frame animation: a WebView2 control drawn on an empty form, and the form
-// previewed. Its picture is the strip of its frames (lib/shot-animation.mjs), each the
+// previewed. Its picture is the animation's file, X.webp and X.light.webp, which the tools
+// judge by the strip of its frames (lib/shot-kinds.mjs, lib/shot-pictures.mjs). A frame is the
 // toolbar, the Toolbox, the form's designer and PROPERTIES in a window made small for it,
 // with the pointer drawn where the mouse is. The steps are a person's: the pointer goes to
 // the WebView2 tile, clicks it, goes to the form, drags from one corner of the control to
@@ -4816,17 +4824,12 @@ const DRAW_LAYOUT = {
     },
   ],
 };
-// How many frames stand in a row of the strip. A frame is 3 CSS pixels lower in the Light theme
-// than in the dark one, and a light picture may be 32 device pixels off the dark one's size: in
-// rows of four, seven rows are 42 off. This goes when the picture is the animation's file and
-// the sizes compared are a frame's.
-const DRAW_COLUMNS = 7;
 // The control's corners on the form, in the form's pixels.
 const DRAW_FROM = { x: 20, y: 20 };
 const DRAW_TO = { x: 280, y: 260 };
 
 const drawAnimationShot = {
-  out: "Tutorials/WebView2/Images/tbWebView2InAForm.frames.png",
+  out: "Tutorials/WebView2/Images/tbWebView2InAForm.webp",
   setup: "settings-webview2",
   async take({ c, desktop, windows }) {
     await resetUi(c);
@@ -4835,6 +4838,10 @@ const drawAnimationShot = {
     // a frame's captures agree with each other; the strip is what is compared with the file
     c.shot.reference = null;
     c.shot.prefer = null;
+    // and no frame is drawn as an SVG, nor has the picture's rectangles left out, which are
+    // places in the strip
+    c.shot.noSvg = true;
+    c.shot.ignore = [];
     let held = null;
     let running = false;
     try {
@@ -4989,12 +4996,8 @@ const drawAnimationShot = {
         c.shot.name,
         `${taken.length} frames of ${taken[0].picture.width} by ${taken[0].picture.height} pixels, shown for ${taken.map((f) => f.ms).join(", ")} ms`,
       );
-      return encodePng(
-        stripOf(
-          taken.map((f) => f.picture),
-          DRAW_COLUMNS,
-        ),
-      );
+      // the animation's file, a frame of it for each step taken (lib/shot-pictures.mjs)
+      return { png: animationOf(taken.map((f) => ({ ...f.picture, duration: f.ms }))), scale: SCALE };
     } finally {
       if (held)
         await c.send("Input.dispatchMouseEvent", {
@@ -16939,7 +16942,7 @@ const firstRunShot = (name, answers, themeWords = null) => ({
   setup: "starting-first-run",
   themeWords,
   async take({ c, guard }) {
-    const theme = c.shot.out.endsWith(".light.png") ? "light" : "dark";
+    const theme = themeOf(c.shot.out);
     await guardedPage(c, guard, FIRST_RUN);
     try {
       await firstRunDialog(c, "Licence Agreement");
@@ -18458,7 +18461,7 @@ const sampleAddinShot = (n, act, { themeWords = null, keep = false } = {}) => ({
   themeWords,
   async take({ c }) {
     await resetUi(c);
-    const light = c.shot.out.endsWith(".light.png");
+    const light = isLight(c.shot.out);
     try {
       const panel = await saShow(c, n);
       await parkMouse(c);
@@ -20347,6 +20350,7 @@ async function runMember(job, base, { shared, progress }) {
         state.ignore = state.noise.rects;
         state.out = out;
         state.svg = null;
+        state.noSvg = false;
         state.text = { whole: [], cut: [] };
         try {
           // a take returns the PNG's bytes, or { png, scale } for a picture not at SCALE
@@ -20389,7 +20393,12 @@ async function runMember(job, base, { shared, progress }) {
           // A light picture that is the dark one is not kept, and neither is its SVG or bundle
           // (keep). One put back as the revision has it has had its SVG put back with it. With
           // --stage their SVGs are judged and staged all the same (keepSvg).
-          if (values.svg && ((kept !== null && kept !== "restored") || stageRoot))
+          if (values.svg && isAnimation(out)) {
+            // an animation has no SVG, and its verdict says so: no file is looked for or removed
+            const part = svgVerdict({ state: "not written", why: ANIMATION_WHY });
+            if (stageRoot) writeVerdict(stageRoot, out, "svg", part);
+            event("svg", { job: job.name, out, ...part });
+          } else if (values.svg && ((kept !== null && kept !== "restored") || stageRoot))
             await keepSvg(job.name, out, png, state.svg, kept, holds, window);
         } catch (e) {
           complain(job.name, `${out}: FAILED: ${e.message}`);

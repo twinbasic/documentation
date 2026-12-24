@@ -130,7 +130,7 @@ export function parseManifest(text, name = "the manifest") {
   if (m.format !== MANIFEST_FORMAT) throw new Error(`${name} is of format ${m.format}, not ${MANIFEST_FORMAT}`);
   if (m.pictures !== undefined && !isObject(m.pictures)) throw new Error(`${name}'s pictures is not an object`);
   for (const [out, e] of Object.entries(m.pictures ?? {})) {
-    if (!/^[^\\]+\.png$/i.test(out) || out.startsWith("/") || out.split("/").includes(".."))
+    if (!/^[^\\]+\.(png|webp)$/i.test(out) || out.startsWith("/") || out.split("/").includes(".."))
       throw new Error(`${name} has a picture that is not a path under docs with forward slashes: ${out}`);
     checkEntry(`${name}'s ${out}`, e);
   }

@@ -5,9 +5,9 @@
 // by a review on the same bytes, take its place; and acts on the verdict through
 // shot-apply.mjs.
 
-import { pngSize } from "./png.mjs";
 import { NOISE_LEVELS, NOISE_SHARE, shareOff, THIN_SHARE } from "./shot-change.mjs";
 import { earlierPngDecision, earlierSvgDecision, pngDecision, SHOT_SCALE, svgDecision } from "./shot-manifest.mjs";
+import { shownPixels } from "./shot-pictures.mjs";
 import { pictureFate } from "./shot-revision.mjs";
 
 // How far, in device pixels, a light picture's width or height may be from the dark one's.
@@ -135,10 +135,14 @@ export function svgRule(entry) {
   return { levels: bar.levels ?? SVG_BAR_LEVELS, share: bar.share ?? SVG_FAITHFUL, rects: rectsOf(entry?.svg?.ignore) };
 }
 
-/** A capture's width and height, from its header (png.mjs's pngSize): {w, h}, as a verdict gives them. */
+/**
+ * A capture's width and height as a page shows it, from its header: {w, h}, as a verdict
+ * gives them. An animation's are a frame's (shot-pictures.mjs's shownPixels), so that the
+ * two themes' sizes are held against each other frame by frame.
+ */
 function sizeOf(png) {
-  const size = pngSize(png);
-  if (!size) throw new Error("a capture that is not a PNG");
+  const size = shownPixels(png);
+  if (!size) throw new Error("a capture that is neither a PNG nor an animation");
   return { w: size[0], h: size[1] };
 }
 

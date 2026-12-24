@@ -1155,7 +1155,10 @@ unconditionally ([how](#what-belongs-in-testbat-rather-than-checkbat)); the site
 ### Pictures in two themes
 
 **The rule:** `X.png` is the dark picture, `X.light.png` beside it the light one, and a page names
-only `X.png`. `themePairPlugin` ([builder/render.mjs](builder/render.mjs)) writes an image whose
+only `X.png`. **An animation is paired the same way, `X.webp` with `X.light.webp`** (a stop-frame
+animation of `shoot_docs.mjs`; [WIP.Screenshots.md](WIP.Screenshots.md#stop-frame-animations)):
+each file's size is its canvas's, read from the WebP's header (`builder/discover-read.mjs`), and it
+has no SVG. Every rule below that names `.light.png` holds for `.light.webp` too. `themePairPlugin` ([builder/render.mjs](builder/render.mjs)) writes an image whose
 file has a light sibling as two `<img>`, light then dark, with the same alt and attributes (the light
 one's width and height scaled, below), classes `pic-light` / `pic-dark` and both `loading="lazy"`; a
 link to such a picture becomes two links the same way. The online and offline trees, and so the help

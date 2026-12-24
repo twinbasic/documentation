@@ -57,6 +57,7 @@ import {
   svgFollowsPng,
 } from "./shot-policy.mjs";
 import { reviewPicture, reviewSvg } from "./shot-queue.mjs";
+import { darkOf, isLight, themeOf } from "./shot-kinds.mjs";
 import { restoreFromRevision } from "./shot-revision.mjs";
 import { optionOf, runPaths } from "./shot-session.mjs";
 import { isDark, referenceIndex, syncSizes } from "./shot-sizes.mjs";
@@ -73,9 +74,6 @@ import {
   writeStrength,
 } from "./shot-stage.mjs";
 
-const LIGHT = /\.light\.png$/i;
-const themeOf = (out) => (LIGHT.test(out) ? "light" : "dark");
-const darkOut = (out) => out.replace(LIGHT, ".png");
 const readIf = (file) => (existsSync(file) ? readFileSync(file) : null);
 const written = (state) => state === "new" || state === "updated";
 
@@ -153,7 +151,7 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
   // The dark picture a light capture of the run `n` is compared with, as shoot_docs.mjs
   // compares it: the run's own capture, else the dark file as the run's layer found it.
   function darkFor(n, out) {
-    const d = darkOut(out);
+    const d = darkOf(out);
     const capture = readVerdict(stageOf(n), d)?.png?.capture;
     const staged = capture ? readIf(path.join(stageOf(n), capture)) : null;
     if (staged) return staged;
@@ -452,7 +450,7 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
   // later runs' layers on it applied again from there. The dark pictures go first, since a
   // light one is judged against its dark one as the layer finds it.
   function undo(n) {
-    const outs = heldPictures(heldDir(n)).sort((a, b) => Number(LIGHT.test(a)) - Number(LIGHT.test(b)));
+    const outs = heldPictures(heldDir(n)).sort((a, b) => Number(isLight(a)) - Number(isLight(b)));
     const failed = new Map();
     const later = [];
     const m = manifest();

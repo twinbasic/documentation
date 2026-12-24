@@ -8,15 +8,11 @@ import path from "node:path";
 import { copyBundle, dropBundle } from "../svgshot/bundle.mjs";
 import { restoreFromRevision, svgFate } from "./shot-revision.mjs";
 
-/** The SVG beside the picture `out`. */
-export const svgOf = (out) => out.replace(/\.png$/i, ".svg");
+import { slugOf, svgOf } from "./shot-kinds.mjs";
 
-/**
- * A picture's name in a flat folder: its path under docs/ with the folders joined by
- * `__` and no `.png` (IDE__Menu__Images__Menu_File.light), as shoot_docs.mjs --diffs
- * and replay.mjs --diffs name their files, and a stage its maps and verdicts (shot-stage.mjs).
- */
-export const slugOf = (out) => out.replace(/[\\/]/g, "__").replace(/\.png$/i, "");
+// The SVG beside a picture and a picture's name in a flat folder are shot-kinds.mjs's, which
+// reads a picture's kind from its name; they are exported from here as they always were.
+export { slugOf, svgOf };
 
 /**
  * Writes `svg` to `file` unless it holds it already: "new", "updated" or

@@ -32,9 +32,9 @@ export const MANIFEST_PATH = "test/shots/manifest.json";
 /** The docs folder, as a path in the repository: the manifest's keys are paths under it. */
 export const DOCS_PREFIX = "docs/";
 
-const PICTURE = /\.(png|svg)$/i;
+const PICTURE = /\.(png|svg|webp)$/i;
 
-/** The PNG a picture file is part of: itself, or the PNG an SVG is drawn of. */
+/** The picture a picture file is part of: itself (a PNG or an animation), or the PNG an SVG is drawn of. */
 export const pngOfFile = (file) => file.replace(/\.svg$/i, ".png");
 
 /** The checkout a session root is of: a worktree's name, or null for the main checkout. */

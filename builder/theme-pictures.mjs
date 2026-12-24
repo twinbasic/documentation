@@ -15,14 +15,23 @@ import { replaceOutsideCode } from "./code-guard.mjs";
 export const PIC_LIGHT = "pic-light";
 export const PIC_DARK = "pic-dark";
 
-const LIGHT_RE = /\.light\.png$/;
-const DARK_RE = /\.png$/;
+//
+// An animation is paired the same way: `X.webp` and `X.light.webp` (a stop-frame animation of
+// shoot_docs.mjs). It has no SVG.
 
-// Whether a path (a source path, or a URL's path) names a light picture, PNG or SVG.
-export const isLightPicture = (p) => /\.light\.(?:png|svg)$/.test(p);
+const LIGHT_RE = /\.light\.(png|webp)$/;
+const DARK_RE = /\.(png|webp)$/;
+const PNG_RE = /\.png$/;
+
+// Whether a path (a source path, or a URL's path) names a light picture: PNG, SVG or animation.
+export const isLightPicture = (p) => /\.light\.(?:png|svg|webp)$/.test(p);
 
 // The SVG of a picture's source path (X.svg for X.png), or null when it is no PNG.
-export const svgOf = (rel) => (DARK_RE.test(rel) ? rel.replace(DARK_RE, ".svg") : null);
+export const svgOf = (rel) => (PNG_RE.test(rel) ? rel.replace(PNG_RE, ".svg") : null);
+
+// A URL or a path naming a dark picture, as its light one's: X.light.png for X.png, and
+// X.light.webp for X.webp, a query or fragment kept.
+export const lightUrlOf = (value) => value.replace(/\.(png|webp)(?=[?#]|$)/, ".light.$1");
 
 // Whether a static .svg is a picture's SVG rather than a diagram: it has its PNG beside it.
 export const isPictureSvg = (rel, staticFiles) =>
@@ -57,12 +66,12 @@ export function pngPictures(html, staticFiles, baseurl = "") {
 
 // The light sibling of a picture's source path, or null when it cannot have one.
 export const lightSiblingOf = (rel) =>
-  DARK_RE.test(rel) && !LIGHT_RE.test(rel) ? rel.replace(DARK_RE, ".light.png") : null;
+  DARK_RE.test(rel) && !LIGHT_RE.test(rel) ? rel.replace(DARK_RE, ".light.$1") : null;
 
 // The light pictures among `rels` (source paths) with no dark picture beside them.
 export function unpairedLightPictures(rels) {
   const all = new Set(rels);
-  return rels.filter((r) => LIGHT_RE.test(r) && !all.has(r.replace(LIGHT_RE, ".png"))).sort();
+  return rels.filter((r) => LIGHT_RE.test(r) && !all.has(r.replace(LIGHT_RE, ".$1"))).sort();
 }
 
 // The light pictures among the static files ({ srcRel, src }, `src` being where the file is)
@@ -77,7 +86,7 @@ export function picturePairs(staticFiles) {
   const pairs = [];
   for (const [rel, src] of byRel) {
     if (!LIGHT_RE.test(rel)) continue;
-    const dark = byRel.get(rel.replace(LIGHT_RE, ".png"));
+    const dark = byRel.get(rel.replace(LIGHT_RE, ".$1"));
     if (dark) pairs.push([rel, src, dark]);
   }
   return pairs;

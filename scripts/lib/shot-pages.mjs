@@ -10,6 +10,7 @@
 
 import { allowancesOf, anchor, captionsNote, caretsNote, chipHtml, esc, pageHtml, sizeText } from "./shot-views.mjs";
 import { FILTERS, GROUPS, isWindow } from "./shot-review.mjs";
+import { themeOf } from "./shot-kinds.mjs";
 import { pngRule, svgRule } from "./shot-policy.mjs";
 import { SURVIVES } from "./shot-queue.mjs";
 import { browserShot } from "../svgshot/chrome/shots.mjs";
@@ -1551,7 +1552,7 @@ export function detailHtml({
   const png = p.png;
   const svg = p.svg;
   const size = files.capture?.size ?? files.head?.size ?? null;
-  const theme = /\.light\.png$/i.test(p.out) ? "light" : "dark";
+  const theme = themeOf(p.out);
 
   // The comparison: the picture judged against (or HEAD's), the capture, and the map.
   const before = files.reference ?? files.head;

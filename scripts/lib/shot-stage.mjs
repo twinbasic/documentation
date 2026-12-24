@@ -157,6 +157,9 @@ export function pngVerdict({ decision, review, build, scale = null, carets = nul
 /** Why a picture of program windows has no SVG: the converter draws a page's DOM snapshot. */
 export const WINDOW_WHY = "a program's window, which Windows draws: there is no page to draw an SVG from";
 
+/** Why a stop-frame animation has no SVG. */
+export const ANIMATION_WHY = "an animation, whose file holds its frames: no SVG is drawn of one";
+
 /**
  * The svg part of a verdict: `state` what is done with the file (applySvg's, or "unchanged"
  * when it stays with its PNG), `why` the reason it is not written, or null; `verdict`

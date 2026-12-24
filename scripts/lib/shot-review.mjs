@@ -7,6 +7,7 @@
 
 import { THUMB_DIR_REL } from "../../builder/vendor-assets.mjs";
 import { svgOf } from "./shot-apply.mjs";
+import { isLight, lightOf } from "./shot-kinds.mjs";
 import { SVG_FAITHFUL } from "./shot-policy.mjs";
 import { WINDOW_WHY } from "./shot-stage.mjs";
 
@@ -443,9 +444,6 @@ const notListed = (out, exists) =>
   out.startsWith(`${THUMB_DIR_REL}/`) ||
   (/\.svg$/i.test(out) && exists(out.replace(/\.svg$/i, ".dot")));
 
-/** The light picture of a dark one's path. */
-const lightOf = (out) => out.replace(/\.png$/i, ".light.png");
-
 // A verdict's share is a percentage already (decideSvg's, as the manifest's).
 const pctText = (share) => `${+share.toFixed(3)}%`;
 
@@ -666,9 +664,7 @@ export function commitPlan({ pictures, changes, docsPrefix, manifestPath, entry 
     take(manifestPath, "manifest", "the review's decisions and allowances, and the builds");
   }
   // the pages that show a dark picture committed declare its new size (WIP.ShotReview.md, rule 4)
-  const shown = files
-    .filter((f) => f.part === "png" && f.status !== "deleted" && !/\.light\.png$/i.test(f.out))
-    .map((f) => f.out);
+  const shown = files.filter((f) => f.part === "png" && f.status !== "deleted" && !isLight(f.out)).map((f) => f.out);
   const partial = new Set();
   for (const page of shown.length ? pages(shown) : []) {
     if (!status.has(page.path)) continue;

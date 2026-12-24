@@ -6,7 +6,7 @@
 // verdicts are shot-policy.mjs's, whose noise rule uses the same measure for a thin change
 // (shot-change.mjs's thinHolds).
 
-import { decodePng } from "./png.mjs";
+import { readPicture } from "./shot-pictures.mjs";
 import {
   changeRegions,
   QUEUE_CLOSE,
@@ -145,9 +145,10 @@ export function reviewPicture(verdict, png, reference, entry = null) {
   let thin = false;
   if (reference?.equals(png)) regions = [];
   else if (reference) {
-    const A = decodePng(reference);
-    const B = decodePng(png);
-    if (A.width === B.width && A.height === B.height) {
+    // an animation's pixels are the strip of its frames; one that cannot be read is not measured
+    const A = readPicture(reference);
+    const B = readPicture(png);
+    if (A && B && A.width === B.width && A.height === B.height) {
       strength = strengthOf(A, B);
       const rule = withCaptions(pngRule(entry), A, B);
       const kept = keptAsNoise(verdict.state);

@@ -45,8 +45,14 @@ export const darkOf = (out) => out.replace(LIGHT, ".$1");
 /** The path of the picture `out`, a dark one, in `theme`. */
 export const themedOut = (out, theme) => (theme === "dark" ? out : lightOf(out));
 
-/** The SVG beside the picture `out`, or null for a kind that has none: an animation. */
-export const svgOf = (out) => (/\.png$/i.test(out) ? out.replace(/\.png$/i, ".svg") : null);
+/**
+ * The SVG beside the picture `out`. An animation has none, and the name given for one,
+ * X.webp.svg, is a file no tool writes: what asks whether a picture has an SVG, reads it,
+ * holds it or removes it then finds none, as for a program window's picture, and no caller
+ * needs a case of its own. It is not X.svg, which is the SVG of a PNG named X beside the
+ * animation (the book's still).
+ */
+export const svgOf = (out) => (/\.png$/i.test(out) ? out.replace(/\.png$/i, ".svg") : `${out}.svg`);
 
 /** The PNG the SVG `svg` stands beside. */
 export const pngOf = (svg) => svg.replace(/\.svg$/i, ".png");
