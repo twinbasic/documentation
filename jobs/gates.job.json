@@ -1,0 +1,13 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "gates",
+  "version": "0.19",
+  "processes": [
+    {
+      "name": "run_gates",
+      "cwd": "..",
+      "run": ["node", "scripts/run_gates.mjs"],
+      "leave": 30
+    }
+  ]
+}

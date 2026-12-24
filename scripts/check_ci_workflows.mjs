@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// The gate that both CI workflows run the gates the wrappers run.
+// The gate that both CI workflows run the gates test.bat and check.bat run.
 //
-// Nothing else reads a workflow. A step dropped from one, a gate added to
-// test.bat and never to CI, or a lost --check-audit-index would leave CI green
-// over a check it had stopped making. This reads test.bat, check.bat and
+// Nothing else reads a workflow. A step dropped from one, a gate added to a
+// wrapper and never to CI, or a lost --check-audit-index would leave CI green
+// over a check it had stopped making. This reads the two sets of gates of
+// scripts/lib/gates.mjs, which the wrappers run through scripts/run_gates.mjs,
 // build.bat, and the build job of each workflow, and requires:
 //
-//   1. each workflow runs every gate the two wrappers run, with the same
-//      arguments, and in each wrapper's own order. CI interleaves the two
-//      wrappers' gates -- check_axe_patch_equiv.mjs, a test.bat gate, runs
-//      among check.bat's -- and that is allowed;
+//   1. each workflow runs every gate of both sets, with the same arguments,
+//      and in each set's own order. A step that runs run_gates.mjs runs the
+//      gates of the sets its --set names, in their order; a workflow could
+//      also run gates as steps of their own, and interleave the two sets;
 //   2. the two workflows run the same gate steps, in the same order;
 //   3. each workflow's build passes every argument build.bat passes, and
 //      --no-fetch-assets, and nothing else unless ALLOWED records it; and it
@@ -34,7 +35,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
-import { buildArgs, gateSteps, workflowSteps } from "./lib/gate-roster.mjs";
+import { SETS, buildArgs, gateSteps, setGates, workflowSteps } from "./lib/gate-roster.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 
@@ -67,9 +68,10 @@ const JOB = "build";
 const WORKFLOWS = ["checks.yml", "tbdocs-gh-pages.yml"];
 
 const ALLOWED = {
-  localOnly: {
-    "check_tree_fresh.mjs": "CI builds the tree in the same job, so it cannot be stale (check.bat)",
-  },
+  // A wrapper gate CI leaves out. None: CI runs the gates through
+  // run_gates.mjs, which runs every one, check_tree_fresh.mjs included, which
+  // passes there since CI builds the tree in the same job.
+  localOnly: {},
   ciOnly: [
     {
       script: "check_links_diff.mjs",
@@ -125,32 +127,32 @@ function removeEach(list, drop) {
 }
 
 /**
- * The findings for one set of texts, as {kind, where, text}. Pure, so that the
- * probes can run it on synthetic sets. `workflows` maps a file name to its
+ * The findings for one set of inputs, as {kind, where, text}. Pure, so that the
+ * probes can run it on synthetic sets. `sets` maps each set of gates.mjs (test,
+ * check) to its gates, as `{script, args}`. `workflows` maps a file name to its
  * parsed YAML, and `actions` maps a local action's `uses:` path to its parsed
  * action.yml; a workflow step that uses one is read as that action's steps.
  */
-function findings({ testBat, checkBat, buildBat, workflows, actions = {}, allowed }) {
+function findings({ sets, buildBat, workflows, actions = {}, allowed }) {
   const out = [];
   const add = (kind, where, text) => out.push({ kind, where, text });
 
-  const wrappers = [
-    ["test.bat", testBat],
-    ["check.bat", checkBat],
-  ].map(([name, text]) => ({
-    name,
-    keys: gateSteps(text)
-      .filter((s) => !(s.script in allowed.localOnly))
-      .map(keyOf),
+  const wrappers = Object.entries(sets).map(([name, gates]) => ({
+    name: `the ${name} set`,
+    keys: gates.filter((s) => !(s.script in allowed.localOnly)).map(keyOf),
   }));
   const roster = wrappers.flatMap((w) => w.keys);
+  // What scripts/run_gates.mjs runs for the sets its --set names: every gate of
+  // them, a local-only one included.
+  const runnerGates = (names) => names.flatMap((n) => sets[n] ?? []);
   const wantBuild = buildArgs(buildBat) ?? [];
   const names = Object.keys(workflows);
   const shared = new Set(allowed.ciOnly.filter((e) => names.every((n) => e.workflows.includes(n))).map(keyOf));
   const compared = {};
 
   for (const wf of names) {
-    const steps = workflowSteps(workflows[wf], JOB, (uses) => actions[uses] ?? null);
+    // A step that runs scripts/run_gates.mjs runs every gate of the wrappers.
+    const steps = workflowSteps(workflows[wf], JOB, (uses) => actions[uses] ?? null, runnerGates);
     for (const s of steps.filter((x) => x.unreadable)) {
       add("action", wf, `uses \`${s.unreadable}\`, which is not a composite action this gate can read`);
     }
@@ -296,6 +298,11 @@ function wfAction(build, extra = []) {
   return { jobs: { [JOB]: { env: JOB_ENV, steps } } };
 }
 
+// A shared action whose one step is the gate runner.
+const RUNNER_ACTION = {
+  runs: { using: "composite", steps: [{ name: "Run the gates", shell: "bash", run: "node scripts/run_gates.mjs" }] },
+};
+
 function actionOf(gates) {
   return { runs: { using: "composite", steps: gates.map((g) => ({ name: g, shell: "bash", run: runOf(g) })) } };
 }
@@ -368,6 +375,19 @@ const PROBES = [
   ["a build job that sets NODE_OPTIONS to something else",
     { workflows: pair(wf([...GOOD, "ci.mjs"], BUILD_ONE), wf(GOOD, BUILD_TWO, { NODE_OPTIONS: "--max-old-space-size=4096" })) },
     ["env"]],
+  // run_gates.mjs reads its gates from the wrappers, so a step that runs it
+  // runs every one: none can be missing, and none left out.
+  ["the wrappers' gates through the gate runner",
+    { workflows: pair(wfAction(BUILD_ONE, ["ci.mjs"]), wfAction(BUILD_TWO)), actions: { "./gates": RUNNER_ACTION },
+      allowed: { ...P_ALLOWED, localOnly: {} } },
+    []],
+  ["a gate allowed to stay local, which the gate runner runs anyway",
+    { workflows: pair(wfAction(BUILD_ONE, ["ci.mjs"]), wfAction(BUILD_TWO)), actions: { "./gates": RUNNER_ACTION } },
+    ["extra"]],
+  ["one workflow through the gate runner, the other missing a gate",
+    { workflows: pair(wf(["a.mjs", "fresh.mjs", "c.mjs --check", "ci.mjs"], BUILD_ONE), wfAction(BUILD_TWO)),
+      actions: { "./gates": RUNNER_ACTION }, allowed: { ...P_ALLOWED, localOnly: {} } },
+    ["missing", "differ"]],
   ["an action the gate cannot read",
     { workflows: pair(wfAction(BUILD_ONE, ["ci.mjs"]), wfAction(BUILD_TWO)), actions: {} },
     ["action", "missing"]],
@@ -376,13 +396,14 @@ const PROBES = [
 function runProbes() {
   const failures = [];
   for (const [name, override, want] of PROBES) {
+    const { testBat = P_TEST, checkBat = P_CHECK, ...rest } = override;
     const input = {
-      testBat: P_TEST,
-      checkBat: P_CHECK,
+      // The probes spell a set as a wrapper's lines, read as the runner reads its list.
+      sets: { test: gateSteps(testBat), check: gateSteps(checkBat) },
       buildBat: P_BUILD,
       workflows: pair(wf([...GOOD, "ci.mjs"], BUILD_ONE), wf(GOOD, BUILD_TWO)),
       allowed: P_ALLOWED,
-      ...override,
+      ...rest,
     };
     const got = [...new Set(findings(input).map((f) => f.kind))].sort();
     const expected = [...want].sort();
@@ -422,9 +443,11 @@ for (const w of Object.values(workflows)) {
     }
   }
 }
+const sets = Object.fromEntries(
+  Object.keys(SETS).map((s) => [s, setGates([s]).map(({ script, args }) => ({ script, args }))]),
+);
 const found = findings({
-  testBat: read("test.bat"),
-  checkBat: read("check.bat"),
+  sets,
   buildBat: read("build.bat"),
   workflows,
   actions,
@@ -436,10 +459,10 @@ if (found.length) {
   for (const f of found) console.error(`  ${f.where}: ${f.kind}: ${f.text}`);
   process.exit(1);
 }
-const gateCount =
-  gateSteps(read("test.bat")).length +
-  gateSteps(read("check.bat")).filter((s) => !(s.script in ALLOWED.localOnly)).length;
+const gateCount = Object.values(sets)
+  .flat()
+  .filter((s) => !(s.script in ALLOWED.localOnly)).length;
 console.log(
-  `check_ci_workflows: both workflows run the wrappers' ${gateCount} gates, build as build.bat does, ` +
+  `check_ci_workflows: both workflows run the ${gateCount} gates of gates.mjs, build as build.bat does, ` +
     `and set ${Object.keys(ALLOWED.requiredJobEnv).join(", ")} for their build job`,
 );

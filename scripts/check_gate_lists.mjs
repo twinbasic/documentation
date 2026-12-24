@@ -27,9 +27,12 @@
 // sweep below reads README.md and every page under docs/Documentation/ and
 // checks every gate count they state, wherever it is stated.
 //
-// **The batch file is the source of truth, not the documentation.** A gate
-// that compared the two pages against each other would be satisfied by two
-// pages that agree and are both wrong.
+// **The gate list is the source of truth, not the documentation.** The two
+// sets of scripts/lib/gates.mjs are what run_gates.mjs runs, test.bat runs the
+// test set through it and check.bat the check set, and this gate checks that
+// each wrapper does that and runs no gate of its own. A gate that compared the
+// two pages against each other would be satisfied by two pages that agree and
+// are both wrong.
 //
 // **It checks order as well as membership.** Both wrappers document their
 // steps as numbered lists with a stated reason for the order (cheapest first,
@@ -68,7 +71,7 @@ import { createMarkdownIt } from "../builder/render.mjs";
 import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { splitOnMarker } from "../lib/markdown.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { gateName, gatesFromBat } from "./lib/gate-roster.mjs";
+import { gateName, gatesFromBat, runnerSets, setGates } from "./lib/gate-roster.mjs";
 
 const TOOLS_MD = "docs/Documentation/Tools.md";
 
@@ -82,8 +85,8 @@ const siteParser = () =>
 // book.bat and build.bat are deliberately absent: neither runs a list of gates,
 // so there is nothing here to drift.
 const WRAPPERS = [
-  { bat: "check.bat", heading: "### check.bat" },
-  { bat: "test.bat", heading: "### test.bat" },
+  { bat: "check.bat", heading: "### check.bat", set: "check" },
+  { bat: "test.bat", heading: "### test.bat", set: "test" },
 ];
 
 // Tools.md spells step counts as words, which is house style for a small
@@ -359,11 +362,27 @@ function proseFindings(src, file, counts) {
 }
 
 /**
- * Compare one wrapper against its documentation.
+ * Whether a wrapper runs its own set through the gate runner and no gate of its
+ * own: its gates are gates.mjs's, so a gate line in the wrapper would run
+ * outside every list this gate compares.
+ * @returns {string[]} findings, empty when it does
+ */
+function wrapperFindings({ bat, set }, batSrc) {
+  const findings = [];
+  const sets = runnerSets(batSrc);
+  if (!sets) findings.push(`${bat}: does not run \`node scripts/run_gates.mjs --set ${set}\`.`);
+  else if (sets.length !== 1 || sets[0] !== set)
+    findings.push(`${bat}: runs the gate runner over ${sets.join(" and ")}, not over its own set, ${set}.`);
+  const own = gatesFromBat(batSrc);
+  if (own.length) findings.push(`${bat}: runs ${own.join(", ")} itself; a gate goes in scripts/lib/gates.mjs.`);
+  return findings;
+}
+
+/**
+ * Compare one set of gates against its wrapper's documentation.
  * @returns {string[]} findings, empty when they agree
  */
-function compareWrapper({ bat, heading }, batSrc, toolsMd) {
-  const actual = gatesFromBat(batSrc);
+function compareWrapper({ bat, heading }, actual, toolsMd) {
   const findings = [];
 
   if (actual.length === 0) {
@@ -555,12 +574,26 @@ const PROSE_NEGATIVES = [
 function selfTest() {
   const results = [];
   for (const p of PROBES) {
-    const found = compareWrapper({ bat: "x.bat", heading: "### x.bat" }, p.bat, p.doc);
+    const found = compareWrapper({ bat: "x.bat", heading: "### x.bat" }, gatesFromBat(p.bat), p.doc);
     results.push([found.length > 0, p.name]);
   }
   for (const n of NEGATIVES) {
-    const found = compareWrapper({ bat: "x.bat", heading: "### x.bat" }, n.bat, n.doc);
+    const found = compareWrapper({ bat: "x.bat", heading: "### x.bat" }, gatesFromBat(n.bat), n.doc);
     results.push([found.length === 0, n.name]);
+  }
+  // A wrapper runs its own set through the gate runner, and nothing else.
+  for (const [name, src, want] of [
+    ["a wrapper that runs its set through the runner", "@pushd x\nnode scripts/run_gates.mjs --set test %*\n", 0],
+    ["a wrapper that runs the runner over the other set", "node scripts/run_gates.mjs --set check %*\n", 1],
+    ["a wrapper that runs the runner over every set", "node scripts/run_gates.mjs %*\n", 1],
+    [
+      "a wrapper that runs a gate of its own beside the runner",
+      "node scripts/run_gates.mjs --set test\nnode scripts/a.mjs\n",
+      1,
+    ],
+    ["a wrapper that runs its gates itself, not through the runner", "node scripts/a.mjs\n", 2],
+  ]) {
+    results.push([wrapperFindings({ bat: "x.bat", set: "test" }, src).length === want, name]);
   }
 
   for (const p of PROSE_PROBES) {
@@ -626,11 +659,12 @@ async function main(argv) {
   const wrapperGates = new Map();
   for (const w of WRAPPERS) {
     const batSrc = await readFile(path.join(REPO_ROOT, w.bat), "utf8");
-    wrapperGates.set(w.bat, gatesFromBat(batSrc));
-    const found = compareWrapper(w, batSrc, toolsMd);
+    const gates = setGates([w.set]).map((g) => g.script);
+    wrapperGates.set(w.bat, gates);
+    const found = [...wrapperFindings(w, batSrc), ...compareWrapper(w, gates, toolsMd)];
     findings.push(...found);
     if (verbose && !found.length) {
-      console.log(`  ok    ${w.bat}: ${gatesFromBat(batSrc).join(", ")}`);
+      console.log(`  ok    ${w.bat}: ${gates.join(", ")}`);
     }
   }
 

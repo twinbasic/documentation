@@ -91,7 +91,7 @@ Exit codes, those of `tbdocs`: **0** the server was stopped with Ctrl+C, **2** a
 
     check.bat
 
-The gates that read the built site; run `build.bat` first. Link and integrity checking is in `build.bat` (see [tbdocs](Tools-Build#tbdocs)), and tests of the toolchain are in [`test.bat`](#testbat). Five steps, each stopping the run if it fails:
+The gates that read the built site; run `build.bat` first. Link and integrity checking is in `build.bat` (see [tbdocs](Tools-Build#tbdocs)), and tests of the toolchain are in [`test.bat`](#testbat). Five steps, the check set of `scripts/lib/gates.mjs`, which [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) runs: the first alone, and if it passes the others several at a time, each to its end:
 
 1. [`scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) --- refuses a tree older than the sources that produced it.
 2. [`scripts/check_a11y.mjs`](Tools-Site-Checks#check-a11y) --- the puppeteer + axe-core accessibility scan.
@@ -99,15 +99,11 @@ The gates that read the built site; run `build.bat` first. Link and integrity ch
 4. [`scripts/pick_a11y_sample.mjs --check`](Tools-Site-Checks#pick-a11y-sample) --- verifies the sample still covers every markup construct the site uses.
 5. [`scripts/check_shot_sizes.mjs`](Tools-Site-Checks#check-shot-sizes) --- fails a page whose declared size for a screenshot is not its pixels over its scale.
 
-POSIX --- five commands, chained so the run stops where `check.bat` would:
+POSIX:
 
-    node scripts/check_tree_fresh.mjs \
-      && node scripts/check_a11y.mjs \
-      && node scripts/check_dot_fit.mjs \
-      && node scripts/pick_a11y_sample.mjs --check \
-      && node scripts/check_shot_sizes.mjs
+    node scripts/run_gates.mjs --set check
 
-Exit codes: **0** every step passed; otherwise the code of the step that stopped the run, as that step's entry gives it.
+Exit codes: **0** every step passed, **1** a step failed, **2** the steps could not run, as [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) gives them; each step's own code is in its entry.
 
 A local pass of [`check_a11y.mjs`](Tools-Site-Checks#check-a11y) does not predict CI's. Its `target-size` rule measures rendered boxes, and an inline element's height depends on the font `system-ui` resolves to on the machine running the scan. Both workflows install `fonts-liberation`, and the site's padding is calibrated against the smallest face in that band. Larger local metrics clear controls that CI then fails. See [Building and Deployment](Building#fonts-liberation-installed-on-purpose).
 
@@ -115,7 +111,7 @@ A local pass of [`check_a11y.mjs`](Tools-Site-Checks#check-a11y) does not predic
 
     test.bat
 
-The tests the toolchain has to pass. Thirty-seven steps, each stopping the run if it fails:
+The tests the toolchain has to pass. Thirty-eight steps, the test set of `scripts/lib/gates.mjs`, which [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) runs several at a time, each to its end:
 
 1. [`scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) --- verifies the publish allowlist still refuses the types it should. Needs neither a browser nor a built tree.
 2. [`scripts/check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) --- verifies the two gate lists on this page still match the wrappers that run them.
@@ -141,61 +137,26 @@ The tests the toolchain has to pass. Thirty-seven steps, each stopping the run i
 22. [`test/listen.test.mjs`](Tools-Toolchain-Tests#listen-test) --- unit tests for `listen`, through which the tools hear an IDE's protocol events, and a check that no listener goes around it.
 23. [`test/webp.test.mjs`](Tools-Toolchain-Tests#webp-test) --- unit tests for the reader and writer of lossless WebP that the screenshot tools' animations use: files written by libwebp are read, and what the module writes it reads back.
 24. [`test/typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test) --- unit tests for the book's typesetter, which writes the PDF book: its font reader, its PDF syntax, its PDF writer, its reader of `book.html` and its layout.
-25. [`scripts/check_regex_safety.mjs`](Tools-Toolchain-Tests#check-regex-safety) --- refuses a regex that can backtrack exponentially, written as a literal or built from constants.
-26. [`scripts/check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) --- verifies no pre-render rewrite alters the contents of a code fence or code span, that the rewrites over rendered HTML leave a raw `<pre>` or `<code>` alone, and that `lib/markdown.mjs` and `lib/frontmatter.mjs` pass their probes.
-27. [`scripts/check_page_baseline.mjs`](Tools-Toolchain-Tests#check-page-baseline) --- verifies the page-count drift guard still refuses a fall.
-28. [`scripts/check_book_coverage.mjs`](Tools-Toolchain-Tests#check-book-coverage) --- verifies the build still warns about a page `docs/_book.yml` does not mention.
-29. [`scripts/check_package_tests.mjs`](Tools-Toolchain-Tests#check-package-tests) --- verifies every NOTE and WARNING of a contributed package's section names the test cases behind it, and that each package test project is in order.
-30. [`scripts/check_callout_evidence.mjs`](Tools-Toolchain-Tests#check-callout-evidence) --- verifies every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists.
-31. [`scripts/check_errors.mjs`](Tools-Toolchain-Tests#check-errors) --- verifies every page's Common Errors section is what the run-time error data under `errors/` writes, and that the data is in order.
-32. [`scripts/check_symbol_index.mjs`](Tools-Toolchain-Tests#check-symbol-index) --- verifies the symbol index still places each kind of symbol, and its drift guard still refuses a lost URL.
-33. [`scripts/check_twin_parsers.mjs`](Tools-Toolchain-Tests#check-twin-parsers) --- verifies the scanners of twinBASIC source and of the attribute reference still read the shapes each once misread.
-34. [`scripts/check_attribute_sweep.mjs`](Tools-Toolchain-Tests#check-attribute-sweep) --- verifies the logic of the attribute sweep: its site skeletons, how it reads a probe's diagnostics, how it batches probes, and how it compares the answers with `Attributes.md`.
-35. [`scripts/check_cli.mjs`](Tools-Toolchain-Tests#check-cli) --- verifies `lib/cli.mjs`, the command-line parser, and each tool's recorded command-line errors.
-36. [`scripts/check_impexp_parity.mjs`](Tools-Toolchain-Tests#check-impexp-parity) --- verifies the editions of the impexp tool pass the same built-in tests, and exit, print and write the same for one sequence of commands. Without Python it reports itself skipped and passes, except in CI. It compares the twinBASIC edition too, when `IMPEXP_EXE` names its built exe.
-37. [`scripts/check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv) --- verifies the vendored axe source patch still produces identical colour values.
+25. [`test/run-gates.test.mjs`](Tools-Toolchain-Tests#run-gates-test) --- unit tests for the gate runner, `scripts/run_gates.mjs`, with which CI runs every gate of this list and of `check.bat`: the gates read from the wrappers, the order they start in, and running them several at a time.
+26. [`scripts/check_regex_safety.mjs`](Tools-Toolchain-Tests#check-regex-safety) --- refuses a regex that can backtrack exponentially, written as a literal or built from constants.
+27. [`scripts/check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) --- verifies no pre-render rewrite alters the contents of a code fence or code span, that the rewrites over rendered HTML leave a raw `<pre>` or `<code>` alone, and that `lib/markdown.mjs` and `lib/frontmatter.mjs` pass their probes.
+28. [`scripts/check_page_baseline.mjs`](Tools-Toolchain-Tests#check-page-baseline) --- verifies the page-count drift guard still refuses a fall.
+29. [`scripts/check_book_coverage.mjs`](Tools-Toolchain-Tests#check-book-coverage) --- verifies the build still warns about a page `docs/_book.yml` does not mention.
+30. [`scripts/check_package_tests.mjs`](Tools-Toolchain-Tests#check-package-tests) --- verifies every NOTE and WARNING of a contributed package's section names the test cases behind it, and that each package test project is in order.
+31. [`scripts/check_callout_evidence.mjs`](Tools-Toolchain-Tests#check-callout-evidence) --- verifies every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists.
+32. [`scripts/check_errors.mjs`](Tools-Toolchain-Tests#check-errors) --- verifies every page's Common Errors section is what the run-time error data under `errors/` writes, and that the data is in order.
+33. [`scripts/check_symbol_index.mjs`](Tools-Toolchain-Tests#check-symbol-index) --- verifies the symbol index still places each kind of symbol, and its drift guard still refuses a lost URL.
+34. [`scripts/check_twin_parsers.mjs`](Tools-Toolchain-Tests#check-twin-parsers) --- verifies the scanners of twinBASIC source and of the attribute reference still read the shapes each once misread.
+35. [`scripts/check_attribute_sweep.mjs`](Tools-Toolchain-Tests#check-attribute-sweep) --- verifies the logic of the attribute sweep: its site skeletons, how it reads a probe's diagnostics, how it batches probes, and how it compares the answers with `Attributes.md`.
+36. [`scripts/check_cli.mjs`](Tools-Toolchain-Tests#check-cli) --- verifies `lib/cli.mjs`, the command-line parser, and each tool's recorded command-line errors.
+37. [`scripts/check_impexp_parity.mjs`](Tools-Toolchain-Tests#check-impexp-parity) --- verifies the editions of the impexp tool pass the same built-in tests, and exit, print and write the same for one sequence of commands. Without Python it reports itself skipped and passes, except in CI. It compares the twinBASIC edition too, when `IMPEXP_EXE` names its built exe.
+38. [`scripts/check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv) --- verifies the vendored axe source patch still produces identical colour values.
 
 POSIX:
 
-    node scripts/check_publish_policy.mjs \
-      && node scripts/check_gate_lists.mjs \
-      && node scripts/check_ci_workflows.mjs \
-      && node scripts/check_lint.mjs \
-      && node --test test/search.test.mjs \
-      && node --test test/search-index.test.mjs \
-      && node --test test/render.test.mjs \
-      && node --test test/strftime.test.mjs \
-      && node --test test/png.test.mjs \
-      && node --test test/compact-image.test.mjs \
-      && node --test test/svgshot.test.mjs \
-      && node --test test/shot-review.test.mjs \
-      && node --test test/example-batches.test.mjs \
-      && node --test test/ide-folders.test.mjs \
-      && node --test test/broker.test.mjs \
-      && node --test test/addin-project.test.mjs \
-      && node --test test/indexer.test.mjs \
-      && node --test test/ide-js.test.mjs \
-      && node --test test/discover.test.mjs \
-      && node --test test/build-speed.test.mjs \
-      && node --test test/wisdom-merge.test.mjs \
-      && node --test test/listen.test.mjs \
-      && node --test test/webp.test.mjs \
-      && node --test test/typeset.test.mjs \
-      && node scripts/check_regex_safety.mjs \
-      && node scripts/check_code_regions.mjs \
-      && node scripts/check_page_baseline.mjs \
-      && node scripts/check_book_coverage.mjs \
-      && node scripts/check_package_tests.mjs \
-      && node scripts/check_callout_evidence.mjs \
-      && node scripts/check_errors.mjs \
-      && node scripts/check_symbol_index.mjs \
-      && node scripts/check_twin_parsers.mjs \
-      && node scripts/check_attribute_sweep.mjs \
-      && node scripts/check_cli.mjs \
-      && node scripts/check_impexp_parity.mjs \
-      && node scripts/check_axe_patch_equiv.mjs
+    node scripts/run_gates.mjs --set test
 
-Exit codes: **0** every step passed; otherwise the code of the step that stopped the run, as that step's entry gives it.
+Exit codes: **0** every step passed, **1** a step failed, **2** the steps could not run, as [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) gives them; each step's own code is in its entry.
 
 **All but six cannot be affected by an edit confined to `docs/`**, which is why they are separate from `check.bat`. Run this one when the change touches `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/`, `indexer/` or `test/`, the site's scripts in `docs/assets/js/`, the help add-in's source in `add-in/`, a contributed package's section, a callout labelled with a twinBASIC build or its marker, a wrapper, or a workflow. Both CI workflows run every step unconditionally.
 

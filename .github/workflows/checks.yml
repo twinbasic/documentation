@@ -120,13 +120,13 @@ jobs:
       # request instead. One Node process, no browser.
       - name: Set the book PDF
         run: node book/typeset.mjs docs/_site-pdf/book.html -o "docs/_pdf/twinBASIC Book.pdf"
-      # The gates both workflows run, in one list: see
-      # .github/actions/run-gates/action.yml, which check_ci_workflows.mjs
-      # checks against test.bat and check.bat. Each gate is its own group in
-      # this step's log.
+      # The gates both workflows run: see .github/actions/run-gates/action.yml,
+      # which runs every gate of test.bat and check.bat through
+      # scripts/run_gates.mjs. Each gate is a group of its own in this step's
+      # log, printed whole when it ends.
       - name: Run the gates
         uses: ./.github/actions/run-gates
-      # The action's first step compares the standalone link checker's two
+      # The action's last step compares the standalone link checker's two
       # front ends over a hand-written tree. This one compares the script
       # against the BUILD's own checker, over a three-page tree the build
       # produces from test/fixtures/check-src. That is the pass the harness

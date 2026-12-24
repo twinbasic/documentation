@@ -59,53 +59,13 @@ The documentation is rendered to HTML by `tbdocs`, a Node.js static site generat
 
 Do not drop `--check-audit-index` when typing the underlying build command: without it the link check silently does not run (see [Building](#building)).
 
-`check.bat` runs separate scripts, each stopping the run if it fails. [`check_tree_fresh`](Tools-Site-Checks#check-tree-fresh) runs first, so a stale tree fails cheaply. [`check_a11y`](Tools-Site-Checks#check-a11y) is second although slowest, so CI can start it first alongside the book render:
+`check.bat` and `test.bat` run their gates, the check set and the test set of `scripts/lib/gates.mjs`, through [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates), several at a time, and print each gate's output whole when it ends. [`check_tree_fresh`](Tools-Site-Checks#check-tree-fresh) runs first and alone, so a stale tree fails before anything reads it; the longest gates start next. Where the Lanes clone is usable, the runner runs them under Drover. On POSIX:
 
-    node scripts/check_tree_fresh.mjs \
-      && node scripts/check_a11y.mjs \
-      && node scripts/check_dot_fit.mjs \
-      && node scripts/pick_a11y_sample.mjs --check \
-      && node scripts/check_shot_sizes.mjs
+    node scripts/run_gates.mjs --set check
 
-`test.bat` has the same shape, cheapest first:
+and:
 
-    node scripts/check_publish_policy.mjs \
-      && node scripts/check_gate_lists.mjs \
-      && node scripts/check_ci_workflows.mjs \
-      && node scripts/check_lint.mjs \
-      && node --test test/search.test.mjs \
-      && node --test test/search-index.test.mjs \
-      && node --test test/render.test.mjs \
-      && node --test test/strftime.test.mjs \
-      && node --test test/png.test.mjs \
-      && node --test test/compact-image.test.mjs \
-      && node --test test/svgshot.test.mjs \
-      && node --test test/shot-review.test.mjs \
-      && node --test test/example-batches.test.mjs \
-      && node --test test/ide-folders.test.mjs \
-      && node --test test/broker.test.mjs \
-      && node --test test/addin-project.test.mjs \
-      && node --test test/indexer.test.mjs \
-      && node --test test/ide-js.test.mjs \
-      && node --test test/discover.test.mjs \
-      && node --test test/build-speed.test.mjs \
-      && node --test test/wisdom-merge.test.mjs \
-      && node --test test/listen.test.mjs \
-      && node --test test/webp.test.mjs \
-      && node --test test/typeset.test.mjs \
-      && node scripts/check_regex_safety.mjs \
-      && node scripts/check_code_regions.mjs \
-      && node scripts/check_page_baseline.mjs \
-      && node scripts/check_book_coverage.mjs \
-      && node scripts/check_package_tests.mjs \
-      && node scripts/check_callout_evidence.mjs \
-      && node scripts/check_errors.mjs \
-      && node scripts/check_symbol_index.mjs \
-      && node scripts/check_twin_parsers.mjs \
-      && node scripts/check_attribute_sweep.mjs \
-      && node scripts/check_cli.mjs \
-      && node scripts/check_impexp_parity.mjs \
-      && node scripts/check_axe_patch_equiv.mjs
+    node scripts/run_gates.mjs --set test
 
 `book.bat` runs the book's typesetter, [`typeset.mjs`](Tools-Build#typeset), which is Node code in the repository and starts no browser. Both workflows run the same command:
 
