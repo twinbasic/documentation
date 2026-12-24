@@ -24,6 +24,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { loadHighlightTheme } from "../builder/highlight-theme.mjs";
 import { CliError, die, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { BOOK_JOB, droverOption } from "../scripts/lib/drover-one.mjs";
 import { decodePng } from "../scripts/lib/png.mjs";
 import { plainText } from "./typeset/blocks.mjs";
 import { typesetBook } from "./typeset/book.mjs";
@@ -32,7 +33,7 @@ import { BookReadError, readBook } from "./typeset/read.mjs";
 exitOnCrash();
 
 const USAGE =
-  "usage: node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>] [--report <file.json>]\n" +
+  "usage: node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>] [--report <file.json>] [--drover]\n" +
   "       node book/typeset.mjs <book.html> --list\n" +
   "       [-h, --help]";
 const HELP = `${USAGE}
@@ -43,6 +44,8 @@ Makes the PDF book from the book.html a build wrote, with no browser.
   --sections <n>|<from>-<to>  set only these sections, numbered as --list shows them
   --list                      print the book's sections with their numbers, and set nothing
   --report <file.json>        write every problem and each section's pages as JSON
+  --drover                    run under Drover, as jobs/book.job.json (WIP.md, Lanes);
+                              book.bat passes it where a Lanes clone is usable
 
 Exit codes:
   0  the PDF was written and the layout reported no problem, or the list was printed
@@ -61,6 +64,7 @@ const cli = withUsageError(
         sections: { type: "string" },
         report: { type: "string" },
         list: { type: "boolean" },
+        drover: { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
       positionals: 1,
@@ -80,6 +84,10 @@ const cli = withUsageError(
   { format: usageError },
 );
 if (cli.stopped === "help") printHelpAndExit(HELP);
+// --drover (WIP.md, Lanes): the same command line, but this option, run under Drover as the
+// book's job; this process stands in for it and exits with its code. Without a usable Lanes
+// clone it is refused (exit 2), so a caller that may have none asks drover_one.mjs --available.
+await droverOption(process.argv[1], process.argv.slice(2), { job: BOOK_JOB });
 
 const input = cli.positionals[0];
 const { output, report: reportFile, list } = cli.values;

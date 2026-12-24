@@ -2,21 +2,28 @@
 // a page of its own that is the picture's size, with a list that says which page is which
 // picture and where the PNG it stands for is. perf/compare-pictures.py renders the pages
 // and compares each with its PNG. Run build.bat first, then:
-//   node perf/pictures-pdf.mjs docs/_site-pdf docs -o <out.pdf> --list <out.json> [--only <text>]
+//   node perf/pictures-pdf.mjs docs/_site-pdf docs -o <out.pdf> --list <out.json> [--only <text>] [--drover]
 // --only keeps the pictures whose path holds the text, or one of several texts with
 // commas between them. A picture is an .svg of the built tree that has a .png of the same
-// name in the sources.
+// name in the sources. --drover runs it under Drover as the book's job (WIP.md, Lanes).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
 import { PictureDrawer } from "../book/typeset/picture.mjs";
 import { STYLE } from "../book/typeset/style.mjs";
+import { BOOK_JOB, droverOption } from "../scripts/lib/drover-one.mjs";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { output: { type: "string", short: "o" }, list: { type: "string" }, only: { type: "string" } },
+  options: {
+    output: { type: "string", short: "o" },
+    list: { type: "string" },
+    only: { type: "string" },
+    drover: { type: "boolean" },
+  },
 });
+await droverOption(process.argv[1], process.argv.slice(2), { job: BOOK_JOB });
 const [site, sources] = positionals;
 if (!site || !sources || !values.output || !values.list) {
   console.error("usage: node perf/pictures-pdf.mjs <site-pdf-dir> <docs-dir> -o <out.pdf> --list <out.json> [--only <text>]");

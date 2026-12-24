@@ -22,7 +22,14 @@ node scripts/check_tree_fresh.mjs --tree docs/_site-pdf --marker book.html
 @if errorlevel 1 goto :done
 rem Exits 1 when the book holds something the typesetter has no rule for,
 rem or the layout reports a problem; 2 when it could not run.
-node book\typeset.mjs docs\_site-pdf\book.html -o "docs\_pdf\twinBASIC Book.pdf"
+rem
+rem With the Lanes clone in modules\Warden, here or in the main checkout, the
+rem typesetter runs under Drover as jobs\book.job.json (WIP.md, Lanes):
+rem drover_one.mjs --available prints --drover then, and nothing otherwise,
+rem so on a machine with no clone, CI's among them, it runs as it is.
+@set "DROVER_OPTION="
+@for /f "delims=" %%F in ('node scripts/drover_one.mjs --available') do @set "DROVER_OPTION=%%F"
+node book\typeset.mjs docs\_site-pdf\book.html -o "docs\_pdf\twinBASIC Book.pdf" %DROVER_OPTION%
 :done
 @rem popd resets ERRORLEVEL, so capture it first -- otherwise a failed
 @rem run would report success to whatever called book.bat. Not folded into

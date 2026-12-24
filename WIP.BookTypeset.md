@@ -47,6 +47,25 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   until the owner takes it up again.
 - **Every font of the book has TrueType outlines**, Source Serif 4 included, whose own are
   converted ([why](#source-serif-4-has-truetype-outlines)).
+- **The book's work runs under Drover, and CI without it** (2026-12-24: "run all book work
+  using Drover jobs, with a fallback for CI where there's no Drover"). Its job is
+  `jobs/book.job.json`, whose one plain process is `scripts/drover_one.mjs`, so the book's
+  runs have a history in Warden of their own, apart from the ad-hoc `one` job.
+  - `book.bat` asks `drover_one.mjs --available` and passes on the `--drover` it prints
+    where a Lanes clone is usable. With no clone it prints nothing, and the typesetter runs
+    as it is: checked with a copy of `scripts/` and `lib/` outside any git checkout.
+  - `book/typeset.mjs --drover` and `perf/pictures-pdf.mjs --drover`, by hand
+    (`droverOption` with `BOOK_JOB`, `scripts/lib/drover-one.mjs`).
+  - Any other book tool, the Python ones of `perf/` (`compare-pictures.py`,
+    `inventory-tags.py`, `check-woff2.py`) and a scratch script among them:
+    `node scripts/drover_one.mjs --book -- <command>`. **This session's own measuring runs
+    go that way too**; the runs of 2026-12-24 before the rule did not.
+  - The workflows run `node book/typeset.mjs` with no `--drover`: CI has no Lanes clone, and
+    the option would be refused there (exit 2).
+  - `build.bat`'s pass that writes `_site-pdf` is the site's build, not the book's work, and
+    is unchanged; so is the freshness check in `book.bat`, which reads file times only.
+  - Under Drover the book took 51 to 56 s of wall time on 2026-12-24, with other projects'
+    jobs holding most of the lanes, where it takes 34 s alone.
 - **A run that checks a PDF in Acrobat may change Acrobat's own settings**, its list of recent
   files for one. This is the owner's leave for Acrobat, not for any other program, and is an
   exception to the rule that a run leaves the registry as it found it.

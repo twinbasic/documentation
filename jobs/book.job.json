@@ -1,0 +1,13 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "book",
+  "version": "0.19",
+  "processes": [
+    {
+      "name": "book",
+      "cwd": "..",
+      "run": ["node", "scripts/drover_one.mjs"],
+      "plain": true
+    }
+  ]
+}

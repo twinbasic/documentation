@@ -339,7 +339,7 @@ Exit codes: **0** done; **1** a build failed; **2** a refused command line, or a
 ## typeset.mjs
 {: #typeset }
 
-    node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>] [--report <file.json>]
+    node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>] [--report <file.json>] [--drover]
     node book/typeset.mjs <book.html> --list
 
 The book's typesetter, which [`book.bat`](Tools#bookbat) and both workflows run. It reads the pre-built `_site-pdf/book.html`, which already holds every chapter, heading level and outline entry, lays the book out and writes the PDF. It does not read `_book.yml`.
@@ -352,6 +352,7 @@ It is Node code under `book/typeset/`. It starts no browser and uses no layout o
 | `--sections <n>\|<from>-<to>` | Sets only these sections, numbered as `--list` shows them. Links to places outside them are left out. |
 | `--list` | Prints the book's sections with their numbers, and sets nothing. |
 | `--report <file.json>` | Writes the page count, every problem the layout reported, and each section's pages. |
+| `--drover` | Runs the same command line under Drover, as the one unit of `jobs/book.job.json` (see [`drover_one.mjs`](Tools-Compiler#drover-one)). `book.bat` passes it where the Lanes clone is usable; the workflows run without it. |
 
 The typesetter's reader refuses a tag, class or attribute of `book.html` that it has no rule for, and the layout reports what it cannot set as the book means it: a character no face has, a line outside its column, a picture it cannot draw. Either makes the exit code 1; see [When the book fails](PDF-Generation#book-troubleshooting).
 

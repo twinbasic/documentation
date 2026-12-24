@@ -220,6 +220,8 @@ Makes the PDF book from `docs\_site-pdf\book.html`, as `docs\_pdf\twinBASIC Book
 
 Run `build.bat` first to populate `_site-pdf/`; `book.bat` checks this with [the pre-flight](#book-preflight) below.
 
+On a machine with the Lanes clone in `modules\Warden`, `book.bat` runs the typesetter under Drover, as `jobs\book.job.json`: it passes on the `--drover` that [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone the typesetter runs as it is, which is how the workflows run it.
+
 **Do not chain the two as `build.bat && book.bat`.** `build.bat` sets a non-zero exit code when the link or integrity check finds something, though it still writes all three trees. `&&` reads only the exit code, so a broken link anywhere cancels the book, and the terminal ends on the link findings and no PDF. Run them as two separate commands; see [Building and Deployment](Building#the-double-ampersand-trap).
 
 Exit codes: **0** the PDF was written; **1** the tree is stale, the typesetter's reader refused the book, or its layout reported problems; **2** there is no built tree, or the typesetter could not run. [`check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) runs first and its code is returned as it is; then the typesetter's is. [PDF Generation](PDF-Generation#book-troubleshooting) explains each failure.

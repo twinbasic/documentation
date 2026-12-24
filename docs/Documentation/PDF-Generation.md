@@ -27,6 +27,7 @@ The typesetter runs only when `book.bat` or a workflow calls it. It reads the tr
 node book/typeset.mjs <book.html> -o <out.pdf>
                       [--sections <n>|<from>-<to>]
                       [--report <file.json>]
+                      [--drover]
 node book/typeset.mjs <book.html> --list
 ```
 
@@ -37,12 +38,15 @@ node book/typeset.mjs <book.html> --list
 | `--sections` | Sets only the sections given, a number or a range such as `120-140`, counted from 1 as `--list` shows them. Links to places outside the range are left out. |
 | `--list` | Prints every section of the book with its number and kind, and sets nothing. |
 | `--report` | Writes a JSON file with the page count, every problem the layout reported, and the pages each section is on. |
+| `--drover` | Runs the same command line under Drover, as the one unit of `jobs/book.job.json`, and exits with its exit code. It needs the Lanes clone in `modules/Warden`; without one it exits 2. See [`drover_one.mjs`](Tools-Compiler#drover-one). |
 
 `book.bat` runs the standard invocation:
 
 ```batch
 node book\typeset.mjs docs\_site-pdf\book.html -o "docs\_pdf\twinBASIC Book.pdf"
 ```
+
+On a machine with the Lanes clone, `book.bat` adds `--drover`, which [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone it runs the command as it is. The workflows run it without `--drover`.
 
 Paths are relative to the repository root.
 
