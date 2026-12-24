@@ -14,7 +14,10 @@
 //   3. each workflow's build passes every argument build.bat passes, and
 //      --no-fetch-assets, and nothing else unless ALLOWED records it; and it
 //      never passes --no-help-archive, because the project file CI publishes as
-//      a download carries the help archive the flag would leave out.
+//      a download carries the help archive the flag would leave out;
+//   4. each workflow's build job sets the environment ALLOWED.requiredJobEnv
+//      names: NODE_OPTIONS=--test-reporter=dot, so that `node --test` prints
+//      its failures and not a TAP line for each test that passed.
 //
 // ALLOWED lists the recorded differences, each with where it is recorded. A
 // difference not on it is a finding, and so is an allowance that matches
@@ -96,6 +99,14 @@ const ALLOWED = {
       "tree, and without it the add-in built from the download shows the pages from the website only " +
       "(help-archive-step.mjs, addin-project.mjs)",
   },
+  requiredJobEnv: {
+    NODE_OPTIONS: {
+      value: "--test-reporter=dot",
+      why:
+        "node --test writes TAP, some twenty lines for each test that passed, when its output is not a terminal; " +
+        "GitHub refuses NODE_OPTIONS through $GITHUB_ENV, so the job sets it (WIP.Build.md, A gate on CI prints what failed)",
+    },
+  },
 };
 
 const keyOf = (s) => (s.args ? `${s.script} ${s.args}` : s.script);
@@ -169,6 +180,16 @@ function findings({ testBat, checkBat, buildBat, workflows, actions = {}, allowe
     //    that only some of them have.
     compared[wf] = all.filter((k) => roster.includes(k) || shared.has(k));
 
+    // 4. The job's environment. Checked before the build, which may end this
+    //    workflow's turn.
+    const env = workflows[wf]?.jobs?.[JOB]?.env ?? {};
+    for (const [name, { value, why }] of Object.entries(allowed.requiredJobEnv ?? {})) {
+      if (env[name] !== value) {
+        const now = name in env ? `sets it to \`${env[name]}\`` : "does not set it";
+        add("env", wf, `the ${JOB} job must set \`${name}: ${value}\` and ${now} (${why})`);
+      }
+    }
+
     // 3. The build.
     const build = steps.find((s) => s.build)?.build;
     if (!build) {
@@ -240,7 +261,9 @@ const P_ALLOWED = {
   buildFlags: { "two.yml": { "--url": "probe" } },
   requiredBuildFlags: { "--no-fetch-assets": "probe" },
   forbiddenBuildFlags: { "--no-help-archive": "probe" },
+  requiredJobEnv: { NODE_OPTIONS: { value: "--test-reporter=dot", why: "probe" } },
 };
+const JOB_ENV = { NODE_OPTIONS: "--test-reporter=dot" };
 const BUILD_ONE = "node builder/tbdocs.mjs --src docs --no-fetch-assets --check-audit-index";
 const BUILD_TWO =
   "node builder/tbdocs.mjs --src docs --url '${{ steps.pages.outputs.origin }}' --no-fetch-assets --check-audit-index";
@@ -251,11 +274,11 @@ const TEST_FILE = "--test test/d.test.mjs";
 // `--test <path>` for a test file.
 const runOf = (g) => (g.startsWith("--test ") ? `node ${g}` : `node scripts/${g}`);
 
-function wf(gates, build) {
+function wf(gates, build, env = JOB_ENV) {
   const steps = [{ name: "Checkout", uses: "actions/checkout@v5" }];
   if (build) steps.push({ name: "Build", run: build });
   for (const g of gates) steps.push({ name: g, run: runOf(g) });
-  return { jobs: { [JOB]: { steps } } };
+  return { jobs: { [JOB]: env ? { env, steps } : { steps } } };
 }
 
 function pair(one, two) {
@@ -270,7 +293,7 @@ function wfAction(build, extra = []) {
   ];
   steps.push({ name: "Run the gates", uses: "./gates" });
   for (const g of extra) steps.push({ name: g, run: runOf(g) });
-  return { jobs: { [JOB]: { steps } } };
+  return { jobs: { [JOB]: { env: JOB_ENV, steps } } };
 }
 
 function actionOf(gates) {
@@ -337,6 +360,14 @@ const PROBES = [
   ["a workflow that stops calling the action",
     { workflows: pair(wf(["ci.mjs"], BUILD_ONE), wfAction(BUILD_TWO)), actions: { "./gates": actionOf(GOOD) } },
     ["missing", "differ"]],
+  // A step that put NODE_OPTIONS in $GITHUB_ENV was refused by GitHub, and the
+  // tests went on writing TAP on a green run.
+  ["a build job that does not set NODE_OPTIONS",
+    { workflows: pair(wf([...GOOD, "ci.mjs"], BUILD_ONE, null), wf(GOOD, BUILD_TWO)) },
+    ["env"]],
+  ["a build job that sets NODE_OPTIONS to something else",
+    { workflows: pair(wf([...GOOD, "ci.mjs"], BUILD_ONE), wf(GOOD, BUILD_TWO, { NODE_OPTIONS: "--max-old-space-size=4096" })) },
+    ["env"]],
   ["an action the gate cannot read",
     { workflows: pair(wfAction(BUILD_ONE, ["ci.mjs"]), wfAction(BUILD_TWO)), actions: {} },
     ["action", "missing"]],
@@ -408,4 +439,7 @@ if (found.length) {
 const gateCount =
   gateSteps(read("test.bat")).length +
   gateSteps(read("check.bat")).filter((s) => !(s.script in ALLOWED.localOnly)).length;
-console.log(`check_ci_workflows: both workflows run the wrappers' ${gateCount} gates, and build as build.bat does`);
+console.log(
+  `check_ci_workflows: both workflows run the wrappers' ${gateCount} gates, build as build.bat does, ` +
+    `and set ${Object.keys(ALLOWED.requiredJobEnv).join(", ")} for their build job`,
+);

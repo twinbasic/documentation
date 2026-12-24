@@ -121,7 +121,8 @@ The same question as [`check_gate_lists.mjs`](#check-gate-lists), asked of the t
 
 - `checks.yml` and `tbdocs-gh-pages.yml` each run every gate [`test.bat`](Tools#testbat) and [`check.bat`](Tools#checkbat) run, with the same arguments and in each wrapper's own order;
 - the two workflows run the same gate steps in the same order;
-- each workflow's build passes every argument [`build.bat`](Tools#buildbat) passes, plus `--no-fetch-assets`, and never `--no-help-archive`, because the help add-in's project file that CI publishes would then hold no [help archive](Tools-Build#the-help-archive).
+- each workflow's build passes every argument [`build.bat`](Tools#buildbat) passes, plus `--no-fetch-assets`, and never `--no-help-archive`, because the help add-in's project file that CI publishes would then hold no [help archive](Tools-Build#the-help-archive);
+- each workflow's build job sets `NODE_OPTIONS: --test-reporter=dot`, so that a `node --test` step prints a dot for each test and the failures in full, where it would otherwise print TAP, many lines for each test that passed. GitHub refuses `NODE_OPTIONS` from a step through `$GITHUB_ENV`, so the job's `env:` is where it can be set.
 
 Without this gate, a dropped step, a gate added to a wrapper and never to CI, or a lost `--check-audit-index` would leave CI green over a check it had stopped making.
 

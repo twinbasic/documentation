@@ -119,7 +119,7 @@ The tests the toolchain has to pass. Thirty-seven steps, each stopping the run i
 
 1. [`scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) --- verifies the publish allowlist still refuses the types it should. Needs neither a browser nor a built tree.
 2. [`scripts/check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) --- verifies the two gate lists on this page still match the wrappers that run them.
-3. [`scripts/check_ci_workflows.mjs`](Tools-Toolchain-Tests#check-ci-workflows) --- verifies both CI workflows run the gates the wrappers run, and build as `build.bat` does.
+3. [`scripts/check_ci_workflows.mjs`](Tools-Toolchain-Tests#check-ci-workflows) --- verifies both CI workflows run the gates the wrappers run, build as `build.bat` does, and set the test reporter for their build job.
 4. [`scripts/check_lint.mjs`](Tools-Toolchain-Tests#check-lint) --- runs Biome's linter and formatter check over the tooling and fails on any finding, warnings and layout included.
 5. [`test/search.test.mjs`](Tools-Toolchain-Tests#search-test) --- unit tests for the site search: what the search entries hold, and that the page loads and queries the index as the build writes it.
 6. [`test/search-index.test.mjs`](Tools-Toolchain-Tests#search-index-test) --- verifies the search index the build writes on several threads is, byte for byte, the index lunr makes on one.

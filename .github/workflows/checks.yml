@@ -33,6 +33,15 @@ jobs:
   # Build job
   build:
     runs-on: ubuntu-latest
+    # Node's test runner writes TAP when its output is not a terminal, some
+    # twenty lines for each test that passed. The dot reporter writes a dot
+    # for each test and, at the end, each failure with its error. Set here
+    # because GitHub refuses NODE_OPTIONS through $GITHUB_ENV, and here rather
+    # than on each `node --test` step, whose lines stay test.bat's. Only the
+    # test runner reads the flag. check_ci_workflows.mjs requires it in both
+    # workflows (ALLOWED.requiredJobEnv).
+    env:
+      NODE_OPTIONS: --test-reporter=dot
     steps:
       - name: Checkout
         uses: actions/checkout@v5

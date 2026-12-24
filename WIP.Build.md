@@ -49,7 +49,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `check_twin_parsers` | the three scanners of twinBASIC source agree on the shared modifiers, and hold for the shapes each is known to misread |
 | `test.bat` | `check_attribute_sweep` | the attribute sweep's skeletons, its reading of diagnostics and its isolating runner behave, against fixtures and a scripted fake IDE |
 | `test.bat` | `check_cli` | every tool parses its command line strictly, refuses an unknown flag or an empty value, prints its recorded errors, and has a `--help` that ends in one `Exit codes:` block |
-| `test.bat` | `check_ci_workflows` | both CI workflows run every wrapper gate, with the same arguments and order, and build with `build.bat`'s flags |
+| `test.bat` | `check_ci_workflows` | both CI workflows run every wrapper gate, with the same arguments and order, build with `build.bat`'s flags, and set the test reporter for their build job |
 | `test.bat` | `check_lint` | Biome finds nothing in the tooling, warnings included, and the formatter would change no file |
 | `test.bat` | `test/search.test.mjs` | the search entries, the page's tokenizer and query code, and the index all behave as the build's (a `node --test` line is a gate, named by its path) |
 | `test.bat` | `test/search-index.test.mjs` | the search index built on several threads is, byte for byte, the one `lunr()` builds on one |
@@ -406,7 +406,7 @@ A CI log is read when a step fails, and then for the failure alone. A line for e
 - `scripts/lib/gate-probes.mjs`'s `report()`, which the probe gates share, prints the probes that failed and the summary, which still counts every probe.
 - `check_a11y.mjs` prints its violations and its summary line, which counts the incomplete checks; the pages that passed, the incomplete checks themselves and what each state exposed are left out.
 - The build leaves out its timings (`scheduler.summary()` and `gantt-inject`), which are the Build Info page's Gantt chart, and the findings of a tree that cannot fail it, the book's `OUT OF BOOK` list: that tree's count line stays (`formatReport`'s `quiet`).
-- `node --test` writes TAP when its output is not a terminal. The action's first step puts `NODE_OPTIONS=--test-reporter=dot` in `GITHUB_ENV`, so the rest of the job writes a dot for each test and, at the end, each failure with its error; the `node --test` lines stay test.bat's.
+- `node --test` writes TAP when its output is not a terminal. Each workflow's build job sets `NODE_OPTIONS: --test-reporter=dot` in its `env:`, so the tests write a dot for each test and, at the end, each failure with its error; the `node --test` lines stay test.bat's. `check_ci_workflows.mjs` requires it of both (`ALLOWED.requiredJobEnv`). **It cannot be set by a step through `$GITHUB_ENV`**: GitHub refuses `NODE_OPTIONS` there, logs an error, and passes the step, which is how the first attempt went out on a green run.
 
 A gate that already prints only a few lines is left as it is. A new gate that prints a line for each thing that passed does it through `createProbes`, or asks `inCi()`.
 
