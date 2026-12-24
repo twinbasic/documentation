@@ -68,6 +68,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/build-speed.test.mjs` | `scripts/build_speed.mjs` reads from a Gantt chart the times `builder/gantt.mjs` drew, and totals a CPU profile by function |
 | `test.bat` | `test/wisdom-merge.test.mjs` | `wisdom/extract/merger.mjs` keeps every draft of a run: those that share a page, section and threads are joined in one section, and a later run replaces it |
 | `test.bat` | `test/listen.test.mjs` | `listen` (`scripts/lib/tb-cdp.mjs`) asks for each event once and gives it up with its last listener; no file compares a protocol event's name outside it, since through the pipe launcher such a listener hears nothing |
+| `test.bat` | `test/webp.test.mjs` | `scripts/lib/webp.mjs` reads the lossless WebP files libwebp wrote (`test/fixtures/webp`) and reads back what it writes, a still picture and an animation's frames |
 | `test.bat` | `check_pdf_shims_equiv` | the book's pdf-lib shims write what stock pdf-lib writes, and patch only the members `PATCHES` lists |
 | `test.bat` | `check_impexp_parity` | the Node and Python editions of `impexp` (and, with `IMPEXP_EXE`, the twinBASIC one) behave alike |
 | `test.bat` | `check_publish_policy`, `check_gate_lists`, `check_page_baseline`, `check_book_coverage`, `check_axe_patch_equiv` | the gates on the gates |

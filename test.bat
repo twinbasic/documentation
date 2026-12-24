@@ -175,6 +175,13 @@ node --test test/wisdom-merge.test.mjs
 @rem a second.
 node --test test/listen.test.mjs
 @if errorlevel 1 goto :fail
+@rem Lossless WebP read and written (scripts/lib/webp.mjs), for the
+@rem screenshot tools' animations: the files libwebp wrote, in
+@rem test/fixtures/webp, are read, and what the module writes it reads back,
+@rem a still picture and an animation's frames. No tree, no browser, under
+@rem a second.
+node --test test/webp.test.mjs
+@if errorlevel 1 goto :fail
 @rem A regex that backtracks exponentially is a hang waiting for the
 @rem right input, and nothing that reads the site can see it: the corpus
 @rem passes until some page happens to contain the trigger, and then the

@@ -450,6 +450,30 @@ No IDE, no browser, no built tree, well under a second.
 
 Exit codes: **0** every test passed, **1** a test failed.
 
+## webp.test.mjs
+{: #webp-test }
+
+    node --test test/webp.test.mjs
+
+Unit tests for `scripts/lib/webp.mjs`, which reads and writes lossless WebP: a still picture's pixels, and the frames of an animation with the time each is shown. The screenshot tools' animations are written with it.
+
+The module is checked against libwebp, the reference library, from both sides:
+
+- **What libwebp wrote, the module reads.** `test/fixtures/webp/` holds pictures written by libwebp, each beside the PNG it was made from: pictures of few colours, gradients, text on flat grounds, noise, a picture narrower than a reference's nearest places are apart, and an animation with its frames. One more animation is put together by hand in the test, with frames drawn half transparent over the ones before and cleared after their time; its frames as libwebp shows them are fixtures too.
+- **What the module writes, it reads back**, with the same bytes from the same picture every time: flat colour, rows of marks like text, a cut-out with a soft edge, noise, pictures of one row and of one column, and each fixture's picture. An animation's frames come back with their times, a repeated picture's time added to the one before, and each frame after the first holds only the rectangle that changed.
+- **What is not a lossless WebP is refused and named**: lossy data, a file cut short, bytes that are no WebP.
+
+No gate has libwebp, so its reading of what the module writes is checked by hand. Run the tests with `WEBP_OUT` set to a folder, and they keep every file they write there with its picture; `test/fixtures/webp/libwebp.py`, which needs Python with Pillow, then reads each with libwebp:
+
+    WEBP_OUT=<dir> node --test test/webp.test.mjs
+    python test/fixtures/webp/libwebp.py check <dir>
+
+The same script wrote the fixtures (`make`), and its first lines say how.
+
+No browser, no built tree, under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
 ## check_page_baseline.mjs
 {: #check-page-baseline }
 
