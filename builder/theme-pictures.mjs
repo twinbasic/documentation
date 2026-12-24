@@ -10,18 +10,18 @@
 // `X.light.svg` beside `X.light.png`. The renderer shows each theme's SVG where it exists,
 // unless the page's attribute block says `png`; the PNGs stay, as the SVGs' reference.
 //
+// An animation is paired the same way: `X.webp` and `X.light.webp` (a stop-frame animation of
+// shoot_docs.mjs). It has no SVG.
+//
 // An animation, `X.webp` or `X.gif`, may have a still beside it, `X.png`: the book shows
 // the still in the animation's place (stillPictures, from book.mjs). A page names the
-// animation, and the website shows it.
+// animation, and the website shows it. A light animation's still is `X.light.png`, and
+// where there is none, `X.png`.
 
 import { replaceOutsideCode } from "./code-guard.mjs";
 
 export const PIC_LIGHT = "pic-light";
 export const PIC_DARK = "pic-dark";
-
-//
-// An animation is paired the same way: `X.webp` and `X.light.webp` (a stop-frame animation of
-// shoot_docs.mjs). It has no SVG.
 
 const LIGHT_RE = /\.light\.(png|webp)$/;
 const DARK_RE = /\.(png|webp)$/;
@@ -75,16 +75,25 @@ const ANIMATION_URL = /\bsrc="([^"?#]+)\.(?:webp|gif)((?:[?#][^"]*)?)"/;
 // whoever added the animation. An image with no such PNG is left as it is, and so is code.
 // URLs are root-absolute under `baseurl`, as the renderer writes them. A link to an
 // animation is left alone: only what is drawn changes.
+//
+// An animation in two themes (`X.webp` and `X.light.webp`, which the renderer writes as two
+// images) has a still for each, `X.png` and `X.light.png`; a light animation with no still
+// of its own is shown as the dark one's, `X.png`, since one still is better than none.
 export function stillPictures(html, staticFiles, baseurl = "") {
   if (!html.includes(".webp") && !html.includes(".gif")) return html;
   const prefix = `${baseurl}/`;
-  return replaceOutsideCode(html, ANIMATION_URL, (m, stem, tail) => {
-    if (!stem.startsWith(prefix)) return m;
+  const has = (stem) => {
     let rel = `${stem.slice(prefix.length)}.png`;
     try {
       rel = decodeURIComponent(rel);
     } catch {}
-    return staticFiles.has(rel) ? `src="${stem}.png${tail}"` : m;
+    return staticFiles.has(rel);
+  };
+  return replaceOutsideCode(html, ANIMATION_URL, (m, stem, tail) => {
+    if (!stem.startsWith(prefix)) return m;
+    if (has(stem)) return `src="${stem}.png${tail}"`;
+    const dark = stem.replace(/\.light$/, "");
+    return dark !== stem && has(dark) ? `src="${dark}.png${tail}"` : m;
   });
 }
 

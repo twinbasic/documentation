@@ -675,6 +675,19 @@ describe("themePairPlugin with pictures drawn as SVG", () => {
     );
     const none = '<p><img src="/IDE/Images/A.png" /></p>';
     assert.equal(stillPictures(none, files, ""), none);
+    // An animation in two themes: each its own still, and a light one with none of its own
+    // the dark one's; one with no still at all stays as it is.
+    const themed = new Set(["T/Two.webp", "T/Two.light.webp", "T/Two.png", "T/Two.light.png"]);
+    themed.add("T/One.webp").add("T/One.light.webp").add("T/One.png");
+    themed.add("T/None.webp").add("T/None.light.webp");
+    const pair = (name, ext) =>
+      `<img src="/T/${name}.light.${ext}" class="pic-light" /><img src="/T/${name}.${ext}" class="pic-dark" />`;
+    assert.equal(
+      stillPictures(pair("Two", "webp") + pair("One", "webp") + pair("None", "webp"), themed, ""),
+      pair("Two", "png") +
+        '<img src="/T/One.png" class="pic-light" /><img src="/T/One.png" class="pic-dark" />' +
+        pair("None", "webp"),
+    );
   });
 
   test("picture_svg says which outputs show the SVGs, each on unless set false", () => {
