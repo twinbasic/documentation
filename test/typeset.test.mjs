@@ -19,7 +19,7 @@ import { Font } from "../book/typeset/font.mjs";
 import { JoinedFonts } from "../book/typeset/joined-font.mjs";
 import { TextSetter } from "../book/typeset/lines.mjs";
 import { paginate } from "../book/typeset/paginate.mjs";
-import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
+import { Content, PdfDocument, xmpPacket } from "../book/typeset/pdf.mjs";
 import { componentOffsets } from "../book/typeset/pdf-font.mjs";
 import { name, num, ser, str } from "../book/typeset/pdf-syntax.mjs";
 import { PictureDrawer } from "../book/typeset/picture.mjs";
@@ -285,11 +285,12 @@ function crossReferenced(bytes) {
 test("the file's cross-reference stream finds every object, and the same input gives the same bytes", () => {
   const bytes = sample();
   assert.ok(bytes.equals(sample()), "two runs differ");
-  // A picture's colour and its transparency, two pages' content, and each of two fonts'
-  // program and map to Unicode; then the one object stream and the cross-reference stream.
+  // A picture's colour and its transparency, two pages' content, each of two fonts'
+  // program and map to Unicode, and the XMP packet; then the one object stream and the
+  // cross-reference stream.
   const found = crossReferenced(bytes);
   assert.equal(found.packs, 1);
-  assert.equal(found.inBody, 2 + 2 + 4 + 1 + 1);
+  assert.equal(found.inBody, 2 + 2 + 4 + 1 + 1 + 1);
   // Three dictionaries to a font, the two pages and their two links, the two nodes of
   // the page tree, the outline and its four entries, the names, the information and
   // the catalog.
@@ -1564,6 +1565,29 @@ test("content is marked as an element's or as an artifact, each piece holding wh
   );
 });
 
+test("the document's information is XMP too, with the PDF/UA identifier where the book is tagged", async () => {
+  const info = { title: "A & B <book>", creator: "maker", producer: "setter", lang: "en" };
+  const packet = xmpPacket({ ...info, ua: true });
+  assert.ok(packet.startsWith('<?xpacket begin="\u{FEFF}" id="W5M0MpCehiHzreSzNTczkc9d"?>'));
+  assert.ok(packet.endsWith('<?xpacket end="w"?>'));
+  assert.match(packet, /<dc:title><rdf:Alt><rdf:li xml:lang="x-default">A &amp; B &lt;book&gt;<\/rdf:li>/);
+  assert.match(packet, /<pdf:Producer>setter<\/pdf:Producer>/);
+  assert.match(packet, /<xmp:CreatorTool>maker<\/xmp:CreatorTool>/);
+  assert.match(packet, /<pdfuaid:part>1<\/pdfuaid:part>/);
+  assert.doesNotMatch(packet, /Date>/, "no date where none is given");
+  assert.doesNotMatch(xmpPacket(info), /pdfuaid:part/, "no identifier where the book has no structure");
+  assert.match(xmpPacket({ date: new Date("2026-12-24T10:20:30.456Z") }), /<xmp:CreateDate>2026-12-24T10:20:30Z</);
+
+  // The catalog names the packet, which is stored as it is, not deflated.
+  const doc = new PdfDocument(info);
+  doc.addPage(new Content(100), 100);
+  const pdf = await PDFDocument.load(doc.finish(), { updateMetadata: false });
+  const stream = pdf.catalog.lookup(PDFName.of("Metadata"), PDFRawStream);
+  assert.equal(stream.dict.lookup(PDFName.of("Subtype")).toString(), "/XML");
+  assert.equal(stream.dict.lookup(PDFName.of("Filter")), undefined);
+  assert.equal(Buffer.from(stream.contents).toString("utf8"), xmpPacket(info));
+});
+
 test("a heading of the structure is one level under the heading before it that the HTML puts higher", () => {
   const levels = new HeadingLevels();
   // A part's title, a chapter's, the chapter's landing page at its divider's level and
@@ -1609,6 +1633,9 @@ test("a tagged book: its structure, its marked content, its artifacts and its li
   assert.deepEqual(result.problems, []);
   const pdf = await PDFDocument.load(result.bytes, { updateMetadata: false });
   assert.equal(pdf.catalog.lookup(PDFName.of("MarkInfo"), PDFDict).lookup(PDFName.of("Marked")).asBoolean(), true);
+  const xmp = Buffer.from(pdf.catalog.lookup(PDFName.of("Metadata"), PDFRawStream).contents).toString("utf8");
+  assert.match(xmp, /<pdfuaid:part>1<\/pdfuaid:part>/);
+  assert.match(xmp, /<dc:title><rdf:Alt><rdf:li xml:lang="x-default">Small book</);
   const { root, document } = structureOf(pdf);
   assert.equal(document.type, "Document");
 
@@ -2211,7 +2238,8 @@ test("the subsets of one face that pictures embed are one font, with each glyph 
   for (const [, object] of pdf.context.enumerateIndirectObjects()) {
     const dict = object instanceof PDFRawStream ? object.dict : object instanceof PDFDict ? object : null;
     if (dict?.get(PDFName.of("Subtype"))?.toString() === "/CIDFontType2") found.fonts.push(dict);
-    if (!(object instanceof PDFRawStream)) continue;
+    // The XMP packet is the one stream stored as it is.
+    if (!(object instanceof PDFRawStream) || dict.get(PDFName.of("Type"))?.toString() === "/Metadata") continue;
     const body = inflateSync(Buffer.from(object.contents));
     if (dict.has(PDFName.of("Length1"))) found.programs.push(body);
     else if (body.includes("beginbfchar")) found.texts.push(body.toString("latin1"));

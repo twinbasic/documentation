@@ -332,8 +332,16 @@ every `span` and `div`.
   this the words at the end of one line and the start of the next were read as one. The
   spaces take no room and are left out of a link's rectangle: the book has the same 4,944
   pages.
-- **Not done**: no XMP metadata stream, which PDF/UA asks for and a tagged PDF does not;
-  no role map, the types being standard; no `ActualText` or `E` (expansion) on anything;
+- **The XMP metadata and the PDF/UA identifier** (owner, 2026-12-24: "add the XMP metadata
+  and PDF/UA identifier"): the catalog names an XMP packet (`xmpPacket` in `pdf.mjs`) that
+  says what the information dictionary says, in `dc:title`, `dc:language`, `pdf:Producer`,
+  `xmp:CreatorTool` and the rest, and `pdfuaid:part` 1 where the document has a structure.
+  It is stored as it is, not deflated, so that a tool that looks for the packet in the
+  file's bytes finds it. It has no date, as the dictionary has none, and no document or
+  instance id, so the same input still gives the same bytes. No extension schema is
+  declared for `pdfuaid`: PDF/UA does not ask for one, and PDF/A, which does, is not
+  claimed. Poppler (`pdfinfo -meta`) reads it.
+- **Not done**: no role map, the types being standard; no `ActualText` or `E` (expansion) on anything;
   table cells have no `Headers` or `ColSpan`, the book having no spanned cells; no `Note`
   for a footnote, which is set as a numbered list.
 
@@ -931,8 +939,11 @@ The layout is set aside (owner, 2026-12-23); the named destinations and the SVG 
 were asked for the same day and are done, and the typesetter makes the book since
 2026-12-24. What is open:
 
-0. The tags are done ([The tags](#the-tags)). What is left of them: a look in Acrobat's
-   accessibility check, or veraPDF's; and XMP metadata, should PDF/UA be wanted.
+0. The tags, the XMP metadata and the PDF/UA identifier are done ([The tags](#the-tags)).
+   What is left: the owner's PAC check (running on 2026-12-24), and a look in Acrobat's
+   accessibility check or veraPDF's. **One PDF/UA failure is to be expected**: the two
+   characters `missing` in `style.mjs` names are drawn as the `.notdef` glyph, on
+   Authoring Pages, and PDF/UA forbids a reference to `.notdef`.
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
 2. Nothing more of the WebP picture: the book shows its still

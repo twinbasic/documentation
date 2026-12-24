@@ -280,6 +280,7 @@ A picture is drawn from its SVG where the book names one, and from its PNG other
   - A link's text and its rectangle are both kids of one `Link`, and the rectangle says in words what the link says.
   - The running head and the page number are artifacts that the page repeats. The backgrounds and borders of code, callouts and tables, a callout's icon, the mark on a line of code that goes on, and a table's head placed again on a later page are artifacts too.
   - Each line keeps the space it ends at, past its width, so that the text read back has its words apart.
+- **Metadata.** The document's information is in the file twice: in its information dictionary, and as an XMP packet that the catalog names. The packet also identifies the book as PDF/UA-1, the accessibility standard for PDF.
 - **Size.** Only streams are objects of the file's body. Every other object is packed into object streams, and a cross-reference stream replaces the cross-reference table.
 
 The layout gives the writer positions in points from the top left of a page. The writer converts them to PDF's bottom-left origin, and no other module does.

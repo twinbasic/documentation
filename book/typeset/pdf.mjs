@@ -8,7 +8,8 @@
 // tagged PDF: each page's content is marked, as an element's or as an artifact, by
 // Content.mark and Content.artifact; the structure tree holds the elements, each naming
 // its pieces of content and a link's rectangle; and the parent tree goes back from a
-// piece, and from a rectangle, to its element.
+// piece, and from a rectangle, to its element. The document's information is written as
+// XMP as well (xmpPacket), which then says the file is PDF/UA-1.
 //
 // The file is written as PDF 1.5 packs one: the streams in the body, every other object
 // deflated in object streams, and a cross-reference stream in place of the table. A
@@ -456,6 +457,50 @@ function jpegSize(bytes) {
     at += 2 + bytes.readUInt16BE(at + 2);
   }
   throw new Error("the JPEG has no frame header");
+}
+
+const xmlText = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * The document's information as an XMP packet: what the information dictionary says, in
+ * the XMP properties that stand for its entries, and `pdfuaid:part` 1 where `ua`. A date
+ * is written only where one is given, as in the dictionary, so the same input gives the
+ * same bytes.
+ *
+ * @param {{ title?: string, author?: string, subject?: string, keywords?: string,
+ *   creator?: string, producer?: string, date?: Date, lang?: string, ua?: boolean }} info
+ */
+export function xmpPacket({ title, author, subject, keywords, creator, producer, date, lang, ua }) {
+  const alt = (s) => `<rdf:Alt><rdf:li xml:lang="x-default">${xmlText(s)}</rdf:li></rdf:Alt>`;
+  const when = date ? `${date.toISOString().slice(0, 19)}Z` : null;
+  const properties = [
+    "<dc:format>application/pdf</dc:format>",
+    title && `<dc:title>${alt(title)}</dc:title>`,
+    author && `<dc:creator><rdf:Seq><rdf:li>${xmlText(author)}</rdf:li></rdf:Seq></dc:creator>`,
+    subject && `<dc:description>${alt(subject)}</dc:description>`,
+    lang && `<dc:language><rdf:Bag><rdf:li>${xmlText(lang)}</rdf:li></rdf:Bag></dc:language>`,
+    keywords && `<pdf:Keywords>${xmlText(keywords)}</pdf:Keywords>`,
+    producer && `<pdf:Producer>${xmlText(producer)}</pdf:Producer>`,
+    creator && `<xmp:CreatorTool>${xmlText(creator)}</xmp:CreatorTool>`,
+    when && `<xmp:CreateDate>${when}</xmp:CreateDate>`,
+    when && `<xmp:ModifyDate>${when}</xmp:ModifyDate>`,
+    ua && "<pdfuaid:part>1</pdfuaid:part>",
+  ].filter(Boolean);
+  return [
+    '<?xpacket begin="\u{FEFF}" id="W5M0MpCehiHzreSzNTczkc9d"?>',
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/">',
+    '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">',
+    '<rdf:Description rdf:about=""',
+    ' xmlns:dc="http://purl.org/dc/elements/1.1/"',
+    ' xmlns:pdf="http://ns.adobe.com/pdf/1.3/"',
+    ' xmlns:xmp="http://ns.adobe.com/xap/1.0/"',
+    ' xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/">',
+    ...properties,
+    "</rdf:Description>",
+    "</rdf:RDF>",
+    "</x:xmpmeta>",
+    '<?xpacket end="w"?>',
+  ].join("\n");
 }
 
 const PAGES_PER_NODE = 32;
@@ -1003,9 +1048,18 @@ export class PdfDocument {
       CreationDate: stamp,
       ModDate: stamp,
     });
+    // The same information as XMP, which PDF/UA asks for, with the identifier that says
+    // the file meets PDF/UA-1 where the book has its structure. Not deflated, so that a
+    // tool that looks for the packet in the file's bytes finds it.
+    const metadata = w.addStream(
+      { Type: "/Metadata", Subtype: "/XML" },
+      Buffer.from(xmpPacket({ ...this.info, ua: structure != null }), "utf8"),
+      { compress: false },
+    );
     const catalog = w.add({
       Type: "/Catalog",
       Pages: ref(root),
+      Metadata: ref(metadata),
       Outlines: outlines ? ref(outlines) : undefined,
       Names: destinations ? { Dests: ref(destinations) } : undefined,
       PageMode: outlines ? "/UseOutlines" : undefined,
