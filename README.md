@@ -20,7 +20,7 @@ All help is *very much* appreciated :)
 
 ## Building the site
 
-The site is rendered by `tbdocs`, a Node.js static site generator kept in [`builder/`](builder/). You need **Node.js 22+**; an accessibility run additionally needs Chromium, installed once with `npx puppeteer browsers install chrome` (add `--install-deps` on Linux only).
+The site is rendered by `tbdocs`, a Node.js static site generator kept in [`builder/`](builder/). You need **Node.js 22+**. Some gates also need Chromium: the diagram-fit check and the accessibility scan in `check.bat`, and the axe patch check in `test.bat`. Install it once with `npx puppeteer browsers install chrome` (add `--install-deps` on Linux only). Building the site and making the PDF book need no browser.
 
 ```
 npm ci          # once, from the repository root
@@ -28,7 +28,7 @@ build.bat       # renders _site/, _site-offline/ and _site-pdf/, and link-checks
 serve.bat       # localhost:4000 with watch + live reload
 check.bat       # the gates that read the built site, ending in the accessibility scan
 test.bat        # the gates that test the toolchain itself
-book.bat        # makes the PDF book; run build.bat first
+book.bat        # makes the PDF book with the book's own typesetter, no browser; run build.bat first
 examples.bat    # compiles the twinBASIC code samples in the pages (Windows + a twinBASIC install)
 addin-test.bat  # tests IDE add-ins by operating an IDE (Windows + a twinBASIC install)
 ide-test.bat    # tests the IDE itself by operating it (Windows + a twinBASIC install)
