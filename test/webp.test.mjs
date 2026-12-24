@@ -39,12 +39,17 @@ import {
 import {
   animationOf,
   decodePicture,
+  frameChanges,
+  frameChangesText,
+  frameRects,
   isWebp,
+  noFrameChanges,
   pictureSize,
   picturesNear,
   readPicture,
   shownPixels,
 } from "../scripts/lib/shot-pictures.mjs";
+import { withinNoise } from "../scripts/lib/shot-change.mjs";
 import { decodeAnimation, decodeWebp, encodeAnimation, encodeWebp, webpInfo } from "../scripts/lib/webp.mjs";
 
 const FIXTURES = path.join(REPO_ROOT, "test", "fixtures", "webp");
@@ -595,6 +600,138 @@ describe("a picture file by its bytes (shot-pictures.mjs)", () => {
     assert.ok(!picturesNear(file, animationOf(other.map((f, n) => ({ ...f, duration: times[n] })))), "another frame");
     assert.ok(!picturesNear(file, encodePng(stripOf(five, 3))), "an animation and a PNG of its strip");
     assert.ok(picturesNear(encodePng(five[0]), encodePng(five[0])));
+  });
+
+  // Frames of 100 by 100 of one grey, the frame `n` (from 0) with `count` pixels of its middle
+  // rows `by` levels lighter: a change of few levels over a share of one frame.
+  const grey = (count = 0, by = 0) =>
+    picture(100, 100, (x, y) => {
+      const v = 80 + (y >= 40 && (y - 40) * 100 + x < count ? by : 0);
+      return [v, v, v, 255];
+    });
+  const film = (frames, ms = 100) => animationOf(frames.map((f) => ({ ...f, duration: ms })));
+  const plain = Array.from({ length: 9 }, () => grey());
+
+  test("a frame is judged as a picture of its own, not as a share of all of them", () => {
+    // 1% of one frame's pixels, 5 levels off: over the noise rule's share of a frame (0.5%),
+    // and a ninth of that of the strip
+    const one = plain.map((f, n) => (n === 4 ? grey(100, 5) : f));
+    const [A, B] = [decodePicture(film(plain)), decodePicture(film(one))];
+    assert.ok(withinNoise(A, B), "the strips, as one picture, are within noise");
+    assert.ok(!picturesNear(film(plain), film(one)), "the animations are not");
+    assert.deepEqual(frameChanges(A, B).changed, ["frame 5"]);
+    // a change within noise in every frame is no change
+    const all = plain.map(() => grey(40, 5));
+    assert.ok(picturesNear(film(plain), film(all)));
+    assert.ok(noFrameChanges(frameChanges(A, decodePicture(film(all)))));
+  });
+
+  test("a rectangle left out is a place in the strip, and leaves out its part of each frame it reaches", () => {
+    const frames = decodePicture(film(plain)).frames;
+    assert.equal(frames.columns, 3);
+    // frame 5 (from 0: 4) is the middle one of three rows of three
+    const rect = { x0: 90, y0: 130, x1: 220, y1: 150 };
+    assert.deepEqual(frameRects(frames, [rect], 4), [{ x0: 0, y0: 30, x1: 100, y1: 50 }]);
+    assert.deepEqual(frameRects(frames, [rect], 3), [{ x0: 90, y0: 30, x1: 100, y1: 50 }]);
+    assert.deepEqual(frameRects(frames, [rect], 5), [{ x0: 0, y0: 30, x1: 20, y1: 50 }]);
+    assert.deepEqual(frameRects(frames, [rect], 0), []);
+    assert.deepEqual(frameRects(frames, null, 4), []);
+    // the changed pixels of frame 5 are in its rows 40 and on: left out, the animations are near
+    const one = plain.map((f, n) => (n === 4 ? grey(300, 200) : f));
+    assert.ok(!picturesNear(film(plain), film(one)));
+    assert.ok(picturesNear(film(plain), film(one), { rects: [{ x0: 100, y0: 140, x1: 200, y1: 150 }] }));
+    assert.ok(
+      !picturesNear(film(plain), film(one), { rects: [{ x0: 0, y0: 140, x1: 100, y1: 150 }] }),
+      "another frame's",
+    );
+  });
+
+  test("the same frame is the one of the same name, so a step added leaves the others as they were", () => {
+    const marked = (n) => grey(300, 20 + 20 * n);
+    const before = [marked(0), marked(1), marked(2)];
+    const after = [marked(0), marked(5), marked(1), marked(2)];
+    const [A, B] = [decodePicture(film(before)), decodePicture(film(after))];
+    const names = { before: ["start", "draw", "run"], after: ["start", "pick", "draw", "run"] };
+    assert.deepEqual(frameChanges(A, B, {}, names), {
+      changed: [],
+      retimed: [],
+      added: ["pick"],
+      removed: [],
+      loop: false,
+      reordered: false,
+    });
+    // by their places, every frame after the new one is another
+    const byPlace = frameChanges(A, B);
+    assert.deepEqual(byPlace.changed, ["frame 2", "frame 3"]);
+    assert.deepEqual(byPlace.added, ["frame 4"]);
+    // names that do not fit their animation, or that are not each once, find no frame: the
+    // frames are held against each other by their places, and still called by the names they have
+    for (const bad of [
+      ["a", "b"],
+      ["a", "a", "b"],
+    ]) {
+      const c = frameChanges(A, B, {}, { before: bad, after: names.after });
+      assert.deepEqual(c.added, ["run"]);
+      assert.deepEqual(c.changed, ["pick", "draw"]);
+    }
+    assert.ok(!picturesNear(film(before), film(after)), "another number of frames is never near");
+  });
+
+  test("a frame removed, one shown for another time, another order, and another number of plays", () => {
+    const marked = (n) => grey(300, 20 + 20 * n);
+    const three = [marked(0), marked(1), marked(2)];
+    const names = ["start", "draw", "run"];
+    const A = decodePicture(film(three));
+    const fewer = frameChanges(
+      A,
+      decodePicture(film(three.slice(0, 2))),
+      {},
+      { before: names, after: ["start", "draw"] },
+    );
+    assert.deepEqual(fewer.removed, ["run"]);
+    const slow = animationOf(three.map((f, n) => ({ ...f, duration: n === 1 ? 700 : 100 })));
+    const retimed = frameChanges(A, decodePicture(slow), {}, { before: names, after: names });
+    assert.deepEqual(retimed.retimed, ["draw"]);
+    assert.deepEqual(retimed.changed, []);
+    assert.ok(!picturesNear(film(three), slow));
+    const turned = frameChanges(
+      A,
+      decodePicture(film([three[1], three[0], three[2]])),
+      {},
+      {
+        before: names,
+        after: ["draw", "start", "run"],
+      },
+    );
+    assert.equal(turned.reordered, true);
+    assert.ok(!noFrameChanges(turned));
+    const once = frameChanges(
+      A,
+      decodePicture(
+        animationOf(
+          three.map((f) => ({ ...f, duration: 100 })),
+          1,
+        ),
+      ),
+    );
+    assert.equal(once.loop, true);
+  });
+
+  test("what differs, as a line", () => {
+    const none = { changed: [], retimed: [], added: [], removed: [], loop: false, reordered: false };
+    assert.equal(frameChangesText(none), "every frame is the same, but for a capture's noise");
+    assert.equal(
+      frameChangesText({
+        ...none,
+        changed: ["the tile picked", "the form running"],
+        added: ["the pointer on PREVIEW"],
+      }),
+      "2 frames changed (the tile picked, the form running); 1 frame added (the pointer on PREVIEW)",
+    );
+    assert.equal(
+      frameChangesText({ ...none, retimed: ["a"], removed: ["b"], loop: true, reordered: true }),
+      "1 frame shown for another time (a); 1 frame removed (b); the frames stand in another order; it plays another number of times",
+    );
   });
 
   test("an animation that cannot be read is no picture to measure, and is near nothing", () => {

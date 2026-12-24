@@ -337,7 +337,7 @@ export function createReviewServer({
     if (!measures.has(key)) {
       let m = p.svg?.share ?? p.svg?.stats?.pct96 ?? 0;
       if (p.png?.state === "updated" && p.png.strength) {
-        const rule = pngRule(entryWithCarets(entry(p.out), p.png.carets));
+        const rule = pngRule(entryWithCarets(entry(p.out), [...(p.png.carets ?? []), ...(p.png.live ?? [])]));
         try {
           m = shareOff(readStrength(stageFile(p.png.run, p.png.strength)), {
             level: rule.levels + 1,

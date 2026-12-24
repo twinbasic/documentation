@@ -6,13 +6,14 @@
 //   decodePicture(bytes)       -> { width, height, rgba }, an animation's with `frames`
 //   pictureSize(bytes)         -> [width, height] of those pixels, from the headers | null
 //   shownPixels(bytes)         -> [width, height] a page shows: an animation's is a frame's
-//   picturesNear(a, b, rule)   -> withinNoise of two files, and the same frames' times
+//   picturesNear(a, b, rule)   -> withinNoise of two files, an animation's frame by frame
+//   frameChanges(A, B, rule, names) -> which frames of two animations differ, and how
 //   animationOf(frames, loop)  -> an animation's file, every frame kept
 //
 // It needs png.mjs and so Node.
 
 import { decodePng, pngSize } from "./png.mjs";
-import { stripOf } from "./shot-animation.mjs";
+import { framesOf, stripOf } from "./shot-animation.mjs";
 import { withinNoise } from "./shot-change.mjs";
 import { stripColumns } from "./shot-kinds.mjs";
 import { decodeAnimation, encodeAnimation, webpInfo } from "./webp.mjs";
@@ -91,19 +92,117 @@ export function shownPixels(bytes) {
 }
 
 /**
+ * The rectangles `rects` ({x0, y0, x1, y1}, places in an animation's strip) that reach into
+ * its frame `n` (from 0), each cut to the frame and given as a place in it. `frames` is
+ * decodePicture's.
+ */
+export function frameRects(frames, rects, n) {
+  const left = (n % frames.columns) * frames.width;
+  const top = Math.floor(n / frames.columns) * frames.height;
+  const inFrame = [];
+  for (const r of rects ?? []) {
+    const cut = {
+      x0: Math.max(0, r.x0 - left),
+      y0: Math.max(0, r.y0 - top),
+      x1: Math.min(frames.width, r.x1 - left),
+      y1: Math.min(frames.height, r.y1 - top),
+    };
+    if (cut.x0 < cut.x1 && cut.y0 < cut.y1) inFrame.push(cut);
+  }
+  return inFrame;
+}
+
+/**
+ * How two animations differ, `A` the one before and `B` the one after (decodePicture's, each
+ * with `frames`), frame by frame: each frame of `B` is held against the same frame of `A` by
+ * the noise rule `rule` (withinNoise), its rectangles those of the strip that reach into the
+ * frame (frameRects). A frame is judged as a picture of its own, so that a change in one is
+ * not measured as a share of all of them.
+ *
+ * The same frame is the one of the same name, when `names` gives each animation's frames
+ * their names ({ before, after }, each a list as long as its animation and with no name
+ * twice: the steps a take made the frames at); else the one at the same place.
+ *
+ * @returns {{ changed: string[], retimed: string[], added: string[], removed: string[], loop: boolean,
+ *   reordered: boolean }}
+ *   the frames whose pixels differ beyond noise, those shown for another time, those only
+ *   `B` has and those only `A` has, each by its name or as "frame <n>"; whether the two play
+ *   another number of times; and whether the same names stand in another order
+ */
+export function frameChanges(A, B, rule = {}, names = null) {
+  const named = (list, frames) =>
+    Array.isArray(list) && list.length === frames.count && new Set(list).size === list.length ? list : null;
+  const before = named(names?.before, A.frames);
+  const after = named(names?.after, B.frames);
+  const byName = !!before && !!after;
+  const label = (list, n) => list?.[n] ?? `frame ${n + 1}`;
+  const cut = (P) => framesOf(P, P.frames.count, P.frames.columns);
+  const [fa, fb] = [cut(A), cut(B)];
+  const changes = {
+    changed: [],
+    retimed: [],
+    added: [],
+    removed: [],
+    loop: A.frames.loop !== B.frames.loop,
+    reordered: false,
+  };
+  const seen = new Set();
+  for (let n = 0; n < fb.length; n++) {
+    const m = byName ? before.indexOf(after[n]) : n < fa.length ? n : -1;
+    if (m < 0) {
+      changes.added.push(label(after, n));
+      continue;
+    }
+    seen.add(m);
+    if (!withinNoise(fa[m], fb[n], { ...rule, rects: frameRects(B.frames, rule.rects, n) }))
+      changes.changed.push(label(after, n));
+    if (A.frames.durations[m] !== B.frames.durations[n]) changes.retimed.push(label(after, n));
+  }
+  for (let m = 0; m < fa.length; m++) if (!seen.has(m)) changes.removed.push(label(before, m));
+  // frames of the same names in another order are neither added nor removed, and are not near
+  if (byName && !changes.added.length && !changes.removed.length && before.join("\n") !== after.join("\n"))
+    changes.reordered = true;
+  return changes;
+}
+
+/** Whether frameChanges found nothing: the two animations are the same but for a capture's noise. */
+export const noFrameChanges = (c) =>
+  !c.changed.length && !c.retimed.length && !c.added.length && !c.removed.length && !c.loop && !c.reordered;
+
+/**
+ * frameChanges as a line a person reads: "2 frames changed (the tile picked, the form
+ * running); 1 added (the pointer on PREVIEW)", or that nothing differs.
+ */
+export function frameChangesText(c) {
+  if (noFrameChanges(c)) return "every frame is the same, but for a capture's noise";
+  const some = (list, what) =>
+    list.length ? [`${list.length} frame${list.length === 1 ? "" : "s"} ${what} (${list.join(", ")})`] : [];
+  return [
+    ...some(c.changed, "changed"),
+    ...some(c.retimed, "shown for another time"),
+    ...some(c.added, "added"),
+    ...some(c.removed, "removed"),
+    ...(c.reordered ? ["the frames stand in another order"] : []),
+    ...(c.loop ? ["it plays another number of times"] : []),
+  ].join("; ");
+}
+
+/**
  * withinNoise of two picture files (bytes), `rule` its limits and rectangles: the `near`
- * that decidePicture and cleanupResets (shot-policy.mjs) take. Two animations whose frames
- * are shown for other times, or that play another number of times, are not near, alike
- * though their pixels may be, and neither is an animation that cannot be read (readPicture).
+ * that decidePicture and cleanupResets (shot-policy.mjs) take. Two animations are near when
+ * each frame of one is within the rule of the same frame of the other, at the same place
+ * (frameChanges), each is shown for the same time and both play the same number of times;
+ * an animation that cannot be read (readPicture) is near nothing.
  */
 export function picturesNear(a, b, rule = {}) {
   const A = readPicture(a);
   const B = readPicture(b);
   if (!A || !B) return false;
   if (!A.frames !== !B.frames) return false;
-  if (A.frames && (A.frames.loop !== B.frames.loop || A.frames.durations.join() !== B.frames.durations.join()))
+  if (!A.frames) return withinNoise(A, B, rule);
+  if (A.frames.count !== B.frames.count || A.frames.width !== B.frames.width || A.frames.height !== B.frames.height)
     return false;
-  return withinNoise(A, B, rule);
+  return noFrameChanges(frameChanges(A, B, rule));
 }
 
 /**

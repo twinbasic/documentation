@@ -1612,7 +1612,9 @@ describe("the screenshot review's writes under docs (shot-verdicts.mjs)", () => 
     assert.equal(openManifest(manifestFile).entry(A), null);
   });
 
-  test("an animation is written as its file, the page sized to a frame, with no SVG looked for, and undone", (t) => {
+  // An animation's first take applied: three frames of 40 x 30 device pixels, named, over a file
+  // the tools cannot read, with a page that shows it and another picture's SVG beside it.
+  function firstTake(t) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-verdicts-animation-"));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     const V = "IDE/Images/V.webp";
@@ -1660,7 +1662,14 @@ describe("the screenshot review's writes under docs (shot-verdicts.mjs)", () => 
       stage,
       V,
       "png",
-      pngVerdict({ decision: fate, review: null, build: 1501, scale: 2, staged: stageCapture(stage, V, FILE, null) }),
+      pngVerdict({
+        decision: fate,
+        review: null,
+        build: 1501,
+        scale: 2,
+        frames: ["start", "draw", "run"],
+        staged: stageCapture(stage, V, FILE, null),
+      }),
     );
     writeVerdict(stage, V, "svg", svgVerdict({ state: "not written", why: ANIMATION_WHY }));
     assert.equal(applier.arrive(1, V, "png"), true);
@@ -1668,7 +1677,12 @@ describe("the screenshot review's writes under docs (shot-verdicts.mjs)", () => 
     assert.equal(applier.errors.has(V), false);
     assert.deepEqual(fs.readFileSync(path.join(docs, V)), FILE);
     assert.equal(fs.readFileSync(page, "utf8"), text(20, 15), "the page declares a frame's size, not the strip's");
-    assert.equal(openManifest(manifestFile).entry(V).build, 1501);
+    assert.deepEqual(openManifest(manifestFile).entry(V), { build: 1501, frames: ["start", "draw", "run"] });
+    return { root, docs, V, BEFORE, FILE, base, session, applier, manifestFile, frame, fate };
+  }
+
+  test("an animation is written as its file, the page sized to a frame, with no SVG looked for, and undone", (t) => {
+    const { docs, V, BEFORE, applier, manifestFile } = firstTake(t);
     assert.equal(fs.readFileSync(path.join(docs, "IDE/Images/V.svg"), "utf8"), "<svg/>", "another picture's SVG stays");
     assert.deepEqual(
       fs.readdirSync(path.join(docs, "IDE", "Images")).sort(),
@@ -1679,6 +1693,55 @@ describe("the screenshot review's writes under docs (shot-verdicts.mjs)", () => 
     assert.equal(failed.size, 0);
     assert.deepEqual(fs.readFileSync(path.join(docs, V)), BEFORE);
     assert.deepEqual(fs.readdirSync(path.join(docs, "IDE", "Images")).sort(), ["V.svg", "V.webp"]);
+    assert.equal(openManifest(manifestFile).entry(V), null, "its frames' names go with it");
+  });
+
+  test("an animation's second take is judged frame by frame, with the place of a live page left out", (t) => {
+    const { root, docs, V, FILE, base, session, applier, manifestFile, frame, fate } = firstTake(t);
+    // A second take: its frames are held against the first's, each as a picture of its own.
+    // Its middle frame is another, where a live page is (the verdict's `live`, a place in the
+    // strip, whose second frame is at 40, 0): judged again, the file stays.
+    const second = (frames, live) => {
+      const n = session.addRun({ tool: "shoot_docs", args: ["--against", base] }).n;
+      const bytes = animationOf(frames);
+      const at = runPaths(root, n).stage;
+      writeVerdict(
+        at,
+        V,
+        "png",
+        pngVerdict({
+          decision: { ...fate, write: bytes, against: "disk" },
+          review: null,
+          build: 1502,
+          scale: 2,
+          frames: ["start", "draw", "run"],
+          live,
+          staged: stageCapture(at, V, bytes, null),
+        }),
+      );
+      assert.equal(applier.arrive(n, V, "png"), true);
+      applier.rejudge(V, n);
+      return { n, bytes, png: applier.reviewed(n, V).png };
+    };
+    const live = second([frame(40), frame(250), frame(200)], [[40, 0, 80, 30]]);
+    assert.equal(live.png.state, "noise");
+    assert.deepEqual(live.png.live, [[40, 0, 80, 30]]);
+    assert.deepEqual(live.png.frameChanges.changed, []);
+    assert.deepEqual(fs.readFileSync(path.join(docs, V)), FILE, "the file stays");
+    assert.equal(openManifest(manifestFile).entry(V).build, 1501);
+    // with no such place the same change is one frame's, named by its step, and the file is the take's
+    const changed = second([frame(40), frame(250), frame(200)], null);
+    assert.equal(changed.png.state, "updated");
+    assert.deepEqual(changed.png.frameChanges.changed, ["draw"]);
+    assert.deepEqual(changed.png.frameChanges.added, []);
+    assert.deepEqual(fs.readFileSync(path.join(docs, V)), changed.bytes);
+    assert.deepEqual(openManifest(manifestFile).entry(V), { build: 1502, frames: ["start", "draw", "run"] });
+    // Both undone: the first take's file and its record again. (The applier applies a later run's
+    // layer again after an undo, so the later one is undone last.)
+    applier.undo(live.n);
+    applier.undo(changed.n);
+    assert.deepEqual(fs.readFileSync(path.join(docs, V)), FILE);
+    assert.deepEqual(openManifest(manifestFile).entry(V), { build: 1501, frames: ["start", "draw", "run"] });
   });
 
   test("an SVG a run found the same picture as the baseline's goes back to its bytes, one the same as the file's stays, while that still holds", (t) => {

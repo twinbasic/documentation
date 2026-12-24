@@ -246,8 +246,8 @@ import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
 import { laidOver, scaled } from "./lib/shot-animation.mjs";
-import { darkOf, isAnimation, isLight, lightOf, stemOf, themedOut, themeOf } from "./lib/shot-kinds.mjs";
-import { animationOf, readPicture } from "./lib/shot-pictures.mjs";
+import { darkOf, isAnimation, isLight, lightOf, stemOf, stripColumns, themedOut, themeOf } from "./lib/shot-kinds.mjs";
+import { animationOf, frameChangesText, readPicture } from "./lib/shot-pictures.mjs";
 import { inRects } from "./lib/shot-change.mjs";
 import { pngsNear } from "./lib/shot-change-png.mjs";
 import { clamp, grow, IDE_SIZE, inside, SCALE, snapOut, union, unsteadyRects } from "./lib/shot-geometry.mjs";
@@ -4842,6 +4842,7 @@ const drawAnimationShot = {
     // places in the strip
     c.shot.noSvg = true;
     c.shot.ignore = [];
+    let live = null;
     let held = null;
     let running = false;
     try {
@@ -4857,7 +4858,7 @@ const drawAnimationShot = {
         const clip = snapOut(panels.reduce(union), DRAW_PAGE.width, DRAW_PAGE.height);
         // One frame: the pointer drawn where the mouse is, as the page says it looks there.
         // `over` lays what the page does not hold over the capture.
-        const frame = async (step, ms, at, over = (picture) => picture) => {
+        const frame = async (step, ms, at, over = (picture) => picture, quiet = false) => {
           const cursor = await c.evaluate(
             `getComputedStyle(document.elementFromPoint(${at.x}, ${at.y}) ?? document.body).cursor`,
           );
@@ -4867,7 +4868,7 @@ const drawAnimationShot = {
               unsteady: await groundUnsteady(c, clip),
             });
             taken.push({ step, ms, picture: over(decodePng(png)) });
-            if (step !== "on the way") say(c.shot.name, `frame ${taken.length}, ${step}`);
+            if (!quiet) say(c.shot.name, `frame ${taken.length}, ${step}`);
           } finally {
             await removePointer(c);
           }
@@ -4882,14 +4883,16 @@ const drawAnimationShot = {
           await frames(c);
         };
         const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-        // The pointer on its way from `a` to `b`: `fill` frames between them, each DRAW_FILL_MS.
-        const glide = async (a, b, fill, buttons = 0) => {
+        // The pointer on its way from `a` to `b`, which is `where`: `fill` frames between them,
+        // each DRAW_FILL_MS. A frame's name says where it is going and which of them it is: a
+        // frame is known by its name, so no two have one (the manifest's `frames`).
+        const glide = async (a, b, fill, where) => {
           for (let i = 1; i <= fill; i++) {
             const at = lerp(a, b, i / (fill + 1));
-            await move(at, buttons);
-            await frame("on the way", DRAW_FILL_MS, at);
+            await move(at);
+            await frame(`on the way to ${where}, ${i} of ${fill}`, DRAW_FILL_MS, at, undefined, true);
           }
-          await move(b, buttons);
+          await move(b);
         };
         const centre = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
         const tile = await rectOf(c, `${TOOLBOX_TILE("WebView2")}`);
@@ -4904,12 +4907,12 @@ const drawAnimationShot = {
         const rest = await formPoint(c, 40, 380);
         await move(rest);
         await frame("the empty form", 1000, rest);
-        await glide(rest, onTile, 4);
+        await glide(rest, onTile, 4, "the WebView2 tile");
         await frame("the pointer on the WebView2 tile", 500, onTile);
         await pressAt(c, onTile.x, onTile.y);
         await frames(c);
         await frame("the tile picked", 400, onTile);
-        await glide(onTile, from, 4);
+        await glide(onTile, from, 4, "the form");
         await frame("the pointer on the form", 500, from);
         await c.send("Input.dispatchMouseEvent", {
           type: "mousePressed",
@@ -4959,7 +4962,7 @@ const drawAnimationShot = {
         const preview = await rectOf(c, "#menuBarPreview");
         if (!preview) throw new Error("the toolbar has no PREVIEW button");
         const onPreview = centre(preview);
-        await glide(to, onPreview, 4);
+        await glide(to, onPreview, 4, "PREVIEW");
         await frame("the pointer on PREVIEW", 500, onPreview);
         await pressAt(c, onPreview.x, onPreview.y);
         running = true;
@@ -4983,21 +4986,31 @@ const drawAnimationShot = {
         );
         await frames(c);
         const window = scaled(shown.picture, (SCALE * 96) / shown.dpi);
-        await frame("the form running", 3000, onPreview, (picture) =>
-          laidOver(
-            picture,
-            window,
-            Math.round((DRAW_WINDOW.x - clip.x) * SCALE),
-            Math.round((DRAW_WINDOW.y - clip.y) * SCALE),
-          ),
-        );
+        const laid = {
+          x: Math.round((DRAW_WINDOW.x - clip.x) * SCALE),
+          y: Math.round((DRAW_WINDOW.y - clip.y) * SCALE),
+        };
+        await frame("the form running", 3000, onPreview, (picture) => laidOver(picture, window, laid.x, laid.y));
+        // The window shows a live site, another at every take, and Windows draws its title's text
+        // at one size or another by chance (lib/shot-caption.mjs): its place in the frame is left
+        // out of the picture's judging, a place in the strip of the frames (the verdict's `live`).
+        const last = taken.length - 1;
+        const { width, height } = taken[last].picture;
+        const columns = stripColumns(taken.length);
+        const [left, top] = [(last % columns) * width + laid.x, Math.floor(last / columns) * height + laid.y];
+        live = [[left, top, Math.min(left + window.width, (last % columns) * width + width), top + window.height]];
       });
       say(
         c.shot.name,
         `${taken.length} frames of ${taken[0].picture.width} by ${taken[0].picture.height} pixels, shown for ${taken.map((f) => f.ms).join(", ")} ms`,
       );
       // the animation's file, a frame of it for each step taken (lib/shot-pictures.mjs)
-      return { png: animationOf(taken.map((f) => ({ ...f.picture, duration: f.ms }))), scale: SCALE };
+      return {
+        png: animationOf(taken.map((f) => ({ ...f.picture, duration: f.ms }))),
+        scale: SCALE,
+        frames: taken.map((f) => f.step),
+        live,
+      };
     } finally {
       if (held)
         await c.send("Input.dispatchMouseEvent", {
@@ -19757,12 +19770,16 @@ const count = (theme, state) => {
 // and the lines say what was decided. Returns {kept, holds}: `kept` whether the picture was
 // written, "restored" for one put back as the revision has it, or null for a light picture
 // that is the dark one; `holds` the bytes the file holds once the verdict is applied.
-function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
+function keep(name, out, png, theme, dark, scale = SCALE, carets = null, { frames = null, live = null } = {}) {
   const themed = themedOut(out, theme);
   const file = path.join(outRoot, themed);
   // judged as a program window's capture is: its title text and its caret left out (entryAtScale,
-  // entryWithCarets); the verdict carries the carets for a review's judging again
-  const entry = entryWithCarets(entryAtScale(entryOf(themed), scale), carets);
+  // entryWithCarets); the verdict carries the carets for a review's judging again. An animation's
+  // `live` rectangles, where a frame shows a live page, are left out and carried the same way,
+  // and `frames` are its frames' names, which the manifest records with the build.
+  const entry = entryWithCarets(entryAtScale(entryOf(themed), scale), [...(carets ?? []), ...(live ?? [])]);
+  // the names of the frames the picture judged against has: the manifest's, of the file
+  const namesBefore = entryOf(themed)?.frames ?? null;
   // The picture as the revision has it comes first (--against): a capture within a capture's
   // noise of it puts the file back as the revision has it, so that a picture does not drift
   // from the repository's over several runs, each within noise of the file before it.
@@ -19810,7 +19827,7 @@ function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
       name,
       `${themed}: the dark picture's pixels, but for a capture's noise: ${removed ? "removed" : "not written"}${review}`,
     );
-    reportPicture(name, themed, png, fate, reference, [], null, { scale, entry, carets });
+    reportPicture(name, themed, png, fate, reference, [], null, { scale, entry, carets, frames, live });
     return { kept: null, holds: null };
   }
   // a run now and then settles on the other version of a capture's noise for every
@@ -19836,7 +19853,12 @@ function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
   // A picture put back as the revision has it takes the revision's SVG with it, or loses its
   // SVG when the revision has none, so that the pair stays matched.
   const applied = applyPicture(outRoot, themed, fate, revision, { dryRun });
-  if (fate.state === "new" || fate.state === "updated") recordBuild(themed, BUILD, scale);
+  if (fate.state === "new" || fate.state === "updated") recordBuild(themed, BUILD, scale, frames);
+  // a capture that is the file, byte for byte, names the file's frames when nothing has yet
+  else if (fate.state === "unchanged" && frames?.length && manifest && !stageRoot && !namesBefore) {
+    manifest.setFrames(themed, frames);
+    manifest.save();
+  }
   if (!dryRun && theme === "dark" && (fate.state === "new" || fate.state === "updated" || fate.state === "restored"))
     resized.add(themed);
   count(theme, state);
@@ -19844,7 +19866,15 @@ function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
     name,
     `${themed}: ${state} (${w}x${h} px, ${png.length} bytes; shown at {:width="${Math.round(w / scale)}" height="${Math.round(h / scale)}"}${other}${review})`,
   );
-  reportPicture(name, themed, png, fate, reference, diffs.filter(Boolean), applied.svg, { scale, entry, carets });
+  reportPicture(name, themed, png, fate, reference, diffs.filter(Boolean), applied.svg, {
+    scale,
+    entry,
+    carets,
+    frames,
+    live,
+    // the dark picture's frames are its own, and are held against a light one's by their places
+    before: fate.against === "dark" ? null : namesBefore,
+  });
   const holds = fate.write ?? was;
   if (fate.state === "restored") {
     const text = {
@@ -19866,7 +19896,10 @@ function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
 // `diffs` names the difference pictures written, and `restoredSvg` is what becomes of the SVG
 // of a picture put back as the revision has it (restorePictures); `scale` the capture's, which
 // the review tool records with the build; `entry` the one it was judged with (keep's), and
-// `carets` where a program window's caret was in it, which the verdict carries.
+// `carets` where a program window's caret was in it, which the verdict carries. An animation's
+// verdict carries `frames`, its frames' names, and `live`, where a frame shows a live page; its
+// frames are held against those of the same names of the picture it was judged against
+// (`before`, that one's names), and what differs is said.
 function reportPicture(
   name,
   themed,
@@ -19875,13 +19908,14 @@ function reportPicture(
   reference,
   diffs,
   restoredSvg = null,
-  { scale = SCALE, entry = entryOf(themed), carets = null } = {},
+  { scale = SCALE, entry = entryOf(themed), carets = null, frames = null, live = null, before = null } = {},
 ) {
   if (!stageRoot && !values.events) return;
-  const review = reviewPicture(fate, png, reference, entry);
+  const review = reviewPicture(fate, png, reference, entry, { before, after: frames });
+  if (review.frameChanges) say(name, `${themed}: ${frameChangesText(review.frameChanges)}`);
   const files = stageRoot ? stageCapture(stageRoot, themed, png, review.strength) : null;
   const part = {
-    ...pngVerdict({ decision: fate, review, build: BUILD, scale, carets, diffs, staged: files }),
+    ...pngVerdict({ decision: fate, review, build: BUILD, scale, carets, live, frames, diffs, staged: files }),
     restoredSvg,
   };
   if (stageRoot) writeVerdict(stageRoot, themed, "png", part);
@@ -19892,11 +19926,15 @@ function reportPicture(
 // written, null for a file removed. A picture whose file stays (unchanged, noise, restored)
 // keeps the build it has. Saved at once: the jobs share the manifest, and keep is synchronous.
 // With --stage the verdict carries the build, and the review tool records it. `scale` is the
-// capture's (keep's), which the manifest records when it is not SCALE.
-function recordBuild(out, build, scale = undefined) {
+// capture's (keep's), which the manifest records when it is not SCALE, and `frames` an
+// animation's frames by name, recorded with it.
+function recordBuild(out, build, scale = undefined, frames = null) {
   if (!manifest || stageRoot) return;
   if (build === null) manifest.clearBuild(out);
-  else manifest.setBuild(out, build, scale);
+  else {
+    manifest.setBuild(out, build, scale);
+    manifest.setFrames(out, frames);
+  }
   manifest.save();
 }
 
@@ -20388,6 +20426,8 @@ async function runMember(job, base, { shared, progress }) {
             dark,
             Buffer.isBuffer(taken) ? SCALE : taken.scale,
             Buffer.isBuffer(taken) ? null : taken.carets,
+            // an animation's frames by name, and where a frame shows a live page
+            Buffer.isBuffer(taken) ? {} : { frames: taken.frames ?? null, live: taken.live ?? null },
           );
           if (shot.once) dropLight(job.name, shot.out);
           // A light picture that is the dark one is not kept, and neither is its SVG or bundle

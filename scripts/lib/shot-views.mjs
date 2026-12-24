@@ -4,6 +4,7 @@
 // Each takes text where it says text, and escapes it, and HTML where it says HTML, which
 // it puts in as it is. Nothing here reads or writes a file.
 
+import { frameChangesText } from "./shot-pictures.mjs";
 import { pngRule, svgRule } from "./shot-policy.mjs";
 
 /** `s` as text in HTML, in an element or in an attribute's quotes. */
@@ -29,6 +30,15 @@ export const caretsNote = (verdict) =>
   verdict?.carets?.length
     ? `a program's window: where its text caret was is left out of the PNG's comparison (${verdict.carets.map((r) => r.join(", ")).join("; ")}), since a capture has it on or off by chance`
     : null;
+
+/** What an animation's verdict leaves out by itself where a frame shows a live page, as a chip's title, else null (pngVerdict's `live`). */
+export const liveNote = (verdict) =>
+  verdict?.live?.length
+    ? `an animation: where a frame shows a running program's window with a live page is left out of the comparison (${verdict.live.map((r) => r.join(", ")).join("; ")} of the strip), since it is another at every take`
+    : null;
+
+/** How an animation's frames differ from those of the picture it was judged against, as a line, else null (pngVerdict's `frameChanges`). */
+export const framesNote = (verdict) => (verdict?.frameChanges ? frameChangesText(verdict.frameChanges) : null);
 
 /**
  * The allowances of a picture's entry in the manifest (or null), as text: {png, svg}, each the

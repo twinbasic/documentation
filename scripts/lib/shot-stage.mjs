@@ -138,8 +138,25 @@ const regionsOf = (regions) =>
  * x1, y1] in its pixels, left out of its judging: entryWithCarets in shot-policy.mjs; null for
  * none), the difference pictures written (their names in the diffs folder), and the files staged
  * (stageCapture), or null.
+ *
+ * An animation's verdict has three things more, each left out when there is none: `live`, the
+ * places in its strip where a frame shows what is not the picture's to hold still (a live web
+ * page), left out of its judging as the carets are; `frames`, its frames' names in the file's
+ * order, which the manifest records with the build; and `frameChanges`, how its frames differ
+ * from those of the picture it was judged against (reviewPicture's, shot-pictures.mjs's
+ * frameChanges).
  */
-export function pngVerdict({ decision, review, build, scale = null, carets = null, diffs = [], staged = null }) {
+export function pngVerdict({
+  decision,
+  review,
+  build,
+  scale = null,
+  carets = null,
+  live = null,
+  frames = null,
+  diffs = [],
+  staged = null,
+}) {
   const { write, ...rest } = decision;
   return {
     ...rest,
@@ -147,6 +164,10 @@ export function pngVerdict({ decision, review, build, scale = null, carets = nul
     build,
     scale,
     carets: carets?.length ? carets : null,
+    // an animation's: see above
+    ...(live?.length ? { live } : {}),
+    ...(frames?.length ? { frames } : {}),
+    ...(review?.frameChanges ? { frameChanges: review.frameChanges } : {}),
     look: review?.look ?? null,
     ...regionsOf(review?.regions ?? null),
     diffs,
