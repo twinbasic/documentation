@@ -1021,17 +1021,19 @@ export function encodeWebp(image) {
 /**
  * Frames as an animated lossless WebP. A frame that is the same picture as the one before
  * it adds its time to that one, so decodeAnimation may give fewer frames than were
- * written, the same pictures for the same times.
+ * written, the same pictures for the same times. With `every` such a frame is kept, as one
+ * transparent pixel drawn over the picture, and the file has a frame for each given.
  *
  * @param {object} animation
  * @param {number} animation.width
  * @param {number} animation.height
  * @param {number} [animation.loop] how many times it plays; 0, the default, is without end
+ * @param {boolean} [animation.every] keep a frame that changes nothing as a frame of its own
  * @param {{ rgba: Uint8Array, duration: number }[]} animation.frames each the whole
  *   picture, with how long it is shown in milliseconds
  * @returns {Uint8Array} the file's bytes
  */
-export function encodeAnimation({ width, height, loop = 0, frames }) {
+export function encodeAnimation({ width, height, loop = 0, every = false, frames }) {
   if (!frames?.length) throw new Error("an animation needs a frame");
   if (!Number.isInteger(loop) || loop < 0 || loop > 0xffff) throw new Error(`an animation cannot play ${loop} times`);
   const parts = [];
@@ -1044,8 +1046,10 @@ export function encodeAnimation({ width, height, loop = 0, frames }) {
     const part = shown
       ? changed(shown, now, width, height)
       : { left: 0, top: 0, width, height, blend: false, argb: now };
-    if (!part) parts.at(-1).duration += duration;
-    else parts.push({ ...part, duration });
+    if (part) parts.push({ ...part, duration });
+    else if (every)
+      parts.push({ left: 0, top: 0, width: 1, height: 1, blend: true, argb: new Uint32Array(1), duration });
+    else parts.at(-1).duration += duration;
     shown = now;
   }
   for (const [n, part] of parts.entries())

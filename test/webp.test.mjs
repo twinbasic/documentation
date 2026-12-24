@@ -298,6 +298,26 @@ describe("an animation written is read back", () => {
     );
   });
 
+  test("with every frame kept, one that changes nothing is a frame of one transparent pixel", () => {
+    const frames = [100, 200, 300].map((duration) => ({ rgba: base.rgba, duration }));
+    const kept = encodeAnimation({ ...base, every: true, frames });
+    keepFile("every", kept, [base, base, base]);
+    assert.deepEqual(
+      frameHeads(kept).map((f) => [f.width, f.height, f.duration, f.blend]),
+      [
+        [96, 64, 100, false],
+        [1, 1, 200, true],
+        [1, 1, 300, true],
+      ],
+    );
+    const back = decodeAnimation(kept);
+    assert.deepEqual(
+      back.frames.map((f) => f.duration),
+      [100, 200, 300],
+    );
+    for (const [n, frame] of back.frames.entries()) samePixels({ ...base, rgba: frame.rgba }, base, `frame ${n + 1}`);
+  });
+
   test("what cannot be an animation is refused", () => {
     const frame = { rgba: base.rgba, duration: 100 };
     assert.throws(() => encodeAnimation({ ...base, frames: [] }), /needs a frame/);

@@ -245,7 +245,7 @@ import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
-import { stripOf } from "./lib/shot-animation.mjs";
+import { laidOver, scaled, stripOf } from "./lib/shot-animation.mjs";
 import { inRects, withinNoise } from "./lib/shot-change.mjs";
 import { pngsNear } from "./lib/shot-change-png.mjs";
 import { clamp, grow, IDE_SIZE, inside, SCALE, snapOut, union, unsteadyRects } from "./lib/shot-geometry.mjs";
@@ -2151,7 +2151,8 @@ const SETUPS = {
   "settings-version": { start: startSettings("versioninfo"), prepare: prepareSample },
   "settings-webview2": {
     start: startSettings("webview2", { keepForm: true, stage: DESIGNER_WEBVIEW2 }),
-    prepare: prepareWithDesigners,
+    // with the IDE's desktop, where the form the animation previews shows its window
+    prepare: prepareFormsChapter,
   },
   "settings-fusion": { start: startSettings("fusion"), prepare: prepareFusion },
   glyphs: { start: startSample, prepare: prepareSample },
@@ -4777,15 +4778,26 @@ const EXPLORER_CROP_WIDTH = 642;
 
 const WEB_TILE = { css: `${panelSel("TOOLBOX")} .toolboxItemOuter[title="WebView2"]` };
 
-// ---- a stop-frame animation: a WebView2 control drawn on an empty form. Its picture is
-// the strip of its frames (lib/shot-animation.mjs), each the Toolbox, the form's designer
-// and PROPERTIES side by side in a window made small for it, with the pointer drawn where
-// the mouse is. The steps are a person's: the pointer goes to the WebView2 tile, clicks it,
-// goes to the form, drags from one corner of the control to the other, and lets go.
+// ---- a stop-frame animation: a WebView2 control drawn on an empty form, and the form
+// previewed. Its picture is the strip of its frames (lib/shot-animation.mjs), each the
+// toolbar, the Toolbox, the form's designer and PROPERTIES in a window made small for it,
+// with the pointer drawn where the mouse is. The steps are a person's: the pointer goes to
+// the WebView2 tile, clicks it, goes to the form, drags from one corner of the control to
+// the other, lets go, goes to PREVIEW and clicks it. Between the frames that show a step
+// are frames of the pointer on its way. The running form's window is on the IDE's desktop,
+// where no capture of the page holds it: it is captured as a program's window is and laid
+// over the frame, at DRAW_WINDOW of the page.
 
-// The window while the frames are taken, and its panels: nothing but the three the steps use.
-// tall enough for the form and the readouts under it
-const DRAW_PAGE = { width: 900, height: 600 };
+// The window while the frames are taken, wide enough for the toolbar to stand in one row
+// and tall enough for the form and the readouts under it, and its panels: nothing but the
+// three the steps use.
+const DRAW_PAGE = { width: IDE_SIZE.width, height: 600 };
+// How long a frame of the pointer on its way is shown, in milliseconds, and in how many
+// parts the control is drawn out.
+const DRAW_FILL_MS = 120;
+const DRAW_STEPS = 6;
+// Where the running form's window stands in the page, its top left corner.
+const DRAW_WINDOW = { x: 520, y: 170 };
 const DRAW_LAYOUT = {
   type: "horizontal",
   variableSize: true,
@@ -4797,15 +4809,15 @@ const DRAW_LAYOUT = {
       variableSize: true,
       size: "0%",
       content: [
-        { id: "TOOLBOX", variableSize: false, size: "15%" },
+        { id: "TOOLBOX", variableSize: false, size: "11%" },
         { id: "EDITOR", variableSize: true, size: "0%" },
-        { id: "PROPERTIES", variableSize: false, size: "30%" },
+        { id: "PROPERTIES", variableSize: false, size: "25%" },
       ],
     },
   ],
 };
 // How many frames stand in a row of the strip.
-const DRAW_COLUMNS = 2;
+const DRAW_COLUMNS = 4;
 // The control's corners on the form, in the form's pixels.
 const DRAW_FROM = { x: 20, y: 20 };
 const DRAW_TO = { x: 280, y: 260 };
@@ -4813,7 +4825,7 @@ const DRAW_TO = { x: 280, y: 260 };
 const drawAnimationShot = {
   out: "Tutorials/WebView2/Images/tbWebView2InAForm.frames.png",
   setup: "settings-webview2",
-  async take({ c }) {
+  async take({ c, desktop, windows }) {
     await resetUi(c);
     await closeTabs(c, [], { discard: true });
     const taken = [];
@@ -4821,11 +4833,12 @@ const drawAnimationShot = {
     c.shot.reference = null;
     c.shot.prefer = null;
     let held = null;
+    let running = false;
     try {
       await useLayout(c, DRAW_LAYOUT);
       await atSize(c, DRAW_PAGE.width, DRAW_PAGE.height, async () => {
         await openDesigner(c, "frmMain.tbform");
-        const panels = [];
+        const panels = [await toolbarRect(c)];
         for (const title of ["TOOLBOX", "EDITOR 1", "PROPERTIES"]) {
           const r = await dockedRect(c, title);
           if (!r) throw new Error(`the layout has no ${title} panel`);
@@ -4833,7 +4846,8 @@ const drawAnimationShot = {
         }
         const clip = snapOut(panels.reduce(union), DRAW_PAGE.width, DRAW_PAGE.height);
         // One frame: the pointer drawn where the mouse is, as the page says it looks there.
-        const frame = async (step, ms, at) => {
+        // `over` lays what the page does not hold over the capture.
+        const frame = async (step, ms, at, over = (picture) => picture) => {
           const cursor = await c.evaluate(
             `getComputedStyle(document.elementFromPoint(${at.x}, ${at.y}) ?? document.body).cursor`,
           );
@@ -4842,8 +4856,8 @@ const drawAnimationShot = {
             const png = await capture(c, `tbWebView2InAForm, ${step}`, clip, {
               unsteady: await groundUnsteady(c, clip),
             });
-            taken.push({ step, ms, png });
-            say(c.shot.name, `frame ${taken.length}, ${step}: the cursor there is ${cursor}`);
+            taken.push({ step, ms, picture: over(decodePng(png)) });
+            if (step !== "on the way") say(c.shot.name, `frame ${taken.length}, ${step}`);
           } finally {
             await removePointer(c);
           }
@@ -4857,25 +4871,34 @@ const drawAnimationShot = {
           });
           await frames(c);
         };
+        const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        // The pointer on its way from `a` to `b`: `fill` frames between them, each DRAW_FILL_MS.
+        const glide = async (a, b, fill, buttons = 0) => {
+          for (let i = 1; i <= fill; i++) {
+            const at = lerp(a, b, i / (fill + 1));
+            await move(at, buttons);
+            await frame("on the way", DRAW_FILL_MS, at);
+          }
+          await move(b, buttons);
+        };
+        const centre = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
         const tile = await rectOf(c, `${TOOLBOX_TILE("WebView2")}`);
         if (!tile) throw new Error("the Toolbox has no WebView2 tile");
-        const onTile = { x: tile.x + tile.width / 2, y: tile.y + tile.height / 2 };
+        const onTile = centre(tile);
         const from = await formPoint(c, DRAW_FROM.x, DRAW_FROM.y);
         const to = await formPoint(c, DRAW_TO.x, DRAW_TO.y);
-        const between = (t) => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t });
 
         // the empty form, the pointer resting on the ground beside it
         const rest = await formPoint(c, 360, 130);
         await move(rest);
-        await frame("the empty form", 1200, rest);
-        await move(onTile);
-        await frame("the pointer on the WebView2 tile", 700, onTile);
+        await frame("the empty form", 1000, rest);
+        await glide(rest, onTile, 4);
+        await frame("the pointer on the WebView2 tile", 500, onTile);
         await pressAt(c, onTile.x, onTile.y);
         await frames(c);
-        await frame("the tile picked", 700, onTile);
-        await move({ x: from.x - 4, y: from.y - 4 });
-        await move(from);
-        await frame("the pointer on the form", 700, from);
+        await frame("the tile picked", 400, onTile);
+        await glide(onTile, from, 4);
+        await frame("the pointer on the form", 500, from);
         await c.send("Input.dispatchMouseEvent", {
           type: "mousePressed",
           x: from.x,
@@ -4885,17 +4908,19 @@ const drawAnimationShot = {
           buttons: 1,
         });
         held = to;
-        for (const [t, ms] of [
-          [1 / 3, 300],
-          [2 / 3, 300],
-          [1, 700],
-        ]) {
+        // the control drawn out, a frame at each part of the way
+        for (let i = 1; i <= DRAW_STEPS; i++) {
+          const at = lerp(from, to, i / DRAW_STEPS);
           // in small moves, as a hand makes them: the designer follows each
-          for (let i = 1; i <= 5; i++) {
+          for (let k = 1; k <= 3; k++) {
             await sleep(30);
-            await move(between(t - 1 / 3 + i / 15), 1);
+            await move(lerp(from, to, (i - 1 + k / 3) / DRAW_STEPS), 1);
           }
-          await frame(`the control drawn to ${Math.round(t * 100)}%`, ms, between(t));
+          await frame(
+            `the control drawn to ${Math.round((100 * i) / DRAW_STEPS)}%`,
+            i === DRAW_STEPS ? 600 : DRAW_FILL_MS,
+            at,
+          );
         }
         await c.send("Input.dispatchMouseEvent", {
           type: "mouseReleased",
@@ -4912,14 +4937,56 @@ const drawAnimationShot = {
         if (!drawn)
           throw new Error(`letting go drew no control: ${JSON.stringify(await selectedControls(c))} is selected`);
         await designerShown(c);
-        await frame(`the control ${drawn} on the form`, 2500, to);
+        await frame(`the control ${drawn} on the form`, 1500, to);
+        const address = await c.evaluate(
+          `${DESIGNER_GLOBALS}.allControls.find((x) => x.properties.Name === ${JSON.stringify(drawn)})?.properties?.DocumentURL ?? null`,
+        );
+        say(c.shot.name, `${drawn}'s DocumentURL is ${JSON.stringify(address)}`);
+
+        // the form previewed: its window, as Windows draws it, laid over the IDE's frame
+        const preview = await rectOf(c, "#menuBarPreview");
+        if (!preview) throw new Error("the toolbar has no PREVIEW button");
+        const onPreview = centre(preview);
+        await glide(to, onPreview, 4);
+        await frame("the pointer on PREVIEW", 500, onPreview);
+        await pressAt(c, onPreview.x, onPreview.y);
+        running = true;
+        const w = await formWindow(desktop, { title: "frmMain", timeout: 60000 });
+        // The control goes to its DocumentURL once it is ready, a live site, and its window
+        // is white until the page is drawn: the window is taken as a sample's is that shows a
+        // live site (sampleSettled), once the browser shows more than one colour and its
+        // picture has stood still, any box the site opens over itself closed.
+        const shown = await sampleSettled(
+          { desktop },
+          { pid: w.pid },
+          w,
+          "the previewed form",
+          path.join(windows, "drawn.png"),
+          {
+            pressEscape: true,
+          },
+        );
+        await frames(c);
+        const window = scaled(shown.picture, (SCALE * 96) / shown.dpi);
+        await frame("the form running", 3000, onPreview, (picture) =>
+          laidOver(
+            picture,
+            window,
+            Math.round((DRAW_WINDOW.x - clip.x) * SCALE),
+            Math.round((DRAW_WINDOW.y - clip.y) * SCALE),
+          ),
+        );
       });
-      const pictures = taken.map((f) => decodePng(f.png));
       say(
         c.shot.name,
-        `${taken.length} frames of ${pictures[0].width} by ${pictures[0].height} pixels, shown for ${taken.map((f) => f.ms).join(", ")} ms`,
+        `${taken.length} frames of ${taken[0].picture.width} by ${taken[0].picture.height} pixels, shown for ${taken.map((f) => f.ms).join(", ")} ms`,
       );
-      return encodePng(stripOf(pictures, DRAW_COLUMNS));
+      return encodePng(
+        stripOf(
+          taken.map((f) => f.picture),
+          DRAW_COLUMNS,
+        ),
+      );
     } finally {
       if (held)
         await c.send("Input.dispatchMouseEvent", {
@@ -4930,8 +4997,10 @@ const drawAnimationShot = {
           clickCount: 1,
         });
       await removePointer(c);
+      if (running) await stopRun(c);
       await closeTabs(c, [], { discard: true });
       await defaultLayout(c);
+      if (running) await clearConsole(c);
       await parkMouse(c);
     }
   },

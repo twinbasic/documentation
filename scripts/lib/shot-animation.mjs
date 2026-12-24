@@ -5,6 +5,11 @@
 //
 //   stripOf(frames, columns)          -> { width, height, rgba }
 //   framesOf(strip, count, columns)   -> [{ width, height, rgba }]
+//   scaled(picture, factor)           -> the picture at another size
+//   laidOver(base, picture, left, top) -> `base` with the picture drawn over it
+//
+// The last two put a running program's window into a frame of the IDE: the window is
+// captured as Windows draws it, at the desktop's scale, and a frame is at the page's.
 //
 // A picture is `{ width, height, rgba }`, four bytes a pixel, rows from the top. The frames
 // stand in reading order, `columns` to a row, with nothing between them, and a place of the
@@ -64,4 +69,85 @@ export function framesOf(strip, count, columns) {
     frames.push({ width, height, rgba });
   }
   return frames;
+}
+
+/**
+ * A picture at `factor` times its size, each pixel weighed from the four nearest of the
+ * picture, a transparent one counting for nothing.
+ *
+ * @param {{ width: number, height: number, rgba: Uint8Array }} picture
+ * @param {number} factor
+ */
+export function scaled(picture, factor) {
+  if (!(factor > 0)) throw new Error(`a picture cannot be made ${factor} times its size`);
+  const width = Math.max(1, Math.round(picture.width * factor));
+  const height = Math.max(1, Math.round(picture.height * factor));
+  if (width === picture.width && height === picture.height) return picture;
+  const src = picture.rgba;
+  const rgba = new Uint8Array(width * height * 4);
+  const part = [0, 0, 0, 0];
+  for (let y = 0, o = 0; y < height; y++) {
+    // the middle of the pixel, in the picture's own pixels
+    const sy = Math.min(picture.height - 1, Math.max(0, ((y + 0.5) * picture.height) / height - 0.5));
+    const y0 = Math.floor(sy);
+    const y1 = Math.min(picture.height - 1, y0 + 1);
+    const fy = sy - y0;
+    for (let x = 0; x < width; x++, o += 4) {
+      const sx = Math.min(picture.width - 1, Math.max(0, ((x + 0.5) * picture.width) / width - 0.5));
+      const x0 = Math.floor(sx);
+      const x1 = Math.min(picture.width - 1, x0 + 1);
+      const fx = sx - x0;
+      const at = [y0 * picture.width + x0, y0 * picture.width + x1, y1 * picture.width + x0, y1 * picture.width + x1];
+      part[0] = (1 - fx) * (1 - fy);
+      part[1] = fx * (1 - fy);
+      part[2] = (1 - fx) * fy;
+      part[3] = fx * fy;
+      let alpha = 0;
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      for (let k = 0; k < 4; k++) {
+        const i = at[k] * 4;
+        const a = src[i + 3] * part[k];
+        alpha += a;
+        red += src[i] * a;
+        green += src[i + 1] * a;
+        blue += src[i + 2] * a;
+      }
+      if (alpha > 0) {
+        rgba[o] = Math.round(red / alpha);
+        rgba[o + 1] = Math.round(green / alpha);
+        rgba[o + 2] = Math.round(blue / alpha);
+        rgba[o + 3] = Math.round(alpha);
+      }
+    }
+  }
+  return { width, height, rgba };
+}
+
+/**
+ * `base` with `picture` drawn over it, its top left pixel at `left`, `top` of `base`; what
+ * reaches outside `base` is left out. `base` is not changed.
+ *
+ * @param {{ width: number, height: number, rgba: Uint8Array }} base
+ * @param {{ width: number, height: number, rgba: Uint8Array }} picture
+ * @param {number} left
+ * @param {number} top
+ */
+export function laidOver(base, picture, left, top) {
+  if (!Number.isInteger(left) || !Number.isInteger(top)) throw new Error(`a picture cannot be laid at ${left}, ${top}`);
+  const rgba = Uint8Array.from(base.rgba);
+  for (let y = Math.max(0, -top); y < picture.height && top + y < base.height; y++) {
+    for (let x = Math.max(0, -left); x < picture.width && left + x < base.width; x++) {
+      const s = (y * picture.width + x) * 4;
+      const d = ((top + y) * base.width + left + x) * 4;
+      const sa = picture.rgba[s + 3] / 255;
+      if (sa === 0) continue;
+      const da = (rgba[d + 3] / 255) * (1 - sa);
+      const alpha = sa + da;
+      for (let k = 0; k < 3; k++) rgba[d + k] = Math.round((picture.rgba[s + k] * sa + rgba[d + k] * da) / alpha);
+      rgba[d + 3] = Math.round(alpha * 255);
+    }
+  }
+  return { width: base.width, height: base.height, rgba };
 }
