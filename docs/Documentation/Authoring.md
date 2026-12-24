@@ -876,6 +876,21 @@ docs/IDE/Images/Watches.light.svg   <-- shown in the light theme
 - **To keep one picture's PNG everywhere**, put `png` in its attribute block: `![The Watches panel](Images/Watches.png){:width="190" height="337" png}`. The build takes the word out of the page.
 - **Do not edit a picture's SVG.** Take the picture again. `shoot_docs` writes an SVG only when it matches its PNG closely: if more than 0.25% of its pixels are far from the PNG's, it is not written, an older one is removed, and the page shows the PNG.
 
+### An animation
+
+An animation is an animated `.webp`. Paper shows one picture of it, so save that picture beside the animation, as a PNG of the same name:
+
+```text
+docs/Tutorials/WebView2/Images/tbWebView2InAForm.webp   <-- the animation: the page names this one
+docs/Tutorials/WebView2/Images/tbWebView2InAForm.png    <-- its still: the PDF book shows this one
+```
+
+The page keeps naming the animation, and the website shows it. The PDF book shows the still in its place, at the size the page gives the animation.
+
+- **Choose the frame that shows the most.** An animation often begins with nothing done yet: the one above begins with an empty form, and its still is the frame in which the control has been drawn. Any image program that opens the animation can save one of its frames.
+- **Make the still the animation's size**, so that the page's `{:width height}` is right for both.
+- **Write the alt text for both.** It describes the animation on the website and the still in the book: say what the animation shows, not that something moves.
+
 ### Videos
 
 Link the video and mark it `.video`:

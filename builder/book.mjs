@@ -28,7 +28,7 @@ import { compressHtml } from "./compress.mjs";
 import { normalizeBaseurl } from "./url.mjs";
 import { escapeRegExp } from "./escape.mjs";
 import { CODE_OR_PRE, replaceOutsideCode } from "./code-guard.mjs";
-import { lightOnly, pictureSvgOutputs, pngPictures } from "./theme-pictures.mjs";
+import { lightOnly, pictureSvgOutputs, pngPictures, stillPictures } from "./theme-pictures.mjs";
 
 // ---------------------------------------------------------------------------
 // §A  Phase 2: chapter resolver + sort_by_nav_order
@@ -494,7 +494,8 @@ function decodeUrlPath(p) {
 //   extraHeadingShift      truthy. Apply an additional +1 shift (1.9
 //                          chaptered-part extra).
 // The book's view of a chapter's pictures: assembleBook sets it for the one synchronous
-// assembly it does (the PNGs, when picture_svg.book is false) and puts it back after.
+// assembly it does (an animation's still, and the PNGs when picture_svg.book is false)
+// and puts it back after.
 let bookPictures = (html) => html;
 
 function emitChapter(out, chapter, opts, subPageState, baseurl, imagePaths) {
@@ -652,11 +653,16 @@ export function assembleBook(site, pages, staticFiles = null) {
   const siteTitle = String(site.config?.title ?? "");
   const baseurl = String(site.config?.baseurl ?? "");
 
-  // A book that shows the pictures' PNGs (picture_svg.book false) names each picture's SVG
-  // back as its PNG, before the chapters' images are collected for the PDF tree.
-  if (staticFiles && !pictureSvgOutputs(site.config).book) {
+  // The book names each animation as its still, and one that shows the pictures' PNGs
+  // (picture_svg.book false) names each picture's SVG back as its PNG, before the
+  // chapters' images are collected for the PDF tree.
+  if (staticFiles) {
     const rels = new Set(staticFiles.map((s) => s.srcRel));
-    bookPictures = (html) => pngPictures(html, rels, baseurl);
+    const png = !pictureSvgOutputs(site.config).book;
+    bookPictures = (html) => {
+      const still = stillPictures(html, rels, baseurl);
+      return png ? pngPictures(still, rels, baseurl) : still;
+    };
   }
   const out = [];
   const imagePaths = new Set();

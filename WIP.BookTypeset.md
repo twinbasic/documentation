@@ -518,10 +518,13 @@ own (spanning both, or made smaller), which is the part to decide.
 
 ### Not set yet
 
-- **The one WebP picture** (`Tutorials/WebView2/Images/tbWebView2InAForm.webp`): reported, and
-  its place left empty. **It is an animation**, 155 frames of 1000 by 530, some lossy and
-  some lossless, so a reader of WebP is not the answer by itself: paper shows one frame,
-  and which one is to be decided.
+- **A WebP picture.** The typesetter reads none, reports one and leaves its place empty.
+  The book has none now (owner, 2026-12-24): the one it had,
+  `Tutorials/WebView2/Images/tbWebView2InAForm.webp`, is an animation of 155 frames, and
+  the book's build names an animation as its still, the PNG of the same name beside it
+  ([WIP.Build.md](WIP.Build.md#an-animations-still)). So a reader of WebP was not the
+  answer: paper shows one frame, and the first is an empty form. **The book of that day
+  reports no problem**, and is 30.1 MB with the still, 0.3 MB more.
 - **`tabular-nums`** on a callout's label, and Inter's contextual alternates, as before.
 - **Footnotes** are set as a numbered list where the page has them, with no rule above.
 
@@ -800,7 +803,7 @@ The layout is set aside (owner, 2026-12-23); the named destinations and the SVG 
 were asked for the same day and are done. What is open:
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
-2. The owner's word on the WebP picture, the one problem the book reports
+2. Nothing more of the WebP picture: the book shows its still
    ([Not set yet](#not-set-yet)).
 3. Nothing more of the pictures' fonts: they are joined, and are 0.26 MB of the book.
    Leaving out their hinting programs would save little now, and would change how Poppler

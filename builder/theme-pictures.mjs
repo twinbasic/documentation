@@ -9,6 +9,10 @@
 // A picture may also have been drawn as SVG (shoot_docs.mjs --svg): `X.svg` beside `X.png`,
 // `X.light.svg` beside `X.light.png`. The renderer shows each theme's SVG where it exists,
 // unless the page's attribute block says `png`; the PNGs stay, as the SVGs' reference.
+//
+// An animation, `X.webp` or `X.gif`, may have a still beside it, `X.png`: the book shows
+// the still in the animation's place (stillPictures, from book.mjs). A page names the
+// animation, and the website shows it.
 
 import { replaceOutsideCode } from "./code-guard.mjs";
 
@@ -61,6 +65,26 @@ export function pngPictures(html, staticFiles, baseurl = "") {
       rel = decodeURIComponent(rel);
     } catch {}
     return isPictureSvg(rel, staticFiles) ? `${attr}="${stem}.png${tail}"` : m;
+  });
+}
+
+const ANIMATION_URL = /\bsrc="([^"?#]+)\.(?:webp|gif)((?:[?#][^"]*)?)"/;
+
+// Rendered HTML with each animation named as its still, for the book: `X.png` beside
+// `X.webp` or `X.gif` is the one picture of the animation that paper shows, chosen by
+// whoever added the animation. An image with no such PNG is left as it is, and so is code.
+// URLs are root-absolute under `baseurl`, as the renderer writes them. A link to an
+// animation is left alone: only what is drawn changes.
+export function stillPictures(html, staticFiles, baseurl = "") {
+  if (!html.includes(".webp") && !html.includes(".gif")) return html;
+  const prefix = `${baseurl}/`;
+  return replaceOutsideCode(html, ANIMATION_URL, (m, stem, tail) => {
+    if (!stem.startsWith(prefix)) return m;
+    let rel = `${stem.slice(prefix.length)}.png`;
+    try {
+      rel = decodeURIComponent(rel);
+    } catch {}
+    return staticFiles.has(rel) ? `src="${stem}.png${tail}"` : m;
   });
 }
 

@@ -1240,3 +1240,28 @@ output. `picture_svg` in `_config.yml` says which outputs show the SVGs: online 
 - **No `<picture>` with a PNG fallback** (owner): every browser the site supports shows an SVG in an
   `<img>`. The fallback a page needs is the per-picture `png`.
 - **A page that names `X.light.svg` fails the build**, as one that names `X.light.png` does.
+
+### An animation's still
+
+**The rule:** `X.png` beside `X.webp` (or `X.gif`) is the animation's still, the one picture of
+it that the book shows. A page names the animation, and the online and offline trees show it.
+`stillPictures` ([builder/theme-pictures.mjs](builder/theme-pictures.mjs)) names each animation
+as its still in a chapter's HTML, outside code and in an image's `src` only, where the PNG is
+among the static files; `assembleBook` applies it before the book's images are collected, so
+`_site-pdf/` holds the still and not the animation. Why:
+
+- **Paper shows one frame, and the first is seldom the one.** Chromium prints an animation's
+  first frame, and the one animation the site has
+  (`Tutorials/WebView2/Images/tbWebView2InAForm.webp`) begins with an empty form. The book's
+  typesetter reads no WebP at all ([WIP.BookTypeset.md](WIP.BookTypeset.md)).
+- **By name, like a light picture and a picture's SVG**, so a page needs no markup for it and
+  both renderers of the book are given the same `book.html`.
+- **The still is a static file like any other**: the website publishes it and no page of the
+  website shows it. It adds one to the page baseline's static-file count.
+- **Nothing requires a still.** An animation without one stays in the book as it is. The
+  book's typesetter reports a picture it cannot draw, which is the check once it makes the book.
+
+**The one still** is frame 76 of the animation's 155, counted from 0: the control drawn on the
+form and selected, its properties in the PROPERTIES panel. It was written with Pillow
+(`Image.open`, `seek(76)`, `convert("RGB")`, `save(..., optimize=True)`), which gives the frame
+as a viewer shows it, the frames before it applied. The animation has no transparency.

@@ -46,6 +46,7 @@ import {
   picturePairs,
   pictureSvgOutputs,
   pngPictures,
+  stillPictures,
   unpairedLightPictures,
 } from "../builder/theme-pictures.mjs";
 import { encodePng } from "../scripts/lib/png.mjs";
@@ -655,6 +656,25 @@ describe("themePairPlugin with pictures drawn as SVG", () => {
         '<a href="/b/IDE/Images/A.png#top">Full size</a><img src="/b/IDE/Images/D.svg" /></p>' +
         '<pre><code>src="/b/IDE/Images/A.svg"</code></pre>',
     );
+  });
+
+  test("the book gets each animation named as the PNG beside it, and nothing else", () => {
+    const files = new Set(["T/Images/Draw.webp", "T/Images/Draw.png", "T/Images/Old.gif", "T/Images/Old.png"]);
+    files.add("T/Images/Alone.webp").add("T/Images/My Form.webp").add("T/Images/My Form.png");
+    const html =
+      '<p><img src="/b/T/Images/Draw.webp" alt="x" width="10" /><img src="/b/T/Images/Old.gif#f" />' +
+      '<img src="/b/T/Images/Alone.webp" /><img src="/b/T/Images/My%20Form.webp" />' +
+      '<a href="/b/T/Images/Draw.webp">The animation</a><img src="/other/T/Images/Draw.webp" /></p>' +
+      '<pre><code>src="/b/T/Images/Draw.webp"</code></pre>';
+    assert.equal(
+      stillPictures(html, files, "/b"),
+      '<p><img src="/b/T/Images/Draw.png" alt="x" width="10" /><img src="/b/T/Images/Old.png#f" />' +
+        '<img src="/b/T/Images/Alone.webp" /><img src="/b/T/Images/My%20Form.png" />' +
+        '<a href="/b/T/Images/Draw.webp">The animation</a><img src="/other/T/Images/Draw.webp" /></p>' +
+        '<pre><code>src="/b/T/Images/Draw.webp"</code></pre>',
+    );
+    const none = '<p><img src="/IDE/Images/A.png" /></p>';
+    assert.equal(stillPictures(none, files, ""), none);
   });
 
   test("picture_svg says which outputs show the SVGs, each on unless set false", () => {
