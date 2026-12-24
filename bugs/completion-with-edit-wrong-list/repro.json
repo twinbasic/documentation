@@ -1,0 +1,6 @@
+{
+  "mode": "lane",
+  "lane": "ide:completion-before-edit",
+  "tests": ["sent together with its edit, a request is answered with another list than the new text's"],
+  "steps": "The defect is in how the compiler takes two messages that arrive together, so it is shown by a client of the compiler rather than at the keyboard.\n1. Open a project in the twinBASIC IDE with a module whose Sub Main holds the line Dim i As Long, and open that module.\n2. From a second connection to the compiler's language server (the address the page itself uses), send the two messages the page sends when ( is typed after a new line \"        i = InStr\" below the Dim: the textDocument/completion request for the position after the (, which names the version the edit makes, and then the textDocument/didChangeV2 edit that makes that version. Send both in one write to the socket.\n3. Expected: the completion list for the new text, which has 1 entry. Actual, for the first such pair a compiler gets: a list of 1,525 entries, every name in scope.\n4. Control: send the same two messages 20 ms apart. The compiler holds the request until the edit has come and answers with the 1 entry, every time.\nAsserted on BETA 1064 by `ide-test.bat --only completion-before-edit` (the project is test/ide/probes/completion-before-edit), which sends 20 pairs each way."
+}
