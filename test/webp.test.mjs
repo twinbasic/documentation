@@ -1,5 +1,6 @@
 // Tests for scripts/lib/webp.mjs: lossless WebP read and written, a still picture and an
-// animation's frames.
+// animation's frames; and for scripts/lib/shot-animation.mjs, which lays an animation's
+// frames out as one picture and cuts them out of it again.
 //
 // The module is checked against libwebp from both sides. What libwebp wrote is in
 // test/fixtures/webp/, each file beside the picture it was made from, and the module must
@@ -17,6 +18,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { decodePng, encodePng } from "../scripts/lib/png.mjs";
+import { framesOf, stripOf } from "../scripts/lib/shot-animation.mjs";
 import { decodeAnimation, decodeWebp, encodeAnimation, encodeWebp, webpInfo } from "../scripts/lib/webp.mjs";
 
 const FIXTURES = path.join(REPO_ROOT, "test", "fixtures", "webp");
@@ -379,6 +381,51 @@ describe("an animation whose frames are drawn over and cleared", () => {
     assert.equal(alphaAt(frames[2], 11, 2), 0, "cleared, and the third frame does not reach it");
     assert.equal(alphaAt(frames[2], 4, 4), 40 + 4 * 20, "over the cleared part the third frame is itself");
     assert.equal(alphaAt(frames[2], 0, 4), 255, "over the ground it is opaque");
+  });
+});
+
+describe("an animation's frames as one picture, the strip", () => {
+  const five = [10, 60, 110, 160, 210].map((v) => picture(4, 3, (x, y) => [v, x * 60, y * 100, 255]));
+
+  test("the frames stand in reading order, and come out again as they went in", () => {
+    const strip = stripOf(five, 2);
+    assert.equal(strip.width, 8);
+    assert.equal(strip.height, 9);
+    const at = (x, y) => [...strip.rgba.subarray((y * 8 + x) * 4, (y * 8 + x) * 4 + 4)];
+    assert.deepEqual(at(0, 0), [10, 0, 0, 255], "the first frame is at the top left");
+    assert.deepEqual(at(4, 0), [60, 0, 0, 255], "the second beside it");
+    assert.deepEqual(at(3, 5), [110, 180, 200, 255], "the third under the first");
+    assert.deepEqual(at(4, 6), [0, 0, 0, 0], "a place with no frame is transparent");
+    const back = framesOf(strip, 5, 2);
+    assert.equal(back.length, 5);
+    for (const [n, frame] of back.entries()) samePixels(frame, five[n], `frame ${n + 1}`);
+  });
+
+  test("fewer frames than a row holds make a strip no wider than they are", () => {
+    const strip = stripOf(five.slice(0, 2), 4);
+    assert.equal(strip.width, 8);
+    assert.equal(strip.height, 3);
+    for (const [n, frame] of framesOf(strip, 2, 4).entries()) samePixels(frame, five[n], `frame ${n + 1}`);
+  });
+
+  test("a strip's frames are an animation's", () => {
+    const strip = stripOf(five, 3);
+    const frames = framesOf(strip, 5, 3).map((f, n) => ({ rgba: f.rgba, duration: 100 * (n + 1) }));
+    const back = decodeAnimation(encodeAnimation({ width: 4, height: 3, frames }));
+    assert.deepEqual(
+      back.frames.map((f) => f.duration),
+      [100, 200, 300, 400, 500],
+    );
+    for (const [n, frame] of back.frames.entries())
+      samePixels({ width: 4, height: 3, rgba: frame.rgba }, five[n], `frame ${n + 1}`);
+  });
+
+  test("what is no strip is refused", () => {
+    assert.throws(() => stripOf([], 2), /needs a frame/);
+    assert.throws(() => stripOf(five, 0), /0 frames to a row/);
+    assert.throws(() => stripOf([five[0], picture(5, 3, () => [0, 0, 0, 255])], 2), /frame 2 is 5 by 3 pixels/);
+    assert.throws(() => framesOf(stripOf(five, 2), 4, 3), /is not 4 frames, 3 to a row/);
+    assert.throws(() => framesOf(stripOf(five, 2), 0, 2), /cannot hold 0 frames/);
   });
 });
 

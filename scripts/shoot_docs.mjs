@@ -245,6 +245,7 @@ import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
+import { stripOf } from "./lib/shot-animation.mjs";
 import { inRects, withinNoise } from "./lib/shot-change.mjs";
 import { pngsNear } from "./lib/shot-change-png.mjs";
 import { clamp, grow, IDE_SIZE, inside, SCALE, snapOut, union, unsteadyRects } from "./lib/shot-geometry.mjs";
@@ -2852,14 +2853,32 @@ function tabsListShot(name, { button = false, submenu = false, open = async () =
 
 // ---- the mouse pointer, which a capture does not hold
 
-const drawPointer = (c, tip) =>
-  c.evaluate(`(() => {
+// `kind`: the arrow, its tip at `tip`, or "cross", the cross a designer shows while a tool of
+// the Toolbox is picked, its middle at `tip`.
+const POINTERS = {
+  arrow: {
+    width: 12,
+    height: 19,
+    hot: [0, 0],
+    svg: '<path d="M0.5 0.5 V15.5 L4 12.3 L6.6 18.3 L9 17.3 L6.4 11.4 H11.4 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/>',
+  },
+  cross: {
+    width: 19,
+    height: 19,
+    hot: [9.5, 9.5],
+    svg: '<path d="M9.5 1 V18 M1 9.5 H18" stroke="#fff" stroke-width="3" stroke-linecap="square"/><path d="M9.5 1 V18 M1 9.5 H18" stroke="#000" stroke-width="1" stroke-linecap="square"/>',
+  },
+};
+const drawPointer = (c, tip, kind = "arrow") => {
+  const p = POINTERS[kind];
+  return c.evaluate(`(() => {
   const d = document.createElement("div");
   d.id = "tbShotPointer";
-  d.style.cssText = "position:fixed;left:${tip.x}px;top:${tip.y}px;width:12px;height:19px;pointer-events:none;z-index:2147483647";
-  d.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="19" viewBox="0 0 12 19"><path d="M0.5 0.5 V15.5 L4 12.3 L6.6 18.3 L9 17.3 L6.4 11.4 H11.4 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>';
+  d.style.cssText = "position:fixed;left:${tip.x - p.hot[0]}px;top:${tip.y - p.hot[1]}px;width:${p.width}px;height:${p.height}px;pointer-events:none;z-index:2147483647";
+  d.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="${p.width}" height="${p.height}" viewBox="0 0 ${p.width} ${p.height}">${p.svg}</svg>';
   document.body.appendChild(d);
 })()`);
+};
 const removePointer = (c) => c.evaluate(`document.getElementById("tbShotPointer")?.remove()`);
 
 // ---- the sample's own pictures
@@ -4758,6 +4777,166 @@ const EXPLORER_CROP_WIDTH = 642;
 
 const WEB_TILE = { css: `${panelSel("TOOLBOX")} .toolboxItemOuter[title="WebView2"]` };
 
+// ---- a stop-frame animation: a WebView2 control drawn on an empty form. Its picture is
+// the strip of its frames (lib/shot-animation.mjs), each the Toolbox, the form's designer
+// and PROPERTIES side by side in a window made small for it, with the pointer drawn where
+// the mouse is. The steps are a person's: the pointer goes to the WebView2 tile, clicks it,
+// goes to the form, drags from one corner of the control to the other, and lets go.
+
+// The window while the frames are taken, and its panels: nothing but the three the steps use.
+// tall enough for the form and the readouts under it
+const DRAW_PAGE = { width: 900, height: 600 };
+const DRAW_LAYOUT = {
+  type: "horizontal",
+  variableSize: true,
+  size: "0%",
+  content: [
+    { id: "TOOLBAR", variableSize: false, size: "fit-content" },
+    {
+      type: "vertical",
+      variableSize: true,
+      size: "0%",
+      content: [
+        { id: "TOOLBOX", variableSize: false, size: "15%" },
+        { id: "EDITOR", variableSize: true, size: "0%" },
+        { id: "PROPERTIES", variableSize: false, size: "30%" },
+      ],
+    },
+  ],
+};
+// How many frames stand in a row of the strip.
+const DRAW_COLUMNS = 2;
+// The control's corners on the form, in the form's pixels.
+const DRAW_FROM = { x: 20, y: 20 };
+const DRAW_TO = { x: 280, y: 260 };
+
+const drawAnimationShot = {
+  out: "Tutorials/WebView2/Images/tbWebView2InAForm.frames.png",
+  setup: "settings-webview2",
+  async take({ c }) {
+    await resetUi(c);
+    await closeTabs(c, [], { discard: true });
+    const taken = [];
+    // a frame's captures agree with each other; the strip is what is compared with the file
+    c.shot.reference = null;
+    c.shot.prefer = null;
+    let held = null;
+    try {
+      await useLayout(c, DRAW_LAYOUT);
+      await atSize(c, DRAW_PAGE.width, DRAW_PAGE.height, async () => {
+        await openDesigner(c, "frmMain.tbform");
+        const panels = [];
+        for (const title of ["TOOLBOX", "EDITOR 1", "PROPERTIES"]) {
+          const r = await dockedRect(c, title);
+          if (!r) throw new Error(`the layout has no ${title} panel`);
+          panels.push(r);
+        }
+        const clip = snapOut(panels.reduce(union), DRAW_PAGE.width, DRAW_PAGE.height);
+        // One frame: the pointer drawn where the mouse is, as the page says it looks there.
+        const frame = async (step, ms, at) => {
+          const cursor = await c.evaluate(
+            `getComputedStyle(document.elementFromPoint(${at.x}, ${at.y}) ?? document.body).cursor`,
+          );
+          await drawPointer(c, at, cursor === "crosshair" ? "cross" : "arrow");
+          try {
+            const png = await capture(c, `tbWebView2InAForm, ${step}`, clip, {
+              unsteady: await groundUnsteady(c, clip),
+            });
+            taken.push({ step, ms, png });
+            say(c.shot.name, `frame ${taken.length}, ${step}: the cursor there is ${cursor}`);
+          } finally {
+            await removePointer(c);
+          }
+        };
+        const move = async (to, buttons = 0) => {
+          await c.send("Input.dispatchMouseEvent", {
+            type: "mouseMoved",
+            x: to.x,
+            y: to.y,
+            ...(buttons ? { button: "left", buttons } : {}),
+          });
+          await frames(c);
+        };
+        const tile = await rectOf(c, `${TOOLBOX_TILE("WebView2")}`);
+        if (!tile) throw new Error("the Toolbox has no WebView2 tile");
+        const onTile = { x: tile.x + tile.width / 2, y: tile.y + tile.height / 2 };
+        const from = await formPoint(c, DRAW_FROM.x, DRAW_FROM.y);
+        const to = await formPoint(c, DRAW_TO.x, DRAW_TO.y);
+        const between = (t) => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t });
+
+        // the empty form, the pointer resting on the ground beside it
+        const rest = await formPoint(c, 360, 130);
+        await move(rest);
+        await frame("the empty form", 1200, rest);
+        await move(onTile);
+        await frame("the pointer on the WebView2 tile", 700, onTile);
+        await pressAt(c, onTile.x, onTile.y);
+        await frames(c);
+        await frame("the tile picked", 700, onTile);
+        await move({ x: from.x - 4, y: from.y - 4 });
+        await move(from);
+        await frame("the pointer on the form", 700, from);
+        await c.send("Input.dispatchMouseEvent", {
+          type: "mousePressed",
+          x: from.x,
+          y: from.y,
+          button: "left",
+          clickCount: 1,
+          buttons: 1,
+        });
+        held = to;
+        for (const [t, ms] of [
+          [1 / 3, 300],
+          [2 / 3, 300],
+          [1, 700],
+        ]) {
+          // in small moves, as a hand makes them: the designer follows each
+          for (let i = 1; i <= 5; i++) {
+            await sleep(30);
+            await move(between(t - 1 / 3 + i / 15), 1);
+          }
+          await frame(`the control drawn to ${Math.round(t * 100)}%`, ms, between(t));
+        }
+        await c.send("Input.dispatchMouseEvent", {
+          type: "mouseReleased",
+          x: to.x,
+          y: to.y,
+          button: "left",
+          clickCount: 1,
+        });
+        held = null;
+        const drawn = await waitFor(c, async () => (await selectedControls(c)).find((n) => n !== "frmMain"), {
+          timeout: 10000,
+          interval: 100,
+        });
+        if (!drawn)
+          throw new Error(`letting go drew no control: ${JSON.stringify(await selectedControls(c))} is selected`);
+        await designerShown(c);
+        await frame(`the control ${drawn} on the form`, 2500, to);
+      });
+      const pictures = taken.map((f) => decodePng(f.png));
+      say(
+        c.shot.name,
+        `${taken.length} frames of ${pictures[0].width} by ${pictures[0].height} pixels, shown for ${taken.map((f) => f.ms).join(", ")} ms`,
+      );
+      return encodePng(stripOf(pictures, DRAW_COLUMNS));
+    } finally {
+      if (held)
+        await c.send("Input.dispatchMouseEvent", {
+          type: "mouseReleased",
+          x: held.x,
+          y: held.y,
+          button: "left",
+          clickCount: 1,
+        });
+      await removePointer(c);
+      await closeTabs(c, [], { discard: true });
+      await defaultLayout(c);
+      await parkMouse(c);
+    }
+  },
+};
+
 const formShots = [
   anchorsShot("Features/Images/b26da59b-4e98-40b7-b97b-bb3cef4ca1d0.png", "b26da59b", {
     expanded: false,
@@ -4907,6 +5086,7 @@ const formShots = [
       }
     },
   },
+  drawAnimationShot,
 ];
 
 // ---- the "Designing forms and reports" chapter (setup forms-chapter): FormsDemo,
