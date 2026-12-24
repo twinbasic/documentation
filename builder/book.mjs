@@ -243,8 +243,8 @@ function parentUrlOf(url) {
 // Mirrors book-chapter-transform.rb WHITESPACE_PATTERNS. Longest
 // first; reordering would change the post-transform body and break
 // byte-parity. The 12 patterns wrap inter-span whitespace in
-// `<span class="w">...</span>` so pagedjs's page splitter doesn't
-// collapse it at page breaks.
+// `<span class="w">...</span>`, which the typesetter's reader
+// (book/typeset/read.mjs) reads as the white space it holds.
 const WHITESPACE_PATTERNS = (() => {
   const SP = " ";
   const NL = "\n";
@@ -385,15 +385,9 @@ export function bookChapterTransform(body, baseurl, headingShiftN, chapterAnchor
   return result;
 }
 
-// paged.js cannot be trusted to split a text node that wraps over many
-// lines: in a code block, one text node often holds most of a listing, and
-// where paged.js picks the same break in it twice it gives up on the rest
-// (Fixes-PagedJS.md, "An element no page can hold"). With each line in an
-// inline span of its own, every line starts a node, and paged.js breaks code
-// between two nodes. The spans are inline and keep their newlines, so the
-// block lays out exactly as before: line boxes, and the orphans and widows
-// that decide where a page breaks it, are untouched. (Block spans broke
-// code as well, but a block of one line has no orphans or widows to keep.)
+// Each line of a code block is in an inline span of its own, which keeps its
+// newline. The typesetter's reader (book/typeset/read.mjs) relies on it: a
+// code block is its lines, and a line that holds a line break is refused.
 const CODE_BLOCK_RE = /(<pre\b[^>]*>\s*<code\b[^>]*>)([\s\S]*?)(<\/code>\s*<\/pre>)/g;
 const CODE_TOKEN_RE = /(<\/?[a-zA-Z][^>]*>|\n)/;
 const VOID_ELEMENTS = new Set(["br", "wbr", "img", "hr", "input"]);
@@ -402,10 +396,7 @@ const VOID_ELEMENTS = new Set(["br", "wbr", "img", "hr", "input"]);
 // ending in its newline. A tag still open at a line end is closed before the
 // newline and opened again on the next line, so every line is well formed
 // and the text is unchanged. The newline is in a `<span class="w">` of its
-// own, as step 3 puts the whitespace between tokens: after a page break
-// inside a line, paged.js goes on with nodeAfter(), which passes over a text
-// node that is all whitespace, and a bare newline there was lost, joining
-// the line to the next one.
+// own, as step 3 puts the whitespace between tokens.
 function codeLines(body) {
   const lines = [];
   const open = []; // [tag name, opening tag] of each element open here
@@ -685,17 +676,14 @@ export function assembleBook(site, pages, staticFiles = null) {
   return { bookHtml, imagePaths: [...imagePaths] };
 }
 
-// Head matches book-combined.html lines 1-8 byte-for-byte
-// pre-compress. The two `<link>` elements don't carry `/>` self-closing
-// (Jekyll emits without it).
+// The book's head: its language and title, which the typesetter reads
+// (book/typeset/read.mjs). No stylesheet: the design is the typesetter's own.
 function renderBookHead(lang, siteTitle) {
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <title>${siteTitle}</title>
-  <link rel="stylesheet" href="assets/css/tb-highlight.css">
-  <link rel="stylesheet" href="assets/css/print.css">
 </head>`;
 }
 
@@ -707,7 +695,7 @@ function renderBookHead(lang, siteTitle) {
 // (matching Jekyll's `site.time` semantics), not the commitDate. The
 // commitDate still appears in parentheses for reference; the headline
 // `Built X` date is when the PDF was actually generated. Closes the
-// gap when book.bat runs days after the last commit.
+// gap when the book is built days after the last commit.
 function renderTitlePage(site) {
   const commit = site.buildInfo?.commit ?? "unknown";
   const commitDate = site.buildInfo?.commitDate ?? "unknown";

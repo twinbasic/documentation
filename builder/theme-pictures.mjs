@@ -150,8 +150,8 @@ const dropClass = (tag, name) =>
   });
 
 // Rendered HTML with each pair reduced to its light picture, as a plain image: the dark image
-// and the dark link go, and the light ones lose their class and their `loading="lazy"` (the
-// book's paged.js raises on an image that has not loaded when it breaks the pages).
+// and the dark link go, and the light ones lose their class and their `loading="lazy"`, which
+// mean nothing in the book.
 export function lightOnly(html) {
   if (!html.includes(PIC_DARK)) return html;
   let out = replaceOutsideCode(html, DARK_LINK, () => "");

@@ -1,71 +1,107 @@
-// Sets the book, or some of its sections, as a PDF with the typesetter in book/typeset/:
-// no browser takes part. It is not yet how the book is made (book.bat is); it is for
-// looking at what the typesetter does so far.
+// Makes the PDF book: reads the book.html a build wrote and writes the PDF with the
+// typesetter in book/typeset/. No browser takes part. book.bat and the deploy workflow
+// run it on docs/_site-pdf/book.html.
 //
-//   node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>] [--list]
+//   node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>]
+//                         [--report <file.json>]
+//   node book/typeset.mjs <book.html> --list
 //
-//   --sections  set only these sections, counted from 1 as --list shows them. Links to
-//               places outside them are left out.
-//   --list      print the book's sections with their numbers, and set nothing
-//   --report    write a JSON file of every problem and of each section's pages
+//   -o, --output  the PDF to write; its folder is made where it is missing
+//   --sections    set only these sections, counted from 1 as --list shows them. Links to
+//                 places outside them are left out.
+//   --list        print the book's sections with their numbers, and set nothing
+//   --report      write a JSON file of every problem and of each section's pages
 //
 // A picture the book names as SVG is drawn from its SVG (book/typeset/picture.mjs), and
 // any other from its PNG: the tree build.bat makes names the SVGs.
 //
-// It exits with 1 when the layout reports problems, having written the file all the same.
+// Exit codes: 0 the PDF was written and the layout reported no problem; 1 the book holds
+// something the reader has no rule for (nothing is written), or the layout reported
+// problems (the PDF is written all the same); 2 a refused command line, an input that
+// cannot be read, or a crash.
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { parseArgs } from "node:util";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { loadHighlightTheme } from "../builder/highlight-theme.mjs";
+import { CliError, die, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { decodePng } from "../scripts/lib/png.mjs";
 import { plainText } from "./typeset/blocks.mjs";
 import { typesetBook } from "./typeset/book.mjs";
 import { BookReadError, readBook } from "./typeset/read.mjs";
 
+exitOnCrash();
+
 const USAGE =
-  "usage: node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>] [--report <file.json>] [--list]";
+  "usage: node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>] [--report <file.json>]\n" +
+  "       node book/typeset.mjs <book.html> --list\n" +
+  "       [-h, --help]";
+const HELP = `${USAGE}
+
+Makes the PDF book from the book.html a build wrote, with no browser.
+
+  -o, --output <out.pdf>      the PDF to write; its folder is made where it is missing
+  --sections <n>|<from>-<to>  set only these sections, numbered as --list shows them
+  --list                      print the book's sections with their numbers, and set nothing
+  --report <file.json>        write every problem and each section's pages as JSON
+
+Exit codes:
+  0  the PDF was written and the layout reported no problem, or the list was printed
+  1  the book holds something the reader has no rule for, and nothing was written;
+     or the layout reported problems, and the PDF was written all the same
+  2  the run could not start or end: a refused command line, an input that cannot
+     be read, or a crash`;
 const MAX_PROBLEMS = 40;
 
-let args;
-try {
-  args = parseArgs({
-    allowPositionals: true,
-    options: {
-      output: { type: "string", short: "o" },
-      sections: { type: "string" },
-      report: { type: "string" },
-      list: { type: "boolean" },
-    },
-  });
-} catch (e) {
-  console.error(`${e.message}\n${USAGE}`);
-  process.exit(2);
-}
-const input = args.positionals[0];
-const range = args.values.sections ? /^(\d+)(?:-(\d+))?$/.exec(args.values.sections) : null;
-if (
-  !input ||
-  args.positionals.length > 1 ||
-  (!args.values.list && !args.values.output) ||
-  (args.values.sections && !range)
-) {
-  console.error(USAGE);
-  process.exit(2);
-}
+const usageError = (err) => `${err.message}\n${USAGE}`;
+const cli = withUsageError(
+  () => {
+    const parsed = parseCli(process.argv.slice(2), {
+      options: {
+        output: { type: "string", short: "o" },
+        sections: { type: "string" },
+        report: { type: "string" },
+        list: { type: "boolean" },
+        help: { type: "boolean", short: "h" },
+      },
+      positionals: 1,
+      stopAt: ["help"],
+    });
+    if (parsed.stopped === "help") return parsed;
+    const { values } = parsed;
+    if (!values.list && !values.output) throw new CliError("missing-value", "-o <out.pdf> or --list is needed");
+    if (values.sections && !/^\d+(?:-\d+)?$/.test(values.sections)) {
+      throw new CliError(
+        "bad-value",
+        `--sections expects a section's number or a range of them, as 12 or 12-40, got: ${values.sections}`,
+      );
+    }
+    return parsed;
+  },
+  { format: usageError },
+);
+if (cli.stopped === "help") printHelpAndExit(HELP);
+
+const input = cli.positionals[0];
+const { output, report: reportFile, list } = cli.values;
+const range = cli.values.sections ? /^(\d+)(?:-(\d+))?$/.exec(cli.values.sections) : null;
 
 const started = performance.now();
+let html;
+try {
+  html = readFileSync(input, "utf8");
+} catch (e) {
+  die(2, `typeset: cannot read ${input}: ${e.message}\n  Run build.bat first: it writes docs/_site-pdf/book.html.`);
+}
 let book;
 try {
-  book = readBook(readFileSync(input, "utf8"));
+  book = readBook(html);
 } catch (e) {
   if (!(e instanceof BookReadError)) throw e;
-  console.error(e.message);
-  process.exit(1);
+  die(1, e.message);
 }
 const read = performance.now();
 
-if (args.values.list) {
+if (list) {
   book.sections.forEach((s, i) => {
     const name = s.type === "page" ? s.running : plainText(s.type === "title-page" ? s.title : s.title.inlines);
     console.log(`${String(i + 1).padStart(5)}  ${s.type.padEnd(16)} ${name}`);
@@ -82,15 +118,16 @@ const result = typesetBook(book, {
   svg: (src) => readFileSync(join(root, decodeURIComponent(src)), "utf8"),
   sections: range ? { from: Number(range[1]), to: Number(range[2] ?? range[1]) } : null,
 });
-writeFileSync(args.values.output, result.bytes);
+mkdirSync(dirname(resolve(output)), { recursive: true });
+writeFileSync(output, result.bytes);
 const done = performance.now();
-if (args.values.report) {
+if (reportFile) {
   const report = { pages: result.pageCount, problems: result.problems, sections: result.sections };
-  writeFileSync(args.values.report, `${JSON.stringify(report, null, 1)}\n`);
+  writeFileSync(reportFile, `${JSON.stringify(report, null, 1)}\n`);
 }
 
 console.log(
-  `wrote ${args.values.output}: ${result.pageCount} pages from ${result.sections.length} sections, ` +
+  `wrote ${output}: ${result.pageCount} pages from ${result.sections.length} sections, ` +
     `${(result.bytes.length / 1e6).toFixed(2)} MB; read in ${((read - started) / 1000).toFixed(1)} s, set in ${((done - read) / 1000).toFixed(1)} s`,
 );
 if (result.problems.length) {
@@ -100,5 +137,6 @@ if (result.problems.length) {
   console.error(`\n${result.problems.length} problems:`);
   for (const [problem, n] of shown) console.error(`  ${problem}${n > 1 ? `  (${n} times)` : ""}`);
   if (counts.size > shown.length) console.error(`  ... and ${counts.size - shown.length} more kinds`);
+  if (!reportFile) console.error("  --report <file.json> writes them all.");
   process.exit(1);
 }

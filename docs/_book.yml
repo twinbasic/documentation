@@ -56,7 +56,7 @@
 #   no_outline_entry
 #                 -- optional truthy. When set, the divider emits its
 #                    title as a silent `<p>` instead of the divider
-#                    heading (H1 / H2), so PagedJS skips it for the PDF
+#                    heading (H1 / H2), so it has no entry in the PDF
 #                    outline. The divider page still renders visually.
 #                    When also used with `landing_page:`, the landing's
 #                    source H1 strip is skipped so the landing's first

@@ -58,10 +58,9 @@ $tb-mono-font-family:
   "Liberation Mono", monospace !default;
 
 // There is deliberately no serif variable here. The book's body face
-// (Source Serif 4) is declared and used only in docs/assets/css/print.css,
-// which is plain CSS and cannot read a Sass variable -- a copy in this file
-// would be unreferenced, and would quietly drift out of step with the stack
-// the book actually renders with.
+// (Source Serif 4) is used only by the book's typesetter, which names its
+// families in book/typeset/style.mjs and embeds the static instances under
+// book/fonts/ -- a copy in this file would be unreferenced.
 
 @mixin emit-font-faces {
   // Inter -- wght 100..900 in one variable file, so `font-weight: 350`

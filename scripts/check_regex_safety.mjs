@@ -125,13 +125,13 @@ const SOURCE_GLOBS = [
   "builder/**/*.mjs",
   "scripts/**/*.mjs",
   "lib/**/*.mjs",
-  "book/*.mjs",
+  "book/**/*.mjs",
   "eval/*.mjs",
   "wisdom/**/*.mjs",
   "indexer/**/*.mjs",
 ];
 // Vendored third-party code is not ours to fix.
-const IGNORE = ["**/node_modules/**", "**/vendor/**", "book/lib/**"];
+const IGNORE = ["**/node_modules/**", "**/vendor/**"];
 
 // Probes for --self-test. A pass here means "nothing exponential was
 // found", which is also what a gate that has stopped working reports, so

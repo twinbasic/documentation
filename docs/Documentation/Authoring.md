@@ -772,9 +772,9 @@ two or three columns is the norm, four is rare, five rarer, and seven is one pag
 Re-count before quoting a total.
 
 Check a wide table in the PDF as well as on the site. The PDF has no scroll
-wrapper (`book.mjs` strips it) and `print.css` sets `table { width: 100% }`, so a
-table too wide for the 170mm text column runs into the margin, and nothing reports
-it. Run `book.bat` and look at the page.
+wrapper (`book.mjs` strips it): the typesetter fits every table to the text
+column, so a table with many columns has narrow ones, and a word wider than its
+column is cut. Run `build.bat`, then `book.bat`, and look at the page.
 
 ## Diagrams
 
@@ -822,7 +822,7 @@ A remote image does harm in three ways, in increasing order of severity:
 
 - **Every page view pays a network round trip.** A GitHub attachment URL answers with a redirect to S3, so a single image costs two requests --- up to about a second on a cold connection.
 - **The offline mirror stops being self-contained.** `_site-offline/` is meant to be browsable from a `file://` URL with no network. A remote image renders as a broken placeholder there.
-- **The PDF book fails to build.** The forked paged.js in `book/lib/` cannot load images asynchronously, so an image still downloading when the page-breaking pass runs aborts the whole render. When the host is slow, blocked, or has expired the asset, `book.bat` stops.
+- **The PDF book cannot show it.** The book's typesetter reads each picture from the built tree and fetches nothing from the network.
 
 [`build.bat`](Building#checking-link-integrity) enforces this. A remote `<img>` --- `http://`, `https://`, or protocol-relative `//host/...` --- is reported as `remote-asset:` and fails the run.
 

@@ -181,10 +181,9 @@ Integrity checks (share the existing htmlparser2 SAX parse pass):
                              https:// or protocol-relative //host).
                              Remote images cost a network round trip
                              per page view, break the offline mirror,
-                             and hard-fail the PDF book -- the forked
-                             paged.js dropped async image loading, so
-                             an image still in flight when it runs
-                             throws instead of degrading. Vendor the
+                             and cannot be in the PDF book: its
+                             typesetter reads a picture from the built
+                             tree and fetches nothing. Vendor the
                              file under the section's Images/ folder.
   --check-sitemap            Every .html file in the input is in
                              sitemap.xml (or is a known exclusion).

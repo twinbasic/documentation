@@ -35,8 +35,8 @@ The documentation is rendered to HTML by `tbdocs`, a Node.js static site generat
 ### Requirements
 
 - **Node.js 22+** for `tbdocs`.
-- **`npm ci`** at the repository root installs everything: the site generator's dependencies and the PDF renderer's. `build.bat` and `serve.bat` assume it has run.
-- **Chromium** is required for four things: rendering the PDF book (`book.bat`), two of `check.bat`'s steps --- the diagram-fit check (`scripts/check_dot_fit.mjs`) and the accessibility scan (`scripts/check_a11y.mjs`) --- and one of `test.bat`'s, the axe source-patch equivalence check (`scripts/check_axe_patch_equiv.mjs`). `npm install` normally fetches it with `puppeteer`'s postinstall; if that step was skipped, run `npx puppeteer browsers install chrome`. Add `--install-deps` only on Linux: it installs system packages and needs root. `build.bat` and `serve.bat` do not need Chromium.
+- **`npm ci`** at the repository root installs everything: the dependencies of the site generator, the book's typesetter and the gates. `build.bat` and `serve.bat` assume it has run.
+- **Chromium** is required by two of `check.bat`'s steps --- the diagram-fit check (`scripts/check_dot_fit.mjs`) and the accessibility scan (`scripts/check_a11y.mjs`) --- and one of `test.bat`'s, the axe source-patch equivalence check (`scripts/check_axe_patch_equiv.mjs`). `npm install` normally fetches it with `puppeteer`'s postinstall; if that step was skipped, run `npx puppeteer browsers install chrome`. Add `--install-deps` only on Linux: it installs system packages and needs root. `build.bat`, `serve.bat` and `book.bat` do not need Chromium.
 - **Windows and a twinBASIC IDE install**, for [`scripts/tbbuild.mjs`](Tools-Compiler#tbbuild) alone. It compiles a `.twinproj` unattended by driving a real IDE, which is how a claim about the *language* is checked against the compiler. Skip it unless you are writing or verifying a probe project.
 
 ### On macOS and Linux
@@ -52,7 +52,7 @@ The documentation is rendered to HTML by `tbdocs`, a Node.js static site generat
 | `serve.bat [flags]` | `node builder/tbdocs.mjs --src docs --serve [flags]` |
 | `check.bat` | the scripts below, in a fixed order |
 | `test.bat` | the scripts below, in a fixed order |
-| `book.bat` | a `mkdir`, then one `render-book.mjs` invocation, below |
+| `book.bat` | a freshness check, then one `typeset.mjs` invocation, below |
 | `examples.bat [flags]` | `node scripts/check_examples.mjs [flags]` --- not part of the build; see below |
 
 `examples.bat` compiles the documentation's own twinBASIC code samples. It needs a twinBASIC install and Windows, so it is outside every gate and outside CI. [Tools and Scripts](Tools#examplesbat) has it, and [Authoring Pages](Authoring#checking-that-a-sample-compiles) says how a sample asks to be compiled.
@@ -104,19 +104,15 @@ Do not drop `--check-audit-index` when typing the underlying build command: with
       && node scripts/check_twin_parsers.mjs \
       && node scripts/check_attribute_sweep.mjs \
       && node scripts/check_cli.mjs \
-      && node scripts/check_pdf_shims_equiv.mjs \
       && node scripts/check_impexp_parity.mjs \
       && node scripts/check_axe_patch_equiv.mjs
 
-`book.bat` creates `docs/_pdf/` first, because `render-book.mjs` never creates the directory above its output and otherwise fails with `ENOENT` after the whole page-breaking pass. The deploy workflow does the same:
+`book.bat` runs the book's typesetter, [`typeset.mjs`](Tools-Build#typeset), which is Node code in the repository and starts no browser. Both workflows run the same command:
 
-    mkdir -p docs/_pdf
-    node book/render-book.mjs docs/_site-pdf/book.html \
-      -o "docs/_pdf/twinBASIC Book.pdf" \
-      --outline-tags h1,h2,h3,h4 \
-      --additional-script perf/detach-pages.js
+    node book/typeset.mjs docs/_site-pdf/book.html \
+      -o "docs/_pdf/twinBASIC Book.pdf"
 
-`book.bat` also runs `scripts/check_tree_fresh.mjs` over `docs\_site-pdf\`, which refuses a stale or absent tree (see [`book.bat`](Tools#bookbat)). It runs `npm install` itself when `node_modules\puppeteer` is absent; run `npm ci` first if the renderer cannot find puppeteer.
+`book.bat` first runs `scripts/check_tree_fresh.mjs` over `docs\_site-pdf\`, which refuses a stale or absent tree (see [`book.bat`](Tools#bookbat)). The typesetter creates `docs/_pdf/` when the folder is missing.
 
 **A local accessibility pass is weaker than CI's, on every platform.** A machine whose `system-ui` font is larger than CI's passes controls that the runner then fails. See [`fonts-liberation`, installed on purpose](#fonts-liberation-installed-on-purpose).
 
@@ -381,7 +377,7 @@ Before you write a regex, know [`check_regex_safety.mjs`](Tools-Toolchain-Tests#
 
 `build.bat` sets a non-zero exit code when the link or integrity check finds something, and still writes all three trees. `&&` reads only the exit code, so the next command does not run.
 
-For `check.bat` that is usually what you want. **`build.bat && book.bat` fails quietly**: a broken link has no bearing on whether the book renders, yet the render is cancelled. The terminal ends on the link findings with no PDF, which looks like a render that failed. Run the two as separate commands when you want the second regardless of the first.
+For `check.bat` that is usually what you want. **`build.bat && book.bat` fails quietly**: a broken link has no bearing on whether the book can be set, yet the book is cancelled. The terminal ends on the link findings with no PDF, which looks like a typesetter that failed. Run the two as separate commands when you want the second regardless of the first.
 
 ## Graphviz/DOT diagrams
 
@@ -445,8 +441,8 @@ Whichever you choose, edit the `.dot`, run `build.bat` to regenerate the `.svg`,
 
 Two workflows cover the repository:
 
-- `.github/workflows/checks.yml` runs on every pull request into `main`, and into a branch named `staging` on a fork. It builds and checks, with no deploy rights. It has no `paths:` filter, so a pull request touching only `builder/` or `scripts/` is checked too.
-- `.github/workflows/tbdocs-gh-pages.yml` runs on manual dispatch, and on a push to a branch named `staging`. It runs the same gates, renders the PDF book and publishes `docs/_site/` to Pages. A manual dispatch also cuts a GitHub release with the offline site copy and the book attached. `twinbasic/documentation` has no `staging` branch, so a merge into `main` publishes nothing until the workflow is run by hand. A fork with a `staging` branch and Pages turned on publishes its own copy on each push to it.
+- `.github/workflows/checks.yml` runs on every pull request into `main`, and into a branch named `staging` on a fork. It builds, sets the PDF book and checks, with no deploy rights. It keeps no file: the book is set so that a page the typesetter refuses fails the pull request. It has no `paths:` filter, so a pull request touching only `builder/` or `scripts/` is checked too.
+- `.github/workflows/tbdocs-gh-pages.yml` runs on manual dispatch, and on a push to a branch named `staging`. It runs the same gates, sets the PDF book and publishes `docs/_site/` to Pages. A manual dispatch also publishes a GitHub release with the offline site copy and the book attached. `twinbasic/documentation` has no `staging` branch, so a merge into `main` publishes nothing until the workflow is run by hand. A fork with a `staging` branch and Pages turned on publishes its own copy on each push to it.
 
 Both run every local gate but one, in the same relative order: all of `test.bat`'s, and all of `check.bat`'s except its freshness check. The rest of this section is where a clean local run can still come back red.
 

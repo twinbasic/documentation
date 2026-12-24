@@ -69,8 +69,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/wisdom-merge.test.mjs` | `wisdom/extract/merger.mjs` keeps every draft of a run: those that share a page, section and threads are joined in one section, and a later run replaces it |
 | `test.bat` | `test/listen.test.mjs` | `listen` (`scripts/lib/tb-cdp.mjs`) asks for each event once and gives it up with its last listener; no file compares a protocol event's name outside it, since through the pipe launcher such a listener hears nothing |
 | `test.bat` | `test/webp.test.mjs` | `scripts/lib/webp.mjs` reads the lossless WebP files libwebp wrote (`test/fixtures/webp`) and reads back what it writes, a still picture and an animation's frames |
-| `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which no build calls yet): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
-| `test.bat` | `check_pdf_shims_equiv` | the book's pdf-lib shims write what stock pdf-lib writes, and patch only the members `PATCHES` lists |
+| `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which `book.bat` and both workflows run): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
 | `test.bat` | `check_impexp_parity` | the Node and Python editions of `impexp` (and, with `IMPEXP_EXE`, the twinBASIC one) behave alike |
 | `test.bat` | `check_publish_policy`, `check_gate_lists`, `check_page_baseline`, `check_book_coverage`, `check_axe_patch_equiv` | the gates on the gates |
 
@@ -117,8 +116,7 @@ and `lib/` may import from `node:zlib` only the `Sync` functions, `crc32` and
 that may are named there, each with its reason. The rule reads imports, so it cannot see
 a function of another module that does the same; a new dependency that starts threads is
 a review matter. `fanOut`'s own rules are in its header. `book/` is not the build:
-`book.bat`'s renderer deflates on the thread pool (`book/lib/parallel-deflate.mjs`) and
-has no lanes.
+the book's typesetter is one thread and has no lanes.
 
 ### The source tree is read on the lanes
 
@@ -560,7 +558,7 @@ space from each end of a code span whose content is not all spaces, so `` ` 1 â€
 
 - `compress.mjs` treats inline `<code>` as a preserved region as well as `<pre>`
   (`CODE_BLOCK_RE`).
-- `custom/custom.scss` and `print.css` give inline code `white-space: pre-wrap` (not `pre`, so a
+- `custom/custom.scss` gives inline code `white-space: pre-wrap` (not `pre`, so a
   long snippet still wraps), because a browser collapses runs inside inline code by default.
 
 **Making `<code>` a split boundary has one trap.** The collapse function trims each segment's
@@ -669,7 +667,7 @@ and `nav-tree.js` fetches nothing there.
 ### The book refuses a stale source tree
 
 Testing only that `docs\_site-pdf\book.html` **exists** is not enough: edit a page, run
-`book.bat` without `build.bat`, and it would spend two minutes rendering the *previous* book
+`book.bat` without `build.bat`, and it would set the *previous* book
 and report success, an internally consistent and wrong book. So the freshness gate runs first:
 
 ```sh
@@ -678,12 +676,13 @@ node scripts/check_tree_fresh.mjs --tree docs/_site-pdf --marker book.html
 
 **`--marker` is what makes that work on this tree**: the script identifies a tree by its
 `index.html`, which `_site-pdf/` lacks. Exit codes: **2** when the tree is absent, **1** when it
-is older than one of its sources (`DEFAULT_SOURCES`). The renderer after it has no 1, so
-`book.bat`'s 1 means a stale tree (or a failed `npm install`).
+is older than one of its sources (`DEFAULT_SOURCES`). The typesetter after it exits 1 too, for a
+book its reader refuses or its layout reports problems of, so the message says which 1 it is:
+the gate's begins `check_tree_fresh:`.
 
 > **Batch detail:** `%ERRORLEVEL%` inside a parenthesised `if errorlevel 1 (...)` block expands
-> when the block is **parsed**, not when it runs. The guard uses `goto :fail` and captures outside
-> the block, the same shape `test.bat` uses.
+> when the block is **parsed**, not when it runs. The guard uses `goto :done` and captures outside
+> the block, the shape `test.bat` uses.
 
 **Known false positive.** `DEFAULT_SOURCES` is `docs`, `builder`, `lib`, `add-in` and
 `scripts/impexp.mjs`, and does not distinguish code from notes, so editing a `builder/PLAN-*.md`
@@ -1154,8 +1153,8 @@ The render-side halves are `videoLinkPlugin` (marked link -> poster frame + outb
 flattens every page into one document and a page-relative src resolves against the book root there.
 
 Remote images cost a network round trip per page view, break the `file://` offline mirror, and
-**abort the PDF book render** (the forked paged.js in `book/lib/` has no async image loading, so an
-image still pending when the page-breaking pass runs raises). The build refuses a remote `<img src>`
+**cannot be in the PDF book** (the typesetter reads a picture from the built tree and fetches
+nothing). The build refuses a remote `<img src>`
 unconditionally ([how](#what-belongs-in-testbat-rather-than-checkbat)); the site has no embeds.
 
 ### Pictures in two themes
@@ -1174,8 +1173,8 @@ archive, carry both; the book carries the light one alone, a plain `<img>` (`lig
 
 - **Not `<picture>` with a media query.** It follows the OS only, never the toggle.
 - **Lazy, because a hidden lazy image is never fetched**: only the shown theme's images are
-  requested, and toggling requests the other theme's. The book's must not be lazy: paged.js raises on
-  an image that has not loaded. **Anything that waits for a page's images must skip the hidden one**,
+  requested, and toggling requests the other theme's. The book's pictures are not lazy, which would
+  mean nothing there. **Anything that waits for a page's images must skip the hidden one**,
   whose `decode()` never settles: `gotoPage` in `scripts/lib/axe-scan.mjs` waits only for images that
   are laid out, made eager (else `check.bat` hangs until the protocol timeout).
 - **CSS, no script.** The head script sets `data-theme` before first paint, so there is no flash.

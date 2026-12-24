@@ -46,7 +46,7 @@ The build writes three output trees:
 |---|---|---|
 | `_site/` | Online tree deployed to `docs.twinbasic.com`. | Render fan-out + write |
 | `_site-offline/` | `file://`-browsable mirror with every URL rewritten to a page-relative path. | Per-page rewrite folded into render workers |
-| `_site-pdf/` | Sparse source tree (`book.html` + CSS + images) the PDF renderer consumes. | Assembled after all pages have rendered |
+| `_site-pdf/` | Sparse source tree (`book.html` + images) the book's typesetter reads. | Assembled after all pages have rendered |
 
 `builder/` lives at the repo root, outside the content tree it reads. Outputs go to `docs/_site/`, `docs/_site-offline/` and `docs/_site-pdf/`. The serve-mode dev server writes to a separate `docs/_serve/`, so a one-off `build.bat` never overwrites a running serve session.
 
@@ -123,7 +123,7 @@ Modules grouped by role. [Pipeline Stages](Pipeline-Stages) covers each in depth
 |---|---|
 | [`offline.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/offline.mjs) | Offline-tree writer + just-the-docs.js AST patcher. |
 | [`offline-rewrite.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/offline-rewrite.mjs) | Pure rewrite helpers (`deriveOfflinePage`, CSS url() rewrite, site-path set construction). Safe on workers; no node:fs dependency. |
-| [`pdf.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/pdf.mjs) | `_site-pdf/` writer: `book.html` + `tb-highlight.css` + `print.css` + referenced images. A picture in both themes is its light picture alone in the book (`lightOnly` in `theme-pictures.mjs`, applied by `book.mjs`), and an animation is its still (`stillPictures`, the same). |
+| [`pdf.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/pdf.mjs) | `_site-pdf/` writer: `book.html` + referenced images. A picture in both themes is its light picture alone in the book (`lightOnly` in `theme-pictures.mjs`, applied by `book.mjs`), and an animation is its still (`stillPictures`, the same). |
 
 **Verification**
 
@@ -463,7 +463,7 @@ A picture's wrapper has `data-kind="picture"`, and its container holds the `<img
 
 Zoom turns the container into a fixed overlay over the window, in the body's background colour, with a close button (`.fig-zoom-close`). Escape, a click on the figure or the close button ends it, and focus returns to what opened it. The figure appears at twice its size on the page, fitted to the window's width and never smaller than on the page. A raster is never stretched past its own pixels, and a figure taller than the window scrolls.
 
-On a page opened from disk (`file://`, as the offline copy is), the browser can neither fetch a `file://` URL for the clipboard nor honour `download` on a `file://` link, so a picture's bar keeps only Zoom. A diagram's buttons work offline, because they serialise the SVG already in the page. In print the bar is hidden (`print.css`).
+On a page opened from disk (`file://`, as the offline copy is), the browser can neither fetch a `file://` URL for the clipboard nor honour `download` on a `file://` link, so a picture's bar keeps only Zoom. A diagram's buttons work offline, because they serialise the SVG already in the page. The book has no bar: the typesetter's reader passes over a figure's controls.
 
 A diagram needs its content in `svgContents`: an external URL or a missing file falls through to the default `<img>` renderer. The markdown-it instance built on the main thread has no `svgContents` and never inlines a diagram.
 
@@ -493,7 +493,7 @@ When adding a new task to `TASKS`, give it a section in `GANTT_SECTION` in `gant
 
 ## Dependencies
 
-One `package.json` at the repo root lists the dependencies of the site generator, the PDF renderer and the gates:
+One `package.json` at the repo root lists the dependencies of the site generator, the book's typesetter and the gates:
 
 ```json
 {
@@ -504,7 +504,6 @@ One `package.json` at the repo root lists the dependencies of the site generator
     "acorn-walk": "^8.0",
     "axe-core": "4.13.0",
     "fast-glob": "^3.3",
-    "html-entities": "^2.6.0",
     "htmlparser2": "^12.0.0",
     "js-yaml": "^4.1",
     "markdown-it": "^14.0",
@@ -524,7 +523,7 @@ One `package.json` at the repo root lists the dependencies of the site generator
 There is no template engine, framework, bundler or postinstall hook. What each package does:
 
 - **Site generator.** The `markdown-it-*` packages cover the dialect extensions the legacy parser supported. `js-yaml` parses `_config.yml`, `_book.yml` and the frontmatter that `lib/frontmatter.mjs` splits off. `fast-glob` finds the source files. `shiki` highlights syntax. `@hpcc-js/wasm-graphviz` renders `.dot` sources. `sass` compiles the SCSS. `acorn` + `acorn-walk` parse the upstream `just-the-docs.js` for the AST-based offline patcher. `htmlparser2` is the parser under the link and integrity check. `picocolors` colours terminal output.
-- **PDF renderer.** `puppeteer` controls headless Chromium for the paged.js layout pass, `pdf-lib` writes the PDF, and `html-entities` decodes the entities in the outline's entries.
+- **The book's typesetter.** `htmlparser2` parses `book.html` and the SVG pictures. The typesetter uses no other package: it shapes text, lays out pages and writes the PDF itself. `pdf-lib` is used only by its tests, which read back the files the PDF writer produces.
 - **Gates.** `axe-core` + `puppeteer` back the accessibility checker ([`scripts/check_a11y.mjs`](https://github.com/twinbasic/documentation/blob/main/scripts/check_a11y.mjs)). `recheck` + `acorn` back the regex-safety gate ([`scripts/check_regex_safety.mjs`](https://github.com/twinbasic/documentation/blob/main/scripts/check_regex_safety.mjs)). `@biomejs/biome` is the linter and formatter: `biome.jsonc` limits the linter to its correctness and suspicious rules and sets the formatter's style, and the lint gate ([`scripts/check_lint.mjs`](https://github.com/twinbasic/documentation/blob/main/scripts/check_lint.mjs)) runs it.
 
 `tbdocs` itself uses none of `axe-core`, `recheck` and `@biomejs/biome`.
@@ -533,8 +532,8 @@ There is no template engine, framework, bundler or postinstall hook. What each p
 
 - `@biomejs/biome` --- a new release can add or change a rule, or lay code out differently, changing the verdict on code nobody touched. [PLAN-TOOLING-REVIEW.md](https://github.com/twinbasic/documentation/blob/main/builder/PLAN-TOOLING-REVIEW.md), decision 4, records the reasoning.
 - `axe-core` --- the scan injects a copy of its bundle patched at source level, and its rules decide the accessibility gate's verdict. [PLAN-axe-perf.md](https://github.com/twinbasic/documentation/blob/main/builder/PLAN-axe-perf.md) records the reasoning.
-- `pdf-lib` --- the shims under `book/lib/` are line-by-line ports of this release's source, and pdf-lib is no longer maintained. Each shim checks at load that what it replaces is this release's, so another release stops the book instead of changing it; [08-pdf-lib.md](https://github.com/twinbasic/documentation/blob/main/perf/notes/08-pdf-lib.md) records the pin.
-- `puppeteer` --- the book renderer and the accessibility gate measure what its Chromium renders, and the performance notes reason about that version at source level.
+- `pdf-lib` --- the typesetter's tests read its files back with this release and report what it finds in them. pdf-lib is no longer maintained, so the pin costs no update.
+- `puppeteer` --- the accessibility gate and the diagram-fit check measure what its Chromium renders.
 - `recheck` --- the regex-safety gate reports its analysis and finds its native backend itself, because this release cannot find it on Windows; [WIP.Build.md](https://github.com/twinbasic/documentation/blob/main/WIP.Build.md) records the workaround.
 
 `@hpcc-js/wasm-graphviz` is patched too but takes a caret range: [`dot-metrics.mjs`](#diagram-geometry) finds Graphviz's width table by an exact signature match and fails the build when a new release moves it. A change to `package.json` updates this section in the same commit.
@@ -547,11 +546,11 @@ The deployed `/assets/` tree has three sources:
 
 | Source on disk | What lives there | Phase that delivers it |
 |---|---|---|
-| `docs/assets/` | Project-owned content: the two SCSS entry points, project JS (`theme-toggle.js`, `figure.js`, `nav-tree.js`), hand-written stylesheets (`print.css`, `just-the-docs-head-nav.css`), Graphviz/DOT diagrams (`.dot` sources + `.svg` renders), the self-hosted webfaces under `fonts/` (subset `.woff2` plus their OFL licences), and any content images contributors add. | Discovered by [`discover.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/discover.mjs), copied by `writeAssets`. |
+| `docs/assets/` | Project-owned content: the two SCSS entry points, project JS (`theme-toggle.js`, `figure.js`, `nav-tree.js`), the hand-written stylesheet `just-the-docs-head-nav.css`, Graphviz/DOT diagrams (`.dot` sources + `.svg` renders), the self-hosted webfaces under `fonts/` (subset `.woff2` plus their OFL licences), and any content images contributors add. | Discovered by [`discover.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/discover.mjs), copied by `writeAssets`. |
 | `builder/vendor/just-the-docs/` | Vendored from the just-the-docs theme (v0.10.1) and patched in tree: `_sass/` (the theme's SCSS sources, fed into the compilation; 30 of its files differ from the v0.10.1 originals), `assets/js/just-the-docs.js` (patched) and `assets/js/vendor/lunr.min.js` (unmodified). Both JS files are copied verbatim into the output. [`builder/vendor/just-the-docs/README.md`](https://github.com/twinbasic/documentation/blob/main/builder/vendor/just-the-docs/README.md) has the file-by-file inventory, the re-vendoring procedure and the in-tree patches. | `_sass/` consumed by [`scss.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/scss.mjs); `assets/` copied by `writeAssets`. |
 | Generated in-process | `just-the-docs-combined.css` (from `scss.mjs`, over the two entry points plus every partial under `docs/_sass/` --- see [Project styling](#project-styling)) and `tb-highlight.css` (from `highlight-theme.mjs`). Neither is committed; both are rebuilt every run. | Written by `scss` (combined CSS) and `writeAssets` (highlight CSS). |
 
-The fonts are committed artifacts, like the DOT renders: `scripts/build_fonts.py` regenerates them from pinned upstream releases, and the build downloads and subsets nothing. The stylesheets reference them with a *relative* `url("../fonts/...")`, so the same compiled CSS resolves in the online tree, the `file://` offline mirror, a `--baseurl` deployment and the sparse PDF tree without a rewrite. `builder/pdf.mjs` copies the six faces `print.css` declares into `_site-pdf/`, since that tree holds only what the book render needs.
+The fonts are committed artifacts, like the DOT renders: `scripts/build_fonts.py` regenerates them from pinned upstream releases, and the build downloads and subsets nothing. The stylesheets reference them with a *relative* `url("../fonts/...")`, so the same compiled CSS resolves in the online tree, the `file://` offline mirror and a `--baseurl` deployment without a rewrite. The PDF book does not read the webfonts: it embeds static instances made from them, committed under `book/fonts/` (see [Fonts](PDF-Generation#fonts)).
 
 CSS files in either copy path, and generated CSS, get a baseurl rewrite (`url("/path")` → `url("<baseurl>/path")`) when the deployment baseurl is non-empty, so the `url("/favicon.png")` the SCSS entry point emits resolves under sub-path deployments.
 
@@ -573,7 +572,7 @@ CSS files in either copy path, and generated CSS, get a baseurl rewrite (`url("/
 | `custom/admonitions.scss` | The GFM admonition palette, light and dark. |
 | `modules-dark.scss` | Not a partial to `@use` directly: it is the dark **configuration** of the whole just-the-docs module tree (one `@use "modules" with (…)` carrying the dark palette), loaded only by `meta.load-css()` from inside the `dark-theme` mixin. It also re-passes the two font stacks, which are not dark-specific: omit them and the site renders Inter in light mode and the system stack in dark, for the specificity reason below. |
 
-Two plain-CSS stylesheets sit outside the Sass pipeline and are copied verbatim: `docs/assets/css/print.css`, the book's complete design, which loads no just-the-docs styles, and `docs/assets/css/just-the-docs-head-nav.css`. Put no web style change in either.
+One plain-CSS stylesheet sits outside the Sass pipeline and is copied verbatim: `docs/assets/css/just-the-docs-head-nav.css`. Put no web style change in it. The book's design is not a stylesheet: it is the table in `book/typeset/style.mjs` (see [The design](PDF-Generation#the-design)).
 
 ### Two compilations, one stylesheet
 
@@ -632,7 +631,7 @@ The site uses three faces --- Inter for text, Cascadia Mono for code, and Source
 1. **The font files** (all three faces). [`scripts/build_fonts.py`](Tools-Build#build-fonts) downloads each face's pinned release, verifies its SHA-256, subsets it, and writes the `.woff2` files and their licences into `docs/assets/fonts/`. A new face is an entry in its `SOURCES` table --- the release URL, the hash and the licence --- and one entry per file in `FACES`: the file inside the archive, the pinned axes, the Unicode ranges and the output name. Keep the output `.woff2`, which is the only font format the [publish allowlist](Building#what-the-build-refuses-to-publish) accepts.
 2. **The web stylesheet** (Inter and Cascadia Mono). `docs/_sass/custom/_fonts.scss` holds the `@font-face` rules, inside the `emit-font-faces` mixin, and the `$tb-body-font-family` and `$tb-mono-font-family` stacks, which `docs/assets/css/just-the-docs-combined.scss` passes into the theme. `docs/_sass/modules-dark.scss` passes them again for the dark compilation, and `docs/assets/css/just-the-docs-dark.scss` uses the mono stack once more for `pre`, `kbd` and `samp`. All of these read the two variables, so replacing a face inside an existing stack changes nothing in them. A new stack must be passed in both compilations, or the dark theme keeps the system fonts (the [specificity trap](#the-specificity-trap) again).
 3. **The preloads** (the two roman web faces). `fontPreloads()` in `builder/template.mjs` preloads `inter-variable.woff2` and `cascadia-mono-variable.woff2` by name, from its `PRELOAD_FONTS` list. It sets `crossorigin`, which a font preload needs even from the same origin; without it the browser downloads the file twice. A preload of a missing file is a broken link on every page, which the link check reports. The link-check fixture under `test/fixtures/check-src/assets/fonts/` holds stub files under the same two names, so renaming either file means renaming its stub, or [`check_links_diff.mjs`](Tools-Site-Checks#check-links-diff) fails on every pull request.
-4. **The book** (all three faces). `docs/assets/css/print.css` is the whole design of the PDF and loads nothing from the Sass build, so it has its own `@font-face` block and stacks. `builder/pdf.mjs` reads that block for every file named as `url("../fonts/...")` and copies each into `_site-pdf/`. The PDF pass aborts on a named file that does not exist.
+4. **The book** (all three faces). The book embeds static instances of the webfonts, committed under `book/fonts/`. `FAMILIES` in `scripts/build_book_fonts.py` names each webfont file with the weights and styles to make of it, and `book/typeset/style.mjs` names the three families (`SERIF`, `SANS`, `MONO`). After changing a face, update both, run [`build_book_fonts.py`](Tools-Build#build-book-fonts) and commit the files it writes. The typesetter refuses a face that has no instance.
 5. **Diagram exports** (Inter and Cascadia Mono). `FONT_FILES` in `docs/assets/js/figure.js` maps each family name to its weight range and file names, and the Download and Copy buttons embed those files in an exported SVG or PNG. A family it does not list is exported without its face and without a message; a listed file that no longer exists costs one console warning.
 6. **The Gantt chart** (Inter). `builder/gantt.mjs` writes its own `<style>`, with its own copy of the text stack, into the chart on the [Build Info](BuildInfo) page.
 7. **The diagram sources** (Inter). Every `.dot` source names the face in its `fontname` attributes, and the browser paints the rendered SVG in that face. The new name must be one Graphviz does not recognise. The widths in the next step are written over the table Graphviz falls back to for an unknown name, so a name it does recognise (a built-in PostScript family such as Helvetica) is measured from that family's own table instead.
@@ -645,7 +644,7 @@ Pages under `docs/Documentation/` also name the faces in prose, and nothing chec
 
 Some build-adjacent code lives at the repo root rather than under `builder/`:
 
-- **PDF rendering** --- `book/render-book.mjs` plus its `book/lib/*.mjs` helpers and the `paged.browser.js` bundle. `tbdocs` produces `_site-pdf/book.html`; `book.bat` renders the PDF separately. `pdf-lib` is used only at PDF time; `puppeteer` is also loaded by the accessibility scripts, through `scripts/lib/browser.mjs`, and never by `tbdocs`. See [PDF Generation](PDF-Generation).
+- **The book's typesetter** --- `book/typeset.mjs`, its modules under `book/typeset/` and its fonts under `book/fonts/`. `tbdocs` produces `_site-pdf/book.html`; `book.bat` sets the PDF separately. `puppeteer` is loaded by the accessibility scripts, through `scripts/lib/browser.mjs`, and never by `tbdocs` or the typesetter. See [PDF Generation](PDF-Generation).
 - **Standalone link checking** --- `scripts/check_links.mjs` reads a built tree from disk. The generator does its own check under `--check`, over the HTML still in worker memory; use the script for a tree the build did not produce.
 - **External link crawling** --- `scripts/crawl_check.mjs` reads from HTTP.
 - **Accessibility checking** --- `scripts/check_a11y.mjs` runs puppeteer + axe-core over the built offline tree after the build.
@@ -667,7 +666,7 @@ The build aborts or flips the exit code in these cases:
 - **Redirect collision.** A `redirect_from:` entry becomes a stub page at that URL, so `deriveRedirectStubs()` refuses an entry pointing at a URL some page already publishes, and two pages declaring the same entry. Both name the source file on each side.
 - **Page shortcut.** `buildLinkTables()` throws when two pages claim the same `shortcut:` or one is not a name, and `relativeLinksPlugin` throws, naming the page, on a `tb:<Name>` link whose name no page has, and on `tb:` as an image's source. Markdown-it would otherwise write the `tb:` URL into the page as it stands. See [Page shortcuts](Authoring#page-shortcuts).
 - **Destination collision.** `assertNoDestinationCollisions()` runs before the write phase and throws if a static file's destination path equals a page's. The static-file copy and the page write run in parallel, so the survivor would otherwise depend on I/O ordering.
-- **Missing PDF input.** Phase 8 aborts when the book cannot be assembled: no page (or more than one) has `layout: book-combined`, a font `print.css` names is absent from the source tree (the message names `scripts/build_fonts.py`), or an image `book.html` references is not under the source tree. The last is the one that fires in practice; `--tolerate-missing-images` downgrades only that one to a warning.
+- **Missing PDF input.** Phase 8 aborts when the book cannot be assembled: no page (or more than one) has `layout: book-combined`, or an image `book.html` references is not under the source tree. The second is the one that fires in practice; `--tolerate-missing-images` downgrades only that one to a warning.
 - **A page the book manifest does not mention.** Not a failure. `bookCoverage()` compares every page with `_book.yml`'s entries and its `left_out:` list, and the summary prints a `book:` warning for a page in neither, a page in both, an entry that matches no page, and a landing or foreword URL that names no page. It runs only when the book is built, and [`check_book_coverage.mjs`](Tools-Toolchain-Tests#check-book-coverage) holds each finding to a probe. See [Book Configuration](Book-Configuration#pages-left-out-of-the-book).
 - **Worker crash.** A worker handler that throws posts `{ taskFailed, message, stack }` to main; the scheduler calls `_abort()`, the build rejects, and the orchestrator reports the error with the task name.
 - **A worker that never returns.** A handler stuck in an unbounded loop, an exponentially backtracking regex or a promise that never settles posts nothing, so its successors' dependency counts never fall and the scheduler's promise never settles. Nothing in the SAB protocol can see this. `Scheduler` therefore runs a `setInterval` watchdog: if no task completes for `--stall-timeout` seconds (default 120, `0` disables), it aborts with `{ stalled: true }` and prints the outstanding tasks in three groups: claimed by a worker that never returned (the cause), runnable but unclaimed (including an `F_PIN_TO_PRED` task whose lane is the wedged one), and blocked on a predecessor (the consequence). A `render:` or `flush:` chunk also prints its source pages, through an optional `describe()` on the task def. `Worker.terminate()` ends a thread spinning inside a regex, so the abort ends the process. Under `--serve` the pool outlives a rebuild, so `serve.mjs` replaces the whole pool on the `stalled` flag instead of identifying the wedged lane, because the SAB records the lane a task *completed* on, not the one that claimed it. See [when a build stops instead of failing](Building#when-a-build-stops) for the reader-facing form.

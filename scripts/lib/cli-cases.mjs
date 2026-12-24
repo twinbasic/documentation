@@ -63,8 +63,6 @@ const CASES = [
   { tool: "scripts/check_axe_patch_equiv.mjs", args: ["--help"], exit: 0, stdout: /^usage: node scripts\/check_axe_patch_equiv\.mjs / },
   { tool: "scripts/check_axe_patch_equiv.mjs", args: ["--bogus"], exit: 2, stderr: "unknown option: --bogus\n" },
   { tool: "scripts/check_axe_patch_equiv.mjs", args: ["--patch"], exit: 2, stderr: "--patch needs a value\n" },
-  { tool: "scripts/check_pdf_shims_equiv.mjs", args: ["--help"], exit: 0, stdout: /^usage: node scripts\/check_pdf_shims_equiv\.mjs\n/ },
-  { tool: "scripts/check_pdf_shims_equiv.mjs", args: ["--bogus"], exit: 2, stderr: "unknown option: --bogus\n" },
   { tool: "scripts/check_impexp_parity.mjs", args: ["--help"], exit: 0, stdout: /^usage: node scripts\/check_impexp_parity\.mjs\n/ },
   { tool: "scripts/check_impexp_parity.mjs", args: ["--bogus"], exit: 2, stderr: "unknown option: --bogus\n" },
   { tool: "scripts/check_tree_fresh.mjs", args: ["--help"], exit: 0, stdout: /^usage: node scripts\/check_tree_fresh\.mjs / },
@@ -236,7 +234,7 @@ const CASES = [
   { tool: "scripts/compare_trees.mjs", args: ["--before", "--", "x"], exit: 2, stderr: /^compare_trees: --before needs a value\n\nusage: node scripts\/compare_trees\.mjs / },
   { tool: "scripts/compare_trees.mjs", args: ["--keep=1"], exit: 2, stderr: /^compare_trees: --keep takes no value\n\nusage: node scripts\/compare_trees\.mjs / },
 
-  // render-book, eval/ and wisdom. In every one of them an
+  // The book's typesetter, eval/ and wisdom. In every one of them an
   // unknown option, a value flag with no value and a value given to a boolean
   // are refused at the parse, in the parser's own words, exit 2, and so is an
   // argument beyond those a tool takes (nav_hops and site_search take any
@@ -246,18 +244,20 @@ const CASES = [
   // missing; wisdom does when no command is given, and names an unknown one.
   // Every tool here answers -h and --help on stdout with exit 0, and
   // reads nothing after it. The command in the wisdom cases is never a real
-  // one, so that none can start an export. render-book's missing input file is
+  // one, so that none can start an export. The typesetter's missing input file is
   // not a usage error, but exits 2 as one does, and so does a --site that holds
   // no search index.
-  { tool: "book/render-book.mjs", args: ["--help"], exit: 0, stdout: /^usage: node render-book\.mjs <input\.html> / },
-  { tool: "book/render-book.mjs", args: [], exit: 2, stderr: "usage: node render-book.mjs <input.html> -o <output.pdf> [--outline-tags ...] [-t ms] [--additional-script path]...\n" },
-  { tool: "book/render-book.mjs", args: ["a.html", "b.html"], exit: 2, stderr: "unexpected argument: b.html\n" },
-  { tool: "book/render-book.mjs", args: ["a.html", "-o"], exit: 2, stderr: "-o needs a value\n" },
-  { tool: "book/render-book.mjs", args: ["-o", "--bogus", "a.html"], exit: 2, stderr: "-o needs a value\n" },
-  { tool: "book/render-book.mjs", args: ["a.html", "-o", "out.pdf", "--bogus"], exit: 2, stderr: "unknown option: --bogus\n" },
-  { tool: "book/render-book.mjs", args: ["a.html", "-o", "out.pdf", "--outline-tags"], exit: 2, stderr: "--outline-tags needs a value\n" },
-  { tool: "book/render-book.mjs", args: ["a.html", "-o", "out.pdf", "-t", "abc"], exit: 2, stderr: "--timeout expects a whole number from 0 to 2147483647, got: abc\n" },
-  { tool: "book/render-book.mjs", args: ["-x"], exit: 2, stderr: "unknown option: -x\n" },
+  { tool: "book/typeset.mjs", args: [], exit: 2, stderr: /^expected at least 1 argument, got 0\nusage: node book\/typeset\.mjs <book\.html> / },
+  { tool: "book/typeset.mjs", args: ["a.html"], exit: 2, stderr: /^-o <out\.pdf> or --list is needed\nusage: node book\/typeset\.mjs / },
+  { tool: "book/typeset.mjs", args: ["a.html", "b.html", "-o", "out.pdf"], exit: 2, stderr: /^unexpected argument: b\.html\n/ },
+  { tool: "book/typeset.mjs", args: ["a.html", "-o"], exit: 2, stderr: /^-o needs a value\n/ },
+  { tool: "book/typeset.mjs", args: ["a.html", "-o", "--bogus"], exit: 2, stderr: /^-o needs a value\n/ },
+  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out.pdf", "--report"], exit: 2, stderr: /^--report needs a value\n/ },
+  { tool: "book/typeset.mjs", args: ["a.html", "--list=1"], exit: 2, stderr: /^--list takes no value\n/ },
+  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out.pdf", "--sections", "abc"], exit: 2, stderr: /^--sections expects a section's number or a range of them, as 12 or 12-40, got: abc\n/ },
+  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out.pdf", "--sections=3-"], exit: 2, stderr: /^--sections expects .+, got: 3-\n/ },
+  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out.pdf"], exit: 2, stderr: /^typeset: cannot read a\.html: / },
+  { tool: "book/typeset.mjs", args: ["a.html", "--list"], exit: 2, stderr: /^typeset: cannot read a\.html: / },
   { tool: "eval/build_corpus.mjs", args: ["--help"], exit: 0, stdout: /^Usage: node eval\/build_corpus\.mjs --dest <path> / },
   { tool: "eval/build_corpus.mjs", args: [], exit: 2, stderr: /^Usage: node eval\/build_corpus\.mjs --dest <path> / },
   { tool: "eval/build_corpus.mjs", args: ["--bogus"], exit: 2, stderr: "unknown option: --bogus\n" },
@@ -399,7 +399,7 @@ const CASES = [
 // biome-ignore format: a table, one entry per line
 const HELP_TOOLS = {
   "builder/tbdocs.mjs": null,
-  "book/render-book.mjs": "usage: node render-book.mjs <input.html> ",
+  "book/typeset.mjs": null,
   "wisdom/wisdom.mjs": "Usage: node wisdom/wisdom.mjs <command> [options]\n",
   "indexer/twin-index.mjs": "Usage: node indexer/twin-index.mjs <command> [options]\n",
   "eval/build_corpus.mjs": "Usage: node eval/build_corpus.mjs ",
@@ -434,7 +434,6 @@ const HELP_TOOLS = {
   "scripts/check_lint.mjs": null,
   "scripts/check_package_tests.mjs": null,
   "scripts/check_page_baseline.mjs": null,
-  "scripts/check_pdf_shims_equiv.mjs": null,
   "scripts/check_publish_policy.mjs": null,
   "scripts/check_regex_safety.mjs": null,
   "scripts/check_symbol_index.mjs": null,
@@ -489,7 +488,7 @@ for (const [tool, start] of Object.entries(HELP_TOOLS)) {
 // biome-ignore format: a table, one entry per line
 const REFUSALS = {
   "builder/tbdocs.mjs": ["src"],
-  "book/render-book.mjs": ["output"],
+  "book/typeset.mjs": ["output"],
   "wisdom/wisdom.mjs": ["guild", { args: ["bogus", "--bogus"], empty: ["bogus", "--guild="] }],
   "indexer/twin-index.mjs": ["package", { args: ["bogus", "--bogus"], empty: ["bogus", "--package="] }],
   "eval/build_corpus.mjs": ["dest"],
@@ -525,7 +524,6 @@ const REFUSALS = {
   "scripts/check_package_tests.mjs": [null],
   "scripts/check_errors.mjs": [null],
   "scripts/check_page_baseline.mjs": [null],
-  "scripts/check_pdf_shims_equiv.mjs": [null],
   "scripts/check_publish_policy.mjs": ["src"],
   "scripts/check_regex_safety.mjs": [null],
   "scripts/check_symbol_index.mjs": [null],
@@ -1052,11 +1050,6 @@ bad("scripts/check_axe_patch_equiv.mjs", ["--patch", "nope"], /^--patch expects 
 bad("scripts/check_links_diff.mjs", ["--max-lines", "abc"], NOT_WHOLE("--max-lines", "abc") + "\n");
 bad("scripts/check_links_diff.mjs", ["--max-lines=-1"], NOT_WHOLE("--max-lines", -1) + "\n");
 bad("scripts/check_links_diff.mjs", ["--max-lines=1.5"], NOT_WHOLE("--max-lines", 1.5) + "\n");
-
-const NOT_MS = (v) => `--timeout expects a whole number from 0 to 2147483647, got: ${v}\n`;
-bad("book/render-book.mjs", ["a.html", "-o", "out.pdf", "--timeout=-1"], NOT_MS(-1));
-bad("book/render-book.mjs", ["a.html", "-o", "out.pdf", "-t", "1.5"], NOT_MS(1.5));
-bad("book/render-book.mjs", ["a.html", "-o", "out.pdf", "-t", "2147483648"], NOT_MS(2147483648));
 
 bad("eval/run_case.mjs", ["--timeout", "0"], "--timeout expects a number greater than 0 and at most 35791, got: 0\n");
 bad(

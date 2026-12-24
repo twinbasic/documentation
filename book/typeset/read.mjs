@@ -158,7 +158,6 @@ class Reader {
     for (const c of this.elements(head)) {
       if (c.name === "title") title = this.text(c).trim();
       else if (c.name === "meta") this.check(c, { attrs: ["charset"] });
-      else if (c.name === "link") this.check(c, { attrs: ["rel", "href"] });
       else this.problem(c, "an element the head has no rule for");
     }
     this.check(body);

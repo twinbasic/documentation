@@ -499,7 +499,7 @@ test("many named destinations are a tree whose nodes say what names they hold", 
 // A book of one page that holds `body`, with the least a book has around it.
 const bookOf = (body) =>
   '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>A book</title>' +
-  '<link rel="stylesheet" href="x.css"></head><body><article class="page" id="ch-a">' +
+  '</head><body><article class="page" id="ch-a">' +
   `<span class="header-string">Running head</span>${body}</article></body></html>`;
 const blocksOf = (body) => readBook(bookOf(body)).sections[0].blocks;
 const text = (s) => ({ type: "text", text: s });

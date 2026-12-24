@@ -43,19 +43,17 @@ would reduce the peak memory footprint but add complexity.
 ### B20. Book polish not yet done — open
 
 **Trigger**: work on the PDF book's reading experience. Found absent from
-`builder/book.mjs` and `docs/assets/css/print.css` when the old book plan
-was deleted; check the rendered book before starting each.
+`builder/book.mjs` when the old book plan was deleted; check the book before
+starting each. The book is set by the typesetter in `book/` (WIP.BookTypeset.md),
+so each is work there.
 
 - **Global contents page.** The book has no contents page between the title
   page and the first part. Shape: a `<nav class="book-toc">` of parts and
-  chapters linking to the `ch-` / `pt-` anchors, page numbers from
-  `target-counter(attr(href url), page)` with a `leader()`. Page numbers are
-  right without a second pass, since PagedJS counts them after pagination.
+  chapters linking to the `ch-` / `pt-` anchors, with page numbers. The
+  typesetter sets the book in one pass because nothing in the text names a
+  page number; a contents page is the first thing that would.
   The chapter dividers' `chd-` ids are a separate namespace from `ch-`
   and a contents page that links to a divider must use them.
-- **A page's own `{:toc}` list** (`<ul id="markdown-toc">`, e.g. on
-  `HtmlElement` and `SerializeInfo`) is redundant in the book: hide it in
-  `print.css`, after checking nothing else uses the id.
 - **Colophon** (copyright, the VBA-Docs CC-BY-4.0 notice once for the book,
   build commit and date) is not a separate page.
 - **Front matter numbered in Roman numerals**, Arabic from Part I: optional,

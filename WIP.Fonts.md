@@ -85,6 +85,6 @@ the port happens:
   pure-JS tools fail partial instancing or layout retention. fontTools under Pyodide
   (`@web-alchemy/fonttools`, ~15 MB, stale) meets them but is CPython in WASM, "no Python" as a
   technicality only.
-- **Declined; do not re-propose**: stop pinning `opsz` on Source Serif and have `print.css` ask
-  for `font-variation-settings: "opsz" 11`, or switch Source Serif to its glyf `.ttf` cut. Either
+- **Declined; do not re-propose**: stop pinning `opsz` on Source Serif and have the book's stylesheet ask
+  for `font-variation-settings: "opsz" 11` (the book had a stylesheet then), or switch Source Serif to its glyf `.ttf` cut. Either
   changes what the generator produces to suit a tool defect; the pin stays.

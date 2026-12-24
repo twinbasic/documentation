@@ -24,8 +24,9 @@ Per instance:
   3. Name the font, since a PDF names each font it embeds.
   4. Write it uncompressed, as .ttf.
 
-FAMILIES is the list of faces print.css sets text in, as
-`node perf/census-faces.mjs docs/_site-pdf/book.html` reports it.
+FAMILIES is the list of faces the book's design sets text in
+(book/typeset/style.mjs). A face the design asks for and this list lacks is
+refused by book/typeset/faces.mjs: add it here and run the script.
 
 Why TrueType outlines for Source Serif 4 (owner, 2026-12-23). A PDF cannot
 hold CFF2 outlines, so they become either CFF or TrueType. An instance of a

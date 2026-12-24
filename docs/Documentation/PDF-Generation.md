@@ -8,108 +8,73 @@ permalink: /Documentation/Development/PDF-Generation
 # PDF Generation
 {: .no_toc }
 
-Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles a sparse `_site-pdf/` source tree, then `book/render-book.mjs` renders it into `_pdf/twinBASIC Book.pdf` via headless Chromium + paged.js + pdf-lib. Read this when modifying the renderer, the print stylesheet, or the paged.js bundle.
+Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles a sparse `_site-pdf/` source tree, then the book's typesetter, `book/typeset.mjs`, lays the book out and writes `_pdf/twinBASIC Book.pdf`. The typesetter is Node code in this repository. It starts no browser and uses no layout or PDF library. Read this when changing the book's look, adding a construct the book's pages may hold, or modifying the typesetter.
 
 * TOC goes here
 {:toc}
 
 ## Data flow
 
-![A flow chart running top to bottom through two boxed stages. The first, tbdocs writePdf, holds three steps side by side: assembleBook combining the chapter HTML, copyPdfCss copying the two stylesheets, and copyPdfImages copying the referenced images. Together they produce _site-pdf/book.html with its stylesheets and images. That file feeds the second stage, render-book.mjs, whose three phases run in sequence: Phase 1 lays the document out with puppeteer and paged.js into one element per output page, Phase 2 extracts the metadata and outline tree and calls page.pdf for a raw buffer, and Phase 3 reloads that buffer through the fast pdf-lib shims, sets the metadata and outline, and saves. The result is the finished PDF under _pdf.](/assets/images/dot/pdf-render-pipeline.svg)
+![A flow chart running top to bottom through two boxed stages. The first, tbdocs writePdf, holds two steps side by side: assembleBook combining the chapter HTML, and copyPdfImages copying the referenced pictures. Together they produce the _site-pdf tree: book.html and its pictures. That tree feeds the second stage, book/typeset.mjs, whose three steps run in sequence: Read turns book.html into sections, blocks and inline content; Lay out turns blocks into rows and rows into pages, with the static font instances under book/fonts; Write turns pages into drawing operators and writes the file with its fonts, links and bookmarks. The result is the finished PDF under _pdf.](/assets/images/dot/pdf-typeset-pipeline.svg)
 
-The book runs to thousands of pages. `tbdocs` builds `_site-pdf/` as part of its normal run; `render-book.mjs` runs only when `book.bat` calls it, which keeps `puppeteer` and `pdf-lib` out of the site generator's dependency tree.
+`tbdocs` builds `_site-pdf/` as part of its normal run. The tree holds `book.html`, which is every page of the book in one document, and the pictures it names. It holds no stylesheet and no font: the book's design is a table in the typesetter, and its fonts are committed under `book/fonts/`.
 
-## Running the renderer
+The typesetter runs only when `book.bat` or a workflow calls it. It reads the tree and nothing else of the build, so a change to the book's look needs no rebuild of the site.
+
+## Running the typesetter
 
 ```
-node book/render-book.mjs <input.html> -o <output.pdf>
-                     [--outline-tags h1,h2,h3,h4]
-                     [-t <timeout-ms>]
-                     [--additional-script <path>]...
+node book/typeset.mjs <book.html> -o <out.pdf>
+                      [--sections <n>|<from>-<to>]
+                      [--report <file.json>]
+node book/typeset.mjs <book.html> --list
 ```
 
-| Flag | Default | Description |
-|---|---|---|
-| `<input.html>` | required | Path to the assembled HTML file (usually `_site-pdf/book.html`). |
-| `-o` / `--output` | required | Destination PDF path. |
-| `--outline-tags` | `h1,h2,h3,h4` | Comma-separated heading tags to include in the PDF bookmark tree. |
-| `-t` / `--timeout` | `0` (disabled) | Per-operation puppeteer timeout in milliseconds, a whole number from 0 to 2147483647: the page's own operations and each DevTools (CDP) call, `page.pdf()` included. |
-| `--additional-script` | --- | Inject an extra in-page script after the paged.js bundle. Repeatable. |
+| Flag | Description |
+|---|---|
+| `<book.html>` | Path to the assembled book, usually `docs/_site-pdf/book.html`. Each picture is read from the address the book gives it, relative to this file. |
+| `-o` / `--output` | Destination PDF path. The typesetter creates the folder when it is missing. |
+| `--sections` | Sets only the sections given, a number or a range such as `120-140`, counted from 1 as `--list` shows them. Links to places outside the range are left out. |
+| `--list` | Prints every section of the book with its number and kind, and sets nothing. |
+| `--report` | Writes a JSON file with the page count, every problem the layout reported, and the pages each section is on. |
 
-`book.bat` runs the standard production invocation:
+`book.bat` runs the standard invocation:
 
 ```batch
-node book\render-book.mjs docs\_site-pdf\book.html -o "docs\_pdf\twinBASIC Book.pdf" --outline-tags h1,h2,h3,h4 --additional-script perf\detach-pages.js
+node book\typeset.mjs docs\_site-pdf\book.html -o "docs\_pdf\twinBASIC Book.pdf"
 ```
 
 Paths are relative to the repository root.
 
-Run `build.bat` first to populate `_site-pdf/`. `book.bat` refuses a source tree that is absent or older than its sources, before it starts Chromium --- see [When the render fails](#render-troubleshooting).
+Run `build.bat` first to populate `_site-pdf/`. `book.bat` refuses a source tree that is absent or older than its sources --- see [When the book fails](#book-troubleshooting).
 
-## When the render fails
-{: #render-troubleshooting }
+When the run ends, the typesetter prints one line: the output path, the number of pages and sections, the file's size, and the time spent reading and setting.
 
-`book.bat` takes around two minutes. To find the cause of a failure, ask which of the three phases stopped, and whether the run failed or is still working.
+`--sections` is the fast way to look at a change. `--list` gives a page's section number, and a run over a few sections takes seconds:
 
-### Which phase stopped
+```
+node book/typeset.mjs docs/_site-pdf/book.html --list
+node book/typeset.mjs docs/_site-pdf/book.html --sections 412-415 -o docs/_pdf/part.pdf
+```
 
-Each phase prints one summary line as it completes:
+## When the book fails
+{: #book-troubleshooting }
 
-    render:   <elapsed>  (<n> pages)
-    generate: <elapsed>  (raw <n> MB)
-    process:  <elapsed>
-    saved:    <output path>  (<n> MB)
-    total:    <elapsed>
+A run fails in one of three places: `book.bat`'s check of the source tree, the reader, or the layout. The message says which.
 
-The failure is in the phase after the last line printed:
+### The source tree is absent or stale
 
-- No `render:` line: [Phase 1](#phase-1-render), or the run never reached it (a refused source tree, a [missing Chromium](#chromium-is-not-installed)).
-- `render:` but no `generate:`: [Phase 2](#phase-2-generate).
-- `generate:` but no `process:`: [Phase 3](#phase-3-process).
-- `process:` but no `saved:`: the PDF was built and the write to disk failed.
-
-`render-book.mjs` does not create the output's directory, so an absent `docs/_pdf/` raises `ENOENT`. `book.bat` creates it; a hand-written invocation must do so itself. The other common cause on Windows is the output file being open in a PDF viewer.
-
-### Stalled, or still working
-
-`-t` defaults to `0`, which disables the timeout: a stalled render stays stalled until you interrupt it. Pass `-t 600000` to get an error instead of a hang.
-
-Live progress separates a stall from slowness. It differs per phase, and by whether stdout is a terminal:
-
-| Phase | Live output | What silence means |
-|---|---|---|
-| Render | `rendering: <n> pages (<elapsed>s)`, rewritten in place on a terminal; one line per 100 pages when stdout is piped | A count that has stopped advancing is a layout stall. No count at all means the stop came before `PagedPolyfill.preview()` finished its first page. |
-| Generate | `generating: <elapsed>s`, a heartbeat every 500 ms, **on a terminal only** | Nothing is wrong. `page.pdf()` returns only at the end, so a piped run prints nothing meanwhile. |
-| Process | none | Nothing is wrong. The phase reports only when it finishes. |
-
-The renderer relays these in-browser faults, each with its own prefix:
-
-- **`[request failed] <url> <errorText>`** --- Chromium could not load a resource. A file missing from `_site-pdf/` appears as `net::ERR_FILE_NOT_FOUND` with its path, which points to an incomplete Phase 8 tree.
-- **`[page error] <message>`** --- an uncaught exception inside the page.
-- **`[layout] <report> at <element>: skipped from where it stops fitting`** --- paged.js could not place an element on any page, and reported `Layout repeated` or `Unable to layout item`. The element is named by its tag, the start of its text and the heading before it. The render skips the rest of it and goes on, so the book is complete apart from that part of the element ([Paged.js Patches](Fixes/PagedJS#an-element-no-page-can-hold)); the exit code stays 0. Under GitHub Actions each report is also a `::warning` annotation on the run.
-- **`[code] <n> of <m> lines missing from the code block after the heading "<heading>", first "<line>"`** --- a code block whose pieces on the pages lack lines of its source; a line paged.js left outside a page's content box counts as missing, since it is not printed. A last `[code]` line counts the blocks. The exit code stays 0, and under GitHub Actions the first ten and the count are `::warning` annotations.
-- **`[fonts] not loaded, so laid out in a fallback font: <faces>`** --- a font face that had not loaded when the layout began.
-- **`[page console] <message>`** --- any other error the page writes to its console.
-- **`[render-book] error: <error>`** --- the top-level catch. It closes the browser and sets the exit code to 2.
-
-A paged.js stylesheet fetch that fails arrives as `error on LINK: <url>`.
-
-### Most of these failures belong to `build.bat`
-
-`_site-pdf/` is `build.bat`'s output, so a render that stops before Chromium starts is reporting on the previous command.
-
-`book.bat` first runs [`check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) over `docs/_site-pdf`. It refuses two states before the renderer starts.
+`_site-pdf/` is `build.bat`'s output. `book.bat` first runs [`check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) over `docs/_site-pdf`, which refuses two states before the typesetter starts.
 
 **The tree is absent.** Exit code 2:
 
     check_tree_fresh: docs/_site-pdf/book.html does not exist.
       Run build.bat first -- there is no built tree to check.
 
-Causes: the build never ran; `build.bat --no-pdf`; `also_build_pdf: false` in `_config.yml`; only `serve.bat` ran (it skips the PDF pass); or Phase 8 aborted. Phase 8 aborts on three things:
+Causes: the build never ran; `build.bat --no-pdf`; `also_build_pdf: false` in `_config.yml`; only `serve.bat` ran (it skips the PDF pass); or Phase 8 aborted. Phase 8 aborts on two things:
 
-- **``Phase 8: no page with `layout: book-combined` found``** --- or `multiple pages with ... found`, naming them. Exactly one page must carry that layout, and `docs/book.html` is it.
-- **`pdf: required font <path> is not in the source tree`** --- names `scripts/build_fonts.py`. All six faces `print.css` declares must be copied into the tree, so a regenerated but uncommitted subset fails here.
-- **`pdf: missing image <path> (referenced from book.html, not present under source tree)`** --- one line per path, then a count. This is the usual one. `--tolerate-missing-images` downgrades it to a warning.
+- **``Phase 8: no page with `layout: book-combined` found``** --- or `multiple pages with ... found`, naming them. Exactly one page must have that layout, and `docs/book.html` is it.
+- **`pdf: missing image <path> (referenced from book.html, not present under source tree)`** --- one line per path, then a count. The usual cause is a raw `<img>` tag with a page-relative `src`: the book joins every page into one document, so `Images/x.png` resolves against the book root, not the page's folder. The markdown form is rewritten to a section-qualified path; the raw tag is not. See [Images](Authoring#images) in the authoring guide. `--tolerate-missing-images` downgrades the failure to a warning.
 
 **The tree is older than the sources that produced it.** Exit code 1, naming the file that is newer:
 
@@ -117,330 +82,227 @@ Causes: the build never ran; `build.bat --no-pdf`; `also_build_pdf: false` in `_
       Run build.bat first. Scanning a stale tree reports a pass for the
       previous build, which is the one thing these gates must never do.
 
-Without the gate, `book.bat` would spend two minutes rendering the previous book and report success. The mechanism, including the option the PDF source tree needs, is under [`book.bat`](Tools#bookbat).
+Without the check, `book.bat` would set the previous book and report success. The check compares against everything under `docs/` and `builder/`, including files the build never reads, so editing a `builder/PLAN-*.md` also marks the tree stale. Rebuild.
 
-The gate compares against everything under `docs/` and `builder/`, including files the build never reads, so editing a `builder/PLAN-*.md` also marks the tree stale. Rebuild.
+### The reader refuses the book
+{: #reader-refusals }
 
-### Chromium is not installed
+The reader accepts one closed vocabulary: the tags, classes, attributes and nestings that the build writes into `book.html`. It refuses anything else. It reads the whole book, then prints every fault, and writes no PDF. Exit code 1:
 
-`book.bat` needs the Chromium that `npx puppeteer browsers install chrome` downloads, the same one `check.bat` and `test.bat` use. Without it the run stops before any phase starts, with a bare Node error and no `[render-book]` prefix:
+    book.html holds what the typesetter has no rule for:
+      an element there is no rule for: <video> (in "Getting Started", after the heading "Installing")
+      class "wide" is not known here: <table class="wide"> "Property Type Default" (in "Controls", after the heading "Layout")
 
-    Error: Could not find Chrome (ver. <version>). This can occur if either
-     1. you did not perform an installation before running the script (e.g. `npx puppeteer browsers install chrome`) or
-     2. your cache path is incorrectly configured (which is: <cache path>).
-    For (2), check out our guide on configuring puppeteer at https://pptr.dev/guides/configuration.
+Each line names the fault, the element with the start of its text, the running head of the page it is on, and the heading it follows. The reader also refuses an id that two elements have, and a link into the book that no id answers.
 
-`<version>` is the Chrome build the installed `puppeteer` pins and `<cache path>` is the machine's own. The exit code is 2.
+A refusal means a page uses a construct the book has not met before: raw HTML in a page, a new class from the build, a new kind of block. There are two fixes:
 
-**`book.bat`'s `npm install` does not fix this.** It runs only when `node_modules\puppeteer\package.json` is absent. `puppeteer`'s postinstall script downloads Chromium, so an install with `--ignore-scripts` or `PUPPETEER_SKIP_DOWNLOAD` set, or a cleared puppeteer cache, leaves the package in place and the browser missing. Install the browser yourself; see [Building and Deployment](Building#requirements).
+- Change the page to use a construct the book already has.
+- Teach the typesetter the construct: see [Adding a construct](#adding-a-construct).
 
-### Images
+The refusal is deliberate. A layout that guessed at an unknown element would print something, and nobody would learn that the page is wrong in the book.
 
-Images abort two different commands.
+### The layout reports problems
+{: #layout-problems }
 
-**`pdf: missing image <path>` aborts Phase 8**, inside `build.bat`. The usual cause is a raw `<img>` tag with a page-relative `src`: the book flattens every page into one document, so `Images/x.png` resolves against the book root, not the page's folder. The markdown form is rewritten to a section-qualified path; the raw tag is not. See [Images](Authoring#images) in the authoring guide. Spaces in the file name are not a cause.
+The layout checks its own work: every row is placed once and inside the page's text area, no line or box reaches outside its column, every link into the book has a place, and every picture can be read and drawn as it means. A fault is reported, not thrown. The typesetter writes the PDF all the same, prints the problems on stderr, and exits with 1:
 
-**`paged.js (forked): image not loaded at render time` aborts Phase 1**, inside `book.bat`:
+    3 problems:
+      no face of the book has the character U+23F0 (Debugging)  (2 times)
+      the picture IDE/Images/New.light.svg: text in SegoeUIEmoji, whose glyphs have colours, drawn in one (Menus)
 
-    paged.js (forked): image not loaded at render time. This branch
-    dropped async image-loading support; the render pipeline must finish
-    loading all images before calling paged.js. Image: <src>
+Each problem ends with the running head of the page it is on. The first forty kinds of problem are printed, each with the number of times it occurred. `--report <file.json>` writes all of them.
 
-The fork has no async image loading, so every image must finish loading before `PagedPolyfill.preview()` runs. The render waits for that only for files inside `_site-pdf/`, not for anything fetched over the network. For that reason the build refuses a remote `<img src>`.
+The problems that come from a page, and what to do about each:
 
-The fork checks fonts the same way:
-
-    paged.js (forked): font-face '<family>' is not ready (status=loading)
-
-Only the `loading` and `error` states are rejected. A face `print.css` declares but the render never uses stays `unloaded`, which is not a fault.
+- **A character no face has.** The book embeds its three families and no other font, and uses no font of the machine. Replace the character on the page with one the faces have, or with words. See [Characters no face has](#characters-no-face-has).
+- **A picture holds text a PDF cannot hold as the picture means** --- text in a font with colour glyphs, such as an emoji, or in a variable font. See [Pictures](#pictures).
+- **A picture's SVG holds something the drawer has no rule for.** The SVG screenshots are written by the repository's own converter, so this follows a change to the converter. See [Pictures](#pictures).
+- **A picture cannot be read.** The file is not a PNG or an SVG the typesetter reads, or it is damaged.
 
 ### Exit codes
 
-`render-book.mjs` has two, and no 1:
+`book/typeset.mjs`:
 
 | Code | Meaning |
 |---|---|
-| `0` | The PDF was written. |
-| `2` | The run could not produce the PDF: a refused command line (an unknown flag, a flag without its value or with an empty one, a `-t` that is not a whole number of milliseconds from 0 to 2147483647, a second input file, or a missing `<input.html>` or `-o`), a file the run needs that does not exist (the input HTML, `lib/paged.browser.js`, `lib/progress-handler.js`, or an `--additional-script` path), a render that threw, or a crash. |
+| `0` | The PDF was written and the layout reported no problem. |
+| `1` | The reader refused the book, and nothing was written; or the layout reported problems, and the PDF was written all the same. |
+| `2` | The run could not start or end: a refused command line, an input that cannot be read, or a crash. |
 
-`node book/render-book.mjs --help` ends with the same codes.
+`node book/typeset.mjs --help` ends with the same codes.
 
-**`book.bat` passes the renderer's exit code on**, so a script can check it directly. So can reading `render-book.mjs`'s exit code or watching for the `saved:` line.
-
-**`book.bat`'s own pre-flight refusals never reach the renderer, and they share its 2.** [`check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) exits 2 for an absent `_site-pdf/` and 1 for a stale one, and a failed `npm install` exits 1. A script sees from `book.bat`:
+`book.bat` passes on the exit code of whichever step stopped it:
 
 | Code | Sources |
 |---|---|
 | `0` | The PDF was written. |
-| `1` | A stale `_site-pdf/`, or a failed `npm install`. |
-| `2` | `_site-pdf/` is absent, or the render failed. |
+| `1` | A stale `_site-pdf/`; a book the reader refused; or a book whose layout reported problems. |
+| `2` | `_site-pdf/` is absent, or the typesetter could not run. |
 
-Code 1 is unambiguous, because the renderer has no 1. For code 2, stderr tells the cases apart: a pre-flight refusal prints one message beginning `check_tree_fresh:` and nothing after it.
+The message tells the cases of one code apart: a refused tree prints one message beginning `check_tree_fresh:` and nothing after it.
 
-**`build.bat && book.bat` skips the render whenever the link and integrity check reports anything.** That check sets a non-zero exit code while still writing a complete tree, so `&&` suppresses the book over an unrelated broken link. Run the two as separate statements.
+**`build.bat && book.bat` skips the book whenever the link and integrity check reports anything.** That check sets a non-zero exit code while still writing a complete tree, so `&&` suppresses the book over an unrelated broken link. Run the two as separate statements.
 
-## render-book.mjs
+## In the workflows
 
-`book/render-book.mjs` runs the three phases. Its helpers live in `book/lib/`.
+Both workflows run the typesetter after the build, with `book.bat`'s command:
 
-### Phase 1: Render
+    node book/typeset.mjs docs/_site-pdf/book.html -o "docs/_pdf/twinBASIC Book.pdf"
 
-Opens a headless Chromium instance, loads `book.html` under `file://`, and runs the CSS Paged Media layout engine in two calls: `PagedPolyfill.prepare()`, then, once every font face has loaded, `PagedPolyfill.flow()`. When it returns, the DOM contains one `.pagedjs_page` element per output PDF page.
+- **`checks.yml`**, on a pull request, sets the book for its exit code and keeps no file. A page the reader refuses, or one whose layout reports a problem, fails the pull request.
+- **`tbdocs-gh-pages.yml`**, on a push to `staging`, sets the book and uploads it as the workflow artifact `twinbasic-docs-book-pdf`. A manual run attaches the file to the release it publishes.
 
-**Chromium launch flags:**
+Neither needs a browser for this step. The typesetter needs only `npm ci` and the repository's files, and runs the same on Linux as on Windows.
 
-| Flag | Why |
+## The reader
+
+`book/typeset/read.mjs` turns `book.html` into plain data: the book's sections, each page's blocks, and each block's inline content. The comment at the top of the file lists every kind with its fields. That list is the contract the layout is written against.
+
+| Level | Kinds |
 |---|---|
-| `--allow-file-access-from-files` | paged.js fetches `print.css` via XHR from a `file://` URL; without the flag Chrome rejects the request. |
-| `--disable-gpu` + `--disable-software-rasterizer` | Shrinks the GPU process from ~100 MB to ~16 MB and cuts ~5 s off the generate phase. |
+| Section | the title page, a part's divider, a chapter's divider, a page |
+| Block | heading, paragraph, list, definition list, table, code block, quotation, callout, add-in box, figure, footnotes, rule |
+| Inline | text, `strong`, `em`, `kbd`, `sup`, `sub`, link, code, image, line break |
 
-After `page.goto()` and before loading any scripts, the driver injects:
+What the reader settles, so that the layout does not have to:
 
-```js
-window.PagedConfig = { auto: false };
-```
+- **White space**, as HTML settles it: a run is one space, with none at a block's start or end or beside a line break. Code keeps its own.
+- **Text beside blocks.** A list item or a definition often holds text and then a list or a code block. Each run of text becomes a paragraph marked `implicit`, which the layout sets without a paragraph's margins.
+- **Code blocks** are lines of coloured pieces. A piece is its text and the number of its syntax class.
+- **Drawings** --- a callout's icon and the Graphviz diagrams, which are inline SVG --- are kept as trees for the layout to draw.
+- **The website's controls** are passed over: the copy button of a code block and the controls of a figure.
+- **A page's own table of contents**, the list the build writes where a page says `{:toc}`, is marked. The layout leaves it out, because the PDF's bookmarks list the same headings beside every page.
 
-This stops paged.js running automatically when its bundle loads. The driver then injects scripts in order via `page.addScriptTag()`:
+## The design
 
-1. `lib/paged.browser.js` --- the paged.js CSS Paged Media polyfill.
-2. `lib/progress-handler.js` --- logs `[render-progress] page=N elapsed=Xs` to the browser console after each page is laid out.
-3. Any `--additional-script` paths (production adds `perf/detach-pages.js`).
+`book/typeset/style.mjs` is the book's design as one table, `STYLE`: the page and its margins, the face, size, weight and leading of each kind of text, the space around each kind of block, and the colours. No other module holds a size, a space or a colour. To change the book's look, change this file.
 
-`PagedPolyfill.prepare()` is then called via `page.evaluate()`. It replaces the stylesheets with paged.js's processed copies, which makes every `@font-face` a font face that loads again, so the driver loads every face in `document.fonts` and waits for `document.fonts.ready` before it calls `PagedPolyfill.flow()`, which lays out the pages ([Fonts before the flow](Fixes/PagedJS#fonts-before-the-flow)); a face that has not loaded by then is reported as `[fonts]`. Both calls are synchronous; each `await` is only the CDP round-trip.
+Every length is in points, or a multiple of the text's size where a comment says so. The syntax colours are the light palette of the site's highlighter theme, taken as data from `builder/highlight-theme.mjs`.
 
-`perf/detach-pages.js` removes each finalised page from the DOM right after layout and restores all pages in order at `afterRendered`. This keeps `getBoundingClientRect` (which paged.js calls per page) at ~0.7 ms/page instead of climbing towards ~8 ms/page by the last chapters. CSS counters break across detached pages, so `print.css` uses `var(--page-num)` (a custom property paged.js writes per page) instead of `counter(page)` for running page numbers.
+The table also names the design's exceptions: `missing`, the characters no face has that a page shows on purpose, and `acceptedPictures`, the pictures whose text is accepted as the PDF draws it.
 
-### Phase 2: Generate
+## The layout
 
-Extracts document metadata and builds the outline tree, then calls `page.pdf()` to generate the raw PDF from Chromium's internal writer.
+A section's blocks become a column of **rows**, the rows are cut into pages, and each page's rows are drawn. The comment at the top of each module is its contract.
 
-**Meta extraction** via `page.evaluate()` returns:
-
-```js
-{
-  title:  string,   // <title> text content
-  lang:   string,   // <html lang="..."> value
-  [name]: string,   // one entry per <meta name="..."> tag
-}
-```
-
-**Outline extraction** via `parseOutline(page, outlineTags)` (see [`outline.mjs`](#outlinemjs)) returns a nested `OutlineNode[]` tree.
-
-**PDF generation** via `page.pdf()`:
-
-```js
-page.pdf({
-  printBackground:     true,
-  displayHeaderFooter: false,
-  preferCSSPageSize:   true,   // use the A4 size from print.css @page rules
-  margin: { top: 0, right: 0, bottom: 0, left: 0 },
-})
-```
-
-`preferCSSPageSize: true` makes Chromium use the dimensions declared in `print.css`. The call returns only when the whole document is done; a 500 ms heartbeat writes an elapsed counter to stdout on TTYs during the ~50 s call.
-
-### Phase 3: Process
-
-Adds a bookmark tree and document metadata to the raw PDF from Chromium, then saves the final output. The raw buffer has no `/Outlines` entry and carries Chromium's default metadata. Four operations run in sequence:
-
-1. **`measureRawPdf(rawPdf)`** --- traverses the raw bytes without allocating objects. Returns `dictSlots` and `arraySlots` counts used to pre-size two shim backing arrays (see [`measure-pass.mjs`](#measure-passmjs)).
-
-2. **`PDFDocument.load(rawPdf)`** --- parses the raw PDF into pdf-lib's in-memory model, using the fast-* shims (see [pdf-lib Patches](Fixes/PDFLib)).
-
-3. **`setMetadata(pdfDoc, meta)`** and **`setOutline(pdfDoc, outline)`** --- write the `/Info` dict and the `/Outlines` tree (see [`postprocesser.mjs`](#postprocessermjs) and [`outline.mjs`](#outlinemjs)).
-
-4. **`parallelSave(pdfDoc, { objectsPerStream: 500 })`** --- serialises the document, running deflate concurrently on libuv's thread pool (see [`parallel-deflate.mjs`](#parallel-deflatemjs)).
-
-## lib/ reference
-
-### outline.mjs
-
-Two exports: `parseOutline` runs inside the browser via puppeteer; `setOutline` runs in Node against a pdf-lib document.
-
-**`parseOutline(page, tags)`** --- queries `document.querySelectorAll(tags.join(','))`, traverses the results in document order, and builds a nested tree. Each node:
-
-```js
-// OutlineNode
-{
-  title:       string,        // heading innerText, HTML-stripped
-  destination: string,        // percent-encoded heading id (# → #25)
-  children:    OutlineNode[],
-  closed?:     true,          // present when the heading or its ancestor
-                               // article carries data-pdf-bookmark-closed
-}
-```
-
-The function also injects a hidden `<div>` of `<a href="#id">` links for every heading before `<body>`. Without them Chromium's PDF writer registers no named destinations, and the outline's `/Dest` entries resolve nowhere.
-
-`closed` nodes produce a negative `/Count`, which PDF readers show as a collapsed bookmark.
-
-**`setOutline(pdfDoc, outline, enableWarnings?)`** --- writes a linked `PDFDict` per outline node and sets `pdfDoc.catalog.Outlines` to the root reference. Each node's `Dest` is a PDF name that Chromium's `/Dests` catalog maps to a page number and coordinates.
-
-### postprocesser.mjs
-
-**`setMetadata(pdfDoc, meta)`** --- writes the `/Info` dict entries from the meta object collected in Phase 2. Sets `ModDate` to the current time, appends `" + Paged.js"` to Chromium's `Creator` string and keeps Chromium's `"Skia/PDF mXX"` `Producer`.
-
-**`setTrimBoxes(pdfDoc, pages)`** --- sets per-page `/TrimBox` entries from the box data `PagedPolyfill` exposes. The production pipeline does not call it (pages have no bleed).
-
-### measure-pass.mjs
-
-**`measure(bytes)`** --- walks a raw PDF buffer, parsing the PDF grammar (indirect objects, dicts, arrays, streams, embedded ObjStms) without instantiating any PDFObject. Returns:
-
-```js
-{
-  indirectObjects:    number,
-  dicts:              number,
-  dictSlots:          number,   // total key + value slots across all dicts
-  arrays:             number,
-  arraySlots:         number,   // total element slots across all arrays
-  refs:               number,
-  names:              number,
-  numbers:            number,
-  strings:            number,
-  hexStrings:         number,
-  streams:            number,
-  objStms:            number,
-  objStmInner:        number,
-  maxDictSlots:       number,
-  maxArraySlots:      number,
-  maxRecursion:       number,
-  totalStreamBytes:   number,
-  totalInflatedBytes: number,
-}
-```
-
-`dictSlots` and `arraySlots` are passed to `setExpectedDictSlots()` and `setExpectedArraySlots()` on the fast-dict-onebuf and fast-array-onebuf shims before `PDFDocument.load()`, so each shim pre-allocates its backing array and V8 never resizes it during parse.
-
-The internal `Measurer` class keeps per-dict state (`/Length`, `/Type`, `/N`, `/First`) on depth-indexed `Int32Array` / `Uint8Array` stacks. Stack depth is 64; the book reaches 4.
-
-### parallel-deflate.mjs
-
-**`parallelSave(pdfDoc, opts?)`** --- replacement for `pdfDoc.save({ useObjectStreams: true })`. Runs the same pre-serialize steps as `PDFDocument.save()` (`flush`, `updateFieldAppearances`), then a custom `ParallelStreamWriter` splits the save into three phases:
-
-1. **Classify** --- same logic as pdf-lib's `PDFStreamWriter.computeBufferSize`. Partitions indirect objects into `uncompressedObjects` (PDF streams, encrypted refs, gen-number ≠ 0) and `compressedChunks` (everything else, in chunks of `objectsPerStream`).
-
-2. **Parallel deflate** --- instantiates all `PDFObjectStream` objects, then runs `Promise.all(streams.map(s => deflateAsync(s.getUnencodedContents())))` on libuv's thread pool. Results go into each stream's `contentsCache.value`, so phase 3 finds only cache hits.
-
-3. **Size and emit** --- same as upstream. The xref stream, which depends on byte offsets pinned in this phase, is deflated synchronously with `deflateSync` once its content is final.
-
-Default options and their production values:
-
-```js
-{
-  objectsPerStream: 50,          // production: 500
-  encodeStreams:    true,
-  parallel:         true,
-  addDefaultPage:   true,
-  updateFieldAppearances: true,
-}
-```
-
-`objectsPerStream: 500` (the production value) produces ~5% smaller PDFs than the pdf-lib default of 50, because larger groups share more repeated strings.
-
-Returns `{ bytes: Uint8Array, streamCount: number }`.
-
-### progress-handler.js
-
-A minimal in-browser script that registers a `Paged.Handler` subclass with one hook:
-
-```js
-class ProgressHandler extends Paged.Handler {
-  afterPageLayout(_pageElement, _page, _breakToken) {
-    this.count++;
-    const elapsed = ((performance.now() - start) / 1000).toFixed(1);
-    console.log(`[render-progress] page=${this.count} elapsed=${elapsed}`);
-  }
-}
-Paged.registerHandlers(ProgressHandler);
-```
-
-`render-book.mjs` intercepts these console messages via `page.on('console', ...)` and writes a `\r`-overwriting progress line to stdout on TTYs, or one line per 100 pages when stdout is piped.
-
-## paged.browser.js
-
-`book/lib/paged.browser.js` is a vendored, patched copy of [Paged.js](https://pagedjs.org/) v0.4.3 (MIT), a CSS Paged Media polyfill. It reads `@page` rules from the linked stylesheet, breaks the document into DOM pages, resolves CSS counters, and copies running headers and footers from `string-set` declarations into each page's margin boxes. Chromium then renders the resulting DOM into a PDF.
-
-### Global API
-
-Two globals control the polyfill:
-
-**`window.PagedConfig`** --- configuration object read at load time.
-
-| Key | Type | Description |
-|---|---|---|
-| `auto` | `boolean` | When `false`, paged.js does not run automatically when the bundle loads. The driver sets this before injecting the bundle. |
-
-**`window.PagedPolyfill`** --- the main polyfill object, available after the bundle loads.
-
-| Member | Description |
+| Module | Role |
 |---|---|
-| `PagedPolyfill.preview()` | Runs the full layout pipeline: `prepare()` and `flow()` in one call. In the vendored bundle this is fully synchronous. |
-| `PagedPolyfill.prepare()` | The first half: wraps the content and replaces the stylesheets with processed copies. Added by the fork. |
-| `PagedPolyfill.flow()` | The second half: lays out the pages. Added by the fork; `render-book.mjs` calls it once the fonts have loaded. |
+| `lines.mjs` | Inline content as lines: shapes text, finds where a line may end, places links and inline code. |
+| `blocks.mjs` | A section's blocks as rows, with the frames behind them. |
+| `svg.mjs` | The drawings: a callout's icon and the diagrams. |
+| `paginate.mjs` | Rows as pages. |
+| `paint.mjs` | A page's rows as what the PDF writer draws. |
+| `book.mjs` | The whole book: running heads, page numbers, links, bookmarks, named destinations. |
 
-### Handler system
+**A row is what a page break never falls inside**: a line of a paragraph, a whole heading, a table's row, a picture. A row asks for space before and after it. Between two rows the larger of the two spaces is left, and none at a page's top. A row can be kept with the next: always, for rows that must share a page (a heading and what follows it, the first two and last two lines of a paragraph, a term and its definition), or where both fit on one page (a callout).
 
-A handler is a class that extends `Paged.Handler`, registered with `Paged.registerHandlers()` before `preview()` is called, to observe or intercept layout.
+**A divider starts a page; a section does not.** The title page and each divider of a part or a chapter have pages of their own. The pages that follow one divider are set as one column, so a section begins where the previous one ends, below a space. Where less room is left on the page than the design asks for at a section's start, the section begins the next page.
 
-```js
-class MyHandler extends Paged.Handler {
-  constructor(chunker, polisher, caller) {
-    super(chunker, polisher, caller);
-  }
-  afterPageLayout(pageElement, page, breakToken) {
-    // fires after each page is fully laid out
-  }
-}
-Paged.registerHandlers(MyHandler);
-```
+**A frame is a background or a left rule behind rows**: a code block, a callout, a quotation, an add-in box. Its padding is rows of its own. On each page a frame covers what lies between its first and last row there, and its corners are rounded only where the frame itself begins and ends.
 
-Key lifecycle hooks (all optional overrides):
+**A heading's look follows its depth in the book, not its tag.** The build shifts heading levels by the kind of page, so the reader's level is turned back into a depth before the design is applied.
 
-| Hook | Signature | When it fires |
-|---|---|---|
-| `beforeParsed` | `(content)` | Before the source document is processed. |
-| `afterParsed` | `(parsed)` | After the source document has been processed, before layout begins. |
-| `beforePageLayout` | `(page)` | Before a new page is laid out. |
-| `afterPageLayout` | `(pageElement, page, breakToken)` | After each page is fully laid out. `pageElement` is the `.pagedjs_page` DOM node; `breakToken` holds the position where the next page starts. |
-| `finalizePage` | `(pageElement, page, breakToken)` | After a page is finalised. Called slightly later than `afterPageLayout`; used by `detach-pages.js` to remove the previous page from the DOM. |
-| `afterRendered` | `(pages)` | After all pages have been rendered, before `page.pdf()` runs. Used by `detach-pages.js` to restore pages in document order. |
+**Lines.** Text is shaped a run at a time. A line may end at a space, after a hyphen or an en dash between letters, after an em dash, and after a slash before a letter. A word wider than the column is cut where the line is full. The book is set ragged right, with no hyphenation.
 
-### DOM output
+**Code.** Inline code is one box that a line does not end inside while the box fits on a line. A line of a code block that is too long for the block continues on further lines, each beginning with a hooked arrow. The arrow is drawn as a shape and is not text, so code copied out of the PDF has nothing added to it.
 
-After `preview()` completes, the document contains:
+**Tables.** The widths of a table's columns are found as CSS finds them: from the narrowest each can be, its widest word, and the widest it needs to be, its longest line. The head of a table is repeated on each page the table continues on.
 
-- A `.pagedjs_pages` container added to `<body>`, wrapping all pages.
-- One `.pagedjs_page` per output PDF page. Each page contains `.pagedjs_area > .pagedjs_content` with the sliced chapter content.
-- Margin boxes rendered from `@page` margin rules (`@top-right`, `@bottom-right`, etc.) carrying `string-set`-tracked running headers and footer page numbers.
+**The book is set in one pass.** Nothing in the text names a page number, so each run of sections is laid out once. A link into the book is joined to its place after the last page is known.
 
-`render-book.mjs` reads the page count after `preview()`:
+## Fonts
 
-```js
-document.querySelectorAll('.pagedjs_pages > .pagedjs_page').length
-```
+The book uses the site's three families: Source Serif 4 for body text, Inter for headings, running heads and diagram labels, and Cascadia Mono for code.
 
-### Synchronous rendering
+A PDF cannot hold a variable font, and the site's webfonts are variable. So the book has its own static instances, one `.ttf` per weight and style, committed under `book/fonts/`. `scripts/build_book_fonts.py` writes them from the committed webfonts in `docs/assets/fonts/`:
 
-Upstream paged.js yields to the browser event loop every 100 objects. The vendored bundle removes these yields, making `preview()` a single synchronous call. The `await page.evaluate(...)` in the driver is only the CDP round-trip.
+    python scripts/build_book_fonts.py
 
-### CSS interop
+The script needs Python with fontTools. It is run only when the webfonts change or the design asks for a new weight or style; a build and the typesetter read the committed files. The same webfonts give the same bytes on every run.
 
-Paged.js fetches the linked stylesheet via XHR to extract `@page` rules. Under `file://`, Chrome blocks this unless Chromium is launched with `--allow-file-access-from-files`.
+- **Every instance has TrueType outlines.** Source Serif 4's own outlines are CFF2, which a PDF cannot hold, and the script converts them. Each converted glyph is flagged as having overlapping contours, which an instance of a variable font keeps.
+- **A face the design asks for must be in `FAMILIES`** in the script. `book/typeset/faces.mjs` refuses a family, weight and style with no instance.
+- **Shaping is light.** `book/typeset/font.mjs` maps characters to glyphs and applies standard ligatures and pair kerning. It applies no other OpenType layout feature. That is enough for the book's text, which is Latin with punctuation, arrows, a little Greek and box-drawing characters.
 
-The key `@page` rules in `docs/assets/css/print.css` that paged.js acts on:
+### Characters no face has
 
-| Rule | Effect |
+A character that none of the three families has is reported as a problem. The typesetter does not look for it in a font of the machine: the book would then depend on where it was made.
+
+The fix is on the page: replace the character with one the faces have, or with words. `missing` in `style.mjs` lists the characters a page shows on purpose as examples of such characters. Each of those is drawn as the mark for a missing glyph, a small box with a cross in it, and is not reported.
+
+## Pictures
+
+A picture is drawn from its SVG where the book names one, and from its PNG otherwise. The build decides which: `picture_svg.book` in `_config.yml` (see [A picture in both themes](Authoring#a-picture-in-both-themes)). An animation appears as its still image.
+
+**A PNG** is stored once however many pages show it, as its colour and, where it has any transparency, a mask.
+
+**An SVG screenshot** is drawn with the PDF's own drawing operators, and its text stays text: a reader can select it and search for it. `book/typeset/picture.mjs` draws it, with these helpers:
+
+| Module | Role |
 |---|---|
-| `@page { size: A4; margin: 22mm; }` | Base page size and margins. |
-| `@page { @bottom-right { content: string(part-title) " - " var(--page-num); } }` | Footer: part name and page number. |
-| `@page { @top-right { content: string(chapter-title); } }` | Running header: current chapter title. |
+| `picture-bake.mjs` | Works out what a PDF has no operator for: a filter that changes colours, and a blurred shape. |
+| `bitmap.mjs` | Reads the bitmaps a picture embeds: PNG of any kind, and GIF. |
+| `woff2.mjs` | Unpacks the WOFF2 font subsets a picture embeds. |
+| `joined-font.mjs` | Makes one font of the PDF from the subsets of one face that the pictures embed. |
 
-`string(chapter-title)` is populated by the hidden `.header-string` `<span>` at the start of each `<article class="page">`, where `print.css` sets `string-set: chapter-title content(text)`. `var(--page-num)` is a custom property paged.js writes to each `.pagedjs_page` element during layout; `counter(page)` breaks when `detach-pages.js` removes finalised pages.
+- **The drawer reads a closed list, like the reader.** The SVGs are the ones the screenshot tools' converter, `scripts/svgshot/snapshot-svg.mjs`, writes (see [`shoot_docs.mjs`](Tools-IDE#shoot-docs)), so what they hold is known. An element, attribute, style, transform, colour or filter the drawer has no rule for is reported once for the picture and left out.
+- **What a picture does not show is not in the PDF.** A screenshot's SVG holds the whole window it was taken from and shows a part. The drawer leaves out every shape and text outside the picture's view and its clips, so a search of the book does not find text that no page shows.
+- **A nested picture is stored once.** An icon the IDE shows in many screenshots is one object of the PDF.
+- **The pictures' fonts are joined.** Each picture embeds a subset of every font its text uses. The typesetter joins the subsets of one face into one font, so a face used in hundreds of pictures is in the PDF once.
+
+**Text a PDF cannot hold as the picture means** is reported for each picture that has it:
+
+- Text in a font whose glyphs have colours, such as an emoji. A PDF font holds outlines of one colour, so the glyph is drawn as its outline in the colour of the surrounding text.
+- Text in a variable font that keeps its variation tables. The PDF draws the font's default instance.
+
+`acceptedPictures` in `style.mjs` names the pictures accepted as they are drawn, each by the address the book gives it, with `colours` or `variable`. A picture not named there is reported. To accept one, add it to the table; to avoid the problem, retake the picture without the emoji.
+
+**A diagram** is drawn by `svg.mjs` from the inline SVG that Graphviz wrote. Its labels are set by the typesetter in Inter, which is the face Graphviz sized the boxes for (see [Diagrams](Authoring#diagrams)). A node that is a link in the diagram is a link in the PDF.
+
+## The PDF writer
+
+`book/typeset/pdf.mjs` writes the file. It writes what the book needs and nothing more general: pages of text in embedded fonts, rectangles, lines, paths, pictures, links, the bookmarks, named destinations and the document's information. `pdf-font.mjs` holds a font as the PDF stores it, and `pdf-syntax.mjs` writes PDF's syntax for values.
+
+- **The same input gives the same bytes.** The writer takes nothing from the clock or the machine.
+- **Fonts.** Each font is embedded as a TrueType program reduced to the glyphs the book draws, with a map from glyphs back to characters. Text can be selected, searched and copied, and a ligature gives back its letters.
+- **Links.** A link to a web address and a link to a place in the book are both annotations. A link into the book holds its destination itself: the page and the position on it.
+- **Bookmarks.** The outline lists the book's headings as a tree. An entry is collapsed where the book's manifest asks for it (see [Book Configuration](Book-Configuration)).
+- **Named destinations.** Every id of `book.html` is a named destination, so an address that ends `#nameddest=<id>` opens the book at that place. An id is `ch-`, the page's address with its slashes as hyphens, and then the heading's own id: `ch-tB-Packages-VB-CommandButton-downpicture` is the heading `downpicture` of the page at `/tB/Packages/VB/CommandButton`. The ids inside a diagram are not named.
+- **Size.** Only streams are objects of the file's body. Every other object is packed into object streams, and a cross-reference stream replaces the cross-reference table.
+
+The layout gives the writer positions in points from the top left of a page. The writer converts them to PDF's bottom-left origin, and no other module does.
+
+## Changing the typesetter
+
+### Changing the look
+
+Edit `STYLE` in `book/typeset/style.mjs`, then run the typesetter. No rebuild of the site is needed, because `book.html` does not change. Use `--sections` to set only the pages that show the change.
+
+### Adding a construct
+{: #adding-a-construct }
+
+When the reader refuses something a page needs:
+
+1. Add a rule for it to `read.mjs`: the tag, its classes and attributes, and the block or inline kind it becomes. Describe the kind in the comment at the top of the file.
+2. Where the kind is new, set it in `blocks.mjs` or `lines.mjs`, and give its sizes, spaces and colours to `style.mjs`.
+3. Add tests to `test/typeset.test.mjs`, which [`test.bat`](Tools#testbat) runs: the reader's result for the new markup, and the rows the layout makes of it.
+
+### Adding a face
+
+1. Add the family, weight and style to `FAMILIES` in `scripts/build_book_fonts.py`.
+2. Run the script and commit the new file under `book/fonts/`.
+3. Name the face in `style.mjs`.
+
+### Checking a change
+
+`node --test test/typeset.test.mjs` runs the typesetter's unit tests: the font reader and shaper, the PDF writer, the reader, each layout module, and a small book set whole. See [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test).
+
+Then set the whole book and read the last lines of the output. A change that should not alter the book leaves the PDF's bytes the same as before, because the writer is deterministic.
 
 ## See Also
 
 - [Book Configuration](Book-Configuration) -- the `_book.yml` manifest that controls what goes into `book.html`.
 - [Pipeline Stages](Pipeline-Stages) -- the `pdf.mjs` and `book.mjs` interface contracts for Phase 8.
 - [tbdocs Builder](Builder) -- design rationale for Phase 8 in the tbdocs pipeline.
-- [pdf-lib Patches](Fixes/PDFLib) -- detailed description of each `fast-*.mjs` shim: upstream problem, fix, and mechanism.
-- [Paged.js Patches](Fixes/PagedJS) -- detailed description of every patch to `paged.browser.js`.
+- [Tools and Scripts](Tools#bookbat) -- `book.bat`, the wrapper that runs the typesetter.

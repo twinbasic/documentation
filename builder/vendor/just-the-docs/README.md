@@ -578,7 +578,7 @@ Bumping the just-the-docs version is a deliberate operation. Procedure:
 
 ## What this directory does **not** contain
 
-- Project-owned theme assets (`print.css`, `just-the-docs-head-nav.css`,
+- Project-owned theme assets (`just-the-docs-head-nav.css`,
   `theme-toggle.js`) --- those live under `docs/assets/` and are
   authored locally, not vendored.
 - The generated `_site/assets/css/just-the-docs-combined.css` --- compiled

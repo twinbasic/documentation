@@ -214,9 +214,8 @@ export function extractFromHtml(html, captureIds, forbidPrefixes, checkOpts) {
       // ── check-remote-assets ────────────────────────────────────
       // An <img> whose src resolves off-box. Remote images cost a
       // network round trip on every page view, break the offline
-      // mirror, and hard-fail the PDF book: book/lib/paged.browser.js
-      // dropped async image loading, so an image that has not finished
-      // loading when paged.js runs throws rather than degrading.
+      // mirror, and cannot be in the PDF book: the typesetter reads a
+      // picture from the built tree and fetches nothing.
       if (doRemote && name === "img") {
         const src = attribs.src ?? "";
         if (/^(?:https?:)?\/\//i.test(src)) {

@@ -16,19 +16,10 @@ description: The gate steps both workflows share, checked against test.bat and c
 runs:
   using: composite
   steps:
-    # check_a11y runs FIRST. The deploy workflow backgrounds the book PDF
-    # render just before this composite action and joins it after, so the
-    # 24 non-a11y gates below mostly run in parallel with the book: they are
-    # Node scripts, CPU-bound, and the only two Chromium workloads (axe here
-    # and paged.js in the book render) overlap for just the ~40 s a11y
-    # takes, at the START of the run. a11y last would mean the two Chromiums
-    # fought over the runner's 2 vCPUs at the END, when the book render
-    # cannot amortise the slowdown.
-    #
-    # In check.bat, check_a11y now sits right after check_tree_fresh and
-    # before check_dot_fit / pick_a11y_sample --- the gate roster check
-    # requires check.bat's order to match the composite action's order after
-    # filtering to the gates both have.
+    # check_a11y runs FIRST, as it does in check.bat, right after
+    # check_tree_fresh and before check_dot_fit / pick_a11y_sample: the gate
+    # roster check requires check.bat's order to match this action's order
+    # after filtering to the gates both have.
     #
     # Matches check.bat: the build's own link check gates this, and a link
     # failure short-circuits before the (slower) browser scan runs. Scans
@@ -215,8 +206,8 @@ runs:
     - name: Unit-test the WebP reader and writer (test/webp.test.mjs)
       shell: bash
       run: node --test test/webp.test.mjs
-    # Unit tests for the book's typesetter, book/typeset/, which is to write the
-    # PDF without a browser and which no build calls yet: the font reader and
+    # Unit tests for the book's typesetter, book/typeset/, which book.bat and
+    # the deploy workflow run to write the PDF book: the font reader and
     # its shaper on the committed static fonts, PDF's syntax for values, the PDF
     # writer, whose file is checked by its own cross-reference table and read
     # back with pdf-lib, and the reader of book.html, which refuses what it has
@@ -339,14 +330,6 @@ runs:
     - name: Verify the command-line parser and the tools' cases (check_cli.mjs)
       shell: bash
       run: node scripts/check_cli.mjs
-    # The book's pdf-lib shims replace pdf-lib's parser, object classes and
-    # writer, and nothing else compares what they write with what pdf-lib
-    # writes. This saves one document with each, in child processes, and
-    # compares the two object by object with streams inflated; a shim that
-    # never runs fails it too. No browser, no built tree.
-    - name: Verify the book's pdf-lib shims against stock (check_pdf_shims_equiv.mjs)
-      shell: bash
-      run: node scripts/check_pdf_shims_equiv.mjs
     # impexp.mjs and impexp.py are one published tool in two languages, and
     # Tools.md promises the same output and the same bytes. Both built-in test
     # suites, then one sequence of commands through each edition, comparing

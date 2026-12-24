@@ -1,18 +1,34 @@
 # twinBASIC Documentation --- The book's typesetter
 
-The work of making the PDF book without Chromium: a typesetter in Node that reads
-`book.html` and writes the PDF itself, in place of headless Chromium, the forked paged.js
-and pdf-lib. [WIP.md](WIP.md) points here.
+How the PDF book is made: a typesetter in Node that reads `book.html` and writes the PDF
+itself. [WIP.md](WIP.md) points here.
 
-**It is an investigation in progress. `book.bat` and `book/render-book.mjs` are unchanged,
-and are how the book is made**; [PDF Generation](docs/Documentation/PDF-Generation.md)
-describes them. Neighbours: [WIP.Typography.md](WIP.Typography.md) (the faces) and
-[WIP.Fonts.md](WIP.Fonts.md) (the webfont generator, whose output the book's fonts are made
-from).
+**It is how the book is made** (owner, 2026-12-24): `book.bat` and both workflows run
+`book/typeset.mjs`. The renderer before it, headless Chromium with a forked paged.js and
+pdf-lib, is gone, with its stylesheet `print.css`, its gate, its public pages and its
+measuring tools. [PDF Generation](docs/Documentation/PDF-Generation.md) is the public page:
+what a contributor needs to run the typesetter, read its refusals and change it. This file
+has the owner's decisions, the reasons, and the measurements. Neighbours:
+[WIP.Typography.md](WIP.Typography.md) (the faces) and [WIP.Fonts.md](WIP.Fonts.md) (the
+webfont generator, whose output the book's fonts are made from).
 
 ## Rules
 
-Owner's decisions, all of 2026-12-23:
+Owner's decisions, of 2026-12-23 unless a date is given:
+
+- **The typesetter makes the book, and the Chromium renderer is dropped** (2026-12-24: "drop
+  the old book renderer, along with its documentation, move `book.bat` to the new renderer,
+  and integrate with CI"). So nothing here is compared with Chromium's book any more, and a
+  sentence about the book describes one renderer.
+- **A problem fails the run, in CI too.** `book/typeset.mjs` exits 1 where the reader refuses
+  the book or the layout reports a problem, and both workflows run it: `checks.yml` for its
+  exit code alone, so that a pull request meets the refusal before it is merged, and
+  `tbdocs-gh-pages.yml` for the file it publishes. A page with a new construct, a character
+  no face has, or a picture with an emoji in it therefore fails a pull request until the
+  page is changed or the typesetter is taught ([PDF Generation, When the book
+  fails](docs/Documentation/PDF-Generation.md#book-troubleshooting)). That the workflows
+  should fail, and not only warn, was chosen in the session that changed over, and is the
+  owner's to change.
 
 - **The work is staged.** First the whole book with its screenshots as PNGs, which
   `picture_svg.book: false` in `_config.yml` already gives. The SVG pictures come once the
@@ -39,15 +55,19 @@ How the work is approached:
 - **The typesetter knows one closed document, not CSS.** A reader maps `book.html`'s tags and
   classes to a small set of block and inline kinds, and refuses a tag, class, attribute or
   character it does not know, as the publish allowlist refuses a file type. Styles are a table
-  in JavaScript, not a parsed stylesheet. Both renderers read the same `book.html` until
-  `book.bat` changes over.
+  in JavaScript, not a parsed stylesheet. `book.html` names no stylesheet and its tree has no
+  font: `builder/pdf.mjs` writes the book and its pictures, and nothing else.
 - **Every font the book embeds is a static instance under `book/fonts/`**, written by
   `python scripts/build_book_fonts.py` from the committed webfonts and committed like them. A
   PDF cannot hold a variable font. The typesetter uses no font of the machine it runs on: a
   character that no face of the book has is a decision to make, not a fallback to find.
-- **A face the layout asks for is in `FAMILIES` of `build_book_fonts.py`**, which
-  `perf/census-faces.mjs` fills from what `print.css` sets today. A new weight or style in the
-  style table needs its instance made first.
+- **A face the layout asks for is in `FAMILIES` of `build_book_fonts.py`.** A new weight or
+  style in the style table needs its instance made first; `faces.mjs` refuses one without.
+- **The public pages are kept in step.** A change to what the reader accepts, what a problem
+  says, the command line or the exit codes is a change to
+  [PDF Generation](docs/Documentation/PDF-Generation.md), and the last two to
+  [Tools-Build](docs/Documentation/Tools-Build.md#typeset) and the cases in
+  `scripts/lib/cli-cases.mjs` as well.
 
 ## What is there
 
@@ -69,15 +89,16 @@ How the work is approached:
 - `book/typeset.mjs`, the command that sets the book or some of its sections:
   `node book/typeset.mjs docs/_site-pdf/book.html -o <out.pdf> [--sections <n>|<from>-<to>]
   [--report <file.json>]`, and `--list` to print the sections with their numbers. It exits
-  with 1 when the layout reports problems, and writes the file all the same. It is for looking
-  at what the typesetter does; it is on no public page until it makes the book.
+  with 1 when the reader refuses the book, and when the layout reports problems, having
+  then written the file all the same; 2 is a refused command line or an input it cannot
+  read. It reads its command line through `lib/cli.mjs`, and `check_cli.mjs` holds its
+  cases. `book.bat` runs it after the freshness check, and both workflows after the build.
 - `test/typeset.test.mjs`, the unit tests of all of these, which `test.bat` and CI run
   (owner, 2026-12-23: the typesetter is gated from the start). A new module of
   `book/typeset/` gets its tests there.
-- The measuring tools, in `perf/` beside those of the present pipeline. Each says in its
-  first lines what it prints and how to run it: `inventory-book.mjs`, `inventory-assets.mjs`,
-  `inventory-pdf.mjs`, `census-faces.mjs`, `describe-fonts.mjs`, `measure-widths.mjs`,
-  `compare-widths.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`,
+- The measuring tools, in `perf/`. Each says in its first lines what it prints and how to
+  run it: `inventory-book.mjs`, `inventory-assets.mjs`, `inventory-pdf.mjs`,
+  `describe-fonts.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`,
   `read-book.mjs`, `inventory-pictures.mjs`, `pictures-pdf.mjs`, `compare-pictures.py`,
   `check-woff2.py`, `make-woff2-fixture.py`.
 
@@ -111,36 +132,20 @@ tree is the usual `docs/_site-pdf`; build again with the committed setting befor
   syntax colouring, which in the light palette set a colour and nothing else.
 - **Inline styles**: `text-align` on table cells, nothing else.
 - **Text** is Latin with punctuation, arrows, a little Greek and, in code, box-drawing
-  characters. No combining mark, no right-to-left or complex script. `print.css` neither
-  justifies nor hyphenates.
-- **Nothing in the text refers to a page number**, so the layout is one pass. In Chromium's
-  book every `article` starts a page. In the typesetter's only a divider does
+  characters. No combining mark, no right-to-left or complex script. The book is neither
+  justified nor hyphenated.
+- **Nothing in the text refers to a page number**, so the layout is one pass. Only a divider starts a page
   ([The layout](#the-layout)), so what follows one divider is laid out without regard to what
   follows another; only the page numbers depend on what came before.
 
-## What Chromium writes
-
-`node perf/inventory-pdf.mjs` on the book of 2026-11-06 (3,715 pages, 61.7 MB):
-
-- **It is tagged**: 496,000 structure elements, 310,000 of them `NonStruct`. The page content
-  streams are 34 MB of the file.
-- **The book's own faces are drawn as Type 3 fonts.** The file has 244 Type 3 fonts, and no
-  embedded font program for Source Serif 4 or for Cascadia Mono's weights. Skia writes an
-  instance of a variable font as glyph procedures. This is read from the object counts; no
-  Type 3 font was traced to its descriptor.
-- **Each SVG picture brings its own font subsets**: 852 embedded TrueType programs, 6.5 MB.
-
 ## Fonts
 
-`node perf/census-faces.mjs docs/_site-pdf/book.html` lists the faces `print.css` sets text
-in, as Chromium resolves it in the light scheme, with the characters and sizes of each. (The
-tool asks for the light scheme. Without that, on this machine, the page took
-`tb-highlight.css`'s dark palette, whose string literals are oblique, and the census counted
-80,000 characters of Cascadia Mono italic that the book does not have: the PDF of 2026-11-06
-has its code in the light palette.) On 2026-12-23: Source
+The faces the design sets text in, on 2026-12-23: Source
 Serif 4 at 400, 500, 600 and 700, and italic at 400, 600 and 700; Inter at 400, 600 and 700,
 upright and italic; Cascadia Mono at 400, 600 and 700, and italic at 400. Code takes its
-weight from the text around it, which is where Cascadia Mono 600 and 700 come from.
+weight from the text around it, which is where Cascadia Mono 600 and 700 come from. Code is
+in the light palette, whose string literals are upright; the dark palette's are oblique, and
+the book has Cascadia Mono italic at 400 alone.
 
 **The instances.** `build_book_fonts.py` pins `wght` with fontTools' instancer and writes each
 instance as a `.ttf`. Inter and Cascadia Mono have TrueType outlines already. Source Serif 4
@@ -153,9 +158,10 @@ together, uncompressed, much of it kerning, which the PDF does not carry.
 
 ### The light shaper against Chromium
 
-`perf/measure-widths.mjs` has Chromium set the book's own words, and samples of its lines of
-prose and of code, in each face at 1000px, in the variable webfonts. `perf/compare-widths.mjs`
-shapes the same strings with `font.mjs` in the static instances. On 2026-12-23, with 25,000
+Chromium set the book's own words, and samples of its lines of prose and of code, in each
+face at 1000px, in the variable webfonts, and `font.mjs` shaped the same strings in the
+static instances. (The two tools that did it, `perf/measure-widths.mjs` and
+`compare-widths.mjs`, went with the stylesheet they read; git has them.) On 2026-12-23, with 25,000
 words and 2,000 lines of prose in each text face:
 
 - **Source Serif 4 and Cascadia Mono: every string is the width Chromium gives it.** At 400,
@@ -184,8 +190,8 @@ an advance on the first glyph).
 Not read, and to be decided when the layout meets them:
 
 - `font-variant-numeric: tabular-nums` on a callout's label (the `tnum` feature).
-- The characters no face of the book has, which Chromium draws in a font of the machine
-  ([WIP.Typography.md](WIP.Typography.md#the-pdf-and-two-things-the-book-pipeline-does-differently)).
+- The characters no face of the book has
+  ([WIP.Typography.md](WIP.Typography.md#the-pdf-the-book-uses-no-font-of-the-machine)).
   Decided: [The layout](#the-layout) says what the typesetter does with them.
 
 ## The PDF writer
@@ -310,7 +316,7 @@ that has them, which the instancer sets on Inter and Cascadia Mono and `build_bo
 sets on the converted glyphs. So converting to CFF is not a way back without first removing
 the overlaps, which fontTools does only with `skia-pathops`.
 
-What is given up is the font's hints. Chromium's book has none either: it draws these faces
+What is given up is the font's hints. Chromium's book had none either: it drew these faces
 as Type 3 fonts. [WIP.Fonts.md](WIP.Fonts.md) records a declined proposal to switch the
 **web** font to Source Serif's glyf cut; that was to suit a tool's defect, and is a different
 question.
@@ -322,8 +328,6 @@ and 3.4 s to write as 1,906 pages, a file of 6.8 MB. Shaping has no cache of wor
 
 Not written yet:
 
-- **Object streams.** The file is written the plain way, every object in the body, which is
-  larger for the many small objects that links are.
 - **Page labels**, so that a viewer shows the numbers the pages print, which restart with
   each part.
 
@@ -335,6 +339,9 @@ content. The comment at the top of `read.mjs` lists every kind and its fields, a
 contract the layout is written against. `node perf/read-book.mjs docs/_site-pdf/book.html`
 reads the built book and counts what it holds; on 2026-12-23 that took 5 s for 27.5 MB, most
 of it the HTML parser.
+
+**The head** is the book's language, its title and a `meta` for the character set. A `link`
+there is refused since 2026-12-24, the build writing none.
 
 - **It refuses what it has no rule for**: a tag, a class, an attribute, an inline style, a
   nesting. It reads on, and then raises one `BookReadError` that lists every fault with the
@@ -355,10 +362,10 @@ of it the HTML parser.
   `implicit`, which the layout sets without a paragraph's margins.
 - **A link written `#` goes to the top of its own page.** Seven links of the CustomControls
   pages are written so (`[**Corners**](#)`), and the book's build leaves them as they are,
-  with no page named in them. What Chromium's book does with them was not looked at.
+  with no page named in them.
 - **A code block is lines of coloured pieces**, a piece being text and the number of its
-  syntax class, or none. The book's build puts each line in an element of its own, for
-  paged.js; the reader relies on that, and refuses a line that holds a line break.
+  syntax class, or none. The book's build puts each line in an element of its own
+  (`codeLines` in `builder/book.mjs`); the reader relies on that, and refuses a line that holds a line break.
 - **A drawing is kept as a tree** (`{ name, attrs, children }`), not drawn: the diagrams and a
   callout's icon, for the step that writes paths.
 
@@ -472,7 +479,7 @@ built so.
   its place after the last page; the reader has already checked that every such link names
   an id, so a link the layout cannot place is the layout having lost an id, and is reported.
   A place is the top of the row its id is on.
-- **The layout checks itself**, in place of Chromium's `[code]` and `[layout]` probes: every
+- **The layout checks itself**: every
   row is placed once and inside the page's text, and no line or box reaches outside the
   column. A fault is a reported problem, not a thrown error, so one run lists them all.
 
@@ -800,7 +807,12 @@ nested in them as SVG of their own.
 ## Next
 
 The layout is set aside (owner, 2026-12-23); the named destinations and the SVG pictures
-were asked for the same day and are done. What is open:
+were asked for the same day and are done, and the typesetter makes the book since
+2026-12-24. What is open:
+
+0. **What Chromium's book had and this one has not**: it was tagged (496,000 structure
+   elements in the book of 2026-11-06), which a screen reader uses. Item 6. The owner staged
+   the tagged PDF after the SVG pictures, and changed over before it.
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
 2. Nothing more of the WebP picture: the book shows its still

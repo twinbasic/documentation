@@ -479,7 +479,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 
     node --test test/typeset.test.mjs
 
-Unit tests for the book's typesetter, the modules under `book/typeset/`. The typesetter is to write the PDF book without a browser. It is unfinished, and no build calls it: [`book.bat`](Tools#bookbat) still renders the book with Chromium. So no build output can show a fault in it, and these tests are what checks it.
+Unit tests for the book's typesetter, the modules under `book/typeset/`. [`book.bat`](Tools#bookbat) and both workflows run it as [`typeset.mjs`](Tools-Build#typeset) to write the PDF book. Setting the whole book exercises only the constructs the book holds that day, so each test sets a small book or a single block written in the test.
 
 - **The font reader.** On the static fonts committed under `book/fonts/`, a run of text becomes the glyphs it should: `office` has the ligature for its three middle letters, `A` and `V` are kerned together, every glyph of the monospaced face advances alike, and a character the font lacks is glyph 0. A family, weight or style the book has no font for is refused, and the message names the script that makes one.
 - **PDF's syntax for values.** A number has no exponent and at most three decimals, a name escapes the characters it cannot hold, and a text string is a literal where it is ASCII and UTF-16 otherwise.
@@ -641,32 +641,6 @@ The recorded cases are invocations that stop while the tool reads its command li
 Each case runs the tool as a child process in an empty folder (or one holding just the file the case writes), with `TB_IDE` and `PUPPETEER_EXECUTABLE_PATH` naming files that do not exist. A case that gets past the command line therefore fails on a different message, instead of starting an IDE or a browser. A case belongs here only if the tool stops before doing any work.
 
 Exit codes: **0** every probe and recorded case passed, **1** a probe or a recorded case failed, **2** the gate could not run: a refused command line, or a crash.
-
-## check_pdf_shims_equiv.mjs
-{: #check-pdf-shims-equiv }
-
-    node scripts/check_pdf_shims_equiv.mjs
-
-Verifies that the book's [pdf-lib patches](Fixes/PDFLib) write what pdf-lib itself writes. `book/render-book.mjs` loads Chromium's PDF, adds the metadata and the outline, and saves it, with a dozen shims in place of pdf-lib's parser, object classes and writer, and `parallelSave` in place of `save()`.
-
-The gate loads, changes and saves one document twice, with stock pdf-lib and with every shim `render-book.mjs` imports, each side in a process of its own. It does the same for a document built with `PDFDocument.create`. It compares each pair of files object by object, with every stream inflated, since `node:zlib` and pdf-lib's own deflate can compress the same bytes differently. It also checks each file's cross-reference entries against the objects they locate. No built tree, no browser; under a second.
-
-The document is written by the gate, without pdf-lib, so the forms the shims' parsers branch on are known to be in it: names with `#` escapes, numbers in every lexical form, a classic cross-reference table, and an incremental update with an object stream and a cross-reference stream. The change mirrors `render-book.mjs`'s and adds what reaches the rest of the shims:
-
-- text drawn on a page that has just been given a new key, which moves the page's entries in `fast-dict-onebuf`'s buffer and must keep the page's two flags with them;
-- a page inserted and one removed;
-- objects parsed early and edited late;
-- a call of each patched method the book does not make, its result written into the document so that the comparison checks it.
-
-The created document reaches the factories that build a page tree and a catalog.
-
-`PATCHES`, a list in the gate, names each member of pdf-lib that a shim puts a function into. A listed member that is not patched fails the gate, and so does a patched member that is not listed. Each listed function must run, unless the list marks the member as one neither document reaches and says why; a marked member that runs fails the gate too, so the marks stay true. A shim none of whose functions runs is reported whole.
-
-Each patched member must also be in the table of targets its shim passes to `checkTargets` (`book/lib/shim-targets.mjs`), which stops the import when pdf-lib's own version of a member changes. A member missing from the table would let a pdf-lib update change the patch unnoticed, so the gate fails and names the shim and the member.
-
-On a difference, that document's shimmed side runs again with each shim alone and with each left out, and the report names the shims that cause it.
-
-Exit codes: **0** the shims write what stock pdf-lib writes, and every shim and patched member is reached, as listed and in its shim's table; **1** a pair of files differs, a shim or patched member is no longer reached, or a patched member is not as listed or not in its shim's table; **2** the check could not run: a refused command line, a failure of the check itself, or a crash.
 
 ## check_impexp_parity.mjs
 {: #check-impexp-parity }

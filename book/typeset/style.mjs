@@ -3,9 +3,8 @@
 // stylesheet. Every length is in points, except where a comment says it is a part of the
 // text's size.
 //
-// It began as what docs/assets/css/print.css gave the book Chromium made, and is the
-// place to change the book's look: nothing in the layout holds a size or a colour of
-// its own.
+// It is the place to change the book's look: nothing in the layout holds a size or a
+// colour of its own.
 
 const mm = (v) => (v * 72) / 25.4;
 

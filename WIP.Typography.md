@@ -26,7 +26,9 @@ Serif, so no reader downloads it.
 
 ### Regenerating the fonts
 
-How the `.woff2` files are produced is in [WIP.Fonts.md](WIP.Fonts.md). Two things from it
+How the `.woff2` files are produced is in [WIP.Fonts.md](WIP.Fonts.md). **Regenerating any face
+means regenerating the book's static instances too** (`python scripts/build_book_fonts.py`,
+[WIP.BookTypeset.md](WIP.BookTypeset.md#rules)). Two things from it
 touch this file: **regenerating Inter means regenerating `builder/inter-metrics.json` too**
 (see [Teaching Graphviz what Inter measures](#teaching-graphviz-what-inter-measures)), and the
 generator is Python for a reason documented there that should be read before anyone tries to
@@ -88,9 +90,10 @@ depends on the font, the surrounding layout and the viewport at once.
   two `<link rel="preload">` tags. `crossorigin` is mandatory even same-origin:
   font fetches are always CORS-mode, and a preload whose mode does not match
   the `@font-face` fetch is not reused, so the file downloads twice.
-- [docs/assets/css/print.css](docs/assets/css/print.css) --- the book's own
-  `@font-face` block and three stacks; [builder/pdf.mjs](builder/pdf.mjs) copies every
-  face it names into `_site-pdf/`, reading the list from print.css.
+- [book/typeset/style.mjs](book/typeset/style.mjs) --- the book's three families (`SERIF`,
+  `SANS`, `MONO`) and every size and weight it sets them in; `book/fonts/` holds the static
+  instance of each, which `scripts/build_book_fonts.py` writes from the webfonts
+  ([WIP.BookTypeset.md](WIP.BookTypeset.md#fonts)).
 
 Two rules:
 
@@ -164,25 +167,19 @@ Graphviz drew it. Natural size is the correct target: Graphviz writes labels at 
 with one user unit a point, so at 1:1 a label is 12pt = 16px at 96dpi, the site's body size.
 `max-width` still shrinks anything too wide for the column, geometry and labels together; the
 Zoom control covers reading those. A diagram narrower than the column is **centred**
-(`display: block` plus `margin-inline: auto` in `custom/custom.scss` and `print.css`), since
+(`display: block` plus `margin-inline: auto` in `custom/custom.scss`), since
 an inline `<svg>` would pool the shortfall on the right.
 
-### Diagram scale in print: `zoom: 0.875`, never a text-only shrink
+### Diagram scale in the book: 10.5/12, never a text-only shrink
 
-**Do not shrink diagram text alone in `print.css`** (`.fig-container text { font-size: 75% }`
-or the like). Graphviz sizes each box to the text it measured and positions the label with
-`text-anchor="start"` at an x computed for that size, so shrinking only the text leaves it
-undersized *and* left of centre in a box that did not move.
+**Do not shrink diagram text alone.** Graphviz sizes each box to the text it measured and
+positions the label with `text-anchor="start"` at an x computed for that size, so shrinking
+only the text leaves it undersized *and* left of centre in a box that did not move.
 
-`max-width: 100%` already scales any diagram wider than the 170mm text column down, labels
-included. Only `toolchain-overview`, which fits at natural size, sits above body size, because
-the book sets body text at 10.5pt and Graphviz authors labels at 12pt. `print.css` sets
-`zoom: 0.875`, which is 10.5/12 exactly.
-
-**`zoom`, not `max-width` and not `transform`.** A `max-width` percentage shrinks the diagrams
-that were already correct. `transform` does not change the layout box, so paged.js would break
-pages around space the diagram no longer occupies. `zoom` scales geometry and labels together
-and changes the layout box.
+The book sets body text at 10.5pt and Graphviz authors labels at 12pt, so the typesetter draws
+every diagram at 10.5/12 of its size, geometry and labels together (`svg.mjs`; the factor is
+in `style.mjs`), and smaller where it is still wider than the text column. It sets the labels
+itself, in the book's Inter, at the place and with the anchor the drawing gives.
 
 ## Diagram labels that sit on the page background
 
@@ -228,34 +225,22 @@ caught, logged, and announced through a `role="status"` live region naming *Down
 the alternative. `copy-png` reports a rejected `navigator.clipboard.write()` through the same
 live region, as `copy-svg` does.
 
-## The PDF, and two things the book pipeline does differently
+## The PDF: the book uses no font of the machine
 
-**The forked paged.js asserts that fonts have settled** before the page-breaking pass, and
-rejects `loading` and `error` only. A CSS-connected `FontFace` is only fetched when the layout
-demands one, so a declared face a given render never exercises (Cascadia Mono Italic, when no
-code sample is italicised) sits at `unloaded` forever; rejecting every state but `loaded`
-would trip on it. See `loadFonts()` in [book/lib/paged.browser.js](book/lib/paged.browser.js).
+The book's typesetter embeds the static instances under `book/fonts/` and nothing else
+([WIP.BookTypeset.md](WIP.BookTypeset.md#fonts)). A character the text's own family lacks is
+looked for in the other two (`fallback` in `style.mjs`: Source Serif covers fewer codepoints
+than Inter, which has the footnote back-arrows and U+2194), and one that none has is reported,
+never drawn in a font of the machine: the book would otherwise depend on where it was made.
 
-**The book's fallback chains are self-hosted all the way down.** `Source Serif 4, Inter,
-Georgia, ...` rather than dropping straight to a system serif, and `"Cascadia Mono",
-monospace` with no named local face: the book is rendered once, on one machine, so a named
-local fallback bakes *that machine's* fonts into the artifact. Source Serif covers fewer
-codepoints than Inter, so Inter second in the chain stops a Times New Roman subset being
-pulled in for the footnote back-arrows and U+2194. Both stylesheets name the mono face for
-`kbd` and `samp` too, so keys are not set in whatever the machine calls `monospace`.
-
-Check which fonts the PDF *actually embedded*, not only the CSS. Two glyphs in the book still
-fall back, on purpose: the U+2714 and U+22EE that
+Two characters no face has are in the book on purpose: the U+2714 and U+22EE that
 [Authoring](docs/Documentation/Authoring.md) prints as examples of characters the subsets do
-not carry. They are why a font census reports a Segoe UI Symbol and a Cambria Math subset.
-**No other page holds a character that no face has** (owner, 2026-12-23): a clock emoji and a
-braille grip that stood for things the IDE draws were replaced by words, since the book's
-typesetter uses no font of the machine ([WIP.BookTypeset.md](WIP.BookTypeset.md)) and reports
-any such character but those two. To list the embedded fonts:
+not have. `missing` in `style.mjs` names them, and each is drawn as the mark for a missing
+glyph. **No other page holds a character that no face has** (owner, 2026-12-23): a clock emoji
+and a braille grip that stood for things the IDE draws were replaced by words.
 
-```sh
-node -e "const z=require('zlib'),f=require('fs'),b=f.readFileSync('docs/_pdf/twinBASIC Book.pdf'),s=b.toString('latin1'),h={},a=t=>{for(const m of t.matchAll(/\/(BaseFont|FontFamily)\s*(?:\/|\()([\w+\-,. ]+)/g))h[m[2]]=(h[m[2]]||0)+1};a(s);for(const m of s.matchAll(/stream\r?\n/g)){const i=m.index+m[0].length,e=s.indexOf('endstream',i);try{a(z.inflateSync(b.subarray(i,e)).toString('latin1'))}catch{}}console.log(h)"
-```
+The fonts a PDF embeds are listed by `pdffonts "docs/_pdf/twinBASIC Book.pdf"` (Poppler): the
+book's three families, and one font for each face the SVG pictures' text is in.
 
 ## The offline tree drops the preloads
 

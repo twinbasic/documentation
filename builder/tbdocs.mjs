@@ -1574,7 +1574,6 @@ const TASKS = {
         pages: state.pages,
         staticFiles: state.staticFiles,
         site: state.site,
-        highlightCss: state.site.highlightCss,
         check: !!state.checkTrees,
         skip,
       });
@@ -1635,8 +1634,7 @@ const TASKS = {
   },
 
   // Produce _site-pdf/ on a worker (cpu-worker.mjs), while the main thread
-  // writes the offline tree and checks the links. Sources CSS directly:
-  // tb-highlight.css from state.site.highlighter, print.css from staticFiles.
+  // writes the offline tree and checks the links.
   // Priority 2, as the index's slices have: with checkBook it is as long as the
   // index's chain after it, and at 0 it waited for every slice and then ended
   // the build.
@@ -2142,9 +2140,7 @@ export async function runBuild(opts) {
     const mb = (pdfResult.bookBytes / (1024 * 1024)).toFixed(1);
     const missingClause = pdfResult.missing > 0 ? ` (${pdfResult.missing} missing)` : "";
     console.log(`  ${pc.bold("pdf:")}     -> ${pc.cyan(`${destRoot}-pdf`)}`);
-    console.log(
-      `           book.html (${mb} MB), ${pdfResult.css} CSS, ` + `${pdfResult.images} images${missingClause}`,
-    );
+    console.log(`           book.html (${mb} MB), ${pdfResult.images} images${missingClause}`);
     // Pages _book.yml says nothing about, and entries that no longer
     // match a page -- see book.mjs §G. Printed only when the book is
     // built, so a --serve session is not told about it on every save.
