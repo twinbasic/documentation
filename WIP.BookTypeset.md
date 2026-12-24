@@ -210,8 +210,9 @@ is made in `pdf.mjs` and nowhere else.
   and packed they are 1.2 MB, so **the book is 30.1 MB** (2026-12-23). Every object keeps
   its number: MuPDF reads all 62,012 of the plain file from the packed one, the same in
   their values and in their streams' bytes, and Poppler gives the same information, names,
-  text and pages. Firefox 162 opens it at a name. PDFium and Acrobat have not been given
-  it. The cross-reference stream's rows are stored as differences from the row above. The
+  text and pages. Firefox 162 opens it at a name. PDFium 151 (pypdfium2, 2026-12-24)
+  opens it too, and finds its pages, text, bookmarks and names. Acrobat has not been
+  given it. The cross-reference stream's rows are stored as differences from the row above. The
   page contents are 18.0 MB, the largest part by far, and nothing tried made them smaller
   by more than a hundredth: deflate's highest level, strings as bytes where they are
   hexadecimal. The kerning is 1.5 MB of them.
@@ -279,7 +280,10 @@ element outside a diagram (26,721 since the lists of contents were left out). Po
 (`pdfinfo -dests`) and MuPDF list them all. Firefox 162,
 opened at `#nameddest=` with an ordinary name and with one that has a space, begins its
 window at the named place: `node perf/view-pdf-firefox.mjs <file.pdf> <out-dir> --at <name>`
-checks that. PDFium and Acrobat were not tried.
+checks that. **PDFium finds the names** (2026-12-24, PDFium 151 through pypdfium2): it
+counts all 26,721 of that day's book, and of 539 asked for by name, those with a space
+among them, each is on the page MuPDF gives. That is PDFium's library; an address ending
+`#nameddest=` was not given to Chromium's viewer. Acrobat was not tried.
 
 **They cost 3.0 MB of a file of 67.9 MB**, the ids being 60 characters long on average and
 written as plain objects. Deflated a node at a time they are 0.5 MB, which is about what
@@ -515,7 +519,9 @@ own (spanning both, or made smaller), which is the part to decide.
 ### Not set yet
 
 - **The one WebP picture** (`Tutorials/WebView2/Images/tbWebView2InAForm.webp`): reported, and
-  its place left empty.
+  its place left empty. **It is an animation**, 155 frames of 1000 by 530, some lossy and
+  some lossless, so a reader of WebP is not the answer by itself: paper shows one frame,
+  and which one is to be decided.
 - **`tabular-nums`** on a callout's label, and Inter's contextual alternates, as before.
 - **Footnotes** are set as a numbered list where the page has them, with no rule above.
 
@@ -693,7 +699,14 @@ against its PNG; the bar there is a quarter of a percent. On 2026-12-23, 352 pic
   or misplaced in them.
 - **Firefox**: two pictures with much in them (a gradient laid as a pattern, a shadow,
   icons under filters) were looked at in its viewer and are drawn as meant.
-- PDFium and Acrobat were not tried.
+- **PDFium** (`--pdfium`, 2026-12-24, PDFium 151 through pypdfium2): 348 within the bar.
+  The four over are `confirm-merge.light`, as in MuPDF, and three that are PDFium's own
+  drawing, with nothing missing or misplaced: `IDE/Code/Images/SignatureHelp.light` (0.36%)
+  and `IDE/Troubleshooting/Images/Native_Exception.light` (0.31%), where long lines of
+  text in Consolas stand a pixel or two to the left by their ends, and
+  `Reference/Images/Toolbox/QRCode.light` (0.43%), a picture of 48 pixels whose bitmap
+  differs in ten pixels of its last row.
+- Acrobat was not tried.
 
 **Text a PDF cannot hold as the picture means** is reported of each picture that has it,
 unless the design accepts it of that picture: `acceptedPictures` in `style.mjs` names a
@@ -792,8 +805,9 @@ were asked for the same day and are done. What is open:
 3. Nothing more of the pictures' fonts: they are joined, and are 0.26 MB of the book.
    Leaving out their hinting programs would save little now, and would change how Poppler
    draws the text.
-4. A look at the pictures in Acrobat and in PDFium, and at the file with its object streams;
-   a capture of a PDF in Acrobat on a private desktop, which the owner allows.
+4. A look at the pictures in Acrobat, and at the file with its object streams; a capture
+   of a PDF in Acrobat on a private desktop, which the owner allows. PDFium has seen both
+   ([The pictures against their PNGs](#the-pictures-against-their-pngs)).
 5. Page labels in the writer. The object streams are done ([The PDF writer](#the-pdf-writer)).
 6. A tagged PDF, which the staging puts after the SVG pictures.
 
@@ -807,3 +821,22 @@ at 1.35. Of the height of the pages' blocks, each set by itself: paragraphs 32%,
 code 14%, tables 14%, lists 9%, definition lists 7%, callouts 4%, pictures 3%. At 84 mm a
 line of code holds about 42 characters, so most blocks of code would have lines that go
 on.
+
+**The dividers**, measured on 2026-12-24 on the book of 4,957 pages. The blank space at
+the feet of pages is 314 pages: 180 spread over the ordinary pages, and the rest round the
+dividers. A chapter's divider is a page with its title and, on 43 of the 88, a subtitle;
+65 pages' worth of those 88 is blank, and the pages before them have 39 pages of blank
+between them, so **the chapters' dividers cost about 127 pages**. 74 of the 88 are
+followed by a page whose first heading is the divider's title, word for word, six more
+by one that differs in case or wording, and eight by a page that begins with a
+paragraph. The nine parts' dividers cost about 14 pages the same way.
+
+**Where the time goes**, the same day, one run of 35 s under the profiler: the blur of
+the pictures' shadows 5.4 s (`blur` in `picture-bake.mjs`, a plain convolution), deflate
+3.7 s, the garbage collector 3.5 s, numbers written as text 1.6 s, and the PNGs read
+about 3 s; the text's shaping and line breaking are under 4 s together.
+
+**The page contents would be about 7% smaller** (1.3 MB of the book) with each piece of
+text placed by a move from the one before (`Td`) where it is now placed by a whole matrix
+(`Tm`), and numbers of two decimals: every tenth page's content rewritten so and
+deflated, the same day. Not done.

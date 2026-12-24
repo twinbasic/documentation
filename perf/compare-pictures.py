@@ -4,13 +4,14 @@
 # more from the PNG's at the same place and at each of the eight places round it, which is
 # how scripts/svgshot/diff.mjs judges an SVG against its PNG; the bar there is a quarter of
 # a percent of the pixels.
-#   python perf/compare-pictures.py <pictures.pdf> <pictures.json> <out-dir> [--show <n>] [--only <text>] [--poppler]
+#   python perf/compare-pictures.py <pictures.pdf> <pictures.json> <out-dir> [--show <n>] [--only <text>] [--poppler|--pdfium]
 # It prints each picture's share of differing pixels, the worst first, and writes for the
 # --show worst (20 unless said) a picture of three side by side: the PNG, the page, and
 # the pixels that differ in red. --only keeps the pictures whose path holds the text.
 # --poppler renders the pages with Poppler's pdftoppm, which must be on the PATH, in place
-# of MuPDF: a second engine's reading of the same file.
-# Needs PyMuPDF and numpy.
+# of MuPDF: a second engine's reading of the same file. --pdfium renders them with
+# PDFium, the engine of Chromium's viewer, through pypdfium2: a third.
+# Needs PyMuPDF and numpy, and pypdfium2 for --pdfium.
 import json
 import subprocess
 import sys
@@ -63,7 +64,22 @@ if "--only" in args:
 poppler = "--poppler" in args
 if poppler:
     args.remove("--poppler")
+pdfium = "--pdfium" in args
+if pdfium:
+    args.remove("--pdfium")
 pdf_path, list_path, out_dir = args
+pdfium_doc = None
+if pdfium:
+    import pypdfium2
+
+    pdfium_doc = pypdfium2.PdfDocument(pdf_path)
+
+
+def page_by_pdfium(number, width):
+    """A page as PDFium draws it, as an array of its pixels, at a width in pixels."""
+    page = pdfium_doc[number]
+    bitmap = page.render(scale=width / page.get_width(), rev_byteorder=True)
+    return bitmap.to_numpy()[..., :3].astype(np.float32)
 
 
 def page_by_poppler(number, width, height):
@@ -92,11 +108,12 @@ for entry in json.loads(Path(list_path).read_text(encoding="utf-8")):
     page = doc[entry["page"]]
     zoom_x = theirs_pix.width / page.rect.width
     zoom_y = theirs_pix.height / page.rect.height
-    if poppler:
-        ours_pix = page_by_poppler(entry["page"], theirs_pix.width, theirs_pix.height)
+    if pdfium:
+        ours = page_by_pdfium(entry["page"], theirs_pix.width)
+    elif poppler:
+        ours = over_white(page_by_poppler(entry["page"], theirs_pix.width, theirs_pix.height))
     else:
-        ours_pix = page.get_pixmap(matrix=fitz.Matrix(zoom_x, zoom_y), alpha=False)
-    ours = over_white(ours_pix)
+        ours = over_white(page.get_pixmap(matrix=fitz.Matrix(zoom_x, zoom_y), alpha=False))
     theirs = over_white(theirs_pix)
     h = min(ours.shape[0], theirs.shape[0])
     w = min(ours.shape[1], theirs.shape[1])
