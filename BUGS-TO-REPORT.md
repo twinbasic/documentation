@@ -15161,4 +15161,56 @@ The IDE itself sends the two close together: `ourChangeContentHandler` sends eac
 
 Severity: low to moderate. One key's completion list or signature help is wrong or missing, now and then, and typing on puts it right. A tool that operates the IDE meets it more often than a person does.
 
-<!-- Reproducer: bugs/completion-with-edit-wrong-list/ (mode lane, no project to attach: `ide-test.bat --only completion-before-edit`, test/ide/completion-before-edit.test.mjs with the project test/ide/probes/completion-before-edit). Run on BETA 1064 under Drover, 2026-12-24: twice as committed (the first pair sent together answered with 1,525 entries both times) and once with the first pair sent apart (no pair answered wrongly). The BETA 1063 counts are the launcher session's, 2026-12-22. Not part of this entry: a folding request that goes unanswered beside its edit, still a lead in WIP.BugHunt.md ("The IDE's requests to the compiler"). No page of the documentation mentions the defect. When fixed: remove the lane, its project and this entry. -->
+<!-- Reproducer: bugs/completion-with-edit-wrong-list/ (mode lane, no project to attach: `ide-test.bat --only completion-before-edit`, test/ide/completion-before-edit.test.mjs with the project test/ide/probes/completion-before-edit). Run on BETA 1064 under Drover, 2026-12-24: twice as committed (the first pair sent together answered with 1,525 entries both times) and once with the first pair sent apart (no pair answered wrongly). The BETA 1063 counts are the launcher session's, 2026-12-22. Not part of this entry: a folding request left unanswered beside a breakpoint change, which is the entry after this one; a folding request sent in one write with an edit that carries text was answered for that edit 40 times of 40 on BETA 1064 (an earlier form of that entry's lane, not kept), so the defect of this entry is the completion request's alone. No page of the documentation mentions the defect. When fixed: remove the lane, its project and this entry. -->
+
+---
+
+## A folding request that arrives before the breakpoint change that makes its version is never answered
+
+**Describe the bug**
+A request for a file's folding ranges (`textDocument/foldingRange`) names a version of the file (`docVersion`), and the compiler holds it until the change that makes that version has come. A change that carries the file's text ends the wait, and the request is answered. A change that carries only breakpoints does not: the change is answered, and the folding request never is. The next change that carries text answers it with no result. The IDE sends such a change when a breakpoint is set in a file that has not been edited since it was opened: the file's version goes from 0 to 2, and the change names 2 with `contentChanges: null` and the breakpoint list. When a folding request for version 2 leaves before that change, the code editor's margin shows no folding arrows for the file until it is edited.
+
+**To Reproduce**
+The defect depends on the order the two messages reach the compiler in, so it is shown by a second client of the compiler, which decides that order. There is no project to attach: any module does.
+1. Open a project in the IDE whose `Startup.twin` is:
+   ```
+   Module Startup
+       Public Sub Main()
+           Dim i As Long
+           Debug.Print i
+       End Sub
+   End Module
+   ```
+   and open `Startup.twin`.
+2. Connect a second WebSocket client to the address the page's own language connection uses (`lspSocket.webSocket.url` in the page).
+3. Pick a version number higher than the page's, N, and send the change that makes the file's version N with its text, as the page does for an edit; wait for its answer. Send `textDocument/foldingRange` for the file with `docVersion` N: the answer holds 2 ranges.
+4. Send `textDocument/foldingRange` with `docVersion` N + 2, then, 20 ms later, the `textDocument/didChangeV2` change that names version N + 2 with `contentChanges: null` and `simpleBreakpoints: [6]`, as the page sends it when F9 is pressed on the `Debug.Print` line.
+5. The change is answered at once. The folding request is not answered, after 10 seconds or later.
+6. Send a change with the file's text for version N + 3: the folding request is answered now, with no result.
+
+The documentation's IDE test harness does these steps 8 times, beside 8 tries with the change sent first and 8 with the folding request sent before a change with text: `ide-test.bat --only folding-before-breakpoint` (`test/ide/folding-before-breakpoint.test.mjs` in the twinBASIC documentation repository). Two runs on BETA 1064 printed the same lines (-1 is no answer within the wait, -2 an answer with no result):
+```
+the page's change for a breakpoint set in it: {"method":"textDocument/didChangeV2","version":2,"text":"none","breakpoints":[6],"answered":true}
+the file has 2 folding ranges
+ranges answered, change first: 2 2 2 2 2 2 2 2
+ranges answered, request first: -1 -1 -1 -1 -1 -1 -1 -1
+ranges answered, request before text: 2 2 2 2 2 2 2 2
+unanswered after 10 and 2 s: 8
+  what each got once an edit with text came: -2 -2 -2 -2 -2 -2 -2 -2
+```
+
+**Expected behavior**
+A request that names a version of the file is answered for that version once the change that makes it has come, whether that change carries text or only breakpoints, as it is when the change comes first.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+What does not reproduce it: the folding request sent 20 ms after the breakpoint change, 8 of 8 answered with the ranges; the folding request sent 20 ms before a change that carries text, 8 of 8 held until that change and then answered with the ranges. The order alone is harmless when the change has text: with such an edit held back for a whole second after the request, the compiler waits for it and answers (BETA 1063).
+
+How the IDE comes to send the request first: when F9 sets a breakpoint, `ourChangeContentHandler` raises the file's `ideVersionId` at once and sends the change from a `setTimeout(0)`. Monaco's folding provider asks for the ranges from a timer of its own some 200 to 500 ms after a file is opened, and names the `ideVersionId` of that moment. A breakpoint set in that time can therefore have the request name the new version and leave before the change. Opening a file empties `cachedFoldingRangesRaw`, so the margin then draws no folding arrows, and sticky scrolling has no lines, until the next edit that carries text asks again. The documentation's screenshot tool met this on a busy machine: it opened a file, set a breakpoint in it and waited for the folding arrows, which did not come; the folding request and the breakpoint change had left in the same millisecond, and only the change was answered.
+
+Severity: low. The folding arrows of a file just opened are missing until the file is edited.
+
+<!-- Reproducer: bugs/folding-before-breakpoint-unanswered/ (mode lane, no project to attach: `ide-test.bat --only folding-before-breakpoint`, test/ide/folding-before-breakpoint.test.mjs with the project test/ide/probes/folding-before-breakpoint). Run on BETA 1064 under Drover, 2026-12-24, twice, the win32 compiler. The observation is shoot_docs's Breakpoint_Glyphs through the pipe launcher under --system-load, 2026-12-21, which now asks again by an edit undone (foldingShown); the page's own sending of the request first was not caught in a trace of the lane, and is read from main.js (BETA 1063 and 1064). No page of the documentation mentions the defect. When fixed: remove the lane, its project and this entry, and foldingShown's retry in shoot_docs.mjs may go. -->

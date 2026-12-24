@@ -1,0 +1,8 @@
+' The project test/ide/folding-before-breakpoint.test.mjs opens. The test sets a breakpoint on
+' the Debug.Print line and asks the compiler for the file's folding ranges.
+Module Startup
+    Public Sub Main()
+        Dim i As Long
+        Debug.Print i
+    End Sub
+End Module
