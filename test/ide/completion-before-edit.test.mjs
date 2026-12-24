@@ -16,14 +16,13 @@
 // Run it with ide-test.bat, which gives it a lane; on its own it is skipped.
 
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
-import net from "node:net";
 import path from "node:path";
 import { before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { sleep } from "../../scripts/lib/tb-ide.mjs";
 import { openFile } from "../../scripts/lib/tb-operate.mjs";
 import { scenario } from "../addin/scenario.mjs";
+import { connect, frame } from "./compiler-client.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT = path.join(HERE, "probes", "completion-before-edit");
@@ -32,96 +31,6 @@ const AFTER = "Dim i As Long";
 const ADDED = "        i = InStr(";
 const TRIES = 40;
 const APART_MS = 20;
-const ANSWER_MS = 20 * 1000;
-
-function frame(text) {
-  const payload = Buffer.from(text, "utf8");
-  const n = payload.length;
-  assert.ok(n < 65536, "a message over 64 KB");
-  const head = n < 126 ? Buffer.from([0x81, 0x80 | n]) : Buffer.from([0x81, 0x80 | 126, n >> 8, n & 255]);
-  const mask = randomBytes(4);
-  const body = Buffer.alloc(n);
-  for (let i = 0; i < n; i++) body[i] = payload[i] ^ mask[i & 3];
-  return Buffer.concat([head, mask, body]);
-}
-
-// A client on a socket of its own, so that what one write holds is the scenario's to say.
-async function connect(url) {
-  const u = new URL(url);
-  const sock = net.connect(Number(u.port), "127.0.0.1");
-  await new Promise((ok, no) => {
-    sock.once("connect", ok);
-    sock.once("error", no);
-  });
-  sock.setNoDelay(true);
-  sock.write(
-    `GET ${u.pathname} HTTP/1.1\r\nHost: localhost:${u.port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
-      `Sec-WebSocket-Key: ${randomBytes(16).toString("base64")}\r\nSec-WebSocket-Version: 13\r\n\r\n`,
-  );
-  let buf = Buffer.alloc(0);
-  let upgraded = false;
-  let failed = null;
-  let fragments = [];
-  const waiting = new Map();
-  sock.on("error", (e) => {
-    failed = e;
-  });
-  sock.on("data", (d) => {
-    buf = Buffer.concat([buf, d]);
-    if (!upgraded) {
-      const end = buf.indexOf("\r\n\r\n");
-      if (end < 0) return;
-      if (!/^HTTP\/1\.1 101/.test(buf.subarray(0, end).toString())) {
-        failed = new Error("the compiler refused the connection");
-        return;
-      }
-      upgraded = true;
-      buf = buf.subarray(end + 4);
-    }
-    for (;;) {
-      if (buf.length < 2) return;
-      let n = buf[1] & 127;
-      let at = 2;
-      if (n === 126) {
-        if (buf.length < 4) return;
-        n = buf.readUInt16BE(2);
-        at = 4;
-      } else if (n === 127) {
-        if (buf.length < 10) return;
-        n = Number(buf.readBigUInt64BE(2));
-        at = 10;
-      }
-      if (buf.length < at + n) return;
-      const fin = (buf[0] & 128) !== 0;
-      const op = buf[0] & 15;
-      fragments.push(buf.subarray(at, at + n));
-      buf = buf.subarray(at + n);
-      if (op >= 8) fragments = [];
-      if (op >= 8 || !fin) continue;
-      const text = Buffer.concat(fragments).toString("utf8");
-      fragments = [];
-      const id = /"id":"?(\d+)/.exec(text.slice(0, 120))?.[1];
-      waiting.get(id)?.(text);
-      waiting.delete(id);
-    }
-  });
-  return {
-    send: (bytes) => sock.write(bytes),
-    close: () => sock.destroy(),
-    // The answer to the message of this id, or a throw after ANSWER_MS without one.
-    answer: (id, what) =>
-      new Promise((ok, no) => {
-        const limit = setTimeout(
-          () => no(failed ?? new Error(`the compiler did not answer ${what} in ${ANSWER_MS / 1000} s`)),
-          ANSWER_MS,
-        );
-        waiting.set(String(id), (text) => {
-          clearTimeout(limit);
-          ok(text);
-        });
-      }),
-  };
-}
 
 const entries = (answer) => (answer.match(/"l":/g) || []).length;
 

@@ -1,7 +1,7 @@
 // A request for a file's folding ranges names a version of the file (docVersion), and the compiler
 // holds it until the change that makes that version has come. A change that carries text ends
 // the wait. A change that carries only breakpoints does not: the request stays unanswered, and
-// the next change with text ends it with no result.
+// the next change with text ends it, with the error {code: 123, message: "stale request"}.
 //
 // The IDE sends such a change when a breakpoint is set in a file that has not been edited since
 // it was opened: the file's version goes from 0 to 2, and the change names 2 and carries no text
@@ -22,14 +22,13 @@
 // Run it with ide-test.bat, which gives it a lane; on its own it is skipped.
 
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
-import net from "node:net";
 import path from "node:path";
 import { before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { sleep } from "../../scripts/lib/tb-ide.mjs";
 import { openFile, pressKey, setCursor, waitFor } from "../../scripts/lib/tb-operate.mjs";
 import { scenario } from "../addin/scenario.mjs";
+import { connect, frame } from "./compiler-client.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT = path.join(HERE, "probes", "folding-before-breakpoint");
@@ -38,11 +37,14 @@ const MARKED = "Debug.Print i";
 const WAYS = ["change first", "request first", "request before text"];
 const TRIES = 8 * WAYS.length;
 const APART_MS = 20;
-const ANSWER_MS = 20 * 1000;
 // How long a folding request is waited for before it is counted as unanswered; the first one
 // sent before its breakpoint change is given LONG_MS.
 const UNANSWERED_MS = 2 * 1000;
 const LONG_MS = 10 * 1000;
+
+// How many ranges an answer holds: -1 for no answer, -2 for one with no ranges (the compiler's "stale request" error).
+const ranges = (answer) =>
+  answer === null ? -1 : /"result":\[/.test(answer) ? (answer.match(/"startLine":/g) || []).length : -2;
 
 // Records in __sent each message the page sends the compiler on the language connection: the
 // method, the version it names, whether it carries text, its breakpoints, and whether it was
@@ -72,105 +74,6 @@ const ANSWERED_JS = (method, n) => `(() => {
   const rows = __sent.filter((r) => r.method === ${JSON.stringify(method)} && r.answered);
   return rows.length >= ${n} ? JSON.stringify(rows) : "";
 })()`;
-
-function frame(text) {
-  const payload = Buffer.from(text, "utf8");
-  const n = payload.length;
-  assert.ok(n < 65536, "a message over 64 KB");
-  const head = n < 126 ? Buffer.from([0x81, 0x80 | n]) : Buffer.from([0x81, 0x80 | 126, n >> 8, n & 255]);
-  const mask = randomBytes(4);
-  const body = Buffer.alloc(n);
-  for (let i = 0; i < n; i++) body[i] = payload[i] ^ mask[i & 3];
-  return Buffer.concat([head, mask, body]);
-}
-
-// How many ranges an answer holds: -1 for no answer, -2 for an answer with no result.
-const ranges = (answer) =>
-  answer === null ? -1 : /"result":\[/.test(answer) ? (answer.match(/"startLine":/g) || []).length : -2;
-
-// A client on a socket of its own, so that the order of what reaches the compiler is the scenario's to say.
-async function connect(url) {
-  const u = new URL(url);
-  const sock = net.connect(Number(u.port), "127.0.0.1");
-  await new Promise((ok, no) => {
-    sock.once("connect", ok);
-    sock.once("error", no);
-  });
-  sock.setNoDelay(true);
-  sock.write(
-    `GET ${u.pathname} HTTP/1.1\r\nHost: localhost:${u.port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
-      `Sec-WebSocket-Key: ${randomBytes(16).toString("base64")}\r\nSec-WebSocket-Version: 13\r\n\r\n`,
-  );
-  let buf = Buffer.alloc(0);
-  let upgraded = false;
-  let failed = null;
-  let fragments = [];
-  const waiting = new Map();
-  const late = new Map();
-  sock.on("error", (e) => {
-    failed = e;
-  });
-  sock.on("data", (d) => {
-    buf = Buffer.concat([buf, d]);
-    if (!upgraded) {
-      const end = buf.indexOf("\r\n\r\n");
-      if (end < 0) return;
-      if (!/^HTTP\/1\.1 101/.test(buf.subarray(0, end).toString())) {
-        failed = new Error("the compiler refused the connection");
-        return;
-      }
-      upgraded = true;
-      buf = buf.subarray(end + 4);
-    }
-    for (;;) {
-      if (buf.length < 2) return;
-      let n = buf[1] & 127;
-      let at = 2;
-      if (n === 126) {
-        if (buf.length < 4) return;
-        n = buf.readUInt16BE(2);
-        at = 4;
-      } else if (n === 127) {
-        if (buf.length < 10) return;
-        n = Number(buf.readBigUInt64BE(2));
-        at = 10;
-      }
-      if (buf.length < at + n) return;
-      const fin = (buf[0] & 128) !== 0;
-      const op = buf[0] & 15;
-      fragments.push(buf.subarray(at, at + n));
-      buf = buf.subarray(at + n);
-      if (op >= 8) fragments = [];
-      if (op >= 8 || !fin) continue;
-      const text = Buffer.concat(fragments).toString("utf8");
-      fragments = [];
-      const id = /"id":"?(\d+)/.exec(text.slice(0, 120))?.[1];
-      if (waiting.has(id)) waiting.get(id)(text);
-      else if (id) late.set(id, text);
-      waiting.delete(id);
-    }
-  });
-  return {
-    send: (bytes) => sock.write(bytes),
-    close: () => sock.destroy(),
-    // The answer that came for this id after its wait had ended, or undefined.
-    late: (id) => late.get(String(id)),
-    // The answer to the message of this id. After `ms` without one: null when `orNull`, else a throw.
-    answer: (id, what, { ms = ANSWER_MS, orNull = false } = {}) =>
-      new Promise((ok, no) => {
-        const limit = setTimeout(() => {
-          waiting.delete(String(id));
-          if (failed) no(failed);
-          else if (orNull) ok(null);
-          else no(new Error(`the compiler did not answer ${what} in ${ms / 1000} s`));
-        }, ms);
-        waiting.set(String(id), (text) => {
-          clearTimeout(limit);
-          ok(text);
-        });
-      }),
-  };
-}
 
 scenario("a folding request that reaches the compiler before a breakpoint change with no text", (lane) => {
   let ws;
@@ -318,7 +221,7 @@ scenario("a folding request that reaches the compiler before a breakpoint change
 
   test("sent before the breakpoint change that makes its version, a folding request is never answered with ranges", () => {
     const first = tries.filter((t) => t.way === "request first");
-    // No answer when the change comes, and one with no result when an edit with text comes.
+    // No answer when the change comes, and the stale-request error when an edit with text comes.
     assert.deepEqual(
       first.filter((t) => t.ranges !== -1 || t.afterText !== -2),
       [],

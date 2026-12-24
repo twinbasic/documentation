@@ -15168,7 +15168,7 @@ Severity: low to moderate. One key's completion list or signature help is wrong 
 ## A folding request that arrives before the breakpoint change that makes its version is never answered
 
 **Describe the bug**
-A request for a file's folding ranges (`textDocument/foldingRange`) names a version of the file (`docVersion`), and the compiler holds it until the change that makes that version has come. A change that carries the file's text ends the wait, and the request is answered. A change that carries only breakpoints does not: the change is answered, and the folding request never is. The next change that carries text answers it with no result. The IDE sends such a change when a breakpoint is set in a file that has not been edited since it was opened: the file's version goes from 0 to 2, and the change names 2 with `contentChanges: null` and the breakpoint list. When a folding request for version 2 leaves before that change, the code editor's margin shows no folding arrows for the file until it is edited.
+A request for a file's folding ranges (`textDocument/foldingRange`) names a version of the file (`docVersion`), and the compiler holds it until the change that makes that version has come. A change that carries the file's text ends the wait, and the request is answered. A change that carries only breakpoints does not: the change is answered, and the folding request never is. The next change that carries text answers it, with the error `{code: 123, message: "stale request"}`. The IDE sends such a change when a breakpoint is set in a file that has not been edited since it was opened: the file's version goes from 0 to 2, and the change names 2 with `contentChanges: null` and the breakpoint list. When a folding request for version 2 leaves before that change, the code editor's margin shows no folding arrows for the file until it is edited.
 
 **To Reproduce**
 The defect depends on the order the two messages reach the compiler in, so it is shown by a second client of the compiler, which decides that order. There is no project to attach: any module does.
@@ -15186,9 +15186,9 @@ The defect depends on the order the two messages reach the compiler in, so it is
 3. Pick a version number higher than the page's, N, and send the change that makes the file's version N with its text, as the page does for an edit; wait for its answer. Send `textDocument/foldingRange` for the file with `docVersion` N: the answer holds 2 ranges.
 4. Send `textDocument/foldingRange` with `docVersion` N + 2, then, 20 ms later, the `textDocument/didChangeV2` change that names version N + 2 with `contentChanges: null` and `simpleBreakpoints: [6]`, as the page sends it when F9 is pressed on the `Debug.Print` line.
 5. The change is answered at once. The folding request is not answered, after 10 seconds or later.
-6. Send a change with the file's text for version N + 3: the folding request is answered now, with no result.
+6. Send a change with the file's text for version N + 3: the folding request is answered now, with the error `{code: 123, message: "stale request"}`.
 
-The documentation's IDE test harness does these steps 8 times, beside 8 tries with the change sent first and 8 with the folding request sent before a change with text: `ide-test.bat --only folding-before-breakpoint` (`test/ide/folding-before-breakpoint.test.mjs` in the twinBASIC documentation repository). Two runs on BETA 1064 printed the same lines (-1 is no answer within the wait, -2 an answer with no result):
+The documentation's IDE test harness does these steps 8 times, beside 8 tries with the change sent first and 8 with the folding request sent before a change with text: `ide-test.bat --only folding-before-breakpoint` (`test/ide/folding-before-breakpoint.test.mjs` in the twinBASIC documentation repository). Two runs on BETA 1064 printed the same lines (-1 is no answer within the wait, -2 the `stale request` error):
 ```
 the page's change for a breakpoint set in it: {"method":"textDocument/didChangeV2","version":2,"text":"none","breakpoints":[6],"answered":true}
 the file has 2 folding ranges
