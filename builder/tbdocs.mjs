@@ -55,6 +55,7 @@ import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import pc from "picocolors";
 
+import { inCi } from "../lib/ci.mjs";
 import { exitOnCrash, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 
@@ -181,6 +182,10 @@ function failBuild() {
 // summary, and returns.
 
 const workerCount = os.availableParallelism();
+
+// On CI (lib/ci.mjs) the build leaves out of its output the timings and the
+// findings of a tree that cannot fail it, the book's: its count line stays.
+const QUIET = inCi();
 // How many pieces the source tree is read in, each on a lane (discoverList).
 // Two on a machine with fewer than eight logical CPUs: on a four-CPU CI
 // runner the other two lanes compile the stylesheets meanwhile, and more
@@ -1799,7 +1804,7 @@ const TASKS = {
       let linksFailed = false,
         integrityFailed = false;
       for (const r of Object.values(byTree)) {
-        const f = formatReport(r);
+        const f = formatReport(r, { quiet: QUIET });
         parts.push(f.text);
         linksFailed ||= f.linksFailed;
         integrityFailed ||= f.integrityFailed;
@@ -2218,8 +2223,12 @@ export async function runBuild(opts) {
     failBuild();
   }
 
-  console.log(scheduler.summary());
-  console.log(pc.dim(`gantt-inject=${injectMs}ms`));
+  // The timings are the Build Info page's Gantt chart, so a CI log leaves
+  // them out.
+  if (!QUIET) {
+    console.log(scheduler.summary());
+    console.log(pc.dim(`gantt-inject=${injectMs}ms`));
+  }
 
   // Drift guard: a drop in the page count means the exclusion logic
   // regressed or content was deleted. It compares against a committed

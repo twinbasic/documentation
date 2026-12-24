@@ -6,14 +6,17 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { inCi } from "../../lib/ci.mjs";
 
 // A probe list for the gate `tool`. `check(name, ok, detail)` records one probe;
 // `report()` prints a line for each, with a failed probe's detail under it,
 // every line of the detail indented alike, then a summary, and returns the exit
 // code: 1 if any probe failed. `onFailure`, when given, ends the summary of a
-// failed run, to say what a failed probe means.
+// failed run, to say what a failed probe means. On CI (lib/ci.mjs) the lines of
+// the probes that passed are left out, and the summary still counts them.
 export function createProbes(tool, onFailure) {
   const results = [];
+  const quiet = inCi();
   return {
     check(name, ok, detail) {
       results.push({ name, ok, detail });
@@ -21,6 +24,7 @@ export function createProbes(tool, onFailure) {
     report() {
       const failures = results.filter((r) => !r.ok).length;
       for (const { name, ok, detail } of results) {
+        if (ok && quiet) continue;
         console.log(`  ${ok ? "ok  " : "FAIL"} ${name}`);
         if (!ok && detail) console.log(`       ${String(detail).replaceAll("\n", "\n       ")}`);
       }

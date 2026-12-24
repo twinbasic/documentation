@@ -59,12 +59,15 @@ import {
   runMatrix,
 } from "./lib/axe-scan.mjs";
 import { withBrowser } from "./lib/browser.mjs";
+import { inCi } from "../lib/ci.mjs";
 import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 
 const USAGE = `usage: node scripts/check_a11y.mjs [--root-dir DIR] [--theme light|dark|both] [--viewport desktop|mobile|both] [--stock-axe] [--minified] [-h, --help]
 
 Scans the sample pages of the built offline site with axe-core against WCAG
 2.0, 2.1 and 2.2 at Level A and AA. Needs build.bat to have produced the site.
+With CI set, as on GitHub's runners, it prints its violations and its summary
+line, and not the pages that passed or their incomplete checks.
 
   --root-dir DIR   the tree to scan (default docs/_site-offline)
   --theme T        light, dark or both (default both)
@@ -163,6 +166,20 @@ if (minified && AXE_PATCHES.length) {
 }
 const AXE_MINIFIED = minified;
 
+// On CI (lib/ci.mjs) the scan prints its violations and its summary line, and
+// not the pages that passed, their incomplete checks or what each state exposed.
+const QUIET = inCi();
+
+function printViolation(v) {
+  console.log(`  VIOLATION [${v.impact}] ${v.id}: ${v.help} (${v.helpUrl})`);
+  for (const node of v.nodes.slice(0, 3)) {
+    console.log(`    ${node.html.slice(0, 120)}`);
+  }
+  if (v.nodes.length > 3) {
+    console.log(`    ... and ${v.nodes.length - 3} more`);
+  }
+}
+
 async function main() {
   console.log(
     `axe-core ${axeVersion()} ` +
@@ -189,19 +206,21 @@ async function main() {
       onAudit({ label, results, state, stateResult }) {
         if (state) stateCoverage.push(`${state} exposed ${stateResult} ${STATE_UNITS[state] ?? "node"}(s)`);
         const { violations, incomplete } = results;
+        totalViolations += violations.length;
+        totalIncomplete += incomplete.length;
+
+        // On CI only a violation is printed: an incomplete check does not fail
+        // the scan, and the summary counts it.
+        if (QUIET) {
+          if (violations.length) console.log(`\n== ${label} ==`);
+          for (const v of violations) printViolation(v);
+          return;
+        }
 
         if (violations.length > 0 || incomplete.length > 0) {
           console.log(`\n== ${label} ==`);
 
-          for (const v of violations) {
-            console.log(`  VIOLATION [${v.impact}] ${v.id}: ${v.help} (${v.helpUrl})`);
-            for (const node of v.nodes.slice(0, 3)) {
-              console.log(`    ${node.html.slice(0, 120)}`);
-            }
-            if (v.nodes.length > 3) {
-              console.log(`    ... and ${v.nodes.length - 3} more`);
-            }
-          }
+          for (const v of violations) printViolation(v);
 
           for (const inc of incomplete) {
             console.log(`  INCOMPLETE [${inc.impact}] ${inc.id}: ${inc.help}`);
@@ -209,9 +228,6 @@ async function main() {
               console.log(`    ${node.html.slice(0, 120)}`);
             }
           }
-
-          totalViolations += violations.length;
-          totalIncomplete += incomplete.length;
         } else {
           console.log(`  OK  ${label}`);
         }
@@ -229,7 +245,7 @@ async function main() {
   // Report what the state audits actually exposed, not just that they ran.
   // A count here that drops to nothing is the signal that a state has stopped
   // covering anything -- though PAGE_STATES throws before it gets that far.
-  for (const line of [...new Set(stateCoverage)]) console.log(`\nstate: ${line}`);
+  if (!QUIET) for (const line of [...new Set(stateCoverage)]) console.log(`\nstate: ${line}`);
   console.log(
     `\n${pageCount} pages x ${themes.length} theme(s) x ` +
       `${viewports.length} viewport(s)` +

@@ -386,8 +386,11 @@ export function joinChunks(chunks, { root, tree, basePath = "", relFiles = [], s
 
 // Render one tree's result. Returns { text, linksFailed, integrityFailed }.
 // Nothing here throws: a failing check reports, it does not take the
-// build's output down with it.
-export function formatReport(r) {
+// build's output down with it. With `quiet` (a CI run), a tree whose
+// findings cannot fail the build (noFail, the book) is its count line
+// alone: the list of its links to the website is not a finding to act on.
+export function formatReport(r, { quiet = false } = {}) {
+  const listFindings = !(quiet && r.noFail);
   const out = [];
 
   for (const e of r.errors) out.push(`  ERROR  ${e}\n`);
@@ -401,15 +404,15 @@ export function formatReport(r) {
   // covering three trees says which one each finding came from.
   const forbidReport = r.tree.forbidReport;
   const linkReport = formatLinkReport(r.broken, r.forbiddenBySource, forbidReport ?? {});
-  if (linkReport) out.push(prefixPaths(linkReport, r.label));
+  if (linkReport && listFindings) out.push(prefixPaths(linkReport, r.label));
 
   const integrity = formatIntegrityReport(r.integrityByFile);
-  if (integrity.text) out.push(prefixPaths(integrity.text, r.label));
+  if (integrity.text && listFindings) out.push(prefixPaths(integrity.text, r.label));
 
   let integrityCount = integrity.count;
   for (const issues of [r.sitemapIssues, r.searchIssues, r.canonicalIssues]) {
     if (!issues || !issues.length) continue;
-    out.push("\n" + issues.map((i) => `${r.label}/${i}`).join("\n") + "\n");
+    if (listFindings) out.push("\n" + issues.map((i) => `${r.label}/${i}`).join("\n") + "\n");
     integrityCount += issues.length;
   }
 

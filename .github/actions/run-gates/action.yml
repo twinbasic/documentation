@@ -16,7 +16,17 @@ description: The gate steps both workflows share, checked against test.bat and c
 runs:
   using: composite
   steps:
-    # check_a11y runs FIRST, as it does in check.bat, right after
+    # Node's test runner writes TAP when its output is not a terminal: some
+    # twenty lines for every test that passed, thousands in all. The dot
+    # reporter writes a dot per test and, at the end, each failure with its
+    # error and where it was thrown. Set for the rest of the job through
+    # GITHUB_ENV, so the `node --test` lines below stay those of test.bat,
+    # which check_ci_workflows.mjs compares; only the test runner reads the
+    # flag. The other gates print less on CI by themselves (lib/ci.mjs).
+    - name: Report only the failures of node --test
+      shell: bash
+      run: echo "NODE_OPTIONS=--test-reporter=dot" >> "$GITHUB_ENV"
+    # check_a11y is the FIRST gate, as it is in check.bat, right after
     # check_tree_fresh and before check_dot_fit / pick_a11y_sample: the gate
     # roster check requires check.bat's order to match this action's order
     # after filtering to the gates both have.

@@ -399,6 +399,17 @@ can build the twinBASIC ones:
 
 **Both CI workflows run every one of these scripts as its own step, unconditionally** --- CI never invokes the `.bat` files. The steps are one list, the composite action `.github/actions/run-gates/action.yml`, which both workflows call; adding a gate is in [WIP.md](WIP.md#the-gates-and-where-their-internals-are). So the split changes what a *local* content edit has to pay for and nothing about what reaches `staging`.
 
+### A gate on CI prints what failed, and one summary line
+
+A CI log is read when a step fails, and then for the failure alone. A line for each probe that passed, each page that scanned clean or each timing of the build buries it: a pull request's run on 2026-12-24 printed 10,676 lines, nearly all of them passes. **With `CI` set, a gate prints its failures and its summary line, and nothing that says what passed** (owner, 2026-12-24). Locally the same command prints all of it, so the command lines `check_ci_workflows.mjs` compares stay the wrappers'. `inCi()` in `lib/ci.mjs` decides it, and a tool that prints less on CI asks it rather than reading `process.env.CI` itself:
+
+- `scripts/lib/gate-probes.mjs`'s `report()`, which the probe gates share, prints the probes that failed and the summary, which still counts every probe.
+- `check_a11y.mjs` prints its violations and its summary line, which counts the incomplete checks; the pages that passed, the incomplete checks themselves and what each state exposed are left out.
+- The build leaves out its timings (`scheduler.summary()` and `gantt-inject`), which are the Build Info page's Gantt chart, and the findings of a tree that cannot fail it, the book's `OUT OF BOOK` list: that tree's count line stays (`formatReport`'s `quiet`).
+- `node --test` writes TAP when its output is not a terminal. The action's first step puts `NODE_OPTIONS=--test-reporter=dot` in `GITHUB_ENV`, so the rest of the job writes a dot for each test and, at the end, each failure with its error; the `node --test` lines stay test.bat's.
+
+A gate that already prints only a few lines is left as it is. A new gate that prints a line for each thing that passed does it through `createProbes`, or asks `inCi()`.
+
 **The link and integrity check runs inside the build.** `build.bat` passes `--check-audit-index`, which implies `--check`. The check walks the HTML on the worker lanes that produced it, from memory at `flush()`, so the two trees are never written out only to be read back. It also audits the tree index the build derives from its own records against what landed on disk ([below](#the-link-checks-two-front-ends-and-the-gate-that-catches-divergence)). It catches the failures listed in the roster, and (via a forbidden-prefix rule on the offline tree) any extracted link that still points at the live docs site after the offlinify rewrite. A clean `build.bat && check.bat` is the bar for "ready to commit".
 
 A failing check never aborts the build: a broken link still produces a site you want on disk to inspect. It sets the exit code to 1 instead, whether the check found link failures, integrity failures or both. It keeps 2 for a build that could not do its job: a refused command line, a stall or a crash. `check_links.mjs` uses the same scheme.
