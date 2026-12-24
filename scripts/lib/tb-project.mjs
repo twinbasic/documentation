@@ -23,8 +23,9 @@
 // what compiles (the static-ctor-args entry in BUGS-TO-REPORT.md).
 
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { exportProject, importProject, readProject } from "../impexp.mjs";
+import { exportProject, importProject, importProjectAsync, readProject } from "../impexp.mjs";
 
 // What impexp refused, with its details, for an error message.
 const why = (e) => [e.message, ...(e.details ?? [])].join("\n");
@@ -108,6 +109,32 @@ export function stageProject({ src, stage, project, settings = {}, prepare }) {
   writeFileSync(file, JSON.stringify(staged, null, "\t"), "utf8");
   prepare?.(stage);
   packTree(project, stage);
+  return { original, settings: staged };
+}
+
+/** packTree without blocking the event loop: the same project file. */
+export async function packTreeAsync(project, tree) {
+  try {
+    return await importProjectAsync(project, tree, { overwrite: true, embedLinks: true });
+  } catch (e) {
+    throw new Error(`packing failed: ${why(e)}`);
+  }
+}
+
+/**
+ * stageProject without blocking the event loop, for a process with an IDE it started waiting to
+ * be connected to meanwhile: a synchronous staging under load stood a process still for 5.6 s
+ * (2026-12-24). Same arguments and result; `prepare` may return a promise.
+ */
+export async function stageProjectAsync({ src, stage, project, settings = {}, prepare }) {
+  await rm(stage, { recursive: true, force: true });
+  await cp(src, stage, { recursive: true });
+  const file = path.join(stage, "Settings");
+  const original = JSON.parse(await readFile(file, "utf8"));
+  const staged = { ...original, ...(typeof settings === "function" ? settings(original) : settings) };
+  await writeFile(file, JSON.stringify(staged, null, "\t"), "utf8");
+  await prepare?.(stage);
+  await packTreeAsync(project, stage);
   return { original, settings: staged };
 }
 

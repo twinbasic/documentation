@@ -63,7 +63,7 @@ import {
 import { checkAddinsRoot } from "./tb-ide-addins.mjs";
 import * as pipeIde from "./tb-ide-control.mjs";
 import { restartCompiler } from "./tb-operate.mjs";
-import { laneProjectId, stageProject, unpackProject } from "./tb-project.mjs";
+import { laneProjectId, stageProjectAsync, unpackProject } from "./tb-project.mjs";
 import { switchProject } from "./tb-session.mjs";
 import { timing } from "./tb-timings.mjs";
 
@@ -357,7 +357,7 @@ export class Lane {
     const exe = await this.copyAsync();
     const slot = await this.leased();
     mkdirSync(folder, { recursive: true });
-    stageProject({
+    await stageProjectAsync({
       src,
       stage: path.join(this.work, "project-src"),
       project,

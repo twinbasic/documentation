@@ -219,6 +219,7 @@ import {
   writeFileSync,
   writeSync,
 } from "node:fs";
+import { cp, readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
@@ -1860,7 +1861,8 @@ async function startFeatureMap(run) {
   run.step = "open";
   say(run.name, `opening ${path.relative(REPO_ROOT, FEATUREMAP)}`);
   const src = path.join(run.work, "featuremap-src");
-  cpSync(FEATUREMAP, src, { recursive: true });
+  // without blocking: another job's IDE may be waiting to be connected to meanwhile
+  await cp(FEATUREMAP, src, { recursive: true });
   return run.lane.open(src);
 }
 
@@ -1889,13 +1891,14 @@ async function startCodeChapter(run, { extra = null } = {}) {
   const what = [CODE_CHAPTER, ...(extra ? [extra] : [])].map((d) => path.relative(REPO_ROOT, d)).join(" and ");
   say(run.name, `opening ${path.relative(REPO_ROOT, FEATUREMAP)} with ${what}`);
   const src = path.join(run.work, extra ? "debugging-src" : "codechapter-src");
-  cpSync(FEATUREMAP, src, { recursive: true });
-  cpSync(CODE_CHAPTER, src, { recursive: true });
-  if (extra) cpSync(extra, src, { recursive: true });
+  // without blocking: another job's IDE may be waiting to be connected to meanwhile
+  await cp(FEATUREMAP, src, { recursive: true });
+  await cp(CODE_CHAPTER, src, { recursive: true });
+  if (extra) await cp(extra, src, { recursive: true });
   const file = path.join(src, "Settings");
-  const settings = JSON.parse(readFileSync(file, "utf8"));
+  const settings = JSON.parse(await readFile(file, "utf8"));
   settings["project.warnings"] = CODE_CHAPTER_WARNINGS;
-  writeFileSync(file, `${JSON.stringify(settings, null, "\t")}\n`);
+  await writeFile(file, `${JSON.stringify(settings, null, "\t")}\n`);
   return run.lane.open(src);
 }
 

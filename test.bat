@@ -111,7 +111,8 @@ node --test test/shot-review.test.mjs
 node --test test/example-batches.test.mjs
 @if errorlevel 1 goto :fail
 @rem Unit tests for what ending an IDE removes of its temp folder and
-@rem profile (shutdownIde in scripts/lib/tb-ide.mjs), and no other folder.
+@rem profile (shutdownIde in scripts/lib/tb-ide.mjs), and no other folder;
+@rem and that the async staging packs the bytes the sync staging packs.
 @rem Starts no IDE. No tree, no browser, well under a second.
 node --test test/ide-folders.test.mjs
 @if errorlevel 1 goto :fail
