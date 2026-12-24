@@ -4816,8 +4816,11 @@ const DRAW_LAYOUT = {
     },
   ],
 };
-// How many frames stand in a row of the strip.
-const DRAW_COLUMNS = 4;
+// How many frames stand in a row of the strip. A frame is 3 CSS pixels lower in the Light theme
+// than in the dark one, and a light picture may be 32 device pixels off the dark one's size: in
+// rows of four, seven rows are 42 off. This goes when the picture is the animation's file and
+// the sizes compared are a frame's.
+const DRAW_COLUMNS = 7;
 // The control's corners on the form, in the form's pixels.
 const DRAW_FROM = { x: 20, y: 20 };
 const DRAW_TO = { x: 280, y: 260 };
@@ -4888,8 +4891,10 @@ const drawAnimationShot = {
         const from = await formPoint(c, DRAW_FROM.x, DRAW_FROM.y);
         const to = await formPoint(c, DRAW_TO.x, DRAW_TO.y);
 
-        // the empty form, the pointer resting on the ground beside it
-        const rest = await formPoint(c, 360, 130);
+        // The empty form, the pointer resting on the ground under its left end: from there its
+        // way to the tile does not cross the form, whose readout of the pointer's place would
+        // say where the tile is, and the Toolbox lays its tiles out otherwise in the two themes.
+        const rest = await formPoint(c, 40, 380);
         await move(rest);
         await frame("the empty form", 1000, rest);
         await glide(rest, onTile, 4);
@@ -4956,8 +4961,11 @@ const drawAnimationShot = {
         // is white until the page is drawn: the window is taken as a sample's is that shows a
         // live site (sampleSettled), once the browser shows more than one colour and its
         // picture has stood still, any box the site opens over itself closed.
+        // the display's DPI, as desktopDpi reads it: a window that is not aware of it is
+        // captured at its own and not scaled (sampleWindowPicture)
+        const systemDpi = Math.max(96, ...(await desktopWindows(desktop)).map((x) => x.dpi));
         const shown = await sampleSettled(
-          { desktop },
+          { desktop, systemDpi },
           { pid: w.pid },
           w,
           "the previewed form",

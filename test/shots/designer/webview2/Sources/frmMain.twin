@@ -1,0 +1,22 @@
+[Description("The sample's main window")]
+[FormDesignerId("5C0F8A71-3B2E-4D69-8A14-7E91C2D4B601")]
+[PredeclaredId]
+Class frmMain
+
+    ' The tool starts the IDE with WEBVIEW2_USER_DATA_FOLDER and
+    ' WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, which its own page's WebView2 needs, and a
+    ' form previewed in the IDE runs in the IDE's process and inherits them. WebView2
+    ' lets both override what a control asks for, so the form's control would join the
+    ' IDE's own browser with other options and make no browser at all. A user's IDE has
+    ' neither variable. The control gets a folder of its own under the IDE's TEMP, which
+    ' the tool removes when the IDE ends, and no arguments, as a program started by
+    ' itself has none.
+    Private Declare PtrSafe Function SetEnvironmentVariableW Lib "kernel32" ( _
+        ByVal lpName As LongPtr, ByVal lpValue As LongPtr) As Long
+
+    Sub New()
+        SetEnvironmentVariableW StrPtr("WEBVIEW2_USER_DATA_FOLDER"), StrPtr(Environ$("TEMP") & "\tbshoot-form-wv2")
+        SetEnvironmentVariableW StrPtr("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"), 0
+    End Sub
+
+End Class
