@@ -1,6 +1,7 @@
 // A page's rows as what the PDF writer draws: the frames behind the rows first, then
-// each row's lines. It also gives the page's links and the places of its ids, for the
-// book (book.mjs) to join once every page is known.
+// what lies under the text of every row (boxes, borders, icons, marks), then each row's
+// text, pictures and diagrams. It also gives the page's links and the places of its ids,
+// for the book (book.mjs) to join once every page is known.
 //
 // Everything drawn is marked, as a tagged PDF asks: as content of the element of the
 // book's structure (structure.mjs) that the layout named on it, or as an artifact, which
@@ -51,6 +52,14 @@ export function paintPage(doc, placed, page, picture) {
     if (frame.rule) content.fillRect(x, y, frame.rule.width, height, frame.rule.colour);
   }
 
+  // What lies under the text, for the whole page: drawn first, it is one artifact with
+  // the frames, and the text over it goes on in long pieces of marked content, where
+  // each box would otherwise end the piece before it and begin another.
+  for (const { row, y: rowY } of placed) {
+    for (const item of row.items)
+      paintLine(doc, content, item.line, page.left + item.x, page.top + rowY + item.y, picture, null, "", "under");
+  }
+
   for (const { row, y: rowY, repeated } of placed) {
     const top = page.top + rowY;
     for (const id of row.anchors) anchors.push({ id, y: top });
@@ -61,7 +70,7 @@ export function paintPage(doc, placed, page, picture) {
       const line = item.line;
       // A row placed again (a table's head on the page the table goes on to) is content
       // once, where it was first placed. Its links work here too.
-      paintLine(doc, content, line, x, y, picture, repeated ? null : item.node);
+      paintLine(doc, content, line, x, y, picture, repeated ? null : item.node, "", "over");
       for (const l of line.links) {
         links.push({
           x: x + l.x,
@@ -85,23 +94,33 @@ export function paintPage(doc, placed, page, picture) {
  * @param {object | null} [node] the element of the structure the line is content of.
  *   With none, all of the line is an artifact
  * @param {string} [kind] the kind of artifact, where the line is one: "Header" or "Footer"
+ * @param {"both" | "under" | "over"} [layer] what of the line to draw: what lies under
+ *   its text (its boxes, and the paths of a line that is no figure's), the rest, or both
  */
-export function paintLine(doc, content, line, x, y, picture, node = null, kind = "") {
+export function paintLine(doc, content, line, x, y, picture, node = null, kind = "", layer = "both") {
   const mark = (target) => {
     if (target) content.mark(target);
     else content.artifact(kind);
   };
+  const figure = node?.type === "Figure";
+
+  // Under the text: the boxes, which are backgrounds and borders, and the paths where
+  // the line is no figure's, which are a mark or an icon. All of them are artifacts.
+  if (layer !== "over") {
+    if (line.rects.length || (!figure && line.paths?.length)) content.artifact(kind);
+    for (const r of line.rects) content.rect(x + r.x, y + r.y, r.width, r.height, r);
+    if (!figure) for (const p of line.paths ?? []) content.path(p.segments, p, x, y);
+  }
+  if (layer === "under") return;
+
   // What a link's text and pictures are content of: the link's own element.
   const within = (link) => (node && link ? linkElement(node, link) : node);
-  // A figure says where on its page it is.
-  if (node?.type === "Figure") growBox(node, content.page, x, y, line.width, line.height);
-
-  // The boxes are backgrounds and borders. Paths are a diagram where the line is a
-  // figure's, and a mark otherwise.
-  if (line.rects.length) content.artifact(kind);
-  for (const r of line.rects) content.rect(x + r.x, y + r.y, r.width, r.height, r);
-  if (line.paths?.length) mark(node?.type === "Figure" ? node : null);
-  for (const p of line.paths ?? []) content.path(p.segments, p, x, y);
+  // A figure says where on its page it is, and its paths are the diagram.
+  if (figure) {
+    growBox(node, content.page, x, y, line.width, line.height);
+    if (line.paths?.length) mark(node);
+    for (const p of line.paths ?? []) content.path(p.segments, p, x, y);
+  }
 
   // Pictures and text, from left to right where a line has both, so that a picture in
   // a line of text stands in the structure where it stands in the line.

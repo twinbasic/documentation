@@ -25,11 +25,19 @@ import { isElement } from "./structure.mjs";
 // ---- objects and the file ---------------------------------------------------
 
 // The objects one object stream holds. More deflate a little better; a viewer inflates
-// the whole of a stream to read any object in it.
-const OBJECTS_PER_STREAM = 200;
+// the whole of a stream to read any object in it, about 50 KB for a stream of 1,000. The
+// tagged book of 2026-12-24 was 35.73 MB at 200, 35.59 at 1,000 and 35.48 at 5,000: what
+// deflate cannot shrink is each stream's table of its objects' numbers and places.
+const OBJECTS_PER_STREAM = 1000;
 
 export class PdfWriter {
   #objects = [];
+  #perStream;
+
+  /** @param {{ objectsPerStream?: number }} [options] how many objects an object stream holds */
+  constructor({ objectsPerStream = OBJECTS_PER_STREAM } = {}) {
+    this.#perStream = objectsPerStream;
+  }
 
   /** Reserves an object number, for an object that others refer to before it is written. */
   alloc() {
@@ -99,8 +107,8 @@ export class PdfWriter {
     // numbered after them. An object stream begins with each object's number and where
     // it starts, counted from the first object.
     let next = this.#objects.length + 1;
-    for (let at = 0; at < plain.length; at += OBJECTS_PER_STREAM) {
-      const group = plain.slice(at, at + OBJECTS_PER_STREAM);
+    for (let at = 0; at < plain.length; at += this.#perStream) {
+      const group = plain.slice(at, at + this.#perStream);
       let index = "";
       let bodies = "";
       group.forEach((n, k) => {
@@ -455,7 +463,7 @@ const PAGES_PER_NODE = 32;
 const NAMES_PER_NODE = 64;
 
 export class PdfDocument {
-  #writer = new PdfWriter();
+  #writer;
   #pages = [];
   #fonts = new Map();
   #images = new Map();
@@ -471,9 +479,11 @@ export class PdfDocument {
   /**
    * @param {{ title?: string, author?: string, subject?: string, keywords?: string,
    *   creator?: string, producer?: string, date?: Date, lang?: string }} [info]
+   * @param {{ objectsPerStream?: number }} [writer] how the file is written (PdfWriter)
    */
-  constructor(info = {}) {
+  constructor(info = {}, writer = {}) {
     this.info = info;
+    this.#writer = new PdfWriter(writer);
   }
 
   get pageCount() {

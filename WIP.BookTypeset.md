@@ -325,10 +325,29 @@ Measured on 2026-12-24, on the book of that day (4,944 pages from 1,845 sections
   1,836 `Sect`, 1,711 each of `Table`, `THead` and `TBody`, 1,678 `H3`, 1,538 `H6`, 1,460
   `Div`, 612 `Figure`, 187 `H2`, 136 `BlockQuote`, 10 `H1`, 9 `Part`, one `Document`.
   219,196 pieces of marked content and 53,562 artifacts.
-- **The book is 36.0 MB where it was 30.0 MB**: the structure's objects are 4.4 MB more in
+- **The book was 36.0 MB where it was 30.0 MB**: the structure's objects 4.4 MB more in
   the object streams (6.1 MB against 1.7), and the marks 1.5 MB more of page contents (19.2
   against 17.7). 295,863 objects where there were 57,321. Set in 34 to 41 s, about what it
   was.
+- **Then 35.6 MB** (owner, the same day: "larger object streams, and fewer marks in the
+  page contents (leave the per-line marks for the code blocks)"):
+  - **A page is painted in two passes**: what lies under the text (frames, boxes, borders,
+    icons, marks) first, as one artifact, then the text, the pictures and the diagrams.
+    Before, each chip's box, table border and icon ended the piece of content before it
+    and began another. Artifacts went from 53,574 to 14,363 and pieces of an element's
+    content from 219,221 to 208,894, which is about one for each element that holds
+    content: a paragraph's text is cut where a link begins and ends, and where a page ends,
+    and nowhere else. The page contents are 19.0 MB (0.24 MB less), and every seventh page,
+    rendered by MuPDF at 96 dpi, is the same pixels as before.
+  - **An object stream holds 1,000 objects**, not 200: 35.73 MB at 200, 35.59 at 1,000 and
+    35.48 at 5,000. A viewer inflates a whole stream to read any object in it, about 50 KB
+    at 1,000; the last tenth of a megabyte was not thought worth five times that.
+  - **Why so little**: the small objects are 4.33 MB as one deflated stream of them all
+    (the elements 2.0 MB, the links 1.0, the names 0.3, the pages' parent arrays 0.5, the
+    parent tree's leaves 0.2), and 6.0 MB in the object streams. The difference is each
+    stream's table of its objects' numbers and places, which deflate cannot shrink: six
+    digits an object, and 295,000 objects. Fewer elements is the only further saving,
+    and every one is a standard part of a list, a table or a link.
 - **`python perf/inventory-tags.py <file.pdf>`** finds no fault in it (48 s): every element
   is reached once and names its parent; every piece of marked content is a kid of the
   element the parent tree gives for it, and the reverse; every link's rectangle likewise,

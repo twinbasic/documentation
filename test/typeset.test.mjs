@@ -297,7 +297,7 @@ test("the file's cross-reference stream finds every object, and the same input g
 });
 
 test("more objects than an object stream holds are in several, and another reader finds them all", async () => {
-  const doc = new PdfDocument();
+  const doc = new PdfDocument({}, { objectsPerStream: 200 });
   const serif = faces.get("Source Serif 4", 400);
   const content = new Content(800);
   content.text(doc.font(serif), 10, 50, 60, serif.shape("x"), [0, 0, 0]);
@@ -1655,6 +1655,11 @@ test("a tagged book: its structure, its marked content, its artifacts and its li
   const chapterPage = text(pdf.getPages()[4]);
   assert.match(chapterPage, /\/Artifact <<\/Type \/Pagination \/Subtype \/Header>> BDC/);
   assert.match(chapterPage, /\/Artifact <<\/Type \/Pagination \/Subtype \/Footer>> BDC/);
+  // What lies under the text (the table's borders and head) is drawn first, as one
+  // artifact, so that the text after it is not cut into more pieces than its elements.
+  const lastPage = text(pdf.getPages().at(-1));
+  assert.equal(lastPage.match(/\/Artifact BMC/g).length, 1);
+  assert.ok(lastPage.indexOf("/Artifact BMC") < lastPage.indexOf("/MCID"));
   // The picture is the book's one figure.
   const figures = [];
   const find = (node) => {

@@ -53,22 +53,29 @@ function outlineTree(entries) {
  *   from 1, where not the whole book. Links to places outside them are then left out.
  * @param {typeof STYLE} [options.style]
  * @param {Faces} [options.faces]
+ * @param {{ objectsPerStream?: number }} [options.writer] how the file is written (pdf.mjs's PdfWriter)
  * @returns {{ bytes: Buffer, pageCount: number, problems: string[], sections: object[] }}
  *   `problems` lists what the layout could not set as the book means it; the file is
  *   written all the same, for looking at
  */
-export function typesetBook(book, { lightPalette, pixels, svg, sections = null, style = STYLE, faces = new Faces() }) {
+export function typesetBook(
+  book,
+  { lightPalette, pixels, svg, sections = null, style = STYLE, faces = new Faces(), writer = {} },
+) {
   const problems = [];
   let where = "";
   const report = (message) => problems.push(where ? `${message} (${where})` : message);
   const text = new TextSetter(faces, style, report);
   const blocks = new BlockSetter(text, style, { syntax: syntaxColours(lightPalette), report });
-  const doc = new PdfDocument({
-    title: book.title,
-    lang: book.lang,
-    creator: "twinBASIC documentation",
-    producer: "tbdocs book typesetter",
-  });
+  const doc = new PdfDocument(
+    {
+      title: book.title,
+      lang: book.lang,
+      creator: "twinBASIC documentation",
+      producer: "tbdocs book typesetter",
+    },
+    writer,
+  );
   // A picture that cannot be read is reported, and its place on the page is left empty.
   // A picture that is SVG is drawn by the PDF's own operators (picture.mjs), once however
   // many pages show it; what it holds that is not drawn as it means is reported.
