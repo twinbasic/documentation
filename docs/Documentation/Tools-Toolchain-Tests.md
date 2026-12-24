@@ -474,6 +474,27 @@ No browser, no built tree, under a second.
 
 Exit codes: **0** every test passed, **1** a test failed.
 
+## typeset.test.mjs
+{: #typeset-test }
+
+    node --test test/typeset.test.mjs
+
+Unit tests for the book's typesetter, the modules under `book/typeset/`. [`book.bat`](Tools#bookbat) and both workflows run it as [`typeset.mjs`](Tools-Build#typeset) to write the PDF book. Setting the whole book exercises only the constructs the book holds that day, so each test sets a small book or a single block written in the test.
+
+- **The font reader.** On the static fonts committed under `book/fonts/`, a run of text becomes the glyphs it should: `office` has the ligature for its three middle letters, `A` and `V` are kerned together, every glyph of the monospaced face advances alike, and a character the font lacks is glyph 0. A family, weight or style the book has no font for is refused, and the message names the script that makes one.
+- **PDF's syntax for values.** A number has no exponent and at most three decimals, a name escapes the characters it cannot hold, and a text string is a literal where it is ASCII and UTF-16 otherwise.
+- **The PDF writer.** One small document holds text in two fonts, a rectangle, a line, a picture drawn twice, both kinds of link and an outline with a folded entry. The file holds its streams as objects of their own and every other object in an object stream. The tests follow its cross-reference stream to every object of either kind, and check that writing it twice gives the same bytes. A document with more objects than one object stream holds has several, and pdf-lib finds the objects in each. The tests then read the first document with pdf-lib: the page sizes, each link's rectangle and target, the outline's counts, the fonts' kinds, the text a ligature stands for, and the picture, which is in the file once. The embedded TrueType program has the checksum a font file needs, keeps the outline of a glyph the document draws and drops one it does not.
+- **The reader of `book.html`.** The typesetter knows one closed vocabulary of sections, blocks and inline content, the one the book's build writes. On small books written in the test, the reader gives each kind of section and block, settles white space as HTML does and keeps it in code, and resolves a page's link to its own top. It refuses a book that holds a tag, a class, an attribute or a nesting it has no rule for, an id on two elements, or a link into the book that goes nowhere, and the tests check that each such fault is reported with the page and the heading it follows.
+- **Lines.** Text is set in lines no wider than asked, which end at a space, after a hyphen between letters, or after a slash before a letter. A word wider than a line is cut. Code in a line of text is one tinted box in the weight of the text round it, and is cut only where it is wider than a whole line. A character the text's face lacks is drawn in another face of the book, and one that no face has is reported. A line of code keeps its white space, with a tab going to the next stop, and the lines after its first can be set narrower than the first.
+- **Pages.** Rows are placed with the larger of the two spaces between them and none at the top of a page. A heading stays with what follows it, a callout moves to the next page whole where it fits on one, and a table's head is placed again on each page the table goes on to. A row taller than a page is reported.
+- **Blocks.** A heading looks as its depth in the page says and is listed in the bookmarks down to the fourth level. A paragraph keeps two lines together at its start and at its end. A list's items stand in from their markers. The list of a page's own headings, which the build writes where the page asks for one, is read as that list and takes no room, since the bookmarks list the same headings; none of its ids is a place in the book. A code block and a callout have a frame whose padding is rows of its own. A line of a code block that is too long for the block continues in further lines: each begins with a mark under the first letter of the line, its text follows the mark, and the line stays on one page with them. The mark is a drawn arrow and not a character, so text copied from the code has nothing added to it. A table's columns share its width.
+- **Drawings.** The data of an SVG path is read as moves, lines, curves and closings, with relative commands, the short forms and arcs worked out. A drawing's groups, polygons, paths, text and links are read from its top left corner, and an element or a colour beyond those is reported. A callout's icon is drawn in the callout's colour, and a diagram in the middle of the column with its text in the book's font.
+- **A small book.** A book with a title page, front matter, a part, a chapter divider and a chapter of two pages is set whole. The tests read the file with pdf-lib: the pages, the link that goes to another page, the link that opens an address, and the bookmarks with their nesting and the folded part. Setting it twice gives the same bytes. Setting one section alone leaves out the link that goes outside it.
+
+No browser, no built tree, well under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
 ## check_page_baseline.mjs
 {: #check-page-baseline }
 
@@ -620,32 +641,6 @@ The recorded cases are invocations that stop while the tool reads its command li
 Each case runs the tool as a child process in an empty folder (or one holding just the file the case writes), with `TB_IDE` and `PUPPETEER_EXECUTABLE_PATH` naming files that do not exist. A case that gets past the command line therefore fails on a different message, instead of starting an IDE or a browser. A case belongs here only if the tool stops before doing any work.
 
 Exit codes: **0** every probe and recorded case passed, **1** a probe or a recorded case failed, **2** the gate could not run: a refused command line, or a crash.
-
-## check_pdf_shims_equiv.mjs
-{: #check-pdf-shims-equiv }
-
-    node scripts/check_pdf_shims_equiv.mjs
-
-Verifies that the book's [pdf-lib patches](Fixes/PDFLib) write what pdf-lib itself writes. `book/render-book.mjs` loads Chromium's PDF, adds the metadata and the outline, and saves it, with a dozen shims in place of pdf-lib's parser, object classes and writer, and `parallelSave` in place of `save()`.
-
-The gate loads, changes and saves one document twice, with stock pdf-lib and with every shim `render-book.mjs` imports, each side in a process of its own. It does the same for a document built with `PDFDocument.create`. It compares each pair of files object by object, with every stream inflated, since `node:zlib` and pdf-lib's own deflate can compress the same bytes differently. It also checks each file's cross-reference entries against the objects they locate. No built tree, no browser; under a second.
-
-The document is written by the gate, without pdf-lib, so the forms the shims' parsers branch on are known to be in it: names with `#` escapes, numbers in every lexical form, a classic cross-reference table, and an incremental update with an object stream and a cross-reference stream. The change mirrors `render-book.mjs`'s and adds what reaches the rest of the shims:
-
-- text drawn on a page that has just been given a new key, which moves the page's entries in `fast-dict-onebuf`'s buffer and must keep the page's two flags with them;
-- a page inserted and one removed;
-- objects parsed early and edited late;
-- a call of each patched method the book does not make, its result written into the document so that the comparison checks it.
-
-The created document reaches the factories that build a page tree and a catalog.
-
-`PATCHES`, a list in the gate, names each member of pdf-lib that a shim puts a function into. A listed member that is not patched fails the gate, and so does a patched member that is not listed. Each listed function must run, unless the list marks the member as one neither document reaches and says why; a marked member that runs fails the gate too, so the marks stay true. A shim none of whose functions runs is reported whole.
-
-Each patched member must also be in the table of targets its shim passes to `checkTargets` (`book/lib/shim-targets.mjs`), which stops the import when pdf-lib's own version of a member changes. A member missing from the table would let a pdf-lib update change the patch unnoticed, so the gate fails and names the shim and the member.
-
-On a difference, that document's shimmed side runs again with each shim alone and with each left out, and the report names the shims that cause it.
-
-Exit codes: **0** the shims write what stock pdf-lib writes, and every shim and patched member is reached, as listed and in its shim's table; **1** a pair of files differs, a shim or patched member is no longer reached, or a patched member is not as listed or not in its shim's table; **2** the check could not run: a refused command line, a failure of the check itself, or a crash.
 
 ## check_impexp_parity.mjs
 {: #check-impexp-parity }

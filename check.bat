@@ -13,12 +13,10 @@
 @rem passes. Refuse instead, naming build.bat.
 node scripts/check_tree_fresh.mjs
 @if errorlevel 1 goto :fail
-@rem check_a11y runs here, before the lighter gates below, because the
-@rem deploy workflow backgrounds the book PDF render and the composite
-@rem action runs check_a11y as its FIRST step -- so the two Chromium
-@rem workloads overlap just at the start. The gate roster check requires
-@rem check.bat's order to match the composite action's order after filtering
-@rem to the gates both have, so a11y lives here in both.
+@rem check_a11y runs here, before the lighter gates below, as it does in
+@rem the composite action both workflows run: the gate roster check requires
+@rem check.bat's order to match the action's order after filtering to the
+@rem gates both have.
 node scripts/check_a11y.mjs
 @if errorlevel 1 goto :fail
 @rem Graphviz sizes its boxes from a width table; the browser paints the

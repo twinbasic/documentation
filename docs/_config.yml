@@ -69,11 +69,10 @@ read_offline_link: "/Downloads#read-offline"
 also_build_offline: true
 
 # When true, tbdocs's Phase 8 writes a sparse `_site-pdf/` tree
-# containing the inputs `render-book.mjs` needs to render the PDF
-# book: `book.html`, the two stylesheets the book layout links
-# (`print.css`, `tb-highlight.css`), and every image referenced from
-# `book.html`. `docs/book.bat` does the actual PDF render. The online
-# `_site/` output is unaffected.
+# containing what the book's typesetter (`book/typeset.mjs`) reads to
+# write the PDF book: `book.html` and every image referenced from it.
+# `book.bat` runs the typesetter. The online `_site/` output is
+# unaffected.
 also_build_pdf: true
 
 # Pictures drawn as SVG (`scripts/shoot_docs.mjs --svg` writes X.svg beside

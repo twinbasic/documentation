@@ -81,7 +81,7 @@ export async function writeOffline(
   }
 
   const state = buildOfflineState(site, destRoot, sitePaths, onlineSitePaths);
-  // Project-owned theme assets (head-nav.css, print.css, theme-toggle.js)
+  // Project-owned theme assets (head-nav.css, theme-toggle.js)
   // live under docs/assets/ and ride the static-file copy path -- but the
   // online pass also copies them into <destRoot>/assets/, so they show up
   // AGAIN when copyOfflineThemeAssets walks that tree. Both branches run

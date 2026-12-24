@@ -2124,9 +2124,9 @@ export function rewriteAdmonitions(src, md, { packageVersion } = {}) {
 //
 // It is written as a callout is, but it is none: no label, no icon, and the tools that read
 // callouts (lib/callout-labels.mjs) do not see it. The rest of the `[!ADDIN]` line is its
-// title, as plain text, and is required. It renders as a grey box (`.ide-addin`, admonitions.scss
-// and print.css) holding a <details> that is open, so that a reader who does not use the add-in
-// can fold it away. The book unwraps <details> and <summary> (book.mjs, bookChapterTransform),
+// title, as plain text, and is required. It renders as a grey box (`.ide-addin`, admonitions.scss;
+// in the book, `addin` in book/typeset/style.mjs) holding a <details> that is open, so that a
+// reader who does not use the add-in can fold it away. The book unwraps <details> and <summary> (book.mjs, bookChapterTransform),
 // and keeps the box and its title, which is why the title is a span of its own inside the
 // summary.
 function addinBox(titleRaw, bodyRaw, stripRe) {
@@ -2356,10 +2356,8 @@ function videoLinkPlugin(md, ctx) {
         // reader where the link goes.
         const label = alt ? `${alt} (watch on YouTube)` : "Watch on YouTube";
         const img = new state.Token("html_inline", "", 0);
-        // No loading="lazy": the forked paged.js raises on an image that
-        // has not finished loading when the page-breaking pass runs, so a
-        // deferred image would abort the PDF book if the Videos pages ever
-        // join it. Matches every other image on the site.
+        // No loading="lazy", as on every other image the site does not pair
+        // by theme.
         img.content = `<img src="${escapeMarkupAndQuotes(thumb)}" alt="${escapeMarkupAndQuotes(label)}" />`;
 
         // `.video` is the marker that selected this link, not a styling
@@ -2422,8 +2420,8 @@ function removeClass(token, name) {
 // downloaded into the source tree. No marker is needed: an image pointing
 // at a user-attachment URL should always be served locally. Leaving it
 // remote would cost a redirect-plus-S3 round trip on every page view,
-// break the offline mirror, and abort the PDF book render -- the forked
-// paged.js raises on an image that has not finished loading.
+// break the offline mirror, and leave the PDF book without the picture:
+// the typesetter reads a picture from the built tree and fetches nothing.
 const GH_ATTACH_SRC_RE = /^https:\/\/github\.com\/user-attachments\/assets\/([0-9a-fA-F-]{36})/;
 
 // Shared between the markdown `![]()` path below and the raw-HTML path:

@@ -182,6 +182,14 @@ node --test test/listen.test.mjs
 @rem a second.
 node --test test/webp.test.mjs
 @if errorlevel 1 goto :fail
+@rem Unit tests for the book's typesetter, book/typeset/, which book.bat and
+@rem the deploy workflow run to write the PDF book: the font reader
+@rem and its shaper on the committed static fonts, PDF's syntax for values,
+@rem the PDF writer, whose file is checked by its own cross-reference table
+@rem and read back with pdf-lib, and the reader of book.html, which refuses
+@rem what it has no rule for. No tree, no browser, well under a second.
+node --test test/typeset.test.mjs
+@if errorlevel 1 goto :fail
 @rem A regex that backtracks exponentially is a hang waiting for the
 @rem right input, and nothing that reads the site can see it: the corpus
 @rem passes until some page happens to contain the trigger, and then the
@@ -274,16 +282,6 @@ node scripts/check_attribute_sweep.mjs
 @rem that gets past its command line fails rather than starting either.
 @rem No tree, no browser, no install, ~1 s.
 node scripts/check_cli.mjs
-@if errorlevel 1 goto :fail
-@rem The book's pdf-lib shims replace pdf-lib's parser, object classes and
-@rem writer for speed, and nothing else compares what they write with what
-@rem pdf-lib writes. One document, written here without pdf-lib, is loaded,
-@rem changed and saved by stock pdf-lib and by pdf-lib with the shims, each
-@rem in a child process, and the two files are compared object by object
-@rem with streams inflated. A shim none of whose functions runs fails it too,
-@rem since the document then no longer tests it, or the book does not need
-@rem it. No tree, no browser, ~0.5 s.
-node scripts/check_pdf_shims_equiv.mjs
 @if errorlevel 1 goto :fail
 @rem impexp.mjs and impexp.py are one published tool in two languages, and
 @rem Tools-Compiler.md promises they print the same and write the same bytes. Both

@@ -46,6 +46,7 @@ import {
   picturePairs,
   pictureSvgOutputs,
   pngPictures,
+  stillPictures,
   unpairedLightPictures,
 } from "../builder/theme-pictures.mjs";
 import { encodePng } from "../scripts/lib/png.mjs";
@@ -654,6 +655,38 @@ describe("themePairPlugin with pictures drawn as SVG", () => {
       '<p><img src="/b/IDE/Images/A.light.png" class="pic-light" /><img src="/b/IDE/Images/A.png" class="pic-dark" />' +
         '<a href="/b/IDE/Images/A.png#top">Full size</a><img src="/b/IDE/Images/D.svg" /></p>' +
         '<pre><code>src="/b/IDE/Images/A.svg"</code></pre>',
+    );
+  });
+
+  test("the book gets each animation named as the PNG beside it, and nothing else", () => {
+    const files = new Set(["T/Images/Draw.webp", "T/Images/Draw.png", "T/Images/Old.gif", "T/Images/Old.png"]);
+    files.add("T/Images/Alone.webp").add("T/Images/My Form.webp").add("T/Images/My Form.png");
+    const html =
+      '<p><img src="/b/T/Images/Draw.webp" alt="x" width="10" /><img src="/b/T/Images/Old.gif#f" />' +
+      '<img src="/b/T/Images/Alone.webp" /><img src="/b/T/Images/My%20Form.webp" />' +
+      '<a href="/b/T/Images/Draw.webp">The animation</a><img src="/other/T/Images/Draw.webp" /></p>' +
+      '<pre><code>src="/b/T/Images/Draw.webp"</code></pre>';
+    assert.equal(
+      stillPictures(html, files, "/b"),
+      '<p><img src="/b/T/Images/Draw.png" alt="x" width="10" /><img src="/b/T/Images/Old.png#f" />' +
+        '<img src="/b/T/Images/Alone.webp" /><img src="/b/T/Images/My%20Form.png" />' +
+        '<a href="/b/T/Images/Draw.webp">The animation</a><img src="/other/T/Images/Draw.webp" /></p>' +
+        '<pre><code>src="/b/T/Images/Draw.webp"</code></pre>',
+    );
+    const none = '<p><img src="/IDE/Images/A.png" /></p>';
+    assert.equal(stillPictures(none, files, ""), none);
+    // An animation in two themes: each its own still, and a light one with none of its own
+    // the dark one's; one with no still at all stays as it is.
+    const themed = new Set(["T/Two.webp", "T/Two.light.webp", "T/Two.png", "T/Two.light.png"]);
+    themed.add("T/One.webp").add("T/One.light.webp").add("T/One.png");
+    themed.add("T/None.webp").add("T/None.light.webp");
+    const pair = (name, ext) =>
+      `<img src="/T/${name}.light.${ext}" class="pic-light" /><img src="/T/${name}.${ext}" class="pic-dark" />`;
+    assert.equal(
+      stillPictures(pair("Two", "webp") + pair("One", "webp") + pair("None", "webp"), themed, ""),
+      pair("Two", "png") +
+        '<img src="/T/One.png" class="pic-light" /><img src="/T/One.png" class="pic-dark" />' +
+        pair("None", "webp"),
     );
   });
 

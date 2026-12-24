@@ -354,12 +354,14 @@ Exit codes: **0** done --- it runs (`start`), answered (`status`) or has stopped
 ## drover_one.mjs
 {: #drover-one }
 
-    node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>]] -- <program> [<arg> ...]
+    node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --book] -- <program> [<arg> ...]
     node scripts/drover_one.mjs --available
 
 Runs one command under Drover, the job runner of Lanes, which shares the machine's processors among several projects' builds and tests. It is for a probe that no tool's own `--drover` covers. The command is the one unit of `jobs/one.job.json`. The tool prints what the command prints, and exits with the command's own exit code. A `stop` line on its standard input stops the job, as Drover's own standard input does.
 
 `--wide` takes `jobs/one-wide.job.json` instead, for a command that runs several IDEs at once. That job asks for a width of the processors, and the command's option for how many it runs at once is set to at most the width given: `--jobs` unless `--jobs-option` names another, with `--jobs-default` as its value when the command gives none (default 1).
+
+`--book` takes `jobs/book.job.json` instead, for work on the PDF book, so that the book's runs are a job of their own in Drover's history. The typesetter [`typeset.mjs`](Tools-Build#typeset) and `perf/pictures-pdf.mjs` take `--drover`, which runs as this job; a book tool with no `--drover` of its own, such as `perf/compare-pictures.py` or `perf/inventory-tags.py`, runs as `node scripts/drover_one.mjs --book -- python perf/<tool> ...`. [`book.bat`](Tools#bookbat) passes on what `--available` prints, as the two test wrappers do.
 
 [`tbbuild.mjs`](#tbbuild), [`tbrun.mjs`](#tbrun), [`bug_repro.mjs`](Tools-Defects#bug-repro) and [`check_examples.mjs`](Tools-Samples#check-examples) take `--drover`, which runs the same command line through this tool. What runs several IDEs at once, `check_examples.mjs` and `bug_repro.mjs verify`, runs with `--wide`. Drover's logs and `result.json` go to a folder under `%TEMP%\tb-drover-one`, which the first line names. Without Lanes the option, and the tool, are refused.
 

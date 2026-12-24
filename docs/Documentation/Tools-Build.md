@@ -9,7 +9,7 @@ permalink: /Documentation/Development/Tools-Build
 # Build and Generation Tools
 {: .no_toc }
 
-Builds the site and the PDF book, compares two builds, and regenerates the committed files that the build or a maintainer reads: the webfonts, the diagram font metrics, the packages' declared API, and the API snapshots the reference is compared with. The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
+Builds the site and the PDF book, compares two builds, and regenerates the committed files that the build or a maintainer reads: the webfonts, the book's fonts, the diagram font metrics, the packages' declared API, and the API snapshots the reference is compared with. The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
 
 * TOC goes here
 {:toc}
@@ -137,11 +137,23 @@ Each file, or piece, is inflated again after it is deflated and compared with th
     python -m pip install "fonttools[woff]"
     python scripts/build_fonts.py
 
-Regenerates the subset webfonts under `docs/assets/fonts/` from pinned upstream releases (SHA-256 verified), pinning the optical-size axis and keeping `wght` variable. The `.woff2` files are committed, so `build.bat` needs neither Python nor a network. The PDF pass aborts, naming this script, if a face is missing.
+Regenerates the subset webfonts under `docs/assets/fonts/` from pinned upstream releases (SHA-256 verified), pinning the optical-size axis and keeping `wght` variable. The `.woff2` files are committed, so `build.bat` needs neither Python nor a network.
 
-**Regenerating Inter means regenerating the diagram metrics too** --- see below. Changing a face, rather than refreshing one, reaches beyond this script; [Changing a typeface](Builder#changing-a-typeface) lists every place the build names one. The script takes no options except `-h` and `--help`, which print the usage and start nothing.
+**Regenerating Inter means regenerating the diagram metrics too** --- see below. **Regenerating any face means regenerating the book's fonts too** --- see [`build_book_fonts.py`](#build-book-fonts). Changing a face, rather than refreshing one, reaches beyond this script; [Changing a typeface](Builder#changing-a-typeface) lists every place the build names one. The script takes no options except `-h` and `--help`, which print the usage and start nothing.
 
 Exit codes: **0** the faces were written; **1** a dependency is missing, an archive's SHA-256 differs from the pinned one, or a build step failed; **2** a refused command line.
+
+## build_book_fonts.py
+{: #build-book-fonts }
+
+    python -m pip install "fonttools[woff]"
+    python scripts/build_book_fonts.py
+
+Writes the static fonts the PDF book embeds, under `book/fonts/`, from the committed webfonts in `docs/assets/fonts/`. A PDF cannot hold a variable font, so the book has one `.ttf` for each family, weight and style its design sets text in. The script pins the weight axis of each webfont, converts Source Serif 4's outlines to TrueType ones, and names each font. It downloads nothing. [Fonts](PDF-Generation#fonts) on the PDF Generation page explains each step.
+
+The files are committed, so [`typeset.mjs`](#typeset) needs neither Python nor this script. The same webfonts give the same bytes on every run. Run it after `build_fonts.py` has changed a webfont, or after adding a face to `FAMILIES`, the script's list of the faces the book uses. The script takes no options.
+
+Exit codes: **0** the fonts were written; **1** a webfont is not as the script expects: it has an axis other than weight, or its instance is not a static TrueType font.
 
 ## build_dot_metrics.mjs
 {: #build-dot-metrics }
@@ -324,21 +336,26 @@ It is not a gate, and nothing runs it. Its readers of the chart and of a profile
 
 Exit codes: **0** done; **1** a build failed; **2** a refused command line, or a crash.
 
-## render-book.mjs
-{: #bookrender-bookmjs }
+## typeset.mjs
+{: #typeset }
 
-    node book/render-book.mjs <input.html> -o <output.pdf> [options]
+    node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>] [--report <file.json>] [--drover]
+    node book/typeset.mjs <book.html> --list
 
-The PDF renderer that `book.bat` calls. It converts the pre-built `_site-pdf/book.html`, which already holds all chapter structure, heading levels and outline entries; it does not read `_data/book.yml`.
+The book's typesetter, which [`book.bat`](Tools#bookbat) and both workflows run. It reads the pre-built `_site-pdf/book.html`, which already holds every chapter, heading level and outline entry, lays the book out and writes the PDF. It does not read `_book.yml`.
 
-It uses `puppeteer`, `paged.js` and `pdf-lib` directly, and sets `pdf-lib`'s `parseSpeed` to avoid ~32 seconds of needless event-loop yielding in a 100-second build; see [perf/README.md](https://github.com/twinbasic/documentation/blob/main/perf/README.md).
-
-Key options used by `book.bat`:
+It is Node code under `book/typeset/`. It starts no browser and uses no layout or PDF library. Its fonts are the static instances committed under `book/fonts/`, and it uses no font of the machine, so the same `book.html` gives the same PDF on every machine. [PDF Generation](PDF-Generation) describes how it is built.
 
 | Flag | Effect |
 |---|---|
-| `-o <output.pdf>` | Output PDF path. |
-| `--outline-tags h1,h2,h3,h4` | Heading levels to include in the PDF outline / bookmarks. |
-| `--additional-script <path>` | Path to a script injected before paged.js runs. `book.bat` passes `perf\detach-pages.js`, which hides each finalised page from Chromium's layout tree and restores them all before `page.pdf()` runs. It cuts render time from ~104s to ~51s on a 1,638-page book. |
+| `-o <out.pdf>` | Output PDF path. The folder is created when it is missing. |
+| `--sections <n>\|<from>-<to>` | Sets only these sections, numbered as `--list` shows them. Links to places outside them are left out. |
+| `--list` | Prints the book's sections with their numbers, and sets nothing. |
+| `--report <file.json>` | Writes the page count, every problem the layout reported, and each section's pages. |
+| `--drover` | Runs the same command line under Drover, as the one unit of `jobs/book.job.json` (see [`drover_one.mjs`](Tools-Compiler#drover-one)). `book.bat` passes it where the Lanes clone is usable; the workflows run without it. |
 
-Exit codes: **0** the PDF was written; **2** a refused command line, an input or script that does not exist, a render that failed, or a crash. There is no 1.
+The typesetter's reader refuses a tag, class or attribute of `book.html` that it has no rule for, and the layout reports what it cannot set as the book means it: a character no face has, a line outside its column, a picture it cannot draw. Either makes the exit code 1; see [When the book fails](PDF-Generation#book-troubleshooting).
+
+Its modules are tested by [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test).
+
+Exit codes: **0** the PDF was written and the layout reported no problem; **1** the reader refused the book and nothing was written, or the layout reported problems and the PDF was written all the same; **2** a refused command line, an input that cannot be read, or a crash.

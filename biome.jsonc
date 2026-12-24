@@ -13,18 +13,13 @@
       "scripts/**/*.mjs",
       "lib/**/*.mjs",
       "book/**/*.mjs",
-      "book/lib/progress-handler.js",
       "eval/**/*.mjs",
       "wisdom/**/*.mjs",
       "indexer/**/*.mjs",
       "test/**/*.mjs",
       "docs/assets/js/*.js",
-      // Vendored code, and the two pagedjs-cli ports the review treats as
-      // vendored: attributed and unmodified.
+      // Vendored code.
       "!builder/vendor",
-      "!book/lib/paged.browser.js",
-      "!book/lib/outline.mjs",
-      "!book/lib/postprocesser.mjs",
       // Copied byte for byte from the launcher repository and changed only
       // there (its VENDORED.md), so its style is that repository's.
       "!scripts/lib/llvm-cache",
@@ -76,11 +71,6 @@
       // after axe-core has been injected into it as the global `axe`.
       "includes": ["scripts/lib/axe-scan.mjs", "scripts/check_axe_patch_equiv.mjs"],
       "javascript": { "globals": ["axe"] }
-    },
-    {
-      // Loaded into the book's page by pagedjs, which defines `Paged`.
-      "includes": ["book/lib/progress-handler.js"],
-      "javascript": { "globals": ["Paged"] }
     },
     {
       // The Chrome extension's own files, which run with its API.

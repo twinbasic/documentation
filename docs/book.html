@@ -5,7 +5,7 @@ sitemap: false
 ---
 {%- comment -%}
   The inter-span whitespace patterns the chapter-body transform
-  needs for pagedjs (each whitespace run between adjacent code
+  needs (each whitespace run between adjacent code
   spans wrapped in a `<span class="w">` so the page splitter
   doesn't collapse it) used to be declared here as Liquid variables
   and consumed by `_includes/book-chapter-body.html`. They now live
@@ -36,7 +36,7 @@ sitemap: false
   provenance (Jekyll's site.time + the git commit captured by the
   build-info plugin into site.data.build), copyright. CSS pins it to a
   named `title` page so the running header and page number are
-  suppressed (see print.css).
+  suppressed.
 {%- endcomment -%}
 <section class="title-page" id="title-page">
   <div class="title-block">

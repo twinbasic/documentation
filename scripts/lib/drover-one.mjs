@@ -117,8 +117,12 @@ export async function runUnderDrover(command, { jobs, job, cwd = process.cwd(), 
 /**
  * A tool's --drover: when `argv` holds `--drover`, the tool at `script` is run again under Drover
  * with the same arguments but that one, and this process exits with its code. Returns otherwise.
+ * `job` is runUnderDrover's: a job file of the tool's own, whose one process is drover_one.mjs.
  */
-export async function droverOption(script, argv, { jobs, print } = {}) {
+export async function droverOption(script, argv, { jobs, job, print } = {}) {
   if (!argv.includes("--drover")) return;
-  await runUnderDrover([process.execPath, script, ...argv.filter((a) => a !== "--drover")], { jobs, print });
+  await runUnderDrover([process.execPath, script, ...argv.filter((a) => a !== "--drover")], { jobs, job, print });
 }
+
+/** The book's job (jobs/book.job.json), for the typesetter and the tools that measure the book. */
+export const BOOK_JOB = { file: "book.job.json" };

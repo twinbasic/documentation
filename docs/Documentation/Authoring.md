@@ -436,7 +436,7 @@ The site ships its own fonts, so a page renders the same on every platform: **In
 
 **Characters outside the shipped subsets fall back to a system font**, visible as a glyph in the wrong face. The subsets cover Latin (including Latin Extended-A and -B), Greek, punctuation, arrows, mathematical operators, currency, fractions, geometric shapes, dingbats, and --- for code --- box drawing. Emoji are excluded and come from the platform's own emoji font. Write the check mark as **U+2713** (✓), not **U+2714** (✔), which no text face in the stack carries. Prefer `:` over **U+22EE** (⋮) inside a monospaced ASCII diagram, where a fallback glyph of a different width shears the box borders.
 
-Those two example glyphs are the only characters on the site that fall back, so the ✔ and ⋮ above are drawn by your system's symbol font, next to text that is not. That difference in weight and shape is the effect to avoid.
+Those two example glyphs are the only characters on the site that no shipped face carries, so the ✔ and ⋮ above are not drawn in the site's fonts. A browser takes them from the system's symbol font, next to text that is not from it, and where no such font is at hand each shows as a small box, the mark for a missing glyph. That difference in weight and shape is the effect to avoid.
 
 Diagram exports carry the font with them. The Download / Copy SVG and PNG buttons of each diagram embed the typeface into the exported file, because an exported SVG cannot use the site's stylesheet. All four buttons work on every diagram.
 
@@ -772,9 +772,9 @@ two or three columns is the norm, four is rare, five rarer, and seven is one pag
 Re-count before quoting a total.
 
 Check a wide table in the PDF as well as on the site. The PDF has no scroll
-wrapper (`book.mjs` strips it) and `print.css` sets `table { width: 100% }`, so a
-table too wide for the 170mm text column runs into the margin, and nothing reports
-it. Run `book.bat` and look at the page.
+wrapper (`book.mjs` strips it): the typesetter fits every table to the text
+column, so a table with many columns has narrow ones, and a word wider than its
+column is cut. Run `build.bat`, then `book.bat`, and look at the page.
 
 ## Diagrams
 
@@ -822,7 +822,7 @@ A remote image does harm in three ways, in increasing order of severity:
 
 - **Every page view pays a network round trip.** A GitHub attachment URL answers with a redirect to S3, so a single image costs two requests --- up to about a second on a cold connection.
 - **The offline mirror stops being self-contained.** `_site-offline/` is meant to be browsable from a `file://` URL with no network. A remote image renders as a broken placeholder there.
-- **The PDF book fails to build.** The forked paged.js in `book/lib/` cannot load images asynchronously, so an image still downloading when the page-breaking pass runs aborts the whole render. When the host is slow, blocked, or has expired the asset, `book.bat` stops.
+- **The PDF book cannot show it.** The book's typesetter reads each picture from the built tree and fetches nothing from the network.
 
 [`build.bat`](Building#checking-link-integrity) enforces this. A remote `<img>` --- `http://`, `https://`, or protocol-relative `//host/...` --- is reported as `remote-asset:` and fails the run.
 
@@ -875,6 +875,21 @@ docs/IDE/Images/Watches.light.svg   <-- shown in the light theme
 - **Name the PNG, never the SVG.** The PNG stays in the repository, and an output that shows PNGs uses it. The `picture_svg` setting in `docs/_config.yml` decides which outputs show the SVGs: the website and the PDF book do, and the offline copy and the IDE help add-in's archive show the PNGs (the SVGs would make that archive half as large again).
 - **To keep one picture's PNG everywhere**, put `png` in its attribute block: `![The Watches panel](Images/Watches.png){:width="190" height="337" png}`. The build takes the word out of the page.
 - **Do not edit a picture's SVG.** Take the picture again. `shoot_docs` writes an SVG only when it matches its PNG closely: if more than 0.25% of its pixels are far from the PNG's, it is not written, an older one is removed, and the page shows the PNG.
+
+### An animation
+
+An animation is an animated `.webp`. Paper shows one picture of it, so save that picture beside the animation, as a PNG of the same name:
+
+```text
+docs/Tutorials/WebView2/Images/tbWebView2InAForm.webp   <-- the animation: the page names this one
+docs/Tutorials/WebView2/Images/tbWebView2InAForm.png    <-- its still: the PDF book shows this one
+```
+
+The page keeps naming the animation, and the website shows it. The PDF book shows the still in its place, at the size the page gives the animation.
+
+- **Choose the frame that shows the most.** An animation often begins with nothing done yet: the one above begins with an empty form, and its still is the frame in which the control has been drawn. Any image program that opens the animation can save one of its frames.
+- **Make the still the animation's size**, so that the page's `{:width height}` is right for both.
+- **Write the alt text for both.** It describes the animation on the website and the still in the book: say what the animation shows, not that something moves.
 
 ### Videos
 

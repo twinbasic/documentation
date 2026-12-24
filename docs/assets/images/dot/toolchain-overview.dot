@@ -35,9 +35,9 @@ digraph toolchain {
     BUILD   [label=<build.bat<BR/>tbdocs.mjs>]
     SITE    [label=<_site/<BR/>online HTML>]
     OFFLINE [label=<_site-offline/<BR/>file:// mirror>]
-    PDFSRC  [label=<_site-pdf/<BR/>book.html + CSS + images>]
+    PDFSRC  [label=<_site-pdf/<BR/>book.html + images>]
     CHECK   [label=<check.bat<BR/>site checks>]
-    BOOK    [label=<book.bat<BR/>render-book.mjs>]
+    BOOK    [label=<book.bat<BR/>typeset.mjs>]
     PDF     [label=<_pdf/twinBASIC Book.pdf>]
 
     SRC -> SERVE -> SERVED -> BROWSER
@@ -56,8 +56,8 @@ digraph toolchain {
     BUILD   [URL="Tools#buildbat" tooltip="build.bat, tbdocs.mjs"]
     SITE    [URL="Building#deploying-to-docstwinbasiccom" tooltip="_site/: online HTML"]
     OFFLINE [URL="Building#why-not-file-urls" tooltip="_site-offline/: file:// mirror"]
-    PDFSRC  [URL="Book-Configuration" tooltip="_site-pdf/: book.html, CSS, images"]
+    PDFSRC  [URL="Book-Configuration" tooltip="_site-pdf/: book.html, images"]
     CHECK   [URL="Tools#checkbat" tooltip="check.bat: site checks"]
-    BOOK    [URL="Tools#bookbat" tooltip="book.bat, render-book.mjs"]
+    BOOK    [URL="Tools#bookbat" tooltip="book.bat, typeset.mjs"]
     PDF     [URL="PDF-Generation"]
 }

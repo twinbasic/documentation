@@ -645,7 +645,7 @@ writePdf.expected = ["bookPayload"]
 writePdf.handler  = "writePdf"
 ```
 
-Waits on its lane for the `"book"` broadcast (`taskData("book")` in `cpu-worker.mjs`), unpacks it with `unpackBookPayload`, and returns `null` when the payload says to skip. Otherwise it calls `writePdf(pages, staticFiles, site, destRoot, { tolerateMissingImages, highlightCss, check })` from `pdf.mjs`. That calls `assembleBook(site, pages)` from `book.mjs` for the `book.html` string, writes `tb-highlight.css`, copies `print.css` via the `staticFiles` inventory, and copies every image referenced in `book.html`. Missing images throw; `--tolerate-missing-images` downgrades that to a warning. It also runs `bookCoverage` and returns its `formatBookCoverage` lines as `coverage`, which the build prints under a `book:` heading --- warnings about pages `_book.yml` does not mention, never a failure.
+Waits on its lane for the `"book"` broadcast (`taskData("book")` in `cpu-worker.mjs`), unpacks it with `unpackBookPayload`, and returns `null` when the payload says to skip. Otherwise it calls `writePdf(pages, staticFiles, site, destRoot, { tolerateMissingImages, check })` from `pdf.mjs`. That calls `assembleBook(site, pages)` from `book.mjs` for the `book.html` string, and copies every image referenced in `book.html` via the `staticFiles` inventory. Missing images throw; `--tolerate-missing-images` downgrades that to a warning. It also runs `bookCoverage` and returns its `formatBookCoverage` lines as `coverage`, which the build prints under a `book:` heading --- warnings about pages `_book.yml` does not mention, never a failure.
 
 With `--check`, the book HTML and the list of files in the PDF tree stay on the lane, for `checkBook`; the result returned to main holds only the counters.
 
@@ -859,7 +859,7 @@ Both HTML escapers convert a value that is not a string with `String` first.
 | `resolveBookChapters` | `(bookData, pages) → void` | Resolves `_book.yml` chapter selectors to `Page[]` references; sets `_chapters` / `_landing` / `_foreword` in place. |
 | `sortByNavOrder` | `(input) → Page[]` | Group-by-owning-index sort: index pages first, then by `nav_order` ascending with title tie-breaker. |
 | `chapterAnchorFromUrl` | `(url, fallbackTitle?) → string` | Page URL → `ch-…` anchor slug. |
-| `bookChapterTransform` | `(body, baseurl, headingShiftN, chapterAnchor) → string` | The per-chapter body transforms: a picture in two themes reduced to its light one, baseurl-strip, `<details>` unwrap, table-wrapper strip, whitespace-`<span>` wrap for pagedjs, heading shift, chapter-anchor prefixing, and each line of a code block put in a `<span class="code-line">` of its own, so that paged.js breaks code between lines. |
+| `bookChapterTransform` | `(body, baseurl, headingShiftN, chapterAnchor) → string` | The per-chapter body transforms: a picture in two themes reduced to its light one, baseurl-strip, `<details>` unwrap, table-wrapper strip, whitespace-`<span>` wrap, heading shift, chapter-anchor prefixing, and each line of a code block put in a `<span class="code-line">` of its own, which is how the typesetter's reader finds the lines. |
 | `assembleBook` | `(site, pages) → string` | Phase 8 entry. Returns the assembled `book.html` string. |
 | `rewriteBookHrefs` | `(html, site, pages) → string` | Rewrites a link to a page in the book to that page's `href="#ch-X"` anchor, and a link to any other site page to its absolute URL under `site.config.url` (a site path is dead in a PDF). |
 | `bookCoverage` | `(bookData, pages) → { unlisted, both, emptyEntries, emptyLeftOut, missingUrls }` | Runs after `resolveBookChapters`. Reports pages in no book entry and no `left_out:` entry, pages in both, entries that match no page, and landing or foreword URLs that name no page. Every list is empty on a consistent manifest. |
@@ -1181,7 +1181,7 @@ Pure-compute rewrite helpers, split from `offline.mjs` so `cpu-worker.mjs` can i
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `writePdf` | `(pages, staticFiles, site, destRoot, { tolerateMissingImages?, highlightCss, check? }) → Promise<stats>` | Writes the `_site-pdf/` source tree: `book.html` + `tb-highlight.css` + `print.css` + referenced images. Runs on a worker, on the arguments `unpackBookPayload` returns. With `check` the stats also hold the book HTML and the tree's file list, which the worker keeps for `checkBook`. |
+| `writePdf` | `(pages, staticFiles, site, destRoot, { tolerateMissingImages?, check? }) → Promise<stats>` | Writes the `_site-pdf/` source tree: `book.html` + referenced images. Runs on a worker, on the arguments `unpackBookPayload` returns. With `check` the stats also hold the book HTML and the tree's file list, which the worker keeps for `checkBook`. |
 
 ### `scheduler.mjs`
 
@@ -1261,7 +1261,7 @@ The handler table is built from the imported `HANDLERS` constant:
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `renderGantt` | `(grouped) → string` | Inline SVG Gantt chart from a `Map<section, taskTiming[]>`. A lane row combines all worker tasks of one lane; a section row shows one task per row. Light and dark palettes. Throws, naming the task, on a task it has no row or colour for. |
+| `renderGantt` | `(grouped, { paper? }) → string` | Inline SVG Gantt chart from a `Map<section, taskTiming[]>`. A lane row combines all worker tasks of one lane; a section row shows one task per row. Light and dark palettes. With `paper`, the form for the PDF book: paths and text with their colours on each element, the light palette only, no class, style element or rotated text. Throws, naming the task, on a task it has no row or colour for. |
 
 ### `serve.mjs`
 

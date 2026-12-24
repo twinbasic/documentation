@@ -353,5 +353,18 @@ export async function loadHighlightTheme(themesDir = DEFAULT_THEMES_DIR) {
   css += "\n/* Dark palette (explicit [data-theme=dark] override). */\n";
   css += renderPalette((cls) => `html[data-theme="dark"] .highlight .${cls}`, dark, CODE_BG.dark);
 
-  return { classForScope, classForSymbol, css };
+  // The light palette as data, for the book's typesetter, which reads no CSS: each class
+  // with the properties its rule has above, the colour as the rule gives it.
+  const lightPalette = {};
+  for (const cls of orderedClasses) {
+    const props = light.get(classToSample.get(cls));
+    if (!props) continue;
+    const entry = {};
+    for (const k of PROP_ORDER) {
+      if (props[k]) entry[CSS_PROP[k]] = k === "Color" ? clampContrast(props[k], CODE_BG.light).value : props[k];
+    }
+    lightPalette[cls] = entry;
+  }
+
+  return { classForScope, classForSymbol, css, lightPalette };
 }

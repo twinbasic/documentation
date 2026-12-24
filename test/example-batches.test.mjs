@@ -48,7 +48,7 @@ import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
 import { embeddedFolders, settingsVersion, stageLocalPackage } from "../scripts/lib/local-package.mjs";
 import { APPLIES as BUG_REPRO_APPLIES, droverJobs } from "../scripts/lib/bug-repro-cli.mjs";
-import { exitOf as droverOneExit, innerCommand } from "../scripts/lib/drover-one.mjs";
+import { BOOK_JOB, exitOf as droverOneExit, innerCommand } from "../scripts/lib/drover-one.mjs";
 import { laneUnits, SETTINGS_RESOURCE } from "../scripts/lib/lane-runner.mjs";
 import { relayRun } from "../scripts/lib/lanes.mjs";
 import { exitOf as packageTestsExit, fileSafe } from "../scripts/lib/package-tests-drover.mjs";
@@ -745,6 +745,26 @@ test("one command under Drover: its --jobs within the width, and its own exit co
   assert.equal(droverOneExit(1, null), 2, "no code written");
   assert.equal(droverOneExit(5, 0), 2, "stopped on request");
   assert.equal(droverOneExit(3, 6), 6, "Warden lost after the command ended badly: its own, as it is higher");
+});
+
+// The book's work under Drover (WIP.BookTypeset.md, Rules): its own job, and none in CI.
+test("the book runs as a job of its own under Drover where there is one, and as it is in CI", () => {
+  const read = (file) => readFileSync(path.join(REPO_ROOT, file), "utf8");
+  const one = JSON.parse(read("jobs/one.job.json"));
+  const book = JSON.parse(read(`jobs/${BOOK_JOB.file}`));
+  assert.equal(book.job, "book", "a history of its own, apart from the ad-hoc job");
+  assert.deepEqual(book.processes, [{ ...one.processes[0], name: "book" }], "the one unit drover_one.mjs runs");
+  assert.equal(BOOK_JOB.variable, undefined, "the command goes where drover_one.mjs reads it");
+  // book.bat asks whether Drover can be used, and passes on what it is told.
+  const bat = read("book.bat");
+  assert.match(bat, /node scripts\/drover_one\.mjs --available/);
+  assert.match(bat, /node book\\typeset\.mjs .* %DROVER_OPTION%/);
+  // The workflows have no Lanes clone: they set the book without --drover.
+  for (const workflow of ["checks.yml", "tbdocs-gh-pages.yml"]) {
+    const text = read(`.github/workflows/${workflow}`);
+    assert.match(text, /node book\/typeset\.mjs /, workflow);
+    assert.doesNotMatch(text, /--drover/, workflow);
+  }
 });
 
 // bug_repro's --drover: only a command that takes --jobs is run as the wide job, so no other is

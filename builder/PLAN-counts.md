@@ -101,8 +101,8 @@ second substitution over final HTML, which forfeits the book and the search
 index.
 
 **The book's page count is the notable casualty**: `book.bat` runs
-`render-book.mjs` as a separate process after the build. The shape of a fix is
-`builder/inter-metrics.json`: `render-book.mjs` writes a small committed stats
+`book/typeset.mjs` as a separate process after the build. The shape of a fix is
+`builder/inter-metrics.json`: `typeset.mjs` writes a small committed stats
 file, the next build reads it, and it becomes an ordinary derived name. That would
 also give the page-count drift guard a previous-build figure to compare with
 instead of a floor. Worth doing; not done, so there is no `{{tbdocs:bookPages}}`.

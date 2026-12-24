@@ -22,8 +22,8 @@ One run writes three trees from `docs/`:
 - `_site/` --- the online site (deployed to `docs.twinbasic.com`).
 - `_site-offline/` --- a copy that works opened from `file://`, URLs rewritten to
   be page-relative.
-- `_site-pdf/` --- the sparse source `book.bat` renders to a PDF with pagedjs:
-  `book.html`, `print.css` and the images the book uses.
+- `_site-pdf/` --- the sparse source `book.bat` makes the PDF book from, with the
+  typesetter in `book/`: `book.html` and the images the book uses.
 
 `--serve` runs a long-lived process that builds the online tree only, rebuilds on
 change and live-reloads the browser over SSE.
@@ -105,7 +105,7 @@ extracted from a Jekyll build any more:
 
 | Source | What lives there | Delivered by |
 |---|---|---|
-| `docs/assets/` | Project-owned: the SCSS entry point `css/just-the-docs-combined.scss` (excluded from the copy and fed to Sass), project JS (`theme-toggle.js`, ...), hand-written stylesheets (`print.css`, `just-the-docs-head-nav.css`), diagram `.svg` renders, content images | discovered, then copied by the write stage |
+| `docs/assets/` | Project-owned: the SCSS entry point `css/just-the-docs-combined.scss` (excluded from the copy and fed to Sass), project JS (`theme-toggle.js`, ...), the hand-written stylesheet `just-the-docs-head-nav.css`, diagram `.svg` renders, content images | discovered, then copied by the write stage |
 | `builder/vendor/just-the-docs/` | Vendored from the just-the-docs gem: `_sass/` (fed to the Sass compilation) and `assets/js/just-the-docs.js` plus `vendor/lunr.min.js` (copied verbatim; `just-the-docs.js` is patched at build time) | `scss.mjs`; the write stage |
 | generated in-process | `just-the-docs-combined.css` (`scss.mjs`) and `tb-highlight.css` (`highlight-theme.mjs`); neither is committed | the write stage, after the parallel copy |
 

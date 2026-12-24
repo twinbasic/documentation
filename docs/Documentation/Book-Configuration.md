@@ -131,7 +131,7 @@ Pair with `outline_closed:` to start the bookmark collapsed.
 no_outline_entry: true
 ```
 
-Emits the divider `title` as a silent `<p>` instead of an H1 or H2. PagedJS skips silent paragraphs when building the PDF outline, so the entry has no bookmark of its own; the first heading in its pages becomes the bookmark target.
+Emits the divider `title` as a silent `<p>` instead of an H1 or H2. The typesetter lists only headings in the PDF outline, so the entry has no bookmark of its own; the first heading in its pages becomes the bookmark target.
 
 Combined with `landing_page:`, the landing's source H1 is not stripped, and its first heading becomes the bookmark target.
 
@@ -154,7 +154,7 @@ outline_closed: true
 Starts the entry's PDF bookmark collapsed (children hidden until expanded in a PDF reader). The `data-pdf-bookmark-closed` attribute is stamped on:
 
 - the divider H1 / H2, for entries with a visible divider heading;
-- the first content article, for `no_outline_entry` entries (PagedJS finds the heading via `closest()`);
+- the first content article, for `no_outline_entry` entries (the typesetter takes the article's first heading);
 - the injected heading directly, for `landing_is_target` entries.
 
 ## Part-only options

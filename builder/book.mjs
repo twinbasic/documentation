@@ -28,7 +28,7 @@ import { compressHtml } from "./compress.mjs";
 import { normalizeBaseurl } from "./url.mjs";
 import { escapeRegExp } from "./escape.mjs";
 import { CODE_OR_PRE, replaceOutsideCode } from "./code-guard.mjs";
-import { lightOnly, pictureSvgOutputs, pngPictures } from "./theme-pictures.mjs";
+import { lightOnly, pictureSvgOutputs, pngPictures, stillPictures } from "./theme-pictures.mjs";
 
 // ---------------------------------------------------------------------------
 // §A  Phase 2: chapter resolver + sort_by_nav_order
@@ -205,14 +205,20 @@ export function chapterAnchorFromUrl(url, fallbackTitle = null) {
 
 // Shared id-seed for a chapter divider article and its title heading.
 // Called from both renderChapterDivider and emitPart (landing_is_target).
-function chapterDividerId(chEntry) {
+//
+// A chapter with a landing page is named by that page's URL, which no other
+// chapter has. One without is named by its title, and two parts can each
+// have a chapter of one title (Attributes, in Features and in the Reference),
+// so its id also carries its part's number: an id belongs to one element.
+// This is where the id differs from the one docs/book.html's template wrote.
+function chapterDividerId(chEntry, partNum) {
   let idSeed;
   if (chEntry.landing_page) {
     idSeed = String(chEntry.landing_page).replaceAll("/", "-").replace(/^-/, "").replace(/-$/, "");
   } else {
-    idSeed = String(chEntry.title ?? "")
+    idSeed = `pt-${partNum}-${String(chEntry.title ?? "")
       .toLowerCase()
-      .replaceAll(" ", "-");
+      .replaceAll(" ", "-")}`;
   }
   return `chd-${idSeed}`;
 }
@@ -237,8 +243,8 @@ function parentUrlOf(url) {
 // Mirrors book-chapter-transform.rb WHITESPACE_PATTERNS. Longest
 // first; reordering would change the post-transform body and break
 // byte-parity. The 12 patterns wrap inter-span whitespace in
-// `<span class="w">...</span>` so pagedjs's page splitter doesn't
-// collapse it at page breaks.
+// `<span class="w">...</span>`, which the typesetter's reader
+// (book/typeset/read.mjs) reads as the white space it holds.
 const WHITESPACE_PATTERNS = (() => {
   const SP = " ";
   const NL = "\n";
@@ -379,15 +385,9 @@ export function bookChapterTransform(body, baseurl, headingShiftN, chapterAnchor
   return result;
 }
 
-// paged.js cannot be trusted to split a text node that wraps over many
-// lines: in a code block, one text node often holds most of a listing, and
-// where paged.js picks the same break in it twice it gives up on the rest
-// (Fixes-PagedJS.md, "An element no page can hold"). With each line in an
-// inline span of its own, every line starts a node, and paged.js breaks code
-// between two nodes. The spans are inline and keep their newlines, so the
-// block lays out exactly as before: line boxes, and the orphans and widows
-// that decide where a page breaks it, are untouched. (Block spans broke
-// code as well, but a block of one line has no orphans or widows to keep.)
+// Each line of a code block is in an inline span of its own, which keeps its
+// newline. The typesetter's reader (book/typeset/read.mjs) relies on it: a
+// code block is its lines, and a line that holds a line break is refused.
 const CODE_BLOCK_RE = /(<pre\b[^>]*>\s*<code\b[^>]*>)([\s\S]*?)(<\/code>\s*<\/pre>)/g;
 const CODE_TOKEN_RE = /(<\/?[a-zA-Z][^>]*>|\n)/;
 const VOID_ELEMENTS = new Set(["br", "wbr", "img", "hr", "input"]);
@@ -396,10 +396,7 @@ const VOID_ELEMENTS = new Set(["br", "wbr", "img", "hr", "input"]);
 // ending in its newline. A tag still open at a line end is closed before the
 // newline and opened again on the next line, so every line is well formed
 // and the text is unchanged. The newline is in a `<span class="w">` of its
-// own, as step 3 puts the whitespace between tokens: after a page break
-// inside a line, paged.js goes on with nodeAfter(), which passes over a text
-// node that is all whitespace, and a bare newline there was lost, joining
-// the line to the next one.
+// own, as step 3 puts the whitespace between tokens.
 function codeLines(body) {
   const lines = [];
   const open = []; // [tag name, opening tag] of each element open here
@@ -488,7 +485,8 @@ function decodeUrlPath(p) {
 //   extraHeadingShift      truthy. Apply an additional +1 shift (1.9
 //                          chaptered-part extra).
 // The book's view of a chapter's pictures: assembleBook sets it for the one synchronous
-// assembly it does (the PNGs, when picture_svg.book is false) and puts it back after.
+// assembly it does (an animation's still, and the PNGs when picture_svg.book is false)
+// and puts it back after.
 let bookPictures = (html) => html;
 
 function emitChapter(out, chapter, opts, subPageState, baseurl, imagePaths) {
@@ -646,11 +644,16 @@ export function assembleBook(site, pages, staticFiles = null) {
   const siteTitle = String(site.config?.title ?? "");
   const baseurl = String(site.config?.baseurl ?? "");
 
-  // A book that shows the pictures' PNGs (picture_svg.book false) names each picture's SVG
-  // back as its PNG, before the chapters' images are collected for the PDF tree.
-  if (staticFiles && !pictureSvgOutputs(site.config).book) {
+  // The book names each animation as its still, and one that shows the pictures' PNGs
+  // (picture_svg.book false) names each picture's SVG back as its PNG, before the
+  // chapters' images are collected for the PDF tree.
+  if (staticFiles) {
     const rels = new Set(staticFiles.map((s) => s.srcRel));
-    bookPictures = (html) => pngPictures(html, rels, baseurl);
+    const png = !pictureSvgOutputs(site.config).book;
+    bookPictures = (html) => {
+      const still = stillPictures(html, rels, baseurl);
+      return png ? pngPictures(still, rels, baseurl) : still;
+    };
   }
   const out = [];
   const imagePaths = new Set();
@@ -673,17 +676,14 @@ export function assembleBook(site, pages, staticFiles = null) {
   return { bookHtml, imagePaths: [...imagePaths] };
 }
 
-// Head matches book-combined.html lines 1-8 byte-for-byte
-// pre-compress. The two `<link>` elements don't carry `/>` self-closing
-// (Jekyll emits without it).
+// The book's head: its language and title, which the typesetter reads
+// (book/typeset/read.mjs). No stylesheet: the design is the typesetter's own.
 function renderBookHead(lang, siteTitle) {
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <title>${siteTitle}</title>
-  <link rel="stylesheet" href="assets/css/tb-highlight.css">
-  <link rel="stylesheet" href="assets/css/print.css">
 </head>`;
 }
 
@@ -695,7 +695,7 @@ function renderBookHead(lang, siteTitle) {
 // (matching Jekyll's `site.time` semantics), not the commitDate. The
 // commitDate still appears in parentheses for reference; the headline
 // `Built X` date is when the PDF was actually generated. Closes the
-// gap when book.bat runs days after the last commit.
+// gap when the book is built days after the last commit.
 function renderTitlePage(site) {
   const commit = site.buildInfo?.commit ?? "unknown";
   const commitDate = site.buildInfo?.commitDate ?? "unknown";
@@ -787,8 +787,8 @@ export function prerenderPartText(bookData, md) {
 }
 
 // Chapter divider matches book.html lines 218-227.
-function renderChapterDivider(chEntry) {
-  const dividerId = chapterDividerId(chEntry);
+function renderChapterDivider(chEntry, partNum) {
+  const dividerId = chapterDividerId(chEntry, partNum);
   // landing_is_target: the chapter title heading moves to the landing page
   // article (see emitPart), so the divider always renders silently.
   const useSilent = chEntry.no_outline_entry || chEntry.landing_is_target;
@@ -881,7 +881,7 @@ function emitPart(out, part, partIdx, site, baseurl, imagePaths) {
 
   if (part.chapters) {
     for (const chEntry of part.chapters) {
-      out.push(renderChapterDivider(chEntry));
+      out.push(renderChapterDivider(chEntry, partNum));
       const state = { currentIndexUrl: "", currentIndexKind: "class", currentIndexName: "" };
       // For no_outline_entry chapters the outline entry is the first content
       // heading; stamp the first non-empty article so parseOutline can find it.
@@ -893,7 +893,7 @@ function emitPart(out, part, partIdx, site, baseurl, imagePaths) {
           closedPending = false;
         }
         if (chEntry.landing_is_target && chEntry.landing_page && chapter.permalink === chEntry.landing_page) {
-          const dividerId = chapterDividerId(chEntry);
+          const dividerId = chapterDividerId(chEntry, partNum);
           const closedAttr = chEntry.outline_closed ? ` data-pdf-bookmark-closed` : ``;
           flags.prependHtml = `<h2 data-divider-heading id="${dividerId}-title"${closedAttr}>${chEntry.title}</h2>\n`;
         }

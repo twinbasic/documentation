@@ -7,7 +7,9 @@
 // could not run it (no Lanes clone, a fault of the job or its Warden), or when it was stopped.
 // --wide takes jobs/one-wide.job.json, for a command that runs several IDEs at once: its option
 // that says how many (--jobs-option, default --jobs) is set to at most the width Warden gives
-// (lib/drover-one.mjs). A `stop` line on standard input stops the job, as Drover's own does.
+// (lib/drover-one.mjs). --book takes jobs/book.job.json, for work on the PDF book that has no
+// --drover of its own (the Python tools under perf/). A `stop` line on standard input stops the
+// job, as Drover's own does.
 //
 //     node scripts/drover_one.mjs --available
 //
@@ -24,6 +26,7 @@ import { writeFileSync } from "node:fs";
 import { die, exitOnCrash } from "../lib/cli.mjs";
 import {
   ARGS_VARIABLE,
+  BOOK_JOB,
   CWD_VARIABLE,
   EXIT_VARIABLE,
   innerCommand,
@@ -32,7 +35,7 @@ import {
 } from "./lib/drover-one.mjs";
 import { lanesRefusal } from "./lib/lanes.mjs";
 
-const USAGE = `usage: node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>]] -- <program> [<arg> ...]
+const USAGE = `usage: node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --book] -- <program> [<arg> ...]
        node scripts/drover_one.mjs --available
 
 Runs one command under Drover, as the one unit of jobs/one.job.json, prints what
@@ -41,6 +44,9 @@ it prints and exits with its exit code (2 when Drover could not run it).
   --wide                 jobs/one-wide.job.json: the command runs several IDEs
                          at once, and its --jobs is set to at most the width
                          Warden gives
+  --book                 jobs/book.job.json: the command is work on the PDF
+                         book (WIP.BookTypeset.md), as book/typeset.mjs's
+                         --drover is
   --jobs-option <opt>    with --wide: the command's option for how many at once
                          (default --jobs)
   --jobs-default <n>     with --wide: its value when the command gives none
@@ -86,9 +92,11 @@ if (process.env.DROVER_SPEC && process.env[ARGS_VARIABLE] !== undefined) {
     process.exit(0);
   }
   let wide = false;
+  let book = false;
   const jobs = { option: "--jobs", default: 1 };
   for (let i = 0; i < own.length; i++) {
     if (own[i] === "--wide") wide = true;
+    else if (own[i] === "--book") book = true;
     else if (own[i] === "--jobs-option" && i + 1 < own.length) jobs.option = own[++i];
     else if (own[i] === "--jobs-default" && i + 1 < own.length) jobs.default = Number(own[++i]);
     else die(2, `unknown argument ${own[i]}\n${USAGE}`);
@@ -96,5 +104,6 @@ if (process.env.DROVER_SPEC && process.env[ARGS_VARIABLE] !== undefined) {
   if (!command.length) die(2, `no command: give it after --\n${USAGE}`);
   if (!Number.isInteger(jobs.default) || jobs.default < 1)
     die(2, `--jobs-default takes a whole number above 0\n${USAGE}`);
-  await runUnderDrover(command, wide ? { jobs } : {});
+  if (book && wide) die(2, `--book and --wide are two jobs: give one\n${USAGE}`);
+  await runUnderDrover(command, wide ? { jobs } : book ? { job: BOOK_JOB } : {});
 }

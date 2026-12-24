@@ -6,7 +6,7 @@
 //
 // WCAG 1.4.3: the gem ships GitHub's dark-theme alert colours, which sit at
 // 2.3:1 to 3.3:1 on a white page. The title colours below are GitHub's light
-// palette (the same one docs/assets/css/print.css already uses), 4.8:1 to
+// palette (the same one the book uses, book/typeset/style.mjs), 4.8:1 to
 // 5.4:1 on $body-background-color; the dark block restores the gem's original
 // colours, 4.8:1 to 6.0:1 on the dark background. Each variant's left border
 // tracks its title colour.

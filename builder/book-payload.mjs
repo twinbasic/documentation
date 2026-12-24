@@ -33,12 +33,11 @@ function pageProjection(p) {
  * @param {object[]} o.pages        the build's pages, renderedContent merged
  * @param {object[]} o.staticFiles  the static-file descriptors
  * @param {object} o.site           config, buildInfo and bookData are read
- * @param {string | null} o.highlightCss
  * @param {boolean} o.check         hand the book to the link check
  * @param {boolean} o.skip          write no PDF tree
  * @returns {SharedArrayBuffer}
  */
-export function packBookPayload({ pages, staticFiles, site, highlightCss, check, skip }) {
+export function packBookPayload({ pages, staticFiles, site, check, skip }) {
   if (skip) return packShared({ skip: true });
   const index = new Map(pages.map((p, i) => [p, i]));
   const bookData = JSON.parse(
@@ -50,7 +49,6 @@ export function packBookPayload({ pages, staticFiles, site, highlightCss, check,
     staticFiles,
     config: site.config,
     buildInfo: site.buildInfo,
-    highlightCss,
     check,
   });
 }
@@ -71,7 +69,6 @@ export function unpackBookPayload(sab) {
     pages,
     staticFiles: data.staticFiles,
     site: { config: data.config, buildInfo: data.buildInfo, bookData: resolve(data.bookData) },
-    highlightCss: data.highlightCss,
     check: data.check,
   };
 }

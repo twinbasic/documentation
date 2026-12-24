@@ -30,6 +30,10 @@ add-in/Resources/** -text
 # source of the Cairo release, and a CRLF checkout of them does not apply.
 test/package-tests/tbCairo/dlls/ports/** -text
 
+# The book's static fonts are font files, whatever git makes of their bytes
+# (scripts/build_book_fonts.py writes them; the typesetter reads and embeds them).
+book/fonts/** binary
+
 # A bug's reproducer is checked out byte for byte: its .twinproj is packed
 # from its source tree, and the two must agree in every checkout.
 bugs/** -text

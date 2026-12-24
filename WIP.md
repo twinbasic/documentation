@@ -22,6 +22,7 @@ you are about to change.
 | change `builder/`, `scripts/`, or any gate | [WIP.Build.md](WIP.Build.md) --- the pipeline and why each gate exists |
 | make the build faster, or measure it | [WIP.BuildSpeed.md](WIP.BuildSpeed.md) --- the rules, how to measure, where the time is, and the work that is open |
 | touch fonts, diagrams, or the PDF's type | [WIP.Typography.md](WIP.Typography.md), then [WIP.Fonts.md](WIP.Fonts.md) for the generator |
+| change the PDF book's look, or the typesetter that makes it (`book/typeset.mjs`, `book/typeset/`, `book/fonts/`, `scripts/build_book_fonts.py`) | [WIP.BookTypeset.md](WIP.BookTypeset.md) --- the owner's decisions, the rules, why each part is built as it is, and the measurements; [PDF Generation](docs/Documentation/PDF-Generation.md) is the public page |
 | change the accessibility scan | [WIP.A11y.md](WIP.A11y.md) --- the axe scan, the sample, the fingerprint gate |
 | work on the sample-compiling harness | [WIP.ExamplesBuild.md](WIP.ExamplesBuild.md) |
 | change test/harness.json, a timeout, an exclusion or the stage rules | [test/harness.md](test/harness.md) |
@@ -305,11 +306,11 @@ and what actually collides inside one project.
 
 ## Build / preview
 
-- `build.bat` — runs `node builder\tbdocs.mjs --src docs --check-audit-index` (which implies `--check`) and produces three trees in one pass: the online copy at `_site/`, a `file://`-browsable copy at `_site-offline/`, and the sparse pagedjs source at `_site-pdf/`. Toggle `also_build_offline` / `also_build_pdf` in `_config.yml` (or pass `--no-offline` / `--no-pdf`) to skip a sibling output. `--check` runs the link + integrity check over the HTML while it is still in worker memory; `build.bat --no-check` gets a plain build. A build also writes the help add-in's archive, `add-in/Resources/HELP/site.zip` (see [The help archive](WIP.Build.md#the-help-archive) in WIP.Build.md); `--no-help-archive` skips it, and CI never passes it.
+- `build.bat` — runs `node builder\tbdocs.mjs --src docs --check-audit-index` (which implies `--check`) and produces three trees in one pass: the online copy at `_site/`, a `file://`-browsable copy at `_site-offline/`, and the sparse source of the book at `_site-pdf/`. Toggle `also_build_offline` / `also_build_pdf` in `_config.yml` (or pass `--no-offline` / `--no-pdf`) to skip a sibling output. `--check` runs the link + integrity check over the HTML while it is still in worker memory; `build.bat --no-check` gets a plain build. A build also writes the help add-in's archive, `add-in/Resources/HELP/site.zip` (see [The help archive](WIP.Build.md#the-help-archive) in WIP.Build.md); `--no-help-archive` skips it, and CI never passes it.
 - `serve.bat` — runs `tbdocs --serve`: initial build, then a long-lived process with watcher, debounced rebuilds, and SSE-driven browser auto-reload. Writes to `docs/_serve/` (disjoint from `build.bat`'s `_site*/`) and skips the offline + PDF passes — so a one-off `build.bat` for the PDF or offline mirror doesn't disturb the live preview. Ctrl+C to stop.
 - `check.bat` — the gates that read the built site: a freshness check that refuses a stale tree (`scripts/check_tree_fresh.mjs`), the DOT diagram fit check (`scripts/check_dot_fit.mjs`), the a11y sample-coverage check (`scripts/pick_a11y_sample.mjs --check`), the accessibility check (`scripts/check_a11y.mjs`), then the screenshot-size check (`scripts/check_shot_sizes.mjs`), which reads the pages, not the built site. The link + integrity check runs in `build.bat`. ~37 s.
 - `test.bat` — the tests the *toolchain* has to pass; its list is [Tools.md](docs/Documentation/Tools.md#testbat)'s, and the [gate roster](WIP.Build.md#the-gate-roster) says what each asks. ~23 s, of which the regex-safety gate is ~10 s and the impexp check ~4 s. See [What belongs in test.bat rather than check.bat](WIP.Build.md#what-belongs-in-testbat-rather-than-checkbat).
-- `book.bat` — renders the PDF from `docs\_site-pdf\book.html` via `node book\render-book.mjs` into `docs\_pdf\twinBASIC Book.pdf`. Run `build.bat` first to populate `_site-pdf/`; `book.bat` refuses a tree older than its sources rather than rendering the previous book (see [The book refuses a stale source tree](WIP.Build.md#the-book-refuses-a-stale-source-tree)).
+- `book.bat` — makes the PDF book from `docs\_site-pdf\book.html` with the book's typesetter, `node book\typeset.mjs`, as `docs\_pdf\twinBASIC Book.pdf`: Node code of this repository, no browser. Run `build.bat` first to populate `_site-pdf/`; `book.bat` refuses a tree older than its sources rather than setting the previous book (see [The book refuses a stale source tree](WIP.Build.md#the-book-refuses-a-stale-source-tree)). It exits 1 where the typesetter's reader meets a tag, class or attribute of `book.html` it has no rule for, or its layout reports a problem; both workflows run the same command, so such a page fails a pull request ([WIP.BookTypeset.md](WIP.BookTypeset.md#rules)).
 
 - `examples.bat` — compiles the documentation's own twinBASIC code samples, every `tb` fence marked `check_build`, and reports the ones the compiler refuses against the line in the page they came from; a statement sample also marked `check_run` is built and run, and what it prints is checked against the page. Needs a twinBASIC install and Windows, so it is outside every gate and outside CI. Its options and modes are in [WIP.ExamplesBuild.md](WIP.ExamplesBuild.md); see [Compiling the reference's own code samples](#compiling-the-references-own-code-samples).
 - `package-tests.bat` --- runs the test projects of the contributed packages (`scripts/package_tests.mjs`), outside every gate and CI, as `examples.bat` is: [WIP.Contributed.md](WIP.Contributed.md#rules).
@@ -328,7 +329,7 @@ and what actually collides inside one project.
 
 **After a new twinBASIC BETA**, work through [WIP.NewBeta.md](WIP.NewBeta.md).
 
-Three generators sit outside that loop and produce committed artifacts rather than build output: `python scripts/build_fonts.py` and `node scripts/build_dot_metrics.mjs` ([WIP.Typography.md](WIP.Typography.md#rules)), and `node indexer/twin-index.mjs derive` ([WIP.Indexer.md](WIP.Indexer.md#rules)).
+These generators sit outside that loop and produce committed artifacts rather than build output: `python scripts/build_fonts.py` and `node scripts/build_dot_metrics.mjs` ([WIP.Typography.md](WIP.Typography.md#rules)), `python scripts/build_book_fonts.py`, which makes the book's fonts from the webfonts ([WIP.BookTypeset.md](WIP.BookTypeset.md#rules)), and `node indexer/twin-index.mjs derive` ([WIP.Indexer.md](WIP.Indexer.md#rules)).
 
 ## Lanes
 
@@ -384,6 +385,13 @@ the owner's machine.
   probe goes through `node scripts/drover_one.mjs -- <command>`
   ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#drover-one)). A tool used for the GdiPlus
   work that starts an IDE or the compiler and has neither gets `--drover` before it is used.
+- **Every run of the book's work goes under Drover, with no Drover in CI** (owner, 2026-12-24:
+  "run all book work using Drover jobs, with a fallback for CI where there's no Drover"), as
+  `jobs/book.job.json`: `book.bat` by itself, as the test wrappers do; `book/typeset.mjs
+  --drover` and `perf/pictures-pdf.mjs --drover` by hand; and any other book tool, the Python
+  ones of `perf/` among them, as `node scripts/drover_one.mjs --book -- <command>`. The
+  workflows run the typesetter without `--drover`, and a checkout with no clone runs it as
+  it is ([WIP.BookTypeset.md](WIP.BookTypeset.md#rules)).
 - **`addin-test.bat` and `ide-test.bat` run under Drover by themselves** when the clone is usable
   (owner, 2026-12-20), as `jobs/addin-test.job.json` and `jobs/ide-test.job.json`. A lane that
   clears an add-in's saved settings holds the machine-wide `tb-addin-settings`; **a run of

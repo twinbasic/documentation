@@ -9,15 +9,19 @@
 // A picture may also have been drawn as SVG (shoot_docs.mjs --svg): `X.svg` beside `X.png`,
 // `X.light.svg` beside `X.light.png`. The renderer shows each theme's SVG where it exists,
 // unless the page's attribute block says `png`; the PNGs stay, as the SVGs' reference.
+//
+// An animation is paired the same way: `X.webp` and `X.light.webp` (a stop-frame animation of
+// shoot_docs.mjs). It has no SVG.
+//
+// An animation, `X.webp` or `X.gif`, may have a still beside it, `X.png`: the book shows
+// the still in the animation's place (stillPictures, from book.mjs). A page names the
+// animation, and the website shows it. A light animation's still is `X.light.png`, and
+// where there is none, `X.png`.
 
 import { replaceOutsideCode } from "./code-guard.mjs";
 
 export const PIC_LIGHT = "pic-light";
 export const PIC_DARK = "pic-dark";
-
-//
-// An animation is paired the same way: `X.webp` and `X.light.webp` (a stop-frame animation of
-// shoot_docs.mjs). It has no SVG.
 
 const LIGHT_RE = /\.light\.(png|webp)$/;
 const DARK_RE = /\.(png|webp)$/;
@@ -61,6 +65,35 @@ export function pngPictures(html, staticFiles, baseurl = "") {
       rel = decodeURIComponent(rel);
     } catch {}
     return isPictureSvg(rel, staticFiles) ? `${attr}="${stem}.png${tail}"` : m;
+  });
+}
+
+const ANIMATION_URL = /\bsrc="([^"?#]+)\.(?:webp|gif)((?:[?#][^"]*)?)"/;
+
+// Rendered HTML with each animation named as its still, for the book: `X.png` beside
+// `X.webp` or `X.gif` is the one picture of the animation that paper shows, chosen by
+// whoever added the animation. An image with no such PNG is left as it is, and so is code.
+// URLs are root-absolute under `baseurl`, as the renderer writes them. A link to an
+// animation is left alone: only what is drawn changes.
+//
+// An animation in two themes (`X.webp` and `X.light.webp`, which the renderer writes as two
+// images) has a still for each, `X.png` and `X.light.png`; a light animation with no still
+// of its own is shown as the dark one's, `X.png`, since one still is better than none.
+export function stillPictures(html, staticFiles, baseurl = "") {
+  if (!html.includes(".webp") && !html.includes(".gif")) return html;
+  const prefix = `${baseurl}/`;
+  const has = (stem) => {
+    let rel = `${stem.slice(prefix.length)}.png`;
+    try {
+      rel = decodeURIComponent(rel);
+    } catch {}
+    return staticFiles.has(rel);
+  };
+  return replaceOutsideCode(html, ANIMATION_URL, (m, stem, tail) => {
+    if (!stem.startsWith(prefix)) return m;
+    if (has(stem)) return `src="${stem}.png${tail}"`;
+    const dark = stem.replace(/\.light$/, "");
+    return dark !== stem && has(dark) ? `src="${dark}.png${tail}"` : m;
   });
 }
 
@@ -117,8 +150,8 @@ const dropClass = (tag, name) =>
   });
 
 // Rendered HTML with each pair reduced to its light picture, as a plain image: the dark image
-// and the dark link go, and the light ones lose their class and their `loading="lazy"` (the
-// book's paged.js raises on an image that has not loaded when it breaks the pages).
+// and the dark link go, and the light ones lose their class and their `loading="lazy"`, which
+// mean nothing in the book.
 export function lightOnly(html) {
   if (!html.includes(PIC_DARK)) return html;
   let out = replaceOutsideCode(html, DARK_LINK, () => "");

@@ -303,7 +303,6 @@ const handlers = {
     if (!book) return null;
     const { checkBook, ...counters } = await writePdf(book.pages, book.staticFiles, book.site, ctx.destRoot, {
       tolerateMissingImages: ctx.opts.tolerateMissingImages,
-      highlightCss: book.highlightCss,
       check: book.check,
     });
     _bookCheck = checkBook ?? null;

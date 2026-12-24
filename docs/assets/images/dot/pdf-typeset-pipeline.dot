@@ -1,0 +1,58 @@
+// The PDF book's pipeline: tbdocs's writePdf writes _site-pdf/, then the
+// typesetter (book/typeset.mjs) reads book.html, lays the book out and
+// writes the PDF.
+
+digraph pdf_typeset {
+    rankdir=TB
+    bgcolor="transparent"
+    compound=true
+    nodesep=0.3
+    ranksep=0.6
+    splines=true
+
+    node [
+        shape=box
+        style="rounded,filled"
+        fontname="Inter,system-ui,-apple-system,Segoe UI,sans-serif"
+        fontsize=12
+        margin="0.12,0.06"
+        fillcolor="#fef7e0"
+        color="#f9ab00"
+    ]
+    edge [color="#7a8090" arrowsize=0.7]
+    graph [
+        color="#7a8090"
+        fontname="Inter,system-ui,-apple-system,Segoe UI,sans-serif"
+        fontsize=13
+        style="rounded"
+        labeljust="l"
+    ]
+
+    subgraph cluster_writePdf {
+        margin=12
+        label="tbdocs writePdf (pdf.mjs + book.mjs)"
+        ASM [label=<assembleBook()<BR/>combine chapter HTML>]
+        IMG [label=<copyPdfImages()<BR/>referenced pictures>]
+        { rank=same; ASM; IMG }
+    }
+
+    PDFSRC [label=<_site-pdf/<BR/>book.html + pictures>]
+
+    FONTS  [label=<book/fonts/<BR/>static font instances>]
+
+    subgraph cluster_typeset {
+        margin=12
+        label="book/typeset.mjs"
+        T1 [label=<Read<BR/>read.mjs<BR/>book.html → sections,<BR/>blocks, inline content>]
+        T2 [label=<Lay out<BR/>lines.mjs, blocks.mjs<BR/>blocks → rows<BR/>paginate.mjs<BR/>rows → pages>]
+        T3 [label=<Write<BR/>paint.mjs, picture.mjs<BR/>pages → drawing operators<BR/>pdf.mjs<BR/>fonts, links, bookmarks → file>]
+        T1 -> T2 -> T3
+    }
+
+    PDF [label=<_pdf/twinBASIC Book.pdf>]
+
+    ASM    -> PDFSRC [ltail=cluster_writePdf]
+    PDFSRC -> T1     [lhead=cluster_typeset]
+    FONTS  -> T2
+    T3     -> PDF
+}
