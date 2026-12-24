@@ -188,7 +188,13 @@ export class BlockSetter {
 
   #blocks(list, ctx) {
     const rows = [];
-    for (const block of list) for (const row of this.#block(block, ctx)) rows.push(row);
+    list.forEach((block, i) => {
+      const own = this.#block(block, ctx);
+      // A paragraph stays with the figure that follows it, which it most often
+      // introduces: its last row, and so its last two lines, go to the figure's page.
+      if (block.type === "paragraph" && list[i + 1]?.type === "figure" && own.length) own.at(-1).keep = KEEP;
+      for (const row of own) rows.push(row);
+    });
     return rows;
   }
 

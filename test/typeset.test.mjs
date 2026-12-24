@@ -1098,6 +1098,24 @@ test("a paragraph's first two lines and last two stay together", () => {
   assert.equal(long.at(-1).after, STYLE.paragraph.space);
 });
 
+test("a paragraph stays with the figure that follows it, and with nothing else", () => {
+  const words = Array.from({ length: 120 }, (_, i) => `word${i}`).join(" ");
+  const figure =
+    '<div class="fig-wrap" data-kind="picture"><div class="fig-container">' +
+    '<img src="a.png" alt="A" width="40" height="20" /></div></div>';
+  const { rows, problems } = rowsOf(`<p>${words}</p>${figure}<p>After.</p><p>Last.</p>`);
+  assert.deepEqual(problems, []);
+  const [picture] = rows.filter((r) => r.items[0]?.line.images.length);
+  const at = rows.indexOf(picture);
+  // The paragraph's last two lines go with the figure; a paragraph after it goes with nothing.
+  assert.equal(rows[at - 1].keep, 2);
+  assert.equal(rows[at - 2].keep, 2);
+  assert.deepEqual(
+    rows.slice(at).map((r) => r.keep),
+    [0, 0, 0],
+  );
+});
+
 test("a list's items stand in from their markers", () => {
   const { rows } = rowsOf('<ul><li>One</li><li id="ch-a-two">Two<ol><li>Inner</li></ol></li></ul>');
   assert.equal(rows.length, 3);

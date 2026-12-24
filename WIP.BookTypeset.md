@@ -527,6 +527,12 @@ built so.
   larger is left, and none at a page's top. `keep` joins a row to the next: 2 for rows that
   must share a page (a heading and what follows, two lines at a paragraph's start and end, a
   term and its definition), 1 for rows that should where they fit on one page (a callout).
+- **A paragraph stays with the figure that follows it** (owner, 2026-12-24: "keep the
+  paragraph with the figure that follows it"): its last row has `keep` 2, so its last two
+  lines, or all of a short one, go to the figure's page. A paragraph most often introduces
+  the figure after it, and the Build Info page's one sentence had ended the page before its
+  chart. On the book of that day 461 paragraphs are followed by a figure, of 607 figures,
+  and the book is 4,953 pages where it was 4,945.
 - **A section does not start a page; a divider does** (owner, 2026-12-23). The title page
   and each divider of a part or a chapter have pages of their own. The page sections that
   follow one another with the same role are a **run**: `book.mjs` joins their rows into one

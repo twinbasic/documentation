@@ -199,7 +199,7 @@ A section's blocks become a column of **rows**, the rows are cut into pages, and
 | `paint.mjs` | A page's rows as what the PDF writer draws. |
 | `book.mjs` | The whole book: running heads, page numbers, links, bookmarks, named destinations. |
 
-**A row is what a page break never falls inside**: a line of a paragraph, a whole heading, a table's row, a picture. A row asks for space before and after it. Between two rows the larger of the two spaces is left, and none at a page's top. A row can be kept with the next: always, for rows that must share a page (a heading and what follows it, the first two and last two lines of a paragraph, a term and its definition), or where both fit on one page (a callout).
+**A row is what a page break never falls inside**: a line of a paragraph, a whole heading, a table's row, a picture. A row asks for space before and after it. Between two rows the larger of the two spaces is left, and none at a page's top. A row can be kept with the next: always, for rows that must share a page (a heading and what follows it, the first two and last two lines of a paragraph, a paragraph's end and the figure after it, a term and its definition), or where both fit on one page (a callout).
 
 **A divider starts a page; a section does not.** The title page and each divider of a part or a chapter have pages of their own. The pages that follow one divider are set as one column, so a section begins where the previous one ends, below a space. Where less room is left on the page than the design asks for at a section's start, the section begins the next page.
 
