@@ -46,7 +46,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { buildAddin } from "./tb-addin.mjs";
-import { addAddin, makeIdeCopy, removeIdeCopy } from "./tb-ide-copy.mjs";
+import { addAddin, makeIdeCopy, makeIdeCopyAsync, removeIdeCopy } from "./tb-ide-copy.mjs";
 import {
   attachIde,
   awaitCrashName,
@@ -178,8 +178,28 @@ export class Lane {
   // lane never starts the install itself: its compiler would load the add-ins
   // in the install's own addins folders.
   copy() {
+    if (this.copying && !this.exe) {
+      throw new Error(`lane ${this.name}: its copy of the install is being made; await copyAsync() first`);
+    }
     if (!this.exe) this.exe = makeIdeCopy({ ide: this.ide, dest: path.join(this.work, "ide") });
     return this.exe;
+  }
+
+  // copy() without blocking the event loop: open and openNoProject make the copy this way, since
+  // another lane's IDE of the same process may be waiting to be connected to meanwhile.
+  async copyAsync() {
+    if (this.exe) return this.exe;
+    this.copying ??= makeIdeCopyAsync({ ide: this.ide, dest: path.join(this.work, "ide") }).then(
+      (exe) => {
+        this.exe = exe;
+        return exe;
+      },
+      (e) => {
+        this.copying = null;
+        throw e;
+      },
+    );
+    return this.copying;
   }
 
   // The install's projects folder -- New Project's templates and the samples,
@@ -334,7 +354,7 @@ export class Lane {
     if (this.run && path.resolve(project) === path.resolve(this.project)) {
       throw new Error(`lane ${this.name}: ${project} is open already; give each project a folder of its own`);
     }
-    const exe = this.copy();
+    const exe = await this.copyAsync();
     const slot = await this.leased();
     mkdirSync(folder, { recursive: true });
     stageProject({
@@ -408,7 +428,7 @@ export class Lane {
    */
   async openNoProject({ env = {}, page = this.page, unfixed = [] } = {}) {
     if (this.run) throw new Error(`lane ${this.name} has an IDE open already: one IDE at a time`);
-    const exe = this.copy();
+    const exe = await this.copyAsync();
     this.run = await this.launch({
       exe,
       slot: await this.leased(),

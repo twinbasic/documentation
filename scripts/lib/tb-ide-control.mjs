@@ -147,6 +147,10 @@ export async function launchIde({
     name,
   ];
   let run = null;
+  // What is known of the launcher's end when a start fails: whether `exited` had settled, and
+  // with what (the exit code, or null for a launcher that ended without one).
+  let ended = false;
+  let code;
   try {
     run = await launchOnDesktop({
       exe: path.resolve(launcher).split("/").join("\\"),
@@ -154,8 +158,8 @@ export async function launchIde({
       desktop: s.desktop,
       env: full,
     });
-    let ended = false;
-    run.exited.then(() => {
+    run.exited.then((v) => {
+      code = v;
       ended = true;
     });
     const c = await connectControl(name, { over: () => ended });
@@ -178,13 +182,20 @@ export async function launchIde({
       finished: run.finished,
     };
   } catch (e) {
+    // Give a settling `exited` one turn, so a launcher that has just ended is reported as ended.
+    if (run && !ended) await Promise.race([run.exited, new Promise((r) => setTimeout(r, 50))]);
+    const end = !run
+      ? "the launcher was not started"
+      : ended
+        ? `the launcher had ended, exit code ${code === null ? "null (none: killed or failed)" : code}`
+        : "the launcher had not ended";
     try {
       run?.launcher.kill();
     } catch {
       /* already gone */
     }
     await own?.release();
-    throw new Error(`could not start the IDE through the pipe launcher:\n${e.message}`);
+    throw new Error(`could not start the IDE through the pipe launcher:\n${e.message}\n(${end})`);
   }
 }
 
