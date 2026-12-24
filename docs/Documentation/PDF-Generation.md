@@ -262,13 +262,20 @@ A picture is drawn from its SVG where the book names one, and from its PNG other
 
 ## The PDF writer
 
-`book/typeset/pdf.mjs` writes the file. It writes what the book needs and nothing more general: pages of text in embedded fonts, rectangles, lines, paths, pictures, links, the bookmarks, named destinations and the document's information. `pdf-font.mjs` holds a font as the PDF stores it, and `pdf-syntax.mjs` writes PDF's syntax for values.
+`book/typeset/pdf.mjs` writes the file. It writes what the book needs and nothing more general: pages of text in embedded fonts, rectangles, lines, paths, pictures, links, the bookmarks, named destinations, the logical structure and the document's information. `pdf-font.mjs` holds a font as the PDF stores it, and `pdf-syntax.mjs` writes PDF's syntax for values.
 
 - **The same input gives the same bytes.** The writer takes nothing from the clock or the machine.
 - **Fonts.** Each font is embedded as a TrueType program reduced to the glyphs the book draws, with a map from glyphs back to characters. Text can be selected, searched and copied, and a ligature gives back its letters.
 - **Links.** A link to a web address and a link to a place in the book are both annotations. A link into the book holds its destination itself: the page and the position on it.
 - **Bookmarks.** The outline lists the book's headings as a tree. An entry is collapsed where the book's manifest asks for it (see [Book Configuration](Book-Configuration)).
 - **Named destinations.** Every id of `book.html` is a named destination, so an address that ends `#nameddest=<id>` opens the book at that place. An id is `ch-`, the page's address with its slashes as hyphens, and then the heading's own id: `ch-tB-Packages-VB-CommandButton-downpicture` is the heading `downpicture` of the page at `/tB/Packages/VB/CommandButton`. The ids inside a diagram are not named.
+- **Tags.** The book is a tagged PDF: beside its pages it holds the book's logical structure, which a screen reader reads it by. `book/typeset/structure.mjs` describes the structure; the layout makes its elements as it sets the blocks, and the painter marks what each page draws as the content of an element or as an artifact.
+  - A part is `Part`, and a chapter and each page are `Sect`. A heading is `H1` to `H6`, one level under the heading before it that `book.html` puts at a higher level, so that no level is skipped.
+  - A paragraph is `P`. A list is `L`, each item an `LI` of a `Lbl` (its marker) and an `LBody`; a definition list is a list whose terms are the labels. A table is `Table` with `THead` and `TBody`, its rows `TR` and its cells `TH` or `TD`. A code block is `Code`, with each line of the code a `P`. A quotation is `BlockQuote`, and a callout and an add-in's box are each a `Div`.
+  - A picture and a diagram are each a `Figure`, described by the picture's `alt` text or the diagram's label. A picture in a line of text is a `Figure` where it has `alt` text, and an artifact where it has none.
+  - A link's text and its rectangle are both kids of one `Link`, and the rectangle says in words what the link says.
+  - The running head and the page number are artifacts that the page repeats. The backgrounds and borders of code, callouts and tables, a callout's icon, the mark on a line of code that goes on, and a table's head placed again on a later page are artifacts too.
+  - Each line keeps the space it ends at, past its width, so that the text read back has its words apart.
 - **Size.** Only streams are objects of the file's body. Every other object is packed into object streams, and a cross-reference stream replaces the cross-reference table.
 
 The layout gives the writer positions in points from the top left of a page. The writer converts them to PDF's bottom-left origin, and no other module does.
@@ -285,7 +292,7 @@ Edit `STYLE` in `book/typeset/style.mjs`, then run the typesetter. No rebuild of
 When the reader refuses something a page needs:
 
 1. Add a rule for it to `read.mjs`: the tag, its classes and attributes, and the block or inline kind it becomes. Describe the kind in the comment at the top of the file.
-2. Where the kind is new, set it in `blocks.mjs` or `lines.mjs`, and give its sizes, spaces and colours to `style.mjs`.
+2. Where the kind is new, set it in `blocks.mjs` or `lines.mjs`, and give its sizes, spaces and colours to `style.mjs`. Give each line it places the element of the structure it is content of (`node`), or none where the line is an artifact.
 3. Add tests to `test/typeset.test.mjs`, which [`test.bat`](Tools#testbat) runs: the reader's result for the new markup, and the rows the layout makes of it.
 
 ### Adding a face
@@ -299,6 +306,8 @@ When the reader refuses something a page needs:
 `node --test test/typeset.test.mjs` runs the typesetter's unit tests: the font reader and shaper, the PDF writer, the reader, each layout module, and a small book set whole. See [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test).
 
 Then set the whole book and read the last lines of the output. A change that should not alter the book leaves the PDF's bytes the same as before, because the writer is deterministic.
+
+`python perf/inventory-tags.py <file.pdf>` checks a tagged PDF's structure against its pages, and lists its elements by type. It needs PyMuPDF. It exits with 1 where an element is not under the parent it names, where a page's marked content and the structure disagree, where a page draws anything outside marked content, where a figure has no description, or where a heading skips a level.
 
 ## See Also
 

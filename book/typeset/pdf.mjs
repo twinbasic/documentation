@@ -1,8 +1,14 @@
 // A PDF writer for the book, and nothing more general than the book needs: pages of
 // text in embedded fonts, filled and stroked rectangles and lines, links, an outline,
-// named destinations, and the document's information. The layout hands it positions in points measured
-// from the top left of the page, y downwards; a PDF's own origin is the bottom left,
-// and the conversion is made here and nowhere else.
+// named destinations, the logical structure, and the document's information. The layout
+// hands it positions in points measured from the top left of the page, y downwards; a
+// PDF's own origin is the bottom left, and the conversion is made here and nowhere else.
+//
+// Where the document is given a structure (setStructure; structure.mjs), the file is a
+// tagged PDF: each page's content is marked, as an element's or as an artifact, by
+// Content.mark and Content.artifact; the structure tree holds the elements, each naming
+// its pieces of content and a link's rectangle; and the parent tree goes back from a
+// piece, and from a rectangle, to its element.
 //
 // The file is written as PDF 1.5 packs one: the streams in the body, every other object
 // deflated in object streams, and a cross-reference stream in place of the table. A
@@ -13,7 +19,8 @@
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import { EmbeddedFont } from "./pdf-font.mjs";
-import { num, ref, ser, str } from "./pdf-syntax.mjs";
+import { name, num, ref, ser, str } from "./pdf-syntax.mjs";
+import { isElement } from "./structure.mjs";
 
 // ---- objects and the file ---------------------------------------------------
 
@@ -226,6 +233,9 @@ export class Content {
   #fill = "";
   #stroke = "";
   #lineWidth = -1;
+  // What the content being drawn is marked as: a structure element, an artifact's kind,
+  // or null where nothing is marked.
+  #marked = null;
 
   constructor(height) {
     this.height = height;
@@ -233,6 +243,44 @@ export class Content {
     this.fonts = new Set();
     /** The pictures this page draws. */
     this.images = new Set();
+    /**
+     * The page this content is drawn on, which PdfDocument.addPage fills in. Its `marks`
+     * are the structure element of each piece of marked content, by the piece's number.
+     */
+    this.page = { marks: [] };
+  }
+
+  #mark(what, operator) {
+    if (what === this.#marked) return;
+    // A piece of marked content holds whole text objects, so the text is ended first.
+    this.#endText();
+    if (this.#marked !== null) this.#ops.push("EMC");
+    this.#marked = what;
+    if (what !== null) this.#ops.push(operator());
+  }
+
+  /**
+   * What is drawn from here on is content of a structure element (structure.mjs), until
+   * the next call of `mark` or `artifact`. Content of the same element as the content
+   * before it goes on as the same piece.
+   */
+  mark(element) {
+    this.#mark(element, () => {
+      const mcid = this.page.marks.length;
+      this.page.marks.push(element);
+      element.kids.push({ page: this.page, mcid });
+      return `/${element.type} <</MCID ${mcid}>> BDC`;
+    });
+  }
+
+  /**
+   * What is drawn from here on is no content of the book: a background, a border, a
+   * mark. `kind` is "Header" or "Footer" for what a page repeats at its top or its foot.
+   */
+  artifact(kind = "") {
+    this.#mark(`artifact ${kind}`, () =>
+      kind ? `/Artifact <</Type /Pagination /Subtype /${kind}>> BDC` : "/Artifact BMC",
+    );
   }
 
   #endText() {
@@ -379,6 +427,7 @@ export class Content {
   }
 
   toString() {
+    this.#mark(null);
     this.#endText();
     return this.#ops.join("\n");
   }
@@ -412,6 +461,7 @@ export class PdfDocument {
   #images = new Map();
   #outline = [];
   #destinations = new Map();
+  #structure = null;
   #states = new Map();
   #shadings = new Map();
   #forms = 0;
@@ -655,8 +705,26 @@ export class PdfDocument {
     for (const f of content.fonts) (resources.Font ??= {})[f.resource] = ref(f.ref);
     for (const p of content.images) (resources.XObject ??= {})[p.resource] = ref(p.ref);
     const contents = this.#writer.addStream({}, content.toString());
-    this.#pages.push({ n: this.#writer.alloc(), width, height: content.height, contents, resources, links });
+    const page = Object.assign(content.page, {
+      n: this.#writer.alloc(),
+      width,
+      height: content.height,
+      contents,
+      resources,
+      links,
+    });
+    this.#pages.push(page);
     return this.#pages.length - 1;
+  }
+
+  /**
+   * The book's logical structure (structure.mjs): the root of the tree of elements whose
+   * content the pages mark. With it the file is a tagged PDF.
+   *
+   * @param {object} root an element of the type Document
+   */
+  setStructure(root) {
+    this.#structure = root;
   }
 
   /**
@@ -743,6 +811,104 @@ export class PdfDocument {
     return w.add({ Kids: nodes.map((node) => ref(node.n)) });
   }
 
+  // The structure tree, and its root's object number. `parents` is what the parent tree
+  // says: under a page's key the element of each piece of the page's marked content, and
+  // under a link's key the link's element; `nextKey` is the first key not given.
+  #writeStructure(parents, nextKey) {
+    const w = this.#writer;
+    // An element is written where it holds content, in itself or in what is under it.
+    const live = new Set();
+    const visit = (element) => {
+      let any = false;
+      for (const kid of element.kids) if (!isElement(kid) || visit(kid)) any = true;
+      if (any) live.add(element);
+      return any;
+    };
+    visit(this.#structure);
+    const tree = w.alloc();
+    if (!live.size) throw new Error("the book's structure holds no content");
+
+    const numbers = new Map();
+    const number = (element) => {
+      numbers.set(element, w.alloc());
+      for (const kid of element.kids) if (live.has(kid)) number(kid);
+    };
+    number(this.#structure);
+
+    const pageOf = (kid) => {
+      if (kid.page.n === undefined) throw new Error("content is marked on a page that was never added");
+      return kid.page;
+    };
+    const write = (element, parent) => {
+      const n = numbers.get(element);
+      // An element names the page its first content is on. A piece of content on that
+      // page is its number alone; one on another page says which.
+      const own = element.kids.find((kid) => !isElement(kid));
+      const page = own ? pageOf(own) : null;
+      const kids = [];
+      for (const kid of element.kids) {
+        if (isElement(kid)) {
+          if (live.has(kid)) kids.push(ref(numbers.get(kid)));
+        } else if (kid.annotation !== undefined) {
+          kids.push({
+            Type: "/OBJR",
+            Obj: ref(kid.annotation),
+            Pg: kid.page === page ? undefined : ref(pageOf(kid).n),
+          });
+        } else kids.push(kid.page === page ? kid.mcid : { Type: "/MCR", Pg: ref(pageOf(kid).n), MCID: kid.mcid });
+      }
+      const attributes = [];
+      if (element.scope) attributes.push({ O: "/Table", Scope: name(element.scope) });
+      if (element.numbering) attributes.push({ O: "/List", ListNumbering: name(element.numbering) });
+      if (element.box) {
+        const { left, top, right, bottom } = element.box;
+        const height = pageOf(element.box).height;
+        attributes.push({ O: "/Layout", BBox: [left, height - bottom, right, height - top] });
+      }
+      // The dictionary's own type is left out, which the format allows: a kid that is a
+      // dictionary with no type is an element.
+      w.put(n, {
+        S: name(element.type),
+        P: ref(parent),
+        Pg: page ? ref(page.n) : undefined,
+        K: kids.length === 1 ? kids[0] : kids,
+        Alt: element.alt ? str(element.alt) : undefined,
+        A: attributes.length > 1 ? attributes : attributes[0],
+      });
+      for (const kid of element.kids) if (live.has(kid)) write(kid, n);
+    };
+    write(this.#structure, tree);
+
+    // The parent tree: a number tree, its keys in order, in leaves that each say the
+    // first and the last key they hold.
+    parents.sort((a, b) => a.key - b.key);
+    const value = (entry) =>
+      entry.marks
+        ? ref(w.add(entry.marks.map((element) => ref(numbers.get(element)))))
+        : ref(numbers.get(entry.element));
+    const groups = (list) =>
+      Array.from({ length: Math.ceil(list.length / NAMES_PER_NODE) }, (_, i) =>
+        list.slice(i * NAMES_PER_NODE, (i + 1) * NAMES_PER_NODE),
+      );
+    let nodes = groups(parents).map((group) => {
+      const limits = [group[0].key, group.at(-1).key];
+      return { n: w.add({ Limits: limits, Nums: group.flatMap((entry) => [entry.key, value(entry)]) }), limits };
+    });
+    while (nodes.length > NAMES_PER_NODE) {
+      nodes = groups(nodes).map((group) => {
+        const limits = [group[0].limits[0], group.at(-1).limits[1]];
+        return { n: w.add({ Limits: limits, Kids: group.map((node) => ref(node.n)) }), limits };
+      });
+    }
+    const parentTree = w.add({ Kids: nodes.map((node) => ref(node.n)) });
+    return w.put(tree, {
+      Type: "/StructTreeRoot",
+      K: ref(numbers.get(this.#structure)),
+      ParentTree: ref(parentTree),
+      ParentTreeNextKey: nextKey,
+    });
+  }
+
   /** Writes everything that waited for the last page, and returns the file. */
   finish() {
     const w = this.#writer;
@@ -752,24 +918,42 @@ export class PdfDocument {
     // The page tree: the pages in groups, so that a viewer finds a page without reading them all.
     const root = w.alloc();
     const kids = [];
+    // What the structure's parent tree says, by key: for a page, the element of each
+    // piece of its marked content; for a link's rectangle, the link's element. The pages
+    // have the first keys, a page's being its index.
+    const tagged = this.#structure != null;
+    const parents = [];
+    let nextKey = this.#pages.length;
     for (let at = 0; at < this.#pages.length; at += PAGES_PER_NODE) {
       const group = this.#pages.slice(at, at + PAGES_PER_NODE);
       const node = w.alloc();
       kids.push(ref(node));
-      for (const page of group) {
-        const annots = page.links.map((link) =>
-          ref(
-            w.add({
-              Type: "/Annot",
-              Subtype: "/Link",
-              Rect: [link.x, page.height - link.y - link.height, link.x + link.width, page.height - link.y],
-              Border: [0, 0, 0],
-              // A URI is ASCII: whatever else an address holds is percent-encoded.
-              A: link.uri ? { S: "/URI", URI: str(link.uri.replace(/[^!-~]+/g, encodeURIComponent)) } : undefined,
-              Dest: link.uri ? undefined : this.#dest(link.to),
-            }),
-          ),
-        );
+      for (const [k, page] of group.entries()) {
+        const index = at + k;
+        const annots = page.links.map((link) => {
+          // A link of a tagged book is a kid of its element, which the rectangle names
+          // by a key, and says in words where it goes.
+          const element = tagged ? link.element : null;
+          const key = element ? nextKey++ : undefined;
+          const n = w.add({
+            Type: "/Annot",
+            Subtype: "/Link",
+            Rect: [link.x, page.height - link.y - link.height, link.x + link.width, page.height - link.y],
+            Border: [0, 0, 0],
+            // A URI is ASCII: whatever else an address holds is percent-encoded.
+            A: link.uri ? { S: "/URI", URI: str(link.uri.replace(/[^!-~]+/g, encodeURIComponent)) } : undefined,
+            Dest: link.uri ? undefined : this.#dest(link.to),
+            StructParent: key,
+            Contents: tagged && link.text ? str(link.text) : undefined,
+          });
+          if (element) {
+            element.kids.push({ annotation: n, page });
+            parents.push({ key, element });
+          }
+          return ref(n);
+        });
+        const marked = tagged && page.marks.length > 0;
+        if (marked) parents.push({ key: index, marks: page.marks });
         w.put(page.n, {
           Type: "/Page",
           Parent: ref(node),
@@ -777,6 +961,9 @@ export class PdfDocument {
           Resources: page.resources,
           Contents: ref(page.contents),
           Annots: annots.length ? annots : undefined,
+          StructParents: marked ? index : undefined,
+          // The links are gone through in the order of the structure.
+          Tabs: tagged && annots.length ? "/S" : undefined,
         });
       }
       w.put(node, { Type: "/Pages", Parent: ref(root), Kids: group.map((p) => ref(p.n)), Count: group.length });
@@ -791,6 +978,7 @@ export class PdfDocument {
     }
 
     const destinations = this.#writeDestinations();
+    const structure = tagged ? this.#writeStructure(parents, nextKey) : undefined;
 
     const { title, author, subject, keywords, creator, producer, date, lang } = this.info;
     const stamp = date ? str(`D:${date.toISOString().replace(/[-:T]/g, "").slice(0, 14)}Z`) : undefined;
@@ -811,6 +999,8 @@ export class PdfDocument {
       Outlines: outlines ? ref(outlines) : undefined,
       Names: destinations ? { Dests: ref(destinations) } : undefined,
       PageMode: outlines ? "/UseOutlines" : undefined,
+      MarkInfo: structure ? { Marked: true } : undefined,
+      StructTreeRoot: structure ? ref(structure) : undefined,
       Lang: text(lang),
       ViewerPreferences: title ? { DisplayDocTitle: true } : undefined,
     });

@@ -8,8 +8,10 @@
 //                     larger of the two is left, and none at the top of a page
 //     keep            2: the next row must be on the same page; 1: it should be, where
 //                     the rows so joined fit on one page; 0: a page may end here
-//     items           [{ x, y, line }]: lines (lines.mjs) placed from the row's top, x
-//                     from the left edge of the text's column
+//     items           [{ x, y, line, node }]: lines (lines.mjs) placed from the row's top,
+//                     x from the left edge of the text's column. `node` is the element
+//                     of the book's structure (structure.mjs) the line is content of,
+//                     and is absent where it is none: a border, a mark
 //     baseline        of the row's first line of text, from its top
 //     anchors         ids on the row, which a link may go to
 //     outline         { level, title, closed } on a heading the bookmarks list
@@ -19,14 +21,24 @@
 //
 // A block nested in another (an item of a list, a quotation, a callout) is set in a
 // narrower column: the context carries the column's left edge and width, the style its
-// text is set in, and the frames round it.
+// text is set in, the frames round it, and the element of the structure its blocks are
+// kids of (`node`).
+//
+// The structure follows the blocks: a heading is H1 to H6 by its nesting, a paragraph P,
+// a list L of LI, each a Lbl (its marker) and an LBody; a definition list is a list
+// whose terms are the labels; a table is Table, THead and TBody, TR, TH and TD; a code
+// block is Code; a quotation BlockQuote; a callout and an add-in's box are each a Div
+// whose title is a P; a picture and a diagram are each a Figure.
 
+import { element, HeadingLevels } from "./structure.mjs";
 import { parsePath, readDrawing } from "./svg.mjs";
 
 const KEEP = 2;
 const TOGETHER = 1;
 // A CSS pixel, the unit a picture's size is given in.
 const PX = 0.75;
+// What the structure calls a list's markers, by the marker the design draws.
+const BULLETS = { "\u{2022}": "Disc", "\u{25E6}": "Circle", "\u{25AA}": "Square" };
 
 export function plainText(inlines) {
   let s = "";
@@ -44,6 +56,8 @@ export class BlockSetter {
   #page = null;
   // Each drawing read (svg.mjs), by its tree.
   #drawings = new Map();
+  // The levels of the structure's headings, which follow from the headings before.
+  #levels = new HeadingLevels();
 
   /**
    * @param {import("./lines.mjs").TextSetter} text
@@ -79,13 +93,13 @@ export class BlockSetter {
     };
   }
 
-  // Lines as rows, a line to a row. Where `orphans`, two lines at least stay together at
-  // the start and at the end.
-  #lineRows(lines, ctx, { align = "left", orphans = true } = {}) {
+  // Lines as rows, a line to a row, each the content of `node`. Where `orphans`, two
+  // lines at least stay together at the start and at the end.
+  #lineRows(lines, ctx, node, { align = "left", orphans = true } = {}) {
     const shift = align === "center" ? 0.5 : align === "right" ? 1 : 0;
     return lines.map((line, i) => {
       const row = this.#row(line.height, ctx);
-      row.items.push({ x: ctx.left + shift * (ctx.width - line.width), y: 0, line });
+      row.items.push({ x: ctx.left + shift * (ctx.width - line.width), y: 0, line, node });
       row.baseline = line.baseline;
       if (orphans && lines.length > 1 && (i === 0 || i === lines.length - 2)) row.keep = KEEP;
       return row;
@@ -122,8 +136,9 @@ export class BlockSetter {
    * A page section's blocks as rows.
    *
    * @param {object} section a section of the type "page", as read.mjs gives it
+   * @param {object} node the element of the structure the section's blocks are kids of
    */
-  page(section) {
+  page(section, node) {
     this.#page = {
       base: section.chaptered ? 3 : 2,
       sub: section.subChapter,
@@ -131,7 +146,7 @@ export class BlockSetter {
       headings: 0,
       listed: 0,
     };
-    const ctx = { left: 0, width: this.#width, base: this.#style.body, frames: [], depth: 0 };
+    const ctx = { left: 0, width: this.#width, base: this.#style.body, frames: [], depth: 0, node };
     const rows = this.#blocks(section.blocks, ctx);
     this.#anchor(rows, section.id, ctx);
     return rows;
@@ -140,12 +155,15 @@ export class BlockSetter {
   /**
    * The rows of a page that holds a title and little else: the title page, and the
    * dividers of parts and chapters. Each entry is inline content with the style it is
-   * set in (style.mjs's titlePage, part and chapter), or a number, which is space.
+   * set in (style.mjs's titlePage, part and chapter), or a number, which is space. An
+   * entry with a `level` is a heading of the structure, of that level in the book's
+   * HTML; any other is a paragraph.
    *
-   * @param {(number | { inlines: object[], style: object, id?: string, width?: number, outline?: object })[]} entries
+   * @param {(number | { inlines: object[], style: object, level?: number, id?: string, width?: number, outline?: object })[]} entries
    * @param {string | null} id the section's own id, which is the top of the page
+   * @param {object} node the element of the structure the entries are kids of
    */
-  titles(entries, id) {
+  titles(entries, id, node) {
     const rows = [];
     for (const entry of entries) {
       if (typeof entry === "number") {
@@ -155,7 +173,8 @@ export class BlockSetter {
       const width = Math.min(entry.width ?? this.#width, this.#width);
       const ctx = { left: (this.#width - width) / 2, width, base: entry.style, frames: [], depth: 0 };
       const lines = this.#text.breakLines(this.#text.prepare(entry.inlines, entry.style), entry.style, width);
-      const set = this.#lineRows(lines, ctx, { align: "center", orphans: false });
+      const type = entry.level ? this.#levels.type(entry.level) : "P";
+      const set = this.#lineRows(lines, ctx, element(type, node), { align: "center", orphans: false });
       if (!set.length) continue;
       for (const row of set) row.keep = KEEP;
       set.at(-1).after = entry.style.after;
@@ -234,9 +253,10 @@ export class BlockSetter {
     };
     const lines = this.#text.breakLines(this.#text.prepare(b.inlines, base), base, ctx.width);
     const row = this.#row(0, ctx);
+    const node = element(this.#levels.type(b.level), ctx.node);
     let y = 0;
     for (const line of lines) {
-      row.items.push({ x: ctx.left, y, line });
+      row.items.push({ x: ctx.left, y, line, node });
       y += line.height;
     }
     row.baseline = lines[0]?.baseline ?? null;
@@ -268,9 +288,19 @@ export class BlockSetter {
     return [row];
   }
 
-  #paragraph(b, ctx, { base = ctx.base, space = b.implicit ? 0 : this.#style.paragraph.space } = {}) {
+  // `node` is the paragraph's element where the caller has made it: a term's label. Text
+  // that stood beside blocks in a list's item is content of the item's body itself.
+  #paragraph(
+    b,
+    ctx,
+    {
+      base = ctx.base,
+      space = b.implicit ? 0 : this.#style.paragraph.space,
+      node = b.implicit ? ctx.node : element("P", ctx.node),
+    } = {},
+  ) {
     const lines = this.#text.breakLines(this.#text.prepare(b.inlines, base), base, ctx.width);
-    const rows = this.#lineRows(lines, ctx);
+    const rows = this.#lineRows(lines, ctx, node);
     if (rows.length) {
       rows[0].before = space;
       rows.at(-1).after = space;
@@ -285,11 +315,22 @@ export class BlockSetter {
     const markers = b.items.map((_, i) => this.#text.line(b.ordered ? `${i + 1}.` : bullet, ctx.base));
     // The items stand in by the list's indent, or by more where a number is too wide for it.
     const indent = Math.max(L.indent, L.gap + Math.max(0, ...markers.map((m) => m.width)));
-    const inner = { ...ctx, left: ctx.left + indent, width: ctx.width - indent, depth: ctx.depth + 1 };
+    const numbering = b.ordered ? "Decimal" : (BULLETS[bullet] ?? "Disc");
+    const list = element("L", ctx.node, { numbering });
     const rows = [];
     b.items.forEach((item, i) => {
+      // An item is its marker and its body, in that order.
+      const entry = element("LI", list);
+      const label = element("Lbl", entry);
+      const inner = {
+        ...ctx,
+        left: ctx.left + indent,
+        width: ctx.width - indent,
+        depth: ctx.depth + 1,
+        node: element("LBody", entry),
+      };
       const own = this.#blocks(item.blocks, inner);
-      if (!own.length) own.push(...this.#lineRows([this.#text.emptyLine(ctx.base)], inner));
+      if (!own.length) own.push(...this.#lineRows([this.#text.emptyLine(ctx.base)], inner, inner.node));
       // The marker stands on the baseline of the item's first line of text.
       const marker = markers[i];
       const first = own.find((row) => row.baseline != null) ?? own[0];
@@ -297,6 +338,7 @@ export class BlockSetter {
         x: inner.left - L.gap - marker.width,
         y: (first.baseline ?? marker.baseline) - marker.baseline,
         line: marker,
+        node: label,
       });
       own[0].before = Math.max(own[0].before, L.item);
       own.at(-1).after = Math.max(own.at(-1).after, L.item);
@@ -313,18 +355,37 @@ export class BlockSetter {
 
   #definitions(b, ctx) {
     const D = this.#style.definitions;
-    const inner = { ...ctx, left: ctx.left + D.indent, width: ctx.width - D.indent };
+    // A list in the structure: an item begins at a term that follows a definition, its
+    // terms are its labels and each of its definitions a body.
+    const list = element("L", ctx.node);
+    let item = null;
+    let defined = false;
     const rows = [];
     for (const entry of b.entries) {
+      if (!item || (entry.term && defined)) {
+        item = element("LI", list);
+        defined = false;
+      }
       let own;
       if (entry.term) {
-        own = this.#paragraph(entry, ctx, { base: { ...ctx.base, weight: D.termWeight }, space: 0 });
+        own = this.#paragraph(entry, ctx, {
+          base: { ...ctx.base, weight: D.termWeight },
+          space: 0,
+          node: element("Lbl", item),
+        });
         if (own.length) {
           own[0].before = D.termBefore;
           // A term stays with its definition.
           own.at(-1).keep = KEEP;
         }
       } else {
+        defined = true;
+        const inner = {
+          ...ctx,
+          left: ctx.left + D.indent,
+          width: ctx.width - D.indent,
+          node: element("LBody", item),
+        };
         own = this.#blocks(entry.blocks, inner);
         if (own.length) {
           own[0].before = Math.max(own[0].before, D.before);
@@ -357,9 +418,15 @@ export class BlockSetter {
       height: size,
       paths: [{ segments: arrow, stroke: C.wrap.colour, strokeWidth: C.wrap.stroke * C.size }],
     };
+    // In the structure each line of the code is a paragraph of the block's Code, so that
+    // a reader of the structure gets the code line by line. A line that goes on is one
+    // paragraph still.
+    const block = element("Code", ctx.node);
     const lines = [];
     const marks = [];
+    const nodes = [];
     for (const pieces of b.lines) {
+      const node = element("P", block);
       const coloured = pieces.map((piece) => {
         const colour = piece.cls == null ? C.colour : this.#syntax[piece.cls];
         if (!colour) this.#report(`code has the syntax class c${piece.cls}, which the palette has no colour for`);
@@ -373,10 +440,12 @@ export class BlockSetter {
       set.forEach((line, i) => {
         lines.push(line);
         marks.push(i > 0 ? { indent, hang } : null);
+        nodes.push(node);
       });
     }
-    const rows = this.#lineRows(lines, inner);
+    const rows = this.#lineRows(lines, inner, block);
     rows.forEach((row, i) => {
+      row.items[0].node = nodes[i];
       if (!marks[i]) return;
       row.items[0].x += marks[i].hang;
       row.items.push({ x: inner.left + marks[i].indent, y: row.baseline - size, line: mark });
@@ -396,6 +465,7 @@ export class BlockSetter {
       width: ctx.width - indent,
       base: { ...ctx.base, colour: Q.colour },
       frames: [...ctx.frames, frame],
+      node: element("BlockQuote", ctx.node),
     };
     return this.#framed(this.#blocks(b.blocks, inner), inner, frame, Q.padY, Q.padY, Q.space);
   }
@@ -410,12 +480,16 @@ export class BlockSetter {
       left: ctx.left + indent,
       width: ctx.width - indent - A.padX,
       frames: [...ctx.frames, frame],
+      node: element("Div", ctx.node),
     };
 
     // The title: the callout's icon and its name in its colour, then its labels, each in a pill.
+    // The name and each label are paragraphs of the structure; the icon says what the
+    // name says, and is no content.
     const base = { ...ctx.base, weight: A.titleWeight, colour };
     const name = this.#text.line(b.title, base);
     const title = this.#row(name.height, inner);
+    const node = element("P", inner.node);
     title.baseline = name.baseline;
     let x = inner.left;
     if (b.icon) {
@@ -425,7 +499,7 @@ export class BlockSetter {
       title.items.push({ x, y: (name.height - A.icon) / 2, line: icon });
       x += A.icon + A.iconGap;
     }
-    title.items.push({ x, y: 0, line: name });
+    title.items.push({ x, y: 0, line: name, node });
     x += name.width;
     const small = { ...base, weight: A.label.weight, size: base.size * A.label.scale };
     for (const label of b.labels) {
@@ -449,7 +523,7 @@ export class BlockSetter {
           },
         ]),
       });
-      title.items.push({ x: x + pad, y: name.baseline - text.baseline, line: text });
+      title.items.push({ x: x + pad, y: name.baseline - text.baseline, line: text, node: element("P", inner.node) });
       x += text.width + 2 * pad;
     }
     title.after = A.titleAfter;
@@ -505,7 +579,16 @@ export class BlockSetter {
     const lefts = [0];
     for (const w of widths) lefts.push(lefts.at(-1) + around + w);
 
+    // The structure: the head's rows and the body's, each a row of cells. A heading
+    // cell says what it is the heading of: its column in the head, its row in the body.
+    const table = element("Table", ctx.node);
+    const groups = [b.head.length ? element("THead", table) : null, element("TBody", table)];
     const rows = cells.map((row, r) => {
+      const inHead = r < b.head.length;
+      const tr = element("TR", groups[inHead ? 0 : 1]);
+      const nodes = row.map((c) =>
+        c.cell.header ? element("TH", tr, { scope: inHead ? "Column" : "Row" }) : element("TD", tr),
+      );
       const set = row.map((c, j) => this.#text.breakLines(c.elements, c.style, widths[j]));
       const tallest = Math.max(0, ...set.map((lines) => lines.reduce((h, line) => h + line.height, 0)));
       // The line under a row is the line over the next, so only the last row holds its own.
@@ -522,7 +605,12 @@ export class BlockSetter {
         const shift = c.cell.align === "center" ? 0.5 : c.cell.align === "right" ? 1 : 0;
         let y = T.border + T.padY;
         for (const line of set[j]) {
-          out.items.push({ x: ctx.left + lefts[j] + T.border + T.padX + shift * (widths[j] - line.width), y, line });
+          out.items.push({
+            x: ctx.left + lefts[j] + T.border + T.padX + shift * (widths[j] - line.width),
+            y,
+            line,
+            node: nodes[j],
+          });
           out.baseline ??= y + line.baseline;
           y += line.height;
         }
@@ -575,7 +663,9 @@ export class BlockSetter {
     const scale = Math.min(G.zoom, ctx.width / drawing.width, (P.height - P.top - P.bottom) / drawing.height);
     const row = this.#row(drawing.height * scale, ctx);
     const left = ctx.left + (ctx.width - drawing.width * scale) / 2;
-    row.items.push({ x: left, y: 0, line: this.#drawingLine(b.svg.tree, scale) });
+    // All of it is one figure of the structure, which the diagram's label describes.
+    const node = element("Figure", ctx.node, { alt: b.label ?? "" });
+    row.items.push({ x: left, y: 0, line: this.#drawingLine(b.svg.tree, scale), node });
     for (const t of drawing.texts) {
       const style = {
         family: G.family,
@@ -587,16 +677,16 @@ export class BlockSetter {
       };
       const line = this.#text.line(t.text, style);
       const shift = t.anchor === "middle" ? 0.5 : t.anchor === "end" ? 1 : 0;
-      row.items.push({ x: left + t.x * scale - shift * line.width, y: t.y * scale - line.baseline, line });
+      row.items.push({ x: left + t.x * scale - shift * line.width, y: t.y * scale - line.baseline, line, node });
     }
     const links = drawing.links.map((l) => ({
       x: l.x * scale,
       y: l.y * scale,
       width: l.width * scale,
       height: l.height * scale,
-      link: { to: l.to },
+      link: { to: l.to, text: l.text },
     }));
-    if (links.length) row.items.push({ x: left, y: 0, line: { ...shapes([]), links } });
+    if (links.length) row.items.push({ x: left, y: 0, line: { ...shapes([]), links }, node });
     row.before = G.space;
     row.after = G.space;
     return [row];
@@ -617,6 +707,8 @@ export class BlockSetter {
       x: ctx.left,
       y: 0,
       line: { ...shapes([]), width, height, images: [{ x: 0, y: 0, width, height, src: b.image.src }] },
+      // The picture is a figure of the structure, described as the page describes it.
+      node: element("Figure", ctx.node, { alt: b.image.alt || b.label || "" }),
     });
     row.before = G.space;
     row.after = G.space;
@@ -627,7 +719,13 @@ export class BlockSetter {
   #addin(b, ctx) {
     const A = this.#style.addin;
     const frame = { x: ctx.left, width: ctx.width, fill: A.fill, radius: A.radius };
-    const inner = { ...ctx, left: ctx.left + A.padX, width: ctx.width - 2 * A.padX, frames: [...ctx.frames, frame] };
+    const inner = {
+      ...ctx,
+      left: ctx.left + A.padX,
+      width: ctx.width - 2 * A.padX,
+      frames: [...ctx.frames, frame],
+      node: element("Div", ctx.node),
+    };
     const title = this.#paragraph({ inlines: b.title, id: null }, inner, {
       base: { ...ctx.base, weight: A.titleWeight },
       space: 0,

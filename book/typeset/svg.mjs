@@ -10,7 +10,8 @@
 //                          units from its top left corner
 //     path   { segments, fill, stroke, strokeWidth, dash }
 //     text   { x, y, anchor, size, bold, italic, colour, text }   y is the baseline
-//     link   { x, y, width, height, to }                           to: an id in the book
+//     link   { x, y, width, height, to, text }    to: an id in the book; text: the text
+//                                                 drawn inside the link
 
 const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
 const SPACE = /[\s,]*/y;
@@ -300,6 +301,7 @@ export function readDrawing(tree, report) {
       case "a": {
         const outer = linked;
         linked = [];
+        const texts = drawing.texts.length;
         for (const child of node.children) walk(child, inner);
         const href = at.href ?? at["xlink:href"] ?? "";
         const xs = linked.filter((_, i) => i % 2 === 0);
@@ -307,7 +309,18 @@ export function readDrawing(tree, report) {
         if (href.startsWith("#") && xs.length) {
           const x = Math.min(...xs);
           const y = Math.min(...ys);
-          drawing.links.push({ x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y, to: href.slice(1) });
+          drawing.links.push({
+            x,
+            y,
+            width: Math.max(...xs) - x,
+            height: Math.max(...ys) - y,
+            to: href.slice(1),
+            // What the link says: the text drawn inside it.
+            text: drawing.texts
+              .slice(texts)
+              .map((t) => t.text)
+              .join(" "),
+          });
         } else if (href) report(`a drawing links to "${href}", which is not a place in the book`);
         linked = outer;
         break;

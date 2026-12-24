@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { brotliCompressSync, crc32, deflateSync, inflateSync } from "node:zlib";
 import { parseDocument } from "htmlparser2";
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
 import { readGif, readPng } from "../book/typeset/bitmap.mjs";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
 import { typesetBook } from "../book/typeset/book.mjs";
@@ -25,6 +25,7 @@ import { name, num, ser, str } from "../book/typeset/pdf-syntax.mjs";
 import { PictureDrawer } from "../book/typeset/picture.mjs";
 import { blur, chained, colourFilter, coverage, mapPixels } from "../book/typeset/picture-bake.mjs";
 import { BookReadError, readBook } from "../book/typeset/read.mjs";
+import { element, HeadingLevels } from "../book/typeset/structure.mjs";
 import { STYLE, syntaxColours } from "../book/typeset/style.mjs";
 import { parsePath, readDrawing } from "../book/typeset/svg.mjs";
 import { woff2Directory, woff2ToSfnt } from "../book/typeset/woff2.mjs";
@@ -840,8 +841,10 @@ test("text is set in lines no wider than asked, which end at spaces", () => {
   const lines = set.breakLines(elements, BODY, limit);
   assert.ok(lines.length === 3 || lines.length === 4, String(lines.length));
   for (const line of lines) assert.ok(line.width <= limit, `${line.width} is wider than ${limit}`);
-  // The space a line ends at is not on either line.
-  assert.equal(lines.map(said).join(" "), sentence);
+  // The space a line ends at is kept at its end, past its width, so that its text read
+  // back has its words apart.
+  assert.equal(lines.map(said).join(""), sentence);
+  for (const line of lines.slice(0, -1)) assert.ok(said(line).endsWith(" "));
 
   // How narrow and how wide: the widest word, and the whole on one line.
   const { min, max } = set.measure(elements);
@@ -870,7 +873,9 @@ test("a line may end after a hyphen between letters, and a word too wide is cut"
     BODY,
     100,
   );
-  assert.deepEqual(broken.map(said), ["a", "", "b"]);
+  // The line a break ends has a space at its end too, past its width.
+  assert.deepEqual(broken.map(said), ["a| ", "", "b"]);
+  assert.equal(broken[0].width, set.breakLines(set.prepare([text("a")], BODY), BODY, 100)[0].width);
 });
 
 test("code in a line of text is a tinted box, in the weight of the text round it", () => {
@@ -889,7 +894,7 @@ test("code in a line of text is a tinted box, in the weight of the text round it
 
   // A line does not end inside the box while the box fits on a line.
   const narrow = set.breakLines(set.prepare(inlines, BODY), BODY, box.width + 2);
-  assert.deepEqual(narrow.map(said), ["call", "Foo Bar", "now"]);
+  assert.deepEqual(narrow.map(said), ["call ", "Foo Bar| ", "now"]);
   // Where it does not fit, it is cut after a space, into two boxes.
   const cut = set.breakLines(set.prepare([code("Foo Bar")], BODY), BODY, box.width - 2);
   assert.deepEqual(cut.map(said), ["Foo ", "Bar"]);
@@ -936,7 +941,10 @@ test("a line gives its links, the ids on it and the look of raised text", () => 
   const [line] = set.breakLines(set.prepare(inlines, BODY), BODY, 1000);
   assert.deepEqual(
     line.links.map((l) => l.link),
-    [{ uri: "https://example.com/" }, { to: "ch-b" }],
+    [
+      { uri: "https://example.com/", text: "the site" },
+      { to: "ch-b", text: "B" },
+    ],
   );
   const site = line.texts[1];
   assert.equal(said({ texts: [site] }), "the site");
@@ -1354,7 +1362,7 @@ test("a drawing is read as paths, text and links from its top left corner", () =
   });
   assert.deepEqual(drawing.paths[1].dash, [10, 4]);
   assert.deepEqual(drawing.paths[1].stroke, [0, 0, 0]);
-  assert.deepEqual(drawing.links, [{ x: 10, y: 10, width: 20, height: 20, to: "ch-b" }]);
+  assert.deepEqual(drawing.links, [{ x: 10, y: 10, width: 20, height: 20, to: "ch-b", text: "" }]);
   assert.deepEqual(drawing.texts, [
     { x: 20, y: 18, anchor: "middle", size: 24, bold: true, italic: false, colour: [0, 0, 0], text: "Label" },
   ]);
@@ -1398,7 +1406,7 @@ test("a diagram is drawn in the middle of the column, its text in the book's fon
   assert.ok(Math.abs(label.line.texts[0].seg.size - 10.5) < 0.001);
   assert.ok(Math.abs(label.x + label.line.width / 2 - (paths.x + 100 * zoom)) < 0.001);
   assert.ok(Math.abs(label.y + label.line.baseline - 50 * zoom) < 0.001);
-  assert.deepEqual(links.line.links[0].link, { to: "ch-a" });
+  assert.deepEqual(links.line.links[0].link, { to: "ch-a", text: "" });
 });
 
 // ---- the book --------------------------------------------------------------------
@@ -1512,6 +1520,149 @@ test("a small book is set whole: its pages, its bookmarks and its links", async 
   assert.equal(some.pageCount, 1);
   const alone = await PDFDocument.load(some.bytes, { updateMetadata: false });
   assert.equal(alone.getPages()[0].node.lookup(PDFName.of("Annots"), PDFArray).size(), 1);
+});
+
+test("content is marked as an element's or as an artifact, each piece holding whole text objects", () => {
+  const content = new Content(100);
+  const font = new PdfDocument().font(faces.get("Inter", 400, false));
+  const shaped = font.font.shape("Hi");
+  const p = element("P", null);
+  content.mark(p);
+  content.text(font, 10, 0, 20, shaped, [0, 0, 0]);
+  content.text(font, 10, 0, 40, shaped, [0, 0, 0]);
+  content.artifact("Header");
+  content.text(font, 10, 0, 60, shaped, [0, 0, 0]);
+  content.artifact();
+  content.fillRect(0, 0, 5, 5, [1, 0, 0]);
+  content.mark(p);
+  content.text(font, 10, 0, 80, shaped, [0, 0, 0]);
+  const ops = content.toString().split("\n");
+  // The same element's content goes on as one piece; another mark ends the text first.
+  assert.deepEqual(
+    ops.filter((op) => /BDC|BMC|EMC|^BT|^ET/.test(op)),
+    [
+      "/P <</MCID 0>> BDC",
+      "BT",
+      "ET",
+      "EMC",
+      "/Artifact <</Type /Pagination /Subtype /Header>> BDC",
+      "BT",
+      "ET",
+      "EMC",
+      "/Artifact BMC",
+      "EMC",
+      "/P <</MCID 1>> BDC",
+      "BT",
+      "ET",
+      "EMC",
+    ],
+  );
+  assert.deepEqual(content.page.marks, [p, p]);
+  assert.deepEqual(
+    p.kids.map((kid) => kid.mcid),
+    [0, 1],
+  );
+});
+
+test("a heading of the structure is one level under the heading before it that the HTML puts higher", () => {
+  const levels = new HeadingLevels();
+  // A part's title, a chapter's, the chapter's landing page at its divider's level and
+  // its sections two levels down, then the next part.
+  assert.deepEqual(
+    [1, 2, 2, 4, 5, 4, 1, 3].map((level) => levels.type(level)),
+    ["H1", "H2", "H2", "H3", "H4", "H3", "H1", "H2"],
+  );
+  assert.throws(() => element("Span", null), /no structure type the book uses/);
+});
+
+// The structure of a tagged PDF that pdf-lib read, as { type, alt, attrs, kids }; a kid
+// that is marked content is its number, and a link's rectangle is "link".
+function structureOf(pdf) {
+  const root = pdf.catalog.lookup(PDFName.of("StructTreeRoot"), PDFDict);
+  const read = (dict) => {
+    const kids = [];
+    const k = dict.lookup(PDFName.of("K"));
+    for (const kid of k instanceof PDFArray ? k.asArray().map((_, i) => k.lookup(i)) : [k]) {
+      if (kid instanceof PDFNumber) kids.push(kid.asNumber());
+      else if (kid.lookup(PDFName.of("S"))) kids.push(read(kid));
+      else if (kid.lookup(PDFName.of("Type"))?.toString() === "/OBJR") kids.push("link");
+      else kids.push(kid.lookup(PDFName.of("MCID")).asNumber());
+    }
+    const alt = dict.lookup(PDFName.of("Alt"));
+    return { type: dict.lookup(PDFName.of("S")).toString().slice(1), alt: alt?.decodeText(), kids };
+  };
+  return { root, document: read(root.lookup(PDFName.of("K"), PDFDict)) };
+}
+
+test("a tagged book: its structure, its marked content, its artifacts and its links", async () => {
+  const html = SMALL_BOOK.replace(
+    "<p>The end.</p>",
+    `<p>The end.</p><ul><li>One</li><li>Two</li></ul>
+    <table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>A</td></tr></tbody></table>
+    <div class="fig-wrap" data-kind="picture"><div class="fig-container"><img src="a.png" alt="A red square"
+      width="8" height="8" /></div></div>`,
+  );
+  const result = typesetBook(readBook(html), {
+    lightPalette: PALETTE,
+    pixels: () => ({ width: 1, height: 1, rgba: new Uint8Array([255, 0, 0, 255]) }),
+  });
+  assert.deepEqual(result.problems, []);
+  const pdf = await PDFDocument.load(result.bytes, { updateMetadata: false });
+  assert.equal(pdf.catalog.lookup(PDFName.of("MarkInfo"), PDFDict).lookup(PDFName.of("Marked")).asBoolean(), true);
+  const { root, document } = structureOf(pdf);
+  assert.equal(document.type, "Document");
+
+  // The title page, the front matter's page, then the part with its silent chapter.
+  const types = (node) => node.kids.filter((kid) => typeof kid === "object").map((kid) => kid.type);
+  assert.deepEqual(types(document), ["Sect", "Sect", "Part"]);
+  assert.deepEqual(types(document.kids[0]), ["H1", "P", "P"]);
+  const part = document.kids[2];
+  // The part's number and title; a silent divider's title is a paragraph and no heading.
+  assert.deepEqual(types(part), ["P", "H1", "Sect"]);
+  const chapter = part.kids[2];
+  assert.deepEqual(types(chapter), ["P", "Sect"]);
+  const page = chapter.kids[1];
+  // The page's title is H2 under the part's H1, and its section H3, whatever their levels in the HTML.
+  assert.deepEqual(types(page).slice(0, 2), ["H2", "P"]);
+  assert.deepEqual(types(page).slice(-5), ["H3", "P", "L", "Table", "Figure"]);
+  const [list, table, figure] = page.kids.slice(-3);
+  assert.deepEqual(types(list), ["LI", "LI"]);
+  assert.deepEqual(types(list.kids[0]), ["Lbl", "LBody"]);
+  assert.deepEqual(types(table), ["THead", "TBody"]);
+  assert.deepEqual(types(table.kids[0].kids[0]), ["TH"]);
+  assert.equal(figure.alt, "A red square");
+
+  // The link in the front matter is its text and its rectangle, which says where it goes.
+  const link = document.kids[1].kids.find((kid) => kid.type === "P").kids.find((kid) => kid.type === "Link");
+  assert.equal(link.kids.length, 2);
+  assert.equal(link.kids[1], "link");
+  const annot = pdf.getPages()[1].node.lookup(PDFName.of("Annots"), PDFArray).lookup(0, PDFDict);
+  assert.equal(annot.lookup(PDFName.of("Contents")).decodeText(), "the section");
+  assert.ok(annot.lookup(PDFName.of("StructParent")) instanceof PDFNumber);
+
+  // Each page's marked content: the parent tree names an element for each piece, and the
+  // running head and the page number are artifacts of the page.
+  const leaves = root.lookup(PDFName.of("ParentTree"), PDFDict).lookup(PDFName.of("Kids"), PDFArray);
+  const nums = leaves.lookup(0, PDFDict).lookup(PDFName.of("Nums"), PDFArray);
+  const text = (p) =>
+    inflateSync(Buffer.from(p.node.lookup(PDFName.of("Contents"), PDFRawStream).contents)).toString("latin1");
+  pdf.getPages().forEach((p, i) => {
+    const key = p.node.lookup(PDFName.of("StructParents"));
+    const pieces = (text(p).match(/<<\/MCID \d+>> BDC/g) ?? []).length;
+    const at = nums.asArray().findIndex((v, j) => j % 2 === 0 && v.asNumber() === key?.asNumber());
+    assert.equal(at < 0 ? 0 : nums.lookup(at + 1, PDFArray).size(), pieces, `page ${i + 1}`);
+  });
+  const chapterPage = text(pdf.getPages()[4]);
+  assert.match(chapterPage, /\/Artifact <<\/Type \/Pagination \/Subtype \/Header>> BDC/);
+  assert.match(chapterPage, /\/Artifact <<\/Type \/Pagination \/Subtype \/Footer>> BDC/);
+  // The picture is the book's one figure.
+  const figures = [];
+  const find = (node) => {
+    if (node.type === "Figure") figures.push(node);
+    for (const kid of node.kids) if (typeof kid === "object") find(kid);
+  };
+  find(document);
+  assert.equal(figures.length, 1);
 });
 
 test("a chapter's pages follow one another on a page, and a divider has a page of its own", async () => {

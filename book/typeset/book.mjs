@@ -19,6 +19,7 @@ import { paginate } from "./paginate.mjs";
 import { paintLine, paintPage } from "./paint.mjs";
 import { PdfDocument } from "./pdf.mjs";
 import { PictureDrawer } from "./picture.mjs";
+import { element } from "./structure.mjs";
 import { STYLE, syntaxColours } from "./style.mjs";
 
 const EPS = 0.01;
@@ -101,11 +102,20 @@ export function typesetBook(book, { lightPalette, pixels, svg, sections = null, 
   let part = "";
   let number = 0;
 
-  // What a section is set as, and which furniture its pages have.
+  // The book's structure (structure.mjs): the document, under it the title page, the
+  // front matter's pages and the parts, under a part its foreword and its chapters, and
+  // under a chapter its pages. A part's and a chapter's divider are the first content
+  // of the part and of the chapter.
+  const root = element("Document", null);
+  let partNode = null;
+  let chapterNode = null;
+
+  // What a section is set as, and which furniture its pages have. A title is a heading
+  // of the structure at the level the bookmarks list it at; a silent divider's is none.
   const rowsOf = (section) => {
     if (section.type === "page") {
       return {
-        rows: blocks.page(section),
+        rows: blocks.page(section, element("Sect", chapterNode ?? partNode ?? root)),
         head: section.role === "chapter" ? section.running : "",
         foot: section.role === "front-matter" ? "number" : "part",
       };
@@ -117,38 +127,45 @@ export function typesetBook(book, { lightPalette, pixels, svg, sections = null, 
         rows: blocks.titles(
           [
             T.top,
-            { inlines: section.title, style: T.title, outline: title },
+            { inlines: section.title, style: T.title, level: 1, outline: title },
             { inlines: section.subtitle, style: T.subtitle },
             T.footerTop,
             ...section.footer.map((inlines) => ({ inlines, style: T.footer })),
           ],
           section.id,
+          element("Sect", root),
         ),
       };
     }
     const isPart = section.type === "part";
+    if (isPart) {
+      partNode = element("Part", root);
+      chapterNode = null;
+    } else chapterNode = element("Sect", partNode ?? root);
     const S = isPart ? style.part : style.chapter;
     const title = section.title;
     const outline = section.silent
       ? null
       : { level: isPart ? 1 : 2, title: plainText(title.inlines), closed: title.closed };
+    const level = section.silent ? undefined : isPart ? 1 : 2;
     const entries = [S.top];
     if (isPart) entries.push({ inlines: section.number, style: S.number });
-    entries.push({ inlines: title.inlines, style: S.title, id: title.id, outline });
+    entries.push({ inlines: title.inlines, style: S.title, level, id: title.id, outline });
     if (section.subtitle) entries.push({ inlines: section.subtitle, style: S.subtitle, width: S.subtitleWidth });
-    return { rows: blocks.titles(entries, section.id), foot: isPart ? "" : "part" };
+    return { rows: blocks.titles(entries, section.id, isPart ? partNode : chapterNode), foot: isPart ? "" : "part" };
   };
 
-  // The running head and the page number: one line each, set flush right.
+  // The running head and the page number: one line each, set flush right. Neither is
+  // content of the book's structure: each is marked as what a page repeats.
   const furnish = (content, head, foot) => {
     const right = P.width - P.right;
-    for (const [words, baseline] of [
-      [head, F.head],
-      [foot, P.height - F.foot],
+    for (const [words, baseline, kind] of [
+      [head, F.head, "Header"],
+      [foot, P.height - F.foot, "Footer"],
     ]) {
       if (!words) continue;
       const line = text.line(words, F);
-      paintLine(doc, content, line, right - line.width, baseline - line.baseline, picture);
+      paintLine(doc, content, line, right - line.width, baseline - line.baseline, picture, null, kind);
     }
   };
 
@@ -197,7 +214,8 @@ export function typesetBook(book, { lightPalette, pixels, svg, sections = null, 
       for (const link of painted.links) {
         if (link.uri != null) links.push(link);
         else {
-          const joined = { x: link.x, y: link.y, width: link.width, height: link.height, to: null };
+          const { x, y, width, height, element: of, text: says } = link;
+          const joined = { x, y, width, height, to: null, element: of, text: says };
           links.push(joined);
           pending.push({ links, link: joined, id: link.to, where });
         }
@@ -283,5 +301,6 @@ export function typesetBook(book, { lightPalette, pixels, svg, sections = null, 
   }
   doc.setDestinations(named);
   doc.setOutline(outlineTree(listed));
+  doc.setStructure(root);
   return { bytes: doc.finish(), pageCount: doc.pageCount, problems, sections: summary };
 }

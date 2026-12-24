@@ -21,12 +21,15 @@
 // A line (the result) is plain data, placed from its own top left corner:
 //
 //   { width, height, baseline, texts, rects, links, anchors, images }
-//   text    { seg, from, to, x, y }    glyphs from..to of a shaped run, baseline at y
+//   text    { seg, from, to, x, y, link }    glyphs from..to of a shaped run, baseline
+//                                           at y; link where it is a link's text
 //   seg     { font, size, colour, spacing, glyphs, advances, chars }
 //   rect    { x, y, width, height, fill, stroke, strokeWidth, radius }
-//   link    { x, y, width, height, link }     link is { uri } or { to: an id }
+//   link    { x, y, width, height, link }     link is { uri, text } or { to: an id, text }:
+//                                           one object for a link, on every line it is on
 //   anchor  an id that a link may go to
-//   image   { x, y, width, height, src }
+//   image   { x, y, width, height, src, alt, link }   a picture in a line of text: `alt`
+//                                           says what it shows, and is "" where it shows nothing to say
 
 const EPS = 0.001;
 const LETTER = /\p{L}/u;
@@ -293,7 +296,11 @@ export class TextSetter {
         case "link":
           this.#inlines(
             n.children,
-            { ...ctx, colour: this.#style.link, link: n.to != null ? { to: n.to } : { uri: n.href } },
+            {
+              ...ctx,
+              colour: this.#style.link,
+              link: { ...(n.to != null ? { to: n.to } : { uri: n.href }), text: plainText(n.children) },
+            },
             out,
           );
           break;
@@ -307,6 +314,9 @@ export class TextSetter {
           out.box({ parts: [], width: n.width * PX, link: ctx.link, image: n });
           break;
         case "break":
+          // The line a break ends has a space at its end, which breakLines keeps past
+          // the line's end: the words on either side are apart to a reader of the text.
+          this.#text(" ", ctx, out, false);
           out.lineBreak();
           break;
         default:
@@ -480,7 +490,15 @@ export class TextSetter {
     boxes.forEach((box, at) => {
       if (box.image) {
         const height = (box.image.height * box.width) / box.image.width;
-        line.images.push({ x, y: -height, width: box.width, height, src: box.image.src });
+        line.images.push({
+          x,
+          y: -height,
+          width: box.width,
+          height,
+          src: box.image.src,
+          alt: box.image.alt ?? "",
+          link: box.link,
+        });
         tall = Math.max(tall, height);
         run = null;
       } else if (box.chip) {
@@ -506,13 +524,15 @@ export class TextSetter {
             to: part.to,
             x: px,
             y: m.baseline - (box.chip?.rise ?? part.seg.rise),
+            link: box.link,
           };
           line.texts.push(run);
         }
         px += part.width;
       }
       if (box.chip) run = null;
-      if (!box.link) link = null;
+      // A link's rectangle does not take in the space that hangs past the line's end.
+      if (!box.link || at >= end) link = null;
       else if (link && link.link === box.link) link.width = x + box.width - link.x;
       else {
         link = { x, y: m.baseline - m.ascent, width: box.width, height: m.ascent + m.descent, link: box.link };
@@ -550,6 +570,9 @@ export class TextSetter {
     let space = null;
     let width = first;
     const flush = () => {
+      // The space a line ends at is kept past the line's end, where it takes no room:
+      // a reader of the text finds the words apart by it, as a tagged PDF asks.
+      if (space && boxes.length) boxes.push({ ...space, hangs: true });
       lines.push(this.#line(boxes, anchors, m));
       boxes = [];
       anchors = [];

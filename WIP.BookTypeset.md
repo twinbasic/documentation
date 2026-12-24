@@ -34,7 +34,8 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   `picture_svg.book: false` in `_config.yml` already gives. The SVG pictures come once the
   layout and the output are as wanted. A tagged PDF comes after the SVG pictures. **The
   owner asked for the SVG pictures on 2026-12-23**, before two columns, and they are in
-  ([Pictures](#pictures)).
+  ([Pictures](#pictures)); **and for the tags on 2026-12-24**, which are in too
+  ([The tags](#the-tags)).
 - **Shaping is light.** Characters to glyphs, standard ligatures, pair kerning, and nothing
   else of OpenType layout. No harfbuzzjs.
 - **No detail of the old layout needs to persist.** The layout will change, mostly to remove
@@ -83,6 +84,8 @@ How the work is approached:
   as lines), `blocks.mjs` (a section's blocks as rows), `svg.mjs` (the drawings: a callout's
   icon and the diagrams), `paginate.mjs` (rows as pages), `paint.mjs` (a page's rows as what the writer draws) and `book.mjs` (the whole book: running
   heads, page numbers, links, bookmarks).
+- `book/typeset/structure.mjs`: the book's logical structure, which makes it a
+  [tagged PDF](#the-tags); its elements, and the levels of its headings.
 - The [pictures](#pictures): `picture.mjs` (a screenshot's SVG as a form of the PDF),
   `picture-bake.mjs` (its filters), `bitmap.mjs` (the bitmaps it embeds), `woff2.mjs`
   (its fonts) and `joined-font.mjs` (the pictures' subsets of one face as one font).
@@ -100,7 +103,7 @@ How the work is approached:
   run it: `inventory-book.mjs`, `inventory-assets.mjs`, `inventory-pdf.mjs`,
   `describe-fonts.mjs`, `pdf-specimen.mjs`, `bench-writer.mjs`, `view-pdf-firefox.mjs`,
   `read-book.mjs`, `inventory-pictures.mjs`, `pictures-pdf.mjs`, `compare-pictures.py`,
-  `check-woff2.py`, `make-woff2-fixture.py`.
+  `check-woff2.py`, `make-woff2-fixture.py`, `inventory-tags.py`.
 
 **The whole book is set, with its screenshots as PNGs** (2026-12-23): 5,067 pages, 64.5 MB,
 after the first tightening ([below](#the-tightening-so-far)). The book of the same day after
@@ -257,6 +260,86 @@ creating one fails with `E_NOINTERFACE`, as Acrobat does when it runs as the fre
 can be started on a private desktop through the broker and its window captured, which the
 owner allows ([Rules](#rules)); that is not written. The owner looked at the comparison below
 in Acrobat on 2026-12-23.
+
+### The tags
+
+2026-12-24, at the owner's word ("Now let's work on tagging the book"). The book is a
+tagged PDF: the catalog says it is marked, every page's content is marked, and a structure
+tree holds the book's elements. Chromium's book had one (496,000 structure elements in the
+book of 2026-11-06); this one has about half as many, since Chromium made an element of
+every `span` and `div`.
+
+- **The structure is made where the blocks are set, not read back from the pages.**
+  `blocks.mjs` makes each block's element as it makes the block's rows, and puts on each
+  item it places the element the item is content of (`node`). `paint.mjs` marks what it
+  draws with that element (`Content.mark`), or as an artifact (`Content.artifact`), and
+  makes the two kinds of element only a line knows of: a link, and a picture in a line of
+  text. The writer writes the tree, and the parent tree back from each piece of content.
+  So the reading order is the order the blocks are set in, and the structure cannot
+  disagree with the pages.
+- **The types are the standard ones of PDF 1.7**, with no role map: `Document`, `Part`,
+  `Sect`, `Div`, `BlockQuote`, `H1` to `H6`, `P`, `L`, `LI`, `Lbl`, `LBody`, `Table`,
+  `THead`, `TBody`, `TR`, `TH`, `TD`, `Figure`, `Code`, `Link`. `structure.mjs` refuses
+  any other. PDF Generation lists which block is which.
+- **A heading's level follows the headings before it**, not its tag: one under the nearest
+  heading before it that `book.html` puts higher (`HeadingLevels`). The book's build puts a
+  chapter's landing page at its divider's level and leaves the page's sections two levels
+  down, so 54 headings skipped a level by their tags (an H4 after an H2, and three H3
+  after a part's H1). Their look is not changed.
+- **An element that comes to hold no content is not written**: a paragraph of no lines,
+  and the elements of a page's own list of contents, which the layout leaves out.
+- **What is an artifact**: the running head (`Header`) and the page number (`Footer`), each
+  marked as a page's pagination; the backgrounds and borders of frames, chips and tables;
+  a heading's rule; a callout's icon, its name saying the same; the mark on a line of code
+  that goes on; a list's marker is not one (it is the `Lbl`). **A table's head placed again
+  on a later page is an artifact**: it is content once, where it was first placed, and its
+  links still work where it is placed again.
+- **A link** is one `Link` however many lines and pages its text is on (its element is
+  kept by the line's link object, which `lines.mjs` makes once for a link). Its rectangles
+  are kids of it as object references, with `StructParent` keys after the pages' own, and
+  each rectangle says the link's text in `Contents`. A page with links goes through them
+  in the order of the structure (`Tabs /S`). A diagram's link says the text drawn inside
+  it (`svg.mjs`), which is empty where the box holds no text.
+- **A figure** is described by the picture's `alt` text or, for a diagram, the container's
+  `aria-label`, and has a `Layout` attribute with its box on the page, which the painter
+  works out from what it draws. Every figure of the book has a description; the 32
+  pictures with an empty `alt` are all pictures in a line of text, which are artifacts.
+- **A code block is `Code` with a `P` for each line of the code**, so that a reader gets it
+  line by line; a line that goes on is one `P` still.
+- **Text beside blocks** (an implicit paragraph in a list's item) is content of the
+  item's body itself, with no `P` of its own.
+- **A line keeps the space it ends at**, past its width (`breakLines`), and a forced line
+  break sets a space before it, so that a reader of the text gets the words apart. Before
+  this the words at the end of one line and the start of the next were read as one. The
+  spaces take no room and are left out of a link's rectangle: the book has the same 4,944
+  pages.
+- **Not done**: no XMP metadata stream, which PDF/UA asks for and a tagged PDF does not;
+  no role map, the types being standard; no `ActualText` or `E` (expansion) on anything;
+  table cells have no `Headers` or `ColSpan`, the book having no spanned cells; no `Note`
+  for a footnote, which is set as a numbered list.
+
+Measured on 2026-12-24, on the book of that day (4,944 pages from 1,845 sections):
+
+- **231,737 elements**: 62,300 `P`, 36,891 `Link`, 31,413 `TD`, 15,900 each of `LI`, `Lbl`
+  and `LBody`, 13,752 `TR`, 8,949 `H5`, 5,354 `L`, 4,704 `H4`, 4,459 `TH`, 3,615 `Code`,
+  1,836 `Sect`, 1,711 each of `Table`, `THead` and `TBody`, 1,678 `H3`, 1,538 `H6`, 1,460
+  `Div`, 612 `Figure`, 187 `H2`, 136 `BlockQuote`, 10 `H1`, 9 `Part`, one `Document`.
+  219,196 pieces of marked content and 53,562 artifacts.
+- **The book is 36.0 MB where it was 30.0 MB**: the structure's objects are 4.4 MB more in
+  the object streams (6.1 MB against 1.7), and the marks 1.5 MB more of page contents (19.2
+  against 17.7). 295,863 objects where there were 57,321. Set in 34 to 41 s, about what it
+  was.
+- **`python perf/inventory-tags.py <file.pdf>`** finds no fault in it (48 s): every element
+  is reached once and names its parent; every piece of marked content is a kid of the
+  element the parent tree gives for it, and the reverse; every link's rectangle likewise,
+  and each says where it goes; nothing is drawn outside marked content, no piece is inside
+  another, and each holds whole text objects; every figure has a description and a box;
+  and no heading skips a level.
+- **Poppler** (`pdfinfo -struct-text`, 26.02) reads the tree and gives each element's text:
+  the MsgBox page's parameters as a list of labels and bodies, its Common Errors as a table
+  with column heads, its example line by line.
+- **Not tried**: Acrobat's accessibility check, veraPDF (not installed), a screen reader.
+  `#nameddest=` and the bookmarks are unaffected.
 
 ### Named destinations
 
@@ -810,9 +893,8 @@ The layout is set aside (owner, 2026-12-23); the named destinations and the SVG 
 were asked for the same day and are done, and the typesetter makes the book since
 2026-12-24. What is open:
 
-0. **What Chromium's book had and this one has not**: it was tagged (496,000 structure
-   elements in the book of 2026-11-06), which a screen reader uses. Item 6. The owner staged
-   the tagged PDF after the SVG pictures, and changed over before it.
+0. The tags are done ([The tags](#the-tags)). What is left of them: a look in Acrobat's
+   accessibility check, or veraPDF's; and XMP metadata, should PDF/UA be wanted.
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
 2. Nothing more of the WebP picture: the book shows its still
@@ -824,7 +906,7 @@ were asked for the same day and are done, and the typesetter makes the book sinc
    of a PDF in Acrobat on a private desktop, which the owner allows. PDFium has seen both
    ([The pictures against their PNGs](#the-pictures-against-their-pngs)).
 5. Page labels in the writer. The object streams are done ([The PDF writer](#the-pdf-writer)).
-6. A tagged PDF, which the staging puts after the SVG pictures.
+6. Done on 2026-12-24: the tagged PDF.
 
 **Where the book's length is**, measured on 2026-12-23 for when the layout is taken up
 again. The pages are full: 4,545 of 5,073 were filled to nine tenths or more, and all
