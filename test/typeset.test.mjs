@@ -11,6 +11,7 @@ import { test } from "node:test";
 import { brotliCompressSync, crc32, deflateSync, inflateSync } from "node:zlib";
 import { parseDocument } from "htmlparser2";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
+import { groupGanttTimings, renderGantt } from "../builder/gantt.mjs";
 import { readGif, readPng } from "../book/typeset/bitmap.mjs";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
 import { typesetBook } from "../book/typeset/book.mjs";
@@ -1385,6 +1386,43 @@ test("a path is written moved to its place, and its dashes are its own", () => {
     "2 w",
     "q [3 1] 0 d 0 100 m 10 100 l 10 95 5 90 0 90 c h S Q",
   ]);
+});
+
+test("the build's Gantt chart, in its form for paper, is read whole and in the light palette", () => {
+  const at = (start, end, more = {}) => ({ start: 1000 + start, end: 1000 + end, ...more });
+  const lane = (n, start, end, ganttSection) =>
+    at(start, end, { workerStart: 1000 + start, workerEnd: 1000 + end, lane: n, ganttSection });
+  const timings = new Map(
+    Object.entries({
+      config: at(0, 10),
+      markdownInit: at(100, 200),
+      writeOffline: at(300, 400, { t3: 1600 }),
+      "renderEnvInit:0": lane(0, 400, 500, "Boot"),
+      "render:0": lane(0, 500, 4000, "Render"),
+      searchIndex: at(6000, 6500),
+    }),
+  );
+  const paper = renderGantt(groupGanttTimings(timings), { paper: true });
+  assert.doesNotMatch(paper, /class=|<style|<rect|<line|transform=|opacity=/);
+  const tree = parseDocument(paper, { xmlMode: true }).children.find((n) => n.name === "svg");
+  const plain = (node) =>
+    node.type === "text"
+      ? { text: node.data }
+      : { name: node.name, attrs: { ...node.attribs }, children: (node.children ?? []).map(plain) };
+  const problems = [];
+  const drawing = readDrawing(plain(tree), (message) => problems.push(message));
+  assert.deepEqual(problems, []);
+  assert.equal(drawing.width, 900);
+  // Every band's name is set across its margin, in bold.
+  const bands = drawing.texts.filter((t) => t.bold).map((t) => t.text);
+  assert.deepEqual(bands, ["Seeds", "Spine", "Workers", "Write", "Index"]);
+  // A bar is a path filled with its band's light colour; the part of writeOffline that
+  // waited is that colour over white.
+  const fills = new Set(
+    drawing.paths.filter((p) => p.fill).map((p) => p.fill.map((v) => Math.round(v * 255)).join(",")),
+  );
+  assert.ok(fills.has("232,167,86"), "Write's light colour");
+  assert.ok(fills.has("239,193,137"), "Write's light colour, faded");
 });
 
 test("a diagram is drawn in the middle of the column, its text in the book's font", () => {

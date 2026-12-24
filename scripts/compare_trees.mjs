@@ -82,10 +82,20 @@ const NORMALISERS = [
   {
     trees: ["pdf"],
     path: "book.html",
-    reason: "the title page's build line: the wall-clock date and the commit (book.mjs's renderTitlePage)",
+    reason:
+      "the title page's build line: the wall-clock date and the commit (book.mjs's renderTitlePage); " +
+      "and the Gantt chart on the Build Info page, which injectGanttChart puts in its form for paper",
     normalise: (s) => {
       const re = /(<p class="build-info">)[^<]*(<\/p>)/;
-      return re.test(s) ? s.replace(re, "$1(build line)$2") : null;
+      if (!re.test(s)) return null;
+      const lined = s.replace(re, "$1(build line)$2");
+      // A book with no Build Info page has no chart to hide.
+      const at = lined.indexOf(GANTT_MARKER);
+      if (at < 0) return lined;
+      const start = lined.indexOf("<svg", at);
+      const end = start < 0 ? -1 : lined.indexOf("</svg>", start);
+      if (end < 0) return null;
+      return lined.slice(0, start) + "<svg><!-- gantt chart --></svg>" + lined.slice(end + "</svg>".length);
     },
   },
 ];

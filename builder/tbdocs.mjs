@@ -1862,9 +1862,14 @@ const GANTT_SVG_REL = "assets/images/gantt.svg";
 // carries no links and no ids today, which is exactly the kind of fact
 // that stops being true without anyone noticing, so the patched HTML
 // comes back for recheckInjected to run through the same check path.
-async function injectGanttChart(pages, destRoot, svgContent) {
+//
+// The book's tree gets the chart too, in the form written for paper (gantt.mjs, renderGantt's
+// `paper`), in place of the placeholder its Build Info page has in book.html. The book's own
+// check, which is informational, saw the placeholder; the chart holds no link and no id.
+async function injectGanttChart(pages, destRoot, svgContent, paperSvg = "") {
   const injected = [];
   if (!svgContent) return injected;
+  if (paperSvg) await injectBookGantt(path.join(`${destRoot}-pdf`, "book.html"), paperSvg);
   const page = pages.find((p) => p.permalink === "/Documentation/Development/BuildInfo");
   if (!page) return injected;
 
@@ -1902,6 +1907,23 @@ async function injectGanttChart(pages, destRoot, svgContent) {
     });
   }
   return injected;
+}
+
+// The chart in book.html, where the book is built: the drawing after the marker, which is
+// the placeholder's, is replaced. A book with no Build Info page, or none built, is left alone.
+async function injectBookGantt(bookPath, svgContent) {
+  let html;
+  try {
+    html = await fs.readFile(bookPath, "utf8");
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+    return;
+  }
+  const idx = html.indexOf(`data-svg-src="${GANTT_SVG_REL}"`);
+  const svgStart = idx < 0 ? -1 : html.indexOf("<svg", idx);
+  const svgEnd = svgStart < 0 ? -1 : html.indexOf("</svg>", svgStart);
+  if (svgEnd < 0) return;
+  await fs.writeFile(bookPath, html.slice(0, svgStart) + svgContent + html.slice(svgEnd + 6), "utf8");
 }
 
 // Run the injected pages back through checkChunk and report anything the
@@ -2176,7 +2198,12 @@ export async function runBuild(opts) {
   const grouped = groupGanttTimings(scheduler.timings, { check: !!opts.check });
 
   const injectStart = Date.now();
-  const injected = await injectGanttChart(scheduler.state.pages, destRoot, grouped ? renderGantt(grouped) : "");
+  const injected = await injectGanttChart(
+    scheduler.state.pages,
+    destRoot,
+    grouped ? renderGantt(grouped) : "",
+    grouped ? renderGantt(grouped, { paper: true }) : "",
+  );
   const injectMs = Date.now() - injectStart;
   const recheck = await recheckInjected(injected, results.get("linkJoin"), scheduler.state, destRoot);
 

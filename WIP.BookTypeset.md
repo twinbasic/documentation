@@ -608,8 +608,8 @@ built so.
   Inter, at the place and with the anchor the drawing gives; Graphviz sized its boxes with
   Inter's widths ([WIP.Typography.md](WIP.Typography.md#diagrams)), so the labels fit. A
   diagram is drawn at 10.5/12 of its size, as `print.css`'s `zoom` did, and a box that is a
-  link in the drawing is a link in the PDF. The build's Gantt chart is in `book.html` as a
-  drawing with a title and nothing else, one unit high, and so takes no room.
+  link in the drawing is a link in the PDF. The build's Gantt chart is drawn as any diagram
+  is, in the form written for paper ([Next](#next), item 0a).
 - **The book is set in one pass, section after section.** A link into the book is joined to
   its place after the last page; the reader has already checked that every such link names
   an id, so a link the layout cannot place is the layout having lost an id, and is reported.
@@ -965,23 +965,26 @@ were asked for the same day and are done, and the typesetter makes the book sinc
 
 0a. **The build's Gantt chart in the book** (owner, 2026-12-24: "the book includes an empty
    'build info' page. We should probably include the Gantt just for completeness' sake, since
-   it's referred to elsewhere in the text"). Not started. Why it is empty: the chart is drawn
-   from the scheduler's timings, so it exists only once every task has ended, and
-   `injectGanttChart` (`builder/tbdocs.mjs`) then puts it into `BuildInfo.html` of the
-   online and the offline trees, and not into `_site-pdf/book.html`, whose Build Info page
-   keeps the placeholder: an SVG one unit high with a title, which the layout draws as
-   nothing ([The layout](#the-layout), on drawings). What it would take:
-   - the injection also replaces the placeholder in `book.html`, found by the same
-     `data-svg-src="assets/images/gantt.svg"` in the page `ch-Documentation-Development-BuildInfo`;
-     `compare_trees.mjs` then differs in the book's tree, which the chart's times always do;
-   - `svg.mjs` reads what the chart is made of, which it does not now: 556 `rect` with `rx`,
-     13 `line`, 79 `text` with `class`, `opacity`, `dominant-baseline` and a `transform`, and
-     a `<style>` element (counted on the online tree's `gantt.svg` of 2026-12-24); or the
-     chart is written for the book without classes and the style element;
-   - the chart is wide: drawn at the column's width its text may be too small to read, so
-     a page of its own, turned, is a choice to make.
-   - The book is set after the build, so the chart would be the build's whose `book.html`
-     it is, as on the website.
+   it's referred to elsewhere in the text"; then "The book still doesn't have a gantt chart
+   at the end"). **Done.** The chart exists only once every task has ended, so
+   `injectGanttChart` (`builder/tbdocs.mjs`) puts it into the trees after the build; it now
+   also replaces the placeholder in `_site-pdf/book.html` (`injectBookGantt`), which was an
+   SVG one unit high that the layout drew as nothing.
+   - **The book's chart is a form written for paper** (`renderGantt(grouped, { paper: true })`,
+     `builder/gantt.mjs`), not the website's: `svg.mjs` reads paths, text and colours on each
+     element, and the website's chart is `rect`, `line`, classes, a `<style>` element for
+     the two themes, `opacity`, and band names turned on their side. On paper a bar is a
+     path with rounded corners, a grid line a path, every colour the light palette's, a faded
+     bar its colour over white, and a band's name is set across a margin of 60 units where
+     the website's is 24. So `svg.mjs` is unchanged, and nothing new is drawn by it. The
+     website's chart is the same bytes as before (checked against the committed renderer
+     with made-up timings). `test/typeset.test.mjs` reads a paper chart with `readDrawing`
+     and wants no report.
+   - **It fits the column**: 900 units wide, drawn at about 0.55, so its labels are about
+     6pt. One page, Build Info, at the book's end. A page of its own, turned, was not done.
+   - `compare_trees.mjs` hides the chart in `book.html` as it does in `BuildInfo.html`.
+   - The chart is the build's whose `book.html` it is, as on the website: `book.bat` sets
+     the book after the build, from its tree.
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
 2. Nothing more of the WebP picture: the book shows its still

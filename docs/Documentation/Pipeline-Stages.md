@@ -1261,7 +1261,7 @@ The handler table is built from the imported `HANDLERS` constant:
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `renderGantt` | `(grouped) → string` | Inline SVG Gantt chart from a `Map<section, taskTiming[]>`. A lane row combines all worker tasks of one lane; a section row shows one task per row. Light and dark palettes. Throws, naming the task, on a task it has no row or colour for. |
+| `renderGantt` | `(grouped, { paper? }) → string` | Inline SVG Gantt chart from a `Map<section, taskTiming[]>`. A lane row combines all worker tasks of one lane; a section row shows one task per row. Light and dark palettes. With `paper`, the form for the PDF book: paths and text with their colours on each element, the light palette only, no class, style element or rotated text. Throws, naming the task, on a task it has no row or colour for. |
 
 ### `serve.mjs`
 

@@ -34,7 +34,6 @@ const BOOT_STYLE = {
   renderEnvInit: { label: "env", cls: "env" },
 };
 const SVG_W = 900;
-const CHART_W = SVG_W - SECTION_W - 20;
 const ROW_H = 20;
 const BAR_H = 14;
 const AXIS_H = 28;
@@ -92,7 +91,69 @@ export function groupGanttTimings(timings, { check = false } = {}) {
   return grouped;
 }
 
-export function renderGantt(grouped) {
+// The chart's marks, in the two forms it is written in. On screen they are elements with
+// classes, which the style element colours for either theme. On paper (the PDF book,
+// whose typesetter reads paths, text and colours given on each element, and no class,
+// style or rotation; book/typeset/svg.mjs) a bar and a grid line are paths, every
+// colour is the light palette's, a faded bar is its colour mixed with white, and a band's
+// name is set across its margin, which is wider for it.
+const LIGHT = {
+  gl: "#333333",
+  gs: "#333333",
+  ga: "#666666",
+  gg: "#e0e0e0",
+  ...Object.fromEntries(Object.entries(COLORS).map(([s, c]) => [`gb-${s.toLowerCase()}`, c.light])),
+};
+const PAPER_SECTION_W = 60;
+
+// A colour as hexadecimal, `share` of it over white.
+function overWhite(hex, share) {
+  const mix = (i) => Math.round(share * parseInt(hex.slice(i, i + 2), 16) + (1 - share) * 255);
+  return `#${[1, 3, 5].map((i) => mix(i).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function marks(paper) {
+  const sectionW = paper ? PAPER_SECTION_W : SECTION_W;
+  return {
+    sectionW,
+    line(x1, y1, x2, y2) {
+      return paper
+        ? `<path d="M${x1},${y1}L${x2},${y2}" fill="none" stroke="${LIGHT.gg}" stroke-width=".5"/>`
+        : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="gg" stroke-width=".5"/>`;
+    },
+    bar(x, y, w, h, cls, faded = false) {
+      if (!paper)
+        return `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${cls}" rx="2"${faded ? ' opacity="0.7"' : ""}/>`;
+      const fill = faded ? overWhite(LIGHT[cls], 0.7) : LIGHT[cls];
+      const r = Math.min(2, w / 2, h / 2);
+      const d =
+        `M${rd(x + r)},${y}H${rd(x + w - r)}A${r},${r} 0 0 1 ${rd(x + w)},${rd(y + r)}` +
+        `V${rd(y + h - r)}A${r},${r} 0 0 1 ${rd(x + w - r)},${rd(y + h)}H${rd(x + r)}` +
+        `A${r},${r} 0 0 1 ${x},${rd(y + h - r)}V${rd(y + r)}A${r},${r} 0 0 1 ${rd(x + r)},${y}Z`;
+      return `<path d="${d}" fill="${fill}"/>`;
+    },
+    text(x, y, cls, size, label, anchor = "start") {
+      const at = anchor === "start" ? "" : ` text-anchor="${anchor}"`;
+      return paper
+        ? `<text x="${x}" y="${y}"${at} fill="${LIGHT[cls]}" font-size="${size}">${escapeMarkup(label)}</text>`
+        : `<text x="${x}" y="${y}"${at} class="${cls}" font-size="${size}">${escapeMarkup(label)}</text>`;
+    },
+    // A band's name, at the middle of its rows (`ly`).
+    band(name, ly) {
+      if (paper)
+        return `<text x="4" y="${rd(ly + 4)}" fill="${LIGHT.gs}" font-size="11" font-weight="bold">${escapeMarkup(name)}</text>`;
+      const lx = Math.round(SECTION_W / 2);
+      return `<text x="${lx}" y="${ly}" class="gs" font-size="12" text-anchor="middle" dominant-baseline="central" transform="rotate(-90,${lx},${ly})">${escapeMarkup(name)}</text>`;
+    },
+  };
+}
+
+/**
+ * The chart as SVG. `paper` writes it for the PDF book (marks, above), which
+ * tbdocs.mjs's injectGanttChart puts into book.html.
+ */
+export function renderGantt(grouped, { paper = false } = {}) {
+  const m = marks(paper);
   const all = [...grouped.values()].flat();
   if (all.length === 0) return "";
   const maxT = Math.max(...all.map((t) => t.end));
@@ -128,7 +189,8 @@ export function renderGantt(grouped) {
   let rows = sortedLanes.length;
   for (const [, tasks] of mainSections) rows += tasks.length;
   const h = AXIS_H + rows * ROW_H + 5;
-  const xOf = (t) => SECTION_W + (t / maxT) * CHART_W;
+  const chartW = SVG_W - m.sectionW - 20;
+  const xOf = (t) => m.sectionW + (t / maxT) * chartW;
 
   const tick = niceInterval(maxT);
   const ticks = [];
@@ -163,13 +225,15 @@ export function renderGantt(grouped) {
     `@media (prefers-color-scheme:dark){${darkScoped("html:not([data-theme=light])")}}`,
     darkScoped("html[data-theme=dark]"),
   ];
-  o.push(`<style>${css.join("")}</style>`);
-  o.push(`<g class="gantt">`);
+  if (!paper) {
+    o.push(`<style>${css.join("")}</style>`);
+    o.push(`<g class="gantt">`);
+  } else o.push(`<g>`);
 
   for (const t of ticks) {
     const x = rd(xOf(t));
-    o.push(`<line x1="${x}" y1="${AXIS_H}" x2="${x}" y2="${h - 5}" class="gg" stroke-width=".5"/>`);
-    o.push(`<text x="${x}" y="${AXIS_H - 10}" text-anchor="middle" class="ga" font-size="10">${fmtMs(t)}</text>`);
+    o.push(m.line(x, AXIS_H, x, h - 5));
+    o.push(m.text(x, AXIS_H - 10, "ga", 10, fmtMs(t), "middle"));
   }
 
   let y = AXIS_H;
@@ -177,17 +241,13 @@ export function renderGantt(grouped) {
   // Seeds, Spine (with dispatch / prepDest folded in)
   for (const [section, tasks] of mainSections.slice(0, 2)) {
     if (tasks.length === 0) continue;
-    y = renderMainSection(o, section, tasks, y, xOf);
+    y = renderMainSection(o, m, section, tasks, y, xOf);
   }
 
   // Workers — one row per lane, individual task bars
   if (sortedLanes.length > 0) {
-    o.push(`<line x1="0" y1="${y}" x2="${SVG_W}" y2="${y}" class="gg" stroke-width=".5"/>`);
-    const lx = Math.round(SECTION_W / 2);
-    const ly = rd(y + (sortedLanes.length * ROW_H) / 2);
-    o.push(
-      `<text x="${lx}" y="${ly}" class="gs" font-size="12" text-anchor="middle" dominant-baseline="central" transform="rotate(-90,${lx},${ly})">Workers</text>`,
-    );
+    o.push(m.line(0, y, SVG_W, y));
+    o.push(m.band("Workers", rd(y + (sortedLanes.length * ROW_H) / 2)));
     for (let li = 0; li < sortedLanes.length; li++) {
       const [, tasks] = sortedLanes[li];
       const ty = rd(y + ROW_H / 2 + 3.5);
@@ -202,10 +262,9 @@ export function renderGantt(grouped) {
         } else {
           cls = `gb-${(t._color || "render").toLowerCase()}`;
         }
-        o.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${BAR_H}" class="${cls}" rx="2"/>`);
+        o.push(m.bar(bx, by, bw, BAR_H, cls));
         const lbl = workerLabel(t);
-        if (lbl.length * CHAR_W + BAR_PAD * 2 <= bw)
-          o.push(`<text x="${rd(bx + BAR_PAD)}" y="${ty}" class="gl" font-size="11">${escapeMarkup(lbl)}</text>`);
+        if (lbl.length * CHAR_W + BAR_PAD * 2 <= bw) o.push(m.text(rd(bx + BAR_PAD), ty, "gl", 11, lbl));
       }
       y += ROW_H;
     }
@@ -214,48 +273,36 @@ export function renderGantt(grouped) {
   // Write, Check
   for (const [section, tasks] of mainSections.slice(2)) {
     if (tasks.length === 0) continue;
-    y = renderMainSection(o, section, tasks, y, xOf);
+    y = renderMainSection(o, m, section, tasks, y, xOf);
   }
 
   o.push(`</g></svg>`);
   return o.join("\n");
 }
 
-function renderMainSection(o, section, tasks, y, xOf) {
-  o.push(`<line x1="0" y1="${y}" x2="${SVG_W}" y2="${y}" class="gg" stroke-width=".5"/>`);
+function renderMainSection(o, m, section, tasks, y, xOf) {
+  o.push(m.line(0, y, SVG_W, y));
   const cls = `gb-${section.toLowerCase()}`;
-  const lx = Math.round(SECTION_W / 2);
-  const ly = rd(y + (tasks.length * ROW_H) / 2);
-  o.push(
-    `<text x="${lx}" y="${ly}" class="gs" font-size="12" text-anchor="middle" dominant-baseline="central" transform="rotate(-90,${lx},${ly})">${escapeMarkup(section)}</text>`,
-  );
+  o.push(m.band(section, rd(y + (tasks.length * ROW_H) / 2)));
   for (let i = 0; i < tasks.length; i++) {
     const t = tasks[i];
     const bx = rd(xOf(t.start));
     const bw = rd(Math.max(xOf(t.end) - xOf(t.start), 1));
     const by = rd(y + (ROW_H - BAR_H) / 2);
     const ty = rd(y + ROW_H / 2 + 3.5);
-    o.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${BAR_H}" class="${cls}" rx="2"/>`);
+    o.push(m.bar(bx, by, bw, BAR_H, cls));
     if (t.t3 != null) {
       const t3x = rd(xOf(t.t3));
       const t3w = rd(Math.max(t3x - (bx + bw), 1));
       const t3h = Math.round(BAR_H / 2);
       const t3by = rd(by + BAR_H - t3h);
-      o.push(
-        `<rect x="${rd(bx + bw)}" y="${t3by}" width="${t3w}" height="${t3h}" class="${cls}" rx="2" opacity="0.7"/>`,
-      );
+      o.push(m.bar(rd(bx + bw), t3by, t3w, t3h, cls, true));
     }
     const lbl = taskLabel(t);
     const textW = lbl.length * CHAR_W;
-    if (textW + BAR_PAD * 2 <= bw) {
-      o.push(`<text x="${rd(bx + BAR_PAD)}" y="${ty}" class="gl" font-size="11">${escapeMarkup(lbl)}</text>`);
-    } else if (bx + bw + 4 + textW <= SVG_W) {
-      o.push(`<text x="${rd(bx + bw + 4)}" y="${ty}" class="gl" font-size="11">${escapeMarkup(lbl)}</text>`);
-    } else {
-      o.push(
-        `<text x="${rd(bx - 4)}" y="${ty}" text-anchor="end" class="gl" font-size="11">${escapeMarkup(lbl)}</text>`,
-      );
-    }
+    if (textW + BAR_PAD * 2 <= bw) o.push(m.text(rd(bx + BAR_PAD), ty, "gl", 11, lbl));
+    else if (bx + bw + 4 + textW <= SVG_W) o.push(m.text(rd(bx + bw + 4), ty, "gl", 11, lbl));
+    else o.push(m.text(rd(bx - 4), ty, "gl", 11, lbl, "end"));
     y += ROW_H;
   }
   return y;
