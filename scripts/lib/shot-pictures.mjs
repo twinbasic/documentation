@@ -113,6 +113,30 @@ export function frameRects(frames, rects, n) {
 }
 
 /**
+ * The names `list` of an animation's `count` frames when they can tell its frames apart: a
+ * list as long as the animation, with no name twice. Else null.
+ */
+export const frameNames = (list, count) =>
+  Array.isArray(list) && list.length === count && new Set(list).size === list.length ? list : null;
+
+/** What the frame `n` (from 0) is called: its name in `names` (frameNames', or null), else "frame <n + 1>". */
+export const frameLabel = (names, n) => names?.[n] ?? `frame ${n + 1}`;
+
+/** The frame `n` (from 0) of an animation `picture` (decodePicture's), as a picture of its own. */
+export function frameOf(picture, n) {
+  const { count, columns, width, height } = picture.frames;
+  if (!Number.isInteger(n) || n < 0 || n >= count) throw new Error(`the animation has no frame ${n + 1}`);
+  const left = (n % columns) * width;
+  const top = Math.floor(n / columns) * height;
+  const rgba = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const at = ((top + y) * picture.width + left) * 4;
+    rgba.set(picture.rgba.subarray(at, at + width * 4), y * width * 4);
+  }
+  return { width, height, rgba };
+}
+
+/**
  * How two animations differ, `A` the one before and `B` the one after (decodePicture's, each
  * with `frames`), frame by frame: each frame of `B` is held against the same frame of `A` by
  * the noise rule `rule` (withinNoise), its rectangles those of the strip that reach into the
@@ -124,18 +148,17 @@ export function frameRects(frames, rects, n) {
  * twice: the steps a take made the frames at); else the one at the same place.
  *
  * @returns {{ changed: string[], retimed: string[], added: string[], removed: string[], loop: boolean,
- *   reordered: boolean }}
+ *   reordered: boolean, pairs: number[] }}
  *   the frames whose pixels differ beyond noise, those shown for another time, those only
- *   `B` has and those only `A` has, each by its name or as "frame <n>"; whether the two play
- *   another number of times; and whether the same names stand in another order
+ *   `B` has and those only `A` has, each by its name or as "frame <n>" (frameLabel); whether
+ *   the two play another number of times; whether the same names stand in another order; and
+ *   for each frame of `B`, which frame of `A` (from 0) it was held against, -1 for one added
  */
 export function frameChanges(A, B, rule = {}, names = null) {
-  const named = (list, frames) =>
-    Array.isArray(list) && list.length === frames.count && new Set(list).size === list.length ? list : null;
-  const before = named(names?.before, A.frames);
-  const after = named(names?.after, B.frames);
+  const before = frameNames(names?.before, A.frames.count);
+  const after = frameNames(names?.after, B.frames.count);
   const byName = !!before && !!after;
-  const label = (list, n) => list?.[n] ?? `frame ${n + 1}`;
+  const label = (list, n) => frameLabel(list, n);
   const cut = (P) => framesOf(P, P.frames.count, P.frames.columns);
   const [fa, fb] = [cut(A), cut(B)];
   const changes = {
@@ -145,10 +168,12 @@ export function frameChanges(A, B, rule = {}, names = null) {
     removed: [],
     loop: A.frames.loop !== B.frames.loop,
     reordered: false,
+    pairs: [],
   };
   const seen = new Set();
   for (let n = 0; n < fb.length; n++) {
     const m = byName ? before.indexOf(after[n]) : n < fa.length ? n : -1;
+    changes.pairs.push(m);
     if (m < 0) {
       changes.added.push(label(after, n));
       continue;

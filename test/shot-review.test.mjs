@@ -26,6 +26,7 @@ import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { pngHash, readBundle, writeBundle } from "../scripts/svgshot/bundle.mjs";
 import { decodePng, encodePng } from "../scripts/lib/png.mjs";
 import { animationOf } from "../scripts/lib/shot-pictures.mjs";
+import { reviewPicture } from "../scripts/lib/shot-queue.mjs";
 import {
   ANIMATION_WHY,
   pngVerdict,
@@ -460,6 +461,7 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
         "outside",
         "unchanged",
         "windows",
+        "animations",
         "added",
         "deleted",
         "retake",
@@ -946,6 +948,33 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
     assert.equal(groupOf(at("noise"), exists), "windows");
     assert.equal(groupOf(at("updated"), exists), "changed");
     assert.equal(groupOf(at("new"), exists), "added");
+    // and so is an animation, which has no SVG either
+    const film = (png) => ({
+      out: "IDE/Images/V.light.webp",
+      png: { state: png, look: null },
+      svg: svgVerdict({ state: "not written", why: ANIMATION_WHY }),
+    });
+    assert.equal(groupOf(film("unchanged"), exists), "animations");
+    assert.equal(groupOf(film("noise"), exists), "animations");
+    assert.equal(groupOf(film("updated"), exists), "changed");
+    assert.equal(groupOf(film("new"), exists), "added");
+    assert.deepEqual(filterPictures([film("unchanged"), at("unchanged", null)], "nosvg", { exists: () => false }), [
+      at("unchanged", null),
+    ]);
+    // its chips call it an animation, say which frames differ, and say nothing of an SVG
+    const chips = chipsOf({
+      ...film("updated"),
+      png: {
+        state: "updated",
+        look: null,
+        live: [[1, 2, 3, 4]],
+        frameChanges: { changed: ["draw"], retimed: [], added: [], removed: [], loop: false, reordered: false },
+      },
+    });
+    assert.match(chips, /Animation: /);
+    assert.match(chips, /frames: 1 frame changed \(draw\)/);
+    assert.match(chips, /live page left out/);
+    assert.doesNotMatch(chips, /PNG:|SVG:/);
     // a run before the mark said the same of References_Detail, whose shot turned its SVG off:
     // that is no mark
     assert.equal(
@@ -1312,6 +1341,7 @@ describe("what the screenshot review shows (shot-review.mjs, shot-pages.mjs)", (
       groups.map((g) => [g.key, g.pictures.map((p) => p.out)]),
       [
         ["windows", ["IDE/Images/W.png"]],
+        ["animations", []],
         // by reason, then path: accepted, refused, unknown
         ["nosvg", ["IDE/Images/B.png", "IDE/Images/A.light.png", "IDE/Images/B.light.png", C]],
         ["missing", ["IDE/Images/Gone.png"]],
@@ -2978,6 +3008,143 @@ onStop(process.stdin, () => {
         },
       );
     } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("shows an animation as its frames: playing, a filmstrip with what the verdict says of each, and one frame beside the one it is held against", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "shot-review-film-"));
+    const docs = path.join(root, "docs");
+    const V = "IDE/Images/V.webp";
+    fs.mkdirSync(path.join(docs, "IDE", "Images"), { recursive: true });
+    // frames of 40 x 30 device pixels: three before, and after them a step added and one changed
+    const frame = (v) => ({ width: 40, height: 30, rgba: new Uint8Array(40 * 30 * 4).fill(v), duration: 100 });
+    const OLD = animationOf([frame(40), frame(90), frame(200)]);
+    const NEW = animationOf([frame(40), frame(150), frame(250), frame(200)]);
+    const names = { before: ["start", "draw", "run"], after: ["start", "pick", "draw", "run"] };
+    fs.writeFileSync(path.join(docs, V), OLD);
+    const manifestFile = path.join(root, "manifest.json");
+    const manifest = openManifest(manifestFile);
+    manifest.setBuild(V, 1400);
+    manifest.setFrames(V, names.before);
+    manifest.save();
+    const revision = stubRevision("a", { [V]: OLD });
+    const session = openSession(root, () => ({ hash: revision.hash, short: revision.short, build: 1500 }));
+    session.addRun({ tool: "shoot_docs", args: ["--svg"] });
+    const { dir, events, stage } = runPaths(root, 1);
+    fs.mkdirSync(dir, { recursive: true });
+    appendEvent(events, { type: "run", svg: true, jobs: [{ name: "j", pictures: [V] }] });
+    const fate = {
+      state: "updated",
+      write: NEW,
+      against: "revision",
+      size: { w: 40, h: 30 },
+      dark: null,
+      by: "rule",
+      earlier: null,
+    };
+    const review = reviewPicture(fate, NEW, OLD, null, names);
+    assert.deepEqual(review.frameChanges.pairs, [0, -1, 1, 2]);
+    writeVerdict(
+      stage,
+      V,
+      "png",
+      pngVerdict({
+        decision: fate,
+        review,
+        build: 1501,
+        scale: 2,
+        frames: names.after,
+        staged: stageCapture(stage, V, NEW, review.strength),
+      }),
+    );
+    writeVerdict(stage, V, "svg", svgVerdict({ state: "not written", why: ANIMATION_WHY }));
+    appendEvent(events, { type: "summary", counts: {} });
+    session.endRun(1, { exit: 0, stopped: false });
+    const app = createReviewServer({
+      session,
+      revision,
+      manifest: () => openManifest(manifestFile),
+      docsRoot: docs,
+      shots: async () => [{ out: V, setup: "s", once: false, window: false }],
+    });
+    try {
+      const at = `http://127.0.0.1:${await app.listen(0)}`;
+      // as the tool does when it opens a session whose run staged a verdict it has not applied
+      app.applyPending();
+      assert.deepEqual(
+        app.model().pictures.map((p) => [p.out, p.group]),
+        [[V, "changed"]],
+      );
+      assert.deepEqual(fs.readFileSync(path.join(docs, V)), NEW, "the verdict was applied");
+      assert.deepEqual(openManifest(manifestFile).entry(V).frames, names.after);
+      const capture = hrefs.run(1, `pictures/${V}`);
+      const page = await (await fetch(at + hrefs.picture(V))).text();
+      assert.match(page, /<h2>Animation: 4 frames<\/h2>/);
+      assert.match(page, /<h2>Animation: updated<\/h2>/);
+      assert.doesNotMatch(page, /<h2>PNG:/);
+      // both play, each as the file it is
+      assert.ok(page.includes(`src="${hrefs.reference(1, V)}?play=1"`), "the one it was judged against plays");
+      assert.ok(page.includes(`src="${capture}?play=1"`), "the capture plays");
+      // a frame a link, with its name, its time and what the verdict says of it
+      const items = [
+        ...page.matchAll(/<li(?: class="(\w+)")?[^>]*><a href="([^"]*)"[^>]*>.*?<span class="step">([^<]*)<\/span>/g),
+      ];
+      // (the page was opened from no list, so its links keep the group the picture is in)
+      const link = (n) => `${hrefs.frame(V, "all", "changed", n).replace("&", "&amp;")}#frame`;
+      assert.deepEqual(
+        items.map((m) => [m[1], m[2], m[3]]),
+        [
+          ["same", link(0), "1. start"],
+          ["added", link(1), "2. pick"],
+          ["changed", link(2), "3. draw"],
+          ["same", link(3), "4. run"],
+        ],
+      );
+      assert.match(page, /All the frames as one picture/);
+      assert.doesNotMatch(page, /<h3 id="frame">Frame \d/);
+      // a frame's page keeps the filter it was opened with
+      assert.equal(hrefs.frame(V, "look", null, 2), `${hrefs.picture(V, "look")}&frame=3`);
+      // the frame changed, beside the frame of the same name: the third after, the second before
+      const third = await (await fetch(at + hrefs.frame(V, "all", null, 2))).text();
+      assert.match(third, /<h3 id="frame">Frame 3 of 4: draw<\/h3>/);
+      assert.ok(third.includes(`src="${hrefs.reference(1, V)}?frame=1"`));
+      assert.ok(third.includes(`src="${capture}?frame=2"`));
+      assert.match(third, /<canvas class="diffmap"/);
+      assert.match(third, /aria-current="true"/);
+      // the frame added has none to stand beside
+      const second = await (await fetch(at + hrefs.frame(V, "all", null, 1))).text();
+      assert.match(second, /<h3 id="frame">Frame 2 of 4: pick<\/h3>/);
+      assert.match(second, /there is no frame to hold it against/);
+      assert.doesNotMatch(second, /<canvas class="diffmap"/);
+      // a frame that is none shows the page with none chosen
+      assert.doesNotMatch(await (await fetch(`${at}${hrefs.picture(V)}?frame=9`)).text(), /<h3 id="frame">/);
+
+      // the files: a frame as a PNG, the animation as it is, and else the strip of its frames
+      const got = async (url) => {
+        const r = await fetch(at + url);
+        return {
+          status: r.status,
+          type: r.headers.get("content-type")?.split(";")[0],
+          bytes: Buffer.from(await r.arrayBuffer()),
+        };
+      };
+      const one = await got(`${capture}?frame=2`);
+      assert.equal(one.type, "image/png");
+      const drawn = decodePng(one.bytes);
+      assert.deepEqual([drawn.width, drawn.height, drawn.rgba[0]], [40, 30, 250]);
+      const before = decodePng((await got(`${hrefs.reference(1, V)}?frame=1`)).bytes);
+      assert.equal(before.rgba[0], 90);
+      const played = await got(`${capture}?play=1`);
+      assert.equal(played.type, "image/webp");
+      assert.deepEqual(played.bytes, NEW);
+      const strip = await got(capture);
+      assert.equal(strip.type, "image/png");
+      assert.deepEqual([decodePng(strip.bytes).width, decodePng(strip.bytes).height], [80, 60]);
+      assert.equal((await got(`${capture}?frame=4`)).status, 404);
+      assert.equal((await got(`${capture}?frame=x`)).status, 404);
+    } finally {
+      await app.close();
       fs.rmSync(root, { recursive: true, force: true });
     }
   });

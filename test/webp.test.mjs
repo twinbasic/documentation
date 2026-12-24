@@ -41,6 +41,9 @@ import {
   decodePicture,
   frameChanges,
   frameChangesText,
+  frameLabel,
+  frameNames,
+  frameOf,
   frameRects,
   isWebp,
   noFrameChanges,
@@ -659,11 +662,19 @@ describe("a picture file by its bytes (shot-pictures.mjs)", () => {
       removed: [],
       loop: false,
       reordered: false,
+      // which frame before each frame after was held against: the new one against none
+      pairs: [0, -1, 1, 2],
     });
     // by their places, every frame after the new one is another
     const byPlace = frameChanges(A, B);
     assert.deepEqual(byPlace.changed, ["frame 2", "frame 3"]);
     assert.deepEqual(byPlace.added, ["frame 4"]);
+    assert.deepEqual(byPlace.pairs, [0, 1, 2, -1]);
+    // a frame as a picture of its own
+    samePixels(frameOf(B, 1), marked(5), "the frame added");
+    assert.throws(() => frameOf(B, 4), /has no frame 5/);
+    assert.equal(frameLabel(frameNames(names.after, 4), 1), "pick");
+    assert.equal(frameLabel(frameNames(names.after, 3), 1), "frame 2");
     // names that do not fit their animation, or that are not each once, find no frame: the
     // frames are held against each other by their places, and still called by the names they have
     for (const bad of [

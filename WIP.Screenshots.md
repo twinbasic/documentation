@@ -888,10 +888,11 @@ WebView2 control drawn on a form and the form previewed.
 - **The two themes lay the Toolbox out otherwise** (three columns of tiles in Light, four in
   dark), and a frame is 3 CSS pixels lower in Light. The pointer's way to a tile does not cross
   the form, whose readout of the pointer's place would differ between the themes.
-- **The review tool shows an animation as its strip**, a PNG its server draws
-  (`shownBytes`, `scripts/lib/shot-server.mjs`). Still to come (owner, 2026-12-24): a page with
-  a filmstrip and both animations playing, in a group of its own, and a collage of key frames
-  as a PNG for the book.
+- **The review tool's page of an animation** ([WIP.ShotReview.md](WIP.ShotReview.md#detail)):
+  both animations playing, a filmstrip, one frame beside the one it is held against, and under
+  them the strip, a PNG the server draws (`shownBytes`, `scripts/lib/shot-server.mjs`), on which
+  the maps and the allowances' rectangles are. Still to come (owner, 2026-12-24): a collage of
+  key frames as a PNG for the book.
 
 ## Pictures of a running program
 
