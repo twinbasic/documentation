@@ -1,0 +1,6 @@
+{
+  "mode": "lane",
+  "lane": "ide:folding-before-breakpoint",
+  "tests": ["sent before the breakpoint change that makes its version, a folding request is never answered with ranges"],
+  "steps": "The defect is in how the compiler waits for a version, so it is shown by a client of the compiler rather than at the keyboard.\n1. Open a project in the twinBASIC IDE with a module whose Sub Main holds the line Debug.Print i, and open that module.\n2. From a second connection to the compiler's language server (the address the page itself uses), send a textDocument/foldingRange request whose docVersion is one higher than the file's version by two, and 20 ms later the textDocument/didChangeV2 change that makes that version with no text (contentChanges null) and a breakpoint on the Debug.Print line, as the page sends when F9 is pressed in a file not yet edited.\n3. Expected: the folding ranges, once the change has come. Actual: the change is answered, the folding request never is. The next change that carries text answers it with no result.\n4. Control: send the change first and the request 20 ms later, or send the request before a change with text: each is answered with the ranges, every time.\nAsserted on BETA 1064 by `ide-test.bat --only folding-before-breakpoint` (the project is test/ide/probes/folding-before-breakpoint), which sends 8 requests each way."
+}

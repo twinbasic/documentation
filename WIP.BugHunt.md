@@ -459,28 +459,6 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   before its `styles.css` has loaded, and compare their heights with those of a list made after.
   **Page affected**: none.
 
-### The IDE's requests to the compiler
-
-- **A folding request sent in the same millisecond as the edit that makes its version can go
-  unanswered.** The completion half of this lead is narrowed, and is the entry *A completion
-  request that arrives together with the edit it waits for is answered without that edit* in
-  BUGS-TO-REPORT.md (`bugs/completion-with-edit-wrong-list/`, the lane `completion-before-edit`).
-  The folding half is not. BETA 1063, `main.js`: `ourChangeContentHandler` sends each edit
-  (`textDocument/didChangeV2`, the file's new `ideVersionId`) from a `setTimeout(0)`, and
-  Monaco's folding provider sends `textDocument/foldingRange` from its own timer. Seen in
-  `shoot_docs.mjs` through the pipe launcher under `--system-load`, 2026-12-21:
-  `Breakpoint_Glyphs` (`foldingRange` and its edit sent in the same millisecond, the edit
-  answered, the folding never). Since opening a file empties `cachedFoldingRangesRaw`
-  (`getSemanticTokensForCurrentFile`), an unanswered folding request leaves the margin without
-  arrows until the next edit asks again. Over the port the folding request went out 50 to 120 ms
-  after the edit in every trace; through the pipe it went out in the same millisecond, sometimes
-  first. **The order alone is harmless on the stock IDE** (tbdocs-10, BETA 1063, an `ide-test`
-  lane over the port): with the edit held back 1 s after `(`, the compiler held `foldingRange`
-  until the edit came and answered normally. Not known: whether it is the completion entry's
-  fault again, with the two in one read of the compiler's connection; the lane's client could
-  send a folding request in place of the completion to find out. `Breakpoint_Glyphs` asks again
-  by an edit undone (`foldingShown`). **Page affected**: none.
-
 ### The IDE's modified mark
 
 - **The title keeps its "• " after the only modified file is closed with Discard Changes.**

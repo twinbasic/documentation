@@ -11877,9 +11877,11 @@ const FOLDING_STATE_JS = `(() => {
 })()`;
 
 // Whether the page's folding ranges are lost: none in the page and none asked for. Opening a
-// file empties them, and a folding request left unanswered (seen through the pipe launcher)
-// leaves them so; the page asks again only after the next edit (main.js, BETA 1063;
-// WIP.BugHunt.md, "The IDE's requests to the compiler").
+// file empties them, and a folding request left unanswered leaves them so: the compiler never
+// answers one that reaches it before the breakpoint change that makes its version, and F9 in a
+// file just opened can send the two in that order. The page asks again only after the next edit
+// (main.js, BETA 1063; BUGS-TO-REPORT.md, "A folding request that arrives before the breakpoint
+// change that makes its version is never answered").
 const FOLDING_LOST_JS = `!cachedFoldingRangesPending && !cachedFoldingRangesRaw`;
 
 // The folding arrows of the open file, as the mouse over the margin shows them. When the page's
