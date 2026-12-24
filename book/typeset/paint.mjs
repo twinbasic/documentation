@@ -142,7 +142,6 @@ export function paintLine(doc, content, line, x, y, picture, node = null, kind =
       content.image(drawn, left, top, image.width, image.height);
       continue;
     }
-    mark(within(t.link));
     const seg = t.seg;
     const shaped =
       t.from === 0 && t.to === seg.glyphs.length
@@ -152,6 +151,12 @@ export function paintLine(doc, content, line, x, y, picture, node = null, kind =
             advances: seg.advances.slice(t.from, t.to),
             chars: seg.chars.slice(t.from, t.to),
           };
+    // Text that is only white space never begins a piece of content of its own, which a
+    // reader would meet as an element's text that says nothing: it goes on with the
+    // element being drawn, or is an artifact where none is. A line of code that is only
+    // its indent then holds no content, and its paragraph is not written.
+    if (!shaped.chars.every((c) => /^\s*$/.test(c))) mark(within(t.link));
+    else if (!content.marking) content.artifact(kind);
     content.text(doc.font(seg.font), seg.size, x + t.x, y + t.y, shaped, seg.colour, seg.spacing);
   }
 }

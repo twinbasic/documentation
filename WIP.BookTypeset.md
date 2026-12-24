@@ -327,6 +327,12 @@ every `span` and `div`.
   line by line; a line that goes on is one `P` still.
 - **Text beside blocks** (an implicit paragraph in a list's item) is content of the
   item's body itself, with no `P` of its own.
+- **Text that is only white space never begins a piece of content of its own**
+  (`paintLine`): it goes on with the element being drawn, or is an artifact where none is.
+  PAC counted pieces that held nothing but a space as a WCAG fault; there were 349 by our
+  count (a space between a link and the text after it, at a line's end; a line of code that
+  is only its indent), and none since. A line of code that is only its indent then holds no
+  content, and its paragraph is not written.
 - **A line keeps the space it ends at**, past its width (`breakLines`), and a forced line
   break sets a space before it, so that a reader of the text gets the words apart. Before
   this the words at the end of one line and the start of the next were read as one. The
@@ -940,10 +946,42 @@ were asked for the same day and are done, and the typesetter makes the book sinc
 2026-12-24. What is open:
 
 0. The tags, the XMP metadata and the PDF/UA identifier are done ([The tags](#the-tags)).
-   What is left: the owner's PAC check (running on 2026-12-24), and a look in Acrobat's
-   accessibility check or veraPDF's. **One PDF/UA failure is to be expected**: the two
-   characters `missing` in `style.mjs` names are drawn as the `.notdef` glyph, on
-   Authoring Pages, and PDF/UA forbids a reference to `.notdef`.
+   **PAC's check** (the owner, 2026-12-24, on the book before the metadata; "I'd say we're
+   doing pretty good"):
+   - PDF/UA: *lack of metadata*, which the XMP packet answers; and *four characters not
+     expressible as Unicode*, **accepted** (owner: "Those 4 'unmapped' glyphs are those we
+     use to show invalid Unicode - in precisely 4 locations"): U+2714 and U+22EE, twice
+     each, on Authoring Pages, which `missing` in `style.mjs` names and which are drawn as
+     the `.notdef` glyph, whose map to Unicode is empty. An `ActualText` span would give a
+     reader the character without changing what is drawn; not done, and offered.
+   - WCAG: *low contrast* in the text of some screenshots, which is the IDE's own look and
+     is left as it is; and *30 pieces of tagged text that are only white space*, fixed
+     (above).
+   - **Noise, by the owner's word**: text that looks like a web address and is no link. Not
+     every address in the book is to be a link, and every one that is to be is one.
+   Not tried: Acrobat's accessibility check, veraPDF. The screenshots' icon font (codicon)
+   draws 2,126 glyphs whose map to Unicode is in the private use area; PAC said nothing of
+   them.
+
+0a. **The build's Gantt chart in the book** (owner, 2026-12-24: "the book includes an empty
+   'build info' page. We should probably include the Gantt just for completeness' sake, since
+   it's referred to elsewhere in the text"). Not started. Why it is empty: the chart is drawn
+   from the scheduler's timings, so it exists only once every task has ended, and
+   `injectGanttChart` (`builder/tbdocs.mjs`) then puts it into `BuildInfo.html` of the
+   online and the offline trees, and not into `_site-pdf/book.html`, whose Build Info page
+   keeps the placeholder: an SVG one unit high with a title, which the layout draws as
+   nothing ([The layout](#the-layout), on drawings). What it would take:
+   - the injection also replaces the placeholder in `book.html`, found by the same
+     `data-svg-src="assets/images/gantt.svg"` in the page `ch-Documentation-Development-BuildInfo`;
+     `compare_trees.mjs` then differs in the book's tree, which the chart's times always do;
+   - `svg.mjs` reads what the chart is made of, which it does not now: 556 `rect` with `rx`,
+     13 `line`, 79 `text` with `class`, `opacity`, `dominant-baseline` and a `transform`, and
+     a `<style>` element (counted on the online tree's `gantt.svg` of 2026-12-24); or the
+     chart is written for the book without classes and the style element;
+   - the chart is wide: drawn at the column's width its text may be too small to read, so
+     a page of its own, turned, is a choice to make.
+   - The book is set after the build, so the chart would be the build's whose `book.html`
+     it is, as on the website.
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
 2. Nothing more of the WebP picture: the book shows its still

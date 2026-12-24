@@ -268,6 +268,11 @@ export class Content {
     if (what !== null) this.#ops.push(operator());
   }
 
+  /** The structure element whose content is being drawn, or null: an artifact, or nothing marked. */
+  get marking() {
+    return this.#marked !== null && typeof this.#marked === "object" ? this.#marked : null;
+  }
+
   /**
    * What is drawn from here on is content of a structure element (structure.mjs), until
    * the next call of `mark` or `artifact`. Content of the same element as the content
