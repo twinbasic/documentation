@@ -29,6 +29,7 @@ import {
   isPictureSvg,
   lightDimension,
   lightSiblingOf,
+  lightUrlOf,
   PIC_DARK,
   PIC_LIGHT,
   svgOf,
@@ -1877,8 +1878,8 @@ function walkTokens(tokens, fn) {
 
 // ---------- pictures in two themes (theme-pictures.mjs) ---------------------
 //
-// An image whose file has a light sibling among the static files (`X.png` and `X.light.png`)
-// becomes two images, the light one first, with the same alt text and attributes, each with
+// An image whose file has a light sibling among the static files (`X.png` and `X.light.png`,
+// or an animation's `X.webp` and `X.light.webp`) becomes two images, the light one first, with the same alt text and attributes, each with
 // its theme's class and `loading="lazy"`; the light one's width and height are the page's
 // scaled by the two files' pixel sizes (`ctx.pictureSizes`, picturePairs in theme-pictures.mjs),
 // since the Light theme lays the IDE out a few pixels differently. The stylesheet hides the one for the other theme,
@@ -1896,7 +1897,7 @@ function walkTokens(tokens, fn) {
 // attribute block names `png` -- `![alt](X.png){:width="190" height="337" png}` -- which
 // keeps the PNGs and is removed from the output. A picture with no light sibling gets its
 // SVG all the same. The light one's sizes still come from the PNG pair.
-const RAW_LIGHT_REF_RE = /\b(?:src|href)\s*=\s*["']?[^"'\s>]*\.light\.(?:png|svg)(?:[?#][^"'\s>]*)?(?:["'\s>]|$)/i;
+const RAW_LIGHT_REF_RE = /\b(?:src|href)\s*=\s*["']?[^"'\s>]*\.light\.(?:png|svg|webp)(?:[?#][^"'\s>]*)?(?:["'\s>]|$)/i;
 
 function themePairPlugin(md, ctx) {
   const urlPath = (value) => {
@@ -1957,7 +1958,7 @@ function themePairPlugin(md, ctx) {
           t.attrSet(attr, asSvg(value, rel));
           continue;
         }
-        const lightValue = asSvg(value.replace(/\.png(?=[?#]|$)/, ".light.png"), light);
+        const lightValue = asSvg(lightUrlOf(value), light);
         const darkValue = asSvg(value, rel);
         if (t.type === "image") {
           const copy = clone(t);

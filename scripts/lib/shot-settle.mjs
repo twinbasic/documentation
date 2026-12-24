@@ -96,8 +96,10 @@ export async function settleCapture({
   let agreed = null;
   let near = null;
   let gap = 0;
+  let taken = 0;
   for (let i = 0; ; i++) {
     const png = await next();
+    taken++;
     for (const w of wants) if (await same(w, png)) return { png: w, how: "wanted" };
     if (preferred && i === 0 && !(await isNear(preferred, png))) preferred = null;
     if (preferred && (await same(preferred, png))) return { png: preferred, how: "prefer" };
@@ -119,5 +121,8 @@ export async function settleCapture({
   }
   if (agreed) return { png: agreed, how: "agreed" };
   if (near) return { png: near, how: "noise" };
-  throw new Error("no two captures in a row were equal, nor within a capture's noise");
+  // one capture slower than the budget leaves nothing to compare: say so, since it is not a page that moves
+  throw new Error(
+    `no two captures in a row were equal, nor within a capture's noise (${taken} capture${taken === 1 ? "" : "s"} in ${now() - t0} ms)`,
+  );
 }

@@ -140,9 +140,9 @@ digraph tools_groups {
         t27 [label="broker.test"]           t28 [label="ide-js.test"]
         t29 [label="shot-review.test"]      t30 [label="check_callout_evidence"]
         t31 [label="discover.test"]             t32 [label="build-speed.test"]
-        t33 [label="wisdom-merge.test"]
+        t33 [label="wisdom-merge.test"]         t34 [label="webp.test"]
         t1 -> t5 -> t9  -> t13 -> t17 -> t21 -> t25 -> t29 -> t33
-        t2 -> t6 -> t10 -> t14 -> t18 -> t22 -> t26 -> t30
+        t2 -> t6 -> t10 -> t14 -> t18 -> t22 -> t26 -> t30 -> t34
         t3 -> t7 -> t11 -> t15 -> t19 -> t23 -> t27 -> t31
         t4 -> t8 -> t12 -> t16 -> t20 -> t24 -> t28 -> t32
         { rank=same; t5  t6  t7  t8  }
@@ -152,6 +152,7 @@ digraph tools_groups {
         { rank=same; t21 t22 t23 t24 }
         { rank=same; t25 t26 t27 t28 }
         { rank=same; t29 t30 t31 }
+        { rank=same; t33 t34 }
     }
 
     // ---- row 4 ----
@@ -385,6 +386,8 @@ digraph tools_groups {
          tooltip="Runs unit tests for the build-speed tool's readers: a Gantt chart drawn with the build's writer is read back to the same times, and a CPU profile is totalled by function."]
     t33 [URL="Tools-Toolchain-Tests#wisdom-merge-test"
          tooltip="Runs unit tests for Wisdom's merge, which grafts the drafts of an extract run into staging.md: two drafts of one run for the same page, section and thread are both kept."]
+    t34 [URL="Tools-Toolchain-Tests#webp-test"
+         tooltip="Runs unit tests for the reader and writer of lossless WebP that the screenshot tools' animations use: files written by libwebp are read, and what the module writes it reads back."]
     t30 [URL="Tools-Toolchain-Tests#check-callout-evidence"
          tooltip="Verifies that every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists."]
 

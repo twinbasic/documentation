@@ -219,6 +219,7 @@ import {
   writeFileSync,
   writeSync,
 } from "node:fs";
+import { cp, readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
@@ -244,7 +245,10 @@ import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
 import { decodePng, encodePng, pngSize } from "./lib/png.mjs";
 import { bitmapOfIcon, iconGroup, iconImage, manifestResource, resFile } from "./lib/res-file.mjs";
-import { inRects, withinNoise } from "./lib/shot-change.mjs";
+import { laidOver, scaled } from "./lib/shot-animation.mjs";
+import { darkOf, isAnimation, isLight, lightOf, stemOf, stripColumns, themedOut, themeOf } from "./lib/shot-kinds.mjs";
+import { animationOf, frameChangesText, readPicture } from "./lib/shot-pictures.mjs";
+import { inRects } from "./lib/shot-change.mjs";
 import { pngsNear } from "./lib/shot-change-png.mjs";
 import { clamp, grow, IDE_SIZE, inside, SCALE, snapOut, union, unsteadyRects } from "./lib/shot-geometry.mjs";
 import { CAPTURE_BUDGET_MS, CAPTURE_GAPS, settleCapture } from "./lib/shot-settle.mjs";
@@ -336,6 +340,7 @@ import {
 import { hashOf, MANIFEST, openManifest, svgDecision } from "./lib/shot-manifest.mjs";
 import { reviewPicture, reviewSvg } from "./lib/shot-queue.mjs";
 import {
+  ANIMATION_WHY,
   pngVerdict,
   stageCapture,
   stageFolders,
@@ -987,15 +992,15 @@ if (values.cleanup) {
   }
   // --only as a shot's: a picture is chosen when it matches its dark path or its light one.
   const chosen = (out) => {
-    const dark = out.replace(/\.light\.png$/i, ".png");
-    return !only || only.test(dark) || only.test(dark.replace(/\.png$/i, ".light.png"));
+    const dark = darkOf(out);
+    return !only || only.test(dark) || only.test(lightOf(dark));
   };
   const pictures = found.pictures.filter((p) => chosen(p.out));
   const modified = pictures.filter((p) => p.status === "modified").map((p) => p.out);
   const before = revision.read(modified);
-  const decoded = (bytes, what) => {
+  const there = (bytes, what) => {
     if (!bytes) throw new Error(`${what} has no such file`);
-    return decodePng(bytes);
+    return bytes;
   };
   const plan = planCleanup(
     pictures,
@@ -1006,7 +1011,8 @@ if (values.cleanup) {
         before: a,
         after: b,
         entry: entryOf(out),
-        near: (x, y, rule) => withinNoise(decoded(x, AGAINST), decoded(y, "the working tree"), rule),
+        // the noise rule over two picture files, an animation's times counted (pngsNear)
+        near: (x, y, rule) => pngsNear(there(x, AGAINST), there(y, "the working tree"), rule),
       }),
   );
   const verb = values.dryRun ? "would be put back" : "put back";
@@ -1243,9 +1249,11 @@ const complain = (name, text) => console.error(`[${name}] ${text}`);
 // nothing. Returns the name written, or null.
 function writeDiff(name, out, before, after, { suffix = "", labels } = {}) {
   if (!diffsRoot) return null;
-  const theme = /\.light\.png$/i.test(out) ? "light" : "dark";
-  const base = out.replace(/[\\/]/g, "__").replace(/(\.light)?\.png$/i, "");
+  const theme = themeOf(out);
+  const base = stemOf(out).replace(/[\\/]/g, "__");
   const file = path.join(diffsRoot, `${base}.${theme}${suffix}.png`);
+  // an animation this tool cannot read, a lossy one, has no pixels to lay beside another's
+  if (!readPicture(before) || !readPicture(after)) return null;
   try {
     mkdirSync(diffsRoot, { recursive: true });
     writeFileSync(file, diffPicture(before, after, labels));
@@ -1442,7 +1450,8 @@ async function capture(conn, name, clip, { frame, away = null, keep = null, soli
         read && (!frame || framed) ? [read, framed].flatMap((r) => [...(r?.whole ?? []), ...(r?.cut ?? [])]) : null;
       noteShown(inPicture ? inPicture.join("\n") : text, conn.shot.name, name, "the page as captured");
       if (frame) conn.shot.text.whole.push(await inFrame(conn, frame, "document.body.innerText"));
-      if (values.svg) {
+      // a frame of an animation is drawn as no SVG: an animation has none (conn.shot.noSvg)
+      if (values.svg && !conn.shot.noSvg) {
         const [width, height] = pngSize(png);
         const size = { width: width / SCALE, height: height / SCALE };
         await showRootBoxes(conn);
@@ -1510,8 +1519,8 @@ const THEMES = ["dark", "light"];
 // A shot's `themeWords`: the words its two themes must differ by, for themeTextDifference. A shot
 // that shows the list of colour themes shows the theme it is taken in.
 const SHOWS_ITS_THEME = { dark: ["Dark"], light: ["Light"] };
-// The path of a picture in a theme: the dark one is the path the shot table gives.
-const themedOut = (out, theme) => (theme === "dark" ? out : out.replace(/\.png$/, ".light.png"));
+// The path of a picture in a theme is themedOut's (lib/shot-kinds.mjs): the dark one is the path
+// the shot table gives.
 
 // The recent list the New / Open Project dialog shows, from the next time it opens: the
 // projects' paths, each shown as both its name and its path.
@@ -1860,7 +1869,8 @@ async function startFeatureMap(run) {
   run.step = "open";
   say(run.name, `opening ${path.relative(REPO_ROOT, FEATUREMAP)}`);
   const src = path.join(run.work, "featuremap-src");
-  cpSync(FEATUREMAP, src, { recursive: true });
+  // without blocking: another job's IDE may be waiting to be connected to meanwhile
+  await cp(FEATUREMAP, src, { recursive: true });
   return run.lane.open(src);
 }
 
@@ -1889,13 +1899,14 @@ async function startCodeChapter(run, { extra = null } = {}) {
   const what = [CODE_CHAPTER, ...(extra ? [extra] : [])].map((d) => path.relative(REPO_ROOT, d)).join(" and ");
   say(run.name, `opening ${path.relative(REPO_ROOT, FEATUREMAP)} with ${what}`);
   const src = path.join(run.work, extra ? "debugging-src" : "codechapter-src");
-  cpSync(FEATUREMAP, src, { recursive: true });
-  cpSync(CODE_CHAPTER, src, { recursive: true });
-  if (extra) cpSync(extra, src, { recursive: true });
+  // without blocking: another job's IDE may be waiting to be connected to meanwhile
+  await cp(FEATUREMAP, src, { recursive: true });
+  await cp(CODE_CHAPTER, src, { recursive: true });
+  if (extra) await cp(extra, src, { recursive: true });
   const file = path.join(src, "Settings");
-  const settings = JSON.parse(readFileSync(file, "utf8"));
+  const settings = JSON.parse(await readFile(file, "utf8"));
   settings["project.warnings"] = CODE_CHAPTER_WARNINGS;
-  writeFileSync(file, `${JSON.stringify(settings, null, "\t")}\n`);
+  await writeFile(file, `${JSON.stringify(settings, null, "\t")}\n`);
   return run.lane.open(src);
 }
 
@@ -2147,7 +2158,8 @@ const SETUPS = {
   "settings-version": { start: startSettings("versioninfo"), prepare: prepareSample },
   "settings-webview2": {
     start: startSettings("webview2", { keepForm: true, stage: DESIGNER_WEBVIEW2 }),
-    prepare: prepareWithDesigners,
+    // with the IDE's desktop, where the form the animation previews shows its window
+    prepare: prepareFormsChapter,
   },
   "settings-fusion": { start: startSettings("fusion"), prepare: prepareFusion },
   glyphs: { start: startSample, prepare: prepareSample },
@@ -2849,14 +2861,32 @@ function tabsListShot(name, { button = false, submenu = false, open = async () =
 
 // ---- the mouse pointer, which a capture does not hold
 
-const drawPointer = (c, tip) =>
-  c.evaluate(`(() => {
+// `kind`: the arrow, its tip at `tip`, or "cross", the cross a designer shows while a tool of
+// the Toolbox is picked, its middle at `tip`.
+const POINTERS = {
+  arrow: {
+    width: 12,
+    height: 19,
+    hot: [0, 0],
+    svg: '<path d="M0.5 0.5 V15.5 L4 12.3 L6.6 18.3 L9 17.3 L6.4 11.4 H11.4 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/>',
+  },
+  cross: {
+    width: 19,
+    height: 19,
+    hot: [9.5, 9.5],
+    svg: '<path d="M9.5 1 V18 M1 9.5 H18" stroke="#fff" stroke-width="3" stroke-linecap="square"/><path d="M9.5 1 V18 M1 9.5 H18" stroke="#000" stroke-width="1" stroke-linecap="square"/>',
+  },
+};
+const drawPointer = (c, tip, kind = "arrow") => {
+  const p = POINTERS[kind];
+  return c.evaluate(`(() => {
   const d = document.createElement("div");
   d.id = "tbShotPointer";
-  d.style.cssText = "position:fixed;left:${tip.x}px;top:${tip.y}px;width:12px;height:19px;pointer-events:none;z-index:2147483647";
-  d.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="19" viewBox="0 0 12 19"><path d="M0.5 0.5 V15.5 L4 12.3 L6.6 18.3 L9 17.3 L6.4 11.4 H11.4 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>';
+  d.style.cssText = "position:fixed;left:${tip.x - p.hot[0]}px;top:${tip.y - p.hot[1]}px;width:${p.width}px;height:${p.height}px;pointer-events:none;z-index:2147483647";
+  d.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="${p.width}" height="${p.height}" viewBox="0 0 ${p.width} ${p.height}">${p.svg}</svg>';
   document.body.appendChild(d);
 })()`);
+};
 const removePointer = (c) => c.evaluate(`document.getElementById("tbShotPointer")?.remove()`);
 
 // ---- the sample's own pictures
@@ -4755,6 +4785,251 @@ const EXPLORER_CROP_WIDTH = 642;
 
 const WEB_TILE = { css: `${panelSel("TOOLBOX")} .toolboxItemOuter[title="WebView2"]` };
 
+// ---- a stop-frame animation: a WebView2 control drawn on an empty form, and the form
+// previewed. Its picture is the animation's file, X.webp and X.light.webp, which the tools
+// judge by the strip of its frames (lib/shot-kinds.mjs, lib/shot-pictures.mjs). A frame is the
+// toolbar, the Toolbox, the form's designer and PROPERTIES in a window made small for it,
+// with the pointer drawn where the mouse is. The steps are a person's: the pointer goes to
+// the WebView2 tile, clicks it, goes to the form, drags from one corner of the control to
+// the other, lets go, goes to PREVIEW and clicks it. Between the frames that show a step
+// are frames of the pointer on its way. The running form's window is on the IDE's desktop,
+// where no capture of the page holds it: it is captured as a program's window is and laid
+// over the frame, at DRAW_WINDOW of the page.
+
+// The window while the frames are taken, wide enough for the toolbar to stand in one row
+// and tall enough for the form and the readouts under it, and its panels: nothing but the
+// three the steps use.
+const DRAW_PAGE = { width: IDE_SIZE.width, height: 600 };
+// How long a frame of the pointer on its way is shown, in milliseconds, and in how many
+// parts the control is drawn out.
+const DRAW_FILL_MS = 120;
+const DRAW_STEPS = 6;
+// Where the running form's window stands in the page, its top left corner.
+const DRAW_WINDOW = { x: 520, y: 170 };
+const DRAW_LAYOUT = {
+  type: "horizontal",
+  variableSize: true,
+  size: "0%",
+  content: [
+    { id: "TOOLBAR", variableSize: false, size: "fit-content" },
+    {
+      type: "vertical",
+      variableSize: true,
+      size: "0%",
+      content: [
+        { id: "TOOLBOX", variableSize: false, size: "11%" },
+        { id: "EDITOR", variableSize: true, size: "0%" },
+        { id: "PROPERTIES", variableSize: false, size: "25%" },
+      ],
+    },
+  ],
+};
+// The control's corners on the form, in the form's pixels.
+const DRAW_FROM = { x: 20, y: 20 };
+const DRAW_TO = { x: 280, y: 260 };
+
+const drawAnimationShot = {
+  out: "Tutorials/WebView2/Images/tbWebView2InAForm.webp",
+  setup: "settings-webview2",
+  async take({ c, desktop, windows }) {
+    await resetUi(c);
+    await closeTabs(c, [], { discard: true });
+    const taken = [];
+    // a frame's captures agree with each other; the strip is what is compared with the file
+    c.shot.reference = null;
+    c.shot.prefer = null;
+    // and no frame is drawn as an SVG, nor has the picture's rectangles left out, which are
+    // places in the strip
+    c.shot.noSvg = true;
+    c.shot.ignore = [];
+    let live = null;
+    let held = null;
+    let running = false;
+    try {
+      await useLayout(c, DRAW_LAYOUT);
+      await atSize(c, DRAW_PAGE.width, DRAW_PAGE.height, async () => {
+        await openDesigner(c, "frmMain.tbform");
+        const panels = [await toolbarRect(c)];
+        for (const title of ["TOOLBOX", "EDITOR 1", "PROPERTIES"]) {
+          const r = await dockedRect(c, title);
+          if (!r) throw new Error(`the layout has no ${title} panel`);
+          panels.push(r);
+        }
+        const clip = snapOut(panels.reduce(union), DRAW_PAGE.width, DRAW_PAGE.height);
+        // One frame: the pointer drawn where the mouse is, as the page says it looks there.
+        // `over` lays what the page does not hold over the capture.
+        const frame = async (step, ms, at, over = (picture) => picture, quiet = false) => {
+          const cursor = await c.evaluate(
+            `getComputedStyle(document.elementFromPoint(${at.x}, ${at.y}) ?? document.body).cursor`,
+          );
+          await drawPointer(c, at, cursor === "crosshair" ? "cross" : "arrow");
+          try {
+            const png = await capture(c, `tbWebView2InAForm, ${step}`, clip, {
+              unsteady: await groundUnsteady(c, clip),
+            });
+            taken.push({ step, ms, picture: over(decodePng(png)) });
+            if (!quiet) say(c.shot.name, `frame ${taken.length}, ${step}`);
+          } finally {
+            await removePointer(c);
+          }
+        };
+        const move = async (to, buttons = 0) => {
+          await c.send("Input.dispatchMouseEvent", {
+            type: "mouseMoved",
+            x: to.x,
+            y: to.y,
+            ...(buttons ? { button: "left", buttons } : {}),
+          });
+          await frames(c);
+        };
+        const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        // The pointer on its way from `a` to `b`, which is `where`: `fill` frames between them,
+        // each DRAW_FILL_MS. A frame's name says where it is going and which of them it is: a
+        // frame is known by its name, so no two have one (the manifest's `frames`).
+        const glide = async (a, b, fill, where) => {
+          for (let i = 1; i <= fill; i++) {
+            const at = lerp(a, b, i / (fill + 1));
+            await move(at);
+            await frame(`on the way to ${where}, ${i} of ${fill}`, DRAW_FILL_MS, at, undefined, true);
+          }
+          await move(b);
+        };
+        const centre = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+        const tile = await rectOf(c, `${TOOLBOX_TILE("WebView2")}`);
+        if (!tile) throw new Error("the Toolbox has no WebView2 tile");
+        const onTile = centre(tile);
+        const from = await formPoint(c, DRAW_FROM.x, DRAW_FROM.y);
+        const to = await formPoint(c, DRAW_TO.x, DRAW_TO.y);
+
+        // The empty form, the pointer resting on the ground under its left end: from there its
+        // way to the tile does not cross the form, whose readout of the pointer's place would
+        // say where the tile is, and the Toolbox lays its tiles out otherwise in the two themes.
+        const rest = await formPoint(c, 40, 380);
+        await move(rest);
+        await frame("the empty form", 1000, rest);
+        await glide(rest, onTile, 4, "the WebView2 tile");
+        await frame("the pointer on the WebView2 tile", 500, onTile);
+        await pressAt(c, onTile.x, onTile.y);
+        await frames(c);
+        await frame("the tile picked", 400, onTile);
+        await glide(onTile, from, 4, "the form");
+        await frame("the pointer on the form", 500, from);
+        await c.send("Input.dispatchMouseEvent", {
+          type: "mousePressed",
+          x: from.x,
+          y: from.y,
+          button: "left",
+          clickCount: 1,
+          buttons: 1,
+        });
+        held = to;
+        // the control drawn out, a frame at each part of the way
+        for (let i = 1; i <= DRAW_STEPS; i++) {
+          const at = lerp(from, to, i / DRAW_STEPS);
+          // in small moves, as a hand makes them: the designer follows each
+          for (let k = 1; k <= 3; k++) {
+            await sleep(30);
+            await move(lerp(from, to, (i - 1 + k / 3) / DRAW_STEPS), 1);
+          }
+          await frame(
+            `the control drawn to ${Math.round((100 * i) / DRAW_STEPS)}%`,
+            i === DRAW_STEPS ? 600 : DRAW_FILL_MS,
+            at,
+          );
+        }
+        await c.send("Input.dispatchMouseEvent", {
+          type: "mouseReleased",
+          x: to.x,
+          y: to.y,
+          button: "left",
+          clickCount: 1,
+        });
+        held = null;
+        const drawn = await waitFor(c, async () => (await selectedControls(c)).find((n) => n !== "frmMain"), {
+          timeout: 10000,
+          interval: 100,
+        });
+        if (!drawn)
+          throw new Error(`letting go drew no control: ${JSON.stringify(await selectedControls(c))} is selected`);
+        await designerShown(c);
+        await frame(`the control ${drawn} on the form`, 1500, to);
+        const address = await c.evaluate(
+          `${DESIGNER_GLOBALS}.allControls.find((x) => x.properties.Name === ${JSON.stringify(drawn)})?.properties?.DocumentURL ?? null`,
+        );
+        say(c.shot.name, `${drawn}'s DocumentURL is ${JSON.stringify(address)}`);
+
+        // the form previewed: its window, as Windows draws it, laid over the IDE's frame
+        const preview = await rectOf(c, "#menuBarPreview");
+        if (!preview) throw new Error("the toolbar has no PREVIEW button");
+        const onPreview = centre(preview);
+        await glide(to, onPreview, 4, "PREVIEW");
+        await frame("the pointer on PREVIEW", 500, onPreview);
+        await pressAt(c, onPreview.x, onPreview.y);
+        running = true;
+        const w = await formWindow(desktop, { title: "frmMain", timeout: 60000 });
+        // The control goes to its DocumentURL once it is ready, a live site, and its window
+        // is white until the page is drawn: the window is taken as a sample's is that shows a
+        // live site (sampleSettled), once the browser shows more than one colour and its
+        // picture has stood still, any box the site opens over itself closed.
+        // the display's DPI, as desktopDpi reads it: a window that is not aware of it is
+        // captured at its own and not scaled (sampleWindowPicture)
+        const systemDpi = Math.max(96, ...(await desktopWindows(desktop)).map((x) => x.dpi));
+        const shown = await sampleSettled(
+          { desktop, systemDpi },
+          { pid: w.pid },
+          w,
+          "the previewed form",
+          path.join(windows, "drawn.png"),
+          {
+            pressEscape: true,
+          },
+        );
+        await frames(c);
+        const window = scaled(shown.picture, (SCALE * 96) / shown.dpi);
+        const laid = {
+          x: Math.round((DRAW_WINDOW.x - clip.x) * SCALE),
+          y: Math.round((DRAW_WINDOW.y - clip.y) * SCALE),
+        };
+        await frame("the form running", 3000, onPreview, (picture) => laidOver(picture, window, laid.x, laid.y));
+        // The window shows a live site, another at every take, and Windows draws its title's text
+        // at one size or another by chance (lib/shot-caption.mjs): its place in the frame is left
+        // out of the picture's judging, a place in the strip of the frames (the verdict's `live`).
+        const last = taken.length - 1;
+        const { width, height } = taken[last].picture;
+        const columns = stripColumns(taken.length);
+        const [left, top] = [(last % columns) * width + laid.x, Math.floor(last / columns) * height + laid.y];
+        live = [[left, top, Math.min(left + window.width, (last % columns) * width + width), top + window.height]];
+      });
+      say(
+        c.shot.name,
+        `${taken.length} frames of ${taken[0].picture.width} by ${taken[0].picture.height} pixels, shown for ${taken.map((f) => f.ms).join(", ")} ms`,
+      );
+      // the animation's file, a frame of it for each step taken (lib/shot-pictures.mjs)
+      return {
+        png: animationOf(taken.map((f) => ({ ...f.picture, duration: f.ms }))),
+        scale: SCALE,
+        frames: taken.map((f) => f.step),
+        live,
+      };
+    } finally {
+      if (held)
+        await c.send("Input.dispatchMouseEvent", {
+          type: "mouseReleased",
+          x: held.x,
+          y: held.y,
+          button: "left",
+          clickCount: 1,
+        });
+      await removePointer(c);
+      if (running) await stopRun(c);
+      await closeTabs(c, [], { discard: true });
+      await defaultLayout(c);
+      if (running) await clearConsole(c);
+      await parkMouse(c);
+    }
+  },
+};
+
 const formShots = [
   anchorsShot("Features/Images/b26da59b-4e98-40b7-b97b-bb3cef4ca1d0.png", "b26da59b", {
     expanded: false,
@@ -4904,6 +5179,7 @@ const formShots = [
       }
     },
   },
+  drawAnimationShot,
 ];
 
 // ---- the "Designing forms and reports" chapter (setup forms-chapter): FormsDemo,
@@ -16679,7 +16955,7 @@ const firstRunShot = (name, answers, themeWords = null) => ({
   setup: "starting-first-run",
   themeWords,
   async take({ c, guard }) {
-    const theme = c.shot.out.endsWith(".light.png") ? "light" : "dark";
+    const theme = themeOf(c.shot.out);
     await guardedPage(c, guard, FIRST_RUN);
     try {
       await firstRunDialog(c, "Licence Agreement");
@@ -18198,7 +18474,7 @@ const sampleAddinShot = (n, act, { themeWords = null, keep = false } = {}) => ({
   themeWords,
   async take({ c }) {
     await resetUi(c);
-    const light = c.shot.out.endsWith(".light.png");
+    const light = isLight(c.shot.out);
     try {
       const panel = await saShow(c, n);
       await parkMouse(c);
@@ -19494,12 +19770,16 @@ const count = (theme, state) => {
 // and the lines say what was decided. Returns {kept, holds}: `kept` whether the picture was
 // written, "restored" for one put back as the revision has it, or null for a light picture
 // that is the dark one; `holds` the bytes the file holds once the verdict is applied.
-function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
+function keep(name, out, png, theme, dark, scale = SCALE, carets = null, { frames = null, live = null } = {}) {
   const themed = themedOut(out, theme);
   const file = path.join(outRoot, themed);
   // judged as a program window's capture is: its title text and its caret left out (entryAtScale,
-  // entryWithCarets); the verdict carries the carets for a review's judging again
-  const entry = entryWithCarets(entryAtScale(entryOf(themed), scale), carets);
+  // entryWithCarets); the verdict carries the carets for a review's judging again. An animation's
+  // `live` rectangles, where a frame shows a live page, are left out and carried the same way,
+  // and `frames` are its frames' names, which the manifest records with the build.
+  const entry = entryWithCarets(entryAtScale(entryOf(themed), scale), [...(carets ?? []), ...(live ?? [])]);
+  // the names of the frames the picture judged against has: the manifest's, of the file
+  const namesBefore = entryOf(themed)?.frames ?? null;
   // The picture as the revision has it comes first (--against): a capture within a capture's
   // noise of it puts the file back as the revision has it, so that a picture does not drift
   // from the repository's over several runs, each within noise of the file before it.
@@ -19547,7 +19827,7 @@ function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
       name,
       `${themed}: the dark picture's pixels, but for a capture's noise: ${removed ? "removed" : "not written"}${review}`,
     );
-    reportPicture(name, themed, png, fate, reference, [], null, { scale, entry, carets });
+    reportPicture(name, themed, png, fate, reference, [], null, { scale, entry, carets, frames, live });
     return { kept: null, holds: null };
   }
   // a run now and then settles on the other version of a capture's noise for every
@@ -19573,7 +19853,12 @@ function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
   // A picture put back as the revision has it takes the revision's SVG with it, or loses its
   // SVG when the revision has none, so that the pair stays matched.
   const applied = applyPicture(outRoot, themed, fate, revision, { dryRun });
-  if (fate.state === "new" || fate.state === "updated") recordBuild(themed, BUILD, scale);
+  if (fate.state === "new" || fate.state === "updated") recordBuild(themed, BUILD, scale, frames);
+  // a capture that is the file, byte for byte, names the file's frames when nothing has yet
+  else if (fate.state === "unchanged" && frames?.length && manifest && !stageRoot && !namesBefore) {
+    manifest.setFrames(themed, frames);
+    manifest.save();
+  }
   if (!dryRun && theme === "dark" && (fate.state === "new" || fate.state === "updated" || fate.state === "restored"))
     resized.add(themed);
   count(theme, state);
@@ -19581,7 +19866,15 @@ function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
     name,
     `${themed}: ${state} (${w}x${h} px, ${png.length} bytes; shown at {:width="${Math.round(w / scale)}" height="${Math.round(h / scale)}"}${other}${review})`,
   );
-  reportPicture(name, themed, png, fate, reference, diffs.filter(Boolean), applied.svg, { scale, entry, carets });
+  reportPicture(name, themed, png, fate, reference, diffs.filter(Boolean), applied.svg, {
+    scale,
+    entry,
+    carets,
+    frames,
+    live,
+    // the dark picture's frames are its own, and are held against a light one's by their places
+    before: fate.against === "dark" ? null : namesBefore,
+  });
   const holds = fate.write ?? was;
   if (fate.state === "restored") {
     const text = {
@@ -19603,7 +19896,10 @@ function keep(name, out, png, theme, dark, scale = SCALE, carets = null) {
 // `diffs` names the difference pictures written, and `restoredSvg` is what becomes of the SVG
 // of a picture put back as the revision has it (restorePictures); `scale` the capture's, which
 // the review tool records with the build; `entry` the one it was judged with (keep's), and
-// `carets` where a program window's caret was in it, which the verdict carries.
+// `carets` where a program window's caret was in it, which the verdict carries. An animation's
+// verdict carries `frames`, its frames' names, and `live`, where a frame shows a live page; its
+// frames are held against those of the same names of the picture it was judged against
+// (`before`, that one's names), and what differs is said.
 function reportPicture(
   name,
   themed,
@@ -19612,13 +19908,14 @@ function reportPicture(
   reference,
   diffs,
   restoredSvg = null,
-  { scale = SCALE, entry = entryOf(themed), carets = null } = {},
+  { scale = SCALE, entry = entryOf(themed), carets = null, frames = null, live = null, before = null } = {},
 ) {
   if (!stageRoot && !values.events) return;
-  const review = reviewPicture(fate, png, reference, entry);
+  const review = reviewPicture(fate, png, reference, entry, { before, after: frames });
+  if (review.frameChanges) say(name, `${themed}: ${frameChangesText(review.frameChanges)}`);
   const files = stageRoot ? stageCapture(stageRoot, themed, png, review.strength) : null;
   const part = {
-    ...pngVerdict({ decision: fate, review, build: BUILD, scale, carets, diffs, staged: files }),
+    ...pngVerdict({ decision: fate, review, build: BUILD, scale, carets, live, frames, diffs, staged: files }),
     restoredSvg,
   };
   if (stageRoot) writeVerdict(stageRoot, themed, "png", part);
@@ -19629,11 +19926,15 @@ function reportPicture(
 // written, null for a file removed. A picture whose file stays (unchanged, noise, restored)
 // keeps the build it has. Saved at once: the jobs share the manifest, and keep is synchronous.
 // With --stage the verdict carries the build, and the review tool records it. `scale` is the
-// capture's (keep's), which the manifest records when it is not SCALE.
-function recordBuild(out, build, scale = undefined) {
+// capture's (keep's), which the manifest records when it is not SCALE, and `frames` an
+// animation's frames by name, recorded with it.
+function recordBuild(out, build, scale = undefined, frames = null) {
   if (!manifest || stageRoot) return;
   if (build === null) manifest.clearBuild(out);
-  else manifest.setBuild(out, build, scale);
+  else {
+    manifest.setBuild(out, build, scale);
+    manifest.setFrames(out, frames);
+  }
   manifest.save();
 }
 
@@ -20087,6 +20388,7 @@ async function runMember(job, base, { shared, progress }) {
         state.ignore = state.noise.rects;
         state.out = out;
         state.svg = null;
+        state.noSvg = false;
         state.text = { whole: [], cut: [] };
         try {
           // a take returns the PNG's bytes, or { png, scale } for a picture not at SCALE
@@ -20124,12 +20426,19 @@ async function runMember(job, base, { shared, progress }) {
             dark,
             Buffer.isBuffer(taken) ? SCALE : taken.scale,
             Buffer.isBuffer(taken) ? null : taken.carets,
+            // an animation's frames by name, and where a frame shows a live page
+            Buffer.isBuffer(taken) ? {} : { frames: taken.frames ?? null, live: taken.live ?? null },
           );
           if (shot.once) dropLight(job.name, shot.out);
           // A light picture that is the dark one is not kept, and neither is its SVG or bundle
           // (keep). One put back as the revision has it has had its SVG put back with it. With
           // --stage their SVGs are judged and staged all the same (keepSvg).
-          if (values.svg && ((kept !== null && kept !== "restored") || stageRoot))
+          if (values.svg && isAnimation(out)) {
+            // an animation has no SVG, and its verdict says so: no file is looked for or removed
+            const part = svgVerdict({ state: "not written", why: ANIMATION_WHY });
+            if (stageRoot) writeVerdict(stageRoot, out, "svg", part);
+            event("svg", { job: job.name, out, ...part });
+          } else if (values.svg && ((kept !== null && kept !== "restored") || stageRoot))
             await keepSvg(job.name, out, png, state.svg, kept, holds, window);
         } catch (e) {
           complain(job.name, `${out}: FAILED: ${e.message}`);

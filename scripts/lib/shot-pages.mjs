@@ -8,8 +8,20 @@
 //
 // Every address the pages link to is made here (hrefs), and the server answers each.
 
-import { allowancesOf, anchor, captionsNote, caretsNote, chipHtml, esc, pageHtml, sizeText } from "./shot-views.mjs";
+import {
+  allowancesOf,
+  anchor,
+  captionsNote,
+  caretsNote,
+  chipHtml,
+  esc,
+  framesNote,
+  liveNote,
+  pageHtml,
+  sizeText,
+} from "./shot-views.mjs";
 import { FILTERS, GROUPS, isWindow } from "./shot-review.mjs";
+import { isAnimation, themeOf } from "./shot-kinds.mjs";
 import { pngRule, svgRule } from "./shot-policy.mjs";
 import { SURVIVES } from "./shot-queue.mjs";
 import { browserShot } from "../svgshot/chrome/shots.mjs";
@@ -33,6 +45,11 @@ export const hrefs = {
   overview: (filter) => `/${query(filter)}`,
   /** A picture's page, its pager in the list of `filter`, or with none, in the overview with the picture in `group`. */
   picture: (out, filter, group) => `/picture/${encodePath(out)}${pictureQuery(filter, group)}`,
+  /** An animation's page with its frame `n` (from 0) shown beside the one it is held against. */
+  frame: (out, filter, group, n) => {
+    const q = pictureQuery(filter, group);
+    return `/picture/${encodePath(out)}${q}${q ? "&" : "?"}frame=${n + 1}`;
+  },
   /** A file as the session's baseline commit has it. */
   head: (out) => `/file/head/${encodePath(out)}`,
   /** A file under docs/ as it is now. */
@@ -94,6 +111,10 @@ nav.pager{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 0}nav.pager .
 .ignore{position:absolute;background:#08f3;outline:1px dashed #08f;pointer-events:none}
 .loupes{display:flex;flex-wrap:wrap;gap:16px}.loupe figure{margin:0}.loupe .pair{display:flex;gap:4px}
 .loupe .crop{border:1px solid var(--line);background-repeat:no-repeat;image-rendering:pixelated}
+.film{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:8px 0}.film li{font-size:12px;line-height:1.35}
+.film a{display:block;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:4px;padding:3px;background:var(--card)}
+.film a[aria-current]{outline:2px solid var(--link)}.film li.changed a,.film li.added a{border-color:#c80}
+.film .crop{display:block;background-repeat:no-repeat;margin-bottom:3px}.film .step{display:block;overflow-wrap:anywhere}.film .ms{color:var(--mut)}
 .zoomable img{cursor:zoom-in}.zoom-views{display:flex;flex-wrap:wrap;gap:12px}.zoom-views figure{margin:0}
 .zoom-views canvas{display:block;max-width:100%;height:auto;border:1px solid var(--line);cursor:crosshair}.zoom-views figcaption{font-size:13px;color:var(--mut)}
 .zoom button[aria-pressed=true]{font-weight:700;outline:2px solid var(--link)}
@@ -762,6 +783,9 @@ const lookLabel = (why) => LOOK_LABELS[why] ?? why;
  * The chips of a picture `p` (reviewPictures'): its state, why it needs a look, and the
  * allowances of `entry`, its entry in the manifest (or null).
  */
+/** What a picture's file is called on a chip and in a heading: "PNG", or "Animation". */
+const kindWord = (out) => (isAnimation(out) ? "Animation" : "PNG");
+
 export function chipsOf(p, entry = null) {
   const chips = [];
   if (p.outside)
@@ -781,18 +805,20 @@ export function chipsOf(p, entry = null) {
         ? chipHtml("not taken", "fail", `run ${p.skipped} was stopped first`)
         : chipHtml("no verdict", "fail", "the run ended before it reported this picture"),
     );
+  // an animation's file is no PNG, and it has no SVG to say anything of
+  const kind = kindWord(p.out);
   if (p.png) {
     const change = p.png.state === "updated" || p.png.state === "new";
     chips.push(
       chipHtml(
-        `PNG: ${pngStateText(p.png)}`,
+        `${kind}: ${pngStateText(p.png)}`,
         p.png.by === "decision" ? "review" : change ? "change" : "",
         p.png.by === "decision" ? "as a review decided" : "",
       ),
     );
-    if (p.png.look) chips.push(chipHtml(`PNG: ${lookLabel(p.png.look.why)}`, "look", p.png.look.text));
+    if (p.png.look) chips.push(chipHtml(`${kind}: ${lookLabel(p.png.look.why)}`, "look", p.png.look.text));
   }
-  if (p.svg) {
+  if (p.svg && !isAnimation(p.out)) {
     chips.push(
       chipHtml(
         `SVG: ${svgStateText(p.svg)}`,
@@ -803,10 +829,13 @@ export function chipsOf(p, entry = null) {
     if (p.svg.look) chips.push(chipHtml(`SVG: ${lookLabel(p.svg.look.why)}`, "look", p.svg.look.text));
   }
   const allowed = allowancesOf(entry);
-  if (allowed.png) chips.push(chipHtml("PNG: allowance", "review", allowed.png));
+  if (allowed.png) chips.push(chipHtml(`${kind}: allowance`, "review", allowed.png));
   if (allowed.svg) chips.push(chipHtml("SVG: allowance", "review", allowed.svg));
   if (captionsNote(entry)) chips.push(chipHtml("PNG: title text left out", "", captionsNote(entry)));
   if (caretsNote(p.png)) chips.push(chipHtml("PNG: caret left out", "", caretsNote(p.png)));
+  if (liveNote(p.png)) chips.push(chipHtml("live page left out", "", liveNote(p.png)));
+  // an animation: which frames differ, said on the chip itself
+  if (framesNote(p.png)) chips.push(chipHtml(`frames: ${framesNote(p.png)}`, "", framesNote(p.png)));
   return chips.join("");
 }
 
@@ -1176,6 +1205,81 @@ ${list
 </div>`;
 }
 
+// How wide a frame stands in the filmstrip, in CSS pixels, and what its chip says of it.
+const FILM_THUMB = 184;
+const FRAME_STATES = {
+  same: ["same", "", "within a capture's noise of the frame it is held against"],
+  changed: ["changed", "look", "its pixels differ from the frame it is held against, beyond a capture's noise"],
+  added: ["added", "review", "the picture it is held against has no such frame"],
+  retimed: ["another time", "review", "shown for another time than the frame it is held against"],
+};
+
+/**
+ * An animation's frames (shot-server.mjs's filmOf): the animation playing, beside the one it is
+ * held against when there is one; its frames in a row, each with its name, its time and what
+ * the verdict says of it, cut from the strip, and a link to the page with that frame chosen;
+ * and for the frame chosen, the comparison a PNG has, of the frame and the one it is held
+ * against, with a loupe for each region of change in it. `page(n)` is the page's address with
+ * the frame `n` chosen, and with none for null; `labels` {before, after} what the two
+ * animations are called; `regions` the verdict's regions of change, places in the strip.
+ */
+function filmHtml(film, { page, labels, regions = null }) {
+  const [w, h] = film.size;
+  const count = film.frames.length;
+  const playing = [
+    ...(film.play.before ? [figureHtml(film.play.before, film.size, `${labels.before}, playing`)] : []),
+    figureHtml(film.play.after, film.size, `${labels.after}, playing`),
+  ];
+  const z = FILM_THUMB / w;
+  const px = (n) => `${+(n * z).toFixed(2)}px`;
+  const cell = (n) => [(n % film.strip.columns) * w, Math.floor(n / film.strip.columns) * h];
+  const thumb = (f) => {
+    const [x, y] = cell(f.n);
+    return `<span class="crop" role="img" aria-label="${esc(f.label)}" style="width:${px(w)};height:${px(h)};background-image:url('${film.strip.src}');background-size:${px(film.strip.size[0])} ${px(film.strip.size[1])};background-position:${px(-x)} ${px(-y)}"></span>`;
+  };
+  const items = film.frames.map((f) => {
+    const [text, cls, title] = FRAME_STATES[f.state] ?? [];
+    return `<li${f.state ? ` class="${f.state}"` : ""} style="width:${FILM_THUMB + 8}px"><a href="${esc(page(f.n))}#frame"${f.n === film.selected ? ' aria-current="true"' : ""}>${thumb(f)}<span class="step">${f.n + 1}. ${esc(f.label)}</span><span class="ms">${f.ms} ms</span>${text ? ` ${chipHtml(text, cls, title)}` : ""}</a></li>`;
+  });
+  let chosen = "";
+  if (film.selected !== null) {
+    const f = film.frames[film.selected];
+    const before = f.before
+      ? { src: f.before.src, size: film.size, label: `${labels.before}, frame ${f.before.n + 1}` }
+      : null;
+    const [cx, cy] = cell(f.n);
+    // the verdict's regions that lie in this frame, as places in it
+    const inFrame = (regions ?? [])
+      .filter((r) => r.x0 >= cx && r.y0 >= cy && r.x1 <= cx + w && r.y1 <= cy + h)
+      .map((r) => ({ ...r, x0: r.x0 - cx, y0: r.y0 - cy, x1: r.x1 - cx, y1: r.y1 - cy }));
+    const afterLabel = `${labels.after}, frame ${f.n + 1}`;
+    chosen = `<h3 id="frame">Frame ${f.n + 1} of ${count}: ${esc(f.label)}</h3>
+<p class="meta">${f.ms} ms${f.state ? `; ${esc(FRAME_STATES[f.state][2])}` : ""}${before ? "" : "; there is no frame to hold it against"}. <a href="${esc(page(null))}">All the frames as one picture</a></p>
+${compareHtml({
+  side: [
+    ...(before ? [figureHtml(before.src, film.size, before.label)] : []),
+    figureHtml(f.src, film.size, afterLabel),
+  ],
+  before,
+  after: { src: f.src, alt: afterLabel, the: "this frame" },
+  map: before
+    ? { a: before.src, b: f.src, size: film.size, caption: `Difference against ${before.label} (${MAP_COLOURS})` }
+    : null,
+})}
+${before ? loupesHtml(inFrame, film.size, { src: before.src, label: "before" }, { src: f.src, label: "new" }) : ""}`;
+  }
+  return `<section class="filmstrip">
+<h2>Animation: ${count} frames</h2>
+<div class="trio">${playing.join("\n")}</div>
+${film.removed.length ? `<p class="notice">${film.removed.length === 1 ? "A frame" : `${film.removed.length} frames`} of ${esc(labels.before)} ${film.removed.length === 1 ? "is" : "are"} not in this one: ${esc(film.removed.join(", "))}.</p>` : ""}
+<p class="meta">A frame opens beside the one it is held against.</p>
+<ol class="film">
+${items.join("\n")}
+</ol>
+${chosen}
+</section>`;
+}
+
 const factsHtml = (facts) =>
   `<dl class="facts">${facts
     .filter(([, v]) => v !== null && v !== undefined && v !== "")
@@ -1446,7 +1550,25 @@ ${shown.length ? shown.map(group).join("\n") : "<p>No picture.</p>"}`,
  * null; `baseline` the session's; `busy` what keeps a run from starting, or null; `bundled`
  * whether the bundle cache has a bundle of it (null: no cache).
  */
-export function plainHtml({ p, place, prev, next, files, entry = null, baseline, busy = null, bundled = null }) {
+export function plainHtml({
+  p,
+  place,
+  prev,
+  next,
+  files,
+  film = null,
+  entry = null,
+  baseline,
+  busy = null,
+  bundled = null,
+}) {
+  // an animation's frames, as the file has them: there is nothing to hold them against
+  const frames = film
+    ? filmHtml(film, {
+        page: (n) => (n === null ? hrefs.picture(p.out) : hrefs.frame(p.out, null, null, n)),
+        labels: { before: "", after: "The file" },
+      })
+    : "";
   const figs = [];
   if (files.head) figs.push(figureHtml(files.head.src, files.head.size, `HEAD (${baseline.short})`));
   if (files.docs) figs.push(figureHtml(files.docs.src, files.docs.size, "The file"));
@@ -1465,7 +1587,8 @@ export function plainHtml({ p, place, prev, next, files, entry = null, baseline,
 <p class="meta">${esc(sizeText(files.docs?.size ?? files.head?.size ?? null))}; ${everyChips(p, entry, bundled)}</p>
 ${reasonHtml(p)}
 <p class="notice">No run of this session reported this picture: it is shown as the working tree has it, with no verdict to override. A retake of it, or a replay of its SVG, through this tool judges it.</p>
-${actionsHtml(runButtons(p.out, busy, { replay: p.png && !p.window, bundled }))}
+${actionsHtml(runButtons(p.out, busy, { replay: p.png && !p.window && !isAnimation(p.out), bundled }))}
+${frames}
 <div class="trio">${figs.join("\n")}</div>`;
   return pageHtml({
     generator: REVIEW_GENERATOR,
@@ -1535,6 +1658,7 @@ export function detailHtml({
   next,
   group,
   files,
+  film = null,
   maps,
   rules,
   entry = null,
@@ -1551,7 +1675,7 @@ export function detailHtml({
   const png = p.png;
   const svg = p.svg;
   const size = files.capture?.size ?? files.head?.size ?? null;
-  const theme = /\.light\.png$/i.test(p.out) ? "light" : "dark";
+  const theme = themeOf(p.out);
 
   // The comparison: the picture judged against (or HEAD's), the capture, and the map.
   const before = files.reference ?? files.head;
@@ -1596,7 +1720,7 @@ export function detailHtml({
           ])
         : "";
     pngRow = `<section>
-<h2>PNG: ${esc(pngStateText(png))}</h2>
+<h2>${kindWord(p.out)}: ${esc(pngStateText(png))}</h2>
 ${png.look ? `<p class="notice">Needs a look: ${esc(png.look.text)}.</p>` : ""}${HOLDS[png.state] ? `<p>The file holds ${esc(HOLDS[png.state])}.</p>` : ""}${choice}${factsHtml(
   [
     ["Decided by", png.by === "decision" ? "a review's decision about these bytes" : "the rule"],
@@ -1702,13 +1826,24 @@ ${actionsHtml([
 <section>
 <h2>Runs of this picture</h2>
 <p>A retake takes it again (in both themes, a program's window once), with its SVG, against the baseline, ${esc(baseline.short)}; a replay draws its SVG again from its bundle. Other options are on the <a href="${hrefs.runs}">runs page</a>.</p>
-${actionsHtml(runButtons(p.out, busy, { bundled, replay: !isWindow(p) }))}
+${actionsHtml(runButtons(p.out, busy, { bundled, replay: !isWindow(p) && !isAnimation(p.out) }))}
 </section>`;
   const svgPic = files.svgPng ?? null;
   const body = `${nav}
 <p class="meta">${theme} theme, ${esc(sizeText(size))}; ${chipsOf(p, entry)}</p>
 ${notes.map((n) => `<p class="notice">${n}</p>`).join("\n")}
 ${outside ? outsideSectionHtml(p, outside.svg, baseline) : ""}
+${
+  film
+    ? `${filmHtml(film, {
+        page: (n) => (n === null ? hrefs.picture(p.out, filter, group) : hrefs.frame(p.out, filter, group, n)),
+        labels: { before: beforeLabel, after: files.capture ? `New capture, run ${png.run}` : "The file" },
+        regions: png?.regions ?? null,
+      })}
+<h2>All the frames as one picture</h2>
+<p class="meta">The frames stand in rows, ${film.strip.columns} to a row: the tools measure an animation and draw its maps on this picture, and a rectangle left out is a place in it.</p>`
+    : ""
+}
 ${compare}
 ${pngRow}
 ${svgRow}

@@ -15114,3 +15114,51 @@ The VB package's `ActiveXExtender.twin` is the one source file that differs betw
 Severity: medium. A user control that takes its font from its container, as VB6 controls do when their font is not set, now shows MS Sans Serif 8 on every form. VBCCR18's controls do this for a new control and for `Set <control>.Font = Nothing`. The same in a 32-bit and a 64-bit run from the IDE.
 
 <!-- Reproducer: bugs/usercontrol-ambient-font-not-the-forms/ (mode run; the two lines). Run on BETA 1064, win32 and win64, under drover_one, 2026-12-23; the same reproducer run on BETA 1063 (`run --ide <the 1063 install>`) prints "ambient: Georgia 14" and "ambient: Arial 20", so it does not reproduce there. Not run: a built exe, a control on an MDIForm or inside another UserControl, Ambient.BackColor and ForeColor. The source comparison is of the two installs' VB package, exported with impexp. docs/Reference/Default/VBRUN/AmbientProperties/Font.md and docs/Reference/Default/VB/UserControl/index.md (Ambient) carry a WARNING labelled BETA 1064, and docs/Reference/Contributed/VBCCR18/Common.md (Font) a WARNING labelled 1.8.0.146, BETA 1064 whose marker names this reproducer beside its two cases; when fixed, the three go. Found 2026-12-23 by VBCCR18's test cases on BETA 1064. -->
+
+---
+
+## A completion request that arrives together with the edit it waits for is answered without that edit
+
+**Describe the bug**
+When a key opens the completion list, the IDE asks the compiler for the list at once (`textDocument/completion`, with the version number the key's edit gives the file) and sends that edit (`textDocument/didChangeV2`) a moment later. The compiler holds the request until the edit has come, and then answers for the new text. When the request and the edit reach the compiler together, it sometimes answers at once, without the edit: for `(` typed after `i = InStr` the answer is the list of every name in scope, 1,525 entries, where the list for the new text has 1. The first such pair a compiler gets after it starts is answered wrongly nearly every time; later pairs now and then. In the IDE this is a completion list or signature help that is wrong or missing for one key, more often on a busy machine, since that is when the two messages reach the compiler together.
+
+**To Reproduce**
+The defect depends on the two messages arriving together, so it is shown by a second client of the compiler, which decides what one write to the socket holds. There is no project to attach: any module with a procedure does.
+1. Open a project in the IDE whose `Startup.twin` is:
+   ```
+   Module Startup
+       Public Sub Main()
+           Dim i As Long
+           Debug.Print i
+       End Sub
+   End Module
+   ```
+2. Connect a second WebSocket client to the address the page's own language connection uses (`lspSocket.webSocket.url` in the page).
+3. Send the two messages the page sends when `(` is typed at the end of a new line `        i = InStr` below the `Dim`, with a version number higher than the page's: first the `textDocument/completion` request for the position after the `(`, with `context.triggerCharacter` `"("`, then the `textDocument/didChangeV2` edit that carries the new text and that version. Send both in one write.
+4. The completion answer holds 1,525 entries. The edit is answered normally.
+5. Send the edit that puts the old text back, wait for its answer, and repeat step 3 with the two messages 20 ms apart: the compiler holds the request until the edit has come, and the answer holds 1 entry.
+
+The documentation's IDE test harness does these steps with 20 pairs each way, turn about: `ide-test.bat --only completion-before-edit` (`test/ide/completion-before-edit.test.mjs` in the twinBASIC documentation repository). Two runs on BETA 1064 printed the same lines:
+```
+the list for the new text has 1 entries, the one for the old text 4
+entries answered, sent together: 1525 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+entries answered, sent 20 ms apart: 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+```
+
+**Expected behavior**
+A request that names a version of the text is answered for that version however its edit arrives, as it is when the edit comes in a later read: held until the edit has been applied.
+
+**Desktop:**
+ - OS: Windows 10 Pro 22H2 (build 19045)
+ - twinBASIC compiler version: BETA 1064
+
+**Additional context**
+What does not reproduce it: the same pair sent 20 ms apart, 60 pairs of 60 on BETA 1064, among them the first pair a compiler got, in a run that started with a pair sent apart; in that run none of the 20 pairs sent together was answered wrongly either, so it is the first pair that fails reliably. The order alone is harmless: with the edit held back for a whole second after the request, the compiler waits for it and answers for the new text (BETA 1063). The wrong list is not the old text's either: asked for the same position of the old text with no edit on its way, the compiler gives 4 entries.
+
+On BETA 1063 a client that sent each pair in one write got the wrong answer for 6 pairs of 120 (win32 and win64 compilers, on an idle machine and a busy one) and for the first pair after the compiler started in 4 runs of 4, and for 0 pairs of 120 sent 20 ms apart. In a capture of the IDE's own messages there, the compiler answered wrongly only when the request and its edit arrived in one read of its connection; when they arrived in separate reads, even 0.2 ms apart, it waited for the edit, 69 pairs of 69.
+
+The IDE itself sends the two close together: `ourChangeContentHandler` sends each edit from a `setTimeout(0)`, and a key that opens the list sends its request at once, so the request leaves about 1 ms before the edit. The documentation's screenshot tool met the defect that way on the shipped IDE under load: after `i = InStr(` no signature help opened.
+
+Severity: low to moderate. One key's completion list or signature help is wrong or missing, now and then, and typing on puts it right. A tool that operates the IDE meets it more often than a person does.
+
+<!-- Reproducer: bugs/completion-with-edit-wrong-list/ (mode lane, no project to attach: `ide-test.bat --only completion-before-edit`, test/ide/completion-before-edit.test.mjs with the project test/ide/probes/completion-before-edit). Run on BETA 1064 under Drover, 2026-12-24: twice as committed (the first pair sent together answered with 1,525 entries both times) and once with the first pair sent apart (no pair answered wrongly). The BETA 1063 counts are the launcher session's, 2026-12-22. Not part of this entry: a folding request that goes unanswered beside its edit, still a lead in WIP.BugHunt.md ("The IDE's requests to the compiler"). No page of the documentation mentions the defect. When fixed: remove the lane, its project and this entry. -->

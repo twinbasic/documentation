@@ -6,7 +6,7 @@
 // verdicts are shot-policy.mjs's, whose noise rule uses the same measure for a thin change
 // (shot-change.mjs's thinHolds).
 
-import { decodePng } from "./png.mjs";
+import { frameChanges, readPicture } from "./shot-pictures.mjs";
 import {
   changeRegions,
   QUEUE_CLOSE,
@@ -134,20 +134,26 @@ export function svgLook({ faithful, by, earlier }, regions) {
  * `verdict.against` names (the revision's, the file or the dark picture, as PNG bytes; null
  * for a new picture), with the picture's noise rule (pngRule of its `entry`), counted at
  * FAINT_LEVEL for a capture kept as within noise, and why it needs a look (pngLook), `thin`
- * when the rule kept it only by its thin-change part. Returns {strength, regions, look}:
- * `strength` is null when there is nothing to measure (no reference, one of another size, or
- * the same bytes), and `regions` null when the capture cannot be measured, [] when it is the
- * reference.
+ * when the rule kept it only by its thin-change part. Returns {strength, regions, look,
+ * frameChanges}: `strength` is null when there is nothing to measure (no reference, one of
+ * another size, or the same bytes), and `regions` null when the capture cannot be measured, []
+ * when it is the reference. `frameChanges` is how the frames of two animations differ
+ * (shot-pictures.mjs's frameChanges, with `names` its { before, after }), and is there only for
+ * two animations.
  */
-export function reviewPicture(verdict, png, reference, entry = null) {
+export function reviewPicture(verdict, png, reference, entry = null, names = null) {
   let strength = null;
   let regions = null;
   let thin = false;
+  let changes = null;
   if (reference?.equals(png)) regions = [];
   else if (reference) {
-    const A = decodePng(reference);
-    const B = decodePng(png);
-    if (A.width === B.width && A.height === B.height) {
+    // an animation's pixels are the strip of its frames; one that cannot be read is not measured
+    const A = readPicture(reference);
+    const B = readPicture(png);
+    // two animations: which frames differ, each judged as a picture of its own
+    if (A?.frames && B?.frames) changes = frameChanges(A, B, pngRule(entry), names);
+    if (A && B && A.width === B.width && A.height === B.height) {
       strength = strengthOf(A, B);
       const rule = withCaptions(pngRule(entry), A, B);
       const kept = keptAsNoise(verdict.state);
@@ -155,7 +161,7 @@ export function reviewPicture(verdict, png, reference, entry = null) {
       thin = kept && verdict.by === "rule" && !strengthWithinNoise(strength, { ...rule, thin: null });
     }
   }
-  return { strength, regions, look: pngLook(verdict, regions, thin) };
+  return { strength, regions, look: pngLook(verdict, regions, thin), ...(changes ? { frameChanges: changes } : {}) };
 }
 
 /**

@@ -208,6 +208,13 @@ runs:
     - name: Unit-test listen, and check no listener goes around it (test/listen.test.mjs)
       shell: bash
       run: node --test test/listen.test.mjs
+    # Lossless WebP read and written (scripts/lib/webp.mjs), for the
+    # screenshot tools' animations: the files libwebp wrote, in
+    # test/fixtures/webp, are read, and what the module writes it reads back.
+    # No browser, no built tree, under a second.
+    - name: Unit-test the WebP reader and writer (test/webp.test.mjs)
+      shell: bash
+      run: node --test test/webp.test.mjs
     # A regex that backtracks exponentially does not fail a build, it stops
     # one: the corpus passes until a page happens to contain the trigger, and
     # then a render worker sits inside String.replace forever. Nothing else

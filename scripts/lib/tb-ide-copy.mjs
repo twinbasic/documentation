@@ -27,7 +27,7 @@
 // hold a startTidy/finishTidy around them, which tbbuild and tbrun already do.
 
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
+import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -57,15 +57,8 @@ function insideTemp(p) {
  * @returns {string} the copy's twinBASIC.exe
  */
 export function makeIdeCopy({ ide, dest, addins = {} }) {
-  const install = path.dirname(path.resolve(ide));
-  if (!insideTemp(dest)) throw new Error(`refusing to make an IDE copy outside ${tmpdir()}: "${dest}"`);
-  const root = path.join(path.resolve(dest), path.basename(install));
-  if (existsSync(root)) {
-    if (!existsSync(path.join(root, MARKER))) {
-      throw new Error(`refusing to replace "${root}": it is not an IDE copy this module made`);
-    }
-    rmSync(root, { recursive: true, force: true });
-  }
+  const { install, root } = copyRoot(ide, dest);
+  if (existsSync(root)) rmSync(root, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
   for (const entry of readdirSync(install)) {
     if (LEFT_OUT.has(entry.toLowerCase())) continue;
@@ -76,12 +69,46 @@ export function makeIdeCopy({ ide, dest, addins = {} }) {
     mkdirSync(dir, { recursive: true });
     for (const dll of addins[arch] ?? []) cpSync(dll, path.join(dir, path.basename(dll)));
   }
-  writeFileSync(
-    path.join(root, MARKER),
-    `A private copy of ${install}, made by scripts/lib/tb-ide-copy.mjs. Safe to delete.\n`,
-  );
+  writeFileSync(path.join(root, MARKER), markerText(install));
   return path.join(root, "twinBASIC.exe");
 }
+
+/**
+ * makeIdeCopy without blocking the event loop, for a process that has other work going on
+ * while the copy is made: an IDE already started through the pipe launcher has 20 s to be
+ * connected to, and a synchronous copy under load stood the loop still for 38 s (2026-12-24).
+ * Same arguments, same checks, same result.
+ */
+export async function makeIdeCopyAsync({ ide, dest, addins = {} }) {
+  const { install, root } = copyRoot(ide, dest);
+  if (existsSync(root)) await rm(root, { recursive: true, force: true });
+  await mkdir(root, { recursive: true });
+  for (const entry of await readdir(install)) {
+    if (LEFT_OUT.has(entry.toLowerCase())) continue;
+    await cp(path.join(install, entry), path.join(root, entry), { recursive: true });
+  }
+  for (const arch of ["win32", "win64"]) {
+    const dir = path.join(root, "addins", arch);
+    await mkdir(dir, { recursive: true });
+    for (const dll of addins[arch] ?? []) await cp(dll, path.join(dir, path.basename(dll)));
+  }
+  await writeFile(path.join(root, MARKER), markerText(install));
+  return path.join(root, "twinBASIC.exe");
+}
+
+// Where a copy of `ide` goes under `dest`, refusing a `dest` outside the temp folder and a
+// folder there this module did not make.
+function copyRoot(ide, dest) {
+  const install = path.dirname(path.resolve(ide));
+  if (!insideTemp(dest)) throw new Error(`refusing to make an IDE copy outside ${tmpdir()}: "${dest}"`);
+  const root = path.join(path.resolve(dest), path.basename(install));
+  if (existsSync(root) && !existsSync(path.join(root, MARKER))) {
+    throw new Error(`refusing to replace "${root}": it is not an IDE copy this module made`);
+  }
+  return { install, root };
+}
+
+const markerText = (install) => `A private copy of ${install}, made by scripts/lib/tb-ide-copy.mjs. Safe to delete.\n`;
 
 /**
  * Put an add-in DLL into a copy's addins\<arch> folder, replacing one of the

@@ -29,7 +29,8 @@
 // Refusal, whose reason names its exit code, has written nothing.
 // importProject also takes { embedLinks }, which the command line does not
 // offer: it packs the files .links names as the folder holds them, and
-// leaves .links out. packFiles(files, name)
+// leaves .links out. importProjectAsync is importProject without blocking the
+// event loop, with the same arguments and result. packFiles(files, name)
 // packs a list of { rel, bytes } held in memory as importProject packs the
 // same files in a folder of that name, and returns the project file's bytes
 // without touching the disk. readProject(file) reads a
@@ -785,6 +786,81 @@ export function importProject(projectPath, folder, { overwrite = false, embedLin
   const buf = serialize(root);
   writeReplacing(projectPath, buf);
   return { name: root.name, size: buf.length, ...tally(root), skipped, added, linked };
+}
+
+/**
+ * importProject without blocking the event loop: the folder is read, and the project file
+ * written, with node:fs/promises, and the same project file comes out. For a process that has
+ * other work going on meanwhile (an IDE it started waiting to be connected to).
+ */
+export async function importProjectAsync(projectPath, folder, { overwrite = false, embedLinks = false } = {}) {
+  const kind = async (p) => {
+    try {
+      return (await fs.promises.stat(p)).isDirectory() ? "folder" : "file";
+    } catch {
+      return null;
+    }
+  };
+  if ((await kind(folder)) !== "folder")
+    throw new Refusal("missing", `input folder does not exist: ${folder}`, HINT_IMPORT);
+  if ((await kind(path.join(folder, "Settings"))) !== "file")
+    throw new Refusal(
+      "invalid",
+      `${folder} has no Settings file, so it is not the top folder of a project`,
+      HINT_IMPORT,
+    );
+  const existing = await kind(projectPath);
+  if (existing === "folder") throw new Refusal("failed", `${projectPath} is a folder, not a project file`);
+  if (existing === "file" && !overwrite)
+    throw new Refusal("exists", `${projectPath} already exists, and --overwrite is not set`, HINT_IMPORT);
+
+  const skipped = [],
+    added = [];
+  const top = path.resolve(folder);
+  const src = await snapshotSource(top, pathKey(projectPath));
+  const root = projectRoot(src, path.basename(top), skipped, added);
+  const linked = applyLinks(root, projectPath, embedLinks);
+  const buf = serialize(root);
+  const tmp = `${projectPath}.${process.pid}.tmp`;
+  try {
+    await fs.promises.writeFile(tmp, buf);
+    await fs.promises.rename(tmp, projectPath);
+  } catch (e) {
+    await fs.promises.rm(tmp, { force: true });
+    throw e;
+  }
+  return { name: root.name, size: buf.length, ...tally(root), skipped, added, linked };
+}
+
+// diskSource's answers, read ahead with node:fs/promises: every folder's names, every entry's
+// kind, and every file's bytes, but for Git's folders, which buildTree skips, and the project
+// file being written.
+async function snapshotSource(folder, self) {
+  const names = new Map(),
+    kinds = new Map(),
+    bytes = new Map();
+  async function walk(rel) {
+    const full = rel ? path.join(folder, ...rel.split("/")) : folder;
+    const here = await fs.promises.readdir(full);
+    names.set(rel, here);
+    for (const name of here) {
+      const r = rel ? `${rel}/${name}` : name;
+      if (name.toLowerCase() === GIT_NAME) continue;
+      const p = path.join(full, name);
+      const st = await fs.promises.stat(p);
+      if (st.isDirectory()) {
+        kinds.set(r, "folder");
+        await walk(r);
+      } else if (!st.isFile()) kinds.set(r, null);
+      else if (pathKey(p) === self) kinds.set(r, "self");
+      else {
+        kinds.set(r, "file");
+        bytes.set(r, await fs.promises.readFile(p));
+      }
+    }
+  }
+  await walk("");
+  return { names: (rel) => names.get(rel), kind: (rel) => kinds.get(rel), read: (rel) => bytes.get(rel) };
 }
 
 /**

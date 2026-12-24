@@ -12,7 +12,10 @@
 //                    program's window is taken at the display's DPI (1.5 at 150%), a box unaware
 //                    of the display's scaling at 96 DPI (1). A page declares the picture's
 //                    pixels divided by it as its size (shot-sizes.mjs)
-//   png.noise        {levels, share}: the noise rule's limits for this picture (withinNoise;
+//   frames           an animation's frames by name, in the file's order, each name once: the
+//                    steps its take made them at, by which the same frame of another take
+//                    is found (shot-pictures.mjs's frameChanges)
+//   png.noise       {levels, share}: the noise rule's limits for this picture (withinNoise;
 //                    NOISE_LEVELS, and NOISE_SHARE as a percentage)
 //   png.ignore       [[x0, y0, x1, y1], ...]: rectangles left out of the comparison, in the
 //                    picture's device pixels (x1 and y1 not included)
@@ -51,7 +54,7 @@ export const hashOf = (data) =>
 const HASH = /^[0-9a-f]{40}$/;
 
 // An entry's keys, in the order the file holds them.
-const ENTRY_KEYS = ["build", "scale", "png", "svg"];
+const ENTRY_KEYS = ["build", "scale", "frames", "png", "svg"];
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
@@ -79,6 +82,14 @@ function checkEntry(where, e) {
     throw new Error(`${where}.build is not a build number`);
   if (e.scale !== undefined && !(typeof e.scale === "number" && e.scale > 0 && e.scale <= 8 && e.scale !== SHOT_SCALE))
     throw new Error(`${where}.scale is not a scale above 0 and at most 8 other than ${SHOT_SCALE}`);
+  if (e.frames !== undefined) {
+    const ok =
+      Array.isArray(e.frames) &&
+      e.frames.length > 0 &&
+      e.frames.every((n) => typeof n === "string" && n.length > 0) &&
+      new Set(e.frames).size === e.frames.length;
+    if (!ok) throw new Error(`${where}.frames is not a list of names, each once`);
+  }
   if (e.png !== undefined) {
     const w = `${where}.png`;
     checkKeys(w, e.png, ["noise", "ignore", "decision"]);
@@ -130,7 +141,7 @@ export function parseManifest(text, name = "the manifest") {
   if (m.format !== MANIFEST_FORMAT) throw new Error(`${name} is of format ${m.format}, not ${MANIFEST_FORMAT}`);
   if (m.pictures !== undefined && !isObject(m.pictures)) throw new Error(`${name}'s pictures is not an object`);
   for (const [out, e] of Object.entries(m.pictures ?? {})) {
-    if (!/^[^\\]+\.png$/i.test(out) || out.startsWith("/") || out.split("/").includes(".."))
+    if (!/^[^\\]+\.(png|webp)$/i.test(out) || out.startsWith("/") || out.split("/").includes(".."))
       throw new Error(`${name} has a picture that is not a path under docs with forward slashes: ${out}`);
     checkEntry(`${name}'s ${out}`, e);
   }
@@ -212,7 +223,7 @@ export function earlierSvgDecision(entry, svg, png) {
 /**
  * The manifest in `file`, or an empty one when there is none: `entry(out)` a picture's entry
  * or null; `setBuild(out, build, scale)` and `clearBuild(out)`, for a capture written and a file
- * removed; and `save()`, which writes the file when what it holds has changed (a CRLF
+ * removed; `setFrames(out, names)`, for an animation written; and `save()`, which writes the file when what it holds has changed (a CRLF
  * checkout of the same text is the same), with the line endings it had (LF for a new one),
  * through a file beside it renamed over it.
  */
@@ -241,11 +252,21 @@ export function openManifest(file = MANIFEST) {
       m.pictures[out] = none ? rest : { ...rest, scale };
       checkEntry(out, m.pictures[out]);
     },
-    // the file is gone: neither its build nor its scale is known
+    // the file is gone: neither its build nor its scale is known, nor its frames' names
     clearBuild(out) {
       if (!entry(out)) return;
-      const { build: _, scale: __, ...rest } = entry(out);
+      const { build: _, scale: __, frames: ___, ...rest } = entry(out);
       m.pictures[out] = rest;
+    },
+    // the names of an animation's frames, as the file written holds them; null, or none, for a
+    // picture that has no frames or whose frames are not named
+    setFrames(out, frames) {
+      const none = !frames?.length;
+      if (none && !entry(out)?.frames) return;
+      const { frames: _, ...rest } = entry(out) ?? {};
+      const next = none ? rest : { ...rest, frames: [...frames] };
+      checkEntry(out, next);
+      m.pictures[out] = next;
     },
     /**
      * Sets the key `key` of the part `part` ("png" or "svg") of a picture's entry to `value`

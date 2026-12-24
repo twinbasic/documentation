@@ -7,8 +7,9 @@
 
 import { THUMB_DIR_REL } from "../../builder/vendor-assets.mjs";
 import { svgOf } from "./shot-apply.mjs";
+import { isAnimation, isLight, lightOf } from "./shot-kinds.mjs";
 import { SVG_FAITHFUL } from "./shot-policy.mjs";
-import { WINDOW_WHY } from "./shot-stage.mjs";
+import { ANIMATION_WHY, WINDOW_WHY } from "./shot-stage.mjs";
 
 /** The overview's groups, in its order: [key, heading]. */
 export const GROUPS = [
@@ -20,6 +21,7 @@ export const GROUPS = [
   ["outside", "Changed outside the session's runs"],
   ["unchanged", "Unchanged"],
   ["windows", "Program windows: PNG only"],
+  ["animations", "Animations: no SVG"],
   ["added", "Added"],
   ["deleted", "Deleted"],
   ["retake", "Needs a retake"],
@@ -174,6 +176,8 @@ export function groupOf(p, exists) {
   }
   // a program's window has no SVG to look at or miss: a group of its own unless its PNG changed
   if (isWindow(p)) return "windows";
+  // and so has an animation, whose file holds its frames (shot-kinds.mjs)
+  if (isAnimation(p.out)) return "animations";
   switch (p.png?.state) {
     case "noise":
     case "restored":
@@ -356,7 +360,8 @@ export function filterPictures(pictures, filter, { overridden = () => false, exi
   if (filter === "updated") return pictures.filter(isUpdated).sort(byPath);
   if (filter === "overridden") return pictures.filter((p) => overridden(p.out));
   // a program's window cannot have one: its own group says so
-  if (filter === "nosvg") return pictures.filter((p) => !hasSvg(p, exists) && !isWindow(p));
+  // and neither can an animation
+  if (filter === "nosvg") return pictures.filter((p) => !hasSvg(p, exists) && !isWindow(p) && !isAnimation(p.out));
   return pictures;
 }
 
@@ -427,6 +432,7 @@ export function appliedVerdict(v, done) {
 /** The groups of the page of every picture, in its order: [key, heading]. */
 export const ALL_GROUPS = [
   ["windows", "No SVG: program windows"],
+  ["animations", "No SVG: animations"],
   ["nosvg", "No SVG"],
   ["missing", "Not under docs"],
   ["overridden", "With an allowance or a review's decision"],
@@ -442,9 +448,6 @@ const notListed = (out, exists) =>
   NOT_LISTED.has(out) ||
   out.startsWith(`${THUMB_DIR_REL}/`) ||
   (/\.svg$/i.test(out) && exists(out.replace(/\.svg$/i, ".dot")));
-
-/** The light picture of a dark one's path. */
-const lightOf = (out) => out.replace(/\.png$/i, ".light.png");
 
 // A verdict's share is a percentage already (decideSvg's, as the manifest's).
 const pctText = (share) => `${+share.toFixed(3)}%`;
@@ -510,6 +513,7 @@ export function allPictures({ shots, exists, entry = () => null, verdicts = () =
       };
       if (!p.svg) {
         if (p.window) p.reason = { ...noSvgReason({ window: true }), where: null };
+        else if (isAnimation(out)) p.reason = { why: "animation", text: ANIMATION_WHY, where: null };
         else {
           const said = verdicts(out).find((v) => noSvgReason(v.svg));
           p.reason = said
@@ -517,7 +521,8 @@ export function allPictures({ shots, exists, entry = () => null, verdicts = () =
             : { why: "unknown", text: "no verdict of any session says why", where: null };
         }
       }
-      p.group = !p.png ? "missing" : !p.svg ? (p.window ? "windows" : "nosvg") : isOverridden(e) ? "overridden" : "svg";
+      const none = p.window ? "windows" : isAnimation(out) ? "animations" : "nosvg";
+      p.group = !p.png ? "missing" : !p.svg ? none : isOverridden(e) ? "overridden" : "svg";
       pictures.push(p);
     }
   }
@@ -666,9 +671,7 @@ export function commitPlan({ pictures, changes, docsPrefix, manifestPath, entry 
     take(manifestPath, "manifest", "the review's decisions and allowances, and the builds");
   }
   // the pages that show a dark picture committed declare its new size (WIP.ShotReview.md, rule 4)
-  const shown = files
-    .filter((f) => f.part === "png" && f.status !== "deleted" && !/\.light\.png$/i.test(f.out))
-    .map((f) => f.out);
+  const shown = files.filter((f) => f.part === "png" && f.status !== "deleted" && !isLight(f.out)).map((f) => f.out);
   const partial = new Set();
   for (const page of shown.length ? pages(shown) : []) {
     if (!status.has(page.path)) continue;

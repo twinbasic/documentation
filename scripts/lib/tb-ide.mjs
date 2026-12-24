@@ -517,6 +517,8 @@ export function quoteArg(a) {
  * @param {"close"} [o.dialogs] look for dialog boxes the program (or anything in its
  *                            job) opens on the desktop, record each, and close it
  *                            by pressing OK, so that the program can go on
+ * @param {boolean} [o.held]  the caller holds the starts (holdStarts) itself, so this one
+ *                            does not wait for them
  * @returns {Promise<{pid: number, launcher: import("node:child_process").ChildProcess, desktop: string, exited: Promise<number | null>, finished: Promise<{code: number | null, dialogs: {title: string, text: string}[]}>}>}
  *   `exited` settles with the program's exit code when it ends, or null when
  *   the launcher ended without one -- killed, or failed. `finished` settles at
@@ -580,7 +582,25 @@ export async function sessionColors({ putBack = false } = {}) {
   });
 }
 
-async function startOnDesktop({ exe, arg = "", args, desktop, job, env, cwd, stdout, stderr, dialogs }) {
+// Starts held back while an IDE started through the pipe launcher waits to be connected to.
+// Node's spawn is synchronous, and creating a process under load stood a process still for
+// 10.7 s (2026-12-24). The launcher gives its client 20 s to connect, so another start's spawn
+// in that window could end the IDE's start. holdStarts() waits for the starts held before it,
+// then answers the function that lets the next one go; every start through startOnDesktop
+// waits for the holds made before it, except one that holds them itself (`held`).
+let starts = Promise.resolve();
+export function holdStarts() {
+  let release;
+  const mine = new Promise((resolve) => {
+    release = resolve;
+  });
+  const before = starts;
+  starts = before.then(() => mine);
+  return before.then(() => release);
+}
+
+async function startOnDesktop({ exe, arg = "", args, desktop, job, env, cwd, stdout, stderr, dialogs, held }) {
+  if (!held) await starts;
   const spec = { exe, arg, args: args?.length ? args.map(quoteArg).join(" ") : "", desktop, job: !!job };
   Object.assign(spec, { cwd: cwd || null, stdout: stdout || null, stderr: stderr || null, dialogs: dialogs || null });
   const launcher = spawn(await pythonExe(), ["-I", "-S", WINDOWS_PY, "launch", JSON.stringify(spec)], {

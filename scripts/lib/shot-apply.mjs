@@ -8,15 +8,11 @@ import path from "node:path";
 import { copyBundle, dropBundle } from "../svgshot/bundle.mjs";
 import { restoreFromRevision, svgFate } from "./shot-revision.mjs";
 
-/** The SVG beside the picture `out`. */
-export const svgOf = (out) => out.replace(/\.png$/i, ".svg");
+import { slugOf, svgOf } from "./shot-kinds.mjs";
 
-/**
- * A picture's name in a flat folder: its path under docs/ with the folders joined by
- * `__` and no `.png` (IDE__Menu__Images__Menu_File.light), as shoot_docs.mjs --diffs
- * and replay.mjs --diffs name their files, and a stage its maps and verdicts (shot-stage.mjs).
- */
-export const slugOf = (out) => out.replace(/[\\/]/g, "__").replace(/\.png$/i, "");
+// The SVG beside a picture and a picture's name in a flat folder are shot-kinds.mjs's, which
+// reads a picture's kind from its name; they are exported from here as they always were.
+export { slugOf, svgOf };
 
 /**
  * Writes `svg` to `file` unless it holds it already: "new", "updated" or
@@ -173,10 +169,11 @@ export function heldPictures(dir) {
 
 /**
  * Keeps in `dir` what the picture `out` under `outRoot` holds now: its PNG, its SVG, its
- * bundle under `bundlesRoot` (or none), and `build` and `scale`, the build and the scale the
- * manifest records for it. What `dir` kept of it before is replaced.
+ * bundle under `bundlesRoot` (or none), and `build`, `scale` and `frames`, the build, the scale
+ * and an animation's frame names the manifest records for it. What `dir` kept of it before is
+ * replaced.
  */
-export function holdPicture(dir, outRoot, out, bundlesRoot, build, scale = null) {
+export function holdPicture(dir, outRoot, out, bundlesRoot, build, scale = null, frames = null) {
   const f = heldFiles(dir, out);
   const keep = (from, to) => {
     if (!existsSync(from)) {
@@ -191,7 +188,20 @@ export function holdPicture(dir, outRoot, out, bundlesRoot, build, scale = null)
   const svg = keep(path.join(outRoot, svgOf(out)), f.svg);
   const bundle = bundlesRoot ? copyBundle(bundlesRoot, f.bundles, out) : false;
   mkdirSync(dir, { recursive: true });
-  writeFileSync(f.record, `${JSON.stringify({ out, png, svg, bundle, build: build ?? null, scale: scale ?? null })}\n`);
+  const record = { out, png, svg, bundle, build: build ?? null, scale: scale ?? null };
+  // an animation's frames by name, as the manifest recorded them; a picture with none has no such key
+  if (frames?.length) record.frames = frames;
+  writeFileSync(f.record, `${JSON.stringify(record)}\n`);
+}
+
+/**
+ * The names the manifest recorded for the frames of the animation `out` when `dir` kept it
+ * (holdPicture), or null: for a picture with none, and when `dir` keeps nothing of it.
+ */
+export function heldFrames(dir, out) {
+  const f = heldFiles(dir, out);
+  if (!existsSync(f.record)) return null;
+  return JSON.parse(readFileSync(f.record, "utf8")).frames ?? null;
 }
 
 /**

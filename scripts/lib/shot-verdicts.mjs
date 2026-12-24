@@ -39,6 +39,7 @@ import {
   applySvg,
   heldOf,
   heldPictures,
+  heldFrames,
   heldScale,
   holdPicture,
   restoreSvg,
@@ -57,6 +58,7 @@ import {
   svgFollowsPng,
 } from "./shot-policy.mjs";
 import { reviewPicture, reviewSvg } from "./shot-queue.mjs";
+import { darkOf, isLight, themeOf } from "./shot-kinds.mjs";
 import { restoreFromRevision } from "./shot-revision.mjs";
 import { optionOf, runPaths } from "./shot-session.mjs";
 import { isDark, referenceIndex, syncSizes } from "./shot-sizes.mjs";
@@ -73,9 +75,6 @@ import {
   writeStrength,
 } from "./shot-stage.mjs";
 
-const LIGHT = /\.light\.png$/i;
-const themeOf = (out) => (LIGHT.test(out) ? "light" : "dark");
-const darkOut = (out) => out.replace(LIGHT, ".png");
 const readIf = (file) => (existsSync(file) ? readFileSync(file) : null);
 const written = (state) => state === "new" || state === "updated";
 
@@ -127,9 +126,18 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
   };
 
   const hold = (n, out, m) =>
-    holdPicture(heldDir(n), docsRoot, out, bundlesRoot, m.entry(out)?.build ?? null, m.entry(out)?.scale ?? null);
+    holdPicture(
+      heldDir(n),
+      docsRoot,
+      out,
+      bundlesRoot,
+      m.entry(out)?.build ?? null,
+      m.entry(out)?.scale ?? null,
+      m.entry(out)?.frames ?? null,
+    );
   function unhold(n, out, m) {
     const scale = heldScale(heldDir(n), out);
+    const frames = heldFrames(heldDir(n), out);
     const build = unholdPicture(heldDir(n), docsRoot, out, bundlesRoot);
     if (build === null) {
       // no build recorded: its scale, which a file of a build not known still has, goes back
@@ -138,6 +146,8 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
       m.clearBuild(out);
       if (scale) m.setScale(out, scale);
     } else if (build !== undefined) m.setBuild(out, build, scale);
+    // an animation's frame names go back with its file
+    if (build !== undefined) m.setFrames(out, frames);
     if (build !== undefined) resize(out, m);
   }
 
@@ -153,7 +163,7 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
   // The dark picture a light capture of the run `n` is compared with, as shoot_docs.mjs
   // compares it: the run's own capture, else the dark file as the run's layer found it.
   function darkFor(n, out) {
-    const d = darkOut(out);
+    const d = darkOf(out);
     const capture = readVerdict(stageOf(n), d)?.png?.capture;
     const staged = capture ? readIf(path.join(stageOf(n), capture)) : null;
     if (staged) return staged;
@@ -181,7 +191,11 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
       const held = heldOf(heldDir(n), out);
       // judged as the capture is: a program window's by its title text and its caret left out too
       // (entryAtScale, entryWithCarets)
-      const entry = entryWithCarets(entryAtScale(m.entry(out), staged.scale), staged.carets);
+      // and an animation's by where a frame shows a live page (pngVerdict's `live`)
+      const entry = entryWithCarets(entryAtScale(m.entry(out), staged.scale), [
+        ...(staged.carets ?? []),
+        ...(staged.live ?? []),
+      ]);
       const atRevision = rev.bytes(out);
       const dark = themeOf(out) === "light" ? darkFor(n, out) : null;
       const fate = decidePicture({
@@ -198,7 +212,15 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
           `the light picture is ${fate.size.w}x${fate.size.h} px and the dark one ${fate.dark.w}x${fate.dark.h} px`,
         );
       const reference = { revision: atRevision, disk: held?.pngBytes ?? null, dark }[fate.against] ?? null;
-      const review = reviewPicture(fate, capture, reference, entry);
+      // an animation's frames are held against those of the same names: the names the layer found
+      // for the file, or the manifest's for the baseline's (the dark picture's are its own)
+      const before =
+        fate.against === "disk"
+          ? (heldFrames(heldDir(n), out) ?? m.entry(out)?.frames)
+          : fate.against === "dark"
+            ? null
+            : m.entry(out)?.frames;
+      const review = reviewPicture(fate, capture, reference, entry, { before, after: staged.frames });
       let strength = null;
       if (review.strength) {
         const files = reviewedFiles(stage, out);
@@ -212,6 +234,8 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
           build: staged.build,
           scale: staged.scale ?? null,
           carets: staged.carets ?? null,
+          live: staged.live ?? null,
+          frames: staged.frames ?? null,
           diffs: staged.diffs ?? [],
           staged: { capture: staged.capture, strength },
         }),
@@ -226,7 +250,13 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
       { svg, bundlesRoot },
     );
     // a verdict staged before scales were recorded leaves the manifest's as it is
-    if (written(part.state)) m.setBuild(out, part.build, part.scale ?? undefined);
+    if (written(part.state)) {
+      m.setBuild(out, part.build, part.scale ?? undefined);
+      // an animation's frames by name, as the file written holds them
+      m.setFrames(out, part.frames ?? null);
+    }
+    // a capture that is the file, byte for byte, names the file's frames when nothing has yet
+    else if (part.state === "unchanged" && part.frames?.length && !m.entry(out)?.frames) m.setFrames(out, part.frames);
     if (applied.removed) m.clearBuild(out);
     resize(out, m);
     return { ...part, restoredSvg: applied.svg };
@@ -452,7 +482,7 @@ export function createApplier({ session, docsRoot, bundlesRoot, revision, manife
   // later runs' layers on it applied again from there. The dark pictures go first, since a
   // light one is judged against its dark one as the layer finds it.
   function undo(n) {
-    const outs = heldPictures(heldDir(n)).sort((a, b) => Number(LIGHT.test(a)) - Number(LIGHT.test(b)));
+    const outs = heldPictures(heldDir(n)).sort((a, b) => Number(isLight(a)) - Number(isLight(b)));
     const failed = new Map();
     const later = [];
     const m = manifest();

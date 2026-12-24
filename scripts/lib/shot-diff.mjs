@@ -8,7 +8,8 @@
 // the region where the pixels differ when it is small, or else up to three small windows
 // round the first differing pixels, each three panels again.
 
-import { composeComparison, decodePng, encodePng, GUTTER } from "./png.mjs";
+import { composeComparison, encodePng, GUTTER } from "./png.mjs";
+import { decodePicture } from "./shot-pictures.mjs";
 
 // A region small enough to magnify whole, in pixels, and the side of a window round a
 // differing pixel otherwise.
@@ -88,8 +89,9 @@ function crop(img, box) {
  * @returns {Buffer}
  */
 export function diffPicture(before, after, { before: labelA = "ON DISK", after: labelB = "NEW" } = {}) {
-  const A = decodePng(before);
-  const B = decodePng(after);
+  // an animation's pixels are the strip of its frames
+  const A = decodePicture(before);
+  const B = decodePicture(after);
   const rows = [composeComparison(A, B, { tb: labelA, vb6: labelB }, { amplify: true, scale: 1 })];
   if (A.width === B.width && A.height === B.height) {
     const box = differingBox(A, B);

@@ -461,37 +461,25 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
 
 ### The IDE's requests to the compiler
 
-- **A request about a version sent just before the edit that makes it can be answered empty or
-  not at all**, seen mostly under `tblaunch --pipe`, which hosts the compiler itself. BETA 1063,
-  `main.js`: `ourChangeContentHandler` sends each edit (`textDocument/didChangeV2`, the file's new
-  `ideVersionId`) from a `setTimeout(0)`, but a key that triggers intellisense sends
-  `textDocument/completion` for that version at once, and Monaco's folding provider sends
-  `textDocument/foldingRange` from its own timer. Seen in `shoot_docs.mjs` through the pipe
-  launcher under `--system-load`, 2026-12-21, six runs in ten: `SignatureHelp` (the line held
-  `i = InStr()`, `completion` sent 1 ms before its edit and answered empty 12 ms later, the edit
-  answered 160 ms later; no signature help opened) and `Breakpoint_Glyphs` (`foldingRange` and
-  its edit sent in the same millisecond, the edit answered, the folding never). Since opening a
-  file empties `cachedFoldingRangesRaw` (`getSemanticTokensForCurrentFile`), an unanswered
-  folding request leaves the margin without arrows until the next edit asks again. Over the
-  port, two runs passed, and the folding request went out 50 to 120 ms after the edit in every
-  trace; through the pipe it went out in the same millisecond, sometimes first. **The order
-  alone is harmless on the stock IDE** (tbdocs-10, BETA 1063, an `ide-test` lane over the port):
-  with the edit held back 1 s after `(`, the compiler held `completion` and `foldingRange` until
-  the edit came and answered both normally. **The shipped IDE failed too**, once
-  (`SignatureHelp_Expanded.light`, the launcher session's 20 `code-chapter` units side by side
-  under system load, 2026-12-21). The launcher session's capture of the messages, in its relay:
-  the compiler answered a completion against the old text only when the completion and its edit
-  arrived in the same read; when they arrived in separate reads, even 0.2 ms apart, it waited for
-  the edit, 69 pairs of 69. Its relay made the same read more likely through the pipe, which it is
-  fixing on its side. **Narrowed** (the launcher session, 2026-12-22, BETA 1063): the compiler
-  answers a completion against the old text only when the completion and the edit that makes its
-  version reach it in one read of its connection. With nothing between the page and the compiler,
-  a raw client that sent each pair in one write got the answer against the old text 6 times in
-  120 (32 and 64 bits, idle and under system load), and the first pair after the compiler started
-  in 4 runs of 4; pairs sent 20 ms apart, 0 in 120. The launcher session has offered to write the
-  reproducer for `bugs/`, against the stock IDE; BETA 1064 not tried. `Breakpoint_Glyphs` asks
-  again by an edit undone (`foldingShown`); `SignatureHelp` does not retry. **Page affected**:
-  none.
+- **A folding request sent in the same millisecond as the edit that makes its version can go
+  unanswered.** The completion half of this lead is narrowed, and is the entry *A completion
+  request that arrives together with the edit it waits for is answered without that edit* in
+  BUGS-TO-REPORT.md (`bugs/completion-with-edit-wrong-list/`, the lane `completion-before-edit`).
+  The folding half is not. BETA 1063, `main.js`: `ourChangeContentHandler` sends each edit
+  (`textDocument/didChangeV2`, the file's new `ideVersionId`) from a `setTimeout(0)`, and
+  Monaco's folding provider sends `textDocument/foldingRange` from its own timer. Seen in
+  `shoot_docs.mjs` through the pipe launcher under `--system-load`, 2026-12-21:
+  `Breakpoint_Glyphs` (`foldingRange` and its edit sent in the same millisecond, the edit
+  answered, the folding never). Since opening a file empties `cachedFoldingRangesRaw`
+  (`getSemanticTokensForCurrentFile`), an unanswered folding request leaves the margin without
+  arrows until the next edit asks again. Over the port the folding request went out 50 to 120 ms
+  after the edit in every trace; through the pipe it went out in the same millisecond, sometimes
+  first. **The order alone is harmless on the stock IDE** (tbdocs-10, BETA 1063, an `ide-test`
+  lane over the port): with the edit held back 1 s after `(`, the compiler held `foldingRange`
+  until the edit came and answered normally. Not known: whether it is the completion entry's
+  fault again, with the two in one read of the compiler's connection; the lane's client could
+  send a folding request in place of the completion to find out. `Breakpoint_Glyphs` asks again
+  by an edit undone (`foldingShown`). **Page affected**: none.
 
 ### The IDE's modified mark
 

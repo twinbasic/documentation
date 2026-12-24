@@ -1,0 +1,8 @@
+' The project test/ide/completion-before-edit.test.mjs opens. The test adds the line
+' "        i = InStr(" after "Dim i As Long" and asks for the completion list at its end.
+Module Startup
+    Public Sub Main()
+        Dim i As Long
+        Debug.Print i
+    End Sub
+End Module

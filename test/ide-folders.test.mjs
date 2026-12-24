@@ -9,14 +9,20 @@
 // fake page, and pageHook, which runs in that page: what it answers, what it drops, and that no
 // error report leaves a tool's IDE. Those use a stand-in fetch, so that a failure here sends nothing.
 //
+// And what an IDE's start does without blocking the event loop, so that another IDE of the process
+// can be connected to meanwhile: importProjectAsync and stageProjectAsync write the bytes their
+// synchronous forms write, and holdStarts lets the starts go one at a time.
+//
 // Runs with a bare `node --test test/ide-folders.test.mjs`: no tree, no IDE.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, afterEach, before, describe, test } from "node:test";
-import { shutdownIde, shutdownIdeAsync } from "../scripts/lib/tb-ide.mjs";
+import { importProject, importProjectAsync } from "../scripts/impexp.mjs";
+import { holdStarts, shutdownIde, shutdownIdeAsync } from "../scripts/lib/tb-ide.mjs";
+import { stageProject, stageProjectAsync } from "../scripts/lib/tb-project.mjs";
 import { removeTreeAsync } from "../scripts/lib/tb-ide-copy.mjs";
 import { BLANKED_KEYS, checkDefaults, fixesWithout, IDE_FIXES, pageHook } from "../scripts/lib/tb-defaults.mjs";
 
@@ -366,5 +372,76 @@ describe("the check that an IDE runs with the default settings (checkDefaults)",
       }),
       /the IDE's settings were not made the defaults: the IDE wrote no DevToolsActivePort in a minute/,
     );
+  });
+});
+
+describe("staging a project without blocking", () => {
+  let dir;
+  before(() => {
+    dir = mkdtempSync(path.join(tmpdir(), "stage-async-"));
+    const tree = path.join(dir, "Tree");
+    const put = (rel, text) => {
+      mkdirSync(path.dirname(path.join(tree, rel)), { recursive: true });
+      writeFileSync(path.join(tree, rel), text);
+    };
+    put("Settings", '{\r\n\t"project.name": "Probe"\r\n}\r\n');
+    put("Sources/Module1.twin", "Module Module1\nEnd Module\n");
+    put("Sources/Inner/Deep.twin", "Module Deep\r\nEnd Module\r\n");
+    put("Resources/ICON/app.ico", "\x00\x01\r\n");
+    put(".links", "Sources/Module1.twin\t\\Elsewhere\\Module1.twin\r\n");
+    put(".git/HEAD", "ref: refs/heads/main\n");
+    mkdirSync(path.join(tree, "Miscellaneous", "Empty"), { recursive: true });
+  });
+  after(() => rmSync(dir, { recursive: true, force: true }));
+
+  test("importProjectAsync writes the bytes importProject writes, and says the same", async () => {
+    const tree = path.join(dir, "Tree");
+    const a = path.join(dir, "sync.twinproj");
+    const b = path.join(dir, "async.twinproj");
+    const ra = importProject(a, tree, { embedLinks: true });
+    const rb = await importProjectAsync(b, tree, { embedLinks: true });
+    assert.deepEqual(rb, ra);
+    assert.equal(Buffer.compare(readFileSync(b), readFileSync(a)), 0);
+    await assert.rejects(importProjectAsync(b, tree), /already exists/);
+  });
+
+  test("stageProjectAsync stages and packs as stageProject does", async () => {
+    const src = path.join(dir, "Tree");
+    const settings = (o) => ({ "project.buildPath": `${o["project.name"]}.exe` });
+    const prepare = (stage) =>
+      writeFileSync(path.join(stage, "Sources", "Added.twin"), "Module Added\r\nEnd Module\r\n");
+    const a = stageProject({
+      src,
+      stage: path.join(dir, "sa"),
+      project: path.join(dir, "sa.twinproj"),
+      settings,
+      prepare,
+    });
+    const b = await stageProjectAsync({
+      src,
+      stage: path.join(dir, "sb"),
+      project: path.join(dir, "sb.twinproj"),
+      settings,
+      prepare,
+    });
+    assert.deepEqual(b, a);
+    assert.equal(
+      Buffer.compare(readFileSync(path.join(dir, "sb.twinproj")), readFileSync(path.join(dir, "sa.twinproj"))),
+      0,
+    );
+  });
+
+  test("holdStarts lets each hold go in turn, in the order they were asked for", async () => {
+    const order = [];
+    const one = await holdStarts();
+    const two = holdStarts().then((go) => {
+      order.push("two");
+      return go;
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    order.push("one done");
+    one();
+    (await two)();
+    assert.deepEqual(order, ["one done", "two"]);
   });
 });

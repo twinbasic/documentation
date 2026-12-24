@@ -68,6 +68,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/build-speed.test.mjs` | `scripts/build_speed.mjs` reads from a Gantt chart the times `builder/gantt.mjs` drew, and totals a CPU profile by function |
 | `test.bat` | `test/wisdom-merge.test.mjs` | `wisdom/extract/merger.mjs` keeps every draft of a run: those that share a page, section and threads are joined in one section, and a later run replaces it |
 | `test.bat` | `test/listen.test.mjs` | `listen` (`scripts/lib/tb-cdp.mjs`) asks for each event once and gives it up with its last listener; no file compares a protocol event's name outside it, since through the pipe launcher such a listener hears nothing |
+| `test.bat` | `test/webp.test.mjs` | `scripts/lib/webp.mjs` reads the lossless WebP files libwebp wrote (`test/fixtures/webp`) and reads back what it writes, a still picture and an animation's frames |
 | `test.bat` | `check_pdf_shims_equiv` | the book's pdf-lib shims write what stock pdf-lib writes, and patch only the members `PATCHES` lists |
 | `test.bat` | `check_impexp_parity` | the Node and Python editions of `impexp` (and, with `IMPEXP_EXE`, the twinBASIC one) behave alike |
 | `test.bat` | `check_publish_policy`, `check_gate_lists`, `check_page_baseline`, `check_book_coverage`, `check_axe_patch_equiv` | the gates on the gates |
@@ -1154,7 +1155,10 @@ unconditionally ([how](#what-belongs-in-testbat-rather-than-checkbat)); the site
 ### Pictures in two themes
 
 **The rule:** `X.png` is the dark picture, `X.light.png` beside it the light one, and a page names
-only `X.png`. `themePairPlugin` ([builder/render.mjs](builder/render.mjs)) writes an image whose
+only `X.png`. **An animation is paired the same way, `X.webp` with `X.light.webp`** (a stop-frame
+animation of `shoot_docs.mjs`; [WIP.Screenshots.md](WIP.Screenshots.md#stop-frame-animations)):
+each file's size is its canvas's, read from the WebP's header (`builder/discover-read.mjs`), and it
+has no SVG. Every rule below that names `.light.png` holds for `.light.webp` too. `themePairPlugin` ([builder/render.mjs](builder/render.mjs)) writes an image whose
 file has a light sibling as two `<img>`, light then dark, with the same alt and attributes (the light
 one's width and height scaled, below), classes `pic-light` / `pic-dark` and both `loading="lazy"`; a
 link to such a picture becomes two links the same way. The online and offline trees, and so the help

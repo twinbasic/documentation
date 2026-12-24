@@ -171,7 +171,25 @@ PNG updated, a picture a decision takes out stays in its place by path (`pinnedB
   [WIP.Screenshots.md](WIP.Screenshots.md#pictures-as-svg)). A click on any of the row's three
   pictures opens a zoom of that place in all three (owner, 2026-11-01; `zoomedTrio`, the page
   script's `renderZoom`), at the device size, enlarged 2 to 16 times without smoothing.
-- **Retake this picture** and **Replay its SVG**: a run of one picture. Replay is greyed out,
+- **An animation's frames** (owner, 2026-12-24; `filmHtml`, the server's `filmOf`), above the
+  comparison, which for an animation is of the strip of its frames
+  ([WIP.Screenshots.md](WIP.Screenshots.md#stop-frame-animations)):
+  - both animations **playing**, the one judged against and the capture, each as the file it is
+    (`?play=1` on a file's address; without it an animation is sent as its strip);
+  - a **filmstrip**, a frame's picture cut from the strip, with its number, its step's name, its
+    time and a chip for what the verdict's `frameChanges` says of it (same, changed, added,
+    another time); frames only the old animation has are named in a line above;
+  - a click on a frame opens the page with that frame chosen (`?frame=<n>`, from 1, beside the
+    filter or the group): **the comparison a PNG has**, side by side, swipe, blink and a
+    difference map the page's script draws, of that frame and the one it was held against
+    (the verdict's `pairs`: the frame of the same name), each sent as a PNG (`?frame=<n>`,
+    from 0, on a file's address), with a loupe for each region of change that lies in it.
+  The decision stays the whole file's. The page of a picture no run reported shows the file's
+  frames the same way, with nothing to hold them against. Animations with no change are a
+  group of their own in the overview and on All pictures, as program windows are, and the
+  *No SVG* filter leaves them out; their chips say "Animation" for "PNG" and none for the SVG.
+- **Retake this picture** and **Replay its SVG**: a run of one picture. An animation has no
+  replay. Replay is greyed out,
   with the reason, when the bundle cache has no bundle of the picture: a bundle goes there only
   with the SVG drawn from it (a retake whose PNG stays writes one only when the SVG it drew is the
   file's to the byte, line endings aside, `bundleFollowsSvg`, or when the cache's bundle cannot

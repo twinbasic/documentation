@@ -111,7 +111,8 @@ node --test test/shot-review.test.mjs
 node --test test/example-batches.test.mjs
 @if errorlevel 1 goto :fail
 @rem Unit tests for what ending an IDE removes of its temp folder and
-@rem profile (shutdownIde in scripts/lib/tb-ide.mjs), and no other folder.
+@rem profile (shutdownIde in scripts/lib/tb-ide.mjs), and no other folder;
+@rem and that the async staging packs the bytes the sync staging packs.
 @rem Starts no IDE. No tree, no browser, well under a second.
 node --test test/ide-folders.test.mjs
 @if errorlevel 1 goto :fail
@@ -173,6 +174,13 @@ node --test test/wisdom-merge.test.mjs
 @rem and a scan that refuses an event's name compared outside it. Well under
 @rem a second.
 node --test test/listen.test.mjs
+@if errorlevel 1 goto :fail
+@rem Lossless WebP read and written (scripts/lib/webp.mjs), for the
+@rem screenshot tools' animations: the files libwebp wrote, in
+@rem test/fixtures/webp, are read, and what the module writes it reads back,
+@rem a still picture and an animation's frames. No tree, no browser, under
+@rem a second.
+node --test test/webp.test.mjs
 @if errorlevel 1 goto :fail
 @rem A regex that backtracks exponentially is a hang waiting for the
 @rem right input, and nothing that reads the site can see it: the corpus
