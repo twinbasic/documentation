@@ -339,20 +339,22 @@ Exit codes: **0** done; **1** a build failed; **2** a refused command line, or a
 ## typeset.mjs
 {: #typeset }
 
-    node book/typeset.mjs <book.html> -o <out.pdf> [--sections <n>|<from>-<to>] [--report <file.json>] [--drover]
+    node book/typeset.mjs <book.html> -o <folder> [--volume <n>] [--sections <n>|<from>-<to>] [--jobs <n>] [--report <file.json>] [--drover]
     node book/typeset.mjs <book.html> --list
 
-The book's typesetter, which [`book.bat`](Tools#bookbat) and both workflows run. It reads the pre-built `_site-pdf/book.html`, which already holds every chapter, heading level and outline entry, lays the book out and writes the PDF. It does not read `_book.yml`.
+The book's typesetter, which [`book.bat`](Tools#bookbat) and both workflows run. It reads the pre-built `_site-pdf/book.html`, which already holds every chapter, heading level and outline entry, lays the book out and writes it as PDFs, one per volume. It does not read `_book.yml`: each volume begins at a title page of `book.html`, which names the volume's file. A link to a place in another volume opens that volume's file at the place ([Volumes](PDF-Generation#volumes)).
 
-It is Node code under `book/typeset/`. It starts no browser and uses no layout or PDF library. Its fonts are the static instances committed under `book/fonts/`, and it uses no font of the machine, so the same `book.html` gives the same PDF on every machine. [PDF Generation](PDF-Generation) describes how it is built.
+It is Node code under `book/typeset/`. It starts no browser and uses no layout or PDF library. Its fonts are the static instances committed under `book/fonts/`, and it uses no font of the machine, so the same `book.html` gives the same PDFs on every machine. [PDF Generation](PDF-Generation) describes how it is built.
 
 | Flag | Effect |
 |---|---|
-| `-o <out.pdf>` | Output PDF path. The folder is created when it is missing. |
-| `--sections <n>\|<from>-<to>` | Sets only these sections, numbered as `--list` shows them. Links to places outside them are left out. |
+| `-o <folder>` | The folder the volumes are written into, each under the file name its title page gives. The folder is created when it is missing. |
+| `--volume <n>` | Sets only this volume, counted from 1. |
+| `--sections <n>\|<from>-<to>` | Sets only these sections, numbered as `--list` shows them, in the volumes they are in. Links to places outside them in the same volume are left out. |
 | `--list` | Prints the book's sections with their numbers, and sets nothing. |
-| `--report <file.json>` | Writes the page count, every problem the layout reported, and each section's pages. |
-| `--drover` | Runs the same command line under Drover, as the one unit of `jobs/book.job.json` (see [`drover_one.mjs`](Tools-Compiler#drover-one)). `book.bat` passes it where the Lanes clone is usable; the workflows run without it. |
+| `--report <file.json>` | Writes the page count, each volume's file and pages, every problem the layout reported, and each section's volume and pages. |
+| `--jobs <n>` | Volumes set at once, each in a process of its own. Default: one for each processor, at most one for each volume to set; `1` sets them one after another in one process. |
+| `--drover` | Runs the book under Drover as `jobs/typeset.job.json`, each volume a unit, with a unit after them that checks the links between the volumes and writes the report ([PDF Generation](PDF-Generation#running-the-typesetter)). `book.bat` passes it where the Lanes clone is usable; the workflows run without it. |
 
 The typesetter's reader refuses a tag, class or attribute of `book.html` that it has no rule for, and the layout reports what it cannot set as the book means it: a character no face has, a line outside its column, a picture it cannot draw. Either makes the exit code 1; see [When the book fails](PDF-Generation#book-troubleshooting).
 

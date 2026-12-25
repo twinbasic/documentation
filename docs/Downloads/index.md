@@ -44,11 +44,18 @@ Both are attached to the [documentation releases](https://github.com/twinbasic/d
 
 ### The twinBASIC Book
 
-The whole site as one A4 PDF of about 2,400 pages, with bookmarks for every section. It suits a tablet or a printer better than a small e-reader.
+The site as A4 PDFs in volumes, with bookmarks for every section. They suit a tablet or a printer better than a small e-reader.
+
+1. **Using twinBASIC** --- the language's additions, LLVM, the tutorials, the IDE and the built-in packages.
+2. **Language and Runtime Reference** --- statements, operators, data types, controls, and the VBA, VBRUN and VB packages.
+3. **Contributed Packages: Controls and Graphics**.
+4. **Contributed Packages: Data, System and Libraries**, with how the documentation is made.
+
+A link to a page in another volume opens that volume's file. Keep the files in one folder, and read them in a PDF reader such as Adobe Acrobat Reader: a web browser's own PDF viewer may not follow a link to another file on disk.
 
 <p class="download-meta">PDF, from the newest release.</p>
 
-<p class="download-actions"><a class="btn" href="https://github.com/twinbasic/documentation/releases/latest/download/twinBASIC.Book.pdf">twinBASIC Book.pdf</a></p>
+<p class="download-actions"><a class="btn" href="https://github.com/twinbasic/documentation/releases/latest/download/twinBASIC-Book-1.pdf">twinBASIC-Book-1.pdf</a> <a class="btn" href="https://github.com/twinbasic/documentation/releases/latest/download/twinBASIC-Book-2.pdf">twinBASIC-Book-2.pdf</a> <a class="btn" href="https://github.com/twinbasic/documentation/releases/latest/download/twinBASIC-Book-3.pdf">twinBASIC-Book-3.pdf</a> <a class="btn" href="https://github.com/twinbasic/documentation/releases/latest/download/twinBASIC-Book-4.pdf">twinBASIC-Book-4.pdf</a></p>
 
 </div>
 <div class="download-card">

@@ -88,15 +88,34 @@
 #                    entries: stamped on the injected heading directly.
 #                    Ignored when the entry has no bookmark at all.
 #
+# ── volumes ───────────────────────────────────────────────────────────
+# The book is set as volumes, each a PDF of its own. Each volume has:
+#
+#   title         -- the volume's name, which its title page shows as
+#                    "Volume <n>: <title>" under the book's title.
+#   subtitle      -- optional: what the volume holds, in the list of the
+#                    volumes that follows each volume's title page.
+#   file          -- the name of the volume's PDF, which book.bat writes
+#                    into docs/_pdf and the deploy publishes. No space in
+#                    it: GitHub turns a space in a release file's name
+#                    into a dot, and a link to a place in another volume
+#                    opens that volume's file by this name.
+#   front_matter  -- optional, see below.
+#   parts         -- see below.
+#
+# The parts are numbered on through the volumes. Every volume begins
+# with its title page and the list of the volumes, which the build
+# makes from this file.
+#
 # ── front_matter ──────────────────────────────────────────────────────
-# An ordered list of sections emitted between the title page and the
-# first numbered Part. No divider page, no part number; each entry
+# An ordered list of sections emitted between a volume's list of the
+# volumes and its first numbered Part. No divider page, no part number; each entry
 # contributes its pages inline. Each entry may set `title:` (used as
 # the anchor seed when the URL collapses to an empty path -- e.g. `/`
 # becomes `ch-introduction`) plus any selector-schema keys above.
 #
 # ── parts ─────────────────────────────────────────────────────────────
-# An ordered list of numbered book parts. Each part uses the selector
+# An ordered list of a volume's numbered parts. Each part uses the selector
 # schema and common entry options above, plus:
 #
 #   foreword_page -- single absolute URL emitted as
@@ -127,595 +146,565 @@
 # alphabetically by title. Groups by owning index URL so an index and
 # its sub-pages stay adjacent.
 
-front_matter:
-  - title: Introduction
-    page: /
-    no_outline_entry: true
-    no_heading_shift: true
-    no_descent: true
-    outline_closed: true
-
-parts:
-  - title: Features
-    subtitle: Language additions, tooling, and packaging
-    # DONE
-    landing_page: /Features/
-    outline_closed: true
-    chapters:
-      - title: Attributes
-        page: /Features/Attributes-Intro
+volumes:
+  - title: Using twinBASIC
+    subtitle: The language's additions, the tutorials, the IDE and the built-in packages
+    file: twinBASIC-Book-1.pdf
+    front_matter:
+      - title: Introduction
+        page: /
         no_outline_entry: true
         no_heading_shift: true
-        outline_closed: true
-      - title: Language Syntax
-        page: /Features/Language/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Project Configuration
-        page: /Features/Project-Configuration/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Standard Library
-        page: /Features/Standard-Library/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: GUI Components
-        page: /Features/GUI-Components/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Package Management
-        page: /Features/Packages/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Advanced Features
-        page: /Features/Advanced/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Compiler and IDE
-        page: /Features/Compiler-IDE/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: 64-bit Compilation
-        page: /Features/64bit
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Fusion
-        page: /Features/Fusion
-        outline_closed: true
-
-  - title: LLVM
-    subtitle: Faster and smaller programs with the LLVM compiler back end
-    landing_page: /LLVM/
-    page: /LLVM/
-    outline_closed: true
-
-  - title: Frequently Asked Questions
-    subtitle: Status, scope, and how to get help
-    page: /FAQ
-    outline_closed: true
-    #landing_is_target: true
-    no_outline_entry: true
-    no_heading_shift: true
-
-  - title: Tutorials
-    subtitle: The foundations, worked code examples for Arrays, CEF, WebView2, and CustomControls, then a tour of every sample project
-    landing_page: /Tutorials/
-    outline_closed: true
-    # DONE
-    chapters:
-      - title: Hello World
-        page: /Tutorials/Hello-World
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Forms Basics
-        page: /Tutorials/Forms
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Calling the Windows API
-        page: /Tutorials/Windows-API
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Writing Unit Tests with Assert
-        page: /Tutorials/Testing-with-Assert
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Arrays
-        page: /Tutorials/Arrays
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: CEF
-        subtitle: Chromium Embedded Framework
-        page: /Tutorials/CEF/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Custom Controls
-        page: /Tutorials/CustomControls/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: WebView2
-        page: /Tutorials/WebView2/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Windows Services
-        page: /Tutorials/Services/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Samples
-        subtitle: The sample projects that ship with the IDE
-        page: /Tutorials/Samples/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-
-  - title: The twinBASIC IDE
-    subtitle: Starting, configuring, building, and debugging a project
-    landing_page: /tB/IDE
-    outline_closed: true
-    chapters:
-      - title: Starting a project
-        landing_page: /tB/IDE/Starting/
-        page: /tB/IDE/Starting/
-        landing_is_target: true
-        outline_closed: true
-      - title: Projects and files
-        landing_page: /tB/IDE/Projects/
-        page: /tB/IDE/Projects/
-        landing_is_target: true
-        outline_closed: true
-      - title: Project Settings
-        page: /tB/IDE/Project-Settings
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Writing code
-        landing_page: /tB/IDE/Code/
-        page: /tB/IDE/Code/
-        landing_is_target: true
-        outline_closed: true
-      - title: Designing forms
-        landing_page: /tB/IDE/Forms/
-        page: /tB/IDE/Forms/
-        landing_is_target: true
-        outline_closed: true
-      - title: Designing reports
-        page: /tB/IDE/Reports/
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Running and debugging
-        landing_page: /tB/IDE/Debugging/
-        page: /tB/IDE/Debugging/
-        landing_is_target: true
-        outline_closed: true
-      - title: Building
-        landing_page: /tB/IDE/Building/
-        page: /tB/IDE/Building/
-        landing_is_target: true
-        outline_closed: true
-      - title: Customising the IDE
-        landing_page: /tB/IDE/Customising/
-        page: /tB/IDE/Customising/
-        landing_is_target: true
-        outline_closed: true
-      - title: When something goes wrong
-        landing_page: /tB/IDE/Troubleshooting/
-        page: /tB/IDE/Troubleshooting/
-        landing_is_target: true
-        outline_closed: true
-      - title: Add Ins
-        pages:
-          - /tB/IDE/AddIns/
-          - /tB/IDE/AddIns/GlobalSearch
-          - /tB/IDE/AddIns/HexEditor
-          - /tB/IDE/AddIns/IcoEditor
-          - /tB/IDE/AddIns/DiffCompare
-          - /tB/IDE/AddIns/DataExplorer
-          - /Community/Add-Ins
-          - /Community/Tools
         no_descent: true
+        outline_closed: true
+    parts:
+      - title: Features
+        subtitle: Language additions, tooling, and packaging
+        # DONE
+        landing_page: /Features/
+        outline_closed: true
+        chapters:
+          - title: Attributes
+            page: /Features/Attributes-Intro
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Language Syntax
+            page: /Features/Language/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Project Configuration
+            page: /Features/Project-Configuration/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Standard Library
+            page: /Features/Standard-Library/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: GUI Components
+            page: /Features/GUI-Components/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Package Management
+            page: /Features/Packages/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Advanced Features
+            page: /Features/Advanced/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Compiler and IDE
+            page: /Features/Compiler-IDE/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: 64-bit Compilation
+            page: /Features/64bit
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Fusion
+            page: /Features/Fusion
+            outline_closed: true
+      - title: LLVM
+        subtitle: Faster and smaller programs with the LLVM compiler back end
+        landing_page: /LLVM/
+        page: /LLVM/
+        outline_closed: true
+      - title: Frequently Asked Questions
+        subtitle: Status, scope, and how to get help
+        page: /FAQ
+        outline_closed: true
+        #landing_is_target: true
         no_outline_entry: true
         no_heading_shift: true
+      - title: Tutorials
+        subtitle: The foundations, worked code examples for Arrays, CEF, WebView2, and CustomControls, then a tour of every sample project
+        landing_page: /Tutorials/
         outline_closed: true
-      - title: Help Add-In
-        page: /tB/IDE/AddIns/Help
-        no_outline_entry: true
-        no_heading_shift: true
+        # DONE
+        chapters:
+          - title: Hello World
+            page: /Tutorials/Hello-World
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Forms Basics
+            page: /Tutorials/Forms
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Calling the Windows API
+            page: /Tutorials/Windows-API
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Writing Unit Tests with Assert
+            page: /Tutorials/Testing-with-Assert
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Arrays
+            page: /Tutorials/Arrays
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: CEF
+            subtitle: Chromium Embedded Framework
+            page: /Tutorials/CEF/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Custom Controls
+            page: /Tutorials/CustomControls/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: WebView2
+            page: /Tutorials/WebView2/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Windows Services
+            page: /Tutorials/Services/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Samples
+            subtitle: The sample projects that ship with the IDE
+            page: /Tutorials/Samples/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+      - title: The twinBASIC IDE
+        subtitle: Starting, configuring, building, and debugging a project
+        landing_page: /tB/IDE
         outline_closed: true
-      - title: IDE Reference
-        landing_page: /tB/IDE/Reference
-        page: /tB/IDE/Reference
-        landing_is_target: true
+        chapters:
+          - title: Starting a project
+            landing_page: /tB/IDE/Starting/
+            page: /tB/IDE/Starting/
+            landing_is_target: true
+            outline_closed: true
+          - title: Projects and files
+            landing_page: /tB/IDE/Projects/
+            page: /tB/IDE/Projects/
+            landing_is_target: true
+            outline_closed: true
+          - title: Project Settings
+            page: /tB/IDE/Project-Settings
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Writing code
+            landing_page: /tB/IDE/Code/
+            page: /tB/IDE/Code/
+            landing_is_target: true
+            outline_closed: true
+          - title: Designing forms
+            landing_page: /tB/IDE/Forms/
+            page: /tB/IDE/Forms/
+            landing_is_target: true
+            outline_closed: true
+          - title: Designing reports
+            page: /tB/IDE/Reports/
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Running and debugging
+            landing_page: /tB/IDE/Debugging/
+            page: /tB/IDE/Debugging/
+            landing_is_target: true
+            outline_closed: true
+          - title: Building
+            landing_page: /tB/IDE/Building/
+            page: /tB/IDE/Building/
+            landing_is_target: true
+            outline_closed: true
+          - title: Customising the IDE
+            landing_page: /tB/IDE/Customising/
+            page: /tB/IDE/Customising/
+            landing_is_target: true
+            outline_closed: true
+          - title: When something goes wrong
+            landing_page: /tB/IDE/Troubleshooting/
+            page: /tB/IDE/Troubleshooting/
+            landing_is_target: true
+            outline_closed: true
+          - title: Add Ins
+            pages:
+              - /tB/IDE/AddIns/
+              - /tB/IDE/AddIns/GlobalSearch
+              - /tB/IDE/AddIns/HexEditor
+              - /tB/IDE/AddIns/IcoEditor
+              - /tB/IDE/AddIns/DiffCompare
+              - /tB/IDE/AddIns/DataExplorer
+              - /Community/Add-Ins
+              - /Community/Tools
+            no_descent: true
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Help Add-In
+            page: /tB/IDE/AddIns/Help
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: IDE Reference
+            landing_page: /tB/IDE/Reference
+            page: /tB/IDE/Reference
+            landing_is_target: true
+            outline_closed: true
+      - title: Built-In Packages
+        subtitle: The optional packages shipped with twinBASIC, always available offline
+        landing_page: /tB/Packages/Built-In/
         outline_closed: true
-
-  - title: The Core Language
-    subtitle: Statements, operators, and built-in keywords
-    outline_closed: true
-    chapters:
-      - title: Categorical List
-        page: /Reference/Categories
-        no_outline_entry: true
-        no_heading_shift: true
+        chapters:
+          - title: WebView2 Package
+            subtitle: Chromium-based browser control via Microsoft Edge WebView2
+            landing_page: /tB/Packages/WebView2/
+            page: /tB/Packages/WebView2/
+            landing_is_target: true
+            outline_closed: true
+          - title: Assert Package
+            subtitle: Test assertions with Exact, Strict, and Permissive comparison
+            landing_page: /tB/Packages/Assert/
+            page: /tB/Packages/Assert/
+            landing_is_target: true
+            outline_closed: true
+          - title: CustomControls Package
+            subtitle: The WaynesControls suite and its supporting framework
+            landing_page: /tB/Packages/CustomControls/
+            page: /tB/Packages/CustomControls/
+            landing_is_target: true
+            outline_closed: true
+          - title: CEF Package
+            subtitle: Chromium Embedded Framework browser control
+            landing_page: /tB/Packages/CEF/
+            page: /tB/Packages/CEF/
+            landing_is_target: true
+            outline_closed: true
+          - title: WinEventLogLib Package
+            subtitle: Windows Event Log integration
+            landing_page: /tB/Packages/WinEventLogLib/
+            page: /tB/Packages/WinEventLogLib/
+            landing_is_target: true
+            outline_closed: true
+          - title: WinNamedPipesLib Package
+            subtitle: Asynchronous named-pipe framework over IOCP
+            landing_page: /tB/Packages/WinNamedPipesLib/
+            page: /tB/Packages/WinNamedPipesLib/
+            landing_is_target: true
+            outline_closed: true
+          - title: WinServicesLib Package
+            subtitle: Windows Services hosting
+            landing_page: /tB/Packages/WinServicesLib/
+            page: /tB/Packages/WinServicesLib/
+            landing_is_target: true
+            outline_closed: true
+          - title: tbIDE Package
+            subtitle: IDE Extensibility --- the addin SDK
+            landing_page: /tB/Packages/tbIDE/
+            page: /tB/Packages/tbIDE/
+            landing_is_target: true
+            outline_closed: true
+          - title: WinNativeCommonCtls Package
+            subtitle: VB6-compatible Common Controls replacement on top of Win32 ComCtl32
+            landing_page: /tB/Packages/WinNativeCommonCtls/
+            page: /tB/Packages/WinNativeCommonCtls/
+            landing_is_target: true
+            outline_closed: true
+          - title: AppGlobalClassObject Package
+            subtitle: The App global object available in every project
+            landing_page: /tB/Packages/AppGlobalClassObject/
+            page: /tB/Packages/AppGlobalClassObject/
+            landing_is_target: true
+            outline_closed: true
+  - title: Language and Runtime Reference
+    subtitle: Statements, operators, data types, controls, and the VBA, VBRUN and VB packages
+    file: twinBASIC-Book-2.pdf
+    parts:
+      - title: The Core Language
+        subtitle: Statements, operators, and built-in keywords
         outline_closed: true
-      - title: Statements
-        nav_page: Reference Section/Statements
-        nav_pages:
-          - Statements
-        no_outline_entry: true
-        no_heading_shift: true
+        chapters:
+          - title: Categorical List
+            page: /Reference/Categories
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Statements
+            nav_page: Reference Section/Statements
+            nav_pages:
+              - Statements
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Procedures and Functions
+            page: /Reference/Procedures-and-Functions
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Operators
+            nav_page: Reference Section/Operators
+            outline_closed: true
+          - title: Data Types
+            nav_page: Reference Section/Data Types
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Literal Keywords
+            page: /Reference/Literal-Keywords
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Compiler Constants
+            page: /Reference/Compiler-Constants
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Run-time Errors
+            page: /Reference/Run-time-Errors
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+          - title: Attributes
+            page: /tB/Core/Attributes
+            no_outline_entry: true
+            no_heading_shift: true
+            outline_closed: true
+      - title: Reference Section
+        subtitle: Controls, enumerations, COM interfaces, twinBASIC's additions, and the glossary
         outline_closed: true
-      - title: Procedures and Functions
-        page: /Reference/Procedures-and-Functions
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Operators
-        nav_page: Reference Section/Operators
-        outline_closed: true
-      - title: Data Types
-        nav_page: Reference Section/Data Types
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Literal Keywords
-        page: /Reference/Literal-Keywords
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Compiler Constants
-        page: /Reference/Compiler-Constants
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Run-time Errors
-        page: /Reference/Run-time-Errors
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-      - title: Attributes
-        page: /tB/Core/Attributes
-        no_outline_entry: true
-        no_heading_shift: true
-        outline_closed: true
-        
-
-  - title: Reference Section
-    subtitle: Controls, enumerations, COM interfaces, twinBASIC's additions, and the glossary
-    outline_closed: true
-    chapters:
-      - title: Controls
-        landing_page: /tB/Controls
-        outline_closed: true
-      - title: Enumerations
-        landing_page: /Reference/Enumerations
-        outline_closed: true
-      - title: COM Interfaces
-        landing_page: /Reference/COM-Interfaces/
-        page: /Reference/COM-Interfaces/
-        outline_closed: true
-      - title: twinBASIC Additions
-        landing_page: /Reference/twinBASIC-Additions
-        outline_closed: true
-      - title: Glossary
-        landing_page: /tB/Gloss
-        outline_closed: true
-
-  - title: Packages
-    subtitle: The runtime and library packages shipped with twinBASIC, and those the community publishes
-    outline_closed: true
-    # The /tB/Packages/ landing page is the part's foreword; its content
-    # (an overview of all built-in packages) sits between the part divider
-    # and the first chapter divider, with no running header. Each package
-    # below becomes a chapter with a dedicated chapter-divider title
-    # page; the chapter's own source landing page emits next (with its
-    # source H1 stripped by the plugin to avoid the redundancy with the
-    # chapter divider's H2), followed by the package's class / module /
-    # control pages in URL order.
-    foreword_page: /tB/Packages/
-    chapters:
+        chapters:
+          - title: Controls
+            landing_page: /tB/Controls
+            outline_closed: true
+          - title: Enumerations
+            landing_page: /Reference/Enumerations
+            outline_closed: true
+          - title: COM Interfaces
+            landing_page: /Reference/COM-Interfaces/
+            page: /Reference/COM-Interfaces/
+            outline_closed: true
+          - title: twinBASIC Additions
+            landing_page: /Reference/twinBASIC-Additions
+            outline_closed: true
+          - title: Glossary
+            landing_page: /tB/Gloss
+            outline_closed: true
       - title: Default Packages
         subtitle: VB, VBA, and VBRUN --- included in every project by default
+        foreword_page: /tB/Packages/
         landing_page: /tB/Packages/Default/
-        landing_is_target: true
         outline_closed: true
-
-      - title: VBA Package
-        subtitle: Standard runtime modules --- Strings, Math, FileSystem, and the rest
-        landing_page: /tB/Packages/VBA
-        page: /tB/Modules/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: VBRUN Package
-        subtitle: Runtime types for controls, errors, and the property bag
-        landing_page: /tB/Packages/VBRUN/
-        page: /tB/Packages/VBRUN/
-        landing_is_target: true
-        outline_closed: true        
-
-      - title: VB Package
-        subtitle: Classic VB6 forms and intrinsic controls
-        landing_page: /tB/Packages/VB/
-        page: /tB/Packages/VB/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: Built-In Packages
-        subtitle: Nine optional packages shipped with twinBASIC, always available offline
-        landing_page: /tB/Packages/Built-In/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: WebView2 Package
-        subtitle: Chromium-based browser control via Microsoft Edge WebView2
-        landing_page: /tB/Packages/WebView2/
-        page: /tB/Packages/WebView2/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: Assert Package
-        subtitle: Test assertions with Exact, Strict, and Permissive comparison
-        landing_page: /tB/Packages/Assert/
-        page: /tB/Packages/Assert/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: CustomControls Package
-        subtitle: The WaynesControls suite and its supporting framework
-        landing_page: /tB/Packages/CustomControls/
-        page: /tB/Packages/CustomControls/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: CEF Package
-        subtitle: Chromium Embedded Framework browser control
-        landing_page: /tB/Packages/CEF/
-        page: /tB/Packages/CEF/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: WinEventLogLib Package
-        subtitle: Windows Event Log integration
-        landing_page: /tB/Packages/WinEventLogLib/
-        page: /tB/Packages/WinEventLogLib/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: WinNamedPipesLib Package
-        subtitle: Asynchronous named-pipe framework over IOCP
-        landing_page: /tB/Packages/WinNamedPipesLib/
-        page: /tB/Packages/WinNamedPipesLib/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: WinServicesLib Package
-        subtitle: Windows Services hosting
-        landing_page: /tB/Packages/WinServicesLib/
-        page: /tB/Packages/WinServicesLib/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: tbIDE Package
-        subtitle: IDE Extensibility --- the addin SDK
-        landing_page: /tB/Packages/tbIDE/
-        page: /tB/Packages/tbIDE/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: WinNativeCommonCtls Package
-        subtitle: VB6-compatible Common Controls replacement on top of Win32 ComCtl32
-        landing_page: /tB/Packages/WinNativeCommonCtls/
-        page: /tB/Packages/WinNativeCommonCtls/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: AppGlobalClassObject Package
-        subtitle: The App global object available in every project
-        landing_page: /tB/Packages/AppGlobalClassObject/
-        page: /tB/Packages/AppGlobalClassObject/
-        landing_is_target: true
-        outline_closed: true
-
+        chapters:
+          - title: VBA Package
+            subtitle: Standard runtime modules --- Strings, Math, FileSystem, and the rest
+            landing_page: /tB/Packages/VBA
+            page: /tB/Modules/
+            landing_is_target: true
+            outline_closed: true
+          - title: VBRUN Package
+            subtitle: Runtime types for controls, errors, and the property bag
+            landing_page: /tB/Packages/VBRUN/
+            page: /tB/Packages/VBRUN/
+            landing_is_target: true
+            outline_closed: true        
+          - title: VB Package
+            subtitle: Classic VB6 forms and intrinsic controls
+            landing_page: /tB/Packages/VB/
+            page: /tB/Packages/VB/
+            landing_is_target: true
+            outline_closed: true
+  - title: "Contributed Packages: Controls and Graphics"
+    subtitle: Community packages published through TWINSERV, each versioned apart from twinBASIC
+    file: twinBASIC-Book-3.pdf
+    front_matter:
       - title: Contributed Packages
-        subtitle: Community packages published through TWINSERV, each versioned apart from twinBASIC
-        landing_page: /tB/Packages/Contributed/
-        landing_is_target: true
+        page: /tB/Packages/Contributed/
+        no_descent: true
+    parts:
+      - title: Controls and Dialogs
+        subtitle: Controls in place of those of VB6 and its OCX files, and the Windows dialogs
         outline_closed: true
-
-      - title: AutoCompleteLib Package
-        subtitle: Windows shell auto-complete for text-input controls
-        landing_page: /tB/Packages/Contributed/AutoCompleteLib/
-        page: /tB/Packages/Contributed/AutoCompleteLib/
-        landing_is_target: true
+        chapters:
+          - title: AutoCompleteLib Package
+            subtitle: Windows shell auto-complete for text-input controls
+            landing_page: /tB/Packages/Contributed/AutoCompleteLib/
+            page: /tB/Packages/Contributed/AutoCompleteLib/
+            landing_is_target: true
+            outline_closed: true
+          - title: VBCCR18 Package
+            subtitle: Controls in place of the Microsoft common controls and the intrinsic controls of VB6
+            landing_page: /tB/Packages/Contributed/VBCCR18/
+            page: /tB/Packages/Contributed/VBCCR18/
+            landing_is_target: true
+            outline_closed: true
+          - title: VBComDlg Package
+            subtitle: The CommonDialog class, for the Windows common dialogs
+            landing_page: /tB/Packages/Contributed/VBComDlg/
+            page: /tB/Packages/Contributed/VBComDlg/
+            landing_is_target: true
+            outline_closed: true
+          - title: VBFLXGRD18 Package
+            subtitle: The VBFlexGrid control, a grid with editing in cells, in place of MSFLXGRD.OCX
+            landing_page: /tB/Packages/Contributed/VBFLXGRD18/
+            page: /tB/Packages/Contributed/VBFLXGRD18/
+            landing_is_target: true
+            outline_closed: true
+          - title: xCalendar Package
+            subtitle: A calendar control, in place of the Calendar control of MSCAL.OCX
+            landing_page: /tB/Packages/Contributed/xCalendar/
+            page: /tB/Packages/Contributed/xCalendar/
+            landing_is_target: true
+            outline_closed: true
+      - title: Graphics
+        subtitle: Drawing with GDI+ and with Cairo
         outline_closed: true
-
-      - title: CTimerLib Package
-        subtitle: A timer class that calls a method of its owner, through an interface
-        landing_page: /tB/Packages/Contributed/CTimerLib/
-        page: /tB/Packages/Contributed/CTimerLib/
-        landing_is_target: true
+        chapters:
+          - title: GdiPlus Package
+            subtitle: Lines, shapes, text and images drawn with Windows GDI+
+            landing_page: /tB/Packages/Contributed/GdiPlus/
+            page: /tB/Packages/Contributed/GdiPlus/
+            landing_is_target: true
+            outline_closed: true
+          - title: tbCairo Package
+            subtitle: Cairo, a library that draws two-dimensional graphics on images, Windows device contexts, and PNG, PDF, PostScript and SVG files
+            landing_page: /tB/Packages/Contributed/tbCairo/
+            page: /tB/Packages/Contributed/tbCairo/
+            landing_is_target: true
+            outline_closed: true
+  - title: "Contributed Packages: Data, System and Libraries"
+    subtitle: Community packages published through TWINSERV, each versioned apart from twinBASIC, and how the documentation is made
+    file: twinBASIC-Book-4.pdf
+    parts:
+      - title: Data and Text
+        subtitle: Formatting, regular expressions, JSON, passwords and big numbers
         outline_closed: true
-
-      - title: DetoursLib Package
-        subtitle: Detours of functions in the program's own process
-        landing_page: /tB/Packages/Contributed/DetoursLib/
-        page: /tB/Packages/Contributed/DetoursLib/
-        landing_is_target: true
+        chapters:
+          - title: BigNumberLib Package
+            subtitle: Arbitrary-precision signed integer arithmetic, up to 4096 bits
+            landing_page: /tB/Packages/Contributed/BigNumberLib/
+            page: /tB/Packages/Contributed/BigNumberLib/
+            landing_is_target: true
+            outline_closed: true
+          - title: Fmt Package
+            subtitle: A string built from a format string and values, in the style of C#'s String.Format
+            landing_page: /tB/Packages/Contributed/Fmt/
+            page: /tB/Packages/Contributed/Fmt/
+            landing_is_target: true
+            outline_closed: true
+          - title: tbRegExp Package
+            subtitle: Regular expressions, in place of VBScript's RegExp object
+            landing_page: /tB/Packages/Contributed/tbRegExp/
+            page: /tB/Packages/Contributed/tbRegExp/
+            landing_is_target: true
+            outline_closed: true
+          - title: tsJson Package
+            subtitle: A JSON model with parsing, JSONPath queries, JSON Pointer, JSON Patch and JSON Schema validation
+            landing_page: /tB/Packages/Contributed/tsJson/
+            page: /tB/Packages/Contributed/tsJson/
+            landing_is_target: true
+            outline_closed: true
+          - title: tsPwGen Package
+            subtitle: Passwords, PINs and passphrases, with their entropy known before they are generated
+            landing_page: /tB/Packages/Contributed/tsPwGen/
+            page: /tB/Packages/Contributed/tsPwGen/
+            landing_is_target: true
+            outline_closed: true
+          - title: VBA_JSON Package
+            subtitle: JSON parsing and serialization, with UTC and ISO 8601 date conversion
+            landing_page: /tB/Packages/Contributed/VBA_JSON/
+            page: /tB/Packages/Contributed/VBA_JSON/
+            landing_is_target: true
+            outline_closed: true
+          - title: yyjson Package
+            subtitle: JSON read, changed and written with the C library yyjson
+            landing_page: /tB/Packages/Contributed/yyjson/
+            page: /tB/Packages/Contributed/yyjson/
+            landing_is_target: true
+            outline_closed: true
+      - title: System and Libraries
+        subtitle: Files, resources, timers, detours, COM declarations, kernel-mode drivers and Git
         outline_closed: true
-
-      - title: FileProps Package
-        subtitle: The Windows shell properties of a file
-        landing_page: /tB/Packages/Contributed/FileProps/
-        page: /tB/Packages/Contributed/FileProps/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: Fmt Package
-        subtitle: A string built from a format string and values, in the style of C#'s String.Format
-        landing_page: /tB/Packages/Contributed/Fmt/
-        page: /tB/Packages/Contributed/Fmt/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: GdiPlus Package
-        subtitle: Lines, shapes, text and images drawn with Windows GDI+
-        landing_page: /tB/Packages/Contributed/GdiPlus/
-        page: /tB/Packages/Contributed/GdiPlus/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: libgit2tB Package
-        subtitle: Declarations of libgit2, the C library that reads and writes Git repositories
-        landing_page: /tB/Packages/Contributed/libgit2tB/
-        page: /tB/Packages/Contributed/libgit2tB/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: OLEGuids Package
-        subtitle: OLE and COM interfaces and structures in twinBASIC source, in place of OLEGuids.tlb
-        landing_page: /tB/Packages/Contributed/OLEGuids/
-        page: /tB/Packages/Contributed/OLEGuids/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: tbCairo Package
-        subtitle: Cairo, a library that draws two-dimensional graphics on images, Windows device contexts, and PNG, PDF, PostScript and SVG files
-        landing_page: /tB/Packages/Contributed/tbCairo/
-        page: /tB/Packages/Contributed/tbCairo/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: tbFileSysTools Package
-        subtitle: Files, folders, drives and text streams, in place of the Scripting Runtime's FileSystemObject
-        landing_page: /tB/Packages/Contributed/tbFileSysTools/
-        page: /tB/Packages/Contributed/tbFileSysTools/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: tbKMode Package
-        subtitle: Declarations for writing a Windows kernel-mode driver
-        landing_page: /tB/Packages/Contributed/tbKMode/
-        page: /tB/Packages/Contributed/tbKMode/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: TBMANLIB_RES Package
-        subtitle: Resources embedded in an executable, as bytes, strings, hex, Base64 or pictures
-        landing_page: /tB/Packages/Contributed/TBMANLIB_RES/
-        page: /tB/Packages/Contributed/TBMANLIB_RES/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: tbProjPacker Package
-        subtitle: Project files unpacked into source folders, and packed again
-        landing_page: /tB/Packages/Contributed/tbProjPacker/
-        page: /tB/Packages/Contributed/tbProjPacker/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: tbRegExp Package
-        subtitle: Regular expressions, in place of VBScript's RegExp object
-        landing_page: /tB/Packages/Contributed/tbRegExp/
-        page: /tB/Packages/Contributed/tbRegExp/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: tsJson Package
-        subtitle: A JSON model with parsing, JSONPath queries, JSON Pointer, JSON Patch and JSON Schema validation
-        landing_page: /tB/Packages/Contributed/tsJson/
-        page: /tB/Packages/Contributed/tsJson/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: tsPwGen Package
-        subtitle: Passwords, PINs and passphrases, with their entropy known before they are generated
-        landing_page: /tB/Packages/Contributed/tsPwGen/
-        page: /tB/Packages/Contributed/tsPwGen/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: TwinTimerLib Package
-        subtitle: A Win32 timer class that reports the elapsed time
-        landing_page: /tB/Packages/Contributed/TwinTimerLib/
-        page: /tB/Packages/Contributed/TwinTimerLib/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: VBA_JSON Package
-        subtitle: JSON parsing and serialization, with UTC and ISO 8601 date conversion
-        landing_page: /tB/Packages/Contributed/VBA_JSON/
-        page: /tB/Packages/Contributed/VBA_JSON/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: VBCCR18 Package
-        subtitle: Controls in place of the Microsoft common controls and the intrinsic controls of VB6
-        landing_page: /tB/Packages/Contributed/VBCCR18/
-        page: /tB/Packages/Contributed/VBCCR18/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: VBComDlg Package
-        subtitle: The CommonDialog class, for the Windows common dialogs
-        landing_page: /tB/Packages/Contributed/VBComDlg/
-        page: /tB/Packages/Contributed/VBComDlg/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: VBFLXGRD18 Package
-        subtitle: The VBFlexGrid control, a grid with editing in cells, in place of MSFLXGRD.OCX
-        landing_page: /tB/Packages/Contributed/VBFLXGRD18/
-        page: /tB/Packages/Contributed/VBFLXGRD18/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: xCalendar Package
-        subtitle: A calendar control, in place of the Calendar control of MSCAL.OCX
-        landing_page: /tB/Packages/Contributed/xCalendar/
-        page: /tB/Packages/Contributed/xCalendar/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: yyjson Package
-        subtitle: JSON read, changed and written with the C library yyjson
-        landing_page: /tB/Packages/Contributed/yyjson/
-        page: /tB/Packages/Contributed/yyjson/
-        landing_is_target: true
-        outline_closed: true
-
-      - title: BigNumberLib Package
-        subtitle: Arbitrary-precision signed integer arithmetic, up to 4096 bits
-        landing_page: /tB/Packages/Contributed/BigNumberLib/
-        page: /tB/Packages/Contributed/BigNumberLib/
-        landing_is_target: true
-        outline_closed: true
-
-  - title: Appendices
-    outline_closed: false
-    
-    chapters:
-      - title: Documentation Development
-        subtitle: How does the documentation builder work and how to use it
-        landing_page: /Documentation/Development/
-        page: /Documentation/Development/
-        landing_is_target: true
-        outline_closed: true
+        chapters:
+          - title: CTimerLib Package
+            subtitle: A timer class that calls a method of its owner, through an interface
+            landing_page: /tB/Packages/Contributed/CTimerLib/
+            page: /tB/Packages/Contributed/CTimerLib/
+            landing_is_target: true
+            outline_closed: true
+          - title: DetoursLib Package
+            subtitle: Detours of functions in the program's own process
+            landing_page: /tB/Packages/Contributed/DetoursLib/
+            page: /tB/Packages/Contributed/DetoursLib/
+            landing_is_target: true
+            outline_closed: true
+          - title: FileProps Package
+            subtitle: The Windows shell properties of a file
+            landing_page: /tB/Packages/Contributed/FileProps/
+            page: /tB/Packages/Contributed/FileProps/
+            landing_is_target: true
+            outline_closed: true
+          - title: libgit2tB Package
+            subtitle: Declarations of libgit2, the C library that reads and writes Git repositories
+            landing_page: /tB/Packages/Contributed/libgit2tB/
+            page: /tB/Packages/Contributed/libgit2tB/
+            landing_is_target: true
+            outline_closed: true
+          - title: OLEGuids Package
+            subtitle: OLE and COM interfaces and structures in twinBASIC source, in place of OLEGuids.tlb
+            landing_page: /tB/Packages/Contributed/OLEGuids/
+            page: /tB/Packages/Contributed/OLEGuids/
+            landing_is_target: true
+            outline_closed: true
+          - title: tbFileSysTools Package
+            subtitle: Files, folders, drives and text streams, in place of the Scripting Runtime's FileSystemObject
+            landing_page: /tB/Packages/Contributed/tbFileSysTools/
+            page: /tB/Packages/Contributed/tbFileSysTools/
+            landing_is_target: true
+            outline_closed: true
+          - title: tbKMode Package
+            subtitle: Declarations for writing a Windows kernel-mode driver
+            landing_page: /tB/Packages/Contributed/tbKMode/
+            page: /tB/Packages/Contributed/tbKMode/
+            landing_is_target: true
+            outline_closed: true
+          - title: TBMANLIB_RES Package
+            subtitle: Resources embedded in an executable, as bytes, strings, hex, Base64 or pictures
+            landing_page: /tB/Packages/Contributed/TBMANLIB_RES/
+            page: /tB/Packages/Contributed/TBMANLIB_RES/
+            landing_is_target: true
+            outline_closed: true
+          - title: tbProjPacker Package
+            subtitle: Project files unpacked into source folders, and packed again
+            landing_page: /tB/Packages/Contributed/tbProjPacker/
+            page: /tB/Packages/Contributed/tbProjPacker/
+            landing_is_target: true
+            outline_closed: true
+          - title: TwinTimerLib Package
+            subtitle: A Win32 timer class that reports the elapsed time
+            landing_page: /tB/Packages/Contributed/TwinTimerLib/
+            page: /tB/Packages/Contributed/TwinTimerLib/
+            landing_is_target: true
+            outline_closed: true
+      - title: Appendices
+        outline_closed: false
+        
+        chapters:
+          - title: Documentation Development
+            subtitle: How does the documentation builder work and how to use it
+            landing_page: /Documentation/Development/
+            page: /Documentation/Development/
+            landing_is_target: true
+            outline_closed: true
 
 left_out:
   - reason: The site's error page

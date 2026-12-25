@@ -38,7 +38,7 @@ digraph toolchain {
     PDFSRC  [label=<_site-pdf/<BR/>book.html + images>]
     CHECK   [label=<check.bat<BR/>site checks>]
     BOOK    [label=<book.bat<BR/>typeset.mjs>]
-    PDF     [label=<_pdf/twinBASIC Book.pdf>]
+    PDF     [label=<_pdf/twinBASIC-Book-&lt;n&gt;.pdf<BR/>one PDF per volume>]
 
     SRC -> SERVE -> SERVED -> BROWSER
     SRC -> BUILD

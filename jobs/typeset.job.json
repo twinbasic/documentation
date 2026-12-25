@@ -1,0 +1,13 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "typeset",
+  "version": "0.19",
+  "processes": [
+    {
+      "name": "typeset",
+      "cwd": "..",
+      "run": ["node", "book/typeset.mjs"],
+      "leave": 30
+    }
+  ]
+}

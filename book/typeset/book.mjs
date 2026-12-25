@@ -11,6 +11,10 @@
 //
 // Nothing in the text names a page number, so the runs are set one after another in a
 // single pass. A link into the book is joined to its place once every page is known.
+//
+// The book is in volumes, each from a title page to the next (bookVolumes), and each is
+// set as a PDF of its own: typesetBook sets the sections it is given, and a link to a
+// place in another volume opens that volume's file at the destination its id names.
 
 import { BlockSetter, plainText } from "./blocks.mjs";
 import { Faces } from "./faces.mjs";
@@ -43,6 +47,29 @@ function outlineTree(entries) {
 }
 
 /**
+ * The book's volumes: each begins at a title page and runs to the next. A book whose first
+ * section is no title page is one volume. `file` is the name the title page gives, or null.
+ *
+ * @param {{ title: string, sections: object[] }} book read.mjs's readBook result
+ * @returns {{ file: string | null, title: string, from: number, to: number }[]} each volume's
+ *   sections, counted from 1 as typesetBook's `sections` counts them
+ */
+export function bookVolumes(book) {
+  const volumes = [];
+  book.sections.forEach((section, at) => {
+    if (section.type === "title-page" || volumes.length === 0) {
+      const title =
+        section.type === "title-page"
+          ? [plainText(section.title), plainText(section.subtitle)].filter(Boolean).join(", ")
+          : book.title;
+      volumes.push({ file: section.file ?? null, title, from: at + 1, to: at + 1 });
+    }
+    volumes.at(-1).to = at + 1;
+  });
+  return volumes;
+}
+
+/**
  * @param {{ lang: string, title: string, sections: object[] }} book read.mjs's readBook result
  * @param {object} options
  * @param {Record<string, object>} options.lightPalette the syntax colours (builder/highlight-theme.mjs)
@@ -50,17 +77,38 @@ function outlineTree(entries) {
  *   the pixels of a picture, by the address the book gives it
  * @param {(src: string) => string} options.svg the text of a picture that is SVG, by its address
  * @param {{ from: number, to: number }} [options.sections] the sections to set, counted
- *   from 1, where not the whole book. Links to places outside them are then left out.
+ *   from 1, where not the whole book: one volume, say (bookVolumes).
+ * @param {boolean} [options.partial] whether a link to a place in a section not set, and
+ *   in no other file, is expected and left out; otherwise it is a problem. It is, where
+ *   only some sections are set and the caller says nothing.
+ * @param {(id: string) => string | null} [options.elsewhere] the file of another volume
+ *   that has the id, or null: a link to it opens that file at the destination the id
+ *   names there
+ * @param {string} [options.title] the file's title, where not the book's
  * @param {typeof STYLE} [options.style]
  * @param {Faces} [options.faces]
  * @param {{ objectsPerStream?: number }} [options.writer] how the file is written (pdf.mjs's PdfWriter)
- * @returns {{ bytes: Buffer, pageCount: number, problems: string[], sections: object[] }}
+ * @returns {{ bytes: Buffer, pageCount: number, problems: string[], sections: object[],
+ *   remote: { id: string, file: string }[], named: Set<string> }}
  *   `problems` lists what the layout could not set as the book means it; the file is
- *   written all the same, for looking at
+ *   written all the same, for looking at. `remote` lists the ids the links to other
+ *   files go to, and `named` the file's own named destinations, so that a caller that
+ *   sets every volume can see each link find its place.
  */
 export function typesetBook(
   book,
-  { lightPalette, pixels, svg, sections = null, style = STYLE, faces = new Faces(), writer = {} },
+  {
+    lightPalette,
+    pixels,
+    svg,
+    sections = null,
+    partial = sections != null,
+    elsewhere = () => null,
+    title = book.title,
+    style = STYLE,
+    faces = new Faces(),
+    writer = {},
+  },
 ) {
   const problems = [];
   let where = "";
@@ -69,7 +117,7 @@ export function typesetBook(
   const blocks = new BlockSetter(text, style, { syntax: syntaxColours(lightPalette), report });
   const doc = new PdfDocument(
     {
-      title: book.title,
+      title,
       lang: book.lang,
       creator: "twinBASIC documentation",
       producer: "tbdocs book typesetter",
@@ -260,7 +308,10 @@ export function typesetBook(
       number = skipped ? 0 : -1;
     }
     if (skipped) return;
-    where = section.type === "page" ? `in "${section.running}"` : `on a ${section.type}`;
+    // Where the section is, for a problem's message. Kept apart from `where`, which setting
+    // the run before this one moves to that run's sections.
+    const here = section.type === "page" ? `in "${section.running}"` : `on a ${section.type}`;
+    where = here;
     const { rows, head = "", foot = "" } = rowsOf(section);
     const role = section.type === "page" ? section.role : null;
     // A page section goes on from the one before it where both have the same role.
@@ -277,7 +328,7 @@ export function typesetBook(
       type: section.type,
       running: section.running ?? "",
       head,
-      where,
+      where: here,
       first: null,
       last: null,
     };
@@ -290,13 +341,21 @@ export function typesetBook(
   setRun();
 
   where = "";
+  const remote = [];
   for (const { links, link, id, where: from } of pending) {
     const place = places.get(id);
+    const file = place ? null : elsewhere(id);
     if (place) link.to = place;
-    else {
+    else if (file) {
+      // A place in another volume: the link opens that file at the destination its id
+      // names there, which only a printable ASCII id has.
+      link.remote = { file, name: id };
+      remote.push({ id, file });
+      if (!NAMEABLE.test(id)) problems.push(`a link goes to "#${id}" in ${file}, which no address can open (${from})`);
+    } else {
       links.splice(links.indexOf(link), 1);
       // With only some sections set, a link may well go to one that is not among them.
-      if (!sections) problems.push(`a link goes to "#${id}", which the layout placed nowhere (${from})`);
+      if (!partial) problems.push(`a link goes to "#${id}", which the layout placed nowhere (${from})`);
     }
   }
   // Every id placed is a named destination too, so that an address can open the book at
@@ -309,5 +368,12 @@ export function typesetBook(
   doc.setDestinations(named);
   doc.setOutline(outlineTree(listed));
   doc.setStructure(root);
-  return { bytes: doc.finish(), pageCount: doc.pageCount, problems, sections: summary };
+  return {
+    bytes: doc.finish(),
+    pageCount: doc.pageCount,
+    problems,
+    sections: summary,
+    remote,
+    named: new Set(named.keys()),
+  };
 }

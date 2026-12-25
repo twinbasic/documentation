@@ -26,7 +26,7 @@
 
 import { compressHtml } from "./compress.mjs";
 import { normalizeBaseurl } from "./url.mjs";
-import { escapeRegExp } from "./escape.mjs";
+import { escapeMarkup, escapeMarkupAndQuotes, escapeRegExp } from "./escape.mjs";
 import { CODE_OR_PRE, replaceOutsideCode } from "./code-guard.mjs";
 import { lightOnly, pictureSvgOutputs, pngPictures, stillPictures } from "./theme-pictures.mjs";
 
@@ -36,6 +36,7 @@ import { lightOnly, pictureSvgOutputs, pngPictures, stillPictures } from "./them
 
 export function resolveBookChapters(bookData, pages) {
   if (!bookData) return;
+  flattenVolumes(bookData);
 
   const byUrl = new Map();
   for (const p of pages) byUrl.set(p.permalink, p);
@@ -64,6 +65,46 @@ export function resolveBookChapters(bookData, pages) {
       if (part.landing_page) part._landing = byUrl.get(part.landing_page);
     }
   }
+}
+
+// The book in volumes: `volumes:` in _book.yml, each with its own title, the file it is
+// set as, its front matter and its parts. Everything that walks the book's entries reads
+// `front_matter` and `parts` as one list each, so the volumes' entries are moved into
+// those lists, in order, and each is given the number of its volume, counted from 0. A
+// volume keeps only its title, subtitle and file: the book's data crosses to a worker as
+// JSON (book-payload.mjs), which would copy an entry that two lists hold. A manifest with
+// no `volumes:` is one volume.
+export function flattenVolumes(bookData) {
+  if (!bookData?.volumes || bookData._flattened) return;
+  if (bookData.front_matter || bookData.parts) {
+    throw new Error("_book.yml: front_matter and parts go under volumes:, not beside it");
+  }
+  bookData.front_matter = [];
+  bookData.parts = [];
+  bookData.volumes.forEach((volume, i) => {
+    if (!volume.title || !volume.file) throw new Error(`_book.yml: volume ${i + 1} needs a title and a file`);
+    for (const fm of volume.front_matter ?? []) bookData.front_matter.push(Object.assign(fm, { _volume: i }));
+    for (const part of volume.parts ?? []) bookData.parts.push(Object.assign(part, { _volume: i }));
+    delete volume.front_matter;
+    delete volume.parts;
+  });
+  bookData._flattened = true;
+}
+
+// The volumes as assembleBook writes them: each with its title, subtitle and file, its
+// front matter and its parts. A manifest with no `volumes:` is one volume with neither a
+// title nor a file.
+function bookVolumes(bookData) {
+  const frontMatter = bookData.front_matter ?? [];
+  const parts = bookData.parts ?? [];
+  if (!bookData.volumes) return [{ title: null, subtitle: null, file: null, frontMatter, parts }];
+  return bookData.volumes.map((v, i) => ({
+    title: String(v.title),
+    subtitle: v.subtitle == null ? null : String(v.subtitle),
+    file: String(v.file),
+    frontMatter: frontMatter.filter((fm) => fm._volume === i),
+    parts: parts.filter((p) => p._volume === i),
+  }));
 }
 
 // Landing first (if any), then prefix-swept rest minus landing, sorted
@@ -660,10 +701,17 @@ export function assembleBook(site, pages, staticFiles = null) {
   try {
     out.push(renderBookHead(lang, siteTitle));
     out.push("\n<body>\n");
-    out.push(renderTitlePage(site));
-    emitFrontMatter(out, bookData, baseurl, imagePaths);
-    (bookData.parts ?? []).forEach((part, i) => {
-      emitPart(out, part, i, site, baseurl, imagePaths);
+    // Each volume begins at its title page, which names the file it is set as
+    // (book/typeset.mjs sets each as a PDF of its own), and goes on with the list of the
+    // volumes, its front matter and its parts. The parts are numbered on through the
+    // volumes, so each part's id is the book's only one.
+    const volumes = bookVolumes(bookData);
+    let partIdx = 0;
+    volumes.forEach((volume, v) => {
+      out.push(renderTitlePage(site, volume, v));
+      if (volumes.length > 1) out.push(renderVolumesPage(volumes, v));
+      emitFrontMatter(out, volume.frontMatter, baseurl, imagePaths);
+      for (const part of volume.parts) emitPart(out, part, partIdx++, site, baseurl, imagePaths);
     });
   } finally {
     bookPictures = (html) => html;
@@ -696,7 +744,11 @@ function renderBookHead(lang, siteTitle) {
 // commitDate still appears in parentheses for reference; the headline
 // `Built X` date is when the PDF was actually generated. Closes the
 // gap when the book is built days after the last commit.
-function renderTitlePage(site) {
+//
+// A volume's title page has an id of its own, names the volume under the book's title,
+// and carries the file the volume is set as in `data-file`. A book of one volume with no
+// file has the page as it always was.
+function renderTitlePage(site, volume = { title: null, file: null }, v = 0) {
   const commit = site.buildInfo?.commit ?? "unknown";
   const commitDate = site.buildInfo?.commitDate ?? "unknown";
   const buildDate = formatBuildDateNow();
@@ -717,15 +769,55 @@ function renderTitlePage(site) {
   // compress bytes line up. The newline+indent before
   // `<p class="copyright-line">` is preserved (book.html line 58, no
   // whitespace-eaters around it).
-  return `<section class="title-page" id="title-page">
+  const id = volume.title ? titlePageId(v) : "title-page";
+  const file = volume.file ? ` data-file="${escapeMarkupAndQuotes(volume.file)}"` : "";
+  const subtitle = volume.title ? escapeMarkup(volumeName(volume, v)) : "Reference Manual &amp; Tutorials";
+  return `<section class="title-page" id="${id}"${file}>
   <div class="title-block">
     <h1 class="book-title">twinBASIC Documentation</h1>
-    <p class="book-subtitle">Reference Manual &amp; Tutorials</p>
+    <p class="book-subtitle">${subtitle}</p>
   </div>
   <div class="title-footer"><p class="build-info">${buildLine}</p>
     <p class="copyright-line">${copyright}</p>
   </div>
 </section>`;
+}
+
+// The id of volume v's title page, counted from 0: a link to it from another volume opens
+// that volume's file at its first page (book/typeset/book.mjs).
+function titlePageId(v) {
+  return `title-page-${v + 1}`;
+}
+
+function volumeName(volume, v) {
+  return `Volume ${v + 1}: ${volume.title}`;
+}
+
+// The list of the volumes, the first page of each volume after its title page: each
+// volume's name links to its title page, so from any volume a reader can open another,
+// and says what it holds. It is made from _book.yml, so it stays in step with the
+// manifest. The heading is a page's title after the book's heading shift.
+function renderVolumesPage(volumes, v) {
+  const anchor = `ch-volumes-${v + 1}`;
+  const entries = volumes.map((volume, i) => {
+    const holds = [volume.subtitle, `In the file ${volume.file}.`]
+      .filter(Boolean)
+      .map((s) => (/[.!?]$/.test(s) ? s : `${s}.`));
+    const parts = volume.parts.map((p) => escapeMarkup(p.title)).join(", ");
+    const here = i === v ? " (this volume)" : "";
+    return (
+      `<dt><a href="#${titlePageId(i)}">${escapeMarkup(volumeName(volume, i))}</a>${here}</dt>\n` +
+      `<dd><p>${escapeMarkup(holds.join(" "))}</p><p>Parts: ${parts}.</p></dd>`
+    );
+  });
+  return (
+    `<article class="front-matter" id="${anchor}">\n` +
+    `<span class="header-string">The Volumes</span>\n` +
+    `<h2 id="${anchor}-title">The Volumes</h2>\n` +
+    `<p>The twinBASIC documentation is printed in volumes, each a PDF file of its own. A link to a page ` +
+    `in another volume opens that volume's file, so keep the files together in one folder.</p>\n` +
+    `<dl>\n${entries.join("\n")}\n</dl>\n</article>`
+  );
 }
 
 // Build-date is the build's wall-clock time, the
@@ -814,9 +906,9 @@ function renderChapterDivider(chEntry, partNum) {
 // are emitted with article_class_override='front-matter' and
 // skip_sub_page_detection=true. The root URL `/` collapses to an empty
 // anchor seed; supply `ch-{fm.title-slug}` as the override.
-function emitFrontMatter(out, bookData, baseurl, imagePaths) {
+function emitFrontMatter(out, frontMatter, baseurl, imagePaths) {
   const state = { currentIndexUrl: "", currentIndexKind: "class", currentIndexName: "" };
-  for (const fm of bookData.front_matter ?? []) {
+  for (const fm of frontMatter) {
     for (const chapter of fm._chapters ?? []) {
       const fmAnchor =
         chapter.permalink === "/"

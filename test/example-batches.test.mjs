@@ -755,6 +755,15 @@ test("the book runs as a job of its own under Drover where there is one, and as 
   assert.equal(book.job, "book", "a history of its own, apart from the ad-hoc job");
   assert.deepEqual(book.processes, [{ ...one.processes[0], name: "book" }], "the one unit drover_one.mjs runs");
   assert.equal(BOOK_JOB.variable, undefined, "the command goes where drover_one.mjs reads it");
+  // The typesetter's --drover has a job of its own, whose process is the typesetter itself,
+  // serving a unit for each volume and one that checks them.
+  const typeset = JSON.parse(read("jobs/typeset.job.json"));
+  assert.equal(typeset.job, "typeset");
+  assert.deepEqual(
+    typeset.processes.map((p) => [p.name, p.cwd, p.run, p.plain]),
+    [["typeset", "..", ["node", "book/typeset.mjs"], undefined]],
+  );
+  assert.match(read("book/typeset.mjs"), /const JOB_FILE = "typeset\.job\.json";/);
   // book.bat asks whether Drover can be used, and passes on what it is told.
   const bat = read("book.bat");
   assert.match(bat, /node scripts\/drover_one\.mjs --available/);

@@ -174,14 +174,13 @@ A gate belongs in `test.bat` rather than `check.bat` if it would still mean some
 POSIX --- two commands, not one:
 
     node scripts/check_tree_fresh.mjs --tree docs/_site-pdf --marker book.html
-    node book/typeset.mjs docs/_site-pdf/book.html \
-      -o "docs/_pdf/twinBASIC Book.pdf"
+    node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
 
-Makes the PDF book from `docs\_site-pdf\book.html`, as `docs\_pdf\twinBASIC Book.pdf`, with the book's typesetter, [`typeset.mjs`](Tools-Build#typeset). The typesetter is Node code in the repository and starts no browser; it creates `docs\_pdf\` when the folder is missing. To rename the PDF, change the `-o` argument in `book.bat` and in both workflows under `.github/workflows/`.
+Makes the PDF book from `docs\_site-pdf\book.html`, one PDF per volume in `docs\_pdf\`, with the book's typesetter, [`typeset.mjs`](Tools-Build#typeset). The typesetter is Node code in the repository and starts no browser; it creates `docs\_pdf\` when the folder is missing. Each volume's file is named in [`_book.yml`](Book-Configuration); to rename one, change its `file:` there, and the release's file names in `tbdocs-gh-pages.yml` and the Downloads page's links where they no longer match.
 
 Run `build.bat` first to populate `_site-pdf/`; `book.bat` checks this with [the pre-flight](#book-preflight) below.
 
-On a machine with the Lanes clone in `modules\Warden`, `book.bat` runs the typesetter under Drover, as `jobs\book.job.json`: it passes on the `--drover` that [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone the typesetter runs as it is, which is how the workflows run it.
+On a machine with the Lanes clone in `modules\Warden`, `book.bat` runs the typesetter under Drover, as `jobs\typeset.job.json`, each volume a unit: it passes on the `--drover` that [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone the typesetter runs as it is, which is how the workflows run it, and sets the volumes in processes of its own, one for each processor.
 
 **Do not chain the two as `build.bat && book.bat`.** `build.bat` sets a non-zero exit code when the link or integrity check finds something, though it still writes all three trees. `&&` reads only the exit code, so a broken link anywhere cancels the book, and the terminal ends on the link findings and no PDF. Run them as two separate commands; see [Building and Deployment](Building#the-double-ampersand-trap).
 

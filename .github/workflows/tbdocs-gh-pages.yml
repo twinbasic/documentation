@@ -103,8 +103,13 @@ jobs:
         # the archive (check_ci_workflows.mjs refuses the flag).
         run: node builder/tbdocs.mjs --src docs --url '${{ steps.pages.outputs.origin }}' --baseurl '${{ steps.pages.outputs.base_path }}' --no-fetch-assets --check-audit-index
       # The PDF book, set by the book's typesetter from the _site-pdf tree
-      # the build just wrote: one Node process, no browser, with the fonts
-      # committed under book/fonts. It makes docs/_pdf itself. It exits 1,
+      # the build just wrote: Node, no browser, the volumes set at once in a
+      # process each, one for each of the runner's processors, with the fonts
+      # committed under book/fonts. The book is in volumes, each a PDF of its
+      # own under the name _book.yml gives it (twinBASIC-Book-<n>.pdf), with
+      # no space in it: GitHub turns a space in a release file's name into a
+      # dot, and the volumes' links to one another name the files. It makes
+      # docs/_pdf itself. It exits 1,
       # and fails the deploy, when book.html holds something its reader has
       # no rule for or the layout reports a problem (a line outside its
       # column, a link it cannot place, a picture it cannot draw): the PDF
@@ -113,7 +118,7 @@ jobs:
       # here, where the tree is seconds old. checks.yml sets the book too,
       # so a pull request meets the same refusal before it is merged.
       - name: Set the book PDF
-        run: node book/typeset.mjs docs/_site-pdf/book.html -o "docs/_pdf/twinBASIC Book.pdf"
+        run: node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
       # The gates both workflows run, in one list: see
       # .github/actions/run-gates/action.yml, which check_ci_workflows.mjs
       # checks against test.bat and check.bat. checks.yml runs only on pull
@@ -186,7 +191,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: twinbasic-docs-book-pdf
-          path: "./docs/_pdf/twinBASIC Book.pdf"
+          path: "./docs/_pdf/twinBASIC-Book-*.pdf"
 
   # Deployment job
   deploy:
@@ -253,14 +258,14 @@ jobs:
 
             **Offline copy:** download `twinbasic-docs-offline.zip`, extract anywhere, and open `index.html` in any browser — no server required. URLs, navigation, dark mode, and search all work over `file://`.
 
-            **PDF book:** download `twinBASIC Book.pdf` for an offline-readable, printable copy of the full reference.
+            **PDF book:** the `twinBASIC-Book-<n>.pdf` files are an offline-readable, printable copy of the documentation, in volumes. Keep them in one folder: a link to a page in another volume opens that volume's file.
 
             **Tools and test projects:** the other files are the ones the [Downloads](https://docs.twinbasic.com/Downloads) page offers, as they were at this snapshot: the help add-in's project, the three editions of impexp, and the contributed packages' test projects.
 
             Source commit: ${{ github.sha }}.
           files: |
             twinbasic-docs-offline.zip
-            twinBASIC Book.pdf
+            twinBASIC-Book-*.pdf
             downloads/*
           fail_on_unmatched_files: true
           make_latest: 'true'
