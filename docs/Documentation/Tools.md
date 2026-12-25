@@ -174,10 +174,9 @@ A gate belongs in `test.bat` rather than `check.bat` if it would still mean some
 POSIX --- two commands, not one:
 
     node scripts/check_tree_fresh.mjs --tree docs/_site-pdf --marker book.html
-    node book/typeset.mjs docs/_site-pdf/book.html \
-      -o "docs/_pdf/twinBASIC Book.pdf"
+    node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
 
-Makes the PDF book from `docs\_site-pdf\book.html`, as `docs\_pdf\twinBASIC Book.pdf`, with the book's typesetter, [`typeset.mjs`](Tools-Build#typeset). The typesetter is Node code in the repository and starts no browser; it creates `docs\_pdf\` when the folder is missing. To rename the PDF, change the `-o` argument in `book.bat` and in both workflows under `.github/workflows/`.
+Makes the PDF book from `docs\_site-pdf\book.html`, one PDF per volume in `docs\_pdf\`, with the book's typesetter, [`typeset.mjs`](Tools-Build#typeset). The typesetter is Node code in the repository and starts no browser; it creates `docs\_pdf\` when the folder is missing. Each volume's file is named in [`_book.yml`](Book-Configuration); to rename one, change its `file:` there, and the release's file names in `tbdocs-gh-pages.yml` and the Downloads page's links where they no longer match.
 
 Run `build.bat` first to populate `_site-pdf/`; `book.bat` checks this with [the pre-flight](#book-preflight) below.
 

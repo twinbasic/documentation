@@ -202,6 +202,61 @@ function only(c, expect) {
   );
 }
 
+// --- a manifest in volumes ---------------------------------------------------
+
+// The same entries under `volumes:`: their front matter and parts are gathered into
+// the book's lists, each numbered with its volume, and coverage reads them as before.
+const inVolumes = () => {
+  const { front_matter, parts, left_out } = manifest();
+  return {
+    volumes: [
+      { title: "One", file: "one.pdf", front_matter, parts: [parts[0]] },
+      { title: "Two", file: "two.pdf", parts: [parts[1]] },
+    ],
+    left_out,
+  };
+};
+{
+  const book = inVolumes();
+  const pages = [...PAGES];
+  resolveBookChapters(book, pages);
+  const c = bookCoverage(book, pages);
+  check("a consistent manifest in volumes reports nothing", only(c, {}), counts(c));
+  check(
+    "each volume's entries are in the book's lists, numbered with their volume",
+    book.front_matter.length === 1 &&
+      book.parts.map((p) => `${p.title}:${p._volume}`).join(" ") === "Guide:0 Reference:1" &&
+      book.volumes.every((v) => !v.parts && !v.front_matter),
+    JSON.stringify(book.parts.map((p) => [p.title, p._volume])),
+  );
+}
+{
+  const book = inVolumes();
+  book.parts = [];
+  let said = "";
+  try {
+    resolveBookChapters(book, [...PAGES]);
+  } catch (e) {
+    said = e.message;
+  }
+  check("parts beside volumes: are refused", said.includes("go under volumes:"), said || "nothing was refused");
+}
+{
+  const book = inVolumes();
+  delete book.volumes[1].file;
+  let said = "";
+  try {
+    resolveBookChapters(book, [...PAGES]);
+  } catch (e) {
+    said = e.message;
+  }
+  check(
+    "a volume with no file is refused",
+    said.includes("volume 2 needs a title and a file"),
+    said || "nothing was refused",
+  );
+}
+
 // --- report ------------------------------------------------------------------
 
 process.exit(report());

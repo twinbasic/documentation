@@ -508,6 +508,21 @@ export function xmpPacket({ title, author, subject, keywords, creator, producer,
   ].join("\n");
 }
 
+// A link's action that opens a web address. A URI is ASCII: whatever else an address
+// holds is percent-encoded.
+const uriAction = (uri) => ({ S: "/URI", URI: str(uri.replace(/[^!-~]+/g, encodeURIComponent)) });
+
+// A link's action that opens another PDF file at one of its named destinations: a
+// go-to-remote action, whose file is relative to this one, so the volumes of the book
+// find each other where they are kept together. The destination is named by a string, as
+// the other file's name tree holds it.
+const remoteAction = ({ file, name }) => ({
+  S: "/GoToR",
+  F: { Type: "/Filespec", F: str(file), UF: str(file) },
+  D: str(name),
+  NewWindow: false,
+});
+
 const PAGES_PER_NODE = 32;
 // The names in a leaf of the tree of named destinations, and the nodes under one above it.
 const NAMES_PER_NODE = 64;
@@ -757,8 +772,9 @@ export class PdfDocument {
    * @param {Content} content
    * @param {number} width in points
    * @param {{ x: number, y: number, width: number, height: number, uri?: string,
-   *   to?: { page: number, x?: number, y?: number } }[]} [links]
-   *   each a rectangle on the page that opens a web address or goes to a place in the book
+   *   to?: { page: number, x?: number, y?: number }, remote?: { file: string, name: string } }[]} [links]
+   *   each a rectangle on the page that opens a web address, goes to a place in the book,
+   *   or opens another PDF file, beside this one, at the destination it names
    */
   addPage(content, width, links = []) {
     const resources = {};
@@ -1000,9 +1016,8 @@ export class PdfDocument {
             Subtype: "/Link",
             Rect: [link.x, page.height - link.y - link.height, link.x + link.width, page.height - link.y],
             Border: [0, 0, 0],
-            // A URI is ASCII: whatever else an address holds is percent-encoded.
-            A: link.uri ? { S: "/URI", URI: str(link.uri.replace(/[^!-~]+/g, encodeURIComponent)) } : undefined,
-            Dest: link.uri ? undefined : this.#dest(link.to),
+            A: link.uri ? uriAction(link.uri) : link.remote ? remoteAction(link.remote) : undefined,
+            Dest: link.to ? this.#dest(link.to) : undefined,
             StructParent: key,
             Contents: tagged && link.text ? str(link.text) : undefined,
           });

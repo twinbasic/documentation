@@ -20,6 +20,15 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   the old book renderer, along with its documentation, move `book.bat` to the new renderer,
   and integrate with CI"). So nothing here is compared with Chromium's book any more, and a
   sentence about the book describes one renderer.
+- **The book is four volumes** (2026-12-25), each a PDF of its own: *Using twinBASIC*
+  (Features, LLVM, the FAQ, the tutorials, the IDE and the built-in packages), *Language and
+  Runtime Reference* (the Core Language, the Reference Section and VBA, VBRUN and VB), and the
+  contributed packages by subject in two, *Controls and Graphics* and *Data, System and
+  Libraries*, the last with the Documentation Development appendix. **A link to a place in
+  another volume opens that volume's file at its named destination**, and is not sent to
+  the website, though a browser's viewer does not follow it on disk; asked again once that
+  was known, the owner kept it. Why the split is where it is, and what was measured:
+  [The volumes](#the-volumes).
 - **A problem fails the run, in CI too.** `book/typeset.mjs` exits 1 where the reader refuses
   the book or the layout reports a problem, and both workflows run it: `checks.yml` for its
   exit code alone, so that a pull request meets the refusal before it is merged, and
@@ -108,8 +117,8 @@ How the work is approached:
 - The [pictures](#pictures): `picture.mjs` (a screenshot's SVG as a form of the PDF),
   `picture-bake.mjs` (its filters), `bitmap.mjs` (the bitmaps it embeds), `woff2.mjs`
   (its fonts) and `joined-font.mjs` (the pictures' subsets of one face as one font).
-- `book/typeset.mjs`, the command that sets the book or some of its sections:
-  `node book/typeset.mjs docs/_site-pdf/book.html -o <out.pdf> [--sections <n>|<from>-<to>]
+- `book/typeset.mjs`, the command that sets the book, one of its [volumes](#the-volumes) or some of its sections:
+  `node book/typeset.mjs docs/_site-pdf/book.html -o <folder> [--volume <n>] [--sections <n>|<from>-<to>]
   [--report <file.json>]`, and `--list` to print the sections with their numbers. It exits
   with 1 when the reader refuses the book, and when the layout reports problems, having
   then written the file all the same; 2 is a refused command line or an input it cannot
@@ -138,6 +147,60 @@ draw yet is listed under [Not set yet](#not-set-yet).
 `node builder/tbdocs.mjs --src docs --no-offline --no-help-archive`, and restore the file
 (`git checkout docs/_config.yml`). The build refuses a `--dest` outside the project, so the
 tree is the usual `docs/_site-pdf`; build again with the committed setting before `check.bat`.
+
+## The volumes
+
+The book of 2026-12-25 was 4,954 pages, and the owner asked for it in about four pieces.
+
+**Where it is split.** Measured on that day's book (`--report`, and the links of
+`book.html` counted by the chapter of each end): of 6,918 links between chapters, a split
+*guide | language and VBA, VBRUN, VB | built-in | contributed* cut 2,396; putting the
+built-in packages with the language cut 2,213; putting them with the guide cut 1,369. The
+tutorials lean on the built-in packages (the Samples tour alone links 251 times into tbIDE),
+so the tutorials and their packages' reference share a volume. Two boundaries are not a
+choice: Run-time Errors and VBA link to each other 977 times, and Statements and Operators
+another 500 or so into VBA; VB, VBRUN and the Enumerations about 520. The contributed
+packages were 2,162 pages, six of them 1,644, so they are two volumes, split by subject
+(owner) rather than by name, which gives a new package a place a reader can guess. The
+Documentation Development appendix, 313 pages, ends volume 4 (owner). The volumes came out
+at 1,258, 1,225, 1,341 and 1,138 pages, 36.2 MB in all, set in 47 s, one after another in
+one process.
+
+**How it is made.** `_book.yml` has `volumes:`, each with its title, subtitle, file, front
+matter and parts; `flattenVolumes` (`builder/book.mjs`) moves the entries into the one
+`front_matter` and `parts` lists everything else reads, each numbered with its volume, so
+coverage, the link rewrite and the landing strip did not change. `book.html` still holds the
+whole book, so the build's link check reads one document: each volume begins with a title
+page (`id="title-page-<n>"`, `data-file`) and a list of the volumes the build writes from the
+manifest. The typesetter splits the book at its title pages (`bookVolumes`), sets each as a
+book of its own, and gives `typesetBook` an `elsewhere` that finds an id's volume from the
+reader's `ids`. Parts are numbered on through the volumes, so every part's id is the only one.
+
+**The links between volumes are go-to-remote actions**: `/GoToR` with a file specification
+that names the other file, relative to this one, and `/D` the id as a string, the name of a
+destination in that file. Setting every volume, the typesetter checks that each such name is
+among the other file's destinations. The file names have no space, since GitHub turns a space
+in a release file's name into a dot.
+
+**Which viewers follow them**, 2026-12-25:
+
+- **Firefox 162, files opened from disk: not at all.** pdf.js reads the action (`unsafeUrl`
+  `twinBASIC-Book-2.pdf#title-page-2`), but keeps the address as a link only where it
+  resolves to http, https, ftp, mailto or tel (`_isValidProtocol` in the pdf.js that
+  Firefox ships), and two files on disk resolve to `file:`. The link is drawn and does
+  nothing.
+- **Firefox 162, files served over http: yes.** With the folder served locally, three links
+  of volume 1 each opened volume 2 at the page the name stands for (pages 1, 281 and 570).
+  The probes were `.claude/probes/gotor-firefox.mjs` (`--serve` for http) and
+  `gotor-pdfium.py`, under `.claude/` and not committed.
+- **PDFium 151** (pypdfium2) reads each as a remote go-to with the right file. Whether
+  Chromium's viewer follows one was not tried.
+- **Acrobat was not tried.** It is the reader such links are made for; the owner can check
+  one by hand.
+
+Asked with that known, the owner kept the links to the other file (2026-12-25), rather than
+sending them to the website or also publishing the PDFs on the site, where a browser would
+follow them.
 
 ## What the book uses
 
@@ -402,7 +465,8 @@ catalog's `/Names`, and a viewer given `file.pdf#nameddest=<name>` looks the nam
   is the heading `downpicture` of the page at `/tB/Packages/VB/CommandButton`. The book's
   build makes the ids (`ch-` and the page's address with its slashes as hyphens, then the
   heading's own id), so a page of the website can work out the name of its place in the
-  book. Nothing does yet: no page links into the PDF at a place.
+  book. No page of the website links into the PDF at a place; the links from one
+  [volume](#the-volumes) to another go to these names.
 - **The place is the one a link to the id goes to**: the top of the row the id is on, less
   the few points `book.mjs` leaves above it.
 - **The ids inside a diagram are not named.** Graphviz gives each group of a drawing an id,

@@ -8,14 +8,14 @@ permalink: /Documentation/Development/PDF-Generation
 # PDF Generation
 {: .no_toc }
 
-Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles a sparse `_site-pdf/` source tree, then the book's typesetter, `book/typeset.mjs`, lays the book out and writes `_pdf/twinBASIC Book.pdf`. The typesetter is Node code in this repository. It starts no browser and uses no layout or PDF library. Read this when changing the book's look, adding a construct the book's pages may hold, or modifying the typesetter.
+Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles a sparse `_site-pdf/` source tree, then the book's typesetter, `book/typeset.mjs`, lays the book out and writes it under `_pdf/` as PDFs, one per volume. The typesetter is Node code in this repository. It starts no browser and uses no layout or PDF library. Read this when changing the book's look, adding a construct the book's pages may hold, or modifying the typesetter.
 
 * TOC goes here
 {:toc}
 
 ## Data flow
 
-![A flow chart running top to bottom through two boxed stages. The first, tbdocs writePdf, holds two steps side by side: assembleBook combining the chapter HTML, and copyPdfImages copying the referenced pictures. Together they produce the _site-pdf tree: book.html and its pictures. That tree feeds the second stage, book/typeset.mjs, whose three steps run in sequence: Read turns book.html into sections, blocks and inline content; Lay out turns blocks into rows and rows into pages, with the static font instances under book/fonts; Write turns pages into drawing operators and writes the file with its fonts, links and bookmarks. The result is the finished PDF under _pdf.](/assets/images/dot/pdf-typeset-pipeline.svg)
+![A flow chart running top to bottom through two boxed stages. The first, tbdocs writePdf, holds two steps side by side: assembleBook combining the chapter HTML, and copyPdfImages copying the referenced pictures. Together they produce the _site-pdf tree: book.html and its pictures. That tree feeds the second stage, book/typeset.mjs, whose three steps run in sequence: Read turns book.html into sections, blocks and inline content; Lay out turns blocks into rows and rows into pages, with the static font instances under book/fonts; Write turns pages into drawing operators and writes each volume's file with its fonts, links and bookmarks. The result is the finished PDFs under _pdf, one per volume.](/assets/images/dot/pdf-typeset-pipeline.svg)
 
 `tbdocs` builds `_site-pdf/` as part of its normal run. The tree holds `book.html`, which is every page of the book in one document, and the pictures it names. It holds no stylesheet and no font: the book's design is a table in the typesetter, and its fonts are committed under `book/fonts/`.
 
@@ -24,7 +24,8 @@ The typesetter runs only when `book.bat` or a workflow calls it. It reads the tr
 ## Running the typesetter
 
 ```
-node book/typeset.mjs <book.html> -o <out.pdf>
+node book/typeset.mjs <book.html> -o <folder>
+                      [--volume <n>]
                       [--sections <n>|<from>-<to>]
                       [--report <file.json>]
                       [--drover]
@@ -34,16 +35,17 @@ node book/typeset.mjs <book.html> --list
 | Flag | Description |
 |---|---|
 | `<book.html>` | Path to the assembled book, usually `docs/_site-pdf/book.html`. Each picture is read from the address the book gives it, relative to this file. |
-| `-o` / `--output` | Destination PDF path. The typesetter creates the folder when it is missing. |
-| `--sections` | Sets only the sections given, a number or a range such as `120-140`, counted from 1 as `--list` shows them. Links to places outside the range are left out. |
-| `--list` | Prints every section of the book with its number and kind, and sets nothing. |
-| `--report` | Writes a JSON file with the page count, every problem the layout reported, and the pages each section is on. |
+| `-o` / `--output` | The folder the volumes are written into, each under the file name its title page gives (`book.pdf` where it gives none). The typesetter creates the folder when it is missing. |
+| `--volume` | Sets only this volume, counted from 1. Its links to the other volumes are made all the same. |
+| `--sections` | Sets only the sections given, a number or a range such as `120-140`, counted from 1 as `--list` shows them, in the volumes they are in. Links to places outside the range in the same volume are left out. |
+| `--list` | Prints every section of the book with its number and kind, a title page with its volume's file, and sets nothing. |
+| `--report` | Writes a JSON file with the page count, each volume's file and page count, every problem the layout reported, and the volume and pages each section is on. |
 | `--drover` | Runs the same command line under Drover, as the one unit of `jobs/book.job.json`, and exits with its exit code. It needs the Lanes clone in `modules/Warden`; without one it exits 2. See [`drover_one.mjs`](Tools-Compiler#drover-one). |
 
 `book.bat` runs the standard invocation:
 
 ```batch
-node book\typeset.mjs docs\_site-pdf\book.html -o "docs\_pdf\twinBASIC Book.pdf"
+node book\typeset.mjs docs\_site-pdf\book.html -o docs\_pdf
 ```
 
 On a machine with the Lanes clone, `book.bat` adds `--drover`, which [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone it runs the command as it is. The workflows run it without `--drover`.
@@ -52,14 +54,23 @@ Paths are relative to the repository root.
 
 Run `build.bat` first to populate `_site-pdf/`. `book.bat` refuses a source tree that is absent or older than its sources --- see [When the book fails](#book-troubleshooting).
 
-When the run ends, the typesetter prints one line: the output path, the number of pages and sections, the file's size, and the time spent reading and setting.
+As it writes each volume, the typesetter prints one line: the file's path, its number of pages and sections, its size, and the time spent setting it. A last line gives the time spent reading the book and in all.
 
 `--sections` is the fast way to look at a change. `--list` gives a page's section number, and a run over a few sections takes seconds:
 
 ```
 node book/typeset.mjs docs/_site-pdf/book.html --list
-node book/typeset.mjs docs/_site-pdf/book.html --sections 412-415 -o docs/_pdf/part.pdf
+node book/typeset.mjs docs/_site-pdf/book.html --sections 412-415 -o docs/_pdf/part
 ```
+
+## Volumes
+{: #volumes }
+
+The book is set as volumes, each a PDF of its own. [Book Configuration](Book-Configuration) says how `_book.yml` divides the book into them. `book.html` still holds the whole book: each volume begins at a title page, whose `data-file` attribute names the volume's file, and goes on with the list of the volumes, which the build makes from the manifest, then the volume's front matter and parts.
+
+The typesetter sets each volume as a book of its own, with its own page numbers, bookmarks and named destinations. Every id of `book.html` names a destination in the file of the volume it is in. A link to a place in another volume is a *go-to-remote* action: it names the other file, relative to this one, and the destination by its id. A PDF reader opens that file at the place where the files are kept together in one folder. Firefox's viewer follows such a link only where the files come from a web server: for files opened from disk it shows the link and does nothing.
+
+Where every volume is set whole, the typesetter checks that each link to another volume finds its destination in that volume's file, and reports one that does not as a problem.
 
 ## When the book fails
 {: #book-troubleshooting }
@@ -152,10 +163,10 @@ The message tells the cases of one code apart: a refused tree prints one message
 
 Both workflows run the typesetter after the build, with `book.bat`'s command:
 
-    node book/typeset.mjs docs/_site-pdf/book.html -o "docs/_pdf/twinBASIC Book.pdf"
+    node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
 
 - **`checks.yml`**, on a pull request, sets the book for its exit code and keeps no file. A page the reader refuses, or one whose layout reports a problem, fails the pull request.
-- **`tbdocs-gh-pages.yml`**, on a push to `staging`, sets the book and uploads it as the workflow artifact `twinbasic-docs-book-pdf`. A manual run attaches the file to the release it publishes.
+- **`tbdocs-gh-pages.yml`**, on a push to `staging`, sets the book and uploads its volumes as the workflow artifact `twinbasic-docs-book-pdf`. A manual run attaches the files to the release it publishes.
 
 Neither needs a browser for this step. The typesetter needs only `npm ci` and the repository's files, and runs the same on Linux as on Windows.
 
@@ -272,7 +283,7 @@ A picture is drawn from its SVG where the book names one, and from its PNG other
 - **Fonts.** Each font is embedded as a TrueType program reduced to the glyphs the book draws, with a map from glyphs back to characters. Text can be selected, searched and copied, and a ligature gives back its letters.
 - **Links.** A link to a web address and a link to a place in the book are both annotations. A link into the book holds its destination itself: the page and the position on it.
 - **Bookmarks.** The outline lists the book's headings as a tree. An entry is collapsed where the book's manifest asks for it (see [Book Configuration](Book-Configuration)).
-- **Named destinations.** Every id of `book.html` is a named destination, so an address that ends `#nameddest=<id>` opens the book at that place. An id is `ch-`, the page's address with its slashes as hyphens, and then the heading's own id: `ch-tB-Packages-VB-CommandButton-downpicture` is the heading `downpicture` of the page at `/tB/Packages/VB/CommandButton`. The ids inside a diagram are not named.
+- **Named destinations.** Every id of `book.html` is a named destination in the file of its volume, so an address that ends `#nameddest=<id>` opens that file at the place, and a link from another volume goes there ([Volumes](#volumes)). An id is `ch-`, the page's address with its slashes as hyphens, and then the heading's own id: `ch-tB-Packages-VB-CommandButton-downpicture` is the heading `downpicture` of the page at `/tB/Packages/VB/CommandButton`. The ids inside a diagram are not named.
 - **Tags.** The book is a tagged PDF: beside its pages it holds the book's logical structure, which a screen reader reads it by. `book/typeset/structure.mjs` describes the structure; the layout makes its elements as it sets the blocks, and the painter marks what each page draws as the content of an element or as an artifact.
   - A part is `Part`, and a chapter and each page are `Sect`. A heading is `H1` to `H6`, one level under the heading before it that `book.html` puts at a higher level, so that no level is skipped.
   - A paragraph is `P`. A list is `L`, each item an `LI` of a `Lbl` (its marker) and an `LBody`; a definition list is a list whose terms are the labels. A table is `Table` with `THead` and `TBody`, its rows `TR` and its cells `TH` or `TD`. A code block is `Code`, with each line of the code a `P`. A quotation is `BlockQuote`, and a callout and an add-in's box are each a `Div`.
@@ -310,7 +321,7 @@ When the reader refuses something a page needs:
 
 `node --test test/typeset.test.mjs` runs the typesetter's unit tests: the font reader and shaper, the PDF writer, the reader, each layout module, and a small book set whole. See [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test).
 
-Then set the whole book and read the last lines of the output. A change that should not alter the book leaves the PDF's bytes the same as before, because the writer is deterministic.
+Then set the whole book and read the last lines of the output. A change that should not alter the book leaves the PDFs' bytes the same as before, because the writer is deterministic.
 
 `python perf/inventory-tags.py <file.pdf>` checks a tagged PDF's structure against its pages, and lists its elements by type. It needs PyMuPDF. It exits with 1 where an element is not under the parent it names, where a page's marked content and the structure disagree, where a page draws anything outside marked content, where a figure has no description, or where a heading skips a level.
 

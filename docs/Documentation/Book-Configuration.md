@@ -9,7 +9,7 @@ permalink: /Documentation/Development/Book-Configuration
 # Book Configuration
 {: .no_toc }
 
-`docs/_book.yml` is the chapter manifest for the PDF book: which pages appear, in what order, and how they group into named parts and chapters. `book.mjs` reads it during Phase 2 (to resolve page selectors) and Phase 8 (to assemble `book.html`). See [Pipeline Stages](Pipeline-Stages) for the interface contracts.
+`docs/_book.yml` is the chapter manifest for the PDF book: which pages appear, in what order, how they group into named parts and chapters, and which volume each part is in. `book.mjs` reads it during Phase 2 (to resolve page selectors) and Phase 8 (to assemble `book.html`). See [Pipeline Stages](Pipeline-Stages) for the interface contracts.
 
 * TOC goes here
 {:toc}
@@ -18,19 +18,21 @@ permalink: /Documentation/Development/Book-Configuration
 
 **File:** `docs/_book.yml`
 
-`data.mjs` loads `_book.yml` during Phase 2 as `site.data.book`. The orchestrator passes it to `resolveBookChapters` as `site.bookData`, which resolves every selector to a concrete `Page[]` stored as `entry._chapters`. Phase 8's `assembleBook` then needs no further page lookups.
+`data.mjs` loads `_book.yml` during Phase 2 as `site.data.book`. The orchestrator passes it to `resolveBookChapters` as `site.bookData`, which first moves each volume's front matter and parts into one `front_matter` list and one `parts` list, each entry numbered with its volume (`_volume`, from 0), and then resolves every selector to a concrete `Page[]` stored as `entry._chapters`. Phase 8's `assembleBook` then needs no further page lookups.
 
 To see the effect of a change, run `build.bat` then `book.bat`. `build.bat` warns about a page the manifest does not mention; see [Pages left out of the book](#pages-left-out-of-the-book).
 
 ## Top-level structure
 
 ```yaml
-front_matter:
-  - <entry>      # zero or more entries, emitted before the first Part
-  - ...
-
-parts:
-  - <part>       # one or more numbered Parts
+volumes:
+  - title: <name>          # the volume's name, under the book's title
+    subtitle: <text>       # optional: what the volume holds
+    file: <name>.pdf       # the volume's PDF
+    front_matter:
+      - <entry>            # zero or more entries, emitted before the volume's first Part
+    parts:
+      - <part>             # one or more numbered Parts
   - ...
 
 left_out:
@@ -38,7 +40,9 @@ left_out:
   - ...
 ```
 
-**`front_matter`** entries are emitted between the title page and the first numbered Part. They produce no divider page and no part number.
+**`volumes`** divide the book into PDFs, each set as a book of its own ([PDF Generation, Volumes](PDF-Generation#volumes)). Each volume begins with a title page, which shows `Volume <n>: <title>` under the book's title, and a list of the volumes that the build makes from this file, with each volume's subtitle, file and parts. `file` is the name `book.bat` writes the volume under in `docs/_pdf/`, and the deploy publishes it under; a link to a place in another volume opens that file by this name. It has no space, because GitHub turns a space in a release file's name into a dot. The parts are numbered on through the volumes.
+
+**`front_matter`** entries are emitted between a volume's list of the volumes and its first numbered Part. They produce no divider page and no part number.
 
 **`parts`** entries each produce a numbered divider page. A part holds either a flat set of pages or an ordered list of `chapters`, each with its own sub-divider page.
 

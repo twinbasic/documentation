@@ -239,7 +239,7 @@ not have. `missing` in `style.mjs` names them, and each is drawn as the mark for
 glyph. **No other page holds a character that no face has** (owner, 2026-12-23): a clock emoji
 and a braille grip that stood for things the IDE draws were replaced by words.
 
-The fonts a PDF embeds are listed by `pdffonts "docs/_pdf/twinBASIC Book.pdf"` (Poppler): the
+The fonts a PDF embeds are listed by `pdffonts docs/_pdf/twinBASIC-Book-1.pdf` (and so for each volume) (Poppler): the
 book's three families, and one font for each face the SVG pictures' text is in.
 
 ## The offline tree drops the preloads

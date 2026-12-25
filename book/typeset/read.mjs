@@ -6,8 +6,9 @@
 //
 // The document (readBook's result):
 //
-//   book      { lang, title, sections }
-//   section   { type: "title-page", id, title, subtitle, footer }
+//   book      { lang, title, sections, ids }   ids: each id under its section's number, from 0
+//   section   { type: "title-page", id, file, title, subtitle, footer }
+//               a title page begins a volume; file is the PDF it is set as, or null
 //             { type: "part", id, silent, running, number, title, subtitle }
 //             { type: "chapter-divider", id, silent, title, subtitle }
 //             { type: "page", role, subChapter, chaptered, id, closed, running, blocks }
@@ -76,7 +77,9 @@ export class BookReadError extends Error {
 
 class Reader {
   problems = [];
-  ids = new Set();
+  // Each id, under the number of the section it is in, counted from 0.
+  ids = new Map();
+  at = 0;
   targets = [];
   running = "";
   heading = "";
@@ -119,12 +122,12 @@ class Reader {
     }
   }
 
-  // The element's id, noted as a place a link can go to.
+  // The element's id, noted as a place a link can go to, with the section it is in.
   id(node) {
     const id = node.attribs.id;
     if (id === undefined) return null;
     if (this.ids.has(id)) this.problem(node, `the id "${id}" is on more than one element`);
-    this.ids.add(id);
+    else this.ids.set(id, this.at);
     return id;
   }
 
@@ -163,13 +166,14 @@ class Reader {
     this.check(body);
     const sections = [];
     for (const c of this.elements(body)) {
+      this.at = sections.length;
       const section = this.section(c);
       if (section) sections.push(section);
     }
     for (const { node, to, place } of this.targets) {
       if (!this.ids.has(to)) this.problem(node, `the link goes to "#${to}", which no element has as its id`, place);
     }
-    return { lang: html.attribs.lang ?? "", title, sections };
+    return { lang: html.attribs.lang ?? "", title, sections, ids: this.ids };
   }
 
   section(node) {
@@ -221,9 +225,13 @@ class Reader {
     return section;
   }
 
+  // A title page begins a volume; `data-file` names the file the volume is set as.
   titlePage(node) {
-    this.check(node, { classes: ["title-page"], attrs: ["id"] });
-    const section = { type: "title-page", id: this.id(node), title: [], subtitle: [], footer: [] };
+    this.check(node, { classes: ["title-page"], attrs: ["id", "data-file"] });
+    const file = node.attribs["data-file"] ?? null;
+    if (file !== null && !/^[^\\/:*?"<>|]+\.pdf$/i.test(file))
+      this.problem(node, `the volume's file "${file}" is not the name of a PDF file in a folder`);
+    const section = { type: "title-page", id: this.id(node), file, title: [], subtitle: [], footer: [] };
     for (const div of this.elements(node)) {
       const cls = classesOf(div);
       this.check(div, { classes: ["title-block", "title-footer"] });
@@ -745,7 +753,7 @@ function settleSpaces(inlines) {
  * The book, from the text of book.html.
  *
  * @param {string} html
- * @returns {{ lang: string, title: string, sections: object[] }}
+ * @returns {{ lang: string, title: string, sections: object[], ids: Map<string, number> }}
  * @throws {BookReadError} listing every tag, class, attribute and nesting the reader has
  *   no rule for, every id two elements share, and every link into the book that goes nowhere
  */

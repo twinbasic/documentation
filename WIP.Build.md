@@ -914,8 +914,10 @@ download needs no change to the workflow. `{{tbdocs:size:<site path>}}` gives a 
 size and `{{tbdocs:packageTestRows}}` the test projects' rows, both expanded before render; the
 help add-in's size is prose ("about 87 MB"; it is also on the Help Add-In page, with the archive's
 "about 86 MB"), because its project embeds the offline tree, this page included, so it cannot be
-known before render. The PDF's release URL spells it `twinBASIC.Book.pdf`: GitHub turns the space
-into a dot, and the spaced name 404s. The footer's **Read Offline** link (`read_offline_link` in
+known before render. The book's volumes are `twinBASIC-Book-<n>.pdf`, names with no space,
+because GitHub turns a space in a release file's name into a dot (the old single
+`twinBASIC Book.pdf` was published as `twinBASIC.Book.pdf`), and the volumes' links to one
+another name the files. The footer's **Read Offline** link (`read_offline_link` in
 `_config.yml`) goes to the page's `#read-offline`.
 
 ### The help add-in's project file

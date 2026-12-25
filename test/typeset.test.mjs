@@ -14,7 +14,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from
 import { groupGanttTimings, renderGantt } from "../builder/gantt.mjs";
 import { readGif, readPng } from "../book/typeset/bitmap.mjs";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
-import { typesetBook } from "../book/typeset/book.mjs";
+import { bookVolumes, typesetBook } from "../book/typeset/book.mjs";
 import { Faces } from "../book/typeset/faces.mjs";
 import { Font } from "../book/typeset/font.mjs";
 import { JoinedFonts } from "../book/typeset/joined-font.mjs";
@@ -541,6 +541,7 @@ test("the reader gives a book's sections", () => {
   assert.deepEqual(title, {
     type: "title-page",
     id: "title-page",
+    file: null,
     title: [text("Book")],
     subtitle: [text("Sub & title")],
     footer: [[text("Built today")], [text("Copyright")]],
@@ -1577,6 +1578,86 @@ test("a small book is set whole: its pages, its bookmarks and its links", async 
   assert.equal(some.pageCount, 1);
   const alone = await PDFDocument.load(some.bytes, { updateMetadata: false });
   assert.equal(alone.getPages()[0].node.lookup(PDFName.of("Annots"), PDFArray).size(), 1);
+});
+
+const TWO_VOLUMES = `<html lang="en"><head><title>Two volumes</title></head><body>
+  <section class="title-page" id="title-page-1" data-file="one.pdf"><div class="title-block">
+    <h1 class="book-title">Book</h1><p class="book-subtitle">Volume 1: First</p></div></section>
+  <article class="front-matter" id="ch-a"><span class="header-string">A</span>
+    <h2 id="ch-a-t">A</h2><p>See <a href="#ch-b-t">B</a>, or <a href="#ch-a-t">this</a>.</p></article>
+  <section class="title-page" id="title-page-2" data-file="two.pdf"><div class="title-block">
+    <h1 class="book-title">Book</h1><p class="book-subtitle">Volume 2: Second</p></div></section>
+  <article class="front-matter" id="ch-b"><span class="header-string">B</span>
+    <h2 id="ch-b-t">B</h2><p>Back to <a href="#title-page-1">the first</a>.</p></article>
+  </body></html>`;
+
+test("a book in volumes: each from its title page, its links to another volume opening that file", async () => {
+  const book = readBook(TWO_VOLUMES);
+  assert.deepEqual(bookVolumes(book), [
+    { file: "one.pdf", title: "Book, Volume 1: First", from: 1, to: 2 },
+    { file: "two.pdf", title: "Book, Volume 2: Second", from: 3, to: 4 },
+  ]);
+  // Each id is noted with the section it is in.
+  assert.equal(book.ids.get("ch-b-t"), 3);
+  assert.equal(book.ids.get("title-page-1"), 0);
+  // A book with no title page is one volume, with the book's title and no file.
+  assert.deepEqual(bookVolumes(readBook(bookOf("<p>x</p>"))), [{ file: null, title: "A book", from: 1, to: 1 }]);
+
+  const elsewhere = (files) => (id) => files[book.ids.get(id) < 2 ? 0 : 1];
+  const first = typesetBook(book, {
+    lightPalette: PALETTE,
+    pixels: () => assert.fail("no picture"),
+    sections: { from: 1, to: 2 },
+    partial: false,
+    elsewhere: (id) => (book.ids.get(id) >= 2 ? "two.pdf" : null),
+    title: "Book, Volume 1: First",
+  });
+  assert.deepEqual(first.problems, []);
+  assert.deepEqual(first.remote, [{ id: "ch-b-t", file: "two.pdf" }]);
+  assert.deepEqual([...first.named].sort(), ["ch-a", "ch-a-t", "title-page-1"]);
+  const pdf = await PDFDocument.load(first.bytes, { updateMetadata: false });
+  assert.equal(pdf.getTitle(), "Book, Volume 1: First");
+  const annots = pdf.getPages()[1].node.lookup(PDFName.of("Annots"), PDFArray);
+  assert.equal(annots.size(), 2);
+  // The link to the other volume is a go-to-remote action: the file beside this one, and
+  // the destination by its name there. The link within the volume holds its place.
+  const action = annots.lookup(0, PDFDict).lookup(PDFName.of("A"), PDFDict);
+  assert.equal(action.lookup(PDFName.of("S")).toString(), "/GoToR");
+  assert.equal(action.lookup(PDFName.of("D")).decodeText(), "ch-b-t");
+  const spec = action.lookup(PDFName.of("F"), PDFDict);
+  assert.equal(spec.lookup(PDFName.of("F")).decodeText(), "two.pdf");
+  assert.equal(spec.lookup(PDFName.of("UF")).decodeText(), "two.pdf");
+  assert.equal(annots.lookup(0, PDFDict).lookup(PDFName.of("Dest")), undefined);
+  assert.ok(annots.lookup(1, PDFDict).lookup(PDFName.of("Dest"), PDFArray));
+
+  // The second volume's link to the first's title page opens the first file.
+  const second = typesetBook(book, {
+    lightPalette: PALETTE,
+    pixels: () => assert.fail("no picture"),
+    sections: { from: 3, to: 4 },
+    partial: false,
+    elsewhere: elsewhere(["one.pdf", null]),
+  });
+  assert.deepEqual(second.problems, []);
+  assert.deepEqual(second.remote, [{ id: "title-page-1", file: "one.pdf" }]);
+
+  // A link to another volume's place that no other file has is a problem where the
+  // volume is set whole, and is left out where only some sections are.
+  const set = (partial) =>
+    typesetBook(book, {
+      lightPalette: PALETTE,
+      pixels: () => assert.fail("no picture"),
+      sections: { from: 1, to: 2 },
+      partial,
+    });
+  assert.deepEqual(set(false).problems, [`a link goes to "#ch-b-t", which the layout placed nowhere (in "A")`]);
+  assert.deepEqual(set(true).problems, []);
+
+  // A title page's file is a PDF's name in a folder, with no path.
+  assert.throws(
+    () => readBook(TWO_VOLUMES.replace('data-file="two.pdf"', 'data-file="../two.pdf"')),
+    /the volume's file "..\/two.pdf" is not the name of a PDF file in a folder/,
+  );
 });
 
 test("content is marked as an element's or as an artifact, each piece holding whole text objects", () => {

@@ -119,7 +119,7 @@ jobs:
       # draw, so a page that would stop the deploy's book stops the pull
       # request instead. One Node process, no browser.
       - name: Set the book PDF
-        run: node book/typeset.mjs docs/_site-pdf/book.html -o "docs/_pdf/twinBASIC Book.pdf"
+        run: node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
       # The gates both workflows run: see .github/actions/run-gates/action.yml,
       # which runs every gate of test.bat and check.bat through
       # scripts/run_gates.mjs. Each gate is a group of its own in this step's

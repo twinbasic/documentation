@@ -69,10 +69,9 @@ and:
 
 `book.bat` runs the book's typesetter, [`typeset.mjs`](Tools-Build#typeset), which is Node code in the repository and starts no browser. Both workflows run the same command:
 
-    node book/typeset.mjs docs/_site-pdf/book.html \
-      -o "docs/_pdf/twinBASIC Book.pdf"
+    node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
 
-`book.bat` first runs `scripts/check_tree_fresh.mjs` over `docs\_site-pdf\`, which refuses a stale or absent tree (see [`book.bat`](Tools#bookbat)). The typesetter creates `docs/_pdf/` when the folder is missing.
+`book.bat` first runs `scripts/check_tree_fresh.mjs` over `docs\_site-pdf\`, which refuses a stale or absent tree (see [`book.bat`](Tools#bookbat)). The typesetter writes each volume of the book into `docs/_pdf/` under the name [`_book.yml`](Book-Configuration) gives it, and creates the folder when it is missing.
 
 **A local accessibility pass is weaker than CI's, on every platform.** A machine whose `system-ui` font is larger than CI's passes controls that the runner then fails. See [`fonts-liberation`, installed on purpose](#fonts-liberation-installed-on-purpose).
 
@@ -492,15 +491,15 @@ The release job runs only after a green deploy, on the dispatched commit. It att
 | asset | what it is |
 |---|---|
 | `twinbasic-docs-offline.zip` | `_site-offline/` zipped from the inside, so `index.html` sits at the archive root. Extract anywhere and open it --- no server, and search, navigation and dark mode all work. |
-| `twinBASIC Book.pdf` | The PDF book, A4, bookmarked to `h1`--`h4`. |
+| `twinBASIC-Book-<n>.pdf` | The PDF book, one file per volume, A4, bookmarked to `h1`--`h4`. |
 | the Downloads page's files | Every file the [Downloads](../../Downloads) page offers from this site: each same-site link on it with the `download` attribute, read from the built page. A download added to that page is in the next release with no change to the workflow. |
 
 > [!IMPORTANT]
 > The release is marked *latest*, and the Downloads page links to the zip and
 > the PDF with `releases/latest/download/` URLs. A custom `release_tag` that is not the latest
-> release therefore breaks both links silently. GitHub also replaces the space in the PDF's
-> filename with a dot in those URLs, which is why the Downloads page spells it
-> `twinBASIC.Book.pdf` --- that is correct and must not be "fixed".
+> release therefore breaks those links silently. GitHub also replaces a space in a release
+> file's name with a dot, so a volume's file name has none: a link to a place in another
+> volume opens that volume's file by the name `_book.yml` gives it.
 
 Afterwards, check the live site:
 
