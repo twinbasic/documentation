@@ -362,7 +362,7 @@ These generators sit outside that loop and produce committed artifacts rather th
 The project is being ported to **Lanes** (owner, 2026-12-13): **Warden**, a server on the owner's
 machine that shares the processors among every project's builds and tests, and **Drover**, the
 runner that runs a *job file* under it. A test program takes part by speaking **Droverish** under a
-flag of its own. Its repository is `D:\OCP\wc\test-resources`, closed source; it is reached only on
+flag of its own. Its repository is `D:\wc\test-resources`, closed source; it is reached only on
 the owner's machine.
 
 - **`modules/Warden` is a plain clone at a release tag, `spec-0.27.1` now**, and git ignores it,
