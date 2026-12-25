@@ -95,7 +95,7 @@ VBFlexGrid1.TopRow = 0
 [**ScrollBars**](#scrollbars) chooses which bars the grid has, and it decides more than that: in a direction that has no bar, the grid does not scroll by itself. Assigning **TopRow** or **LeftCol** still works. A bar is shown only when it is needed, unless [**DisableNoScroll**](#disablenoscroll) is **True** and it is drawn disabled instead. With [**ScrollTrack**](#scrolltrack) the contents follow the thumb while the user drags it; without it they move when the thumb is released.
 
 <!-- test: ScrollingTests.CellEnsureVisible_NoScrollBars_ScrollsToTheRow, ScrollingTests.CellEnsureVisible_HorizontalBarOnly_ScrollsToTheRow, ScrollingTests.CellEnsureVisible_VerticalBarOnly_ScrollsToTheColumn, ScrollingTests.CellEnsureVisible_BothBars_ScrollsToTheCell, ScrollingTests.TopRow_NoScrollBars_ScrollsToTheRow -->
-> [!WARNING] 1.8.0.76
+> [!WARNING] 1.8.0.77
 > **CellEnsureVisible** does nothing in a direction where **ScrollBars** has no bar: the cell stays out of view, and no error is raised. In a grid with **ScrollBars** set to **vbSBNone**, assign **TopRow** and **LeftCol** instead.
 
 ```tb check_build check_run slot=sub id=scrolling-ensure-no-bars
@@ -160,11 +160,11 @@ Returns or sets the number of lines the mouse wheel scrolls for each notch. **Lo
 
 Syntax: *object*.**WheelScrollLines** [ **=** *value* ]
 
-<!-- test: ScrollingTests.WheelScrollLines_MinusTwo_ReadsMinusOne, ScrollingTests.WheelScrollLines_MinusThree_Raises380, ScrollingTests.WheelScrollLines_MinusTwo_OneNotchScrollsAPage, ScrollingTests.WheelScrollLines_Three_OneNotchScrollsThreeRows -->
+<!-- test: ScrollingTests.WheelScrollLines_MinusTwo_ReadsMinusTwo, ScrollingTests.WheelScrollLines_MinusThree_Raises380, ScrollingTests.WheelScrollLines_MinusTwo_OneNotchScrollsAPage, ScrollingTests.WheelScrollLines_Three_OneNotchScrollsThreeRows -->
 *value*
 : A **Long** from 0 to 100; -1 for the system setting, which is read when the control starts and again when Windows reports a change of settings; or -2 to scroll one page for each notch, as a click in the scroll bar below or above the thumb does. Any other value raises error 380.
 
-Reading the property returns the number of lines in use: after -1 has been assigned, it returns the system's number and not -1. When the wheel scrolls one page for each notch, it returns -1, the value that Windows gives for its own setting of one screen at a time. This is so after -2 has been assigned, and after -1 when the system is set to scroll one screen at a time; in that case, too, the grid scrolls one page for each notch. A value that is read and assigned back can therefore change the setting: -1 read after -2 selects the system setting.
+Reading the property after -2 has been assigned returns -2. After -1 it returns the system's number of lines and not -1, or -2 when the system is set to scroll one screen at a time; in that case, too, the grid scrolls one page for each notch. A value that is read and assigned back therefore scrolls as before, but a number read after -1 is fixed: it no longer follows a later change of the system setting.
 <!-- /test -->
 
 ### ShowScrollTips

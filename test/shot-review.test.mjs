@@ -3243,7 +3243,9 @@ onStop(process.stdin, () => {
       const svgA = path.join(docs, "IDE/Images/A.svg");
       const pic = (out) => app.model().pictures.find((p) => p.out === out);
       const handle = app.start({ tool: "shoot_docs", args: ["--only", "A|B"] });
-      await until("A's SVG verdict", () => pic(A)?.svg);
+      // the verdict is recorded as its event arrives and applied a turn or more later (shot-host's
+      // queue), so wait for its SVG under docs, which is written last
+      await until("A's SVG verdict applied", () => pic(A)?.svg && fs.existsSync(svgA));
 
       // applied as it arrived: the capture and its SVG
       assert.ok(docsA().equals(capture));
@@ -3655,7 +3657,13 @@ if (cleanupArgs.includes("--cleanup")) {
         return [res.status, await res.json()];
       };
       const handle = app.start({ tool: "shoot_docs", args: ["--only", "A|B"] });
-      await until("A's SVG verdict", () => app.model().pictures.find((p) => p.out === A)?.svg);
+      // recorded as its event arrives, applied a turn or more later: wait for the SVG under docs
+      await until(
+        "A's SVG verdict applied",
+        () =>
+          app.model().pictures.find((p) => p.out === A)?.svg &&
+          fs.existsSync(path.join(docs, "IDE", "Images", "A.svg")),
+      );
       fs.writeFileSync(path.join(repo, "other.txt"), "changed\n");
       // A is 40 x 30 device pixels, shown at 20 x 15
       assert.equal(fs.readFileSync(pageFile, "utf8"), pageText([20, 15], "Old line."));

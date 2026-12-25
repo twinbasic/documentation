@@ -121,7 +121,7 @@ Debug.Print Err.Number; ImageList1.ListImages(1).Key
 <!-- /test -->
 
 <!-- test: ImageListTests.Key_OwnKeyInOtherCapitals_IsTaken, ImageListTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > Assigning the picture its own key, in the same or other capitals, raises run-time error 457, and the key stays as it was: after `Key = "Open"`, a picture whose key is `"open"` still has `"open"`. A program compares the new key with **Key** first, without regard to capitals, and to change only the capitals assigns an empty string before the new key.
 
 ### Picture

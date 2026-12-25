@@ -347,7 +347,7 @@ An *Index* below 1, or one for which Windows reports no such mark, raises run-ti
 <!-- /test -->
 
 <!-- test: SliderTests.GetTickPosition_TickFrequencyAboveOne_CountsTheMarksDrawn -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > With a [**TickFrequency**](#tickfrequency) above 1, *Index* counts the values of the range, not the marks drawn. **GetTickPosition**( *n* ) returns the place of the value **Min** + *n*, where no mark may be drawn: on a slider from 0 to 100 with marks every 10 values, **GetTickPosition**(1) is the place of 1, not of 10. An *Index* of **GetNumTicks** - 1 then raises no error.
 
 Events

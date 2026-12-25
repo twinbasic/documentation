@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VBCCR18",
   "project": "VBCCR18",
-  "version": "1.8.0.146",
+  "version": "1.8.0.149",
   "types": [
     {
       "name": "Animation",
@@ -11802,6 +11802,7 @@
         {"name":"HDS_FILTERBAR","kind":"const","vis":"private","signature":"Private Const HDS_FILTERBAR As Long = &H100"},
         {"name":"HDS_FLAT","kind":"const","vis":"private","signature":"Private Const HDS_FLAT As Long = &H200"},
         {"name":"HDS_FULLDRAG","kind":"const","vis":"private","signature":"Private Const HDS_FULLDRAG As Long = &H80"},
+        {"name":"HDS_HIDDEN","kind":"const","vis":"private","signature":"Private Const HDS_HIDDEN As Long = &H8"},
         {"name":"HDS_HOTTRACK","kind":"const","vis":"private","signature":"Private Const HDS_HOTTRACK As Long = &H4"},
         {"name":"HDS_NOSIZING","kind":"const","vis":"private","signature":"Private Const HDS_NOSIZING As Long = &H800"},
         {"name":"HDS_OVERFLOW","kind":"const","vis":"private","signature":"Private Const HDS_OVERFLOW As Long = &H1000"},

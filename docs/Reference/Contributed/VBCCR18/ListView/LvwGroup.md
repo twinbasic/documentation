@@ -82,7 +82,7 @@ The number by which Windows knows the group. **Long**, read-only. The groups of 
 The number or the key of the header's icon in the image list of [**GroupIcons**](Groups#groupicons). **Variant**. 0 when the group has none. An assignment takes a number or a key; a key that the image list does not have raises run-time error 35601.
 
 <!-- test: ListViewGroupsTests.Icon_SetsTheIconOfItsOwnGroup, ListViewGroupsTests.Icon_GroupAddedAfterClear_SetsItsOwnIcon -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > An assignment draws the icon in the header of the group whose [**ID**](#id) is this group's [**Index**](#index). The two are the same while the groups are only added after one another. Once a group has been added in front of others or removed, or the groups have been added after [**Clear**](LvwGroups#clear), the icon goes to another group's header, or to none, and this group's **Icon** still returns the value assigned. A program that gives its groups icons adds each group after the last one, removes none and does not call **Clear**, and puts them in another order with [**Sorted**](LvwGroups#sorted).
 
 ### IconIndex
@@ -101,7 +101,7 @@ The number of the group in the [**LvwGroups**](LvwGroups) collection, from 1. **
 The group's key in the [**LvwGroups**](LvwGroups) collection. **String**. An assignment gives the group another key; an empty string takes the key away, and a key that another group has raises run-time error 457.
 
 <!-- test: ListViewGroupsTests.Key_OwnKeyInOtherCapitals_IsTaken, ListViewGroupsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > Assigning the group its own key, in the same or other capitals, raises run-time error 457, and the key stays as it was: after `Key = "A"`, a group whose key is `"a"` still has `"a"`. A program compares the new key with **Key** first, without regard to capitals, and to change only the capitals assigns an empty string before the new key.
 
 ### Link

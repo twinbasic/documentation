@@ -155,7 +155,7 @@ Properties
 The edge of the form that the control is attached to, where it takes the form's whole width. A member of [**AlignConstants**](../../../VBRUN/Constants/AlignConstants).
 
 <!-- test: sample statusbar-align -->
-> [!NOTE] 1.8.0.146, BETA 1063
+> [!NOTE] 1.8.0.149, BETA 1063
 > twinBASIC has not implemented **Align**: an assignment compiles with the warning TB0009 and changes nothing, and the property goes on returning **vbAlignNone**, also for a status bar drawn on a form. A program places and sizes the status bar itself.
 
 ```tb probe check_run arch=win32,win64 id=statusbar-align
@@ -173,7 +173,7 @@ Debug.Print StatusBar1.Align
 Whether the bar may have a size grip at its right end, the corner by which the user changes the size of the form. **Boolean**. Default: **True**. The grip is there when the bar is attached to the bottom edge of a form whose border the user can drag, and it is hidden while the form is maximized. [**IncludesSizeGrip**](#includessizegrip) says whether it is there. A change makes the bar's window again.
 
 <!-- test: StatusBarTests.AllowSizeGrip_BarAtTheBottomOfAShownSizableForm_IncludesTheGrip -->
-> [!NOTE] 1.8.0.146
+> [!NOTE] 1.8.0.149
 > The bar has no size grip: **IncludesSizeGrip** returns **False**, also for a bar placed along the bottom edge of a shown form whose border the user can drag. The control keeps the grip only on a bar whose [**Align**](#align) is **vbAlignBottom**, and **Align** always reads **vbAlignNone**.
 
 ### BackColor

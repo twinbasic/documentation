@@ -104,7 +104,7 @@ An assignment gives the item another key, and the collection no longer finds it 
 <!-- /test -->
 
 <!-- test: ListViewItemsTests.Key_OwnKeyInOtherCapitals_IsTaken, ListViewItemsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > Assigning the item its own key, in the same or other capitals, raises run-time error 457, and the key stays as it was: after `Key = "A"`, an item whose key is `"a"` still has `"a"`. A program compares the new key with **Key** first, without regard to capitals, and to change only the capitals assigns an empty string before the new key.
 
 ### Left, Top
@@ -146,7 +146,7 @@ Syntax: *object*.**SubItems**( *Index* ) [ = *value* ]
 : A **String**. Assigning a number that the item has no subitem for yet adds the subitems up to it, with empty texts in between. See [Subitems](Items#subitems).
 
 <!-- test: ListViewItemsTests.SubItems_LongText_IsReturnedWhole -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > **SubItems** returns at most the first 259 characters of a subitem's text. The text is kept whole: the subitem's [**Text**](LvwListSubItem#text) in [**ListSubItems**](#listsubitems) returns all of it, and the control shows as much as fits.
 
 ### Tag

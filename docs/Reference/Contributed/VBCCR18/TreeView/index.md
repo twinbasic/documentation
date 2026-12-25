@@ -275,7 +275,7 @@ Debug.Print Node.CheckBox; Node.Checked
 
 ## Sorting
 
-[**Sorted**](#sorted) of the tree sorts the nodes of the root level, by text, in the order of [**SortOrder**](#sortorder) and the comparison of [**SortType**](#sorttype). Nodes added afterwards go to their sorted place, except in the cases that [**Add**](TvwNodes#add) names. The branches below are sorted by the **Sorted**, **SortOrder** and **SortType** of their parent [**TvwNode**](TvwNode#sorted), and the tree's settings do not apply to them.
+[**Sorted**](#sorted) of the tree sorts the nodes of the root level, by text, in the order of [**SortOrder**](#sortorder) and the comparison of [**SortType**](#sorttype). Nodes added to the root level afterwards go to their sorted place, whatever relationship [**Add**](TvwNodes#add) gives them. The branches below are sorted by the **Sorted**, **SortOrder** and **SortType** of their parent [**TvwNode**](TvwNode#sorted), and the tree's settings do not apply to them.
 
 <!-- test: TreeViewTests.Sorted_SortsTheRootLevel, TreeViewTests.Sorted_OfANode_SortsItsChildren -->
 ```tb check_build check_run arch=win32,win64
@@ -342,7 +342,7 @@ Properties
 The edge of the form that the control is attached to, where it takes the form's whole width or height. A member of [**AlignConstants**](../../../VBRUN/Constants/AlignConstants). Default: **vbAlignNone**.
 
 <!-- test: sample treeview-align -->
-> [!NOTE] 1.8.0.146, BETA 1063
+> [!NOTE] 1.8.0.149, BETA 1063
 > twinBASIC has not implemented **Align**: an assignment compiles with the warning TB0009 and changes nothing, and the property goes on returning **vbAlignNone**. A program places and sizes the tree itself.
 
 ```tb probe check_run arch=win32,win64 id=treeview-align
@@ -683,7 +683,11 @@ Syntax: *object*\_**AfterLabelEdit**( *Cancel* **As Boolean**, *NewString* **As 
 : **False** when the event is raised. A handler that sets it to **True** throws the new text away: the node keeps its old one.
 
 *NewString*
-: The text the user typed. The node gets that text: assigning to this argument does not change it.
+: The text the user typed.
+
+<!-- test: TreeViewTests.AfterLabelEdit_NewStringAssigned_IsTheNodesText -->
+When the handler returns, the node takes the text that *NewString* then holds, so a handler can change the text by assigning to it.
+<!-- /test -->
 
 ### BeforeCollapse
 {: .no_toc }

@@ -122,7 +122,7 @@ The number of the column in the [**LvwColumnHeaders**](LvwColumnHeaders) collect
 The column's key in the [**LvwColumnHeaders**](LvwColumnHeaders) collection. **String**. An assignment gives the column another key; an empty string takes the key away, and a key that another column has raises run-time error 457.
 
 <!-- test: ListViewColumnsTests.Key_OwnKeyInOtherCapitals_IsTaken, ListViewColumnsTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > Assigning the column its own key, in the same or other capitals, raises run-time error 457, and the key stays as it was: after `Key = "Name"`, a column whose key is `"name"` still has `"name"`. A program compares the new key with **Key** first, without regard to capitals, and to change only the capitals assigns an empty string before the new key.
 
 ### Left

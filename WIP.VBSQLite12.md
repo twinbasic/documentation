@@ -4,10 +4,11 @@ The contributed VBSQLite12 package, documented at `docs/Reference/Contributed/VB
 file holds what its section decided and what is known about the package beyond its pages; the
 rules for every contributed package are in [WIP.Contributed.md](WIP.Contributed.md).
 
-**Listed under Experimental Packages** (the rule of WIP.Contributed.md, owner): version 1.2.0.61,
-the newest on TWINSERV (Krool, 2026-12-23: it fixes the 64-bit `pvData` offset; nothing else in it
-changed, the object files included), does not compile on BETA 1064, as 1.2.0.60 did not on BETA
-1064, 1063 or 1055, in a 32-bit or a 64-bit build. Its test project is
+**Listed under Experimental Packages** (the rule of WIP.Contributed.md, owner): version 1.2.0.62,
+the newest on TWINSERV (2026-12-23: it changes only `SQLiteBase.bas`, see the NULL bullet below;
+the object files are those of 1.2.0.61, which fixed the 64-bit `pvData` offset, Krool), does not
+compile on BETA 1064, as 1.2.0.61 and 1.2.0.60 did not on BETA 1064, 1063 or 1055, in a 32-bit or
+a 64-bit build. Its test project is
 `compile/` alone, and the section is in `PENDING` of `check_package_tests.mjs`. The package's own
 description calls it experimental, and Krool wrote in the Discord thread *VB SQLite Library 1.2
 (Experimental, 32-bit and 64-bit)* (2026-03-10) that it was "currently with tB unstable and
@@ -81,9 +82,13 @@ leaves `PENDING`, and each NOTE and WARNING gets its marker.
   1.2.0.61 fixed it (`SA_PVDATA_OFFSET`, 16 under `Win64`), and its two WARNINGs went. When a
   version compiles, a case for a 64-bit BLOB parameter and a carray of **Long** belongs in the
   test project, so the fix stays checked.
-- **The replaced `like()` reads NULL as `""`** (`SQLiteUTF8PtrToStr(0)`), so it returns 0 or 1
-  where SQL gives NULL; **`lower`/`upper` return `''` for NULL** (`value_bytes16` is 0). WARNINGs
-  on SQL-Extensions.md. The overloaded `like()` also turns off SQLite's LIKE optimisation.
+- Up to 1.2.0.61 **the replaced `like()` read NULL as `""`** (`SQLiteUTF8PtrToStr(0)`), so it
+  returned 0 or 1 where SQL gives NULL, and **`lower`/`upper` returned `''` for NULL**
+  (`value_bytes16` is 0). 1.2.0.62 tests the text pointer of each argument and calls
+  `sqlite3_result_null` when it is NULL (`SQLiteFunctionLowerUpper`, `SQLiteFunctionLike`), so the
+  two WARNINGs of SQL-Extensions.md went and the page states NULL in, NULL out, in prose. Read from
+  the source only, as everything here; when a version compiles, a case for each belongs in the
+  test project. The overloaded `like()` also turns off SQLite's LIKE optimisation.
 - **`SQLiteColumn` holds its data set or cursor by `ObjPtr`** (`ShadowObjectPointer_0/1`,
   `PtrToObj`), so `Set cols = ds.Columns` kept past the data set reads freed memory. WARNING on
   SQLiteColumns.md.

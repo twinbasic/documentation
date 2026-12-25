@@ -15,7 +15,7 @@ Module ScrollingTests
     End Sub
 
     [TestCase]
-    Public Sub WheelScrollLines_MinusTwo_ReadsMinusOne()
+    Public Sub WheelScrollLines_MinusTwo_ReadsMinusTwo()
         Expect.Begin
         Dim f As HostForm
         Set f = Rig.NewForm()
@@ -23,7 +23,7 @@ Module ScrollingTests
         f.Grid.WheelScrollLines = -2
         Expect.AreEqual 0, Err.Number, "error number of WheelScrollLines = -2"
         On Error GoTo 0
-        Expect.AreEqual -1, f.Grid.WheelScrollLines, "WheelScrollLines read after -2 was assigned"
+        Expect.AreEqual -2, f.Grid.WheelScrollLines, "WheelScrollLines read after -2 was assigned"
         Unload f
         Expect.Done
     End Sub

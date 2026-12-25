@@ -2,7 +2,7 @@
   "format": 4,
   "package": "VBSQLite12",
   "project": "VBSQLite12",
-  "version": "1.2.0.61",
+  "version": "1.2.0.62",
   "types": [
     {
       "name": "Common",
