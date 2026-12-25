@@ -50,15 +50,16 @@ What is easy to break:
   the page and warns when `--pages` drops it.
 - **It audits `A11Y_WORKERS` pages at once** (4, `scripts/lib/a11y-workers.mjs`; the owner's
   limit, 2026-12-25), and under Drover `run_gates.mjs` gives its unit that many lanes. **On CI it
-  audits one page per logical processor** (owner, the same day). Each worker is a **browser
-  context** of its own (`AUDIT_PAGE_MODE`), which Chromium gives a renderer process; all of them
-  share one browser process (owner, the same day: no separate browsers, which add a browser, GPU
-  and network process each, overhead a 4-processor CI runner shares with the other gates; locally
-  4 browsers took 21.4 s against 24.1 s for 4 contexts, in one run each). **Not tabs of one
-  context:** two of them hung an audit until puppeteer's 180 s protocol timeout, most likely
-  because only one tab of a context counts as visible and `gotoPage`'s image `decode()` never
-  settles in the other. The audits end in any order; `check_a11y.mjs` prints
-  its report afterwards, in the matrix's order. `perf/axe-parallel.mjs --compare` checks that
+  audits one page per logical processor** (owner, the same day), in a step of its own after the
+  other gates, so that its audits have the runner's processors to themselves (a trial:
+  [WIP.Build.md](WIP.Build.md#the-gate-runner)). Each worker is a **browser context** of its own
+  (`AUDIT_PAGE_MODE`), which Chromium gives a renderer process; all of them share one browser
+  process (owner, the same day: no separate browsers, which add a browser, GPU and network
+  process each; locally 4 browsers took 21.4 s against 24.1 s for 4 contexts, in one run each).
+  **Not tabs of one context:** two of them hung an audit until puppeteer's 180 s protocol
+  timeout, most likely because only one tab of a context counts as visible and `gotoPage`'s
+  image `decode()` never settles in the other. The audits end in any order; `check_a11y.mjs`
+  prints its report afterwards, in the matrix's order. `perf/axe-parallel.mjs --compare` checks that
   a parallel run finds what one worker finds, audit for audit.
 
 **A local pass on the geometry rules is authoritative only because the face is pinned.**

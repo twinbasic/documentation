@@ -108,10 +108,10 @@ let viewportArg = values.viewport;
 let stockAxe = values.stockAxe;
 let minified = values.minified;
 rootDir = resolve(rootDir);
-// Audits at once (owner, 2026-12-25): on CI one per logical processor, the
-// runner being the scan's alone to share with the other gates; elsewhere
-// A11Y_WORKERS, the lanes its unit holds under Drover, or fewer on a smaller
-// machine.
+// Audits at once (owner, 2026-12-25): on CI one per logical processor, since
+// CI runs this gate in a step of its own after the others
+// (.github/actions/run-gates/action.yml); elsewhere A11Y_WORKERS, the lanes
+// its unit holds under Drover, or fewer on a smaller machine.
 const defaultWorkers = inCi() ? availableParallelism() : Math.min(A11Y_WORKERS, availableParallelism());
 const workers = withUsageError(() =>
   numberOption(values.workers ?? String(defaultWorkers), {

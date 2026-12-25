@@ -194,5 +194,6 @@ Done the same day, and recorded in [WIP.A11y.md](WIP.A11y.md) (its "What is easy
   with the whole nav on every page, 69.9 s with it once; 4 contexts 24.1 s (2.90x), 4 browsers
   21.4 s (3.26x). Contexts it is (owner), without an A/B.
 
-Still open: splitting the matrix into Drover units of its own instead of one unit of 4 lanes,
-and what CI gains (its runners have 4 processors, shared with the other gates).
+CI runs the scan in a step of its own, after the other gates, one audit per logical processor:
+a trial, to be judged by the scan's time on CI ([WIP.Build.md](WIP.Build.md#the-gate-runner)).
+Still open: splitting the matrix into Drover units of its own instead of one unit of 4 lanes.
