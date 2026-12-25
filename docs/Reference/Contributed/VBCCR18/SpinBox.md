@@ -247,7 +247,7 @@ Writes [**Value**](#value) in the box when the box holds other text. See [The va
 Syntax: *object*.**ValidateText**
 
 <!-- test: SpinBoxTests.ValidateText_ThousandsSeparator_KeepsTheSeparator, SpinBoxTests.ValidateText_Hexadecimal_KeepsTheHexadecimalText -->
-> [!WARNING] 1.8.0.149
+> [!WARNING] 1.8.0.150
 > **ValidateText** writes **Value** as a plain decimal number, whatever [**NumberStyle**](#numberstyle) and [**ThousandsSeparator**](#thousandsseparator) say, and it does so also when the box already shows **Value** in its own format: 12345 shown as `12,345` becomes `12345`, and 255 shown as `0x00FF` becomes `255`.
 
 Events

@@ -1,5 +1,7 @@
 .claude/
 CLAUDE.md
+# where related repositories are checked out on the owner's machine; CLAUDE.md imports it
+/LOCAL.md
 /.htmltest.yml
 node_modules/
 

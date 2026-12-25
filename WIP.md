@@ -31,6 +31,7 @@ you are about to change.
 | run or change Wisdom, the Discord harvester | [WIP.Wisdom.md](WIP.Wisdom.md) --- the three-phase pipeline and the Phase 3 extract flow |
 | retake the documentation's IDE screenshots, or change the tool that takes them | [WIP.Screenshots.md](WIP.Screenshots.md) --- `shoot_docs.mjs`: its rules, setups and the owner's decisions |
 | review a screenshot run, override what `shoot_docs` or `replay` decided, or change how they decide what to keep | [WIP.ShotReview.md](WIP.ShotReview.md) --- `node scripts/shot_review.mjs`, the review tool, and the modules it shares with the command-line tools |
+| change how a tool operates or reads the IDE, or port one to the automation protocol the Skia IDE is to offer | [The IDE automation protocol](#the-ide-automation-protocol), below --- the protocol is in its own repository, and what this one owes it |
 | work on the IDE help add-in, or on testing IDE add-ins by machine | [WIP.HelpAddin.md](WIP.HelpAddin.md) --- the plan, the IDE facts it rests on, and the probes still open |
 | make the site read better in text browsers (w3m, lynx), or change how a picture in two themes is written | [WIP.TextBrowsers.md](WIP.TextBrowsers.md) --- the benchmark, the measurements, the recommended way to write a two-theme picture, and the other problems surveyed |
 | change the site search, or add an index term | [WIP.Search.md](WIP.Search.md) --- the design, the eval, and the rules for index and term entries |
@@ -155,6 +156,30 @@ works, and what it rests on: [WIP.Harness.md](WIP.Harness.md#reading-and-patchin
 - **Patch only a copy of an install, never one on the Desktop.** `patch --copy-to <dir>` makes the copy under `%TEMP%` (`makeIdeCopy`) and writes the patched `main.js` into it; pass the copy's `twinBASIC.exe` to `ide-test.bat --ide`, and delete the copy when done. `patch --out` refuses a file inside an install that is not under `%TEMP%`. Never write a patched `main.js` anywhere else, by this tool or by hand.
 - **Wayne Phillips' own sources are never used** (owner): not fetched, not looked for (GitHub, the package server, caches), not kept on this machine. The tool works only from what an install ships. Every name in `scripts/ide-js/names.json` is ours, given from what the code does, and a fix shape says so.
 - **No copy of `main.js`, whole or viewed, goes into the repository**: `patch --out` and `view --out` refuse a file inside it, and `test/ide-js.test.mjs` works on a few lines written in the test. A view goes under `%TEMP%`.
+
+### The IDE automation protocol
+
+Wayne Phillips is moving the IDE off WebView2 onto a framework of his own, drawn with Skia, and
+nothing our tools do over CDP survives that. **The protocol that replaces it, through which the
+IDE is controlled over a named pipe, is specified in
+[tbIDEAutomation](https://github.com/Sunderland-Ober-Consulting/tbIDEAutomation)**, and is to be
+implemented first on the current IDE inside tblaunch
+([tbLauncher](https://github.com/Sunderland-Ober-Consulting/tbLauncher)). The SVG of a vector
+capture is written by [tbSkiaSVGInterop](https://github.com/Sunderland-Ober-Consulting/tbSkiaSVGInterop).
+Those repositories' own sessions do that work (owner, 2026-12-25). What concerns this one:
+
+- **tbIDEAutomation's `spec/REQUIREMENTS.md` describes this repository's tooling**: every way it
+  operates or reads the IDE, at commit `3f3fde90`. A change to how a tool operates the IDE
+  (`scripts/lib/tb-*.mjs`, `shot-*.mjs`, `shoot_docs.mjs`, the kits under `test/ide/` and
+  `test/addin/`) that adds or drops a need is reported to that repository's session, so that the
+  protocol stays complete.
+- **The client our tools will use, `scripts/lib/tb-automation.mjs`, lives here.** Each tool is
+  ported to the protocol in turn, each run compared with its CDP run, until no tool uses CDP.
+- **The protocol is published only when** the implementation on the current IDE runs and our tools
+  operate the IDE through it alone. Then the tbdocs sessions write its public documentation here.
+- Those repositories use SHA-256 object names, and this one SHA-1: history goes between them by
+  `git fast-export` piped into `git fast-import`, never by a fetch.
+- Where they are checked out is in `LOCAL.md`, which git ignores and `CLAUDE.md` imports.
 
 ## Authoring a page
 
@@ -506,7 +531,7 @@ they are.
 - **Nothing writes outside the cloned repository and the temp folder** (owner). A tool, a test, a probe, a fixture and a session keep their files in this checkout (`.claude/`, which git ignores, for what is not committed) or under `%TEMP%`: never at a drive's root (`C:\probe`, `C:\tbshots`), on the Desktop, in the user's profile or in another checkout. A path that a picture or a page must show is a virtual one, rewritten at the capture, not a real folder. Reading is not writing: an install on the Desktop, the Windows folder, VB6 and the installed fonts stay readable. There are two exceptions. `tbbroker` is installed in `%LOCALAPPDATA%\tbbroker` because every checkout shares it ([WIP.Broker.md](WIP.Broker.md)). The TWINSERV package cache is `%LOCALAPPDATA%\tb-twinserv` (owner, 2026-12-18): every checkout and the tblaunch repository's run check share it, and `%TEMP%` is emptied by Windows' temporary-file cleanup, which emptied 18 of its trees on 2026-12-17. Only `scripts/lib/twinserv-cache.mjs` names it ([WIP.ExamplesBuild.md](WIP.ExamplesBuild.md#embedded-packages-the-twinserv-package-cache)). The registry has its own rule: a run leaves it as it found it ([WIP.Harness.md](WIP.Harness.md#what-a-run-leaves-in-the-registry-and-putting-it-back)).
 - **A user name never reaches a committed file.** The manifests keep the BETA number, never an
   install's path; keep a path out of a snapshot, a note and a commit message too.
-- Don't commit `.claude/` or `CLAUDE.md` — both gitignored. (`WIP.md` is committed; `CLAUDE.md` is just a local `@WIP.md` import shim.)
+- Don't commit `.claude/`, `CLAUDE.md` or `LOCAL.md` — all gitignored. (`WIP.md` is committed; `CLAUDE.md` is just a local shim importing `@WIP.md` and `@LOCAL.md`, and `LOCAL.md` says where related repositories are checked out on the owner's machine.)
 - Don't touch `_site/` or `_site-offline/` (build outputs, gitignored).
 - **Don't walk `docs/` for its markdown with a private `readdir`.** Call `markdownFiles` from [lib/markdown-files.mjs](lib/markdown-files.mjs), which never enters the build's output trees. A walk that does enter them crashes whenever a running `serve.bat` rewrites `_serve`; see [The code-region gate](WIP.Build.md#the-code-region-gate). Any other walk of `docs/` decides what is an output tree with the same module's `isOutputTree`, as `check_tree_fresh.mjs` does, rather than a list of its own.
 - **Don't judge rendered styling by opening a built page as a `file://` URL in the in-app browser pane.** It does not apply the page's stylesheets, so everything renders unstyled and any conclusion about colour, spacing, layout or contrast drawn from it is worthless. Use `serve.bat`, which serves over HTTP at localhost and renders for real. `file://` does work through puppeteer ([WIP.A11y.md](WIP.A11y.md#loading-the-offline-tree-over-file)). So: puppeteer for measuring, `serve.bat` for looking. Never the preview pane on a `file://` path.

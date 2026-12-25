@@ -146,7 +146,7 @@ The window of [**hWnd**](#hwnd) is a child of the window of **hWndUserControl**.
 The font of the control's text. A **StdFont** object. A new control takes the font of its container, and assigning **Nothing** gives it that font again. The control asks for it with the UserControl's **Ambient.Font**.
 
 <!-- test: CommonTests.Font_NewControl_IsTheContainersFont, CommonTests.Font_Nothing_IsTheContainersFont, bug usercontrol-ambient-font-not-the-forms -->
-> [!WARNING] 1.8.0.149, BETA 1064
+> [!WARNING] 1.8.0.150, BETA 1064
 > **Ambient.Font** returns MS Sans Serif of size 8, whatever the font of the form. So a new control, and a control given **Nothing**, show MS Sans Serif 8 and not the form's font. A program that wants the form's font assigns it: `Set ProgressBar1.Font = Me.Font`.
 
 ### FontQuality
