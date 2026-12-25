@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0.146",
+  "version": "1.8.0.149",
   "cases": {
     "AnimationTests.LoadRes_FromALibrary_ChangingTheLookRaisesNoError": {
       "fails": "4 of 4 checks failed: the error of a change of AutoPlay after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of BackStyle after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of Center after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of RightToLeft after LoadRes 160 from shell32.dll: expected 0, got 326"
@@ -151,23 +151,11 @@
     "TreeViewTests.Add_PreviousWithoutRelative_GoesToTheRootLevel": {
       "hangs": true
     },
-    "TreeViewTests.Add_FirstBesideARootLevelNode_TakesItsSortedPlace": {
-      "fails": "1 of 1 checks failed: the root level of a sorted tree after Add with First and with Last beside a node of the root level: expected \"apple banana pear zebra\", got \"zebra apple pear banana\""
-    },
-    "TreeViewTests.Add_NextBesideAChild_FollowsTheParentsSorted": {
-      "fails": "2 of 2 checks failed: the children of a node whose Sorted is True after Add with Next beside its child, whose Sorted is False: expected \"apple pear\", got \"pear apple\"; the children of a node whose Sorted is False after Add with Next beside its child, whose Sorted is True: expected \"kiwi banana\", got \"banana kiwi\""
-    },
     "TreeViewTests.Key_OwnKeyInOtherCapitals_IsTaken": {
       "fails": "3 of 4 checks failed: Key = \"A\" on the node whose key is \"a\" raises no error 457: expected True, got False; Key = \"b\" on the node whose key is \"b\" raises no error 457: expected True, got False; Key after Key = \"A\" on the node whose key was \"a\": expected \"A\", got \"a\""
     },
     "TreeViewTests.Text_LongerThan259_IsReadBackWhole": {
       "fails": "2 of 2 checks failed: Len of Text for a node added with 300 characters: expected 300, got 259; Len of Text after 1000 characters were assigned: expected 1000, got 259"
-    },
-    "TreeViewTests.Move_FirstBesideARootLevelNode_KeepsTheNodeInTheTree": {
-      "fails": "2 of 2 checks failed: the items of the window after Move with First beside a node of the root level: expected 3, got 2; the root level after Move with First beside a node of the root level: expected \"A R S\", got \"R S\""
-    },
-    "TreeViewTests.Move_LastBesideARootLevelNode_KeepsTheNodeInTheTree": {
-      "fails": "2 of 2 checks failed: the items of the window after Move with Last beside a node of the root level: expected 3, got 2; the root level after Move with Last beside a node of the root level: expected \"R S A\", got \"R S\""
     },
     "TreeViewTests.Move_PreviousWithoutRelative_GoesToTheRootLevel": {
       "hangs": true

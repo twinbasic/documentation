@@ -60,7 +60,7 @@ An assignment to any of the four raises run-time error 383.
 <!-- /test -->
 
 <!-- test: LinkLabelTests.Link_WrappedOverTwoLines_PlaceAndTipCoverTheFirstLine -->
-> [!NOTE] 1.8.0.146
+> [!NOTE] 1.8.0.149
 > The control finds a link's place as one rectangle. A link that starts partway along a line and wraps onto the next has two parts, and the rectangle holds only the part on the next line, from the left edge of the control. The four properties give that part's place, and the link's tooltip (see [**ShowTips**](.#showtips)) appears only while the pointer is over that part: for a link of two words that wraps after the first, only over the second word. A link that starts at the left edge of the control gets a rectangle around both its lines, and a link on one line is not affected.
 
 ### Hot

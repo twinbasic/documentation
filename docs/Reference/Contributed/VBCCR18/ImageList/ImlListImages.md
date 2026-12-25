@@ -160,7 +160,7 @@ A call without a picture, with **Nothing** or with an empty picture, such as `Lo
 <!-- /test -->
 
 <!-- test: ImageListTests.Add_DuplicateKey_LeavesTheWindowsListAsItWas, ImageListTests.Add_AtAnIndexDuplicateKey_LeavesThePicturesAsTheyWere -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > A call that raises error 457 for its key has already stored its picture. The collection is as it was, and the picture stays in the image list of Windows, where a control that the list is given to finds one picture more than [**Count**](#count) says. Without *Index* the picture is after the last one. With *Index* it is at that number: the item of that number draws the new picture, and each item after it draws the picture of the item before it. After `Add 1` with a key the list has, item 1 draws the new picture and item 2 the picture of item 1. A program asks [**Exists**](#exists) before it adds a picture with a key that the list may have.
 
 The first picture added sets the size of the list, and what the list does with a bitmap of another size and with a bitmap's mask color is under [Filling the list](.#filling-the-list) and [Transparent parts](.#transparent-parts).

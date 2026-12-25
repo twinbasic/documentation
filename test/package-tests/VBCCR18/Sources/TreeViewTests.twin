@@ -49,6 +49,8 @@ Module TreeViewTests
     Private Const TVM_GETITEMW As Long = &H113E
     Private Const TVIF_TEXT As Long = &H1
     Private Const TVIF_HANDLE As Long = &H10
+    Private Const WM_SETTEXT As Long = &HC
+    Private Const EM_SETMODIFY As Long = &HB9
 
     ' The text the tree view window of Windows holds for a node, read with a buffer of 2000
     ' characters, so that it is not cut as the control's own Text is.
@@ -1453,6 +1455,42 @@ Module TreeViewTests
         Expect.Done
     End Sub
 
+    ' Opens the edit box of the selected node, types Text into it and accepts it. The edit box is
+    ' marked as changed, as typing marks it.
+    Private Sub EditLabel(ByVal Tree As TreeView, ByVal Text As String)
+        Tree.StartLabelEdit
+        SendMessageW Tree.hWndLabelEdit, WM_SETTEXT, 0, StrPtr(Text)
+        SendMessageW Tree.hWndLabelEdit, EM_SETMODIFY, 1, 0
+        Tree.EndLabelEdit False
+    End Sub
+
+    [TestCase]
+    Public Sub AfterLabelEdit_NewStringAssigned_IsTheNodesText()
+        Expect.Begin
+        Dim f As HostForm
+        Set f = Rig.NewForm()
+        Dim sink As New TreeViewSink
+        Set sink.Tree = f.TreeView1
+        Dim r As TvwNode
+        Set r = f.TreeView1.Nodes.Add(, , "r", "R")
+        r.Selected = True
+        ' On a form that is not shown, EndLabelEdit False keeps no text and raises no
+        ' AfterLabelEdit, so the form is shown.
+        f.Show
+        DoEvents
+        Rig.ClearLog
+        EditLabel f.TreeView1, "typed"
+        Expect.AreEqual "BeforeLabelEdit | AfterLabelEdit typed", Rig.Events(), "the events of an edit to ""typed"" accepted with EndLabelEdit False"
+        Expect.AreEqual "typed", r.Text, "the text of the node after that edit"
+        sink.ReplaceText = "changed"
+        EditLabel f.TreeView1, "typed again"
+        Expect.AreEqual "changed", r.Text, "the text of the node after AfterLabelEdit assigned ""changed"" to NewString"
+        Expect.AreEqual "changed", WindowText(f.TreeView1, r), "the text the window holds for the node after that edit"
+        Set sink.Tree = Nothing
+        Unload f
+        Expect.Done
+    End Sub
+
     ' ------------------------------------------------------------------ sorting
 
     [TestCase]
@@ -1782,6 +1820,7 @@ Class TreeViewSink
 
     Public WithEvents Tree As VBCCR18.TreeView
     Public CancelBefore As Boolean
+    Public ReplaceText As String    ' assigned to NewString in AfterLabelEdit when not empty
 
     Private Sub Tree_BeforeExpand(ByVal Node As TvwNode, Cancel As Boolean) Handles Tree.BeforeExpand
         Rig.Ev "BeforeExpand " & Node.Text
@@ -1822,6 +1861,11 @@ Class TreeViewSink
     Private Sub Tree_BeforeLabelEdit(Cancel As Boolean) Handles Tree.BeforeLabelEdit
         Rig.Ev "BeforeLabelEdit"
         Cancel = CancelBefore
+    End Sub
+
+    Private Sub Tree_AfterLabelEdit(Cancel As Boolean, NewString As String) Handles Tree.AfterLabelEdit
+        Rig.Ev "AfterLabelEdit " & NewString
+        If Len(ReplaceText) > 0 Then NewString = ReplaceText
     End Sub
 
 End Class

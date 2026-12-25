@@ -106,7 +106,7 @@ Without a *Relative* the relationship is counted from the root level: **TvwNodeR
 <!-- /test -->
 
 <!-- test: TreeViewTests.Add_PreviousWithoutRelative_GoesToTheRootLevel -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > A call with **TvwNodeRelationshipPrevious** and no *Relative* never returns. A program that places a node before another names that node as the *Relative*.
 
 <!-- test: TreeViewTests.Add_RelativeUnknownKey_Raises5, TreeViewTests.Add_RelativeNumberOutOfRange_Raises9, TreeViewTests.Add_RelativeOfAnotherType_Raises13, TreeViewTests.Add_DuplicateKey_Raises457_AddsNothing -->
@@ -114,20 +114,16 @@ A *Relative* that is a key no node has raises run-time error 5, a number outside
 <!-- /test -->
 
 <!-- test: TreeViewTests.Add_RelationshipNotAMember_Raises380_AddsNothing -->
-> [!WARNING] 1.8.0.146
+> [!WARNING] 1.8.0.149
 > A *Relationship* that is not a member of **TvwNodeRelationshipConstants** raises run-time error 380 after the new node has joined the collection. **Nodes** then keeps a node that the tree does not show: **Count** counts it, and its *Key* is taken. A program passes only members of the enumeration.
 
 <!-- test: TreeViewTests.Add_Image_NumberAndKey -->
 A picture is named by its number or, when the tree has an **ImageList** control, by its key. A key the list does not have raises run-time error 35601, and a negative number raises 35600. A number is not checked against the size of the list.
 <!-- /test -->
 
-<!-- test: TreeViewTests.Sorted_NodeAddedLater_TakesItsSortedPlace -->
-While the tree's [**Sorted**](.#sorted) is **True**, a node added with no *Relative* takes its sorted place, whatever the relationship says. So does a child added to a parent whose [**Sorted**](TvwNode#sorted) is **True**.
+<!-- test: TreeViewTests.Sorted_NodeAddedLater_TakesItsSortedPlace, TreeViewTests.Add_FirstBesideARootLevelNode_TakesItsSortedPlace, TreeViewTests.Add_NextBesideAChild_FollowsTheParentsSorted -->
+While the tree's [**Sorted**](.#sorted) is **True**, a node added to the root level takes its sorted place, whatever the relationship says: with no *Relative*, or beside a node of the root level. In the same way, a node added as a child of a parent, or beside one of its children, takes its sorted place when the parent's [**Sorted**](TvwNode#sorted) is **True**. When the parent's **Sorted** is **False**, the node keeps the place the relationship gives, whatever the **Sorted** of the *Relative* says.
 <!-- /test -->
-
-<!-- test: TreeViewTests.Add_FirstBesideARootLevelNode_TakesItsSortedPlace, TreeViewTests.Add_NextBesideAChild_FollowsTheParentsSorted -->
-> [!WARNING] 1.8.0.146
-> A node placed with **TvwNodeRelationshipFirst** or **TvwNodeRelationshipLast** beside a node of the root level keeps the place the relationship gives, even in a sorted tree; with **TvwNodeRelationshipNext** or **TvwNodeRelationshipPrevious** it takes its sorted place. A node placed beside a child node is sorted when the *Relative*'s own **Sorted** is **True**, whatever its parent's says, and is not sorted when only the parent's is. A program that adds a node to a sorted branch adds it with no *Relative*, or as a **TvwNodeRelationshipChild** of the parent.
 
 ### Clear
 {: .no_toc }
