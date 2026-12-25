@@ -105,7 +105,7 @@ When **DataSource** is set to an ADO recordset, the grid reads it at once, and o
 A recordset that does not say how many records it holds (**RecordCount** is -1) is not read, and the grid does not change.
 
 <!-- test: DataBindingTests.DataSource_FixedRow_SetsKeysAndTypes, DataBindingTests.DataSource_NoFixedRow_SetsNoKeysAndNoTypes, DataBindingTests.FlexDataSource_FixedRow_AsksForTheFieldNames, DataBindingTests.FlexDataSource_NoFixedRow_AsksForNoFieldNames -->
-> [!NOTE] 1.8.0.76
+> [!NOTE] 1.8.0.77
 > A grid with no fixed row ([**FixedRows**](Structure#fixedrows) 0) takes no information about the fields from its data source. After **DataSource** is set, the columns have no keys, and their type, precision, scale, size and Null flag are not set. A [**FlexDataSource**](#flexdatasource) is not asked for its field names at all ([**GetFieldName**](../IVBFlexDataSource#getfieldname) is not called), so the columns have no keys either. The records are read as in a grid with a fixed row. To find the columns of such a grid by name, set [**ColKey**](Structure#colkey) after the grid is bound. The package's author keeps this behavior on purpose, the same for both kinds of data source.
 
 The grid does not follow later changes to the recordset. [**DataRefresh**](#datarefresh) reads it again, which clears the grid again.

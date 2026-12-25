@@ -8,14 +8,14 @@ exclude_from_docs:
   - VTableHandle
   - VTableInterfaceConstants
   - VBFlexGridBase
-indexed_from: 1.8.0.76
+indexed_from: 1.8.0.77
 permalink: /tB/Packages/Contributed/VBFLXGRD18/
 ---
 
 # VBFLXGRD18 Package
 {: .no_toc }
 
-**Author:** Krool. **Version:** 1.8.0.76. **On GitHub:** [Kr00l/VBFLXGRD](https://github.com/Kr00l/VBFLXGRD)
+**Author:** Krool. **Version:** 1.8.0.77. **On GitHub:** [Kr00l/VBFLXGRD](https://github.com/Kr00l/VBFLXGRD)
 
 The **VBFLXGRD18** contributed package provides the **VBFlexGrid** control, a grid of rows and columns that shows text, pictures and check boxes, and lets the user select, edit, sort, resize and rearrange them.
 
