@@ -8,21 +8,21 @@ exclude_from_docs:
   - TextCompareOperators
   - sqlite3win32helper
   - sqlite3win32stubs
-indexed_from: 1.2.0.61
+indexed_from: 1.2.0.62
 permalink: /tB/Packages/Contributed/VBSQLite12/
 ---
 
 # VBSQLite12 Package
 {: .no_toc }
 
-**Author:** Krool. **Version:** 1.2.0.61. **On GitHub:** [Kr00l/VBSQLite](https://github.com/Kr00l/VBSQLite), in the folder *Src/twinBASIC Package*.
+**Author:** Krool. **Version:** 1.2.0.62. **On GitHub:** [Kr00l/VBSQLite](https://github.com/Kr00l/VBSQLite), in the folder *Src/twinBASIC Package*.
 
 The **VBSQLite12** contributed package is a set of classes that open SQLite databases, run SQL statements on them and read the rows they return. It is the twinBASIC form of the author's *VB SQLite Library 1.2*, an ActiveX DLL for VB6 with the same classes. SQLite itself, version 3.53.4, is in the package as an object file that is linked into the program, so a program that uses the package needs no SQLite DLL.
 
-This section documents version 1.2.0.61, which is the version on TWINSERV, published under the MIT licence. The package describes itself as experimental.
+This section documents version 1.2.0.62, which is the version on TWINSERV, published under the MIT licence. The package describes itself as experimental.
 
 <!-- test: compile Win32_CRuntimeIsNotLinked, compile Win64_CRuntimeIsNotLinked -->
-> [!NOTE] 1.2.0.61, BETA 1064
+> [!NOTE] 1.2.0.62, BETA 1064
 > The package does not compile, so a project that references it does not build (error TB5058, in a 32-bit and in a 64-bit build). The SQLite object file that the module **sqlite3win32stubs** links calls functions of the C runtime library, such as `sqrt`, `pow`, `floor` and `qsort`, which are not in the libraries that its `Import Library` statement names.
 
 ```tb check_build

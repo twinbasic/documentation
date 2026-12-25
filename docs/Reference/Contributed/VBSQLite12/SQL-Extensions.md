@@ -17,7 +17,7 @@ Every connection that [**OpenDB**](SQLiteConnection#opendb) opens has the functi
 
 ## LIKE
 
-> [!NOTE] 1.2.0.61
+> [!NOTE] 1.2.0.62
 > The **LIKE** operator uses the patterns of the twinBASIC [**Like**](../../../Core/Like) operator, not those of SQL. `*` matches any number of characters, `?` one character, `#` one digit, and `[a-c]` and `[!a-c]` one character in or not in a list. SQL's `%` and `_` are ordinary characters. The comparison ignores case, in the way that `Option Compare Text` does, for every letter and not only those of ASCII. **LIKE** with an **ESCAPE** clause is not available, and raises an error.
 
 ```sql
@@ -25,17 +25,11 @@ SELECT name FROM customers WHERE name LIKE 'Mc*'
 SELECT code FROM products WHERE code LIKE '[A-C]###'
 ```
 
-> [!WARNING] 1.2.0.61
-> **LIKE** reads NULL as empty text, so it gives 1 or 0 where SQL gives NULL. `NULL LIKE '*'` is 1, and `WHERE name NOT LIKE 'A*'` selects the rows whose **name** is NULL as well, which SQLite's own **LIKE** leaves out. To keep them out, add `AND name IS NOT NULL`.
-
-Which letters count as the same in upper and lower case depends on the regional settings of the computer, as with `Option Compare Text`. A pattern can be at most 50,000 bytes long. Since **LIKE** is the package's function and not SQLite's, SQLite does not use an index to run it, and reads every row of the table. The **GLOB** operator is SQLite's own: it uses `*`, `?` and `[...]` too, but tells upper from lower case, and can use an index.
+Which letters count as the same in upper and lower case depends on the regional settings of the computer, as with `Option Compare Text`. A NULL text or pattern gives NULL, as in SQL. A pattern can be at most 50,000 bytes long. Since **LIKE** is the package's function and not SQLite's, SQLite does not use an index to run it, and reads every row of the table. The **GLOB** operator is SQLite's own: it uses `*`, `?` and `[...]` too, but tells upper from lower case, and can use an index.
 
 ## lower, upper and NOCASE
 
-The **lower** and **upper** functions convert every letter, with [**LCase**](../../../Modules/Strings/LCase) and [**UCase**](../../../Modules/Strings/UCase); SQLite's own convert only the letters of ASCII, so that `upper('é')` is `'é'`.
-
-> [!WARNING] 1.2.0.61
-> **lower** and **upper** return an empty string for NULL, where SQLite's own return NULL. `upper(NULL)` is `''`, so `WHERE upper(name) IS NULL` finds no row, and an **INSERT** of `upper(name)` stores empty text in place of NULL.
+The **lower** and **upper** functions convert every letter, with [**LCase**](../../../Modules/Strings/LCase) and [**UCase**](../../../Modules/Strings/UCase); SQLite's own convert only the letters of ASCII, so that `upper('é')` is `'é'`. For NULL they return NULL, as SQLite's own do.
 
 The **NOCASE** collation, which a column or an **ORDER BY** can name, compares text as [**StrComp**](../../../Modules/Strings/StrComp) does with `vbTextCompare`, for every letter; SQLite's own ignores the case of the letters of ASCII only. The order of `vbTextCompare` depends on the regional settings of the computer. An index of a column declared `COLLATE NOCASE` is in the order of the collation that built it, so an index built by another program, with SQLite's own **NOCASE**, or on a computer with other regional settings, can have its text in another order. `REINDEX` builds such an index again in the order of the computer that runs it.
 
