@@ -1,0 +1,22 @@
+' TimeZones: what the compiler accepts and refuses. Each line ends in a comment ' CASE <Name>: <code>.
+Module CompileTests
+
+    Public Sub PrivateParts_CannotBeNamed()
+        Dim e As StdErrorCode ' CASE StdErrorCode: error
+        Dim d As Date = ZeroDateTime ' CASE ZeroDateTime: error
+    End Sub
+
+    Public Sub TimeZoneInfo_New()
+        Dim a As TimeZoneInfo
+        Set a = New TimeZoneInfo ' CASE NewTimeZoneInfo: none
+    End Sub
+
+    Public Sub ForEach_OverTheEnumerators()
+        Dim v As Variant
+        For Each v In TimeZoneInfo.AllTimeZones().IDsEnum() ' CASE ForEachIDsEnum: none
+        Next
+        For Each v In TimeZoneInfo.AllTimeZones().ItemsEnum() ' CASE ForEachItemsEnum: none
+        Next
+    End Sub
+
+End Module

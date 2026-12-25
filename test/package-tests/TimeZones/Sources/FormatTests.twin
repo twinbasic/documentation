@@ -1,0 +1,54 @@
+' TimeZones: FormatISODate, which writes a date as RFC 3339 does: yyyy-mm-ddThh:mm:ss.fff, then
+' Z for UTC or the offset from UTC as +hh:mm or -hh:mm.
+[TestFixture]
+Module FormatTests
+
+    [TestCase]
+    Public Sub FormatISODate_UTC()
+        Expect.Begin
+        Expect.AreEqual "2026-06-30T08:00:00.000Z", TimeZoneInfo.UTC().FormatISODate(#2026-06-30 08:00:00#), "FormatISODate in UTC"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FormatISODate_WholeHourOffsets()
+        Expect.Begin
+        Dim europe As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("W. Europe Standard Time")
+        Expect.AreEqual "2026-07-15T12:00:00.000+02:00", europe.FormatISODate(#2026-07-15 12:00:00#), "FormatISODate in Europe, 15 July"
+        Expect.AreEqual "2026-01-15T12:00:00.000+01:00", europe.FormatISODate(#2026-01-15 12:00:00#), "FormatISODate in Europe, 15 January"
+        Dim pacific As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("Pacific Standard Time")
+        Expect.AreEqual "2026-07-15T12:00:00.000-07:00", pacific.FormatISODate(#2026-07-15 12:00:00#), "FormatISODate in Los Angeles, 15 July"
+        Expect.AreEqual "2026-07-15T12:00:00.000-02:00", TimeZoneInfo.TimeZoneByID("UTC-02").FormatISODate(#2026-07-15 12:00:00#), "FormatISODate in UTC-02"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FormatISODate_OffsetWithMinutes()
+        Expect.Begin
+        Expect.AreEqual "2026-07-15T12:00:00.000+05:30", TimeZoneInfo.TimeZoneByID("India Standard Time").FormatISODate(#2026-07-15 12:00:00#), "FormatISODate in India"
+        Expect.AreEqual "2026-07-15T12:45:00.000+05:30", TimeZoneInfo.TimeZoneByID("India Standard Time").FormatISODate(#2026-07-15 12:45:00#), "FormatISODate in India, 12:45"
+        Expect.AreEqual "2026-07-15T12:00:00.000+05:45", TimeZoneInfo.TimeZoneByID("Nepal Standard Time").FormatISODate(#2026-07-15 12:00:00#), "FormatISODate in Nepal"
+        Expect.AreEqual "2026-07-15T12:00:00.000-02:30", TimeZoneInfo.TimeZoneByID("Newfoundland Standard Time").FormatISODate(#2026-07-15 12:00:00#), "FormatISODate in Newfoundland, 15 July"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FormatISODate_Milliseconds()
+        Expect.Begin
+        Dim utc As ITimeZoneInfo = TimeZoneInfo.UTC()
+        Expect.AreEqual "2026-06-30T08:00:00.250Z", utc.FormatISODate(WithMs(#2026-06-30 08:00:00#, 250)), "FormatISODate of 08:00:00.250"
+        Expect.AreEqual "2026-06-30T08:00:00.750Z", utc.FormatISODate(WithMs(#2026-06-30 08:00:00#, 750)), "FormatISODate of 08:00:00.750"
+        Expect.AreEqual "2026-06-30T23:59:59.999Z", utc.FormatISODate(WithMs(#2026-06-30 23:59:59#, 999)), "FormatISODate of 23:59:59.999"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FormatISODate_InvalidTime_Raises5()
+        Expect.Begin
+        On Error Resume Next
+        Dim s As String = TimeZoneInfo.TimeZoneByID("W. Europe Standard Time").FormatISODate(#2026-03-29 02:30:00#)
+        Expect.AreEqual 5, Err.Number, "error raised by FormatISODate of 29 March 02:30 in Europe"
+        Expect.Done
+    End Sub
+
+End Module

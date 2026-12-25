@@ -586,7 +586,7 @@ volumes:
     file: twinBASIC-Book-4.pdf
     parts:
       - title: Data and Text
-        subtitle: Formatting, regular expressions, JSON, passwords and big numbers
+        subtitle: Formatting, regular expressions, time zones, JSON, passwords and big numbers
         outline_closed: true
         chapters:
           - title: BigNumberLib Package
@@ -605,6 +605,12 @@ volumes:
             subtitle: Regular expressions, in place of VBScript's RegExp object
             landing_page: /tB/Packages/Contributed/tbRegExp/
             page: /tB/Packages/Contributed/tbRegExp/
+            landing_is_target: true
+            outline_closed: true
+          - title: TimeZones Package
+            subtitle: Dates and times converted between the time zones of Windows
+            landing_page: /tB/Packages/Contributed/TimeZones/
+            page: /tB/Packages/Contributed/TimeZones/
             landing_is_target: true
             outline_closed: true
           - title: tsJson Package

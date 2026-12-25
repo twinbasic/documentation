@@ -573,6 +573,22 @@ BETA 1063, met documenting tbCairo 0.18.4.0. Not run here.
   copy first, so nothing on them depends on it. Narrow it on the newest BETA with a Type of one
   `LongLong` field and a property, called on an element of a fixed and a dynamic array.
 
+### TimeZones
+
+BETA 1064, win32 and win64, TimeZones 1.0.1.2, met writing its section: probe cases of its test
+project, run in the IDE and in a built exe (`tbrun --exe`), then removed.
+
+- **`LoadResString` does not find a package's string resources.** The package keeps its error
+  descriptions in `Resources/STRING/Strings.json` (IDs 101 to 109 and 201), and each
+  `LoadResString` in its code fails, so its errors arrive as -2147467259; `LoadResString(102)` in
+  the project that embeds it fails too. Not known: whether a package's resources are meant to
+  reach the program at all. **Page affected**: the NOTE under Errors on the TimeZones landing
+  page, labelled BETA 1064.
+- **`LoadResString` of an ID that no resource has raises -2147467259, *Unspecified error*, with an
+  empty Source**, in the IDE and in an exe. VB6 raises 326, *Resource with identifier '...' not
+  found*, from memory: not yet checked with `vb6run`. **Page affected**: none yet; the Global
+  page's LoadResString says nothing of its errors.
+
 ### Declares and Delegates (from the libgit2tB work)
 
 BETA 1063, met documenting libgit2tB 0.0.0.1. **Page affected**: none states a number; the

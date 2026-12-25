@@ -1,0 +1,44 @@
+{
+  "version": "1.0.1.2",
+  "cases": {
+    "CollectionTests.Item_UnknownIDOrIndex_Raises5": {
+      "fails": "1 of 5 checks failed: its source: expected \"TimeZoneInfos.Item\", got \"TimeZoneInfos..Item\""
+    },
+    "CollectionTests.FindItem_EndingInAnAsterisk": {
+      "fails": "1 of 1 checks failed: FindItem(\"Romance*\") returns Nothing"
+    },
+    "ConversionTests.ToUTC_InvalidTime_Raises5": {
+      "fails": "1 of 1 checks failed: error raised by ToUTC of 29 March 02:30, which does not occur: expected 5, got -2147467259"
+    },
+    "ConversionTests.ToUTC_DateOutOfRange_Raises5": {
+      "fails": "2 of 2 checks failed: error raised by ToUTC of 31 December 1899: expected 5, got -2147467259; error raised by FromUTC of 31 December 1899: expected 5, got -2147467259"
+    },
+    "ConversionTests.Milliseconds_LessThanHalfASecondBeforeAMinute": {
+      "fails": "5 of 6 checks failed: ToUTC of 12:59:59.700: expected \"2026-07-15 10:59:59.700\", got \"2026-07-15 11:00:59.700\"; FromUTC of 10:59:59.700: expected \"2026-07-15 12:59:59.700\", got \"2026-07-15 13:00:59.700\"; GetUTCOffset of 12:59:59.700: expected 120, got 119; ConvertTime of 12:59:59.700 to Los Angeles: expected \"2026-07-15 03:59:59.700\", got \"2026-07-15 04:01:59.700\"; ToUTC of 23:59:59.900: expected \"2026-07-15 21:59:59.900\", got \"2026-07-15 22:00:59.900\""
+    },
+    "ConversionTests.ConvertTime_InvalidTime_Raises5": {
+      "fails": "1 of 1 checks failed: error raised by ConvertTime of 29 March 02:30, which does not occur: expected 5, got -2147467259"
+    },
+    "DaylightTests.Year_OutOfRange_Raises5": {
+      "fails": "3 of 3 checks failed: error raised by StandardStart(1899): expected 5, got -2147467259; error raised by DaylightStart(10000): expected 5, got -2147467259; error raised by SupportsDaylightSavingTime(-1): expected 5, got -2147467259"
+    },
+    "DaylightTests.IsDaylightSavingTime_InvalidTime_Raises5": {
+      "fails": "1 of 1 checks failed: error raised by IsDaylightSavingTime of 29 March 02:30: expected 5, got -2147467259"
+    },
+    "FactoryTests.TimeZoneByID_UnknownID_Raises5": {
+      "fails": "3 of 4 checks failed: error raised by TimeZoneByID(\"Mars Standard Time\"): expected 5, got -2147467259; the description names the identifier: Unspecified error: expected True, got False; the error's source: expected \"TimeZoneInfo.TimeZoneByID\", got \"\""
+    },
+    "FactoryTests.New_Raises51": {
+      "fails": "2 of 3 checks failed: error raised by New TimeZoneInfo: expected 51, got -2147467259; its description: expected \"Use factory methods of predeclared default Instance TimeZoneInfo instead of New to create ITimeZoneInfo objects\", got \"Unspecified error\""
+    },
+    "FormatTests.FormatISODate_OffsetWithMinutes": {
+      "fails": "4 of 4 checks failed: FormatISODate in India: expected \"2026-07-15T12:00:00.000+05:30\", got \"2026-07-15T12:00:00.000+06:00\"; FormatISODate in India, 12:45: expected \"2026-07-15T12:45:00.000+05:30\", got \"2026-07-15T12:45:00.000+05:00\"; FormatISODate in Nepal: expected \"2026-07-15T12:00:00.000+05:45\", got \"2026-07-15T12:00:00.000+06:00\"; FormatISODate in Newfoundland, 15 July: expected \"2026-07-15T12:00:00.000-02:30\", got \"2026-07-15T12:00:00.000-02:00\""
+    },
+    "FormatTests.FormatISODate_Milliseconds": {
+      "fails": "2 of 3 checks failed: FormatISODate of 08:00:00.750: expected \"2026-06-30T08:00:00.750Z\", got \"2026-06-30T07:59:01.750Z\"; FormatISODate of 23:59:59.999: expected \"2026-06-30T23:59:59.999Z\", got \"2026-06-30T23:59:00.999Z\""
+    },
+    "FormatTests.FormatISODate_InvalidTime_Raises5": {
+      "fails": "1 of 1 checks failed: error raised by FormatISODate of 29 March 02:30 in Europe: expected 5, got -2147467259"
+    }
+  }
+}

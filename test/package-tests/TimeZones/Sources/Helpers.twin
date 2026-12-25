@@ -1,0 +1,36 @@
+' TimeZones: what the cases share --- the registry's own values, and a date written with its
+' milliseconds, so that two dates are compared to the millisecond.
+Module Helpers
+
+    Public Const TimeZonesKey As String = "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones\"
+    Public Const LocalZoneKey As String = "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation\"
+
+    ' A value of a time zone's key in the registry, such as "Display" or "Std".
+    Public Function ZoneValue(ByVal ID As String, ByVal Name As String) As String
+        Return CreateObject("WScript.Shell").RegRead(TimeZonesKey & ID & "\" & Name)
+    End Function
+
+    ' The identifier of the time zone Windows is set to.
+    Public Function LocalZoneID() As String
+        Return CreateObject("WScript.Shell").RegRead(LocalZoneKey & "TimeZoneKeyName")
+    End Function
+
+    ' The bias of the time zone Windows is set to, in minutes (UTC = local time + bias).
+    Public Function LocalZoneBias() As Long
+        Return CreateObject("WScript.Shell").RegRead(LocalZoneKey & "Bias")
+    End Function
+
+    ' A date as yyyy-mm-dd hh:nn:ss.fff, its milliseconds rounded to the nearest one.
+    Public Function Stamp(ByVal d As Date) As String
+        Dim totalMs As Double = Round(CDbl(d) * 86400000#)
+        Dim ms As Double = totalMs - Int(totalMs / 1000#) * 1000#
+        Dim whole As Date = CDate((totalMs - ms) / 86400000#)
+        Return Format$(whole, "yyyy-mm-dd hh:nn:ss") & "." & Format$(ms, "000")
+    End Function
+
+    ' A date and a number of milliseconds added to it.
+    Public Function WithMs(ByVal d As Date, ByVal Milliseconds As Long) As Date
+        Return CDate(CDbl(d) + Milliseconds / 86400000#)
+    End Function
+
+End Module
