@@ -75,8 +75,36 @@ Debug.Print total                               ' 6
 ```
 
 <!-- test: ValueTests.ForEach_Scalar_RaisesJsonErrTypeMismatch, bug for-each-resume-next-loops -->
-> [!NOTE] 1.0.0.1, BETA 1064
+> [!NOTE] 1.0.0.4, BETA 1064
 > **For Each** over a value that is neither an array nor an object raises run-time error -2147352567, *Exception occurred*, and not the package's own error **JsonErrTypeMismatch**. The package raises its error, and twinBASIC replaces it with this one. Check [**IsArray**](#isarray) or [**IsObject**](#isobject) before the loop.
+
+## Reading a value of a known type
+
+Some methods read a **Boolean**, a **Long**, a **LongLong** or a **String** from inside an object or an array, and create no **JsonValue** for it. Each comes in four forms, one for each type:
+
+| Methods | What they read |
+|:--------|:---------------|
+| [**GetBoolean**, **GetLong**, **GetLongLong**, **GetString**](#getboolean-getlong-getlonglong-getstring) | a member of an object, by its key |
+| [**GetBooleanAt**, **GetLongAt**, **GetLongLongAt**, **GetStringAt**](#getbooleanat-getlongat-getlonglongat-getstringat) | an element of an array, by its index |
+| [**GetBooleanNested**, **GetLongNested**, **GetLongLongNested**, **GetStringNested**](#getbooleannested-getlongnested-getlonglongnested-getstringnested) | a member of an object two or three levels down |
+| [**GetBooleanUtf8**, **GetLongUtf8**, **GetLongLongUtf8**, **GetStringUtf8**](#getbooleanutf8-getlongutf8-getlonglongutf8-getstringutf8) | a member of an object, by its key in UTF-8 bytes |
+| [**TryGetBoolean**, **TryGetLong**, **TryGetLongLong**, **TryGetString**](#trygetboolean-trygetlong-trygetlonglong-trygetstring) | a member of an object, and whether it could be read |
+| [**TryReadBooleanColumn**, **TryReadLongColumn**, **TryReadLongLongColumn**, **TryReadStringColumn**](#tryreadbooleancolumn-tryreadlongcolumn-tryreadlonglongcolumn-tryreadstringcolumn) | the same member of every object of an array, into an array |
+
+[**ToLongArray**](#tolongarray) copies an array of integers into a **Long** array.
+
+They read a value as [**AsBoolean**](#asboolean), [**AsLong**](#aslong), [**AsLongLong**](#aslonglong) and [**AsString**](#asstring) do: a **Boolean** only from `true` or `false`, a **Long** or a **LongLong** only from a number written without a fraction or an exponent (see [Numbers](.#numbers)), and a **String** only from a JSON string. The **Get** methods raise an error for a member that is missing, where [**Item**](#item) returns **Nothing**. The **TryGet** and **TryRead** methods raise no error for a value that is missing or of another kind, and return **False**.
+
+```tb check_build check_run
+Dim doc As JsonValue = JSON.Parse("{""name"":""Ann"",""age"":31,""tags"":[""a"",""b""]}")
+Debug.Print doc.GetString("name")               ' Ann
+Debug.Print doc.GetLong("age") + 1              ' 32
+Debug.Print doc("tags").GetStringAt(1)          ' b
+
+Dim height As Long
+Debug.Print doc.TryGetLong("height", height)    ' False
+Debug.Print height                              ' 0
+```
 
 ## Properties
 
@@ -339,6 +367,103 @@ Debug.Print doc.Contains("a")                   ' True
 Debug.Print doc.Contains("A")                   ' False
 ```
 
+### GetBoolean, GetLong, GetLongLong, GetString
+{: .no_toc }
+
+Returns the value of a member of an object as a **Boolean**, a **Long**, a **LongLong** or a **String**.
+
+Syntax: *value*.**GetBoolean** ( *key* ) **As Boolean**
+
+Syntax: *value*.**GetLong** ( *key* ) **As Long**
+
+Syntax: *value*.**GetLongLong** ( *key* ) **As LongLong**
+
+Syntax: *value*.**GetString** ( *key* ) **As String**
+
+*key*
+: *required* A **String** that is the key of the member, compared with regard to case.
+
+<!-- test: TypedReadTests.GetByKey_ReadsTheMember, TypedReadTests.GetByKey_MissingMember_RaisesJsonErrInvalidKey, TypedReadTests.GetByKey_WrongKind_RaisesJsonErrTypeMismatch, TypedReadTests.GetByKey_IntegerOutOfRange_RaisesOverflow -->
+A member that is missing raises the error **JsonErrInvalidKey**. A member of another kind, or a value that is not an object, raises **JsonErrTypeMismatch**. **GetLong** and **GetLongLong** read integers only, so `3.0` and `"5"` raise it too. An integer outside the range of the type raises run-time error 6.
+<!-- /test -->
+
+`value.GetLong(key)` gives the same result as `value(key).AsLong`, which raises run-time error 91 for a member that is missing.
+
+### GetBooleanAt, GetLongAt, GetLongLongAt, GetStringAt
+{: .no_toc }
+
+Returns an element of an array as a **Boolean**, a **Long**, a **LongLong** or a **String**.
+
+Syntax: *value*.**GetBooleanAt** ( *index* ) **As Boolean**
+
+Syntax: *value*.**GetLongAt** ( *index* ) **As Long**
+
+Syntax: *value*.**GetLongLongAt** ( *index* ) **As LongLong**
+
+Syntax: *value*.**GetStringAt** ( *index* ) **As String**
+
+*index*
+: *required* A **Long**, the index of the element, counted from 0.
+
+<!-- test: TypedReadTests.GetAt_ReadsTheElement, TypedReadTests.GetAt_BadIndexOrNotAnArray_RaisesAnError -->
+A negative index raises the error **JsonErrInvalidIndex**, and an index past the end raises **JsonErrIndexOutOfBounds**. A value that is not an array raises **JsonErrTypeMismatch**. The element is read and checked as [**GetLong**](#getboolean-getlong-getlonglong-getstring) and the others read a member.
+<!-- /test -->
+
+### GetBooleanNested, GetLongNested, GetLongLongNested, GetStringNested
+{: .no_toc }
+
+Returns a member of an object two or three levels down, as a **Boolean**, a **Long**, a **LongLong** or a **String**.
+
+Syntax: *value*.**GetBooleanNested** ( *parentKey*, *key* [ , *middle* ] ) **As Boolean**
+
+Syntax: *value*.**GetLongNested** ( *parentKey*, *key* [ , *middle* ] ) **As Long**
+
+Syntax: *value*.**GetLongLongNested** ( *parentKey*, *key* [ , *middle* ] ) **As LongLong**
+
+Syntax: *value*.**GetStringNested** ( *parentKey*, *key* [ , *middle* ] ) **As String**
+
+*parentKey*
+: *required* A **String**, the key of the member of this object that holds the next level.
+
+*key*
+: *required* A **String**, the key of the member that is read.
+
+*middle*
+: *optional* A **String**, the key of a level between the two. With it, the method reads `value(parentKey)(middle)(key)`. Without it, or with an empty string, it reads `value(parentKey)(key)`.
+
+<!-- test: TypedReadTests.GetNested_ReadsTwoAndThreeLevelsDown, TypedReadTests.GetNested_MissingLevelOrNotAnObject_RaisesAnError -->
+Every key is compared with regard to case. A level or a member that is missing raises the error **JsonErrInvalidKey**, and a level that is not an object raises **JsonErrTypeMismatch**. The member is read and checked as [**GetLong**](#getboolean-getlong-getlonglong-getstring) and the others read it.
+
+```tb check_build check_run
+Dim doc As JsonValue = JSON.Parse("{""user"":{""name"":""Ann"",""home"":{""city"":""Oslo""}}}")
+Debug.Print doc.GetStringNested("user", "name")             ' Ann
+Debug.Print doc.GetStringNested("user", "city", "home")     ' Oslo
+```
+<!-- /test -->
+
+### GetBooleanUtf8, GetLongUtf8, GetLongLongUtf8, GetStringUtf8
+{: .no_toc }
+
+Returns the value of a member of an object, whose key is given in UTF-8 bytes, as a **Boolean**, a **Long**, a **LongLong** or a **String**.
+
+Syntax: *value*.**GetBooleanUtf8** ( *bytes* [ , *byteCount* ] ) **As Boolean**
+
+Syntax: *value*.**GetLongUtf8** ( *bytes* [ , *byteCount* ] ) **As Long**
+
+Syntax: *value*.**GetLongLongUtf8** ( *bytes* [ , *byteCount* ] ) **As LongLong**
+
+Syntax: *value*.**GetStringUtf8** ( *bytes* [ , *byteCount* ] ) **As String**
+
+*bytes*
+: *required* A **Byte** array that holds the key in UTF-8, from its first element. Its lower bound can be any number. It is passed **ByRef**.
+
+*byteCount*
+: *optional* A **Long**, the number of bytes of the key. The default, -1, takes the whole array. 0 names the empty key, and the array is then not read, so it can have no elements.
+
+<!-- test: TypedReadTests.GetUtf8_KeyAsBytes, TypedReadTests.GetUtf8_BadLengthOrMissing_RaisesJsonErrInvalidKey -->
+The bytes are compared with the keys byte for byte. A *byteCount* below -1, or more than the array holds, raises the error **JsonErrInvalidKey**, as does a key that is missing. The member is read and checked as [**GetLong**](#getboolean-getlong-getlonglong-getstring) and the others read it.
+<!-- /test -->
+
 ### Insert
 {: .no_toc }
 
@@ -497,6 +622,23 @@ Syntax: *value*.**ToJsonBytes** ( [ *Pretty* [ , *Options* ] ] ) **As Byte()**
 
 The result is that of [**JSON.StringifyBytes**](JSON#stringifybytes).
 
+### ToLongArray
+{: .no_toc }
+
+Returns the elements of an array of integers as a **Long** array.
+
+Syntax: *value*.**ToLongArray** ( ) **As Long()**
+
+<!-- test: TypedReadTests.ToLongArray_CopiesTheIntegers, TypedReadTests.ToLongArray_ElementNotALong_RaisesAnError -->
+The result has the lower bound 0. For an empty array it is an array with no elements, whose `UBound` raises run-time error 9. An element that is not an integer, `2.0` included, or a value that is not an array, raises the error **JsonErrTypeMismatch**, and an integer outside the range of a **Long** raises run-time error 6.
+
+```tb check_build check_run
+Dim sizes() As Long
+sizes = JSON.Parse("[38,40,42]").ToLongArray()
+Debug.Print UBound(sizes) & " " & sizes(2)      ' 2 42
+```
+<!-- /test -->
+
 ### ToVariant
 {: .no_toc }
 
@@ -513,6 +655,29 @@ Debug.Print UBound(list)                        ' 1
 Debug.Print list(1)                             ' x
 ```
 
+### TryGetBoolean, TryGetLong, TryGetLongLong, TryGetString
+{: .no_toc }
+
+Reads the value of a member of an object as a **Boolean**, a **Long**, a **LongLong** or a **String**, and returns whether it could.
+
+Syntax: *value*.**TryGetBoolean** ( *key*, *result* ) **As Boolean**
+
+Syntax: *value*.**TryGetLong** ( *key*, *result* ) **As Boolean**
+
+Syntax: *value*.**TryGetLongLong** ( *key*, *result* ) **As Boolean**
+
+Syntax: *value*.**TryGetString** ( *key*, *result* ) **As Boolean**
+
+*key*
+: *required* A **String** that is the key of the member, compared with regard to case.
+
+*result*
+: *required* A variable of the type that the method reads, which receives the value. It is passed **ByRef**.
+
+<!-- test: TypedReadTests.TryGet_ReadsTheMember, TypedReadTests.TryGet_Failure_IsFalseAndClearsTheResult -->
+The result is **True** when the member is there and has a value of the type, `false` and the empty string included. It is **False** when the member is missing or of another kind, when it is an integer outside the range of the type, and when the value is not an object; *result* is then 0, **False** or the empty string. None of these raises an error. **TryGetLong** and **TryGetLongLong** read integers only, as [**GetLong**](#getboolean-getlong-getlonglong-getstring) does.
+<!-- /test -->
+
 ### TryPointer
 {: .no_toc }
 
@@ -528,6 +693,40 @@ Syntax: *value*.**TryPointer** ( *Path*, *Result* ) **As Boolean**
 
 <!-- test: PointerAndPatchTests.TryPointer_Failure_IsFalseAndNothing -->
 For a pointer that is not valid or names a place that does not exist, the result is **False** and *Result* is **Nothing**.
+<!-- /test -->
+
+### TryReadBooleanColumn, TryReadLongColumn, TryReadLongLongColumn, TryReadStringColumn
+{: .no_toc }
+
+Reads the same member of every object of an array into an array of **Boolean**, **Long**, **LongLong** or **String** values, and returns whether it could.
+
+Syntax: *value*.**TryReadBooleanColumn** ( *key*, *columnValues* [ , *parentKey* [ , *middle* ] ] ) **As Boolean**
+
+Syntax: *value*.**TryReadLongColumn** ( *key*, *columnValues* [ , *parentKey* [ , *middle* ] ] ) **As Boolean**
+
+Syntax: *value*.**TryReadLongLongColumn** ( *key*, *columnValues* [ , *parentKey* [ , *middle* ] ] ) **As Boolean**
+
+Syntax: *value*.**TryReadStringColumn** ( *key*, *columnValues* [ , *parentKey* [ , *middle* ] ] ) **As Boolean**
+
+*key*
+: *required* A **String**, the key of the member that is read in each object.
+
+*columnValues*
+: *required* A dynamic array of the type that the method reads, which receives the values. It is passed **ByRef**.
+
+*parentKey*, *middle*
+: *optional* **String** values, the keys of levels inside each object above the member, as for [**GetLongNested**](#getbooleannested-getlongnested-getlonglongnested-getstringnested). With *parentKey*, the method reads `element(parentKey)(key)` of each element; with both, `element(parentKey)(middle)(key)`.
+
+<!-- test: TypedReadTests.TryReadColumn_ReadsOneMemberOfEachObject, TypedReadTests.TryReadColumn_Failure_IsFalseAndErasesTheResult -->
+When the result is **True**, *columnValues* holds one value for each element of the array, in order, with the lower bound 0; for an empty array it has no elements. The result is **False**, and *columnValues* has no elements, when the value is not an array, or when any element is not an object, lacks a level or the member, or has a value that [**TryGetLong**](#trygetboolean-trygetlong-trygetlonglong-trygetstring) and the others would not read. None of these raises an error.
+
+```tb check_build check_run
+Dim rows As JsonValue = JSON.Parse("[{""id"":7,""name"":""Ann""},{""id"":9,""name"":""Bea""}]")
+Dim ids() As Long
+Dim names() As String
+If rows.TryReadLongColumn("id", ids) Then Debug.Print ids(0) + ids(1)            ' 16
+If rows.TryReadStringColumn("name", names) Then Debug.Print Join(names, ",")     ' Ann,Bea
+```
 <!-- /test -->
 
 ## See Also

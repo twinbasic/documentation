@@ -1,0 +1,298 @@
+' yyjson: the members that read a Long, a LongLong, a Boolean or a String without a JsonValue
+' for it: by key, by index, by a key in UTF-8 bytes, two or three levels down, the Try forms,
+' ToLongArray and the columns of an array of objects.
+[TestFixture]
+Module TypedReadTests
+
+    Private Declare PtrSafe Function WideCharToMultiByte Lib "kernel32" (ByVal CodePage As Long, ByVal dwFlags As Long, ByVal lpWideCharStr As LongPtr, ByVal cchWideChar As Long, ByVal lpMultiByteStr As LongPtr, ByVal cbMultiByte As Long, ByVal lpDefaultChar As LongPtr, ByVal lpUsedDefaultChar As LongPtr) As Long
+    Private Const CP_UTF8 As Long = 65001
+
+    ' The number of the error that a Get member of the family and the type named raises; 0 when
+    ' it raises none. Family: "Key", "At", "Utf8", "Nested". Which: "Long", "LongLong",
+    ' "Boolean", "String".
+    Private Function GetError(ByVal Value As JsonValue, ByVal Family As String, ByVal Which As String, ByVal Key As Variant, Optional ByVal Key2 As String = "", Optional ByVal Middle As String = "") As Long
+        Dim n As Long, nn As LongLong, b As Boolean, s As String, bytes() As Byte
+        If Family = "Utf8" Then bytes = Key
+        On Error Resume Next
+        Select Case Family & "." & Which
+            Case "Key.Long": n = Value.GetLong(Key)
+            Case "Key.LongLong": nn = Value.GetLongLong(Key)
+            Case "Key.Boolean": b = Value.GetBoolean(Key)
+            Case "Key.String": s = Value.GetString(Key)
+            Case "At.Long": n = Value.GetLongAt(Key)
+            Case "At.LongLong": nn = Value.GetLongLongAt(Key)
+            Case "At.Boolean": b = Value.GetBooleanAt(Key)
+            Case "At.String": s = Value.GetStringAt(Key)
+            Case "Utf8.Long": n = Value.GetLongUtf8(bytes, CLng(Key2))
+            Case "Utf8.LongLong": nn = Value.GetLongLongUtf8(bytes, CLng(Key2))
+            Case "Utf8.Boolean": b = Value.GetBooleanUtf8(bytes, CLng(Key2))
+            Case "Utf8.String": s = Value.GetStringUtf8(bytes, CLng(Key2))
+            Case "Nested.Long": n = Value.GetLongNested(Key, Key2, Middle)
+            Case "Nested.LongLong": nn = Value.GetLongLongNested(Key, Key2, Middle)
+            Case "Nested.Boolean": b = Value.GetBooleanNested(Key, Key2, Middle)
+            Case "Nested.String": s = Value.GetStringNested(Key, Key2, Middle)
+        End Select
+        GetError = Err.Number
+        Err.Clear
+    End Function
+
+    ' The UTF-8 bytes of a text that is not empty, in an array whose lower bound is Lower.
+    Private Function Utf8(ByVal Text As String, Optional ByVal Lower As Long = 0) As Byte()
+        Dim n As Long = WideCharToMultiByte(CP_UTF8, 0, StrPtr(Text), Len(Text), 0, 0, 0, 0)
+        Dim b() As Byte
+        ReDim b(Lower To Lower + n - 1)
+        WideCharToMultiByte CP_UTF8, 0, StrPtr(Text), Len(Text), VarPtr(b(Lower)), n, 0, 0
+        Utf8 = b
+    End Function
+
+    ' Whether a dynamic array has no elements: UBound raises error 9.
+    Private Function IsUnallocated(ByRef A As Variant) As Boolean
+        Dim u As Long
+        On Error Resume Next
+        u = UBound(A)
+        IsUnallocated = (Err.Number = 9)
+        Err.Clear
+    End Function
+
+    [TestCase]
+    Public Sub GetByKey_ReadsTheMember()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""n"":-7,""big"":5000000000,""f"":false,""s"":""caf\u00e9"",""e"":""""}")
+        Expect.AreEqual -7&, v.GetLong("n"), "GetLong(""n"")"
+        Expect.AreEqual 5000000000^, v.GetLongLong("big"), "GetLongLong(""big"")"
+        Expect.AreEqual -7^, v.GetLongLong("n"), "GetLongLong(""n"")"
+        Expect.AreEqual False, v.GetBoolean("f"), "GetBoolean(""f"")"
+        Expect.AreEqual "caf" & ChrW$(&HE9), v.GetString("s"), "GetString(""s"")"
+        Expect.AreEqual "", v.GetString("e"), "GetString(""e""), an empty string"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetByKey_MissingMember_RaisesJsonErrInvalidKey()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":1}")
+        Dim t As Variant
+        For Each t In Array("Long", "LongLong", "Boolean", "String")
+            Expect.AreEqual CLng(JsonErrInvalidKey), GetError(v, "Key", t, "b"), "Get" & t & "(""b"") of {""a"":1}"
+            Expect.AreEqual CLng(JsonErrInvalidKey), GetError(v, "Key", t, "A"), "Get" & t & "(""A"") of {""a"":1}, the key in other capitals"
+        Next
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetByKey_WrongKind_RaisesJsonErrTypeMismatch()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""real"":3.0,""text"":""5"",""n"":5,""nul"":null,""t"":true}")
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(v, "Key", "Long", "real"), "GetLong of 3.0"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(v, "Key", "Long", "text"), "GetLong of the string ""5"""
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(v, "Key", "Long", "t"), "GetLong of true"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(v, "Key", "LongLong", "real"), "GetLongLong of 3.0"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(v, "Key", "Boolean", "nul"), "GetBoolean of null"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(v, "Key", "Boolean", "n"), "GetBoolean of 5"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(v, "Key", "String", "n"), "GetString of 5"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(v, "Key", "String", "nul"), "GetString of null"
+        Dim a As JsonValue = JSON.Parse("[1]")
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(a, "Key", "Long", "0"), "GetLong(""0"") of an array"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetByKey_IntegerOutOfRange_RaisesOverflow()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":2147483648,""b"":-2147483649,""c"":18446744073709551615}")
+        Expect.AreEqual 6&, GetError(v, "Key", "Long", "a"), "GetLong of 2147483648"
+        Expect.AreEqual 6&, GetError(v, "Key", "Long", "b"), "GetLong of -2147483649"
+        Expect.AreEqual 0&, GetError(v, "Key", "LongLong", "a"), "GetLongLong of 2147483648"
+        Expect.AreEqual 6&, GetError(v, "Key", "LongLong", "c"), "GetLongLong of 18446744073709551615"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetAt_ReadsTheElement()
+        Expect.Begin
+        Dim a As JsonValue = JSON.Parse("[10,5000000000,true,""x""]")
+        Expect.AreEqual 10&, a.GetLongAt(0), "GetLongAt(0)"
+        Expect.AreEqual 5000000000^, a.GetLongLongAt(1), "GetLongLongAt(1)"
+        Expect.AreEqual True, a.GetBooleanAt(2), "GetBooleanAt(2)"
+        Expect.AreEqual "x", a.GetStringAt(3), "GetStringAt(3)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetAt_BadIndexOrNotAnArray_RaisesAnError()
+        Expect.Begin
+        Dim a As JsonValue = JSON.Parse("[1,2]")
+        Dim t As Variant
+        For Each t In Array("Long", "LongLong", "Boolean", "String")
+            Expect.AreEqual CLng(JsonErrInvalidIndex), GetError(a, "At", t, -1), "Get" & t & "At(-1)"
+            Expect.AreEqual CLng(JsonErrIndexOutOfBounds), GetError(a, "At", t, 2), "Get" & t & "At(2) of an array of two"
+            Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(JSON.Parse("{""0"":1}"), "At", t, 0), "Get" & t & "At(0) of an object"
+        Next
+        Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(a, "At", "String", 0), "GetStringAt(0) of the number 1"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetUtf8_KeyAsBytes()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""caf\u00e9"":1,""a"":2,"""":3,""ok"":true,""s"":""t"",""big"":5000000000}")
+        Expect.AreEqual 1&, v.GetLongUtf8(Utf8("caf" & ChrW$(&HE9))), "GetLongUtf8 of the bytes of ""caf" & ChrW$(&HE9) & """"
+        Expect.AreEqual 1&, v.GetLongUtf8(Utf8("caf" & ChrW$(&HE9), 1)), "GetLongUtf8 of the same bytes in an array whose lower bound is 1"
+        Expect.AreEqual 2&, v.GetLongUtf8(Utf8("abc"), 1), "GetLongUtf8 of the first byte of ""abc"""
+        Dim none() As Byte
+        Expect.AreEqual 3&, v.GetLongUtf8(none, 0), "GetLongUtf8 with byteCount 0, the empty key"
+        Expect.AreEqual True, v.GetBooleanUtf8(Utf8("ok")), "GetBooleanUtf8 of ""ok"""
+        Expect.AreEqual "t", v.GetStringUtf8(Utf8("s")), "GetStringUtf8 of ""s"""
+        Expect.AreEqual 5000000000^, v.GetLongLongUtf8(Utf8("big")), "GetLongLongUtf8 of ""big"""
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetUtf8_BadLengthOrMissing_RaisesJsonErrInvalidKey()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""a"":1}")
+        Dim t As Variant
+        For Each t In Array("Long", "LongLong", "Boolean", "String")
+            Expect.AreEqual CLng(JsonErrInvalidKey), GetError(v, "Utf8", t, Utf8("a"), "2"), "Get" & t & "Utf8 with byteCount 2 for an array of one byte"
+            Expect.AreEqual CLng(JsonErrInvalidKey), GetError(v, "Utf8", t, Utf8("a"), "-2"), "Get" & t & "Utf8 with byteCount -2"
+            Expect.AreEqual CLng(JsonErrInvalidKey), GetError(v, "Utf8", t, Utf8("b"), "-1"), "Get" & t & "Utf8 of a key that is missing"
+        Next
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetNested_ReadsTwoAndThreeLevelsDown()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""user"":{""age"":31,""id"":5000000000,""ok"":true,""name"":""Ann"",""home"":{""zip"":""12345"",""floor"":3,""big"":6000000000,""lift"":false}}}")
+        Expect.AreEqual 31&, v.GetLongNested("user", "age"), "GetLongNested(""user"", ""age"")"
+        Expect.AreEqual 5000000000^, v.GetLongLongNested("user", "id"), "GetLongLongNested(""user"", ""id"")"
+        Expect.AreEqual True, v.GetBooleanNested("user", "ok"), "GetBooleanNested(""user"", ""ok"")"
+        Expect.AreEqual "Ann", v.GetStringNested("user", "name"), "GetStringNested(""user"", ""name"")"
+        Expect.AreEqual "12345", v.GetStringNested("user", "zip", "home"), "GetStringNested(""user"", ""zip"", ""home"")"
+        Expect.AreEqual 3&, v.GetLongNested("user", "floor", "home"), "GetLongNested(""user"", ""floor"", ""home"")"
+        Expect.AreEqual 6000000000^, v.GetLongLongNested("user", "big", "home"), "GetLongLongNested(""user"", ""big"", ""home"")"
+        Expect.AreEqual False, v.GetBooleanNested("user", "lift", "home"), "GetBooleanNested(""user"", ""lift"", ""home"")"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetNested_MissingLevelOrNotAnObject_RaisesAnError()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""user"":{""age"":31,""tags"":[1],""home"":{""zip"":""1""}}}")
+        Dim t As Variant
+        For Each t In Array("Long", "LongLong", "Boolean", "String")
+            Expect.AreEqual CLng(JsonErrInvalidKey), GetError(v, "Nested", t, "nobody", "age"), "Get" & t & "Nested(""nobody"", ""age""), the first level missing"
+            Expect.AreEqual CLng(JsonErrInvalidKey), GetError(v, "Nested", t, "user", "none"), "Get" & t & "Nested(""user"", ""none""), the last level missing"
+            Expect.AreEqual CLng(JsonErrInvalidKey), GetError(v, "Nested", t, "user", "zip", "work"), "Get" & t & "Nested(""user"", ""zip"", ""work""), the middle level missing"
+            Expect.AreEqual CLng(JsonErrTypeMismatch), GetError(v, "Nested", t, "user", "0", "tags"), "Get" & t & "Nested(""user"", ""0"", ""tags""), the middle level an array"
+        Next
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TryGet_ReadsTheMember()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""n"":-7,""big"":5000000000,""f"":false,""e"":""""}")
+        Dim n As Long, nn As LongLong, b As Boolean, s As String
+        b = True: s = "old"
+        Expect.IsTrue v.TryGetLong("n", n), "TryGetLong(""n"") returns True"
+        Expect.AreEqual -7&, n, "the result of TryGetLong(""n"")"
+        Expect.IsTrue v.TryGetLongLong("big", nn), "TryGetLongLong(""big"") returns True"
+        Expect.AreEqual 5000000000^, nn, "the result of TryGetLongLong(""big"")"
+        Expect.IsTrue v.TryGetBoolean("f", b), "TryGetBoolean(""f"") returns True for false"
+        Expect.AreEqual False, b, "the result of TryGetBoolean(""f"")"
+        Expect.IsTrue v.TryGetString("e", s), "TryGetString(""e"") returns True for an empty string"
+        Expect.AreEqual "", s, "the result of TryGetString(""e"")"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TryGet_Failure_IsFalseAndClearsTheResult()
+        Expect.Begin
+        Dim v As JsonValue = JSON.Parse("{""real"":3.0,""text"":""5"",""big"":2147483648,""huge"":18446744073709551615,""n"":1}")
+        Dim n As Long, nn As LongLong, b As Boolean, s As String
+        n = 9: Expect.IsFalse v.TryGetLong("none", n), "TryGetLong of a missing member": Expect.AreEqual 0&, n, "the result of TryGetLong of a missing member"
+        n = 9: Expect.IsFalse v.TryGetLong("real", n), "TryGetLong of 3.0": Expect.AreEqual 0&, n, "the result of TryGetLong of 3.0"
+        n = 9: Expect.IsFalse v.TryGetLong("text", n), "TryGetLong of the string ""5""": Expect.AreEqual 0&, n, "the result of TryGetLong of ""5"""
+        n = 9: Expect.IsFalse v.TryGetLong("big", n), "TryGetLong of 2147483648": Expect.AreEqual 0&, n, "the result of TryGetLong of 2147483648"
+        nn = 9: Expect.IsFalse v.TryGetLongLong("huge", nn), "TryGetLongLong of 18446744073709551615": Expect.AreEqual 0^, nn, "the result of TryGetLongLong of 18446744073709551615"
+        b = True: Expect.IsFalse v.TryGetBoolean("n", b), "TryGetBoolean of 1": Expect.AreEqual False, b, "the result of TryGetBoolean of 1"
+        s = "old": Expect.IsFalse v.TryGetString("n", s), "TryGetString of 1": Expect.AreEqual "", s, "the result of TryGetString of 1"
+        Dim a As JsonValue = JSON.Parse("[1]")
+        n = 9: Expect.IsFalse a.TryGetLong("0", n), "TryGetLong(""0"") of an array": Expect.AreEqual 0&, n, "the result of TryGetLong of an array"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToLongArray_CopiesTheIntegers()
+        Expect.Begin
+        Dim a() As Long
+        a = JSON.Parse("[3,-1,2147483647]").ToLongArray()
+        Expect.AreEqual 0&, LBound(a), "LBound of the result"
+        Expect.AreEqual 2&, UBound(a), "UBound of the result"
+        Expect.AreEqual "3 -1 2147483647", a(0) & " " & a(1) & " " & a(2), "the elements of the result"
+        Dim e() As Long
+        e = JSON.Parse("[]").ToLongArray()
+        Expect.IsTrue IsUnallocated(e), "the result for an empty array has no elements"
+        Expect.Done
+    End Sub
+
+    Private Function ToLongArrayError(ByVal Text As String) As Long
+        Dim a() As Long
+        On Error Resume Next
+        a = JSON.Parse(Text).ToLongArray()
+        ToLongArrayError = Err.Number
+        Err.Clear
+    End Function
+
+    [TestCase]
+    Public Sub ToLongArray_ElementNotALong_RaisesAnError()
+        Expect.Begin
+        Expect.AreEqual CLng(JsonErrTypeMismatch), ToLongArrayError("[1,2.0]"), "ToLongArray of [1,2.0]"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), ToLongArrayError("[1,""2""]"), "ToLongArray of [1,""2""]"
+        Expect.AreEqual 6&, ToLongArrayError("[1,2147483648]"), "ToLongArray of [1,2147483648]"
+        Expect.AreEqual CLng(JsonErrTypeMismatch), ToLongArrayError("{""a"":1}"), "ToLongArray of an object"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TryReadColumn_ReadsOneMemberOfEachObject()
+        Expect.Begin
+        Dim rows As JsonValue = JSON.Parse("[{""id"":1,""big"":5000000000,""ok"":true,""name"":""Ann"",""p"":{""age"":30,""q"":{""v"":""x""}}}," & _
+            "{""id"":2,""big"":6000000000,""ok"":false,""name"":""Bea"",""p"":{""age"":40,""q"":{""v"":""y""}}}]")
+        Dim n() As Long, nn() As LongLong, b() As Boolean, s() As String
+        Expect.IsTrue rows.TryReadLongColumn("id", n), "TryReadLongColumn(""id"") returns True"
+        Expect.AreEqual "0 1 1 2", LBound(n) & " " & UBound(n) & " " & n(0) & " " & n(1), "the bounds and elements of TryReadLongColumn(""id"")"
+        Expect.IsTrue rows.TryReadLongLongColumn("big", nn), "TryReadLongLongColumn(""big"") returns True"
+        Expect.AreEqual "5000000000 6000000000", nn(0) & " " & nn(1), "the elements of TryReadLongLongColumn(""big"")"
+        Expect.IsTrue rows.TryReadBooleanColumn("ok", b), "TryReadBooleanColumn(""ok"") returns True"
+        Expect.AreEqual "True False", b(0) & " " & b(1), "the elements of TryReadBooleanColumn(""ok"")"
+        Expect.IsTrue rows.TryReadStringColumn("name", s), "TryReadStringColumn(""name"") returns True"
+        Expect.AreEqual "Ann Bea", s(0) & " " & s(1), "the elements of TryReadStringColumn(""name"")"
+        Expect.IsTrue rows.TryReadLongColumn("age", n, "p"), "TryReadLongColumn(""age"", , ""p"") returns True"
+        Expect.AreEqual "30 40", n(0) & " " & n(1), "the elements of TryReadLongColumn(""age"", , ""p"")"
+        Expect.IsTrue rows.TryReadStringColumn("v", s, "p", "q"), "TryReadStringColumn(""v"", , ""p"", ""q"") returns True"
+        Expect.AreEqual "x y", s(0) & " " & s(1), "the elements of TryReadStringColumn(""v"", , ""p"", ""q"")"
+        Dim e() As Long
+        Expect.IsTrue JSON.Parse("[]").TryReadLongColumn("id", e), "TryReadLongColumn of an empty array returns True"
+        Expect.IsTrue IsUnallocated(e), "the result for an empty array has no elements"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TryReadColumn_Failure_IsFalseAndErasesTheResult()
+        Expect.Begin
+        Dim n() As Long, s() As String
+        Dim rows As JsonValue = JSON.Parse("[{""id"":1,""name"":""Ann""},{""id"":2.5,""name"":7},{""name"":""Cy""}]")
+        ReDim n(0 To 4): Expect.IsFalse rows.TryReadLongColumn("id", n), "TryReadLongColumn(""id"") with 2.5 in one row and no id in another"
+        Expect.IsTrue IsUnallocated(n), "the result after the failure has no elements"
+        ReDim s(0 To 4): Expect.IsFalse rows.TryReadStringColumn("name", s), "TryReadStringColumn(""name"") with 7 in one row"
+        Expect.IsTrue IsUnallocated(s), "the result after that failure has no elements"
+        ReDim n(0 To 4): Expect.IsFalse JSON.Parse("[{""id"":1},5]").TryReadLongColumn("id", n), "TryReadLongColumn of an array with an element that is not an object"
+        ReDim n(0 To 4): Expect.IsFalse JSON.Parse("[{""id"":2147483648}]").TryReadLongColumn("id", n), "TryReadLongColumn of 2147483648"
+        ReDim n(0 To 4): Expect.IsFalse JSON.Parse("{""id"":1}").TryReadLongColumn("id", n), "TryReadLongColumn of an object"
+        Expect.IsTrue IsUnallocated(n), "the result after the last failure has no elements"
+        Expect.Done
+    End Sub
+
+End Module
