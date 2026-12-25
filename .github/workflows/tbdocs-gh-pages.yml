@@ -103,7 +103,8 @@ jobs:
         # the archive (check_ci_workflows.mjs refuses the flag).
         run: node builder/tbdocs.mjs --src docs --url '${{ steps.pages.outputs.origin }}' --baseurl '${{ steps.pages.outputs.base_path }}' --no-fetch-assets --check-audit-index
       # The PDF book, set by the book's typesetter from the _site-pdf tree
-      # the build just wrote: one Node process, no browser, with the fonts
+      # the build just wrote: Node, no browser, the volumes set at once in a
+      # process each, one for each of the runner's processors, with the fonts
       # committed under book/fonts. The book is in volumes, each a PDF of its
       # own under the name _book.yml gives it (twinBASIC-Book-<n>.pdf), with
       # no space in it: GitHub turns a space in a release file's name into a

@@ -57,20 +57,28 @@ Owner's decisions, of 2026-12-23 unless a date is given:
 - **Every font of the book has TrueType outlines**, Source Serif 4 included, whose own are
   converted ([why](#source-serif-4-has-truetype-outlines)).
 - **The book's work runs under Drover, and CI without it** (2026-12-24: "run all book work
-  using Drover jobs, with a fallback for CI where there's no Drover"). Its job is
-  `jobs/book.job.json`, whose one plain process is `scripts/drover_one.mjs`, so the book's
-  runs have a history in Warden of their own, apart from the ad-hoc `one` job.
+  using Drover jobs, with a fallback for CI where there's no Drover"). The typesetter's job
+  is `jobs/typeset.job.json`, **each volume a unit** (owner, 2026-12-25): its process is the
+  typesetter, which speaks Droverish, offers `volume-<n>` for each volume to set and a
+  `check` after them all, and sets each volume in a process of its own. The other book tools'
+  job is `jobs/book.job.json`, whose one plain process is `scripts/drover_one.mjs`. Both give
+  the book's runs a history in Warden of their own, apart from the ad-hoc `one` job.
   - `book.bat` asks `drover_one.mjs --available` and passes on the `--drover` it prints
     where a Lanes clone is usable. With no clone it prints nothing, and the typesetter runs
     as it is: checked with a copy of `scripts/` and `lib/` outside any git checkout.
-  - `book/typeset.mjs --drover` and `perf/pictures-pdf.mjs --drover`, by hand
-    (`droverOption` with `BOOK_JOB`, `scripts/lib/drover-one.mjs`).
+  - `book/typeset.mjs --drover` by hand: the typesetter reads and checks the book, then
+    stands in for the run of `jobs/typeset.job.json`, as `run_gates.mjs` does for the gates.
+  - `perf/pictures-pdf.mjs --drover`, by hand (`droverOption` with `BOOK_JOB`,
+    `scripts/lib/drover-one.mjs`).
   - Any other book tool, the Python ones of `perf/` (`compare-pictures.py`,
     `inventory-tags.py`, `check-woff2.py`) and a scratch script among them:
     `node scripts/drover_one.mjs --book -- <command>`. **This session's own measuring runs
     go that way too**; the runs of 2026-12-24 before the rule did not.
   - The workflows run `node book/typeset.mjs` with no `--drover`: CI has no Lanes clone, and
-    the option would be refused there (exit 2).
+    the option would be refused there (exit 2). There the typesetter sets the volumes in
+    processes of its own, `--jobs` at a time, one for each processor by default, and checks
+    the links between them itself (owner, 2026-12-25: the book is set in parallel on the dev
+    machine and on CI).
   - `build.bat`'s pass that writes `_site-pdf` is the site's build, not the book's work, and
     is unchanged; so is the freshness check in `book.bat`, which reads file times only.
   - Under Drover the book took 51 to 56 s of wall time on 2026-12-24, with other projects'
@@ -165,6 +173,14 @@ packages were 2,162 pages, six of them 1,644, so they are two volumes, split by 
 Documentation Development appendix, 313 pages, ends volume 4 (owner). The volumes came out
 at 1,258, 1,225, 1,341 and 1,138 pages, 36.2 MB in all, set in 47 s, one after another in
 one process.
+
+**Setting them at once**, measured on 2026-12-25 under Drover with other projects' jobs running:
+42 s one after another (`--jobs 1`), 36 s with two processes (the lanes Warden gave), 36 s
+as a unit per volume, of which volume 1 is 28 to 35 s and the others 4 to 13 s. The first
+volume's pages hold most of the screenshots, so it is the whole of the wait; a faster book
+now means a faster volume 1. All three wrote the same bytes and the same report. The volumes
+are processes, not threads in one: `typesetBook` is synchronous and holds the whole book, and
+a process each keeps their memory apart and lets Warden count a lane for each.
 
 **How it is made.** `_book.yml` has `volumes:`, each with its title, subtitle, file, front
 matter and parts; `flattenVolumes` (`builder/book.mjs`) moves the entries into the one

@@ -258,6 +258,8 @@ const CASES = [
   { tool: "book/typeset.mjs", args: ["a.html", "--list=1"], exit: 2, stderr: /^--list takes no value\n/ },
   { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--volume", "0"], exit: 2, stderr: /^--volume expects a volume's number, counted from 1, got: 0\n/ },
   { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--volume", "two"], exit: 2, stderr: /^--volume expects .+, got: two\n/ },
+  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--jobs", "0"], exit: 2, stderr: /^--jobs expects how many at once, from 1, got: 0\n/ },
+  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--result", "r.json"], exit: 2, stderr: /^--result is for one volume: give --volume\n/ },
   { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--sections", "abc"], exit: 2, stderr: /^--sections expects a section's number or a range of them, as 12 or 12-40, got: abc\n/ },
   { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--sections=3-"], exit: 2, stderr: /^--sections expects .+, got: 3-\n/ },
   { tool: "book/typeset.mjs", args: ["a.html", "-o", "out"], exit: 2, stderr: /^typeset: cannot read a\.html: / },

@@ -40,7 +40,8 @@ node book/typeset.mjs <book.html> --list
 | `--sections` | Sets only the sections given, a number or a range such as `120-140`, counted from 1 as `--list` shows them, in the volumes they are in. Links to places outside the range in the same volume are left out. |
 | `--list` | Prints every section of the book with its number and kind, a title page with its volume's file, and sets nothing. |
 | `--report` | Writes a JSON file with the page count, each volume's file and page count, every problem the layout reported, and the volume and pages each section is on. |
-| `--drover` | Runs the same command line under Drover, as the one unit of `jobs/book.job.json`, and exits with its exit code. It needs the Lanes clone in `modules/Warden`; without one it exits 2. See [`drover_one.mjs`](Tools-Compiler#drover-one). |
+| `--jobs` | How many volumes are set at once, each in a process of its own. The default is one for each processor, and never more than there are volumes to set; `--jobs 1` sets them one after another in one process. Under `--drover`, at most this many units run at once. |
+| `--drover` | Reads and checks the book, then runs it under Drover as `jobs/typeset.job.json`: each volume is a unit, `volume-<n>`, and a unit `check` after them checks the links between the volumes, writes the report and prints the summary. Warden decides how many volumes are set at once. It exits with the run's exit code, and needs the Lanes clone in `modules/Warden`; without one it exits 2. See [Lanes, Warden and Drover](Tools-Compiler#drover-one). |
 
 `book.bat` runs the standard invocation:
 
@@ -48,7 +49,9 @@ node book/typeset.mjs <book.html> --list
 node book\typeset.mjs docs\_site-pdf\book.html -o docs\_pdf
 ```
 
-On a machine with the Lanes clone, `book.bat` adds `--drover`, which [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone it runs the command as it is. The workflows run it without `--drover`.
+On a machine with the Lanes clone, `book.bat` adds `--drover`, which [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone it runs the command as it is. The workflows run it without `--drover`, and set the volumes in processes of their own, one for each of the runner's processors.
+
+Every way of setting the book writes the same bytes: the volumes set one after another, in processes of their own, or as units under Drover. Setting them at once saves the time of all but the longest volume, which is the first: its pages hold most of the screenshots.
 
 Paths are relative to the repository root.
 

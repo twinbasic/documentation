@@ -393,9 +393,11 @@ the owner's machine.
   ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#drover-one)). A tool used for the GdiPlus
   work that starts an IDE or the compiler and has neither gets `--drover` before it is used.
 - **Every run of the book's work goes under Drover, with no Drover in CI** (owner, 2026-12-24:
-  "run all book work using Drover jobs, with a fallback for CI where there's no Drover"), as
-  `jobs/book.job.json`: `book.bat` by itself, as the test wrappers do; `book/typeset.mjs
-  --drover` and `perf/pictures-pdf.mjs --drover` by hand; and any other book tool, the Python
+  "run all book work using Drover jobs, with a fallback for CI where there's no Drover"):
+  `book.bat` by itself, as the test wrappers do, and `book/typeset.mjs --drover` by hand, as
+  `jobs/typeset.job.json`, **each volume a unit** (owner, 2026-12-25), with a unit after them
+  that checks the links between the volumes; `perf/pictures-pdf.mjs --drover` by hand, as
+  `jobs/book.job.json`; and any other book tool, the Python
   ones of `perf/` among them, as `node scripts/drover_one.mjs --book -- <command>`. The
   workflows run the typesetter without `--drover`, and a checkout with no clone runs it as
   it is ([WIP.BookTypeset.md](WIP.BookTypeset.md#rules)).

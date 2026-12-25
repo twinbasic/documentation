@@ -180,7 +180,7 @@ Makes the PDF book from `docs\_site-pdf\book.html`, one PDF per volume in `docs\
 
 Run `build.bat` first to populate `_site-pdf/`; `book.bat` checks this with [the pre-flight](#book-preflight) below.
 
-On a machine with the Lanes clone in `modules\Warden`, `book.bat` runs the typesetter under Drover, as `jobs\book.job.json`: it passes on the `--drover` that [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone the typesetter runs as it is, which is how the workflows run it.
+On a machine with the Lanes clone in `modules\Warden`, `book.bat` runs the typesetter under Drover, as `jobs\typeset.job.json`, each volume a unit: it passes on the `--drover` that [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone the typesetter runs as it is, which is how the workflows run it, and sets the volumes in processes of its own, one for each processor.
 
 **Do not chain the two as `build.bat && book.bat`.** `build.bat` sets a non-zero exit code when the link or integrity check finds something, though it still writes all three trees. `&&` reads only the exit code, so a broken link anywhere cancels the book, and the terminal ends on the link findings and no PDF. Run them as two separate commands; see [Building and Deployment](Building#the-double-ampersand-trap).
 

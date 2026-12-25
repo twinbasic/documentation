@@ -25,9 +25,11 @@ rem Exits 1 when the book holds something the typesetter has no rule for,
 rem or the layout reports a problem; 2 when it could not run.
 rem
 rem With the Lanes clone in modules\Warden, here or in the main checkout, the
-rem typesetter runs under Drover as jobs\book.job.json (WIP.md, Lanes):
+rem typesetter runs under Drover as jobs\typeset.job.json, each volume a unit
+rem (WIP.md, Lanes):
 rem drover_one.mjs --available prints --drover then, and nothing otherwise,
-rem so on a machine with no clone, CI's among them, it runs as it is.
+rem so on a machine with no clone, CI's among them, it runs as it is, and sets
+rem the volumes in processes of its own, one for each processor.
 @set "DROVER_OPTION="
 @for /f "delims=" %%F in ('node scripts/drover_one.mjs --available') do @set "DROVER_OPTION=%%F"
 node book\typeset.mjs docs\_site-pdf\book.html -o docs\_pdf %DROVER_OPTION%
