@@ -39,6 +39,7 @@ says when to run each. Run `build.bat` first: most read `docs/_site-pdf/`.
 | `ab-axe-pages.mjs` | Untraced, interleaved per page; the one that decides anything under about 20 %. |
 | `probe-axe-dom.mjs`, `instrument-axe-dom.js` | Exact counts of the DOM operations an audit performs, per rule. |
 | `probe-axe-scaling.mjs` | The scaling curve, the `--rules` / `--scheme` split, and `--cpu-profile`. |
+| `axe-parallel.mjs` | The scan with N workers, browser contexts or separate browsers, and `--compare` for the speedup and a check that every run finds what one worker finds. Run it through `jobs/axe-parallel-timing.job.json`. |
 
 These profile `scripts/check_a11y.mjs`, with `pin-cpu.mjs`, paired
 differencing and on-CPU time from the embedded V8 profile. The

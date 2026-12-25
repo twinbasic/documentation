@@ -349,6 +349,12 @@ the owner's machine.
 - **This session is told of Lanes releases, and asked to hold for a Warden restart.** While a
   restart is planned, start no job, and say when none of ours is running.
 - **Every tool works without Lanes.** Its Drover mode is a flag; without the flag nothing changes.
+- **Anything that runs longer than a second or two runs as a Drover job** (owner, 2026-12-25:
+  "It helps with keeping the system responsive"): a tool's own `--drover`, a job file under
+  `jobs/`, or `node scripts/drover_one.mjs -- <command>` for anything else (`--wide` for a
+  command that runs several processes at once). **A run whose result is a time is a job of
+  priority `timing`** (owner, the same day), as in the bullet on `timing` below. CI is the
+  exception: it has no Drover, so what CI runs keeps a path without it (owner, the same day).
 - **The jobs:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
   ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
   `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box

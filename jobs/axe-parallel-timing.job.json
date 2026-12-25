@@ -1,0 +1,55 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "axe-parallel-timing",
+  "version": "0.25",
+  "priority": "timing",
+  "params": { "out": "{root}\\..\\perf\\results\\axe-parallel" },
+  "processes": [
+    {
+      "name": "serial",
+      "cwd": "..",
+      "run": ["node", "perf/axe-parallel.mjs", "--mode", "contexts", "--out-dir", "{out}"],
+      "plain": true
+    },
+    {
+      "name": "contexts-2",
+      "cwd": "..",
+      "run": ["node", "perf/axe-parallel.mjs", "--mode", "contexts", "--out-dir", "{out}"],
+      "plain": true,
+      "width": [2, 2],
+      "after": ["serial"]
+    },
+    {
+      "name": "browsers-2",
+      "cwd": "..",
+      "run": ["node", "perf/axe-parallel.mjs", "--mode", "browsers", "--out-dir", "{out}"],
+      "plain": true,
+      "width": [2, 2],
+      "after": ["contexts-2"]
+    },
+    {
+      "name": "contexts-4",
+      "cwd": "..",
+      "run": ["node", "perf/axe-parallel.mjs", "--mode", "contexts", "--out-dir", "{out}"],
+      "plain": true,
+      "width": [4, 4],
+      "after": ["browsers-2"]
+    },
+    {
+      "name": "browsers-4",
+      "cwd": "..",
+      "run": ["node", "perf/axe-parallel.mjs", "--mode", "browsers", "--out-dir", "{out}"],
+      "plain": true,
+      "width": [4, 4],
+      "after": ["contexts-4"]
+    },
+    {
+      "name": "compare",
+      "cwd": "..",
+      "run": ["node", "perf/axe-parallel.mjs", "--compare", "{out}"],
+      "plain": true,
+      "priority": "batch",
+      "after": ["browsers-4"]
+    }
+  ]
+}

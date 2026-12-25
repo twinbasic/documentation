@@ -39,6 +39,7 @@ import { pathToFileURL } from "node:url";
 import { inCi } from "../lib/ci.mjs";
 import { choiceOption, exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { A11Y_WORKERS } from "./lib/a11y-workers.mjs";
 import { SETS, setGates } from "./lib/gate-roster.mjs";
 import { planGates, runGates } from "./lib/gate-runner.mjs";
 import { droverNodeModule, lanesRefusal, relayRun, startDroverRun } from "./lib/lanes.mjs";
@@ -189,9 +190,12 @@ if (INNER) {
   // A unit's wall limit is a little above the gate's own timeout, so that the
   // runner's own ending, which says why, comes first.
   const wall = timeoutS + 30;
+  // check_a11y.mjs runs A11Y_WORKERS audits at once, so its unit holds that
+  // many lanes; every other gate holds one.
+  const lanes = (g) => (g.script === "check_a11y.mjs" ? { w: A11Y_WORKERS } : {});
   const units = [
-    ...plan.pre.map((g) => ({ name: label(g), wall })),
-    ...plan.rest.map((g) => ({ name: label(g), wall, after: preNames })),
+    ...plan.pre.map((g) => ({ name: label(g), wall, ...lanes(g) })),
+    ...plan.rest.map((g) => ({ name: label(g), wall, after: preNames, ...lanes(g) })),
     { name: SUMMARY_UNIT, after: "all", wall: 60 },
   ];
   const results = new Map();

@@ -180,16 +180,19 @@ rules. Not pursued: at about 4 s an audit, jsdom over the whole site is slower t
 The owner's direction (2026-12-25): make axe faster in Chromium, with parallel work (worker
 threads or similar) worth considering. What this investigation turned up for that:
 
-- **The baseline was slow.** 72 audits took 122 s on 2026-12-25, 104.5 s of it in `axe.run`;
-  WIP.A11y.md puts the whole check set at ~37 s with the axe scan ~20 s. Find out why before
-  measuring anything else: machine load, puppeteer 25's Chromium, or a change to the pages.
-- **Concurrency was measured once and left unused.** PLAN-axe-perf.md's dead hypotheses: one
-  browser with N pages plateaus at ~3.5x (9.3 s serial, 2.7 s at 16 pages). It was set aside
-  because it caps out, but `check_a11y.mjs` still audits one page at a time in one browser
-  (`runMatrix`). Untried: several browsers, which are separate processes and may not share
-  the one browser's plateau; and splitting the matrix into Drover units.
-- **The gates already run beside each other** under `run_gates.mjs`, so a parallel
-  `check_a11y.mjs` competes with the other gates for processors; under Drover the job's width
-  decides how many it may take.
-- **"No task of the build starts a thread"** binds the build's tasks, not the gates; a gate
-  that drives several browsers is within the rules.
+Done the same day, and recorded in [WIP.A11y.md](WIP.A11y.md) (its "What is easy to break"):
+
+- **The slow baseline was the nav, not the machine.** 72 audits took 122 s at batch priority and
+  114 s at `timing`, every page 3--5x slower than the times in `axe-scan.mjs`'s comments: the
+  offline `nav.js` puts the whole nav tree, about 4,700 elements, into every page. The whole nav
+  is now audited once, on one page (owner), and `nav.js` blocked on the rest.
+- **`check_a11y.mjs` audits 4 pages at once**, each in a browser context of its own, and its unit
+  holds 4 lanes under Drover; on CI one per logical processor (owner). Tabs of one context hang
+  (WIP.A11y.md says why). `perf/axe-parallel.mjs` and `jobs/axe-parallel-timing.job.json`
+  measure contexts and separate browsers at 1, 2 and 4 workers, as a `timing` job, and check
+  that every run finds what one worker finds. At `timing` priority, one run each: serial 114.0 s
+  with the whole nav on every page, 69.9 s with it once; 4 contexts 24.1 s (2.90x), 4 browsers
+  21.4 s (3.26x). Contexts it is (owner), without an A/B.
+
+Still open: splitting the matrix into Drover units of its own instead of one unit of 4 lanes,
+and what CI gains (its runners have 4 processors, shared with the other gates).

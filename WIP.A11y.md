@@ -37,6 +37,29 @@ What is easy to break:
   most of a run's load time and never touches the DOM axe walks. Do **not** extend the block
   list to `just-the-docs.js`: it installs the search combobox ARIA, and blocking it makes axe
   see *less* (colour-contrast nodes on `Select-Case` drop 54 → 2), silently masking coverage.
+- **The whole nav is audited once** (owner, 2026-12-25): on `FULL_NAV_PAGE`
+  (`/tB/IDE/Reference/Menu/Window.html`, four levels deep, so the inserted tree's own branch is
+  open), at both themes and viewports. Every other audit blocks `NAV_SCRIPT` (`nav.js`), and so
+  sees the nav an online reader gets: the top level and the page's own branch, which the build
+  writes into every page of both trees, less the online "Contents" link. `nav.js` does one thing,
+  replace that list with the whole tree (about 2,000 links, 4,700 elements), so blocking it was
+  argued from source. It made a small page tiny: `/404.html` went from about 4,900 elements to
+  196, Dim from about 5,000 to 634. `gotoPage` decides per load (`blockedFor`), so every tool
+  that opens pages through `newAuditPage` and `gotoPage` (`sweep_a11y.mjs` too, whose list
+  includes the page) audits the whole nav exactly once; `buildMatrix` refuses a sample without
+  the page and warns when `--pages` drops it.
+- **It audits `A11Y_WORKERS` pages at once** (4, `scripts/lib/a11y-workers.mjs`; the owner's
+  limit, 2026-12-25), and under Drover `run_gates.mjs` gives its unit that many lanes. **On CI it
+  audits one page per logical processor** (owner, the same day). Each worker is a **browser
+  context** of its own (`AUDIT_PAGE_MODE`), which Chromium gives a renderer process; all of them
+  share one browser process (owner, the same day: no separate browsers, which add a browser, GPU
+  and network process each, overhead a 4-processor CI runner shares with the other gates; locally
+  4 browsers took 21.4 s against 24.1 s for 4 contexts, in one run each). **Not tabs of one
+  context:** two of them hung an audit until puppeteer's 180 s protocol timeout, most likely
+  because only one tab of a context counts as visible and `gotoPage`'s image `decode()` never
+  settles in the other. The audits end in any order; `check_a11y.mjs` prints
+  its report afterwards, in the matrix's order. `perf/axe-parallel.mjs --compare` checks that
+  a parallel run finds what one worker finds, audit for audit.
 
 **A local pass on the geometry rules is authoritative only because the face is pinned.**
 `target-size` measures rendered boxes, and an inline element's height is its font's content
