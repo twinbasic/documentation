@@ -24,6 +24,7 @@ you are about to change.
 | touch fonts, diagrams, or the PDF's type | [WIP.Typography.md](WIP.Typography.md), then [WIP.Fonts.md](WIP.Fonts.md) for the generator |
 | change the PDF book's look, or the typesetter that makes it (`book/typeset.mjs`, `book/typeset/`, `book/fonts/`, `scripts/build_book_fonts.py`) | [WIP.BookTypeset.md](WIP.BookTypeset.md) --- the owner's decisions, the rules, why each part is built as it is, and the measurements; [PDF Generation](docs/Documentation/PDF-Generation.md) is the public page |
 | change the accessibility scan | [WIP.A11y.md](WIP.A11y.md) --- the axe scan, the sample, the fingerprint gate |
+| run axe outside Chromium (jsdom, a layout engine), or pick up making the Chromium scan faster | [WIP.AxeCompat.md](WIP.AxeCompat.md) --- what axe asks of its host, how close jsdom comes and the patches it needs, why layout is the open question, and where the speed work starts |
 | work on the sample-compiling harness | [WIP.ExamplesBuild.md](WIP.ExamplesBuild.md) |
 | change test/harness.json, a timeout, an exclusion or the stage rules | [test/harness.md](test/harness.md) |
 | write, run or change a contributed package's test cases, or the tools behind them | [test/package-tests/README.md](test/package-tests/README.md) --- how a case is written, marked and run; [WIP.PackageTests.md](WIP.PackageTests.md) --- why the design is what it is |

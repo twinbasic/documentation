@@ -182,4 +182,6 @@ matrix twice, once under each of two named configurations of the scheme registry
 
 Cost attribution lives in `perf/ab-axe.mjs`, `perf/probe-axe-dom.mjs` and
 `perf/probe-axe-scaling.mjs`; the investigation is
-[builder/PLAN-axe-perf.md](builder/PLAN-axe-perf.md).
+[builder/PLAN-axe-perf.md](builder/PLAN-axe-perf.md). Whether axe could run in Node instead
+of Chromium, and what a faster Chromium scan starts from, is
+[WIP.AxeCompat.md](WIP.AxeCompat.md).

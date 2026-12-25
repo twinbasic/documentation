@@ -130,6 +130,14 @@ account is in
 --iters 10`, and cite the **median** paired difference -- the tool prints
 it as the headline with mean and SD beside it.
 
+## axe outside Chromium
+
+`axe-compat/` runs the scan in jsdom or happy-dom and compares it, rule by
+rule and property by property, with Chromium.
+[WIP.AxeCompat.md](../WIP.AxeCompat.md) has what it found and lists the
+files; `axe-compat/hosts.mjs` says how to install the two hosts, which are
+not dependencies of the repository.
+
 ## Reading a profile
 
 These read a file another tool wrote: a V8 `.cpuprofile` or
