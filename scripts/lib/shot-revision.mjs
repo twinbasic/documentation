@@ -386,14 +386,16 @@ const literalSpecs = (paths) => `${paths.map((p) => `:(literal)${p}`).join("\0")
  * tree holds (a page's size changes without its other edits, shot-sizes.mjs): the file holds
  * `text` while git commits it, and what it held is put back after, whether git committed or not.
  * Meanwhile a copy of what it held waits in a folder under the temp folder, which is removed
- * once every file is put back, so that a process killed in between loses nothing.
+ * once every file is put back, so that a process killed in between loses nothing. `tempDir` is the
+ * folder that copy's folder is made in, the temp folder by default (a probe gives one of its own,
+ * since other gates run beside it and commit too).
  */
-export async function commitPaths(root, { paths, added = [], message, contents = [] }) {
+export async function commitPaths(root, { paths, added = [], message, contents = [], tempDir = tmpdir() }) {
   if (!paths.length) throw new Error("no file to commit");
   const top = path.resolve((await gitSaying(["rev-parse", "--show-toplevel"], root)).trim());
   if (added.length) await gitSaying(["add", "--pathspec-from-file=-", "--pathspec-file-nul"], top, literalSpecs(added));
   const held = [];
-  const keepDir = contents.length ? mkdtempSync(path.join(tmpdir(), "shot-commit-held-")) : null;
+  const keepDir = contents.length ? mkdtempSync(path.join(tempDir, "shot-commit-held-")) : null;
   try {
     for (const [k, { path: p, text }] of contents.entries()) {
       const file = path.join(top, p);
