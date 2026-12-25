@@ -202,6 +202,7 @@ Module TreeViewTests
             .Add , TvwNodeRelationshipPrevious, "p", "P"
             Expect.AreEqual 2, CLng(.Count), "Count after Add with Previous and no Relative"
             Expect.AreEqual 0, CLng(.Item("p").Level), "Level of a node added with Previous and no Relative"
+            Expect.AreEqual "R P", Siblings(.Item("r").FirstSibling), "the root level after Add with Previous and no Relative"
         End With
         Unload f
         Expect.Done
@@ -971,6 +972,7 @@ Module TreeViewTests
         a.Move , TvwNodeRelationshipPrevious
         Expect.AreEqual 0, CLng(a.Level), "Level of a node moved with Previous and no Relative"
         Expect.AreEqual 2, CLng(SendMessageW(f.TreeView1.hWnd, TVM_GETCOUNT, 0, 0)), "the items of the window after Move with Previous and no Relative"
+        Expect.AreEqual "R A", Siblings(r.FirstSibling), "the root level after Move with Previous and no Relative"
         Unload f
         Expect.Done
     End Sub

@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0.149",
+  "version": "1.8.0.150",
   "cases": {
     "AnimationTests.LoadRes_FromALibrary_ChangingTheLookRaisesNoError": {
       "fails": "4 of 4 checks failed: the error of a change of AutoPlay after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of BackStyle after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of Center after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of RightToLeft after LoadRes 160 from shell32.dll: expected 0, got 326"
@@ -148,17 +148,11 @@
     "TreeViewTests.Add_RelationshipNotAMember_Raises380_AddsNothing": {
       "fails": "2 of 3 checks failed: Count after the Add with the Relationship 99 that raised: expected 1, got 2; Exists(\"x\") after the Add with the Relationship 99 that raised: expected False, got True"
     },
-    "TreeViewTests.Add_PreviousWithoutRelative_GoesToTheRootLevel": {
-      "hangs": true
-    },
     "TreeViewTests.Key_OwnKeyInOtherCapitals_IsTaken": {
       "fails": "3 of 4 checks failed: Key = \"A\" on the node whose key is \"a\" raises no error 457: expected True, got False; Key = \"b\" on the node whose key is \"b\" raises no error 457: expected True, got False; Key after Key = \"A\" on the node whose key was \"a\": expected \"A\", got \"a\""
     },
     "TreeViewTests.Text_LongerThan259_IsReadBackWhole": {
       "fails": "2 of 2 checks failed: Len of Text for a node added with 300 characters: expected 300, got 259; Len of Text after 1000 characters were assigned: expected 1000, got 259"
-    },
-    "TreeViewTests.Move_PreviousWithoutRelative_GoesToTheRootLevel": {
-      "hangs": true
     },
     "TreeViewTests.Move_LongText_KeepsTheWholeText": {
       "fails": "1 of 2 checks failed: the length of the window's text of a node of 300 characters after Move: expected 300, got 259"

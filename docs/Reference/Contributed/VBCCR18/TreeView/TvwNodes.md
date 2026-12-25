@@ -101,20 +101,16 @@ Syntax: *object*.**Add**( [ *Relative* ] [, *Relationship* ] [, *Key* ] [, *Text
 *Image*, *SelectedImage*
 : *optional* The picture the node shows, and the picture it shows while it is selected: the number of a picture of the tree's image list, or its key as a **String**. See [Pictures](.#pictures). Without them the node has no picture of its own.
 
-<!-- test: TreeViewTests.Add_NoRelative_GoesToTheRootLevel -->
-Without a *Relative* the relationship is counted from the root level: **TvwNodeRelationshipFirst** puts the node before every other node of the root level, and every other relationship except **TvwNodeRelationshipPrevious** puts it after the last one.
+<!-- test: TreeViewTests.Add_NoRelative_GoesToTheRootLevel, TreeViewTests.Add_PreviousWithoutRelative_GoesToTheRootLevel -->
+Without a *Relative* the relationship is counted from the root level: **TvwNodeRelationshipFirst** puts the node before every other node of the root level, and every other relationship puts it after the last one.
 <!-- /test -->
-
-<!-- test: TreeViewTests.Add_PreviousWithoutRelative_GoesToTheRootLevel -->
-> [!WARNING] 1.8.0.149
-> A call with **TvwNodeRelationshipPrevious** and no *Relative* never returns. A program that places a node before another names that node as the *Relative*.
 
 <!-- test: TreeViewTests.Add_RelativeUnknownKey_Raises5, TreeViewTests.Add_RelativeNumberOutOfRange_Raises9, TreeViewTests.Add_RelativeOfAnotherType_Raises13, TreeViewTests.Add_DuplicateKey_Raises457_AddsNothing -->
 A *Relative* that is a key no node has raises run-time error 5, a number outside the range of nodes raises 9, and a value that is not a node, a string or a whole number raises 13. A *Key* that another node has raises run-time error 457. A call that raises one of these errors adds no node.
 <!-- /test -->
 
 <!-- test: TreeViewTests.Add_RelationshipNotAMember_Raises380_AddsNothing -->
-> [!WARNING] 1.8.0.149
+> [!WARNING] 1.8.0.150
 > A *Relationship* that is not a member of **TvwNodeRelationshipConstants** raises run-time error 380 after the new node has joined the collection. **Nodes** then keeps a node that the tree does not show: **Count** counts it, and its *Key* is taken. A program passes only members of the enumeration.
 
 <!-- test: TreeViewTests.Add_Image_NumberAndKey -->
