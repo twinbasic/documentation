@@ -281,12 +281,6 @@ export const GATES = {
     // build and pass. This refuses instead, naming build.bat; run_gates.mjs
     // runs it first and starts no other gate of the set if it fails.
     "scripts/check_tree_fresh.mjs",
-    // axe-core in a browser, over the sample pages (lib/axe-scan.mjs), in both
-    // themes and at a desktop and a phone width. It scans _site-offline/,
-    // whose relative asset paths resolve from file://; _site/'s root-absolute
-    // ones would render unstyled, and every colour-contrast result would mean
-    // nothing. The longest gate, so run_gates.mjs starts it first.
-    "scripts/check_a11y.mjs",
     // Graphviz sizes its boxes from a width table; the browser paints the
     // text with a real font. Nothing in the build compares the two, so a
     // mismatch ships as a label hanging out of its box on a green build.
@@ -303,5 +297,13 @@ export const GATES = {
     // picture is blurred or stretched and the build, which checks only the link,
     // stays green. The screenshot tools set the sizes; this catches a hand edit.
     "scripts/check_shot_sizes.mjs",
+    // axe-core in a browser, over the sample pages (lib/axe-scan.mjs), in both
+    // themes and at a desktop and a phone width. It scans _site-offline/,
+    // whose relative asset paths resolve from file://; _site/'s root-absolute
+    // ones would render unstyled, and every colour-contrast result would mean
+    // nothing. The longest gate, so run_gates.mjs starts it first. It is the
+    // last of the set, so that CI runs it apart from the others, as a step
+    // of its own after `--except check_a11y.mjs`, in the wrappers' order.
+    "scripts/check_a11y.mjs",
   ],
 };

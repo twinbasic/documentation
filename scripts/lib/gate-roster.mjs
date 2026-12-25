@@ -90,8 +90,8 @@ const RUNNER_LINE = /^\s*@?node\s+scripts[\\/]run_gates\.mjs\b(.*)$/m;
 /**
  * The sets the gate runner runs in a text, or null when the text does not run
  * it: those its `--set` names (test, check or all), all when it names none.
- * The runner has no other option that chooses gates, which is what lets a
- * step that runs it be read so.
+ * The runner's only other options that choose gates are `--only` and
+ * `--except`, which `runnerFilter` reads; a step that runs it is read by both.
  */
 export function runnerSets(text) {
   const m = RUNNER_LINE.exec(String(text));
@@ -100,13 +100,36 @@ export function runnerSets(text) {
   return set === "all" ? Object.keys(SETS) : [set];
 }
 
+/**
+ * The gates the runner's `--only` and `--except` name in a text that runs it,
+ * as `{only, except}`, each a list of gate names (a script's file name, or a
+ * test file's path from the repository root) and empty when the option is not
+ * given. The option repeats, and takes `=` or a space before its value.
+ */
+export function runnerFilter(text) {
+  const m = RUNNER_LINE.exec(String(text));
+  const named = (option) => {
+    const out = [];
+    const re = new RegExp(`(?:^|\\s)--${option}(?:=|\\s+)(\\S+)`, "g");
+    let t;
+    while ((t = re.exec(m?.[1] ?? ""))) out.push(t[1]);
+    return out;
+  };
+  return { only: named("only"), except: named("except") };
+}
+
+/** `gates`, each `{script}`, narrowed by a `runnerFilter` result: only the ones `only` names, if it names any, and none `except` names. */
+export function filterGates(gates, { only = [], except = [] } = {}) {
+  return gates.filter((g) => (only.length === 0 || only.includes(g.script)) && !except.includes(g.script));
+}
+
 function stepOf(s, via = null, runnerGates = null) {
   const run = s.run ?? "";
   const sets = runnerSets(run);
   return {
     name: s.name ?? s.uses ?? "",
     via,
-    gates: sets ? (runnerGates?.(sets) ?? []) : gateSteps(run),
+    gates: sets ? (runnerGates?.(sets, runnerFilter(run)) ?? []) : gateSteps(run),
     build: buildArgs(run),
     runner: !!sets,
   };
@@ -119,7 +142,7 @@ function stepOf(s, via = null, runnerGates = null) {
  * the action; `resolveAction(uses)` returns the parsed `action.yml`, or null
  * when it cannot be read, which leaves a step with `unreadable` set rather
  * than one that quietly runs nothing. A step that runs scripts/run_gates.mjs
- * runs the gates `runnerGates(sets)` returns for the sets it names, as
+ * runs the gates `runnerGates(sets, filter)` returns for the sets it names, narrowed by its `--only` and `--except`, as
  * `{script, args}`, and has `runner` set.
  */
 export function workflowSteps(workflow, job, resolveAction = () => null, runnerGates = null) {

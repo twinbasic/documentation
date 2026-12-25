@@ -94,10 +94,10 @@ Exit codes, those of `tbdocs`: **0** the server was stopped with Ctrl+C, **2** a
 The gates that read the built site; run `build.bat` first. Link and integrity checking is in `build.bat` (see [tbdocs](Tools-Build#tbdocs)), and tests of the toolchain are in [`test.bat`](#testbat). Five steps, the check set of `scripts/lib/gates.mjs`, which [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) runs: the first alone, and if it passes the others several at a time, each to its end:
 
 1. [`scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) --- refuses a tree older than the sources that produced it.
-2. [`scripts/check_a11y.mjs`](Tools-Site-Checks#check-a11y) --- the puppeteer + axe-core accessibility scan.
-3. [`scripts/check_dot_fit.mjs`](Tools-Site-Checks#check-dot-fit) --- re-renders every committed diagram with the real webfont and fails if a label sits outside its box.
-4. [`scripts/pick_a11y_sample.mjs --check`](Tools-Site-Checks#pick-a11y-sample) --- verifies the sample still covers every markup construct the site uses.
-5. [`scripts/check_shot_sizes.mjs`](Tools-Site-Checks#check-shot-sizes) --- fails a page whose declared size for a screenshot is not its pixels over its scale.
+2. [`scripts/check_dot_fit.mjs`](Tools-Site-Checks#check-dot-fit) --- re-renders every committed diagram with the real webfont and fails if a label sits outside its box.
+3. [`scripts/pick_a11y_sample.mjs --check`](Tools-Site-Checks#pick-a11y-sample) --- verifies the sample still covers every markup construct the site uses.
+4. [`scripts/check_shot_sizes.mjs`](Tools-Site-Checks#check-shot-sizes) --- fails a page whose declared size for a screenshot is not its pixels over its scale.
+5. [`scripts/check_a11y.mjs`](Tools-Site-Checks#check-a11y) --- the puppeteer + axe-core accessibility scan.
 
 POSIX:
 

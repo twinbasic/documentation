@@ -40,7 +40,7 @@ import { inCi } from "../lib/ci.mjs";
 import { choiceOption, exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { A11Y_WORKERS } from "./lib/a11y-workers.mjs";
-import { SETS, setGates } from "./lib/gate-roster.mjs";
+import { SETS, filterGates, setGates } from "./lib/gate-roster.mjs";
 import { planGates, runGates } from "./lib/gate-runner.mjs";
 import { droverNodeModule, lanesRefusal, relayRun, startDroverRun } from "./lib/lanes.mjs";
 
@@ -54,7 +54,7 @@ const JOB_FILE = "gates.job.json";
 const ARGS_VARIABLE = "RUN_GATES_ARGS";
 const SUMMARY_UNIT = "summary";
 
-const USAGE = `usage: node scripts/run_gates.mjs [--set test|check|all] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list] [-h, --help]
+const USAGE = `usage: node scripts/run_gates.mjs [--set test|check|all] [--only <gate>] [--except <gate>] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list] [-h, --help]
 
 Runs the gates of scripts/lib/gates.mjs, several at a time, and prints the
 output of each gate whole when it ends: test.bat runs the test set, check.bat
@@ -68,6 +68,12 @@ Drover, as jobs/${JOB_FILE}, and Warden decides how many run at once. On CI, or
 without the clone, they run here, as many at once as --jobs says.
 
   --set <set>          the gates to run: test, check or all (default all)
+  --only <gate>        run only this gate, a script's file name (check_a11y.mjs)
+                       or a test file's path (test/x.test.mjs); repeats.
+                       A precondition of the set still runs first
+  --except <gate>      leave this gate out; repeats. CI runs the axe scan
+                       apart from the others with these two, so that its
+                       audits have the processors to themselves
   --jobs <n>           gates run at once here (default: the logical CPUs,
                        ${availableParallelism()} on this machine); under Drover, at most this many
   --timeout <seconds>  a gate still running after this long is ended and
@@ -92,6 +98,8 @@ const { values } = withUsageError(() =>
   parseCli(ARGV, {
     options: {
       set: { type: "string", default: "all" },
+      only: { type: "string", multiple: true },
+      except: { type: "string", multiple: true },
       jobs: { type: "string" },
       timeout: { type: "string" },
       "no-drover": { type: "boolean" },
@@ -111,7 +119,14 @@ const { set, jobs, timeoutS } = withUsageError(() => ({
 let plan;
 try {
   const known = setGates().map((g) => g.script);
-  plan = planGates(setGates(set === "all" ? Object.keys(SETS) : [set]), {
+  for (const name of [...(values.only ?? []), ...(values.except ?? [])]) {
+    if (!known.includes(name))
+      throw new Error(`run_gates: --only and --except name ${name}, which no set of gates.mjs lists`);
+  }
+  // A precondition is not narrowed: the gates after it read what it checks.
+  const chosen = setGates(set === "all" ? Object.keys(SETS) : [set]);
+  const narrowed = filterGates(chosen, { only: values.only, except: values.except });
+  plan = planGates([...chosen.filter((g) => PRECONDITIONS.includes(g.script) && !narrowed.includes(g)), ...narrowed], {
     preconditions: PRECONDITIONS,
     first: FIRST,
     known,

@@ -142,7 +142,7 @@ Exit codes: **0** both workflows run every gate the wrappers run, and its own pr
 ## run_gates.mjs
 {: #run-gates }
 
-    node scripts/run_gates.mjs [--set test|check|all] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list]
+    node scripts/run_gates.mjs [--set test|check|all] [--only <gate>] [--except <gate>] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list]
 
 Runs the gates, several at a time, and prints each gate's output whole when it ends. The gates are listed in `scripts/lib/gates.mjs`, in two sets, each gate with the reason for it: [`test.bat`](Tools#testbat) runs the test set with `--set test`, [`check.bat`](Tools#checkbat) the check set with `--set check`, and both CI workflows run both sets, the default.
 
@@ -150,6 +150,7 @@ Runs the gates, several at a time, and prints each gate's output whole when it e
 - **The longest gates start next,** in an order the script names, since a long gate started last makes the whole run as long as it. The closing line names the longest gates of the run, so that the order can be kept in step. A name in that order that `gates.mjs` does not list is refused.
 - **Every gate runs to its end, whatever another does,** so one run reports every gate that fails. A gate still running at `--timeout` (900 s) is ended, with every process it started, and fails.
 - **Where it runs.** On CI, as many gates at once as the runner has logical CPUs; a gate that passed is a folded group of the log, one that failed an error annotation. On a machine where Drover is available, under Drover, as `jobs/gates.job.json`: each gate is a unit, and the machine's scheduler decides how many run at once beside other work. Otherwise, or with `--no-drover`, as many at once as `--jobs` says, by default the logical CPUs.
+- **`--only <gate>` and `--except <gate>`** narrow the gates of the sets to the ones named, or leave the ones named out; each repeats, and a name is a gate's script file name (`check_a11y.mjs`) or a test file's path. `check_tree_fresh.mjs` still runs first whenever its set is chosen. CI uses them to run [`check_a11y.mjs`](Tools-Site-Checks#check-a11y) in a step of its own, after the other gates, so that its audits have the processors to themselves. [`check_ci_workflows.mjs`](#check-ci-workflows) reads them.
 - **`--list`** prints the gates in the order they start, and runs none.
 
 Since every gate runs beside others, a gate writes only under a temporary folder of its own and listens on a port the system picks.

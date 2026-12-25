@@ -35,7 +35,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
-import { SETS, buildArgs, gateSteps, setGates, workflowSteps } from "./lib/gate-roster.mjs";
+import { SETS, buildArgs, filterGates, gateSteps, setGates, workflowSteps } from "./lib/gate-roster.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 
@@ -143,8 +143,14 @@ function findings({ sets, buildBat, workflows, actions = {}, allowed }) {
   }));
   const roster = wrappers.flatMap((w) => w.keys);
   // What scripts/run_gates.mjs runs for the sets its --set names: every gate of
-  // them, a local-only one included.
-  const runnerGates = (names) => names.flatMap((n) => sets[n] ?? []);
+  // them, a local-only one included, narrowed by its --only and --except. A
+  // step with --only does run check_tree_fresh.mjs again, the runner's
+  // precondition; that repeat is not a gate of the step.
+  const runnerGates = (names, filter) =>
+    filterGates(
+      names.flatMap((n) => sets[n] ?? []),
+      filter,
+    );
   const wantBuild = buildArgs(buildBat) ?? [];
   const names = Object.keys(workflows);
   const shared = new Set(allowed.ciOnly.filter((e) => names.every((n) => e.workflows.includes(n))).map(keyOf));
@@ -303,6 +309,14 @@ const RUNNER_ACTION = {
   runs: { using: "composite", steps: [{ name: "Run the gates", shell: "bash", run: "node scripts/run_gates.mjs" }] },
 };
 
+// A shared action that runs the gate runner in steps, each with the options it is given.
+const runnerSteps = (...options) => ({
+  runs: {
+    using: "composite",
+    steps: options.map((o) => ({ name: `Run the gates ${o}`, shell: "bash", run: `node scripts/run_gates.mjs ${o}` })),
+  },
+});
+
 function actionOf(gates) {
   return { runs: { using: "composite", steps: gates.map((g) => ({ name: g, shell: "bash", run: runOf(g) })) } };
 }
@@ -388,6 +402,20 @@ const PROBES = [
     { workflows: pair(wf(["a.mjs", "fresh.mjs", "c.mjs --check", "ci.mjs"], BUILD_ONE), wfAction(BUILD_TWO)),
       actions: { "./gates": RUNNER_ACTION }, allowed: { ...P_ALLOWED, localOnly: {} } },
     ["missing", "differ"]],
+  // The runner's --only and --except choose gates, so a step that has them is
+  // read as the gates they leave: CI runs the axe scan apart from the others.
+  ["the gate runner in two steps, one with --except and one with --only",
+    { workflows: pair(wfAction(BUILD_ONE, ["ci.mjs"]), wfAction(BUILD_TWO)),
+      actions: { "./gates": runnerSteps("--except c.mjs", "--only c.mjs") }, allowed: { ...P_ALLOWED, localOnly: {} } },
+    []],
+  ["the gate runner with --except and no step for the gate it leaves out",
+    { workflows: pair(wfAction(BUILD_ONE, ["ci.mjs"]), wfAction(BUILD_TWO)),
+      actions: { "./gates": runnerSteps("--except c.mjs") }, allowed: { ...P_ALLOWED, localOnly: {} } },
+    ["missing"]],
+  ["the gate runner with --only and nothing else",
+    { workflows: pair(wfAction(BUILD_ONE, ["ci.mjs"]), wfAction(BUILD_TWO)),
+      actions: { "./gates": runnerSteps("--only c.mjs") }, allowed: { ...P_ALLOWED, localOnly: {} } },
+    ["missing"]],
   ["an action the gate cannot read",
     { workflows: pair(wfAction(BUILD_ONE, ["ci.mjs"]), wfAction(BUILD_TWO)), actions: {} },
     ["action", "missing"]],

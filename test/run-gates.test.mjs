@@ -12,7 +12,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
-import { gateSteps, runnerSets, setGates } from "../scripts/lib/gate-roster.mjs";
+import { filterGates, gateSteps, runnerFilter, runnerSets, setGates } from "../scripts/lib/gate-roster.mjs";
 import { planGates, runGates } from "../scripts/lib/gate-runner.mjs";
 
 const dir = mkdtempSync(path.join(tmpdir(), "run-gates-test-"));
@@ -82,6 +82,29 @@ describe("runnerSets", () => {
     assert.deepEqual(gateSteps("node scripts/run_gates.mjs --set test\nnode scripts/a.mjs\n"), [
       { script: "a.mjs", args: "" },
     ]);
+  });
+});
+
+describe("runnerFilter and filterGates", () => {
+  test("reads --only and --except, repeated, with a space or an =", () => {
+    assert.deepEqual(runnerFilter("node scripts/run_gates.mjs --except a.mjs --except=b.mjs --set check"), {
+      only: [],
+      except: ["a.mjs", "b.mjs"],
+    });
+    assert.deepEqual(runnerFilter("node scripts/run_gates.mjs --only check_a11y.mjs"), {
+      only: ["check_a11y.mjs"],
+      except: [],
+    });
+    assert.deepEqual(runnerFilter("node scripts/run_gates.mjs"), { only: [], except: [] });
+  });
+
+  test("keeps the gates --only names, or all of them, less those --except names", () => {
+    const gates = ["a.mjs", "b.mjs", "c.mjs"].map((script) => ({ script }));
+    const names = (f) => filterGates(gates, f).map((g) => g.script);
+    assert.deepEqual(names({}), ["a.mjs", "b.mjs", "c.mjs"]);
+    assert.deepEqual(names({ only: ["b.mjs"] }), ["b.mjs"]);
+    assert.deepEqual(names({ except: ["b.mjs"] }), ["a.mjs", "c.mjs"]);
+    assert.deepEqual(names({ only: ["a.mjs", "b.mjs"], except: ["b.mjs"] }), ["a.mjs"]);
   });
 });
 

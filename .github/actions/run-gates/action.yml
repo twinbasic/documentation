@@ -27,9 +27,19 @@ runs:
     # `node --test` gets the dot reporter from the calling job's NODE_OPTIONS,
     # which each workflow's build job sets: GitHub refuses NODE_OPTIONS from a
     # step through $GITHUB_ENV.
+    #
+    # The axe scan (check_a11y.mjs) is the exception: it runs in a step of its
+    # own, after the others, so that its audits, one browser context for each
+    # processor, are not competing with the other gates for them. It runs even
+    # when the other gates failed (`!cancelled()`), so that one run reports
+    # both. The runner runs check_tree_fresh.mjs first in either step.
     - name: Run the gates (run_gates.mjs)
       shell: bash
-      run: node scripts/run_gates.mjs
+      run: node scripts/run_gates.mjs --except check_a11y.mjs
+    - name: Run the axe scan (run_gates.mjs)
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: node scripts/run_gates.mjs --only check_a11y.mjs
     # The build is the only pass over the site's HTML. This step is NOT a
     # second one: it runs the differential harness against a nine-file
     # synthetic tree that carries one fault of every kind, so
