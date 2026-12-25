@@ -1,0 +1,204 @@
+' TimeZones: AllTimeZones and the TimeZoneInfos collection it returns.
+[TestFixture]
+Module CollectionTests
+
+    ' The number of time zones in the registry.
+    Private Function RegistryZoneCount() As Long
+        Dim names As Variant
+        GetObject("winmgmts:\\.\root\default:StdRegProv").EnumKey &H80000002, _
+            "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones", names
+        Return UBound(names) - LBound(names) + 1
+    End Function
+
+    [TestCase]
+    Public Sub AllTimeZones_HoldsEveryZoneOfTheRegistry()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Expect.AreEqual RegistryZoneCount(), all.Count, "Count of AllTimeZones()"
+        Expect.IsTrue all.Exists("W. Europe Standard Time"), "Exists(""W. Europe Standard Time"")"
+        Expect.IsTrue all.Exists("UTC"), "Exists(""UTC"")"
+        Dim tz As ITimeZoneInfo = all("W. Europe Standard Time")
+        Expect.AreEqual "W. Europe Standard Time", tz.ID, "ID of the item ""W. Europe Standard Time"""
+        Expect.AreEqual ZoneValue(tz.ID, "Display"), tz.DisplayName, "its DisplayName"
+        Expect.AreEqual 60, tz.BaseUTCOffset, "its BaseUTCOffset"
+        Expect.AreEqual #2026-07-15 10:00:00#, tz.ToUTC(#2026-07-15 12:00:00#), "its ToUTC of 15 July 12:00"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Item_ByIndexAndByID()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Dim first As ITimeZoneInfo = all(1)
+        Expect.IsTrue first Is all.Item(first.ID), "Item(1) and the item of its ID"
+        Expect.IsTrue all(all.Count) Is all.Items()(all.Count), "Item(Count) and the last element of Items()"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Item_UnknownIDOrIndex_Raises5()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Dim tz As ITimeZoneInfo
+        On Error Resume Next
+        Set tz = all("Mars Standard Time")
+        Expect.AreEqual 5, Err.Number, "error raised by Item(""Mars Standard Time"")"
+        Expect.AreEqual "ID ""Mars Standard Time"" does not exist", Err.Description, "its description"
+        Expect.AreEqual "TimeZoneInfos.Item", Err.Source, "its source"
+        Err.Clear
+        Set tz = all(0)
+        Expect.AreEqual 5, Err.Number, "error raised by Item(0)"
+        Err.Clear
+        Set tz = all(all.Count + 1)
+        Expect.AreEqual 5, Err.Number, "error raised by Item(Count + 1)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Exists_ByIndexAndByID()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Expect.IsTrue all.Exists(1), "Exists(1)"
+        Expect.IsTrue all.Exists(all.Count), "Exists(Count)"
+        Expect.IsFalse all.Exists(0), "Exists(0)"
+        Expect.IsFalse all.Exists(all.Count + 1), "Exists(Count + 1)"
+        Expect.IsTrue all.Exists("utc"), "Exists(""utc"")"
+        Expect.IsFalse all.Exists("Mars Standard Time"), "Exists(""Mars Standard Time"")"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ForEach_GoesThroughEveryItem()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Dim tz As ITimeZoneInfo, n As Long
+        For Each tz In all
+            n = n + 1
+            If Not tz Is all(n) Then Expect.Fail "item " & n & " of For Each is not Item(" & n & ")"
+        Next
+        Expect.AreEqual all.Count, n, "items given by For Each"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ArraysAndCollections_HoldEveryItemInOrder()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Dim items() As ITimeZoneInfo = all.Items()
+        Dim ids() As String = all.IDs()
+        Expect.AreEqual 1, LBound(items), "LBound(Items())"
+        Expect.AreEqual all.Count, UBound(items), "UBound(Items())"
+        Expect.AreEqual 1, LBound(ids), "LBound(IDs())"
+        Expect.AreEqual all.Count, UBound(ids), "UBound(IDs())"
+        Dim c As Collection = all.ItemsCollection()
+        Dim k As Collection = all.IDsCollection()
+        Expect.AreEqual all.Count, c.Count, "ItemsCollection().Count"
+        Expect.AreEqual all.Count, k.Count, "IDsCollection().Count"
+        Dim i As Long
+        For i = 1 To all.Count
+            If Not items(i) Is all(i) Then Expect.Fail "Items()(" & i & ") is not Item(" & i & ")"
+            If ids(i) <> all(i).ID Then Expect.Fail "IDs()(" & i & ") is not Item(" & i & ").ID"
+            If Not c(i) Is all(i) Then Expect.Fail "ItemsCollection()(" & i & ") is not Item(" & i & ")"
+            If k(i) <> all(i).ID Then Expect.Fail "IDsCollection()(" & i & ") is not Item(" & i & ").ID"
+        Next
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SortByBaseUTCOffset_SortsAndReturnsTheCollection()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Dim n As Long = all.Count
+        Expect.IsTrue all.SortByBaseUTCOffset() Is all, "SortByBaseUTCOffset returns the collection itself"
+        Expect.AreEqual n, all.Count, "Count after sorting"
+        Dim i As Long
+        For i = 2 To all.Count
+            If all(i - 1).BaseUTCOffset > all(i).BaseUTCOffset Then
+                Expect.Fail "item " & i - 1 & " has a larger BaseUTCOffset than item " & i
+            ElseIf all(i - 1).BaseUTCOffset = all(i).BaseUTCOffset Then
+                If StrComp(all(i - 1).Locations, all(i).Locations, vbTextCompare) > 0 Then
+                    Expect.Fail "items " & i - 1 & " and " & i & " have one BaseUTCOffset and their Locations are not in order"
+                End If
+            End If
+        Next
+        Expect.IsTrue all.Exists("W. Europe Standard Time"), "an item is still found by its ID"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Clone_IsANewCollectionOfTheSameItems()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Dim copy As TimeZoneInfos = all.Clone()
+        Expect.IsFalse copy Is all, "Clone returns the collection itself"
+        Expect.AreEqual all.Count, copy.Count, "Count of the clone"
+        Expect.IsTrue copy(1) Is all(1), "the first item of the clone is the first item"
+        copy.SortByBaseUTCOffset
+        Expect.IsTrue copy(1).BaseUTCOffset <= copy(2).BaseUTCOffset, "the clone is sorted"
+        Expect.IsTrue all.Items()(1) Is all(1), "the collection itself keeps its order"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub NewTimeZoneInfos_IsEmpty()
+        Expect.Begin
+        Dim c As New TimeZoneInfos
+        Expect.AreEqual 0, c.Count, "Count of a new TimeZoneInfos"
+        Expect.IsFalse c.Exists(1), "Exists(1)"
+        Expect.IsTrue c.FindItem("UTC") Is Nothing, "FindItem(""UTC"")"
+        Expect.AreEqual 0, c.IDsCollection().Count, "IDsCollection().Count"
+        Dim items() As ITimeZoneInfo = c.Items()
+        Expect.IsFalse IsArrayInitialized(items), "Items() is an array that is not dimensioned"
+        Expect.IsTrue c.SortByBaseUTCOffset() Is c, "SortByBaseUTCOffset of the empty collection"
+        Expect.AreEqual 0, c.Clone().Count, "Count of its clone"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FindItem_ByIDNameOrLocation()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Dim romance As ITimeZoneInfo = all("Romance Standard Time")
+        Expect.IsTrue all.FindItem("Romance Standard Time") Is romance, "FindItem of the ID"
+        Expect.IsTrue all.FindItem("ROMANCE") Is romance, "FindItem of the ID's beginning, in other case"
+        Dim places() As String = Split(romance.Locations, ", ")
+        Dim lastPlace As String = places(UBound(places))
+        Expect.AreEqual "Romance Standard Time", all.FindItem(lastPlace).ID, "FindItem(""" & lastPlace & """), its last location"
+        Expect.AreEqual romance.StandardName, all.FindItem(romance.StandardName).StandardName, "FindItem of its StandardName"
+        Expect.IsTrue all.FindItem("Mars") Is Nothing, "FindItem(""Mars"")"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FindItem_EndingInAnAsterisk()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Dim tz As ITimeZoneInfo = all.FindItem("Romance*")
+        If tz Is Nothing Then
+            Expect.Fail "FindItem(""Romance*"") returns Nothing"
+        Else
+            Expect.AreEqual "Romance Standard Time", tz.ID, "ID of FindItem(""Romance*"")"
+        End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IDsEnumAndItemsEnum_GoThroughEveryItem()
+        Expect.Begin
+        Dim all As TimeZoneInfos = TimeZoneInfo.AllTimeZones()
+        Dim v As Variant, n As Long
+        For Each v In all.IDsEnum()
+            n = n + 1
+            If v <> all(n).ID Then Expect.Fail "item " & n & " of For Each over IDsEnum() is not Item(" & n & ").ID"
+        Next
+        Expect.AreEqual all.Count, n, "items given by For Each over IDsEnum()"
+        n = 0
+        For Each v In all.ItemsEnum()
+            n = n + 1
+            If Not v Is all(n) Then Expect.Fail "item " & n & " of For Each over ItemsEnum() is not Item(" & n & ")"
+        Next
+        Expect.AreEqual all.Count, n, "items given by For Each over ItemsEnum()"
+        Expect.Done
+    End Sub
+
+End Module

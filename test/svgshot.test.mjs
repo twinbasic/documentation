@@ -3599,22 +3599,32 @@ describe("the picture at a git revision", () => {
     git("commit", "-q", "-m", "page");
     const working = "size 2\r\nline, edited\r\n";
     fs.writeFileSync(path.join(repo, "page.md"), working);
-    const tempsBefore = fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("shot-commit-held-")).length;
+    // the copy kept meanwhile goes in a temp folder of this probe's own: other gates run beside
+    // it, and their commits make and remove such copies in the shared one
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "shot-commit-temp-"));
+    t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
     await commitPaths(docs, {
       paths: ["page.md"],
       message: "sizes",
       contents: [{ path: "page.md", text: "size 2\r\nline\r\n" }],
+      tempDir,
     });
     assert.equal(git("show", "HEAD:page.md"), "size 2\r\nline\r\n");
     assert.equal(fs.readFileSync(path.join(repo, "page.md"), "utf8"), working);
     assert.equal(git("diff", "--", "page.md").includes("+line, edited"), true);
+    assert.deepEqual(fs.readdirSync(tempDir), []);
     // ... and again when git refuses (an empty message): the copy kept meanwhile is removed
     await assert.rejects(
-      commitPaths(docs, { paths: ["page.md"], message: "", contents: [{ path: "page.md", text: "other\n" }] }),
+      commitPaths(docs, {
+        paths: ["page.md"],
+        message: "",
+        contents: [{ path: "page.md", text: "other\n" }],
+        tempDir,
+      }),
       /git commit failed/,
     );
     assert.equal(fs.readFileSync(path.join(repo, "page.md"), "utf8"), working);
-    assert.equal(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("shot-commit-held-")).length, tempsBefore);
+    assert.deepEqual(fs.readdirSync(tempDir), []);
   });
 });
 

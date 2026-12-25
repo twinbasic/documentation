@@ -1,0 +1,144 @@
+' TimeZones: the daylight saving time rules of a zone --- SupportsDaylightSavingTime, DaylightStart,
+' StandardStart, IsInvalidTime, IsAmbiguousTime and IsDaylightSavingTime --- for 2026 and, from the
+' registry's dynamic rules, for a year whose rules were different.
+[TestFixture]
+Module DaylightTests
+
+    Private Function Europe() As ITimeZoneInfo
+        Return TimeZoneInfo.TimeZoneByID("W. Europe Standard Time")
+    End Function
+
+    [TestCase]
+    Public Sub SupportsDaylightSavingTime_ByZone()
+        Expect.Begin
+        Expect.IsTrue Europe().SupportsDaylightSavingTime(2026), "W. Europe Standard Time in 2026"
+        Expect.IsTrue TimeZoneInfo.TimeZoneByID("AUS Eastern Standard Time").SupportsDaylightSavingTime(2026), "AUS Eastern Standard Time in 2026"
+        Expect.IsFalse TimeZoneInfo.TimeZoneByID("Tokyo Standard Time").SupportsDaylightSavingTime(2026), "Tokyo Standard Time in 2026"
+        Expect.IsFalse TimeZoneInfo.TimeZoneByID("India Standard Time").SupportsDaylightSavingTime(2026), "India Standard Time in 2026"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Transitions_In2026()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Expect.AreEqual #2026-03-29 02:00:00#, tz.DaylightStart(2026), "DaylightStart(2026) in Europe"
+        Expect.AreEqual #2026-10-25 03:00:00#, tz.StandardStart(2026), "StandardStart(2026) in Europe"
+        Dim pacific As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("Pacific Standard Time")
+        Expect.AreEqual #2026-03-08 02:00:00#, pacific.DaylightStart(2026), "DaylightStart(2026) in Los Angeles"
+        Expect.AreEqual #2026-11-01 02:00:00#, pacific.StandardStart(2026), "StandardStart(2026) in Los Angeles"
+        Dim sydney As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("AUS Eastern Standard Time")
+        Expect.AreEqual #2026-10-04 02:00:00#, sydney.DaylightStart(2026), "DaylightStart(2026) in Sydney"
+        Expect.AreEqual #2026-04-05 03:00:00#, sydney.StandardStart(2026), "StandardStart(2026) in Sydney"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Transitions_WithoutAYear_AreThisYears()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Dim y As Long = Year(Date)
+        Expect.AreEqual tz.DaylightStart(y), tz.DaylightStart, "DaylightStart and DaylightStart(" & y & ")"
+        Expect.AreEqual tz.StandardStart(y), tz.StandardStart, "StandardStart and StandardStart(" & y & ")"
+        Expect.AreEqual tz.SupportsDaylightSavingTime(y), tz.SupportsDaylightSavingTime, "SupportsDaylightSavingTime and SupportsDaylightSavingTime(" & y & ")"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Transitions_ZoneWithoutDaylightTime()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("Tokyo Standard Time")
+        Expect.AreEqual CDate(0), tz.DaylightStart(2026), "DaylightStart(2026) in Tokyo"
+        Expect.AreEqual #2026-01-01#, tz.StandardStart(2026), "StandardStart(2026) in Tokyo"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Transitions_DynamicRulesOfAnEarlierYear()
+        Expect.Begin
+        ' Before 2007 daylight time in the United States began on the first Sunday of April and ended
+        ' on the last Sunday of October.
+        Dim pacific As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("Pacific Standard Time")
+        Expect.AreEqual #2006-04-02 02:00:00#, pacific.DaylightStart(2006), "DaylightStart(2006) in Los Angeles"
+        Expect.AreEqual #2006-10-29 02:00:00#, pacific.StandardStart(2006), "StandardStart(2006) in Los Angeles"
+        Expect.AreEqual #2006-04-02 10:00:00#, pacific.ToUTC(#2006-04-02 03:00:00#), "ToUTC of 2 April 2006 03:00 in Los Angeles"
+        Expect.AreEqual #2006-03-15 20:00:00#, pacific.ToUTC(#2006-03-15 12:00:00#), "ToUTC of 15 March 2006 12:00 in Los Angeles, standard time then"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Transitions_TwoZonesAskedForTheSameYear()
+        Expect.Begin
+        ' Sydney's daylight time in 2006 began on the last Sunday of October.
+        Dim pacific As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("Pacific Standard Time")
+        Dim sydney As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("AUS Eastern Standard Time")
+        Expect.AreEqual #2006-04-02 02:00:00#, pacific.DaylightStart(2006), "DaylightStart(2006) in Los Angeles"
+        Expect.AreEqual #2006-10-29 02:00:00#, sydney.DaylightStart(2006), "DaylightStart(2006) in Sydney, asked next"
+        Expect.AreEqual #2006-04-02 02:00:00#, pacific.DaylightStart(2006), "DaylightStart(2006) in Los Angeles, asked again"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Year_OutOfRange_Raises5()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Dim d As Date, b As Boolean
+        On Error Resume Next
+        d = tz.StandardStart(1899)
+        Expect.AreEqual 5, Err.Number, "error raised by StandardStart(1899)"
+        Err.Clear
+        d = tz.DaylightStart(10000)
+        Expect.AreEqual 5, Err.Number, "error raised by DaylightStart(10000)"
+        Err.Clear
+        b = tz.SupportsDaylightSavingTime(-1)
+        Expect.AreEqual 5, Err.Number, "error raised by SupportsDaylightSavingTime(-1)"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IsInvalidTime_TheSkippedHour()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Expect.IsFalse tz.IsInvalidTime(#2026-03-29 01:59:00#), "IsInvalidTime of 29 March 01:59"
+        Expect.IsTrue tz.IsInvalidTime(#2026-03-29 02:00:00#), "IsInvalidTime of 29 March 02:00"
+        Expect.IsTrue tz.IsInvalidTime(#2026-03-29 02:59:00#), "IsInvalidTime of 29 March 02:59"
+        Expect.IsFalse tz.IsInvalidTime(#2026-03-29 03:00:00#), "IsInvalidTime of 29 March 03:00"
+        Expect.IsFalse TimeZoneInfo.TimeZoneByID("Tokyo Standard Time").IsInvalidTime(#2026-03-29 02:30:00#), "IsInvalidTime in Tokyo"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IsAmbiguousTime_TheRepeatedHour()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Expect.IsFalse tz.IsAmbiguousTime(#2026-10-25 01:59:00#), "IsAmbiguousTime of 25 October 01:59"
+        Expect.IsTrue tz.IsAmbiguousTime(#2026-10-25 02:00:00#), "IsAmbiguousTime of 25 October 02:00"
+        Expect.IsTrue tz.IsAmbiguousTime(#2026-10-25 02:59:00#), "IsAmbiguousTime of 25 October 02:59"
+        Expect.IsFalse tz.IsAmbiguousTime(#2026-10-25 03:00:00#), "IsAmbiguousTime of 25 October 03:00"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IsDaylightSavingTime_ByDate()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Expect.IsFalse tz.IsDaylightSavingTime(#2026-01-15 12:00:00#), "15 January in Europe"
+        Expect.IsTrue tz.IsDaylightSavingTime(#2026-07-15 12:00:00#), "15 July in Europe"
+        Expect.IsTrue tz.IsDaylightSavingTime(#2026-10-25 02:30:00#), "25 October 02:30 in Europe, which occurs twice"
+        Expect.IsFalse tz.IsDaylightSavingTime(#2026-10-25 03:00:00#), "25 October 03:00 in Europe"
+        Dim sydney As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("AUS Eastern Standard Time")
+        Expect.IsTrue sydney.IsDaylightSavingTime(#2026-01-15 12:00:00#), "15 January in Sydney"
+        Expect.IsFalse sydney.IsDaylightSavingTime(#2026-07-15 12:00:00#), "15 July in Sydney"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IsDaylightSavingTime_InvalidTime_Raises5()
+        Expect.Begin
+        On Error Resume Next
+        Dim b As Boolean = Europe().IsDaylightSavingTime(#2026-03-29 02:30:00#)
+        Expect.AreEqual 5, Err.Number, "error raised by IsDaylightSavingTime of 29 March 02:30"
+        Expect.Done
+    End Sub
+
+End Module

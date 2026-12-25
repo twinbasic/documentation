@@ -1,0 +1,152 @@
+' TimeZones: ToUTC, FromUTC, GetUTCOffset and ConvertTime, in zones whose rules are known.
+' W. Europe Standard Time is UTC+1, and UTC+2 from 29 March 2026 02:00 to 25 October 2026 03:00.
+[TestFixture]
+Module ConversionTests
+
+    Private Function Europe() As ITimeZoneInfo
+        Return TimeZoneInfo.TimeZoneByID("W. Europe Standard Time")
+    End Function
+
+    [TestCase]
+    Public Sub ToUTC_StandardAndDaylightTime()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Expect.AreEqual #2026-01-15 11:00:00#, tz.ToUTC(#2026-01-15 12:00:00#), "ToUTC of 15 January 12:00, standard time"
+        Expect.AreEqual #2026-07-15 10:00:00#, tz.ToUTC(#2026-07-15 12:00:00#), "ToUTC of 15 July 12:00, daylight time"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FromUTC_StandardAndDaylightTime()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Expect.AreEqual #2026-01-15 12:00:00#, tz.FromUTC(#2026-01-15 11:00:00#), "FromUTC of 15 January 11:00"
+        Expect.AreEqual #2026-07-15 12:00:00#, tz.FromUTC(#2026-07-15 10:00:00#), "FromUTC of 15 July 10:00"
+        Expect.AreEqual #2026-10-25 02:30:00#, tz.FromUTC(#2026-10-25 00:30:00#), "FromUTC of 25 October 00:30, the first 02:30"
+        Expect.AreEqual #2026-10-25 02:30:00#, tz.FromUTC(#2026-10-25 01:30:00#), "FromUTC of 25 October 01:30, the second 02:30"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToUTC_AmbiguousTime_IsTakenAsDaylightTime()
+        Expect.Begin
+        Expect.AreEqual #2026-10-25 00:30:00#, Europe().ToUTC(#2026-10-25 02:30:00#), "ToUTC of 25 October 02:30, which occurs twice"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToUTC_InvalidTime_Raises5()
+        Expect.Begin
+        On Error Resume Next
+        Dim d As Date = Europe().ToUTC(#2026-03-29 02:30:00#)
+        Expect.AreEqual 5, Err.Number, "error raised by ToUTC of 29 March 02:30, which does not occur"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToUTC_DateOutOfRange_Raises5()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        On Error Resume Next
+        Dim d As Date = tz.ToUTC(#1899-12-31 12:00:00#)
+        Expect.AreEqual 5, Err.Number, "error raised by ToUTC of 31 December 1899"
+        Err.Clear
+        d = tz.FromUTC(#1899-12-31 12:00:00#)
+        Expect.AreEqual 5, Err.Number, "error raised by FromUTC of 31 December 1899"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToUTC_KeepsTheMilliseconds()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Expect.AreEqual "2026-07-15 10:00:00.250", Stamp(tz.ToUTC(WithMs(#2026-07-15 12:00:00#, 250))), "ToUTC of 12:00:00.250"
+        Expect.AreEqual "2026-07-15 12:00:00.250", Stamp(tz.FromUTC(WithMs(#2026-07-15 10:00:00#, 250))), "FromUTC of 10:00:00.250"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub Milliseconds_LessThanHalfASecondBeforeAMinute()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Dim pacific As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("Pacific Standard Time")
+        Expect.AreEqual "2026-07-15 10:59:59.700", Stamp(tz.ToUTC(WithMs(#2026-07-15 12:59:59#, 700))), "ToUTC of 12:59:59.700"
+        Expect.AreEqual "2026-07-15 12:59:59.700", Stamp(tz.FromUTC(WithMs(#2026-07-15 10:59:59#, 700))), "FromUTC of 10:59:59.700"
+        Expect.AreEqual 120, tz.GetUTCOffset(WithMs(#2026-07-15 12:59:59#, 700)), "GetUTCOffset of 12:59:59.700"
+        Expect.AreEqual "2026-07-15 03:59:59.700", Stamp(tz.ConvertTime(WithMs(#2026-07-15 12:59:59#, 700), pacific)), "ConvertTime of 12:59:59.700 to Los Angeles"
+        Expect.AreEqual "2026-07-15 21:59:59.900", Stamp(tz.ToUTC(WithMs(#2026-07-15 23:59:59#, 900))), "ToUTC of 23:59:59.900"
+        Expect.AreEqual "2026-07-15 10:30:59.400", Stamp(tz.ToUTC(WithMs(#2026-07-15 12:30:59#, 400))), "ToUTC of 12:30:59.400"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToUTC_SouthernHemisphere()
+        Expect.Begin
+        ' Sydney: UTC+10, and UTC+11 from 4 October 2026 02:00 to 5 April 2026 03:00.
+        Dim tz As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("AUS Eastern Standard Time")
+        Expect.AreEqual #2026-01-15 01:00:00#, tz.ToUTC(#2026-01-15 12:00:00#), "ToUTC in Sydney of 15 January 12:00, daylight time"
+        Expect.AreEqual #2026-07-15 02:00:00#, tz.ToUTC(#2026-07-15 12:00:00#), "ToUTC in Sydney of 15 July 12:00, standard time"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ToUTC_ZoneWithoutDaylightTime()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("India Standard Time")
+        Expect.AreEqual #2026-07-15 06:30:00#, tz.ToUTC(#2026-07-15 12:00:00#), "ToUTC in India of 15 July 12:00"
+        Expect.AreEqual #2026-07-15 12:00:00#, tz.FromUTC(#2026-07-15 06:30:00#), "FromUTC in India of 15 July 06:30"
+        Expect.AreEqual 330, tz.GetUTCOffset(#2026-07-15 12:00:00#), "GetUTCOffset in India"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub GetUTCOffset_StandardDaylightAndAmbiguous()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Expect.AreEqual 60, tz.GetUTCOffset(#2026-01-15 12:00:00#), "GetUTCOffset of 15 January"
+        Expect.AreEqual 120, tz.GetUTCOffset(#2026-07-15 12:00:00#), "GetUTCOffset of 15 July"
+        Expect.AreEqual 120, tz.GetUTCOffset(#2026-10-25 02:30:00#), "GetUTCOffset of 25 October 02:30, which occurs twice"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ConvertTime_ToAnotherZone()
+        Expect.Begin
+        Dim pacific As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("Pacific Standard Time")
+        Dim india As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("India Standard Time")
+        Expect.AreEqual #2026-07-15 03:00:00#, Europe().ConvertTime(#2026-07-15 12:00:00#, pacific), "12:00 in Europe on 15 July, in Los Angeles"
+        Expect.AreEqual #2026-01-15 03:00:00#, Europe().ConvertTime(#2026-01-15 12:00:00#, pacific), "12:00 in Europe on 15 January, in Los Angeles"
+        Expect.AreEqual #2026-07-15 08:30:00#, india.ConvertTime(#2026-07-15 12:00:00#, Europe()), "12:00 in India on 15 July, in Europe"
+        Expect.AreEqual #2026-07-15 10:00:00#, Europe().ConvertTime(#2026-07-15 12:00:00#, TimeZoneInfo.UTC()), "12:00 in Europe on 15 July, in UTC"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ConvertTime_ToTheSameZone_ReturnsTheDate()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = Europe()
+        Expect.AreEqual #2026-07-15 12:00:00#, tz.ConvertTime(#2026-07-15 12:00:00#, tz), "ConvertTime to the object itself"
+        Expect.AreEqual #2026-07-15 12:00:00#, tz.ConvertTime(#2026-07-15 12:00:00#, Europe()), "ConvertTime to another object of the zone"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ConvertTime_ToNothing_Raises91()
+        Expect.Begin
+        On Error Resume Next
+        Dim d As Date = Europe().ConvertTime(#2026-07-15 12:00:00#, Nothing)
+        Expect.AreEqual 91, Err.Number, "error raised by ConvertTime to Nothing"
+        Expect.AreEqual "TimeZoneInfo.ConvertTime", Err.Source, "its source"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub ConvertTime_InvalidTime_Raises5()
+        Expect.Begin
+        On Error Resume Next
+        Dim d As Date = Europe().ConvertTime(#2026-03-29 02:30:00#, TimeZoneInfo.UTC())
+        Expect.AreEqual 5, Err.Number, "error raised by ConvertTime of 29 March 02:30, which does not occur"
+        Expect.Done
+    End Sub
+
+End Module

@@ -408,6 +408,33 @@ const show = (x) => JSON.stringify(x);
 
 {
   const { types, problems } = parseTwin(
+    [
+      "Private Module DateAndTime",
+      "    Public Const ZeroDateTime As Date = #00:00:00#",
+      "    Const Noon As Date = #2026-07-15 12:00:00#",
+      "    Const A As Long = 1: Const OneSecond As Date = #00:00:01#: Const B As Long = 2",
+      "    Const Midsummer As Date = #June 21, 2026#, Late As Date = #6/21/2026 11:30 PM#",
+      "    Dim x#, y#: Public Sub P(): Print #1, x: Print #2, y: End Sub",
+      "End Module",
+    ].join("\n"),
+  );
+  const sigs = Object.fromEntries((types[0]?.members ?? []).map((m) => [m.name, m.signature]));
+  check(
+    "a colon or comma inside a date literal separates nothing",
+    problems.length === 0 &&
+      Object.keys(sigs).join() === "ZeroDateTime,Noon,A,OneSecond,B,Midsummer,Late,x,y,P" &&
+      sigs.ZeroDateTime === "Public Const ZeroDateTime As Date = #00:00:00#" &&
+      sigs.Noon === "Const Noon As Date = #2026-07-15 12:00:00#" &&
+      sigs.OneSecond === "Const OneSecond As Date = #00:00:01#" &&
+      sigs.B === "Const B As Long = 2" &&
+      sigs.Midsummer === "Const Midsummer As Date = #June 21, 2026#" &&
+      sigs.Late === "Const Late As Date = #6/21/2026 11:30 PM#",
+    show({ problems, sigs }),
+  );
+}
+
+{
+  const { types, problems } = parseTwin(
     ["Enum Modes", "    Static = 0", "    ReadOnly = 1", "    Shared", "    Default = 3", "End Enum"].join("\n"),
   );
   check(

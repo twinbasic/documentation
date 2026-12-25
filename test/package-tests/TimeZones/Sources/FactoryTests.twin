@@ -1,0 +1,125 @@
+' TimeZones: the factory methods of TimeZoneInfo, and what a new ITimeZoneInfo reads from Windows.
+[TestFixture]
+Module FactoryTests
+
+    [TestCase]
+    Public Sub TimeZoneByID_ReadsTheZoneFromTheRegistry()
+        Expect.Begin
+        Const ID As String = "W. Europe Standard Time"
+        Dim tz As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID(ID)
+        Dim display As String = ZoneValue(ID, "Display")
+        Expect.AreEqual ID, tz.ID, "ID of TimeZoneByID(""" & ID & """)"
+        Expect.AreEqual display, tz.DisplayName, "DisplayName: the registry's Display value"
+        Expect.AreEqual ZoneValue(ID, "Std"), tz.StandardName, "StandardName: the registry's Std value"
+        Expect.AreEqual ZoneValue(ID, "Dlt"), tz.DaylightName, "DaylightName: the registry's Dlt value"
+        Expect.AreEqual "(UTC+01:00)", tz.UTCZone, "UTCZone"
+        Expect.AreEqual Mid$(display, Len("(UTC+01:00) ") + 1), tz.Locations, "Locations: DisplayName after the UTCZone"
+        Expect.AreEqual 60, tz.BaseUTCOffset, "BaseUTCOffset, in minutes"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TimeZoneByID_IgnoresCase()
+        Expect.Begin
+        Expect.AreEqual "W. Europe Standard Time", TimeZoneInfo.TimeZoneByID("w. europe standard time").ID, _
+            "ID of TimeZoneByID(""w. europe standard time"")"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TimeZoneByID_BeginningOfAnID_ReturnsTheFirstZoneItBegins()
+        Expect.Begin
+        Expect.AreEqual "Pacific SA Standard Time", TimeZoneInfo.TimeZoneByID("Pacific").ID, _
+            "ID of TimeZoneByID(""Pacific"")"
+        Expect.AreEqual "Pacific Standard Time", TimeZoneInfo.TimeZoneByID("Pacific Standard Time").ID, _
+            "ID of TimeZoneByID(""Pacific Standard Time""), which (Mexico) also begins with"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TimeZoneByID_UnknownID_Raises5()
+        Expect.Begin
+        On Error Resume Next
+        Dim tz As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("Mars Standard Time")
+        Expect.AreEqual 5, Err.Number, "error raised by TimeZoneByID(""Mars Standard Time"")"
+        Expect.IsTrue InStr(Err.Description, """Mars Standard Time"" is not a registered time zone identifier") = 1, _
+            "the description names the identifier: " & Err.Description
+        Expect.AreEqual "TimeZoneInfo.TimeZoneByID", Err.Source, "the error's source"
+        Expect.IsTrue tz Is Nothing, "nothing is returned"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub TimeZoneByID_EmptyID_Raises5()
+        Expect.Begin
+        On Error Resume Next
+        Dim tz As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("")
+        Expect.AreEqual 5, Err.Number, "error raised by TimeZoneByID("""")"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub LocalTimeZone_IsTheZoneWindowsIsSetTo()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = TimeZoneInfo.LocalTimeZone()
+        Expect.AreEqual LocalZoneID(), tz.ID, "ID of LocalTimeZone()"
+        Expect.AreEqual -LocalZoneBias(), tz.BaseUTCOffset, "BaseUTCOffset of LocalTimeZone(): minus the registry's Bias"
+        Expect.AreEqual ZoneValue(LocalZoneID(), "Display"), tz.DisplayName, "DisplayName of LocalTimeZone()"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub LocalTimeZone_ReturnsANewObjectEachTime()
+        Expect.Begin
+        Dim a As ITimeZoneInfo = TimeZoneInfo.LocalTimeZone()
+        Dim b As ITimeZoneInfo = TimeZoneInfo.LocalTimeZone()
+        Expect.IsFalse a Is b, "two calls of LocalTimeZone() return the same object"
+        Expect.AreEqual a.ID, b.ID, "the ID of the second"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub New_Raises51()
+        Expect.Begin
+        Dim tz As TimeZoneInfo
+        On Error Resume Next
+        Set tz = New TimeZoneInfo
+        Expect.AreEqual 51, Err.Number, "error raised by New TimeZoneInfo"
+        Expect.AreEqual "Use factory methods of predeclared default Instance TimeZoneInfo instead of New to create ITimeZoneInfo objects", _
+            Err.Description, "its description"
+        Expect.IsTrue tz Is Nothing, "nothing is assigned"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub UTC_IsCoordinatedUniversalTime()
+        Expect.Begin
+        Dim tz As ITimeZoneInfo = TimeZoneInfo.UTC()
+        Expect.AreEqual "UTC", tz.ID, "ID of UTC()"
+        Expect.AreEqual 0, tz.BaseUTCOffset, "BaseUTCOffset of UTC()"
+        Expect.AreEqual ZoneValue("UTC", "Std"), tz.StandardName, "StandardName of UTC()"
+        Expect.AreEqual ZoneValue("UTC", "Std"), tz.DaylightName, "DaylightName of UTC(): the same as StandardName"
+        Expect.AreEqual ZoneValue("UTC", "Display"), tz.DisplayName, "DisplayName of UTC()"
+        Expect.AreEqual "(UTC)", tz.UTCZone, "UTCZone of UTC()"
+        Expect.IsFalse tz.SupportsDaylightSavingTime, "SupportsDaylightSavingTime of UTC()"
+        Expect.AreEqual #2026-07-15 12:00:00#, tz.ToUTC(#2026-07-15 12:00:00#), "ToUTC of UTC()"
+        Expect.AreEqual #2026-07-15 12:00:00#, tz.FromUTC(#2026-07-15 12:00:00#), "FromUTC of UTC()"
+        Expect.AreEqual 0, tz.GetUTCOffset(#2026-07-15 12:00:00#), "GetUTCOffset of UTC()"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub UTC_IsTheSameAsTimeZoneByID()
+        Expect.Begin
+        Dim a As ITimeZoneInfo = TimeZoneInfo.UTC()
+        Dim b As ITimeZoneInfo = TimeZoneInfo.TimeZoneByID("UTC")
+        Expect.AreEqual b.ID, a.ID, "ID"
+        Expect.AreEqual b.StandardName, a.StandardName, "StandardName"
+        Expect.AreEqual b.DisplayName, a.DisplayName, "DisplayName"
+        Expect.AreEqual b.Locations, a.Locations, "Locations"
+        Expect.AreEqual b.StandardStart, a.StandardStart, "StandardStart"
+        Expect.AreEqual b.DaylightStart, a.DaylightStart, "DaylightStart"
+        Expect.Done
+    End Sub
+
+End Module
