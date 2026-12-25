@@ -1,40 +1,52 @@
-# The gate steps both workflows run, in their order, after the build.
+# The gates both workflows run, after the build.
 #
 # checks.yml runs them on every pull request, before a merge; tbdocs-gh-pages.yml
 # runs them on every push to `staging`, before it deploys -- which makes that
 # the one place a change pushed straight to `staging`, or a manual dispatch,
-# meets them. One list serves both, so a gate cannot be added to one workflow
-# and forgotten in the other; scripts/check_ci_workflows.mjs checks this list
-# against test.bat and check.bat. Each gate is its own step, shown as its own
-# group in the job's log.
+# meets them. One action serves both, so a gate cannot be added to one workflow
+# and forgotten in the other.
 #
 # Needs the repository checked out, dependencies installed, Chromium
 # installed, and the site built into docs/_site*, as both workflows do before
 # calling it.
 name: Run the gates
-description: The gate steps both workflows share, checked against test.bat and check.bat by check_ci_workflows.mjs.
+description: The gates both workflows run, every gate of scripts/lib/gates.mjs, read by check_ci_workflows.mjs.
 runs:
   using: composite
   steps:
-    # check_a11y runs FIRST, as it does in check.bat, right after
-    # check_tree_fresh and before check_dot_fit / pick_a11y_sample: the gate
-    # roster check requires check.bat's order to match this action's order
-    # after filtering to the gates both have.
+    # Every gate of both sets of scripts/lib/gates.mjs, the ones test.bat and
+    # check.bat run, on as many lanes as the runner has logical CPUs:
+    # check_tree_fresh.mjs first, then the rest, the longest started first.
+    # Each gate's output is printed whole when it ends, a folded group for one
+    # that passed and an error annotation for one that failed; every gate runs
+    # to its end, so the step lists every failure. Why each gate exists is in
+    # gates.mjs. check_ci_workflows.mjs reads this step as the gates of both
+    # sets.
     #
-    # Matches check.bat: the build's own link check gates this, and a link
-    # failure short-circuits before the (slower) browser scan runs. Scans
-    # _site-offline/, whose relative asset paths actually resolve -- _site/
-    # uses root-absolute URLs that render unstyled here, making every
-    # colour-contrast result meaningless.
-    - name: Accessibility check (check_a11y.mjs)
+    # On CI a gate prints its failures and one summary line (lib/ci.mjs).
+    # `node --test` gets the dot reporter from the calling job's NODE_OPTIONS,
+    # which each workflow's build job sets: GitHub refuses NODE_OPTIONS from a
+    # step through $GITHUB_ENV.
+    #
+    # The axe scan (check_a11y.mjs) is the exception: it runs in a step of its
+    # own, after the others, so that its audits, one browser context for each
+    # processor, are not competing with the other gates for them. It runs even
+    # when the other gates failed (`!cancelled()`), so that one run reports
+    # both. The runner runs check_tree_fresh.mjs first in either step.
+    - name: Run the gates (run_gates.mjs)
       shell: bash
-      run: node scripts/check_a11y.mjs
+      run: node scripts/run_gates.mjs --except check_a11y.mjs
+    - name: Run the axe scan (run_gates.mjs)
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: node scripts/run_gates.mjs --only check_a11y.mjs
     # The build is the only pass over the site's HTML. This step is NOT a
     # second one: it runs the differential harness against a nine-file
     # synthetic tree that carries one fault of every kind, so
     # scripts/check_links.mjs -- still the tool for a tree the build did not
     # produce, and the oracle the fused path is defined against -- cannot rot
-    # unnoticed. ~0.3 s, no site files touched.
+    # unnoticed. ~0.3 s, no site files touched. It is in neither set of
+    # gates.mjs, so the runner does not run it.
     #
     # The full script-vs-fused comparison over the real trees stays a manual
     # gate (`check_links_diff.mjs --a script --b fused`): running it here would
@@ -43,342 +55,3 @@ runs:
     - name: Verify the standalone link checker (check_links_diff.mjs)
       shell: bash
       run: node scripts/check_links_diff.mjs --case fixture --a script --b index
-    # The publish allowlist (builder/publish-policy.mjs) is enforced inside
-    # the build, so a green build already says nothing unpublishable is in
-    # docs/. It does NOT say the allowlist still refuses anything: one widened
-    # to refuse nothing reports the same clean pass. This asserts the
-    # refusals against named probes -- a stray .bak, a .pem, a scratch .md
-    # with no frontmatter. No browser, no built tree, ~40 ms.
-    - name: Verify the publish allowlist (check_publish_policy.mjs)
-      shell: bash
-      run: node scripts/check_publish_policy.mjs
-    # The two gate lists on Tools.md against the wrappers that run them, plus
-    # every gate count stated in prose in README.md or under
-    # docs/Documentation/. A stale gate count breaks no link and fails no other
-    # gate, so nothing else notices it. Pure text, ~50 ms.
-    - name: Verify the documented gate lists (check_gate_lists.mjs)
-      shell: bash
-      run: node scripts/check_gate_lists.mjs
-    # Both workflows, and this action, against the wrappers: every gate
-    # test.bat and check.bat run, with the same arguments and in the same
-    # order, and a build with build.bat's flags. See the script's header for
-    # the differences it allows. No browser, no built tree.
-    - name: Verify the workflows run the wrappers' gates (check_ci_workflows.mjs)
-      shell: bash
-      run: node scripts/check_ci_workflows.mjs
-    # Biome, pinned, over the tooling, with the rules that find defects and
-    # none about style (biome.jsonc). Moving and deleting code leaves unused
-    # imports and undeclared names behind, and nothing else reads the tooling
-    # for them. Warnings fail as well as errors, since Biome reports an unused
-    # import as a warning and exits 0 on one; and a scope that matches no
-    # script fails rather than passing. npm ci installs the Linux binary. No
-    # browser, no built tree, ~0.25 s.
-    - name: Lint the tooling (check_lint.mjs)
-      shell: bash
-      run: node scripts/check_lint.mjs
-    # Unit tests for the site search, run by Node's own test runner: what the
-    # entries builder/search.mjs writes hold, which the build's check does not
-    # read, and guards that the page loads and queries the index as the build
-    # writes it, as eval/site_search.mjs's replica does. No browser, no built
-    # tree, about a second.
-    - name: Unit-test the site search (test/search.test.mjs)
-      shell: bash
-      run: node --test test/search.test.mjs
-    # The search index the build writes on several threads
-    # (builder/search-index.mjs) is, byte for byte, the index lunr makes on
-    # one, for any number of threads. No browser, no built tree.
-    - name: Check the split search-index build (test/search-index.test.mjs)
-      shell: bash
-      run: node --test test/search-index.test.mjs
-    # Unit tests for builder/render.mjs's markdown-it plugins, on inputs the
-    # corpus does not hold: the build compares whole pages, so a plugin that
-    # is wrong only on such input passes it. No browser, no built tree.
-    - name: Unit-test the markdown plugins (test/render.test.mjs)
-      shell: bash
-      run: node --test test/render.test.mjs
-    # Unit tests for builder/strftime.mjs, the footer's date formatter, which
-    # no build calls today because no page sets a date for it.
-    - name: Unit-test the date formatter (test/strftime.test.mjs)
-      shell: bash
-      run: node --test test/strftime.test.mjs
-    # Unit tests for the pictures of a bug reproducer: PNG decoding, comparing
-    # and the side-by-side image (scripts/lib/png.mjs), the files behind
-    # repro.json's images and expect.imagesDiffer, and bug_repro.mjs's own
-    # refusals over fixtures. Starts no IDE and no VB6. No browser, no built
-    # tree, about 4 s.
-    - name: Unit-test the bug reproducers' pictures (test/png.test.mjs)
-      shell: bash
-      run: node --test test/png.test.mjs
-    # What an embedded image keeps (scripts/lib/compact-image.mjs's
-    # compactImage): an editor's metadata goes, and a notice of whose the
-    # picture is and on what terms stays, over images built in the test. The
-    # half that runs scripts/imagestrip/ needs its exe and Windows, which CI
-    # has not, and is skipped. No browser, no built tree, well under a second.
-    - name: Unit-test what an embedded image keeps (test/compact-image.test.mjs)
-      shell: bash
-      run: node --test test/compact-image.test.mjs
-    # An SVG screenshot is written on one line (scripts/svgshot/snapshot-svg.mjs's
-    # oneLine), so that a CRLF checkout changes only its last line ending. What
-    # it keeps of an image it embeds is test/compact-image.test.mjs's, above.
-    # No browser, no built tree, well under a second.
-    - name: Unit-test that SVG screenshots are one line (test/svgshot.test.mjs)
-      shell: bash
-      run: node --test test/svgshot.test.mjs
-    # The screenshot review tool (scripts/shot_review.mjs): its session, what
-    # its pages show, its writes under a scratch docs folder, and its server,
-    # followed through a stand-in run, with its commit in a scratch repository.
-    # No IDE, no browser, no built tree; git. About 3 s.
-    - name: Unit-test the screenshot review tool (test/shot-review.test.mjs)
-      shell: bash
-      run: node --test test/shot-review.test.mjs
-    # check_examples.mjs's probes: batching, crash isolation through a fake
-    # lane, the canaries and the fence classifier. check_examples.mjs needs a
-    # twinBASIC install, which CI has not; its probes need none.
-    - name: Unit-test check_examples' batches (test/example-batches.test.mjs)
-      shell: bash
-      run: node --test test/example-batches.test.mjs
-    # Unit tests for what ending an IDE removes of its temp folder and profile
-    # (shutdownIde in scripts/lib/tb-ide.mjs), and no other folder. Starts no
-    # IDE. No browser, no built tree, well under a second.
-    - name: Unit-test the folders an IDE leaves (test/ide-folders.test.mjs)
-      shell: bash
-      run: node --test test/ide-folders.test.mjs
-    # tbbroker (scripts/broker/, WIP.Broker.md) and its client,
-    # scripts/lib/tb-broker.mjs. It needs a built broker and Windows, so here
-    # it reports itself skipped; it runs where TBBROKER_EXE names the exe.
-    - name: Test the broker (test/broker.test.mjs)
-      shell: bash
-      run: node --test test/broker.test.mjs
-    # Unit tests for builder/addin-project.mjs, which packs add-in/ into the
-    # help add-in's project file the build publishes: the project holds exactly
-    # the files git tracks there, never Resources/HELP/, and the same bytes from
-    # a CRLF checkout as from an LF one. Needs git. No browser, no built tree,
-    # about 1 s.
-    - name: Unit-test the help add-in's project file (test/addin-project.test.mjs)
-      shell: bash
-      run: node --test test/addin-project.test.mjs
-    # Unit tests for the package indexer, indexer/lib/: the VB6 preprocessing,
-    # the files of a package, the api.json built from them (sorted by code
-    # unit, nested types by their path, values and fields in declaration order,
-    # the same bytes from the same files) and the differ that compares two of
-    # them. Reads indexer/sample.twinpack; no network, no git, no install. No
-    # browser, no built tree, well under a second.
-    - name: Unit-test the package indexer (test/indexer.test.mjs)
-      shell: bash
-      run: node --test test/indexer.test.mjs
-    # Unit tests for scripts/ide_js.mjs, which reads, names and patches the
-    # twinBASIC IDE's minified main.js: the byte-exact round trip, how a name
-    # carries to another build, and a fix patched in as the smallest token edit,
-    # on a few lines written in the test. No install, no browser, no built tree,
-    # about 1 s.
-    - name: Unit-test the IDE's main.js tool (test/ide-js.test.mjs)
-      shell: bash
-      run: node --test test/ide-js.test.mjs
-    # Unit tests for builder/discover.mjs and discover-read.mjs: the source
-    # tree's inventory, which the build reads in pieces on its lanes. They read
-    # a small tree of their own in any number of pieces, with a picture pair
-    # that has a file from outside the tree. No build, no lanes.
-    - name: Unit-test the source tree's inventory (test/discover.test.mjs)
-      shell: bash
-      run: node --test test/discover.test.mjs
-    # Unit tests for the modules of scripts/build_speed.mjs that read the build's
-    # Gantt chart and a CPU profile: a chart drawn with the build's writer is
-    # read back to the same times. No build, no lanes.
-    - name: Unit-test the build-speed tool's readers (test/build-speed.test.mjs)
-      shell: bash
-      run: node --test test/build-speed.test.mjs
-    # Unit tests for wisdom/extract/merger.mjs, which grafts the drafts of an
-    # extract run into staging.md: two drafts of one run for the same page,
-    # section and thread are both kept. Writes only under the temp folder.
-    - name: Unit-test Wisdom's merge (test/wisdom-merge.test.mjs)
-      shell: bash
-      run: node --test test/wisdom-merge.test.mjs
-    # listen (scripts/lib/tb-cdp.mjs), through which every listener for an
-    # IDE's protocol events goes, and a scan that none goes around it: the pipe
-    # launcher delivers only the events asked for.
-    - name: Unit-test listen, and check no listener goes around it (test/listen.test.mjs)
-      shell: bash
-      run: node --test test/listen.test.mjs
-    # Lossless WebP read and written (scripts/lib/webp.mjs), for the
-    # screenshot tools' animations: the files libwebp wrote, in
-    # test/fixtures/webp, are read, and what the module writes it reads back.
-    # No browser, no built tree, under a second.
-    - name: Unit-test the WebP reader and writer (test/webp.test.mjs)
-      shell: bash
-      run: node --test test/webp.test.mjs
-    # Unit tests for the book's typesetter, book/typeset/, which book.bat and
-    # the deploy workflow run to write the PDF book: the font reader and
-    # its shaper on the committed static fonts, PDF's syntax for values, the PDF
-    # writer, whose file is checked by its own cross-reference table and read
-    # back with pdf-lib, and the reader of book.html, which refuses what it has
-    # no rule for. No browser, no built tree.
-    - name: Unit-test the book's typesetter (test/typeset.test.mjs)
-      shell: bash
-      run: node --test test/typeset.test.mjs
-    # A regex that backtracks exponentially does not fail a build, it stops
-    # one: the corpus passes until a page happens to contain the trigger, and
-    # then a render worker sits inside String.replace forever. Nothing else
-    # here can see it, because there is nothing to see until the content
-    # changes.
-    #
-    # Reads regex literals AND every `new RegExp(...)` the source decides the
-    # arguments of. That second half is not a refinement: assembling a pattern
-    # from shared string constants is ordinary JavaScript, and a gate that
-    # read literals only would be blind to it.
-    #
-    # Gates on exponential only -- about a fifth of the patterns here are
-    # polynomial, nearly all the ordinary `<tag[^>]*>` shape on bounded input,
-    # and a gate that fails on day one gets switched off. The self-test probes
-    # run inside the same pass, classification and folding both, so a green
-    # line here cannot be a gate that has stopped detecting. No browser, no
-    # built tree, a few seconds sharded across the runner's CPUs.
-    #
-    # recheck's native backend is an optional dependency resolved per
-    # platform; if it is missing the script says so and falls back to the
-    # pure-JS implementation, which is slower but reaches the same verdict on
-    # every probe.
-    - name: Verify regex safety (check_regex_safety.mjs)
-      shell: bash
-      run: node scripts/check_regex_safety.mjs
-    # render.mjs applies several kramdown-parity rewrites to RAW markdown,
-    # before anything has been parsed, so none of them can tell prose from
-    # code -- on a site whose subject matter is code. Such a rewrite can strip
-    # `{% raw %}` inside fences, lose the indentation of the code in an
-    # admonition body, percent-encode `Items[1](a, b)` inside a fence, or
-    # delete a YAML sample's closing `---` and promote the line above it to a
-    # heading.
-    #
-    # No other gate can see any of it: the corruption is inside <code>, and
-    # the link, integrity, publish and axe checks all pass over it. Tokenise
-    # the source, apply the real rewrite chain, re-tokenise, and compare the
-    # literal regions. Probes ride along in the same run so a clean corpus
-    # cannot be mistaken for a working gate. No browser, no built tree.
-    - name: Verify code regions survive the pre-render rewrites (check_code_regions.mjs)
-      shell: bash
-      run: node scripts/check_code_regions.mjs
-    # The page-count drift guard reports nothing on a healthy tree, so a green
-    # build says exactly what a guard that had stopped working says. These
-    # probes make the other assertion, against a scratch baseline rather than
-    # the committed one. The first replays a whole package lost to a blanket
-    # exclude rule, which a guard that knows only a floor cannot see. No
-    # browser, no built tree.
-    - name: Verify the page-count drift guard (check_page_baseline.mjs)
-      shell: bash
-      run: node scripts/check_page_baseline.mjs
-    # The book-coverage warnings say nothing when every page has an entry in
-    # docs/_book.yml, which is also all a check that had stopped working would
-    # say. Without the warnings, whole sections drop out of the PDF without a
-    # word. These probes give each of the five findings a fault to report, on
-    # a manifest and pages built in memory. No browser, no built tree.
-    - name: Verify the book-coverage warnings (check_book_coverage.mjs)
-      shell: bash
-      run: node scripts/check_book_coverage.mjs
-    # Every NOTE and WARNING of a contributed package's section names the test
-    # cases behind it, and each package test project under test/package-tests/
-    # is in order: its cases named, well formed, in expect.json for the
-    # documented version and in its generated RunAll module. Sources only: no
-    # browser, no built tree, no install.
-    - name: Verify the package test markers and projects (check_package_tests.mjs)
-      shell: bash
-      run: node scripts/check_package_tests.mjs
-    # Every callout labelled BETA <n> names what checks it in a marker, which
-    # scripts/recheck_callouts.mjs runs on a new build, and every marker under
-    # docs/ names a reproducer, lane, sample, error data file or LLVM probe mode
-    # that exists. Sources only: no browser, no built tree, no install.
-    - name: Verify the evidence markers of labelled callouts (check_callout_evidence.mjs)
-      shell: bash
-      run: node scripts/check_callout_evidence.mjs
-    # Every page's Common Errors section is what scripts/errors.mjs write makes of the
-    # run-time error data under errors/, and the data is in order. Sources
-    # only: no twinBASIC, no VB6.
-    - name: Verify the Common Errors sections against their data (check_errors.mjs)
-      shell: bash
-      run: node scripts/check_errors.mjs
-    # The symbol index (tB/symbols.json) is read by the IDE help add-in. A
-    # build that indexes the reference cleanly says nothing about the rules
-    # that did not fire on it, so these probes assert each against the case
-    # that made it necessary -- the .twin scanner's traps, the rules placing a
-    # symbol on a page or heading, and the drift guard refusing a URL the index
-    # stopped publishing. Fixtures only: no tree, no install.
-    - name: Verify the symbol index and its drift guard (check_symbol_index.mjs)
-      shell: bash
-      run: node scripts/check_symbol_index.mjs
-    # The scanners of twinBASIC source and of Attributes.md misread in
-    # silence: a line read as the wrong kind is counted, generated or skipped
-    # as that kind. These probes run the shared modifier list through all
-    # three scanners, and assert the census's declaration kinds and the probe
-    # generator's targets against the shapes each can get wrong. Fixed
-    # inputs only: no tree, no install.
-    - name: Verify the twinBASIC source and attribute scanners (check_twin_parsers.mjs)
-      shell: bash
-      run: node scripts/check_twin_parsers.mjs
-    # The attribute sweep asks the compiler where every attribute is legal, and
-    # none of its failures announces itself: a wrong site skeleton reads as
-    # "every attribute is refused here", an ignored control as a recognised
-    # attribute, a refusal taken for an acceptance as a finding about the
-    # compiler. The IDE is what cannot run here, so the parts that decide what
-    # an answer means are probed on fixed inputs: no IDE, no tree, no install.
-    - name: Verify the attribute sweep's logic (check_attribute_sweep.mjs)
-      shell: bash
-      run: node scripts/check_attribute_sweep.mjs
-    # Nothing else tests how a tool reads its command line, which is how a
-    # value flag given no value can be read as NaN or as the next flag.
-    # lib/cli.mjs's probes, then each tool's recorded command-line errors, each
-    # run with a twinBASIC IDE and a browser that do not exist, so a case that
-    # gets past its command line fails rather than starting either. No
-    # browser, no built tree, no install.
-    - name: Verify the command-line parser and the tools' cases (check_cli.mjs)
-      shell: bash
-      run: node scripts/check_cli.mjs
-    # impexp.mjs and impexp.py are one published tool in two languages, and
-    # Tools.md promises the same output and the same bytes. Both built-in test
-    # suites, then one sequence of commands through each edition, comparing
-    # exit codes, output and written files. The runner's own python3 serves;
-    # without one the gate fails here, because GitHub sets CI=true, where
-    # test.bat on a machine without Python reports it skipped.
-    - name: Verify the two impexp editions agree (check_impexp_parity.mjs)
-      shell: bash
-      run: node scripts/check_impexp_parity.mjs
-    # Graphviz sizes each node box from a width table; the browser paints the
-    # label with a real font. Nothing in the build compares the two, so a
-    # mismatch ships as text hanging outside its box on a green build -- which
-    # is how 27 labels across three diagrams went out, through a full
-    # accessibility sweep, unreported. axe does not evaluate SVG <text>
-    # geometry either.
-    #
-    # After the build on purpose: builder/dot.mjs rewrites a stale .svg from
-    # its .dot in place, so this measures the bytes about to be deployed, not
-    # the ones that were committed. It loads Inter from the committed .woff2 by
-    # @font-face rather than relying on an installed face, so unlike the
-    # target-size rules it measures the same here as on a dev box. ~1 s.
-    - name: Verify DOT diagram fit (check_dot_fit.mjs)
-      shell: bash
-      run: node scripts/check_dot_fit.mjs
-    # check_a11y.mjs injects a PATCHED axe bundle (plain-color-fields, -26 % on
-    # a realistic page set -- see builder/PLAN-axe-perf.md), so the patch has
-    # to be verified before its results are trusted. The patch asserts its
-    # substitution targets and so fails loudly if an axe-core bump moves the
-    # code; this catches the other case, where the text still matches but the
-    # colour maths has changed. The fingerprint gate cannot see that -- it
-    # compares `incomplete` as a rule-id set.
-    #
-    # Cheap (one page, two bundles), and Chromium is already installed. The
-    # change that bumps axe-core is exactly when it earns its place.
-    - name: Verify axe source patch (check_axe_patch_equiv.mjs)
-      shell: bash
-      run: node scripts/check_axe_patch_equiv.mjs
-    # The scan is thirteen pages of ~1,160, so its page list decides what it
-    # can report at all. This fails when the site grows a markup construct no
-    # sample page carries -- the drift that let the previous six-page sample
-    # report a clean pass while 54 pages had violations in constructs it never
-    # saw. No browser, ~1 s.
-    - name: Verify a11y sample coverage (pick_a11y_sample.mjs)
-      shell: bash
-      run: node scripts/pick_a11y_sample.mjs --check
-    # Every page that shows a screenshot of test/shots/manifest.json declares
-    # the size its pixels are shown at, its pixels over its scale. A wrong
-    # size blurs or stretches the picture and nothing else notices. Reads the
-    # pages and the pictures' headers; no browser, under a second.
-    - name: Verify screenshot sizes (check_shot_sizes.mjs)
-      shell: bash
-      run: node scripts/check_shot_sizes.mjs

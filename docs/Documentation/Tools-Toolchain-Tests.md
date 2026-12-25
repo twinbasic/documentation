@@ -9,7 +9,7 @@ permalink: /Documentation/Development/Tools-Toolchain-Tests
 # Toolchain Tests
 {: .no_toc }
 
-Tests the toolchain itself rather than the documentation: the gates `test.bat` runs, which would still mean something with no page in the tree. The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
+Tests the toolchain itself rather than the documentation: the gates `test.bat` runs, which would still mean something with no page in the tree, and [`run_gates.mjs`](#run-gates), which runs them and those of `check.bat`. The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
 
 * TOC goes here
 {:toc}
@@ -100,9 +100,9 @@ Exit codes: **0** no code region was altered, and every probe passed (with `--se
     node scripts/check_gate_lists.mjs --verbose
     node scripts/check_gate_lists.mjs --self-test
 
-Two checks in one. First, it verifies that the two numbered gate lists --- [`check.bat`](Tools#checkbat) and [`test.bat`](Tools#testbat) --- name the same scripts, in the same order, as the wrappers that run them, and that each section's stated step count matches its own list. Second, it sweeps `README.md` and every page under `docs/Documentation/` for a gate count stated in prose, and fails on any that disagrees with the wrapper. Pure text: no browser, no built tree, well under a second.
+Two checks in one. First, it verifies that the two numbered gate lists --- [`check.bat`](Tools#checkbat) and [`test.bat`](Tools#testbat) --- name the same scripts, in the same order, as the two sets of `scripts/lib/gates.mjs` that the wrappers run, that each section's stated step count matches its own list, and that each wrapper runs its own set through [`run_gates.mjs`](#run-gates) and no gate beside it. Second, it sweeps `README.md` and every page under `docs/Documentation/` for a gate count stated in prose, and fails on any that disagrees with the set. Pure text: no browser, no built tree, well under a second.
 
-- **The wrapper is the source of truth**, not the prose. Pages compared only with each other could agree and both be wrong.
+- **The gate list is the source of truth**, not the prose. Pages compared only with each other could agree and both be wrong.
 - **[Tools and Scripts](Tools) owns the lists**, and the gate reads them from that page alone. Every other page cites its entries rather than restating them.
 - **The sweep reads per section, not per line.** A count is often stated in a section whose only mention of the wrapper is the command line under its heading.
 
@@ -110,7 +110,7 @@ When it fires on a count that is merely a subset --- *three cheaper gates run fi
 
 Its probes run in every pass. Some are wrong gate lists; the rest cover the sweep, with count sentences as real pages word them, which must be reported, and correct ones, which must not. One puts a heading-shaped line in a code fence inside a wrapper's section, as in [Wisdom](Wisdom)'s `staging.md` example. Such a line starts no section.
 
-Exit codes: **0** the wrappers match the gate lists, every stated count agrees, and every probe passed; **1** a list or a stated count disagrees, or a probe failed; **2** the gate could not run: a refused command line, or a crash.
+Exit codes: **0** the sets match the gate lists, each wrapper runs its set, every stated count agrees, and every probe passed; **1** a list or a stated count disagrees, or a probe failed; **2** the gate could not run: a refused command line, or a crash.
 
 ## check_ci_workflows.mjs
 {: #check-ci-workflows }
@@ -121,15 +121,15 @@ The same question as [`check_gate_lists.mjs`](#check-gate-lists), asked of the t
 
 - `checks.yml` and `tbdocs-gh-pages.yml` each run every gate [`test.bat`](Tools#testbat) and [`check.bat`](Tools#checkbat) run, with the same arguments and in each wrapper's own order;
 - the two workflows run the same gate steps in the same order;
-- each workflow's build passes every argument [`build.bat`](Tools#buildbat) passes, plus `--no-fetch-assets`, and never `--no-help-archive`, because the help add-in's project file that CI publishes would then hold no [help archive](Tools-Build#the-help-archive).
+- each workflow's build passes every argument [`build.bat`](Tools#buildbat) passes, plus `--no-fetch-assets`, and never `--no-help-archive`, because the help add-in's project file that CI publishes would then hold no [help archive](Tools-Build#the-help-archive);
+- each workflow's build job sets `NODE_OPTIONS: --test-reporter=dot`, so that a `node --test` step prints a dot for each test and the failures in full, where it would otherwise print TAP, many lines for each test that passed. GitHub refuses `NODE_OPTIONS` from a step through `$GITHUB_ENV`, so the job's `env:` is where it can be set.
 
 Without this gate, a dropped step, a gate added to a wrapper and never to CI, or a lost `--check-audit-index` would leave CI green over a check it had stopped making.
 
-The gates both workflows share are one composite action, `.github/actions/run-gates/action.yml`. The gate reads a workflow step that uses a local action as that action's own steps. A local action it cannot read is a finding.
+The gates both workflows share are one composite action, `.github/actions/run-gates/action.yml`. The gate reads a workflow step that uses a local action as that action's own steps, and a step that runs [`run_gates.mjs`](#run-gates) as every gate of both wrappers, which is what that tool runs. A local action it cannot read is a finding.
 
 The script lists the intended differences, each with where it is recorded:
 
-- `check_tree_fresh.mjs` runs only locally, because CI builds the tree in the same job;
 - the two `check_links_diff.mjs` fixture steps run only in CI, one of them only in `checks.yml`;
 - the deploy build adds `--url` and `--baseurl`.
 
@@ -138,6 +138,24 @@ CI may interleave the two wrappers' gates, as long as each wrapper's own order h
 Its probes run in every pass. Each plants one defect in a small synthetic set of wrappers, workflows and actions --- a missing gate, a step no wrapper runs, two gates swapped, changed arguments, a build flag lost or added, a gate missing from the shared action, a workflow that stops calling it --- and requires exactly the findings it should produce. Pure text: no browser, no built tree.
 
 Exit codes: **0** both workflows run every gate the wrappers run, and its own probes pass; **1** a workflow differs from the wrappers (a finding is listed), or one of its probes failed; **2** the gate could not run: a refused command line, or a crash.
+
+## run_gates.mjs
+{: #run-gates }
+
+    node scripts/run_gates.mjs [--set test|check|all] [--only <gate>] [--except <gate>] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list]
+
+Runs the gates, several at a time, and prints each gate's output whole when it ends. The gates are listed in `scripts/lib/gates.mjs`, in two sets, each gate with the reason for it: [`test.bat`](Tools#testbat) runs the test set with `--set test`, [`check.bat`](Tools#checkbat) the check set with `--set check`, and both CI workflows run both sets, the default.
+
+- **`check_tree_fresh.mjs` runs first, alone.** If it fails, no other gate starts, since every gate of the check set would read a stale tree and pass.
+- **The longest gates start next,** in an order the script names, since a long gate started last makes the whole run as long as it. The closing line names the longest gates of the run, so that the order can be kept in step. A name in that order that `gates.mjs` does not list is refused.
+- **Every gate runs to its end, whatever another does,** so one run reports every gate that fails. A gate still running at `--timeout` (900 s) is ended, with every process it started, and fails.
+- **Where it runs.** On CI, as many gates at once as the runner has logical CPUs; a gate that passed is a folded group of the log, one that failed an error annotation. On a machine where Drover is available, under Drover, as `jobs/gates.job.json`: each gate is a unit, and the machine's scheduler decides how many run at once beside other work. Otherwise, or with `--no-drover`, as many at once as `--jobs` says, by default the logical CPUs.
+- **`--only <gate>` and `--except <gate>`** narrow the gates of the sets to the ones named, or leave the ones named out; each repeats, and a name is a gate's script file name (`check_a11y.mjs`) or a test file's path. `check_tree_fresh.mjs` still runs first whenever its set is chosen. CI uses them to run [`check_a11y.mjs`](Tools-Site-Checks#check-a11y) in a step of its own, after the other gates, so that its audits have the processors to themselves. [`check_ci_workflows.mjs`](#check-ci-workflows) reads them.
+- **`--list`** prints the gates in the order they start, and runs none.
+
+Since every gate runs beside others, a gate writes only under a temporary folder of its own and listens on a port the system picks.
+
+Exit codes: **0** every gate passed; **1** a gate failed, was ended at the timeout, or did not run because `check_tree_fresh.mjs` failed; **2** the gates could not run: a refused command line, a gate list the script cannot read, a fault of the Drover run, or a crash.
 
 ## check_lint.mjs
 {: #check-lint }
@@ -492,6 +510,21 @@ Unit tests for the book's typesetter, the modules under `book/typeset/`. [`book.
 - **A small book.** A book with a title page, front matter, a part, a chapter divider and a chapter of two pages is set whole. The tests read the file with pdf-lib: the pages, the link that goes to another page, the link that opens an address, and the bookmarks with their nesting and the folded part. Setting it twice gives the same bytes. Setting one section alone leaves out the link that goes outside it.
 
 No browser, no built tree, well under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
+## run-gates.test.mjs
+{: #run-gates-test }
+
+    node --test test/run-gates.test.mjs
+
+Unit tests for the parts of [`run_gates.mjs`](#run-gates):
+
+- **The list.** The gates of the sets named are read in their order, each with its command line split as the runner passes it to Node, and an entry that is not a gate's command line is refused. A line that runs the runner is read as the sets its `--set` names, as the wrapper and workflow checks read it, and is never itself a gate.
+- **The order.** The preconditions come first, the longest gates next, then the list's order. A name the list does not hold is refused; one whose set was not chosen is passed over.
+- **Running.** On small scripts written in the test: each gate's standard output and standard error are handed over whole when it ends, in the order the gates end; no more run at once than asked; a gate that exits with another code than 0 fails and the others still run; one still running at the timeout is ended and fails; stopping the run ends what runs and starts nothing more.
+
+No browser, no built tree, a few seconds.
 
 Exit codes: **0** every test passed, **1** a test failed.
 

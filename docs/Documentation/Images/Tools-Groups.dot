@@ -142,18 +142,19 @@ digraph tools_groups {
         t29 [label="shot-review.test"]      t30 [label="check_callout_evidence"]
         t31 [label="discover.test"]             t32 [label="build-speed.test"]
         t33 [label="wisdom-merge.test"]         t34 [label="webp.test"]
+        t35 [label="run_gates"]                 t36 [label="run-gates.test"]
         t1 -> t5 -> t9  -> t13 -> t17 -> t21 -> t25 -> t29 -> t33
         t2 -> t6 -> t10 -> t14 -> t18 -> t22 -> t26 -> t30 -> t34
-        t3 -> t7 -> t11 -> t15 -> t19 -> t23 -> t27 -> t31
-        t4 -> t8 -> t12 -> t16 -> t20 -> t24 -> t28 -> t32
+        t3 -> t7 -> t11 -> t15 -> t19 -> t23 -> t27 -> t31 -> t35
+        t4 -> t8 -> t12 -> t16 -> t20 -> t24 -> t28 -> t32 -> t36
         { rank=same; t5  t6  t7  t8  }
         { rank=same; t9  t10 t11 t12 }
         { rank=same; t13 t14 t15 t16 }
         { rank=same; t17 t18 t19 t20 }
         { rank=same; t21 t22 t23 t24 }
         { rank=same; t25 t26 t27 t28 }
-        { rank=same; t29 t30 t31 }
-        { rank=same; t33 t34 }
+        { rank=same; t29 t30 t31 t32 }
+        { rank=same; t33 t34 t35 t36 }
     }
 
     // ---- row 4 ----
@@ -250,7 +251,7 @@ digraph tools_groups {
     w3 [URL="#checkbat"
         tooltip="Runs the gates that read the built site: freshness, accessibility, diagram fit and sample coverage. Run build.bat first."]
     w4 [URL="#testbat"
-        tooltip="Runs the tests of the toolchain one after another and stops at the first that fails."]
+        tooltip="Runs the tests of the toolchain several at a time, through run_gates, and reports every one that fails."]
     w5 [URL="#bookbat"
         tooltip="Renders the PDF book from the built _site-pdf/book.html, after checking that the tree is not older than the sources."]
     w6 [URL="#examplesbat"
@@ -391,6 +392,10 @@ digraph tools_groups {
          tooltip="Runs unit tests for Wisdom's merge, which grafts the drafts of an extract run into staging.md: two drafts of one run for the same page, section and thread are both kept."]
     t34 [URL="Tools-Toolchain-Tests#webp-test"
          tooltip="Runs unit tests for the reader and writer of lossless WebP that the screenshot tools' animations use: files written by libwebp are read, and what the module writes it reads back."]
+    t35 [URL="Tools-Toolchain-Tests#run-gates"
+         tooltip="Runs the gates of test.bat and check.bat several at a time, under Drover where it is available and on every logical CPU on CI, and prints each gate's output whole when it ends."]
+    t36 [URL="Tools-Toolchain-Tests#run-gates-test"
+         tooltip="Runs unit tests for the gate runner: the gates read from their list, the order they start in, and running them several at a time with each gate's output handed over whole."]
     t30 [URL="Tools-Toolchain-Tests#check-callout-evidence"
          tooltip="Verifies that every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists."]
 

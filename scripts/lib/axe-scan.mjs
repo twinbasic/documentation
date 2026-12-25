@@ -284,6 +284,36 @@ export function pick(name, value, allowed) {
 // silently mask coverage for ~130 ms.
 export const BLOCKED_REQUESTS = [/search-index\.js/, /lunr\.min\.js/];
 
+// The whole nav is audited once, on FULL_NAV_PAGE; every other audit sees the
+// nav an online reader gets (owner, 2026-12-25).
+//
+// An offline page holds the part of the nav tree that shows on opening, the
+// top level and its own branch, which is the tree an online page holds
+// (WIP.Build.md, "The nav: a part on each page, the whole in one file"); the
+// one difference is the online "Contents" link to /nav.html. nav.js does one
+// thing: it replaces that list with the whole tree, about 2,000 links and
+// 4,700 elements, most of them in collapsed branches. Every audit carried them,
+// and audit cost is super-linear in element count, so the nav was most of the
+// cost of a small page (/404.html, 0.6 s an audit). So NAV_SCRIPT is blocked on
+// every page but FULL_NAV_PAGE, where the tree nav.js puts in place is audited
+// at both themes and viewports.
+//
+// FULL_NAV_PAGE sits four levels deep, so the inserted tree's own branch is
+// open there: expanders with aria-expanded="true" and nested lists, which a
+// page at the top level would not show. It is also cheap and already the
+// sample's disclosure-widget page.
+export const NAV_SCRIPT = /assets\/js\/nav\.js/;
+export const FULL_NAV_PAGE = "/tB/IDE/Reference/Menu/Window.html";
+
+// What newAuditPage's request handler blocks for the page's current
+// navigation; gotoPage sets it.
+const BLOCK_NOW = Symbol("axe-scan blocked requests");
+
+/** The requests blocked while `filePath` is loaded. */
+export function blockedFor(filePath) {
+  return filePath === FULL_NAV_PAGE ? BLOCKED_REQUESTS : [...BLOCKED_REQUESTS, NAV_SCRIPT];
+}
+
 // The production axe.run options.
 //
 // runOnly: WCAG 2.2 AA is a superset of 2.1 AA, which is a superset of 2.0 AA
@@ -610,12 +640,42 @@ export function axeVersion() {
 // The launch lives in browser.mjs; perf/'s rigs still import it from here.
 export { launchBrowser } from "./browser.mjs";
 
-/** A page with the scan's request blocking installed. */
+// How many audits check_a11y.mjs runs at once, at most, and how many lanes its
+// unit holds under Drover: a module of its own, which run_gates.mjs reads too.
+// Each worker is a page of its own (AUDIT_PAGE_MODE); the audits are
+// independent, and a parallel run finds what a serial one does, audit for
+// audit (perf/axe-parallel.mjs --compare).
+export { A11Y_WORKERS } from "./a11y-workers.mjs";
+
+// How the workers' pages are made: "pages", tabs of one browser context;
+// "contexts", a browser context each, which Chromium gives a renderer process
+// of its own. perf/axe-parallel.mjs measures both, and separate browsers.
+export const AUDIT_PAGE_MODE = "contexts";
+
+/**
+ * `n` audit pages in `browser`, made as AUDIT_PAGE_MODE says (or `mode`).
+ * Close them by closing the browser.
+ */
+export async function newAuditPages(browser, n, { mode = AUDIT_PAGE_MODE } = {}) {
+  const pages = [];
+  for (let i = 0; i < n; i++) {
+    // newAuditPage calls .newPage(), which a BrowserContext has too.
+    const host = mode === "contexts" ? await browser.createBrowserContext() : browser;
+    pages.push(await newAuditPage(host));
+  }
+  return pages;
+}
+
+/**
+ * A page with the scan's request blocking installed: BLOCKED_REQUESTS, and
+ * NAV_SCRIPT on every page but FULL_NAV_PAGE (gotoPage decides, per load).
+ */
 export async function newAuditPage(browser) {
   const page = await browser.newPage();
+  page[BLOCK_NOW] = BLOCKED_REQUESTS;
   await page.setRequestInterception(true);
   page.on("request", (req) => {
-    if (BLOCKED_REQUESTS.some((re) => re.test(req.url()))) {
+    if (page[BLOCK_NOW].some((re) => re.test(req.url()))) {
       req.abort().catch(() => {});
     } else {
       req.continue().catch(() => {});
@@ -639,6 +699,7 @@ export async function newAuditPage(browser) {
  * and every "dark" audit silently becomes a light one.
  */
 export async function gotoPage(page, { rootDir, filePath, theme }) {
+  page[BLOCK_NOW] = blockedFor(filePath);
   const url = pathToFileURL(join(rootDir, filePath)).href;
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.evaluate((t) => {
@@ -740,6 +801,18 @@ export function buildMatrix({
   // when that happens. The load-time assertion below SAMPLE_PAGES exists to
   // stop a state audit being dropped silently; a --pages narrowing walked
   // straight past it, which is the same hole from the other side.
+  if (!SAMPLE_PAGES.includes(FULL_NAV_PAGE)) {
+    throw new Error(`FULL_NAV_PAGE ${FULL_NAV_PAGE} is not in SAMPLE_PAGES, so no audit would see the whole nav`);
+  }
+  if (!seen.has(FULL_NAV_PAGE)) {
+    console.warn(
+      `[axe-scan] page narrowing dropped ${FULL_NAV_PAGE}, the one page audited ` +
+        `with the whole nav (FULL_NAV_PAGE); the nav nav.js puts in place is not ` +
+        `being checked in this run`,
+    );
+  }
+  const navNote = (filePath) => (filePath === FULL_NAV_PAGE ? ", full nav" : "");
+
   const states = stateAudits.filter((s) => seen.has(s.filePath));
   for (const s of stateAudits) {
     if (!seen.has(s.filePath)) {
@@ -760,7 +833,7 @@ export function buildMatrix({
           theme,
           viewport,
           state: null,
-          label: `${filePath} [${theme}, ${viewport}]`,
+          label: `${filePath} [${theme}, ${viewport}${navNote(filePath)}]`,
         });
       }
       for (const { filePath, state } of states) {
@@ -769,7 +842,7 @@ export function buildMatrix({
           theme,
           viewport,
           state,
-          label: `${filePath} [${theme}, ${viewport}, ${state}]`,
+          label: `${filePath} [${theme}, ${viewport}, ${state}${navNote(filePath)}]`,
         });
       }
     }
@@ -780,6 +853,11 @@ export function buildMatrix({
 /**
  * Walk the matrix, auditing each combination.  `onAudit` is called with
  * `{ ...entry, results, measures, timings }` after each one.
+ *
+ * `page` is one page, or several (newAuditPages): each then takes the next
+ * entry of one shared queue, so as many audits run at once as there are
+ * pages, and `onAudit` is called in the order they end, not the matrix's. The
+ * returned records are in the matrix's order either way.
  */
 export async function runMatrix(
   page,
@@ -793,34 +871,44 @@ export async function runMatrix(
     onAudit = null,
   },
 ) {
-  const audits = [];
-  let currentViewport = null;
+  const pages = Array.isArray(page) ? page : [page];
+  const audits = new Array(matrix.length);
+  let next = 0;
 
-  for (const entry of matrix) {
-    if (entry.viewport !== currentViewport) {
-      await page.setViewport(VIEWPORTS[entry.viewport]);
-      currentViewport = entry.viewport;
-    }
-    await gotoPage(page, { rootDir, filePath: entry.filePath, theme: entry.theme });
-    // Applied after navigation, before the audit. PAGE_STATES entries throw
-    // in-page if the construct they expect is not there, and page.evaluate
-    // propagates that here rather than letting the audit quietly proceed
-    // against the default state.
-    // Whatever the applier returns is carried on the record as `stateResult`
-    // so a front end can report how much the state actually exposed. "The
-    // state ran" and "the state added something" are different claims, and
-    // only the second one is worth anything.
-    const stateResult = entry.state ? await page.evaluate(PAGE_STATES[entry.state]) : null;
-    const audit = await runAxe(page, {
-      axeSource,
-      configure,
-      runOptions,
-      performanceTimer,
-    });
-    const record = { ...entry, ...audit, stateResult };
-    audits.push(record);
-    if (onAudit) onAudit(record);
-  }
+  await Promise.all(
+    pages.map(async (p) => {
+      // Per page: setViewport is the expensive step, so it is called only
+      // when the viewport changes, and the matrix keeps viewport outermost.
+      let currentViewport = null;
+      while (next < matrix.length) {
+        const index = next++;
+        const entry = matrix[index];
+        if (entry.viewport !== currentViewport) {
+          await p.setViewport(VIEWPORTS[entry.viewport]);
+          currentViewport = entry.viewport;
+        }
+        await gotoPage(p, { rootDir, filePath: entry.filePath, theme: entry.theme });
+        // Applied after navigation, before the audit. PAGE_STATES entries throw
+        // in-page if the construct they expect is not there, and page.evaluate
+        // propagates that here rather than letting the audit quietly proceed
+        // against the default state.
+        // Whatever the applier returns is carried on the record as `stateResult`
+        // so a front end can report how much the state actually exposed. "The
+        // state ran" and "the state added something" are different claims, and
+        // only the second one is worth anything.
+        const stateResult = entry.state ? await p.evaluate(PAGE_STATES[entry.state]) : null;
+        const audit = await runAxe(p, {
+          axeSource,
+          configure,
+          runOptions,
+          performanceTimer,
+        });
+        const record = { ...entry, ...audit, stateResult };
+        audits[index] = record;
+        if (onAudit) onAudit(record);
+      }
+    }),
+  );
 
   return audits;
 }

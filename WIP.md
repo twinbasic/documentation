@@ -24,6 +24,7 @@ you are about to change.
 | touch fonts, diagrams, or the PDF's type | [WIP.Typography.md](WIP.Typography.md), then [WIP.Fonts.md](WIP.Fonts.md) for the generator |
 | change the PDF book's look, or the typesetter that makes it (`book/typeset.mjs`, `book/typeset/`, `book/fonts/`, `scripts/build_book_fonts.py`) | [WIP.BookTypeset.md](WIP.BookTypeset.md) --- the owner's decisions, the rules, why each part is built as it is, and the measurements; [PDF Generation](docs/Documentation/PDF-Generation.md) is the public page |
 | change the accessibility scan | [WIP.A11y.md](WIP.A11y.md) --- the axe scan, the sample, the fingerprint gate |
+| run axe outside Chromium (jsdom, a layout engine), or pick up making the Chromium scan faster | [WIP.AxeCompat.md](WIP.AxeCompat.md) --- what axe asks of its host, how close jsdom comes and the patches it needs, why layout is the open question, and where the speed work starts |
 | work on the sample-compiling harness | [WIP.ExamplesBuild.md](WIP.ExamplesBuild.md) |
 | change test/harness.json, a timeout, an exclusion or the stage rules | [test/harness.md](test/harness.md) |
 | write, run or change a contributed package's test cases, or the tools behind them | [test/package-tests/README.md](test/package-tests/README.md) --- how a case is written, marked and run; [WIP.PackageTests.md](WIP.PackageTests.md) --- why the design is what it is |
@@ -308,8 +309,8 @@ and what actually collides inside one project.
 
 - `build.bat` — runs `node builder\tbdocs.mjs --src docs --check-audit-index` (which implies `--check`) and produces three trees in one pass: the online copy at `_site/`, a `file://`-browsable copy at `_site-offline/`, and the sparse source of the book at `_site-pdf/`. Toggle `also_build_offline` / `also_build_pdf` in `_config.yml` (or pass `--no-offline` / `--no-pdf`) to skip a sibling output. `--check` runs the link + integrity check over the HTML while it is still in worker memory; `build.bat --no-check` gets a plain build. A build also writes the help add-in's archive, `add-in/Resources/HELP/site.zip` (see [The help archive](WIP.Build.md#the-help-archive) in WIP.Build.md); `--no-help-archive` skips it, and CI never passes it.
 - `serve.bat` — runs `tbdocs --serve`: initial build, then a long-lived process with watcher, debounced rebuilds, and SSE-driven browser auto-reload. Writes to `docs/_serve/` (disjoint from `build.bat`'s `_site*/`) and skips the offline + PDF passes — so a one-off `build.bat` for the PDF or offline mirror doesn't disturb the live preview. Ctrl+C to stop.
-- `check.bat` — the gates that read the built site: a freshness check that refuses a stale tree (`scripts/check_tree_fresh.mjs`), the DOT diagram fit check (`scripts/check_dot_fit.mjs`), the a11y sample-coverage check (`scripts/pick_a11y_sample.mjs --check`), the accessibility check (`scripts/check_a11y.mjs`), then the screenshot-size check (`scripts/check_shot_sizes.mjs`), which reads the pages, not the built site. The link + integrity check runs in `build.bat`. ~37 s.
-- `test.bat` — the tests the *toolchain* has to pass; its list is [Tools.md](docs/Documentation/Tools.md#testbat)'s, and the [gate roster](WIP.Build.md#the-gate-roster) says what each asks. ~23 s, of which the regex-safety gate is ~10 s and the impexp check ~4 s. See [What belongs in test.bat rather than check.bat](WIP.Build.md#what-belongs-in-testbat-rather-than-checkbat).
+- `check.bat` — the gates that read the built site, the check set of `scripts/lib/gates.mjs`, run by `scripts/run_gates.mjs --set check` (under Drover where the clone is usable, [Lanes](#lanes)): a freshness check that refuses a stale tree (`scripts/check_tree_fresh.mjs`), run first and alone, then the DOT diagram fit check (`scripts/check_dot_fit.mjs`), the a11y sample-coverage check (`scripts/pick_a11y_sample.mjs --check`), the screenshot-size check (`scripts/check_shot_sizes.mjs`), which reads the pages, not the built site, and the accessibility check (`scripts/check_a11y.mjs`), which audits 4 pages at once and holds 4 lanes ([WIP.A11y.md](WIP.A11y.md)). The link + integrity check runs in `build.bat`. 33 s on 2026-12-25, the accessibility check 22 s of it.
+- `test.bat` — the tests the *toolchain* has to pass, the test set of `scripts/lib/gates.mjs`, run by `scripts/run_gates.mjs --set test`, several at a time; its list is [Tools.md](docs/Documentation/Tools.md#testbat)'s, and the [gate roster](WIP.Build.md#the-gate-roster) says what each asks. The longest gate is `check_cli` or `check_regex_safety`, at some 30 s on a loaded machine. See [What belongs in test.bat rather than check.bat](WIP.Build.md#what-belongs-in-testbat-rather-than-checkbat).
 - `book.bat` — makes the PDF book from `docs\_site-pdf\book.html` with the book's typesetter, `node book\typeset.mjs`, as `docs\_pdf\twinBASIC Book.pdf`: Node code of this repository, no browser. Run `build.bat` first to populate `_site-pdf/`; `book.bat` refuses a tree older than its sources rather than setting the previous book (see [The book refuses a stale source tree](WIP.Build.md#the-book-refuses-a-stale-source-tree)). It exits 1 where the typesetter's reader meets a tag, class or attribute of `book.html` it has no rule for, or its layout reports a problem; both workflows run the same command, so such a page fails a pull request ([WIP.BookTypeset.md](WIP.BookTypeset.md#rules)).
 
 - `examples.bat` — compiles the documentation's own twinBASIC code samples, every `tb` fence marked `check_build`, and reports the ones the compiler refuses against the line in the page they came from; a statement sample also marked `check_run` is built and run, and what it prints is checked against the page. Needs a twinBASIC install and Windows, so it is outside every gate and outside CI. Its options and modes are in [WIP.ExamplesBuild.md](WIP.ExamplesBuild.md); see [Compiling the reference's own code samples](#compiling-the-references-own-code-samples).
@@ -348,6 +349,12 @@ the owner's machine.
 - **This session is told of Lanes releases, and asked to hold for a Warden restart.** While a
   restart is planned, start no job, and say when none of ours is running.
 - **Every tool works without Lanes.** Its Drover mode is a flag; without the flag nothing changes.
+- **Anything that runs longer than a second or two runs as a Drover job** (owner, 2026-12-25:
+  "It helps with keeping the system responsive"): a tool's own `--drover`, a job file under
+  `jobs/`, or `node scripts/drover_one.mjs -- <command>` for anything else (`--wide` for a
+  command that runs several processes at once). **A run whose result is a time is a job of
+  priority `timing`** (owner, the same day), as in the bullet on `timing` below. CI is the
+  exception: it has no Drover, so what CI runs keeps a path without it (owner, the same day).
 - **The jobs:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
   ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
   `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box
@@ -397,6 +404,11 @@ the owner's machine.
   clears an add-in's saved settings holds the machine-wide `tb-addin-settings`; **a run of
   `addin_test.mjs` without `--drover` does not, so start the wrapper**
   ([WIP.Harness.md](WIP.Harness.md#the-add-in-test-runner)).
+- **`test.bat` and `check.bat` run their gates under Drover by themselves** when the clone is usable
+  and the run is not on CI (owner, 2026-12-25), as `jobs/gates.job.json`: `scripts/run_gates.mjs`
+  stands in for the run, and the process Drover starts serves each gate as a unit, with
+  `check_tree_fresh.mjs` in the `after` of the others and a last unit for the summary. On CI, and
+  with `--no-drover`, it runs them on lanes of its own ([WIP.Build.md](WIP.Build.md#the-gate-runner)).
 - **The clone must be at `spec-0.20.1` or later** (owner, 2026-12-14). `MIN_RELEASE` in
   `scripts/lib/lanes.mjs` says it, read against the clone's `python/lanebase/__init__.py`:
   `shoot_docs --drover` and `shot_review --drover` refuse an older clone and name its release,
@@ -425,7 +437,7 @@ After a batch of changes, verify the site builds clean and all links resolve:
 build.bat && check.bat
 ```
 
-On the dev box that is ~4 s of build against ~37 s of check, of which the axe scan is ~20 s. [builder/PLAN-checks.md](builder/PLAN-checks.md) records how the link checker sits in the build's task graph and its cost; the axe follow-ons are designed there but not implemented.
+On the dev box that is ~4 s of build against 33 s of check, of which the axe scan is 22 s (2026-12-25, under Drover). [builder/PLAN-checks.md](builder/PLAN-checks.md) records how the link checker sits in the build's task graph and its cost; the axe follow-ons are designed there but not implemented.
 
 **If the change touched `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/`, `indexer/`, `test/`, `add-in/`, the site's scripts in `docs/assets/js/`, a wrapper or a workflow, run `test.bat` as well** --- another ~23 s. Most of its gates cannot be affected by an edit under `docs/` at all. **A few can.** `check_errors.mjs` compares the reference pages' Common Errors sections with the data under `errors/`, so edit the data and run `node scripts/errors.mjs write`, never the section. `check_package_tests.mjs` reads the callouts of the contributed packages' sections. `check_callout_evidence.mjs` reads every labelled callout and every marker, so a new callout labelled `BETA <n>` without its `<!-- test: ... -->` fails it. `check_lint.mjs` lints the site's scripts in `docs/assets/js/` along with the tooling. `check_gate_lists.mjs` reads `README.md` and every page under `docs/Documentation/`, so an edit to any developer page that states a gate count can fail it. `check_code_regions.mjs` reads every page too: after adding an unusual code construct (a fence whose contents include a fence marker, a 4-space indented block, an admonition wrapping a fence), run `test.bat` and read the built page ([WIP.Build.md](WIP.Build.md#the-code-region-gate)):
 
@@ -441,7 +453,7 @@ it meant to and nowhere else. See [WIP.Build.md](WIP.Build.md#the-pipeline).
 
 ### The gates, and where their internals are
 
-[Tools and Scripts](docs/Documentation/Tools.md) owns the authoritative lists, and `scripts/check_gate_lists.mjs` fails the run if `README.md` or any page under `docs/Documentation/` disagrees with them --- **so do not state a gate count in prose on those pages** unless you mean to maintain it. **A new gate goes into its wrapper, the composite action `.github/actions/run-gates/action.yml` and Tools.md's list**, and `check_ci_workflows.mjs` fails `test.bat` until CI matches; a new tool gets an entry on the `Tools-<Group>.md` page it fits and a node in `docs/Documentation/Images/Tools-Groups.dot`. The roster, by wrapper, is in [WIP.Build.md](WIP.Build.md#the-gate-roster).
+[Tools and Scripts](docs/Documentation/Tools.md) owns the authoritative lists, and `scripts/check_gate_lists.mjs` fails the run if `README.md` or any page under `docs/Documentation/` disagrees with them --- **so do not state a gate count in prose on those pages** unless you mean to maintain it. **A new gate goes into its set in `scripts/lib/gates.mjs` and a line in Tools.md's list for that set**: `test.bat`, `check.bat` and CI all run the sets through `scripts/run_gates.mjs` ([WIP.Build.md](WIP.Build.md#the-gate-runner)), so nothing else runs it, and a gate runs beside the others, so it writes only under a `mkdtemp` folder of its own; a new tool gets an entry on the `Tools-<Group>.md` page it fits and a node in `docs/Documentation/Images/Tools-Groups.dot`. The roster, by wrapper, is in [WIP.Build.md](WIP.Build.md#the-gate-roster).
 
 [WIP.Build.md](WIP.Build.md) says why each gate exists and what it must catch.
 Two of its rules bind every session and are repeated under [Don'ts](#donts):

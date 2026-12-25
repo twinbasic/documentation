@@ -5,37 +5,17 @@
 @rem scripts/check_links_diff.mjs is what says the two agree.
 @rem
 @rem Tests of the toolchain itself live in test.bat, not here. Every gate
-@rem below interrogates docs/ or the tree built from it, so this is the
-@rem file a content-only change needs and the only one it needs.
+@rem of this file interrogates docs/ or the tree built from it, so this is
+@rem the file a content-only change needs and the only one it needs.
+@rem
+@rem The gates are the check set of scripts/lib/gates.mjs, each with the
+@rem reason for it, and scripts/run_gates.mjs runs them several at a time:
+@rem check_tree_fresh.mjs first, which refuses a tree older than its
+@rem sources, and the others once it has passed. Under Drover where the
+@rem Lanes clone is usable (WIP.md, Lanes), on lanes of this machine's own
+@rem otherwise. Arguments pass through to run_gates.mjs.
 @pushd "%~dp0"
-@rem Everything below reads docs\_site-offline\ as it stands. Edit a page,
-@rem run this without rebuilding, and it audits the previous build and
-@rem passes. Refuse instead, naming build.bat.
-node scripts/check_tree_fresh.mjs
-@if errorlevel 1 goto :fail
-@rem check_a11y runs here, before the lighter gates below, as it does in
-@rem the composite action both workflows run: the gate roster check requires
-@rem check.bat's order to match the action's order after filtering to the
-@rem gates both have.
-node scripts/check_a11y.mjs
-@if errorlevel 1 goto :fail
-@rem Graphviz sizes its boxes from a width table; the browser paints the
-@rem text with a real font. Nothing in the build compares the two, so a
-@rem mismatch ships as a label hanging out of its box on a green build.
-@rem axe does not evaluate SVG <text> geometry either -- 27 labels were
-@rem overflowing on pages that had passed the full sweep.
-node scripts/check_dot_fit.mjs
-@if errorlevel 1 goto :fail
-node scripts/pick_a11y_sample.mjs --check
-@if errorlevel 1 goto :fail
-@rem A screenshot's declared size must be its pixels over its scale, or the
-@rem picture is blurred or stretched and the build, which checks only the link,
-@rem stays green. The screenshot tools set the sizes; this catches a hand edit.
-node scripts/check_shot_sizes.mjs
-@if errorlevel 1 goto :fail
-@popd
-@exit /b 0
-:fail
+node scripts/run_gates.mjs --set check %*
 @rem Capture before popd, which would otherwise reset ERRORLEVEL to 0
 @rem and report a clean run.
 @set "CHECK_ERR=%ERRORLEVEL%"

@@ -54,6 +54,8 @@ const CASES = [
   { tool: "scripts/check_a11y.mjs", args: ["--theme", ""], exit: 2, stderr: "--theme needs a non-empty value\n" },
   { tool: "scripts/check_a11y.mjs", args: ["--theme", "drak"], exit: 2, stderr: 'unknown --theme "drak"; expected one of light, dark or both\n' },
   { tool: "scripts/check_a11y.mjs", args: ["--viewport", "huge"], exit: 2, stderr: 'unknown --viewport "huge"; expected one of desktop, mobile or both\n' },
+  { tool: "scripts/check_a11y.mjs", args: ["--workers", "0"], exit: 2, stderr: "--workers expects a whole number of at least 1, got: 0\n" },
+  { tool: "scripts/check_a11y.mjs", args: ["--workers", "1.5"], exit: 2, stderr: "--workers expects a whole number of at least 1, got: 1.5\n" },
   { tool: "scripts/check_a11y_fingerprint.mjs", args: ["--help"], exit: 0, stdout: /^usage: node scripts\/check_a11y_fingerprint\.mjs / },
   { tool: "scripts/check_a11y_fingerprint.mjs", args: ["--bogus"], exit: 2, stderr: "unknown option: --bogus\n" },
   { tool: "scripts/check_a11y_fingerprint.mjs", args: ["--pages"], exit: 2, stderr: "--pages needs a value\n" },
@@ -452,6 +454,7 @@ const HELP_TOOLS = {
   "scripts/probe_build_twice.mjs": null,
   "scripts/probe_theme_semicolon.mjs": null,
   "scripts/recheck_callouts.mjs": null,
+  "scripts/run_gates.mjs": null,
   "scripts/shot_review.mjs": null,
   "scripts/survey_tooling.mjs": null,
   "scripts/sweep_a11y.mjs": null,
@@ -541,6 +544,7 @@ const REFUSALS = {
   "scripts/probe_build_twice.mjs": ["ide"],
   "scripts/probe_theme_semicolon.mjs": ["ide"],
   "scripts/recheck_callouts.mjs": ["only"],
+  "scripts/run_gates.mjs": ["jobs"],
   "scripts/survey_tooling.mjs": ["root"],
   "scripts/sweep_a11y.mjs": ["out"],
   "scripts/sweep_attributes.mjs": ["out"],
@@ -617,6 +621,9 @@ bad(
   "error: --oracle expects fs or index, got: x\n",
 );
 bad("scripts/check_links.mjs", ["--offline", "--oracle=", "no-such-tree"], "error: --oracle needs a non-empty value\n");
+bad("scripts/run_gates.mjs", ["--jobs", "0"], "--jobs expects a whole number of at least 1, got: 0\n");
+bad("scripts/run_gates.mjs", ["--timeout", "0"], "--timeout expects a number greater than 0, got: 0\n");
+bad("scripts/run_gates.mjs", ["--set", "tests"], "--set expects test, check or all, got: tests\n");
 
 // tbbuild and tbrun follow the message with their usage.
 for (const [tool, first] of [

@@ -44,8 +44,10 @@
 //
 // Requires `build.bat` to have produced an up-to-date _site-offline/.
 
+import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import {
+  A11Y_WORKERS,
   axeVersion,
   DEFAULT_ROOT_DIR,
   THEMES,
@@ -53,22 +55,29 @@ import {
   SAMPLE_PAGES,
   buildMatrix,
   getScheme,
-  newAuditPage,
+  newAuditPages,
   pick,
   readAxeSource,
   runMatrix,
 } from "./lib/axe-scan.mjs";
 import { withBrowser } from "./lib/browser.mjs";
-import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { inCi } from "../lib/ci.mjs";
+import { numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 
-const USAGE = `usage: node scripts/check_a11y.mjs [--root-dir DIR] [--theme light|dark|both] [--viewport desktop|mobile|both] [--stock-axe] [--minified] [-h, --help]
+const USAGE = `usage: node scripts/check_a11y.mjs [--root-dir DIR] [--theme light|dark|both] [--viewport desktop|mobile|both] [--workers N] [--stock-axe] [--minified] [-h, --help]
 
 Scans the sample pages of the built offline site with axe-core against WCAG
 2.0, 2.1 and 2.2 at Level A and AA. Needs build.bat to have produced the site.
+With CI set, as on GitHub's runners, it prints its violations and its summary
+line, and not the pages that passed or their incomplete checks.
 
   --root-dir DIR   the tree to scan (default docs/_site-offline)
   --theme T        light, dark or both (default both)
   --viewport V     desktop, mobile or both (default both)
+  --workers N      audits at once, each in a browser context of its own
+                   (default ${A11Y_WORKERS}, or the machine's processors if fewer;
+                   with CI set, one per processor); 1 runs them one after
+                   another
   --stock-axe      run stock axe, without the source patches
   --minified       with --stock-axe, run the minified axe build
   -h, --help       print this text and exit
@@ -84,6 +93,7 @@ const { values } = withUsageError(() =>
       "root-dir": { type: "string", default: DEFAULT_ROOT_DIR },
       theme: { type: "string", default: "both" },
       viewport: { type: "string", default: "both" },
+      workers: { type: "string" },
       "stock-axe": { type: "boolean", default: false },
       minified: { type: "boolean", default: false },
       help: { type: "boolean", short: "h" },
@@ -98,6 +108,18 @@ let viewportArg = values.viewport;
 let stockAxe = values.stockAxe;
 let minified = values.minified;
 rootDir = resolve(rootDir);
+// Audits at once (owner, 2026-12-25): on CI one per logical processor, since
+// CI runs this gate in a step of its own after the others
+// (.github/actions/run-gates/action.yml); elsewhere A11Y_WORKERS, the lanes
+// its unit holds under Drover, or fewer on a smaller machine.
+const defaultWorkers = inCi() ? availableParallelism() : Math.min(A11Y_WORKERS, availableParallelism());
+const workers = withUsageError(() =>
+  numberOption(values.workers ?? String(defaultWorkers), {
+    option: "--workers",
+    integer: true,
+    min: 1,
+  }),
+);
 
 const themes = pick("theme", themeArg, THEMES);
 const viewports = pick("viewport", viewportArg, Object.keys(VIEWPORTS));
@@ -163,11 +185,26 @@ if (minified && AXE_PATCHES.length) {
 }
 const AXE_MINIFIED = minified;
 
+// On CI (lib/ci.mjs) the scan prints its violations and its summary line, and
+// not the pages that passed, their incomplete checks or what each state exposed.
+const QUIET = inCi();
+
+function printViolation(v) {
+  console.log(`  VIOLATION [${v.impact}] ${v.id}: ${v.help} (${v.helpUrl})`);
+  for (const node of v.nodes.slice(0, 3)) {
+    console.log(`    ${node.html.slice(0, 120)}`);
+  }
+  if (v.nodes.length > 3) {
+    console.log(`    ... and ${v.nodes.length - 3} more`);
+  }
+}
+
 async function main() {
   console.log(
     `axe-core ${axeVersion()} ` +
       (AXE_PATCHES.length ? `+ ${AXE_PATCHES.join(", ")}` : "(stock)") +
-      (AXE_MINIFIED ? " [minified]" : " [unminified]"),
+      (AXE_MINIFIED ? " [minified]" : " [unminified]") +
+      `, ${workers} audit(s) at a time`,
   );
 
   let totalViolations = 0;
@@ -176,9 +213,11 @@ async function main() {
 
   const matrix = buildMatrix({ pages: SAMPLE_PAGES, themes, viewports });
 
-  await withBrowser(async (browser) => {
-    const page = await newAuditPage(browser);
-    await runMatrix(page, {
+  // The audits run `workers` at a time and end in any order, so the report
+  // is printed afterwards, in the matrix's order, the same however many ran.
+  const audits = await withBrowser(async (browser) => {
+    const pages = await newAuditPages(browser, Math.min(workers, matrix.length));
+    return runMatrix(pages, {
       rootDir,
       matrix,
       // Patches require the unminified bundle.  That costs ~6 ms more per page
@@ -186,38 +225,38 @@ async function main() {
       axeSource: readAxeSource({ minified: AXE_MINIFIED, patches: AXE_PATCHES }),
       configure: PRODUCTION.configure,
       runOptions: PRODUCTION.runOptions,
-      onAudit({ label, results, state, stateResult }) {
-        if (state) stateCoverage.push(`${state} exposed ${stateResult} ${STATE_UNITS[state] ?? "node"}(s)`);
-        const { violations, incomplete } = results;
-
-        if (violations.length > 0 || incomplete.length > 0) {
-          console.log(`\n== ${label} ==`);
-
-          for (const v of violations) {
-            console.log(`  VIOLATION [${v.impact}] ${v.id}: ${v.help} (${v.helpUrl})`);
-            for (const node of v.nodes.slice(0, 3)) {
-              console.log(`    ${node.html.slice(0, 120)}`);
-            }
-            if (v.nodes.length > 3) {
-              console.log(`    ... and ${v.nodes.length - 3} more`);
-            }
-          }
-
-          for (const inc of incomplete) {
-            console.log(`  INCOMPLETE [${inc.impact}] ${inc.id}: ${inc.help}`);
-            for (const node of inc.nodes.slice(0, 2)) {
-              console.log(`    ${node.html.slice(0, 120)}`);
-            }
-          }
-
-          totalViolations += violations.length;
-          totalIncomplete += incomplete.length;
-        } else {
-          console.log(`  OK  ${label}`);
-        }
-      },
     });
   });
+
+  for (const { label, results, state, stateResult } of audits) {
+    if (state) stateCoverage.push(`${state} exposed ${stateResult} ${STATE_UNITS[state] ?? "node"}(s)`);
+    const { violations, incomplete } = results;
+    totalViolations += violations.length;
+    totalIncomplete += incomplete.length;
+
+    // On CI only a violation is printed: an incomplete check does not fail
+    // the scan, and the summary counts it.
+    if (QUIET) {
+      if (violations.length) console.log(`\n== ${label} ==`);
+      for (const v of violations) printViolation(v);
+      continue;
+    }
+
+    if (violations.length > 0 || incomplete.length > 0) {
+      console.log(`\n== ${label} ==`);
+
+      for (const v of violations) printViolation(v);
+
+      for (const inc of incomplete) {
+        console.log(`  INCOMPLETE [${inc.impact}] ${inc.id}: ${inc.help}`);
+        for (const node of inc.nodes.slice(0, 2)) {
+          console.log(`    ${node.html.slice(0, 120)}`);
+        }
+      }
+    } else {
+      console.log(`  OK  ${label}`);
+    }
+  }
 
   // matrix.length is no longer pages x themes x viewports: STATE_AUDITS adds
   // entries that re-audit a page in a non-default state, so count the two
@@ -229,7 +268,7 @@ async function main() {
   // Report what the state audits actually exposed, not just that they ran.
   // A count here that drops to nothing is the signal that a state has stopped
   // covering anything -- though PAGE_STATES throws before it gets that far.
-  for (const line of [...new Set(stateCoverage)]) console.log(`\nstate: ${line}`);
+  if (!QUIET) for (const line of [...new Set(stateCoverage)]) console.log(`\nstate: ${line}`);
   console.log(
     `\n${pageCount} pages x ${themes.length} theme(s) x ` +
       `${viewports.length} viewport(s)` +

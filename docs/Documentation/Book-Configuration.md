@@ -89,7 +89,7 @@ A link from inside the book to a left-out page opens that page on the website, s
     _site-pdf/book.html:
       OUT OF BOOK  https://docs.twinbasic.com/tB/IDE/Reference/StatusBar -- not in the book; opens the website
 
-Look there first for a left-out page that belongs in the book after all.
+Look there first for a left-out page that belongs in the book after all. A build with `CI` set, as on GitHub's runners, prints only the tree's count line, which says how many links are out of book, and not the list: run `build.bat` to see it.
 
 ## Common entry options
 

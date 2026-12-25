@@ -31,7 +31,7 @@ const SILENT_LANGS = new Set(["plaintext", "text", "txt", ""]);
 // extend this list, run the build, verify no warning. Aliases are
 // recognized automatically (shiki registers both canonical and alias
 // names, so loading `js` accepts `javascript` too, `yaml` accepts `yml`,
-// `batch` accepts `bat`). Counts from the last survey are noted.
+// `batch` accepts `bat`, `shellscript` accepts `bash` and `sh`). Counts from the last survey are noted.
 // Counts are as of the last edit and drift as pages are written; they say why a
 // language earns a place here, not how many blocks exist today. An unregistered
 // fence is not an error -- it renders as plain text and the build prints
@@ -48,6 +48,7 @@ const SHIKI_LANGS = [
   "xml", //  1 block
   "sql", //  1 block
   "batch", //  1 block (Windows .bat examples)
+  "shellscript", //  8 blocks as `bash` and `sh` (git commands, tool command lines); also accepts `shell`, `zsh`
 ];
 
 // Phase 11 (B5) server-side copy-button: emitted inside the wrapper

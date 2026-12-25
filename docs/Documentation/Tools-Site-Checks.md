@@ -63,9 +63,11 @@ Exit codes: **0** every link is reachable and every anchor exists, **1** a link 
 {: #check-a11y }
 
     node scripts/check_a11y.mjs [--root-dir <path>] [--theme light|dark|both] [--viewport desktop|mobile|both]
-                                [--stock-axe] [--minified]
+                                [--workers <n>] [--stock-axe] [--minified]
 
-Automated accessibility scan of the built site, and the second of `check.bat`'s five steps (right after [`check_tree_fresh.mjs`](#check-tree-fresh)). It loads `axe-core` into headless Chromium (via `puppeteer`) and runs it against a sample of pages in both themes at two viewports, plus state audits that open a disclosure first. The page list is derived, and [`scripts/pick_a11y_sample.mjs`](#pick-a11y-sample) keeps it representative.
+Automated accessibility scan of the built site, and the last of `check.bat`'s steps. It loads `axe-core` into headless Chromium (via `puppeteer`) and runs it against a sample of pages in both themes at two viewports, plus state audits that open a disclosure first. The page list is derived, and [`scripts/pick_a11y_sample.mjs`](#pick-a11y-sample) keeps it representative.
+
+It audits several pages at once, each in a browser context of its own: four, or one for each logical processor on CI, where it runs in a step of its own after the other gates. Under Drover its unit holds as many lanes as it runs audits. The audits end in any order, and the report is printed afterwards in the order of the page list.
 
 This script only reports. The scan itself --- page list, themes and viewports, blocked requests, axe run options, source patches and state audits --- lives in [`scripts/lib/axe-scan.mjs`](#axe-scan), shared with `sweep_a11y.mjs` and `check_a11y_fingerprint.mjs`. Change the scan there, not here.
 
@@ -76,14 +78,16 @@ The scan uses the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa` rul
 | `--root-dir <path>` | Tree to scan. Default: `docs/_site-offline`. |
 | `--theme light\|dark\|both` | Which palette(s) to test. Default: `both`. |
 | `--viewport desktop\|mobile\|both` | Which viewport(s) to test (`desktop` = 1280×900, `mobile` = 375×812). Default: `both`, so each page is scanned four times. |
+| `--workers <n>` | How many audits run at once. Default: 4, or the number of logical processors if that is fewer; with `CI` set, the number of logical processors. `1` runs them one after another. |
 | `--stock-axe` | Inject the unmodified axe bundle instead of the patched one. **Run this first if a result looks wrong**: it says whether the source patch is implicated. |
 | `--minified` | Inject `axe.min.js`. The patched path needs the unminified bundle, so reproduce a stock baseline with `--minified` and `--stock-axe` together. |
 
-Three details are easy to break:
+These details are easy to break:
 
 - It scans **`_site-offline/`, not `_site/`**. The online tree's root-absolute asset URLs (`/assets/css/…`) resolve to nothing under `file://`, so every page would load unstyled and every colour-contrast result would be a meaningless black-on-white pass.
 - It scans **each page in both themes**, because dark mode is a separate palette (applied via `[data-theme=dark]`).
 - It **blocks the search index** (`search-index.js` and `lunr.min.js`), which never reaches the DOM axe examines. A page loads the index only when the reader types in the search box, so today only `lunr.min.js` is requested; when every page loaded the search data, blocking it cut the run from ~27 s to ~9 s with identical results. `just-the-docs.js` is not blocked, because it installs the search combobox ARIA, and blocking it would make axe see less.
+- It audits **the whole nav on one page only**, `/tB/IDE/Reference/Menu/Window.html` (`FULL_NAV_PAGE`). Every other page is audited with `nav.js` blocked, so it keeps the part of the nav tree that the build writes into it, the top level and the page's own branch, which is the nav an online page has. `nav.js` replaces that part with the whole tree, about 2,000 links, which made the nav most of the cost of a small page.
 
 Run `build.bat` first, so `_site-offline/` is up to date.
 
@@ -177,7 +181,7 @@ Exit codes: **0** the two sides agree in every case; **1** the sides differ, a f
 ## axe-scan.mjs
 {: #axe-scan }
 
-Not a command --- `scripts/lib/axe-scan.mjs` is the shared module that **defines** the accessibility scan, imported by [`check_a11y.mjs`](#check-a11y), [`pick_a11y_sample.mjs`](#pick-a11y-sample), [`sweep_a11y.mjs`](#sweep-a11y), [`check_a11y_fingerprint.mjs`](#check-a11y-fingerprint) and [`check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv). It holds `SAMPLE_PAGES`, `THEMES`, `VIEWPORTS`, `STATE_AUDITS`, `BLOCKED_REQUESTS`, `AXE_RUN_OPTIONS`, `SOURCE_PATCHES` and the `SCHEMES` registry, plus the `runMatrix` / `buildMatrix` drivers and the page discovery the sampler and the sweep share: `discoverPages`, and `STUB_TAG_CEILING`, below which a page is a redirect stub neither audits.
+Not a command --- `scripts/lib/axe-scan.mjs` is the shared module that **defines** the accessibility scan, imported by [`check_a11y.mjs`](#check-a11y), [`pick_a11y_sample.mjs`](#pick-a11y-sample), [`sweep_a11y.mjs`](#sweep-a11y), [`check_a11y_fingerprint.mjs`](#check-a11y-fingerprint) and [`check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv). It holds `SAMPLE_PAGES`, `THEMES`, `VIEWPORTS`, `STATE_AUDITS`, `BLOCKED_REQUESTS`, `NAV_SCRIPT` and `FULL_NAV_PAGE`, `AXE_RUN_OPTIONS`, `SOURCE_PATCHES` and the `SCHEMES` registry, plus the `runMatrix` / `buildMatrix` drivers and the page discovery the sampler and the sweep share: `discoverPages`, and `STUB_TAG_CEILING`, below which a page is a redirect stub neither audits.
 
 Any change to *what the scan runs* belongs here, and most must go through the [fingerprint gate](#check-a11y-fingerprint) first. **`SAMPLE_PAGES`, the constant most often edited, is the exception**: the gate cannot vouch for a change to which pages are walked. Run [`sweep_a11y.mjs`](#sweep-a11y) once, and use the gate's A/A control (`--baseline production --candidate production`) only to show the matrix is still deterministic.
 
