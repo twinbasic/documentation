@@ -37,11 +37,11 @@
         {"name":"MinutesPerHour","kind":"const","vis":"private","signature":"Const MinutesPerHour As Long = 60"},
         {"name":"NthDayOfWeek","kind":"function","vis":"public","signature":"Public Function NthDayOfWeek(ByVal DateTime As Date, ByVal NthDay As Integer, ByVal DayOfWeek As VbDayOfWeek) As Date","returnType":"Date","description":"Return the date of the nth specified day of the week in the month of the passed date. For example, retrieve the 3rd Tuesday's date."},
         {"name":"OneMicrosecond","kind":"const","vis":"private","signature":"Const OneMicrosecond As Date = OneSecond / MicrosecondsPerSecond"},
-        {"name":"OneSecond","kind":"const","vis":"private","signature":"Const OneSecond As Date = #00"},
+        {"name":"OneSecond","kind":"const","vis":"private","signature":"Const OneSecond As Date = #00:00:01#"},
         {"name":"SecondsPerDay","kind":"const","vis":"private","signature":"Const SecondsPerDay As Long = MinutesPerDay * SecondsPerMinute"},
         {"name":"SecondsPerMinute","kind":"const","vis":"private","signature":"Const SecondsPerMinute As Long = 60"},
         {"name":"TimeSerialDate","kind":"function","vis":"public","signature":"Public Function TimeSerialDate(Optional ByVal Hour As Integer, Optional ByVal Minute As Integer, Optional ByVal Second As Integer, Optional ByVal Millisecond As Integer) As Date","returnType":"Date","description":"Return the date/time value for a specific hour, minute, second, and millisecond, always referred to 1899-12-30 (ZeroDateTime)."},
-        {"name":"ZeroDateTime","kind":"const","vis":"public","signature":"Public Const ZeroDateTime As Date = #00"},
+        {"name":"ZeroDateTime","kind":"const","vis":"public","signature":"Public Const ZeroDateTime As Date = #00:00:00#"},
         {"name":"rsDateStartAndDateEndAreEqual","kind":"function","vis":"private","signature":"Private Function rsDateStartAndDateEndAreEqual() As String","returnType":"String"}
       ]
     },
@@ -518,10 +518,5 @@
     }
   ],
   "aliases": [],
-  "problems": [
-    {"file":"DateAndTime.twin","line":6,"why":"not understood in module DateAndTime: 00"},
-    {"file":"DateAndTime.twin","line":6,"why":"not understood in module DateAndTime: 00#"},
-    {"file":"DateAndTime.twin","line":21,"why":"not understood in module DateAndTime: 00"},
-    {"file":"DateAndTime.twin","line":21,"why":"not understood in module DateAndTime: 01#"}
-  ]
+  "problems": []
 }

@@ -84,6 +84,10 @@
 //  18. A type-declaration character ends a name and gives its type: `Function
 //      Size%()` returns an Integer, `Public n&` is a Long, `FLL^` a LongLong. It
 //      is not part of the name, except in brackets (`Function [Chr$]`).
+//  19. A date literal holds colons and commas that join or separate nothing:
+//      `Public Const ZeroDateTime As Date = #00:00:00#` in the contributed
+//      TimeZones package, read as two statements, was a constant of value `#00`
+//      and two problems (`dateLiteralEnd`).
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -412,14 +416,32 @@ function collapse(text, raw) {
   return out;
 }
 
+// Where the date literal that opens at `text[k]`, a `#`, ends: the index of its closing
+// `#`, or -1 when no date literal opens there. A date literal holds a time, a date or
+// both (`#00:00:01#`, `#2026-07-15 12:00:00#`, `#7/15/2026 12:00 PM#`, `#July 15,
+// 2026#`), so its `:` and `,` are not the separators they are outside it. A `#` that
+// ends a name or a number is a type character (`x#`, `1#`), not an opening; `Print #1,
+// x: Print #2, y` is not one either, because a colon in a time stands between digits.
+// The lines of conditional compilation (`#If`, `#Const`) never reach here.
+const DATE_BODY = /^\s*[0-9A-Za-z][0-9A-Za-z/\-:., ]*$/;
+const LOOSE_COLON = /(?:^|[^0-9]):|:(?:[^0-9]|$)/;
+function dateLiteralEnd(text, k) {
+  if (k > 0 && /[A-Za-z0-9_\u0080-\uFFFF]/.test(text[k - 1])) return -1;
+  const end = text.indexOf("#", k + 1);
+  if (end < 0) return -1;
+  const body = text.slice(k + 1, end);
+  return DATE_BODY.test(body) && /[0-9]/.test(body) && !LOOSE_COLON.test(body) ? end : -1;
+}
+
 // The statements of a logical line, each as `{text, raw}`: the line cut at every `:`
-// outside brackets and parentheses that does not begin `:=` (a named argument). The
-// compiler reads `Private x As Long: Private y As Long`, `Const A = 1: Const B = 2`,
-// `Sub P(): End Sub: Sub Q(): End Sub`, `Class A: Inherits B`, `Class C: End Class`,
-// `G = 1: H = 2` and `Enum E: A: B: End Enum` as the lines they stand for (BETA
-// 1010), and `Done: End Sub` closes the procedure: a label is a statement of its
-// own. The contents of strings are blanked in `text`, so a colon inside one is
-// never seen.
+// outside brackets, parentheses and date literals that does not begin `:=` (a named
+// argument). The compiler reads `Private x As Long: Private y As Long`, `Const A = 1:
+// Const B = 2`, `Sub P(): End Sub: Sub Q(): End Sub`, `Class A: Inherits B`, `Class C:
+// End Class`, `G = 1: H = 2` and `Enum E: A: B: End Enum` as the lines they stand for
+// (BETA 1010), and `Done: End Sub` closes the procedure: a label is a statement of its
+// own. The contents of strings are blanked in `text`, so a colon inside one is never
+// seen; the colons of a time, `Const OneSecond As Date = #00:00:01#`, are skipped with
+// the literal (see dateLiteralEnd).
 function statements(text, raw) {
   const out = [];
   let depth = 0;
@@ -432,21 +454,23 @@ function statements(text, raw) {
     const c = text[k];
     if (c === "[" || c === "(") depth++;
     else if ((c === "]" || c === ")") && depth > 0) depth--;
+    else if (c === "#") k = Math.max(k, dateLiteralEnd(text, k));
     else if (c === ":" && depth === 0 && text[k + 1] !== "=") cut(k);
   }
   cut(text.length);
   return out;
 }
 
-// Where the first statement of a text ends: the first `:` outside brackets that is
-// not the start of `:=`. A line is cut into statements before it is read, so this
-// finds a colon only in a text cut from the middle of one.
+// Where the first statement of a text ends: the first `:` outside brackets and date
+// literals that is not the start of `:=`. A line is cut into statements before it is
+// read, so this finds a colon only in a text cut from the middle of one.
 function statementEnd(text) {
   let depth = 0;
   for (let k = 0; k < text.length; k++) {
     const c = text[k];
     if (c === "[") depth++;
     else if (c === "]") depth--;
+    else if (c === "#") k = Math.max(k, dateLiteralEnd(text, k));
     else if (c === ":" && depth <= 0 && text[k + 1] !== "=") return k;
   }
   return text.length;
@@ -1154,6 +1178,7 @@ function topLevelPieces(s) {
   for (let k = 0; k < s.length; k++) {
     if (s[k] === "(") depth++;
     else if (s[k] === ")") depth--;
+    else if (s[k] === "#") k = Math.max(k, dateLiteralEnd(s, k));
     else if (s[k] === "," && depth === 0) {
       out.push([from, k]);
       from = k + 1;
