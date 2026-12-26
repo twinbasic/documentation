@@ -12,5 +12,6 @@
       "^FAIL RegressionTests.CallByName_CompareModeAfterAdd_Raises5: .*Actual: -2147352567 ",
       "^FAIL RegressionTests.CallByName_EmptyName_Raises450: .*Actual: 438 "
     ]
-  }
+  },
+  "issue": 2594
 }

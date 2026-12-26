@@ -10,5 +10,6 @@
       "^v = New NoDefault\\s+Err=438 Empty$",
       "^v = NewWithDefault\\(\\)\\s+Err=0 Long$"
     ]
-  }
+  },
+  "issue": 2596
 }

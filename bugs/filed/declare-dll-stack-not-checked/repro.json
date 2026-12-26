@@ -12,6 +12,10 @@
       "^labs\\(-7\\) = 7$",
       "^--- exe: exit -1073741819 \\(0xC0000005\\)$"
     ],
-    "absent": ["^returned from CallDll$", "^labs\\(-7\\): error"]
-  }
+    "absent": [
+      "^returned from CallDll$",
+      "^labs\\(-7\\): error"
+    ]
+  },
+  "issue": 2598
 }

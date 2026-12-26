@@ -15,5 +15,6 @@
       "^FAIL RegressionTests.GetObject_UnknownClass_Raises429: .*Actual: -2147221005 ",
       "^FAIL RegressionTests.GetObject_NoRunningInstance_Raises429: .*Actual: -2147221021 "
     ]
-  }
+  },
+  "issue": 2595
 }
