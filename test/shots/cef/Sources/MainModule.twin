@@ -70,7 +70,7 @@ Module MainModule
     ' The form with a line of text and the control under it, the page a light grey-blue against
     ' the form's own colour, so that the control's edges show. The control's place and size are
     ' in the .tbform: one moved before it raises Ready never raises it, since its browser process
-    ' crashes (BUGS-TO-REPORT, bugs/cef-move-before-ready).
+    ' crashes (BUGS-TO-REPORT, bugs/filed/cef-move-before-ready).
     Private Sub PageScene(ByVal f As Form)
         FitClient f, 600, 350
         Text f, "A CefBrowser control on a form, showing a page:", 14, 10

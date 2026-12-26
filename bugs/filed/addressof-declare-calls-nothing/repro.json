@@ -7,5 +7,6 @@
       "^labs\\(-7\\) through AddressOf: 0$",
       "^AddressOf labs is the address GetProcAddress gives: False$"
     ]
-  }
+  },
+  "issue": 2643
 }

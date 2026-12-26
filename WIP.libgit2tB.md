@@ -106,7 +106,7 @@ The package predates tbBlob's D-060 and D-062 (2026-10-28), so a version generat
 may already fix the parameter names, and generating from the DLL rather than a bare name would drop
 the nine declares and bind to `libgit2tB.dll`. Check a new version against ISSUES.md before
 drafting anything more. `AddressOf` a Declare is twinBASIC's (BUGS-TO-REPORT.md,
-`bugs/addressof-declare-calls-nothing/`; a WARNING on Calling), and a Delegate with two parameters
+`bugs/filed/addressof-declare-calls-nothing/`; a WARNING on Calling), and a Delegate with two parameters
 of one name compiling is a lead in WIP.BugHunt.md.
 
 Not defects, and documented on Calling as conventions: a structure libgit2 allocates is given as a

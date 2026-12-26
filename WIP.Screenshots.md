@@ -970,7 +970,7 @@ WebView2 control drawn on a form and the form previewed.
     copy in `%TEMP%` had lost the files no program had read lately), and names its folder in
     `TB_SHOT_CEF_RUNTIME`. **The control's place and size are in the `.tbform`, never set in
     code**: a CefBrowser moved before it raises Ready crashes its browser process
-    (`bugs/cef-move-before-ready`, BETA 1042). A browser process that crashes is the exe itself,
+    (`bugs/filed/cef-move-before-ready`, BETA 1042). A browser process that crashes is the exe itself,
     so its dump has no names: run the exe under `cdb -o` on a leased desktop (`launchOnDesktop`)
     and dump with `/ma`, then match the faulting procedure's calls against the package's source,
     exported with `impexp`.

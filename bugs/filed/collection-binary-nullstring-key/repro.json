@@ -9,5 +9,6 @@
       "^FAIL RegressionTests.BinaryCompare_NullStringKey_ItemReadsIt: .*Expected: 1 \\[Long\\] Actual: -5 \\[Long\\]",
       "^FAIL RegressionTests.BinaryCompare_NullStringKey_IsInKeys: .*Expected: 1 \\[Long\\] Actual: 0 \\[Long\\]"
     ]
-  }
+  },
+  "issue": 2639
 }
