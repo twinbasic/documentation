@@ -180,7 +180,10 @@ The owner marks an entry while filing it, with a line directly under its `##` ti
 - `*FILED #2453*` --- filed as issue 2453;
 - `*CAPTURED IN EXISTING #841*` or `*CAPTURED IN \#841*` --- an existing issue covers it.
 
-Issues are at `https://github.com/twinbasic/twinbasic/issues/<n>`. `file --marked` takes the
+Issues are at `https://github.com/twinbasic/twinbasic/issues/<n>`. A number below 1000 is an
+item of twinbasic/samples instead (owner, 2026-12-26), usually a pull request that fixes a
+sample's own code ([WIP.SampleBugs.md](WIP.SampleBugs.md)); an existing issue covering a bug
+stays twinbasic/twinbasic whatever its number, as #841 does. `file --marked` takes the
 issue from each mark and the reproducer from the `<slug>.twinproj` the entry names (an entry
 whose reproducer is not an attachment names `bugs/<slug>/` in its closing comment). It moves
 the entry out of this file, with one `---` still between its neighbours, into
@@ -7825,33 +7828,6 @@ Severity: low. One row lacks its type, and nothing else.
 
 ---
 
-## Sample 22: the Uninstall button of TBSERVICE001 registers the event log of TBSERVICE002
-
-**Describe the bug**
-In Sample 22, *Windows Service Complex Example*, the event log of the second service is registered by the wrong button. `btnInstall001_Click` installs TBSERVICE001 and registers its event log. `btnInstall002_Click` installs TBSERVICE002 and registers none. `btnUninstall001_Click` uninstalls TBSERVICE001 and then calls `RegisterEventLog("Application\TBSERVICE002")`, so the line looks as if it belongs in `btnInstall002_Click`.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Open Sample 22.
-2. Open `Sources/FORMS/MainForm.twin`.
-3. Read `btnInstall001_Click`, `btnInstall002_Click` and `btnUninstall001_Click`.
-
-**Expected behavior**
-`btnInstall002_Click` registers the event log of TBSERVICE002, as `btnInstall001_Click` does for TBSERVICE001, and `btnUninstall001_Click` registers nothing.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1034
-
-**Additional context**
-Read from the sample's source only. It has not been run, because that needs the sample's services installed on the machine with administrator rights, so what the Event Viewer shows for TBSERVICE002 is not known.
-
-Severity: low. It is a sample, but a reader copies a sample's pattern.
-
-<!-- Reproducer: bugs/sample22-event-log-wrong-button/ (mode lane: asserted by `ide-test.bat --only "^samples$"` (test/ide/samples.test.mjs), the test "Sample 22's Uninstall button of service 1 registers the event log of service 2", which reads the sample in the install). No page carries a callout (owner). -->
-
----
-
 ## A Friend member answers a late-bound call, from outside the project too
 
 **Describe the bug**
@@ -8788,43 +8764,6 @@ Not the build: a 32-bit and a 64-bit run in the IDE give the same. Severity: low
 
 ---
 
-## DebugConsole.PrintText ignores its ColorRGB argument: every line an add-in prints is drawn in the IDE's yellow
-
-**Describe the bug**
-The IDE Extensibility package's `DebugConsole.PrintText` takes an optional second argument, `ColorRGB`, the colour of the line. On BETA 1042 the argument has no effect: every line an add-in prints is drawn in the yellow of the IDE's own message lines, whatever the value, an RGB colour, 0 or none.
-
-**To Reproduce**
-`printtext-colorrgb-ignored` is an add-in project: building it makes a DLL that the IDE's compiler loads on every start until the DLL is removed. Install it knowingly, in an IDE you can restart, and remove it afterwards.
-
-Steps to reproduce the behavior:
-1. Open `printtext-colorrgb-ignored.twinproj` (attached as `printtext-colorrgb-ignored.zip`) and build it for Win32. Copy `Build\PrintTextColorRgbIgnored_win32.dll` into `%APPDATA%\twinBASIC\addins\win32\` and restart the IDE. Open any project: the toolbar has a button, *Print in colour*, which runs
-   ```
-   With Host.DebugConsole
-       .PrintText "no colour"
-       .PrintText "orange", RGB(255, 128, 0)
-       .PrintText "red", RGB(255, 0, 0)
-       .PrintText "blue", RGB(0, 0, 255)
-   End With
-   ```
-2. Click *Print in colour*. The DEBUG CONSOLE prints the four lines, all in the same yellow.
-3. Close the IDE and delete `PrintTextColorRgbIgnored_win32.dll` from `%APPDATA%\twinBASIC\addins\win32\`.
-
-**Expected behavior**
-Each line is drawn in the colour its `ColorRGB` gives: `orange` in orange, `red` in red, `blue` in blue, and `no colour` in the console's default colour.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1042
-
-**Additional context**
-Every line reaches the IDE's page with the class `debugConsoleOutputTextYELLOW`, which `event_output` in `ide/main.js` gives the output the compiler marks with the colour code `&HFE0000`. The page reads a line's colour only as one of five such codes (`&HFF0000` alert, `&HFE0000` yellow, `&HFD0000` a native exception, `&HFC0000` green, `&HEAEAEA` text read as HTML), never as a colour, so even a page that received the argument would draw an RGB colour in the default colour. None of the five codes passed as `ColorRGB` changes the line either: `&HFD0000` does not turn TRACE-MODE on, which it does for the compiler's own output.
-
-Severity: low. Nothing is lost, but an add-in cannot tell its warnings from its other lines by colour, as the argument promises.
-
-<!-- Reproducer: bugs/printtext-colorrgb-ignored/ (mode lane: an add-in has to be built into an IDE's add-in folder, which nothing here may do outside a lane, so `verify` runs the lane). Asserted by `addin-test.bat --only console-colour` (test/addin/console-colour.test.mjs; its add-in is the ConsoleColourProbe, test/addin/probes/consolecolour, which prints a line for each of 0, four RGB colours and the five codes), the three tests named in repro.json, which pass on BETA 1042, win32 (2026-11-14). The reproducer is a cut-down copy of that add-in, compiled clean by `bug_repro.mjs compile`, and not itself run in a lane. Found 2026-11-14 taking the tbIDE pictures (shoot_docs setup tbide, test/shots/tbide), whose DebugConsole_PrintText picture shows DebugConsole.md's sample: its orange line is yellow. docs/Reference/Built-In/tbIDE/DebugConsole.md (PrintText) carries a NOTE labelled BETA 1042 for it; when a fixed build is released, the NOTE goes. -->
-
----
-
 ## The ICO Designer that ships with the IDE opens every .cur file as an unsupported or corrupt icon
 
 **Describe the bug**
@@ -8878,33 +8817,6 @@ In `ide/main.js`, the `addMenu` handler, for a menu with no parent, inserts the 
 Severity: medium. An add-in whose only menu is its own gets a menu that does nothing, and a growing row of them.
 
 <!-- Reproducer: bugs/addcustom-first-menu-dead/ (mode lane: asserted by `addin-test.bat --only menus` (test/addin/menus.test.mjs), the tests "AddCustom: a menu-bar item after Help; the add-in's first menu call gives one that does not open, and whose Caption and Visible do not change it" and "after a compiler restart the dead ProbeFirst item stays beside the new one, which does not open either", which pass on BETA 1045). No project and no zip: the lane's probe add-in is test/addin/probes/menus. docs/Reference/Built-In/tbIDE/Menus.md carries a NOTE (BETA 1045) for it under "AddCustom"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-11-22 in the update of the docs to BETA 1045. -->
-
----
-
-## Menus.RemoveAllAddedEntries removes nothing
-
-**Describe the bug**
-`Host.Menus.RemoveAllAddedEntries` is declared to remove the entries the calling add-in has added. It removes none: the page's store of the add-in's entries (`g_ExtensibilityMenus`) is the same before and after the call, the entries still show in their menus, and the add-in's own menus stay on the menu bar. `Menu.RemoveAllAddedEntries` on one menu, such as **FileMenu**, does remove that menu's entries. It was observed in an IDE started with an `APPDATA` of its own, with a probe add-in (`test/addin/probes/menus`) loaded into a copy of the install.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. An add-in that adds an entry to `Host.Menus.FileMenu`, one to `Host.Menus.ProjectExplorerFileViewContextMenu`, and a menu with `Host.Menus.AddCustom`.
-2. Call `Host.Menus.RemoveAllAddedEntries`.
-3. Open the **File** menu, and right-click a file in the Project Explorer. Both entries are still there, and so is the custom menu.
-
-**Expected behavior**
-Every entry and menu the add-in added is gone, as after `Menu.RemoveAllAddedEntries` on each of its menus.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1045
-
-**Additional context**
-The page has a handler for one menu's removal (`removeAllMenuChildren`) and none for all of an add-in's; whatever the compiler sends for `Menus.RemoveAllAddedEntries` changes nothing in the page.
-
-Severity: low. An add-in can remove its entries one menu at a time.
-
-<!-- Reproducer: bugs/menus-removealladdedentries-noop/ (mode lane: asserted by `addin-test.bat --only menus` (test/addin/menus.test.mjs), the test "Menus.RemoveAllAddedEntries changes nothing: the entries and the custom menus stay", which passes on BETA 1045). No project and no zip: the lane's probe add-in is test/addin/probes/menus. docs/Reference/Built-In/tbIDE/Menus.md carries a NOTE (BETA 1045) for it under "RemoveAllAddedEntries"; when a fixed build is released, the NOTE goes and the lane's test asserts the fixed behaviour. Found 2026-11-22 in the update of the docs to BETA 1045. -->
 
 ---
 
