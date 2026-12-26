@@ -1,7 +1,7 @@
-// Customising the IDE: custom themes and keyboard-shortcut groups, tested against the entry in
-// BUGS-TO-REPORT.md "A `Dark.theme` or `Light.theme` in `%APPDATA%\twinBASIC\themes` stops every
+// Customising the IDE: custom themes and keyboard-shortcut groups, tested against the filed entry
+// twinbasic/twinbasic#2527, "A `Dark.theme` or `Light.theme` in `%APPDATA%\twinBASIC\themes` stops every
 // custom theme from inheriting, and Reload from disk from applying the theme"
-// (bugs/theme-override-breaks-inheritance), and for what BETA 1034 does where two retired entries
+// (bugs/filed/theme-override-breaks-inheritance), and for what BETA 1034 does where two retired entries
 // (a theme inheritance loop, and a group name holding `|`) were defects up to BETA 1010.
 //
 // No project is opened: each IDE starts as from its icon, and the New / Open dialog is cancelled.

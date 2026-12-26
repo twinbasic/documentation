@@ -7,10 +7,10 @@
 // with the IDE has any of these strings. A switch changes no message already shown: the compiler
 // uses the new language when it next checks the file, after an edit or a restart of the compiler.
 //
-// It is also tested against one entry in BUGS-TO-REPORT.md:
+// It is also tested against one filed entry, twinbasic/twinbasic#2630:
 //
 //   "A language pack's string is cut at a semicolon followed by a space, so TB0022's message ends at
-//   *Suspicious array assignment*" (bugs/language-pack-semicolon-cut)
+//   *Suspicious array assignment*" (bugs/filed/language-pack-semicolon-cut)
 //
 // The project in probes/language has one file, Language.twin, with the warning TB0024 (an unused
 // local variable, which its Settings makes a warning). The lane types two lines into it that give
