@@ -13,5 +13,6 @@
       "^locked: Show returned",
       "^Error event raised"
     ]
-  }
+  },
+  "issue": 2646
 }

@@ -10,5 +10,6 @@
     "absent": [
       "^before Main: End returned$"
     ]
-  }
+  },
+  "issue": 2644
 }

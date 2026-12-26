@@ -12,5 +12,6 @@
       "^Error event raised",
       "Error event True"
     ]
-  }
+  },
+  "issue": 2645
 }

@@ -6,5 +6,6 @@
       "^form: Georgia 14, ambient: MS Sans Serif 8$",
       "^form: Arial 20, ambient: MS Sans Serif 8$"
     ]
-  }
+  },
+  "issue": 2647
 }
