@@ -1,5 +1,6 @@
-' modWDM's procedures that call the kernel, run in a built exe against fake-kernel/, a user-mode
-' stand-in for ntoskrnl.exe (and, in a 32-bit build, hal.dll) that prepare.mjs builds and tbrun
+' modWDM's procedures that call the kernel, and a Declare of modFltMgr, run in a built exe against
+' fake-kernel/, user-mode stand-ins for ntoskrnl.exe and fltmgr.sys (and, in a 32-bit build,
+' hal.dll) that prepare.mjs builds and tbrun
 ' copies beside the exe, where the loader finds it for the package's Lib "ntoskrnl.exe" Declares,
 ' which the exe imports. Every case first checks that the module named ntoskrnl.exe is the
 ' stand-in; a case that cannot tell fails and calls no helper. The stand-in moves memory and strings as the kernel does, and records what the kernel's
@@ -60,6 +61,39 @@ Module KernelHelperTests
         Dim s As String = String$(n, 0)
         If n Then GetMem ByVal StrPtr(s), p, CLngPtr(n) * 2
         Return s
+    End Function
+
+    ' The stand-in for fltmgr.sys, which the exe imports from its own folder for the package's
+    ' Lib "Fltmgr.sys" Declares. The real fltmgr.sys is a driver, which no user-mode process loads,
+    ' and exports no FakeFltMgr_IsFake.
+    Private Declare PtrSafe Function FakeFltMgr_IsFake Lib "fltmgr.sys" () As Long
+    Private Declare PtrSafe Function FakeFltMgr_LastArg Lib "fltmgr.sys" (ByVal i As Long) As LongPtr
+    Private Declare PtrSafe Sub FakeFltMgr_ResetCall Lib "fltmgr.sys" ()
+
+    Private fltLoaded As Boolean
+
+    ' As FakeLoaded: when nothing named fltmgr.sys is loaded yet, the stand-in is loaded by the full
+    ' path TBKMODE_FAKE_FLTMGR names, so that a Declare bound at run time finds it by its name.
+    Private Function FakeFltMgrLoaded() As Boolean
+        If fltLoaded Then Return True
+        Dim h As LongPtr = GetModuleHandleW(StrPtr("fltmgr.sys"))
+        If h = 0 Then
+            Dim file As String = Environ$("TBKMODE_FAKE_FLTMGR")
+            If Len(file) = 0 Then Return False
+            If VBA.LCase$(Right$(file, 11)) <> "\fltmgr.sys" Then Return False
+            h = LoadLibraryW(StrPtr(file))
+            If h = 0 Then Return False
+            If GetModuleHandleW(StrPtr("fltmgr.sys")) <> h Then Return False
+        End If
+        If GetProcAddress(h, "FakeFltMgr_IsFake") = 0 Then Return False
+        fltLoaded = FakeFltMgr_IsFake() = 1
+        Return fltLoaded
+    End Function
+
+    ' What the stand-in for fltmgr.sys last received as argument i, as a name: "the argument" when
+    ' it is the address or value the case passed, "something else" otherwise.
+    Private Function FltGot(ByVal i As Long, ByVal expected As LongPtr) As String
+        Return If(FakeFltMgr_LastArg(i) = expected, "the argument", "something else")
     End Function
 
     Private Function AnsiText(ByVal p As LongPtr) As String
@@ -517,6 +551,23 @@ Module KernelHelperTests
         Expect.Done
     End Sub
 
+    ' FltEnumerateVolumeInformation writes the size of the volume's information through its last
+    ' parameter, a PULONG (fltKernel.h: _Out_ PULONG BytesReturned), so the routine receives the
+    ' address of the caller's variable. It is a routine of fltmgr.sys, __stdcall in the x86 Filter
+    ' Manager; the stand-in for fltmgr.sys records its arguments and writes through none of them.
+    [TestCase]
+    Public Sub FltEnumerateVolumeInformation_PassesTheAddressOfBytesReturned()
+        Expect.Begin
+        If Not FakeFltMgrLoaded() Then Expect.Fail "the stand-in for fltmgr.sys is not loaded": Expect.Done: Exit Sub
+        FakeFltMgr_ResetCall
+        Dim buffer(0 To 63) As Byte, returned As Long
+        Dim st As Long = FltEnumerateVolumeInformation(CLngPtr(&H5000), 3, FilterVolumeBasicInformation, buffer(0), 64, returned)
+        Expect.AreEqual CLng(&H1234), st, "what FltEnumerateVolumeInformation returns (the routine's &H1234)"
+        Expect.AreEqual "the argument", FltGot(0, &H5000), "the filter the routine received (&H5000)"
+        Expect.AreEqual "the argument", FltGot(3, VarPtr(buffer(0))), "the buffer the routine received"
+        Expect.AreEqual "the argument", FltGot(5, VarPtr(returned)), "the BytesReturned the routine received (the address of the variable)"
+        Expect.Done
+    End Sub
     ' --- The routines the x86 kernel exports as __fastcall (wdm.h's FASTCALL): the stand-in's are
     ' __fastcall too, and record what they receive. Each case checks that a call through the
     ' package's Declare or helper gives the routine its arguments. Last in the file, since a call

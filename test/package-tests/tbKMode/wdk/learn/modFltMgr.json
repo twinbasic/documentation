@@ -91,6 +91,12 @@
  },
  {
   "kind": "Declare",
+  "name": "FltEnumerateVolumeInformation",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltenumeratevolumeinformation",
+  "syntax": "NTSTATUS FLTAPI FltEnumerateVolumeInformation(\n  [in]  PFLT_FILTER                     Filter,\n  [in]  ULONG                           Index,\n  [in]  FILTER_VOLUME_INFORMATION_CLASS InformationClass,\n  [out] PVOID                           Buffer,\n  [in]  ULONG                           BufferSize,\n  [out] PULONG                          BytesReturned\n);"
+ },
+ {
+  "kind": "Declare",
   "name": "FltFlushBuffers",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltflushbuffers",
   "syntax": "NTSTATUS FLTAPI FltFlushBuffers(\n  [in] PFLT_INSTANCE Instance,\n  [in] PFILE_OBJECT  FileObject\n);"
@@ -235,6 +241,12 @@
  },
  {
   "kind": "Declare",
+  "name": "FltGetVolumeGuidName",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltgetvolumeguidname",
+  "syntax": "NTSTATUS FLTAPI FltGetVolumeGuidName(\n  [in]               PFLT_VOLUME     Volume,\n  [in/out, optional] PUNICODE_STRING VolumeGuidName,\n  [out, optional]    PULONG          BufferSizeNeeded\n);"
+ },
+ {
+  "kind": "Declare",
   "name": "FltGetVolumeName",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltgetvolumename",
   "syntax": "NTSTATUS FLTAPI FltGetVolumeName(\n  [in]                PFLT_VOLUME     Volume,\n  [in, out, optional] PUNICODE_STRING VolumeName,\n  [out, optional]     PULONG          BufferSizeNeeded\n);"
@@ -292,6 +304,12 @@
   "name": "FltQueryInformationFile",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltqueryinformationfile",
   "syntax": "NTSTATUS FLTAPI FltQueryInformationFile(\n  [in]            PFLT_INSTANCE          Instance,\n  [in]            PFILE_OBJECT           FileObject,\n  [out]           PVOID                  FileInformation,\n  [in]            ULONG                  Length,\n  [in]            FILE_INFORMATION_CLASS FileInformationClass,\n  [out, optional] PULONG                 LengthReturned\n);"
+ },
+ {
+  "kind": "Declare",
+  "name": "FltQueryVolumeInformation",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltqueryvolumeinformation",
+  "syntax": "NTSTATUS FLTAPI FltQueryVolumeInformation(\n  [in]  PFLT_INSTANCE        Instance,\n  [out] PIO_STATUS_BLOCK     Iosb,\n  [out] PVOID                FsInformation,\n  [in]  ULONG                Length,\n  [in]  FS_INFORMATION_CLASS FsInformationClass\n);"
  },
  {
   "kind": "Declare",
@@ -373,6 +391,12 @@
  },
  {
   "kind": "Declare",
+  "name": "FltSetVolumeInformation",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltsetvolumeinformation",
+  "syntax": "NTSTATUS FLTAPI FltSetVolumeInformation(\n  [in]  PFLT_INSTANCE        Instance,\n  [out] PIO_STATUS_BLOCK     Iosb,\n  [out] PVOID                FsInformation,\n  [in]  ULONG                Length,\n  [in]  FS_INFORMATION_CLASS FsInformationClass\n);"
+ },
+ {
+  "kind": "Declare",
   "name": "FltStartFiltering",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltstartfiltering",
   "syntax": "NTSTATUS FLTAPI FltStartFiltering(\n  [in] PFLT_FILTER Filter\n);"
@@ -412,6 +436,68 @@
   "name": "FltWriteFileEx",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltwritefileex",
   "syntax": "NTSTATUS FLTAPI FltWriteFileEx(\n  [in]            PFLT_INSTANCE                    InitiatingInstance,\n  [in]            PFILE_OBJECT                     FileObject,\n  [in, optional]  PLARGE_INTEGER                   ByteOffset,\n  [in]            ULONG                            Length,\n  [in]            PVOID                            Buffer,\n  [in]            FLT_IO_OPERATION_FLAGS           Flags,\n  [out, optional] PULONG                           BytesWritten,\n  [in, optional]  PFLT_COMPLETED_ASYNC_IO_CALLBACK CallbackRoutine,\n  [in, optional]  PVOID                            CallbackContext,\n  [in, optional]  PULONG                           Key,\n  [in, optional]  PMDL                             Mdl\n);"
+ },
+ {
+  "kind": "Type",
+  "name": "FABI_Type_LegacyFilter",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "FABI_Type_Minifilter",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "FASI_Type_LegacyFilter",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "FASI_Type_Minifilter",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "FILTER_AGGREGATE_BASIC_INFORMATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_filter_aggregate_basic_information",
+  "syntax": "typedef struct _FILTER_AGGREGATE_BASIC_INFORMATION {\n  ULONG NextEntryOffset;\n  ULONG Flags;\n  union {\n    struct {\n      ULONG  FrameID;\n      ULONG  NumberOfInstances;\n      USHORT FilterNameLength;\n      USHORT FilterNameBufferOffset;\n      USHORT FilterAltitudeLength;\n      USHORT FilterAltitudeBufferOffset;\n    } MiniFilter;\n    struct {\n      USHORT FilterNameLength;\n      USHORT FilterNameBufferOffset;\n    } LegacyFilter;\n  } Type;\n} FILTER_AGGREGATE_BASIC_INFORMATION, *PFILTER_AGGREGATE_BASIC_INFORMATION;"
+ },
+ {
+  "kind": "Type",
+  "name": "FILTER_AGGREGATE_STANDARD_INFORMATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_filter_aggregate_standard_information",
+  "syntax": "typedef struct _FILTER_AGGREGATE_STANDARD_INFORMATION {\n  ULONG NextEntryOffset;\n  ULONG Flags;\n  union {\n    struct {\n      ULONG  Flags;\n      ULONG  FrameID;\n      ULONG  NumberOfInstances;\n      USHORT FilterNameLength;\n      USHORT FilterNameBufferOffset;\n      USHORT FilterAltitudeLength;\n      USHORT FilterAltitudeBufferOffset;\n    } MiniFilter;\n    struct {\n      ULONG  Flags;\n      USHORT FilterNameLength;\n      USHORT FilterNameBufferOffset;\n      USHORT FilterAltitudeLength;\n      USHORT FilterAltitudeBufferOffset;\n    } LegacyFilter;\n  } Type;\n} FILTER_AGGREGATE_STANDARD_INFORMATION, *PFILTER_AGGREGATE_STANDARD_INFORMATION;"
+ },
+ {
+  "kind": "Type",
+  "name": "FILTER_FULL_INFORMATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_filter_full_information",
+  "syntax": "typedef struct _FILTER_FULL_INFORMATION {\n  ULONG  NextEntryOffset;\n  ULONG  FrameID;\n  ULONG  NumberOfInstances;\n  USHORT FilterNameLength;\n  WCHAR  FilterNameBuffer[1];\n} FILTER_FULL_INFORMATION, *PFILTER_FULL_INFORMATION;"
+ },
+ {
+  "kind": "Type",
+  "name": "FILTER_MESSAGE_HEADER",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_filter_message_header",
+  "syntax": "typedef struct _FILTER_MESSAGE_HEADER {\n  ULONG     ReplyLength;\n  ULONGLONG MessageId;\n} FILTER_MESSAGE_HEADER, *PFILTER_MESSAGE_HEADER;"
+ },
+ {
+  "kind": "Type",
+  "name": "FILTER_REPLY_HEADER",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_filter_reply_header",
+  "syntax": "typedef struct _FILTER_REPLY_HEADER {\n  NTSTATUS  Status;\n  ULONGLONG MessageId;\n} FILTER_REPLY_HEADER, *PFILTER_REPLY_HEADER;"
+ },
+ {
+  "kind": "Type",
+  "name": "FILTER_VOLUME_BASIC_INFORMATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_filter_volume_basic_information",
+  "syntax": "typedef struct _FILTER_VOLUME_BASIC_INFORMATION {\n  USHORT FilterVolumeNameLength;\n  WCHAR  FilterVolumeName[1];\n} FILTER_VOLUME_BASIC_INFORMATION, *PFILTER_VOLUME_BASIC_INFORMATION;"
+ },
+ {
+  "kind": "Type",
+  "name": "FILTER_VOLUME_STANDARD_INFORMATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_filter_volume_standard_information",
+  "syntax": "typedef struct _FILTER_VOLUME_STANDARD_INFORMATION {\n  ULONG               NextEntryOffset;\n  ULONG               Flags;\n  ULONG               FrameID;\n  FLT_FILESYSTEM_TYPE FileSystemType;\n  USHORT              FilterVolumeNameLength;\n  WCHAR               FilterVolumeName[1];\n} FILTER_VOLUME_STANDARD_INFORMATION, *PFILTER_VOLUME_STANDARD_INFORMATION;"
  },
  {
   "kind": "Type",
@@ -514,6 +600,50 @@
   "syntax": "typedef struct _FLT_VOLUME_PROPERTIES {\n  DEVICE_TYPE    DeviceType;\n  ULONG          DeviceCharacteristics;\n  ULONG          DeviceObjectFlags;\n  ULONG          AlignmentRequirement;\n  USHORT         SectorSize;\n  USHORT         Flags;\n  UNICODE_STRING FileSystemDriverName;\n  UNICODE_STRING FileSystemDeviceName;\n  UNICODE_STRING RealDeviceName;\n} FLT_VOLUME_PROPERTIES, *PFLT_VOLUME_PROPERTIES;"
  },
  {
+  "kind": "Type",
+  "name": "IASI_Type_LegacyFilter",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IASI_Type_Minifilter",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "INSTANCE_AGGREGATE_STANDARD_INFORMATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_instance_aggregate_standard_information",
+  "syntax": "typedef struct _INSTANCE_AGGREGATE_STANDARD_INFORMATION {\n  ULONG NextEntryOffset;\n  ULONG Flags;\n  union {\n    struct {\n      ULONG               Flags;\n      ULONG               FrameID;\n      FLT_FILESYSTEM_TYPE VolumeFileSystemType;\n      USHORT              InstanceNameLength;\n      USHORT              InstanceNameBufferOffset;\n      USHORT              AltitudeLength;\n      USHORT              AltitudeBufferOffset;\n      USHORT              VolumeNameLength;\n      USHORT              VolumeNameBufferOffset;\n      USHORT              FilterNameLength;\n      USHORT              FilterNameBufferOffset;\n      ULONG               SupportedFeatures;\n    } MiniFilter;\n    struct {\n      ULONG  Flags;\n      USHORT AltitudeLength;\n      USHORT AltitudeBufferOffset;\n      USHORT VolumeNameLength;\n      USHORT VolumeNameBufferOffset;\n      USHORT FilterNameLength;\n      USHORT FilterNameBufferOffset;\n      ULONG  SupportedFeatures;\n    } LegacyFilter;\n  } Type;\n} INSTANCE_AGGREGATE_STANDARD_INFORMATION, *PINSTANCE_AGGREGATE_STANDARD_INFORMATION;"
+ },
+ {
+  "kind": "Type",
+  "name": "INSTANCE_BASIC_INFORMATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_instance_basic_information",
+  "syntax": "typedef struct _INSTANCE_BASIC_INFORMATION {\n  ULONG  NextEntryOffset;\n  USHORT InstanceNameLength;\n  USHORT InstanceNameBufferOffset;\n} INSTANCE_BASIC_INFORMATION, *PINSTANCE_BASIC_INFORMATION;"
+ },
+ {
+  "kind": "Type",
+  "name": "INSTANCE_FULL_INFORMATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_instance_full_information",
+  "syntax": "typedef struct _INSTANCE_FULL_INFORMATION {\n  ULONG  NextEntryOffset;\n  USHORT InstanceNameLength;\n  USHORT InstanceNameBufferOffset;\n  USHORT AltitudeLength;\n  USHORT AltitudeBufferOffset;\n  USHORT VolumeNameLength;\n  USHORT VolumeNameBufferOffset;\n  USHORT FilterNameLength;\n  USHORT FilterNameBufferOffset;\n} INSTANCE_FULL_INFORMATION, *PINSTANCE_FULL_INFORMATION;"
+ },
+ {
+  "kind": "Type",
+  "name": "INSTANCE_PARTIAL_INFORMATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltuserstructures/ns-fltuserstructures-_instance_partial_information",
+  "syntax": "typedef struct _INSTANCE_PARTIAL_INFORMATION {\n  ULONG  NextEntryOffset;\n  USHORT InstanceNameLength;\n  USHORT InstanceNameBufferOffset;\n  USHORT AltitudeLength;\n  USHORT AltitudeBufferOffset;\n} INSTANCE_PARTIAL_INFORMATION, *PINSTANCE_PARTIAL_INFORMATION;"
+ },
+ {
+  "kind": "Enum",
+  "name": "FILTER_INFORMATION_CLASS",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "FILTER_VOLUME_INFORMATION_CLASS",
+  "url": null
+ },
+ {
   "kind": "Enum",
   "name": "FLT_ALLOCATE_CALLBACK_DATA_FLAGS",
   "url": null
@@ -597,12 +727,47 @@
  },
  {
   "kind": "Enum",
+  "name": "FltAgBasicInfoFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "FltAgStdInfoFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "FltInstStdInfoFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
   "name": "FltPortAccessRights",
   "url": null
  },
  {
   "kind": "Enum",
+  "name": "FltVolStdInfoFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
   "name": "FltVolumePropertyFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "IASILegacyFilterFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "IASIMinifilterFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "INSTANCE_INFORMATION_CLASS",
   "url": null
  },
  {

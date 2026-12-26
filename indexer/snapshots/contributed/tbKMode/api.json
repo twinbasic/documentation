@@ -2,7 +2,7 @@
   "format": 4,
   "package": "tbKMode",
   "project": "tbKMode",
-  "version": "0.3.8.0",
+  "version": "0.3.9.0",
   "types": [
     {
       "name": "SuppressedWarnings",
@@ -294,6 +294,8 @@
       "file": "modFltMgr.twin",
       "signature": "Module modFltMgr",
       "members": [
+        {"name":"FILTER_NAME_MAX_BYTES","kind":"const","vis":"public","signature":"Public Const FILTER_NAME_MAX_BYTES = (FILTER_NAME_MAX_CHARS * 2)"},
+        {"name":"FILTER_NAME_MAX_CHARS","kind":"const","vis":"public","signature":"Public Const FILTER_NAME_MAX_CHARS = 255"},
         {"name":"FLT_COMPLETED_ASYNC_IO_CALLBACK","kind":"delegate","vis":"public","signature":"Public Delegate Sub FLT_COMPLETED_ASYNC_IO_CALLBACK (CallbackData As FLT_CALLBACK_DATA, ByVal Context As LongPtr)"},
         {"name":"FLT_COMPLETE_CANCELED_CALLBACK","kind":"delegate","vis":"public","signature":"Public Delegate Sub FLT_COMPLETE_CANCELED_CALLBACK (CallbackData As FLT_CALLBACK_DATA)"},
         {"name":"FLT_CONNECT_NOTIFY","kind":"delegate","vis":"public","signature":"Public Delegate Function FLT_CONNECT_NOTIFY (ByVal ClientPort As LongPtr, ByVal ServerPortCookie As LongPtr, ByVal ConnectionContext As LongPtr, ByVal SizeOfContext As Long, ConnectionPortCookie As LongPtr) As NTSTATUS","returnType":"NTSTATUS"},
@@ -310,7 +312,7 @@
         {"name":"FLT_VARIABLE_SIZED_CONTEXTS","kind":"const","vis":"public","signature":"Public Const FLT_VARIABLE_SIZED_CONTEXTS As LongPtr = (-1)"},
         {"name":"FltAllocateContext","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltAllocateContext Lib \"Fltmgr.sys\" (ByVal Filter As LongPtr, [TypeHint(FLT_CONTEXT_TYPE)] ByVal ContextType As Integer, ByVal ContextSize As LongPtr, ByVal PoolType As POOL_TYPE, ReturnedContext As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltAllocateContext","params":["ByVal Filter As LongPtr","ByVal ContextType As Integer","ByVal ContextSize As LongPtr","ByVal PoolType As POOL_TYPE","ReturnedContext As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"FltAllocatePoolAlignedWithTag","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltAllocatePoolAlignedWithTag Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, ByVal PoolType As POOL_TYPE, ByVal NumberOfBytes As LongPtr, ByVal Tag As Long) As LongPtr","lib":"Fltmgr.sys","entry":"FltAllocatePoolAlignedWithTag","params":["ByVal Instance As LongPtr","ByVal PoolType As POOL_TYPE","ByVal NumberOfBytes As LongPtr","ByVal Tag As Long"],"returnType":"LongPtr"},
-        {"name":"FltBuildDefaultSecurityDescriptor","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltBuildDefaultSecurityDescriptor Lib \"Fltmgr.sys\" (SecurityDescriptor As LongPtr, ByVal DesiredAccess As Long) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltBuildDefaultSecurityDescriptor","params":["SecurityDescriptor As LongPtr","ByVal DesiredAccess As Long"],"returnType":"NTSTATUS"},
+        {"name":"FltBuildDefaultSecurityDescriptor","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltBuildDefaultSecurityDescriptor Lib \"Fltmgr.sys\" (SecurityDescriptor As LongPtr, [TypeHint(FltPortAccessRights)] ByVal DesiredAccess As Long) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltBuildDefaultSecurityDescriptor","params":["SecurityDescriptor As LongPtr","ByVal DesiredAccess As Long"],"returnType":"NTSTATUS"},
         {"name":"FltCancelFileOpen","kind":"sub","vis":"public","declare":true,"signature":"Public Declare PtrSafe Sub FltCancelFileOpen Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, FileObject As FILE_OBJECT)","lib":"Fltmgr.sys","entry":"FltCancelFileOpen","params":["ByVal Instance As LongPtr","FileObject As FILE_OBJECT"]},
         {"name":"FltCancelIo","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltCancelIo Lib \"Fltmgr.sys\" (CallbackData As FLT_CALLBACK_DATA) As Byte","lib":"Fltmgr.sys","entry":"FltCancelIo","params":["CallbackData As FLT_CALLBACK_DATA"],"returnType":"Byte"},
         {"name":"FltClearCancelCompletion","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltClearCancelCompletion Lib \"Fltmgr.sys\" (CallbackData As FLT_CALLBACK_DATA) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltClearCancelCompletion","params":["CallbackData As FLT_CALLBACK_DATA"],"returnType":"NTSTATUS"},
@@ -323,6 +325,7 @@
         {"name":"FltCreateFileEx","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltCreateFileEx Lib \"Fltmgr.sys\" (ByVal Filter As LongPtr, ByVal Instance As LongPtr, FileHandle As LongPtr, FileObject As LongPtr, [TypeHint(FileAccessRights, GenericRights)] ByVal DesiredAccess As Long, ObjectAttributes As OBJECT_ATTRIBUTES, IoStatusBlock As IO_STATUS_BLOCK, AllocationSize As LARGE_INTEGER, ByVal FileAttributes As FILE_ATTRIBUTES, ByVal ShareAccess As FileShareMode, ByVal CreateDisposition As FileCreateDisposition, ByVal CreateOptions As FileAccessFlags, EaBuffer As Any, ByVal EaLength As Long, ByVal Flags As IoCreateFileFlags) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltCreateFileEx","params":["ByVal Filter As LongPtr","ByVal Instance As LongPtr","FileHandle As LongPtr","FileObject As LongPtr","ByVal DesiredAccess As Long","ObjectAttributes As OBJECT_ATTRIBUTES","IoStatusBlock As IO_STATUS_BLOCK","AllocationSize As LARGE_INTEGER","ByVal FileAttributes As FILE_ATTRIBUTES","ByVal ShareAccess As FileShareMode","ByVal CreateDisposition As FileCreateDisposition","ByVal CreateOptions As FileAccessFlags","EaBuffer As Any","ByVal EaLength As Long","ByVal Flags As IoCreateFileFlags"],"returnType":"NTSTATUS"},
         {"name":"FltCreateFileEx2","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltCreateFileEx2 Lib \"Fltmgr.sys\" (ByVal Filter As LongPtr, ByVal Instance As LongPtr, FileHandle As LongPtr, FileObject As LongPtr, [TypeHint(FileAccessRights, GenericRights)] ByVal DesiredAccess As Long, ObjectAttributes As OBJECT_ATTRIBUTES, IoStatusBlock As IO_STATUS_BLOCK, AllocationSize As LARGE_INTEGER, ByVal FileAttributes As FILE_ATTRIBUTES, ByVal ShareAccess As FileShareMode, ByVal CreateDisposition As FileCreateDisposition, ByVal CreateOptions As FileAccessFlags, EaBuffer As Any, ByVal EaLength As Long, ByVal Flags As IoCreateFileFlags, DriverContext As IO_DRIVER_CREATE_CONTEXT) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltCreateFileEx2","params":["ByVal Filter As LongPtr","ByVal Instance As LongPtr","FileHandle As LongPtr","FileObject As LongPtr","ByVal DesiredAccess As Long","ObjectAttributes As OBJECT_ATTRIBUTES","IoStatusBlock As IO_STATUS_BLOCK","AllocationSize As LARGE_INTEGER","ByVal FileAttributes As FILE_ATTRIBUTES","ByVal ShareAccess As FileShareMode","ByVal CreateDisposition As FileCreateDisposition","ByVal CreateOptions As FileAccessFlags","EaBuffer As Any","ByVal EaLength As Long","ByVal Flags As IoCreateFileFlags","DriverContext As IO_DRIVER_CREATE_CONTEXT"],"returnType":"NTSTATUS"},
         {"name":"FltDeleteContext","kind":"sub","vis":"public","declare":true,"signature":"Public Declare PtrSafe Sub FltDeleteContext Lib \"Fltmgr.sys\" (ByVal context As LongPtr)","lib":"Fltmgr.sys","entry":"FltDeleteContext","params":["ByVal context As LongPtr"]},
+        {"name":"FltEnumerateVolumeInformation","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltEnumerateVolumeInformation Lib \"Fltmgr.sys\" (ByVal Filter As LongPtr, ByVal Index As Long, ByVal InformationClass As FILTER_VOLUME_INFORMATION_CLASS, Buffer As Any, ByVal BufferSize As Long, ByVal BytesReturned As Long) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltEnumerateVolumeInformation","params":["ByVal Filter As LongPtr","ByVal Index As Long","ByVal InformationClass As FILTER_VOLUME_INFORMATION_CLASS","Buffer As Any","ByVal BufferSize As Long","ByVal BytesReturned As Long"],"returnType":"NTSTATUS"},
         {"name":"FltFlushBuffers","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltFlushBuffers Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, FileObject As FILE_OBJECT) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltFlushBuffers","params":["ByVal Instance As LongPtr","FileObject As FILE_OBJECT"],"returnType":"NTSTATUS"},
         {"name":"FltFreeCallbackData","kind":"sub","vis":"public","declare":true,"signature":"Public Declare PtrSafe Sub FltFreeCallbackData Lib \"Fltmgr.sys\" (CallbackData As FLT_CALLBACK_DATA)","lib":"Fltmgr.sys","entry":"FltFreeCallbackData","params":["CallbackData As FLT_CALLBACK_DATA"]},
         {"name":"FltFreePoolAlignedWithTag","kind":"sub","vis":"public","declare":true,"signature":"Public Declare PtrSafe Sub FltFreePoolAlignedWithTag Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, ByVal Buffer As LongPtr, ByVal Tag As Long)","lib":"Fltmgr.sys","entry":"FltFreePoolAlignedWithTag","params":["ByVal Instance As LongPtr","ByVal Buffer As LongPtr","ByVal Tag As Long"]},
@@ -347,6 +350,7 @@
         {"name":"FltGetVolumeFromDeviceObject","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltGetVolumeFromDeviceObject Lib \"Fltmgr.sys\" (ByVal Filter As LongPtr, DeviceObject As DEVICE_OBJECT, RetVolume As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltGetVolumeFromDeviceObject","params":["ByVal Filter As LongPtr","DeviceObject As DEVICE_OBJECT","RetVolume As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"FltGetVolumeFromFileObject","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltGetVolumeFromFileObject Lib \"Fltmgr.sys\" (ByVal Filter As LongPtr, FileObject As FILE_OBJECT, RetVolume As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltGetVolumeFromFileObject","params":["ByVal Filter As LongPtr","FileObject As FILE_OBJECT","RetVolume As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"FltGetVolumeFromInstance","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltGetVolumeFromInstance Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, RetVolume As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltGetVolumeFromInstance","params":["ByVal Instance As LongPtr","RetVolume As LongPtr"],"returnType":"NTSTATUS"},
+        {"name":"FltGetVolumeGuidName","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltGetVolumeGuidName Lib \"Fltmgr.sys\" (ByVal Volume As LongPtr, VolumeGuidName As UNICODE_STRING, Optional BufferSizeNeeded As Long) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltGetVolumeGuidName","params":["ByVal Volume As LongPtr","VolumeGuidName As UNICODE_STRING","Optional BufferSizeNeeded As Long"],"returnType":"NTSTATUS"},
         {"name":"FltGetVolumeName","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltGetVolumeName Lib \"Fltmgr.sys\" (ByVal Volume As LongPtr, VolumeName As UNICODE_STRING, Optional BufferSizeNeeded As Long) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltGetVolumeName","params":["ByVal Volume As LongPtr","VolumeName As UNICODE_STRING","Optional BufferSizeNeeded As Long"],"returnType":"NTSTATUS"},
         {"name":"FltGetVolumeProperties","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltGetVolumeProperties Lib \"Fltmgr.sys\" (ByVal Volume As LongPtr, VolumeProperties As Any, ByVal VolumePropertiesLength As Long, LengthReturned As Long) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltGetVolumeProperties","params":["ByVal Volume As LongPtr","VolumeProperties As Any","ByVal VolumePropertiesLength As Long","LengthReturned As Long"],"returnType":"NTSTATUS"},
         {"name":"FltIsDirectory","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltIsDirectory Lib \"Fltmgr.sys\" (FileObject As FILE_OBJECT, ByVal Instance As LongPtr, IsDirectory As Byte) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltIsDirectory","params":["FileObject As FILE_OBJECT","ByVal Instance As LongPtr","IsDirectory As Byte"],"returnType":"NTSTATUS"},
@@ -357,6 +361,7 @@
         {"name":"FltOpenVolume","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltOpenVolume Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, VolumeHandle As LongPtr, VolumeFileObject As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltOpenVolume","params":["ByVal Instance As LongPtr","VolumeHandle As LongPtr","VolumeFileObject As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"FltParseFileNameInformation","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltParseFileNameInformation Lib \"Fltmgr.sys\" (FileNameInformation As FLT_FILE_NAME_INFORMATION) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltParseFileNameInformation","params":["FileNameInformation As FLT_FILE_NAME_INFORMATION"],"returnType":"NTSTATUS"},
         {"name":"FltQueryInformationFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltQueryInformationFile Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, FileObject As FILE_OBJECT, FileInformation As Any, ByVal Length As Long, ByVal FileInformationClass As FILE_INFORMATION_CLASS, Optional LengthReturned As Long) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltQueryInformationFile","params":["ByVal Instance As LongPtr","FileObject As FILE_OBJECT","FileInformation As Any","ByVal Length As Long","ByVal FileInformationClass As FILE_INFORMATION_CLASS","Optional LengthReturned As Long"],"returnType":"NTSTATUS"},
+        {"name":"FltQueryVolumeInformation","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltQueryVolumeInformation Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, Iosb As IO_STATUS_BLOCK, FsInformation As Any, ByVal Length As Long, ByVal FsInformationClass As FS_INFORMATION_CLASS) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltQueryVolumeInformation","params":["ByVal Instance As LongPtr","Iosb As IO_STATUS_BLOCK","FsInformation As Any","ByVal Length As Long","ByVal FsInformationClass As FS_INFORMATION_CLASS"],"returnType":"NTSTATUS"},
         {"name":"FltReadFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltReadFile Lib \"Fltmgr.sys\" (ByVal InitiatingInstance As LongPtr, FileObject As FILE_OBJECT, ByteOffset As LARGE_INTEGER, ByVal Length As Long, Buffer As Any, ByVal Flags As FLT_IO_OPERATION_FLAGS, BytesRead As Long, Optional ByVal CallbackRoutine As FLT_COMPLETED_ASYNC_IO_CALLBACK, Optional ByVal CallbackContext As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltReadFile","params":["ByVal InitiatingInstance As LongPtr","FileObject As FILE_OBJECT","ByteOffset As LARGE_INTEGER","ByVal Length As Long","Buffer As Any","ByVal Flags As FLT_IO_OPERATION_FLAGS","BytesRead As Long","Optional ByVal CallbackRoutine As FLT_COMPLETED_ASYNC_IO_CALLBACK","Optional ByVal CallbackContext As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"FltReadFileEx","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltReadFileEx Lib \"Fltmgr.sys\" (ByVal InitiatingInstance As LongPtr, FileObject As FILE_OBJECT, ByteOffset As LARGE_INTEGER, ByVal Length As Long, Buffer As Any, ByVal Flags As FLT_IO_OPERATION_FLAGS, BytesRead As Long, Optional ByVal CallbackRoutine As FLT_COMPLETED_ASYNC_IO_CALLBACK, Optional ByVal CallbackContext As LongPtr, Optional Key As Long, Optional ByVal Mdl As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltReadFileEx","params":["ByVal InitiatingInstance As LongPtr","FileObject As FILE_OBJECT","ByteOffset As LARGE_INTEGER","ByVal Length As Long","Buffer As Any","ByVal Flags As FLT_IO_OPERATION_FLAGS","BytesRead As Long","Optional ByVal CallbackRoutine As FLT_COMPLETED_ASYNC_IO_CALLBACK","Optional ByVal CallbackContext As LongPtr","Optional Key As Long","Optional ByVal Mdl As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"FltReferenceContext","kind":"sub","vis":"public","declare":true,"signature":"Public Declare PtrSafe Sub FltReferenceContext Lib \"Fltmgr.sys\" (ByVal context As LongPtr)","lib":"Fltmgr.sys","entry":"FltReferenceContext","params":["ByVal context As LongPtr"]},
@@ -370,6 +375,7 @@
         {"name":"FltSetInformationFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltSetInformationFile Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, FileObject As FILE_OBJECT, FileInformation As Any, ByVal Length As Long, ByVal FileInformationClass As FILE_INFORMATION_CLASS) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltSetInformationFile","params":["ByVal Instance As LongPtr","FileObject As FILE_OBJECT","FileInformation As Any","ByVal Length As Long","ByVal FileInformationClass As FILE_INFORMATION_CLASS"],"returnType":"NTSTATUS"},
         {"name":"FltSetStreamContext","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltSetStreamContext Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, FileObject As FILE_OBJECT, ByVal Operation As FLT_SET_CONTEXT_OPERATION, ByVal NewContext As LongPtr, OldContext As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltSetStreamContext","params":["ByVal Instance As LongPtr","FileObject As FILE_OBJECT","ByVal Operation As FLT_SET_CONTEXT_OPERATION","ByVal NewContext As LongPtr","OldContext As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"FltSetStreamHandleContext","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltSetStreamHandleContext Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, FileObject As FILE_OBJECT, ByVal Operation As FLT_SET_CONTEXT_OPERATION, ByVal NewContext As LongPtr, OldContext As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltSetStreamHandleContext","params":["ByVal Instance As LongPtr","FileObject As FILE_OBJECT","ByVal Operation As FLT_SET_CONTEXT_OPERATION","ByVal NewContext As LongPtr","OldContext As LongPtr"],"returnType":"NTSTATUS"},
+        {"name":"FltSetVolumeInformation","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltSetVolumeInformation Lib \"Fltmgr.sys\" (ByVal Instance As LongPtr, Iosb As IO_STATUS_BLOCK, FsInformation As Any, ByVal Length As Long, ByVal FsInformationClass As FS_INFORMATION_CLASS) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltSetVolumeInformation","params":["ByVal Instance As LongPtr","Iosb As IO_STATUS_BLOCK","FsInformation As Any","ByVal Length As Long","ByVal FsInformationClass As FS_INFORMATION_CLASS"],"returnType":"NTSTATUS"},
         {"name":"FltStartFiltering","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltStartFiltering Lib \"Fltmgr.sys\" (ByVal Filter As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltStartFiltering","params":["ByVal Filter As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"FltTagFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltTagFile Lib \"Fltmgr.sys\" (ByVal InitiatingInstance As LongPtr, FileObject As FILE_OBJECT, ByVal FileTag As Long, Guid As UUID, DataBuffer As Any, ByVal DataBufferLength As Long) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltTagFile","params":["ByVal InitiatingInstance As LongPtr","FileObject As FILE_OBJECT","ByVal FileTag As Long","Guid As UUID","DataBuffer As Any","ByVal DataBufferLength As Long"],"returnType":"NTSTATUS"},
         {"name":"FltTagFileEx","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltTagFileEx Lib \"Fltmgr.sys\" (ByVal InitiatingInstance As LongPtr, FileObject As FILE_OBJECT, ByVal FileTag As Long, Guid As UUID, DataBuffer As Any, ByVal DataBufferLength As Long, ByVal ExistingFileTag As Long, ExistingGuid As UUID, ByVal Flags As ReparseDataExFlags) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltTagFileEx","params":["ByVal InitiatingInstance As LongPtr","FileObject As FILE_OBJECT","ByVal FileTag As Long","Guid As UUID","DataBuffer As Any","ByVal DataBufferLength As Long","ByVal ExistingFileTag As Long","ExistingGuid As UUID","ByVal Flags As ReparseDataExFlags"],"returnType":"NTSTATUS"},
@@ -377,6 +383,8 @@
         {"name":"FltUntagFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltUntagFile Lib \"Fltmgr.sys\" (ByVal InitiatingInstance As LongPtr, FileObject As FILE_OBJECT, ByVal FileTag As Long, Guid As UUID) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltUntagFile","params":["ByVal InitiatingInstance As LongPtr","FileObject As FILE_OBJECT","ByVal FileTag As Long","Guid As UUID"],"returnType":"NTSTATUS"},
         {"name":"FltWriteFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltWriteFile Lib \"Fltmgr.sys\" (ByVal InitiatingInstance As LongPtr, FileObject As FILE_OBJECT, ByteOffset As LARGE_INTEGER, ByVal Length As Long, Buffer As Any, ByVal Flags As FLT_IO_OPERATION_FLAGS, BytesWritten As Long, Optional ByVal CallbackRoutine As FLT_COMPLETED_ASYNC_IO_CALLBACK, Optional ByVal CallbackContext As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltWriteFile","params":["ByVal InitiatingInstance As LongPtr","FileObject As FILE_OBJECT","ByteOffset As LARGE_INTEGER","ByVal Length As Long","Buffer As Any","ByVal Flags As FLT_IO_OPERATION_FLAGS","BytesWritten As Long","Optional ByVal CallbackRoutine As FLT_COMPLETED_ASYNC_IO_CALLBACK","Optional ByVal CallbackContext As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"FltWriteFileEx","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FltWriteFileEx Lib \"Fltmgr.sys\" (ByVal InitiatingInstance As LongPtr, FileObject As FILE_OBJECT, ByteOffset As LARGE_INTEGER, ByVal Length As Long, Buffer As Any, ByVal Flags As FLT_IO_OPERATION_FLAGS, BytesWritten As Long, Optional ByVal CallbackRoutine As FLT_COMPLETED_ASYNC_IO_CALLBACK, Optional ByVal CallbackContext As LongPtr, Optional Key As Long, Optional ByVal Mdl As LongPtr) As NTSTATUS","lib":"Fltmgr.sys","entry":"FltWriteFileEx","params":["ByVal InitiatingInstance As LongPtr","FileObject As FILE_OBJECT","ByteOffset As LARGE_INTEGER","ByVal Length As Long","Buffer As Any","ByVal Flags As FLT_IO_OPERATION_FLAGS","BytesWritten As Long","Optional ByVal CallbackRoutine As FLT_COMPLETED_ASYNC_IO_CALLBACK","Optional ByVal CallbackContext As LongPtr","Optional Key As Long","Optional ByVal Mdl As LongPtr"],"returnType":"NTSTATUS"},
+        {"name":"INSTANCE_NAME_MAX_BYTES","kind":"const","vis":"public","signature":"Public Const INSTANCE_NAME_MAX_BYTES = (INSTANCE_NAME_MAX_CHARS * 2)"},
+        {"name":"INSTANCE_NAME_MAX_CHARS","kind":"const","vis":"public","signature":"Public Const INSTANCE_NAME_MAX_CHARS = 255"},
         {"name":"IRP_MJ_ACQUIRE_FOR_CC_FLUSH","kind":"const","vis":"public","signature":"Public Const IRP_MJ_ACQUIRE_FOR_CC_FLUSH As Byte = &HFB"},
         {"name":"IRP_MJ_ACQUIRE_FOR_MOD_WRITE","kind":"const","vis":"public","signature":"Public Const IRP_MJ_ACQUIRE_FOR_MOD_WRITE As Byte = &HFD"},
         {"name":"IRP_MJ_ACQUIRE_FOR_SECTION_SYNCHRONIZATION","kind":"const","vis":"public","signature":"Public Const IRP_MJ_ACQUIRE_FOR_SECTION_SYNCHRONIZATION As Byte = &HFF"},
@@ -392,8 +400,202 @@
         {"name":"IRP_MJ_RELEASE_FOR_MOD_WRITE","kind":"const","vis":"public","signature":"Public Const IRP_MJ_RELEASE_FOR_MOD_WRITE As Byte = &HFC"},
         {"name":"IRP_MJ_RELEASE_FOR_SECTION_SYNCHRONIZATION","kind":"const","vis":"public","signature":"Public Const IRP_MJ_RELEASE_FOR_SECTION_SYNCHRONIZATION As Byte = &HFE"},
         {"name":"IRP_MJ_VOLUME_DISMOUNT","kind":"const","vis":"public","signature":"Public Const IRP_MJ_VOLUME_DISMOUNT As Byte = &HEC"},
-        {"name":"IRP_MJ_VOLUME_MOUNT","kind":"const","vis":"public","signature":"Public Const IRP_MJ_VOLUME_MOUNT As Byte = &HED"}
+        {"name":"IRP_MJ_VOLUME_MOUNT","kind":"const","vis":"public","signature":"Public Const IRP_MJ_VOLUME_MOUNT As Byte = &HED"},
+        {"name":"VOLUME_NAME_MAX_BYTES","kind":"const","vis":"public","signature":"Public Const VOLUME_NAME_MAX_BYTES = (VOLUME_NAME_MAX_CHARS * 2)"},
+        {"name":"VOLUME_NAME_MAX_CHARS","kind":"const","vis":"public","signature":"Public Const VOLUME_NAME_MAX_CHARS = 1024"}
       ]
+    },
+    {
+      "name": "FABI_Type_LegacyFilter",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FABI_Type_LegacyFilter",
+      "fields": [
+        {"name":"FilterNameLength","vis":"public","signature":"FilterNameLength As Integer"},
+        {"name":"FilterNameBufferOffset","vis":"public","signature":"FilterNameBufferOffset As Integer"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FABI_Type_Minifilter",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FABI_Type_Minifilter",
+      "fields": [
+        {"name":"FrameID","vis":"public","signature":"FrameID As Long"},
+        {"name":"NumberOfInstances","vis":"public","signature":"NumberOfInstances As Long"},
+        {"name":"FilterNameLength","vis":"public","signature":"FilterNameLength As Integer"},
+        {"name":"FilterNameBufferOffset","vis":"public","signature":"FilterNameBufferOffset As Integer"},
+        {"name":"FilterAltitudeLength","vis":"public","signature":"FilterAltitudeLength As Integer"},
+        {"name":"FilterAltitudeBufferOffset","vis":"public","signature":"FilterAltitudeBufferOffset As Integer"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FASI_Type_LegacyFilter",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FASI_Type_LegacyFilter",
+      "fields": [
+        {"name":"Flags","vis":"public","signature":"Flags As Long"},
+        {"name":"FilterNameLength","vis":"public","signature":"FilterNameLength As Integer"},
+        {"name":"FilterNameBufferOffset","vis":"public","signature":"FilterNameBufferOffset As Integer"},
+        {"name":"FilterAltitudeLength","vis":"public","signature":"FilterAltitudeLength As Integer"},
+        {"name":"FilterAltitudeBufferOffset","vis":"public","signature":"FilterAltitudeBufferOffset As Integer"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FASI_Type_Minifilter",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FASI_Type_Minifilter",
+      "fields": [
+        {"name":"Flags","vis":"public","signature":"Flags As Long"},
+        {"name":"FrameID","vis":"public","signature":"FrameID As Long"},
+        {"name":"NumberOfInstances","vis":"public","signature":"NumberOfInstances As Long"},
+        {"name":"FilterNameLength","vis":"public","signature":"FilterNameLength As Integer"},
+        {"name":"FilterNameBufferOffset","vis":"public","signature":"FilterNameBufferOffset As Integer"},
+        {"name":"FilterAltitudeLength","vis":"public","signature":"FilterAltitudeLength As Integer"},
+        {"name":"FilterAltitudeBufferOffset","vis":"public","signature":"FilterAltitudeBufferOffset As Integer"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FILTER_AGGREGATE_BASIC_INFORMATION",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FILTER_AGGREGATE_BASIC_INFORMATION",
+      "fields": [
+        {"name":"NextEntryOffset","vis":"public","signature":"NextEntryOffset As Long"},
+        {"name":"Flags","vis":"public","signature":"Flags As FltAgBasicInfoFlags"},
+        {"name":"Type","vis":"public","signature":"Type As FABI_Type_Minifilter"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FILTER_AGGREGATE_STANDARD_INFORMATION",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FILTER_AGGREGATE_STANDARD_INFORMATION",
+      "fields": [
+        {"name":"NextEntryOffset","vis":"public","signature":"NextEntryOffset As Long"},
+        {"name":"Flags","vis":"public","signature":"Flags As FltAgStdInfoFlags"},
+        {"name":"Type","vis":"public","signature":"Type As FASI_Type_Minifilter"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FILTER_FULL_INFORMATION",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FILTER_FULL_INFORMATION",
+      "description": "WARNING: Buffer substituted for variable C-style array.",
+      "fields": [
+        {"name":"NextEntryOffset","vis":"public","signature":"NextEntryOffset As Long"},
+        {"name":"FrameID","vis":"public","signature":"FrameID As Long"},
+        {"name":"NumberOfInstances","vis":"public","signature":"NumberOfInstances As Long"},
+        {"name":"FilterNameLength","vis":"public","signature":"FilterNameLength As Integer"},
+        {"name":"FilterNameBuffer","vis":"public","signature":"FilterNameBuffer(0 To FILTER_NAME_MAX_CHARS) As Integer"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FILTER_INFORMATION_CLASS",
+      "kind": "enum",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Enum FILTER_INFORMATION_CLASS",
+      "values": [
+        {"name":"FilterFullInformation"},
+        {"name":"FilterAggregateBasicInformation"},
+        {"name":"FilterAggregateStandardInformation"}
+      ]
+    },
+    {
+      "name": "FILTER_MESSAGE_HEADER",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FILTER_MESSAGE_HEADER",
+      "fields": [
+        {"name":"ReplyLength","vis":"public","signature":"ReplyLength As Long"},
+        {"name":"MessageId","vis":"public","signature":"MessageId As LongLong"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FILTER_REPLY_HEADER",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FILTER_REPLY_HEADER",
+      "fields": [
+        {"name":"Status","vis":"public","signature":"Status As NTSTATUS"},
+        {"name":"MessageId","vis":"public","signature":"MessageId As LongLong"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FILTER_VOLUME_BASIC_INFORMATION",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FILTER_VOLUME_BASIC_INFORMATION",
+      "description": "WARNING: Buffer substituted for variable C-style array.",
+      "fields": [
+        {"name":"FilterVolumeNameLength","vis":"public","signature":"FilterVolumeNameLength As Integer"},
+        {"name":"FilterVolumeName","vis":"public","signature":"FilterVolumeName(0 To (VOLUME_NAME_MAX_CHARS - 1)) As Integer"}
+      ],
+      "members": []
+    },
+    {
+      "name": "FILTER_VOLUME_INFORMATION_CLASS",
+      "kind": "enum",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Enum FILTER_VOLUME_INFORMATION_CLASS",
+      "values": [
+        {"name":"FilterVolumeBasicInformation","value":"0"},
+        {"name":"FilterVolumeStandardInformation","value":"1"}
+      ]
+    },
+    {
+      "name": "FILTER_VOLUME_STANDARD_INFORMATION",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type FILTER_VOLUME_STANDARD_INFORMATION",
+      "description": "WARNING: Buffer substituted for variable C-style array.",
+      "fields": [
+        {"name":"NextEntryOffset","vis":"public","signature":"NextEntryOffset As Long"},
+        {"name":"Flags","vis":"public","signature":"Flags As FltVolStdInfoFlags"},
+        {"name":"FrameID","vis":"public","signature":"FrameID As Long"},
+        {"name":"FileSystemType","vis":"public","signature":"FileSystemType As FLT_FILESYSTEM_TYPE"},
+        {"name":"FilterVolumeNameLength","vis":"public","signature":"FilterVolumeNameLength As Integer"},
+        {"name":"FilterVolumeName","vis":"public","signature":"FilterVolumeName(0 To (VOLUME_NAME_MAX_CHARS - 1)) As Integer"}
+      ],
+      "members": []
     },
     {
       "name": "FLT_ALLOCATE_CALLBACK_DATA_FLAGS",
@@ -993,6 +1195,42 @@
       "members": []
     },
     {
+      "name": "FltAgBasicInfoFlags",
+      "kind": "enum",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Enum FltAgBasicInfoFlags",
+      "values": [
+        {"name":"FLTFL_AGGREGATE_INFO_IS_MINIFILTER","value":"&H00000001"},
+        {"name":"FLTFL_AGGREGATE_INFO_IS_LEGACYFILTER","value":"&H00000002"}
+      ]
+    },
+    {
+      "name": "FltAgStdInfoFlags",
+      "kind": "enum",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Enum FltAgStdInfoFlags",
+      "values": [
+        {"name":"FLTFL_ASI_IS_MINIFILTER","value":"&H00000001"},
+        {"name":"FLTFL_ASI_IS_LEGACYFILTER","value":"&H00000002"}
+      ]
+    },
+    {
+      "name": "FltInstStdInfoFlags",
+      "kind": "enum",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Enum FltInstStdInfoFlags",
+      "values": [
+        {"name":"FLTFL_IASI_IS_MINIFILTER","value":"&H00000001"},
+        {"name":"FLTFL_IASI_IS_LEGACYFILTER","value":"&H00000002"}
+      ]
+    },
+    {
       "name": "FltPortAccessRights",
       "kind": "enum",
       "in": "modFltMgr",
@@ -1005,6 +1243,17 @@
       ]
     },
     {
+      "name": "FltVolStdInfoFlags",
+      "kind": "enum",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Enum FltVolStdInfoFlags",
+      "values": [
+        {"name":"FLTFL_VSI_DETACHED_VOLUME","value":"&H00000001"}
+      ]
+    },
+    {
       "name": "FltVolumePropertyFlags",
       "kind": "enum",
       "in": "modFltMgr",
@@ -1014,6 +1263,148 @@
       "values": [
         {"name":"VOL_PROP_FL_DAX_VOLUME","value":"&H0001"}
       ]
+    },
+    {
+      "name": "IASILegacyFilterFlags",
+      "kind": "enum",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Enum IASILegacyFilterFlags",
+      "values": [
+        {"name":"FLTFL_IASIL_DETACHED_VOLUME","value":"&H00000001"}
+      ]
+    },
+    {
+      "name": "IASIMinifilterFlags",
+      "kind": "enum",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Enum IASIMinifilterFlags",
+      "values": [
+        {"name":"FLTFL_IASIM_DETACHED_VOLUME","value":"&H00000001"}
+      ]
+    },
+    {
+      "name": "IASI_Type_LegacyFilter",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type IASI_Type_LegacyFilter",
+      "fields": [
+        {"name":"Flags","vis":"public","signature":"Flags As IASILegacyFilterFlags"},
+        {"name":"AltitudeLength","vis":"public","signature":"AltitudeLength As Integer"},
+        {"name":"AltitudeBufferOffset","vis":"public","signature":"AltitudeBufferOffset As Integer"},
+        {"name":"VolumeNameLength","vis":"public","signature":"VolumeNameLength As Integer"},
+        {"name":"VolumeNameBufferOffset","vis":"public","signature":"VolumeNameBufferOffset As Integer"},
+        {"name":"FilterNameLength","vis":"public","signature":"FilterNameLength As Integer"},
+        {"name":"FilterNameBufferOffset","vis":"public","signature":"FilterNameBufferOffset As Integer"},
+        {"name":"SupportedFeatures","vis":"public","cond":"FLT_MGR_WIN8","signature":"SupportedFeatures As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IASI_Type_Minifilter",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type IASI_Type_Minifilter",
+      "fields": [
+        {"name":"Flags","vis":"public","signature":"Flags As IASIMinifilterFlags"},
+        {"name":"FrameID","vis":"public","signature":"FrameID As Long"},
+        {"name":"VolumeFileSystemType","vis":"public","signature":"VolumeFileSystemType As FLT_FILESYSTEM_TYPE"},
+        {"name":"InstanceNameLength","vis":"public","signature":"InstanceNameLength As Integer"},
+        {"name":"InstanceNameBufferOffset","vis":"public","signature":"InstanceNameBufferOffset As Integer"},
+        {"name":"AltitudeLength","vis":"public","signature":"AltitudeLength As Integer"},
+        {"name":"AltitudeBufferOffset","vis":"public","signature":"AltitudeBufferOffset As Integer"},
+        {"name":"VolumeNameLength","vis":"public","signature":"VolumeNameLength As Integer"},
+        {"name":"VolumeNameBufferOffset","vis":"public","signature":"VolumeNameBufferOffset As Integer"},
+        {"name":"FilterNameLength","vis":"public","signature":"FilterNameLength As Integer"},
+        {"name":"FilterNameBufferOffset","vis":"public","signature":"FilterNameBufferOffset As Integer"},
+        {"name":"SupportedFeatures","vis":"public","cond":"FLT_MGR_WIN8","signature":"SupportedFeatures As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "INSTANCE_AGGREGATE_STANDARD_INFORMATION",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type INSTANCE_AGGREGATE_STANDARD_INFORMATION",
+      "fields": [
+        {"name":"NextEntryOffset","vis":"public","signature":"NextEntryOffset As Long"},
+        {"name":"Flags","vis":"public","signature":"Flags As FltInstStdInfoFlags"},
+        {"name":"Type","vis":"public","signature":"Type As IASI_Type_Minifilter"}
+      ],
+      "members": []
+    },
+    {
+      "name": "INSTANCE_BASIC_INFORMATION",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type INSTANCE_BASIC_INFORMATION",
+      "fields": [
+        {"name":"NextEntryOffset","vis":"public","signature":"NextEntryOffset As Long"},
+        {"name":"InstanceNameLength","vis":"public","signature":"InstanceNameLength As Integer"},
+        {"name":"InstanceNameBufferOffset","vis":"public","signature":"InstanceNameBufferOffset As Integer"}
+      ],
+      "members": []
+    },
+    {
+      "name": "INSTANCE_FULL_INFORMATION",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type INSTANCE_FULL_INFORMATION",
+      "fields": [
+        {"name":"NextEntryOffset","vis":"public","signature":"NextEntryOffset As Long"},
+        {"name":"InstanceNameLength","vis":"public","signature":"InstanceNameLength As Integer"},
+        {"name":"InstanceNameBufferOffset","vis":"public","signature":"InstanceNameBufferOffset As Integer"},
+        {"name":"AltitudeLength","vis":"public","signature":"AltitudeLength As Integer"},
+        {"name":"AltitudeBufferOffset","vis":"public","signature":"AltitudeBufferOffset As Integer"},
+        {"name":"VolumeNameLength","vis":"public","signature":"VolumeNameLength As Integer"},
+        {"name":"VolumeNameBufferOffset","vis":"public","signature":"VolumeNameBufferOffset As Integer"},
+        {"name":"FilterNameLength","vis":"public","signature":"FilterNameLength As Integer"},
+        {"name":"FilterNameBufferOffset","vis":"public","signature":"FilterNameBufferOffset As Integer"}
+      ],
+      "members": []
+    },
+    {
+      "name": "INSTANCE_INFORMATION_CLASS",
+      "kind": "enum",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Enum INSTANCE_INFORMATION_CLASS",
+      "values": [
+        {"name":"InstanceBasicInformation"},
+        {"name":"InstancePartialInformation"},
+        {"name":"InstanceFullInformation"},
+        {"name":"InstanceAggregateStandardInformation"}
+      ]
+    },
+    {
+      "name": "INSTANCE_PARTIAL_INFORMATION",
+      "kind": "type",
+      "in": "modFltMgr",
+      "vis": "public",
+      "file": "modFltMgr.twin",
+      "signature": "Public Type INSTANCE_PARTIAL_INFORMATION",
+      "fields": [
+        {"name":"NextEntryOffset","vis":"public","signature":"NextEntryOffset As Long"},
+        {"name":"InstanceNameLength","vis":"public","signature":"InstanceNameLength As Integer"},
+        {"name":"InstanceNameBufferOffset","vis":"public","signature":"InstanceNameBufferOffset As Integer"},
+        {"name":"AltitudeLength","vis":"public","signature":"AltitudeLength As Integer"},
+        {"name":"AltitudeBufferOffset","vis":"public","signature":"AltitudeBufferOffset As Integer"}
+      ],
+      "members": []
     },
     {
       "name": "modImage",

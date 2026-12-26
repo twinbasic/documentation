@@ -1,0 +1,9 @@
+; The exports of the user-mode stand-in for fltmgr.sys (fltmgr.c), undecorated as the Filter
+; Manager's are.
+LIBRARY fltmgr.sys
+EXPORTS
+  FltEnumerateVolumeInformation
+  FakeFltMgr_IsFake
+  FakeFltMgr_LastCall
+  FakeFltMgr_LastArg
+  FakeFltMgr_ResetCall

@@ -1,5 +1,5 @@
 {
-  "version": "0.3.8.0",
+  "version": "0.3.9.0",
   "cases": {
     "InterlockedIncrementReturnsTheValue": {
       "win32": "pass",
@@ -31,6 +31,9 @@
     },
     "KernelHelperTests.BareNames_CallTheModulesProcedures": {
       "fails": "3 of 3 checks failed: the string after a call of LCase with no module name: expected \"kernel mode\", got \"Kernel Mode\"; the string after a call of UCase with no module name: expected \"KERNEL MODE\", got \"Kernel Mode\"; InStr with no module name, against modWDM.InStr: expected 8, got 0"
+    },
+    "KernelHelperTests.FltEnumerateVolumeInformation_PassesTheAddressOfBytesReturned": {
+      "fails": "1 of 4 checks failed: the BytesReturned the routine received (the address of the variable): expected \"the argument\", got \"something else\""
     },
     "KernelHelperTests.IoCallDriver_PassesTheDeviceAndTheIrp": {
       "win32": {
