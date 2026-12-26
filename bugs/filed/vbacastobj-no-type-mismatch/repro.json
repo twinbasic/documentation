@@ -9,5 +9,6 @@
       "^FAIL RegressionTests.InterfaceItLacks_Raises13: .*Expected: 13 .*Actual: 0 ",
       "^FAIL RegressionTests.StringGivenAsTheInterfaceId_Raises13: .*Expected: 13 .*Actual: 0 "
     ]
-  }
+  },
+  "issue": 2628
 }

@@ -12,5 +12,6 @@
       "^FAIL EqualsComparison_Nothing: ",
       "^FAIL NotEqualsComparison_Nothing: "
     ]
-  }
+  },
+  "issue": 2629
 }

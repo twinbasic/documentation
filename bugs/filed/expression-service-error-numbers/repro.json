@@ -13,5 +13,6 @@
       "^FAIL RegressionTests.Evaluate_DivisionByZero_Raises11: .*Actual: -2147467259 ",
       "^FAIL RegressionTests.Evaluate_BoundObjectsError_Raises457: .*Actual: -2147467259 "
     ]
-  }
+  },
+  "issue": 2627
 }

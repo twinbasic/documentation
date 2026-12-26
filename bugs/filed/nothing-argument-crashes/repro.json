@@ -14,5 +14,6 @@
       "^FAIL RegressionTests.AddCustomBinderObject_Nothing_RaisesAnError: .*ACCESS_VIOLATION",
       "^FAIL RegressionTests.RuntimeCreateGetMessageHook_LetIntoVariant_StoresTheObject: .*ACCESS_VIOLATION"
     ]
-  }
+  },
+  "issue": 2625
 }

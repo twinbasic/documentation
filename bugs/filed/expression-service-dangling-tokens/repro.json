@@ -15,5 +15,6 @@
       "^FAIL RegressionTests.Compile_UnclosedParenthesis_Raises: .*Actual: 0 ",
       "^FAIL RegressionTests.Compile_UnopenedParenthesis_Raises: .*Actual: 0 "
     ]
-  }
+  },
+  "issue": 2626
 }

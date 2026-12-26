@@ -16,5 +16,6 @@
       "^FAIL RegressionTests.InStr_MinusTwo_EmptyString1_ReturnsZero: .*Actual: 5 ",
       "^FAIL RegressionTests.InStr_MinusTwo_EmptyString2_ReturnsStart: .*Actual: 5 "
     ]
-  }
+  },
+  "issue": 2623
 }

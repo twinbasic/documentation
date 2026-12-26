@@ -9,5 +9,6 @@
       "^FAIL RegressionTests.DateAdd_QuarterBefore100_Raises5: .*Actual: 0 ",
       "^FAIL RegressionTests.DateAdd_MonthBefore100_Raises5: .*Actual: 0 "
     ]
-  }
+  },
+  "issue": 2624
 }
