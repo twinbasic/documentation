@@ -38,7 +38,7 @@ try-help-addin.bat  # opens an IDE with the help add-in, to try it by hand (Wind
 
 A clean `build.bat && check.bat` is the bar for "ready to commit"; add `test.bat` when the change touched anything outside `docs/`. `check.bat` and `test.bat` run their gates several at a time through `scripts/run_gates.mjs`; [Tools and Scripts](https://docs.twinbasic.com/Documentation/Development/Tools) names the gates each runs. On Linux or macOS, run the `node` command inside each batch file directly --- they are thin wrappers. `examples.bat`, `addin-test.bat` and `ide-test.bat` are the exceptions to both: they drive the twinBASIC IDE, so they are Windows-only and deliberately outside every gate and outside CI.
 
-The submodule is [PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes), whose job runner, Drover, shares the machine's processors among the builds and tests that run at once. With it checked out, the wrappers run their work under Drover by themselves; without it every tool runs as it is, as on CI.
+The submodule is [PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes), whose job runner, Drover, shares the machine's processors among the builds and tests that run at once; it needs Python 3.8 or later. With it checked out, the wrappers run their work under Drover by themselves; without it every tool runs as it is, as on CI.
 
 Where to read more:
 
