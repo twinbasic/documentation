@@ -11,7 +11,7 @@
 //
 // And what an IDE's start does without blocking the event loop, so that another IDE of the process
 // can be connected to meanwhile: importProjectAsync and stageProjectAsync write the bytes their
-// synchronous forms write, and holdStarts lets the starts go one at a time.
+// synchronous forms write.
 //
 // Runs with a bare `node --test test/ide-folders.test.mjs`: no tree, no IDE.
 
@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, afterEach, before, describe, test } from "node:test";
 import { importProject, importProjectAsync } from "../scripts/impexp.mjs";
-import { holdStarts, shutdownIde, shutdownIdeAsync } from "../scripts/lib/tb-ide.mjs";
+import { shutdownIde, shutdownIdeAsync } from "../scripts/lib/tb-ide.mjs";
 import { stageProject, stageProjectAsync } from "../scripts/lib/tb-project.mjs";
 import { removeTreeAsync } from "../scripts/lib/tb-ide-copy.mjs";
 import { BLANKED_KEYS, checkDefaults, fixesWithout, IDE_FIXES, pageHook } from "../scripts/lib/tb-defaults.mjs";
@@ -429,19 +429,5 @@ describe("staging a project without blocking", () => {
       Buffer.compare(readFileSync(path.join(dir, "sb.twinproj")), readFileSync(path.join(dir, "sa.twinproj"))),
       0,
     );
-  });
-
-  test("holdStarts lets each hold go in turn, in the order they were asked for", async () => {
-    const order = [];
-    const one = await holdStarts();
-    const two = holdStarts().then((go) => {
-      order.push("two");
-      return go;
-    });
-    await new Promise((r) => setTimeout(r, 20));
-    order.push("one done");
-    one();
-    (await two)();
-    assert.deepEqual(order, ["one done", "two"]);
   });
 });

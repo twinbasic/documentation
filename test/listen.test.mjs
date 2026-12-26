@@ -1,10 +1,10 @@
 // Unit tests for listen (scripts/lib/tb-cdp.mjs), through which every listener for an IDE's
 // protocol events goes, and a check that none goes around it.
 //
-// The pipe launcher (scripts/lib/tb-ide-control.mjs) delivers only the events a connection asked
-// for. A listener added with `c.on` alone works over a DevTools port and hears nothing through
-// the pipe, with no error to say so, so the check refuses an event's name compared anywhere but
-// in listen's callers' own names.
+// The IDE automation protocol (WIP.md) delivers only the events a connection asked for. A
+// listener added with `c.on` alone works over a DevTools port and would hear nothing there, with
+// no error to say so, so the check refuses an event's name compared anywhere but in listen's
+// callers' own names.
 //
 // Runs with a bare `node --test test/listen.test.mjs`: no tree, no IDE.
 
@@ -17,9 +17,9 @@ import { listen } from "../scripts/lib/tb-cdp.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// A connection as the pipe launcher's client gives it: `on` returns a remover, and subscribe and
-// unsubscribe are recorded. `pipe: false` is a DevTools connection, which has neither.
-function fakeConnection({ pipe = true } = {}) {
+// A connection that delivers only what it was asked for: `on` returns a remover, and subscribe and
+// unsubscribe are recorded. `asks: false` is a DevTools connection, which has neither.
+function fakeConnection({ asks = true } = {}) {
   const listeners = [];
   const calls = [];
   const c = {
@@ -36,7 +36,7 @@ function fakeConnection({ pipe = true } = {}) {
     },
     listening: () => listeners.length,
   };
-  if (pipe) {
+  if (asks) {
     c.subscribe = async (name) => {
       calls.push(["subscribe", name]);
       return null;
@@ -94,7 +94,7 @@ describe("listen", () => {
   });
 
   test("works on a connection with no subscribe or unsubscribe", async () => {
-    const c = fakeConnection({ pipe: false });
+    const c = fakeConnection({ asks: false });
     const seen = [];
     const off = await listen(c, "X.one", (p) => seen.push(p.n));
     c.emit("X.one", { n: 1 });
@@ -106,7 +106,7 @@ describe("listen", () => {
   test("a failed unsubscribe, on a closed connection, is not an error", async () => {
     const c = fakeConnection();
     c.unsubscribe = async () => {
-      throw new Error("the control channel is closed");
+      throw new Error("the connection is closed");
     };
     const off = await listen(c, "X.one", () => {});
     await off();
@@ -159,7 +159,7 @@ test("every listener for protocol events goes through listen", () => {
   assert.deepEqual(
     found,
     [],
-    "a protocol event's name compared outside listen (scripts/lib/tb-cdp.mjs): through the pipe " +
-      "launcher such a listener hears nothing. Use listen(c, name, f) instead",
+    "a protocol event's name compared outside listen (scripts/lib/tb-cdp.mjs): on a connection " +
+      "that delivers only what was asked for, such a listener hears nothing. Use listen(c, name, f) instead",
   );
 });

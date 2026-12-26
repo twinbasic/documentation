@@ -61,7 +61,6 @@ import {
   waitForCompile,
 } from "./tb-ide.mjs";
 import { checkAddinsRoot } from "./tb-ide-addins.mjs";
-import * as pipeIde from "./tb-ide-control.mjs";
 import { restartCompiler } from "./tb-operate.mjs";
 import { laneProjectId, stageProjectAsync, unpackProject } from "./tb-project.mjs";
 import { switchProject } from "./tb-session.mjs";
@@ -112,9 +111,6 @@ export class Lane {
    *   gives one id for all, since a picture can show it
    * @param {((c: object) => Promise<void>) | null} [o.onAttach]  called with each IDE's
    *   connection as the lane attaches to it, before the project has loaded
-   * @param {string | null} [o.pipeLauncher]  a launcher program that starts each IDE and opens a
-   *   named pipe to it, which the lane reaches the IDE through instead of a DevTools port
-   *   (tb-ide-control.mjs); null, the default, is the port. The lane's `port` is then the pipe's name
    * @param {boolean} [o.share]  keep the IDE from one project to the next (see the top of this file)
    */
   constructor({
@@ -129,15 +125,13 @@ export class Lane {
     userSettings = false,
     projectId = null,
     onAttach = null,
-    pipeLauncher = null,
     share = false,
   }) {
     Object.assign(this, { name, slot, desktop, work, ide, show, browserArgs, page, userSettings, projectId, onAttach });
-    this.pipeLauncher = pipeLauncher;
     this.share = share;
     this.asked = null; // what the open IDE was started for, as sameIde compares it (share)
     this.switches = 0; // projects opened by a switch rather than an IDE of their own
-    this.port = null; // the open IDE's DevTools port, or its pipe's name (pipeLauncher)
+    this.port = null; // the open IDE's DevTools port
     this.lease = null; // the slot, as launchIde takes it (leased())
     this.exe = null; // the lane's copy of the install, made on first use
     this.run = null; // the open IDE, from launchIde
@@ -150,14 +144,13 @@ export class Lane {
     this.appdata = path.join(work, "appdata");
   }
 
-  // How the lane starts and reaches an IDE: through the pipe launcher when it was given one, or
-  // over a DevTools port.
+  // How the lane starts and reaches an IDE: over a DevTools port.
   async launch(o) {
-    return this.pipeLauncher ? pipeIde.launchIde({ launcher: this.pipeLauncher, ...o }) : launchIde(o);
+    return launchIde(o);
   }
 
   attach(port) {
-    return this.pipeLauncher ? pipeIde.attachIde(port) : attachIde(port);
+    return attachIde(port);
   }
 
   // The lane's slot: the runner's, or one leased the first time an IDE needs it,

@@ -152,11 +152,11 @@ export async function connect(wsUrl, { timeout = 30 * 1000, what = wsUrl } = {})
 }
 
 /**
- * Listen for protocol events on a connection: a DevTools one (attach, connect) or the pipe
- * launcher's (tb-ide-control.mjs). Every listener for protocol events goes through this, never
- * through `c.on` alone: the pipe launcher delivers only the events asked for, and a listener that
- * did not ask hears nothing, with no error to say so. test/listen.test.mjs refuses an event name
- * compared outside it.
+ * Listen for protocol events on a connection (attach, connect). Every listener for protocol
+ * events goes through this, never through `c.on` alone: a connection that delivers only the
+ * events asked for, as the IDE automation protocol's does (WIP.md, "The IDE automation
+ * protocol"), gives a listener that did not ask nothing, with no error to say so.
+ * test/listen.test.mjs refuses an event name compared outside it.
  *
  * A name is asked for (`c.subscribe`) when its first listener on the connection is added, and
  * given up (`c.unsubscribe`) when its last one is removed; a connection without them, a DevTools
@@ -168,7 +168,7 @@ export async function connect(wsUrl, { timeout = 30 * 1000, what = wsUrl } = {})
  * @param {(params: object, method: string) => void} f  called with each one's params and name
  * The listener is added, and every request for a name sent, before this returns its promise: a
  * caller that cannot wait (watchCompiles) still hears every event of a domain it enables
- * afterwards, since the pipe launcher answers requests in the order they were sent.
+ * afterwards, on a connection that answers requests in the order they were sent.
  *
  * @returns {Promise<() => Promise<void>>}  what stops the listener, once the names are asked for;
  *   a second call does nothing

@@ -433,9 +433,7 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   imports.** It loads `tb-input`, `shot-page`, `shot-menus`, `shot-theme`, `shot-panels`,
   `shot-build`, `shot-shown`, `svgshot/annotate`, `shot-explorer`, `shot-tabs`, `tb-editor`,
   `shot-code`, `shot-change`, `shot-settle`, `shot-geometry` and `png`. **Tell the launcher session
-  before changing any of them, or how `tb-ide-control.mjs` calls the pipe's client** (the
-  launcher's own module, which `TB_PIPE_CLIENT` names and `tb-ide-control.mjs` loads), so that it
-  can rerun its pictures; it tells us before changing the client. As each piece of step 3 lands,
+  before changing any of them**, so that it can rerun its pictures. As each piece of step 3 lands,
   it loads the new export in place of its copy, reruns its pictures and reports the result.
 - **The launcher's build embeds `shot-change.mjs`, `shot-caption.mjs`, `shot-settle.mjs` and
   `png-decode.mjs`, with their relative imports, as they are in the main checkout when it builds**
@@ -450,7 +448,10 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
 - **Step 3** (owner, 2026-12-20: the control channel, waits for events instead of fixed pauses,
   and page code into the shared modules, in close coordination with the launcher session):
   1. Done: the control channel as a second way in (`--pipe-launcher`, `2eb54eeb..7095ed8b`) and
-     shared IDEs (`--share-ide`, `d674d886`).
+     shared IDEs (`--share-ide`, `d674d886`). **The pipe path is gone again** (owner, 2026-12-26,
+     tbIDEAutomation's decision 20): the port alone gives the same pictures, the pipe's only gain
+     being no settings-hook race under load, which fails closed over the port. Its successor is the
+     IDE automation protocol (WIP.md), over tblaunch's implementation.
   2. Done for 2026 (owner, 2026-12-21): the fixed pauses in `shoot_docs.mjs` and `scripts/lib`
      became waits for events, among them the capture rule (`57bcecb5`) and the compile wait's race
      (`9a3210d1`); **every edit there is made here.** `press(build)`'s 2 s quiet
