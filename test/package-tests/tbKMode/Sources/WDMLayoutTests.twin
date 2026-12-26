@@ -105,6 +105,25 @@ Module WDMLayoutTests
     End Sub
 
     [TestCase]
+    Public Sub DEVICE_CAPABILITIES_Layout()
+        Expect.Begin
+        Dim t As DEVICE_CAPABILITIES
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 64, LenB(t), "LenB of DEVICE_CAPABILITIES"
+        Expect.AreEqual 0, Off(b, VarPtr(t.Size)), "offset of DEVICE_CAPABILITIES.Size"
+        Expect.AreEqual 2, Off(b, VarPtr(t.Version)), "offset of DEVICE_CAPABILITIES.Version"
+        Expect.AreEqual 8, Off(b, VarPtr(t.Address)), "offset of DEVICE_CAPABILITIES.Address"
+        Expect.AreEqual 12, Off(b, VarPtr(t.UINumber)), "offset of DEVICE_CAPABILITIES.UINumber"
+        Expect.AreEqual 16, Off(b, VarPtr(t.DeviceState(0))), "offset of DEVICE_CAPABILITIES.DeviceState"
+        Expect.AreEqual 44, Off(b, VarPtr(t.SystemWake)), "offset of DEVICE_CAPABILITIES.SystemWake"
+        Expect.AreEqual 48, Off(b, VarPtr(t.DeviceWake)), "offset of DEVICE_CAPABILITIES.DeviceWake"
+        Expect.AreEqual 52, Off(b, VarPtr(t.D1Latency)), "offset of DEVICE_CAPABILITIES.D1Latency"
+        Expect.AreEqual 56, Off(b, VarPtr(t.D2Latency)), "offset of DEVICE_CAPABILITIES.D2Latency"
+        Expect.AreEqual 60, Off(b, VarPtr(t.D3Latency)), "offset of DEVICE_CAPABILITIES.D3Latency"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub DEVICE_OBJECT_Layout()
         Expect.Begin
         Dim t As DEVICE_OBJECT
@@ -807,6 +826,677 @@ Module WDMLayoutTests
     End Sub
 
     [TestCase]
+    Public Sub INTERFACE_Layout()
+        Expect.Begin
+        Dim t As INTERFACE
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of INTERFACE"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of INTERFACE"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Size)), "offset of INTERFACE.Size"
+        Expect.AreEqual 2, Off(b, VarPtr(t.Version)), "offset of INTERFACE.Version"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Context)), "offset of INTERFACE.Context"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Context)), "offset of INTERFACE.Context"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.InterfaceReference)), "offset of INTERFACE.InterfaceReference"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.InterfaceReference)), "offset of INTERFACE.InterfaceReference"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.InterfaceDereference)), "offset of INTERFACE.InterfaceDereference"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.InterfaceDereference)), "offset of INTERFACE.InterfaceDereference"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_Create_Layout()
+        Expect.Begin
+        Dim t As IOSL_Create
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_Create"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_Create"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.SecurityContext)), "offset of IOSL_Create.SecurityContext"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Options)), "offset of IOSL_Create.Options"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Options)), "offset of IOSL_Create.Options"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.FileAttributes)), "offset of IOSL_Create.FileAttributes"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.FileAttributes)), "offset of IOSL_Create.FileAttributes"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 18, Off(b, VarPtr(t.ShareAccess)), "offset of IOSL_Create.ShareAccess"
+        #Else
+            Expect.AreEqual 10, Off(b, VarPtr(t.ShareAccess)), "offset of IOSL_Create.ShareAccess"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.EaLength)), "offset of IOSL_Create.EaLength"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.EaLength)), "offset of IOSL_Create.EaLength"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_CreateMailslot_Layout()
+        Expect.Begin
+        Dim t As IOSL_CreateMailslot
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_CreateMailslot"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_CreateMailslot"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.SecurityContext)), "offset of IOSL_CreateMailslot.SecurityContext"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Options)), "offset of IOSL_CreateMailslot.Options"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Options)), "offset of IOSL_CreateMailslot.Options"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.Reserved)), "offset of IOSL_CreateMailslot.Reserved"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.Reserved)), "offset of IOSL_CreateMailslot.Reserved"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 18, Off(b, VarPtr(t.ShareAccess)), "offset of IOSL_CreateMailslot.ShareAccess"
+        #Else
+            Expect.AreEqual 10, Off(b, VarPtr(t.ShareAccess)), "offset of IOSL_CreateMailslot.ShareAccess"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.Parameters)), "offset of IOSL_CreateMailslot.Parameters"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.Parameters)), "offset of IOSL_CreateMailslot.Parameters"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_CreatePipe_Layout()
+        Expect.Begin
+        Dim t As IOSL_CreatePipe
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_CreatePipe"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_CreatePipe"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.SecurityContext)), "offset of IOSL_CreatePipe.SecurityContext"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Options)), "offset of IOSL_CreatePipe.Options"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Options)), "offset of IOSL_CreatePipe.Options"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.Reserved)), "offset of IOSL_CreatePipe.Reserved"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.Reserved)), "offset of IOSL_CreatePipe.Reserved"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 18, Off(b, VarPtr(t.ShareAccess)), "offset of IOSL_CreatePipe.ShareAccess"
+        #Else
+            Expect.AreEqual 10, Off(b, VarPtr(t.ShareAccess)), "offset of IOSL_CreatePipe.ShareAccess"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.Parameters)), "offset of IOSL_CreatePipe.Parameters"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.Parameters)), "offset of IOSL_CreatePipe.Parameters"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_DeviceCapabilities_Layout()
+        Expect.Begin
+        Dim t As IOSL_DeviceCapabilities
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 8, LenB(t), "LenB of IOSL_DeviceCapabilities"
+        #Else
+            Expect.AreEqual 4, LenB(t), "LenB of IOSL_DeviceCapabilities"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Capabilities)), "offset of IOSL_DeviceCapabilities.Capabilities"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_FileSystemControl_Layout()
+        Expect.Begin
+        Dim t As IOSL_FileSystemControl
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_FileSystemControl"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_FileSystemControl"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.OutputBufferLength)), "offset of IOSL_FileSystemControl.OutputBufferLength"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.InputBufferLength)), "offset of IOSL_FileSystemControl.InputBufferLength"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.InputBufferLength)), "offset of IOSL_FileSystemControl.InputBufferLength"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.FsControlCode)), "offset of IOSL_FileSystemControl.FsControlCode"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.FsControlCode)), "offset of IOSL_FileSystemControl.FsControlCode"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.Type3InputBuffer)), "offset of IOSL_FileSystemControl.Type3InputBuffer"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.Type3InputBuffer)), "offset of IOSL_FileSystemControl.Type3InputBuffer"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_LockControl_Layout()
+        Expect.Begin
+        Dim t As IOSL_LockControl
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 24, LenB(t), "LenB of IOSL_LockControl"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_LockControl"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_LockControl.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Key)), "offset of IOSL_LockControl.Key"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Key)), "offset of IOSL_LockControl.Key"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.ByteOffset)), "offset of IOSL_LockControl.ByteOffset"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.ByteOffset)), "offset of IOSL_LockControl.ByteOffset"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_MountVolume_Layout()
+        Expect.Begin
+        Dim t As IOSL_MountVolume
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 24, LenB(t), "LenB of IOSL_MountVolume"
+        #Else
+            Expect.AreEqual 12, LenB(t), "LenB of IOSL_MountVolume"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Vpb)), "offset of IOSL_MountVolume.Vpb"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.DeviceObject)), "offset of IOSL_MountVolume.DeviceObject"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.DeviceObject)), "offset of IOSL_MountVolume.DeviceObject"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.OutputBufferLength)), "offset of IOSL_MountVolume.OutputBufferLength"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.OutputBufferLength)), "offset of IOSL_MountVolume.OutputBufferLength"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_NotifyDirectory_Layout()
+        Expect.Begin
+        Dim t As IOSL_NotifyDirectory
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_NotifyDirectory.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.CompletionFilter)), "offset of IOSL_NotifyDirectory.CompletionFilter"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.CompletionFilter)), "offset of IOSL_NotifyDirectory.CompletionFilter"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_NotifyDirectoryEx_Layout()
+        Expect.Begin
+        Dim t As IOSL_NotifyDirectoryEx
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_NotifyDirectoryEx.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.CompletionFilter)), "offset of IOSL_NotifyDirectoryEx.CompletionFilter"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.CompletionFilter)), "offset of IOSL_NotifyDirectoryEx.CompletionFilter"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.DirectoryNotifyInformationClass)), "offset of IOSL_NotifyDirectoryEx.DirectoryNotifyInformationClass"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.DirectoryNotifyInformationClass)), "offset of IOSL_NotifyDirectoryEx.DirectoryNotifyInformationClass"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_Others_Layout()
+        Expect.Begin
+        Dim t As IOSL_Others
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_Others"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_Others"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Argument1)), "offset of IOSL_Others.Argument1"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Argument2)), "offset of IOSL_Others.Argument2"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Argument2)), "offset of IOSL_Others.Argument2"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.Argument3)), "offset of IOSL_Others.Argument3"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.Argument3)), "offset of IOSL_Others.Argument3"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.Argument4)), "offset of IOSL_Others.Argument4"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.Argument4)), "offset of IOSL_Others.Argument4"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_Power_Layout()
+        Expect.Begin
+        Dim t As IOSL_Power
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.SystemContext)), "offset of IOSL_Power.SystemContext"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Type)), "offset of IOSL_Power.Type"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Type)), "offset of IOSL_Power.Type"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.State)), "offset of IOSL_Power.State"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.State)), "offset of IOSL_Power.State"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.ShutdownType)), "offset of IOSL_Power.ShutdownType"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.ShutdownType)), "offset of IOSL_Power.ShutdownType"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_PowerSequence_Layout()
+        Expect.Begin
+        Dim t As IOSL_PowerSequence
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 8, LenB(t), "LenB of IOSL_PowerSequence"
+        #Else
+            Expect.AreEqual 4, LenB(t), "LenB of IOSL_PowerSequence"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.PowerSequence)), "offset of IOSL_PowerSequence.PowerSequence"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_QueryDeviceRelations_Layout()
+        Expect.Begin
+        Dim t As IOSL_QueryDeviceRelations
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 4, LenB(t), "LenB of IOSL_QueryDeviceRelations"
+        Expect.AreEqual 0, Off(b, VarPtr(t.Type)), "offset of IOSL_QueryDeviceRelations.Type"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_QueryDirectory_Layout()
+        Expect.Begin
+        Dim t As IOSL_QueryDirectory
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_QueryDirectory"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_QueryDirectory"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_QueryDirectory.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.FileName)), "offset of IOSL_QueryDirectory.FileName"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.FileName)), "offset of IOSL_QueryDirectory.FileName"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.FileInformationClass)), "offset of IOSL_QueryDirectory.FileInformationClass"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.FileInformationClass)), "offset of IOSL_QueryDirectory.FileInformationClass"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.FileIndex)), "offset of IOSL_QueryDirectory.FileIndex"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.FileIndex)), "offset of IOSL_QueryDirectory.FileIndex"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_QueryEa_Layout()
+        Expect.Begin
+        Dim t As IOSL_QueryEa
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_QueryEa"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_QueryEa"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_QueryEa.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.EaList)), "offset of IOSL_QueryEa.EaList"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.EaList)), "offset of IOSL_QueryEa.EaList"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.EaListLength)), "offset of IOSL_QueryEa.EaListLength"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.EaListLength)), "offset of IOSL_QueryEa.EaListLength"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.EaIndex)), "offset of IOSL_QueryEa.EaIndex"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.EaIndex)), "offset of IOSL_QueryEa.EaIndex"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_QueryFile_Layout()
+        Expect.Begin
+        Dim t As IOSL_QueryFile
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_QueryFile.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.FileInformationClass)), "offset of IOSL_QueryFile.FileInformationClass"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.FileInformationClass)), "offset of IOSL_QueryFile.FileInformationClass"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_QueryInterface_Layout()
+        Expect.Begin
+        Dim t As IOSL_QueryInterface
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_QueryInterface"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_QueryInterface"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.InterfaceType)), "offset of IOSL_QueryInterface.InterfaceType"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Size)), "offset of IOSL_QueryInterface.Size"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Size)), "offset of IOSL_QueryInterface.Size"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 10, Off(b, VarPtr(t.Version)), "offset of IOSL_QueryInterface.Version"
+        #Else
+            Expect.AreEqual 6, Off(b, VarPtr(t.Version)), "offset of IOSL_QueryInterface.Version"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.Interface)), "offset of IOSL_QueryInterface.Interface"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.Interface)), "offset of IOSL_QueryInterface.Interface"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.InterfaceSpecificData)), "offset of IOSL_QueryInterface.InterfaceSpecificData"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.InterfaceSpecificData)), "offset of IOSL_QueryInterface.InterfaceSpecificData"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_QueryQuota_Layout()
+        Expect.Begin
+        Dim t As IOSL_QueryQuota
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_QueryQuota"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_QueryQuota"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_QueryQuota.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.StartSid)), "offset of IOSL_QueryQuota.StartSid"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.StartSid)), "offset of IOSL_QueryQuota.StartSid"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.SidList)), "offset of IOSL_QueryQuota.SidList"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.SidList)), "offset of IOSL_QueryQuota.SidList"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 24, Off(b, VarPtr(t.SidListLength)), "offset of IOSL_QueryQuota.SidListLength"
+        #Else
+            Expect.AreEqual 12, Off(b, VarPtr(t.SidListLength)), "offset of IOSL_QueryQuota.SidListLength"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_QuerySecurity_Layout()
+        Expect.Begin
+        Dim t As IOSL_QuerySecurity
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.SecurityInformation)), "offset of IOSL_QuerySecurity.SecurityInformation"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Length)), "offset of IOSL_QuerySecurity.Length"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Length)), "offset of IOSL_QuerySecurity.Length"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_QueryVolume_Layout()
+        Expect.Begin
+        Dim t As IOSL_QueryVolume
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_QueryVolume.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.FsInformationClass)), "offset of IOSL_QueryVolume.FsInformationClass"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.FsInformationClass)), "offset of IOSL_QueryVolume.FsInformationClass"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_Read_Layout()
+        Expect.Begin
+        Dim t As IOSL_Read
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 24, LenB(t), "LenB of IOSL_Read"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_Read"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_Read.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Key)), "offset of IOSL_Read.Key"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Key)), "offset of IOSL_Read.Key"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.ByteOffset)), "offset of IOSL_Read.ByteOffset"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.ByteOffset)), "offset of IOSL_Read.ByteOffset"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_Scsi_Layout()
+        Expect.Begin
+        Dim t As IOSL_Scsi
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 8, LenB(t), "LenB of IOSL_Scsi"
+        #Else
+            Expect.AreEqual 4, LenB(t), "LenB of IOSL_Scsi"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Srb)), "offset of IOSL_Scsi.Srb"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_SetEa_Layout()
+        Expect.Begin
+        Dim t As IOSL_SetEa
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 4, LenB(t), "LenB of IOSL_SetEa"
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_SetEa.Length"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_SetFile_Layout()
+        Expect.Begin
+        Dim t As IOSL_SetFile
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 32, LenB(t), "LenB of IOSL_SetFile"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_SetFile"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_SetFile.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.FileInformationClass)), "offset of IOSL_SetFile.FileInformationClass"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.FileInformationClass)), "offset of IOSL_SetFile.FileInformationClass"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.FileObject)), "offset of IOSL_SetFile.FileObject"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.FileObject)), "offset of IOSL_SetFile.FileObject"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_SetQuota_Layout()
+        Expect.Begin
+        Dim t As IOSL_SetQuota
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 4, LenB(t), "LenB of IOSL_SetQuota"
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_SetQuota.Length"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_SetSecurity_Layout()
+        Expect.Begin
+        Dim t As IOSL_SetSecurity
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_SetSecurity"
+        #Else
+            Expect.AreEqual 8, LenB(t), "LenB of IOSL_SetSecurity"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.SecurityInformation)), "offset of IOSL_SetSecurity.SecurityInformation"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.SecurityDescriptor)), "offset of IOSL_SetSecurity.SecurityDescriptor"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.SecurityDescriptor)), "offset of IOSL_SetSecurity.SecurityDescriptor"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_SetVolume_Layout()
+        Expect.Begin
+        Dim t As IOSL_SetVolume
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_SetVolume.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.FsInformationClass)), "offset of IOSL_SetVolume.FsInformationClass"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.FsInformationClass)), "offset of IOSL_SetVolume.FsInformationClass"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_VerifyVolume_Layout()
+        Expect.Begin
+        Dim t As IOSL_VerifyVolume
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_VerifyVolume"
+        #Else
+            Expect.AreEqual 8, LenB(t), "LenB of IOSL_VerifyVolume"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Vpb)), "offset of IOSL_VerifyVolume.Vpb"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.DeviceObject)), "offset of IOSL_VerifyVolume.DeviceObject"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.DeviceObject)), "offset of IOSL_VerifyVolume.DeviceObject"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_WaitWake_Layout()
+        Expect.Begin
+        Dim t As IOSL_WaitWake
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 4, LenB(t), "LenB of IOSL_WaitWake"
+        Expect.AreEqual 0, Off(b, VarPtr(t.PowerState)), "offset of IOSL_WaitWake.PowerState"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IOSL_Write_Layout()
+        Expect.Begin
+        Dim t As IOSL_Write
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 24, LenB(t), "LenB of IOSL_Write"
+        #Else
+            Expect.AreEqual 16, LenB(t), "LenB of IOSL_Write"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Length)), "offset of IOSL_Write.Length"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Key)), "offset of IOSL_Write.Key"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Key)), "offset of IOSL_Write.Key"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 16, Off(b, VarPtr(t.ByteOffset)), "offset of IOSL_Write.ByteOffset"
+        #Else
+            Expect.AreEqual 8, Off(b, VarPtr(t.ByteOffset)), "offset of IOSL_Write.ByteOffset"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub IO_COMPLETION_CONTEXT_Layout()
         Expect.Begin
         Dim t As IO_COMPLETION_CONTEXT
@@ -957,6 +1647,48 @@ Module WDMLayoutTests
             Expect.AreEqual 64, Off(b, VarPtr(t.Context)), "offset of IO_STACK_LOCATION.Context"
         #Else
             Expect.AreEqual 32, Off(b, VarPtr(t.Context)), "offset of IO_STACK_LOCATION.Context"
+        #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IO_STACK_LOCATION_U_Layout()
+        Expect.Begin
+        Dim t As IO_STACK_LOCATION_U
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 72, LenB(t), "LenB of IO_STACK_LOCATION_U"
+        #Else
+            Expect.AreEqual 36, LenB(t), "LenB of IO_STACK_LOCATION_U"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.MajorFunction)), "offset of IO_STACK_LOCATION_U.MajorFunction"
+        Expect.AreEqual 1, Off(b, VarPtr(t.MinorFunction)), "offset of IO_STACK_LOCATION_U.MinorFunction"
+        Expect.AreEqual 2, Off(b, VarPtr(t.Flags)), "offset of IO_STACK_LOCATION_U.Flags"
+        Expect.AreEqual 3, Off(b, VarPtr(t.Control)), "offset of IO_STACK_LOCATION_U.Control"
+        #If Win64 Then
+            Expect.AreEqual 8, Off(b, VarPtr(t.Parameters(0))), "offset of IO_STACK_LOCATION_U.Parameters"
+        #Else
+            Expect.AreEqual 4, Off(b, VarPtr(t.Parameters(0))), "offset of IO_STACK_LOCATION_U.Parameters"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 40, Off(b, VarPtr(t.DeviceObject)), "offset of IO_STACK_LOCATION_U.DeviceObject"
+        #Else
+            Expect.AreEqual 20, Off(b, VarPtr(t.DeviceObject)), "offset of IO_STACK_LOCATION_U.DeviceObject"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 48, Off(b, VarPtr(t.FileObject)), "offset of IO_STACK_LOCATION_U.FileObject"
+        #Else
+            Expect.AreEqual 24, Off(b, VarPtr(t.FileObject)), "offset of IO_STACK_LOCATION_U.FileObject"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 56, Off(b, VarPtr(t.CompletionRoutine)), "offset of IO_STACK_LOCATION_U.CompletionRoutine"
+        #Else
+            Expect.AreEqual 28, Off(b, VarPtr(t.CompletionRoutine)), "offset of IO_STACK_LOCATION_U.CompletionRoutine"
+        #End If
+        #If Win64 Then
+            Expect.AreEqual 64, Off(b, VarPtr(t.Context)), "offset of IO_STACK_LOCATION_U.Context"
+        #Else
+            Expect.AreEqual 32, Off(b, VarPtr(t.Context)), "offset of IO_STACK_LOCATION_U.Context"
         #End If
         Expect.Done
     End Sub
@@ -1457,6 +2189,19 @@ Module WDMLayoutTests
     End Sub
 
     [TestCase]
+    Public Sub MAILSLOT_CREATE_PARAMETERS_Layout()
+        Expect.Begin
+        Dim t As MAILSLOT_CREATE_PARAMETERS
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 24, LenB(t), "LenB of MAILSLOT_CREATE_PARAMETERS"
+        Expect.AreEqual 0, Off(b, VarPtr(t.MailslotQuota)), "offset of MAILSLOT_CREATE_PARAMETERS.MailslotQuota"
+        Expect.AreEqual 4, Off(b, VarPtr(t.MaximumMessageSize)), "offset of MAILSLOT_CREATE_PARAMETERS.MaximumMessageSize"
+        Expect.AreEqual 8, Off(b, VarPtr(t.ReadTimeout)), "offset of MAILSLOT_CREATE_PARAMETERS.ReadTimeout"
+        Expect.AreEqual 16, Off(b, VarPtr(t.TimeoutSpecified)), "offset of MAILSLOT_CREATE_PARAMETERS.TimeoutSpecified"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub MDL_Layout()
         Expect.Begin
         Dim t As MDL
@@ -1502,6 +2247,23 @@ Module WDMLayoutTests
         #Else
             Expect.AreEqual 24, Off(b, VarPtr(t.ByteOffset)), "offset of MDL.ByteOffset"
         #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub NAMED_PIPE_CREATE_PARAMETERS_Layout()
+        Expect.Begin
+        Dim t As NAMED_PIPE_CREATE_PARAMETERS
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 40, LenB(t), "LenB of NAMED_PIPE_CREATE_PARAMETERS"
+        Expect.AreEqual 0, Off(b, VarPtr(t.NamedPipeType)), "offset of NAMED_PIPE_CREATE_PARAMETERS.NamedPipeType"
+        Expect.AreEqual 4, Off(b, VarPtr(t.ReadMode)), "offset of NAMED_PIPE_CREATE_PARAMETERS.ReadMode"
+        Expect.AreEqual 8, Off(b, VarPtr(t.CompletionMode)), "offset of NAMED_PIPE_CREATE_PARAMETERS.CompletionMode"
+        Expect.AreEqual 12, Off(b, VarPtr(t.MaximumInstances)), "offset of NAMED_PIPE_CREATE_PARAMETERS.MaximumInstances"
+        Expect.AreEqual 16, Off(b, VarPtr(t.InboundQuota)), "offset of NAMED_PIPE_CREATE_PARAMETERS.InboundQuota"
+        Expect.AreEqual 20, Off(b, VarPtr(t.OutboundQuota)), "offset of NAMED_PIPE_CREATE_PARAMETERS.OutboundQuota"
+        Expect.AreEqual 24, Off(b, VarPtr(t.DefaultTimeout)), "offset of NAMED_PIPE_CREATE_PARAMETERS.DefaultTimeout"
+        Expect.AreEqual 32, Off(b, VarPtr(t.TimeoutSpecified)), "offset of NAMED_PIPE_CREATE_PARAMETERS.TimeoutSpecified"
         Expect.Done
     End Sub
 
@@ -1844,6 +2606,18 @@ Module WDMLayoutTests
         #Else
             Expect.AreEqual 12, Off(b, VarPtr(t.SecurePoolFlags)), "offset of POOL_EXTENDED_PARAMS_SECURE_POOL.SecurePoolFlags"
         #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub POWER_SEQUENCE_Layout()
+        Expect.Begin
+        Dim t As POWER_SEQUENCE
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 12, LenB(t), "LenB of POWER_SEQUENCE"
+        Expect.AreEqual 0, Off(b, VarPtr(t.SequenceD1)), "offset of POWER_SEQUENCE.SequenceD1"
+        Expect.AreEqual 4, Off(b, VarPtr(t.SequenceD2)), "offset of POWER_SEQUENCE.SequenceD2"
+        Expect.AreEqual 8, Off(b, VarPtr(t.SequenceD3)), "offset of POWER_SEQUENCE.SequenceD3"
         Expect.Done
     End Sub
 
@@ -3273,11 +4047,49 @@ Module WDMLayoutTests
     End Sub
 
     [TestCase]
+    Public Sub SINGLE_LIST_ENTRY_Layout()
+        Expect.Begin
+        Dim t As SINGLE_LIST_ENTRY
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 8, LenB(t), "LenB of SINGLE_LIST_ENTRY"
+        #Else
+            Expect.AreEqual 4, LenB(t), "LenB of SINGLE_LIST_ENTRY"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Next)), "offset of SINGLE_LIST_ENTRY.Next"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SLIST_ENTRY_Layout()
+        Expect.Begin
+        Dim t As SLIST_ENTRY
+        Dim b As LongPtr = VarPtr(t)
+        #If Win64 Then
+            Expect.AreEqual 16, LenB(t), "LenB of SLIST_ENTRY"
+        #Else
+            Expect.AreEqual 4, LenB(t), "LenB of SLIST_ENTRY"
+        #End If
+        Expect.AreEqual 0, Off(b, VarPtr(t.Next)), "offset of SLIST_ENTRY.Next"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub SLIST_HEADER_Layout()
         Expect.Begin
         Dim t As SLIST_HEADER
         Dim b As LongPtr = VarPtr(t)
         ' Variable-length in C: its size is not compared.
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub SYSTEM_POWER_STATE_CONTEXT_Layout()
+        Expect.Begin
+        Dim t As SYSTEM_POWER_STATE_CONTEXT
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 4, LenB(t), "LenB of SYSTEM_POWER_STATE_CONTEXT"
+        Expect.AreEqual 0, Off(b, VarPtr(t.ContextAsUlong)), "offset of SYSTEM_POWER_STATE_CONTEXT.ContextAsUlong"
         Expect.Done
     End Sub
 

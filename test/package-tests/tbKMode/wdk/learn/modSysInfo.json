@@ -1133,6 +1133,11 @@
  },
  {
   "kind": "Enum",
+  "name": "LockVMMapTypes",
+  "url": null
+ },
+ {
+  "kind": "Enum",
   "name": "MANDATORY_LEVEL",
   "url": "https://learn.microsoft.com/en-us/windows/win32/api/winnt/ne-winnt-mandatory_level",
   "syntax": "typedef enum _MANDATORY_LEVEL {\n  MandatoryLevelUntrusted = 0,\n  MandatoryLevelLow,\n  MandatoryLevelMedium,\n  MandatoryLevelHigh,\n  MandatoryLevelSystem,\n  MandatoryLevelSecureProcess,\n  MandatoryLevelCount\n} MANDATORY_LEVEL, *PMANDATORY_LEVEL;"

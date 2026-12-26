@@ -133,4 +133,12 @@ Module WDMCompileTests
         r = RtlCompareUnicodeStrings(StrPtr(a), Len(a), StrPtr(b), Len(b), 0) ' CASE RtlCompareUnicodeStringsTakesTheLengths: none
     End Sub
 
+    ' IoAttachDevice takes the name of the device to attach to, a PUNICODE_STRING (wdm.h:
+    ' SourceDevice, TargetDevice, AttachedDevice), and writes the address of the device it attached
+    ' to into AttachedDevice.
+    Public Sub WDM_IoAttachDevice_TakesTheTargetsName()
+        Dim source As DEVICE_OBJECT, name As UNICODE_STRING, attached As LongPtr, st As Long
+        st = IoAttachDevice(source, name, attached) ' CASE IoAttachDeviceTakesTheTargetsName: none
+    End Sub
+
 End Module

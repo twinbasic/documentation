@@ -38,23 +38,44 @@ In a 32-bit build the routines that the 32-bit kernel has in `hal.dll`, such as 
 <!-- /test -->
 
 <!-- test: WDMExportTests.Declares_NameExportsOfTheKernel -->
-> [!NOTE] 0.3.9.0
+> [!NOTE] 0.3.10.0
 > **ExFreePool2** is exported from Windows 11 and Windows Server 2022 on, as [its page](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-exfreepool2) says: the 64-bit kernel of Windows 10 version 22H2 does not export it. A driver imports only the routines that it calls, so a driver that does not call it is not affected; one that calls it on Windows 10 does not load.
+
+<!-- test: WDMExportTests.Declares_NameExportsOfTheKernel -->
+> [!WARNING] 0.3.10.0
+> The kernel exports no **ZwReadVirtualMemory** and no **ZwWriteVirtualMemory**, in a 32-bit or a 64-bit build of Windows 10 or Windows 11. A driver that calls [**ZwReadVirtualMemory**](#ZwReadVirtualMemory) or [**ZwWriteVirtualMemory**](#ZwWriteVirtualMemory) does not load. [**MmCopyVirtualMemory**](#MmCopyVirtualMemory), which the kernel exports, copies memory between two processes.
+
+<!-- test: compile IoAttachDeviceTakesTheTargetsName -->
+> [!WARNING] 0.3.10.0
+> [**IoAttachDevice**](#IoAttachDevice) declares *TargetDevice* a **DEVICE_OBJECT**, where the routine takes the address of a **UNICODE_STRING**, the name of the device to attach to. A call that passes the name does not compile, and the routine reads a **DEVICE_OBJECT** passed to it as a **UNICODE_STRING**. A driver declares the routine itself, with `TargetDevice As UNICODE_STRING`, or calls [**IoAttachDeviceToDeviceStackSafe**](#IoAttachDeviceToDeviceStackSafe) with the target's device object.
+
+## Delegates
+
+A parameter or a field of one of these types takes `AddressOf` a procedure of the same signature.
+
+{{table:delegates}}
 
 ## Types
 
 <!-- test: {{cases:WDMLayoutTests}} -->
-Each structure that the WDK's kernel-mode headers declare has the size of its C structure, and its fields are at the C fields' offsets, in a 32-bit and in a 64-bit build, apart from those of the note below.
+Each structure that the WDK's kernel-mode headers declare has the size of its C structure, and its fields are at the C fields' offsets, in a 32-bit and in a 64-bit build, apart from those of the notes below. The **IOSL_** types are the members of the C union **IO_STACK_LOCATION.Parameters**, which a driver copies out of [**IO_STACK_LOCATION_U**](#IO_STACK_LOCATION_U): their fields are at C's offsets, and the package places C's `POINTER_ALIGNMENT` with fields of its own, such as `__POINTER_ALIGN_1`, a **Byte** array in a 64-bit build. In a 64-bit build some of them, such as **IOSL_QueryFile**, are shorter than C's member, which C pads at its end to 8 bytes.
 
 {{table:types}}
 <!-- /test -->
+
+<!-- test: WDMLayoutTests.IOSL_QueryInterface_Layout, WDMFieldTests.IOSL_LockControl_LengthIsAPointer -->
+> [!WARNING] 0.3.10.0
+> Two members of **IO_STACK_LOCATION.Parameters** have a field that is not C's:
+>
+> - [**IOSL_QueryInterface**](#IOSL_QueryInterface) holds the GUID itself in **InterfaceType**, 16 bytes, where C holds its address. Its other fields, **Size**, **Version**, **Interface** and **InterfaceSpecificData**, are not at C's offsets, in a 32-bit or a 64-bit build.
+> - [**IOSL_LockControl**](#IOSL_LockControl) declares **Length** a **Long**, where C has the address of a **LARGE_INTEGER**. In a 64-bit build it holds only the lower 4 bytes of the address.
 
 <!-- test: WDMFieldTests.OB_PRE_OPERATION_INFORMATION_ParametersIsAPointer, WDMLayoutTests.OB_PRE_OPERATION_INFORMATION_Layout, WDMLayoutTests.OB_PRE_OPERATION_PARAMETERS_Layout -->
 **OB_PRE_OPERATION_INFORMATION.Parameters** is the address of the parameters, as in wdm.h. The C type it points to is a union of **OB_PRE_CREATE_HANDLE_INFORMATION** and **OB_PRE_DUPLICATE_HANDLE_INFORMATION**, which **OB_PRE_OPERATION_PARAMETERS** declares as the larger of the two: a driver reads **DesiredAccess** and **OriginalDesiredAccess** of either from it, and **SourceProcess** and **TargetProcess** when the operation is `OB_OPERATION_HANDLE_DUPLICATE`.
 <!-- /test -->
 
 <!-- test: WDMLayoutTests.IO_DRIVER_CREATE_CONTEXT_Layout, WDMLayoutTests.KUSER_SHARED_DATA_Layout -->
-> [!NOTE] 0.3.9.0
+> [!NOTE] 0.3.10.0
 > These structures are smaller than the C structures:
 >
 > - **IO_DRIVER_CREATE_CONTEXT** lacks C's last field, **SiloContext**: it is 16 bytes where C's is 20 in a 32-bit build, and 32 where C's is 40 in a 64-bit one. The package declares the field under `#If NTDDI_VERSION >= NTDDI_WIN10_RS1`, as the WDK does, and leaves `NTDDI_VERSION` to the project that uses it. A project's conditional constants do not reach a package's code, so a driver that references the published package does not have the field. A copy of the package built with `NTDDI_VERSION` set to `NTDDI_WIN10_RS1` or later has it. Its other fields are at their places.

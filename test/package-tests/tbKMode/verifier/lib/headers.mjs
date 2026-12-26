@@ -77,6 +77,9 @@ export function kindText(kind) {
 
 const isInteger = (k) => /^[iue]/.test(k);
 
+/** The package's padding for C's POINTER_ALIGNMENT, a Byte array of no C field: `__POINTER_ALIGN_1`. */
+export const isPointerAlignPad = (name) => /^_*POINTER_ALIGN_\d+$/i.test(name);
+
 /**
  * A structure of the database for an arch: `{name, size, fields: [{path, offset, bit, bits, kind}]}`,
  * or null. `name` may reach into one: "FLT_PARAMETERS.Create" is the member Create of
@@ -230,6 +233,20 @@ function byRefMismatch(db, arch, p, to, model, config) {
     return null;
   }
   const ts = kindSize(to);
+  // A Type that is a WDK structure of its own, against a pointer to another structure, whatever
+  // their sizes: IoAttachDevice's TargetDevice declared a DEVICE_OBJECT, where C takes the
+  // UNICODE_STRING of the device's name (tbKMode 0.3.10.0).
+  if (tb.kind === "s" && /^[sU]\d+:/.test(to)) {
+    const tag = tagOf(db, to.slice(to.indexOf(":") + 1).replaceAll("~", " "), arch);
+    const c = tag && cStructure(db, tag, arch);
+    const own = structureFor(db, { name: tb.type }, arch, config);
+    const ownTag = own && tagOf(db, own.name, arch);
+    if (c && ownTag && ownTag !== tag && !variableLength(c))
+      return {
+        is: `is ${type}, a structure`,
+        rest: ` there: the routine reads the variable as a ${c.name}`,
+      };
+  }
   if (ts === null || tb.size >= ts) return null;
   if (/^[sU]\d+:/.test(to)) {
     const tag = tagOf(db, to.slice(to.indexOf(":") + 1).replaceAll("~", " "), arch);
@@ -300,8 +317,10 @@ function findingsFor(parsed, model, db, config) {
         // A field shorter than C's cuts it off, unless the next field starts inside it (the
         // package splits it in two). A longer one takes in padding or the C fields after it,
         // which the package may merge into one; where it runs past the structure, the Type's size
-        // says so. The last field of a variable-length structure is longer by design.
-        const next = l.fields[i + 1];
+        // says so. The last field of a variable-length structure is longer by design. The
+        // package's padding for C's POINTER_ALIGNMENT (__POINTER_ALIGN_1, from 0.3.10.0) splits
+        // nothing: the field before it is compared with C's whole.
+        const next = l.fields.slice(i + 1).find((x) => !isPointerAlignPad(x.name));
         const split = next && next.offset < f.offset + (cs ?? 0);
         const last = i === l.fields.length - 1 && (/^a[01]:/.test(cf.kind) || noSize.has(t.name));
         if (!last && !split && cs !== null && f.size < cs)

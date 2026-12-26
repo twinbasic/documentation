@@ -308,6 +308,135 @@ test("the header check compares layouts, values and prototypes, the first kit de
   ]);
 });
 
+test("a POINTER_ALIGNMENT padding field splits no field: the field before it is compared whole", () => {
+  // tbKMode 0.3.10.0's IOSL_LockControl: Length As Long, then __POINTER_ALIGN_1, where C's Length
+  // is a pointer. A field of the package's own (Lo, Hi) inside one C field is still a split.
+  const source = `Module modTest
+Public Type P
+    Length As Long
+    #If Win64 Then
+    __POINTER_ALIGN_1(3) As Byte
+    #End If
+    Key As Long
+End Type
+Public Type Q
+    Lo As Long
+    Hi As Long
+    Key As Long
+End Type
+End Module
+`;
+  const db = {
+    types: {
+      _P: {
+        x86: [
+          8,
+          4,
+          [
+            ["Length", 0, "p4>U8:_LARGE_INTEGER"],
+            ["Key", 4, "u4"],
+          ],
+        ],
+        x64: [
+          16,
+          8,
+          [
+            ["Length", 0, "p8>U8:_LARGE_INTEGER"],
+            ["Key", 8, "u4"],
+          ],
+        ],
+      },
+      _Q: {
+        x86: [
+          12,
+          4,
+          [
+            ["Lo", 0, "u8"],
+            ["Key", 8, "u4"],
+          ],
+        ],
+        x64: [
+          12,
+          4,
+          [
+            ["Lo", 0, "u8"],
+            ["Key", 8, "u4"],
+          ],
+        ],
+      },
+    },
+    aliases: { P: "_P", Q: "_Q" },
+    enums: {},
+    values: {},
+    functions: {},
+    macros: [],
+  };
+  const findings = withPackage(source, (dir) => checkHeaders(readPackage(dir), [{ kit: "first", db }]));
+  const got = findings
+    .filter((f) => f.severity === "error")
+    .map((f) => `${f.name} ${f.arch}: ${f.message}`)
+    .sort();
+  assert.deepEqual(got, [
+    "P x64: Length takes 4 bytes, the WDK's P.Length (a pointer to union _LARGE_INTEGER) 8",
+    "P x64: it is 12 bytes, the WDK's P 16",
+  ]);
+});
+
+test("a ByRef structure against a pointer to another structure is an error, whatever their sizes", () => {
+  // tbKMode 0.3.10.0's IoAttachDevice: TargetDevice As DEVICE_OBJECT, where C takes a PUNICODE_STRING.
+  const source = `Module modTest
+Public Type NAME
+    a As Long
+    b As Long
+End Type
+Public Type DEV
+    c As Long
+    d As Long
+    e As Long
+End Type
+Public Declare PtrSafe Function Wrong Lib "ntoskrnl.exe" (Target As DEV) As Long
+Public Declare PtrSafe Function Right Lib "ntoskrnl.exe" (Target As NAME) As Long
+End Module
+`;
+  const layouts = (n, s) => ({ x86: [s, 4, n], x64: [s, 4, n] });
+  const db = {
+    types: {
+      _NAME: layouts(
+        [
+          ["a", 0, "u4"],
+          ["b", 4, "u4"],
+        ],
+        8,
+      ),
+      _DEV: layouts(
+        [
+          ["c", 0, "u4"],
+          ["d", 4, "u4"],
+          ["e", 8, "u4"],
+        ],
+        12,
+      ),
+    },
+    aliases: { NAME: "_NAME", DEV: "_DEV" },
+    enums: {},
+    values: {},
+    functions: {
+      Wrong: { x86: "stdcall i4 p4>s8:_NAME", x64: "x64 i4 p8>s8:_NAME" },
+      Right: { x86: "stdcall i4 p4>s8:_NAME", x64: "x64 i4 p8>s8:_NAME" },
+    },
+    macros: [],
+  };
+  const findings = withPackage(source, (dir) => checkHeaders(readPackage(dir), [{ kit: "first", db }]));
+  const got = findings
+    .filter((f) => f.severity === "error")
+    .map((f) => `${f.name} ${f.arch}: ${f.message}`)
+    .sort();
+  assert.deepEqual(got, [
+    "Wrong x64: parameter 1 (Target) is DEV, a structure; the WDK's Wrong takes a pointer to struct _NAME there: the routine reads the variable as a _NAME",
+    "Wrong x86: parameter 1 (Target) is DEV, a structure; the WDK's Wrong takes a pointer to struct _NAME there: the routine reads the variable as a _NAME",
+  ]);
+});
+
 test("a database kind gives its size", () => {
   assert.equal(kindSize("i4"), 4);
   assert.equal(kindSize("a4:u2"), 8);

@@ -102,7 +102,7 @@ Every routine is in `Fltmgr.sys`, and each declaration takes the routine's param
 <!-- /test -->
 
 <!-- test: KernelHelperTests.FltEnumerateVolumeInformation_PassesTheAddressOfBytesReturned -->
-> [!WARNING] 0.3.9.0
+> [!WARNING] 0.3.10.0
 > [**FltEnumerateVolumeInformation**](#FltEnumerateVolumeInformation) declares its last parameter as `ByVal BytesReturned As Long`, where the routine takes the address of a **ULONG** and writes the size of the information there. A variable passed to it gives the routine the variable's value, not its address, and the routine writes to whatever address that value is. A driver declares the routine itself, with `BytesReturned As Long` passed by reference, and calls its own declaration.
 
 ## Delegates

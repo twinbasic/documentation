@@ -2,7 +2,7 @@
   "format": 4,
   "package": "tbKMode",
   "project": "tbKMode",
-  "version": "0.3.9.0",
+  "version": "0.3.10.0",
   "types": [
     {
       "name": "SuppressedWarnings",
@@ -5297,6 +5297,18 @@
       ]
     },
     {
+      "name": "LockVMMapTypes",
+      "kind": "enum",
+      "in": "modSysInfo",
+      "vis": "public",
+      "file": "modSysInfo.twin",
+      "signature": "Public Enum LockVMMapTypes",
+      "values": [
+        {"name":"MAP_PROCESS","value":"1"},
+        {"name":"MAP_SYSTEM","value":"2"}
+      ]
+    },
+    {
       "name": "MANDATORY_LEVEL",
       "kind": "enum",
       "in": "modSysInfo",
@@ -8762,6 +8774,8 @@
         {"name":"FsRtlIsSystemPagingFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function FsRtlIsSystemPagingFile Lib \"ntoskrnl.exe\" (FileObject As FILE_OBJECT) As Long","lib":"ntoskrnl.exe","entry":"FsRtlIsSystemPagingFile","params":["FileObject As FILE_OBJECT"],"returnType":"Long"},
         {"name":"HARDERROR_OVERRIDE_ERRORMODE","kind":"const","vis":"public","signature":"Public Const HARDERROR_OVERRIDE_ERRORMODE = &H10000000"},
         {"name":"INITIAL_PRIVILEGE_COUNT","kind":"const","vis":"public","signature":"Public Const INITIAL_PRIVILEGE_COUNT = 3"},
+        {"name":"INTERFACE_DEREFERENCE","kind":"delegate","vis":"public","signature":"Public Delegate Sub INTERFACE_DEREFERENCE (ByVal Context As LongPtr)"},
+        {"name":"INTERFACE_REFERENCE","kind":"delegate","vis":"public","signature":"Public Delegate Sub INTERFACE_REFERENCE (ByVal Context As LongPtr)"},
         {"name":"INT_MAX","kind":"const","vis":"public","signature":"Public Const INT_MAX = 2147483647"},
         {"name":"INT_MIN","kind":"const","vis":"public","signature":"Public Const INT_MIN = (-2147483647 - 1)"},
         {"name":"IOCTL_DISK_BASE","kind":"const","vis":"public","signature":"Public Const IOCTL_DISK_BASE = FILE_DEVICE_DISK"},
@@ -8872,6 +8886,8 @@
         {"name":"IoAcquireRemoveLock","kind":"function","vis":"public","signature":"Public Function IoAcquireRemoveLock(RemoveLock As IO_REMOVE_LOCK, ByVal Tag As LongPtr, ByVal Line As Long) As Long","returnType":"Long"},
         {"name":"IoAcquireRemoveLockEx","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function IoAcquireRemoveLockEx Lib \"ntoskrnl.exe\" (RemoveLock As IO_REMOVE_LOCK, ByVal Tag As LongPtr, ByVal File As LongPtr, ByVal Line As Long, ByVal RemlockSize As Long) As Long","lib":"ntoskrnl.exe","entry":"IoAcquireRemoveLockEx","params":["RemoveLock As IO_REMOVE_LOCK","ByVal Tag As LongPtr","ByVal File As LongPtr","ByVal Line As Long","ByVal RemlockSize As Long"],"returnType":"Long"},
         {"name":"IoAllocateDriverObjectExtension","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function IoAllocateDriverObjectExtension Lib \"ntoskrnl.exe\" (DriverObject As DRIVER_OBJECT, ClientIdentificationAddress As Any, ByVal DriverObjectExtensionSize As Long, DriverExtensionObject As LongPtr) As Long","lib":"ntoskrnl.exe","entry":"IoAllocateDriverObjectExtension","params":["DriverObject As DRIVER_OBJECT","ClientIdentificationAddress As Any","ByVal DriverObjectExtensionSize As Long","DriverExtensionObject As LongPtr"],"returnType":"Long"},
+        {"name":"IoAllocateMdl","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function IoAllocateMdl Lib \"ntoskrnl.exe\" (ByVal VirtualAddress As LongPtr, ByVal Length As Long, ByVal SecondaryBuffer As Byte, ByVal ChargeQuota As Byte, Irp As IRP) As LongPtr","lib":"ntoskrnl.exe","entry":"IoAllocateMdl","params":["ByVal VirtualAddress As LongPtr","ByVal Length As Long","ByVal SecondaryBuffer As Byte","ByVal ChargeQuota As Byte","Irp As IRP"],"returnType":"LongPtr"},
+        {"name":"IoAttachDevice","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function IoAttachDevice Lib \"ntoskrnl.exe\" (SourceDevice As DEVICE_OBJECT, TargetDevice As DEVICE_OBJECT, AttachedDevice As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"IoAttachDevice","params":["SourceDevice As DEVICE_OBJECT","TargetDevice As DEVICE_OBJECT","AttachedDevice As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"IoAttachDeviceToDeviceStack","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function IoAttachDeviceToDeviceStack Lib \"ntoskrnl.exe\" (SourceDevice As DEVICE_OBJECT, TargetDevice As DEVICE_OBJECT) As LongPtr","lib":"ntoskrnl.exe","entry":"IoAttachDeviceToDeviceStack","params":["SourceDevice As DEVICE_OBJECT","TargetDevice As DEVICE_OBJECT"],"returnType":"LongPtr"},
         {"name":"IoAttachDeviceToDeviceStackSafe","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function IoAttachDeviceToDeviceStackSafe Lib \"ntoskrnl.exe\" (SourceDevice As DEVICE_OBJECT, TargetDevice As DEVICE_OBJECT, AttachedToDeviceObject As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"IoAttachDeviceToDeviceStackSafe","params":["SourceDevice As DEVICE_OBJECT","TargetDevice As DEVICE_OBJECT","AttachedToDeviceObject As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"IoCallDriver","kind":"function","vis":"public","signature":"Public Function IoCallDriver(DeviceObject As DEVICE_OBJECT, pIrp As IRP) As Long","returnType":"Long"},
@@ -8973,10 +8989,13 @@
         {"name":"MOUNTDEVCONTROLTYPE","kind":"const","vis":"public","signature":"Public Const MOUNTDEVCONTROLTYPE = &H0000004D"},
         {"name":"MOUNTMGRCONTROLTYPE","kind":"const","vis":"public","signature":"Public Const MOUNTMGRCONTROLTYPE = &H0000006D"},
         {"name":"MmCopyMemory","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function MmCopyMemory Lib \"ntoskrnl.exe\" (TargetAddress As Any, ByVal SourceAddress As LongLong, ByVal NumberOfBytes As LongPtr, ByVal Flags As MM_COPY_FLAGS, NumberOfBytesTransferred As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"MmCopyMemory","params":["TargetAddress As Any","ByVal SourceAddress As LongLong","ByVal NumberOfBytes As LongPtr","ByVal Flags As MM_COPY_FLAGS","NumberOfBytesTransferred As LongPtr"],"returnType":"NTSTATUS"},
+        {"name":"MmCopyVirtualMemory","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function MmCopyVirtualMemory Lib \"ntoskrnl.exe\" (ByVal SourceProcess As LongPtr, SourceAddress As Any, ByVal TargetProcess As LongPtr, ByVal TargetAddress As LongPtr, ByVal BufferSize As LongPtr, [TypeHint(KPROCESSOR_MODE)] ByVal PreviousMode As Byte, ReturnSize As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"MmCopyVirtualMemory","params":["ByVal SourceProcess As LongPtr","SourceAddress As Any","ByVal TargetProcess As LongPtr","ByVal TargetAddress As LongPtr","ByVal BufferSize As LongPtr","ByVal PreviousMode As Byte","ReturnSize As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"MmGetSystemAddressForMdlSafe","kind":"function","vis":"public","signature":"Public Function MmGetSystemAddressForMdlSafe(ByVal Mdl As LongPtr, [TypeHint(MM_PAGE_PRIORITY, MdlMappingFlags)] ByVal Priority As Long) As LongPtr","returnType":"LongPtr","attrs":[{"name":"IgnoreWarnings","args":"TB0018"}]},
         {"name":"MmGetSystemRoutineAddress","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function MmGetSystemRoutineAddress Lib \"ntoskrnl.exe\" (SystemRoutineName As UNICODE_STRING) As LongPtr","lib":"ntoskrnl.exe","entry":"MmGetSystemRoutineAddress","params":["SystemRoutineName As UNICODE_STRING"],"returnType":"LongPtr"},
         {"name":"MmIsAddressValid","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function MmIsAddressValid Lib \"ntoskrnl.exe\" (ByVal VirtualAddress As LongPtr) As Byte","lib":"ntoskrnl.exe","entry":"MmIsAddressValid","params":["ByVal VirtualAddress As LongPtr"],"returnType":"Byte"},
         {"name":"MmMapLockedPagesSpecifyCache","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function MmMapLockedPagesSpecifyCache Lib \"ntoskrnl.exe\" (ByVal MemoryDescriptorList As LongPtr, [TypeHint(eKPROCESSOR_MODE)] ByVal AccessMode As KPROCESSOR_MODE, ByVal CacheType As MEMORY_CACHING_TYPE, ByVal RequestedAddress As LongPtr, ByVal BugCheckOnFailure As Long, [TypeHint(MM_PAGE_PRIORITY, MdlMappingFlags)] ByVal Priority As Long) As LongPtr","lib":"ntoskrnl.exe","entry":"MmMapLockedPagesSpecifyCache","params":["ByVal MemoryDescriptorList As LongPtr","ByVal AccessMode As KPROCESSOR_MODE","ByVal CacheType As MEMORY_CACHING_TYPE","ByVal RequestedAddress As LongPtr","ByVal BugCheckOnFailure As Long","ByVal Priority As Long"],"returnType":"LongPtr"},
+        {"name":"MmProbeAndLockPages","kind":"sub","vis":"public","declare":true,"signature":"Public Declare PtrSafe Sub MmProbeAndLockPages Lib \"ntoskrnl.exe\" (ByVal MemoryDescriptorList As LongPtr, [TypeHint(KPROCESSOR_MODE)] ByVal AccessMode As Byte, ByVal Operation As LOCK_OPERATION)","lib":"ntoskrnl.exe","entry":"MmProbeAndLockPages","params":["ByVal MemoryDescriptorList As LongPtr","ByVal AccessMode As Byte","ByVal Operation As LOCK_OPERATION"]},
+        {"name":"MmUnlockPages","kind":"sub","vis":"public","declare":true,"signature":"Public Declare PtrSafe Sub MmUnlockPages Lib \"ntoskrnl.exe\" (ByVal MemoryDescriptorList As LongPtr)","lib":"ntoskrnl.exe","entry":"MmUnlockPages","params":["ByVal MemoryDescriptorList As LongPtr"]},
         {"name":"MsgBox","kind":"function","vis":"public","signature":"Public Function MsgBox(ByVal lpText As LongPtr, ByVal dwOptions As MessageBoxFlags, ByVal lpTitle As LongPtr) As HARDERROR_RESPONSE","returnType":"HARDERROR_RESPONSE","description":"Must call as `tbKMode.MsgBox`. Yes, this is a MsgBox implementation for kernel mode.\nIMPORTANT: This must originate from a user-mode process, e.g. in the DeviceIoControl handler."},
         {"name":"NT_ERROR","kind":"function","vis":"public","signature":"Public Function NT_ERROR([TypeHint(NTSTATUS)] ByVal Status As Long) As Boolean","returnType":"Boolean"},
         {"name":"NT_INFORMATION","kind":"function","vis":"public","signature":"Public Function NT_INFORMATION([TypeHint(NTSTATUS)] ByVal Status As Long) As Boolean","returnType":"Boolean"},
@@ -9009,6 +9028,7 @@
         {"name":"ObfDereferenceObjectWithTag","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ObfDereferenceObjectWithTag FastCall Lib \"ntoskrnl.exe\" (ByVal Object As LongPtr, ByVal Tag As Long) As LongPtr","lib":"ntoskrnl.exe","entry":"ObfDereferenceObjectWithTag","fastcall":true,"params":["ByVal Object As LongPtr","ByVal Tag As Long"],"returnType":"LongPtr"},
         {"name":"ObfReferenceObject","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ObfReferenceObject FastCall Lib \"ntoskrnl.exe\" (ByVal Object As LongPtr) As LongPtr","lib":"ntoskrnl.exe","entry":"ObfReferenceObject","fastcall":true,"params":["ByVal Object As LongPtr"],"returnType":"LongPtr"},
         {"name":"ObfReferenceObjectWithTag","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ObfReferenceObjectWithTag FastCall Lib \"ntoskrnl.exe\" (ByVal Object As LongPtr, ByVal Tag As Long) As LongPtr","lib":"ntoskrnl.exe","entry":"ObfReferenceObjectWithTag","fastcall":true,"params":["ByVal Object As LongPtr","ByVal Tag As Long"],"returnType":"LongPtr"},
+        {"name":"PIPE_UNLIMITED_INSTANCES","kind":"const","vis":"public","signature":"Public Const PIPE_UNLIMITED_INSTANCES = 255"},
         {"name":"POOL_EXTENDED_PARAMETER_REQUIRED_FIELD_BITS","kind":"const","vis":"public","signature":"Public Const POOL_EXTENDED_PARAMETER_REQUIRED_FIELD_BITS = 1"},
         {"name":"POOL_EXTENDED_PARAMETER_RESERVED_BITS","kind":"const","vis":"public","signature":"Public Const POOL_EXTENDED_PARAMETER_RESERVED_BITS = (64 - POOL_EXTENDED_PARAMETER_TYPE_BITS - POOL_EXTENDED_PARAMETER_REQUIRED_FIELD_BITS)"},
         {"name":"POOL_EXTENDED_PARAMETER_TYPE_BITS","kind":"const","vis":"public","signature":"Public Const POOL_EXTENDED_PARAMETER_TYPE_BITS = 8"},
@@ -9032,6 +9052,7 @@
         {"name":"POOL_FLAG_UNUSED_REQUIRED_BITS","kind":"const","vis":"public","signature":"Public Const POOL_FLAG_UNUSED_REQUIRED_BITS = (POOL_FLAG_REQUIRED_MASK And Not (POOL_FLAG_LAST_KNOWN_REQUIRED Or (POOL_FLAG_LAST_KNOWN_REQUIRED - 1)))"},
         {"name":"POOL_FLAG_USE_QUOTA","kind":"const","vis":"public","signature":"Public Const POOL_FLAG_USE_QUOTA = &H0000000000000001^"},
         {"name":"PORT_MAXIMUM_MESSAGE_LENGTH","kind":"const","vis":"public","signatures":[{"cond":"Win64","signature":"Public Const PORT_MAXIMUM_MESSAGE_LENGTH = 512"},{"cond":"Not (Win64)","signature":"Public Const PORT_MAXIMUM_MESSAGE_LENGTH = 256"}]},
+        {"name":"POWER_SYSTEM_MAXIMUM","kind":"const","vis":"public","signature":"Public Const POWER_SYSTEM_MAXIMUM = 7"},
         {"name":"PS_ATTRIBUTE_ADDITIVE","kind":"const","vis":"public","signature":"Public Const PS_ATTRIBUTE_ADDITIVE = &H00040000"},
         {"name":"PS_ATTRIBUTE_INPUT","kind":"const","vis":"public","signature":"Public Const PS_ATTRIBUTE_INPUT = &H00020000"},
         {"name":"PS_ATTRIBUTE_NUMBER_MASK","kind":"const","vis":"public","signature":"Public Const PS_ATTRIBUTE_NUMBER_MASK = &H0000ffff&"},
@@ -9210,6 +9231,7 @@
         {"name":"UNREFERENCED_PARAMETER","kind":"sub","vis":"public","signature":"Public Sub UNREFERENCED_PARAMETER(Of T)(arg As T)","attrs":[{"name":"IgnoreWarnings","args":"TB0025"},{"name":"DebugOnly"}],"description":"This allows you to enable compiler message TB0025 for unused variables, but acknowledge ones that are deliberately unused to prevent receiving it.\\\nThis will not be compiled into your binary."},
         {"name":"USHRT_MAX","kind":"const","vis":"public","signature":"Public Const USHRT_MAX = &Hffff"},
         {"name":"ZeroMemory","kind":"sub","vis":"public","declare":true,"signature":"Public Declare PtrSafe Sub ZeroMemory Lib \"ntoskrnl.exe\" Alias \"RtlZeroMemory\" (Destination As Any, ByVal Length As LongPtr)","lib":"ntoskrnl.exe","entry":"RtlZeroMemory","params":["Destination As Any","ByVal Length As LongPtr"]},
+        {"name":"ZwAllocateVirtualMemory","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwAllocateVirtualMemory Lib \"ntoskrnl.exe\" (ByVal ProcessHandle As LongPtr, BaseAddress As LongPtr, ByVal ZeroBits As LongPtr, RegionSize As LongPtr, ByVal AllocationType As MemAllocType, ByVal Protect As MemProtectFlags) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwAllocateVirtualMemory","params":["ByVal ProcessHandle As LongPtr","BaseAddress As LongPtr","ByVal ZeroBits As LongPtr","RegionSize As LongPtr","ByVal AllocationType As MemAllocType","ByVal Protect As MemProtectFlags"],"returnType":"NTSTATUS"},
         {"name":"ZwClose","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwClose Lib \"ntoskrnl.exe\" (ByVal Handle As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwClose","params":["ByVal Handle As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"ZwCommitRegistryTransaction","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwCommitRegistryTransaction Lib \"ntoskrnl.exe\" (ByVal RegistryTransactionHandle As LongPtr, ByVal Flags As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwCommitRegistryTransaction","params":["ByVal RegistryTransactionHandle As LongPtr","ByVal Flags As Long"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwCreateDirectoryObject","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwCreateDirectoryObject Lib \"ntoskrnl.exe\" (DirectoryHandle As LongPtr, [TypeHint(GenericRights, DirectoryAccessRights)] ByVal DesiredAccess As Long, ObjectAttributes As OBJECT_ATTRIBUTES) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwCreateDirectoryObject","params":["DirectoryHandle As LongPtr","ByVal DesiredAccess As Long","ObjectAttributes As OBJECT_ATTRIBUTES"],"returnType":"NTSTATUS"},
@@ -9232,11 +9254,13 @@
         {"name":"ZwEnumerateKey","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwEnumerateKey Lib \"ntoskrnl.exe\" (ByVal KeyHandle As LongPtr, ByVal Index As Long, ByVal KeyInformationClass As KEY_INFORMATION_CLASS, KeyInformation As Any, ByVal Length As Long, ResultLength As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwEnumerateKey","params":["ByVal KeyHandle As LongPtr","ByVal Index As Long","ByVal KeyInformationClass As KEY_INFORMATION_CLASS","KeyInformation As Any","ByVal Length As Long","ResultLength As Long"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwEnumerateValueKey","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwEnumerateValueKey Lib \"ntoskrnl.exe\" (ByVal KeyHandle As LongPtr, ByVal Index As Long, ByVal KeyValueInformationClass As KEY_VALUE_INFORMATION_CLASS, KeyValueInformation As Any, ByVal Length As Long, ResultLength As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwEnumerateValueKey","params":["ByVal KeyHandle As LongPtr","ByVal Index As Long","ByVal KeyValueInformationClass As KEY_VALUE_INFORMATION_CLASS","KeyValueInformation As Any","ByVal Length As Long","ResultLength As Long"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwFlushKey","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwFlushKey Lib \"ntoskrnl.exe\" (ByVal KeyHandle As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwFlushKey","params":["ByVal KeyHandle As LongPtr"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
+        {"name":"ZwFreeVirtualMemory","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwFreeVirtualMemory Lib \"ntoskrnl.exe\" (ByVal ProcessHandle As LongPtr, BaseAddress As LongPtr, RegionSize As LongPtr, ByVal FreeType As MemAllocType) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwFreeVirtualMemory","params":["ByVal ProcessHandle As LongPtr","BaseAddress As LongPtr","RegionSize As LongPtr","ByVal FreeType As MemAllocType"],"returnType":"NTSTATUS"},
         {"name":"ZwFsControlFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwFsControlFile Lib \"ntoskrnl.exe\" (ByVal FileHandle As LongPtr, ByVal hEvent As LongPtr, ByVal ApcRoutine As LongPtr, ByVal ApcContext As LongPtr, ByRef IoStatusBlock As IO_STATUS_BLOCK, ByVal FsControlCode As Long, InputBuffer As Any, ByVal InputBufferLength As Long, OutputBuffer As Any, ByVal OutputBufferLength As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwFsControlFile","params":["ByVal FileHandle As LongPtr","ByVal hEvent As LongPtr","ByVal ApcRoutine As LongPtr","ByVal ApcContext As LongPtr","ByRef IoStatusBlock As IO_STATUS_BLOCK","ByVal FsControlCode As Long","InputBuffer As Any","ByVal InputBufferLength As Long","OutputBuffer As Any","ByVal OutputBufferLength As Long"],"returnType":"NTSTATUS"},
         {"name":"ZwLoadKey","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwLoadKey Lib \"ntoskrnl.exe\" (TargetKey As OBJECT_ATTRIBUTES, SourceFile As OBJECT_ATTRIBUTES) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwLoadKey","params":["TargetKey As OBJECT_ATTRIBUTES","SourceFile As OBJECT_ATTRIBUTES"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwLoadKeyEx","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwLoadKeyEx Lib \"ntoskrnl.exe\" (TargetKey As OBJECT_ATTRIBUTES, SourceFile As OBJECT_ATTRIBUTES, ByVal Flags As NtLoadKeyExFlags, ByVal TrustClassKey As LongPtr, ByVal Event As LongPtr, [TypeHint(REGSAM, StandardAccessTypes, GenericRights)] ByVal DesiredAccess As Long, RootHandle As LongPtr, ByVal Reserved As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwLoadKeyEx","params":["TargetKey As OBJECT_ATTRIBUTES","SourceFile As OBJECT_ATTRIBUTES","ByVal Flags As NtLoadKeyExFlags","ByVal TrustClassKey As LongPtr","ByVal Event As LongPtr","ByVal DesiredAccess As Long","RootHandle As LongPtr","ByVal Reserved As LongPtr"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}],"description":"NOTE: This function existed prior to Vista but only had 4 arguments."},
         {"name":"ZwLockFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwLockFile Lib \"ntoskrnl.exe\" (ByVal FileHandle As LongPtr, ByVal hEvent As LongPtr, ByVal ApcRoutine As LongPtr, ByVal ApcContext As LongPtr, ByRef IoStatusBlock As IO_STATUS_BLOCK, ByteOffset As LARGE_INTEGER, Length As LARGE_INTEGER, ByVal Key As Long, ByVal FailImmediately As Byte, ByVal ExclusiveLock As Byte) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwLockFile","params":["ByVal FileHandle As LongPtr","ByVal hEvent As LongPtr","ByVal ApcRoutine As LongPtr","ByVal ApcContext As LongPtr","ByRef IoStatusBlock As IO_STATUS_BLOCK","ByteOffset As LARGE_INTEGER","Length As LARGE_INTEGER","ByVal Key As Long","ByVal FailImmediately As Byte","ByVal ExclusiveLock As Byte"],"returnType":"NTSTATUS"},
         {"name":"ZwLockProductActivationKeys","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwLockProductActivationKeys Lib \"ntoskrnl.exe\" (pPrivateVer As Long, pSafeMode As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwLockProductActivationKeys","params":["pPrivateVer As Long","pSafeMode As Long"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
+        {"name":"ZwLockVirtualMemory","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwLockVirtualMemory Lib \"ntoskrnl.exe\" (ByVal ProcessHandle As LongPtr, BaseAddress As LongPtr, RegionSize As LongPtr, ByVal MapType As LockVMMapTypes) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwLockVirtualMemory","params":["ByVal ProcessHandle As LongPtr","BaseAddress As LongPtr","RegionSize As LongPtr","ByVal MapType As LockVMMapTypes"],"returnType":"NTSTATUS"},
         {"name":"ZwMapViewOfSection","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwMapViewOfSection Lib \"ntoskrnl.exe\" (ByVal SectionHandle As LongPtr, ByVal ProcessHandle As LongPtr, BaseAddress As LongPtr, ByVal ZeroBits As LongPtr, ByVal CommitSize As LongPtr, SectionOffset As LARGE_INTEGER, ViewSize As LongPtr, ByVal InheritDisposition As SECTION_INHERIT, ByVal AllocationType As MemAllocType, ByVal Win32Protect As MemProtectFlags) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwMapViewOfSection","params":["ByVal SectionHandle As LongPtr","ByVal ProcessHandle As LongPtr","BaseAddress As LongPtr","ByVal ZeroBits As LongPtr","ByVal CommitSize As LongPtr","SectionOffset As LARGE_INTEGER","ViewSize As LongPtr","ByVal InheritDisposition As SECTION_INHERIT","ByVal AllocationType As MemAllocType","ByVal Win32Protect As MemProtectFlags"],"returnType":"NTSTATUS"},
         {"name":"ZwNotifyChangeKey","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwNotifyChangeKey Lib \"ntoskrnl.exe\" (ByVal KeyHandle As LongPtr, ByVal Event As LongPtr, ByVal ApcRoutine As LongPtr, ByVal ApcContext As LongPtr, IoStatusBlock As IO_STATUS_BLOCK, ByVal CompletionFilter As RegNotifyChangeValues, ByVal WatchTree As Byte, Buffer As Any, ByVal BufferSize As Long, ByVal Asynchronous As Byte) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwNotifyChangeKey","params":["ByVal KeyHandle As LongPtr","ByVal Event As LongPtr","ByVal ApcRoutine As LongPtr","ByVal ApcContext As LongPtr","IoStatusBlock As IO_STATUS_BLOCK","ByVal CompletionFilter As RegNotifyChangeValues","ByVal WatchTree As Byte","Buffer As Any","ByVal BufferSize As Long","ByVal Asynchronous As Byte"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwOpenDirectoryObject","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwOpenDirectoryObject Lib \"ntoskrnl.exe\" (DirectoryHandle As LongPtr, [TypeHint(GenericRights, DirectoryAccessRights)] ByVal DesiredAccess As Long, ObjectAttributes As OBJECT_ATTRIBUTES) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwOpenDirectoryObject","params":["DirectoryHandle As LongPtr","ByVal DesiredAccess As Long","ObjectAttributes As OBJECT_ATTRIBUTES"],"returnType":"NTSTATUS"},
@@ -9255,6 +9279,7 @@
         {"name":"ZwQuerySymbolicLinkObject","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwQuerySymbolicLinkObject Lib \"ntoskrnl.exe\" (ByVal LinkHandle As LongPtr, LinkTarget As UNICODE_STRING, ReturnedLength As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwQuerySymbolicLinkObject","params":["ByVal LinkHandle As LongPtr","LinkTarget As UNICODE_STRING","ReturnedLength As Long"],"returnType":"NTSTATUS"},
         {"name":"ZwQueryValueKey","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwQueryValueKey Lib \"ntoskrnl.exe\" (ByVal KeyHandle As LongPtr, ValueName As UNICODE_STRING, ByVal KeyValueInformationClass As KEY_VALUE_INFORMATION_CLASS, KeyValueInformation As Any, ByVal Length As Long, ResultLength As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwQueryValueKey","params":["ByVal KeyHandle As LongPtr","ValueName As UNICODE_STRING","ByVal KeyValueInformationClass As KEY_VALUE_INFORMATION_CLASS","KeyValueInformation As Any","ByVal Length As Long","ResultLength As Long"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwReadFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwReadFile Lib \"ntoskrnl.exe\" (ByVal FileHandle As LongPtr, ByVal hEvent As LongPtr, ByVal ApcRoutine As LongPtr, ByVal ApcContext As LongPtr, ByRef IoStatusBlock As IO_STATUS_BLOCK, Buffer As Any, ByVal Length As Long, ByteOffset As LARGE_INTEGER, Optional Key As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwReadFile","params":["ByVal FileHandle As LongPtr","ByVal hEvent As LongPtr","ByVal ApcRoutine As LongPtr","ByVal ApcContext As LongPtr","ByRef IoStatusBlock As IO_STATUS_BLOCK","Buffer As Any","ByVal Length As Long","ByteOffset As LARGE_INTEGER","Optional Key As Long"],"returnType":"NTSTATUS"},
+        {"name":"ZwReadVirtualMemory","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwReadVirtualMemory Lib \"ntoskrnl.exe\" (ByVal ProcessHandle As LongPtr, ByVal BaseAddress As LongPtr, Buffer As Any, ByVal BufferSize As LongPtr, NumberOfBytesRead As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwReadVirtualMemory","params":["ByVal ProcessHandle As LongPtr","ByVal BaseAddress As LongPtr","Buffer As Any","ByVal BufferSize As LongPtr","NumberOfBytesRead As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"ZwRenameKey","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwRenameKey Lib \"ntoskrnl.exe\" (ByVal KeyHandle As LongPtr, NewName As UNICODE_STRING) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwRenameKey","params":["ByVal KeyHandle As LongPtr","NewName As UNICODE_STRING"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwReplaceKey","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwReplaceKey Lib \"ntoskrnl.exe\" (NewFile As OBJECT_ATTRIBUTES, ByVal TargetHandle As LongPtr, OldFile As OBJECT_ATTRIBUTES) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwReplaceKey","params":["NewFile As OBJECT_ATTRIBUTES","ByVal TargetHandle As LongPtr","OldFile As OBJECT_ATTRIBUTES"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwRestoreKey","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwRestoreKey Lib \"ntoskrnl.exe\" (ByVal KeyHandle As LongPtr, ByVal FileHandle As LongPtr, ByVal Flags As RegKeyRestoreAndLoadHiveFlags) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwRestoreKey","params":["ByVal KeyHandle As LongPtr","ByVal FileHandle As LongPtr","ByVal Flags As RegKeyRestoreAndLoadHiveFlags"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
@@ -9267,8 +9292,10 @@
         {"name":"ZwUnloadKey2","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwUnloadKey2 Lib \"ntoskrnl.exe\" (TargetKey As OBJECT_ATTRIBUTES, ByVal Flags As RegUnloadFlags) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwUnloadKey2","params":["TargetKey As OBJECT_ATTRIBUTES","ByVal Flags As RegUnloadFlags"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwUnloadKeyEx","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwUnloadKeyEx Lib \"ntoskrnl.exe\" (TargetKey As OBJECT_ATTRIBUTES, ByVal Event As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwUnloadKeyEx","params":["TargetKey As OBJECT_ATTRIBUTES","ByVal Event As LongPtr"],"returnType":"NTSTATUS","attrs":[{"name":"UseGetLastError","args":"False"}]},
         {"name":"ZwUnlockFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwUnlockFile Lib \"ntoskrnl.exe\" (ByVal FileHandle As LongPtr, ByRef IoStatusBlock As IO_STATUS_BLOCK, ByteOffset As LARGE_INTEGER, Length As LARGE_INTEGER, ByVal Key As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwUnlockFile","params":["ByVal FileHandle As LongPtr","ByRef IoStatusBlock As IO_STATUS_BLOCK","ByteOffset As LARGE_INTEGER","Length As LARGE_INTEGER","ByVal Key As Long"],"returnType":"NTSTATUS"},
+        {"name":"ZwUnlockVirtualMemory","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwUnlockVirtualMemory Lib \"ntoskrnl.exe\" (ByVal ProcessHandle As LongPtr, BaseAddress As LongPtr, RegionSize As LongPtr, ByVal MapType As LockVMMapTypes) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwUnlockVirtualMemory","params":["ByVal ProcessHandle As LongPtr","BaseAddress As LongPtr","RegionSize As LongPtr","ByVal MapType As LockVMMapTypes"],"returnType":"NTSTATUS"},
         {"name":"ZwUnmapViewOfSection","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwUnmapViewOfSection Lib \"ntoskrnl.exe\" (ByVal ProcessHandle As LongPtr, Optional ByVal BaseAddress As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwUnmapViewOfSection","params":["ByVal ProcessHandle As LongPtr","Optional ByVal BaseAddress As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"ZwWriteFile","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwWriteFile Lib \"ntoskrnl.exe\" (ByVal FileHandle As LongPtr, ByVal hEvent As LongPtr, ByVal ApcRoutine As LongPtr, ByVal ApcContext As LongPtr, ByRef IoStatusBlock As IO_STATUS_BLOCK, Buffer As Any, ByVal Length As Long, ByteOffset As LARGE_INTEGER, Optional Key As Long) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwWriteFile","params":["ByVal FileHandle As LongPtr","ByVal hEvent As LongPtr","ByVal ApcRoutine As LongPtr","ByVal ApcContext As LongPtr","ByRef IoStatusBlock As IO_STATUS_BLOCK","Buffer As Any","ByVal Length As Long","ByteOffset As LARGE_INTEGER","Optional Key As Long"],"returnType":"NTSTATUS"},
+        {"name":"ZwWriteVirtualMemory","kind":"function","vis":"public","declare":true,"signature":"Public Declare PtrSafe Function ZwWriteVirtualMemory Lib \"ntoskrnl.exe\" (ByVal ProcessHandle As LongPtr, ByVal BaseAddress As LongPtr, Buffer As Any, ByVal BufferSize As LongPtr, NumberOfBytesWritten As LongPtr) As NTSTATUS","lib":"ntoskrnl.exe","entry":"ZwWriteVirtualMemory","params":["ByVal ProcessHandle As LongPtr","ByVal BaseAddress As LongPtr","Buffer As Any","ByVal BufferSize As LongPtr","NumberOfBytesWritten As LongPtr"],"returnType":"NTSTATUS"},
         {"name":"_DBL_RADIX","kind":"const","vis":"public","signature":"Public Const _DBL_RADIX = 2"},
         {"name":"_I16_MAX","kind":"const","vis":"public","signature":"Public Const _I16_MAX = 32767"},
         {"name":"_I16_MIN","kind":"const","vis":"public","signature":"Public Const _I16_MIN = (-32767 - 1)"},
@@ -9392,6 +9419,22 @@
       ]
     },
     {
+      "name": "BUS_QUERY_ID_TYPE",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum BUS_QUERY_ID_TYPE",
+      "values": [
+        {"name":"BusQueryDeviceID","value":"0"},
+        {"name":"BusQueryHardwareIDs","value":"1"},
+        {"name":"BusQueryCompatibleIDs","value":"2"},
+        {"name":"BusQueryInstanceID","value":"3"},
+        {"name":"BusQueryDeviceSerialNumber","value":"4"},
+        {"name":"BusQueryContainerID","value":"5"}
+      ]
+    },
+    {
       "name": "CLIENT_ID",
       "kind": "type",
       "in": "modWDM",
@@ -9433,6 +9476,19 @@
       ]
     },
     {
+      "name": "CREATE_FILE_TYPE",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum CREATE_FILE_TYPE",
+      "values": [
+        {"name":"CreateFileTypeNone"},
+        {"name":"CreateFileTypeNamedPipe"},
+        {"name":"CreateFileTypeMailslot"}
+      ]
+    },
+    {
       "name": "DEVICEIOCTL",
       "kind": "type",
       "in": "modWDM",
@@ -9446,6 +9502,28 @@
         {"name":"zPtrAlign3","vis":"public","cond":"Win64","signature":"zPtrAlign3 As Long"},
         {"name":"IoControlCode","vis":"public","signature":"IoControlCode As Long"},
         {"name":"Type3InputBuffer","vis":"public","signature":"Type3InputBuffer As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "DEVICE_CAPABILITIES",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type DEVICE_CAPABILITIES",
+      "fields": [
+        {"name":"Size","vis":"public","signature":"Size As Integer"},
+        {"name":"Version","vis":"public","signature":"Version As Integer"},
+        {"name":"Bitfield","vis":"public","signature":"Bitfield as Long"},
+        {"name":"Address","vis":"public","signature":"Address As Long"},
+        {"name":"UINumber","vis":"public","signature":"UINumber As Long"},
+        {"name":"DeviceState","vis":"public","signature":"DeviceState(0 To (POWER_SYSTEM_MAXIMUM - 1)) As DEVICE_POWER_STATE"},
+        {"name":"SystemWake","vis":"public","signature":"SystemWake As SYSTEM_POWER_STATE"},
+        {"name":"DeviceWake","vis":"public","signature":"DeviceWake As DEVICE_POWER_STATE"},
+        {"name":"D1Latency","vis":"public","signature":"D1Latency As Long"},
+        {"name":"D2Latency","vis":"public","signature":"D2Latency As Long"},
+        {"name":"D3Latency","vis":"public","signature":"D3Latency As Long"}
       ],
       "members": []
     },
@@ -9523,6 +9601,39 @@
         {"name":"DO_DEVICE_IRP_REQUIRES_EXTENSION","value":"&H08000000"},
         {"name":"DO_DAX_VOLUME","value":"&H10000000"},
         {"name":"DO_BOOT_CRITICAL","value":"&H20000000"}
+      ]
+    },
+    {
+      "name": "DEVICE_POWER_STATE",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum DEVICE_POWER_STATE",
+      "values": [
+        {"name":"PowerDeviceUnspecified","value":"0"},
+        {"name":"PowerDeviceD0","value":"1"},
+        {"name":"PowerDeviceD1","value":"2"},
+        {"name":"PowerDeviceD2","value":"3"},
+        {"name":"PowerDeviceD3","value":"4"},
+        {"name":"PowerDeviceMaximum","value":"5"}
+      ]
+    },
+    {
+      "name": "DEVICE_RELATION_TYPE",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum DEVICE_RELATION_TYPE",
+      "values": [
+        {"name":"BusRelations"},
+        {"name":"EjectionRelations"},
+        {"name":"PowerRelations"},
+        {"name":"RemovalRelations"},
+        {"name":"TargetDeviceRelation"},
+        {"name":"SingleBusRelations"},
+        {"name":"TransportRelations"}
       ]
     },
     {
@@ -9622,6 +9733,20 @@
         {"name":"FILE_DEVICE_EVENT_COLLECTOR","value":"&H0000005f"},
         {"name":"FILE_DEVICE_USB4","value":"&H00000060"},
         {"name":"FILE_DEVICE_SOUNDWIRE","value":"&H00000061"}
+      ]
+    },
+    {
+      "name": "DIRECTORY_NOTIFY_INFORMATION_CLASS",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum DIRECTORY_NOTIFY_INFORMATION_CLASS",
+      "values": [
+        {"name":"DirectoryNotifyInformation","value":"1"},
+        {"name":"DirectoryNotifyExtendedInformation"},
+        {"name":"DirectoryNotifyFullInformation","value":"3"},
+        {"name":"DirectoryNotifyMaximumInformation"}
       ]
     },
     {
@@ -10532,6 +10657,461 @@
       "members": []
     },
     {
+      "name": "INTERFACE",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type INTERFACE",
+      "fields": [
+        {"name":"Size","vis":"public","signature":"Size As Integer"},
+        {"name":"Version","vis":"public","signature":"Version As Integer"},
+        {"name":"Context","vis":"public","signature":"Context As LongPtr"},
+        {"name":"InterfaceReference","vis":"public","signature":"InterfaceReference As INTERFACE_REFERENCE"},
+        {"name":"InterfaceDereference","vis":"public","signature":"InterfaceDereference As INTERFACE_DEREFERENCE"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_Create",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_Create",
+      "fields": [
+        {"name":"SecurityContext","vis":"public","signature":"SecurityContext As LongPtr"},
+        {"name":"Options","vis":"public","signature":"Options As IoslCreateFlags"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"FileAttributes","vis":"public","signature":"FileAttributes As Integer"},
+        {"name":"ShareAccess","vis":"public","signature":"ShareAccess as Integer"},
+        {"name":"__POINTER_ALIGN_2","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_2(3) As Byte"},
+        {"name":"EaLength","vis":"public","signature":"EaLength As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_CreateMailslot",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_CreateMailslot",
+      "fields": [
+        {"name":"SecurityContext","vis":"public","signature":"SecurityContext As LongPtr"},
+        {"name":"Options","vis":"public","signature":"Options As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"Reserved","vis":"public","signature":"Reserved As Integer"},
+        {"name":"ShareAccess","vis":"public","signature":"ShareAccess As Integer"},
+        {"name":"Parameters","vis":"public","signature":"Parameters As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_CreatePipe",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_CreatePipe",
+      "fields": [
+        {"name":"SecurityContext","vis":"public","signature":"SecurityContext As LongPtr"},
+        {"name":"Options","vis":"public","signature":"Options As IoslCreateFlags"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"Reserved","vis":"public","signature":"Reserved As Integer"},
+        {"name":"ShareAccess","vis":"public","signature":"ShareAccess As Integer"},
+        {"name":"Parameters","vis":"public","signature":"Parameters As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_DeviceCapabilities",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_DeviceCapabilities",
+      "fields": [
+        {"name":"Capabilities","vis":"public","signature":"Capabilities As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_FileSystemControl",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_FileSystemControl",
+      "fields": [
+        {"name":"OutputBufferLength","vis":"public","signature":"OutputBufferLength As Long"},
+        {"name":"POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"POINTER_ALIGN_1 As Long"},
+        {"name":"InputBufferLength","vis":"public","signature":"InputBufferLength As Long"},
+        {"name":"POINTER_ALIGN_2","vis":"public","cond":"Win64","signature":"POINTER_ALIGN_2 As Long"},
+        {"name":"FsControlCode","vis":"public","signature":"FsControlCode As Long"},
+        {"name":"Type3InputBuffer","vis":"public","signature":"Type3InputBuffer As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_LockControl",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_LockControl",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"Key","vis":"public","signature":"Key as Long"},
+        {"name":"Flags","vis":"public","cond":"Win64","signature":"Flags As Long"},
+        {"name":"ByteOffset","vis":"public","signature":"ByteOffset As LARGE_INTEGER"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_MountVolume",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_MountVolume",
+      "fields": [
+        {"name":"Vpb","vis":"public","signature":"Vpb As LongPtr"},
+        {"name":"DeviceObject","vis":"public","signature":"DeviceObject As LongPtr"},
+        {"name":"OutputBufferLength","vis":"public","signature":"OutputBufferLength As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_NotifyDirectory",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_NotifyDirectory",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"CompletionFilter","vis":"public","signature":"CompletionFilter As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_NotifyDirectoryEx",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_NotifyDirectoryEx",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"CompletionFilter","vis":"public","signature":"CompletionFilter As Long"},
+        {"name":"__POINTER_ALIGN_2","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_2(3) As Byte"},
+        {"name":"DirectoryNotifyInformationClass","vis":"public","signature":"DirectoryNotifyInformationClass As DIRECTORY_NOTIFY_INFORMATION_CLASS"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_Others",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_Others",
+      "fields": [
+        {"name":"Argument1","vis":"public","signature":"Argument1 As LongPtr"},
+        {"name":"Argument2","vis":"public","signature":"Argument2 As LongPtr"},
+        {"name":"Argument3","vis":"public","signature":"Argument3 As LongPtr"},
+        {"name":"Argument4","vis":"public","signature":"Argument4 As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_Power",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_Power",
+      "fields": [
+        {"name":"SystemContext","vis":"public","signature":"SystemContext as Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"Type","vis":"public","signature":"Type as POWER_STATE_TYPE"},
+        {"name":"__POINTER_ALIGN_2","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_2(3) As Byte"},
+        {"name":"State","vis":"public","signature":"State as POWER_STATE"},
+        {"name":"__POINTER_ALIGN_3","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_3(3) As Byte"},
+        {"name":"ShutdownType","vis":"public","signature":"ShutdownType As POWER_ACTION"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_PowerSequence",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_PowerSequence",
+      "fields": [
+        {"name":"PowerSequence","vis":"public","signature":"PowerSequence As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_QueryDeviceRelations",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_QueryDeviceRelations",
+      "fields": [
+        {"name":"Type","vis":"public","signature":"Type As DEVICE_RELATION_TYPE"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_QueryDirectory",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_QueryDirectory",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"FileName","vis":"public","signature":"FileName As LongPtr"},
+        {"name":"FileInformationClass","vis":"public","signature":"FileInformationClass As FILE_INFORMATION_CLASS"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"FileIndex","vis":"public","signature":"FileIndex As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_QueryEa",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_QueryEa",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"EaList","vis":"public","signature":"EaList as LongPtr"},
+        {"name":"EaListLength","vis":"public","signature":"EaListLength as Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"EaIndex","vis":"public","signature":"EaIndex as Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_QueryFile",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_QueryFile",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"FileInformationClass","vis":"public","signature":"FileInformationClass As FILE_INFORMATION_CLASS"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_QueryInterface",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_QueryInterface",
+      "fields": [
+        {"name":"InterfaceType","vis":"public","signature":"InterfaceType As UUID"},
+        {"name":"Size","vis":"public","signature":"Size As Integer"},
+        {"name":"Version","vis":"public","signature":"Version As Integer"},
+        {"name":"Interface","vis":"public","signature":"Interface As LongPtr"},
+        {"name":"InterfaceSpecificData","vis":"public","signature":"InterfaceSpecificData As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_QueryQuota",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_QueryQuota",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"StartSid","vis":"public","signature":"StartSid As LongPtr"},
+        {"name":"SidList","vis":"public","signature":"SidList As LongPtr"},
+        {"name":"SidListLength","vis":"public","signature":"SidListLength As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_QuerySecurity",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_QuerySecurity",
+      "fields": [
+        {"name":"SecurityInformation","vis":"public","signature":"SecurityInformation as SECURITY_INFORMATION"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"Length","vis":"public","signature":"Length As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_QueryVolume",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_QueryVolume",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"FsInformationClass","vis":"public","signature":"FsInformationClass As FS_INFORMATION_CLASS"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_Read",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_Read",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"Key","vis":"public","signature":"Key as Long"},
+        {"name":"Flags","vis":"public","cond":"Win64","signature":"Flags As Long"},
+        {"name":"ByteOffset","vis":"public","signature":"ByteOffset As LARGE_INTEGER"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_Scsi",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_Scsi",
+      "fields": [
+        {"name":"Srb","vis":"public","signature":"Srb As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_SetEa",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_SetEa",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_SetFile",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_SetFile",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"FileInformationClass","vis":"public","signature":"FileInformationClass As FILE_INFORMATION_CLASS"},
+        {"name":"FileObject","vis":"public","signature":"FileObject As LongPtr"},
+        {"name":"u","vis":"public","signature":"u As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_SetQuota",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_SetQuota",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_SetSecurity",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_SetSecurity",
+      "fields": [
+        {"name":"SecurityInformation","vis":"public","signature":"SecurityInformation as SECURITY_INFORMATION"},
+        {"name":"SecurityDescriptor","vis":"public","signature":"SecurityDescriptor As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_SetVolume",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_SetVolume",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"FsInformationClass","vis":"public","signature":"FsInformationClass As FS_INFORMATION_CLASS"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_VerifyVolume",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_VerifyVolume",
+      "fields": [
+        {"name":"Vpb","vis":"public","signature":"Vpb As LongPtr"},
+        {"name":"DeviceObject","vis":"public","signature":"DeviceObject As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_WaitWake",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_WaitWake",
+      "fields": [
+        {"name":"PowerState","vis":"public","signature":"PowerState As SYSTEM_POWER_STATE"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IOSL_Write",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IOSL_Write",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Long"},
+        {"name":"__POINTER_ALIGN_1","vis":"public","cond":"Win64","signature":"__POINTER_ALIGN_1(3) As Byte"},
+        {"name":"Key","vis":"public","signature":"Key as Long"},
+        {"name":"Flags","vis":"public","cond":"Win64","signature":"Flags As Long"},
+        {"name":"ByteOffset","vis":"public","signature":"ByteOffset As LARGE_INTEGER"}
+      ],
+      "members": []
+    },
+    {
       "name": "IO_COMPLETION_CONTEXT",
       "kind": "type",
       "in": "modWDM",
@@ -10610,12 +11190,34 @@
       "vis": "public",
       "file": "modWDM.twin",
       "signature": "Public Type IO_STACK_LOCATION",
+      "description": "IMPORTANT: This is only for the DeviceIoControl union option for Parameters. Use IO_STACK_LOCATION_U and subtypes for all others.",
       "fields": [
         {"name":"MajorFunction","vis":"public","signature":"MajorFunction As Byte"},
         {"name":"MinorFunction","vis":"public","signature":"MinorFunction As Byte"},
         {"name":"Flags","vis":"public","signature":"Flags As Byte"},
         {"name":"Control","vis":"public","signature":"Control As Byte"},
         {"name":"DeviceIoControl","vis":"public","signature":"DeviceIoControl As DEVICEIOCTL"},
+        {"name":"DeviceObject","vis":"public","signature":"DeviceObject As LongPtr"},
+        {"name":"FileObject","vis":"public","signature":"FileObject As LongPtr"},
+        {"name":"CompletionRoutine","vis":"public","signature":"CompletionRoutine As LongPtr"},
+        {"name":"Context","vis":"public","signature":"Context As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "IO_STACK_LOCATION_U",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type IO_STACK_LOCATION_U",
+      "description": "Prepared types for the union options exist: Copy Parameters to a type defined as IOSL_(option), e.g. IOSL_Create",
+      "fields": [
+        {"name":"MajorFunction","vis":"public","signature":"MajorFunction As Byte"},
+        {"name":"MinorFunction","vis":"public","signature":"MinorFunction As Byte"},
+        {"name":"Flags","vis":"public","signature":"Flags As Byte"},
+        {"name":"Control","vis":"public","signature":"Control As Byte"},
+        {"name":"Parameters","vis":"public","signature":"Parameters(3) As LongPtr"},
         {"name":"DeviceObject","vis":"public","signature":"DeviceObject As LongPtr"},
         {"name":"FileObject","vis":"public","signature":"FileObject As LongPtr"},
         {"name":"CompletionRoutine","vis":"public","signature":"CompletionRoutine As LongPtr"},
@@ -10749,6 +11351,22 @@
         {"name":"SL_REALTIME_STREAM","value":"&H20"},
         {"name":"SL_PERSISTENT_MEMORY_FIXED_MAPPING","value":"&H20"},
         {"name":"SL_BYPASS_IO","value":"&H40"}
+      ]
+    },
+    {
+      "name": "IoslCreateFlags",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum IoslCreateFlags",
+      "values": [
+        {"name":"SL_FORCE_ACCESS_CHECK","value":"&H01"},
+        {"name":"SL_OPEN_PAGING_FILE","value":"&H02"},
+        {"name":"SL_OPEN_TARGET_DIRECTORY","value":"&H04"},
+        {"name":"SL_STOP_ON_SYMLINK","value":"&H08"},
+        {"name":"SL_IGNORE_READONLY_ATTRIBUTE","value":"&H40"},
+        {"name":"SL_CASE_SENSITIVE","value":"&H80"}
       ]
     },
     {
@@ -11207,6 +11825,19 @@
       "members": []
     },
     {
+      "name": "LOCK_OPERATION",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum LOCK_OPERATION",
+      "values": [
+        {"name":"IoReadAccess"},
+        {"name":"IoWriteAccess"},
+        {"name":"IoModifyAccess"}
+      ]
+    },
+    {
       "name": "LPC_MESSAGE",
       "kind": "type",
       "in": "modWDM",
@@ -11247,6 +11878,21 @@
       "fields": [
         {"name":"pLuid","vis":"public","signature":"pLuid As LUID"},
         {"name":"Attributes","vis":"public","signature":"Attributes As SE_PRIVILEGE_ATTR"}
+      ],
+      "members": []
+    },
+    {
+      "name": "MAILSLOT_CREATE_PARAMETERS",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type MAILSLOT_CREATE_PARAMETERS",
+      "fields": [
+        {"name":"MailslotQuota","vis":"public","signature":"MailslotQuota As Long"},
+        {"name":"MaximumMessageSize","vis":"public","signature":"MaximumMessageSize As Long"},
+        {"name":"ReadTimeout","vis":"public","signature":"ReadTimeout As LARGE_INTEGER"},
+        {"name":"TimeoutSpecified","vis":"public","signature":"TimeoutSpecified As Byte"}
       ],
       "members": []
     },
@@ -11467,6 +12113,25 @@
         {"name":"MB_MODEMASK","value":"&H00003000"},
         {"name":"MB_MISCMASK","value":"&H0000C000&"}
       ]
+    },
+    {
+      "name": "NAMED_PIPE_CREATE_PARAMETERS",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type NAMED_PIPE_CREATE_PARAMETERS",
+      "fields": [
+        {"name":"NamedPipeType","vis":"public","signature":"NamedPipeType As PipeModeFlags"},
+        {"name":"ReadMode","vis":"public","signature":"ReadMode As Long"},
+        {"name":"CompletionMode","vis":"public","signature":"CompletionMode As Long"},
+        {"name":"MaximumInstances","vis":"public","signature":"MaximumInstances As Long"},
+        {"name":"InboundQuota","vis":"public","signature":"InboundQuota As Long"},
+        {"name":"OutboundQuota","vis":"public","signature":"OutboundQuota As Long"},
+        {"name":"DefaultTimeout","vis":"public","signature":"DefaultTimeout As LARGE_INTEGER"},
+        {"name":"TimeoutSpecified","vis":"public","signature":"TimeoutSpecified As Byte"}
+      ],
+      "members": []
     },
     {
       "name": "NPAGED_LOOKASIDE_LIST",
@@ -13457,6 +14122,25 @@
       ]
     },
     {
+      "name": "PNP_DEVICE_STATE",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum PNP_DEVICE_STATE",
+      "values": [
+        {"name":"PNP_DEVICE_DISABLED","value":"&H00000001"},
+        {"name":"PNP_DEVICE_DONT_DISPLAY_IN_UI","value":"&H00000002"},
+        {"name":"PNP_DEVICE_FAILED","value":"&H00000004"},
+        {"name":"PNP_DEVICE_REMOVED","value":"&H00000008"},
+        {"name":"PNP_DEVICE_RESOURCE_REQUIREMENTS_CHANGED","value":"&H00000010"},
+        {"name":"PNP_DEVICE_NOT_DISABLEABLE","value":"&H00000020"},
+        {"name":"PNP_DEVICE_DISCONNECTED","value":"&H00000040"},
+        {"name":"PNP_DEVICE_RESOURCE_UPDATED","value":"&H00000080"},
+        {"name":"PNP_DEVICE_ASSIGNED_TO_GUEST","value":"&H00000100"}
+      ]
+    },
+    {
       "name": "POOL_EXTENDED_PARAMETER",
       "kind": "type",
       "in": "modWDM",
@@ -13576,6 +14260,63 @@
         {"name":"ClientViewSizeOrCallbackId","vis":"public","signature":"ClientViewSizeOrCallbackId As LongPtr"}
       ],
       "members": []
+    },
+    {
+      "name": "POWER_ACTION",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum POWER_ACTION",
+      "values": [
+        {"name":"PowerActionNone","value":"0"},
+        {"name":"PowerActionReserved"},
+        {"name":"PowerActionSleep"},
+        {"name":"PowerActionHibernate"},
+        {"name":"PowerActionShutdown"},
+        {"name":"PowerActionShutdownReset"},
+        {"name":"PowerActionShutdownOff"},
+        {"name":"PowerActionWarmEject"},
+        {"name":"PowerActionDisplayOff"}
+      ]
+    },
+    {
+      "name": "POWER_SEQUENCE",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type POWER_SEQUENCE",
+      "fields": [
+        {"name":"SequenceD1","vis":"public","signature":"SequenceD1 As Long"},
+        {"name":"SequenceD2","vis":"public","signature":"SequenceD2 As Long"},
+        {"name":"SequenceD3","vis":"public","signature":"SequenceD3 As Long"}
+      ],
+      "members": []
+    },
+    {
+      "name": "POWER_STATE",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum POWER_STATE",
+      "description": "Union of SYSTEM_POWER_STATE and DEVICE_POWER_STATE",
+      "values": [
+        {"name":"_"}
+      ]
+    },
+    {
+      "name": "POWER_STATE_TYPE",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum POWER_STATE_TYPE",
+      "values": [
+        {"name":"SystemPowerState","value":"0"},
+        {"name":"DevicePowerState"}
+      ]
     },
     {
       "name": "PROCESS_CREATE_FLAGS",
@@ -13923,6 +14664,49 @@
         {"name":"PsRequestDuplicate"},
         {"name":"PsAlwaysDuplicate"},
         {"name":"PsMaxStdHandleStates"}
+      ]
+    },
+    {
+      "name": "PipeEndFlags",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum PipeEndFlags",
+      "values": [
+        {"name":"PIPE_CLIENT_END","value":"&H00000000"},
+        {"name":"PIPE_SERVER_END","value":"&H00000001"}
+      ]
+    },
+    {
+      "name": "PipeModeFlags",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum PipeModeFlags",
+      "values": [
+        {"name":"PIPE_WAIT","value":"&H00000000"},
+        {"name":"PIPE_NOWAIT","value":"&H00000001"},
+        {"name":"PIPE_READMODE_BYTE","value":"&H00000000"},
+        {"name":"PIPE_READMODE_MESSAGE","value":"&H00000002"},
+        {"name":"PIPE_TYPE_BYTE","value":"&H00000000"},
+        {"name":"PIPE_TYPE_MESSAGE","value":"&H00000004"},
+        {"name":"PIPE_ACCEPT_REMOTE_CLIENTS","value":"&H00000000"},
+        {"name":"PIPE_REJECT_REMOTE_CLIENTS","value":"&H00000008"}
+      ]
+    },
+    {
+      "name": "PipeOpenMode",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum PipeOpenMode",
+      "values": [
+        {"name":"PIPE_ACCESS_DUPLEX","value":"&H3"},
+        {"name":"PIPE_ACCESS_INBOUND","value":"&H1"},
+        {"name":"PIPE_ACCESS_OUTBOUND","value":"&H2"}
       ]
     },
     {
@@ -14882,6 +15666,39 @@
       ]
     },
     {
+      "name": "SCSI_REQUEST_BLOCK",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type SCSI_REQUEST_BLOCK",
+      "fields": [
+        {"name":"Length","vis":"public","signature":"Length As Integer"},
+        {"name":"Function","vis":"public","signature":"Function As Byte"},
+        {"name":"SrbStatus","vis":"public","signature":"SrbStatus As Byte"},
+        {"name":"ScsiStatus","vis":"public","signature":"ScsiStatus As Byte"},
+        {"name":"PathId","vis":"public","signature":"PathId As Byte"},
+        {"name":"TargetId","vis":"public","signature":"TargetId As Byte"},
+        {"name":"Lun","vis":"public","signature":"Lun As Byte"},
+        {"name":"QueueTag","vis":"public","signature":"QueueTag As Byte"},
+        {"name":"QueueAction","vis":"public","signature":"QueueAction As Byte"},
+        {"name":"CdbLength","vis":"public","signature":"CdbLength As Byte"},
+        {"name":"SenseInfoBufferLength","vis":"public","signature":"SenseInfoBufferLength As Byte"},
+        {"name":"SrbFlags","vis":"public","signature":"SrbFlags As SrbFlags"},
+        {"name":"DataTransferLength","vis":"public","signature":"DataTransferLength As Long"},
+        {"name":"TimeOutValue","vis":"public","signature":"TimeOutValue As Long"},
+        {"name":"DataBuffer","vis":"public","signature":"DataBuffer As LongPtr"},
+        {"name":"SenseInfoBuffer","vis":"public","signature":"SenseInfoBuffer As LongPtr"},
+        {"name":"NextSrb","vis":"public","signature":"NextSrb As LongPtr"},
+        {"name":"OriginalRequest","vis":"public","signature":"OriginalRequest As LongPtr"},
+        {"name":"SrbExtension","vis":"public","signature":"SrbExtension as LongPtr"},
+        {"name":"StatusKeyOrTimeout","vis":"public","signature":"StatusKeyOrTimeout As Long"},
+        {"name":"Reserved","vis":"public","cond":"Win64","signature":"Reserved As Long"},
+        {"name":"Cdb","vis":"public","signature":"Cdb(15) As Byte"}
+      ],
+      "members": []
+    },
+    {
       "name": "SECTION_OBJECT_POINTERS",
       "kind": "type",
       "in": "modWDM",
@@ -15119,6 +15936,31 @@
       ]
     },
     {
+      "name": "SINGLE_LIST_ENTRY",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type SINGLE_LIST_ENTRY",
+      "fields": [
+        {"name":"Next","vis":"public","signature":"Next As LongPtr"}
+      ],
+      "members": []
+    },
+    {
+      "name": "SLIST_ENTRY",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type SLIST_ENTRY",
+      "fields": [
+        {"name":"Next","vis":"public","signature":"Next As LongPtr"},
+        {"name":"align","vis":"public","cond":"Win64","signature":"align As LongLong"}
+      ],
+      "members": []
+    },
+    {
       "name": "SLIST_HEADER",
       "kind": "type",
       "in": "modWDM",
@@ -15139,6 +15981,36 @@
       "signature": "Public Type SLIST_HEADER",
       "fields": [
         {"name":"Alignment","vis":"public","signature":"Alignment As LongLong"}
+      ],
+      "members": []
+    },
+    {
+      "name": "SYSTEM_POWER_STATE",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum SYSTEM_POWER_STATE",
+      "values": [
+        {"name":"PowerSystemUnspecified","value":"0"},
+        {"name":"PowerSystemWorking","value":"1"},
+        {"name":"PowerSystemSleeping1","value":"2"},
+        {"name":"PowerSystemSleeping2","value":"3"},
+        {"name":"PowerSystemSleeping3","value":"4"},
+        {"name":"PowerSystemHibernate","value":"5"},
+        {"name":"PowerSystemShutdown","value":"6"},
+        {"name":"PowerSystemMaximum","value":"7"}
+      ]
+    },
+    {
+      "name": "SYSTEM_POWER_STATE_CONTEXT",
+      "kind": "type",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Type SYSTEM_POWER_STATE_CONTEXT",
+      "fields": [
+        {"name":"ContextAsUlong","vis":"public","signature":"ContextAsUlong As Long"}
       ],
       "members": []
     },
@@ -15176,6 +16048,128 @@
         {"name":"DbgMultiSessionSku","value":"&H0100"},
         {"name":"DbgMultiUsersInSessionSku","value":"&H200"},
         {"name":"DbgStateSeparationEnabled","value":"&H400"}
+      ]
+    },
+    {
+      "name": "SrbFlags",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum SrbFlags",
+      "values": [
+        {"name":"SRB_FLAGS_QUEUE_ACTION_ENABLE","value":"&H00000002"},
+        {"name":"SRB_FLAGS_DISABLE_DISCONNECT","value":"&H00000004"},
+        {"name":"SRB_FLAGS_DISABLE_SYNCH_TRANSFER","value":"&H00000008"},
+        {"name":"SRB_FLAGS_BYPASS_FROZEN_QUEUE","value":"&H00000010"},
+        {"name":"SRB_FLAGS_DISABLE_AUTOSENSE","value":"&H00000020"},
+        {"name":"SRB_FLAGS_DATA_IN","value":"&H00000040"},
+        {"name":"SRB_FLAGS_DATA_OUT","value":"&H00000080"},
+        {"name":"SRB_FLAGS_NO_DATA_TRANSFER","value":"&H00000000"},
+        {"name":"SRB_FLAGS_UNSPECIFIED_DIRECTION","value":"(SRB_FLAGS_DATA_IN Or SRB_FLAGS_DATA_OUT)"},
+        {"name":"SRB_FLAGS_NO_QUEUE_FREEZE","value":"&H00000100"},
+        {"name":"SRB_FLAGS_ADAPTER_CACHE_ENABLE","value":"&H00000200"},
+        {"name":"SRB_FLAGS_FREE_SENSE_BUFFER","value":"&H00000400"},
+        {"name":"SRB_FLAGS_D3_PROCESSING","value":"&H00000800"},
+        {"name":"SRB_FLAGS_SEQUENTIAL_REQUIRED","value":"&H00001000"},
+        {"name":"SRB_FLAGS_IS_ACTIVE","value":"&H00010000"},
+        {"name":"SRB_FLAGS_ALLOCATED_FROM_ZONE","value":"&H00020000"},
+        {"name":"SRB_FLAGS_SGLIST_FROM_POOL","value":"&H00040000"},
+        {"name":"SRB_FLAGS_BYPASS_LOCKED_QUEUE","value":"&H00080000"},
+        {"name":"SRB_FLAGS_NO_KEEP_AWAKE","value":"&H00100000"},
+        {"name":"SRB_FLAGS_PORT_DRIVER_ALLOCSENSE","value":"&H00200000"},
+        {"name":"SRB_FLAGS_PORT_DRIVER_SENSEHASPORT","value":"&H00400000"},
+        {"name":"SRB_FLAGS_DONT_START_NEXT_PACKET","value":"&H00800000"},
+        {"name":"SRB_FLAGS_PORT_DRIVER_RESERVED","value":"&H0F000000"},
+        {"name":"SRB_FLAGS_CLASS_DRIVER_RESERVED","value":"&HF0000000"}
+      ]
+    },
+    {
+      "name": "SrbFunctionCodes",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum SrbFunctionCodes",
+      "values": [
+        {"name":"SRB_FUNCTION_EXECUTE_SCSI","value":"&H00"},
+        {"name":"SRB_FUNCTION_CLAIM_DEVICE","value":"&H01"},
+        {"name":"SRB_FUNCTION_IO_CONTROL","value":"&H02"},
+        {"name":"SRB_FUNCTION_RECEIVE_EVENT","value":"&H03"},
+        {"name":"SRB_FUNCTION_RELEASE_QUEUE","value":"&H04"},
+        {"name":"SRB_FUNCTION_ATTACH_DEVICE","value":"&H05"},
+        {"name":"SRB_FUNCTION_RELEASE_DEVICE","value":"&H06"},
+        {"name":"SRB_FUNCTION_SHUTDOWN","value":"&H07"},
+        {"name":"SRB_FUNCTION_FLUSH","value":"&H08"},
+        {"name":"SRB_FUNCTION_PROTOCOL_COMMAND","value":"&H09"},
+        {"name":"SRB_FUNCTION_EXECUTE_NVME","value":"&H0A"},
+        {"name":"SRB_FUNCTION_ABORT_COMMAND","value":"&H10"},
+        {"name":"SRB_FUNCTION_RELEASE_RECOVERY","value":"&H11"},
+        {"name":"SRB_FUNCTION_RESET_BUS","value":"&H12"},
+        {"name":"SRB_FUNCTION_RESET_DEVICE","value":"&H13"},
+        {"name":"SRB_FUNCTION_TERMINATE_IO","value":"&H14"},
+        {"name":"SRB_FUNCTION_FLUSH_QUEUE","value":"&H15"},
+        {"name":"SRB_FUNCTION_REMOVE_DEVICE","value":"&H16"},
+        {"name":"SRB_FUNCTION_WMI","value":"&H17"},
+        {"name":"SRB_FUNCTION_LOCK_QUEUE","value":"&H18"},
+        {"name":"SRB_FUNCTION_UNLOCK_QUEUE","value":"&H19"},
+        {"name":"SRB_FUNCTION_QUIESCE_DEVICE","value":"&H1a"},
+        {"name":"SRB_FUNCTION_RESET_LOGICAL_UNIT","value":"&H20"},
+        {"name":"SRB_FUNCTION_SET_LINK_TIMEOUT","value":"&H21"},
+        {"name":"SRB_FUNCTION_LINK_TIMEOUT_OCCURRED","value":"&H22"},
+        {"name":"SRB_FUNCTION_LINK_TIMEOUT_COMPLETE","value":"&H23"},
+        {"name":"SRB_FUNCTION_POWER","value":"&H24"},
+        {"name":"SRB_FUNCTION_PNP","value":"&H25"},
+        {"name":"SRB_FUNCTION_DUMP_POINTERS","value":"&H26"},
+        {"name":"SRB_FUNCTION_FREE_DUMP_POINTERS","value":"&H27"},
+        {"name":"SRB_FUNCTION_STORAGE_REQUEST_BLOCK","value":"&H28"},
+        {"name":"SRB_FUNCTION_NVMEOF_OPERATION","value":"&H2c"}
+      ]
+    },
+    {
+      "name": "SrbStatusValues",
+      "kind": "enum",
+      "in": "modWDM",
+      "vis": "public",
+      "file": "modWDM.twin",
+      "signature": "Public Enum SrbStatusValues",
+      "values": [
+        {"name":"SRB_STATUS_PENDING","value":"&H00"},
+        {"name":"SRB_STATUS_SUCCESS","value":"&H01"},
+        {"name":"SRB_STATUS_ABORTED","value":"&H02"},
+        {"name":"SRB_STATUS_ABORT_FAILED","value":"&H03"},
+        {"name":"SRB_STATUS_ERROR","value":"&H04"},
+        {"name":"SRB_STATUS_BUSY","value":"&H05"},
+        {"name":"SRB_STATUS_INVALID_REQUEST","value":"&H06"},
+        {"name":"SRB_STATUS_INVALID_PATH_ID","value":"&H07"},
+        {"name":"SRB_STATUS_NO_DEVICE","value":"&H08"},
+        {"name":"SRB_STATUS_TIMEOUT","value":"&H09"},
+        {"name":"SRB_STATUS_SELECTION_TIMEOUT","value":"&H0A"},
+        {"name":"SRB_STATUS_COMMAND_TIMEOUT","value":"&H0B"},
+        {"name":"SRB_STATUS_MESSAGE_REJECTED","value":"&H0D"},
+        {"name":"SRB_STATUS_BUS_RESET","value":"&H0E"},
+        {"name":"SRB_STATUS_PARITY_ERROR","value":"&H0F"},
+        {"name":"SRB_STATUS_REQUEST_SENSE_FAILED","value":"&H10"},
+        {"name":"SRB_STATUS_NO_HBA","value":"&H11"},
+        {"name":"SRB_STATUS_DATA_OVERRUN","value":"&H12"},
+        {"name":"SRB_STATUS_UNEXPECTED_BUS_FREE","value":"&H13"},
+        {"name":"SRB_STATUS_PHASE_SEQUENCE_FAILURE","value":"&H14"},
+        {"name":"SRB_STATUS_BAD_SRB_BLOCK_LENGTH","value":"&H15"},
+        {"name":"SRB_STATUS_REQUEST_FLUSHED","value":"&H16"},
+        {"name":"SRB_STATUS_ACCESS_DENIED","value":"&H17"},
+        {"name":"SRB_STATUS_OPERATION_IN_PROGRESS","value":"&H18"},
+        {"name":"SRB_STATUS_INVALID_LUN","value":"&H20"},
+        {"name":"SRB_STATUS_INVALID_TARGET_ID","value":"&H21"},
+        {"name":"SRB_STATUS_BAD_FUNCTION","value":"&H22"},
+        {"name":"SRB_STATUS_ERROR_RECOVERY","value":"&H23"},
+        {"name":"SRB_STATUS_NOT_POWERED","value":"&H24"},
+        {"name":"SRB_STATUS_LINK_DOWN","value":"&H25"},
+        {"name":"SRB_STATUS_INSUFFICIENT_RESOURCES","value":"&H26"},
+        {"name":"SRB_STATUS_THROTTLED_REQUEST","value":"&H27"},
+        {"name":"SRB_STATUS_INVALID_PARAMETER","value":"&H28"},
+        {"name":"SRB_STATUS_INTERNAL_ERROR","value":"&H30"},
+        {"name":"SRB_STATUS_QUEUE_FROZEN","value":"&H40"},
+        {"name":"SRB_STATUS_AUTOSENSE_VALID","value":"&H80"}
       ]
     },
     {

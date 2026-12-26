@@ -14,6 +14,27 @@ Module WDMValueTests
     End Sub
 
     [TestCase]
+    Public Sub BUS_QUERY_ID_TYPE_Values()
+        Expect.Begin
+        Expect.AreEqual 0, CLng(BusQueryDeviceID), "BusQueryDeviceID"
+        Expect.AreEqual 1, CLng(BusQueryHardwareIDs), "BusQueryHardwareIDs"
+        Expect.AreEqual 2, CLng(BusQueryCompatibleIDs), "BusQueryCompatibleIDs"
+        Expect.AreEqual 3, CLng(BusQueryInstanceID), "BusQueryInstanceID"
+        Expect.AreEqual 4, CLng(BusQueryDeviceSerialNumber), "BusQueryDeviceSerialNumber"
+        Expect.AreEqual 5, CLng(BusQueryContainerID), "BusQueryContainerID"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub CREATE_FILE_TYPE_Values()
+        Expect.Begin
+        Expect.AreEqual 0, CLng(CreateFileTypeNone), "CreateFileTypeNone"
+        Expect.AreEqual 1, CLng(CreateFileTypeNamedPipe), "CreateFileTypeNamedPipe"
+        Expect.AreEqual 2, CLng(CreateFileTypeMailslot), "CreateFileTypeMailslot"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub DEVICE_OBJECT_FLAGS_Values()
         Expect.Begin
         Expect.AreEqual 2, CLng(DO_VERIFY_VOLUME), "DO_VERIFY_VOLUME"
@@ -42,6 +63,31 @@ Module WDMValueTests
         Expect.AreEqual 134217728, CLng(DO_DEVICE_IRP_REQUIRES_EXTENSION), "DO_DEVICE_IRP_REQUIRES_EXTENSION"
         Expect.AreEqual 268435456, CLng(DO_DAX_VOLUME), "DO_DAX_VOLUME"
         Expect.AreEqual 536870912, CLng(DO_BOOT_CRITICAL), "DO_BOOT_CRITICAL"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub DEVICE_POWER_STATE_Values()
+        Expect.Begin
+        Expect.AreEqual 0, CLng(PowerDeviceUnspecified), "PowerDeviceUnspecified"
+        Expect.AreEqual 1, CLng(PowerDeviceD0), "PowerDeviceD0"
+        Expect.AreEqual 2, CLng(PowerDeviceD1), "PowerDeviceD1"
+        Expect.AreEqual 3, CLng(PowerDeviceD2), "PowerDeviceD2"
+        Expect.AreEqual 4, CLng(PowerDeviceD3), "PowerDeviceD3"
+        Expect.AreEqual 5, CLng(PowerDeviceMaximum), "PowerDeviceMaximum"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub DEVICE_RELATION_TYPE_Values()
+        Expect.Begin
+        Expect.AreEqual 0, CLng(BusRelations), "BusRelations"
+        Expect.AreEqual 1, CLng(EjectionRelations), "EjectionRelations"
+        Expect.AreEqual 2, CLng(PowerRelations), "PowerRelations"
+        Expect.AreEqual 3, CLng(RemovalRelations), "RemovalRelations"
+        Expect.AreEqual 4, CLng(TargetDeviceRelation), "TargetDeviceRelation"
+        Expect.AreEqual 5, CLng(SingleBusRelations), "SingleBusRelations"
+        Expect.AreEqual 6, CLng(TransportRelations), "TransportRelations"
         Expect.Done
     End Sub
 
@@ -137,6 +183,16 @@ Module WDMValueTests
         Expect.AreEqual 95, CLng(FILE_DEVICE_EVENT_COLLECTOR), "FILE_DEVICE_EVENT_COLLECTOR"
         Expect.AreEqual 96, CLng(FILE_DEVICE_USB4), "FILE_DEVICE_USB4"
         Expect.AreEqual 97, CLng(FILE_DEVICE_SOUNDWIRE), "FILE_DEVICE_SOUNDWIRE"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub DIRECTORY_NOTIFY_INFORMATION_CLASS_Values()
+        Expect.Begin
+        Expect.AreEqual 1, CLng(DirectoryNotifyInformation), "DirectoryNotifyInformation"
+        Expect.AreEqual 2, CLng(DirectoryNotifyExtendedInformation), "DirectoryNotifyExtendedInformation"
+        Expect.AreEqual 3, CLng(DirectoryNotifyFullInformation), "DirectoryNotifyFullInformation"
+        Expect.AreEqual 4, CLng(DirectoryNotifyMaximumInformation), "DirectoryNotifyMaximumInformation"
         Expect.Done
     End Sub
 
@@ -687,6 +743,18 @@ Module WDMValueTests
     End Sub
 
     [TestCase]
+    Public Sub IoslCreateFlags_Values()
+        Expect.Begin
+        Expect.AreEqual 1, CLng(SL_FORCE_ACCESS_CHECK), "SL_FORCE_ACCESS_CHECK"
+        Expect.AreEqual 2, CLng(SL_OPEN_PAGING_FILE), "SL_OPEN_PAGING_FILE"
+        Expect.AreEqual 4, CLng(SL_OPEN_TARGET_DIRECTORY), "SL_OPEN_TARGET_DIRECTORY"
+        Expect.AreEqual 8, CLng(SL_STOP_ON_SYMLINK), "SL_STOP_ON_SYMLINK"
+        Expect.AreEqual 64, CLng(SL_IGNORE_READONLY_ATTRIBUTE), "SL_IGNORE_READONLY_ATTRIBUTE"
+        Expect.AreEqual 128, CLng(SL_CASE_SENSITIVE), "SL_CASE_SENSITIVE"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub IrpFlags_Values()
         Expect.Begin
         Expect.AreEqual 1, CLng(IRP_NOCACHE), "IRP_NOCACHE"
@@ -811,6 +879,15 @@ Module WDMValueTests
         Expect.AreEqual 39, CLng(WrPhysicalFault), "WrPhysicalFault"
         Expect.AreEqual 40, CLng(WrIoRing), "WrIoRing"
         Expect.AreEqual 41, CLng(WrMdlCache), "WrMdlCache"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub LOCK_OPERATION_Values()
+        Expect.Begin
+        Expect.AreEqual 0, CLng(IoReadAccess), "IoReadAccess"
+        Expect.AreEqual 1, CLng(IoWriteAccess), "IoWriteAccess"
+        Expect.AreEqual 2, CLng(IoModifyAccess), "IoModifyAccess"
         Expect.Done
     End Sub
 
@@ -2580,6 +2657,21 @@ Module WDMValueTests
     End Sub
 
     [TestCase]
+    Public Sub PNP_DEVICE_STATE_Values()
+        Expect.Begin
+        Expect.AreEqual 1, CLng(PNP_DEVICE_DISABLED), "PNP_DEVICE_DISABLED"
+        Expect.AreEqual 2, CLng(PNP_DEVICE_DONT_DISPLAY_IN_UI), "PNP_DEVICE_DONT_DISPLAY_IN_UI"
+        Expect.AreEqual 4, CLng(PNP_DEVICE_FAILED), "PNP_DEVICE_FAILED"
+        Expect.AreEqual 8, CLng(PNP_DEVICE_REMOVED), "PNP_DEVICE_REMOVED"
+        Expect.AreEqual 16, CLng(PNP_DEVICE_RESOURCE_REQUIREMENTS_CHANGED), "PNP_DEVICE_RESOURCE_REQUIREMENTS_CHANGED"
+        Expect.AreEqual 32, CLng(PNP_DEVICE_NOT_DISABLEABLE), "PNP_DEVICE_NOT_DISABLEABLE"
+        Expect.AreEqual 64, CLng(PNP_DEVICE_DISCONNECTED), "PNP_DEVICE_DISCONNECTED"
+        Expect.AreEqual 128, CLng(PNP_DEVICE_RESOURCE_UPDATED), "PNP_DEVICE_RESOURCE_UPDATED"
+        Expect.AreEqual 256, CLng(PNP_DEVICE_ASSIGNED_TO_GUEST), "PNP_DEVICE_ASSIGNED_TO_GUEST"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub POOL_EXTENDED_PARAMETER_TYPE_Values()
         Expect.Begin
         Expect.AreEqual 0, CLng(PoolExtendedParameterInvalidType), "PoolExtendedParameterInvalidType"
@@ -2616,6 +2708,29 @@ Module WDMValueTests
         Expect.AreEqual 512, CLng(NonPagedPoolNx), "NonPagedPoolNx"
         Expect.AreEqual 516, CLng(NonPagedPoolNxCacheAligned), "NonPagedPoolNxCacheAligned"
         Expect.AreEqual 544, CLng(NonPagedPoolSessionNx), "NonPagedPoolSessionNx"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub POWER_ACTION_Values()
+        Expect.Begin
+        Expect.AreEqual 0, CLng(PowerActionNone), "PowerActionNone"
+        Expect.AreEqual 1, CLng(PowerActionReserved), "PowerActionReserved"
+        Expect.AreEqual 2, CLng(PowerActionSleep), "PowerActionSleep"
+        Expect.AreEqual 3, CLng(PowerActionHibernate), "PowerActionHibernate"
+        Expect.AreEqual 4, CLng(PowerActionShutdown), "PowerActionShutdown"
+        Expect.AreEqual 5, CLng(PowerActionShutdownReset), "PowerActionShutdownReset"
+        Expect.AreEqual 6, CLng(PowerActionShutdownOff), "PowerActionShutdownOff"
+        Expect.AreEqual 7, CLng(PowerActionWarmEject), "PowerActionWarmEject"
+        Expect.AreEqual 8, CLng(PowerActionDisplayOff), "PowerActionDisplayOff"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub POWER_STATE_TYPE_Values()
+        Expect.Begin
+        Expect.AreEqual 0, CLng(SystemPowerState), "SystemPowerState"
+        Expect.AreEqual 1, CLng(DevicePowerState), "DevicePowerState"
         Expect.Done
     End Sub
 
@@ -3006,6 +3121,20 @@ Module WDMValueTests
     End Sub
 
     [TestCase]
+    Public Sub SYSTEM_POWER_STATE_Values()
+        Expect.Begin
+        Expect.AreEqual 0, CLng(PowerSystemUnspecified), "PowerSystemUnspecified"
+        Expect.AreEqual 1, CLng(PowerSystemWorking), "PowerSystemWorking"
+        Expect.AreEqual 2, CLng(PowerSystemSleeping1), "PowerSystemSleeping1"
+        Expect.AreEqual 3, CLng(PowerSystemSleeping2), "PowerSystemSleeping2"
+        Expect.AreEqual 4, CLng(PowerSystemSleeping3), "PowerSystemSleeping3"
+        Expect.AreEqual 5, CLng(PowerSystemHibernate), "PowerSystemHibernate"
+        Expect.AreEqual 6, CLng(PowerSystemShutdown), "PowerSystemShutdown"
+        Expect.AreEqual 7, CLng(PowerSystemMaximum), "PowerSystemMaximum"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub SecurePoolFlags_Values()
         Expect.Begin
         Expect.AreEqual 0, CLng(SECURE_POOL_FLAGS_NONE), "SECURE_POOL_FLAGS_NONE"
@@ -3326,6 +3455,7 @@ Module WDMValueTests
         #Else
             Expect.AreEqual 256, CLng(PORT_MAXIMUM_MESSAGE_LENGTH), "PORT_MAXIMUM_MESSAGE_LENGTH"
         #End If
+        Expect.AreEqual 7, CLng(POWER_SYSTEM_MAXIMUM), "POWER_SYSTEM_MAXIMUM"
         Expect.AreEqual 65535, CLng(PS_ATTRIBUTE_NUMBER_MASK), "PS_ATTRIBUTE_NUMBER_MASK"
         Expect.AreEqual 64, CLng(RESOURCE_HASH_TABLE_SIZE), "RESOURCE_HASH_TABLE_SIZE"
         Expect.AreEqual 64, CLng(RTL_QUERY_REGISTRY_DELETE), "RTL_QUERY_REGISTRY_DELETE"

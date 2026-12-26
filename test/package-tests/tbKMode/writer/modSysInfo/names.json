@@ -185,6 +185,7 @@
     "TOKEN_USER_CLAIMS": "A token's user claims."
   },
   "enums": {
+    "LockVMMapTypes": "What **ZwLockVirtualMemory** and **ZwUnlockVirtualMemory** of [modWDM](modWDM) lock: **MAP_PROCESS** or **MAP_SYSTEM**.",
     "CheckTokenMembershipExFlags": "The flags of **CheckTokenMembershipEx**, a routine the package does not declare: include AppContainer and less-privileged AppContainer tokens.",
     "FILE_CS_FLAGS": "The flags of **FILE_CASE_SENSITIVE_INFORMATION.Flags**.",
     "FILE_DISPOSITION_EX_FLAGS": "The `FILE_DISPOSITION_` flags of **FILE_DISPOSITION_INFO_EX.Flags**.",
