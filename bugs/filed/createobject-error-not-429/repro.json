@@ -10,5 +10,6 @@
       "^FAIL RegressionTests\\.GetObject_UnknownProgId_Raises429: .*Actual: -2147221005",
       "^FAIL RegressionTests\\.GetObject_ClassWithNoRunningObject_Raises429: .*Actual: -2147221021"
     ]
-  }
+  },
+  "issue": 2611
 }

@@ -10,6 +10,10 @@
       "^CountSteps\\(1, flag\\) = 1$",
       "^--- exe: exit 1$"
     ],
-    "absent": ["^CountSteps\\(3, flag\\) = 3$", "^--- exe: exit 3$"]
-  }
+    "absent": [
+      "^CountSteps\\(3, flag\\) = 3$",
+      "^--- exe: exit 3$"
+    ]
+  },
+  "issue": 2612
 }

@@ -10,5 +10,6 @@
       "^Enumerator raises error 5: header=1 body=6 ",
       "^Nothing, handler with Resume Next: header=1 body=4 passes: error -2147467259 error 91 body error 91 body"
     ]
-  }
+  },
+  "issue": 2608
 }

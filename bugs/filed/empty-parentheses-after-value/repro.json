@@ -13,5 +13,6 @@
       "^VarLong\\(\\)\\(\\) \\[Variant\\]: result=\\[\\] error -2147467259$",
       "^v\\(\\) \\[Variant variable\\]: result=\\[\\] error -2147467259$"
     ]
-  }
+  },
+  "issue": 2610
 }
