@@ -14,5 +14,6 @@
       "^FAIL RegressionTests.RaiseEventByName_Dictionary_RaisesAnError: .*ACCESS_VIOLATION",
       "^FAIL RegressionTests.RaiseEventByName2_Collection_RaisesAnError: .*ACCESS_VIOLATION"
     ]
-  }
+  },
+  "issue": 2593
 }

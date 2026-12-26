@@ -9,5 +9,6 @@
       "^FAIL RegressionTests.SendKeys_WhiteSmilingFace_SendsTheCharacter: .*Actual: \"10d BFd BFu 10u\"",
       "^FAIL RegressionTests.SendKeys_AMacron_SendsTheCharacter: .*Actual: \"10d 41d 41u 10u\""
     ]
-  }
+  },
+  "issue": 2591
 }

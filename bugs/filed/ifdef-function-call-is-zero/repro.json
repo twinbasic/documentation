@@ -13,5 +13,6 @@
       "^FAIL RegressionTests.If_LenOfBuildTypeEqualsTwelve_IsTrue: ",
       "^FAIL RegressionTests.Const_FromCBoolOfOne_IsTrue: "
     ]
-  }
+  },
+  "issue": 2592
 }
