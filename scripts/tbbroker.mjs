@@ -1,6 +1,6 @@
 // Builds tbbroker (scripts/broker/, WIP.Broker.md) and installs it where every client looks for it:
 // %LOCALAPPDATA%\tbbroker\tbbroker.exe. That is outside every checkout, so the clients of each
-// worktree and of launcher-re find the same one, and the broker that runs never holds a file of a
+// worktree and of tbLauncher find the same one, and the broker that runs never holds a file of a
 // worktree open.
 //
 //     node scripts/tbbroker.mjs install                 build it with tbbuild, then install it

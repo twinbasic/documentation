@@ -30,6 +30,10 @@ An annuity is a series of fixed cash payments made over a period of time. An ann
 
 For all arguments, cash paid out (such as deposits to savings) is represented by negative numbers; cash received (such as dividend checks) is represented by positive numbers.
 
+<!-- test: bug nper-opposite-signs-overflow, errors VBA.Financial -->
+> [!NOTE] BETA 1064
+> Given a *rate* and a *pmt* of opposite signs, as in every loan or savings plan at a positive rate, **NPer** raises error 6, *Overflow*, the loan of the example below included: `NPer(0.01, -100, 1000)` raises it, where VB6 and 64-bit VBA return 10.5886444594232. Changing the signs of *pmt*, *pv* and *fv* together leaves the number of periods the same and avoids the error: `NPer(0.01, 100, -1000)` returns 10.5886444594232, and `NPer(0.01, 100, -1000, -100)` returns 11.5886444594232, as `NPer(0.01, -100, 1000, 100)` does in VB6.
+
 <!-- errors: generated from errors/VBA.Financial.yml by scripts/errors.mjs write; edit the data, not this section -->
 ### Common Errors
 
@@ -41,19 +45,19 @@ For all arguments, cash paid out (such as deposits to savings) is represented by
 | [13 (`&HD`)](tb:Errors#13), *Type mismatch* | *fv* or *type* is a string that is not a number<br>*fv* or *type* is **Null** |
 | [94 (`&H5E`)](tb:Errors#94), *Invalid use of Null* | *rate*, *pmt* or *pv* is **Null** |
 
-> [!NOTE] BETA 1063
+> [!NOTE] BETA 1064
 > When *rate* and *pmt* are of opposite signs, as in a loan or a savings plan, and a number of periods exists, VB6 and 64-bit VBA raise no error.
 
-> [!NOTE] BETA 1063
+> [!NOTE] BETA 1064
 > When no number of periods exists, as when *pmt* does not cover the interest, or *rate* is -1 and *pmt* is greater than 0, VB6 and 64-bit VBA raise error [5 (`&H5`)](tb:Errors#5), *Invalid procedure call or argument*, instead.
 
-> [!NOTE] BETA 1063
+> [!NOTE] BETA 1064
 > When *pmt* is 0 and *rate* is not 0, or *rate* is -1 and *pmt* is less than 0, VB6 and 64-bit VBA raise error [5 (`&H5`)](tb:Errors#5), *Invalid procedure call or argument*, instead.
 
-> [!NOTE] BETA 1063
+> [!NOTE] BETA 1064
 > When *rate* and *pmt* are both 0, VB6 and 64-bit VBA raise error [5 (`&H5`)](tb:Errors#5), *Invalid procedure call or argument*, instead.
 
-> [!NOTE] BETA 1063
+> [!NOTE] BETA 1064
 > When *fv* or *type* is **Null**, VB6 and 64-bit VBA raise error [94 (`&H5E`)](tb:Errors#94), *Invalid use of Null*, instead.
 
 <!-- /errors -->

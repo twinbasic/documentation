@@ -7,9 +7,11 @@
 //   "a DLL whose Settings names no startup object shows (none) in Project Settings, and Start runs Main"
 //     bugs/dll-startup-default-runs-main
 //   "Sample 22's Uninstall button of service 1 registers the event log of service 2"
-//     bugs/sample22-event-log-wrong-button
+//     bugs/filed/sample22-event-log-wrong-button (twinbasic/samples#13)
 // If one fails after an IDE update, the IDE has changed: update the NOTEs under What Start runs
-// in docs/IDE/Debugging/Running.md, the entry in BUGS-TO-REPORT.md, and then this file.
+// in docs/IDE/Debugging/Running.md, the entry in BUGS-TO-REPORT.md, and then this file. The
+// Sample 22 test fails once twinbasic/samples#13 is merged and an install ships the fixed sample:
+// then its reproducer is deleted.
 //
 // Run it with ide-test.bat, which gives it a lane; on its own it is skipped.
 

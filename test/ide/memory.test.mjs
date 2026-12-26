@@ -1,9 +1,10 @@
-// The MEMORY 1 pane, tested against four entries in BUGS-TO-REPORT.md:
+// The MEMORY 1 pane, tested against four entries of BUGS-TO-REPORT.md, the first two filed:
 //
 //   "In the Memory pane, the name of a Double, Boolean or user-defined type variable throws an
-//   uncaught BigInt error, and the box is not marked invalid" (bugs/memory-bigint-throw)
+//   uncaught BigInt error, and the box is not marked invalid" (bugs/filed/memory-bigint-throw,
+//   twinbasic/twinbasic#2650)
 //   "In a 64-bit program, the Memory pane's Address column drops the high 32 bits"
-//   (bugs/memory-address-64bit)
+//   (bugs/filed/memory-address-64bit, twinbasic/twinbasic#2651)
 //   "The Memory pane shows memory it cannot read as still loading, with ?? in every cell"
 //   (bugs/memory-unreadable-loading)
 //   "A negative number in the Memory pane's box gives rows whose addresses jump"

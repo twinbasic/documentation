@@ -121,7 +121,7 @@ import {
   printHelpAndExit,
   withUsageError,
 } from "../lib/cli.mjs";
-import { APPLIES, droverJobs } from "./lib/bug-repro-cli.mjs";
+import { APPLIES, droverJobs, filedItem, SAMPLES_BELOW } from "./lib/bug-repro-cli.mjs";
 import { droverOption } from "./lib/drover-one.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { laneBlocks, testMark } from "./lib/lane-report.mjs";
@@ -230,8 +230,11 @@ Commands:
   file <slug> <issue>  move the entry whose reproducer is <slug> out of
                         BUGS-TO-REPORT.md into bugs/filed/<slug>/REPORT.md, move
                         bugs/<slug>/ to bugs/filed/<slug>/, and record the issue in
-                        its repro.json
-  file --marked         do that for every entry that carries a mark line under its
+                        its repro.json. A number below 1000 is an item of
+                        twinbasic/samples (a sample's own defect, usually a pull
+                        request), any other an issue of twinbasic/twinbasic, and
+                        so is an existing issue (--existing) of any number
+  file --marked        do that for every entry that carries a mark line under its
                         title: *FILED #<n>*, *CAPTURED IN EXISTING #<n>* or
                         *CAPTURED IN \\#<n>*. If any entry cannot be filed, none is
 
@@ -750,7 +753,10 @@ function loadRepro(slug, { makingPictures = false } = {}) {
     }
   }
   if ("issue" in json && !(Number.isInteger(json.issue) && json.issue > 0)) {
-    bad("issue", "must be a positive whole number, the number of a twinbasic/twinbasic issue");
+    bad(
+      "issue",
+      `must be a positive whole number: a twinbasic/twinbasic issue, or below ${SAMPLES_BELOW} an item of twinbasic/samples`,
+    );
   }
   if ("existing" in json) {
     if (typeof json.existing !== "boolean") bad("existing", "must be true or false");
@@ -1543,7 +1549,7 @@ async function verify() {
 function filedLabel(filed, repro) {
   if (!filed) return "";
   if (!repro.issue) return " (filed)";
-  return ` (filed #${repro.issue}${repro.existing ? ", existing" : ""})`;
+  return ` (filed ${filedItem(repro.issue, repro.existing).name}${repro.existing ? ", existing" : ""})`;
 }
 
 function readdirSyncDirs(dir) {
@@ -1564,7 +1570,6 @@ const FILED_MARK = /^\*FILED #([1-9]\d*)\*$/;
 const CAPTURED_MARK = /^\*CAPTURED IN (?:EXISTING )?\\?#([1-9]\d*)\*$/;
 const TWINPROJ_NAME = /`([a-z0-9]+(?:-[a-z0-9]+)*)\.twinproj`/g;
 const BUGS_FOLDER = /\bbugs\/([a-z0-9]+(?:-[a-z0-9]+)*)\//g;
-const issueUrl = (n) => `https://github.com/twinbasic/twinbasic/issues/${n}`;
 
 /** The queue file's lines and entries: each entry's index range and title. */
 function parseQueue(text) {
@@ -1695,9 +1700,10 @@ function prepareFiling(slug, issue, existing, original, text) {
   }
   const current = parseQueue(text);
   const entry = current.entries.find((e) => e.title === named[0].title);
+  const item = filedItem(issue, existing);
   const head = existing
-    ? `Covered by the existing issue [twinbasic/twinbasic#${issue}](${issueUrl(issue)}).`
-    : `Filed as [twinbasic/twinbasic#${issue}](${issueUrl(issue)}).`;
+    ? `Covered by the existing issue [${item.name}](${item.url}).`
+    : `Filed as [${item.name}](${item.url}).`;
   // REPORT.md sits beside the pictures it embeds, so their paths lose bugs/<slug>/.
   const lines = reportLines(current, entry).map((line) => line.replaceAll(`](bugs/${slug}/images/`, "](images/"));
   const report = `${[head, "", ...lines].join(current.eol)}${current.eol}`;
@@ -1743,7 +1749,7 @@ function carryOutFiling(plan) {
 }
 
 const filingLine = (plan) =>
-  `filed ${plan.slug} as ${plan.existing ? "existing issue " : "issue "}#${plan.issue}: ${rel(plan.queued)} -> ${rel(plan.filed)}/ with REPORT.md`;
+  `filed ${plan.slug} as ${plan.existing ? "existing " : ""}${filedItem(plan.issue, plan.existing).name}: ${rel(plan.queued)} -> ${rel(plan.filed)}/ with REPORT.md`;
 
 function readQueue() {
   if (!existsSync(QUEUE)) throw new Fail(`no ${rel(QUEUE)}`);

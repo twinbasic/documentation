@@ -67,7 +67,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/discover.test.mjs` | the source tree's inventory (`builder/discover.mjs`, `discover-read.mjs`) is the same in any number of pieces, with a picture pair that has a `bundle_extra` file |
 | `test.bat` | `test/build-speed.test.mjs` | `scripts/build_speed.mjs` reads from a Gantt chart the times `builder/gantt.mjs` drew, and totals a CPU profile by function |
 | `test.bat` | `test/wisdom-merge.test.mjs` | `wisdom/extract/merger.mjs` keeps every draft of a run: those that share a page, section and threads are joined in one section, and a later run replaces it |
-| `test.bat` | `test/listen.test.mjs` | `listen` (`scripts/lib/tb-cdp.mjs`) asks for each event once and gives it up with its last listener; no file compares a protocol event's name outside it, since through the pipe launcher such a listener hears nothing |
+| `test.bat` | `test/listen.test.mjs` | `listen` (`scripts/lib/tb-cdp.mjs`) asks for each event once and gives it up with its last listener; no file compares a protocol event's name outside it, since on a connection that delivers only what was asked for, as the IDE automation protocol's is to, such a listener hears nothing |
 | `test.bat` | `test/webp.test.mjs` | `scripts/lib/webp.mjs` reads the lossless WebP files libwebp wrote (`test/fixtures/webp`) and reads back what it writes, a still picture and an animation's frames |
 | `test.bat` | `test/run-gates.test.mjs` | the gate runner reads the wrappers' gates and starts them in its order, refuses a name in its lists that no wrapper runs, runs no more at once than asked, hands each gate's output over whole when it ends, and reports a failure and the timeout |
 | `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which `book.bat` and both workflows run): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
@@ -367,7 +367,7 @@ can build the twinBASIC ones:
   self-test, is made in all three editions** in one commit; CI compares only the Node and
   Python ones.
 - **`scripts/broker/`** is a twinBASIC program too, `tbbroker`, which hands out private
-  desktops, slots and ports to every tool on the machine, launcher-re's `tblaunch` among them,
+  desktops, slots and ports to every tool on the machine, tbLauncher's `tblaunch` among them,
   and needs desktops, process handles and overlapped pipes, which Node cannot make without a
   native addon (owner: twinBASIC). Laid out as imagestrip is. After a change to its
   `src/`, pack it (`node scripts/impexp.mjs import scripts/broker/tbbroker.twinproj scripts/broker/src --overwrite`),

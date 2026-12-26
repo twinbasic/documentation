@@ -8,7 +8,7 @@ package's own code is in its repository's `RESUME.md`.
 
 | What | Where |
 |---|---|
-| The package's repository | `D:\OCP\wc\GdiPlus` (GitHub `KubaO/GdiPlus`), the owner's, branch `main`. Its `CLAUDE.md` describes the code and how a version is numbered |
+| The package's repository | `D:\wc\GdiPlus` (GitHub `KubaO/GdiPlus`), the owner's, branch `main`. Its `CLAUDE.md` describes the code and how a version is numbered |
 | The package's sources | `GdiPlus/Sources/GdiPlus/*.twin` there. `GdiPlus.twinproj` is packed from them with `scripts/impexp.mjs`, from a copy of `GdiPlus/` without `Packages/` and `References/`, before a version is published |
 | The section | `docs/Reference/Contributed/GdiPlus/`, with `Types/` and `Enumerations/` |
 | The test project | `test/package-tests/GdiPlus/`: `Sources/` (run-time cases, one fixture module per file), `compile/`, `exe/`, `expect.json` |
@@ -18,7 +18,7 @@ package's own code is in its repository's `RESUME.md`.
 The owner's rule, in [WIP.md, Lanes](WIP.md#lanes).
 
 - The cases: `package-tests.bat GdiPlus --drover`. Against a build not yet published: add
-  `--package-from D:\OCP\wc\GdiPlus\GdiPlus`; `--update` is refused with it. A run is 5 to 13 minutes,
+  `--package-from D:\wc\GdiPlus\GdiPlus`; `--update` is refused with it. A run is 5 to 13 minutes,
   by what else the machine does.
 - The samples: `check_examples.mjs --only "^Reference/Contributed/GdiPlus/" --drover`.
 - One probe: `tbbuild.mjs --drover`, `tbrun.mjs --drover`, `bug_repro.mjs --drover`; anything else

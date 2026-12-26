@@ -49,10 +49,10 @@ Debug.Print Round(IRR(Values, 0.1), 6)    ' 0.1
 | [13 (`&HD`)](tb:Errors#13), *Type mismatch* | *guess* is a string that is not a number |
 | [94 (`&H5E`)](tb:Errors#94), *Invalid use of Null* | *guess* is **Null** |
 
-> [!NOTE] BETA 1063
+> [!NOTE] BETA 1064
 > When *values* has no element less than 0 or none greater than 0, or **IRR** finds no result in 20 tries from *guess* (a *guess* of -1 or less, or far from the result, included), VB6 and 64-bit VBA raise error [5 (`&H5`)](tb:Errors#5), *Invalid procedure call or argument*, instead.
 
-> [!NOTE] BETA 1063
+> [!NOTE] BETA 1064
 > When *values* has more than one dimension, VB6 and 64-bit VBA raise error [5 (`&H5`)](tb:Errors#5), *Invalid procedure call or argument*, instead.
 
 <!-- /errors -->

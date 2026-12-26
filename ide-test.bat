@@ -20,7 +20,7 @@ rem   ide-test.bat --only export         just that lane
 rem   ide-test.bat --port 9700           lanes on ports 9700, 9701, ...
 rem   ide-test.bat --jobs 1              one lane at a time
 rem
-rem With the Lanes clone in modules\Warden, here or in the main checkout, the
+rem With the Lanes clone in modules\PicoLanes, here or in the main checkout, the
 rem run goes under Drover (WIP.md, Lanes): drover_one.mjs --available prints
 rem --drover then, and nothing otherwise. node scripts\ide_test.mjs runs
 rem without it.

@@ -408,7 +408,6 @@ import { guard, presentKeys, press, serverRequests } from "../test/ide/building-
 import { layout } from "../test/ide/starting-kit.mjs";
 import { checkHarness } from "./lib/harness-settings.mjs";
 import { buildNumber, findIde, unsupportedIde } from "./lib/tb-install.mjs";
-import { pipeRefusal } from "./lib/tb-ide-control.mjs";
 import { Lane } from "./lib/tb-lane.mjs";
 import {
   answerMessageBox,
@@ -473,12 +472,6 @@ const LCD_TEXT = "--disable-lcd-text";
 const NO_GPU = "--disable-gpu";
 const BROWSER_ARGS = `--force-device-scale-factor=1 ${LCD_TEXT} ${NO_GPU}`;
 
-// The setups that reach a page other than the IDE's own, by a DevTools port, and so keep the port
-// under --pipe-launcher: the Webpage pane's page, the help add-in's detached window (`port`), and
-// the shipped IDE's own box (`noPage`), which only the install's launcher shows.
-const PORT_ONLY = new Set(["webpage", "help", "troubleshooting-box"]);
-const PORT_ONLY_LIST = [...PORT_ONLY].join(", ");
-
 // The setups that can share an IDE (a staged run's default; --no-share-ide): each opens one project with Lane.open,
 // asks nothing of the IDE's environment, and has no `closing` or `end`, no add-in, no program
 // started outside the IDE, no Office and no first start. Checked against the table as the run
@@ -526,7 +519,7 @@ function wrapList(text, indent, width) {
 // is one Drover unit, which packs worse the longer it is, and a crash costs all of it.
 const SHARE_SECONDS = 180;
 
-const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--pipe-launcher <exe>] [--no-share-ide] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
+const USAGE = `usage: node scripts/shoot_docs.mjs [--only <regex>] [--out <dir>] [--diffs <dir> | --stage <dir>] [--events] [--jobs N] [--ide <twinBASIC.exe>] [--no-share-ide] [--svg] [--against <rev> | --against-disk] [--drover] [-h, --help]
        node scripts/shoot_docs.mjs --cleanup [--dry-run] [--only <regex>] [--out <dir>] [--against <rev>]
        node scripts/shoot_docs.mjs --list [--only <regex>]
        node scripts/shoot_docs.mjs --recover
@@ -614,13 +607,6 @@ which takes the rule's place for those bytes only (--cleanup too).
                    setup runs in one IDE, one after another, in the table's order
   --ide <path>     the twinBASIC.exe to copy (default: $TB_IDE, else the
                    newest twinBASIC_IDE_BETA_* on the Desktop)
-  --pipe-launcher <path>
-                   start each IDE with this launcher program, which opens a named
-                   pipe the run reaches the IDE through instead of a DevTools port
-                   (scripts/lib/tb-ide-control.mjs); its client module is named by
-                   $TB_PIPE_CLIENT. With --stage only. A setup that reaches a page
-                   other than the IDE's own (${PORT_ONLY_LIST}) still uses
-                   the port
   --no-share-ide   an IDE for each setup. Without it, a run with --stage opens
                    several setups' projects one after another in one IDE, each
                    through the IDE's own File > Open Project, for the setups that
@@ -691,7 +677,7 @@ ${wrapList(SHARED_LIST, 19, 80)}
                    and take each one Drover names, as the Droverish protocol says,
                    up to --jobs at once, Warden deciding when; started by
                    jobs/shots.job.json, never by hand. Each job is one unit, its
-                   lines its own log. Needs the Lanes checkout in modules/Warden, and
+                   lines its own log. Needs the Lanes checkout in modules/PicoLanes, and
                    writes nothing under docs: give --stage, or --out elsewhere. Not
                    with --events. Without it the run is as it always was
   --system-load    with --drover: the run is jobs/shots-load.job.json's, which holds
@@ -754,7 +740,6 @@ const { values } = withUsageError(() =>
       bundles: { type: "string" },
       jobs: { type: "string" },
       ide: { type: "string" },
-      "pipe-launcher": { type: "string" },
       "share-ide": { type: "boolean", default: false },
       "no-share-ide": { type: "boolean", default: false },
       svg: { type: "boolean", default: false },
@@ -784,7 +769,6 @@ withUsageError(() => {
       "bundles",
       "jobs",
       "ide",
-      "pipe-launcher",
       "share-ide",
       "no-share-ide",
       "svg",
@@ -806,7 +790,6 @@ withUsageError(() => {
       "bundles",
       "jobs",
       "ide",
-      "pipe-launcher",
       "share-ide",
       "no-share-ide",
       "svg",
@@ -827,7 +810,6 @@ withUsageError(() => {
       "bundles",
       "jobs",
       "ide",
-      "pipe-launcher",
       "share-ide",
       "no-share-ide",
       "svg",
@@ -838,14 +820,6 @@ withUsageError(() => {
   refuseTogether(values, ["share-ide", "no-share-ide"]);
 });
 if (values.dryRun && !values.cleanup) die(2, "--dry-run is for --cleanup");
-// The launcher is only tried on staged runs until its pictures have been compared with the port's.
-const pipeLauncher = values.pipeLauncher === undefined ? null : path.resolve(values.pipeLauncher);
-if (pipeLauncher) {
-  if (values.stage === undefined) die(2, "--pipe-launcher is for --stage");
-  const refused = pipeRefusal(pipeLauncher);
-  if (refused) die(2, `--pipe-launcher: ${refused}`);
-  if (!existsSync(pipeLauncher)) die(2, `--pipe-launcher: ${pipeLauncher} does not exist`);
-}
 // Shared IDEs are the default of a staged run (owner, 2026-12-21, after a full review run with
 // them changed no picture), and a run that writes elsewhere has an IDE a setup. --no-share-ide
 // gives a staged run an IDE a setup; --share-ide is kept, and does nothing, for the command lines
@@ -19544,7 +19518,7 @@ function sharedRefusal(name) {
   const s = SETUPS[name];
   if (!s) return "is no setup";
   for (const key of ["closing", "end", "port", "noPage"]) if (s[key]) return `has \`${key}\``;
-  if (PORT_ONLY.has(name)) return "reaches a page other than the IDE's own";
+  if (name === "webpage") return "reaches a page other than the IDE's own, the Webpage pane's";
   if (STATUS_BAR_FREE.has(name)) return "leaves the status bar as the IDE draws it, which every IDE's start decides";
   if (ADDIN_SETTINGS[name]) return "empties an add-in's saved settings";
   if (OFFICE_SETUPS.has(name)) return "hosts a sample in Office";
@@ -20235,7 +20209,6 @@ async function runJob(job, unit = null) {
     show: false,
     browserArgs: BROWSER_ARGS,
     projectId: DOCS_PROJECT_ID,
-    pipeLauncher: PORT_ONLY.has(first.setup) ? null : pipeLauncher,
     share: shared,
     // before the project loads, not at the first capture: the IDE and the shots measure what it
     // draws, and the console's first lines are the load's. Once an IDE: a group's setups are
@@ -20346,8 +20319,6 @@ async function runMember(job, base, { shared, progress }) {
     run.c = await setup.start(run);
     if (shared && run.lane.run !== before) base.start = await pageAtStart(run.c);
     else if (shared) say(job.name, "opened in the IDE the setup before it left open");
-    // only the pipe launcher's connection has its greeting
-    if (run.c?.hello) say(job.name, `the IDE is reached through the pipe launcher (process ${run.c.hello.pid})`);
     run.c.shot = state;
     const ctx = await setup.prepare(run);
     if (run.defaults) {
@@ -20514,7 +20485,7 @@ async function runMember(job, base, { shared, progress }) {
 
 // --jobs IDEs at a time, each taking the next of the queue when its job ends. Once the run is
 // stopped, a job not started starts no IDE, and its pictures are not taken.
-// Under --drover the jobs are Droverish units instead (modules/Warden/node/drover.mjs, `serve`
+// Under --drover the jobs are Droverish units instead (modules/PicoLanes/node/drover.mjs, `serve`
 // with `slots`): Drover names each when Warden gives it a lane, up to --jobs at once, and a unit's
 // lines are its own log. A unit expects its JOB_SECONDS until Warden has times of its own. The
 // setups that host a sample in Office, and building-ax, which registers a class as they do, ask for

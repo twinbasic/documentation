@@ -522,7 +522,7 @@ Module KernelHelperTests
     ' package's Declare or helper gives the routine its arguments. Last in the file, since a call
     ' made in the wrong convention can upset the exe's stack: on BETA 1042 a 32-bit exe ends at the
     ' first of them, since a FastCall Declare bound in the import table, as the package binds its
-    ' own, passes nothing in ECX and EDX (bugs/declare-fastcall-static-binding-32bit). ---
+    ' own, passes nothing in ECX and EDX (bugs/filed/declare-fastcall-static-binding-32bit). ---
 
     ' What the last of these routines received, as a name: "the argument" when it is the address
     ' or value the case passed, "something else" otherwise.

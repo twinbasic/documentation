@@ -47,7 +47,7 @@ import { watchCompiles } from "../scripts/lib/tb-wire.mjs";
 import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
 import { embeddedFolders, settingsVersion, stageLocalPackage } from "../scripts/lib/local-package.mjs";
-import { APPLIES as BUG_REPRO_APPLIES, droverJobs } from "../scripts/lib/bug-repro-cli.mjs";
+import { APPLIES as BUG_REPRO_APPLIES, droverJobs, filedItem } from "../scripts/lib/bug-repro-cli.mjs";
 import { BOOK_JOB, exitOf as droverOneExit, innerCommand } from "../scripts/lib/drover-one.mjs";
 import { laneUnits, SETTINGS_RESOURCE } from "../scripts/lib/lane-runner.mjs";
 import { relayRun } from "../scripts/lib/lanes.mjs";
@@ -792,6 +792,30 @@ test("bug_repro --drover: only verify runs as the wide job, and every other comm
   }
   assert.equal(droverJobs("nonsense"), undefined, "an unknown command is refused by the tool itself");
   assert.equal(droverJobs("toString"), undefined, "not a command because Object has it");
+});
+
+// bug_repro file: a number below 1000 is an item of twinbasic/samples (owner, 2026-12-26), where
+// sample22-event-log-wrong-button is pull request 13; twinbasic/twinbasic#13 is another issue. An
+// existing issue stays twinbasic/twinbasic: two filed reproducers are covered by its #841.
+test("bug_repro file: a number below 1000 names twinbasic/samples, any other or an existing one twinbasic/twinbasic", () => {
+  assert.deepEqual(filedItem(13), {
+    repo: "twinbasic/samples",
+    name: "twinbasic/samples#13",
+    url: "https://github.com/twinbasic/samples/issues/13",
+  });
+  assert.equal(filedItem(999).repo, "twinbasic/samples");
+  assert.deepEqual(filedItem(1000), {
+    repo: "twinbasic/twinbasic",
+    name: "twinbasic/twinbasic#1000",
+    url: "https://github.com/twinbasic/twinbasic/issues/1000",
+  });
+  assert.equal(filedItem(2632).name, "twinbasic/twinbasic#2632");
+  assert.deepEqual(filedItem(841, true), {
+    repo: "twinbasic/twinbasic",
+    name: "twinbasic/twinbasic#841",
+    url: "https://github.com/twinbasic/twinbasic/issues/841",
+  });
+  assert.equal(filedItem(2632, true).repo, "twinbasic/twinbasic");
 });
 
 test("a template built for one target is a template, and the target is one the IDE offers", () => {

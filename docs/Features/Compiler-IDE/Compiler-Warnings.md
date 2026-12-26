@@ -645,4 +645,5 @@ End Sub
        delegate made from a LongPtr calls the procedure. TB0022's and TB0026's
        samples still draw TB0022 and TB0026. TB0022's message in BETA 1034 is cut at
        its "; " by the IDE's language-pack reader: "Suspicious array assignment"
-       (bugs/language-pack-semicolon-cut, asserted by the language lane). -->
+       (bugs/filed/language-pack-semicolon-cut, twinbasic/twinbasic#2630, asserted by the
+       language lane). -->

@@ -1,12 +1,10 @@
-// Times the screenshot runs two ways, turn about. With --compare pipe, the default: each IDE
-// reached over its DevTools port (`port`), and through the named pipe of a launcher program
-// (`pipe`, shoot_docs's --pipe-launcher). With --compare share: an IDE for each setup (`own`), and
-// the setups that can share one sharing it (`shared`, shoot_docs's default for a staged run; `own`
-// passes --no-share-ide); with --compare pipe both sides share. Both through the
-// pipe when --pipe-launcher is given. Every run is `shoot_docs --drover --timing` (WIP.md, Lanes: a
-// run whose result is a time is a `timing` job), staged, on the same setups.
+// Times the screenshot runs two ways, turn about: an IDE for each setup (`own`, which passes
+// --no-share-ide), and the setups that can share one sharing it (`shared`, shoot_docs's default
+// for a staged run). --compare share names that comparison, the only one. Every run is
+// `shoot_docs --drover --timing` (WIP.md, Lanes: a run whose result is a time is a `timing` job),
+// staged, on the same setups.
 //
-//   node scripts/shot_ab.mjs --out <dir> --setups <a,b,...> [--compare pipe|share] [--pipe-launcher <exe>] [--rounds <n>] [--hook <module>]
+//   node scripts/shot_ab.mjs --out <dir> --setups <a,b,...> [--compare share] [--rounds <n>] [--hook <module>]
 //
 // Round 1 runs the first side then the second, round 2 the second then the first, and so on, so that neither way always has
 // the machine as the other left it. Each run is `<side>-<round>` in <dir>: its stage, its Drover
@@ -15,7 +13,6 @@
 // folder in SHOT_TIME_OUT. runs.jsonl gets a line as each run ends; the summary at the end gives
 // each side's wall times.
 //
-// With a launcher, TB_PIPE_CLIENT must name the pipe's client module, as shoot_docs's --pipe-launcher needs.
 // Exits 0 when every run exited 0, 1 when any did not, 2 when the command line is refused or the
 // tool crashes. Ctrl+C lets the run in progress end as Drover ends it, and starts no other.
 
@@ -28,7 +25,7 @@ import { REPO_ROOT } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/shot_ab.mjs --out <dir> --setups <a,b,...> [--compare pipe|share] [--pipe-launcher <exe>] [--rounds <n>] [--hook <module>]
+const USAGE = `usage: node scripts/shot_ab.mjs --out <dir> --setups <a,b,...> [--compare share] [--rounds <n>] [--hook <module>]
 
 Takes the pictures of the named setups with shoot_docs --drover --timing, staged,
 two ways, turn about: round 1 the first way then the second, round 2 the second
@@ -37,13 +34,9 @@ then the first, and so on.
   --out <dir>            a new or empty folder for every run's stage, logs and
                          records, and runs.jsonl
   --setups <a,b,...>     the setups, by the names shoot_docs --list gives
-  --compare <what>       pipe (the default): over the DevTools port (port) and
-                         through the launcher's pipe (pipe); share: an IDE for
-                         each setup (own, --no-share-ide) and shared IDEs
+  --compare share        the comparison, and the only one (the default): an IDE
+                         for each setup (own, --no-share-ide) and shared IDEs
                          (shared, shoot_docs's default)
-  --pipe-launcher <exe>  the launcher program: for the pipe runs, and needed, with
-                         --compare pipe; for both sides with --compare share.
-                         TB_PIPE_CLIENT names its client module
   --rounds <n>           how many runs each way (default 3)
   --hook <module>        a timing hook preloaded into every run, its records in
                          <dir>/<side>-<round>.time (SHOT_TIME_OUT)
@@ -56,8 +49,7 @@ const cli = withUsageError(() =>
     options: {
       out: { type: "string" },
       setups: { type: "string" },
-      "pipe-launcher": { type: "string" },
-      compare: { type: "string", default: "pipe" },
+      compare: { type: "string", default: "share" },
       rounds: { type: "string", default: "3" },
       hook: { type: "string" },
       help: { type: "boolean", short: "h" },
@@ -69,25 +61,16 @@ if (cli.stopped === "help") printHelpAndExit(USAGE);
 const { values } = cli;
 // Each way's name and the arguments it adds to shoot_docs's.
 const WAYS = {
-  pipe: [
-    ["port", []],
-    ["pipe", () => ["--pipe-launcher", launcher]],
-  ],
   share: [
-    ["own", () => ["--no-share-ide", ...(launcher ? ["--pipe-launcher", launcher] : [])]],
-    ["shared", () => (launcher ? ["--pipe-launcher", launcher] : [])],
+    ["own", ["--no-share-ide"]],
+    ["shared", []],
   ],
 };
-if (!WAYS[values.compare]) die(2, `--compare: ${values.compare} is not pipe or share`);
+if (!WAYS[values.compare]) die(2, `--compare: ${values.compare} is not share`);
 const sides = WAYS[values.compare];
-const required = ["out", "setups", ...(values.compare === "pipe" ? ["pipeLauncher"] : [])];
-for (const name of required)
-  if (!values[name]) die(2, `--${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)} is required`);
+for (const name of ["out", "setups"]) if (!values[name]) die(2, `--${name} is required`);
 const rounds = numberOption(values.rounds, { option: "--rounds", integer: true, min: 1 });
 const out = path.resolve(values.out);
-const launcher = values.pipeLauncher ? path.resolve(values.pipeLauncher) : null;
-if (launcher && !existsSync(launcher)) die(2, `--pipe-launcher: ${launcher} does not exist`);
-if (launcher && !process.env.TB_PIPE_CLIENT) die(2, "TB_PIPE_CLIENT must name the pipe's client module");
 const hook = values.hook ? path.resolve(values.hook) : null;
 if (hook && !existsSync(hook)) die(2, `--hook: ${hook} does not exist`);
 if (existsSync(out) && readdirSync(out).length) die(2, `--out: ${out} is not empty`);
