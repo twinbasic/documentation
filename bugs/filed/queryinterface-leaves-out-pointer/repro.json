@@ -11,5 +11,6 @@
       "^Err: missing interface: hr=80004002 out=0; with DispCallFunc: hr=80004002 out=0;",
       "^Scripting\\.Dictionary: missing interface: hr=80004002 out=0; with DispCallFunc: hr=80004002 out=0;"
     ]
-  }
+  },
+  "issue": 2607
 }
