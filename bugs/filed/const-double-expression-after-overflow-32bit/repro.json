@@ -16,5 +16,6 @@
       "^PASS RegressionTests.Double_ConstantProductAfterByteOverflow_Accepted$",
       "^PASS RegressionTests.Double_ConstantProductAfterRuntimeLongOverflow_Accepted$"
     ]
-  }
+  },
+  "issue": 2621
 }

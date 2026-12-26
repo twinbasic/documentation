@@ -12,5 +12,6 @@
       "^PASS LongLongOverflowTests.CLngLng_ConstantBelowTwoToThe63_Accepted$",
       "^PASS LongLongOverflowTests.CLngLng_ConstantMinus2To63_Accepted$"
     ]
-  }
+  },
+  "issue": 2618
 }

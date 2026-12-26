@@ -16,5 +16,6 @@
       "^FAIL LocalDim_AsAny: ",
       "^FAIL LocalStatic_AsAny: "
     ]
-  }
+  },
+  "issue": 2616
 }

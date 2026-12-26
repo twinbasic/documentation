@@ -11,5 +11,6 @@
       "^FAIL Len_FixedByteArray: ",
       "^FAIL Len_DynamicByteArray: "
     ]
-  }
+  },
+  "issue": 2620
 }

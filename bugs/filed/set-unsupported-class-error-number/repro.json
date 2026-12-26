@@ -9,5 +9,6 @@
       "^FAIL SetToUnsupportedTypeTests.SetFromVariantHoldingOtherClass_Raises13: ",
       "^PASS SetToUnsupportedTypeTests.SetToOwnClass_RaisesNothing$"
     ]
-  }
+  },
+  "issue": 2619
 }

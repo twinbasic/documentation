@@ -13,5 +13,6 @@
       "^FAIL RegressionTests.InStr_DatabaseCompare_Raises5: .*Actual: 0 ",
       "^FAIL RegressionTests.InStr_DatabaseCompare_ErrorDescription: .*Actual: vbNullString"
     ]
-  }
+  },
+  "issue": 2622
 }

@@ -13,5 +13,6 @@
       "^PASS DateRangeTests.AssignSmallest_Accepted$",
       "^PASS DateRangeTests.OutOfRangeInteger_Raises6$"
     ]
-  }
+  },
+  "issue": 2617
 }
