@@ -15,5 +15,6 @@
       "^FAIL SingleElementOverflow: ",
       "^FAIL SqrAfterSingleOverflow: "
     ]
-  }
+  },
+  "issue": 2605
 }

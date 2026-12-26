@@ -3,8 +3,9 @@
   "expect": {
     "exit": 5,
     "output": [
-      "^Plain: before Callee$",
+      "^ok$",
       "NATIVE EXCEPTION: ACCESS_VIOLATION"
     ]
-  }
+  },
+  "issue": 2604
 }
