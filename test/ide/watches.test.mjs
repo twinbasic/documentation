@@ -9,8 +9,8 @@
 // Each test states what BETA 1034 does. If one fails after an IDE update, the IDE
 // has changed: for ? p, update the report "`? p` in the Debug Console, where `p` is
 // a user-defined type, fails with a codegen error and a linker error"
-// (bugs/console-print-udt-linker-error/), a follow-up to twinbasic/twinbasic#2485,
-// and then this file.
+// (bugs/filed/console-print-udt-linker-error/, twinbasic/twinbasic#2649), a follow-up to
+// twinbasic/twinbasic#2485, and then this file.
 //
 // Run it with ide-test.bat, which gives it a lane; on its own it is skipped.
 
