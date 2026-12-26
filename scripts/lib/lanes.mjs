@@ -1,7 +1,7 @@
-// Lanes (WIP.md, Lanes): the clone of Drover and Warden in modules/Warden, and running a job file
-// through Drover. The clone is on the owner's machine only, and git ignores it; a worktree has
-// none, so the main checkout's is used from one. A tool works without Lanes, and reaches here only
-// when asked to run under Drover.
+// Lanes (WIP.md, Lanes): PicoLanes, Drover and Warden, the submodule in modules/PicoLanes, and
+// running a job file through Drover. A checkout that has not run `git submodule update --init`
+// has the submodule's folder empty, and a worktree may too, so the main checkout's is used from
+// one. A tool works without Lanes, and reaches here only when asked to run under Drover.
 
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -28,10 +28,10 @@ function mainCheckout() {
   }
 }
 
-/** The Lanes clone: this checkout's modules/Warden, else the main checkout's; null when neither has one. */
+/** The Lanes clone: this checkout's modules/PicoLanes, else the main checkout's; null when neither has it checked out. */
 export function lanesRoot() {
   for (const root of [REPO_ROOT, mainCheckout()].filter(Boolean)) {
-    const lanes = path.join(root, "modules", "Warden");
+    const lanes = path.join(root, "modules", "PicoLanes");
     if (existsSync(path.join(lanes, "python", "drover"))) return lanes;
   }
   return null;
@@ -64,7 +64,8 @@ export function olderRelease(a, b) {
  */
 export function lanesRefusal() {
   const root = lanesRoot();
-  if (!root) return "no Lanes clone in modules/Warden, here or in the main checkout (WIP.md, Lanes)";
+  if (!root)
+    return "no Lanes clone in modules/PicoLanes, here or in the main checkout: run `git submodule update --init modules/PicoLanes` (WIP.md, Lanes)";
   const release = lanesRelease(root);
   if (!release) return `the Lanes clone in ${root} says no release (python/lanebase/__init__.py)`;
   if (olderRelease(release, MIN_RELEASE))

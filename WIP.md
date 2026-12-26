@@ -362,15 +362,16 @@ These generators sit outside that loop and produce committed artifacts rather th
 The project is being ported to **Lanes** (owner, 2026-12-13): **Warden**, a server on the owner's
 machine that shares the processors among every project's builds and tests, and **Drover**, the
 runner that runs a *job file* under it. A test program takes part by speaking **Droverish** under a
-flag of its own. Its repository is `D:\wc\test-resources`, closed source; it is reached only on
-the owner's machine.
+flag of its own. It is public as **PicoLanes**
+(<https://github.com/Sunderland-Ober-Consulting/PicoLanes>, owner, 2026-12-26); its working
+checkout is `D:\wc\test-resources`.
 
-- **`modules/Warden` is a plain clone at a release tag, `spec-0.29.0` now**, and git ignores it,
-  since this repository is public. It is not a submodule. **Moving it to another tag is the
-  owner's word**, and nothing in it is edited from here: a fault or a wish goes to the Lanes
-  session (its name in `ListAgents`, "Test resource allocation" when this was written), which
-  needs the owner's word to act. A worktree has no `modules/`; the tools look in the main
-  checkout's.
+- **`modules/PicoLanes` is a git submodule pinned at a release tag, `spec-0.29.0` now.** A fresh
+  clone gets it with `git submodule update --init modules/PicoLanes`. **Moving the pin to another
+  tag is the owner's word**, and nothing in it is edited from here: a fault or a wish goes to the
+  Lanes session (its name in `ListAgents`, "Test resource allocation" when this was written),
+  which needs the owner's word to act. A worktree whose submodule is not checked out has the
+  folder empty; the tools then look in the main checkout's.
 - **This session is told of Lanes releases, and asked to hold for a Warden restart.** While a
   restart is planned, start no job, and say when none of ours is running.
 - **Every tool works without Lanes.** Its Drover mode is a flag; without the flag nothing changes.
@@ -385,7 +386,7 @@ the owner's machine.
   `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box
   ticked (`shot_review.mjs --drover`), starts Drover on it and stands in for the run
   (`scripts/lib/lanes.mjs`, `scripts/lib/shot-drover.mjs`), its command line passed in
-  `SHOOT_DOCS_ARGS`. With Drover's package on `PYTHONPATH` (`modules\Warden\python`, the main
+  `SHOOT_DOCS_ARGS`. With Drover's package on `PYTHONPATH` (`modules\PicoLanes\python`, the main
   checkout's in a worktree): `python -m drover check <job>` checks a job file and starts nothing;
   `python -m drover try -- <command>` drives one program over Droverish; `python -m drover
   status` says what Warden is doing. A run's `result.json`, `lanes.log` and process logs go beside

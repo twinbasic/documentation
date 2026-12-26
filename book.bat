@@ -24,7 +24,7 @@ node scripts/check_tree_fresh.mjs --tree docs/_site-pdf --marker book.html
 rem Exits 1 when the book holds something the typesetter has no rule for,
 rem or the layout reports a problem; 2 when it could not run.
 rem
-rem With the Lanes clone in modules\Warden, here or in the main checkout, the
+rem With the Lanes clone in modules\PicoLanes, here or in the main checkout, the
 rem typesetter runs under Drover as jobs\typeset.job.json, each volume a unit
 rem (WIP.md, Lanes):
 rem drover_one.mjs --available prints --drover then, and nothing otherwise,

@@ -41,7 +41,7 @@ node book/typeset.mjs <book.html> --list
 | `--list` | Prints every section of the book with its number and kind, a title page with its volume's file, and sets nothing. |
 | `--report` | Writes a JSON file with the page count, each volume's file and page count, every problem the layout reported, and the volume and pages each section is on. |
 | `--jobs` | How many volumes are set at once, each in a process of its own. The default is one for each processor, and never more than there are volumes to set; `--jobs 1` sets them one after another in one process. Under `--drover`, at most this many units run at once. |
-| `--drover` | Reads and checks the book, then runs it under Drover as `jobs/typeset.job.json`: each volume is a unit, `volume-<n>`, and a unit `check` after them checks the links between the volumes, writes the report and prints the summary. Warden decides how many volumes are set at once. It exits with the run's exit code, and needs the Lanes clone in `modules/Warden`; without one it exits 2. See [Lanes, Warden and Drover](Tools-Compiler#drover-one). |
+| `--drover` | Reads and checks the book, then runs it under Drover as `jobs/typeset.job.json`: each volume is a unit, `volume-<n>`, and a unit `check` after them checks the links between the volumes, writes the report and prints the summary. Warden decides how many volumes are set at once. It exits with the run's exit code, and needs the Lanes submodule checked out in `modules/PicoLanes`; without one it exits 2. See [Lanes, Warden and Drover](Tools-Compiler#drover-one). |
 
 `book.bat` runs the standard invocation:
 

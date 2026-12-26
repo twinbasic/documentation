@@ -677,7 +677,7 @@ ${wrapList(SHARED_LIST, 19, 80)}
                    and take each one Drover names, as the Droverish protocol says,
                    up to --jobs at once, Warden deciding when; started by
                    jobs/shots.job.json, never by hand. Each job is one unit, its
-                   lines its own log. Needs the Lanes checkout in modules/Warden, and
+                   lines its own log. Needs the Lanes checkout in modules/PicoLanes, and
                    writes nothing under docs: give --stage, or --out elsewhere. Not
                    with --events. Without it the run is as it always was
   --system-load    with --drover: the run is jobs/shots-load.job.json's, which holds
@@ -20485,7 +20485,7 @@ async function runMember(job, base, { shared, progress }) {
 
 // --jobs IDEs at a time, each taking the next of the queue when its job ends. Once the run is
 // stopped, a job not started starts no IDE, and its pictures are not taken.
-// Under --drover the jobs are Droverish units instead (modules/Warden/node/drover.mjs, `serve`
+// Under --drover the jobs are Droverish units instead (modules/PicoLanes/node/drover.mjs, `serve`
 // with `slots`): Drover names each when Warden gives it a lane, up to --jobs at once, and a unit's
 // lines are its own log. A unit expects its JOB_SECONDS until Warden has times of its own. The
 // setups that host a sample in Office, and building-ax, which registers a class as they do, ask for

@@ -369,7 +369,7 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   (`scripts/lib/lanes.mjs`, `scripts/lib/shot-drover.mjs`; the stand-in's `stop` handling and exit
   codes are in that module). Started by Drover (`DROVER_SPEC`), the process is the run: its jobs,
   cut into parts as with `--jobs` above 1, are its Droverish units, served with `slots` = `--jobs`
-  by `modules/Warden/node/drover.mjs`. A unit expects its `JOB_SECONDS`, takes one lane, has a
+  by `modules/PicoLanes/node/drover.mjs`. A unit expects its `JOB_SECONDS`, takes one lane, has a
   wall limit of six times that (at least 600 s), and fails when a picture or its setup failed.
   When Drover ends the process, the job file's `"leave": 45` gives it time: each unit's `signal`
   aborts, no further picture is taken, and the IDEs end and the registry is put back as at a

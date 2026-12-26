@@ -180,7 +180,7 @@ Makes the PDF book from `docs\_site-pdf\book.html`, one PDF per volume in `docs\
 
 Run `build.bat` first to populate `_site-pdf/`; `book.bat` checks this with [the pre-flight](#book-preflight) below.
 
-On a machine with the Lanes clone in `modules\Warden`, `book.bat` runs the typesetter under Drover, as `jobs\typeset.job.json`, each volume a unit: it passes on the `--drover` that [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone the typesetter runs as it is, which is how the workflows run it, and sets the volumes in processes of its own, one for each processor.
+On a machine with the Lanes submodule checked out in `modules\PicoLanes`, `book.bat` runs the typesetter under Drover, as `jobs\typeset.job.json`, each volume a unit: it passes on the `--drover` that [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone the typesetter runs as it is, which is how the workflows run it, and sets the volumes in processes of its own, one for each processor.
 
 **Do not chain the two as `build.bat && book.bat`.** `build.bat` sets a non-zero exit code when the link or integrity check finds something, though it still writes all three trees. `&&` reads only the exit code, so a broken link anywhere cancels the book, and the terminal ends on the link findings and no PDF. Run them as two separate commands; see [Building and Deployment](Building#the-double-ampersand-trap).
 
@@ -248,7 +248,7 @@ One invocation of [`addin_test.mjs`](Tools-IDE#addin-test), with every flag pass
 
     node scripts/addin_test.mjs [--drover] [flags]
 
-It adds `--drover` when Lanes is available: a usable clone in `modules/Warden`, of this checkout or, in a git worktree, of the main one ([`drover_one.mjs --available`](Tools-Compiler#drover-one) says so).
+It adds `--drover` when Lanes is available: a usable checkout of the [PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes) submodule in `modules/PicoLanes`, of this checkout or, in a git worktree, of the main one ([`drover_one.mjs --available`](Tools-Compiler#drover-one) says so).
 
 Tests twinBASIC IDE add-ins by machine: it builds each add-in under test, loads it into an IDE, operates the IDE as a person would, and checks what the add-in did.
 
@@ -265,7 +265,7 @@ One invocation of [`ide_test.mjs`](Tools-IDE#ide-test), with every flag passed s
 
     node scripts/ide_test.mjs [--drover] [flags]
 
-It adds `--drover` when Lanes is available: a usable clone in `modules/Warden`, of this checkout or, in a git worktree, of the main one ([`drover_one.mjs --available`](Tools-Compiler#drover-one) says so).
+It adds `--drover` when Lanes is available: a usable checkout of the [PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes) submodule in `modules/PicoLanes`, of this checkout or, in a git worktree, of the main one ([`drover_one.mjs --available`](Tools-Compiler#drover-one) says so).
 
 Tests the twinBASIC IDE itself by machine: it opens a project in an IDE, operates the IDE as a person would (the debugger, Export Project, the Packages dialog), and checks what the IDE did. It is [`addin-test.bat`](#addin-testbat)'s runner for scenarios that test the IDE rather than an add-in.
 

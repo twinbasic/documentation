@@ -357,7 +357,7 @@ Exit codes: **0** done --- it runs (`start`), answered (`status`) or has stopped
     node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --book] -- <program> [<arg> ...]
     node scripts/drover_one.mjs --available
 
-Runs one command under Drover, the job runner of Lanes, which shares the machine's processors among several projects' builds and tests. It is for a probe that no tool's own `--drover` covers. The command is the one unit of `jobs/one.job.json`. The tool prints what the command prints, and exits with the command's own exit code. A `stop` line on its standard input stops the job, as Drover's own standard input does.
+Runs one command under Drover, the job runner of Lanes ([PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes), the submodule in `modules/PicoLanes`; `git submodule update --init modules/PicoLanes` checks it out), which shares the machine's processors among several projects' builds and tests. It is for a probe that no tool's own `--drover` covers. The command is the one unit of `jobs/one.job.json`. The tool prints what the command prints, and exits with the command's own exit code. A `stop` line on its standard input stops the job, as Drover's own standard input does.
 
 `--wide` takes `jobs/one-wide.job.json` instead, for a command that runs several IDEs at once. That job asks for a width of the processors, and the command's option for how many it runs at once is set to at most the width given: `--jobs` unless `--jobs-option` names another, with `--jobs-default` as its value when the command gives none (default 1).
 

@@ -20,7 +20,7 @@ rem   addin-test.bat --only sample15     just that lane
 rem   addin-test.bat --port 9600         lanes on ports 9600, 9601, ...
 rem   addin-test.bat --jobs 1            one lane at a time
 rem
-rem With the Lanes clone in modules\Warden, here or in the main checkout, the
+rem With the Lanes clone in modules\PicoLanes, here or in the main checkout, the
 rem run goes under Drover (WIP.md, Lanes): drover_one.mjs --available prints
 rem --drover then, and nothing otherwise. node scripts\addin_test.mjs runs
 rem without it.

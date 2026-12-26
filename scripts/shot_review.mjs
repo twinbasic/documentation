@@ -79,7 +79,7 @@ new commit.
   --drover          retakes go through Drover (shoot_docs.mjs --drover; WIP.md,
                     Lanes): --retake's, those of the pictures' own pages, and the
                     runs page's box ticked. Needs the Lanes clone in
-                    modules/Warden. Without it the box, shown when the clone is
+                    modules/PicoLanes. Without it the box, shown when the clone is
                     there, and the pictures' own pages do as the session's newest
                     retake did. Retake what failed does as the run that failed did
   --archived <id>   open an archived session instead, read-only, beside the
