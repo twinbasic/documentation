@@ -6,6 +6,9 @@
       "\\[1,\\d+\\]: TB0005 #Warning directive: \\W*before(?!\\|)",
       "\\[2,\\d+\\]: TB0005 #Warning directive: \\W*no bar in this text"
     ],
-    "absent": ["TB0005 #Warning directive: \\W*before\\|after"]
-  }
+    "absent": [
+      "TB0005 #Warning directive: \\W*before\\|after"
+    ]
+  },
+  "issue": 2603
 }

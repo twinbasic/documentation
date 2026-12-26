@@ -559,37 +559,6 @@ Tested on a copy of BETA 1034 with this change (1 edit in `main.js`, every other
 
 ---
 
-## `#Warning` and `#Error` cut their text at a vertical bar
-
-**Describe the bug**
-The text of a `#Warning` or `#Error` directive stops at its first `|`. `#Warning "before|after"` reports TB0005 with the text `"before`, with no closing quote, and nothing shows that the rest is gone. BETA 1033 reports the whole text.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Open `warning-directive-text-cut.twinproj` (attached as `warning-directive-text-cut.zip`). `Startup.twin` begins:
-   ```
-   #Warning "before|after"
-   #Warning "no bar in this text"
-   ```
-2. Open the DIAGNOSTICS panel.
-3. See `TB0005 #Warning directive: "before` for line 1, and `TB0005 #Warning directive: "no bar in this text"` for line 2.
-
-**Expected behavior**
-The whole text, as BETA 1033 reports it: `TB0005 #Warning directive: "before|after"`.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1034
-
-**Additional context**
-`#Error "before|after"` gives `TB5228 #Error directive: "before` in the same way, where BETA 1033 gives the whole text.
-
-Severity: low. Part of a message the programmer wrote is lost, with no sign of it.
-
-<!-- Reproducer: bugs/warning-directive-text-cut/ (mode compile: the two TB0005 lines on BETA 1034; `bug_repro compile --ide` on BETA 1033 gives the whole text, so the `absent` pattern fails there). The #Error half was a scratch project, .claude/scratch/attr-sweep/queue-work/trees/error-pipe, not kept in the reproducer: an error stops the compile, and the reproducer's two warnings need it to finish. docs/Features/Compiler-IDE/Compiler-Warnings.md carries a NOTE (BETA 1034) under TB0005. -->
-
----
-
 ## `--buildAndExit32` writes nothing, exits 0 on a project with errors, and hangs on a failing build
 
 *DEFERRED until after v1*
@@ -1112,9 +1081,11 @@ Steps to reproduce the behavior:
 
 **Desktop:**
  - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1010
+ - twinBASIC compiler version: BETA 1064
 
 **Additional context**
+Also on BETA 1010 and BETA 1005.
+
 Severity: medium. It applies to a debug run compiled with LLVM, which Project Settings itself does not recommend, and it ends the run; nothing wrong is computed. Turning LLVM off for the debug run avoids it.
 
 What it needs, each checked by removing or changing one thing at a time: LLVM on for the whole project's debug run; a procedure marked `[CompilerOptions("")]`; a call in that procedure to a procedure compiled with LLVM (`Callee` can have an empty body); and `Sub Main` reaching the marked procedure: `Main` calling it directly, through an LLVM procedure (`Main` calls `Helper`, which calls `Plain`) or when `Plain` and `Callee` are in another module all end the run, and so does `Main` calling `Plain` when the run itself calls `Plain` from another procedure, so `Main` need not run it. It happens in a 32-bit and a 64-bit run.
@@ -1123,7 +1094,7 @@ What does not reproduce it: `Main` empty, with `Plain` reached from another proc
 
 The crash is a race that one IDE on its own always loses: run on its own, the project ends in the exception every time (8 of 8 runs of a reduced copy, 3 of 3 of this one), and with eight IDEs started at once about four of them do. The address in the exception varies (`ntdll.dll`, `twinBASIC_win32.dll`), and so does where the exception is reported: always the line of the call in `Plain`.
 
-<!-- Reproducer: bugs/llvm-plain-calls-llvm-from-main/ (mode run: the project's `compiler.debugOptions` is `+llvm`, tbrun exit 5, output `Plain: before Callee` and the access violation; verify reproduces on BETA 1005, one IDE at a time). No VB6 side: VB6 has no LLVM. Narrowed from an LLVM probe whose `[CompilerOptions("")]` procedure held a Variant array, a loop and about a dozen `TbRun.Out` calls: none of that matters, and neither do the types of its locals (a Double or an Integer local seemed to matter at first, because the crash is intermittent when several IDEs run at once). Stated in a WARNING naming BETA 1005 in docs/LLVM/Getting-Started.md, after the `[CompilerOptions("")]` sample: when fixed, the WARNING goes. -->
+<!-- Reproducer: bugs/llvm-plain-calls-llvm-from-main/ (mode run: the project's `compiler.debugOptions` is `+llvm`, tbrun exit 5, output `Plain: before Callee` and the access violation; verify reproduces on BETA 1005, one IDE at a time, and on BETA 1064, 2026-12-26, beside a `test.bat` run; `run --arch win64` on BETA 1064 ends the same way, at the call in `Plain`). No VB6 side: VB6 has no LLVM. Narrowed from an LLVM probe whose `[CompilerOptions("")]` procedure held a Variant array, a loop and about a dozen `TbRun.Out` calls: none of that matters, and neither do the types of its locals (a Double or an Integer local seemed to matter at first, because the crash is intermittent when several IDEs run at once). Stated in a WARNING labelled BETA 1064 in docs/LLVM/Getting-Started.md, after the `[CompilerOptions("")]` sample: when fixed, the WARNING goes. -->
 
 ---
 
@@ -9174,143 +9145,9 @@ Severity: low: the code is wrong in every runtime, and twinBASIC does report it,
 
 A 64-bit build gives the same results. VBA was 7.1 (VBE7.DLL 7.01.1158) in 64-bit Microsoft 365 Access.
 
-What does not reproduce it: a Let of `Nothing` to a variable declared `As Object` (`Obj = Nothing`), which VB6 and VBA compile too and which raises 91 in all three, and to a `Variant`, which VB6 and VBA also compile (the queued entry `nothing-let-variant-no-error` is about what twinBASIC does with it). `Items = Nothing` for a `Collection` is refused by twinBASIC as well, with TB5092, *Missing argument 'Index'*, from the collection's default member.
+What does not reproduce it: a Let of `Nothing` to a variable declared `As Object` (`Obj = Nothing`), which VB6 and VBA compile too and which raises 91 in all three, and to a `Variant`, which VB6 and VBA also compile (#2602 is about what twinBASIC does with it). `Items = Nothing` for a `Collection` is refused by twinBASIC as well, with TB5092, *Missing argument 'Index'*, from the collection's default member.
 
 <!-- Reproducer: bugs/nothing-let-compiles/ (mode test: `tbrun --tests`, compile cases; expect lists the three PASS and five FAIL lines); run on BETA 1010, 32-bit and 64-bit, with `bug_repro.mjs run`. No VB6 side: VB6 refuses the project at compile, checked with scripts/vb6run.mjs on each line; 64-bit VBA checked with VbaSession, one module per line. Stated in a NOTE (BETA 1010) under Nothing on docs/Reference/Literal-Keywords.md; when fixed, the NOTE goes. Found 2026-10-29 writing that page; owner, 2026-10-29: a bug. -->
-
----
-
-## A `Variant` assigned `Nothing` without `Set` holds `Nothing`, where VB6 and VBA raise 91 and leave it `Empty`
-
-**Describe the bug**
-`Value = Nothing`, with `Value` a `Variant` and no `Set`, makes `Value` hold `Nothing`, as `Set Value = Nothing` does, and raises no error. VB6 and 64-bit VBA read it as a Let of the default value of an object that is not there: they raise 91, *Object variable or With block variable not set*, and leave the `Variant` `Empty`. Code that leaves out `Set` by mistake therefore runs on in twinBASIC, where in VB6 and VBA it stops.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Open `nothing-let-variant-no-error.twinproj` (attached as `nothing-let-variant-no-error.zip`).
-2. Run its test cases, the module below. On BETA 1010 the two controls pass and the two other cases fail: `Err.Number` is 0, and the `Variant` holds `Nothing`.
-3. Build and run the VB6 project (attached as `nothing-let-variant-no-error-vb6.zip`), which runs the same statements. It prints:
-   ```
-   LetVariant: error 91, Value Empty
-   Control_SetVariant: Value Is Nothing True
-   Control_LetObject: error 91
-   ```
-
-The module is meant to be adapted as a regression test. Each case asserts what VB6 and 64-bit VBA do.
-```vb
-' Regression tests: assigning Nothing to a Variant without Set raises 91, Object variable or With
-' block variable not set, and leaves the Variant Empty, as VB6 does: it reads the assignment as
-' a Let of the default value of an object that is not there. On BETA 1010 the Variant holds
-' Nothing and no error is raised. The controls: Set stores Nothing, and a Let of Nothing to an
-' Object variable raises 91 in both.
-' tbrun --tests runs each case and prints PASS or FAIL.
-[TestFixture]
-Module RegressionTests
-
-    [TestCase]
-    Public Sub LetVariant_Raises91()
-        Dim Value As Variant
-        Value = 3
-        On Error Resume Next
-        Value = Nothing
-        Assert.Strict.AreEqual 91, Err.Number
-    End Sub
-
-    [TestCase]
-    Public Sub LetVariant_LeavesItEmpty()
-        Dim Value As Variant
-        Value = 3
-        On Error Resume Next
-        Value = Nothing
-        On Error GoTo 0
-        Assert.Strict.IsTrue IsEmpty(Value)
-    End Sub
-
-    [TestCase]
-    Public Sub Control_SetVariant_HoldsNothing()
-        Dim Value As Variant
-        Value = 3
-        Set Value = Nothing
-        Assert.Strict.IsTrue Value Is Nothing
-    End Sub
-
-    [TestCase]
-    Public Sub Control_LetObject_Raises91()
-        Dim Obj As Object
-        On Error Resume Next
-        Obj = Nothing
-        Assert.Strict.AreEqual 91, Err.Number
-    End Sub
-
-End Module
-```
-
-**Expected behavior**
-Error 91, with the `Variant` left `Empty`, as VB6 and 64-bit VBA do.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1010
-
-**Additional context**
-Severity: low: the missing `Set` goes unreported, and the `Variant` holds what `Set` would have stored.
-
-A 64-bit build gives the same results. 64-bit VBA, 7.1 (VBE7.DLL 7.01.1158) in 64-bit Microsoft 365 Access, gives what VB6 gives.
-
-What does not reproduce it: `Set Value = Nothing`, which holds `Nothing` in all three, and a Let of `Nothing` to an `Object` variable, which raises 91 in all three.
-
-Related: the queued entry `nothing-let-compiles`, on the forms VB6 and VBA refuse when they compile.
-
-<!-- Reproducer: bugs/nothing-let-variant-no-error/ (mode test: `tbrun --tests`; expect lists the two PASS and two FAIL lines); run on BETA 1010, 32-bit and 64-bit, with `bug_repro.mjs run`. VB6 side in vb6/ (VB6 6.0); 64-bit VBA checked with VbaSession. Stated in a WARNING (BETA 1010) under Nothing on docs/Reference/Literal-Keywords.md; when fixed, the WARNING goes. Found 2026-10-29 writing that page; owner, 2026-10-29: a bug. -->
-
----
-
-## Setting `BackColor` or `Picture` with `AutoRedraw` on resets `CurrentX` and `CurrentY` to 0, where VB6 keeps them
-
-**Describe the bug**
-On a Form or a PictureBox whose `AutoRedraw` is True, setting `BackColor` to a different colour, or setting `Picture`, moves the drawing position to the top left corner: `CurrentX` and `CurrentY` read 0 afterwards, so the next `Print`, or `Line` or `PSet` with `Step`, starts at 0, 0. VB6 leaves `CurrentX` and `CurrentY` as they were; only `Cls` resets them. Observed by reading `CurrentX` and `CurrentY` back after setting the property.
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Open `backcolor-resets-current-xy.twinproj` (attached as `backcolor-resets-current-xy.zip`). Its `Sub Main` loads `Form1` and adds a PictureBox with `Controls.Add`. For each case it sets `AutoRedraw`, `ScaleMode = vbPixels`, `BackColor = vbWhite`, `CurrentX = 50` and `CurrentY = 40`, then sets `BackColor` (or `Picture`) and prints `CurrentX` and `CurrentY`. The last line is `Cls`, for comparison.
-2. Run it (F5) and read the DEBUG CONSOLE:
-   ```
-   Form, AutoRedraw True, new colour: 0 0
-   Form, AutoRedraw False, new colour: 50 40
-   Form, AutoRedraw True, same colour: 50 40
-   PictureBox, AutoRedraw True, new colour: 0 0
-   PictureBox, AutoRedraw False, new colour: 50 40
-   Form, AutoRedraw True, Picture set: 0 0
-   Form, Cls: 0 0
-   ```
-
-**Expected behavior**
-What VB6 prints: the position is kept in every case, and only `Cls` resets it.
-```
-Form, AutoRedraw True, new colour: 50 40
-Form, AutoRedraw False, new colour: 50 40
-Form, AutoRedraw True, same colour: 50 40
-PictureBox, AutoRedraw True, new colour: 50 40
-PictureBox, AutoRedraw False, new colour: 50 40
-Form, AutoRedraw True, Picture set: 50 40
-Form, Cls: 0 0
-```
-The VB6 project, attached as `backcolor-resets-current-xy-vb6.zip`, prints exactly these lines.
-
-**Desktop:**
- - OS: Windows 10 Pro 22H2 (build 19045)
- - twinBASIC compiler version: BETA 1034
-
-**Additional context**
-Severity: low, but silent: text printed after a change of colour lands in the top left corner instead of where the program put it, and nothing reports it.
-
-A 64-bit build gives the same results, and so do BETA 1033 and BETA 1010. What does not reproduce it: `AutoRedraw` False, and setting `BackColor` to the colour it already has.
-
-The cause, read in the VB package's `Graphics.twin` as BETA 1010 ships it: the `BackColor` handler (`SignificantChange(OldValue)`) and `PictureChanged` call `SignificantChange()`, which with `AutoRedraw` calls the public `Cls`, and `Cls` ends by setting `InternalCurrentX` and `InternalCurrentY` to 0. Erasing the surface through a routine that does not move the position, and leaving the reset to `Cls` alone, would match VB6.
-
-This is separate from the PictureBox report on Discord (2026-10-28), that setting `BackColor` to the colour it already has erases nothing on a PictureBox, where VB6 erases it; that is fixed in BETA 1034, which reworked this code and still resets the position. The position was not part of that report.
-
-<!-- Reproducer: bugs/backcolor-resets-current-xy/ (mode run; expect lists the three "0 0" lines above); run on BETA 1034 and 1033, 32-bit and 64-bit, and on BETA 1010, with `bug_repro.mjs run`; `verify` on 1034, 2026-10-31: reproduces. VB6 side in vb6/ (`bug_repro.mjs vb6 backcolor-resets-current-xy` prints the expected lines). Stated in WARNINGs (BETA 1034) under BackColor and Picture on docs/Reference/Default/VB/Form/index.md and docs/Reference/Default/VB/PictureBox/index.md; when fixed, all four go. The same-colour PictureBox defect is fixed in BETA 1034 (checked with GetPixel), and its sentence is gone from the PictureBox WARNING. Found 2026-10-31 checking Wayne's "one for the documentation" note of 2026-10-30; owner, 2026-10-31: file it. -->
 
 ---
 

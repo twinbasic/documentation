@@ -8,5 +8,6 @@
       "^FAIL RegressionTests.LetVariant_Raises91: .*Expected: 91 .*Actual: 0 ",
       "^FAIL RegressionTests.LetVariant_LeavesItEmpty: "
     ]
-  }
+  },
+  "issue": 2602
 }

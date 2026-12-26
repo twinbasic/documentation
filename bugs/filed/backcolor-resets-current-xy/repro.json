@@ -7,5 +7,6 @@
       "^PictureBox, AutoRedraw True, new colour: 0 0$",
       "^Form, AutoRedraw True, Picture set: 0 0$"
     ]
-  }
+  },
+  "issue": 2601
 }
