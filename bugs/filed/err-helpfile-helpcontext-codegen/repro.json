@@ -13,5 +13,6 @@
       "^FAIL RegressionTests.SetHelpFileThroughErrObjectVariable: aborted",
       "^FAIL RegressionTests.SetReturnHResultInModule: aborted"
     ]
-  }
+  },
+  "issue": 2589
 }

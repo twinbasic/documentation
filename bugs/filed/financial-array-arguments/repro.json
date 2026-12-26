@@ -14,5 +14,6 @@
       "^FAIL RegressionTests\\.MIRR_TwoDimensions_Raises5: .*Actual: -2147418113 ",
       "^FAIL RegressionTests\\.NPV_TwoDimensions_Raises5: .*Actual: -2147418113 "
     ]
-  }
+  },
+  "issue": 2586
 }

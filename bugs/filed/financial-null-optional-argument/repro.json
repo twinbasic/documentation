@@ -16,5 +16,6 @@
       "^FAIL RegressionTests\\.Rate_TypeNull_Raises94: .*Actual: 13 ",
       "^FAIL RegressionTests\\.DDB_FactorNull_Raises94: .*Actual: 13 "
     ]
-  }
+  },
+  "issue": 2585
 }

@@ -21,5 +21,6 @@
       "^FAIL RegressionTests\\.AddBefore_BeyondLong_Raises13: .*Actual: 9 ",
       "^FAIL RegressionTests\\.Add_EmptyKey_Raises13: .*Actual: 0 "
     ]
-  }
+  },
+  "issue": 2588
 }

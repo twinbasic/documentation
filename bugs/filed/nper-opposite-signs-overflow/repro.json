@@ -16,5 +16,6 @@
       "^FAIL RegressionTests\\.PmtZero_Raises5: .*Actual: 11 ",
       "^FAIL RegressionTests\\.RateMinusOne_Raises5: .*Actual: 11 "
     ]
-  }
+  },
+  "issue": 2584
 }

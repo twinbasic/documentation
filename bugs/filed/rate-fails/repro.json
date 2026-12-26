@@ -19,5 +19,6 @@
       "^FAIL RegressionTests\\.GuessNull_Raises94: .*Actual: 0 ",
       "^FAIL RegressionTests\\.GuessString_Raises13: .*Actual: 0 "
     ]
-  }
+  },
+  "issue": 2583
 }

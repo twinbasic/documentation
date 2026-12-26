@@ -23,5 +23,6 @@
       "^FAIL RegressionTests\\.PV_RateMinusOneNegativeNper_Raises6: .*Actual: -2147467259 ",
       "^FAIL RegressionTests\\.SLN_InfiniteResult_Raises6: .*Actual: 0 "
     ]
-  }
+  },
+  "issue": 2587
 }
