@@ -1,8 +1,10 @@
 # Vendored
 
 `README.md`, `llvm-cache.mjs`, `probe.mjs` and `jobtest.ps1` are copied byte for byte from the
-folder `tools/llvm-cache` of the twinBASIC launcher repository (`launcher-re`), at commit
-`4a2ecd6` (`4a2ecd6a79d49c47d661ba14904c43bed50ec63f`).
+folder `tools/llvm-cache` of the twinBASIC launcher repository, tbLauncher
+(<https://github.com/Sunderland-Ober-Consulting/tbLauncher.git>), at commit `328b666`
+(`328b6665cfbf3e4bcdb2bef85f5fe85561459c54`). They were first copied from its predecessor,
+launcher-re, at `4a2ecd6`, whose files are the same.
 
 A change is made there and copied over, never made in this copy: copy the four files again
 from the new commit, unchanged, and put that commit here. Biome leaves this folder alone

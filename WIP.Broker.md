@@ -4,7 +4,7 @@
 program out of the user's sight --- a private desktop, a slot number to name things by, and a
 port when one must be chosen in advance --- and takes each back when the processes using it end.
 Every tool on the machine asks the same broker: the Node tools of every worktree, `tb_windows.py`
-through them, and launcher-re's `tblaunch`. This file is the contract a client is written from,
+through them, and tbLauncher's `tblaunch`. This file is the contract a client is written from,
 then the reasons.
 
 ## Why there is one
@@ -17,7 +17,7 @@ desktop is made once and held for as long as the broker runs, and handed from on
 next.
 
 **Fixed ports collide.** Lock files among the tools cannot protect a fixed port per tool:
-nothing outside those tools (launcher-re included) knows the locks, and the dev box's TCP dynamic
+nothing outside those tools (tbLauncher included) knows the locks, and the dev box's TCP dynamic
 port range is 1024--65535 (`netsh int ipv4 show dynamicport tcp`), so every port Windows picks
 for anyone can land on a tool's fixed port. So ports are mostly not chosen: **WebView2 given
 `--remote-debugging-port=0`** (after the IDE's own `=<port>` argument; the last one wins) binds a
@@ -39,7 +39,7 @@ must be chosen before it is bound.
 It is a twinBASIC program because the owner chose so: its most important clients include
 `tblaunch`, a twinBASIC program, and it needs Win32 calls (desktops, process handles,
 overlapped pipes) that Node cannot make without a native addon. Its source carries nothing of
-launcher-re's and nothing of the compiler's protocol, so it may live in this repository.
+tbLauncher's and nothing of the compiler's protocol, so it may live in this repository.
 
 No gate builds it, as none builds `scripts/imagestrip/`: after a change to `src/`, pack it, run
 `node scripts/tbbroker.mjs install` (which builds through `tbbuild`), and run the tests with
@@ -213,4 +213,4 @@ how each hands a lease on. What binds a new tool:
 - **`TB_BROKER=off`** does without the broker (a desktop of its own for each launch, named
   `tbnobroker-<pid>-<n>`), for `node scripts/tbbroker.mjs install`'s own build only.
 
-`tblaunch`'s client is launcher-re's work (owner, 2026-10-16), from this file.
+`tblaunch`'s client is tbLauncher's work (owner, 2026-10-16), from this file.

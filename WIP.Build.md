@@ -367,7 +367,7 @@ can build the twinBASIC ones:
   self-test, is made in all three editions** in one commit; CI compares only the Node and
   Python ones.
 - **`scripts/broker/`** is a twinBASIC program too, `tbbroker`, which hands out private
-  desktops, slots and ports to every tool on the machine, launcher-re's `tblaunch` among them,
+  desktops, slots and ports to every tool on the machine, tbLauncher's `tblaunch` among them,
   and needs desktops, process handles and overlapped pipes, which Node cannot make without a
   native addon (owner: twinBASIC). Laid out as imagestrip is. After a change to its
   `src/`, pack it (`node scripts/impexp.mjs import scripts/broker/tbbroker.twinproj scripts/broker/src --overwrite`),
