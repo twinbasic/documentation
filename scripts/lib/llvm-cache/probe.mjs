@@ -90,7 +90,9 @@ async function child() {
     process.exit(0);
   } else if (kind === "cim") {
     const exe = path.join(INSTALL, "bin", "twinBASIC_win64.exe");
-    const cmd = `Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='"${exe}" --threads=1 --keepalive=0 --cache=1'} | ForEach-Object { $_.ProcessId }`;
+    // WMI makes the process on the interactive desktop: minimized and not activated (ShowWindow 7, SW_SHOWMINNOACTIVE; the user, 2026-10-18)
+    const startup = "(New-CimInstance -ClassName Win32_ProcessStartup -Property @{ShowWindow=[uint16]7} -ClientOnly)";
+    const cmd = `Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='"${exe}" --threads=1 --keepalive=0 --cache=1'; ProcessStartupInformation=${startup}} | ForEach-Object { $_.ProcessId }`;
     const out = await new Promise((res) => execFile("powershell.exe", ["-NoProfile", "-Command", cmd], { windowsHide: true }, (e, o) => res(o.trim())));
     await waitPipe();
     console.log(`serverpid=${out} (Win32_Process.Create)`);
