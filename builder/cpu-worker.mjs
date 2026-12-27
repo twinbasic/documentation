@@ -371,16 +371,17 @@ const handlers = {
   // A share of the book's pictures, drawn ahead to record their slowest work
   // (book/typeset/baked.mjs), which bookBake joins for the volumes. The pictures and
   // their files come from the bake share, which the assembly's lane wrote, and each
-  // piece works out the same groups and takes its own.
-  async bakePictures(taskIdx) {
-    const { group, groups } = await fanOutPayload(taskIdx);
-    const [{ bakePictures }, { bakeGroups, readBakeShare }, { BookSource }] = await Promise.all([
+  // piece takes the next picture from it until none is left (takePictures): which
+  // lane bakes which picture differs from build to build, the records never.
+  async bakePictures() {
+    const [{ bakePictures }, { readBakeShare, takePictures }, { BookSource }] = await Promise.all([
       import("../book/typeset/volumes.mjs"),
       import("./book-typeset.mjs"),
       import("../book/typeset/book-source.mjs"),
     ]);
-    const share = readBakeShare(await taskData("bakeShare"));
-    const pictures = share ? (bakeGroups(share.pictures, groups)[group] ?? []) : [];
+    const sab = await taskData("bakeShare");
+    const share = readBakeShare(sab);
+    const pictures = share ? takePictures(sab, share.order) : [];
     const source = new BookSource({ text: new SharedArrayBuffer(0), files: share?.files ?? [] });
     return bakePictures({ source, pictures });
   },

@@ -1,14 +1,16 @@
 // What the build needs to set the book's volumes on its lanes (tbdocs.mjs: writePdf,
 // typesetPlan, the bake, piece and join pieces, bookBake, bookChart and bookJoin;
-// book/typeset/volumes.mjs does their work). Pure functions over the book.html the build writes.
+// book/typeset/volumes.mjs does their work): functions over the book.html the build writes,
+// and over the buffers the lanes share.
 //
 //   withPaperChart(html, svg)   book.html with the chart for paper in place of the
 //                               placeholder
 //   bookPictures(html)          the addresses of the pictures book.html shows
-//   bakeGroups(pictures, n)     the pictures shared among n bake pieces
+//   bakeOrder(pictures)         the order the bake pieces take the pictures in
 //   newBakeShare()              the shared buffer the assembly's lane writes what the
-//   writeBakeShare(sab, share)  bake pieces need into, and reads it on theirs
-//   readBakeShare(sab)
+//   writeBakeShare(sab, share)  bake pieces need into, and reads it on theirs, and
+//   readBakeShare(sab)          from which each bake takes the next picture when it is
+//   takePictures(sab, order)    free
 //   joinPacks(packs)            the bake pieces' records in one shared buffer, for
 //                               every lane (bookBake)
 //   unpackPacks(sab)            the records again, as views of the shared buffer
@@ -72,63 +74,82 @@ export function bookPictures(html) {
 }
 
 /**
- * The pictures shared among `n` groups of about the same work, by their files' sizes: each
- * picture, largest first, goes to the group with the least so far. Empty groups are left out.
+ * The order the bakes take the pictures in: the largest file first. A picture's work is
+ * not in proportion to its file's size (a blur or a large bitmap costs more than its bytes
+ * say), so the bakes do not share the pictures out ahead: each takes the next one when it is
+ * free (takePictures), and the size only puts the long ones first, where they cannot be
+ * left until last.
  *
  * @param {{ src: string, bytes: number }[]} pictures
- * @param {number} n
- * @returns {string[][]}
+ * @returns {string[]}
  */
-export function bakeGroups(pictures, n) {
-  const groups = Array.from({ length: Math.max(1, n) }, () => ({ bytes: 0, srcs: [] }));
-  for (const { src, bytes } of [...pictures].sort((a, b) => b.bytes - a.bytes || (a.src < b.src ? -1 : 1))) {
-    const least = groups.reduce((a, b) => (b.bytes < a.bytes ? b : a));
-    least.srcs.push(src);
-    least.bytes += bytes;
-  }
-  return groups.filter((g) => g.srcs.length).map((g) => g.srcs);
+export function bakeOrder(pictures) {
+  return [...pictures].sort((a, b) => b.bytes - a.bytes || (a.src < b.src ? -1 : 1)).map((p) => p.src);
 }
 
 // The most the bake share may hold: some hundreds of kilobytes of addresses and paths.
 const BAKE_SHARE_MAX = 64 * 1024 * 1024;
+// The bake share: the next picture to take (Atomics), the JSON's length, then the JSON.
+const SHARE_NEXT = 0;
+const SHARE_LENGTH = 4;
+const SHARE_JSON = 8;
 
 /**
  * The shared buffer through which the bake pieces get what they need of the assembly
  * (bookPayload broadcasts it, bookAssemble's lane writes it, each bake reads it): growable,
  * since its size is known only once the book is assembled. Through it a bake depends on the
- * assembly lane to lane, with no step on the main thread between them.
+ * assembly lane to lane, with no step on the main thread between them, and the bakes take
+ * the pictures from it one at a time.
  *
  * @returns {SharedArrayBuffer}
  */
 export function newBakeShare() {
-  return new SharedArrayBuffer(4, { maxByteLength: BAKE_SHARE_MAX });
+  return new SharedArrayBuffer(SHARE_JSON, { maxByteLength: BAKE_SHARE_MAX });
 }
 
 /**
- * Writes the pictures and their files into the bake share: their JSON's length, then the
- * JSON. A share left unwritten holds a length of 0. The lane writes it before its task is
- * marked done, and a bake reads it only after, so the scheduler's atomic count orders them.
+ * Writes the pictures, in the order the bakes take them (bakeOrder), and their files into
+ * the bake share. A share left unwritten holds a length of 0. The lane writes it before its
+ * task is marked done, and a bake reads it only after, so the scheduler's atomic count
+ * orders them.
  *
  * @param {SharedArrayBuffer} sab
  * @param {{ pictures: { src: string, bytes: number }[], files: [string, string][] }} share
  */
 export function writeBakeShare(sab, { pictures, files }) {
-  const json = Buffer.from(JSON.stringify({ pictures, files }), "utf8");
-  sab.grow(4 + json.length);
-  new Uint8Array(sab).set(json, 4);
-  new DataView(sab).setUint32(0, json.length, true);
+  const json = Buffer.from(JSON.stringify({ order: bakeOrder(pictures), files }), "utf8");
+  sab.grow(SHARE_JSON + json.length);
+  new Uint8Array(sab).set(json, SHARE_JSON);
+  new DataView(sab).setUint32(SHARE_LENGTH, json.length, true);
 }
 
 /**
  * What writeBakeShare wrote, or null where the assembly wrote nothing.
  *
  * @param {SharedArrayBuffer} sab
- * @returns {{ pictures: { src: string, bytes: number }[], files: [string, string][] } | null}
+ * @returns {{ order: string[], files: [string, string][] } | null}
  */
 export function readBakeShare(sab) {
-  const length = new DataView(sab).getUint32(0, true);
+  const length = new DataView(sab).getUint32(SHARE_LENGTH, true);
   if (length === 0) return null;
-  return JSON.parse(Buffer.from(new Uint8Array(sab, 4, length)).toString("utf8"));
+  return JSON.parse(Buffer.from(new Uint8Array(sab, SHARE_JSON, length)).toString("utf8"));
+}
+
+/**
+ * The pictures one bake takes: each time it is ready for another, the next of `order` that
+ * no bake has taken, until none is left. Every bake iterates over its own, at the same time.
+ *
+ * @param {SharedArrayBuffer} sab the bake share
+ * @param {string[]} order readBakeShare's
+ * @returns {Generator<string>}
+ */
+export function* takePictures(sab, order) {
+  const next = new Int32Array(sab, SHARE_NEXT, 1);
+  for (;;) {
+    const i = Atomics.add(next, 0, 1);
+    if (i >= order.length) return;
+    yield order[i];
+  }
 }
 
 /**

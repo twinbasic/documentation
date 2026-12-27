@@ -183,7 +183,8 @@ export async function joinVolume({ source, pdfRoot, plan, v, pieces }) {
  *
  * @param {object} o
  * @param {import("./book-source.mjs").BookSource} o.source the book
- * @param {string[]} o.pictures the pictures' addresses, as book.html gives them
+ * @param {Iterable<string>} o.pictures the pictures' addresses, as book.html gives them;
+ *   the build's bakes give a generator that takes each from the others' (takePictures)
  * @returns {Buffer} the records, packed (Baked.pack)
  */
 export function bakePictures({ source, pictures }) {

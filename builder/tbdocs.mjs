@@ -1306,25 +1306,26 @@ const TASKS = {
     // shared memory, so a bake starts as the assembly ends, even while the
     // main thread is in a long task of its own (indexTerms, searchIndex).
     // The assembly's lane writes what the bakes need into bakeShare
-    // (book-typeset.mjs's writeBakeShare), and each bake takes its group of
-    // the pictures from it.
+    // (book-typeset.mjs's writeBakeShare), and each bake takes the next
+    // picture from it until none is left, so that the bakes end together
+    // however the pictures' work is spread (takePictures).
     submit(sab, state, scheduler) {
       scheduler.pool.broadcastTaskData("book", sab);
       // Sent even when there are no bakes: the assembly's lane writes it all the same.
       scheduler.pool.broadcastTaskData("bakeShare", newBakeShare());
       const ctx = scheduler._ctx;
       if (skipsBook(ctx, state)) return;
-      const groups = ctx.workerCount;
+      const bakes = ctx.workerCount;
       fanOut(scheduler, {
         from: "bookPayload",
         prefix: "bake",
         handler: "bakePictures",
-        payloads: Array.from({ length: groups }, (_, group) => ({ group, groups })),
+        payloads: Array.from({ length: bakes }, (_, i) => ({ i, bakes })),
         after: ["bookAssemble"],
         joins: ["bookBake"],
         ganttSection: "Book",
         priority: 3,
-        describe: (p) => [`group ${p.group + 1} of ${p.groups} of the book's pictures`],
+        describe: (p) => [`bake ${p.i + 1} of ${p.bakes}, taking the book's pictures one at a time`],
       });
     },
   },

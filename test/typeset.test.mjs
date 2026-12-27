@@ -14,11 +14,12 @@ import { brotliCompressSync, crc32, deflateSync, inflateSync } from "node:zlib";
 import { parseDocument } from "htmlparser2";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
 import {
-  bakeGroups,
+  bakeOrder,
   bookChunks,
   bookIds,
   newBakeShare,
   readBakeShare,
+  takePictures,
   withPaperChart,
   writeBakeShare,
 } from "../builder/book-typeset.mjs";
@@ -2718,26 +2719,44 @@ test("the chart for paper takes the placeholder's place, and a book with none is
   assert.equal(withPaperChart("<p>no chart</p>", "<svg/>"), "<p>no chart</p>");
 });
 
-test("the bake share gives the bakes the pictures and their files, and nothing when unwritten", () => {
+test("the bake share gives the pictures, largest first, and their files; nothing when unwritten", () => {
   const sab = newBakeShare();
   assert.equal(readBakeShare(sab), null);
-  const share = {
-    pictures: [
-      { src: "a.svg", bytes: 30 },
-      { src: "b%20c.png", bytes: 20 },
-      { src: "d.svg", bytes: 10 },
-    ],
-    files: [
-      ["a.svg", "/docs/a.svg"],
-      ["b%20c.png", "/docs/b c.png"],
-    ],
-  };
-  writeBakeShare(sab, share);
-  const read = readBakeShare(sab);
-  assert.deepEqual(read, share);
-  // Every bake works out the same groups and takes its own; a group past the last is empty.
-  assert.deepEqual(bakeGroups(read.pictures, 2), [["a.svg"], ["b%20c.png", "d.svg"]]);
-  assert.equal(bakeGroups(read.pictures, 4)[3], undefined);
+  const files = [
+    ["a.svg", "/docs/a.svg"],
+    ["b%20c.png", "/docs/b c.png"],
+  ];
+  const pictures = [
+    { src: "d.svg", bytes: 10 },
+    { src: "b%20c.png", bytes: 20 },
+    { src: "e.svg", bytes: 20 },
+    { src: "a.svg", bytes: 30 },
+  ];
+  writeBakeShare(sab, { pictures, files });
+  assert.deepEqual(readBakeShare(sab), { order: ["a.svg", "b%20c.png", "e.svg", "d.svg"], files });
+  assert.deepEqual(bakeOrder(pictures), ["a.svg", "b%20c.png", "e.svg", "d.svg"]);
+});
+
+test("the bakes take each picture once between them, in order, until none is left", () => {
+  const sab = newBakeShare();
+  const order = ["a", "b", "c", "d", "e"];
+  writeBakeShare(sab, { pictures: order.map((src, i) => ({ src, bytes: 10 - i })), files: [] });
+  const takers = [takePictures(sab, order), takePictures(sab, order), takePictures(sab, order)];
+  const taken = takers.map(() => []);
+  // Turn about, as lanes that end their pictures at different times would.
+  for (let live = takers.length; live > 0; ) {
+    live = 0;
+    takers.forEach((t, k) => {
+      const { value, done } = t.next();
+      if (!done) {
+        taken[k].push(value);
+        live++;
+      }
+    });
+  }
+  assert.deepEqual(taken, [["a", "d"], ["b", "e"], ["c"]]);
+  // A bake that starts after the others are done takes nothing.
+  assert.deepEqual([...takePictures(sab, order)], []);
 });
 
 test("the volumes' links to one another are checked, and the report is written beside them", () => {
