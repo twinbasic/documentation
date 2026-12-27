@@ -177,6 +177,19 @@ Done the same day, 3 runs each against staging as a `timing` job (`drover_one --
   other pieces it takes 7.5 s where it took 5 near the end, so `pieceChart` then `join4` still
   ends the build. `bookBake` to the end, 3 runs each against staging: every CPU 10.32 to 11.80 s
   against 10.39 to 14.37; four CPUs 11.83 to 14.24 against 12.98 to 15.07. CI not measured.
+- The Build Info page is a chapter of its own in `_book.yml` (cut from Documentation Development
+  with `except:`), and `bookChunks` always begins a piece at the divider before the chart, so
+  `pieceChart` is that page alone, 0.09 of a weight of 2 (it was the whole developer chapter,
+  5 to 8 s on 16 lanes, then `join4`). The book gains a silent divider and Build Info begins a
+  page: volume 4 is two pages longer. Every CPU 23.39 to 24.90 s against 25.07 to 25.50, all four
+  joins starting together; four CPUs, seven runs each, 33.29 to 35.26 against 34.72 to 38.16
+  leaving out one run on each side whose render ended 2 s late. CI not measured.
+- Not done: the bakes taking pictures one at a time from a counter in `bakeShare` (they end
+  within 0.2 s of each other, against 2.5 s spread), branch `bake-pull`. On 16 lanes it made the
+  build 2 s slower while `pieceChart` was the whole developer chapter: the bakes ended before
+  `bookChart`, every lane took a plain piece, `pieceChart` waited for the first to end, and
+  with every lane busy it and `join4` ran slower. To be measured again on top of the change
+  above.
 
 Open:
 
