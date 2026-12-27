@@ -69,6 +69,7 @@ import { parseCommandLine, USAGE } from "./command-line.mjs";
 import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
 import { GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
+import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
 import { checkPlaceholders, deriveCounts, deriveDownloads, packedDownloads } from "./counts.mjs";
@@ -2025,7 +2026,7 @@ const TASKS = {
     submit(asked, state, scheduler) {
       if (!asked) return;
       const grouped = groupGanttTimings(chartTimings(scheduler), { check: !!scheduler._ctx.opts.check });
-      state.bookChart = grouped ? renderGantt(grouped, { paper: true }) : "";
+      state.bookChart = grouped ? renderGantt(grouped, { paper: true, machine: machine() }) : "";
       scheduler.pool.broadcastTaskData("bookChart", packShared(state.bookChart));
     },
   },
@@ -2140,6 +2141,10 @@ function chunkPages(pages, workers) {
 }
 
 // ── Gantt chart ───────────────────────────────────────────────────────────────
+
+// The machine the build ran on, for the chart's corner (machine.mjs): read once a process.
+let _machine = null;
+const machine = () => (_machine ??= machineLines());
 
 // The timings the chart is drawn from: the scheduler's, and the lanes' boot. Boot timings
 // come from the workers' very first message after spawn. On rebuilds the workers are alive
@@ -2510,8 +2515,8 @@ export async function runBuild(opts) {
   const injected = await injectGanttChart(
     scheduler.state.pages,
     destRoot,
-    grouped ? renderGantt(grouped) : "",
-    scheduler.state.bookChart ?? (grouped ? renderGantt(grouped, { paper: true }) : ""),
+    grouped ? renderGantt(grouped, { machine: machine() }) : "",
+    scheduler.state.bookChart ?? (grouped ? renderGantt(grouped, { paper: true, machine: machine() }) : ""),
   );
   const injectMs = Date.now() - injectStart;
   const recheck = await recheckInjected(injected, results.get("linkJoin"), scheduler.state, destRoot);

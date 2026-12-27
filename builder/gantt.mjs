@@ -152,11 +152,17 @@ function marks(paper) {
   };
 }
 
+// The machine's lines (machine.mjs) in the top right corner, under the axis: the
+// first band's tasks are all near the start, so the corner is empty.
+const MACHINE_LINE_H = 13;
+
 /**
  * The chart as SVG. `paper` writes it for the PDF book (marks, above), which
- * tbdocs.mjs's injectGanttChart puts into book.html.
+ * tbdocs.mjs's injectGanttChart puts into book.html. `machine` is the lines that
+ * say what the build ran on (machine.mjs's machineLines), set in the top right
+ * corner.
  */
-export function renderGantt(grouped, { paper = false } = {}) {
+export function renderGantt(grouped, { paper = false, machine = [] } = {}) {
   const m = marks(paper);
   const all = [...grouped.values()].flat();
   if (all.length === 0) return "";
@@ -239,6 +245,10 @@ export function renderGantt(grouped, { paper = false } = {}) {
     o.push(m.line(x, AXIS_H, x, h - 5));
     o.push(m.text(x, AXIS_H - 10, "ga", 10, fmtMs(t), "middle"));
   }
+
+  machine.forEach((line, i) => {
+    o.push(m.text(SVG_W - 8, AXIS_H + 14 + i * MACHINE_LINE_H, "ga", 10, line, "end"));
+  });
 
   let y = AXIS_H;
 

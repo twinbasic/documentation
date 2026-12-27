@@ -13,6 +13,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { groupGanttTimings, renderGantt } from "../builder/gantt.mjs";
+import { machineLines } from "../builder/machine.mjs";
 import { chartLine, range, readChart } from "../scripts/build-speed/chart.mjs";
 import { formatTrees, profileTrees } from "../scripts/build-speed/profile.mjs";
 
@@ -83,6 +84,98 @@ describe("readChart", () => {
       line,
       /^first render 0\.5\d; render ends \d\.\d\d; ends 7\.\d\d; searchIndex [\d.]+ to [\d.]+; linkJoin \?$/,
     );
+  });
+});
+
+describe("the machine's lines", () => {
+  const GB = 2 ** 30;
+  const probe = (over) => ({
+    platform: "win32",
+    arch: "x64",
+    cpus: () => Array(16).fill({ model: "AMD Ryzen 7 8845HS  w/ Radeon 780M Graphics ", speed: 3793 }),
+    parallelism: () => 16,
+    totalmem: () => 64 * GB,
+    release: () => "10.0.19045",
+    node: "24.22.3",
+    read: () => null,
+    ...over,
+  });
+  const files =
+    (map) =>
+    (file, fallback = null) =>
+      map[file] ?? fallback;
+
+  test("Windows: the model, the count at the rated speed, the memory, the system", () => {
+    assert.deepEqual(machineLines(probe()), [
+      "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
+      "16 logical CPUs at 3.8 GHz, 64 GB",
+      "Windows 10.0.19045 x64, Node 24.22.3",
+    ]);
+  });
+
+  test("Linux: the rated maximum where cpufreq has it, else the stated speed; virtual from the flags", () => {
+    const linux = {
+      platform: "linux",
+      cpus: () => Array(4).fill({ model: "AMD EPYC 7763 64-Core Processor", speed: 3243 }),
+      parallelism: () => 4,
+      totalmem: () => 16 * GB,
+      release: () => "6.8.0-1021-azure",
+    };
+    const vm = machineLines(
+      probe({ ...linux, read: files({ "/proc/cpuinfo": "flags\t\t: fpu vme hypervisor lahf_lm\n" }) }),
+    );
+    assert.deepEqual(vm, [
+      "AMD EPYC 7763 64-Core Processor",
+      "4 logical CPUs at 3.2 GHz, 16 GB, virtual",
+      "Linux 6.8.0-1021-azure x64, Node 24.22.3",
+    ]);
+    const metal = machineLines(
+      probe({
+        ...linux,
+        read: files({
+          "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq": "4500000\n",
+          "/proc/cpuinfo": "flags\t\t: fpu vme lahf_lm\n",
+        }),
+      }),
+    );
+    assert.equal(metal[1], "4 logical CPUs up to 4.5 GHz, 16 GB");
+  });
+
+  test("an ARM Linux machine with no model name is named by its device tree", () => {
+    const lines = machineLines(
+      probe({
+        platform: "linux",
+        arch: "arm64",
+        cpus: () => Array(4).fill({ model: "", speed: 0 }),
+        parallelism: () => 4,
+        read: files({ "/sys/firmware/devicetree/base/model": "Raspberry Pi 5 Model B Rev 1.0\0" }),
+      }),
+    );
+    assert.equal(lines[0], "Raspberry Pi 5 Model B Rev 1.0");
+    assert.equal(lines[1], "4 logical CPUs, 64 GB");
+  });
+
+  test("the chart sets them in its top right corner, on screen and on paper", () => {
+    const grouped = groupGanttTimings(new Map(Object.entries(BUILD)));
+    const lines = ["Some CPU", "8 logical CPUs at 3.0 GHz, 16 GB"];
+    for (const paper of [false, true]) {
+      const svg = renderGantt(grouped, { paper, machine: lines });
+      // A late task's label is set to the left of its bar, also anchored at its end:
+      // the corner's lines are those at the right margin.
+      const texts = [...svg.matchAll(/<text x="892" y="([\d.]+)" text-anchor="end"[^>]*>([^<]*)<\/text>/g)].map((m) => [
+        892,
+        m[2],
+        m[1],
+      ]);
+      assert.deepEqual(
+        texts.map(([x, text]) => [x, text]),
+        lines.map((l) => [892, l]),
+      );
+      // One under the other, under the axis.
+      assert.ok(Number(texts[0][2]) > 28 && Number(texts[0][2]) < Number(texts[1][2]));
+    }
+    // A chart drawn without them has none, and reads as before.
+    assert.doesNotMatch(chartOf(BUILD), /<text x="892"/);
   });
 });
 
