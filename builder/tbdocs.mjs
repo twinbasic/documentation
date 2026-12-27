@@ -1509,7 +1509,10 @@ const TASKS = {
         pinTo: "indexAdd",
         joins: ["searchIndex"],
         ganttSection: "Index",
-        priority: 2,
+        // Above the book's pieces (3) and joins (4): a piece is seconds long, a slice's
+        // vectors about a tenth of one, and one left waiting behind a piece on its lane
+        // held up searchIndex and, through checkReport and bookChart, the last volume.
+        priority: 5,
         describe: (p) => [`slice ${p.slice}`],
       });
     },

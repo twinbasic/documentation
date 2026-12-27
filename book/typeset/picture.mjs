@@ -437,7 +437,7 @@ export class PictureDrawer {
     const doc = parseDocument(text, { xmlMode: true });
     const root = doc.children.find((c) => c.type === "tag" && c.name === "svg");
     if (!root) throw new Error("the picture is not an SVG document");
-    const scope = { root, ids: new Map(), rules: new Map(), faces: new Map() };
+    const scope = { root, ids: new Map(), rules: new Map(), faces: new Map(), fontKeys: new Map() };
     const visit = (node) => {
       if (node.attribs?.id) scope.ids.set(node.attribs.id, node);
       if (node.name === "style") this.#rules(node, scope, fonts);
@@ -470,11 +470,17 @@ export class PictureDrawer {
     }
   }
 
-  // The font of a face's name, unpacked and read the first time a text asks for it.
+  // The font of a face's name, unpacked and read the first time a text asks for it. Its key
+  // is worked out once for each face of a picture, not for each text: hashing the packed
+  // bytes for every text was a quarter of a piece's time.
   #font(scope, family) {
     const data = scope.faces.get(family);
     if (data === undefined) return null;
-    const key = createHash("sha1").update(data).digest("hex");
+    let key = scope.fontKeys.get(family);
+    if (key === undefined) {
+      key = createHash("sha1").update(data).digest("hex");
+      scope.fontKeys.set(family, key);
+    }
     let read = this.#fonts.get(key);
     if (read === undefined) {
       try {
