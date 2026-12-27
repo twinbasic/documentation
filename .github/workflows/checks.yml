@@ -72,6 +72,9 @@ jobs:
         # is the proven-working one in this repo: --install-deps apt-installs
         # the shared libraries Chromium needs, which requires root.
         run: sudo npx puppeteer browsers install chrome --install-deps
+      # The CPU's maximum clock, for the build's Gantt chart: see the action.
+      - name: Read the CPU's maximum clock
+        uses: ./.github/actions/cpu-max
       - name: Build and check links with tbdocs
         # --no-fetch-assets: CI must never download a referenced image. An
         # author who wrote the markdown but forgot to commit the file would

@@ -63,6 +63,9 @@ jobs:
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v6
+      # The CPU's maximum clock, for the build's Gantt chart: see the action.
+      - name: Read the CPU's maximum clock
+        uses: ./.github/actions/cpu-max
       - name: Build and check links with tbdocs
         # --url + --baseurl together make canonical / og:url / sitemap
         # entries point at the actual deployment (e.g. on a fork that

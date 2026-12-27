@@ -143,6 +143,15 @@ describe("the machine's lines", () => {
       }),
     );
     assert.equal(metal[1], "4 logical CPUs up to 4.50 GHz, 16 GB");
+    // On CI the firmware's Max Speed is given (TBDOCS_CPU_MAX_MHZ), beside the stated clock.
+    const given = machineLines(
+      probe({
+        ...linux,
+        env: { TBDOCS_CPU_MAX_MHZ: "3700" },
+        read: files({ "/proc/cpuinfo": cpuinfo("hypervisor") }),
+      }),
+    );
+    assert.equal(given[1], "4 logical CPUs at 2.60 GHz up to 3.70 GHz, 16 GB, virtual");
     // A virtual machine states its clock, whatever its current speed says.
     const stated = machineLines(
       probe({

@@ -12,8 +12,10 @@
 // none: there the clock its hypervisor states (`cpu MHz` in /proc/cpuinfo, about the
 // CPU's base clock on Azure) is shown, and the CPUs' flags say that the machine is
 // virtual. The maximum is not to be had there: AMD's CPUs give no frequency through
-// CPUID, and the firmware's tables (dmidecode) need root. Windows says nothing more
-// without starting a program, which the build does not do for a chart.
+// CPUID, and the firmware's tables (dmidecode) need root. So whoever starts the build
+// may give it: TBDOCS_CPU_MAX_MHZ, which CI's workflows set from `sudo dmidecode`
+// (.github/actions/cpu-max), is shown as the maximum where cpufreq gives none. Windows
+// says nothing more without starting a program, which the build does not do for a chart.
 //
 // Nothing that names the machine or its user goes into the lines: the chart is
 // published.
@@ -39,6 +41,7 @@ export const SYSTEM = {
   release: () => os.release(),
   node: process.versions.node,
   read: readOr,
+  env: process.env,
 };
 
 // Two places: runners of one CPU's model can differ by a tenth of a gigahertz.
@@ -77,13 +80,18 @@ export function machineLines(probe = SYSTEM) {
   const details = probe.platform === "linux" ? linuxDetails(probe.read) : NONE;
   const model = (cpus[0]?.model ?? "").replace(/\s+/g, " ").trim() || details.board || "an unnamed CPU";
   const speed = cpus[0]?.speed > 0 ? cpus[0].speed : null;
+  const given = Number(probe.env?.TBDOCS_CPU_MAX_MHZ);
   const at = [];
   // On Linux the rated maximum, where cpufreq gives it; a virtual machine has none, and
-  // there the clock the hypervisor states, which Node no longer reads.
+  // there the clock the hypervisor states, which Node no longer reads, and the maximum
+  // the build was given (TBDOCS_CPU_MAX_MHZ, from the firmware's table on CI).
   if (details.maxMHz) at.push(`up to ${ghz(details.maxMHz)}`);
-  else if (details.virtual && details.statedMHz) at.push(`at ${ghz(details.statedMHz)}`);
-  else if (speed) at.push(`at ${ghz(speed)}`);
-  else if (details.statedMHz) at.push(`at ${ghz(details.statedMHz)}`);
+  else {
+    if (details.virtual && details.statedMHz) at.push(`at ${ghz(details.statedMHz)}`);
+    else if (speed) at.push(`at ${ghz(speed)}`);
+    else if (details.statedMHz) at.push(`at ${ghz(details.statedMHz)}`);
+    if (given > 0) at.push(`up to ${ghz(given)}`);
+  }
   const count = `${probe.parallelism()} logical CPUs${at.length ? ` ${at.join(" ")}` : ""}`;
   const memory = `${(probe.totalmem() / 2 ** 30).toFixed(0)} GB`;
   const second = [count, memory, ...(details.virtual ? ["virtual"] : [])].join(", ");
