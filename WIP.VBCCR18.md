@@ -1,6 +1,6 @@
 # VBCCR18 --- working notes
 
-The contributed VBCCR18 package, documented at `docs/Reference/Contributed/VBCCR18/` (twinbasic/documentation#27; version 1.8.0.150). This file holds what its section decided and what is known beyond its pages; the rules for every contributed package are in [WIP.Contributed.md](WIP.Contributed.md).
+The contributed VBCCR18 package, documented at `docs/Reference/Contributed/VBCCR18/` (twinbasic/documentation#27; version 1.8.0.152). This file holds what its section decided and what is known beyond its pages; the rules for every contributed package are in [WIP.Contributed.md](WIP.Contributed.md).
 
 ## What the section decided (owner, 2026-11-18)
 
@@ -22,6 +22,8 @@ The contributed VBCCR18 package, documented at `docs/Reference/Contributed/VBCCR
 - **A built program needs the visual-styles manifest** (landing page, *Adding a control to a form*): without it `ComCtlsSupportLevel` is 0, and LinkLabel and CommandLink make no window and draw a hatch. No case can show it, since the IDE's process has the manifest.
 
 ## Versions
+
+1.8.0.152 (TWINSERV, 2026-12-26) changes no public declaration; it fixes the defects of seven callouts, whose cases pass on both architectures, and each passage is prose in a region now. Animation: a change of look after **LoadRes** from a library reloads from that library (the reload passed the stored file name only after it had been cleared), and a library whose clip is not found is freed. FontCombo: **SelectItem** updates the buddy before it raises Click (its own entry said it did not). ListBoxW and VListBox: **HitTest** and **HitTestInsertMark** return -1 in an empty list, and so do the drag and check-box paths that call `LBItemFromPt`. Slider: **GetTickPosition** sends `(Index * TickFrequency) - 1`, so it counts the marks drawn and **GetNumTicks** - 1 raises 380 again. SpinBox: **ValidateText** writes the hexadecimal and thousands-separator formats (the topic section's "as a plain decimal number" went too). 2038 of 2038 as documented on 1.8.0.152. The lead *Animation, a failed reload keeps the window locked* stands: `LockWindowUpdate` is unchanged, and a reload can still fail. The store never held 1.8.0.150, so its diff for this update also showed 1.8.0.150's TreeView change.
 
 1.8.0.150 (TWINSERV, 2026-12-25) changes no public declaration; it changes `TreeView.ctl.twin` only: `FNodesAdd` and `FNodeMove` with **TvwNodeRelationshipPrevious** and no *Relative* (`TVI_ROOT`) now insert at the root level with `TVI_ROOT` as the item to insert after, where 1.8.0.149 asked Windows for the previous sibling of `TVI_ROOT` and never returned. So the WARNINGs of TvwNodes.md (Add) and TvwNode.md (Move) went: their cases, which now also check that the node goes after the last node of the root level (as the other relationships without a *Relative* do, and as MSCOMCTL documents), pass on both architectures, and each passage is prose in a region. The other 48 callouts were relabelled; 2038 of 2038 cases as documented on 1.8.0.150.
 

@@ -235,7 +235,7 @@ A key that another node has raises run-time error 457 and leaves the key as it w
 <!-- /test -->
 
 <!-- test: TreeViewTests.Key_OwnKeyInOtherCapitals_IsTaken, TreeViewTests.Key_EmptyThenOtherCapitals_ChangesTheCapitals -->
-> [!WARNING] 1.8.0.150
+> [!WARNING] 1.8.0.152
 > Assigning the node its own key, in the same or other capitals, raises run-time error 457, and the key stays as it was: after `Key = "A"`, a node whose key is `"a"` still has `"a"`. A program compares the new key with **Key** first, without regard to capitals, and to change only the capitals assigns an empty string before the new key.
 
 ### LastSibling
@@ -345,7 +345,7 @@ A value of the program's own, which the node does not use. **Variant**. A new no
 The label of the node. **String**. It is the default member, so `Node = "New"` sets the text.
 
 <!-- test: TreeViewTests.Text_LongerThan259_IsReadBackWhole, TreeViewTests.Move_LongText_KeepsTheWholeText, TreeViewTests.Parent_Set_LongText_KeepsTheWholeText -->
-> [!WARNING] 1.8.0.150
+> [!WARNING] 1.8.0.152
 > The property returns at most 259 characters of a longer text, with no error. The same holds for the node's part of [**FullPath**](#fullpath) and for the texts the sorting compares. A [**Move**](#move), or an assignment to [**Parent**](#parent), also cuts the text the tree holds to 259 characters, so the tree shows the shorter text from then on. A program that keeps longer texts keeps them itself, for instance in [**Tag**](#tag).
 
 ### ToolTipText

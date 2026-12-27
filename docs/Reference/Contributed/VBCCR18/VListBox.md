@@ -304,8 +304,8 @@ Syntax: *object*.**HitTest**( *X*, *Y* )
 : *required* The position as two **Single** values, measured from the list's top left corner in the scale units of the control's container, as the OLE drag-and-drop events give it.
 
 <!-- test: VListBoxTests.HitTest_EmptyList_ReturnsMinus1 -->
-> [!WARNING] 1.8.0.150
-> In an empty list the method returns 0, not -1, for a position where the first item would be.
+In an empty list the method returns -1 for every position.
+<!-- /test -->
 
 ### HitTestInsertMark
 {: .no_toc }

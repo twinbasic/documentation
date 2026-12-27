@@ -143,13 +143,9 @@ End With
 
 [**BuddyControl**](#buddycontrol) joins a second **FontCombo** to this one. The second control then lists the sizes, in points, of the font that is selected here. It lists 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48 and 72 for a TrueType font, and for another font the sizes from 6 to 72 that the font has. It is empty while this control has no text. The buddy is usually a control with the style **FtcStyleDropDownCombo**, so that the user can also type a size. Its text box takes digits only, and its own **RecentMax** has no effect.
 
-<!-- test: FontComboTests.BuddyControl_NoSelectedFont_HasNoSizes, FontComboTests.BuddyControl_SelectedSize_IsKept -->
-The buddy's list changes whenever the selection of this control changes by the user or by an assignment to **ListIndex** or **Text**. It keeps its own selected size, when the new list has it.
+<!-- test: FontComboTests.BuddyControl_NoSelectedFont_HasNoSizes, FontComboTests.BuddyControl_SelectedSize_IsKept, FontComboTests.SelectItem_UpdatesTheBuddy -->
+The buddy's list changes whenever the selection of this control changes by the user, by an assignment to **ListIndex** or **Text**, or by [**SelectItem**](#selectitem). It keeps its own selected size, when the new list has it.
 <!-- /test -->
-
-<!-- test: FontComboTests.SelectItem_UpdatesTheBuddy -->
-> [!WARNING] 1.8.0.150
-> A font selected with [**SelectItem**](#selectitem) does not change the list of the buddy, which then shows the sizes of the font selected before, or none. A program that uses a buddy selects a font with **ListIndex** or **Text**.
 
 ```tb hidden
 Private SecondForm As frmFontCombo
@@ -493,11 +489,11 @@ An empty string, and a name that is not in the list, is skipped, and the names b
 <!-- /test -->
 
 <!-- test: FontComboTests.RestoreRecent_UnknownNameBeforeAKnownOne_KeepsTheKnownOnes -->
-> [!WARNING] 1.8.0.150
+> [!WARNING] 1.8.0.152
 > A name that the list does not have, followed by a name that it has, leaves the recent fonts wrong. [**RecentCount**](#recentcount) counts every name that was found, but the list gets no entry for the names after the unknown one, so the control takes the first fonts of the complete list for recent ones and draws them in the colors of the recent fonts. An array that [**SaveRecent**](#saverecent) returned on a machine with other fonts can hold such a name. A program removes the names that [**FindItem**](#finditem) does not find before it calls **RestoreRecent**.
 
 <!-- test: FontComboTests.RestoreRecent_RecentMaxZero_KeepsTheFonts, FontComboTests.RestoreRecent_MoreNamesThanRecentMax_KeepsTheFonts -->
-> [!WARNING] 1.8.0.150
+> [!WARNING] 1.8.0.152
 > An array with more names than [**RecentMax**](#recentmax), whose default is 0, makes **RestoreRecent** remove fonts from the list: as many as the array has names beyond **RecentMax**, from the font that is number **RecentMax** + 1 of the complete list on. [**ListCount**](#listcount) is then smaller, and those fonts are missing: with **RecentMax** at 0 the first fonts of the list, and with **RecentMax** at 2 and three names, the third font. A program sets **RecentMax** before it calls **RestoreRecent**, and passes no more names than **RecentMax**.
 
 ### SaveRecent
@@ -510,7 +506,7 @@ Syntax: *object*.**SaveRecent** **As Variant**
 ### SelectItem
 {: .no_toc }
 
-Selects the first entry of the list whose name begins with a text, and returns its index. When no entry does, it returns -1 and the selection stays. The search does not regard case. The method raises [**Click**](#click) when it selects another entry than before. It does not update the [**BuddyControl**](#buddycontrol).
+Selects the first entry of the list whose name begins with a text, and returns its index. When no entry does, it returns -1 and the selection stays. The search does not regard case. When it selects another entry than before, the method updates the [**BuddyControl**](#buddycontrol) and raises [**Click**](#click).
 
 Syntax: *object*.**SelectItem**( *Text* [, *Index* ] ) **As Long**
 
