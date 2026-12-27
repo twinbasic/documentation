@@ -108,37 +108,50 @@ describe("the machine's lines", () => {
   test("Windows: the model, the count at the rated speed, the memory, the system", () => {
     assert.deepEqual(machineLines(probe()), [
       "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
-      "16 logical CPUs at 3.8 GHz, 64 GB",
+      "16 logical CPUs at 3.79 GHz, 64 GB",
       "Windows 10.0.19045 x64, Node 24.22.3",
     ]);
   });
 
-  test("Linux: the rated maximum where cpufreq has it, else the stated speed; virtual from the flags", () => {
+  test("Linux: the rated maximum where cpufreq has it, else the stated clock; virtual from the flags", () => {
+    // As on a CI runner: no cpufreq, so Node's speed is 0, and /proc/cpuinfo states a clock.
     const linux = {
       platform: "linux",
-      cpus: () => Array(4).fill({ model: "AMD EPYC 7763 64-Core Processor", speed: 3243 }),
+      cpus: () => Array(4).fill({ model: "AMD EPYC 9V74 80-Core Processor", speed: 0 }),
       parallelism: () => 4,
       totalmem: () => 16 * GB,
-      release: () => "6.8.0-1021-azure",
+      release: () => "7.0.0-1024-azure",
     };
+    const cpuinfo = (flags) =>
+      `processor\t: 0\nmodel name\t: AMD EPYC 9V74 80-Core Processor\ncpu MHz\t\t: 2595.124\nflags\t\t: ${flags}\n`;
     const vm = machineLines(
-      probe({ ...linux, read: files({ "/proc/cpuinfo": "flags\t\t: fpu vme hypervisor lahf_lm\n" }) }),
+      probe({ ...linux, read: files({ "/proc/cpuinfo": cpuinfo("fpu vme hypervisor lahf_lm") }) }),
     );
     assert.deepEqual(vm, [
-      "AMD EPYC 7763 64-Core Processor",
-      "4 logical CPUs at 3.2 GHz, 16 GB, virtual",
-      "Linux 6.8.0-1021-azure x64, Node 24.22.3",
+      "AMD EPYC 9V74 80-Core Processor",
+      "4 logical CPUs at 2.60 GHz, 16 GB, virtual",
+      "Linux 7.0.0-1024-azure x64, Node 24.22.3",
     ]);
     const metal = machineLines(
       probe({
         ...linux,
+        cpus: () => Array(4).fill({ model: "AMD EPYC 9V74 80-Core Processor", speed: 1500 }),
         read: files({
           "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq": "4500000\n",
-          "/proc/cpuinfo": "flags\t\t: fpu vme lahf_lm\n",
+          "/proc/cpuinfo": cpuinfo("fpu vme lahf_lm"),
         }),
       }),
     );
-    assert.equal(metal[1], "4 logical CPUs up to 4.5 GHz, 16 GB");
+    assert.equal(metal[1], "4 logical CPUs up to 4.50 GHz, 16 GB");
+    // A virtual machine states its clock, whatever its current speed says.
+    const stated = machineLines(
+      probe({
+        ...linux,
+        cpus: () => Array(4).fill({ model: "AMD EPYC 9V74 80-Core Processor", speed: 3243 }),
+        read: files({ "/proc/cpuinfo": cpuinfo("hypervisor") }),
+      }),
+    );
+    assert.equal(stated[1], "4 logical CPUs at 2.60 GHz, 16 GB, virtual");
   });
 
   test("an ARM Linux machine with no model name is named by its device tree", () => {
