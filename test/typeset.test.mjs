@@ -2685,10 +2685,17 @@ test("the build cuts each volume into pieces at its dividers, by weight, with wh
   );
   assert.equal(v1.startPart, null);
   assert.equal(html.slice(v2.startPart.start, v2.startPart.end), part());
-  // With a large weight a volume is one piece.
+  // With a large weight a volume is one piece, but for the chart's: a piece always begins
+  // at the divider before the chart, so that the piece that waits for it is short.
   assert.deepEqual(
-    bookChunks(html, { target: 1e9 }).volumes.map((v) => v.chunks.length),
-    [1, 1],
+    bookChunks(html, { target: 1e9 }).volumes.map((v) => v.chunks.map((c) => [c.from, c.to])),
+    [
+      [[0, 5]],
+      [
+        [6, 6],
+        [7, 8],
+      ],
+    ],
   );
 });
 

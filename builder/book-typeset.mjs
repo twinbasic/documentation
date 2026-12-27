@@ -171,7 +171,9 @@ export function unpackPacks(sab) {
  * Each volume's pieces (book.mjs's setChunk), from the book.html the build wrote. A volume
  * runs from a title page to the next. A piece begins where a page does, at a title page or
  * a divider, and runs to the divider where its weight reaches `target`: the length of its
- * text and the sizes of the pictures it shows. So the pieces follow from the book alone,
+ * text and the sizes of the pictures it shows. A piece also begins at the title page or
+ * divider before the Build Info page's chart, whatever the weight before it, so that the
+ * piece that waits for the chart is short. So the pieces follow from the book alone,
  * and the volumes are the same bytes whatever the machine's lanes.
  *
  * Each piece says what it needs of the sections before it in its volume: whether a part has
@@ -218,6 +220,15 @@ export function bookChunks(html, { pictureBytes = new Map(), target = CHUNK_WEIG
     if (sections[at]) sections[at].weight += pictureBytes.get(attribute(m[1])) ?? 0;
   }
   const marker = html.indexOf(GANTT_MARKER);
+  // The title page or divider that begins the run of pages holding the chart: a piece
+  // always begins there, so that the piece that waits for the chart (bookChart) holds
+  // as little else as the book allows. _book.yml gives the Build Info page a chapter
+  // of its own, so that piece is its divider and the page alone.
+  let chartRun = -1;
+  if (marker >= 0)
+    sections.forEach((section, i) => {
+      if (section.kind !== "page" && section.start <= marker) chartRun = i;
+    });
   const volumes = [];
   let levels = null;
   let partOpen = false;
@@ -230,7 +241,7 @@ export function bookChunks(html, { pictureBytes = new Map(), target = CHUNK_WEIG
       partOpen = false;
       chunk = null;
     }
-    if (!chunk || (section.kind !== "page" && chunk.weight >= target)) {
+    if (!chunk || (section.kind !== "page" && (chunk.weight >= target || i === chartRun))) {
       chunk = {
         from: i,
         to: i,

@@ -122,10 +122,22 @@ function buildChapterList(entry, pages, byUrl) {
   return list;
 }
 
+// The pages an entry's `except:` leaves out: URLs, each matched exactly, that a
+// later entry selects instead (the Build Info chapter, which is cut from the
+// Documentation Development chapter so that its page is a piece of its own).
+const excepted = (entry) => {
+  const urls = new Set(entry.except ?? []);
+  return (p) => !urls.has(p.permalink);
+};
+
 // Same selector schema as the Ruby resolver. page/pages match against
 // permalink; nav_page/nav_pages match against navPath. no_descent
-// switches `includes` -> exact equality everywhere.
+// switches `includes` -> exact equality everywhere; `except` leaves pages out.
 function collectMatches(entry, pages) {
+  return collectSelected(entry, pages).filter(excepted(entry));
+}
+
+function collectSelected(entry, pages) {
   const out = [];
   const noDescent = !!entry.no_descent;
 
@@ -1237,7 +1249,7 @@ function entryPages(entry, pages) {
     for (const p of pages) if (p.permalink === entry.landing_page) out.add(p);
   }
 
-  return [...out];
+  return [...out].filter(excepted(entry));
 }
 
 // Permalink -> chapter-anchor map. Folder-style indexes
