@@ -170,6 +170,13 @@ Done the same day, 3 runs each against staging as a `timing` job (`drover_one --
   `submit` waited for whatever the main thread was in: `indexTerms` held the bakes 0.33 s and
   0.09 s in two runs, and can hold them for all of its 0.35 to 0.8 s. In the first build after
   the change the bakes started 0.01 s after the assembly, 0.43 s before `indexTerms` ended.
+- The plain pieces are fanned out heaviest first, and `pieceChart` is of priority 4. At one
+  priority a lane takes the task fanned out first, so every lane that came free took a plain
+  piece before `pieceChart`, which started 2.7 to 4.6 s after `bookBake` on 16 lanes and then
+  held up its volume's join, the build's last task. Now it starts with `bookBake`, but beside 15
+  other pieces it takes 7.5 s where it took 5 near the end, so `pieceChart` then `join4` still
+  ends the build. `bookBake` to the end, 3 runs each against staging: every CPU 10.32 to 11.80 s
+  against 10.39 to 14.37; four CPUs 11.83 to 14.24 against 12.98 to 15.07. CI not measured.
 
 Open:
 
