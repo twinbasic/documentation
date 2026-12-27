@@ -113,7 +113,7 @@ Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://gi
 | `survives_reset` | `boolean` | no | The per-lane done flags survive an SAB reset between builds in serve mode. |
 | `perWorkerDeps` | `string[]` | no | Names of `unique_per_worker` tasks that must have run on the claiming lane. |
 | `pinnedTo` / `F_PIN_TO_PRED` | (dynamic) | no | Must run on the same lane that ran the named predecessor. Set via the `pinnedTo` array, not in the task def directly. |
-| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The book's joins, `join<v>:0`, have `4`, and `bookAssemble` and its other pieces, `bake:i`, `piece:i` and `pieceChart:i`, `3`: the book is the build's longest work. The help archive's pages, `archiveDeflate:i`, have `3` too, so the lanes deflate them as soon as the pages are written. The search index's `indexVectors:i` have `5`, above the book: each is about a tenth of a second, pinned to its lane, and one left behind a piece held up `searchIndex`. Its `indexAdd:i` and `archiveLateDeflate:i` have `2`, and `archiveMidDeflate:i` has `1`: it fills the time the lanes would wait. |
+| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The book's joins, `join<v>:0`, have `4`, and `bookAssemble` and its other pieces, `bake:i`, `piece:i` and `pieceChart:i`, `3`: the book is the build's longest work. The help archive's pages, `archiveDeflate:i`, have `3` too, so the lanes deflate them as soon as the pages are written. The search index's `indexVectors:i` have `5`, above the book: each is about a tenth of a second, pinned to its lane, and one left behind a piece held up `searchIndex`. So do `archiveLateDeflate:i`, which `helpArchive`, `checkReport` and so `bookChart` wait for. The index's `indexAdd:i` have `2`, and `archiveMidDeflate:i` has `1`: it fills the time the lanes would wait. |
 | `consolidate` | `boolean` | no | Combine timings across lanes into one Gantt swimlane (`render:i` / `flush:i`). |
 | `ganttSection` | `string` | no | Section header for the Gantt chart row (`Seeds` / `Spine` / `Render` / `Write` / `Index` / `Check`). |
 
@@ -613,7 +613,7 @@ archiveDeflate:i.expected     = ["archivePlan"]                             // w
 archiveMid.expected           = ["archivePlan", "writeOffline"]             // main
 archiveMidDeflate:i.expected  = ["archiveMid"]                              // worker, dynamic, priority 1
 archiveLate.expected          = ["archivePlan", "searchIndex"]              // main
-archiveLateDeflate:i.expected = ["archiveLate"]                             // worker, dynamic, priority 2
+archiveLateDeflate:i.expected = ["archiveLate"]                             // worker, dynamic, priority 5
 helpArchive.expected          = ["archivePlan", "archiveMid", "archiveLate", ...every group]   // main
 ```
 
@@ -625,7 +625,7 @@ Each file is deflated as soon as the task that writes it is done, in three parts
 
 1. **`archivePlan`** runs once the flushes have written the pages (`flushJoin`) and `scss` the offline stylesheet. It takes the files from what those tasks report they wrote, each with its size, rather than walking the tree, so that a file another task is still writing is never taken. `planHelpArchive` decides whether this build writes the archive, refuses one that would hold a file the Downloads page offers, and deals the units into one group for each lane. Its `submit` adds an `archiveDeflate:i` for each group with [`fanOut`](#fan-outmjs), of priority 3: the lanes deflate the pages as soon as the last chunk is flushed, before they build the search index (`indexSlices` waits for `archivePlan`) and long before the book's bakes want them.
 2. **`archiveMid`** runs once `writeOffline` has written the rest of the tree: statics, theme assets, redirect stubs and `nav.js`. `planMidFiles` lists every file of the tree `archivePlan` did not take, less `LATE_FILES`, and deals them as `archiveMidDeflate:i`, of priority 1, which fill the time the lanes would wait.
-3. **`archiveLate`** runs once `searchIndex` has written `search-index.js`, the one file in `LATE_FILES`. `planLateFiles` deals its pieces in the same way, as `archiveLateDeflate:i`.
+3. **`archiveLate`** runs once `searchIndex` has written `search-index.js`, the one file in `LATE_FILES`. `planLateFiles` deals its pieces in the same way, as `archiveLateDeflate:i`, of priority 5: above the book's pieces, which would otherwise keep them, and with them `bookChart`, waiting.
 4. **The groups** run `deflateGroup` on a lane. Each unit is read, deflated and inflated again, and the result is compared with the bytes read. A failure comes back as `{ error }`, so that it fails the build without stopping it.
 5. **`helpArchive`** joins the units into entries (`finishHelpArchive`), writes the zip, reads it back and checks it against what it assembled and against the list of files.
 
