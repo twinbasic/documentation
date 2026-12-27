@@ -22,7 +22,7 @@ import { promises as fs, statSync } from "node:fs";
 import path from "node:path";
 
 import { assembleBook, bookCoverage, formatBookCoverage } from "./book.mjs";
-import { bookPictures, bookPlan } from "./book-typeset.mjs";
+import { bookChunks, bookPictures } from "./book-typeset.mjs";
 import { WRITE_LIMIT, mkdirRec, runLimited, safeWrite, writeFileMkdirp } from "./write.mjs";
 
 const PDF_SUFFIX = "-pdf";
@@ -65,15 +65,17 @@ export async function writePdf(
   counters.coverage = formatBookCoverage(bookCoverage(site.bookData, pages));
   // The volumes to set, for typesetPlan, read from the book as it was written, and the
   // pictures whose work its bake pieces do ahead, with their files' sizes to share them by.
+  const pictures = bookPictures(bookHtml).map((src) => {
+    try {
+      return { src, bytes: statSync(path.join(pdfRoot, decodeURIComponent(src))).size };
+    } catch {
+      return { src, bytes: 0 };
+    }
+  });
+  // ... and each volume's pieces (bookChunks), cut by the weight of their text and pictures.
   counters.plan = {
-    ...bookPlan(bookHtml),
-    pictures: bookPictures(bookHtml).map((src) => {
-      try {
-        return { src, bytes: statSync(path.join(pdfRoot, decodeURIComponent(src))).size };
-      } catch {
-        return { src, bytes: 0 };
-      }
-    }),
+    pictures,
+    ...bookChunks(bookHtml, { pictureBytes: new Map(pictures.map((p) => [p.src, p.bytes])) }),
   };
 
   // --check: hand the assembled book and the tree's exact contents to

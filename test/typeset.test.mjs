@@ -13,7 +13,7 @@ import { test } from "node:test";
 import { brotliCompressSync, crc32, deflateSync, inflateSync } from "node:zlib";
 import { parseDocument } from "htmlparser2";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
-import { bookPlan, withPaperChart } from "../builder/book-typeset.mjs";
+import { bookChunks, bookIds, withPaperChart } from "../builder/book-typeset.mjs";
 import { groupGanttTimings, renderGantt } from "../builder/gantt.mjs";
 import { readGif, readPng } from "../book/typeset/bitmap.mjs";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
@@ -36,6 +36,17 @@ import { concludeBook, REPORT_FILE } from "../book/typeset/volumes.mjs";
 import { woff2Directory, woff2ToSfnt } from "../book/typeset/woff2.mjs";
 
 const faces = new Faces();
+
+// A page's content, its streams inflated and joined: Contents is one stream, or an array of
+// them where the join drew the page's furniture as a stream of its own (book.mjs).
+function pageContent(page) {
+  const contents = page.node.lookup(PDFName.of("Contents"));
+  const streams =
+    contents instanceof PDFArray
+      ? Array.from({ length: contents.size() }, (_, i) => contents.lookup(i, PDFRawStream))
+      : [contents];
+  return streams.map((s) => inflateSync(Buffer.from(s.contents)).toString("latin1")).join("\n");
+}
 
 test("a font gives glyphs, advances, ligatures and kerning", () => {
   const serif = faces.get("Source Serif 4", 400);
@@ -1571,8 +1582,7 @@ test("a small book is set whole: its pages, its bookmarks and its links", async 
 
   // The running head and the page number are text of the page: a chapter's pages draw
   // with Inter for them and for the headings; the title page has neither.
-  const text = (page) =>
-    inflateSync(Buffer.from(page.node.lookup(PDFName.of("Contents"), PDFRawStream).contents)).toString("latin1");
+  const text = pageContent;
   assert.equal(text(pages[0]).match(/ Tf/g).length, 3, "the title, the subtitle and the footer");
   assert.ok(text(pages[4]).match(/ Tm/g).length > text(pages[0]).match(/ Tm/g).length);
 
@@ -1812,8 +1822,7 @@ test("a tagged book: its structure, its marked content, its artifacts and its li
   // running head and the page number are artifacts of the page.
   const leaves = root.lookup(PDFName.of("ParentTree"), PDFDict).lookup(PDFName.of("Kids"), PDFArray);
   const nums = leaves.lookup(0, PDFDict).lookup(PDFName.of("Nums"), PDFArray);
-  const text = (p) =>
-    inflateSync(Buffer.from(p.node.lookup(PDFName.of("Contents"), PDFRawStream).contents)).toString("latin1");
+  const text = pageContent;
   pdf.getPages().forEach((p, i) => {
     const key = p.node.lookup(PDFName.of("StructParents"));
     const pieces = (text(p).match(/<<\/MCID \d+>> BDC/g) ?? []).length;
@@ -2600,9 +2609,7 @@ test("a book's picture that is SVG is drawn once, however many pages show it", a
   assert.deepEqual(result.problems, ['the picture a/b.svg: the attribute wobble of a rect (in "Running head")']);
   const pdf = await PDFDocument.load(result.bytes, { updateMetadata: false });
   const page = pdf.getPages()[0];
-  const drawn = inflateSync(Buffer.from(page.node.lookup(PDFName.of("Contents"), PDFRawStream).contents)).toString(
-    "latin1",
-  );
+  const drawn = pageContent(page);
   // Shown at its size in the book's units, three quarters of a point to a pixel.
   assert.equal(drawn.match(/q 75 0 0 37\.5 [\d.]+ [\d.]+ cm \/Fm1 Do Q/g).length, 2);
   const forms = page.node.lookup(PDFName.of("Resources"), PDFDict).lookup(PDFName.of("XObject"), PDFDict);
@@ -2613,20 +2620,76 @@ test("a book's picture that is SVG is drawn once, however many pages show it", a
 const CHART = '<div class="fig-wrap" data-svg-src="assets/images/gantt.svg"><svg width="1"></svg></div>';
 const titlePage = (n) => `<section class="title-page" id="title-page-${n}" data-file="v${n}.pdf"></section>`;
 
-test("the build plans a piece for each volume, and knows which one shows the chart", () => {
-  const html = (body) => `<!DOCTYPE html><html><body>${body}</body></html>`;
-  assert.deepEqual(bookPlan(html(`${titlePage(1)}<section>a</section>${titlePage(2)}<section>${CHART}</section>`)), {
-    volumes: 2,
-    chartVolume: 1,
-  });
-  assert.deepEqual(bookPlan(html(`${titlePage(1)}<section>${CHART}</section>${titlePage(2)}`)), {
-    volumes: 2,
-    chartVolume: 0,
-  });
-  // No title page: the book is one volume. No chart: none waits for it.
-  assert.deepEqual(bookPlan(html("<section>a</section>")), { volumes: 1, chartVolume: -1 });
-  // Sections before the first title page are a volume of their own, as bookVolumes has it.
-  assert.deepEqual(bookPlan(html(`<section>${CHART}</section>${titlePage(1)}`)), { volumes: 2, chartVolume: 0 });
+test("the build cuts each volume into pieces at its dividers, by weight, with what each needs of before", () => {
+  const doc = (body) => `<!DOCTYPE html><html lang="en"><head><title>B</title></head><body>${body}</body></html>`;
+  const page = (text) => `<article class="page" id="p${text.length}"><h2>${text}</h2><h3>x</h3></article>`;
+  const part = (silent = "") => `<article class="part-divider${silent}" id="pt"></article>`;
+  const chapter = (silent = "") => `<article class="chapter-divider${silent}" id="ch"></article>`;
+  const html = doc(
+    titlePage(1) +
+      part() +
+      page("a".repeat(50)) +
+      chapter(" silent") +
+      page("b".repeat(50)) +
+      page("c".repeat(50)) +
+      titlePage(2) +
+      chapter() +
+      page(`d${CHART}`),
+  );
+  const plan = bookChunks(html, { target: 1 });
+  assert.equal(html.slice(0, plan.headEnd).endsWith("<body>"), true);
+  assert.equal(html.slice(plan.tailStart), "</body></html>");
+  // A piece begins at a title page or a divider, never at a page, which may share its first page.
+  assert.deepEqual(
+    plan.volumes.map((v) => v.chunks.map((c) => [c.from, c.to])),
+    [
+      [
+        [0, 0],
+        [1, 2],
+        [3, 5],
+      ],
+      [
+        [6, 6],
+        [7, 8],
+      ],
+    ],
+  );
+  const [v1, v2] = plan.volumes;
+  assert.deepEqual(
+    v1.chunks.map((c) => c.partOpen),
+    [false, false, true],
+  );
+  // The headings open: the title page's and the part's titles are of level 1, a silent
+  // divider has none, a page's are its <hN>; the stack starts again at a volume.
+  assert.deepEqual(v1.chunks[0].headings, []);
+  assert.deepEqual(v1.chunks[1].headings, [{ level: 1, depth: 1 }]);
+  assert.deepEqual(v1.chunks[2].headings, [
+    { level: 1, depth: 1 },
+    { level: 2, depth: 2 },
+    { level: 3, depth: 3 },
+  ]);
+  assert.deepEqual(v2.chunks[1].headings, [{ level: 1, depth: 1 }]);
+  // The chart's piece, and the part each volume's numbers begin under.
+  assert.deepEqual(
+    plan.volumes.flatMap((v) => v.chunks.map((c) => c.chart)),
+    [false, false, false, false, true],
+  );
+  assert.equal(v1.startPart, null);
+  assert.equal(html.slice(v2.startPart.start, v2.startPart.end), part());
+  // With a large weight a volume is one piece.
+  assert.deepEqual(
+    bookChunks(html, { target: 1e9 }).volumes.map((v) => v.chunks.length),
+    [1, 1],
+  );
+});
+
+test("the build knows each id's volume and file, and an id two elements have, but not text that looks like one", () => {
+  const html = `<body>${titlePage(1)}<p id="a">x &lt;tab id=""a""</p>${titlePage(2)}<p id="b"></p><p id="b"></p></body>`;
+  const { volumeOf, files, twice } = bookIds(html, "book.pdf");
+  assert.equal(volumeOf.get("a"), 0);
+  assert.equal(volumeOf.get("b"), 1);
+  assert.deepEqual(files, ["v1.pdf", "v2.pdf"]);
+  assert.deepEqual(twice, ["b"]);
 });
 
 test("the chart for paper takes the placeholder's place, and a book with none is left alone", () => {

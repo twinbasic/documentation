@@ -1,9 +1,7 @@
 // What the build needs to set the book's volumes on its lanes (tbdocs.mjs: writePdf,
-// typesetPlan, bookChart, the typesetVolume pieces and bookJoin; book/typeset/volumes.mjs
-// sets a volume). Pure functions over the book.html the build writes.
+// typesetPlan, the bake, piece and join pieces, bookBake, bookChart and bookJoin;
+// book/typeset/volumes.mjs does their work). Pure functions over the book.html the build writes.
 //
-//   bookPlan(html)              how many volumes the book has, and which of them holds
-//                               the Build Info page's chart
 //   withPaperChart(html, svg)   book.html with the chart for paper in place of the
 //                               placeholder
 //   bookPictures(html)          the addresses of the pictures book.html shows
@@ -11,10 +9,17 @@
 //   joinPacks(packs)            the bake pieces' records in one shared buffer, for
 //                               every lane (bookBake)
 //   unpackPacks(sab)            the records again, as views of the shared buffer
+//   bookChunks(html, options)   each volume's pieces: the sections each sets, where they
+//                               are in book.html, and what the piece needs of the
+//                               sections before it (book.mjs's setChunk)
+//   bookIds(html)               every id of the book, with the volume it is in, and the
+//                               ids that more than one element has
 //
-// The chart is the build's own timings, so the volume that shows it is set last: once
-// every task but the book's own has ended (bookChart). The other volumes are set as soon
-// as book.html is written.
+// The chart is the build's own timings, so the piece that shows it is set last: once
+// every task but the book's own has ended (bookChart). The other pieces are set as soon
+// as the pictures' work done ahead is.
+
+import { HeadingLevels } from "../book/typeset/structure.mjs";
 
 /** The chart's file in each tree; the sources hold a placeholder there. */
 export const GANTT_SVG_REL = "assets/images/gantt.svg";
@@ -23,26 +28,19 @@ const GANTT_MARKER = `data-svg-src="${GANTT_SVG_REL}"`;
 const TITLE_PAGE = /<section class="title-page"/g;
 // A picture of the book, and its address (read.mjs's image).
 const PICTURE = /<img\b[^>]*?\ssrc="([^"]*)"/g;
-
-/**
- * @param {string} html book.html
- * @returns {{ volumes: number, chartVolume: number }} the volumes, at least one, and the
- *   one the chart is in, counted from 0; -1 where the book has no chart
- */
-export function bookPlan(html) {
-  const starts = [...html.matchAll(TITLE_PAGE)].map((m) => m.index);
-  // Sections before the first title page are a volume of their own (bookVolumes).
-  if (starts.length === 0 || /<section\b/.exec(html)?.index < starts[0]) starts.unshift(0);
-  const marker = html.indexOf(GANTT_MARKER);
-  const chartVolume =
-    marker < 0
-      ? -1
-      : Math.max(
-          0,
-          starts.findLastIndex((at) => at < marker),
-        );
-  return { volumes: starts.length, chartVolume };
-}
+// A section of the book: a child of <body>, which is a title page or an article (read.mjs's
+// book and section). No article holds another.
+const SECTION = /<(?:section class="title-page"|article class="([^"]*)")/g;
+// A heading of a page, and its level (read.mjs's block).
+const HEADING_TAG = /<h([1-6])\b|<h7-stub\b/g;
+// An id, and a title page's file.
+const ID = /<[a-zA-Z][\w-]*\b[^>]*?\sid="([^"]*)"/g;
+const FILE = /<section class="title-page"[^>]*\sdata-file="([^"]*)"/;
+// An attribute's text, its entities read, as the reader has it.
+// The weight of the book a piece is cut at (bookChunks): characters of book.html and bytes of
+// pictures, about a tenth of the first volume, the largest.
+const CHUNK_WEIGHT = 2_000_000;
+const attribute = (text) => text.replaceAll("&quot;", '"').replaceAll("&amp;", "&");
 
 /**
  * book.html with `svg` in place of the drawing after the chart's marker, which is the
@@ -66,7 +64,7 @@ export function withPaperChart(html, svg) {
  */
 export function bookPictures(html) {
   const seen = new Set();
-  for (const m of html.matchAll(PICTURE)) seen.add(m[1].replaceAll("&quot;", '"').replaceAll("&amp;", "&"));
+  for (const m of html.matchAll(PICTURE)) seen.add(attribute(m[1]));
   return [...seen];
 }
 
@@ -122,4 +120,121 @@ export function unpackPacks(sab) {
     at += length;
   }
   return packs;
+}
+
+/**
+ * Each volume's pieces (book.mjs's setChunk), from the book.html the build wrote. A volume
+ * runs from a title page to the next. A piece begins where a page does, at a title page or
+ * a divider, and runs to the divider where its weight reaches `target`: the length of its
+ * text and the sizes of the pictures it shows. So the pieces follow from the book alone,
+ * and the volumes are the same bytes whatever the machine's lanes.
+ *
+ * Each piece says what it needs of the sections before it in its volume: whether a part has
+ * begun (`partOpen`), and the headings open (`headings`), worked out as the typesetter
+ * types them: a title page's title and a part's are of level 1, a chapter divider's of
+ * level 2, a silent divider has none, and a page's headings are its <h1> to <h6>, and
+ * <h7-stub> of level 7, in their order.
+ *
+ * @param {string} html book.html
+ * @param {{ pictureBytes?: Map<string, number>, target?: number }} [options] the sizes of
+ *   the pictures' files, by the address book.html gives
+ * @returns {{ headEnd: number, tailStart: number, volumes: { chunks: object[], startPart:
+ *   { start: number, end: number } | null }[] }} where book.html's head ends and its tail
+ *   begins; for each volume the last part divider before it, whose name its pages show
+ *   beside their numbers until a part of its own begins; each chunk `{ from, to, start, end, partOpen,
+ *   headings, chart, weight }`: its sections, counted from 0 in the book, where they are in
+ *   book.html, and whether it holds the Build Info page's chart
+ */
+export function bookChunks(html, { pictureBytes = new Map(), target = CHUNK_WEIGHT } = {}) {
+  const body = html.indexOf("<body");
+  const headEnd = html.indexOf(">", body) + 1;
+  const tailStart = html.lastIndexOf("</body>");
+  const sections = [];
+  for (const m of html.matchAll(SECTION)) {
+    const classes = m[1] === undefined ? ["title-page"] : m[1].split(/\s+/);
+    const kind =
+      m[1] === undefined
+        ? "title"
+        : classes.includes("part-divider")
+          ? "part"
+          : classes.includes("chapter-divider")
+            ? "chapter"
+            : "page";
+    sections.push({ start: m.index, kind, silent: classes.includes("silent") });
+  }
+  sections.forEach((section, i) => {
+    section.end = i + 1 < sections.length ? sections[i + 1].start : tailStart;
+    section.weight = section.end - section.start;
+  });
+  let at = 0;
+  for (const m of html.matchAll(PICTURE)) {
+    while (at + 1 < sections.length && sections[at + 1].start <= m.index) at++;
+    if (sections[at]) sections[at].weight += pictureBytes.get(attribute(m[1])) ?? 0;
+  }
+  const marker = html.indexOf(GANTT_MARKER);
+  const volumes = [];
+  let levels = null;
+  let partOpen = false;
+  let chunk = null;
+  let lastPart = null;
+  sections.forEach((section, i) => {
+    if (section.kind === "title" || volumes.length === 0) {
+      volumes.push({ chunks: [], startPart: lastPart });
+      levels = new HeadingLevels();
+      partOpen = false;
+      chunk = null;
+    }
+    if (!chunk || (section.kind !== "page" && chunk.weight >= target)) {
+      chunk = {
+        from: i,
+        to: i,
+        start: section.start,
+        end: section.end,
+        partOpen,
+        headings: levels.state(),
+        chart: false,
+        weight: 0,
+      };
+      volumes.at(-1).chunks.push(chunk);
+    }
+    chunk.to = i;
+    chunk.end = section.end;
+    chunk.weight += section.weight;
+    if (marker >= section.start && marker < section.end) chunk.chart = true;
+    if (section.kind === "title") levels.type(1);
+    else if (section.kind === "part") {
+      if (!section.silent) levels.type(1);
+      partOpen = true;
+      lastPart = { start: section.start, end: section.end };
+    } else if (section.kind === "chapter") {
+      if (!section.silent) levels.type(2);
+    } else
+      for (const m of html.slice(section.start, section.end).matchAll(HEADING_TAG))
+        levels.type(m[1] ? Number(m[1]) : 7);
+  });
+  return { headEnd, tailStart, volumes };
+}
+
+/**
+ * Every id of the book, with the volume it is in (counted from 0) and that volume's file,
+ * and the ids more than one element has. A volume runs from a title page to the next.
+ *
+ * @param {string} html book.html
+ * @param {string} fallback the file of a volume whose title page names none
+ * @returns {{ volumeOf: Map<string, number>, files: string[], twice: string[] }}
+ */
+export function bookIds(html, fallback) {
+  const starts = [...html.matchAll(TITLE_PAGE)].map((m) => m.index);
+  if (starts.length === 0 || /<section\b|<article\b/.exec(html)?.index < starts[0]) starts.unshift(0);
+  const files = starts.map((start) => FILE.exec(html.slice(start, start + 2000))?.[1] ?? fallback);
+  const volumeOf = new Map();
+  const twice = new Set();
+  let v = 0;
+  for (const m of html.matchAll(ID)) {
+    while (v + 1 < starts.length && starts[v + 1] <= m.index) v++;
+    const id = attribute(m[1]);
+    if (volumeOf.has(id)) twice.add(id);
+    else volumeOf.set(id, v);
+  }
+  return { volumeOf, files: files.map(attribute), twice: [...twice] };
 }

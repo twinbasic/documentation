@@ -9,19 +9,26 @@
 // (style.mjs's `section`). A page's running head is that of the section its first row
 // belongs to.
 //
-// Nothing in the text names a page number, so the runs are set one after another in a
-// single pass. A link into the book is joined to its place once every page is known.
+// Nothing in the text names a page number, and only a title page or a divider begins a
+// page, so a volume is set in pieces (setChunk): each a run of sections from one such
+// beginning to the next, laid out, cut into pages and painted on its own, with the
+// pictures, fonts and objects its pages draw. The pieces are joined (joinChunks) in their
+// order: their objects as the volume's, a shared picture or form kept once; the book's
+// faces as one font each; their structure under the volume's; and what needed every page
+// before it: each page's number, its running head and number drawn, the links joined to
+// their places, the bookmarks and the named destinations. typesetBook sets sections as
+// one piece and joins it alone.
 //
 // The book is in volumes, each from a title page to the next (bookVolumes), and each is
-// set as a PDF of its own: typesetBook sets the sections it is given, and a link to a
-// place in another volume opens that volume's file at the destination its id names.
+// set as a PDF of its own: a link to a place in another volume opens that volume's file at
+// the destination its id names.
 
 import { BlockSetter, plainText } from "./blocks.mjs";
 import { Faces } from "./faces.mjs";
 import { TextSetter } from "./lines.mjs";
 import { paginate } from "./paginate.mjs";
 import { paintLine, paintPage } from "./paint.mjs";
-import { PdfDocument } from "./pdf.mjs";
+import { Content, PdfDocument } from "./pdf.mjs";
 import { PictureDrawer } from "./picture.mjs";
 import { element } from "./structure.mjs";
 import { STYLE, syntaxColours } from "./style.mjs";
@@ -31,6 +38,7 @@ const EPS = 0.01;
 const ABOVE = 6;
 // An id that can name a destination (pdf.mjs's setDestinations).
 const NAMEABLE = /^[ -~]+$/;
+const INFO = { creator: "twinBASIC documentation", producer: "tbdocs book typesetter" };
 
 // The bookmarks as a tree, from the listed headings in the book's order: a heading is
 // under the nearest one before it of a higher level.
@@ -70,6 +78,8 @@ export function bookVolumes(book) {
 }
 
 /**
+ * Sets a book's sections as one PDF: one piece (setChunk), joined alone (joinChunks).
+ *
  * @param {{ lang: string, title: string, sections: object[] }} book read.mjs's readBook result
  * @param {object} options
  * @param {Record<string, object>} options.lightPalette the syntax colours (builder/highlight-theme.mjs)
@@ -97,12 +107,8 @@ export function bookVolumes(book) {
  *   files go to, and `named` the file's own named destinations, so that a caller that
  *   sets every volume can see each link find its place.
  */
-export function typesetBook(
-  book,
-  {
-    lightPalette,
-    pixels,
-    svg,
+export function typesetBook(book, options) {
+  const {
     sections = null,
     partial = sections != null,
     elsewhere = () => null,
@@ -110,7 +116,57 @@ export function typesetBook(
     style = STYLE,
     faces = new Faces(),
     writer = {},
+  } = options;
+  const from = sections?.from ?? 1;
+  const to = sections?.to ?? book.sections.length;
+  // The page numbers go on from the last part before the sections set, whose number they
+  // show beside their own until a part of their own begins.
+  let startPart = "";
+  for (const section of book.sections.slice(0, from - 1)) if (section.type === "part") startPart = section.running;
+  const chunk = setChunk(book, { ...options, style, faces, from, to, firstSection: from });
+  return joinChunks([chunk], { title, lang: book.lang, style, faces, writer, elsewhere, partial, startPart });
+}
+
+/**
+ * Sets some of a book's sections as one piece of a volume, for joinChunks: lays them
+ * out, cuts them into pages and paints the pages, with the pictures and fonts they draw,
+ * and says what each page's furniture is to show, which the join draws once it knows the
+ * page numbers. A piece begins where a page does: at a title page, or at a divider. The
+ * headings open where it begins (`headings`) give its headings the types they have in the
+ * whole volume.
+ *
+ * @param {{ lang: string, title: string, sections: object[] }} book read.mjs's readBook
+ *   result, of the piece's sections or of more
+ * @param {object} options as typesetBook's `lightPalette`, `pixels`, `svg`, `style`,
+ *   `faces`, `writer` and `baked`, and:
+ * @param {number} [options.from] the first section to set, counted from 1 in `book`
+ * @param {number} [options.to] the last
+ * @param {boolean} [options.partOpen] whether a part of the volume began before the piece:
+ *   what the piece sets before a part of its own belongs to that part
+ * @param {{ level: number, depth: number }[]} [options.headings] the headings open where the
+ *   piece begins (structure.mjs's HeadingLevels.state): none at a volume's beginning
+ * @param {number} [options.firstSection] the number of the first section set in the whole
+ *   book, counted from 1, by which the report knows each section
+ * @returns {object} what joinChunks takes: the document's objects and pages
+ *   (PdfDocument.exportChunk), the structure's elements, what each page's furniture
+ *   shows, the places of ids, the links to join, the bookmarks, each section's pages and
+ *   the problems, each page counted from the piece's first
+ */
+export function setChunk(
+  book,
+  {
+    lightPalette,
+    pixels,
+    svg,
+    style = STYLE,
+    faces = new Faces(),
+    writer = {},
     baked = null,
+    from = 1,
+    to = book.sections.length,
+    partOpen = false,
+    headings = [],
+    firstSection = from,
   },
 ) {
   const problems = [];
@@ -118,16 +174,8 @@ export function typesetBook(
   const report = (message) => problems.push(where ? `${message} (${where})` : message);
   const text = new TextSetter(faces, style, report);
   const blocks = new BlockSetter(text, style, { syntax: syntaxColours(lightPalette), report });
-  const doc = new PdfDocument(
-    {
-      title,
-      lang: book.lang,
-      creator: "twinBASIC documentation",
-      producer: "tbdocs book typesetter",
-    },
-    writer,
-    { baked },
-  );
+  blocks.seedHeadings(headings);
+  const doc = new PdfDocument({}, writer, { baked });
   // A picture that cannot be read is reported, and its place on the page is left empty.
   // A picture that is SVG is drawn by the PDF's own operators (picture.mjs), once however
   // many pages show it; what it holds that is not drawn as it means is reported.
@@ -152,21 +200,25 @@ export function typesetBook(
   };
 
   const P = style.page;
-  const F = style.furniture;
   const column = { width: P.width - P.left - P.right, height: P.height - P.top - P.bottom };
   const places = new Map();
   const pending = [];
   const listed = [];
   const summary = [];
-  let part = "";
-  let number = 0;
+  // What each page's furniture shows: the running head, the kind of number at its foot,
+  // and, on the first page of a part, the part's name, from which its pages are numbered.
+  const furniture = [];
+  let partBegins = null;
 
   // The book's structure (structure.mjs): the document, under it the title page, the
   // front matter's pages and the parts, under a part its foreword and its chapters, and
   // under a chapter its pages. A part's and a chapter's divider are the first content
-  // of the part and of the chapter.
+  // of the part and of the chapter. The piece's own document element is joined into the
+  // volume's, and what it sets under `open`, a stand-in for a part that began before it,
+  // into that part.
   const root = element("Document", null);
-  let partNode = null;
+  const open = partOpen ? element("Part", null) : null;
+  let partNode = open;
   let chapterNode = null;
 
   // What a section is set as, and which furniture its pages have. A title is a heading
@@ -214,20 +266,6 @@ export function typesetBook(
     return { rows: blocks.titles(entries, section.id, isPart ? partNode : chapterNode), foot: isPart ? "" : "part" };
   };
 
-  // The running head and the page number: one line each, set flush right. Neither is
-  // content of the book's structure: each is marked as what a page repeats.
-  const furnish = (content, head, foot) => {
-    const right = P.width - P.right;
-    for (const [words, baseline, kind] of [
-      [head, F.head, "Header"],
-      [foot, P.height - F.foot, "Footer"],
-    ]) {
-      if (!words) continue;
-      const line = text.line(words, F);
-      paintLine(doc, content, line, right - line.width, baseline - line.baseline, picture, null, kind);
-    }
-  };
-
   // The run being gathered: the sections whose rows share pages. `owner` gives the
   // section each row belongs to.
   let run = null;
@@ -244,7 +282,6 @@ export function typesetBook(
     const start = doc.pageCount;
 
     for (const placed of pages) {
-      number++;
       const at = doc.pageCount;
       // The section the page's first row belongs to, which the running head names.
       let top = null;
@@ -266,9 +303,8 @@ export function typesetBook(
       top ??= parts[0];
       where = top.where;
       const painted = paintPage(doc, placed, { width: P.width, height: P.height, top: P.top, left: P.left }, picture);
-      // Before the first part there is no part to name beside the number.
-      const numbered = foot === "number" || !part ? String(number) : `${part}${F.separator}${number}`;
-      furnish(painted.content, top.head, foot ? numbered : "");
+      furniture.push({ head: top.head, foot, part: partBegins });
+      partBegins = null;
       const links = [];
       for (const link of painted.links) {
         if (link.uri != null) links.push(link);
@@ -303,15 +339,13 @@ export function typesetBook(
     }
   };
 
-  book.sections.forEach((section, at) => {
+  for (let at = from - 1; at < to; at++) {
+    const section = book.sections[at];
     // A part's pages are numbered from 1; its divider is the page before, and shows no number.
-    const skipped = sections && (at + 1 < sections.from || at + 1 > sections.to);
-    if (section.type === "part" || skipped) setRun();
     if (section.type === "part") {
-      part = section.running;
-      number = skipped ? 0 : -1;
+      setRun();
+      partBegins = section.running;
     }
-    if (skipped) return;
     // Where the section is, for a problem's message. Kept apart from `where`, which setting
     // the run before this one moves to that run's sections.
     const here = section.type === "page" ? `in "${section.running}"` : `on a ${section.type}`;
@@ -328,7 +362,7 @@ export function typesetBook(
       rows[0].room = style.section.room;
     }
     const own = {
-      index: at + 1,
+      index: firstSection + at - (from - 1),
       type: section.type,
       running: section.running ?? "",
       head,
@@ -341,8 +375,117 @@ export function typesetBook(
       run.rows.push(row);
       run.owner.set(row, own);
     }
-  });
+  }
   setRun();
+
+  return {
+    doc: doc.exportChunk(),
+    root,
+    open,
+    furniture,
+    places: [...places],
+    pending,
+    listed,
+    summary,
+    problems,
+  };
+}
+
+/**
+ * Joins the pieces of a volume (setChunk), in their order, as one PDF.
+ *
+ * @param {object[]} chunks setChunk's results
+ * @param {object} options
+ * @param {string} options.title the file's title
+ * @param {string} [options.lang] the book's language
+ * @param {typeof STYLE} [options.style]
+ * @param {Faces} [options.faces]
+ * @param {{ objectsPerStream?: number }} [options.writer] how the file is written
+ * @param {(id: string) => string | null} [options.elsewhere] as typesetBook's
+ * @param {boolean} [options.partial] as typesetBook's
+ * @param {string} [options.startPart] the name of the part whose number the volume's pages
+ *   show beside their own until a part of its own begins: the last before the volume
+ * @returns as typesetBook's
+ */
+export function joinChunks(
+  chunks,
+  {
+    title,
+    lang = "",
+    style = STYLE,
+    faces = new Faces(),
+    writer = {},
+    elsewhere = () => null,
+    partial = false,
+    startPart = "",
+  },
+) {
+  const problems = [];
+  let where = "";
+  const report = (message) => problems.push(where ? `${message} (${where})` : message);
+  const text = new TextSetter(faces, style, report);
+  // The pieces name their fonts F1, F2 and on; the join's own, for the furniture, are JF1.
+  const doc = new PdfDocument({ title, lang, ...INFO }, writer, { prefix: "J" });
+  const P = style.page;
+  const F = style.furniture;
+  const noPicture = () => null;
+
+  // The running head and the page number: one line each, set flush right. Neither is
+  // content of the book's structure: each is marked as what a page repeats.
+  const furnish = (content, head, foot) => {
+    const right = P.width - P.right;
+    for (const [words, baseline, kind] of [
+      [head, F.head, "Header"],
+      [foot, P.height - F.foot, "Footer"],
+    ]) {
+      if (!words) continue;
+      const line = text.line(words, F);
+      paintLine(doc, content, line, right - line.width, baseline - line.baseline, noPicture, null, kind);
+    }
+  };
+
+  const root = element("Document", null);
+  const into = (kid, parent) => {
+    kid.parent = parent;
+    parent.kids.push(kid);
+  };
+  let currentPart = null;
+  let part = startPart;
+  let number = 0;
+  const places = new Map();
+  const pending = [];
+  const listed = [];
+  const summary = [];
+
+  for (const chunk of chunks) {
+    problems.push(...chunk.problems);
+    const first = doc.importChunk(chunk.doc, faces);
+    // What a piece set under a part that began before it is that part's; a part of its own
+    // is the volume's, and the part what follows belongs to.
+    for (const kid of chunk.open?.kids ?? []) into(kid, currentPart ?? root);
+    for (const kid of chunk.root.kids) {
+      into(kid, root);
+      if (kid.type === "Part") currentPart = kid;
+    }
+    chunk.furniture.forEach(({ head, foot, part: begins }, k) => {
+      if (begins != null) {
+        part = begins;
+        number = -1;
+      }
+      number++;
+      // Before the first part there is no part to name beside the number.
+      const numbered = foot === "number" || !part ? String(number) : `${part}${F.separator}${number}`;
+      if (!head && !foot) return;
+      const content = new Content(P.height);
+      furnish(content, head, foot ? numbered : "");
+      doc.addToPage(first + k, content);
+    });
+    for (const [id, place] of chunk.places)
+      if (!places.has(id)) places.set(id, { page: place.page + first, y: place.y });
+    for (const entry of chunk.listed) listed.push({ ...entry, to: { ...entry.to, page: entry.to.page + first } });
+    for (const entry of chunk.summary) summary.push({ ...entry, firstPage: entry.firstPage + first });
+    pending.push(...chunk.pending);
+  }
 
   where = "";
   const remote = [];

@@ -309,25 +309,34 @@ const handlers = {
     return counters;
   },
 
-  // One volume of the book, set from the book.html writePdf wrote
-  // (book/typeset/volumes.mjs), its PDF written beside it. The volume with
-  // the Build Info page waits for bookChart, whose chart for paper it puts in
-  // place of the placeholder first. The typesetter is imported here, by the
-  // lanes that set a volume, rather than by every lane's loadRest.
-  async typesetVolume(taskIdx) {
-    const { v, chart } = await fanOutPayload(taskIdx);
-    const [{ setVolume }, { withPaperChart, unpackPacks }, { Baked }] = await Promise.all([
+  // One piece of a volume of the book, set from its sections of the book.html
+  // writePdf wrote (book/typeset/volumes.mjs), what it set written to a file for the
+  // volume's join. The piece with the Build Info page waits for bookChart, whose chart
+  // for paper it puts in place of the placeholder first. The typesetter is imported
+  // here, by the lanes that set the book, rather than by every lane's loadRest.
+  async typesetPiece(taskIdx) {
+    const { plan, chunk, out, chart } = await fanOutPayload(taskIdx);
+    const [{ setPiece }, { withPaperChart }] = await Promise.all([
       import("../book/typeset/volumes.mjs"),
       import("./book-typeset.mjs"),
-      import("../book/typeset/baked.mjs"),
     ]);
     const svg = chart ? unpackShared(await taskData("bookChart")) : null;
-    return setVolume({
+    return setPiece({
       pdfRoot: `${ctx.destRoot}-pdf`,
-      v,
+      plan,
+      chunk,
+      out,
       edit: svg ? (html) => withPaperChart(html, svg) : null,
-      baked: Baked.from(unpackPacks(await taskData("bookBake"))),
+      baked: await bakedRecords(),
     });
+  },
+
+  // A volume of the book, joined from what its pieces wrote, its PDF written into the
+  // PDF tree.
+  async joinVolume(taskIdx) {
+    const { plan, v, pieces } = await fanOutPayload(taskIdx);
+    const { joinVolume } = await import("../book/typeset/volumes.mjs");
+    return joinVolume({ pdfRoot: `${ctx.destRoot}-pdf`, plan, v, pieces });
   },
 
   // A share of the book's pictures, drawn ahead to record their slowest work
@@ -487,6 +496,19 @@ let _renderEnv = null;
 let _pendingFlush = [];
 let _taskData = new Map(); // key → SAB a main-thread task broadcast (broadcastTaskData)
 let _bookCheck = null; // writePdf's book for checkBook, which is pinned to the same lane
+// What the bake pieces recorded (bookBake), read once on this lane for the book's pieces.
+let _baked = null;
+async function bakedRecords() {
+  const sab = await taskData("bookBake");
+  if (_baked?.sab !== sab) {
+    const [{ unpackPacks }, { Baked }] = await Promise.all([
+      import("./book-typeset.mjs"),
+      import("../book/typeset/baked.mjs"),
+    ]);
+    _baked = { sab, records: Baked.from(unpackPacks(sab)) };
+  }
+  return _baked.records;
+}
 
 let _indexSlices = new Map(); // search index slice -> its builder, from indexAdd for indexVectors
 

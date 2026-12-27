@@ -22,11 +22,15 @@ Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles a sparse `_s
 ## Setting the book
 {: #setting-the-book }
 
-`build.bat` sets the book whenever it writes `_site-pdf/`. Each volume is a task of its own on the build's lanes, and each writes its PDF beside `book.html`, under the file name its title page gives (`book.pdf` where it gives none). A volume's task reads the whole of `book.html`, since a link to a place in another volume needs to know which volume holds it. Each picture is read from the address the book gives it, relative to `book.html`.
+`build.bat` sets the book whenever it writes `_site-pdf/`, in three steps of tasks on the build's lanes:
 
-The first volume's task starts as soon as `book.html` is written. Its pages hold most of the screenshots, so it is the longest task of the build, and the build's time is mostly its time.
+1. **The pictures' work done ahead.** The book's pictures are shared among the lanes, and each task draws its share into a scratch document to record the slowest of the work: a bitmap decoded and compressed, a shadow's blur. The pieces take these results in place of doing the work again.
+2. **The pieces.** Each volume is cut into pieces, each a run of sections from a title page or a divider to the next, cut where the piece's weight (the length of its text and the sizes of its pictures) reaches a set amount. A page section can share its first page with the section before it, so a piece never begins at one. Each piece reads only its own sections of `book.html`, lays them out, cuts them into pages and paints them, with the pictures and fonts they draw.
+3. **The joins.** One task for each volume joins its pieces in their order and writes the volume's PDF beside `book.html`, under the file name its title page gives (`book.pdf` where it gives none). It numbers the pages and draws each page's running head and number, which need every page before it; keeps one copy of a picture or a form that several pieces draw, and one font for each of the book's faces; joins each link to its place, in the volume or in another; and writes the bookmarks, the named destinations and the structure.
 
-The Build Info page shows the build's Gantt chart, which is drawn from the build's own timings. A PDF cannot show the tasks that set it, so the volume with the Build Info page is set last: its task waits until every other task of the build has ended, and its chart shows the build up to that moment. `book.html` holds the same chart.
+Where the book is cut follows from the book alone, not from the machine, so a volume is the same bytes however many lanes set it. Each picture is read from the address the book gives it, relative to `book.html`.
+
+The Build Info page shows the build's Gantt chart, which is drawn from the build's own timings. A PDF cannot show the tasks that set it, so the piece with the Build Info page is set last: its task waits until every other task of the build has ended, and its chart shows the build up to that moment. `book.html` holds the same chart.
 
 When every volume is set, the build checks that each link to another volume finds its destination in that volume's file, and writes `book-report.json` beside the volumes: the page count, each volume's file and page count, every problem the layout reported, and the volume and pages each section is on. The build's summary gives each volume's pages, size and time, under `volumes:`.
 

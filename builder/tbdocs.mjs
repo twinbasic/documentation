@@ -1791,33 +1791,37 @@ const TASKS = {
   // ── The book ──────────────────────────────────────────────────────
   //
   // The volumes of the PDF book, set on the lanes from the book.html
-  // writePdf wrote (book/typeset/volumes.mjs), each a PDF in the PDF tree.
-  // The pictures' slowest work is done first, by bake pieces that share the
-  // book's pictures among the lanes (book/typeset/baked.mjs); bookBake joins
-  // what they recorded, and the volumes take it in place of doing it, which
-  // leaves their bytes as they would be without. The first volume, with most
-  // of the screenshots, is the longest piece, and is taken first.
+  // writePdf wrote (book/typeset/volumes.mjs), each a PDF in the PDF tree:
   //
-  // The volume with the Build Info page shows the build's chart, which is
-  // the build's own timings: it is set last, once bookChart has drawn the
-  // chart of every task but the book's own. Like the checks, the book never
-  // aborts the graph: a problem is reported and fails the build, and every
-  // volume is still written.
+  //   - bake:i draw the book's pictures ahead, a share each, to record their
+  //     slowest work (book/typeset/baked.mjs); bookBake joins the records and
+  //     sends them to every lane.
+  //   - piece:i set the volumes' pieces (book.mjs's setChunk), each a run of
+  //     sections from a title page or a divider to the next, cut by weight
+  //     (builder/book-typeset.mjs's bookChunks), taking the baked work; each
+  //     writes what it set to a file.
+  //   - join<v>:0 join a volume's pieces (book.mjs's joinChunks) and write its
+  //     PDF; bookJoin checks the links between the volumes.
+  //
+  // The pieces follow from the book alone, not from the lanes, so the volumes
+  // are the same bytes on any machine. The piece with the Build Info page
+  // shows the build's chart, which is the build's own timings: it is set last,
+  // once bookChart has drawn the chart of every task but the book's own. Like
+  // the checks, the book never aborts the graph: a problem is reported and
+  // fails the build, and every volume is still written.
 
-  // Fans out a piece for each volume: typeset:i for every volume but the
-  // chart's, and typesetChart:0 for that one, which waits for bookChart.
+  // Fans out the bake pieces, a piece for each piece of a volume, and a join
+  // for each volume, which waits for its pieces. The pieces' files go in a
+  // folder of this build's, which bookJoin removes.
   typesetPlan: {
     expected: ["writePdf"],
     runOnMain: true,
-    execute({ writePdf: pdf }, ctx, state) {
+    async execute({ writePdf: pdf }, ctx, state) {
       if (!pdf?.plan || skipsBook(ctx, state)) return null;
-      return pdf.plan;
+      return { ...pdf.plan, dir: await fs.mkdtemp(path.join(os.tmpdir(), "tbdocs-book-")) };
     },
     submit(plan, _state, scheduler) {
       if (!plan) return;
-      // The pictures' slowest work first, shared among the lanes
-      // (book/typeset/baked.mjs): every volume waits for bookBake, and takes
-      // what the pieces recorded in place of doing it.
       fanOut(scheduler, {
         from: "typesetPlan",
         prefix: "bake",
@@ -1828,36 +1832,61 @@ const TASKS = {
         priority: 3,
         describe: (p) => [`${p.pictures.length} pictures, ${p.pictures[0]} first`],
       });
-      const volumes = Array.from({ length: plan.volumes }, (_, v) => v);
+      // Where the pieces read book.html, and what the joins need of the plan.
+      const where = { headEnd: plan.headEnd, tailStart: plan.tailStart };
+      const joinPlan = { ...where, volumes: plan.volumes.map((v) => ({ startPart: v.startPart })) };
+      const pieces = plan.volumes.flatMap((volume, v) =>
+        volume.chunks.map((chunk, c) => ({
+          v,
+          plan: where,
+          chunk,
+          chart: chunk.chart,
+          out: path.join(plan.dir, `v${v}-c${c}.bin`),
+        })),
+      );
       const common = {
         from: "typesetPlan",
-        handler: "typesetVolume",
-        joins: ["bookJoin"],
+        handler: "typesetPiece",
         ganttSection: "Book",
-        // Above writePdf's 2: a lane that is free takes the first volume
-        // before anything else, since nothing else is as long.
+        // Above writePdf's 2: a lane that is free takes a piece of the book
+        // before anything else, since the book is the build's longest work.
         priority: 3,
-        describe: (p) => [`volume ${p.v + 1}`],
-        after: ["bookBake"],
+        describe: (p) => [`volume ${p.v + 1}, sections ${p.chunk.from + 1} to ${p.chunk.to + 1}`],
       };
-      fanOut(scheduler, {
-        ...common,
-        prefix: "typeset",
-        payloads: volumes.filter((v) => v !== plan.chartVolume).map((v) => ({ v, chart: false })),
-      });
-      if (plan.chartVolume >= 0) {
-        fanOut(scheduler, {
+      const plain = pieces.filter((p) => !p.chart);
+      const charted = pieces.filter((p) => p.chart);
+      const names = new Map([
+        ...fanOut(scheduler, { ...common, prefix: "piece", payloads: plain, after: ["bookBake"] }).map((name, i) => [
+          plain[i],
+          name,
+        ]),
+        ...fanOut(scheduler, {
           ...common,
-          prefix: "typesetChart",
-          payloads: [{ v: plan.chartVolume, chart: true }],
+          prefix: "pieceChart",
+          payloads: charted,
           after: ["bookBake", "bookChart"],
+        }).map((name, i) => [charted[i], name]),
+      ]);
+      plan.volumes.forEach((_, v) => {
+        const own = pieces.filter((p) => p.v === v);
+        fanOut(scheduler, {
+          from: "typesetPlan",
+          prefix: `join${v + 1}`,
+          handler: "joinVolume",
+          payloads: [{ v, plan: joinPlan, pieces: own.map((p) => p.out) }],
+          after: own.map((p) => names.get(p)),
+          joins: ["bookJoin"],
+          ganttSection: "Book",
+          // A join is the end of its volume: taken before any piece.
+          priority: 4,
+          describe: () => [`volume ${v + 1}, ${own.length} pieces`],
         });
-      }
+      });
     },
   },
 
   // Joins what the bake pieces recorded into one shared buffer and sends it
-  // to every lane, for the volumes. The pieces are added to `expected` by
+  // to every lane, for the pieces. The bake pieces are added to `expected` by
   // typesetPlan's submit.
   bookBake: {
     expected: ["typesetPlan"],
@@ -1871,14 +1900,14 @@ const TASKS = {
       return { sab: joinPacks(packs) };
     },
     // Before the task is marked done, so the records are queued on every lane
-    // before one can claim a volume.
+    // before one can claim a piece.
     submit(out, _state, scheduler) {
       if (out) scheduler.pool.broadcastTaskData("bookBake", out.sab);
     },
   },
 
   // Draws the chart for paper from the timings of every task that has
-  // ended, and broadcasts it for the chart's volume. Its `expected` is
+  // ended, and broadcasts it for the piece that shows it. Its `expected` is
   // every task nothing else waits for, the book's own left out, filled in
   // below TASKS. runBuild puts the same chart into book.html, so that the
   // tree says what the PDF shows.
@@ -1886,7 +1915,7 @@ const TASKS = {
     expected: ["typesetPlan"],
     runOnMain: true,
     execute({ typesetPlan: plan }) {
-      return plan && plan.chartVolume >= 0 ? {} : null;
+      return plan?.volumes.some((v) => v.chunks.some((c) => c.chart)) ? {} : null;
     },
     submit(asked, state, scheduler) {
       if (!asked) return;
@@ -1897,15 +1926,16 @@ const TASKS = {
   },
 
   // Checks the links between the volumes, writes the report beside them,
-  // and gives the summary's lines. The pieces are added to `expected` by
-  // typesetPlan's submit.
+  // and gives the summary's lines; removes the pieces' folder. The joins are
+  // added to `expected` by typesetPlan's submit.
   bookJoin: {
     expected: ["typesetPlan"],
     runOnMain: true,
     async execute(inputs, ctx) {
       if (!inputs.typesetPlan) return null;
+      await fs.rm(inputs.typesetPlan.dir, { recursive: true, force: true });
       const results = Object.entries(inputs)
-        .filter(([name]) => name.startsWith("typeset:") || name.startsWith("typesetChart:"))
+        .filter(([name]) => /^join\d+:/.test(name))
         .map(([, r]) => r);
       const { concludeBook } = await import("../book/typeset/volumes.mjs");
       return concludeBook(results, { pdfRoot: `${ctx.destRoot}-pdf` });

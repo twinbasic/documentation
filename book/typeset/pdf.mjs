@@ -20,7 +20,7 @@
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import { EmbeddedFont } from "./pdf-font.mjs";
-import { name, num, ref, ser, str } from "./pdf-syntax.mjs";
+import { name, num, ref, refsIn, renumberRefs, resolveRefs, ser, str } from "./pdf-syntax.mjs";
 import { isElement } from "./structure.mjs";
 
 // ---- objects and the file ---------------------------------------------------
@@ -34,6 +34,9 @@ const OBJECTS_PER_STREAM = 1000;
 export class PdfWriter {
   #objects = [];
   #perStream;
+  // The objects that another document may hold the same: a picture, a form, a graphics
+  // state. Where a volume is set in pieces, the join keeps one of each (adopt).
+  #shared = new Set();
 
   /** @param {{ objectsPerStream?: number }} [options] how many objects an object stream holds */
   constructor({ objectsPerStream = OBJECTS_PER_STREAM } = {}) {
@@ -48,21 +51,26 @@ export class PdfWriter {
 
   put(n, value) {
     const body = ser(value);
-    if (/[^\t\n\r -~]/.test(body))
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: a reference's mark is two control characters (pdf-syntax.mjs's ref)
+    if (/[^\t\n\r\x01\x02 -~]/.test(body))
       throw new Error(`object ${n} holds a character that is not ASCII: use str() or name()`);
     this.#objects[n - 1] = { body };
     return n;
   }
 
-  add(value) {
-    return this.put(this.alloc(), value);
+  /** An object; `shared` notes it as one another document may hold the same (#shared). */
+  add(value, { shared = false } = {}) {
+    const n = this.put(this.alloc(), value);
+    if (shared) this.#shared.add(n);
+    return n;
   }
 
   /**
    * A stream object. `data` is a Buffer, or a string of ASCII; it is deflated unless
    * `compress` is false, or `deflated` says it is deflated already (baked.mjs).
    */
-  putStream(n, dict, data, { compress = true, deflated = false } = {}) {
+  putStream(n, dict, data, { compress = true, deflated = false, shared = false } = {}) {
+    if (shared) this.#shared.add(n);
     let bytes = Buffer.isBuffer(data) ? data : Buffer.from(data, "latin1");
     const entries = { ...dict };
     if (compress) {
@@ -76,6 +84,73 @@ export class PdfWriter {
 
   addStream(dict, data, options) {
     return this.putStream(this.alloc(), dict, data, options);
+  }
+
+  /**
+   * The objects, for a join to adopt: each `{ body, stream }` with its references still
+   * marks, or null where a number was reserved and not written; and the shared ones.
+   */
+  export() {
+    return { objects: this.#objects, shared: [...this.#shared] };
+  }
+
+  /**
+   * Takes the objects another writer exported (export) as objects of this one. `given`
+   * numbers in this writer what the other reserved and left unwritten: a font the join
+   * writes once for every piece, say. A shared object that this writer holds already,
+   * the same bytes with its references renumbered, is not written again. Gives the number
+   * here of each number there.
+   *
+   * @param {{ objects: ({ body: string, stream?: Buffer } | null)[], shared: number[] }} exported
+   * @param {Map<number, number>} given
+   * @param {Map<string, number>} seen the shared objects this writer holds, by their bytes
+   * @returns {(n: number) => number}
+   */
+  adopt({ objects, shared }, given, seen) {
+    const shareable = new Set(shared);
+    const to = new Map(given);
+    const later = [];
+    // A shared object is numbered once what it refers to is; any other object as it is met,
+    // and written once every number is known. Only shared objects refer to shared ones.
+    const number = (n) => {
+      let here = to.get(n);
+      if (here !== undefined) return here;
+      const object = objects[n - 1];
+      if (!object) throw new Error(`object ${n} of a piece was reserved and never written`);
+      if (!shareable.has(n)) {
+        here = this.alloc();
+        to.set(n, here);
+        later.push(n);
+        return here;
+      }
+      for (const kid of refsIn(object.body)) number(kid);
+      const body = renumberRefs(object.body, (k) => to.get(k));
+      const hash = createHash("sha1").update(body);
+      if (object.stream) hash.update("\0").update(object.stream);
+      const key = hash.digest("hex");
+      here = seen.get(key);
+      if (here === undefined) {
+        here = this.alloc();
+        this.#objects[here - 1] = { body, stream: object.stream };
+        this.#shared.add(here);
+        seen.set(key, here);
+      }
+      to.set(n, here);
+      return here;
+    };
+    objects.forEach((object, i) => {
+      if (object) number(i + 1);
+    });
+    for (let at = 0; at < later.length; at++) {
+      const n = later[at];
+      const object = objects[n - 1];
+      this.#objects[to.get(n) - 1] = { body: renumberRefs(object.body, number), stream: object.stream };
+    }
+    return (n) => {
+      const here = to.get(n);
+      if (here === undefined) throw new Error(`no object ${n} in the piece`);
+      return here;
+    };
   }
 
   /** The whole file. `root` is the catalog's object number, `info` the information dictionary's. */
@@ -104,7 +179,7 @@ export class PdfWriter {
       if (!object.stream) plain.push(i + 1);
       else {
         entries[i + 1] = [1, offset, 0];
-        stream(i + 1, object.body, object.stream);
+        stream(i + 1, resolveRefs(object.body), object.stream);
       }
     });
     // The objects that are no streams, in the order of their numbers, in object streams
@@ -117,7 +192,7 @@ export class PdfWriter {
       let bodies = "";
       group.forEach((n, k) => {
         index += `${n} ${bodies.length} `;
-        bodies += `${this.#objects[n - 1].body}\n`;
+        bodies += `${resolveRefs(this.#objects[n - 1].body)}\n`;
         entries[n] = [2, next, k];
       });
       const bytes = deflateSync(Buffer.from(index + bodies, "latin1"));
@@ -162,7 +237,7 @@ export class PdfWriter {
       DecodeParms: { Predictor: 12, Columns: columns },
       Length: packed.length,
     };
-    stream(next, ser(trailer), packed);
+    stream(next, resolveRefs(ser(trailer)), packed);
     push(`startxref\n${startxref}\n%%EOF\n`);
     return Buffer.concat(chunks);
   }
@@ -543,32 +618,96 @@ export class PdfDocument {
   #forms = 0;
   #shades = 0;
   #patterns = 0;
+  #prefix;
+  // The shared objects adopted from pieces, by their bytes (PdfWriter.adopt).
+  #seen = new Map();
 
   /**
    * @param {{ title?: string, author?: string, subject?: string, keywords?: string,
    *   creator?: string, producer?: string, date?: Date, lang?: string }} [info]
    * @param {{ objectsPerStream?: number }} [writer] how the file is written (PdfWriter)
-   * @param {{ baked?: import("./baked.mjs").Baked | null }} [options] `baked`: the pictures'
-   *   work done ahead, which image() and shade() take in place of doing it, or record
+   * @param {{ baked?: import("./baked.mjs").Baked | null, prefix?: string }} [options]
+   *   `baked`: the pictures' work done ahead, which image() and shade() take in place of
+   *   doing it, or record; `prefix`: put before the names this document gives its fonts,
+   *   so that they differ from those of the pieces it joins (importChunk)
    */
-  constructor(info = {}, writer = {}, { baked = null } = {}) {
+  constructor(info = {}, writer = {}, { baked = null, prefix = "" } = {}) {
     this.info = info;
     this.#writer = new PdfWriter(writer);
     this.baked = baked;
+    this.#prefix = prefix;
   }
 
   get pageCount() {
     return this.#pages.length;
   }
 
-  /** The embedded form of a font: one for each Font, however many pages draw with it. */
+  /**
+   * The embedded form of a font: one for each Font, however many pages draw with it, and
+   * one for each of the book's faces (Font.face, faces.mjs), whichever Font it comes as.
+   */
   font(font) {
-    let embedded = this.#fonts.get(font);
+    const key = font.face ?? font;
+    let embedded = this.#fonts.get(key);
     if (!embedded) {
-      embedded = new EmbeddedFont(font, `F${this.#fonts.size + 1}`, this.#writer.alloc());
-      this.#fonts.set(font, embedded);
+      embedded = new EmbeddedFont(font, `${this.#prefix}F${this.#fonts.size + 1}`, this.#writer.alloc());
+      this.#fonts.set(key, embedded);
     }
     return embedded;
+  }
+
+  /**
+   * What a piece of a volume holds, for the join to take (importChunk), in place of the
+   * file finish() writes: its objects, still numbered as its own, with each font written
+   * but those of the book's faces, which the join writes once with the glyphs of every
+   * piece; and its pages, which the join numbers. The pieces' structure, links and
+   * bookmarks are the join's to write.
+   */
+  exportChunk() {
+    const faceFonts = [];
+    for (const embedded of this.#fonts.values()) {
+      if (embedded.font.face)
+        faceFonts.push({ n: embedded.ref, face: embedded.font.face, glyphs: embedded.glyphEntries() });
+      else embedded.write(this.#writer);
+    }
+    return { ...this.#writer.export(), faceFonts, pages: this.#pages };
+  }
+
+  /**
+   * Takes a piece's pages and objects (exportChunk) as this document's, after the pages
+   * it has. The fonts of the book's faces are this document's own, with the piece's
+   * glyphs added. Returns the index here of the piece's first page.
+   *
+   * @param {ReturnType<PdfDocument["exportChunk"]>} chunk
+   * @param {import("./faces.mjs").Faces} faces the faces a face key names
+   */
+  importChunk({ objects, shared, faceFonts, pages }, faces) {
+    const given = new Map();
+    for (const { n, face, glyphs } of faceFonts) {
+      const embedded = this.font(faces.byKey(face));
+      embedded.useEntries(glyphs);
+      given.set(n, embedded.ref);
+    }
+    const to = this.#writer.adopt({ objects, shared }, given, this.#seen);
+    const first = this.#pages.length;
+    for (const page of pages) {
+      page.contents = [to(page.contents)];
+      for (const named of Object.values(page.resources))
+        for (const [resource, r] of Object.entries(named)) named[resource] = ref(to(refsIn(r)[0]));
+      this.#pages.push(page);
+    }
+    return first;
+  }
+
+  /**
+   * Draws `content` on page `index` as well, after what it holds: a second content stream,
+   * with the fonts and pictures it draws with added to the page's.
+   */
+  addToPage(index, content) {
+    const page = this.#pages[index];
+    page.contents.push(this.#writer.addStream({}, content.toString()));
+    for (const f of content.fonts) (page.resources.Font ??= {})[f.resource] = ref(f.ref);
+    for (const p of content.images) (page.resources.XObject ??= {})[p.resource] = ref(p.ref);
   }
 
   /**
@@ -590,12 +729,13 @@ export class PdfDocument {
       const mask = alpha
         ? this.#writer.addStream({ ...common, ColorSpace: "/DeviceGray", DecodeParms: parms(1) }, alpha, {
             deflated: true,
+            shared: true,
           })
         : undefined;
       const n = this.#writer.addStream(
         { ...common, ColorSpace: "/DeviceRGB", DecodeParms: parms(3), SMask: mask ? ref(mask) : undefined },
         rgb,
-        { deflated: true },
+        { deflated: true, shared: true },
       );
       picture = { resource: `Im${this.#images.size + 1}`, ref: n, width, height };
       this.#images.set(key, picture);
@@ -654,7 +794,7 @@ export class PdfDocument {
           Filter: "/DCTDecode",
         },
         bytes,
-        { compress: false },
+        { compress: false, shared: true },
       );
       picture = { resource: `Im${this.#images.size + 1}`, ref: n, width, height };
       this.#images.set(key, picture);
@@ -689,7 +829,7 @@ export class PdfDocument {
         ColorSpace: "/DeviceGray",
       },
       packed,
-      { deflated: true },
+      { deflated: true, shared: true },
     );
     // The colour is a picture of one pixel; a mask may be of any size.
     const n = this.#writer.addStream(
@@ -703,6 +843,7 @@ export class PdfDocument {
         SMask: ref(mask),
       },
       Buffer.from(rgb.map((v) => Math.round(255 * v))),
+      { shared: true },
     );
     return { resource: `Sd${++this.#shades}`, ref: n, width, height };
   }
@@ -717,7 +858,10 @@ export class PdfDocument {
     const key = ser(entries);
     let state = this.#states.get(key);
     if (!state) {
-      state = { resource: `GS${this.#states.size + 1}`, ref: this.#writer.add({ Type: "/ExtGState", ...entries }) };
+      state = {
+        resource: `GS${this.#states.size + 1}`,
+        ref: this.#writer.add({ Type: "/ExtGState", ...entries }, { shared: true }),
+      };
       this.#states.set(key, state);
     }
     return state;
@@ -728,7 +872,7 @@ export class PdfDocument {
     const key = ser(dict);
     let shading = this.#shadings.get(key);
     if (!shading) {
-      shading = { resource: `Sh${this.#shadings.size + 1}`, ref: this.#writer.add(dict) };
+      shading = { resource: `Sh${this.#shadings.size + 1}`, ref: this.#writer.add(dict, { shared: true }) };
       this.#shadings.set(key, shading);
     }
     return shading;
@@ -760,6 +904,7 @@ export class PdfDocument {
         Resources: resources.dict(),
       },
       content,
+      { shared: true },
     );
     return { resource: `Pt${++this.#patterns}`, ref: n };
   }
@@ -789,6 +934,7 @@ export class PdfDocument {
           : undefined,
       },
       content,
+      { shared: true },
     );
     return { resource: `Fm${++this.#forms}`, ref: n };
   }
@@ -808,8 +954,9 @@ export class PdfDocument {
     for (const f of content.fonts) (resources.Font ??= {})[f.resource] = ref(f.ref);
     for (const p of content.images) (resources.XObject ??= {})[p.resource] = ref(p.ref);
     const contents = this.#writer.addStream({}, content.toString());
+    // The page's own object is numbered when the file is written (finish), so that a
+    // piece's pages are numbered by the document that joins them.
     const page = Object.assign(content.page, {
-      n: this.#writer.alloc(),
       width,
       height: content.height,
       contents,
@@ -1017,6 +1164,7 @@ export class PdfDocument {
     const w = this.#writer;
     if (this.#pages.length === 0) throw new Error("the book has no pages");
     for (const font of this.#fonts.values()) font.write(w);
+    for (const page of this.#pages) page.n = w.alloc();
 
     // The page tree: the pages in groups, so that a viewer finds a page without reading them all.
     const root = w.alloc();
@@ -1061,7 +1209,7 @@ export class PdfDocument {
           Parent: ref(node),
           MediaBox: [0, 0, page.width, page.height],
           Resources: page.resources,
-          Contents: ref(page.contents),
+          Contents: Array.isArray(page.contents) ? page.contents.map(ref) : ref(page.contents),
           Annots: annots.length ? annots : undefined,
           StructParents: marked ? index : undefined,
           // The links are gone through in the order of the structure.

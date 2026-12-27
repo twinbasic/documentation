@@ -86,6 +86,19 @@ export class HeadingLevels {
     this.#open.push({ level, depth });
     return `H${depth}`;
   }
+
+  /** The headings open now, each `{ level, depth }`: what seed takes. */
+  state() {
+    return this.#open.map((h) => ({ ...h }));
+  }
+
+  /**
+   * Begins after the headings `open` (state): a piece of a volume (book.mjs's setChunk)
+   * gives its headings the types they have in the whole volume.
+   */
+  seed(open) {
+    this.#open = open.map((h) => ({ ...h }));
+  }
 }
 
 /** Whether a kid of an element is an element itself. */

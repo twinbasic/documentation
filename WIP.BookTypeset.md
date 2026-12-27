@@ -117,10 +117,13 @@ How the work is approached:
 - The [pictures](#pictures): `picture.mjs` (a screenshot's SVG as a form of the PDF),
   `picture-bake.mjs` (its filters), `bitmap.mjs` (the bitmaps it embeds), `woff2.mjs`
   (its fonts) and `joined-font.mjs` (the pictures' subsets of one face as one font).
-- `book/typeset/volumes.mjs`, a volume as the build sets it (`setVolume`) and what is done
-  once all are set (`concludeBook`: the links between the volumes, the summary, and
-  `book-report.json` beside the volumes); `builder/book-typeset.mjs`, the build's plan of the
-  volumes and the chart for paper put into `book.html`. See [In the build](#in-the-build).
+- `book/typeset/volumes.mjs`, the lanes' work of the book in the build: the pictures baked
+  ahead (`bakePictures`), a piece of a volume set (`setPiece`), a volume joined (`joinVolume`),
+  and what is done once all are set (`concludeBook`: the links between the volumes, the
+  summary, and `book-report.json` beside the volumes); `book/typeset/baked.mjs`, the baked
+  work; `builder/book-typeset.mjs`, the build's plan of the pieces (`bookChunks`), the ids of
+  the book (`bookIds`) and the chart for paper put into `book.html`. See
+  [In the build](#in-the-build).
 - `test/typeset.test.mjs`, the unit tests of all of these, which `test.bat` and CI run
   (owner, 2026-12-23: the typesetter is gated from the start). A new module of
   `book/typeset/` gets its tests there.
@@ -148,72 +151,90 @@ The build sets that book's volumes too.
 
 ## In the build
 
-The build sets the book (owner, 2026-12-27; [Rules](#rules)). Its tasks, in `builder/tbdocs.mjs`:
+The build sets the book (owner, 2026-12-27; [Rules](#rules)), in pieces (owner, the same day:
+"New bytes, new check"). Its tasks, in `builder/tbdocs.mjs` (Pipeline Stages has the
+contracts):
 
-- **`writePdf`**, on a lane, writes `book.html` and the pictures, as before, and gives back
-  `bookPlan(book.html)` (`builder/book-typeset.mjs`): how many volumes there are, counted by
-  their title pages, and which one holds the Build Info page's chart.
-- **`typesetPlan`**, on the main thread, fans out a piece for each volume (`fanOut`, handler
-  `typesetVolume`): `typeset:i` for every volume but the chart's, which start at once, and
-  `typesetChart:0` for the chart's, which waits for `bookChart` too. The pieces are of priority
-  3, above `writePdf`'s 2, so the first volume, the longest task of the build, is taken first.
-- **`typesetVolume`** (`cpu-worker.mjs`) imports `book/typeset/volumes.mjs` on the lanes that
-  set a volume, not in every lane's `loadRest`, and runs `setVolume`: it reads the whole of
-  `book.html` from the PDF tree, since `elsewhere` needs every id's volume, sets its volume as
-  the old command line did, and writes the PDF beside `book.html`. A book the reader refuses
-  comes back as `{ refused }` from every piece, and is reported once.
-- **`bookChart`**, on the main thread, waits for every task nothing else waits for, the book's
-  own and the on-demand ones (`warmInit`, `renderEnvInit`) left out: the list is worked out
-  from `TASKS` below its definition, so a task added later is waited for without a list to
-  keep. Its submit draws the chart for paper from `chartTimings` (the scheduler's timings and
-  the lanes' boot) and broadcasts it; `runBuild` puts the same string into `book.html` at the
-  end, where it put the whole build's chart before. An on-demand task in that list wedged the
-  first trial build, which the stall watchdog ended.
-- **`bookJoin`** runs `concludeBook`: the links between the volumes, `book-report.json`, and
-  the lines `runBuild` prints under `volumes:`. A problem fails the build (`failBuild`), as a
-  broken link does; it never aborts the graph.
+- **`writePdf`**, on a lane, writes `book.html` and the pictures, and gives back the plan: the
+  pictures with their files' sizes (`bookPictures`), and each volume's pieces (`bookChunks`).
+- **`typesetPlan`**, on the main thread, makes a folder for the pieces' files and fans out
+  `bake:i` (one for each lane), `piece:i` and `pieceChart:i` (one for each piece) and
+  `join<v>:0` (one for each volume, after its pieces, of priority 4).
+- **`bake:i`** draw a share of the pictures to record their slowest work (below); **`bookBake`**
+  joins the records into one SharedArrayBuffer for every lane.
+- **`piece:i`** (`setPiece`) read their sections of `book.html`, with its head, as a fragment
+  (`readBook`'s `fragment`), set them (`setChunk`) and write the result with v8's
+  `serialize`, which keeps the structure's elements, the pages and the links one graph.
+- **`bookChart`** waits for every task nothing else waits for, the book's own and the
+  on-demand ones (`warmInit`, `renderEnvInit`) left out, worked out from `TASKS` below its
+  definition. It draws the chart for paper and broadcasts it; **`pieceChart:i`**, the piece
+  with the Build Info page, waits for it, and `runBuild` puts the same chart into `book.html`.
+  An on-demand task in that list wedged the first trial build, which the stall watchdog ended.
+- **`join<v>:0`** (`joinVolume`) join a volume's pieces (`joinChunks`) and write its PDF.
+- **`bookJoin`** removes the pieces' folder and runs `concludeBook`. A problem fails the build
+  (`failBuild`), as a broken link does; nothing of the book aborts the graph.
 
-The chart has a Book band (`gantt.mjs`) for `typesetPlan` and `bookChart`; the pieces are drawn
-on their lanes in its colour. The PDF's chart shows whatever had ended when the chart's volume
-began: `typesetPlan`, and the volumes that were done by then.
+**How a volume is cut.** A piece begins at a title page or a divider, silent or not: a page
+section can begin on its predecessor's last page, so only a title page or a divider is a
+place where pages begin anew. Pieces are cut where the weight (characters of `book.html` and
+bytes of pictures) reaches `CHUNK_WEIGHT`, a constant, so the cut follows from the book and
+never from the lanes. A piece needs of the sections before it: whether a part has begun
+(`partOpen`; what it sets before a part of its own goes under that part, through a stand-in
+element the join replaces), the headings open (`headings`, `HeadingLevels.state`: a title
+page's and a part's title are level 1, a chapter divider's level 2, a silent divider none, a
+page's headings its `<h1>` to `<h6>` and `<h7-stub>` as 7, worked out from `book.html` in
+order), and, at a volume's first piece, the last part divider before the volume, whose name
+the page numbers show until a part of its own (`startPart`). On the book of 2026-12-27:
+13, 3, 4 and 2 pieces. The reference volumes have few dividers, and a run of pages cannot be
+cut without laying out the run first: that is the next step, if wanted.
 
-**What else moved.** `check_tree_fresh.mjs` counts `book/` among the sources, and the
-typesetter takes PNGs through its own `readPng` (`bitmap.mjs`) rather than
-`scripts/lib/png.mjs`, so that nothing the build runs depends on `scripts/`; `biome.jsonc` holds
-`book/typeset/` to the build's rules (no thread, no process, zlib's `Sync` functions only, no
-import from `scripts/`). `compare_trees.mjs` and `check_links_diff.mjs` build with `--no-book`:
-the volumes hold the build line and the chart, and would make each build several times longer.
-The PDFs went from `docs/_pdf/` to the PDF tree; the deploy uploads them from there.
+**How a volume is joined.** References are written as marks (`\\x01n\\x02`,
+`pdf-syntax.mjs`'s `ref`) until the file is written, so a piece's objects can be renumbered
+(`PdfWriter.adopt`). The shared resources (images, forms, shades, graphics states,
+shadings, patterns) are kept once by their bytes after renumbering, children first. A font of
+one of the book's faces (`Font.face`, `faces.mjs`) is one font of the volume with every
+piece's glyphs: Identity-H codes are glyph indices, so the pieces' content needs no change.
+The pictures' joined fonts number their glyphs per document, so each piece writes its own.
+Pages are numbered when the file is written. The running head and the page number are a
+second content stream on each page (`addToPage`), drawn by the join, whose fonts are named
+`JF1` and on so as not to meet a piece's `F1`. The join checks what a piece cannot see: a
+link to an id the whole book lacks and an id two elements have (`bookIds`, a scan of the
+tags of `book.html` that finds every id the reader has).
 
-**Checked, 2026-12-27.** The four volumes the build wrote were byte for byte those the old
-command line wrote from the same `book.html`, before and after the change to `readPng`. Under
-Drover with other jobs running, on the dev box's 16 lanes: a full build of 39.7 s, the volumes
-set in 23.5, 8.6, 9.7 and 7.4 s (31.6, 9.5, 11.0 and 8.4 s on a second run), where the old
-command line, alone, set them in 17.9, 4.4, 5.2 and 3.9 s. Each piece reads the whole book
-(2.4 s, a heap of some 580 MB) while the rest of the build runs beside it.
+**Checked, 2026-12-27**, against step 1's volumes set from the same `book.html` (a detached
+worktree at 446e8213):
 
-**The second step, first part: the pictures' work done ahead** (2026-12-27). A profile of
-volume 1 set alone (17.0 s) put the time in the pictures, not the text: the shadows' blur
-4.4 s, decoding PNGs 2.0 s, deflate 1.8 s, the drawing 1.2 s, the image keys' hashing 0.5 s;
-reading `book.html` 1.3 s, and the text's shaping, lines and blocks about 1 s. Splitting
-the drawing itself among the lanes would change the order the objects are numbered in, so
-the volume still draws its own pictures, and **bake pieces** (`bakePictures` in
-`volumes.mjs`, one group of pictures per lane, shared by file size: `bakeGroups`) draw them
-ahead into scratch documents whose `Baked` (`book/typeset/baked.mjs`) records the pure work:
-a bitmap's streams by its key (`PdfDocument.image`), a blur's shade key by the blur's inputs
-and the shade's deflated picture by that key (`#blurred`, `PdfDocument.shade`). `bookBake`
-joins the records into one SharedArrayBuffer for every lane, and each volume takes from it.
-Run alone on 2026-12-27: the four volumes byte for byte as before; volume 1 in 6.5 s where it
-took 15.7, the bake groups about 1 s each. In a build on a machine full of other projects'
-jobs the gain did not show, and was not measured further (owner: the CI runner gives the
-numbers).
+- every page rendered by PDFium at 72 dpi: the same pixels in all four volumes;
+- the structure tree: every element's type, depth, marked content, links and Alt the same;
+- the text: the same but on four pages of volume 1 (370, 476, 497, 820), screenshots of the
+  code editor, where a space comes out as a no-break space. A glyph a picture draws as both
+  stands for the space, but the choice is made per document, and a piece whose screenshots
+  draw it only as a no-break space keeps that. Not yet changed;
+- the build's volumes 1 to 3 the same bytes as those set one piece after another: the lanes
+  do not change them;
+- the volumes 38.2 MB where they were 36.4: the pictures' fonts, written by each piece.
 
-**Next, the owner's second step**: the finer split. Only a divider starts a page, and only
-the page numbers depend on what came before ([What the book uses](#what-the-book-uses)), so
-the chapters can be laid out as pieces on the lanes and a join can number the pages, place
-the links and bookmarks, and write each volume. The pictures' blur (5.4 s of the book in one
-profile, [Where the time goes](#next)) can be pieces of its own. The first volume's 25 to 30 s
-is the target; the byte-for-byte comparison with this step's PDFs is the check.
+**What else moved** in the first step: `check_tree_fresh.mjs` counts `book/` among the
+sources; the typesetter takes PNGs through its own `readPng` (`bitmap.mjs`), so that nothing
+the build runs depends on `scripts/`; `biome.jsonc` holds `book/typeset/` to the build's
+rules; `compare_trees.mjs` and `check_links_diff.mjs` build with `--no-book`; the PDFs went
+from `docs/_pdf/` to the PDF tree, and the deploy uploads them from there.
+
+**The pictures' work done ahead.** A profile of volume 1 set alone (17.0 s, 2026-12-27) put
+the time in the pictures: the shadows' blur 4.4 s, decoding PNGs 2.0 s, deflate 1.8 s, the
+drawing 1.2 s, the image keys' hashing 0.5 s; reading `book.html` 1.3 s, and the text's
+shaping, lines and blocks about 1 s. The bake pieces draw the pictures into scratch
+documents whose `Baked` records the pure work: a bitmap's streams by its key
+(`PdfDocument.image`), a blur's shade key by the blur's inputs and the shade's deflated
+picture by that key (`#blurred`, `PdfDocument.shade`). One group to a lane, by file size:
+more, smaller groups are more work (15.6 s of work in 4 groups, 20.5 in 16, 22.5 in 64), since
+a group's caches of fonts and nested pictures are its own, and the CI runner has 4 lanes.
+
+**Measured.** On CI (4 lanes, 2026-12-27, the pictures baked and a task a volume): build and
+book 34.8 s, where the build was 19.3 s and the separate book 21.4 s before. On the dev box
+the pieces' times are only good alone: on 2026-12-27, one after another, the pieces of volume
+1 took 0.3 to 2.6 s and its join 1.0 s, where step 1 set it in 19.6 s; in a build on a machine
+full of other projects' jobs they took 4 to 13 s. The owner measures on an idle machine.
 
 ## The volumes
 

@@ -117,7 +117,7 @@ and `lib/` may import from `node:zlib` only the `Sync` functions, `crc32` and
 that may are named there, each with its reason. The rule reads imports, so it cannot see
 a function of another module that does the same; a new dependency that starts threads is
 a review matter. `fanOut`'s own rules are in its header. **The book's typesetter runs on
-the lanes** (the `typesetVolume` pieces, [WIP.BookTypeset.md](WIP.BookTypeset.md#in-the-build)),
+the lanes** (the book's `bake`, `piece` and `join` pieces, [WIP.BookTypeset.md](WIP.BookTypeset.md#in-the-build)),
 so `biome.jsonc` holds `book/typeset/` to the same rules, and to the one against importing
 from `scripts/`.
 

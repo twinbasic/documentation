@@ -192,6 +192,16 @@ export class EmbeddedFont {
     this.ref = objectNumber;
   }
 
+  /** The glyphs in use, each with the text it stands for, as [glyph, text] pairs. */
+  glyphEntries() {
+    return [...this.#glyphText];
+  }
+
+  /** Records glyphs another document of the same face uses (glyphEntries). */
+  useEntries(entries) {
+    this.use({ glyphs: entries.map(([g]) => g), chars: entries.map(([, t]) => t) });
+  }
+
   /** Records the glyphs of a shaped run as in use, with the text each stands for. */
   use(shaped) {
     for (let i = 0; i < shaped.glyphs.length; i++) {

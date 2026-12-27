@@ -1,28 +1,34 @@
 // The book's volumes, as the build sets them (builder/tbdocs.mjs: typesetPlan, the
-// typesetVolume pieces on the lanes, bookJoin). Each piece sets one volume from the
-// book.html the build wrote, and bookJoin checks the links between the volumes once
-// every piece is done.
+// bakePictures, typesetPiece and joinVolume pieces on the lanes, bookJoin):
 //
 //   bakePictures({ pdfRoot, pictures })  draws these of the book's pictures into a
 //                                     scratch document, recording their slowest work
 //                                     (baked.mjs); gives the records, packed
-//   setVolume({ pdfRoot, v, baked })  sets volume `v` (counted from 0), taking what
-//                                     `baked` holds, and writes its PDF into pdfRoot;
-//                                     gives what bookJoin needs
+//   setPiece({ pdfRoot, plan, chunk, out, edit, baked })  sets one piece of a volume
+//                                     (book.mjs's setChunk) from its sections of
+//                                     book.html, and writes what it set to `out` for
+//                                     the volume's join
+//   joinVolume({ pdfRoot, plan, v, pieces })  joins a volume's pieces (book.mjs's
+//                                     joinChunks), writes its PDF into pdfRoot, and gives
+//                                     what bookJoin needs
 //   concludeBook(results)             the links between the volumes checked, the
 //                                     problems counted, the summary's lines and the
 //                                     report written beside the volumes
 //
-// Every piece reads the whole book, since a link to a place in another volume needs to
-// know which volume has the place. A piece that finds the book refused by the reader
-// says so, and bookJoin reports the refusal once.
+// A piece reads only its own sections, with book.html's head. What needs the whole book
+// is the join's: a link from a piece to an id it does not hold (unresolved), an id two
+// elements have, and which volume holds an id a link goes to (builder/book-typeset.mjs's
+// bookIds). A book the reader refuses is said so by each piece or join that finds it, and
+// bookJoin reports each refusal once.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { deserialize, serialize } from "node:v8";
+import { bookIds } from "../../builder/book-typeset.mjs";
 import { loadHighlightTheme } from "../../builder/highlight-theme.mjs";
 import { Baked } from "./baked.mjs";
 import { readPng } from "./bitmap.mjs";
-import { bookVolumes, typesetBook } from "./book.mjs";
+import { bookVolumes, joinChunks, setChunk } from "./book.mjs";
 import { Faces } from "./faces.mjs";
 import { PdfDocument } from "./pdf.mjs";
 import { PictureDrawer } from "./picture.mjs";
@@ -35,66 +41,130 @@ export const REPORT_FILE = "book-report.json";
 // The most kinds of problem the summary lists; the report has them all.
 const MAX_PROBLEMS = 40;
 
+// What every piece on a lane shares: the book's fonts as read, and the syntax colours.
+let faces = null;
+let theme = null;
+const lane = async () => {
+  faces ??= new Faces();
+  theme ??= await loadHighlightTheme();
+  return { faces, theme };
+};
+
+// Some sections of book.html as a document the reader takes: its head, the sections, its tail.
+const part = (html, plan, start, end) =>
+  html.slice(0, plan.headEnd) + html.slice(start, end) + html.slice(plan.tailStart);
+
 /**
- * Sets one volume of the book in `pdfRoot`/book.html and writes its PDF beside it.
+ * Sets one piece of a volume (book.mjs's setChunk) from its sections of book.html, and
+ * writes what it set to `out` (v8's serialize), for joinVolume.
  *
  * @param {object} o
  * @param {string} o.pdfRoot the PDF tree: book.html and the pictures it names
- * @param {number} o.v the volume, counted from 0
- * @param {((html: string) => string) | null} [o.edit] a change to book.html before it is
- *   read: the volume with the Build Info page gets its chart this way
+ * @param {{ headEnd: number, tailStart: number }} o.plan where book.html's head ends and its
+ *   tail begins (builder/book-typeset.mjs's bookChunks)
+ * @param {{ from: number, start: number, end: number, partOpen: boolean, headings: object[] }} o.chunk
+ *   the piece, as bookChunks plans it
+ * @param {string} o.out the file to write what it set to
+ * @param {((html: string) => string) | null} [o.edit] a change to its sections before they
+ *   are read: the piece with the Build Info page gets its chart this way
  * @param {Baked | null} [o.baked] the pictures' work done ahead (bakePictures)
+ * @returns {Promise<{ refused?: string, ms: number }>}
+ */
+export async function setPiece({ pdfRoot, plan, chunk, out, edit = null, baked = null }) {
+  const started = performance.now();
+  const { faces, theme } = await lane();
+  let html = part(readFileSync(join(pdfRoot, "book.html"), "utf8"), plan, chunk.start, chunk.end);
+  if (edit) html = edit(html);
+  let book;
+  try {
+    book = readBook(html, { fragment: true });
+  } catch (e) {
+    if (!(e instanceof BookReadError)) throw e;
+    writeFileSync(out, serialize({ refused: e.message }));
+    return { refused: e.message, ms: performance.now() - started };
+  }
+  html = null;
+  // A picture's address in the book is relative to book.html.
+  const picture = (src) => readFileSync(join(pdfRoot, decodeURIComponent(src)));
+  const set = setChunk(book, {
+    lightPalette: theme.lightPalette,
+    pixels: (src) => readPng(picture(src)),
+    svg: (src) => picture(src).toString("utf8"),
+    faces,
+    baked,
+    partOpen: chunk.partOpen,
+    headings: chunk.headings,
+    firstSection: chunk.from + 1,
+  });
+  // A piece that begins at a title page says the volume's title and file.
+  const [volume] = book.sections[0]?.type === "title-page" ? bookVolumes(book) : [];
+  writeFileSync(
+    out,
+    serialize({ ...set, unresolved: book.unresolved, volume, bookTitle: book.title, lang: book.lang }),
+  );
+  return { ms: performance.now() - started };
+}
+
+/**
+ * Joins a volume's pieces (book.mjs's joinChunks), in their order, and writes its PDF into
+ * the PDF tree. The pieces' files are removed.
+ *
+ * @param {object} o
+ * @param {string} o.pdfRoot the PDF tree
+ * @param {{ headEnd: number, tailStart: number, volumes: object[] }} o.plan bookChunks's plan
+ * @param {number} o.v the volume, counted from 0
+ * @param {string[]} o.pieces the files its pieces wrote (setPiece), in their order
  * @returns {Promise<object>} `{ volume, refused }` where the reader refused the book;
  *   otherwise `{ volume, file, pages, bytes, ms, problems, sections, remote, named }`,
  *   `named` an array
  */
-export async function setVolume({ pdfRoot, v, edit = null, baked = null }) {
+export async function joinVolume({ pdfRoot, plan, v, pieces }) {
   const started = performance.now();
-  let html = readFileSync(join(pdfRoot, "book.html"), "utf8");
-  if (edit) html = edit(html);
-  let book;
-  try {
-    book = readBook(html);
-  } catch (e) {
-    if (!(e instanceof BookReadError)) throw e;
-    return { volume: v + 1, refused: e.message };
-  }
-  html = null;
-  const volumes = bookVolumes(book).map((vol) => ({ ...vol, file: vol.file ?? DEFAULT_FILE }));
-  const volume = volumes[v];
-  if (!volume) throw new Error(`typeset: volume ${v + 1}, and the book has ${volumes.length}`);
-  const problems = [];
-  const files = new Set(volumes.map((vol) => vol.file.toLowerCase()));
-  if (files.size < volumes.length) problems.push("two volumes of the book name the same file");
-  // The volume a section is in, counted from 0, by its number counted from 0.
-  const volumeOf = (at) => volumes.findIndex((vol) => at + 1 >= vol.from && at + 1 <= vol.to);
-  const theme = await loadHighlightTheme();
-  // A picture's address in the book is relative to book.html.
-  const picture = (src) => readFileSync(join(pdfRoot, decodeURIComponent(src)));
-  const result = typesetBook(book, {
-    lightPalette: theme.lightPalette,
-    pixels: (src) => readPng(picture(src)),
-    svg: (src) => picture(src).toString("utf8"),
-    sections: volumes.length === 1 ? null : { from: volume.from, to: volume.to },
-    partial: false,
-    elsewhere: (id) => {
-      const at = book.ids.get(id);
-      const other = at == null ? -1 : volumeOf(at);
-      return other >= 0 && other !== v ? volumes[other].file : null;
-    },
+  const { faces } = await lane();
+  const chunks = pieces.map((file) => deserialize(readFileSync(file)));
+  for (const file of pieces) rmSync(file, { force: true });
+  const refused = [...new Set(chunks.filter((c) => c.refused).map((c) => c.refused))];
+  if (refused.length) return { volume: v + 1, refused: refused.join("\n") };
+  const html = readFileSync(join(pdfRoot, "book.html"), "utf8");
+  const ids = bookIds(html, DEFAULT_FILE);
+  // What the reader refuses in the whole book and a piece cannot see: a link to an id no
+  // element has, and an id that two have.
+  const refusals = [];
+  for (const chunk of chunks)
+    for (const { to, problem } of chunk.unresolved) if (!ids.volumeOf.has(to)) refusals.push(problem);
+  for (const id of ids.twice)
+    if (ids.volumeOf.get(id) === v) refusals.push(`the id "${id}" is on more than one element`);
+  if (refusals.length) return { volume: v + 1, refused: new BookReadError(refusals).message };
+
+  const [first] = chunks;
+  const volume = first.volume ?? { file: null, title: first.bookTitle };
+  const file = volume.file ?? DEFAULT_FILE;
+  // The page numbers go on from the last part before the volume until a part of its own begins.
+  const before = plan.volumes[v].startPart;
+  const startPart = before
+    ? (readBook(part(html, plan, before.start, before.end), { fragment: true }).sections[0]?.running ?? "")
+    : "";
+  const result = joinChunks(chunks, {
     title: volume.title,
-    faces: new Faces(),
-    baked,
+    lang: first.lang,
+    faces,
+    elsewhere: (id) => {
+      const other = ids.volumeOf.get(id);
+      return other !== undefined && other !== v ? ids.files[other] : null;
+    },
+    startPart,
   });
-  writeFileSync(join(pdfRoot, volume.file), result.bytes);
-  const label = volumes.length > 1 ? `${volume.file}: ` : "";
+  writeFileSync(join(pdfRoot, file), result.bytes);
+  if (new Set(ids.files.map((f) => f.toLowerCase())).size < ids.files.length)
+    result.problems.push("two volumes of the book name the same file");
+  const label = plan.volumes.length > 1 ? `${file}: ` : "";
   return {
     volume: v + 1,
-    file: volume.file,
+    file,
     pages: result.pageCount,
     bytes: result.bytes.length,
     ms: performance.now() - started,
-    problems: [...problems, ...result.problems.map((p) => label + p)],
+    problems: result.problems.map((p) => label + p),
     sections: result.sections.map((s) => ({ ...s, volume: v + 1 })),
     remote: result.remote,
     named: [...result.named],
@@ -132,7 +202,7 @@ export function bakePictures({ pdfRoot, pictures }) {
  * Checks the links between the volumes, writes the report into `pdfRoot` and gives the
  * summary.
  *
- * @param {object[]} results setVolume's, one for each volume
+ * @param {object[]} results joinVolume's, one for each volume
  * @param {{ pdfRoot: string }} o
  * @returns {{ failed: boolean, lines: string[] }} `failed` where the reader refused the
  *   book or there is any problem; `lines` the summary, the problems after it

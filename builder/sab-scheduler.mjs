@@ -43,8 +43,9 @@ export const HANDLERS = {
   indexVectors: 13,
   archiveDeflate: 14,
   discoverRead: 15,
-  typesetVolume: 16,
+  typesetPiece: 16,
   bakePictures: 17,
+  joinVolume: 18,
 };
 
 // ── SAB layout ───────────────────────────────────────────────────────────────

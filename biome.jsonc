@@ -149,7 +149,7 @@
     },
     {
       // The book's typesetter runs on the build's lanes (book/typeset/volumes.mjs,
-      // the typesetVolume pieces), so the rules above hold for it too: it
+      // the bake, piece and join pieces), so the rules above hold for it too: it
       // depends on nothing in scripts/, which check_tree_fresh.mjs would not
       // see change, and starts no thread or process of its own.
       "includes": ["book/typeset/**/*.mjs"],
