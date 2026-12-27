@@ -2344,13 +2344,14 @@ test("the subsets of one face that pictures embed are one font, with each glyph 
   // A left side bearing goes with its glyph.
   assert.equal(font.tables.get("hmtx").readInt16BE(4 * 7 + 2), more.tables.get("hmtx").readInt16BE(4 * 1 + 2));
 
-  // A glyph stands for the plainest character its subset draws with it, so a no-break
-  // space drawn with the space's glyph is the space; two glyphs drawn alike, as the
-  // second subset has for the two spaces, each stand for their own character.
+  // A glyph stands for the plainest character its subset draws with it, and a no-break
+  // space stands for a space: drawn with the space's glyph, as the first subset draws
+  // it, or with a glyph of its own drawn alike, as the second does.
   const space = b.shaped(more.shape(" ")).glyphs[0];
+  assert.notEqual(more.glyphOf(0xa0), more.glyphOf(0x20));
   assert.deepEqual(a.shaped(few.shape("\u{A0} ")).glyphs, [space, space]);
-  assert.notEqual(b.shaped(more.shape("\u{A0}")).glyphs[0], space);
-  assert.equal(font.numGlyphs, 10);
+  assert.equal(b.shaped(more.shape("\u{A0}")).glyphs[0], space);
+  assert.equal(font.numGlyphs, 9);
   // A character its subset lacks is the mark for a missing glyph, which is not glyph 0:
   // that one stands for no text.
   const lacking = a.shaped(few.shape("Z")).glyphs[0];
@@ -2358,7 +2359,7 @@ test("the subsets of one face that pictures embed are one font, with each glyph 
   // The tables are built again of the glyphs the font holds by now.
   const now = glyphsOf(font.tables);
   assert.ok(now(lacking).equals(now(0)));
-  assert.equal(font.tables.get("maxp").readUInt16BE(4), 11);
+  assert.equal(font.tables.get("maxp").readUInt16BE(4), 10);
 
   // A subset with other hinting programs is of another face: a glyph's own
   // instructions call the programs it was cut with.

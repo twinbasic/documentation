@@ -147,6 +147,8 @@ export function typesetBook(book, options) {
  *   piece begins (structure.mjs's HeadingLevels.state): none at a volume's beginning
  * @param {number} [options.firstSection] the number of the first section set in the whole
  *   book, counted from 1, by which the report knows each section
+ * @param {{ base: number, limit: number }} [options.codes] the codes the pictures'
+ *   text is drawn with (joined-font.mjs): a range of its own for each piece of a volume
  * @returns {object} what joinChunks takes: the document's objects and pages
  *   (PdfDocument.exportChunk), the structure's elements, what each page's furniture
  *   shows, the places of ids, the links to join, the bookmarks, each section's pages and
@@ -167,6 +169,7 @@ export function setChunk(
     partOpen = false,
     headings = [],
     firstSection = from,
+    codes = undefined,
   },
 ) {
   const problems = [];
@@ -180,7 +183,7 @@ export function setChunk(
   // A picture that is SVG is drawn by the PDF's own operators (picture.mjs), once however
   // many pages show it; what it holds that is not drawn as it means is reported.
   const unreadable = new Set();
-  const drawer = new PictureDrawer(doc, faces);
+  const drawer = new PictureDrawer(doc, faces, codes);
   const drawn = new Map();
   const picture = (src) => {
     if (unreadable.has(src)) return null;

@@ -19,6 +19,7 @@
 
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
+import { JoinedFont, MergedFont } from "./joined-font.mjs";
 import { EmbeddedFont } from "./pdf-font.mjs";
 import { name, num, ref, refsIn, renumberRefs, resolveRefs, ser, str } from "./pdf-syntax.mjs";
 import { isElement } from "./structure.mjs";
@@ -621,6 +622,8 @@ export class PdfDocument {
   #prefix;
   // The shared objects adopted from pieces, by their bytes (PdfWriter.adopt).
   #seen = new Map();
+  // The pieces' fonts of the pictures' faces, merged, by the face (importChunk).
+  #merged = new Map();
 
   /**
    * @param {{ title?: string, author?: string, subject?: string, keywords?: string,
@@ -659,32 +662,47 @@ export class PdfDocument {
   /**
    * What a piece of a volume holds, for the join to take (importChunk), in place of the
    * file finish() writes: its objects, still numbered as its own, with each font written
-   * but those of the book's faces, which the join writes once with the glyphs of every
-   * piece; and its pages, which the join numbers. The pieces' structure, links and
+   * but those of the book's faces and the pictures' faces (JoinedFont), which the join
+   * writes once with the glyphs of every piece; and its pages, which the join numbers. The pieces' structure, links and
    * bookmarks are the join's to write.
    */
   exportChunk() {
     const faceFonts = [];
+    const pictureFonts = [];
     for (const embedded of this.#fonts.values()) {
-      if (embedded.font.face)
-        faceFonts.push({ n: embedded.ref, face: embedded.font.face, glyphs: embedded.glyphEntries() });
+      const font = embedded.font;
+      if (font.face) faceFonts.push({ n: embedded.ref, face: font.face, glyphs: embedded.glyphEntries() });
+      else if (font instanceof JoinedFont)
+        pictureFonts.push({ n: embedded.ref, font: font.export(), glyphs: embedded.glyphEntries() });
       else embedded.write(this.#writer);
     }
-    return { ...this.#writer.export(), faceFonts, pages: this.#pages };
+    return { ...this.#writer.export(), faceFonts, pictureFonts, pages: this.#pages };
   }
 
   /**
    * Takes a piece's pages and objects (exportChunk) as this document's, after the pages
    * it has. The fonts of the book's faces are this document's own, with the piece's
-   * glyphs added. Returns the index here of the piece's first page.
+   * glyphs added; so are the pictures' faces, each merged from the pieces' fonts of it
+   * (MergedFont). Returns the index here of the piece's first page.
    *
    * @param {ReturnType<PdfDocument["exportChunk"]>} chunk
    * @param {import("./faces.mjs").Faces} faces the faces a face key names
    */
-  importChunk({ objects, shared, faceFonts, pages }, faces) {
+  importChunk({ objects, shared, faceFonts, pictureFonts = [], pages }, faces) {
     const given = new Map();
     for (const { n, face, glyphs } of faceFonts) {
       const embedded = this.font(faces.byKey(face));
+      embedded.useEntries(glyphs);
+      given.set(n, embedded.ref);
+    }
+    for (const { n, font, glyphs } of pictureFonts) {
+      let merged = this.#merged.get(font.key);
+      if (!merged) {
+        merged = new MergedFont(font);
+        this.#merged.set(font.key, merged);
+      }
+      merged.add(font);
+      const embedded = this.font(merged);
       embedded.useEntries(glyphs);
       given.set(n, embedded.ref);
     }

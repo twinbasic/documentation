@@ -194,8 +194,13 @@ cut without laying out the run first: that is the next step, if wanted.
 shadings, patterns) are kept once by their bytes after renumbering, children first. A font of
 one of the book's faces (`Font.face`, `faces.mjs`) is one font of the volume with every
 piece's glyphs: Identity-H codes are glyph indices, so the pieces' content needs no change.
-The pictures' joined fonts number their glyphs per document, so each piece writes its own.
-Pages are numbered when the file is written. The running head and the page number are a
+The pictures' joined fonts number their glyphs as each piece meets them, so a piece's codes
+for them cannot be the glyphs of one font of the volume. Each piece draws them with codes
+from a base of its own instead: `bookChunks` shares the two-byte codes out evenly among a
+volume's pieces (`codes`), and a piece that needs more glyphs of a face than its share
+reports the picture. The join merges the pieces' fonts of one face (`MergedFont`): each
+outline once, known by its bytes once a composed glyph names the merged font's numbers, and
+each piece's codes mapped to the glyphs by the font's `CIDToGIDMap`. Pages are numbered when the file is written. The running head and the page number are a
 second content stream on each page (`addToPage`), drawn by the join, whose fonts are named
 `JF1` and on so as not to meet a piece's `F1`. The join checks what a piece cannot see: a
 link to an id the whole book lacks and an id two elements have (`bookIds`, a scan of the
@@ -206,13 +211,20 @@ worktree at 446e8213):
 
 - every page rendered by PDFium at 72 dpi: the same pixels in all four volumes;
 - the structure tree: every element's type, depth, marked content, links and Alt the same;
-- the text: the same but on four pages of volume 1 (370, 476, 497, 820), screenshots of the
-  code editor, where a space comes out as a no-break space. A glyph a picture draws as both
-  stands for the space, but the choice is made per document, and a piece whose screenshots
-  draw it only as a no-break space keeps that. Not yet changed;
+- the text: the same but where a picture's no-break space is now given back as a space
+  (below);
 - the build's volumes 1 to 3 the same bytes as those set one piece after another: the lanes
   do not change them;
-- the volumes 38.2 MB where they were 36.4: the pictures' fonts, written by each piece.
+- the volumes 37.3 MB where they were 36.4. The rest is the furniture's content stream on
+  each page, some 150 bytes a page, and the pictures drawn in two pieces.
+
+**A no-break space in a picture is a space** (owner, 2026-12-27: the fix offered for the
+text the pieces changed). A screenshot of code writes its spaces as no-break spaces, and a
+reader who copies it wants spaces. Which one a glyph gave back hung on what else its
+document drew with it, so the pieces changed it on four pages; step 1 itself gave 90 no-break
+spaces on 43 pages of volume 1. Now each glyph a picture draws gives back its subset's
+plainest character for it, a no-break space counted as a space (`joined-font.mjs`'s `Part`),
+and volume 1 has none. The pictures render as before, pixel for pixel.
 
 **What else moved** in the first step: `check_tree_fresh.mjs` counts `book/` among the
 sources; the typesetter takes PNGs through its own `readPng` (`bitmap.mjs`), so that nothing
@@ -960,8 +972,8 @@ contract.
 - **A glyph stands for one text.** Two glyphs of a face that are drawn alike (a Latin and
   a Cyrillic letter of one shape) stay two in the joined font, so each gives back its own
   character. One glyph that a subset draws several characters with stands for the lowest
-  of them, as in a font of the book's own: a no-break space drawn with the space's glyph
-  is given back as a space.
+  of them, as in a font of the book's own, and a no-break space stands for a space,
+  whether its subset draws it with the space's glyph or with one of its own.
 - **Only what a picture draws is taken**, with the glyphs a drawn glyph is composed of, as
   before: a subset holds the characters of its whole page.
 - **A text set in a face of the book's own** (a picture that asks for any monospaced face)

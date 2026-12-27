@@ -359,7 +359,7 @@ export class PictureDrawer {
   // read once. The subsets of one face are one font of the PDF (joined-font.mjs), and
   // each font read has its place in that one.
   #fonts = new Map();
-  #joined = new JoinedFonts();
+  #joined;
   #parts = new Map();
   // Each nested picture read, by its text; and its form, by its text and the colour
   // function it is drawn under.
@@ -373,10 +373,13 @@ export class PictureDrawer {
   /**
    * @param {import("./pdf.mjs").PdfDocument} doc
    * @param {Faces} [faces] the book's own fonts, for a text that names none of its picture's
+   * @param {{ base: number, limit: number }} [codes] the codes the joined fonts draw with
+   *   (joined-font.mjs): a piece of a volume has a range of its own
    */
-  constructor(doc, faces = new Faces()) {
+  constructor(doc, faces = new Faces(), codes = undefined) {
     this.#doc = doc;
     this.#faces = faces;
+    this.#joined = new JoinedFonts(codes);
   }
 
   /**

@@ -62,7 +62,8 @@ const part = (html, plan, start, end) =>
  * @param {string} o.pdfRoot the PDF tree: book.html and the pictures it names
  * @param {{ headEnd: number, tailStart: number }} o.plan where book.html's head ends and its
  *   tail begins (builder/book-typeset.mjs's bookChunks)
- * @param {{ from: number, start: number, end: number, partOpen: boolean, headings: object[] }} o.chunk
+ * @param {{ from: number, start: number, end: number, partOpen: boolean, headings: object[],
+ *   codes: { base: number, limit: number } }} o.chunk
  *   the piece, as bookChunks plans it
  * @param {string} o.out the file to write what it set to
  * @param {((html: string) => string) | null} [o.edit] a change to its sections before they
@@ -95,6 +96,7 @@ export async function setPiece({ pdfRoot, plan, chunk, out, edit = null, baked =
     partOpen: chunk.partOpen,
     headings: chunk.headings,
     firstSection: chunk.from + 1,
+    codes: chunk.codes,
   });
   // A piece that begins at a title page says the volume's title and file.
   const [volume] = book.sections[0]?.type === "title-page" ? bookVolumes(book) : [];

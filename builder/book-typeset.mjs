@@ -142,8 +142,9 @@ export function unpackPacks(sab) {
  *   { start: number, end: number } | null }[] }} where book.html's head ends and its tail
  *   begins; for each volume the last part divider before it, whose name its pages show
  *   beside their numbers until a part of its own begins; each chunk `{ from, to, start, end, partOpen,
- *   headings, chart, weight }`: its sections, counted from 0 in the book, where they are in
- *   book.html, and whether it holds the Build Info page's chart
+ *   headings, chart, weight, codes }`: its sections, counted from 0 in the book, where they are in
+ *   book.html, whether it holds the Build Info page's chart, and the codes its pictures'
+ *   text is drawn with
  */
 export function bookChunks(html, { pictureBytes = new Map(), target = CHUNK_WEIGHT } = {}) {
   const body = html.indexOf("<body");
@@ -212,6 +213,15 @@ export function bookChunks(html, { pictureBytes = new Map(), target = CHUNK_WEIG
       for (const m of html.slice(section.start, section.end).matchAll(HEADING_TAG))
         levels.type(m[1] ? Number(m[1]) : 7);
   });
+  // Each piece of a volume draws the pictures' text with codes of its own, which the
+  // join maps to the merged fonts' glyphs (joined-font.mjs): the two-byte codes, shared
+  // out evenly.
+  for (const { chunks } of volumes) {
+    const limit = Math.floor(0x10000 / chunks.length);
+    chunks.forEach((c, i) => {
+      c.codes = { base: i * limit, limit };
+    });
+  }
   return { headEnd, tailStart, volumes };
 }
 
