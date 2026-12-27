@@ -366,7 +366,7 @@ flag of its own. It is public as **PicoLanes**
 (<https://github.com/Sunderland-Ober-Consulting/PicoLanes>, owner, 2026-12-26); its working
 checkout is `D:\wc\test-resources`.
 
-- **`modules/PicoLanes` is a git submodule pinned at a release tag, `spec-0.29.1` now.** A fresh
+- **`modules/PicoLanes` is a git submodule pinned at a release tag, `spec-0.29.2` now.** A fresh
   clone gets it with `git submodule update --init modules/PicoLanes`. **Moving the pin to another
   tag is the owner's word**, and nothing in it is edited from here: a fault or a wish goes to the
   Lanes session (its name in `ListAgents`, "Test resource allocation" when this was written),
