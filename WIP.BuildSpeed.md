@@ -164,6 +164,12 @@ Done the same day, 3 runs each against staging as a `timing` job (`drover_one --
   lanes busy with pieces already started, which nothing preempts.
 - Builds: every CPU 25.1 to 28.0 s against 26.1 to 30.5; four CPUs 35.1 to 42.0 against 36.2 to
   41.9, too noisy to read (one run's render alone ended 3.6 s late). CI not measured.
+- The bakes are fanned out by `bookPayload`, after `bookAssemble`, and take their pictures from
+  a shared buffer the assembly's lane writes (`bakeShare`). They were fanned out by
+  `typesetPlan`, on the main thread after the assembly, and both it and `bookAssemble`'s
+  `submit` waited for whatever the main thread was in: `indexTerms` held the bakes 0.33 s and
+  0.09 s in two runs, and can hold them for all of its 0.35 to 0.8 s. In the first build after
+  the change the bakes started 0.01 s after the assembly, 0.43 s before `indexTerms` ended.
 
 Open:
 

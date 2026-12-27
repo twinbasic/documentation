@@ -642,7 +642,7 @@ bookPayload.execute() → SharedArrayBuffer
 
 Packs what `bookAssemble` needs and broadcasts it to every worker. `execute` first calls `prerenderPartText(bookData, site.markdown)` from `book.mjs`, which renders each part's subtitle and intro into `part._rendered`, because the markdown-it instance cannot cross to a worker. It then calls `packBookPayload` from `book-payload.mjs`. The payload holds a projection of each page (`permalink`, `canonicalPermalink`, `navPath`, `srcRel`, `destPath`, `frontmatter` and `renderedContent`), `bookData` with every page reference replaced by `{ $page: i }`, the static-file inventory, the config, the build information, `highlightCss` and the `--check` flag. The index `i` is the page's place in `state.pages`, so the worker resolves each reference back to the same object and `bookCoverage`'s identity comparisons still hold. Under `--dry-run`, or when the build sets no book, the payload is `{ skip: true }`. Takes ~95 ms.
 
-`submit` calls `pool.broadcastTaskData("book", sab)`. It runs before the task is marked done, so the message is queued on every lane before any lane can claim `bookAssemble`.
+`submit` calls `pool.broadcastTaskData("book", sab)`. It runs before the task is marked done, so the message is queued on every lane before any lane can claim `bookAssemble`. It also broadcasts `"bakeShare"`, an empty growable `SharedArrayBuffer` (`newBakeShare` in `book-typeset.mjs`) that `bookAssemble` fills in, and, when the build sets the book, fans out the bake pieces, `bake:i`, one for each lane, each after `bookAssemble` (see [The book](#the-book-typesetplan-its-pieces-bookbake-bookchart-bookjoin)). A lane task's end counts down its successors in shared memory, so the bakes start as soon as the assembly ends, even while the main thread is in a long task such as `indexTerms`: a fan-out from a main-thread task after the assembly would wait for it to end.
 
 `renderJoin` is listed although `execute()` ignores it: `expected` says what must have *merged*, and the payload holds `page.renderedContent`.
 
@@ -661,7 +661,7 @@ Waits on its lane for the `"book"` broadcast (`taskData("book")` in `cpu-worker.
 - `bookCoverage` gives the `formatBookCoverage` lines as `coverage`, which the build prints under a `book:` heading --- warnings about pages `_book.yml` does not mention, never a failure.
 - The plan for `typesetPlan`: the book's pictures with their sizes, and each volume's pieces (`bookChunks` in `book-typeset.mjs`).
 
-Its `submit` broadcasts `"bookSource"`: the packed text, each picture's file, and the images `book.html` names. It runs before the task is marked done, so every lane has it before it claims a task that reads the book. On a lane, `bookSource()` wraps it in a `BookSource`, from which a piece decodes only its own sections.
+Before it returns, it writes the pictures with their sizes, and each picture's file, into the `"bakeShare"` buffer (`writeBakeShare`), for the bake pieces. Its `submit` broadcasts `"bookSource"`: the packed text, each picture's file, and the images `book.html` names. It runs before the task is marked done, so every lane has it before it claims a task that reads the book. On a lane, `bookSource()` wraps it in a `BookSource`, from which a piece decodes only its own sections.
 
 ### `writePdf` (worker, `--book-html` only)
 
@@ -676,17 +676,20 @@ Off by default: without `--book-html` it returns `null` at once. With it, it wri
 
 ```
 typesetPlan.expected = ["bookAssemble"]                   // main thread
-bookBake.expected    = ["typesetPlan", ...bake:i]           // main thread
+bookBake.expected    = ["bookPayload", "typesetPlan", ...bake:i]  // main thread
 bookChart.expected   = ["typesetPlan", ...every task nothing waits for]
 bookJoin.expected    = ["typesetPlan", ...join<v>:0]        // main thread
-bake:i               -> handler "bakePictures"            // lanes
+bake:i               -> handler "bakePictures"            // lanes, after bookAssemble
 piece:i, pieceChart:i -> handler "typesetPiece"          // lanes, after bookBake
 join<v>:0            -> handler "joinVolume"              // lanes, after volume v's pieces
 ```
 
-`typesetPlan` returns `null` when the build sets no book (`--no-book`, `also_build_book: false`, no PDF tree, `--dry-run`). Otherwise it takes `bookAssemble`'s plan: the book's pictures with their sizes, and each volume's pieces (`bookChunks` in `builder/book-typeset.mjs`), and makes a folder for the pieces' files. Its `submit` fans out:
+`typesetPlan` returns `null` when the build sets no book (`--no-book`, `also_build_book: false`, no PDF tree, `--dry-run`). Otherwise it takes `bookAssemble`'s plan: the book's pictures with their sizes, and each volume's pieces (`bookChunks` in `builder/book-typeset.mjs`), and makes a folder for the pieces' files.
 
-- `bake:i`, one for each lane, each drawing a share of the pictures, by size, to record their slowest work (`bakePictures` in `book/typeset/volumes.mjs`, `book/typeset/baked.mjs`). `bookBake` joins their records into one shared buffer and broadcasts it as `"bookBake"`.
+The bake pieces, `bake:i`, were fanned out by `bookPayload`, one for each lane. Each reads the pictures and their files from `"bakeShare"` (`readBakeShare`), shares the pictures out by size as every other bake does (`bakeGroups`), and draws its own share to record their slowest work (`bakePictures` in `book/typeset/volumes.mjs`, `book/typeset/baked.mjs`). `bookBake` joins their records into one shared buffer and broadcasts it as `"bookBake"`.
+
+`typesetPlan`'s `submit` fans out:
+
 - `piece:i`, one for each piece of every volume, after `bookBake`, and `pieceChart:i` for the piece with the Build Info page, after `bookChart` too. Each runs `setPiece`: it decodes its own sections of `book.html` from the shared source, sets them (`setChunk` in `book/typeset/book.mjs`) and writes what it set to its file with v8's `serialize`.
 - `join<v>:0`, one for each volume, after that volume's pieces, of priority 4. Each runs `joinVolume`: it reads its pieces' files and joins them (`joinChunks`), checks their links against the ids of the whole book, and writes the volume's PDF into the PDF tree.
 
