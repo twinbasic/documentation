@@ -1641,10 +1641,12 @@ const TASKS = {
     execute({ archivePlan: plan }, ctx) {
       return planLateFiles({ plan, groups: ctx.workerCount });
     },
-    // Above archiveMid's groups: the index's file is the last the archive waits for.
+    // Above archiveMid's groups: the index's file is the last the archive waits for. Above
+    // the book's pieces (3) and joins (4) too: helpArchive, checkReport and so bookChart wait
+    // for these groups, and behind the pieces they waited seconds on four lanes.
     submit(late, _state, scheduler) {
       const { root } = scheduler.results.get("archivePlan");
-      fanOutArchive(scheduler, "archiveLate", "archiveLateDeflate", root, late.groups, 2);
+      fanOutArchive(scheduler, "archiveLate", "archiveLateDeflate", root, late.groups, 5);
     },
   },
 
