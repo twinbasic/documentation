@@ -44,6 +44,7 @@ export const HANDLERS = {
   archiveDeflate: 14,
   discoverRead: 15,
   typesetVolume: 16,
+  bakePictures: 17,
 };
 
 // ── SAB layout ───────────────────────────────────────────────────────────────

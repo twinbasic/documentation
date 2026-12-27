@@ -3,8 +3,12 @@
 // book.html the build wrote, and bookJoin checks the links between the volumes once
 // every piece is done.
 //
-//   setVolume({ pdfRoot, v, chart })  sets volume `v` (counted from 0) and writes its
-//                                     PDF into pdfRoot; gives what bookJoin needs
+//   bakePictures({ pdfRoot, pictures })  draws these of the book's pictures into a
+//                                     scratch document, recording their slowest work
+//                                     (baked.mjs); gives the records, packed
+//   setVolume({ pdfRoot, v, baked })  sets volume `v` (counted from 0), taking what
+//                                     `baked` holds, and writes its PDF into pdfRoot;
+//                                     gives what bookJoin needs
 //   concludeBook(results)             the links between the volumes checked, the
 //                                     problems counted, the summary's lines and the
 //                                     report written beside the volumes
@@ -16,9 +20,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadHighlightTheme } from "../../builder/highlight-theme.mjs";
+import { Baked } from "./baked.mjs";
 import { readPng } from "./bitmap.mjs";
 import { bookVolumes, typesetBook } from "./book.mjs";
 import { Faces } from "./faces.mjs";
+import { PdfDocument } from "./pdf.mjs";
+import { PictureDrawer } from "./picture.mjs";
 import { BookReadError, readBook } from "./read.mjs";
 
 /** The file of a volume whose title page names none. */
@@ -36,11 +43,12 @@ const MAX_PROBLEMS = 40;
  * @param {number} o.v the volume, counted from 0
  * @param {((html: string) => string) | null} [o.edit] a change to book.html before it is
  *   read: the volume with the Build Info page gets its chart this way
+ * @param {Baked | null} [o.baked] the pictures' work done ahead (bakePictures)
  * @returns {Promise<object>} `{ volume, refused }` where the reader refused the book;
  *   otherwise `{ volume, file, pages, bytes, ms, problems, sections, remote, named }`,
  *   `named` an array
  */
-export async function setVolume({ pdfRoot, v, edit = null }) {
+export async function setVolume({ pdfRoot, v, edit = null, baked = null }) {
   const started = performance.now();
   let html = readFileSync(join(pdfRoot, "book.html"), "utf8");
   if (edit) html = edit(html);
@@ -76,6 +84,7 @@ export async function setVolume({ pdfRoot, v, edit = null }) {
     },
     title: volume.title,
     faces: new Faces(),
+    baked,
   });
   writeFileSync(join(pdfRoot, volume.file), result.bytes);
   const label = volumes.length > 1 ? `${volume.file}: ` : "";
@@ -90,6 +99,33 @@ export async function setVolume({ pdfRoot, v, edit = null }) {
     remote: result.remote,
     named: [...result.named],
   };
+}
+
+/**
+ * Draws pictures of the book into a scratch document, as a volume draws them, so as to
+ * record their slowest work; the document is thrown away. A picture that cannot be read or
+ * drawn is left to the volume, which reports it.
+ *
+ * @param {object} o
+ * @param {string} o.pdfRoot the PDF tree
+ * @param {string[]} o.pictures the pictures' addresses, as book.html gives them
+ * @returns {Buffer} the records, packed (Baked.pack)
+ */
+export function bakePictures({ pdfRoot, pictures }) {
+  const baked = new Baked({ record: true });
+  const faces = new Faces();
+  const doc = new PdfDocument({}, {}, { baked });
+  const drawer = new PictureDrawer(doc, faces);
+  const file = (src) => readFileSync(join(pdfRoot, decodeURIComponent(src)));
+  for (const src of pictures) {
+    try {
+      if (/\.svg$/i.test(src)) drawer.draw(file(src).toString("utf8"), () => {});
+      else doc.image(src, () => readPng(file(src)));
+    } catch {
+      // the volume that shows it reports it
+    }
+  }
+  return baked.pack();
 }
 
 /**

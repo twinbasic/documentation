@@ -58,12 +58,15 @@ export class PdfWriter {
     return this.put(this.alloc(), value);
   }
 
-  /** A stream object. `data` is a Buffer, or a string of ASCII; it is deflated unless `compress` is false. */
-  putStream(n, dict, data, { compress = true } = {}) {
+  /**
+   * A stream object. `data` is a Buffer, or a string of ASCII; it is deflated unless
+   * `compress` is false, or `deflated` says it is deflated already (baked.mjs).
+   */
+  putStream(n, dict, data, { compress = true, deflated = false } = {}) {
     let bytes = Buffer.isBuffer(data) ? data : Buffer.from(data, "latin1");
     const entries = { ...dict };
     if (compress) {
-      bytes = deflateSync(bytes);
+      if (!deflated) bytes = deflateSync(bytes);
       entries.Filter = "/FlateDecode";
     }
     entries.Length = bytes.length;
@@ -545,10 +548,13 @@ export class PdfDocument {
    * @param {{ title?: string, author?: string, subject?: string, keywords?: string,
    *   creator?: string, producer?: string, date?: Date, lang?: string }} [info]
    * @param {{ objectsPerStream?: number }} [writer] how the file is written (PdfWriter)
+   * @param {{ baked?: import("./baked.mjs").Baked | null }} [options] `baked`: the pictures'
+   *   work done ahead, which image() and shade() take in place of doing it, or record
    */
-  constructor(info = {}, writer = {}) {
+  constructor(info = {}, writer = {}, { baked = null } = {}) {
     this.info = info;
     this.#writer = new PdfWriter(writer);
+    this.baked = baked;
   }
 
   get pageCount() {
@@ -578,38 +584,49 @@ export class PdfDocument {
   image(key, pixels) {
     let picture = this.#images.get(key);
     if (!picture) {
-      const { width, height, rgba } = pixels();
-      // Colour and transparency are separate images in a PDF. Each row is stored as its
-      // difference from the row above (PNG's "up" filter), which is what makes a
-      // screenshot's flat areas deflate to little.
-      const rgb = Buffer.alloc(height * (1 + 3 * width));
-      const alpha = Buffer.alloc(height * (1 + width));
-      let opaque = true;
-      for (let y = 0, c = 0, a = 0, p = 0; y < height; y++) {
-        rgb[c++] = 2;
-        alpha[a++] = 2;
-        for (let x = 0; x < width; x++, p += 4) {
-          const up = y > 0 ? p - 4 * width : -1;
-          rgb[c++] = rgba[p] - (up < 0 ? 0 : rgba[up]);
-          rgb[c++] = rgba[p + 1] - (up < 0 ? 0 : rgba[up + 1]);
-          rgb[c++] = rgba[p + 2] - (up < 0 ? 0 : rgba[up + 2]);
-          alpha[a++] = rgba[p + 3] - (up < 0 ? 0 : rgba[up + 3]);
-          if (rgba[p + 3] !== 255) opaque = false;
-        }
-      }
+      const { width, height, rgb, alpha } = this.baked?.image(key) ?? this.#imageStreams(key, pixels());
       const common = { Type: "/XObject", Subtype: "/Image", Width: width, Height: height, BitsPerComponent: 8 };
       const parms = (colours) => ({ Predictor: 15, Colors: colours, BitsPerComponent: 8, Columns: width });
-      const mask = opaque
-        ? undefined
-        : this.#writer.addStream({ ...common, ColorSpace: "/DeviceGray", DecodeParms: parms(1) }, alpha);
+      const mask = alpha
+        ? this.#writer.addStream({ ...common, ColorSpace: "/DeviceGray", DecodeParms: parms(1) }, alpha, {
+            deflated: true,
+          })
+        : undefined;
       const n = this.#writer.addStream(
         { ...common, ColorSpace: "/DeviceRGB", DecodeParms: parms(3), SMask: mask ? ref(mask) : undefined },
         rgb,
+        { deflated: true },
       );
       picture = { resource: `Im${this.#images.size + 1}`, ref: n, width, height };
       this.#images.set(key, picture);
     }
     return picture;
+  }
+
+  // A picture's colour and transparency as the streams store them, deflated; no
+  // transparency where every pixel is opaque. Recorded where `baked` records.
+  #imageStreams(key, { width, height, rgba }) {
+    // Colour and transparency are separate images in a PDF. Each row is stored as its
+    // difference from the row above (PNG's "up" filter), which is what makes a
+    // screenshot's flat areas deflate to little.
+    const rgb = Buffer.alloc(height * (1 + 3 * width));
+    const alpha = Buffer.alloc(height * (1 + width));
+    let opaque = true;
+    for (let y = 0, c = 0, a = 0, p = 0; y < height; y++) {
+      rgb[c++] = 2;
+      alpha[a++] = 2;
+      for (let x = 0; x < width; x++, p += 4) {
+        const up = y > 0 ? p - 4 * width : -1;
+        rgb[c++] = rgba[p] - (up < 0 ? 0 : rgba[up]);
+        rgb[c++] = rgba[p + 1] - (up < 0 ? 0 : rgba[up + 1]);
+        rgb[c++] = rgba[p + 2] - (up < 0 ? 0 : rgba[up + 2]);
+        alpha[a++] = rgba[p + 3] - (up < 0 ? 0 : rgba[up + 3]);
+        if (rgba[p + 3] !== 255) opaque = false;
+      }
+    }
+    const streams = { width, height, rgb: deflateSync(rgb), alpha: opaque ? null : deflateSync(alpha) };
+    this.baked?.recordImage(key, streams);
+    return streams;
   }
 
   /**
@@ -649,10 +666,19 @@ export class PdfDocument {
    * One colour seen through a picture of how opaque it is at each place: a blurred
    * shape, a shadow. `alpha` is a byte a pixel, rows from the top.
    *
+   * `key` names the shade in `baked`: where `alpha` is null, the deflated picture is taken
+   * from there; otherwise it is recorded there, where `baked` records.
+   *
    * @param {number[]} rgb
-   * @param {{ width: number, height: number, alpha: Uint8Array }} cover
+   * @param {{ width: number, height: number, alpha: Uint8Array | null, key?: string }} cover
    */
-  shade(rgb, { width, height, alpha }) {
+  shade(rgb, { width, height, alpha, key }) {
+    let packed = alpha ? null : this.baked?.shade(key);
+    if (!packed) {
+      if (!alpha) throw new Error(`no picture of the shade ${key}`);
+      packed = deflateSync(Buffer.from(alpha.buffer, alpha.byteOffset, alpha.byteLength));
+      if (key) this.baked?.recordShade(key, packed);
+    }
     const mask = this.#writer.addStream(
       {
         Type: "/XObject",
@@ -662,7 +688,8 @@ export class PdfDocument {
         BitsPerComponent: 8,
         ColorSpace: "/DeviceGray",
       },
-      Buffer.from(alpha.buffer, alpha.byteOffset, alpha.byteLength),
+      packed,
+      { deflated: true },
     );
     // The colour is a picture of one pixel; a mask may be of any size.
     const n = this.#writer.addStream(

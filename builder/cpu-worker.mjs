@@ -316,16 +316,26 @@ const handlers = {
   // lanes that set a volume, rather than by every lane's loadRest.
   async typesetVolume(taskIdx) {
     const { v, chart } = await fanOutPayload(taskIdx);
-    const [{ setVolume }, { withPaperChart }] = await Promise.all([
+    const [{ setVolume }, { withPaperChart, unpackPacks }, { Baked }] = await Promise.all([
       import("../book/typeset/volumes.mjs"),
       import("./book-typeset.mjs"),
+      import("../book/typeset/baked.mjs"),
     ]);
     const svg = chart ? unpackShared(await taskData("bookChart")) : null;
     return setVolume({
       pdfRoot: `${ctx.destRoot}-pdf`,
       v,
       edit: svg ? (html) => withPaperChart(html, svg) : null,
+      baked: Baked.from(unpackPacks(await taskData("bookBake"))),
     });
+  },
+
+  // A share of the book's pictures, drawn ahead to record their slowest work
+  // (book/typeset/baked.mjs), which bookBake joins for the volumes.
+  async bakePictures(taskIdx) {
+    const { pictures } = await fanOutPayload(taskIdx);
+    const { bakePictures } = await import("../book/typeset/volumes.mjs");
+    return bakePictures({ pdfRoot: `${ctx.destRoot}-pdf`, pictures });
   },
 
   // The book is one 6.5 MB document with almost entirely internal

@@ -712,26 +712,49 @@ export class PictureDrawer {
       height: height + 2 * reach,
       scale,
     };
-    const soft = blur(coverage(segments, evenOdd, grid), grid.width, grid.height, sigma * scale);
-    const bytes = new Uint8Array(width * height);
-    const strength = 255 * fill[3] * alpha;
-    let any = false;
-    for (let row = 0; row < height; row++) {
-      for (let col = 0; col < width; col++) {
-        const v = Math.round(strength * Math.min(1, soft[(row + reach) * grid.width + col + reach]));
-        bytes[row * width + col] = v;
-        any ||= v > 0;
-      }
-    }
-    if (!any) return;
+    // The blur is the slowest work of a picture, and depends on these alone: where the
+    // pictures' work is done ahead (baked.mjs), its shade is found by them.
+    const baked = this.#doc.baked;
+    const asked = baked
+      ? createHash("sha1")
+          .update(JSON.stringify([segments, evenOdd, grid, sigma, fill, alpha]))
+          .digest("hex")
+      : null;
+    let known = asked ? baked.blur(asked) : undefined;
+    // A shade recorded and not seen here is taken from the baked work; one missing there too
+    // is worked out again.
+    if (known && !this.#shades.has(known) && !baked.shade(known)) known = undefined;
     const rgb = fill.slice(0, 3);
-    const key = createHash("sha1")
-      .update(`${rgb.join(",")}:${width}x${height}:`)
-      .update(bytes)
-      .digest("hex");
+    let key;
+    let bytes = null;
+    if (known !== undefined) {
+      if (known === null) return;
+      key = known;
+    } else {
+      const soft = blur(coverage(segments, evenOdd, grid), grid.width, grid.height, sigma * scale);
+      bytes = new Uint8Array(width * height);
+      const strength = 255 * fill[3] * alpha;
+      let any = false;
+      for (let row = 0; row < height; row++) {
+        for (let col = 0; col < width; col++) {
+          const v = Math.round(strength * Math.min(1, soft[(row + reach) * grid.width + col + reach]));
+          bytes[row * width + col] = v;
+          any ||= v > 0;
+        }
+      }
+      if (!any) {
+        if (asked) baked.recordBlur(asked, null);
+        return;
+      }
+      key = createHash("sha1")
+        .update(`${rgb.join(",")}:${width}x${height}:`)
+        .update(bytes)
+        .digest("hex");
+      if (asked) baked.recordBlur(asked, key);
+    }
     let shade = this.#shades.get(key);
     if (!shade) {
-      shade = this.#doc.shade(rgb, { width, height, alpha: bytes });
+      shade = this.#doc.shade(rgb, { width, height, alpha: bytes, key });
       this.#shades.set(key, shade);
     }
     const [w, h] = [width / scale, height / scale];

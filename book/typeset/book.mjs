@@ -88,6 +88,8 @@ export function bookVolumes(book) {
  * @param {typeof STYLE} [options.style]
  * @param {Faces} [options.faces]
  * @param {{ objectsPerStream?: number }} [options.writer] how the file is written (pdf.mjs's PdfWriter)
+ * @param {import("./baked.mjs").Baked | null} [options.baked] the pictures' work done ahead,
+ *   taken in place of doing it; the file is the same bytes either way
  * @returns {{ bytes: Buffer, pageCount: number, problems: string[], sections: object[],
  *   remote: { id: string, file: string }[], named: Set<string> }}
  *   `problems` lists what the layout could not set as the book means it; the file is
@@ -108,6 +110,7 @@ export function typesetBook(
     style = STYLE,
     faces = new Faces(),
     writer = {},
+    baked = null,
   },
 ) {
   const problems = [];
@@ -123,6 +126,7 @@ export function typesetBook(
       producer: "tbdocs book typesetter",
     },
     writer,
+    { baked },
   );
   // A picture that cannot be read is reported, and its place on the page is left empty.
   // A picture that is SVG is drawn by the PDF's own operators (picture.mjs), once however

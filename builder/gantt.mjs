@@ -22,7 +22,8 @@ const COLORS = {
 // search index's tasks (tbdocs.mjs: indexSlices ... searchIndex), on the
 // lanes and on the main thread, with the two the lanes wait for before
 // them (symbolPlace, searchEntries). Book is the PDF book's volumes
-// (tbdocs.mjs: typesetPlan, bookChart, the typesetVolume pieces).
+// (tbdocs.mjs: typesetPlan, bookBake, bookChart, the bakePictures and
+// typesetVolume pieces).
 const BANDS = ["Seeds", "Spine", "Write", "Index", "Check", "Book"];
 const BAND_OF = { Render: "Spine" };
 
@@ -59,7 +60,7 @@ export const GANTT_SECTION = {
   archivePlan: "Write", archiveLate: "Write", helpArchive: "Write",
   writeOffline: "Write", bookPayload: "Write", writePdf: "Write",
   linkJoin: "Check", checkBook: "Check", checkReport: "Check",
-  typesetPlan: "Book", bookChart: "Book",
+  typesetPlan: "Book", bookBake: "Book", bookChart: "Book",
 };
 const GANTT_SECTION_ORDER = ["Seeds", "Spine", "Render", "Write", "Index", "Check", "Book"];
 const CHECK_TASKS = new Set(["linkJoin", "checkBook", "checkReport"]);

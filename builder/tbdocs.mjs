@@ -123,7 +123,7 @@ import {
   planLateFiles,
   recheckHelpArchive,
 } from "./help-archive-step.mjs";
-import { GANTT_SVG_REL, withPaperChart } from "./book-typeset.mjs";
+import { bakeGroups, GANTT_SVG_REL, joinPacks, withPaperChart } from "./book-typeset.mjs";
 import { fanOut } from "./fan-out.mjs";
 import {
   assembleIndexJson,
@@ -1792,8 +1792,11 @@ const TASKS = {
   //
   // The volumes of the PDF book, set on the lanes from the book.html
   // writePdf wrote (book/typeset/volumes.mjs), each a PDF in the PDF tree.
-  // Setting the first volume, with most of the screenshots, is most of the
-  // build's time, so its piece starts as soon as book.html is on disk.
+  // The pictures' slowest work is done first, by bake pieces that share the
+  // book's pictures among the lanes (book/typeset/baked.mjs); bookBake joins
+  // what they recorded, and the volumes take it in place of doing it, which
+  // leaves their bytes as they would be without. The first volume, with most
+  // of the screenshots, is the longest piece, and is taken first.
   //
   // The volume with the Build Info page shows the build's chart, which is
   // the build's own timings: it is set last, once bookChart has drawn the
@@ -1812,6 +1815,19 @@ const TASKS = {
     },
     submit(plan, _state, scheduler) {
       if (!plan) return;
+      // The pictures' slowest work first, shared among the lanes
+      // (book/typeset/baked.mjs): every volume waits for bookBake, and takes
+      // what the pieces recorded in place of doing it.
+      fanOut(scheduler, {
+        from: "typesetPlan",
+        prefix: "bake",
+        handler: "bakePictures",
+        payloads: bakeGroups(plan.pictures, scheduler._ctx.workerCount).map((pictures) => ({ pictures })),
+        joins: ["bookBake"],
+        ganttSection: "Book",
+        priority: 3,
+        describe: (p) => [`${p.pictures.length} pictures, ${p.pictures[0]} first`],
+      });
       const volumes = Array.from({ length: plan.volumes }, (_, v) => v);
       const common = {
         from: "typesetPlan",
@@ -1822,6 +1838,7 @@ const TASKS = {
         // before anything else, since nothing else is as long.
         priority: 3,
         describe: (p) => [`volume ${p.v + 1}`],
+        after: ["bookBake"],
       };
       fanOut(scheduler, {
         ...common,
@@ -1833,9 +1850,30 @@ const TASKS = {
           ...common,
           prefix: "typesetChart",
           payloads: [{ v: plan.chartVolume, chart: true }],
-          after: ["bookChart"],
+          after: ["bookBake", "bookChart"],
         });
       }
+    },
+  },
+
+  // Joins what the bake pieces recorded into one shared buffer and sends it
+  // to every lane, for the volumes. The pieces are added to `expected` by
+  // typesetPlan's submit.
+  bookBake: {
+    expected: ["typesetPlan"],
+    runOnMain: true,
+    execute(inputs) {
+      if (!inputs.typesetPlan) return null;
+      const packs = Object.entries(inputs)
+        .filter(([name]) => name.startsWith("bake:"))
+        .sort(([a], [b]) => Number(a.slice(5)) - Number(b.slice(5)))
+        .map(([, pack]) => pack);
+      return { sab: joinPacks(packs) };
+    },
+    // Before the task is marked done, so the records are queued on every lane
+    // before one can claim a volume.
+    submit(out, _state, scheduler) {
+      if (out) scheduler.pool.broadcastTaskData("bookBake", out.sab);
     },
   },
 
@@ -1950,7 +1988,7 @@ const TASKS = {
 // through their joins, which are tasks of TASKS. An on-demand task is left out: it runs on
 // each lane that asks for it, and is never done as a task of the graph.
 {
-  const book = new Set(["typesetPlan", "bookChart", "bookJoin"]);
+  const book = new Set(["typesetPlan", "bookBake", "bookChart", "bookJoin"]);
   const awaited = new Set(Object.values(TASKS).flatMap((t) => t.expected));
   for (const [name, def] of Object.entries(TASKS)) {
     if (!awaited.has(name) && !book.has(name) && !def.on_demand) TASKS.bookChart.expected.push(name);

@@ -6,6 +6,11 @@
 //                               the Build Info page's chart
 //   withPaperChart(html, svg)   book.html with the chart for paper in place of the
 //                               placeholder
+//   bookPictures(html)          the addresses of the pictures book.html shows
+//   bakeGroups(pictures, n)     the pictures shared among n bake pieces
+//   joinPacks(packs)            the bake pieces' records in one shared buffer, for
+//                               every lane (bookBake)
+//   unpackPacks(sab)            the records again, as views of the shared buffer
 //
 // The chart is the build's own timings, so the volume that shows it is set last: once
 // every task but the book's own has ended (bookChart). The other volumes are set as soon
@@ -16,6 +21,8 @@ export const GANTT_SVG_REL = "assets/images/gantt.svg";
 const GANTT_MARKER = `data-svg-src="${GANTT_SVG_REL}"`;
 // A title page begins a volume (book.mjs's renderTitlePage, read.mjs's titlePage).
 const TITLE_PAGE = /<section class="title-page"/g;
+// A picture of the book, and its address (read.mjs's image).
+const PICTURE = /<img\b[^>]*?\ssrc="([^"]*)"/g;
 
 /**
  * @param {string} html book.html
@@ -47,4 +54,72 @@ export function withPaperChart(html, svg) {
   const svgEnd = svgStart < 0 ? -1 : html.indexOf("</svg>", svgStart);
   if (svgEnd < 0) return html;
   return html.slice(0, svgStart) + svg + html.slice(svgEnd + 6);
+}
+
+/**
+ * The addresses of the pictures book.html shows, each once, as the typesetter's reader
+ * gives them: the attribute with its entities read. An address read otherwise than the
+ * reader reads it costs only the work done ahead for it (baked.mjs), never a byte.
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function bookPictures(html) {
+  const seen = new Set();
+  for (const m of html.matchAll(PICTURE)) seen.add(m[1].replaceAll("&quot;", '"').replaceAll("&amp;", "&"));
+  return [...seen];
+}
+
+/**
+ * The pictures shared among `n` groups of about the same work, by their files' sizes: each
+ * picture, largest first, goes to the group with the least so far. Empty groups are left out.
+ *
+ * @param {{ src: string, bytes: number }[]} pictures
+ * @param {number} n
+ * @returns {string[][]}
+ */
+export function bakeGroups(pictures, n) {
+  const groups = Array.from({ length: Math.max(1, n) }, () => ({ bytes: 0, srcs: [] }));
+  for (const { src, bytes } of [...pictures].sort((a, b) => b.bytes - a.bytes || (a.src < b.src ? -1 : 1))) {
+    const least = groups.reduce((a, b) => (b.bytes < a.bytes ? b : a));
+    least.srcs.push(src);
+    least.bytes += bytes;
+  }
+  return groups.filter((g) => g.srcs.length).map((g) => g.srcs);
+}
+
+/**
+ * The bake pieces' records (Baked.pack) in one SharedArrayBuffer, which bookBake sends to
+ * every lane: the number of packs, each one's length, then the packs.
+ *
+ * @param {Uint8Array[]} packs
+ * @returns {SharedArrayBuffer}
+ */
+export function joinPacks(packs) {
+  const head = 4 * (1 + packs.length);
+  const sab = new SharedArrayBuffer(head + packs.reduce((n, p) => n + p.byteLength, 0));
+  const words = new DataView(sab);
+  const bytes = new Uint8Array(sab);
+  words.setUint32(0, packs.length, true);
+  let at = head;
+  packs.forEach((p, i) => {
+    words.setUint32(4 * (1 + i), p.byteLength, true);
+    bytes.set(p, at);
+    at += p.byteLength;
+  });
+  return sab;
+}
+
+/** The packs joinPacks put together, as views of its buffer. */
+export function unpackPacks(sab) {
+  const words = new DataView(sab);
+  const count = words.getUint32(0, true);
+  const packs = [];
+  let at = 4 * (1 + count);
+  for (let i = 0; i < count; i++) {
+    const length = words.getUint32(4 * (1 + i), true);
+    packs.push(new Uint8Array(sab, at, length));
+    at += length;
+  }
+  return packs;
 }

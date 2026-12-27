@@ -192,6 +192,22 @@ set in 23.5, 8.6, 9.7 and 7.4 s (31.6, 9.5, 11.0 and 8.4 s on a second run), whe
 command line, alone, set them in 17.9, 4.4, 5.2 and 3.9 s. Each piece reads the whole book
 (2.4 s, a heap of some 580 MB) while the rest of the build runs beside it.
 
+**The second step, first part: the pictures' work done ahead** (2026-12-27). A profile of
+volume 1 set alone (17.0 s) put the time in the pictures, not the text: the shadows' blur
+4.4 s, decoding PNGs 2.0 s, deflate 1.8 s, the drawing 1.2 s, the image keys' hashing 0.5 s;
+reading `book.html` 1.3 s, and the text's shaping, lines and blocks about 1 s. Splitting
+the drawing itself among the lanes would change the order the objects are numbered in, so
+the volume still draws its own pictures, and **bake pieces** (`bakePictures` in
+`volumes.mjs`, one group of pictures per lane, shared by file size: `bakeGroups`) draw them
+ahead into scratch documents whose `Baked` (`book/typeset/baked.mjs`) records the pure work:
+a bitmap's streams by its key (`PdfDocument.image`), a blur's shade key by the blur's inputs
+and the shade's deflated picture by that key (`#blurred`, `PdfDocument.shade`). `bookBake`
+joins the records into one SharedArrayBuffer for every lane, and each volume takes from it.
+Run alone on 2026-12-27: the four volumes byte for byte as before; volume 1 in 6.5 s where it
+took 15.7, the bake groups about 1 s each. In a build on a machine full of other projects'
+jobs the gain did not show, and was not measured further (owner: the CI runner gives the
+numbers).
+
 **Next, the owner's second step**: the finer split. Only a divider starts a page, and only
 the page numbers depend on what came before ([What the book uses](#what-the-book-uses)), so
 the chapters can be laid out as pieces on the lanes and a join can number the pages, place

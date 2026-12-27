@@ -17,12 +17,12 @@
 //   §D  Copy pass (book.html + images)
 //   §E  Missing-image reporting (port of pdfify.rb's strict mode)
 
-import { promises as fs } from "node:fs";
+import { promises as fs, statSync } from "node:fs";
 
 import path from "node:path";
 
 import { assembleBook, bookCoverage, formatBookCoverage } from "./book.mjs";
-import { bookPlan } from "./book-typeset.mjs";
+import { bookPictures, bookPlan } from "./book-typeset.mjs";
 import { WRITE_LIMIT, mkdirRec, runLimited, safeWrite, writeFileMkdirp } from "./write.mjs";
 
 const PDF_SUFFIX = "-pdf";
@@ -63,8 +63,18 @@ export async function writePdf(
   // tbdocs to print under the pdf summary. Warnings, never a failure --
   // the book this build wrote is complete for the manifest it was given.
   counters.coverage = formatBookCoverage(bookCoverage(site.bookData, pages));
-  // The volumes to set, for typesetPlan, read from the book as it was written.
-  counters.plan = bookPlan(bookHtml);
+  // The volumes to set, for typesetPlan, read from the book as it was written, and the
+  // pictures whose work its bake pieces do ahead, with their files' sizes to share them by.
+  counters.plan = {
+    ...bookPlan(bookHtml),
+    pictures: bookPictures(bookHtml).map((src) => {
+      try {
+        return { src, bytes: statSync(path.join(pdfRoot, decodeURIComponent(src))).size };
+      } catch {
+        return { src, bytes: 0 };
+      }
+    }),
+  };
 
   // --check: hand the assembled book and the tree's exact contents to
   // the link check rather than making it read 6.5 MB back off disk.
