@@ -38,6 +38,14 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   volume with the Build Info page waits for every other task, and `book.html` gets the same
   chart; and **no standalone typesetter**: `book/typeset.mjs`, its `--drover`, `book.bat` and
   `jobs/typeset.job.json` are gone. How it is built: [In the build](#in-the-build).
+- **The book is set from memory, and `_site-pdf/` holds the volumes alone** (owner,
+  2026-12-27: "Just the PDFs", and "We should make `writePdf` be an optional off-by-default
+  task. It will make debugging/testing easier to turn it on when needed."). `bookAssemble`
+  assembles `book.html` on a lane and shares it with every lane; the pictures are read from the
+  source tree. `--book-html` writes `book.html` and its pictures into `_site-pdf/` (`writePdf`)
+  and link-checks it (`checkBook`); the volumes are the same bytes with it or without. **The
+  tools under `perf/` that read `docs/_site-pdf/book.html` or its pictures need a build given
+  `--book-html` first.**
 - **A problem fails the run, in CI too.** The build exits 1 where the reader refuses the book
   or the layout reports a problem, and both workflows build: `checks.yml` keeping nothing, so
   that a pull request meets the refusal before it is merged, and `tbdocs-gh-pages.yml` for
@@ -146,7 +154,8 @@ draw yet is listed under [Not set yet](#not-set-yet).
 `_config.yml` says `true`. To make one: set it to `false` in the working tree, run
 `node builder/tbdocs.mjs --src docs --no-offline --no-help-archive`, and restore the file
 (`git checkout docs/_config.yml`). The build refuses a `--dest` outside the project, so the
-tree is the usual `docs/_site-pdf`; build again with the committed setting before `check.bat`.
+volumes are the usual `docs/_site-pdf`; build again with the committed setting before
+`check.bat`.
 The build sets that book's volumes too.
 
 ## In the build
@@ -155,20 +164,32 @@ The build sets the book (owner, 2026-12-27; [Rules](#rules)), in pieces (owner, 
 "New bytes, new check"). Its tasks, in `builder/tbdocs.mjs` (Pipeline Stages has the
 contracts):
 
-- **`writePdf`**, on a lane, writes `book.html` and the pictures, and gives back the plan: the
-  pictures with their files' sizes (`bookPictures`), and each volume's pieces (`bookChunks`).
+- **`bookAssemble`**, on a lane, assembles `book.html` in memory (`assembleBookSource` in
+  `builder/pdf.mjs`) and gives back the plan: the pictures with their files' sizes
+  (`bookPictures`), and each volume's pieces (`bookChunks`). Its `submit` broadcasts the book to
+  every lane as `"bookSource"`: the text as UTF-16 in a SharedArrayBuffer
+  (`book/typeset/book-source.mjs`), so that a piece decodes its own sections and nothing else,
+  and each picture's file in the source tree. Nothing reads `book.html` from a file. It and
+  `typesetPlan`, like `bookPayload` before it, are declared before the index's main-thread
+  tasks: the main thread takes ready tasks in declaration order, and the book is the build's
+  longest work.
+- **`writePdf`**, with `--book-html` alone, writes `book.html` and copies its pictures into
+  `_site-pdf/` (`writeBookTree`), and `checkBook` link-checks it there. Without the option both
+  return at once.
 - **`typesetPlan`**, on the main thread, makes a folder for the pieces' files and fans out
   `bake:i` (one for each lane), `piece:i` and `pieceChart:i` (one for each piece) and
   `join<v>:0` (one for each volume, after its pieces, of priority 4).
 - **`bake:i`** draw a share of the pictures to record their slowest work (below); **`bookBake`**
   joins the records into one SharedArrayBuffer for every lane.
-- **`piece:i`** (`setPiece`) read their sections of `book.html`, with its head, as a fragment
+- **`piece:i`** (`setPiece`) decode their sections of `book.html` from the shared source, with
+  its head, as a fragment
   (`readBook`'s `fragment`), set them (`setChunk`) and write the result with v8's
   `serialize`, which keeps the structure's elements, the pages and the links one graph.
 - **`bookChart`** waits for every task nothing else waits for, the book's own and the
   on-demand ones (`warmInit`, `renderEnvInit`) left out, worked out from `TASKS` below its
   definition. It draws the chart for paper and broadcasts it; **`pieceChart:i`**, the piece
-  with the Build Info page, waits for it, and `runBuild` puts the same chart into `book.html`.
+  with the Build Info page, waits for it, and `runBuild` puts the same chart into the
+  `book.html` that `--book-html` wrote.
   An on-demand task in that list wedged the first trial build, which the stall watchdog ended.
 - **`join<v>:0`** (`joinVolume`) join a volume's pieces (`joinChunks`) and write its PDF.
 - **`bookJoin`** removes the pieces' folder and runs `concludeBook`. A problem fails the build

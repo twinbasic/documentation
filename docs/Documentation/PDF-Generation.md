@@ -8,27 +8,29 @@ permalink: /Documentation/Development/PDF-Generation
 # PDF Generation
 {: .no_toc }
 
-Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles a sparse `_site-pdf/` source tree, then the same build sets the book from it with the book's typesetter, the modules under `book/typeset/`, and writes the volumes into the same tree as PDFs, one per volume. The typesetter is Node code in this repository. It starts no browser and uses no layout or PDF library. Read this when changing the book's look, adding a construct the book's pages may hold, or modifying the typesetter.
+Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles the book's source, `book.html`, in memory, then the same build sets the book from it with the book's typesetter, the modules under `book/typeset/`, and writes the volumes into `_site-pdf/` as PDFs, one per volume. The typesetter is Node code in this repository. It starts no browser and uses no layout or PDF library. Read this when changing the book's look, adding a construct the book's pages may hold, or modifying the typesetter.
 
 * TOC goes here
 {:toc}
 
 ## Data flow
 
-![A flow chart running top to bottom through two boxed stages of one build. The first, tbdocs writePdf, holds two steps side by side: assembleBook combining the chapter HTML, and copyPdfImages copying the referenced pictures. Together they produce the _site-pdf tree: book.html and its pictures. That tree feeds the second stage, the build's typeset tasks, one for each volume, running the modules under book/typeset in three steps in sequence: Read turns book.html into sections, blocks and inline content; Lay out turns blocks into rows and rows into pages, with the static font instances under book/fonts; Write turns pages into drawing operators and writes each volume's file with its fonts, links and bookmarks. The result is the finished PDFs in _site-pdf, one per volume.](/assets/images/dot/pdf-typeset-pipeline.svg)
+![A flow chart running top to bottom through two boxed stages of one build. The first, tbdocs bookAssemble, holds two steps side by side: assembleBook combining the chapter HTML, and bookChunks cutting the volumes into pieces. Together they produce book.html in shared memory, with the pictures read from docs. That feeds the second stage, the build's book tasks (bakes, pieces and joins), running the modules under book/typeset in three steps in sequence: Read turns book.html into sections, blocks and inline content; Lay out turns blocks into rows and rows into pages, with the static font instances under book/fonts; Paint and join turns pages into drawing operators and joins the pieces into one file per volume. The result is the finished PDFs in _site-pdf, one per volume.](/assets/images/dot/pdf-typeset-pipeline.svg)
 
-`tbdocs` builds `_site-pdf/` as part of its normal run. The tree holds `book.html`, which is every page of the book in one document, and the pictures it names. It holds no stylesheet and no font: the book's design is a table in the typesetter, and its fonts are committed under `book/fonts/`.
+`tbdocs` assembles `book.html`, which is every page of the book in one document, as part of its normal run, on one of its lanes, and shares it with every lane in memory. The typesetter reads each picture `book.html` names from its file in the source tree. `book.html` names no stylesheet and no font: the book's design is a table in the typesetter, and its fonts are committed under `book/fonts/`.
+
+`_site-pdf/` holds the volumes and `book-report.json`. `build.bat --book-html` also writes `book.html` and the pictures it names there, to look at the book's source or to check its links: [Checking the book's source](#checking-the-books-source).
 
 ## Setting the book
 {: #setting-the-book }
 
-`build.bat` sets the book whenever it writes `_site-pdf/`, in three steps of tasks on the build's lanes:
+`build.bat` sets the book whenever it assembles it, in three steps of tasks on the build's lanes:
 
 1. **The pictures' work done ahead.** The book's pictures are shared among the lanes, and each task draws its share into a scratch document to record the slowest of the work: a bitmap decoded and compressed, a shadow's blur. The pieces take these results in place of doing the work again.
 2. **The pieces.** Each volume is cut into pieces, each a run of sections from a title page or a divider to the next, cut where the piece's weight (the length of its text and the sizes of its pictures) reaches a set amount. A page section can share its first page with the section before it, so a piece never begins at one. Each piece reads only its own sections of `book.html`, lays them out, cuts them into pages and paints them, with the pictures and fonts they draw.
-3. **The joins.** One task for each volume joins its pieces in their order and writes the volume's PDF beside `book.html`, under the file name its title page gives (`book.pdf` where it gives none). It numbers the pages and draws each page's running head and number, which need every page before it; keeps one copy of a picture or a form that several pieces draw, one font for each of the book's faces, and one for each face the pictures' text is drawn in; joins each link to its place, in the volume or in another; and writes the bookmarks, the named destinations and the structure.
+3. **The joins.** One task for each volume joins its pieces in their order and writes the volume's PDF into `_site-pdf/`, under the file name its title page gives (`book.pdf` where it gives none). It numbers the pages and draws each page's running head and number, which need every page before it; keeps one copy of a picture or a form that several pieces draw, one font for each of the book's faces, and one for each face the pictures' text is drawn in; joins each link to its place, in the volume or in another; and writes the bookmarks, the named destinations and the structure.
 
-Where the book is cut follows from the book alone, not from the machine, so a volume is the same bytes however many lanes set it. Each picture is read from the address the book gives it, relative to `book.html`.
+Where the book is cut follows from the book alone, not from the machine, so a volume is the same bytes however many lanes set it, and with or without `--book-html`.
 
 The Build Info page shows the build's Gantt chart, which is drawn from the build's own timings. A PDF cannot show the tasks that set it, so the piece with the Build Info page is set last: its task waits until every other task of the build has ended, and its chart shows the build up to that moment. `book.html` holds the same chart.
 
@@ -36,11 +38,17 @@ When every volume is set, the build checks that each link to another volume find
 
 | To | Use |
 |---|---|
-| Build without setting the volumes, `_site-pdf/` still written | `build.bat --no-book` |
+| Build without setting the volumes, the book still assembled and its images checked | `build.bat --no-book` |
 | Never set them | `also_build_book: false` in `_config.yml` |
-| Build without the PDF tree at all, and so without the book | `build.bat --no-pdf`, or `also_build_pdf: false` |
+| Build without the book at all | `build.bat --no-pdf`, or `also_build_pdf: false` |
+| Also write `book.html` and its pictures into `_site-pdf/` | `build.bat --book-html` |
 
-`serve.bat` writes no PDF tree, so it sets no book. Neither does `--dry-run`.
+`serve.bat` builds no book. Neither does `--dry-run`.
+
+### Checking the book's source
+{: #checking-the-books-source }
+
+`build.bat --book-html` writes `book.html` and every picture it names into `_site-pdf/`, beside the volumes, as the book's source was before the typesetter read it from memory. Open `book.html` in a browser to see what the typesetter reads, or run the link check over it: with `--check`, which `build.bat` passes, the build checks its links as it checks the other trees, and lists under `_site-pdf` every link that leaves the book for the website as `OUT OF BOOK`. The check is informational and never fails the build. `--book-html` changes nothing in the volumes. CI does not pass it.
 
 ## Volumes
 {: #volumes }
@@ -54,7 +62,7 @@ A link to another volume that finds no destination in that volume's file is repo
 ## When the book fails
 {: #book-troubleshooting }
 
-The book fails a build in one of three places: Phase 8, which writes `_site-pdf/`, the reader, or the layout. The message says which. The build's other trees are complete all the same.
+The book fails a build in one of three places: Phase 8, which assembles `book.html`, the reader, or the layout. The message says which. The build's other trees are complete all the same.
 
 ### Phase 8 stops
 

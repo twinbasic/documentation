@@ -88,12 +88,12 @@ A new page with no entry looks like this:
 
 These are warnings: the exit code does not change. A build with nothing to report prints no `book:` line, and `serve.bat` never prints one because it does not build the book.
 
-A link from inside the book to a left-out page opens that page on the website, since a site path goes nowhere in a PDF. The link check's pass over `book.html` lists each such link as `OUT OF BOOK`:
+A link from inside the book to a left-out page opens that page on the website, since a site path goes nowhere in a PDF. A build given `--book-html` writes `book.html` into `_site-pdf/`, and its link check lists each such link as `OUT OF BOOK`:
 
     _site-pdf/book.html:
       OUT OF BOOK  https://docs.twinbasic.com/tB/IDE/Reference/StatusBar -- not in the book; opens the website
 
-Look there first for a left-out page that belongs in the book after all. A build with `CI` set, as on GitHub's runners, prints only the tree's count line, which says how many links are out of book, and not the list: run `build.bat` to see it.
+Look there first for a left-out page that belongs in the book after all. A build with `CI` set, as on GitHub's runners, prints only the tree's count line, which says how many links are out of book, and not the list: run `build.bat --book-html` to see it.
 
 ## Common entry options
 

@@ -27,8 +27,9 @@
 // Both builds run tbdocs with --no-fetch-assets and CI=1 in the environment,
 // so the page and symbol baselines are read and never written (tbdocs.mjs's
 // mayWrite); the only other reader of CI is the asset fetch, which the flag
-// already turns off. Both pass --no-book where the side's build knows it: the
-// book's volumes are not compared, the book.html they are set from is.
+// already turns off. Both pass --no-book where the side's build knows it, and
+// --book-html where it knows that: the book's volumes are not compared, the
+// book.html they are set from is.
 //
 // A few regions differ between any two builds, and are normalised rather than
 // excluded, each for the reason given in NORMALISERS below. A normaliser that
@@ -87,8 +88,9 @@ const NORMALISERS = [
       "the title page's build line: the wall-clock date and the commit (book.mjs's renderTitlePage); " +
       "and the Gantt chart on the Build Info page, which injectGanttChart puts in its form for paper",
     normalise: (s) => {
-      const re = /(<p class="build-info">)[^<]*(<\/p>)/;
-      if (!re.test(s)) return null;
+      // Each volume's title page has one.
+      const re = /(<p class="build-info">)[^<]*(<\/p>)/g;
+      if (!s.match(re)) return null;
       const lined = s.replace(re, "$1(build line)$2");
       // A book with no Build Info page has no chart to hide.
       const at = lined.indexOf(GANTT_MARKER);
@@ -215,12 +217,14 @@ function snapshotWorkingTree() {
 // The book's volumes are left out, where the side's build knows --no-book: their bytes
 // hold the title page's build line and the chart, which differ between any two builds, and
 // setting them would make each build several times longer. book.html, which they are set
-// from, is compared.
+// from, is compared: a build that writes it only with --book-html is given that.
 function build(label, root, dest, extra) {
   const log = path.join(WORK, `${label}.log`);
   const fd = openSync(log, "w");
   const started = Date.now();
-  const knowsNoBook = readFileSync(path.join(root, "builder", "command-line.mjs"), "utf8").includes('"no-book"');
+  const options = readFileSync(path.join(root, "builder", "command-line.mjs"), "utf8");
+  const knowsNoBook = options.includes('"no-book"');
+  const knowsBookHtml = options.includes('"book-html"');
   const r = spawnSync(
     process.execPath,
     [
@@ -231,6 +235,7 @@ function build(label, root, dest, extra) {
       dest,
       "--no-fetch-assets",
       ...(knowsNoBook ? ["--no-book"] : []),
+      ...(knowsBookHtml ? ["--book-html"] : []),
       ...extra,
     ],
     { cwd: root, env: { ...process.env, CI: "1" }, stdio: ["ignore", fd, fd] },

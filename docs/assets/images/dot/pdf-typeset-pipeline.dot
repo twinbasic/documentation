@@ -1,6 +1,7 @@
-// The PDF book's pipeline, in one build: tbdocs's writePdf writes _site-pdf/,
-// then a task for each volume runs the typesetter (book/typeset/), which
-// reads book.html, lays the volume out and writes its PDF beside it.
+// The PDF book's pipeline, in one build: tbdocs's bookAssemble assembles
+// book.html in memory, then the book's tasks run the typesetter
+// (book/typeset/) on the lanes: pieces of each volume read their sections,
+// lay them out and paint them, and a join for each volume writes its PDF.
 
 digraph pdf_typeset {
     rankdir=TB
@@ -28,30 +29,30 @@ digraph pdf_typeset {
         labeljust="l"
     ]
 
-    subgraph cluster_writePdf {
+    subgraph cluster_assemble {
         margin=12
-        label="tbdocs writePdf (pdf.mjs + book.mjs)"
+        label="tbdocs bookAssemble (pdf.mjs + book.mjs)"
         ASM [label=<assembleBook()<BR/>combine chapter HTML>]
-        IMG [label=<copyPdfImages()<BR/>referenced pictures>]
-        { rank=same; ASM; IMG }
+        CUT [label=<bookChunks()<BR/>cut volumes into pieces>]
+        { rank=same; ASM; CUT }
     }
 
-    PDFSRC [label=<_site-pdf/<BR/>book.html + pictures>]
+    PDFSRC [label=<book.html in shared memory<BR/>pictures read from docs/>]
 
     FONTS  [label=<book/fonts/<BR/>static font instances>]
 
     subgraph cluster_typeset {
         margin=12
-        label="tbdocs typeset tasks, one per volume (book/typeset/)"
+        label="tbdocs book tasks: bakes, pieces, joins (book/typeset/)"
         T1 [label=<Read<BR/>read.mjs<BR/>book.html → sections,<BR/>blocks, inline content>]
         T2 [label=<Lay out<BR/>lines.mjs, blocks.mjs<BR/>blocks → rows<BR/>paginate.mjs<BR/>rows → pages>]
-        T3 [label=<Write<BR/>paint.mjs, picture.mjs<BR/>pages → drawing operators<BR/>pdf.mjs<BR/>fonts, links, bookmarks → file>]
+        T3 [label=<Paint and join<BR/>paint.mjs, picture.mjs<BR/>pages → drawing operators<BR/>book.mjs, pdf.mjs<BR/>pieces → one file per volume>]
         T1 -> T2 -> T3
     }
 
     PDF [label=<_site-pdf/twinBASIC-Book-&lt;n&gt;.pdf<BR/>one PDF per volume>]
 
-    ASM    -> PDFSRC [ltail=cluster_writePdf]
+    ASM    -> PDFSRC [ltail=cluster_assemble]
     PDFSRC -> T1     [lhead=cluster_typeset]
     FONTS  -> T2
     T3     -> PDF

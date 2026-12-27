@@ -67,13 +67,13 @@ and:
 
     node scripts/run_gates.mjs --set test
 
-`build.bat` also sets [the PDF book](Tools-Build#the-pdf-book) with the book's typesetter, which is Node code in the repository and starts no browser. It writes each volume of the book into `docs/_site-pdf/`, beside `book.html`, under the name [`_book.yml`](Book-Configuration) gives it. Both workflows build the same way.
+`build.bat` also sets [the PDF book](Tools-Build#the-pdf-book) with the book's typesetter, which is Node code in the repository and starts no browser. It writes each volume of the book into `docs/_site-pdf/` under the name [`_book.yml`](Book-Configuration) gives it. Both workflows build the same way.
 
 **A local accessibility pass is weaker than CI's, on every platform.** A machine whose `system-ui` font is larger than CI's passes controls that the runner then fails. See [`fonts-liberation`, installed on purpose](#fonts-liberation-installed-on-purpose).
 
 ## Building
 
-To render the documentation from `.md` files into `_site/` (online), `_site-offline/` (offline mirror) and `_site-pdf/` (sparse PDF source):
+To render the documentation from `.md` files into `_site/` (online), `_site-offline/` (offline mirror) and `_site-pdf/` (the PDF book):
 
     build.bat
 
@@ -83,7 +83,7 @@ or directly, from the repository root:
 
 `--check-audit-index` implies `--check`. Without it the build produces the same three trees but runs no [link check](#checking-link-integrity).
 
-The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the sibling outputs; so do the `--no-offline` and `--no-pdf` flags, if you only want `_site/`. The `also_build_book` key and the `--no-book` flag leave out the PDF book's volumes and keep `_site-pdf/book.html`; setting the book's first volume is most of a full build's time.
+The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the sibling outputs; so do the `--no-offline` and `--no-pdf` flags, if you only want `_site/`. The `also_build_book` key and the `--no-book` flag leave out the PDF book's volumes; setting the book is most of a full build's time. `--book-html` also writes the book's source, `book.html`, and its pictures into `_site-pdf/`, and checks its links ([Checking the book's source](PDF-Generation#checking-the-books-source)).
 
 Every build writes `add-in/Resources/HELP/site.zip`, an archive of the offline tree that the IDE help add-in embeds, and prints one line for it. The file is not committed. `--no-help-archive` turns the step off. [Build and Generation Tools](Tools-Build#the-help-archive) describes the archive.
 
@@ -103,9 +103,8 @@ The rest of this page is about failure. This is the shape of a clean run.
     Done in 4685ms: 908 pages, 247 static files
       _site           871099 occurrences -- 0 broken, 0 integrity
       _site-offline   869285 occurrences -- 0 broken, 0 forbidden, 0 integrity
-      _site-pdf        13703 occurrences -- 0 broken, 18 out of book, 0 integrity  (informational)
 
-**The third line looks like a failure and is not.** The book is a subset of the site, so some of its links name pages it does not carry. Each opens the page on the website instead, and the report lists it above the summary as `OUT OF BOOK`. This pass is *informational* and does not affect the exit code. All three lines must read `0 broken`.
+Both lines must read `0 broken`. A build given `--book-html` adds a third line, for `_site-pdf/book.html`, which looks like a failure and is not: the book is a subset of the site, so some of its links name pages it does not carry. Each opens the page on the website instead, and the report lists it above the summary as `OUT OF BOOK`. That pass is *informational* and does not affect the exit code.
 
 A few seconds is normal: about 2--3 seconds of work plus the link check. A run still going after a minute is a [stall](#when-a-build-stops).
 
@@ -186,11 +185,11 @@ The link check is part of the build. `build.bat` passes `--check-audit-index`, a
 
     build.bat
 
-It covers all three trees:
+It covers the trees of pages, and the book's source where the build writes it:
 
 - `_site/`, the online tree.
 - `_site-offline/`, the `file://`-browsable mirror. It also carries `--forbid 'https://docs.twinbasic.com'`, so a live-site link is flagged, except the links the rewrite writes to the few files only the website holds, such as the help add-in's download.
-- `_site-pdf/book.html`, informational, listing as `OUT OF BOOK` every link that leaves the book for the website.
+- `_site-pdf/book.html`, with `--book-html` alone, informational, listing as `OUT OF BOOK` every link that leaves the book for the website.
 
 Every tree is also checked for HTML well-formedness, duplicate `id`s, anchor resolution, accessibility hints and remote `<img src>`. The online tree adds sitemap, search-index and canonical-URL integrity. The same check runs in CI on every pull request and every run of the deploy workflow.
 

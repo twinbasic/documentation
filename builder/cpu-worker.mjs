@@ -20,7 +20,7 @@ import { unpackShared } from "./sab-broadcast.mjs";
 // second boot bar. The names are module-level bindings that loadRest fills, so
 // that the handlers read as they would with static imports.
 // biome-ignore format: one module per line
-let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, writePdf, unpackBookPayload,
+let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
   createMarkdownIt, renderPhase, markdownCopy, markdownCopyRel,
   navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
@@ -34,7 +34,7 @@ const loadRest = () =>
     ({ compileLightScss, compileDarkScss } = await import("./scss.mjs"));
     ({ regenerateDot } = await import("./dot.mjs"));
     ({ deflateGroup } = await import("./help-archive-step.mjs"));
-    ({ writePdf } = await import("./pdf.mjs"));
+    ({ assembleBookSource, writeBookTree } = await import("./pdf.mjs"));
     ({ unpackBookPayload } = await import("./book-payload.mjs"));
     ({ createMarkdownIt, renderPhase } = await import("./render.mjs"));
     ({ markdownCopy, markdownCopyRel } = await import("./markdown-copy.mjs"));
@@ -192,6 +192,9 @@ const handlers = {
       offlineWritten = 0,
       offlineMisses = 0,
       markdownWritten = 0;
+    // Each file written into the offline tree, with its size: the help archive deals out
+    // its deflating from these once every flush is done (tbdocs.mjs: archivePlan).
+    const offlineFiles = [];
 
     // The check rides along here rather than becoming its own task
     // because this is the one moment both trees' final HTML is already
@@ -217,6 +220,10 @@ const handlers = {
           if (p.offlineHtml !== undefined) {
             await fsP.writeFile(path.join(ctx.destRoot + "-offline", p.destPath), p.offlineHtml, "utf8");
             offlineWritten++;
+            offlineFiles.push({
+              name: p.destPath.replaceAll("\\", "/"),
+              size: Buffer.byteLength(p.offlineHtml, "utf8"),
+            });
           }
           if (p.markdown) {
             await fsP.writeFile(path.join(ctx.destRoot, p.markdown.rel), p.markdown.text, "utf8");
@@ -231,7 +238,7 @@ const handlers = {
     const check = _checkEnv ? await runChunkCheck(items) : null;
     if (writes) await writes;
 
-    return { written, offlineWritten, offlineMisses, markdownWritten, check };
+    return { written, offlineWritten, offlineMisses, markdownWritten, offlineFiles, check };
   },
 
   async scssLight() {
@@ -295,22 +302,39 @@ const handlers = {
     return deflateGroup(await fanOutPayload(taskIdx));
   },
 
-  // The PDF tree, from what bookPayload packed on the main thread. The book
-  // itself stays on this lane for checkBook rather than crossing back.
-  async writePdf() {
+  // The book's source, from what bookPayload packed on the main thread (pdf.mjs's
+  // assembleBookSource): book.html packed in shared memory, which bookAssemble's submit
+  // sends to every lane, and the plan of the volumes' pieces.
+  async assembleBook() {
     const book = unpackBookPayload(await taskData("book"));
-    _bookCheck = null;
     if (!book) return null;
-    const { checkBook, ...counters } = await writePdf(book.pages, book.staticFiles, book.site, ctx.destRoot, {
+    return assembleBookSource(book.pages, book.staticFiles, book.site, {
       tolerateMissingImages: ctx.opts.tolerateMissingImages,
-      check: book.check,
     });
+  },
+
+  // With --book-html, book.html and its pictures written into the PDF tree, for looking at
+  // the book's source and checking its links (pdf.mjs's writeBookTree). The book stays on
+  // this lane for checkBook rather than crossing back. Without it, nothing.
+  async writePdf() {
+    _bookCheck = null;
+    if (!ctx.opts.bookHtml) return null;
+    const book = unpackBookPayload(await taskData("book"));
+    if (!book) return null;
+    const source = await bookSource();
+    const { checkBook, ...counters } = await writeBookTree(
+      source.slice(0),
+      source.imagePaths,
+      book.staticFiles,
+      ctx.destRoot,
+      { check: book.check },
+    );
     _bookCheck = checkBook ?? null;
     return counters;
   },
 
-  // One piece of a volume of the book, set from its sections of the book.html
-  // writePdf wrote (book/typeset/volumes.mjs), what it set written to a file for the
+  // One piece of a volume of the book, set from its sections of book.html (the book's
+  // source, bookAssemble; book/typeset/volumes.mjs), what it set written to a file for the
   // volume's join. The piece with the Build Info page waits for bookChart, whose chart
   // for paper it puts in place of the placeholder first. The typesetter is imported
   // here, by the lanes that set the book, rather than by every lane's loadRest.
@@ -322,7 +346,7 @@ const handlers = {
     ]);
     const svg = chart ? unpackShared(await taskData("bookChart")) : null;
     return setPiece({
-      pdfRoot: `${ctx.destRoot}-pdf`,
+      source: await bookSource(),
       plan,
       chunk,
       out,
@@ -336,7 +360,7 @@ const handlers = {
   async joinVolume(taskIdx) {
     const { plan, v, pieces } = await fanOutPayload(taskIdx);
     const { joinVolume } = await import("../book/typeset/volumes.mjs");
-    return joinVolume({ pdfRoot: `${ctx.destRoot}-pdf`, plan, v, pieces });
+    return joinVolume({ source: await bookSource(), pdfRoot: `${ctx.destRoot}-pdf`, plan, v, pieces });
   },
 
   // A share of the book's pictures, drawn ahead to record their slowest work
@@ -344,7 +368,7 @@ const handlers = {
   async bakePictures(taskIdx) {
     const { pictures } = await fanOutPayload(taskIdx);
     const { bakePictures } = await import("../book/typeset/volumes.mjs");
-    return bakePictures({ pdfRoot: `${ctx.destRoot}-pdf`, pictures });
+    return bakePictures({ source: await bookSource(), pictures });
   },
 
   // The book is one 6.5 MB document with almost entirely internal
@@ -496,6 +520,17 @@ let _renderEnv = null;
 let _pendingFlush = [];
 let _taskData = new Map(); // key → SAB a main-thread task broadcast (broadcastTaskData)
 let _bookCheck = null; // writePdf's book for checkBook, which is pinned to the same lane
+// The book's source (bookAssemble), as this lane reads it: book.html in shared memory, the
+// pictures' files, and the images book.html names, for writePdf.
+let _bookSource = null;
+async function bookSource() {
+  const shared = await taskData("bookSource");
+  if (_bookSource?.shared !== shared) {
+    const { BookSource } = await import("../book/typeset/book-source.mjs");
+    _bookSource = { shared, source: Object.assign(new BookSource(shared), { imagePaths: shared.imagePaths }) };
+  }
+  return _bookSource.source;
+}
 // What the bake pieces recorded (bookBake), read once on this lane for the book's pieces.
 let _baked = null;
 async function bakedRecords() {

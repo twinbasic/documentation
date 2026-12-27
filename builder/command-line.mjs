@@ -21,6 +21,7 @@ export const OPTIONS = {
   "no-offline": { type: "boolean" },
   "no-pdf": { type: "boolean" },
   "no-book": { type: "boolean" },
+  "book-html": { type: "boolean" },
   "no-help-archive": { type: "boolean" },
   "tolerate-missing-images": { type: "boolean" },
   "fetch-assets": { type: "boolean" },
@@ -58,8 +59,10 @@ that takes a value takes it as the next argument or as --flag=value.
                                run, and a baseline update still writes its file
   --no-offline                 skip the offline tree
   --no-pdf                     skip the PDF tree, and so the book
-  --no-book                    write the PDF tree but do not set the book's volumes
-                               from it (also _config.yml's also_build_book: false)
+  --no-book                    assemble the book but do not set its volumes (also
+                               _config.yml's also_build_book: false)
+  --book-html                  also write book.html and its pictures into the PDF
+                               tree, and check its links with --check
   --no-help-archive            do not write the IDE help add-in's archive of the
                                offline tree, add-in/Resources/HELP/site.zip, which
                                a build of the documentation writes as its last step
@@ -100,6 +103,7 @@ export const DEFAULTS = Object.freeze({
   skipOffline: null,
   skipPdf: null,
   skipBook: null,
+  bookHtml: false,
   skipHelpArchive: false,
   tolerateMissingImages: false,
   profileOffline: false,
@@ -156,6 +160,9 @@ export function parseCommandLine(argv) {
         break;
       case "noHelpArchive":
         args.skipHelpArchive = true;
+        break;
+      case "bookHtml":
+        args.bookHtml = true;
         break;
       case "tolerateMissingImages":
         args.tolerateMissingImages = true;

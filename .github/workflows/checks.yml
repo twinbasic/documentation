@@ -97,12 +97,14 @@ jobs:
         # notice. CI lost its previous coverage of this when the FsOracle
         # pass was removed.
         #
-        # It covers all three trees: _site/ (links, fragments, duplicate
+        # It covers both trees of pages: _site/ (links, fragments, duplicate
         # ids, well-formedness, remote <img src>, sitemap, search index,
-        # canonical URLs), _site-offline/ (the same minus sitemap and
+        # canonical URLs) and _site-offline/ (the same minus sitemap and
         # search, plus the forbidden-prefix rule that catches live-site
-        # links the offline rewrite missed), and _site-pdf/book.html
-        # (informational). A failing check never aborts the build -- a
+        # links the offline rewrite missed). book.html is checked only by
+        # a build given --book-html, which CI does not need: an image it
+        # names that the build lacks fails the build, and the typesetter
+        # checks its links. A failing check never aborts the build -- a
         # broken link still produces a site worth inspecting -- so the
         # step fails on the exit code: 1 when the check found a problem,
         # 2 when the build could not run.
@@ -112,7 +114,8 @@ jobs:
         # offers. Never pass --no-help-archive here: the download would lose
         # the archive (check_ci_workflows.mjs refuses the flag).
         #
-        # The build also sets the PDF book from _site-pdf/, on its lanes, as
+        # The build also sets the PDF book on its lanes, from the book.html
+        # it assembles in memory, as
         # the deploy workflow's build does; a pull request publishes none, and
         # the volumes are not kept. The typesetter's reader refuses a tag,
         # class or attribute of book.html it has no rule for, and its layout

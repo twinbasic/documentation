@@ -98,8 +98,9 @@ lanes until about 2 s in one run.
 
 ### The main thread runs long tasks just before `searchIndex`
 
-On sixteen CPUs `archivePlan` (0.1 to 0.25 s) and `linkJoin` (0.33 to 0.40 s) are claimed
-between `indexTerms` and `searchIndex`, which started 0.13 and 0.54 s late. The main thread
+On sixteen CPUs `archivePlan` (0.1 to 0.25 s) and `linkJoin` (0.33 to 0.40 s) were claimed
+between `indexTerms` and `searchIndex` (measured before 2026-12-27, when `archivePlan` moved ahead
+of the index, below), which started 0.13 and 0.54 s late. The main thread
 never interrupts a task, and claims ready tasks in declaration order. It does not arise on four
 CPUs or in a serve build.
 
@@ -110,8 +111,10 @@ CPUs or in a serve build.
   URLs, which `searchEntries` has without parsing `search-data.json`.
 - `bookPayload` (0.25 to 0.44 s): `packShared` makes JSON of every page's `renderedContent`;
   the render lanes hold that content and could pack it as they pack the search entries.
-- `archivePlan`: `listFiles` is a `statSync` of every file of the offline tree, whose sizes the
-  build knows, having written them.
+- `archivePlan`: done, 2026-12-27. It takes the files `flushJoin` and `scss` report writing, with
+  their sizes, and walks no tree; it is declared before the index's tasks, and `indexSlices` waits
+  for it, so the lanes deflate the pages first. `bookPayload` and `typesetPlan` are declared there
+  too: the book is the build's longest work ([WIP.Build.md](WIP.Build.md#the-help-archive)).
 
 ### The index's main-thread end
 

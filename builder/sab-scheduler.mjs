@@ -46,6 +46,7 @@ export const HANDLERS = {
   typesetPiece: 16,
   bakePictures: 17,
   joinVolume: 18,
+  assembleBook: 19,
 };
 
 // ── SAB layout ───────────────────────────────────────────────────────────────

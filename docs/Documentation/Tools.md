@@ -67,7 +67,7 @@ POSIX:
 
     node builder/tbdocs.mjs --src docs --check-audit-index [extra tbdocs flags]
 
-Renders the documentation, forwarding extra arguments through `%*`. Produces `_site/`, `_site-offline/` and `_site-pdf/`, unless `--no-offline` / `--no-pdf` or the `also_build_offline` / `also_build_pdf` keys in `_config.yml` turn one off. It sets [the PDF book](Tools-Build#the-pdf-book) from `_site-pdf/book.html` into the same tree, one PDF per volume, unless `--no-book` or `also_build_book: false` turns it off. Each volume's file is named in [`_book.yml`](Book-Configuration); to rename one, change its `file:` there, and the release's file names in `tbdocs-gh-pages.yml` and the Downloads page's links where they no longer match. A local build also writes the [help archive](Tools-Build#the-help-archive), unless `--no-help-archive` is given.
+Renders the documentation, forwarding extra arguments through `%*`. Produces `_site/`, `_site-offline/` and `_site-pdf/`, unless `--no-offline` / `--no-pdf` or the `also_build_offline` / `also_build_pdf` keys in `_config.yml` turn one off. It sets [the PDF book](Tools-Build#the-pdf-book) into `_site-pdf/`, one PDF per volume, unless `--no-book` or `also_build_book: false` turns it off. Each volume's file is named in [`_book.yml`](Book-Configuration); to rename one, change its `file:` there, and the release's file names in `tbdocs-gh-pages.yml` and the Downloads page's links where they no longer match. A local build also writes the [help archive](Tools-Build#the-help-archive), unless `--no-help-archive` is given.
 
 Keep `--check-audit-index` when running `tbdocs` by hand. It implies `--check`; without it the same three trees are written, no link check runs, and the build reports success.
 

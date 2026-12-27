@@ -57,8 +57,8 @@ export const GANTT_SECTION = {
   writeAssets: "Write", searchData: "Write", symbolIndex: "Write", addinProject: "Write", packageTests: "Write", writeAux: "Write",
   symbolPlace: "Index", searchEntries: "Index",
   indexSlices: "Index", indexMerge: "Index", indexTerms: "Index", searchIndex: "Index",
-  archivePlan: "Write", archiveLate: "Write", helpArchive: "Write",
-  writeOffline: "Write", bookPayload: "Write", writePdf: "Write",
+  archivePlan: "Write", archiveMid: "Write", archiveLate: "Write", helpArchive: "Write",
+  writeOffline: "Write", bookPayload: "Write", writePdf: "Write", bookAssemble: "Book",
   linkJoin: "Check", checkBook: "Check", checkReport: "Check",
   typesetPlan: "Book", bookBake: "Book", bookChart: "Book",
 };

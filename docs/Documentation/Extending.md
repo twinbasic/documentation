@@ -148,7 +148,7 @@ Find the row for what changed. The middle column is the step that explains the m
 
 A running `serve.bat` does not pick up an edit to a handler or a task definition; see the NOTE at the top of this page.
 
-**An `expected` list says what must have *merged*, not what the body reads.** Removing a predecessor because `execute()` ignores its input reintroduces a race. `writePdf` lists `renderJoin` and never touches it: the book is assembled from `page.renderedContent`, and `renderJoin` guarantees every chunk's content has been merged into the master pages. The scheduler checks only a barrier's `expected` list before letting it proceed.
+**An `expected` list says what must have *merged*, not what the body reads.** Removing a predecessor because `execute()` ignores its input reintroduces a race. `bookPayload` lists `renderJoin` and never touches it: the book is assembled from `page.renderedContent`, and `renderJoin` guarantees every chunk's content has been merged into the master pages. The scheduler checks only a barrier's `expected` list before letting it proceed.
 
 ---
 
@@ -219,9 +219,10 @@ export const HANDLERS = {
   warmInit: 0, renderEnvInit: 1, flush: 2,
   scssLight: 3, scssDark: 4, dot: 5,
   render: 7,
-  writePdf: 9, checkBook: 10,
-  indexAdd: 12, indexVectors: 13, archiveDeflate: 14,
-  myHandler: 15,                         // ← new
+  writePdf: 9, checkBook: 10, packTests: 11,
+  indexAdd: 12, indexVectors: 13, archiveDeflate: 14, discoverRead: 15,
+  typesetPiece: 16, bakePictures: 17, joinVolume: 18, assembleBook: 19,
+  myHandler: 20,                         // ← new
 };
 ```
 
@@ -249,7 +250,7 @@ const handlers = {
 
 The handler's return value comes back to main as `{ done: taskIdx, output, timing, lane }`. The scheduler stores `output` in `results` and passes it to your task's `submit()`.
 
-A worker cannot read `state`, so it cannot see what a main-thread task produced. Work that follows one takes one of two forms. A worker that needs only what `dispatch` broadcast reads it with `sharedData()`, as `renderEnvInit` does. A worker that needs a main-thread task's output gets a main task in front of it that packs the output into a `SharedArrayBuffer` and broadcasts it from its `submit`, with `scheduler.pool.broadcastTaskData("<key>", sab)`; the handler reads it with `await taskData("<key>")`. The `bookPayload` task and the `writePdf` handler are the model. Broadcast in `submit`, which runs before the task is marked done, so that the message is queued on every lane before any lane can claim the worker task. Whatever the output holds must survive structured cloning: a markdown-it instance does not, so `bookPayload` renders the parts' subtitles and intros before it packs, and replaces each page reference with the page's index in the list.
+A worker cannot read `state`, so it cannot see what a main-thread task produced. Work that follows one takes one of two forms. A worker that needs only what `dispatch` broadcast reads it with `sharedData()`, as `renderEnvInit` does. A worker that needs a main-thread task's output gets a main task in front of it that packs the output into a `SharedArrayBuffer` and broadcasts it from its `submit`, with `scheduler.pool.broadcastTaskData("<key>", sab)`; the handler reads it with `await taskData("<key>")`. The `bookPayload` task and the `assembleBook` handler are the model. Broadcast in `submit`, which runs before the task is marked done, so that the message is queued on every lane before any lane can claim the worker task. Whatever the output holds must survive structured cloning: a markdown-it instance does not, so `bookPayload` renders the parts' subtitles and intros before it packs, and replaces each page reference with the page's index in the list.
 
 **Work that can run in parallel is split into lane tasks; a handler never starts a thread.** The lanes are the build's only threads ([No task starts a thread](Pipeline-Stages#no-task-starts-a-thread)). A main-thread task plans the pieces and calls `fanOut` from `fan-out.mjs` in its `submit`, with one JSON payload for each piece:
 
@@ -800,12 +801,12 @@ No gate fails when a task's documentation goes stale, so run a grep before commi
 
     grep -rn "myTask" docs/ builder/
 
-Triage every hit by the file it is in. Under `docs/` the legitimate homes are the four above; a hit anywhere else is a page that has grown a dependency on the task graph, or an ordinary English word (`dispatch` and `render` collide that way). For `writePdf`, expect one more diagram: `pdf-render-pipeline.dot` names it in a cluster label without modelling the graph.
+Triage every hit by the file it is in. Under `docs/` the legitimate homes are the four above; a hit anywhere else is a page that has grown a dependency on the task graph, or an ordinary English word (`dispatch` and `render` collide that way). For `bookAssemble`, expect one more diagram: `pdf-typeset-pipeline.dot` names it in a cluster label without modelling the graph.
 
 The inverse is more useful, and worth running before writing anything. Grep **two** existing tasks you did not touch, and take the union of the files they appear in:
 
     grep -rl "searchData" docs/ builder/
-    grep -rl "writePdf"   docs/ builder/
+    grep -rl "bookAssemble" docs/ builder/
 
 One task is not a template, because an existing task can itself be missing from a surface. Where two agree is the obligatory set; where they disagree, read both before deciding which is wrong.
 

@@ -1,18 +1,25 @@
-// Phase 8 WRITE PDF: produce the sparse `<destRoot>-pdf/` tree that the
-// book's typesetter (book/typeset/) reads: book.html and the pictures it
-// names. The typesetter holds the book's design and its fonts itself
-// (book/typeset/style.mjs, book/fonts/), so the tree has no stylesheet and
-// no font. The build then sets the volumes from it on its lanes, and writes
-// them into the same tree (tbdocs.mjs: typesetPlan; book/typeset/volumes.mjs).
+// Phase 8 WRITE PDF: the book's source, from which the build sets the PDF
+// book's volumes on its lanes (tbdocs.mjs: bookAssemble, typesetPlan;
+// book/typeset/volumes.mjs), and writes them into the sparse
+// `<destRoot>-pdf/` tree.
 //
-// One entry point: writePdf(pages, staticFiles, site, destRoot,
-// { tolerateMissingImages }). Its pure-compute half, deriveBookOutputs,
-// assembles book.html and lists the images it uses without touching
-// disk.
+// Two entry points:
+//
+//   assembleBookSource(pages, staticFiles, site, options)  book.html,
+//     assembled in memory and packed for the lanes to share, the file of each
+//     picture it names in the source tree, and the plan of the volumes'
+//     pieces. Nothing is written: the typesetter reads the book from memory
+//     and the pictures from the sources, and holds the book's design and fonts
+//     itself (book/typeset/style.mjs, book/fonts/).
+//   writeBookTree(bookHtml, imagePaths, staticFiles, destRoot, options)
+//     book.html and the pictures it names, written into the PDF tree, for
+//     looking at the book's source and checking its links. The writePdf task
+//     calls it, and only with --book-html: without it the PDF tree holds the
+//     volumes and the book's report alone.
 //
 // Internal sections:
 //
-//   §A  Top-level orchestration (writePdf entry point)
+//   §A  Top-level orchestration (the two entry points)
 //   §C  Static-file lookup
 //   §D  Copy pass (book.html + images)
 //   §E  Missing-image reporting (port of pdfify.rb's strict mode)
@@ -21,6 +28,7 @@ import { promises as fs, statSync } from "node:fs";
 
 import path from "node:path";
 
+import { packBookText } from "../book/typeset/book-source.mjs";
 import { assembleBook, bookCoverage, formatBookCoverage } from "./book.mjs";
 import { bookChunks, bookPictures } from "./book-typeset.mjs";
 import { WRITE_LIMIT, mkdirRec, runLimited, safeWrite, writeFileMkdirp } from "./write.mjs";
@@ -32,22 +40,62 @@ const LIMIT = WRITE_LIMIT;
 // §A  Top-level orchestration
 // ---------------------------------------------------------------------------
 
-export async function writePdf(
-  pages,
-  staticFiles,
-  site,
-  destRoot,
-  { tolerateMissingImages = false, check = false } = {},
-) {
-  if (!destRoot) {
-    throw new Error("writePdf requires a destRoot");
-  }
-  const pdfRoot = destRoot + PDF_SUFFIX;
-
+/**
+ * The book's source, for the lanes that set its volumes.
+ *
+ * @returns {{ text: SharedArrayBuffer, files: [string, string][], imagePaths: string[],
+ *   plan: object, counters: object }} book.html packed (volumes.mjs's packBookText); each
+ *   picture's address in it with its file in the source tree; the images it names, relative
+ *   to it; the plan typesetPlan fans out (the pictures with their sizes, and bookChunks's
+ *   pieces); and what the summary says
+ */
+export function assembleBookSource(pages, staticFiles, site, { tolerateMissingImages = false } = {}) {
   resolveBookPage(pages); // existence check; throws if missing or duplicated
 
   const { bookHtml, imagePaths } = deriveBookOutputs(pages, site, staticFiles);
+  const staticByDestRel = new Map(staticFiles.map((s) => [s.destRel.replaceAll("\\", "/"), s]));
+  const missingPaths = imagePaths.filter((rel) => !staticByDestRel.has(rel.replaceAll("\\", "/")));
+  const counters = {
+    bookBytes: Buffer.byteLength(bookHtml, "utf8"),
+    images: imagePaths.length - missingPaths.length,
+    missing: 0,
+  };
+  reportMissingImages(missingPaths, tolerateMissingImages, counters);
 
+  // A page with no _book.yml entry, or an entry with no page: lines for
+  // tbdocs to print under the pdf summary. Warnings, never a failure --
+  // the book this build assembled is complete for the manifest it was given.
+  counters.coverage = formatBookCoverage(bookCoverage(site.bookData, pages));
+
+  // Each picture's file in the source tree: its address in the book is relative to book.html,
+  // which is at the root of the PDF tree, where the static files' paths are relative to.
+  const files = [];
+  const pictures = bookPictures(bookHtml).map((src) => {
+    const file = staticByDestRel.get(decodeURIComponent(src).replaceAll("\\", "/"))?.srcPath;
+    if (!file) return { src, bytes: 0 };
+    files.push([src, file]);
+    let bytes = 0;
+    try {
+      bytes = statSync(file).size;
+    } catch {}
+    return { src, bytes };
+  });
+  // ... and each volume's pieces (bookChunks), cut by the weight of their text and pictures.
+  const plan = { pictures, ...bookChunks(bookHtml, { pictureBytes: new Map(pictures.map((p) => [p.src, p.bytes])) }) };
+  return { text: packBookText(bookHtml), files, imagePaths, plan, counters };
+}
+
+/**
+ * book.html and the pictures it names, written into the PDF tree (--book-html).
+ *
+ * @returns {Promise<object>} the counters: `bookBytes`, `html`, `images`, `missing`; with
+ *   `check`, `checkBook`: the book and the tree's files, for the link check
+ */
+export async function writeBookTree(bookHtml, imagePaths, staticFiles, destRoot, { check = false } = {}) {
+  if (!destRoot) {
+    throw new Error("writeBookTree requires a destRoot");
+  }
+  const pdfRoot = destRoot + PDF_SUFFIX;
   const staticByDestRel = new Map(staticFiles.map((s) => [s.destRel.replaceAll("\\", "/"), s]));
   const counters = { bookBytes: 0, html: 0, images: 0, missing: 0 };
   const missingPaths = [];
@@ -56,30 +104,10 @@ export async function writePdf(
     writePdfBook(bookHtml, pdfRoot, counters),
     copyPdfImages(imagePaths, staticByDestRel, pdfRoot, counters, missingPaths),
   ]);
-
-  reportMissingImages(missingPaths, tolerateMissingImages, counters);
-
-  // A page with no _book.yml entry, or an entry with no page: lines for
-  // tbdocs to print under the pdf summary. Warnings, never a failure --
-  // the book this build wrote is complete for the manifest it was given.
-  counters.coverage = formatBookCoverage(bookCoverage(site.bookData, pages));
-  // The volumes to set, for typesetPlan, read from the book as it was written, and the
-  // pictures whose work its bake pieces do ahead, with their files' sizes to share them by.
-  const pictures = bookPictures(bookHtml).map((src) => {
-    try {
-      return { src, bytes: statSync(path.join(pdfRoot, decodeURIComponent(src))).size };
-    } catch {
-      return { src, bytes: 0 };
-    }
-  });
-  // ... and each volume's pieces (bookChunks), cut by the weight of their text and pictures.
-  counters.plan = {
-    pictures,
-    ...bookChunks(bookHtml, { pictureBytes: new Map(pictures.map((p) => [p.src, p.bytes])) }),
-  };
+  counters.missing = missingPaths.length;
 
   // --check: hand the assembled book and the tree's exact contents to
-  // the link check rather than making it read 6.5 MB back off disk.
+  // the link check rather than making it read the book back off disk.
   // `missingPaths` are the images that were NOT copied, so they must
   // not appear in the index -- a reference to one is a broken link and
   // the check should say so.

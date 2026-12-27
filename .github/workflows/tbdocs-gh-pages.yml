@@ -102,8 +102,8 @@ jobs:
         # offers. Never pass --no-help-archive here: the download would lose
         # the archive (check_ci_workflows.mjs refuses the flag).
         #
-        # The build also sets the PDF book, on its lanes, from the _site-pdf
-        # tree it writes: Node, no browser, with the fonts committed under
+        # The build also sets the PDF book on its lanes, from the book.html
+        # it assembles in memory: Node, no browser, with the fonts committed under
         # book/fonts. The book is in volumes, each a PDF of its own in
         # docs/_site-pdf under the name _book.yml gives it
         # (twinBASIC-Book-<n>.pdf), with no space in it: GitHub turns a space
