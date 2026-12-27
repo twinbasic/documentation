@@ -126,3 +126,9 @@ export async function droverOption(script, argv, { jobs, job, print } = {}) {
 
 /** The book's job (jobs/book.job.json), for the typesetter and the tools that measure the book. */
 export const BOOK_JOB = { file: "book.job.json" };
+
+/**
+ * The job of a command whose result is a time (jobs/one-timing.job.json): Warden's priority
+ * timing, and lanes held idle beside it (job-file.md sections 6e and 6f).
+ */
+export const TIMING_JOB = { file: "one-timing.job.json" };

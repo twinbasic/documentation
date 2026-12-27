@@ -1,0 +1,15 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "one-timing",
+  "version": "0.19",
+  "priority": "timing",
+  "processes": [
+    {
+      "name": "one",
+      "cwd": "..",
+      "run": ["node", "scripts/drover_one.mjs"],
+      "plain": true,
+      "backstop": 7
+    }
+  ]
+}

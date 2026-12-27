@@ -48,7 +48,7 @@ import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
 import { embeddedFolders, settingsVersion, stageLocalPackage } from "../scripts/lib/local-package.mjs";
 import { APPLIES as BUG_REPRO_APPLIES, droverJobs, filedItem } from "../scripts/lib/bug-repro-cli.mjs";
-import { BOOK_JOB, exitOf as droverOneExit, innerCommand } from "../scripts/lib/drover-one.mjs";
+import { BOOK_JOB, TIMING_JOB, exitOf as droverOneExit, innerCommand } from "../scripts/lib/drover-one.mjs";
 import { laneUnits, SETTINGS_RESOURCE } from "../scripts/lib/lane-runner.mjs";
 import { relayRun } from "../scripts/lib/lanes.mjs";
 import { exitOf as packageTestsExit, fileSafe } from "../scripts/lib/package-tests-drover.mjs";
@@ -756,6 +756,19 @@ test("the book tools run as a job of their own under Drover", () => {
   assert.equal(book.job, "book", "a history of its own, apart from the ad-hoc job");
   assert.deepEqual(book.processes, [{ ...one.processes[0], name: "book" }], "the one unit drover_one.mjs runs");
   assert.equal(BOOK_JOB.variable, undefined, "the command goes where drover_one.mjs reads it");
+});
+
+// A command whose result is a time runs at Warden's priority timing (WIP.md, Lanes).
+test("a command whose result is a time runs as a timing job of its own under Drover", () => {
+  const read = (file) => readFileSync(path.join(REPO_ROOT, file), "utf8");
+  const one = JSON.parse(read("jobs/one.job.json"));
+  const timing = JSON.parse(read(`jobs/${TIMING_JOB.file}`));
+  assert.equal(timing.job, "one-timing", "a history of its own, apart from the ad-hoc job");
+  assert.equal(timing.priority, "timing");
+  const { backstop, ...process } = timing.processes[0];
+  assert.ok(backstop > 0, "lanes held idle beside it");
+  assert.deepEqual(process, one.processes[0], "the one unit drover_one.mjs runs");
+  assert.equal(TIMING_JOB.variable, undefined, "the command goes where drover_one.mjs reads it");
 });
 
 // bug_repro's --drover: only a command that takes --jobs is run as the wide job, so no other is
