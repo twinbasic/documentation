@@ -1361,7 +1361,11 @@ const TASKS = {
         priority: 3,
         describe: (p) => [`volume ${p.v + 1}, sections ${p.chunk.from + 1} to ${p.chunk.to + 1}`],
       };
-      const plain = pieces.filter((p) => !p.chart);
+      // The heaviest first: a lane takes the READY task of highest priority, and of
+      // those the one fanned out first, so the long pieces start at once and the
+      // short ones fill in after them, rather than a long one starting last and its
+      // volume's join waiting for it. Which lane sets a piece never changes its bytes.
+      const plain = pieces.filter((p) => !p.chart).sort((a, b) => b.chunk.weight - a.chunk.weight);
       const charted = pieces.filter((p) => p.chart);
       const names = new Map([
         ...fanOut(scheduler, { ...common, prefix: "piece", payloads: plain, after: ["bookBake"] }).map((name, i) => [
@@ -1373,6 +1377,9 @@ const TASKS = {
           prefix: "pieceChart",
           payloads: charted,
           after: ["bookBake", "bookChart"],
+          // Above the other pieces: it is ready last, behind bookChart, and at the
+          // same priority every lane that came free took a plain piece before it.
+          priority: 4,
         }).map((name, i) => [charted[i], name]),
       ]);
       plan.volumes.forEach((_, v) => {
