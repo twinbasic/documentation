@@ -111,16 +111,15 @@ jobs:
         # packs the zip into the add-in's project file, the download the site
         # offers. Never pass --no-help-archive here: the download would lose
         # the archive (check_ci_workflows.mjs refuses the flag).
+        #
+        # The build also sets the PDF book from _site-pdf/, on its lanes, as
+        # the deploy workflow's build does; a pull request publishes none, and
+        # the volumes are not kept. The typesetter's reader refuses a tag,
+        # class or attribute of book.html it has no rule for, and its layout
+        # reports what it cannot place or draw, so a page that would stop the
+        # deploy's book fails this step instead. Never pass --no-pdf or
+        # --no-book here (check_ci_workflows.mjs refuses them).
         run: node builder/tbdocs.mjs --src docs --no-fetch-assets --check-audit-index
-      # The PDF book, set as the deploy workflow sets it, and not kept: a
-      # pull request publishes none. The step is here for its exit code. The
-      # typesetter's reader refuses a tag, class or attribute of book.html it
-      # has no rule for, and its layout reports what it cannot place or
-      # draw, so a page that would stop the deploy's book stops the pull
-      # request instead. Node, no browser: the volumes are set at once, in a
-      # process each, one for each of the runner's processors.
-      - name: Set the book PDF
-        run: node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
       # The gates both workflows run: see .github/actions/run-gates/action.yml,
       # which runs every gate of test.bat and check.bat through
       # scripts/run_gates.mjs. Each gate is a group of its own in this step's

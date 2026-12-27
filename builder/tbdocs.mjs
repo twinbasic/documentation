@@ -2,7 +2,7 @@
 //
 // Usage: node builder/tbdocs.mjs [--src <path>] [--dest <path>]
 //        [--baseurl <prefix>] [--url <origin>] [--dry-run]
-//        [--no-offline] [--no-pdf] [--no-help-archive] [--tolerate-missing-images]
+//        [--no-offline] [--no-pdf] [--no-book] [--no-help-archive] [--tolerate-missing-images]
 //        [--fetch-assets | --no-fetch-assets] [--profile-offline]
 //        [--check | --no-check] [--check-audit-index]
 //        [--check-findings <path>] [--serve] [--port <N>]
@@ -32,6 +32,11 @@
 // archive in it when this build wrote one (builder/addin-project.mjs, the
 // addinProject task, which waits for helpArchive).
 //
+// A build that writes the PDF tree also sets the PDF book's volumes from it, on
+// the lanes, each a PDF in the same tree (the typesetPlan task, its pieces, and
+// bookJoin; book/typeset/volumes.mjs). --no-book, or also_build_book: false in
+// _config.yml, leaves them out; --serve, --no-pdf and --dry-run set none.
+//
 // Default --src is "docs" relative to the current working directory.
 // Default --dest is "<src>/_site". --dry-run skips all filesystem writes.
 // --baseurl overrides _config.yml's baseurl (used by CI to inject the
@@ -42,7 +47,8 @@
 //
 // Exit codes, as in every tool: 0 clean (with --serve, stopped with Ctrl+C);
 // 1 the build or its check found a problem (a link or integrity failure, a
-// failed build step, a page-count or symbol-baseline drop); 2 it could not do
+// failed build step, a page-count or symbol-baseline drop, a book the
+// typesetter refused or reported a problem in); 2 it could not do
 // its job (a command-line error, a --dest the build refuses included, the
 // stall watchdog, with --serve a failed first build or a port in use, or a
 // crash).
@@ -117,6 +123,7 @@ import {
   planLateFiles,
   recheckHelpArchive,
 } from "./help-archive-step.mjs";
+import { GANTT_SVG_REL, withPaperChart } from "./book-typeset.mjs";
 import { fanOut } from "./fan-out.mjs";
 import {
   assembleIndexJson,
@@ -248,6 +255,10 @@ function fanOutArchive(scheduler, from, prefix, root, groups, priority = 1) {
 // that skipped them.
 const skipsOffline = (ctx, state) => ctx.opts.skipOffline ?? state.site.config.also_build_offline === false;
 const skipsPdf = (ctx, state) => ctx.opts.skipPdf ?? state.site.config.also_build_pdf === false;
+// Does this run leave the book's volumes unset? Only a build that writes the PDF tree sets
+// them, and not with --dry-run, --no-book or _config.yml's also_build_book: false.
+const skipsBook = (ctx, state) =>
+  !!ctx.opts.dryRun || skipsPdf(ctx, state) || (ctx.opts.skipBook ?? state.site.config.also_build_book === false);
 
 // A process the main thread started and does not wait for (the buildInfo and
 // addinFiles tasks), as a bar of its own in the chart and an entry in the timing
@@ -1777,6 +1788,93 @@ const TASKS = {
     submit() {},
   },
 
+  // ── The book ──────────────────────────────────────────────────────
+  //
+  // The volumes of the PDF book, set on the lanes from the book.html
+  // writePdf wrote (book/typeset/volumes.mjs), each a PDF in the PDF tree.
+  // Setting the first volume, with most of the screenshots, is most of the
+  // build's time, so its piece starts as soon as book.html is on disk.
+  //
+  // The volume with the Build Info page shows the build's chart, which is
+  // the build's own timings: it is set last, once bookChart has drawn the
+  // chart of every task but the book's own. Like the checks, the book never
+  // aborts the graph: a problem is reported and fails the build, and every
+  // volume is still written.
+
+  // Fans out a piece for each volume: typeset:i for every volume but the
+  // chart's, and typesetChart:0 for that one, which waits for bookChart.
+  typesetPlan: {
+    expected: ["writePdf"],
+    runOnMain: true,
+    execute({ writePdf: pdf }, ctx, state) {
+      if (!pdf?.plan || skipsBook(ctx, state)) return null;
+      return pdf.plan;
+    },
+    submit(plan, _state, scheduler) {
+      if (!plan) return;
+      const volumes = Array.from({ length: plan.volumes }, (_, v) => v);
+      const common = {
+        from: "typesetPlan",
+        handler: "typesetVolume",
+        joins: ["bookJoin"],
+        ganttSection: "Book",
+        // Above writePdf's 2: a lane that is free takes the first volume
+        // before anything else, since nothing else is as long.
+        priority: 3,
+        describe: (p) => [`volume ${p.v + 1}`],
+      };
+      fanOut(scheduler, {
+        ...common,
+        prefix: "typeset",
+        payloads: volumes.filter((v) => v !== plan.chartVolume).map((v) => ({ v, chart: false })),
+      });
+      if (plan.chartVolume >= 0) {
+        fanOut(scheduler, {
+          ...common,
+          prefix: "typesetChart",
+          payloads: [{ v: plan.chartVolume, chart: true }],
+          after: ["bookChart"],
+        });
+      }
+    },
+  },
+
+  // Draws the chart for paper from the timings of every task that has
+  // ended, and broadcasts it for the chart's volume. Its `expected` is
+  // every task nothing else waits for, the book's own left out, filled in
+  // below TASKS. runBuild puts the same chart into book.html, so that the
+  // tree says what the PDF shows.
+  bookChart: {
+    expected: ["typesetPlan"],
+    runOnMain: true,
+    execute({ typesetPlan: plan }) {
+      return plan && plan.chartVolume >= 0 ? {} : null;
+    },
+    submit(asked, state, scheduler) {
+      if (!asked) return;
+      const grouped = groupGanttTimings(chartTimings(scheduler), { check: !!scheduler._ctx.opts.check });
+      state.bookChart = grouped ? renderGantt(grouped, { paper: true }) : "";
+      scheduler.pool.broadcastTaskData("bookChart", packShared(state.bookChart));
+    },
+  },
+
+  // Checks the links between the volumes, writes the report beside them,
+  // and gives the summary's lines. The pieces are added to `expected` by
+  // typesetPlan's submit.
+  bookJoin: {
+    expected: ["typesetPlan"],
+    runOnMain: true,
+    async execute(inputs, ctx) {
+      if (!inputs.typesetPlan) return null;
+      const results = Object.entries(inputs)
+        .filter(([name]) => name.startsWith("typeset:") || name.startsWith("typesetChart:"))
+        .map(([, r]) => r);
+      const { concludeBook } = await import("../book/typeset/volumes.mjs");
+      return concludeBook(results, { pdfRoot: `${ctx.destRoot}-pdf` });
+    },
+    submit() {},
+  },
+
   // Formats every tree's result and decides the exit code. Terminal:
   // nothing depends on it, so a slow report never delays an output.
   checkReport: {
@@ -1846,6 +1944,19 @@ const TASKS = {
   },
 };
 
+// bookChart waits for every task nothing else waits for, except the book's own, so that the
+// chart it draws holds the whole build but the book. Worked out from TASKS, so that a task
+// added later is waited for without a list to keep. The pieces of fan-outs are waited for
+// through their joins, which are tasks of TASKS. An on-demand task is left out: it runs on
+// each lane that asks for it, and is never done as a task of the graph.
+{
+  const book = new Set(["typesetPlan", "bookChart", "bookJoin"]);
+  const awaited = new Set(Object.values(TASKS).flatMap((t) => t.expected));
+  for (const [name, def] of Object.entries(TASKS)) {
+    if (!awaited.has(name) && !book.has(name) && !def.on_demand) TASKS.bookChart.expected.push(name);
+  }
+}
+
 function chunkPages(pages, workers) {
   const n = Math.min(workers * SLICES_PER_WORKER, pages.length);
   if (n === 0) return [];
@@ -1857,9 +1968,25 @@ function chunkPages(pages, workers) {
 
 // ── Gantt chart ───────────────────────────────────────────────────────────────
 
-// The chart's file in each tree. The sources hold a placeholder at this path,
-// which the trees copy; the injection overwrites it with the chart.
-const GANTT_SVG_REL = "assets/images/gantt.svg";
+// The timings the chart is drawn from: the scheduler's, and the lanes' boot. Boot timings
+// come from the workers' very first message after spawn. On rebuilds the workers are alive
+// from the previous build and never emit them again, so they are left out then, to keep
+// the chart honest. `rebuild` is runBuild's.
+function chartTimings(scheduler) {
+  const timings = new Map(scheduler.timings);
+  if (scheduler.rebuild) return timings;
+  for (const bt of scheduler.pool.bootTimings) {
+    timings.set(`${bt.type}:w${bt.lane}`, {
+      start: bt.start,
+      end: bt.end,
+      workerStart: bt.start,
+      workerEnd: bt.end,
+      lane: bt.lane,
+      ganttSection: "Boot",
+    });
+  }
+  return timings;
+}
 
 // The Gantt is rendered from the scheduler's own timings, so it cannot
 // exist until every task -- including the check -- has finished. That
@@ -1924,11 +2051,8 @@ async function injectBookGantt(bookPath, svgContent) {
     if (e.code !== "ENOENT") throw e;
     return;
   }
-  const idx = html.indexOf(`data-svg-src="${GANTT_SVG_REL}"`);
-  const svgStart = idx < 0 ? -1 : html.indexOf("<svg", idx);
-  const svgEnd = svgStart < 0 ? -1 : html.indexOf("</svg>", svgStart);
-  if (svgEnd < 0) return;
-  await fs.writeFile(bookPath, html.slice(0, svgStart) + svgContent + html.slice(svgEnd + 6), "utf8");
+  const patched = withPaperChart(html, svgContent);
+  if (patched !== html) await fs.writeFile(bookPath, patched, "utf8");
 }
 
 // Run the injected pages back through checkChunk and report anything the
@@ -2061,6 +2185,9 @@ export async function runBuild(opts) {
     stallMs: opts.stallTimeoutMs ?? 120000,
   });
 
+  // For chartTimings, which bookChart calls during the build and this function after it.
+  scheduler.rebuild = rebuild;
+
   pool.onWorkerDone = (msg) => scheduler._onWorkerDone(msg);
   pool.onWorkerError = (msg) => scheduler._onWorkerError(msg);
   pool.onPerWorkerTiming = (msg) => scheduler._onPerWorkerTiming(msg);
@@ -2177,37 +2304,36 @@ export async function runBuild(opts) {
       for (const line of rest) console.log(`           ${line}`);
     }
   }
+  // The volumes of the book (bookJoin): where they are, and every problem,
+  // each of which fails the build. The volumes are written all the same.
+  const bookResult = results.get("bookJoin");
+  if (bookResult) {
+    const [head, ...rest] = bookResult.lines;
+    const label = bookResult.failed ? pc.bold(pc.red("volumes:")) : pc.bold("volumes:");
+    console.log(`  ${label} ${head} -> ${pc.cyan(`${destRoot}-pdf`)}`);
+    for (const line of rest) console.log(`           ${line}`);
+    if (bookResult.failed) failBuild();
+  }
   // The Gantt injection rewrites BuildInfo.html in both trees, so it has
   // to happen before the check report is printed -- otherwise the check
   // has reported on bytes that no longer exist. It cannot happen before
   // the check RUNS (it is built from that run's timings), so the patched
   // pages go back through the same check path instead.
   //
-  // Boot timings come from the workers' very first message after spawn.
-  // On rebuilds the workers are alive from the previous build and never
-  // emit them again, so only inject on the first build to keep the Gantt
-  // honest.
-  if (!rebuild) {
-    for (const bt of pool.bootTimings) {
-      scheduler.timings.set(`${bt.type}:w${bt.lane}`, {
-        start: bt.start,
-        end: bt.end,
-        workerStart: bt.start,
-        workerEnd: bt.end,
-        lane: bt.lane,
-        ganttSection: "Boot",
-      });
-    }
-  }
+  // The boot timings join the scheduler's here, for the summary line too.
+  for (const [id, t] of chartTimings(scheduler)) scheduler.timings.set(id, t);
 
   const grouped = groupGanttTimings(scheduler.timings, { check: !!opts.check });
 
+  // book.html gets the chart its volume shows where the book was set
+  // (bookChart), which ends before the book's own tasks; otherwise the whole
+  // build's.
   const injectStart = Date.now();
   const injected = await injectGanttChart(
     scheduler.state.pages,
     destRoot,
     grouped ? renderGantt(grouped) : "",
-    grouped ? renderGantt(grouped, { paper: true }) : "",
+    scheduler.state.bookChart ?? (grouped ? renderGantt(grouped, { paper: true }) : ""),
   );
   const injectMs = Date.now() - injectStart;
   const recheck = await recheckInjected(injected, results.get("linkJoin"), scheduler.state, destRoot);

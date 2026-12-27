@@ -10,6 +10,7 @@ const COLORS = {
   Write: { light: "#e8a756", dark: "#c08030" },
   Index: { light: "#5cbcb0", dark: "#2b8a80" },
   Check: { light: "#e59ac6", dark: "#b35c8c" },
+  Book: { light: "#c9b04f", dark: "#9a822a" },
   Boot: { light: "#e57373", dark: "#c62828" },
   Cold: { light: "#5b7fb5", dark: "#2c4a7c" },
   Env: { light: "#e8a756", dark: "#c08030" },
@@ -20,8 +21,9 @@ const COLORS = {
 // (dispatch, prepDest, prepPageDirs) are drawn in Spine. Index is the
 // search index's tasks (tbdocs.mjs: indexSlices ... searchIndex), on the
 // lanes and on the main thread, with the two the lanes wait for before
-// them (symbolPlace, searchEntries).
-const BANDS = ["Seeds", "Spine", "Write", "Index", "Check"];
+// them (symbolPlace, searchEntries). Book is the PDF book's volumes
+// (tbdocs.mjs: typesetPlan, bookChart, the typesetVolume pieces).
+const BANDS = ["Seeds", "Spine", "Write", "Index", "Check", "Book"];
 const BAND_OF = { Render: "Spine" };
 
 const SECTION_W = 24;
@@ -57,8 +59,9 @@ export const GANTT_SECTION = {
   archivePlan: "Write", archiveLate: "Write", helpArchive: "Write",
   writeOffline: "Write", bookPayload: "Write", writePdf: "Write",
   linkJoin: "Check", checkBook: "Check", checkReport: "Check",
+  typesetPlan: "Book", bookChart: "Book",
 };
-const GANTT_SECTION_ORDER = ["Seeds", "Spine", "Render", "Write", "Index", "Check"];
+const GANTT_SECTION_ORDER = ["Seeds", "Spine", "Render", "Write", "Index", "Check", "Book"];
 const CHECK_TASKS = new Set(["linkJoin", "checkBook", "checkReport"]);
 
 // The scheduler's timings, relative to the first start and grouped by
@@ -270,7 +273,7 @@ export function renderGantt(grouped, { paper = false } = {}) {
     }
   }
 
-  // Write, Check
+  // Write, Index, Check, Book
   for (const [section, tasks] of mainSections.slice(2)) {
     if (tasks.length === 0) continue;
     y = renderMainSection(o, m, section, tasks, y, xOf);

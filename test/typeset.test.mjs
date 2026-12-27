@@ -6,11 +6,14 @@
 //   node --test test/typeset.test.mjs
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { brotliCompressSync, crc32, deflateSync, inflateSync } from "node:zlib";
 import { parseDocument } from "htmlparser2";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
+import { bookPlan, withPaperChart } from "../builder/book-typeset.mjs";
 import { groupGanttTimings, renderGantt } from "../builder/gantt.mjs";
 import { readGif, readPng } from "../book/typeset/bitmap.mjs";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
@@ -29,6 +32,7 @@ import { BookReadError, readBook } from "../book/typeset/read.mjs";
 import { element, HeadingLevels } from "../book/typeset/structure.mjs";
 import { STYLE, syntaxColours } from "../book/typeset/style.mjs";
 import { parsePath, readDrawing } from "../book/typeset/svg.mjs";
+import { concludeBook, REPORT_FILE } from "../book/typeset/volumes.mjs";
 import { woff2Directory, woff2ToSfnt } from "../book/typeset/woff2.mjs";
 
 const faces = new Faces();
@@ -2603,4 +2607,84 @@ test("a book's picture that is SVG is drawn once, however many pages show it", a
   assert.equal(drawn.match(/q 75 0 0 37\.5 [\d.]+ [\d.]+ cm \/Fm1 Do Q/g).length, 2);
   const forms = page.node.lookup(PDFName.of("Resources"), PDFDict).lookup(PDFName.of("XObject"), PDFDict);
   assert.equal(forms.entries().length, 1);
+});
+
+// The build's side of the volumes (builder/book-typeset.mjs, book/typeset/volumes.mjs).
+const CHART = '<div class="fig-wrap" data-svg-src="assets/images/gantt.svg"><svg width="1"></svg></div>';
+const titlePage = (n) => `<section class="title-page" id="title-page-${n}" data-file="v${n}.pdf"></section>`;
+
+test("the build plans a piece for each volume, and knows which one shows the chart", () => {
+  const html = (body) => `<!DOCTYPE html><html><body>${body}</body></html>`;
+  assert.deepEqual(bookPlan(html(`${titlePage(1)}<section>a</section>${titlePage(2)}<section>${CHART}</section>`)), {
+    volumes: 2,
+    chartVolume: 1,
+  });
+  assert.deepEqual(bookPlan(html(`${titlePage(1)}<section>${CHART}</section>${titlePage(2)}`)), {
+    volumes: 2,
+    chartVolume: 0,
+  });
+  // No title page: the book is one volume. No chart: none waits for it.
+  assert.deepEqual(bookPlan(html("<section>a</section>")), { volumes: 1, chartVolume: -1 });
+  // Sections before the first title page are a volume of their own, as bookVolumes has it.
+  assert.deepEqual(bookPlan(html(`<section>${CHART}</section>${titlePage(1)}`)), { volumes: 2, chartVolume: 0 });
+});
+
+test("the chart for paper takes the placeholder's place, and a book with none is left alone", () => {
+  const html = `<p>x</p>${CHART}<p>y</p>`;
+  const patched = withPaperChart(html, '<svg width="900"><path d="M0,0"/></svg>');
+  assert.equal(
+    patched,
+    '<p>x</p><div class="fig-wrap" data-svg-src="assets/images/gantt.svg"><svg width="900"><path d="M0,0"/></svg></div><p>y</p>',
+  );
+  assert.equal(withPaperChart("<p>no chart</p>", "<svg/>"), "<p>no chart</p>");
+});
+
+test("the volumes' links to one another are checked, and the report is written beside them", () => {
+  const dir = mkdtempSync(join(tmpdir(), "typeset-volumes-"));
+  try {
+    const volume = (n, extra) => ({
+      volume: n,
+      file: `v${n}.pdf`,
+      pages: 10,
+      bytes: 1e6,
+      ms: 1000,
+      problems: [],
+      sections: [{ title: `s${n}`, pages: 10 }],
+      remote: [],
+      named: [],
+      ...extra,
+    });
+    const good = concludeBook(
+      [volume(2, { named: ["there"] }), volume(1, { remote: [{ id: "there", file: "v2.pdf" }] })],
+      { pdfRoot: dir },
+    );
+    assert.equal(good.failed, false);
+    assert.match(good.lines[0], /^20 pages in 2 volumes, 2\.0 MB$/);
+    const report = JSON.parse(readFileSync(join(dir, REPORT_FILE), "utf8"));
+    assert.deepEqual(
+      report.volumes.map((v) => v.file),
+      ["v1.pdf", "v2.pdf"],
+    );
+
+    const broken = concludeBook([volume(1, { remote: [{ id: "gone", file: "v2.pdf" }] }), volume(2)], {
+      pdfRoot: dir,
+    });
+    assert.equal(broken.failed, true);
+    assert.ok(broken.lines.includes('  v1.pdf: a link goes to "#gone" in v2.pdf, which has no such destination'));
+
+    // A book the reader refused is reported once, however many pieces read it.
+    const refused = concludeBook(
+      [
+        { volume: 1, refused: "no rule for <blink>" },
+        { volume: 2, refused: "no rule for <blink>" },
+      ],
+      { pdfRoot: dir },
+    );
+    assert.deepEqual(refused, {
+      failed: true,
+      lines: ["the reader refused the book; no volume was written", "no rule for <blink>"],
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

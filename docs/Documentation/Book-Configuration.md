@@ -20,7 +20,7 @@ permalink: /Documentation/Development/Book-Configuration
 
 `data.mjs` loads `_book.yml` during Phase 2 as `site.data.book`. The orchestrator passes it to `resolveBookChapters` as `site.bookData`, which first moves each volume's front matter and parts into one `front_matter` list and one `parts` list, each entry numbered with its volume (`_volume`, from 0), and then resolves every selector to a concrete `Page[]` stored as `entry._chapters`. Phase 8's `assembleBook` then needs no further page lookups.
 
-To see the effect of a change, run `build.bat` then `book.bat`. `build.bat` warns about a page the manifest does not mention; see [Pages left out of the book](#pages-left-out-of-the-book).
+To see the effect of a change, run `build.bat`, which sets the book again. `build.bat` warns about a page the manifest does not mention; see [Pages left out of the book](#pages-left-out-of-the-book).
 
 ## Top-level structure
 
@@ -40,7 +40,7 @@ left_out:
   - ...
 ```
 
-**`volumes`** divide the book into PDFs, each set as a book of its own ([PDF Generation, Volumes](PDF-Generation#volumes)). Each volume begins with a title page, which shows `Volume <n>: <title>` under the book's title, and a list of the volumes that the build makes from this file, with each volume's subtitle, file and parts. `file` is the name `book.bat` writes the volume under in `docs/_pdf/`, and the deploy publishes it under; a link to a place in another volume opens that file by this name. It has no space, because GitHub turns a space in a release file's name into a dot. The parts are numbered on through the volumes.
+**`volumes`** divide the book into PDFs, each set as a book of its own ([PDF Generation, Volumes](PDF-Generation#volumes)). Each volume begins with a title page, which shows `Volume <n>: <title>` under the book's title, and a list of the volumes that the build makes from this file, with each volume's subtitle, file and parts. `file` is the name the build writes the volume under in `docs/_site-pdf/`, and the deploy publishes it under; a link to a place in another volume opens that file by this name. It has no space, because GitHub turns a space in a release file's name into a dot. The parts are numbered on through the volumes.
 
 **`front_matter`** entries are emitted between a volume's list of the volumes and its first numbered Part. They produce no divider page and no part number.
 

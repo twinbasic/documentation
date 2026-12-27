@@ -55,4 +55,4 @@ live-reload over one.
 
 `scripts/check_tree_fresh.mjs` counts `lib/` among the inputs that decide the
 built bytes, beside `docs/` and `builder/`, so an edit here marks every built
-tree stale, and `check.bat` and `book.bat` refuse it until the next build.
+tree stale, and `check.bat` refuses it until the next build.

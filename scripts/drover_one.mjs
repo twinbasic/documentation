@@ -45,8 +45,7 @@ it prints and exits with its exit code (2 when Drover could not run it).
                          at once, and its --jobs is set to at most the width
                          Warden gives
   --book                 jobs/book.job.json: the command is work on the PDF
-                         book (WIP.BookTypeset.md), as book/typeset.mjs's
-                         --drover is
+                         book (WIP.BookTypeset.md)
   --jobs-option <opt>    with --wide: the command's option for how many at once
                          (default --jobs)
   --jobs-default <n>     with --wide: its value when the command gives none

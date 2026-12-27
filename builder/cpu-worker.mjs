@@ -309,6 +309,25 @@ const handlers = {
     return counters;
   },
 
+  // One volume of the book, set from the book.html writePdf wrote
+  // (book/typeset/volumes.mjs), its PDF written beside it. The volume with
+  // the Build Info page waits for bookChart, whose chart for paper it puts in
+  // place of the placeholder first. The typesetter is imported here, by the
+  // lanes that set a volume, rather than by every lane's loadRest.
+  async typesetVolume(taskIdx) {
+    const { v, chart } = await fanOutPayload(taskIdx);
+    const [{ setVolume }, { withPaperChart }] = await Promise.all([
+      import("../book/typeset/volumes.mjs"),
+      import("./book-typeset.mjs"),
+    ]);
+    const svg = chart ? unpackShared(await taskData("bookChart")) : null;
+    return setVolume({
+      pdfRoot: `${ctx.destRoot}-pdf`,
+      v,
+      edit: svg ? (html) => withPaperChart(html, svg) : null,
+    });
+  },
+
   // The book is one 6.5 MB document with almost entirely internal
   // fragments, written by a different task from a different string.
   // Keeping it its own pass is cheaper than special-casing the chunk

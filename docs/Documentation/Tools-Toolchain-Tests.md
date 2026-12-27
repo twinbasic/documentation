@@ -497,7 +497,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 
     node --test test/typeset.test.mjs
 
-Unit tests for the book's typesetter, the modules under `book/typeset/`. [`book.bat`](Tools#bookbat) and both workflows run it as [`typeset.mjs`](Tools-Build#typeset) to write the PDF book. Setting the whole book exercises only the constructs the book holds that day, so each test sets a small book or a single block written in the test.
+Unit tests for the book's typesetter, the modules under `book/typeset/`. The build runs it on its lanes to write [the PDF book](Tools-Build#the-pdf-book). Setting the whole book exercises only the constructs the book holds that day, so each test sets a small book or a single block written in the test.
 
 - **The font reader.** On the static fonts committed under `book/fonts/`, a run of text becomes the glyphs it should: `office` has the ligature for its three middle letters, `A` and `V` are kerned together, every glyph of the monospaced face advances alike, and a character the font lacks is glyph 0. A family, weight or style the book has no font for is refused, and the message names the script that makes one.
 - **PDF's syntax for values.** A number has no exponent and at most three decimals, a name escapes the characters it cannot hold, and a text string is a literal where it is ASCII and UTF-16 otherwise.

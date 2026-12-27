@@ -69,11 +69,16 @@ read_offline_link: "/Downloads#read-offline"
 also_build_offline: true
 
 # When true, tbdocs's Phase 8 writes a sparse `_site-pdf/` tree
-# containing what the book's typesetter (`book/typeset.mjs`) reads to
+# containing what the book's typesetter (`book/typeset/`) reads to
 # write the PDF book: `book.html` and every image referenced from it.
-# `book.bat` runs the typesetter. The online `_site/` output is
-# unaffected.
+# The online `_site/` output is unaffected.
 also_build_pdf: true
+
+# When true, and the `_site-pdf/` tree is written, the build also sets
+# the PDF book's volumes from it, on its lanes, into the same tree
+# (`twinBASIC-Book-<n>.pdf`, the names `_book.yml` gives). `--no-book`
+# skips it for one build.
+also_build_book: true
 
 # Pictures drawn as SVG (`scripts/shoot_docs.mjs --svg` writes X.svg beside
 # X.png) are shown in place of their PNGs in each output set true here. An

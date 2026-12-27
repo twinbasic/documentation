@@ -30,7 +30,7 @@ Full invocation:
     node builder/tbdocs.mjs [--src <path>] [--dest <path>]
                             [--baseurl <prefix>] [--url <origin>]
                             [--dry-run]
-                            [--no-offline] [--no-pdf] [--no-help-archive]
+                            [--no-offline] [--no-pdf] [--no-book] [--no-help-archive]
                             [--tolerate-missing-images]
                             [--fetch-assets] [--no-fetch-assets]
                             [--profile-offline]
@@ -46,12 +46,13 @@ A flag that takes a value accepts it as the next argument or as `--flag=value`; 
 | Flag | Effect |
 |---|---|
 | `--src <path>` | Source root. Default: `docs` relative to the working directory. |
-| `--dest <path>` | Online-tree destination. Default: `<src>/_site`. The offline tree goes to `<dest>-offline`, the PDF tree to `<dest>-pdf`; with `--no-offline` or `--no-pdf` that folder is removed rather than written, so no tree from an earlier build is left beside the new one. Only a build into `docs/_site` updates the committed files a build compares with --- `builder/page-baseline.json`, `builder/symbol-baseline.json` and the help add-in's copy of the symbol index --- and writes the [help archive](#the-help-archive). A build into another destination checks against them and says what a build into `docs/_site` would change, so builds into folders of their own can run side by side without changing the working copy (see [where the drift guard compares but does not write](Building#where-it-compares-but-does-not-write)). The build refuses a destination that is or contains `<src>`. Inside `<src>`, the destination must be, or be inside, a folder directly under it whose name starts with `_site`, `_serve` or `_pdf`; anywhere else there, the next build or `--serve`'s watcher would read the output back as source. |
+| `--dest <path>` | Online-tree destination. Default: `<src>/_site`. The offline tree goes to `<dest>-offline`, the PDF tree, with the book's volumes, to `<dest>-pdf`; with `--no-offline` or `--no-pdf` that folder is removed rather than written, so no tree from an earlier build is left beside the new one. Only a build into `docs/_site` updates the committed files a build compares with --- `builder/page-baseline.json`, `builder/symbol-baseline.json` and the help add-in's copy of the symbol index --- and writes the [help archive](#the-help-archive). A build into another destination checks against them and says what a build into `docs/_site` would change, so builds into folders of their own can run side by side without changing the working copy (see [where the drift guard compares but does not write](Building#where-it-compares-but-does-not-write)). The build refuses a destination that is or contains `<src>`. Inside `<src>`, the destination must be, or be inside, a folder directly under it whose name starts with `_site`, `_serve` or `_pdf`; anywhere else there, the next build or `--serve`'s watcher would read the output back as source. |
 | `--baseurl <prefix>` | Overrides `_config.yml`'s `baseurl`. CI uses it to set the GitHub Pages base path on fork deployments. |
 | `--url <origin>` | Overrides `_config.yml`'s `url`; an absolute `http` or `https` URL. CI uses it so canonical URLs match the deployment origin. |
 | `--dry-run` | Skip every filesystem write. |
 | `--no-offline` | Skip the offline tree pass. |
-| `--no-pdf` | Skip the PDF tree pass. |
+| `--no-pdf` | Skip the PDF tree pass, and so [the book](#the-pdf-book). |
+| `--no-book` | Write the PDF tree but do not set [the book](#the-pdf-book) from it. CI never passes it. |
 | `--no-help-archive` | Do not write the [help archive](#the-help-archive). CI never passes it. |
 | `--tolerate-missing-images` | Downgrade Phase 8's missing-image error to a warning, for a source tree that is mid-edit. |
 | `--fetch-assets` / `--no-fetch-assets` | Force remote-asset vendoring on or off. Without either flag, a dev machine downloads missing YouTube thumbnails and GitHub user-attachment images, and a build with `$CI` set downloads nothing: a referenced but uncommitted asset is a hard error there. See [Authoring Pages](Authoring#committing-downloaded-assets). |
@@ -74,7 +75,14 @@ A command-line error is reported on standard error before any work starts. These
 - a value the flag cannot use: a `--port` that is not a port number, a negative or non-numeric `--stall-timeout`, a `--url` that is not an absolute `http` or `https` URL;
 - a `--dest` the build refuses.
 
-Exit codes: **0** nothing to report (with `--serve`, the server was stopped with Ctrl+C); **1** the build or its check found a problem: a link or integrity failure, a failed build step, a fall in the page count, or a symbol-index URL lost; **2** a refused command line (a `--dest` the build refuses included), a build stopped by the stall watchdog, with `--serve` a failed first build or a port in use, or a crash.
+Exit codes: **0** nothing to report (with `--serve`, the server was stopped with Ctrl+C); **1** the build or its check found a problem: a link or integrity failure, a failed build step, a fall in the page count, a symbol-index URL lost, or a book the typesetter refused or reported a problem in; **2** a refused command line (a `--dest` the build refuses included), a build stopped by the stall watchdog, with `--serve` a failed first build or a port in use, or a crash.
+
+### The PDF book
+{: #the-pdf-book }
+
+A build that writes the PDF tree also sets the PDF book from its `book.html`, with the book's typesetter, the Node modules under `book/typeset/`. Each volume is a task on the build's lanes, and each writes its PDF into the PDF tree under the file name `_book.yml` gives it, beside `book.html`; `book-report.json` there lists every problem and the pages of each section. The typesetter starts no browser and uses no layout or PDF library. Its fonts are the static instances committed under `book/fonts/`, and it uses no font of the machine, so the same `book.html` gives the same PDFs on every machine.
+
+The typesetter's reader refuses a tag, class or attribute of `book.html` that it has no rule for, and the layout reports what it cannot set as the book means it: a character no face has, a line outside its column, a picture it cannot draw. Either makes the exit code 1; see [When the book fails](PDF-Generation#book-troubleshooting). `--no-book`, or `also_build_book: false` in `_config.yml`, leaves the volumes out; `--serve`, `--no-pdf` and `--dry-run` set none. [PDF Generation](PDF-Generation#setting-the-book) describes how it works, and [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test) tests its modules.
 
 ### The help add-in's project file
 {: #the-help-add-ins-project-file }
@@ -151,7 +159,7 @@ Exit codes: **0** the faces were written; **1** a dependency is missing, an arch
 
 Writes the static fonts the PDF book embeds, under `book/fonts/`, from the committed webfonts in `docs/assets/fonts/`. A PDF cannot hold a variable font, so the book has one `.ttf` for each family, weight and style its design sets text in. The script pins the weight axis of each webfont, converts Source Serif 4's outlines to TrueType ones, and names each font. It downloads nothing. [Fonts](PDF-Generation#fonts) on the PDF Generation page explains each step.
 
-The files are committed, so [`typeset.mjs`](#typeset) needs neither Python nor this script. The same webfonts give the same bytes on every run. Run it after `build_fonts.py` has changed a webfont, or after adding a face to `FAMILIES`, the script's list of the faces the book uses. The script takes no options.
+The files are committed, so [the build's book](#the-pdf-book) needs neither Python nor this script. The same webfonts give the same bytes on every run. Run it after `build_fonts.py` has changed a webfont, or after adding a face to `FAMILIES`, the script's list of the faces the book uses. The script takes no options.
 
 Exit codes: **0** the fonts were written; **1** a webfont is not as the script expects: it has an axis other than weight, or its instance is not a static TrueType font.
 
@@ -335,29 +343,3 @@ A part runs the modules of the tree it is given, so one checkout's tool measures
 It is not a gate, and nothing runs it. Its readers of the chart and of a profile are tested by [`build-speed.test.mjs`](Tools-Toolchain-Tests#build-speed-test).
 
 Exit codes: **0** done; **1** a build failed; **2** a refused command line, or a crash.
-
-## typeset.mjs
-{: #typeset }
-
-    node book/typeset.mjs <book.html> -o <folder> [--volume <n>] [--sections <n>|<from>-<to>] [--jobs <n>] [--report <file.json>] [--drover]
-    node book/typeset.mjs <book.html> --list
-
-The book's typesetter, which [`book.bat`](Tools#bookbat) and both workflows run. It reads the pre-built `_site-pdf/book.html`, which already holds every chapter, heading level and outline entry, lays the book out and writes it as PDFs, one per volume. It does not read `_book.yml`: each volume begins at a title page of `book.html`, which names the volume's file. A link to a place in another volume opens that volume's file at the place ([Volumes](PDF-Generation#volumes)).
-
-It is Node code under `book/typeset/`. It starts no browser and uses no layout or PDF library. Its fonts are the static instances committed under `book/fonts/`, and it uses no font of the machine, so the same `book.html` gives the same PDFs on every machine. [PDF Generation](PDF-Generation) describes how it is built.
-
-| Flag | Effect |
-|---|---|
-| `-o <folder>` | The folder the volumes are written into, each under the file name its title page gives. The folder is created when it is missing. |
-| `--volume <n>` | Sets only this volume, counted from 1. |
-| `--sections <n>\|<from>-<to>` | Sets only these sections, numbered as `--list` shows them, in the volumes they are in. Links to places outside them in the same volume are left out. |
-| `--list` | Prints the book's sections with their numbers, and sets nothing. |
-| `--report <file.json>` | Writes the page count, each volume's file and pages, every problem the layout reported, and each section's volume and pages. |
-| `--jobs <n>` | Volumes set at once, each in a process of its own. Default: one for each processor, at most one for each volume to set; `1` sets them one after another in one process. |
-| `--drover` | Runs the book under Drover as `jobs/typeset.job.json`, each volume a unit, with a unit after them that checks the links between the volumes and writes the report ([PDF Generation](PDF-Generation#running-the-typesetter)). `book.bat` passes it where the Lanes clone is usable; the workflows run without it. |
-
-The typesetter's reader refuses a tag, class or attribute of `book.html` that it has no rule for, and the layout reports what it cannot set as the book means it: a character no face has, a line outside its column, a picture it cannot draw. Either makes the exit code 1; see [When the book fails](PDF-Generation#book-troubleshooting).
-
-Its modules are tested by [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test).
-
-Exit codes: **0** the PDF was written and the layout reported no problem; **1** the reader refused the book and nothing was written, or the layout reported problems and the PDF was written all the same; **2** a refused command line, an input that cannot be read, or a crash.

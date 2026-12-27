@@ -774,7 +774,7 @@ Re-count before quoting a total.
 Check a wide table in the PDF as well as on the site. The PDF has no scroll
 wrapper (`book.mjs` strips it): the typesetter fits every table to the text
 column, so a table with many columns has narrow ones, and a word wider than its
-column is cut. Run `build.bat`, then `book.bat`, and look at the page.
+column is cut. Run `build.bat`, which sets the book, and look at the page.
 
 ## Diagrams
 

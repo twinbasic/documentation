@@ -36,8 +36,8 @@ The documentation is rendered to HTML by `tbdocs`, a Node.js static site generat
 
 - **Node.js 22+** for `tbdocs`.
 - **`npm ci`** at the repository root installs everything: the dependencies of the site generator, the book's typesetter and the gates. `build.bat` and `serve.bat` assume it has run.
-- **Chromium** is required by two of `check.bat`'s steps --- the diagram-fit check (`scripts/check_dot_fit.mjs`) and the accessibility scan (`scripts/check_a11y.mjs`) --- and one of `test.bat`'s, the axe source-patch equivalence check (`scripts/check_axe_patch_equiv.mjs`). `npm install` normally fetches it with `puppeteer`'s postinstall; if that step was skipped, run `npx puppeteer browsers install chrome`. Add `--install-deps` only on Linux: it installs system packages and needs root. `build.bat`, `serve.bat` and `book.bat` do not need Chromium.
-- **The PicoLanes submodule**, optional: `git submodule update --init modules/PicoLanes`, once. [PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes) is the job runner Drover with its server Warden, which share the machine's processors among the builds and tests that run at once; it needs Python 3.8 or later. With it checked out, `check.bat`, `test.bat`, `book.bat`, `addin-test.bat` and `ide-test.bat` run their work under Drover by themselves, and the tools that take `--drover` can be given it ([`drover_one.mjs`](Tools-Compiler#drover-one)). Without it every tool runs as it is, as on CI.
+- **Chromium** is required by two of `check.bat`'s steps --- the diagram-fit check (`scripts/check_dot_fit.mjs`) and the accessibility scan (`scripts/check_a11y.mjs`) --- and one of `test.bat`'s, the axe source-patch equivalence check (`scripts/check_axe_patch_equiv.mjs`). `npm install` normally fetches it with `puppeteer`'s postinstall; if that step was skipped, run `npx puppeteer browsers install chrome`. Add `--install-deps` only on Linux: it installs system packages and needs root. `build.bat` and `serve.bat` do not need Chromium.
+- **The PicoLanes submodule**, optional: `git submodule update --init modules/PicoLanes`, once. [PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes) is the job runner Drover with its server Warden, which share the machine's processors among the builds and tests that run at once; it needs Python 3.8 or later. With it checked out, `check.bat`, `test.bat`, `addin-test.bat` and `ide-test.bat` run their work under Drover by themselves, and the tools that take `--drover` can be given it ([`drover_one.mjs`](Tools-Compiler#drover-one)). Without it every tool runs as it is, as on CI.
 - **Windows and a twinBASIC IDE install**, for [`scripts/tbbuild.mjs`](Tools-Compiler#tbbuild) alone. It compiles a `.twinproj` unattended by driving a real IDE, which is how a claim about the *language* is checked against the compiler. Skip it unless you are writing or verifying a probe project.
 
 ### On macOS and Linux
@@ -53,7 +53,6 @@ The documentation is rendered to HTML by `tbdocs`, a Node.js static site generat
 | `serve.bat [flags]` | `node builder/tbdocs.mjs --src docs --serve [flags]` |
 | `check.bat` | the scripts below, in a fixed order |
 | `test.bat` | the scripts below, in a fixed order |
-| `book.bat` | a freshness check, then one `typeset.mjs` invocation, below |
 | `examples.bat [flags]` | `node scripts/check_examples.mjs [flags]` --- not part of the build; see below |
 
 `examples.bat` compiles the documentation's own twinBASIC code samples. It needs a twinBASIC install and Windows, so it is outside every gate and outside CI. [Tools and Scripts](Tools#examplesbat) has it, and [Authoring Pages](Authoring#checking-that-a-sample-compiles) says how a sample asks to be compiled.
@@ -68,11 +67,7 @@ and:
 
     node scripts/run_gates.mjs --set test
 
-`book.bat` runs the book's typesetter, [`typeset.mjs`](Tools-Build#typeset), which is Node code in the repository and starts no browser. Both workflows run the same command:
-
-    node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
-
-`book.bat` first runs `scripts/check_tree_fresh.mjs` over `docs\_site-pdf\`, which refuses a stale or absent tree (see [`book.bat`](Tools#bookbat)). The typesetter writes each volume of the book into `docs/_pdf/` under the name [`_book.yml`](Book-Configuration) gives it, and creates the folder when it is missing.
+`build.bat` also sets [the PDF book](Tools-Build#the-pdf-book) with the book's typesetter, which is Node code in the repository and starts no browser. It writes each volume of the book into `docs/_site-pdf/`, beside `book.html`, under the name [`_book.yml`](Book-Configuration) gives it. Both workflows build the same way.
 
 **A local accessibility pass is weaker than CI's, on every platform.** A machine whose `system-ui` font is larger than CI's passes controls that the runner then fails. See [`fonts-liberation`, installed on purpose](#fonts-liberation-installed-on-purpose).
 
@@ -88,7 +83,7 @@ or directly, from the repository root:
 
 `--check-audit-index` implies `--check`. Without it the build produces the same three trees but runs no [link check](#checking-link-integrity).
 
-The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the sibling outputs; so do the `--no-offline` and `--no-pdf` flags, if you only want `_site/`.
+The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the sibling outputs; so do the `--no-offline` and `--no-pdf` flags, if you only want `_site/`. The `also_build_book` key and the `--no-book` flag leave out the PDF book's volumes and keep `_site-pdf/book.html`; setting the book's first volume is most of a full build's time.
 
 Every build writes `add-in/Resources/HELP/site.zip`, an archive of the offline tree that the IDE help add-in embeds, and prints one line for it. The file is not committed. `--no-help-archive` turns the step off. [Build and Generation Tools](Tools-Build#the-help-archive) describes the archive.
 
@@ -172,7 +167,7 @@ To *look* at a change --- a styling change, a new page's layout, a diagram in co
 
 This runs `tbdocs --serve`. After an initial build, an HTTP server binds to port 4000 (`--port <N>` changes it). A recursive source-tree watcher starts a debounced rebuild on each file change, and any browser tab open on the page reloads after each successful rebuild. Only failures (4xx, 5xx, server exceptions) are logged. Ctrl+C exits.
 
-Serve writes to `docs/_serve/`, separate from `build.bat`'s `_site/` family. A one-off `build.bat` (to refresh `_site-pdf/` for `book.bat`, say) never touches the tree the preview is serving.
+Serve writes to `docs/_serve/`, separate from `build.bat`'s `_site/` family. A one-off `build.bat` (to set the PDF book again, say) never touches the tree the preview is serving.
 
 The watcher is on `docs/`, and the worker pool outlives a rebuild, so a change under `builder/` needs Ctrl+C and a re-run before the preview shows it --- see [why `serve.bat` does not show a builder change](Extending#serve-does-not-reload). Page content and `docs/_sass/` are watched as normal.
 
@@ -337,7 +332,7 @@ Before you write a regex, know [`check_regex_safety.mjs`](Tools-Toolchain-Tests#
 
 `build.bat` sets a non-zero exit code when the link or integrity check finds something, and still writes all three trees. `&&` reads only the exit code, so the next command does not run.
 
-For `check.bat` that is usually what you want. **`build.bat && book.bat` fails quietly**: a broken link has no bearing on whether the book can be set, yet the book is cancelled. The terminal ends on the link findings with no PDF, which looks like a typesetter that failed. Run the two as separate commands when you want the second regardless of the first.
+For `check.bat` that is usually what you want: it reads the trees the build wrote. Run the two as separate commands when you want the second regardless of the first.
 
 ## Graphviz/DOT diagrams
 
@@ -401,7 +396,7 @@ Whichever you choose, edit the `.dot`, run `build.bat` to regenerate the `.svg`,
 
 Two workflows cover the repository:
 
-- `.github/workflows/checks.yml` runs on every pull request into `main`, and into a branch named `staging` on a fork. It builds, sets the PDF book and checks, with no deploy rights. It keeps no file: the book is set so that a page the typesetter refuses fails the pull request. It has no `paths:` filter, so a pull request touching only `builder/` or `scripts/` is checked too.
+- `.github/workflows/checks.yml` runs on every pull request into `main`, and into a branch named `staging` on a fork. It builds, which sets the PDF book, and checks, with no deploy rights. It keeps no file: a page the typesetter refuses fails the build, and so the pull request. It has no `paths:` filter, so a pull request touching only `builder/` or `scripts/` is checked too.
 - `.github/workflows/tbdocs-gh-pages.yml` runs on manual dispatch, and on a push to a branch named `staging`. It runs the same gates, sets the PDF book and publishes `docs/_site/` to Pages. A manual dispatch also publishes a GitHub release with the offline site copy and the book attached. `twinbasic/documentation` has no `staging` branch, so a merge into `main` publishes nothing until the workflow is run by hand. A fork with a `staging` branch and Pages turned on publishes its own copy on each push to it.
 
 Both run every local gate but one, in the same relative order: all of `test.bat`'s, and all of `check.bat`'s except its freshness check. The rest of this section is where a clean local run can still come back red.

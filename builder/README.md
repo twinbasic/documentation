@@ -15,10 +15,10 @@ npm ci                                    # from the repository root
 node builder/tbdocs.mjs --src docs        # -> docs/_site/, _site-offline/, _site-pdf/
 ```
 
-The day-to-day drivers are [build.bat](../build.bat), [serve.bat](../serve.bat),
-[check.bat](../check.bat) and [book.bat](../book.bat), all at the repository
-root -- they invoke `tbdocs` with the right arguments and route the
-browser-dependent gates and the PDF render behind the same wrappers.
+The day-to-day drivers are [build.bat](../build.bat), [serve.bat](../serve.bat)
+and [check.bat](../check.bat), all at the repository root -- they invoke
+`tbdocs` with the right arguments and route the browser-dependent gates behind
+the same wrappers. A build also sets the PDF book, on its lanes.
 `build.bat` passes `--check-audit-index`, so an ordinary build also
 link-checks every tree it produced.
 

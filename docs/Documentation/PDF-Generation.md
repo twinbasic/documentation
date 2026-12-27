@@ -8,63 +8,35 @@ permalink: /Documentation/Development/PDF-Generation
 # PDF Generation
 {: .no_toc }
 
-Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles a sparse `_site-pdf/` source tree, then the book's typesetter, `book/typeset.mjs`, lays the book out and writes it under `_pdf/` as PDFs, one per volume. The typesetter is Node code in this repository. It starts no browser and uses no layout or PDF library. Read this when changing the book's look, adding a construct the book's pages may hold, or modifying the typesetter.
+Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles a sparse `_site-pdf/` source tree, then the same build sets the book from it with the book's typesetter, the modules under `book/typeset/`, and writes the volumes into the same tree as PDFs, one per volume. The typesetter is Node code in this repository. It starts no browser and uses no layout or PDF library. Read this when changing the book's look, adding a construct the book's pages may hold, or modifying the typesetter.
 
 * TOC goes here
 {:toc}
 
 ## Data flow
 
-![A flow chart running top to bottom through two boxed stages. The first, tbdocs writePdf, holds two steps side by side: assembleBook combining the chapter HTML, and copyPdfImages copying the referenced pictures. Together they produce the _site-pdf tree: book.html and its pictures. That tree feeds the second stage, book/typeset.mjs, whose three steps run in sequence: Read turns book.html into sections, blocks and inline content; Lay out turns blocks into rows and rows into pages, with the static font instances under book/fonts; Write turns pages into drawing operators and writes each volume's file with its fonts, links and bookmarks. The result is the finished PDFs under _pdf, one per volume.](/assets/images/dot/pdf-typeset-pipeline.svg)
+![A flow chart running top to bottom through two boxed stages of one build. The first, tbdocs writePdf, holds two steps side by side: assembleBook combining the chapter HTML, and copyPdfImages copying the referenced pictures. Together they produce the _site-pdf tree: book.html and its pictures. That tree feeds the second stage, the build's typeset tasks, one for each volume, running the modules under book/typeset in three steps in sequence: Read turns book.html into sections, blocks and inline content; Lay out turns blocks into rows and rows into pages, with the static font instances under book/fonts; Write turns pages into drawing operators and writes each volume's file with its fonts, links and bookmarks. The result is the finished PDFs in _site-pdf, one per volume.](/assets/images/dot/pdf-typeset-pipeline.svg)
 
 `tbdocs` builds `_site-pdf/` as part of its normal run. The tree holds `book.html`, which is every page of the book in one document, and the pictures it names. It holds no stylesheet and no font: the book's design is a table in the typesetter, and its fonts are committed under `book/fonts/`.
 
-The typesetter runs only when `book.bat` or a workflow calls it. It reads the tree and nothing else of the build, so a change to the book's look needs no rebuild of the site.
+## Setting the book
+{: #setting-the-book }
 
-## Running the typesetter
+`build.bat` sets the book whenever it writes `_site-pdf/`. Each volume is a task of its own on the build's lanes, and each writes its PDF beside `book.html`, under the file name its title page gives (`book.pdf` where it gives none). A volume's task reads the whole of `book.html`, since a link to a place in another volume needs to know which volume holds it. Each picture is read from the address the book gives it, relative to `book.html`.
 
-```
-node book/typeset.mjs <book.html> -o <folder>
-                      [--volume <n>]
-                      [--sections <n>|<from>-<to>]
-                      [--report <file.json>]
-                      [--drover]
-node book/typeset.mjs <book.html> --list
-```
+The first volume's task starts as soon as `book.html` is written. Its pages hold most of the screenshots, so it is the longest task of the build, and the build's time is mostly its time.
 
-| Flag | Description |
+The Build Info page shows the build's Gantt chart, which is drawn from the build's own timings. A PDF cannot show the tasks that set it, so the volume with the Build Info page is set last: its task waits until every other task of the build has ended, and its chart shows the build up to that moment. `book.html` holds the same chart.
+
+When every volume is set, the build checks that each link to another volume finds its destination in that volume's file, and writes `book-report.json` beside the volumes: the page count, each volume's file and page count, every problem the layout reported, and the volume and pages each section is on. The build's summary gives each volume's pages, size and time, under `volumes:`.
+
+| To | Use |
 |---|---|
-| `<book.html>` | Path to the assembled book, usually `docs/_site-pdf/book.html`. Each picture is read from the address the book gives it, relative to this file. |
-| `-o` / `--output` | The folder the volumes are written into, each under the file name its title page gives (`book.pdf` where it gives none). The typesetter creates the folder when it is missing. |
-| `--volume` | Sets only this volume, counted from 1. Its links to the other volumes are made all the same. |
-| `--sections` | Sets only the sections given, a number or a range such as `120-140`, counted from 1 as `--list` shows them, in the volumes they are in. Links to places outside the range in the same volume are left out. |
-| `--list` | Prints every section of the book with its number and kind, a title page with its volume's file, and sets nothing. |
-| `--report` | Writes a JSON file with the page count, each volume's file and page count, every problem the layout reported, and the volume and pages each section is on. |
-| `--jobs` | How many volumes are set at once, each in a process of its own. The default is one for each processor, and never more than there are volumes to set; `--jobs 1` sets them one after another in one process. Under `--drover`, at most this many units run at once. |
-| `--drover` | Reads and checks the book, then runs it under Drover as `jobs/typeset.job.json`: each volume is a unit, `volume-<n>`, and a unit `check` after them checks the links between the volumes, writes the report and prints the summary. Warden decides how many volumes are set at once. It exits with the run's exit code, and needs the Lanes submodule checked out in `modules/PicoLanes`; without one it exits 2. See [Lanes, Warden and Drover](Tools-Compiler#drover-one). |
+| Build without setting the volumes, `_site-pdf/` still written | `build.bat --no-book` |
+| Never set them | `also_build_book: false` in `_config.yml` |
+| Build without the PDF tree at all, and so without the book | `build.bat --no-pdf`, or `also_build_pdf: false` |
 
-`book.bat` runs the standard invocation:
-
-```batch
-node book\typeset.mjs docs\_site-pdf\book.html -o docs\_pdf
-```
-
-On a machine with the Lanes clone, `book.bat` adds `--drover`, which [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone it runs the command as it is. The workflows run it without `--drover`, and set the volumes in processes of their own, one for each of the runner's processors.
-
-Every way of setting the book writes the same bytes: the volumes set one after another, in processes of their own, or as units under Drover. Setting them at once saves the time of all but the longest volume, which is the first: its pages hold most of the screenshots.
-
-Paths are relative to the repository root.
-
-Run `build.bat` first to populate `_site-pdf/`. `book.bat` refuses a source tree that is absent or older than its sources --- see [When the book fails](#book-troubleshooting).
-
-As it writes each volume, the typesetter prints one line: the file's path, its number of pages and sections, its size, and the time spent setting it. A last line gives the time spent reading the book and in all.
-
-`--sections` is the fast way to look at a change. `--list` gives a page's section number, and a run over a few sections takes seconds:
-
-```
-node book/typeset.mjs docs/_site-pdf/book.html --list
-node book/typeset.mjs docs/_site-pdf/book.html --sections 412-415 -o docs/_pdf/part
-```
+`serve.bat` writes no PDF tree, so it sets no book. Neither does `--dry-run`.
 
 ## Volumes
 {: #volumes }
@@ -73,40 +45,26 @@ The book is set as volumes, each a PDF of its own. [Book Configuration](Book-Con
 
 The typesetter sets each volume as a book of its own, with its own page numbers, bookmarks and named destinations. Every id of `book.html` names a destination in the file of the volume it is in. A link to a place in another volume is a *go-to-remote* action: it names the other file, relative to this one, and the destination by its id. A PDF reader opens that file at the place where the files are kept together in one folder. Firefox's viewer follows such a link only where the files come from a web server: for files opened from disk it shows the link and does nothing.
 
-Where every volume is set whole, the typesetter checks that each link to another volume finds its destination in that volume's file, and reports one that does not as a problem.
+A link to another volume that finds no destination in that volume's file is reported as a problem.
 
 ## When the book fails
 {: #book-troubleshooting }
 
-A run fails in one of three places: `book.bat`'s check of the source tree, the reader, or the layout. The message says which.
+The book fails a build in one of three places: Phase 8, which writes `_site-pdf/`, the reader, or the layout. The message says which. The build's other trees are complete all the same.
 
-### The source tree is absent or stale
+### Phase 8 stops
 
-`_site-pdf/` is `build.bat`'s output. `book.bat` first runs [`check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) over `docs/_site-pdf`, which refuses two states before the typesetter starts.
-
-**The tree is absent.** Exit code 2:
-
-    check_tree_fresh: docs/_site-pdf/book.html does not exist.
-      Run build.bat first -- there is no built tree to check.
-
-Causes: the build never ran; `build.bat --no-pdf`; `also_build_pdf: false` in `_config.yml`; only `serve.bat` ran (it skips the PDF pass); or Phase 8 aborted. Phase 8 aborts on two things:
+Phase 8 stops the build on two things, and then no volume is set:
 
 - **``Phase 8: no page with `layout: book-combined` found``** --- or `multiple pages with ... found`, naming them. Exactly one page must have that layout, and `docs/book.html` is it.
 - **`pdf: missing image <path> (referenced from book.html, not present under source tree)`** --- one line per path, then a count. The usual cause is a raw `<img>` tag with a page-relative `src`: the book joins every page into one document, so `Images/x.png` resolves against the book root, not the page's folder. The markdown form is rewritten to a section-qualified path; the raw tag is not. See [Images](Authoring#images) in the authoring guide. `--tolerate-missing-images` downgrades the failure to a warning.
 
-**The tree is older than the sources that produced it.** Exit code 1, naming the file that is newer:
-
-    check_tree_fresh: docs/_site-pdf is 424s older than docs/Documentation/Extending.md.
-      Run build.bat first. Scanning a stale tree reports a pass for the
-      previous build, which is the one thing these gates must never do.
-
-Without the check, `book.bat` would set the previous book and report success. The check compares against everything under `docs/` and `builder/`, including files the build never reads, so editing a `builder/PLAN-*.md` also marks the tree stale. Rebuild.
-
 ### The reader refuses the book
 {: #reader-refusals }
 
-The reader accepts one closed vocabulary: the tags, classes, attributes and nestings that the build writes into `book.html`. It refuses anything else. It reads the whole book, then prints every fault, and writes no PDF. Exit code 1:
+The reader accepts one closed vocabulary: the tags, classes, attributes and nestings that the build writes into `book.html`. It refuses anything else. It reads the whole book, then the build prints every fault under `volumes:`, writes no volume, and exits with 1:
 
+    the reader refused the book; no volume was written
     book.html holds what the typesetter has no rule for:
       an element there is no rule for: <video> (in "Getting Started", after the heading "Installing")
       class "wide" is not known here: <table class="wide"> "Property Type Default" (in "Controls", after the heading "Layout")
@@ -123,13 +81,14 @@ The refusal is deliberate. A layout that guessed at an unknown element would pri
 ### The layout reports problems
 {: #layout-problems }
 
-The layout checks its own work: every row is placed once and inside the page's text area, no line or box reaches outside its column, every link into the book has a place, and every picture can be read and drawn as it means. A fault is reported, not thrown. The typesetter writes the PDF all the same, prints the problems on stderr, and exits with 1:
+The layout checks its own work: every row is placed once and inside the page's text area, no line or box reaches outside its column, every link into the book has a place, and every picture can be read and drawn as it means. A fault is reported, not thrown. The volumes are written all the same, the build prints the problems under `volumes:`, and exits with 1:
 
     3 problems:
-      no face of the book has the character U+23F0 (Debugging)  (2 times)
-      the picture IDE/Images/New.light.svg: text in SegoeUIEmoji, whose glyphs have colours, drawn in one (Menus)
+      twinBASIC-Book-1.pdf: no face of the book has the character U+23F0 (Debugging)  (2 times)
+      twinBASIC-Book-1.pdf: the picture IDE/Images/New.light.svg: text in SegoeUIEmoji, whose glyphs have colours, drawn in one (Menus)
+      book-report.json beside the volumes has them all.
 
-Each problem ends with the running head of the page it is on. The first forty kinds of problem are printed, each with the number of times it occurred. `--report <file.json>` writes all of them.
+Each problem begins with the volume's file and ends with the running head of the page it is on. The first forty kinds of problem are printed, each with the number of times it occurred. `book-report.json`, beside the volumes, holds all of them.
 
 The problems that come from a page, and what to do about each:
 
@@ -140,38 +99,16 @@ The problems that come from a page, and what to do about each:
 
 ### Exit codes
 
-`book/typeset.mjs`:
-
-| Code | Meaning |
-|---|---|
-| `0` | The PDF was written and the layout reported no problem. |
-| `1` | The reader refused the book, and nothing was written; or the layout reported problems, and the PDF was written all the same. |
-| `2` | The run could not start or end: a refused command line, an input that cannot be read, or a crash. |
-
-`node book/typeset.mjs --help` ends with the same codes.
-
-`book.bat` passes on the exit code of whichever step stopped it:
-
-| Code | Sources |
-|---|---|
-| `0` | The PDF was written. |
-| `1` | A stale `_site-pdf/`; a book the reader refused; or a book whose layout reported problems. |
-| `2` | `_site-pdf/` is absent, or the typesetter could not run. |
-
-The message tells the cases of one code apart: a refused tree prints one message beginning `check_tree_fresh:` and nothing after it.
-
-**`build.bat && book.bat` skips the book whenever the link and integrity check reports anything.** That check sets a non-zero exit code while still writing a complete tree, so `&&` suppresses the book over an unrelated broken link. Run the two as separate statements.
+A book the reader refused, or one whose layout reported a problem, makes the build exit with 1, as a broken link does. The volumes the build could set are written. The build's exit codes are listed under [`build.bat`](Tools#buildbat) and at the end of `node builder/tbdocs.mjs --help`.
 
 ## In the workflows
 
-Both workflows run the typesetter after the build, with `book.bat`'s command:
+Both workflows set the book in their build step, as `build.bat` does. Neither passes `--no-pdf` or `--no-book`, and [`check_ci_workflows.mjs`](Tools-Toolchain-Tests#check-ci-workflows) refuses a workflow that does.
 
-    node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
+- **`checks.yml`**, on a pull request, keeps no volume. A page the reader refuses, or one whose layout reports a problem, fails the build step, and so the pull request.
+- **`tbdocs-gh-pages.yml`**, on a push to `staging`, uploads the volumes from `docs/_site-pdf/` as the workflow artifact `twinbasic-docs-book-pdf`. A manual run attaches the files to the release it publishes.
 
-- **`checks.yml`**, on a pull request, sets the book for its exit code and keeps no file. A page the reader refuses, or one whose layout reports a problem, fails the pull request.
-- **`tbdocs-gh-pages.yml`**, on a push to `staging`, sets the book and uploads its volumes as the workflow artifact `twinbasic-docs-book-pdf`. A manual run attaches the files to the release it publishes.
-
-Neither needs a browser for this step. The typesetter needs only `npm ci` and the repository's files, and runs the same on Linux as on Windows.
+The book needs no browser. The typesetter needs only `npm ci` and the repository's files, and runs the same on Linux as on Windows.
 
 ## The reader
 
@@ -303,7 +240,7 @@ The layout gives the writer positions in points from the top left of a page. The
 
 ### Changing the look
 
-Edit `STYLE` in `book/typeset/style.mjs`, then run the typesetter. No rebuild of the site is needed, because `book.html` does not change. Use `--sections` to set only the pages that show the change.
+Edit `STYLE` in `book/typeset/style.mjs`, then run `build.bat`, which sets the book again with the new design. `book-report.json` gives the volume and pages of each section, to find the pages that show the change.
 
 ### Adding a construct
 {: #adding-a-construct }
@@ -324,7 +261,7 @@ When the reader refuses something a page needs:
 
 `node --test test/typeset.test.mjs` runs the typesetter's unit tests: the font reader and shaper, the PDF writer, the reader, each layout module, and a small book set whole. See [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test).
 
-Then set the whole book and read the last lines of the output. A change that should not alter the book leaves the PDFs' bytes the same as before, because the writer is deterministic.
+Then run `build.bat` and read the `volumes:` lines of its summary. A change that should not alter the book leaves the PDFs' bytes the same as before, because the writer is deterministic.
 
 `python perf/inventory-tags.py <file.pdf>` checks a tagged PDF's structure against its pages, and lists its elements by type. It needs PyMuPDF. It exits with 1 where an element is not under the parent it names, where a page's marked content and the structure disagree, where a page draws anything outside marked content, where a figure has no description, or where a heading skips a level.
 
@@ -333,4 +270,4 @@ Then set the whole book and read the last lines of the output. A change that sho
 - [Book Configuration](Book-Configuration) -- the `_book.yml` manifest that controls what goes into `book.html`.
 - [Pipeline Stages](Pipeline-Stages) -- the `pdf.mjs` and `book.mjs` interface contracts for Phase 8.
 - [tbdocs Builder](Builder) -- design rationale for Phase 8 in the tbdocs pipeline.
-- [Tools and Scripts](Tools#bookbat) -- `book.bat`, the wrapper that runs the typesetter.
+- [Tools and Scripts](Tools#buildbat) -- `build.bat`, the wrapper that builds the site and sets the book.

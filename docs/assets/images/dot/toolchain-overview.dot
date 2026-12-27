@@ -37,8 +37,8 @@ digraph toolchain {
     OFFLINE [label=<_site-offline/<BR/>file:// mirror>]
     PDFSRC  [label=<_site-pdf/<BR/>book.html + images>]
     CHECK   [label=<check.bat<BR/>site checks>]
-    BOOK    [label=<book.bat<BR/>typeset.mjs>]
-    PDF     [label=<_pdf/twinBASIC-Book-&lt;n&gt;.pdf<BR/>one PDF per volume>]
+    BOOK    [label=<build.bat<BR/>typeset tasks>]
+    PDF     [label=<_site-pdf/twinBASIC-Book-&lt;n&gt;.pdf<BR/>one PDF per volume>]
 
     SRC -> SERVE -> SERVED -> BROWSER
     SRC -> BUILD
@@ -58,6 +58,6 @@ digraph toolchain {
     OFFLINE [URL="Building#why-not-file-urls" tooltip="_site-offline/: file:// mirror"]
     PDFSRC  [URL="Book-Configuration" tooltip="_site-pdf/: book.html, images"]
     CHECK   [URL="Tools#checkbat" tooltip="check.bat: site checks"]
-    BOOK    [URL="Tools#bookbat" tooltip="book.bat, typeset.mjs"]
+    BOOK    [URL="PDF-Generation#setting-the-book" tooltip="build.bat: the typeset tasks"]
     PDF     [URL="PDF-Generation"]
 }

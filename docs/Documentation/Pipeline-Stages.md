@@ -113,7 +113,7 @@ Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://gi
 | `survives_reset` | `boolean` | no | The per-lane done flags survive an SAB reset between builds in serve mode. |
 | `perWorkerDeps` | `string[]` | no | Names of `unique_per_worker` tasks that must have run on the claiming lane. |
 | `pinnedTo` / `F_PIN_TO_PRED` | (dynamic) | no | Must run on the same lane that ran the named predecessor. Set via the `pinnedTo` array, not in the task def directly. |
-| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The search index's pieces, `archiveLateDeflate:i`, `writePdf` and `checkBook` have `2`, and `archiveDeflate:i` has `1`: the first group is the path the end of the build waits for. |
+| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The book's pieces, `typeset:i` and `typesetChart:0`, have `3`: the first volume is the longest task of the build. The search index's pieces, `archiveLateDeflate:i`, `writePdf` and `checkBook` have `2`, and `archiveDeflate:i` has `1`: these are the path the end of the build waits for. |
 | `consolidate` | `boolean` | no | Combine timings across lanes into one Gantt swimlane (`render:i` / `flush:i`). |
 | `ganttSection` | `string` | no | Section header for the Gantt chart row (`Seeds` / `Spine` / `Render` / `Write` / `Index` / `Check`). |
 
@@ -128,7 +128,7 @@ export const HANDLERS = {
   render: 7,
   writePdf: 9, checkBook: 10, packTests: 11,
   indexAdd: 12, indexVectors: 13, archiveDeflate: 14,
-  discoverRead: 15,
+  discoverRead: 15, typesetVolume: 16,
 };
 ```
 
@@ -647,7 +647,22 @@ writePdf.handler  = "writePdf"
 
 Waits on its lane for the `"book"` broadcast (`taskData("book")` in `cpu-worker.mjs`), unpacks it with `unpackBookPayload`, and returns `null` when the payload says to skip. Otherwise it calls `writePdf(pages, staticFiles, site, destRoot, { tolerateMissingImages, check })` from `pdf.mjs`. That calls `assembleBook(site, pages)` from `book.mjs` for the `book.html` string, and copies every image referenced in `book.html` via the `staticFiles` inventory. Missing images throw; `--tolerate-missing-images` downgrades that to a warning. It also runs `bookCoverage` and returns its `formatBookCoverage` lines as `coverage`, which the build prints under a `book:` heading --- warnings about pages `_book.yml` does not mention, never a failure.
 
-With `--check`, the book HTML and the list of files in the PDF tree stay on the lane, for `checkBook`; the result returned to main holds only the counters.
+With `--check`, the book HTML and the list of files in the PDF tree stay on the lane, for `checkBook`; the result returned to main holds only the counters, with `plan`: `bookPlan(book.html)` from `book-typeset.mjs`, the number of volumes and the one that holds the Build Info page's chart.
+
+### The book: `typesetPlan`, the `typesetVolume` pieces, `bookChart`, `bookJoin`
+
+```
+typesetPlan.expected = ["writePdf"]                       // main thread
+bookChart.expected   = ["typesetPlan", ...every task nothing waits for]
+bookJoin.expected    = ["typesetPlan", ...the pieces]       // main thread
+typeset:i, typesetChart:0 -> handler "typesetVolume"      // lanes
+```
+
+`typesetPlan` returns `null` when the build sets no book (`--no-book`, `also_build_book: false`, no PDF tree, `--dry-run`). Otherwise its `submit` fans out a piece for each volume: `typeset:i` for every volume but the chart's, which start at once, and `typesetChart:0`, which waits for `bookChart` too. A piece imports `book/typeset/volumes.mjs` on its lane and runs `setVolume`, which reads the whole of `book.html` from the PDF tree, sets its volume and writes the PDF beside `book.html`.
+
+`bookChart` waits for every task that nothing else waits for, the book's own and the on-demand ones left out; the list is worked out from `TASKS` below its definition. Its `submit` draws the Gantt chart for paper from the timings so far and broadcasts it as `"bookChart"`; the chart's piece puts it into its copy of `book.html` before reading it, and `runBuild` writes the same chart into the tree's `book.html` at the end.
+
+`bookJoin` runs `concludeBook`: it checks each link between volumes against the other volume's named destinations, writes `book-report.json` beside the volumes, and returns the lines the build prints under `volumes:`. A problem, or a book the reader refused, fails the build. None of these tasks aborts the graph.
 
 ---
 

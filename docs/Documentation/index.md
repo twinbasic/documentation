@@ -13,19 +13,18 @@ This section covers the twinBASIC documentation's own tooling: the URL contract 
 
 ## Toolchain overview
 
-Three commands build and verify a content change:
+Two commands build and verify a content change:
 
-- `build.bat` produces three output trees from the markdown source and link-checks them in the same pass.
+- `build.bat` produces three output trees from the markdown source, sets the PDF book from the third, and link-checks the trees in the same pass.
 - `check.bat` runs the further gates that read those trees, from the freshness check to the accessibility scan.
-- `book.bat` makes the PDF book from the third tree.
 
-A fourth wrapper, `test.bat`, tests the toolchain rather than the site; run it when a change reaches outside `docs/`. [Tools and Scripts](Development/Tools) names the gates each wrapper runs, in order.
+A third wrapper, `test.bat`, tests the toolchain rather than the site; run it when a change reaches outside `docs/`. [Tools and Scripts](Development/Tools) names the gates each wrapper runs, in order.
 
 `examples.bat` sits outside this workflow and outside CI. It compiles the twinBASIC code samples in the pages, which needs a twinBASIC install and Windows --- see [Checking that a sample compiles](Authoring#checking-that-a-sample-compiles).
 
-![A flow chart running top to bottom from the docs/ source tree. One branch goes through serve.bat to the _serve/ tree and a local browser; the other goes through build.bat to three output trees: _site/ for the online HTML, _site-offline/ for the file:// mirror, and _site-pdf/ for the book source. check.bat reads the built trees, and book.bat turns the book source into the finished PDFs, one per volume. Each box but the browser links to the entry for its tool or to the section that explains it.](/assets/images/dot/toolchain-overview.svg)
+![A flow chart running top to bottom from the docs/ source tree. One branch goes through serve.bat to the _serve/ tree and a local browser; the other goes through build.bat to three output trees: _site/ for the online HTML, _site-offline/ for the file:// mirror, and _site-pdf/ for the book source. check.bat reads the built trees, and build.bat's typeset tasks turn the book source into the finished PDFs, one per volume, beside it. Each box but the browser links to the entry for its tool or to the section that explains it.](/assets/images/dot/toolchain-overview.svg)
 
-Run `build.bat` before `check.bat` or `book.bat`: `check.bat` audits `_site-offline/` and refuses a tree older than its sources, and `book.bat` reads `_site-pdf/`. A clean `build.bat && check.bat` is the bar for "ready to commit".
+Run `build.bat` before `check.bat`: `check.bat` audits `_site-offline/` and refuses a tree older than its sources. A clean `build.bat && check.bat` is the bar for "ready to commit".
 
 ## Build pipeline
 
@@ -43,4 +42,4 @@ A `build.bat` run executes `tbdocs` against a shared task graph. Workers and the
     - [Book Configuration](Development/Book-Configuration) --- `_book.yml` key reference for the PDF chapter manifest.
     - [Extending the Builder](Development/Extending) --- tutorial for adding a new pipeline task, markdown-it plugin, render-worker sub-stage, or verification gate.
 - [Wisdom](Development/Wisdom) --- the Discord knowledge harvester: a three-phase tool (export, process, extract) that mines the twinBASIC Discord for actionable technical knowledge and drafts documentation additions for human review.
-- [PDF Generation](Development/PDF-Generation) --- internals of the book's typesetter, `book/typeset.mjs`: its reader of `book.html`, its design table, its layout, its fonts and pictures, and its PDF writer.
+- [PDF Generation](Development/PDF-Generation) --- internals of the book's typesetter, `book/typeset/`, which the build runs: its reader of `book.html`, its design table, its layout, its fonts and pictures, and its PDF writer.

@@ -813,15 +813,16 @@ One task is not a template, because an existing task can itself be missing from 
 
 ## Testing
 
-Five commands cover the loop:
+These commands cover the loop:
 
-1. **`build.bat`** --- full pipeline, including the link and integrity check over both trees. A clean exit and a sensible Gantt placement is the bar.
+1. **`build.bat`** --- full pipeline, including the PDF book and the link and integrity check over both trees. A clean exit and a sensible Gantt placement is the bar.
 2. **`serve.bat`** --- live-reload dev server for visual checks. Ctrl+C and restart after handler-code or task-graph changes. Check both themes if the change touches anything visible.
 3. **`check.bat`** --- the gates that read the built site. [Tools and Scripts](Tools#checkbat) lists them in order.
 4. **`test.bat`** --- the gates that test the toolchain, listed at [Tools and Scripts](Tools#testbat). Every change under `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/`, `indexer/` or `test/`, or to a wrapper or workflow, needs it --- that is every change this page describes. Most content edits do not, except that `check_code_regions.mjs` sweeps every markdown file under `docs/` and `check_gate_lists.mjs` reads `README.md` and every page under `docs/Documentation/`.
-5. **`book.bat`** --- sets the PDF book again if your change affects `_site-pdf/` or any chapter body. A new tag, class or attribute in `book.html` needs a rule in the typesetter's reader first: see [Adding a construct](PDF-Generation#adding-a-construct).
 
-A clean run of all five is the bar for "ready to commit".
+A new tag, class or attribute in `book.html` needs a rule in the typesetter's reader before `build.bat` passes: see [Adding a construct](PDF-Generation#adding-a-construct).
+
+A clean run of all of them is the bar for "ready to commit".
 
 Three gates are the ones a builder change is most likely to trip:
 

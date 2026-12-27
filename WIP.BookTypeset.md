@@ -3,8 +3,8 @@
 How the PDF book is made: a typesetter in Node that reads `book.html` and writes the PDF
 itself. [WIP.md](WIP.md) points here.
 
-**It is how the book is made** (owner, 2026-12-24): `book.bat` and both workflows run
-`book/typeset.mjs`. The renderer before it, headless Chromium with a forked paged.js and
+**It is how the book is made** (owner, 2026-12-24), **by the build** (owner, 2026-12-27):
+`build.bat` and both workflows set the book on the build's lanes, a task for each volume. The renderer before it, headless Chromium with a forked paged.js and
 pdf-lib, is gone, with its stylesheet `print.css`, its gate, its public pages and its
 measuring tools. [PDF Generation](docs/Documentation/PDF-Generation.md) is the public page:
 what a contributor needs to run the typesetter, read its refusals and change it. This file
@@ -29,10 +29,19 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   the website, though a browser's viewer does not follow it on disk; asked again once that
   was known, the owner kept it. Why the split is where it is, and what was measured:
   [The volumes](#the-volumes).
-- **A problem fails the run, in CI too.** `book/typeset.mjs` exits 1 where the reader refuses
-  the book or the layout reports a problem, and both workflows run it: `checks.yml` for its
-  exit code alone, so that a pull request meets the refusal before it is merged, and
-  `tbdocs-gh-pages.yml` for the file it publishes. A page with a new construct, a character
+- **The book is set by the build** (owner, 2026-12-27: "I'd like our book typesetting to be
+  integrated into the build"). Asked, the owner chose: **on by default**, whenever the PDF tree
+  is written, with `--no-book` and `also_build_book: false` to leave it out, and none under
+  `serve.bat`; **one lane task per volume first**, a straight port, and the finer split
+  (chapters on the lanes, the pictures' blur by picture, a join that numbers the pages and
+  writes) as a step of its own after; **the PDF's chart is the build up to the book**: the
+  volume with the Build Info page waits for every other task, and `book.html` gets the same
+  chart; and **no standalone typesetter**: `book/typeset.mjs`, its `--drover`, `book.bat` and
+  `jobs/typeset.job.json` are gone. How it is built: [In the build](#in-the-build).
+- **A problem fails the run, in CI too.** The build exits 1 where the reader refuses the book
+  or the layout reports a problem, and both workflows build: `checks.yml` keeping nothing, so
+  that a pull request meets the refusal before it is merged, and `tbdocs-gh-pages.yml` for
+  the files it publishes. `check_ci_workflows.mjs` refuses `--no-pdf` and `--no-book` there. A page with a new construct, a character
   no face has, or a picture with an emoji in it therefore fails a pull request until the
   page is changed or the typesetter is taught ([PDF Generation, When the book
   fails](docs/Documentation/PDF-Generation.md#book-troubleshooting)). That the workflows
@@ -56,33 +65,16 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   until the owner takes it up again.
 - **Every font of the book has TrueType outlines**, Source Serif 4 included, whose own are
   converted ([why](#source-serif-4-has-truetype-outlines)).
-- **The book's work runs under Drover, and CI without it** (2026-12-24: "run all book work
-  using Drover jobs, with a fallback for CI where there's no Drover"). The typesetter's job
-  is `jobs/typeset.job.json`, **each volume a unit** (owner, 2026-12-25): its process is the
-  typesetter, which speaks Droverish, offers `volume-<n>` for each volume to set and a
-  `check` after them all, and sets each volume in a process of its own. The other book tools'
-  job is `jobs/book.job.json`, whose one plain process is `scripts/drover_one.mjs`. Both give
-  the book's runs a history in Warden of their own, apart from the ad-hoc `one` job.
-  - `book.bat` asks `drover_one.mjs --available` and passes on the `--drover` it prints
-    where a Lanes clone is usable. With no clone it prints nothing, and the typesetter runs
-    as it is: checked with a copy of `scripts/` and `lib/` outside any git checkout.
-  - `book/typeset.mjs --drover` by hand: the typesetter reads and checks the book, then
-    stands in for the run of `jobs/typeset.job.json`, as `run_gates.mjs` does for the gates.
+- **The book tools' work runs under Drover** (2026-12-24: "run all book work using Drover jobs,
+  with a fallback for CI where there's no Drover"). The book itself is set by the build, on its
+  own lanes, which is not a Drover job (above). The other book tools' job is
+  `jobs/book.job.json`, whose one plain process is `scripts/drover_one.mjs`:
   - `perf/pictures-pdf.mjs --drover`, by hand (`droverOption` with `BOOK_JOB`,
     `scripts/lib/drover-one.mjs`).
   - Any other book tool, the Python ones of `perf/` (`compare-pictures.py`,
     `inventory-tags.py`, `check-woff2.py`) and a scratch script among them:
     `node scripts/drover_one.mjs --book -- <command>`. **This session's own measuring runs
     go that way too**; the runs of 2026-12-24 before the rule did not.
-  - The workflows run `node book/typeset.mjs` with no `--drover`: CI has no Lanes clone, and
-    the option would be refused there (exit 2). There the typesetter sets the volumes in
-    processes of its own, `--jobs` at a time, one for each processor by default, and checks
-    the links between them itself (owner, 2026-12-25: the book is set in parallel on the dev
-    machine and on CI).
-  - `build.bat`'s pass that writes `_site-pdf` is the site's build, not the book's work, and
-    is unchanged; so is the freshness check in `book.bat`, which reads file times only.
-  - Under Drover the book took 51 to 56 s of wall time on 2026-12-24, with other projects'
-    jobs holding most of the lanes, where it takes 34 s alone.
 - **A run that checks a PDF in Acrobat may change Acrobat's own settings**, its list of recent
   files for one. This is the owner's leave for Acrobat, not for any other program, and is an
   exception to the rule that a run leaves the registry as it found it.
@@ -125,13 +117,10 @@ How the work is approached:
 - The [pictures](#pictures): `picture.mjs` (a screenshot's SVG as a form of the PDF),
   `picture-bake.mjs` (its filters), `bitmap.mjs` (the bitmaps it embeds), `woff2.mjs`
   (its fonts) and `joined-font.mjs` (the pictures' subsets of one face as one font).
-- `book/typeset.mjs`, the command that sets the book, one of its [volumes](#the-volumes) or some of its sections:
-  `node book/typeset.mjs docs/_site-pdf/book.html -o <folder> [--volume <n>] [--sections <n>|<from>-<to>]
-  [--report <file.json>]`, and `--list` to print the sections with their numbers. It exits
-  with 1 when the reader refuses the book, and when the layout reports problems, having
-  then written the file all the same; 2 is a refused command line or an input it cannot
-  read. It reads its command line through `lib/cli.mjs`, and `check_cli.mjs` holds its
-  cases. `book.bat` runs it after the freshness check, and both workflows after the build.
+- `book/typeset/volumes.mjs`, a volume as the build sets it (`setVolume`) and what is done
+  once all are set (`concludeBook`: the links between the volumes, the summary, and
+  `book-report.json` beside the volumes); `builder/book-typeset.mjs`, the build's plan of the
+  volumes and the chart for paper put into `book.html`. See [In the build](#in-the-build).
 - `test/typeset.test.mjs`, the unit tests of all of these, which `test.bat` and CI run
   (owner, 2026-12-23: the typesetter is gated from the start). A new module of
   `book/typeset/` gets its tests there.
@@ -155,6 +144,60 @@ draw yet is listed under [Not set yet](#not-set-yet).
 `node builder/tbdocs.mjs --src docs --no-offline --no-help-archive`, and restore the file
 (`git checkout docs/_config.yml`). The build refuses a `--dest` outside the project, so the
 tree is the usual `docs/_site-pdf`; build again with the committed setting before `check.bat`.
+The build sets that book's volumes too.
+
+## In the build
+
+The build sets the book (owner, 2026-12-27; [Rules](#rules)). Its tasks, in `builder/tbdocs.mjs`:
+
+- **`writePdf`**, on a lane, writes `book.html` and the pictures, as before, and gives back
+  `bookPlan(book.html)` (`builder/book-typeset.mjs`): how many volumes there are, counted by
+  their title pages, and which one holds the Build Info page's chart.
+- **`typesetPlan`**, on the main thread, fans out a piece for each volume (`fanOut`, handler
+  `typesetVolume`): `typeset:i` for every volume but the chart's, which start at once, and
+  `typesetChart:0` for the chart's, which waits for `bookChart` too. The pieces are of priority
+  3, above `writePdf`'s 2, so the first volume, the longest task of the build, is taken first.
+- **`typesetVolume`** (`cpu-worker.mjs`) imports `book/typeset/volumes.mjs` on the lanes that
+  set a volume, not in every lane's `loadRest`, and runs `setVolume`: it reads the whole of
+  `book.html` from the PDF tree, since `elsewhere` needs every id's volume, sets its volume as
+  the old command line did, and writes the PDF beside `book.html`. A book the reader refuses
+  comes back as `{ refused }` from every piece, and is reported once.
+- **`bookChart`**, on the main thread, waits for every task nothing else waits for, the book's
+  own and the on-demand ones (`warmInit`, `renderEnvInit`) left out: the list is worked out
+  from `TASKS` below its definition, so a task added later is waited for without a list to
+  keep. Its submit draws the chart for paper from `chartTimings` (the scheduler's timings and
+  the lanes' boot) and broadcasts it; `runBuild` puts the same string into `book.html` at the
+  end, where it put the whole build's chart before. An on-demand task in that list wedged the
+  first trial build, which the stall watchdog ended.
+- **`bookJoin`** runs `concludeBook`: the links between the volumes, `book-report.json`, and
+  the lines `runBuild` prints under `volumes:`. A problem fails the build (`failBuild`), as a
+  broken link does; it never aborts the graph.
+
+The chart has a Book band (`gantt.mjs`) for `typesetPlan` and `bookChart`; the pieces are drawn
+on their lanes in its colour. The PDF's chart shows whatever had ended when the chart's volume
+began: `typesetPlan`, and the volumes that were done by then.
+
+**What else moved.** `check_tree_fresh.mjs` counts `book/` among the sources, and the
+typesetter takes PNGs through its own `readPng` (`bitmap.mjs`) rather than
+`scripts/lib/png.mjs`, so that nothing the build runs depends on `scripts/`; `biome.jsonc` holds
+`book/typeset/` to the build's rules (no thread, no process, zlib's `Sync` functions only, no
+import from `scripts/`). `compare_trees.mjs` and `check_links_diff.mjs` build with `--no-book`:
+the volumes hold the build line and the chart, and would make each build several times longer.
+The PDFs went from `docs/_pdf/` to the PDF tree; the deploy uploads them from there.
+
+**Checked, 2026-12-27.** The four volumes the build wrote were byte for byte those the old
+command line wrote from the same `book.html`, before and after the change to `readPng`. Under
+Drover with other jobs running, on the dev box's 16 lanes: a full build of 39.7 s, the volumes
+set in 23.5, 8.6, 9.7 and 7.4 s (31.6, 9.5, 11.0 and 8.4 s on a second run), where the old
+command line, alone, set them in 17.9, 4.4, 5.2 and 3.9 s. Each piece reads the whole book
+(2.4 s, a heap of some 580 MB) while the rest of the build runs beside it.
+
+**Next, the owner's second step**: the finer split. Only a divider starts a page, and only
+the page numbers depend on what came before ([What the book uses](#what-the-book-uses)), so
+the chapters can be laid out as pieces on the lanes and a join can number the pages, place
+the links and bookmarks, and write each volume. The pictures' blur (5.4 s of the book in one
+profile, [Where the time goes](#next)) can be pieces of its own. The first volume's 25 to 30 s
+is the target; the byte-for-byte comparison with this step's PDFs is the check.
 
 ## The volumes
 
@@ -758,7 +801,7 @@ own (spanning both, or made smaller), which is the part to decide.
 
 ## Pictures
 
-**The book's pictures are drawn from their SVGs** (owner, 2026-12-23): `book/typeset.mjs`
+**The book's pictures are drawn from their SVGs** (owner, 2026-12-23): the typesetter
 on the tree `build.bat` makes, whose book names each picture's SVG, draws every one by the
 PDF's own operators, with its text as text. A picture that has no SVG is still its PNG.
 On the book of that day: 5,073 pages, **47.5 MB against 67.9 MB with the PNGs**, set in 36
@@ -1069,8 +1112,8 @@ were asked for the same day and are done, and the typesetter makes the book sinc
    - **It fits the column**: 900 units wide, drawn at about 0.55, so its labels are about
      6pt. One page, Build Info, at the book's end. A page of its own, turned, was not done.
    - `compare_trees.mjs` hides the chart in `book.html` as it does in `BuildInfo.html`.
-   - The chart is the build's whose `book.html` it is, as on the website: `book.bat` sets
-     the book after the build, from its tree.
+   - The chart is the build's whose `book.html` it is, as on the website. Since the build
+     sets the book, it is the build up to the chart's volume ([In the build](#in-the-build)).
 
 1. Two columns, the long-term plan, and whatever else the owner asks to tighten in `style.mjs`.
 2. Nothing more of the WebP picture: the book shows its still

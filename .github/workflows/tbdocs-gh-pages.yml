@@ -101,24 +101,22 @@ jobs:
         # packs the zip into the add-in's project file, the download the site
         # offers. Never pass --no-help-archive here: the download would lose
         # the archive (check_ci_workflows.mjs refuses the flag).
+        #
+        # The build also sets the PDF book, on its lanes, from the _site-pdf
+        # tree it writes: Node, no browser, with the fonts committed under
+        # book/fonts. The book is in volumes, each a PDF of its own in
+        # docs/_site-pdf under the name _book.yml gives it
+        # (twinBASIC-Book-<n>.pdf), with no space in it: GitHub turns a space
+        # in a release file's name into a dot, and the volumes' links to one
+        # another name the files. The build exits 1, and fails the deploy,
+        # when book.html holds something the typesetter's reader has no rule
+        # for or the layout reports a problem (a line outside its column, a
+        # link it cannot place, a picture it cannot draw): the PDF this run
+        # would publish is then not the book the pages describe. checks.yml
+        # builds the same way, so a pull request meets the same refusal before
+        # it is merged. Never pass --no-pdf or --no-book here
+        # (check_ci_workflows.mjs refuses them).
         run: node builder/tbdocs.mjs --src docs --url '${{ steps.pages.outputs.origin }}' --baseurl '${{ steps.pages.outputs.base_path }}' --no-fetch-assets --check-audit-index
-      # The PDF book, set by the book's typesetter from the _site-pdf tree
-      # the build just wrote: Node, no browser, the volumes set at once in a
-      # process each, one for each of the runner's processors, with the fonts
-      # committed under book/fonts. The book is in volumes, each a PDF of its
-      # own under the name _book.yml gives it (twinBASIC-Book-<n>.pdf), with
-      # no space in it: GitHub turns a space in a release file's name into a
-      # dot, and the volumes' links to one another name the files. It makes
-      # docs/_pdf itself. It exits 1,
-      # and fails the deploy, when book.html holds something its reader has
-      # no rule for or the layout reports a problem (a line outside its
-      # column, a link it cannot place, a picture it cannot draw): the PDF
-      # this run would publish is then not the book the pages describe.
-      # This is book.bat's command; book.bat's freshness check is not needed
-      # here, where the tree is seconds old. checks.yml sets the book too,
-      # so a pull request meets the same refusal before it is merged.
-      - name: Set the book PDF
-        run: node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
       # The gates both workflows run, in one list: see
       # .github/actions/run-gates/action.yml, which check_ci_workflows.mjs
       # checks against test.bat and check.bat. checks.yml runs only on pull
@@ -191,7 +189,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: twinbasic-docs-book-pdf
-          path: "./docs/_pdf/twinBASIC-Book-*.pdf"
+          path: "./docs/_site-pdf/twinBASIC-Book-*.pdf"
 
   # Deployment job
   deploy:

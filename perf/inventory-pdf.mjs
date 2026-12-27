@@ -1,6 +1,6 @@
 // What is in a PDF of the book: its catalog, its objects by type, where its bytes are,
 // its fonts by family, its structure elements, annotations and images.
-//   node --max-old-space-size=8192 perf/inventory-pdf.mjs "docs/_pdf/twinBASIC Book.pdf"
+//   node --max-old-space-size=8192 perf/inventory-pdf.mjs docs/_site-pdf/twinBASIC-Book-1.pdf
 import { readFileSync } from "node:fs";
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, PDFStream, ParseSpeeds } from "pdf-lib";
 

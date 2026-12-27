@@ -82,7 +82,7 @@ const siteParser = () =>
   (siteMd ??= createMarkdownIt({ highlighter: null, linkTables: null, baseurl: "", staticFiles: new Set() }));
 
 // The wrappers this gate covers, and the heading each one is documented under.
-// book.bat and build.bat are deliberately absent: neither runs a list of gates,
+// build.bat is deliberately absent: it runs no list of gates,
 // so there is nothing here to drift.
 const WRAPPERS = [
   { bat: "check.bat", heading: "### check.bat", set: "check" },

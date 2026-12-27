@@ -95,8 +95,8 @@
 #                    "Volume <n>: <title>" under the book's title.
 #   subtitle      -- optional: what the volume holds, in the list of the
 #                    volumes that follows each volume's title page.
-#   file          -- the name of the volume's PDF, which book.bat writes
-#                    into docs/_pdf and the deploy publishes. No space in
+#   file          -- the name of the volume's PDF, which the build writes
+#                    into docs/_site-pdf and the deploy publishes. No space in
 #                    it: GitHub turns a space in a release file's name
 #                    into a dot, and a link to a place in another volume
 #                    opens that volume's file by this name.

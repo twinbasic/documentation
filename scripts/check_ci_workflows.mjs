@@ -15,7 +15,9 @@
 //   3. each workflow's build passes every argument build.bat passes, and
 //      --no-fetch-assets, and nothing else unless ALLOWED records it; and it
 //      never passes --no-help-archive, because the project file CI publishes as
-//      a download carries the help archive the flag would leave out;
+//      a download carries the help archive the flag would leave out, nor
+//      --no-pdf or --no-book, because the build sets the PDF book, which the
+//      deploy publishes and a pull request must find its refusals in;
 //   4. each workflow's build job sets the environment ALLOWED.requiredJobEnv
 //      names: NODE_OPTIONS=--test-reporter=dot, so that `node --test` prints
 //      its failures and not a TAP line for each test that passed.
@@ -100,6 +102,12 @@ const ALLOWED = {
       "the help add-in's project file, which the site publishes as a download, carries the archive of the offline " +
       "tree, and without it the add-in built from the download shows the pages from the website only " +
       "(help-archive-step.mjs, addin-project.mjs)",
+    "--no-pdf":
+      "the build sets the PDF book from the PDF tree: the deploy publishes its volumes, and a pull request meets the " +
+      "typesetter's refusals in the build (WIP.BookTypeset.md, Rules)",
+    "--no-book":
+      "the build sets the PDF book: the deploy publishes its volumes, and a pull request meets the typesetter's " +
+      "refusals in the build (WIP.BookTypeset.md, Rules)",
   },
   requiredJobEnv: {
     NODE_OPTIONS: {

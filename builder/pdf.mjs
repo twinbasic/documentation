@@ -1,8 +1,9 @@
 // Phase 8 WRITE PDF: produce the sparse `<destRoot>-pdf/` tree that the
-// book's typesetter (book/typeset.mjs) reads: book.html and the pictures it
+// book's typesetter (book/typeset/) reads: book.html and the pictures it
 // names. The typesetter holds the book's design and its fonts itself
 // (book/typeset/style.mjs, book/fonts/), so the tree has no stylesheet and
-// no font.
+// no font. The build then sets the volumes from it on its lanes, and writes
+// them into the same tree (tbdocs.mjs: typesetPlan; book/typeset/volumes.mjs).
 //
 // One entry point: writePdf(pages, staticFiles, site, destRoot,
 // { tolerateMissingImages }). Its pure-compute half, deriveBookOutputs,
@@ -21,6 +22,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { assembleBook, bookCoverage, formatBookCoverage } from "./book.mjs";
+import { bookPlan } from "./book-typeset.mjs";
 import { WRITE_LIMIT, mkdirRec, runLimited, safeWrite, writeFileMkdirp } from "./write.mjs";
 
 const PDF_SUFFIX = "-pdf";
@@ -61,6 +63,8 @@ export async function writePdf(
   // tbdocs to print under the pdf summary. Warnings, never a failure --
   // the book this build wrote is complete for the manifest it was given.
   counters.coverage = formatBookCoverage(bookCoverage(site.bookData, pages));
+  // The volumes to set, for typesetPlan, read from the book as it was written.
+  counters.plan = bookPlan(bookHtml);
 
   // --check: hand the assembled book and the tree's exact contents to
   // the link check rather than making it read 6.5 MB back off disk.

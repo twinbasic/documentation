@@ -702,7 +702,7 @@ export function assembleBook(site, pages, staticFiles = null) {
     out.push(renderBookHead(lang, siteTitle));
     out.push("\n<body>\n");
     // Each volume begins at its title page, which names the file it is set as
-    // (book/typeset.mjs sets each as a PDF of its own), and goes on with the list of the
+    // (the build sets each as a PDF of its own: book/typeset/volumes.mjs), and goes on with the list of the
     // volumes, its front matter and its parts. The parts are numbered on through the
     // volumes, so each part's id is the book's only one.
     const volumes = bookVolumes(bookData);

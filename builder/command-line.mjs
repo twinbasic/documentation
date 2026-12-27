@@ -20,6 +20,7 @@ export const OPTIONS = {
   "dry-run": { type: "boolean" },
   "no-offline": { type: "boolean" },
   "no-pdf": { type: "boolean" },
+  "no-book": { type: "boolean" },
   "no-help-archive": { type: "boolean" },
   "tolerate-missing-images": { type: "boolean" },
   "fetch-assets": { type: "boolean" },
@@ -42,9 +43,9 @@ export const OPTIONS = {
 export const USAGE = `usage: node builder/tbdocs.mjs [options]
 
 Builds the documentation site into three trees: the online copy, a file://
-browsable copy and the source of the PDF book. Flags are read in the order
-given, and a flag that takes a value takes it as the next argument or as
---flag=value.
+browsable copy and the PDF tree, which holds the PDF book's volumes and the
+book.html they are set from. Flags are read in the order given, and a flag
+that takes a value takes it as the next argument or as --flag=value.
 
   --src <path>                 source root (default docs)
   --dest <path>                online-tree destination (default <src>/_site, or
@@ -56,7 +57,9 @@ given, and a flag that takes a value takes it as the next argument or as
   --dry-run                    build without writing the trees; the check does not
                                run, and a baseline update still writes its file
   --no-offline                 skip the offline tree
-  --no-pdf                     skip the PDF tree
+  --no-pdf                     skip the PDF tree, and so the book
+  --no-book                    write the PDF tree but do not set the book's volumes
+                               from it (also _config.yml's also_build_book: false)
   --no-help-archive            do not write the IDE help add-in's archive of the
                                offline tree, add-in/Resources/HELP/site.zip, which
                                a build of the documentation writes as its last step
@@ -82,7 +85,8 @@ given, and a flag that takes a value takes it as the next argument or as
 Exit codes:
   0  nothing to report; with --serve, the server was stopped with Ctrl+C
   1  the build or its check found a problem: a link or integrity failure, a failed
-     build step, a fall in the page count, or a symbol-index URL lost
+     build step, a fall in the page count, a symbol-index URL lost, or a book its
+     typesetter refused or reported a problem in
   2  a refused command line (a --dest the build refuses included), a build stopped by
      the stall watchdog, with --serve a failed first build or a port in use, or a crash`;
 
@@ -95,6 +99,7 @@ export const DEFAULTS = Object.freeze({
   dryRun: false,
   skipOffline: null,
   skipPdf: null,
+  skipBook: null,
   skipHelpArchive: false,
   tolerateMissingImages: false,
   profileOffline: false,
@@ -145,6 +150,9 @@ export function parseCommandLine(argv) {
         break;
       case "noPdf":
         args.skipPdf = true;
+        break;
+      case "noBook":
+        args.skipBook = true;
         break;
       case "noHelpArchive":
         args.skipHelpArchive = true;

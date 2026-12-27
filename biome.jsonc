@@ -148,6 +148,55 @@
       }
     },
     {
+      // The book's typesetter runs on the build's lanes (book/typeset/volumes.mjs,
+      // the typesetVolume pieces), so the rules above hold for it too: it
+      // depends on nothing in scripts/, which check_tree_fresh.mjs would not
+      // see change, and starts no thread or process of its own.
+      "includes": ["book/typeset/**/*.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/scripts/**"],
+                    "message": "The typesetter runs in the build: it must not depend on scripts/."
+                  }
+                ],
+                "paths": {
+                  "node:worker_threads": "The typesetter runs on the build's lanes: split the work into lane tasks (builder/fan-out.mjs).",
+                  "worker_threads": "The typesetter runs on the build's lanes: split the work into lane tasks (builder/fan-out.mjs).",
+                  "node:cluster": "The typesetter runs on the build's lanes: split the work into lane tasks (builder/fan-out.mjs).",
+                  "cluster": "The typesetter runs on the build's lanes: split the work into lane tasks (builder/fan-out.mjs).",
+                  "node:child_process": "The typesetter runs on the build's lanes, and starts no process: split the work into lane tasks (builder/fan-out.mjs).",
+                  "child_process": "The typesetter runs on the build's lanes, and starts no process: split the work into lane tasks (builder/fan-out.mjs).",
+                  "node:zlib": {
+                    "allowImportNames": [
+                      "constants",
+                      "crc32",
+                      "deflateSync",
+                      "deflateRawSync",
+                      "inflateSync",
+                      "inflateRawSync",
+                      "gzipSync",
+                      "gunzipSync",
+                      "unzipSync",
+                      "brotliCompressSync",
+                      "brotliDecompressSync"
+                    ],
+                    "message": "Import zlib's Sync functions by name: the others run on Node's thread pool, outside the lanes."
+                  },
+                  "zlib": "Import from node:zlib, by name."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       // The two modules that are the lanes: the pool that starts them, and
       // the harness each one runs.
       "includes": ["builder/worker-pool.mjs", "builder/cpu-worker.mjs"],

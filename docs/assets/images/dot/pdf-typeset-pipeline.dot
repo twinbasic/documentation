@@ -1,6 +1,6 @@
-// The PDF book's pipeline: tbdocs's writePdf writes _site-pdf/, then the
-// typesetter (book/typeset.mjs) reads book.html, lays the book out and
-// writes the PDFs, one per volume.
+// The PDF book's pipeline, in one build: tbdocs's writePdf writes _site-pdf/,
+// then a task for each volume runs the typesetter (book/typeset/), which
+// reads book.html, lays the volume out and writes its PDF beside it.
 
 digraph pdf_typeset {
     rankdir=TB
@@ -42,14 +42,14 @@ digraph pdf_typeset {
 
     subgraph cluster_typeset {
         margin=12
-        label="book/typeset.mjs"
+        label="tbdocs typeset tasks, one per volume (book/typeset/)"
         T1 [label=<Read<BR/>read.mjs<BR/>book.html → sections,<BR/>blocks, inline content>]
         T2 [label=<Lay out<BR/>lines.mjs, blocks.mjs<BR/>blocks → rows<BR/>paginate.mjs<BR/>rows → pages>]
         T3 [label=<Write<BR/>paint.mjs, picture.mjs<BR/>pages → drawing operators<BR/>pdf.mjs<BR/>fonts, links, bookmarks → file>]
         T1 -> T2 -> T3
     }
 
-    PDF [label=<_pdf/twinBASIC-Book-&lt;n&gt;.pdf<BR/>one PDF per volume>]
+    PDF [label=<_site-pdf/twinBASIC-Book-&lt;n&gt;.pdf<BR/>one PDF per volume>]
 
     ASM    -> PDFSRC [ltail=cluster_writePdf]
     PDFSRC -> T1     [lhead=cluster_typeset]

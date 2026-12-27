@@ -644,7 +644,7 @@ Pages under `docs/Documentation/` also name the faces in prose, and nothing chec
 
 Some build-adjacent code lives at the repo root rather than under `builder/`:
 
-- **The book's typesetter** --- `book/typeset.mjs`, its modules under `book/typeset/` and its fonts under `book/fonts/`. `tbdocs` produces `_site-pdf/book.html`; `book.bat` sets the PDF separately. `puppeteer` is loaded by the accessibility scripts, through `scripts/lib/browser.mjs`, and never by `tbdocs` or the typesetter. See [PDF Generation](PDF-Generation).
+- **The book's typesetter** --- its modules under `book/typeset/` and its fonts under `book/fonts/`. `tbdocs` produces `_site-pdf/book.html`, then runs the typesetter on its lanes, a task for each volume, which writes the PDFs beside it. `puppeteer` is loaded by the accessibility scripts, through `scripts/lib/browser.mjs`, and never by `tbdocs` or the typesetter. See [PDF Generation](PDF-Generation).
 - **Standalone link checking** --- `scripts/check_links.mjs` reads a built tree from disk. The generator does its own check under `--check`, over the HTML still in worker memory; use the script for a tree the build did not produce.
 - **External link crawling** --- `scripts/crawl_check.mjs` reads from HTTP.
 - **Accessibility checking** --- `scripts/check_a11y.mjs` runs puppeteer + axe-core over the built offline tree after the build.

@@ -70,7 +70,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/listen.test.mjs` | `listen` (`scripts/lib/tb-cdp.mjs`) asks for each event once and gives it up with its last listener; no file compares a protocol event's name outside it, since on a connection that delivers only what was asked for, as the IDE automation protocol's is to, such a listener hears nothing |
 | `test.bat` | `test/webp.test.mjs` | `scripts/lib/webp.mjs` reads the lossless WebP files libwebp wrote (`test/fixtures/webp`) and reads back what it writes, a still picture and an animation's frames |
 | `test.bat` | `test/run-gates.test.mjs` | the gate runner reads the wrappers' gates and starts them in its order, refuses a name in its lists that no wrapper runs, runs no more at once than asked, hands each gate's output over whole when it ends, and reports a failure and the timeout |
-| `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which `book.bat` and both workflows run): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
+| `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which the build runs on its lanes): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
 | `test.bat` | `check_impexp_parity` | the Node and Python editions of `impexp` (and, with `IMPEXP_EXE`, the twinBASIC one) behave alike |
 | `test.bat` | `check_publish_policy`, `check_gate_lists`, `check_page_baseline`, `check_book_coverage`, `check_axe_patch_equiv` | the gates on the gates |
 
@@ -116,8 +116,10 @@ and `lib/` may import from `node:zlib` only the `Sync` functions, `crc32` and
 `constants`, by name (a default import would hide which function is called). The files
 that may are named there, each with its reason. The rule reads imports, so it cannot see
 a function of another module that does the same; a new dependency that starts threads is
-a review matter. `fanOut`'s own rules are in its header. `book/` is not the build:
-the book's typesetter is one thread and has no lanes.
+a review matter. `fanOut`'s own rules are in its header. **The book's typesetter runs on
+the lanes** (the `typesetVolume` pieces, [WIP.BookTypeset.md](WIP.BookTypeset.md#in-the-build)),
+so `biome.jsonc` holds `book/typeset/` to the same rules, and to the one against importing
+from `scripts/`.
 
 ### The source tree is read on the lanes
 
@@ -689,30 +691,20 @@ the whole tree, so `withPartialNav` and the offline tree are unchanged; both cut
 link and is in neither the sitemap nor the search index. The help add-in's pane hides the nav,
 and `nav-tree.js` fetches nothing there.
 
-### The book refuses a stale source tree
+### The freshness check's sources
 
-Testing only that `docs\_site-pdf\book.html` **exists** is not enough: edit a page, run
-`book.bat` without `build.bat`, and it would set the *previous* book
-and report success, an internally consistent and wrong book. So the freshness gate runs first:
+`check_tree_fresh.mjs` refuses a tree older than the sources that decide its bytes
+(`DEFAULT_SOURCES`); `check.bat` runs it first and alone. **The book needs no check of its
+own**: since 2026-12-27 the build sets it from the `book.html` it has just written. Before,
+`book.bat` set it from whatever `_site-pdf/` held, and ran the script with `--marker
+book.html` first, since an edit followed by `book.bat` alone set the *previous* book and
+reported success. No caller passes `--marker` now. `book/` is among the sources, since the
+typesetter and its fonts decide the PDFs' bytes.
 
-```sh
-node scripts/check_tree_fresh.mjs --tree docs/_site-pdf --marker book.html
-```
-
-**`--marker` is what makes that work on this tree**: the script identifies a tree by its
-`index.html`, which `_site-pdf/` lacks. Exit codes: **2** when the tree is absent, **1** when it
-is older than one of its sources (`DEFAULT_SOURCES`). The typesetter after it exits 1 too, for a
-book its reader refuses or its layout reports problems of, so the message says which 1 it is:
-the gate's begins `check_tree_fresh:`.
-
-> **Batch detail:** `%ERRORLEVEL%` inside a parenthesised `if errorlevel 1 (...)` block expands
-> when the block is **parsed**, not when it runs. The guard uses `goto :done` and captures outside
-> the block, the shape `test.bat` uses.
-
-**Known false positive.** `DEFAULT_SOURCES` is `docs`, `builder`, `lib`, `add-in` and
-`scripts/impexp.mjs`, and does not distinguish code from notes, so editing a `builder/PLAN-*.md`
+**Known false positive.** `DEFAULT_SOURCES` is `docs`, `builder`, `lib`, `book`, `add-in`,
+`scripts/impexp.mjs` and the rest the script lists, and does not distinguish code from notes, so editing a `builder/PLAN-*.md`
 or `REVIEW-*.md` marks every tree stale, as does a file under `add-in/` that git does not track.
-It errs toward refusing, and a rebuild is ~4 s. `add-in/` and `impexp.mjs` are there because they
+It errs toward refusing, and a rebuild with `--no-book` is ~4 s. `add-in/` and `impexp.mjs` are there because they
 decide the bytes of the [help add-in's project file](#the-help-add-ins-project-file).
 
 **Which folders under `docs/` are outputs comes from one list.** A build given `--dest
