@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0.77",
+  "version": "1.8.0.79",
   "cases": {
     "ClipboardTests.Cut_ClipboardHeld_KeepsTheText": {
       "fails": "1 of 1 checks failed: the text of the cut cell after Cut with the clipboard held by another process: expected \"ab\", got \"\""
@@ -12,9 +12,6 @@
     },
     "ClipboardTests.Paste_ClipboardBusyAtTheSecondOpen_KeepsTheText": {
       "fails": "1 of 1 checks failed: Paste left the selection holding only the text on the clipboard ('sentinel') in 400 pastes while another process opened and closed the clipboard without a pause: expected False, got True"
-    },
-    "ComboTests.ColComboButtonWidth_Default_ReadsTheGridsWidth": {
-      "fails": "1 of 1 checks failed: ColComboButtonWidth(1) of a column left at -1, after ComboButtonWidth = 600, equals ComboButtonWidth: expected True, got False"
     },
     "InsertMarkTests.InsertMark_ByColumn_ColumnOutOfRangeRaises": {
       "fails": "1 of 1 checks failed: InsertMark = 99 in a grid of six columns, InsertMarkMode by column, DropHighlightMode by row: expected 30010, got 0"
