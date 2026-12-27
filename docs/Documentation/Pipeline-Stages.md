@@ -686,7 +686,7 @@ join<v>:0            -> handler "joinVolume"              // lanes, after volume
 
 `typesetPlan` returns `null` when the build sets no book (`--no-book`, `also_build_book: false`, no PDF tree, `--dry-run`). Otherwise it takes `bookAssemble`'s plan: the book's pictures with their sizes, and each volume's pieces (`bookChunks` in `builder/book-typeset.mjs`), and makes a folder for the pieces' files.
 
-The bake pieces, `bake:i`, were fanned out by `bookPayload`, one for each lane. Each reads the pictures and their files from `"bakeShare"` (`readBakeShare`), shares the pictures out by size as every other bake does (`bakeGroups`), and draws its own share to record their slowest work (`bakePictures` in `book/typeset/volumes.mjs`, `book/typeset/baked.mjs`). `bookBake` joins their records into one shared buffer and broadcasts it as `"bookBake"`.
+The bake pieces, `bake:i`, were fanned out by `bookPayload`, one for each lane. Each reads the pictures and their files from `"bakeShare"` (`readBakeShare`), where `bookAssemble` wrote them largest file first (`bakeOrder`), and takes the next picture that no other bake has taken until none is left (`takePictures`, an atomic counter in the same buffer). A picture's work is not in proportion to its file's size, so the pictures are not shared out ahead: the bakes end within about one picture of each other however the work is spread. Each draws its pictures to record their slowest work (`bakePictures` in `book/typeset/volumes.mjs`, `book/typeset/baked.mjs`). `bookBake` joins their records into one shared buffer and broadcasts it as `"bookBake"`.
 
 `typesetPlan`'s `submit` fans out:
 

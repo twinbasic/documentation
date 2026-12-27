@@ -184,19 +184,20 @@ Done the same day, 3 runs each against staging as a `timing` job (`drover_one --
   page: volume 4 is two pages longer. Every CPU 23.39 to 24.90 s against 25.07 to 25.50, all four
   joins starting together; four CPUs, seven runs each, 33.29 to 35.26 against 34.72 to 38.16
   leaving out one run on each side whose render ended 2 s late. CI not measured.
-- Not done: the bakes taking pictures one at a time from a counter in `bakeShare` (they end
-  within 0.2 s of each other, against 2.5 s spread), branch `bake-pull`. On 16 lanes it made the
-  build 2 s slower while `pieceChart` was the whole developer chapter: the bakes ended before
-  `bookChart`, every lane took a plain piece, `pieceChart` waited for the first to end, and
-  with every lane busy it and `join4` ran slower. To be measured again on top of the change
-  above.
+- The bakes take the pictures one at a time from a counter in `bakeShare`, largest file first,
+  and end within 0.2 s of each other (they were cut into groups by file size, which took 3.5 to
+  11.0 s on 16 lanes). No measure of a picture's work came close: timed alone, 563 pictures
+  12.3 s on one thread, the slowest 0.29 s, and the best fit of blur area, text and pixels was
+  4% off ideal on 16 lanes where pulling is within a millisecond of it. Tried before the Build
+  Info piece, it made the build 2 s slower on 16 lanes: the bakes ended before `bookChart`, every
+  lane took a plain piece, the whole developer chapter's `pieceChart` waited for the first to
+  end, and with every lane busy it and `join4` ran slower; it also left `writePdf` and
+  `checkBook` waiting for a lane, hence their priority 5. On top of it, 3 runs each: every CPU
+  24.77 to 25.97 s against 26.34 to 26.86, the last bake ending 1 s sooner; four CPUs 46.18 to
+  47.48 against 44.52 to 46.51 on a loaded machine, where the bakes already ended nearly
+  together and their last end did not move. CI not measured.
 
 Open:
-
-- **The bake groups are uneven.** `bakeGroups` cuts them by file size, and on 16 lanes they took
-  3.5 to 11.0 s; every piece waits for `bookBake`, so the lanes idled about 46 lane-seconds. In
-  the bakes the blur is 23% and `readPng` 19%, neither in proportion to a file's bytes: a measure
-  of pixels to blur and decode would end the phase about 3 s sooner on 16 lanes.
 - **zlib's cost for a small stream is mostly its setup.** `putStream` deflates each stream with
   its own `deflateSync`, whose context is made and freed each time (`_close`,
   `createUnsafeBuffer`): in the pieces as much as the deflating, and in a join half its time,
