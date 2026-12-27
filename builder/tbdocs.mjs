@@ -5,7 +5,7 @@
 //        [--no-offline] [--no-pdf] [--no-book] [--no-help-archive] [--tolerate-missing-images]
 //        [--fetch-assets | --no-fetch-assets] [--profile-offline]
 //        [--check | --no-check] [--check-audit-index]
-//        [--check-findings <path>] [--serve] [--port <N>]
+//        [--check-findings <path>] [--serve] [--serve-book] [--port <N>]
 //        [--update-page-baseline] [--update-symbol-baseline]
 //        [--symbol-gaps <path>] [--stall-timeout <seconds>] [-h | --help]
 //
@@ -35,7 +35,7 @@
 // A build that writes the PDF tree also sets the PDF book's volumes from it, on
 // the lanes, each a PDF in the same tree (the typesetPlan task, its pieces, and
 // bookJoin; book/typeset/volumes.mjs). --no-book, or also_build_book: false in
-// _config.yml, leaves them out; --serve, --no-pdf and --dry-run set none.
+// _config.yml, leaves them out; --serve (unless given --serve-book), --no-pdf and --dry-run set none.
 //
 // Default --src is "docs" relative to the current working directory.
 // Default --dest is "<src>/_site". --dry-run skips all filesystem writes.

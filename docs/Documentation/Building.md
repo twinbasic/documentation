@@ -166,6 +166,8 @@ To *look* at a change --- a styling change, a new page's layout, a diagram in co
 
 This runs `tbdocs --serve`. After an initial build, an HTTP server binds to port 4000 (`--port <N>` changes it). A recursive source-tree watcher starts a debounced rebuild on each file change, and any browser tab open on the page reloads after each successful rebuild. Only failures (4xx, 5xx, server exceptions) are logged. Ctrl+C exits.
 
+`serve.bat` does not set the PDF book. `serve.bat --serve-book` does, on each rebuild, into `docs/_serve-pdf/`.
+
 Serve writes to `docs/_serve/`, separate from `build.bat`'s `_site/` family. A one-off `build.bat` (to set the PDF book again, say) never touches the tree the preview is serving.
 
 The watcher is on `docs/`, and the worker pool outlives a rebuild, so a change under `builder/` needs Ctrl+C and a re-run before the preview shows it --- see [why `serve.bat` does not show a builder change](Extending#serve-does-not-reload). Page content and `docs/_sass/` are watched as normal.

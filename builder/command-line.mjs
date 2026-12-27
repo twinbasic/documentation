@@ -35,6 +35,7 @@ export const OPTIONS = {
   "update-symbol-baseline": { type: "boolean" },
   "symbol-gaps": { type: "string" },
   serve: { type: "boolean" },
+  "serve-book": { type: "boolean" },
   port: { type: "string" },
   "stall-timeout": { type: "string" },
   help: { type: "boolean", short: "h" },
@@ -80,6 +81,9 @@ that takes a value takes it as the next argument or as --flag=value.
   --update-symbol-baseline     record this build's symbol-index URLs as the new baseline
   --symbol-gaps <path>         write the public symbols no page documents to a JSON file
   --serve                      start the dev server: watch, rebuild, live-reload
+  --serve-book                 with --serve, also write the PDF tree (<dest>-pdf) and
+                               set the book's volumes on each rebuild; without it
+                               --serve never does
   --port <N>                   port for --serve (default 4000)
   --stall-timeout <seconds>    give up when no task completes for this long
                                (default 120; 0 disables)
@@ -114,6 +118,7 @@ export const DEFAULTS = Object.freeze({
   symbolGaps: null,
   checkFindings: null,
   serve: false,
+  serveBook: false,
   port: 4000,
   // Wall-clock with no task completing before the build gives up and
   // reports what was outstanding. Generous on purpose: the longest
@@ -211,6 +216,9 @@ export function parseCommandLine(argv) {
         break;
       case "serve":
         args.serve = true;
+        break;
+      case "serveBook":
+        args.serveBook = true;
         break;
       case "port":
         args.port = numberOption(t.value, { option: "--port", integer: true, min: 1, max: 65535 });

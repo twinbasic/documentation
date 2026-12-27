@@ -1,6 +1,7 @@
 _site/
 _site-*/
 _serve/
+_serve-*/
 _pdf/
 *.af~lock~
 _bak

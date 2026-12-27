@@ -48,7 +48,8 @@ CLI flags:
 port 4000 (override with `--port`), recursive watcher on the
 source tree, debounced rebuild on changes, and SSE-driven browser
 auto-reload. The offline and PDF passes are skipped each rebuild
-(restore them with a non-`--serve` invocation).
+(restore them with a non-`--serve` invocation). `--serve-book` also writes the PDF tree
+and sets the book's volumes on each rebuild.
 
     node builder/tbdocs.mjs --src docs --serve
 
